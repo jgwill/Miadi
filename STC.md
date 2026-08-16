@@ -1632,3 +1632,107 @@
 - **Event**: issues.assigned
 - **Issue**: #593
 
+
+## Activity Log Entry (2026-08-07T09:16:48Z)
+- **Bot**: @stcissue
+- **Event**: pull_request
+- **Issue**: #0
+
+
+## Activity Log Entry (2026-08-07T11:36:09Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #595
+
+
+## Activity Log Entry (2026-08-08T10:11:24Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #596
+
+
+## Activity Log Entry (2026-08-11T16:51:56Z)
+- **Bot**: @stcissue
+- **Event**: pull_request
+- **Issue**: #0
+
+
+## Activity Log Entry (2026-08-11T16:55:11Z)
+- **Bot**: @stcissue
+- **Event**: pull_request
+- **Issue**: #0
+
+
+## Activity Log Entry (2026-08-13T15:03:57Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #604
+
+- 2026-08-13 steer_1786633662880_stc → jgwill/Miadi#604 landed at mia seat (architecture): stcissue, stcgoal 2nd; two-phase ruling — P1 surface proof via voice-client projection (no second binding implementation), P2 durable episode_binding per spec; mia lane dispatched (session mia-day-04).
+
+## Activity Log Entry (2026-08-13T16:03:34Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #605
+
+
+## Activity Log Entry (2026-08-13T16:16:01Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #606
+
+
+## Activity Log Entry (2026-08-13T17:19:02Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #607
+
+- 2026-08-13 steer_1786641926820_stc → jgwill/Miadi#607 landed at mia seat (architecture): stcgoal, stcissue 2nd; Chapter-2-first accepted with amendment — security finding 1 cuts ahead (live unauth path-read via public ngrok); lanes S607+C2 dispatched, Ch.1/3-6 charted (session mia-day-04).
+
+## Activity Log Entry (2026-08-15T18:39:12Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #610
+
+
+## Activity Log Entry (2026-08-15T21:12:59Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #611
+
+
+## Activity Log Entry (2026-08-15T21:14:05Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #612
+
+
+## Activity Log Entry (2026-08-15T21:14:07Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #613
+
+
+## Activity Log Entry (2026-08-15T21:14:07Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #614
+
+
+## Activity Log Entry (2026-08-16T05:37:38Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #619
+
+
+## Activity Log Entry (2026-08-16T05:38:59Z)
+- **Bot**: @stcissue
+- **Event**: issues.edited
+- **Issue**: #619
+
+
+## Activity Log Entry (2026-08-16T06:43:10Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #620
+

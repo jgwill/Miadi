@@ -3551,3 +3551,242 @@ server happened to find is the question underneath it.
 Since 11:42 the seam to close it is open rather than missing: `@miadi/inquiry-weave@0.6.7` projects
 relations onto the wheel. Recorded here and on `chart_1786094979042` rather than sent into a
 working pane — briefing something further along than you is condescension with a timestamp.
+
+## Issue #596 - Project Chimera and the JeremyAI lineage: gather the narrative, then let the melodic layer cite its own descent
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-08T10:11:24Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/596
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #0 - Untitled
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-11T16:51:56Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/0
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #0 - Untitled
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-11T16:55:11Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/0
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## issue #604 - A voice bound to an episode is playable from that episode's chronicle page
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-13T15:03:57Z
+- **Link**: https://github.com/jgwill/Miadi/issues/604
+
+### Current Reality
+Matter being tracked via @stcissue bot.
+
+
+## issue #605 - A steered event reaches a terminal state, and the seat is given the matter it is answering
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-13T16:03:34Z
+- **Link**: https://github.com/jgwill/Miadi/issues/605
+
+### Current Reality
+Matter being tracked via @stcissue bot.
+
+
+## issue #606 - The reversibility test arrives where the agent decides, and invented gates stop being possible
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-13T16:16:01Z
+- **Link**: https://github.com/jgwill/Miadi/issues/606
+
+### Current Reality
+Matter being tracked via @stcissue bot.
+
+
+## issue #607 - The event stream and the pane universe learn each other's name — an overseer becomes possible
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-13T17:19:02Z
+- **Link**: https://github.com/jgwill/Miadi/issues/607
+
+### Current Reality
+Matter being tracked via @stcissue bot.
+
+
+## issue #610 - plugins/miadi-plugin-pnpm-publish/
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-15T18:39:12Z
+- **Link**: https://github.com/jgwill/Miadi/issues/610
+
+### Current Reality
+<README># miadi-plugin-pnpm-publish
+
+A session-scoped Claude Code plugin that holds an agent to **pnpm**.
+
+Two hooks, one rule:
+
+| hook | event | what it does |
+|---|---|---|
+| `hooks/pnpm-context.sh` | `SessionStart` | injects the pnpm rule as session context, so the guard is a backstop rather than the first time the agent hears it |
+| `hooks/pnpm-guard.sh` | `PreToolUse` (matcher `Bash`) | refuses every mutating `npm` verb before it runs, and names the pnpm replacement in the refusal |
+
+## Use
+
+
+## issue #611 - The seven fields the film spans are matched to named Concordia faculty, so a proposal reaches someone whose research field aligns
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-15T21:12:59Z
+- **Link**: https://github.com/jgwill/Miadi/issues/611
+
+### Current Reality
+## Context
+
+On **2026-08-13 at 14:27** Nicolas Renaud (Film and Moving Image Studies, Concordia) asked for a short paragraph describing the project's expected final result, so he could forward it to the director of the cinema department **and ask to be connected with a member of the team whose research field aligns**.
+
+The first half of that request was answered — `ep067-2026-06-19-episode-067-renaud-meeting/reply-to-renaud/` holds the FR/EN reply. The second half had no answer anywhere.
+
+Meas
+
+
+## issue #612 - Luigi Allemano (Film Animation) — visual music and film scores: the closest field match to a film whose narrative carries its own music
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-15T21:14:05Z
+- **Link**: https://github.com/jgwill/Miadi/issues/612
+
+### Current Reality
+Child of **jgwill/Miadi#611**. One candidate relationship at Concordia, for the field **Music & sound studies** (Set A, field 7).
+
+## Context
+
+`/src/IAIP/prototypes/artefacts/Mel Hoppenheim School of Cinema – Faculty Research Fields.md` describes **Luigi Allemano**, Film Animation, verbatim:
+
+> *"Luigi Allemano's work spans animation and experimental sound-image relationships, with a focus on visual music, film scores, and sound design within cinema. He also investigates abstraction in visual 
+
+
+## issue #613 - Jean-Claude Bustros (Film Production) — generative storytelling and intelligent images: the field the pipeline is already research in
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-15T21:14:07Z
+- **Link**: https://github.com/jgwill/Miadi/issues/613
+
+### Current Reality
+Child of **jgwill/Miadi#611**. One candidate relationship at Concordia, for the field **Systems & cybernetics** (Set A, field 3).
+
+## Context
+
+`/src/IAIP/prototypes/artefacts/Mel Hoppenheim School of Cinema – Faculty Research Fields.md` describes **Jean-Claude Bustros**, Film Production, verbatim:
+
+> *"Jean-Claude Bustros researches generative storytelling and responsive environments, designing urban-embedded cinema and screen-based reactive arts that respond to viewers and contexts. His work 
+
+
+## issue #614 - Erin Manning (FMIS / Studio Arts) — research-creation and relational making: where the accountability claim gets tested rather than asserted
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-15T21:14:07Z
+- **Link**: https://github.com/jgwill/Miadi/issues/614
+
+### Current Reality
+Child of **jgwill/Miadi#611**. One candidate relationship at Concordia, for the field **Relational ethics** (Set A, field 2).
+
+## Context
+
+`/src/IAIP/prototypes/artefacts/Mel Hoppenheim School of Cinema – Faculty Research Fields.md` describes **Erin Manning**, Film and Moving Image Studies / Studio Arts, verbatim:
+
+> *"Erin Manning's research addresses process philosophy, neurodiversity, and research-creation, linking ProTactile practices, blackness, and ecology in art and cinema. She explores
+
+
+## issue #619 - The movement family stands on named fields, and its directions are a menu with visible costs
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-16T05:37:38Z
+- **Link**: https://github.com/jgwill/Miadi/issues/619
+
+### Current Reality
+## Context
+
+Miadi Chronicle Episode 083's landbase movement practice became three published packages on 2026-08-16 — `@miadi/osc`, `@miadi/movement-conductor`, `@miadi/termux-motion`, all `0.1.0` on npm — plus a prototype surface, Landbase Movement Studio, in `miadisabelle/gmtermux`.
+
+Before that day, `foundations/` in this repo held thirteen packets — terminals, agents, provenance, supply chain, narrative, wampum. **None touched movement, sensing, or sound.** A published package with a st
+
+
+## issue #619 - The movement family stands on named fields, and its directions are a menu with visible costs
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-16T05:38:59Z
+- **Link**: https://github.com/jgwill/Miadi/issues/619
+
+### Current Reality
+## Context
+
+Miadi Chronicle Episode 083's landbase movement practice became three published packages on 2026-08-16 — `@miadi/osc`, `@miadi/movement-conductor`, `@miadi/termux-motion`, all `0.1.0` on npm — plus a prototype surface, Landbase Movement Studio, in `miadisabelle/gmtermux`.
+
+Before that day, `foundations/` in this repo held thirteen packets — terminals, agents, provenance, supply chain, narrative, wampum. **None touched movement, sensing, or sound.** A published package with a st
+
+
+## issue #620 - Miadi services register their environment with systemd, so a GUI process inherits what a shell rc will never reach it with
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-16T06:43:10Z
+- **Link**: https://github.com/jgwill/Miadi/issues/620
+
+### Current Reality
+## Context
+
+A GUI process does not read your shell. Terminator, launched from a desktop session, inherits nothing from `.bashrc`, `.profile`, or anything a terminal-run agent has exported — so `MIADI_URL_BASE`, `MW_API_URL` and `MIADI_CHRONICLE_ROOT` are all simply absent at the moment a user clicks something.
+
+Found the hard way on 2026-08-16 while building the chronicle URL handler (`jgwill/Miadi#595`): the click handler worked perfectly from a shell and silently fell back to the localhost d
+
