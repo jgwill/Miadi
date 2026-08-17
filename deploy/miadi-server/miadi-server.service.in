@@ -1,0 +1,14 @@
+[Unit]
+Description=Miadi Platform Server (Next.js, port @PORT@)
+After=network.target
+
+[Service]
+Type=exec
+ExecStart=@WRAPPER@
+WorkingDirectory=@PROJECT_DIR@
+Environment="PATH=@NODE_PATH@"
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
