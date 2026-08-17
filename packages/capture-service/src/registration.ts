@@ -23,9 +23,29 @@ import {
   writeJsonAtomic,
 } from "@miadi/node-service-kit"
 
-/** The belonging algebra — 0, 1, or 2 of these, never demanded. */
+/**
+ * The belonging algebra — 0, 1, or 2 of these, never demanded.
+ *
+ * Both fields are references, and each resolves against a named root rather
+ * than against whatever filesystem the recorder happens to be standing on:
+ *
+ *   episode_path   an episode under `$MIADI_CHRONICLE_ROOT`
+ *   composition    a studio ref under `$MIADI_STUDIO_DIR` — `<agent>/<slug>`,
+ *                  e.g. `aureon/ava002`
+ *
+ * The grammar and its resolver live in `@miadi/composition-to-episode`
+ * (`resolveCompositionRef`); this service does not import it, because a
+ * recorder must register a take whether or not the studio is reachable from
+ * the device. It records what it was told. What it is told should be a ref.
+ *
+ * An ABSOLUTE PATH HERE IS A DEFECT WITH A HALF-LIFE. Three chronicle episodes
+ * carry `/data/data/com.termux/files/home/compositions-nyro/…` as their
+ * provenance — recorded on the device, true on that device, and resolvable on
+ * no other host once the work moved into the studio. jgwill/Miadi#622.
+ */
 export interface Belonging {
   episode_path?: string
+  /** A studio ref: `<agent>/<slug>`. Not a path. */
   composition?: string
 }
 
