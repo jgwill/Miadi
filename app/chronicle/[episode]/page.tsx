@@ -3,6 +3,7 @@ import { getManifest } from "../lib/getManifest"
 import { enrichManifest, enrichEntry } from "../lib/inference"
 import { getEpisodeRoom, getVoicedEpisodes } from "../lib/episodeRoom"
 import { readEpisodeAttention } from "../lib/attention"
+import { readEpisodeCompositions } from "../lib/compositions"
 import { EpisodeRoomView } from "../components/EpisodeRoom"
 import { PALETTE, FONT_SANS } from "../lib/theme"
 import type { ChronicleEntryView } from "../lib/types"
@@ -29,6 +30,9 @@ export default async function EpisodeRoomPage({ params }: { params: Promise<{ ep
 
   // What needs a human in THIS episode — read beside the room, shown first.
   const attention = await readEpisodeAttention(episode)
+
+  // Where this episode came from: the studio compositions it records.
+  const compositions = await readEpisodeCompositions(episode)
 
   const manifest = await getManifest()
   const enriched = enrichManifest(manifest, await getVoicedEpisodes())
@@ -61,6 +65,7 @@ export default async function EpisodeRoomPage({ params }: { params: Promise<{ ep
         issues={issueLinks(room.issueRefs)}
         attention={attention?.items}
         attentionError={attention?.parseError}
+        compositions={compositions}
       />
     </main>
   )

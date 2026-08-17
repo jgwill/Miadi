@@ -7,6 +7,7 @@ import remarkGfm from "remark-gfm"
 import type { ChronicleEntryView, EpisodeBooksView } from "../lib/types"
 import type { AudioTrackView, EpisodeRoom } from "../lib/episodeRoom"
 import type { AttentionItem } from "../lib/attention"
+import type { EpisodeCompositions } from "../lib/compositions"
 import { PALETTE, FONT_MONO, DIRECTIONS, THEMES } from "../lib/theme"
 
 interface Panel {
@@ -30,12 +31,14 @@ export function EpisodeRoomView({
   issues,
   attention = [],
   attentionError,
+  compositions,
 }: {
   entry: ChronicleEntryView
   room: EpisodeRoom
   issues: Array<{ ref: string; url: string | null }>
   attention?: AttentionItem[]
   attentionError?: string
+  compositions?: EpisodeCompositions | null
 }) {
   const dm = DIRECTIONS[entry.direction]
   const tm = THEMES[entry.theme] ?? THEMES.chronicle
@@ -173,6 +176,61 @@ export function EpisodeRoomView({
                   </li>
                 )
               })}
+          </ul>
+        </section>
+      )}
+
+      {/* Where this episode came from. A composition is the recording session;
+          the episode is the room it is read in. An `unresolved` badge means the
+          recorded provenance names a place this host cannot reach — usually a
+          link woven on the Android device, before the studio had a name. Shown,
+          never hidden: a provenance the reader cannot follow is a fact. */}
+      {compositions && compositions.links.length > 0 && (
+        <section
+          aria-label="Compositions"
+          style={{
+            marginTop: 18,
+            border: `1px solid ${PALETTE.muted}44`,
+            borderLeft: `4px solid ${PALETTE.muted}`,
+            borderRadius: 10,
+            padding: "12px 16px",
+          }}
+        >
+          <div style={{ fontSize: 14, fontWeight: 800, color: PALETTE.text, marginBottom: 8 }}>
+            Compositions
+            <span style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 400, color: PALETTE.muted, marginLeft: 8 }}>
+              {compositions.links.length} recorded
+              {compositions.unresolved > 0 && ` · ${compositions.unresolved} unresolved`}
+            </span>
+          </div>
+          <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
+            {compositions.links.map((link, index) => (
+              <li key={`${link.ref}-${index}`} style={{ opacity: link.resolvable ? 1 : 0.65 }}>
+                <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
+                  <span style={{ fontFamily: FONT_MONO, fontSize: 13, fontWeight: 600, color: PALETTE.text }}>
+                    {link.ref}
+                  </span>
+                  {link.classification && (
+                    <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.muted }}>
+                      {link.classification}
+                    </span>
+                  )}
+                  {!link.resolvable && (
+                    <span
+                      title={`Recorded at ${link.recordedPath ?? "an unstated path"} — not present under ${compositions.studio} on this host`}
+                      style={{ fontFamily: FONT_MONO, fontSize: 10, color: PALETTE.accent, border: `1px solid ${PALETTE.accent}66`, padding: "0 5px", borderRadius: 4 }}
+                    >
+                      unresolved
+                    </span>
+                  )}
+                </div>
+                {!link.resolvable && link.recordedPath && (
+                  <div style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.muted, marginTop: 1, wordBreak: "break-all" }}>
+                    recorded at {link.recordedPath}
+                  </div>
+                )}
+              </li>
+            ))}
           </ul>
         </section>
       )}

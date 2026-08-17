@@ -59,6 +59,7 @@
     "@medicine-wheel/storage-provider": "^0.6.1",
     "@medicine-wheel/transformation-tracker": "^0.6.1",
     "@medicine-wheel/ui-components": "^0.6.1",
+    "@miadi/composition-to-episode": "workspace:*",
     "@miadi/episodic-memory-schema": "workspace:*",
     "@miadi/inquiry-weave": "workspace:*",
     "@miadi/tide": "workspace:*",

@@ -98,6 +98,9 @@ importers:
       '@medicine-wheel/ui-components':
         specifier: ^0.6.1
         version: 0.6.1(react@19.2.8)
+      '@miadi/composition-to-episode':
+        specifier: workspace:*
+        version: link:packages/composition-to-episode
       '@miadi/episodic-memory-schema':
         specifier: workspace:*
         version: link:packages/episodic-memory-schema

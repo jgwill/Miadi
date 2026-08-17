@@ -16,12 +16,22 @@ import type { EpisodeObservation } from "@miadi/episodic-memory-schema"
 
 import type { CompositionAssessment } from "./classify.js"
 import { MANIFEST_FILENAME, type CompositionSource } from "./manifest.js"
+import { studioRelative } from "./studio.js"
 
 /** The artifact-reference contract already in use across chronicle projections. */
 export const PROJECTION_CONTRACT = "miadi.artifact-ref.v1"
 
 export interface SourceCompositionBlock {
   path: string
+  /**
+   * The portable address — `aureon/ava002` — resolvable against whatever
+   * `$MIADI_STUDIO_DIR` says on the host doing the reading. `path` alone is true
+   * on exactly one machine, and three episodes already carry one that names a
+   * phone's internal storage.
+   */
+  ref?: string
+  /** The same address stated as a studio-relative path, absent when outside a studio. */
+  studio_relative?: string
   role: "provenance-and-requirements"
   manifest: string
   source_manifest_sha256?: string
@@ -53,6 +63,12 @@ export interface ProjectEpisodeOverlayOptions {
   assessment: CompositionAssessment
   /** Chronicle directory name, once an episode is known. */
   episodeName?: string
+  /**
+   * The studio this composition is addressed within. Given it, the projection
+   * records a portable ref beside the absolute path; without it, only the path —
+   * which is the pre-studio behaviour, kept so a caller outside a studio still works.
+   */
+  studioRoot?: string
   now?: () => Date
 }
 
@@ -75,6 +91,14 @@ export function projectEpisodeOverlay(
       contract: PROJECTION_CONTRACT,
       canonical: false,
     },
+  }
+
+  if (options.studioRoot !== undefined) {
+    const rel = studioRelative(source.dir, options.studioRoot)
+    if (rel !== undefined) {
+      overlay.source_composition.ref = rel
+      overlay.source_composition.studio_relative = rel
+    }
   }
 
   if (source.manifestSha256 !== undefined) {

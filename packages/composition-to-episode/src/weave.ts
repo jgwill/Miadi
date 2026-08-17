@@ -33,11 +33,20 @@ import { parse, stringify } from "yaml"
 import { classifyComposition, type CompositionAssessment } from "./classify.js"
 import { readComposition, type CompositionSource } from "./manifest.js"
 import { projectEpisodeOverlay, suggestedEpisodeNumber, type EpisodeOverlay } from "./project.js"
+import {
+  resolveCompositionRef,
+  resolveStudio,
+  type CompositionRef,
+  type StudioEnvOptions,
+} from "./studio.js"
 
 export class CompositionWeaveError extends Error {}
 
-export interface WeaveCompositionOptions extends WeaveEnvOptions {
-  /** Path to the composition folder. */
+export interface WeaveCompositionOptions extends WeaveEnvOptions, StudioEnvOptions {
+  /**
+   * The composition: `aureon/ava002`, a bare slug searched across the shelves, or
+   * an absolute path. Resolved through `$MIADI_STUDIO_DIR` unless it is a path.
+   */
   compositionDir: string
   /** An existing episode: a number, a directory name, or a path. */
   episode?: string
@@ -60,6 +69,8 @@ export interface WeaveCompositionOptions extends WeaveEnvOptions {
 
 export interface WeaveCompositionResult {
   composition: CompositionSource
+  /** How the composition was addressed, and whether it lives in the studio. */
+  compositionRef: CompositionRef
   assessment: CompositionAssessment
   artefact: ArtefactIdentity
   episode: EpisodeIdentity
@@ -80,8 +91,21 @@ export async function weaveComposition(
   const diagnostics: string[] = []
 
   const env = resolveEnv(options, options.env)
-  const composition = await readComposition(options.compositionDir)
+  const studio = resolveStudio(options, options.env)
+  const compositionRef = await resolveCompositionRef(
+    options.compositionDir,
+    options,
+    options.env,
+  )
+  const composition = await readComposition(compositionRef.dir)
   const assessment = classifyComposition(composition)
+
+  if (!compositionRef.inStudio) {
+    diagnostics.push(
+      `Composition lies outside the studio ${studio.studioRoot} (from ${studio.studioRootSource}); ` +
+        "the projection records an absolute path only, which resolves on this host alone.",
+    )
+  }
 
   if (assessment.classification === "unsafe-or-ambiguous" && !options.force) {
     throw new CompositionWeaveError(
@@ -111,12 +135,14 @@ export async function weaveComposition(
     source: composition,
     assessment,
     episodeName: episode.name,
+    studioRoot: studio.studioRoot,
     now,
   })
 
   if (dryRun) {
     return {
       composition,
+      compositionRef,
       assessment,
       artefact,
       episode,
@@ -142,6 +168,7 @@ export async function weaveComposition(
 
   return {
     composition,
+    compositionRef,
     assessment,
     artefact,
     episode,

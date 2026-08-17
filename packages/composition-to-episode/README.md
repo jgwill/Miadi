@@ -87,13 +87,26 @@ directory is the identity and the manifest materializes on the first edit.
 
 ## Usage
 
+A composition is addressed by what it is, not by where one machine keeps it:
+`aureon/ava002`, a bare slug searched across the shelves, or a path. Refs resolve
+under `$MIADI_STUDIO_DIR`.
+
 ```bash
-composition-to-episode observe  <dir>              # read a composition, print its observation
-composition-to-episode classify <dir>              # classify it without touching it
-composition-to-episode project  <dir>              # print the episode.yaml overlay it would write
-composition-to-episode weave    <dir> --number 250 # create the vessel and relate both sides
-composition-to-episode weave    <dir> --episode 250 --dry-run
+composition-to-episode list                          # the whole studio, woven and unwoven
+composition-to-episode list --unwoven --agent aureon # one shelf, only what no episode records
+composition-to-episode linked                        # every recorded link, and whether it resolves here
+composition-to-episode linked --episode 2026-08-17-episode-335-…
+
+composition-to-episode observe  aureon/ava002        # read a composition, print its observation
+composition-to-episode classify aureon/ava002        # classify it without touching it
+composition-to-episode project  aureon/ava002        # print the episode.yaml overlay it would write
+composition-to-episode weave    aureon/ava002 --number 336
+composition-to-episode weave    aureon/ava002 --episode 335 --dry-run
 ```
+
+`list` and `linked` both take `--json`, so a person and the chronicle app read
+the same answer out of the same code. `linked` exits `1` when any recorded link
+names a place this host cannot reach — see below.
 
 The bin is named `composition-to-episode`, whole. The bare word `composition`
 belongs to the studio domain's future and is over-broad by ruling
@@ -114,16 +127,55 @@ const result = await weaveComposition({
 
 ### Environment
 
-Inherited from `@miadi/inquiry-weave`, unchanged:
-
 | Variable | Meaning |
 | --- | --- |
+| `MIADI_STUDIO_DIR` | The studio — agent shelves of compositions. Default `/srv/miadi/episodes/miadi-studio` |
 | `MIADI_CHRONICLE_ROOT` | Episode vessel root |
 | `MIADI_INQUIRY_ROOT` | Where artefact folders are resolved from |
 | `MIADI_INQUIRY_REPO` | Fallback repo for issue references |
 
+`MIADI_STUDIO_DIR` is this package's own; the rest are inherited from
+`@miadi/inquiry-weave`, unchanged. Every chain is option, then environment, then
+a default literal at the end — never the other way around.
+
 A composition folder anywhere on disk registers as an artefact by absolute path;
 it never has to be moved under the inquiry root.
+
+### Why the studio has a name
+
+Before 0.2.0 a composition was addressed only by absolute path, and the
+projection recorded that path verbatim. Three episodes in the chronicle therefore
+carry
+
+```yaml
+source_composition:
+  path: /data/data/com.termux/files/home/compositions-nyro/ep097-ceremony-agent-skills
+```
+
+which is the Android device's own storage: true on exactly one machine, and that
+machine a phone. The work has since moved — captured on the device, dropped and
+committed into `<studio>/<agent>/<composition>/` under the score/take custody law.
+
+So `source_composition` now carries `ref` and `studio_relative` beside `path`, and
+the reader resolves the portable form against whatever `$MIADI_STUDIO_DIR` says on
+the host doing the reading. Existing blocks stay readable and are never rewritten;
+a link this host cannot follow reports `resolvable: false` rather than vanishing.
+
+### Reading the relation back
+
+```ts
+import {
+  compositionsForEpisode,  // episode  -> the compositions it records
+  readCompositionLinks,    // the whole chronicle, one pass
+  studioWeaveStatus,       // studio   -> woven | unwoven
+  resolveCompositionRef,   // "aureon/ava002" -> an absolute dir on this host
+  listStudio,
+} from "@miadi/composition-to-episode"
+```
+
+`studioWeaveStatus` matches by resolved absolute directory first — the only
+comparison two spellings of one path cannot fool — and falls back to the portable
+ref, so a link written on one host matches a folder read on another.
 
 ## What gets written
 
