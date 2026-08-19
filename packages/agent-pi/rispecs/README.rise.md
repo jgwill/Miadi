@@ -1,5 +1,7 @@
-# RISE README: @miadi/agent-pi
+# RISE README: packages/agent-pi
 
-Agent PI runtime for the plan/interpretation loop for agent participation and bounded agency.
+Workspace/spec area for the conceptual plan/interpretation loop for agent participation and bounded agency.
 
-Read `./RISPEC.md`, check `../package.json`, and use the narrowest package needed. Indexed from root `llms.txt` and `llms-full.txt`.
+No package metadata was confirmed in this PR snapshot. Do not claim a public `@miadi/agent-pi` install target until a package manifest or registry package exists.
+
+Use `../llms.txt` for the package-local status note.
