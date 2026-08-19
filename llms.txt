@@ -1,25 +1,39 @@
-# Miadi LLM operating map
+# Miadi LLM map
 
-Miadi is a relational AI software-factory package lattice: hooks, capture, voice, music, inquiry, story/memory, foundations, and service utilities.
+Miadi is a relational AI software-factory package lattice: hooks, capture, voice, music, inquiry, memory, foundations, and service utilities.
 
-This file is written for an LLM or indexer that may have this file but not the repository tree. It must be able to answer: what can be installed, why, how packages relate, and what still requires source/package metadata verification.
+Use this file as the compact entry point. For package selection, installability, CLI names, module shapes, and dependency direction, read [`packages/llms.txt`](./packages/llms.txt). For expanded source-free guidance, read [`llms-full.txt`](./llms-full.txt).
 
-## Golden rule
+## Docs resolution shape
 
-Do **not** assume every `packages/*` directory is installable. Installable packages are the directories with a `package.json`; public registry candidates are the scoped packages that are not `private` and are marked for public access or otherwise intentionally packaged.
+When published through the docs site, these should resolve:
 
-Use Node `>=20.19` when unsure. It satisfies the stricter Node packages and remains compatible with the packages that only require `>=18.17`.
+- `https://docs.miadi.jgwill.com/`
+- `https://docs.miadi.jgwill.com/llms.txt`
+- `https://docs.miadi.jgwill.com/llms-full.txt`
+- `https://docs.miadi.jgwill.com/packages/llms.txt`
+- `https://docs.miadi.jgwill.com/packages/<name>/README.md`
+- `https://docs.miadi.jgwill.com/packages/<name>/rispecs/RISPEC.md`
+
+Package-local `llms.txt` files may be added later for packages that need a smaller machine-first entrypoint. Until then, use the package README and metadata as package authority.
+
+## Safe rules
+
+- Do **not** assume every `packages/*` directory is installable.
+- Do **not** invent function names, CLI flags, environment variables, or live registry status.
+- Use Node `>=20.19` when unsure.
+- Package metadata, README examples, type declarations, tests, and source override RISE notes.
 
 ## Install patterns
 
-External consumer, when the package exists in the registry:
+External consumer, after confirming registry availability:
 
 ```bash
 pnpm add @miadi/<package>
 npm install @miadi/<package>
 ```
 
-Workspace consumer:
+Inside the monorepo:
 
 ```bash
 pnpm -w add @miadi/<package>@workspace:* --filter <consumer-package>
@@ -27,78 +41,25 @@ pnpm --filter @miadi/<package> build
 pnpm --filter @miadi/<package> test
 ```
 
-Import safely without knowing exported function names:
+## Package families
 
-```js
-import * as pkg from '@miadi/ava8-core';       // ESM packages
-const hooks = require('@miadi/hooks-core');    // CommonJS hooks packages
+- Hooks: event envelopes, sessiondata interpretation, gateway ingress, plan insight.
+- Capture: take lifecycle, capture HTTP client/service, React capture UI.
+- Voice: voice production, voice HTTP client, voice MCP server.
+- Ava8/music: ABC notation, rendering, playback, MIDI, React score UI, composition bridges.
+- Memory/inquiry: episodic-memory schemas, inquiry/issue/episode relations, composition provenance.
+- Foundations: research/foundation packets and Wampum Narrative Engine foundation beacon.
+- Utilities: Node service kit, Hermes conductor, STC bots, Tide contract/client, Webweave facade.
+
+## RISE / RISPEC
+
+RISE means **Reverse-engineer, Intent-extract, Specify, Export**.
+
+Package-local specs follow:
+
+```text
+packages/<name>/rispecs/RISPEC.md
+packages/<name>/rispecs/README.rise.md
 ```
 
-Exact function names require the package README, type declarations, or source.
-
-## Public/installable package map
-
-| Package | Use when you need | Runtime shape | Known CLI | Depends on |
-| --- | --- | --- | --- | --- |
-| `@miadi/a2a-contracts` | A2A/HAWK-style agent contract types | ESM, types-only stub | — | none |
-| `@miadi/ava8-core` | headless ABC, notes, MIDI, instruments, tempo, glyph/symphony core | ESM | — | `midi-writer-js` |
-| `@miadi/ava8-abcjs` | ABCJS rendering, tunebooks, SVG, playback, ABC→MIDI | ESM/browser/node+jsdom | — | `@miadi/ava8-core`, `abcjs` |
-| `@miadi/ava8-react` | headless React score/playback components | ESM/React | — | `@miadi/ava8-core`, `@miadi/ava8-abcjs`, React peers |
-| `@miadi/ava8` | Ava8 umbrella, React/server subpaths, symphony server | ESM | `ava8` | Ava8 core/abcjs/react, optional Upstash |
-| `@miadi/capture` | capture take lifecycle, TLID naming, durable provenance | ESM | — | `@miadi/episodic-memory-schema` |
-| `@miadi/capture-client` | dependency-free HTTP client for capture services | ESM | — | `@miadi/capture` |
-| `@miadi/capture-service` | deployable HTTP recorder service | ESM/service | `miadi-capture-service` | capture, capture-client, episodic-memory-schema, node-service-kit |
-| `@miadi/capture-ui` | headless React recording UI | ESM/React | — | capture-client, React peers |
-| `@miadi/composition-to-episode` | weave studio compositions into chronicle episodes | ESM | `composition-to-episode` | episodic-memory-schema, inquiry-weave, yaml |
-| `@miadi/episodic-memory-schema` | TypeScript + JSON Schema for durable episodic memory | ESM | — | none |
-| `@miadi/foundations` | bundled Miadi foundation packets and method manifest | ESM | `miadi-foundations` | none |
-| `@miadi/foundations-wampum-narrative-engine` | Wampum Narrative Engine public foundation beacon | ESM | — | none |
-| `@miadi/hooks-core` | canonical hook taxonomy, event envelope, validators, adapters | CommonJS | `miadi-hooks` | none |
-| `@miadi/hooks-gateway` | HTTP ingress/idempotency/stream dispatch for hooks-core envelopes | CommonJS | — | hooks-core |
-| `@miadi/hooks-interpreter` | observe sessiondata JSONL and emit canonical events/RISE aspects | CommonJS | `miadi-hooks-interpret` | hooks-core |
-| `@miadi/inquiry-weave` | relate IAIP artifacts, GitHub issues, and chronicle episodes | ESM | `inquiry-weave`, `inquiry-weave-mcp` | episodic-memory-schema, yaml |
-| `@miadi/miette-echo` | capture and persist Miette glyph echoes from agent output | ESM | — | none |
-| `@miadi/node-service-kit` | atomic JSON, host identity, certs, formatting, tailnet calls | ESM | — | none |
-| `@miadi/plan-insight` | capability-injected plan interpretation and Miette carriage | CommonJS | `plan-insight-register` | episodic-memory-schema, hooks-core |
-| `@miadi/voice` | voice producer, persona/voice map, KV ledger, channel adapter | ESM/source entry | — | Upstash Redis, optional Vercel Blob |
-| `@miadi/voice-client` | dependency-free HTTP client for the voice API | ESM | — | voice |
-| `@miadi/voice-mcp` | MCP server for play/find/publish/episode-bound voice | ESM/MCP | `miadi-voice-mcp` | voice, voice-client, MCP SDK, zod |
-
-## Package-like but not public install targets
-
-| Directory/package | Status | Use carefully |
-| --- | --- | --- |
-| `@miadi/jeremyai` | package exists but is `private: true` | workspace-only melodic resonator over `@miadi/ava8` |
-| `@miadi/hooks-artifact-composer` | package stub; no public-access publish marker in current metadata | contract/CLI intent for hook-event artifact composition |
-| `@miadi/musical-composition` | package exists; founding/studio artifact domain; no public-access publish marker in current metadata | use internally until release status is clarified |
-
-## Spec-covered workspace areas, not installable from registry unless package metadata appears
-
-`agent-pi`, `feedback`, `hello-world`, `hermes-conductor`, `miadi`, `ncp-story-studio`, `passages`, `stcbots`, `tide`, `tide-contract`, `webweave`, `workbench`.
-
-These can still have RISE notes, but an LLM must not tell users to `pnpm add @miadi/<dir>` unless a package manifest or registry package confirms it.
-
-## Relationship graph
-
-- Hooks chain: `hooks-core` → `hooks-gateway` / `hooks-interpreter`; `plan-insight` also consumes hooks-core.
-- Capture chain: `capture` → `capture-client` → `capture-service`; `capture-ui` wraps capture-client for React hosts.
-- Voice chain: `voice` → `voice-client` → `voice-mcp`.
-- Ava8 chain: `ava8-core` → `ava8-abcjs` → `ava8-react` → umbrella `ava8`; private `jeremyai` renders through `ava8`.
-- Memory/inquiry chain: `episodic-memory-schema` supports `inquiry-weave`, `composition-to-episode`, `capture`, and `plan-insight`.
-- Foundations chain: `foundations` and `foundations-wampum-narrative-engine` publish grounded research/foundation packets, not runtime orchestration.
-- Service utility: `node-service-kit` is used by deployable services such as capture-service.
-
-## RISE package rule
-
-RISE = Reverse-engineer, Intent-extract, Specify, Export.
-
-Spec pair convention:
-
-- `packages/<name>/rispecs/RISPEC.md` — behavior contract.
-- `packages/<name>/rispecs/README.rise.md` — quick install/use map.
-
-When a RISE note conflicts with package metadata, package metadata wins.
-
-## Expanded file
-
-Read `llms-full.txt` for exact package status classes, entrypoint patterns, CLI groups, and source-free usage limits.
+A RISE file is a behavior map, not a substitute for package metadata or source-level API documentation.
