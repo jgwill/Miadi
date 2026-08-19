@@ -17,6 +17,7 @@ import {
 } from "./artefact.js"
 import {
   AmbiguousEpisodeError,
+  anchorScaffoldIssue,
   EpisodeResolutionError,
   parseEpisodeName,
   resolveEpisode,
@@ -397,6 +398,10 @@ async function commandInquire(context: CommandContext): Promise<number> {
     now: context.now,
     dryRun,
   })
+  const issueAnchored =
+    newEpisodeSlug !== undefined && !dryRun && result.issue !== undefined
+      ? await anchorScaffoldIssue(episode.dir, result.issue)
+      : false
   const synced = newEpisodeSlug !== undefined
       ? await syncArtefact(artefact.dir, episode.dir, {
         dryRun,
@@ -428,7 +433,7 @@ async function commandInquire(context: CommandContext): Promise<number> {
     )
   }
 
-  emit(context, { vessel: artefact, related: result, synced, episodeRegistration }, [
+  emit(context, { vessel: artefact, related: result, issueAnchored, synced, episodeRegistration }, [
     ...(newEpisodeSlug !== undefined
       ? [`${dryRun ? "would scaffold" : "scaffolded"} episode: ${episode.dir}`]
       : []),
@@ -440,6 +445,7 @@ async function commandInquire(context: CommandContext): Promise<number> {
       : `artefact: ${artefact.dir}`,
     ...(createdVessel ? ["  (empty by design — the inquiry's content is yours to write)"] : []),
     ...relateLines(result, "woven"),
+    ...(issueAnchored ? [`episode issue anchor: ${result.issue}`] : []),
     ...(synced ? syncLines(synced) : []),
     ...(episodeRegistration
       ? [`episode registration: ${episodeRegistration.state} (${episodeRegistration.node_id})`]

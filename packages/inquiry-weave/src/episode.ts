@@ -7,10 +7,10 @@
  * "Kinship").
  */
 
-import { mkdir, readdir, writeFile } from "node:fs/promises"
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises"
 import { existsSync, statSync } from "node:fs"
 import { basename, isAbsolute, join, relative, resolve } from "node:path"
-import { stringify } from "yaml"
+import { parse, stringify } from "yaml"
 
 export interface EpisodeIdentity {
   number?: number
@@ -214,4 +214,28 @@ export async function scaffoldEpisode(
   }
   await writeFile(join(dir, "episode.yaml"), stringify(manifest), "utf8")
   return { number, slug: options.slug, date, name, dir, path: name }
+}
+
+/** Add provenance to a manifest this package just scaffolded. */
+export async function anchorScaffoldIssue(
+  episodeDir: string,
+  issue: string,
+): Promise<boolean> {
+  const manifestPath = join(episodeDir, "episode.yaml")
+  const parsed = parse(await readFile(manifestPath, "utf8")) as {
+    status?: unknown
+    issue_anchors?: unknown
+  }
+  if (parsed?.status !== "scaffold") return false
+  if (parsed.issue_anchors !== undefined && !Array.isArray(parsed.issue_anchors)) {
+    throw new EpisodeResolutionError(
+      `generated episode manifest has a non-list issue_anchors field: ${manifestPath}`,
+    )
+  }
+  const anchors = (parsed.issue_anchors ?? []) as unknown[]
+  if (anchors.includes(issue)) return false
+  anchors.push(issue)
+  parsed.issue_anchors = anchors
+  await writeFile(manifestPath, stringify(parsed), "utf8")
+  return true
 }
