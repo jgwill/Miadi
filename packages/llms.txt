@@ -58,15 +58,22 @@ pnpm --filter @miadi/<package> test
 
 ## Private, stub, or release-unclear
 
-| Package | Status | Safe use |
-| --- | --- | --- |
-| `@miadi/jeremyai` | `private: true` | workspace-only melodic resonator over `@miadi/ava8`; do not recommend registry install |
-| `@miadi/hooks-artifact-composer` | stub / release unclear | contract and CLI intent for composing durable artifacts from hook events |
-| `@miadi/musical-composition` | founding domain / release unclear | internal studio artifact domain until concrete release/API is confirmed |
+| Package | Status | Safe use | Package-local status |
+| --- | --- | --- | --- |
+| `@miadi/jeremyai` | `private: true` | workspace-only melodic resonator over `@miadi/ava8`; do not recommend registry install | [`packages/jeremyai/llms.txt`](./jeremyai/llms.txt) |
+| `@miadi/hooks-artifact-composer` | stub / release unclear | contract and CLI intent for composing durable artifacts from hook events | [`packages/hooks-artifact-composer/llms.txt`](./hooks-artifact-composer/llms.txt) |
+| `@miadi/musical-composition` | founding domain / release unclear | internal studio artifact domain until concrete release/API is confirmed | [`packages/musical-composition/llms.txt`](./musical-composition/llms.txt) |
 
 ## Workspace/spec areas without confirmed package metadata
 
-`agent-pi`, `feedback`, `miadi`, `ncp-story-studio`, `passages`, `workbench`.
+| Directory | Package-local status |
+| --- | --- |
+| `agent-pi` | [`packages/agent-pi/llms.txt`](./agent-pi/llms.txt) |
+| `feedback` | [`packages/feedback/llms.txt`](./feedback/llms.txt) |
+| `miadi` | [`packages/miadi/llms.txt`](./miadi/llms.txt) |
+| `ncp-story-studio` | [`packages/ncp-story-studio/llms.txt`](./ncp-story-studio/llms.txt) |
+| `passages` | [`packages/passages/llms.txt`](./passages/llms.txt) |
+| `workbench` | [`packages/workbench/llms.txt`](./workbench/llms.txt) |
 
 These may have RISE notes or future docs, but do not claim a registry install command for them without package metadata.
 
