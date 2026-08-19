@@ -1,86 +1,90 @@
 # Miadi
 
-> A Next.js 16 narrative platform with 40+ routes, 107 MCP tools, A2A messaging, Redis-backed memory, GitHub webhook ETL, three-universe agent architecture (Engineer/Ceremony/Story Engine), and ceremony-grounded workflows for creative-oriented development.
+> Compact Context7 / LLM package map for the Miadi monorepo. Use `llms-full.txt` for expanded package guidance.
 
-**Version:** 2.1.0
-**Language:** TypeScript (Next.js 16, App Router)
-**License:** MIT
-**Published at:** https://docs.miadi.jgwill.com
+Miadi is a relational AI software-factory package lattice: orchestration, hooks, capture, voice, music, inquiry, story, memory, and developer workbench surfaces.
 
-## Core Systems
+## Install rule
 
-- [Memory System](./rispecs/Memory_Spiral_Architecture.spec.md): Redis-backed key-value with spiral depth, TTL, pattern awareness
-- [MCP Server](./rispecs/mcp-server/00-mcp-server-master.spec.md): 107 tools across 17 categories, role-based access, 7 agent roles
-- [Workflow Engine](./rispecs/edgehub-ava/workflow-engine/): GitHub event ETL, QSTASH integration, autonomous processing
-- [Live Story Monitor](./rispecs/live-story-monitor/): Three-universe narrative dashboard (Engineer × Ceremony × Story Engine)
-- [Ceremony Spiral API](./rispecs/Ceremony_Spiral_API.spec.md): GitHub sync with ceremonial meaning framework
+External consumer, when published:
 
-## Agent Architecture
+```bash
+pnpm add @miadi/<package>
+npm install @miadi/<package>
+```
 
-- [Agent System](./rispecs/edgehub-ava/agent-system/): Multi-agent personas (Mia, Miette, ResoNova, Seraphine)
-- [A2A Messaging](./A2A_QUICK_START.md): Agent-to-Agent protocol for inter-session communication
-- [Cross-Attention Narrative Memory](./rispecs/cross-attention-narrative-memory/): Shared memory across agent sessions
+Workspace consumer:
 
-## miadi-code — Terminal Agent
+```bash
+pnpm -w add @miadi/<package>@workspace:* --filter <consumer-package>
+```
 
-- [miadi-code SPEC](./rispecs/miadi-code/SPEC.md): Three-Universe Terminal Agent with interactive chat, STC management, narrative continuity
-- [PDE Module](./rispecs/miadi-code/pde/SPEC.md): 5-layer Prompt Decomposition Engine (intent extraction → dependency analysis → Medicine Wheel mapping → workflow generation → execution planning)
-- [Dashboard TUI](./rispecs/miadi-code/dashboard/): Interactive terminal dashboard
-- [Multiline Input](./rispecs/miadi-code/multiline-input/): Rich multiline input with Ctrl+J
-- [STC Management](./rispecs/miadi-code/stc/): Structural Tension Chart file management
+Always check `packages/<package>/package.json` before claiming exact publication status.
 
-## miadi-code-pde — MCP Integration
+## RISE package rule
 
-- [miadi-code-pde](./rispecs/miadi-code-pde/): PDE as MCP tool mirroring mcp-pde via Miadi API, with Redis storage for cross-session partner access
-- [PDE+Structural-Thinking Integration](./rispecs/miadi-code-pde/pde-structural-thinking-automation.rispec.md): Full automation of PDE decomposition + structural-thinking validation at server level
+Each live `packages/*` directory has a pair:
 
-## MCP Skills
+- `packages/<package>/rispecs/RISPEC.md` — behavior contract.
+- `packages/<package>/rispecs/README.rise.md` — quick install/use map.
 
-- [Skills Master](./rispecs/skills/mcp/00-mcp-skills-master.spec.md): 10 Gemini Skills for MCP tool orchestration
-- [Core Concepts](./rispecs/skills/mcp/01-core-concepts.spec.md): Memory I/O foundation
-- [Session Management](./rispecs/skills/mcp/02-session-management.spec.md): Interaction containers
-- [Narrative Creation](./rispecs/skills/mcp/03-narrative-creation.spec.md): Story and audio generation
-- [Ceremonial Memory](./rispecs/skills/mcp/04-ceremonial-memory.spec.md): Relational/spiritual memory layers
-- [GitHub Narrative Bridge](./rispecs/skills/mcp/05-github-narrative-bridge.spec.md): External events → internal narrative
-- [STC](./rispecs/skills/mcp/06-stc.spec.md): Goals and outcome tracking
-- [Advanced Data Structures](./rispecs/skills/mcp/07-advanced-data-structures.spec.md): Specialized formats
-- [Research Analysis](./rispecs/skills/mcp/08-research-analysis.spec.md): Deep synthesized research
-- [System Intelligence](./rispecs/skills/mcp/09-system-intelligence.spec.md): Ecosystem monitoring
-- [Advanced Integrations](./rispecs/skills/mcp/10-advanced-integrations.spec.md): External system interfaces
+RISE means Reverse-engineer, Intent-extract, Specify, Export. These specs export public package motion, not private prompts or machine-local state.
 
-## Data Structures
+## Package catalog
 
-- [Cluster Search](./rispecs/edgehub-ava/cluster-search/): Visual key discovery and exploration (70% complete)
-- [Redstones](./rispecs/edgehub-ava/redstones/): Key-value navigation system
-- [Lattices](./app/lattices/): Structured data visualization
+| Package | Install | Why | RISE pair |
+| --- | --- | --- | --- |
+| `@miadi/a2a-contracts` | `pnpm add @miadi/a2a-contracts` | agent-to-agent messages, capabilities, and handoffs | [`RISPEC`](packages/a2a-contracts/rispecs/RISPEC.md) / [`RISE`](packages/a2a-contracts/rispecs/README.rise.md) |
+| `@miadi/agent-pi` | `pnpm add @miadi/agent-pi` | bounded agent participation loops | [`RISPEC`](packages/agent-pi/rispecs/RISPEC.md) / [`RISE`](packages/agent-pi/rispecs/README.rise.md) |
+| `@miadi/ava8-abcjs` | `pnpm add @miadi/ava8-abcjs` | ABC notation bridge for Ava8 | [`RISPEC`](packages/ava8-abcjs/rispecs/RISPEC.md) / [`RISE`](packages/ava8-abcjs/rispecs/README.rise.md) |
+| `@miadi/ava8-core` | `pnpm add @miadi/ava8-core` | Ava8 musical/orchestration primitives | [`RISPEC`](packages/ava8-core/rispecs/RISPEC.md) / [`RISE`](packages/ava8-core/rispecs/README.rise.md) |
+| `@miadi/ava8-react` | `pnpm add @miadi/ava8-react` | React bindings for Ava8 interfaces | [`RISPEC`](packages/ava8-react/rispecs/RISPEC.md) / [`RISE`](packages/ava8-react/rispecs/README.rise.md) |
+| `@miadi/ava8` | `pnpm add @miadi/ava8` | Ava8 public entrypoint | [`RISPEC`](packages/ava8/rispecs/RISPEC.md) / [`RISE`](packages/ava8/rispecs/README.rise.md) |
+| `@miadi/capture-client` | `pnpm add @miadi/capture-client` | client capture helpers | [`RISPEC`](packages/capture-client/rispecs/RISPEC.md) / [`RISE`](packages/capture-client/rispecs/README.rise.md) |
+| `@miadi/capture-service` | `pnpm add @miadi/capture-service` | server capture ingestion | [`RISPEC`](packages/capture-service/rispecs/RISPEC.md) / [`RISE`](packages/capture-service/rispecs/README.rise.md) |
+| `@miadi/capture-ui` | `pnpm add @miadi/capture-ui` | capture review interface | [`RISPEC`](packages/capture-ui/rispecs/RISPEC.md) / [`RISE`](packages/capture-ui/rispecs/README.rise.md) |
+| `@miadi/capture` | `pnpm add @miadi/capture` | capture subsystem entrypoint | [`RISPEC`](packages/capture/rispecs/RISPEC.md) / [`RISE`](packages/capture/rispecs/README.rise.md) |
+| `@miadi/composition-to-episode` | `pnpm add @miadi/composition-to-episode` | music/composition to chronicle episode bridge | [`RISPEC`](packages/composition-to-episode/rispecs/RISPEC.md) / [`RISE`](packages/composition-to-episode/rispecs/README.rise.md) |
+| `@miadi/episodic-memory-schema` | `pnpm add @miadi/episodic-memory-schema` | portable episode and memory schemas | [`RISPEC`](packages/episodic-memory-schema/rispecs/RISPEC.md) / [`RISE`](packages/episodic-memory-schema/rispecs/README.rise.md) |
+| `@miadi/feedback` | `pnpm add @miadi/feedback` | feedback loop contracts | [`RISPEC`](packages/feedback/rispecs/RISPEC.md) / [`RISE`](packages/feedback/rispecs/README.rise.md) |
+| `@miadi/foundations-wampum-narrative-engine` | `pnpm add @miadi/foundations-wampum-narrative-engine` | narrative belt/relationship foundation | [`RISPEC`](packages/foundations-wampum-narrative-engine/rispecs/RISPEC.md) / [`RISE`](packages/foundations-wampum-narrative-engine/rispecs/README.rise.md) |
+| `@miadi/foundations` | `pnpm add @miadi/foundations` | shared foundation primitives | [`RISPEC`](packages/foundations/rispecs/RISPEC.md) / [`RISE`](packages/foundations/rispecs/README.rise.md) |
+| `@miadi/hello-world` | `pnpm add @miadi/hello-world` | package pattern smoke test | [`RISPEC`](packages/hello-world/rispecs/RISPEC.md) / [`RISE`](packages/hello-world/rispecs/README.rise.md) |
+| `@miadi/hermes-conductor` | `pnpm add @miadi/hermes-conductor` | routing and orchestration conductor | [`RISPEC`](packages/hermes-conductor/rispecs/RISPEC.md) / [`RISE`](packages/hermes-conductor/rispecs/README.rise.md) |
+| `@miadi/hooks-artifact-composer` | `pnpm add @miadi/hooks-artifact-composer` | hook events to durable artifacts | [`RISPEC`](packages/hooks-artifact-composer/rispecs/RISPEC.md) / [`RISE`](packages/hooks-artifact-composer/rispecs/README.rise.md) |
+| `@miadi/hooks-core` | `pnpm add @miadi/hooks-core` | canonical hook taxonomy/envelope/adapters/sinks | [`RISPEC`](packages/hooks-core/rispecs/RISPEC.md) / [`RISE`](packages/hooks-core/rispecs/README.rise.md) |
+| `@miadi/hooks-gateway` | `pnpm add @miadi/hooks-gateway` | hook ingress validation/routing | [`RISPEC`](packages/hooks-gateway/rispecs/RISPEC.md) / [`RISE`](packages/hooks-gateway/rispecs/README.rise.md) |
+| `@miadi/hooks-interpreter` | `pnpm add @miadi/hooks-interpreter` | hook envelopes to agent-readable meaning | [`RISPEC`](packages/hooks-interpreter/rispecs/RISPEC.md) / [`RISE`](packages/hooks-interpreter/rispecs/README.rise.md) |
+| `@miadi/inquiry-weave` | `pnpm add @miadi/inquiry-weave` | IAIP inquiry, GitHub issue, and episode relations | [`RISPEC`](packages/inquiry-weave/rispecs/RISPEC.md) / [`RISE`](packages/inquiry-weave/rispecs/README.rise.md) |
+| `@miadi/jeremyai` | `pnpm add @miadi/jeremyai` | musical reasoning embodiment | [`RISPEC`](packages/jeremyai/rispecs/RISPEC.md) / [`RISE`](packages/jeremyai/rispecs/README.rise.md) |
+| `@miadi/miadi` | `pnpm add @miadi/miadi` | root orchestration entrypoint | [`RISPEC`](packages/miadi/rispecs/RISPEC.md) / [`RISE`](packages/miadi/rispecs/README.rise.md) |
+| `@miadi/miette-echo` | `pnpm add @miadi/miette-echo` | relational/emotional explanation layer | [`RISPEC`](packages/miette-echo/rispecs/RISPEC.md) / [`RISE`](packages/miette-echo/rispecs/README.rise.md) |
+| `@miadi/musical-composition` | `pnpm add @miadi/musical-composition` | composition motifs and artifact contracts | [`RISPEC`](packages/musical-composition/rispecs/RISPEC.md) / [`RISE`](packages/musical-composition/rispecs/README.rise.md) |
+| `@miadi/ncp-story-studio` | `pnpm add @miadi/ncp-story-studio` | narrative continuity/story studio workflows | [`RISPEC`](packages/ncp-story-studio/rispecs/RISPEC.md) / [`RISE`](packages/ncp-story-studio/rispecs/README.rise.md) |
+| `@miadi/node-service-kit` | `pnpm add @miadi/node-service-kit` | Node service utilities | [`RISPEC`](packages/node-service-kit/rispecs/RISPEC.md) / [`RISE`](packages/node-service-kit/rispecs/README.rise.md) |
+| `@miadi/passages` | `pnpm add @miadi/passages` | passage extraction/projection/navigation | [`RISPEC`](packages/passages/rispecs/RISPEC.md) / [`RISE`](packages/passages/rispecs/README.rise.md) |
+| `@miadi/plan-insight` | `pnpm add @miadi/plan-insight` | planning summaries and handoff maps | [`RISPEC`](packages/plan-insight/rispecs/RISPEC.md) / [`RISE`](packages/plan-insight/rispecs/README.rise.md) |
+| `@miadi/stcbots` | `pnpm add @miadi/stcbots` | STC bot integration surfaces | [`RISPEC`](packages/stcbots/rispecs/RISPEC.md) / [`RISE`](packages/stcbots/rispecs/README.rise.md) |
+| `@miadi/tide-contract` | `pnpm add @miadi/tide-contract` | Tide schemas/contracts | [`RISPEC`](packages/tide-contract/rispecs/RISPEC.md) / [`RISE`](packages/tide-contract/rispecs/README.rise.md) |
+| `@miadi/tide` | `pnpm add @miadi/tide` | semantic flow/state transition runtime | [`RISPEC`](packages/tide/rispecs/RISPEC.md) / [`RISE`](packages/tide/rispecs/README.rise.md) |
+| `@miadi/voice-client` | `pnpm add @miadi/voice-client` | voice publish/playback client helpers | [`RISPEC`](packages/voice-client/rispecs/RISPEC.md) / [`RISE`](packages/voice-client/rispecs/README.rise.md) |
+| `@miadi/voice-mcp` | `pnpm add @miadi/voice-mcp` | MCP adapter for voice tools | [`RISPEC`](packages/voice-mcp/rispecs/RISPEC.md) / [`RISE`](packages/voice-mcp/rispecs/README.rise.md) |
+| `@miadi/voice` | `pnpm add @miadi/voice` | voice subsystem entrypoint | [`RISPEC`](packages/voice/rispecs/RISPEC.md) / [`RISE`](packages/voice/rispecs/README.rise.md) |
+| `@miadi/webweave` | `pnpm add @miadi/webweave` | web traversal/context weaving | [`RISPEC`](packages/webweave/rispecs/RISPEC.md) / [`RISE`](packages/webweave/rispecs/README.rise.md) |
+| `@miadi/workbench` | `pnpm add @miadi/workbench` | developer workbench | [`RISPEC`](packages/workbench/rispecs/RISPEC.md) / [`RISE`](packages/workbench/rispecs/README.rise.md) |
 
-## Specifications (RISE Framework)
+## Bundles
 
-- [Architecture Diagrams](./rispecs/Architecture_Diagrams.md): System architecture visualizations
-- [Implementation Summary](./rispecs/Implementation_Summary.md): Phase status across all systems
-- [RAG Vector Store](./rispecs/RAG_Vector_Store.spec.md): Vector search specification
-- [Storytelling Integration](./rispecs/Storytelling_Integration.spec.md): Story generation pipeline
-- [SpecLang L1](./rispecs/Miadi_SpecLang_Draft_L1.md): Platform specification language draft
-- [SpecLang L2](./rispecs/Miadi_SpecLang_Draft_L2.md): Extended specification language
+- Hooks: `@miadi/hooks-core`, `@miadi/hooks-gateway`, `@miadi/hooks-interpreter`, `@miadi/hooks-artifact-composer`.
+- Capture: `@miadi/capture`, `@miadi/capture-client`, `@miadi/capture-service`, `@miadi/capture-ui`.
+- Voice: `@miadi/voice`, `@miadi/voice-client`, `@miadi/voice-mcp`.
+- Music/Ava8: `@miadi/ava8`, `@miadi/ava8-core`, `@miadi/ava8-react`, `@miadi/ava8-abcjs`, `@miadi/musical-composition`, `@miadi/composition-to-episode`.
+- Narrative/memory/inquiry: `@miadi/episodic-memory-schema`, `@miadi/inquiry-weave`, `@miadi/passages`, `@miadi/ncp-story-studio`, `@miadi/foundations-wampum-narrative-engine`.
+- Runtime/orchestration: `@miadi/miadi`, `@miadi/agent-pi`, `@miadi/hermes-conductor`, `@miadi/tide`, `@miadi/tide-contract`, `@miadi/a2a-contracts`.
+- Dev support: `@miadi/node-service-kit`, `@miadi/workbench`, `@miadi/hello-world`, `@miadi/plan-insight`, `@miadi/feedback`, `@miadi/webweave`, `@miadi/stcbots`.
 
-## Documentation
+## High-signal docs
 
-- [llms-full.txt](./llms-full.txt): Comprehensive reference with code examples and full API
-- [CLAUDE.md](./CLAUDE.md): Development guidance for AI agents
-- [A2A Quick Start](./A2A_QUICK_START.md): Agent-to-Agent messaging guide
-
-## Key Concepts
-
-- **Three Universes**: Engineer (technical precision), Ceremony (collaborative ritual), Story Engine (narrative coherence)
-- **Four Directions**: East 🌅 (Vision) → South 🔥 (Analysis) → West 🌊 (Validation) → North ❄️ (Action)
-- **Narrative Memory**: Every interaction creates story beats, not just data entries
-- **Ceremony Phases**: Opening → Council → Integration → Closure (maps to Four Directions)
-- **Structural Tension**: Desired outcome vs current reality — drives advancing patterns, not problem-solving
-- **RISE Framework**: Reverse-engineer → Intent-extract → Specify → Export
-
-## Related
-
-- [PDE-MCP](https://docs.workspace.jgwill.com/llms.txt): Standalone Prompt Decomposition Engine
-- [Medicine Wheel](https://docs.medicine-wheel.jgwill.com/llms.txt): Four Directions ontology framework
-- [Creative Orientation Framework](https://llms.jgwill.com): Foundational structural dynamics methodology
-- [Structural Thinking](https://llms.jgwill.com/llms-structural-thinking-opus-4-6-raw.txt): LLM guide to Fritz's structural observation
+- Expanded index: [`llms-full.txt`](llms-full.txt)
+- Root README: [`README.md`](README.md)
+- Package agent guidance: [`packages/AGENTS.md`](packages/AGENTS.md), [`packages/CLAUDE.md`](packages/CLAUDE.md)
