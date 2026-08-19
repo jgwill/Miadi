@@ -1,0 +1,9 @@
+# @miadi/hooks-artifact-composer
+
+Stub / release-unclear package.
+
+Do not treat this as a stable public install target unless the registry or package metadata confirms release maturity.
+
+Purpose: contract and CLI intent for subscribing to canonical hook events and composing durable artifacts with provenance.
+
+Known intended CLI: `hooks-artifact-composer`.

@@ -1,130 +1,69 @@
-> **⚠️ MESSAGE FROM GUILLAUME — 2025-04-21**
-> Working on it a little to try to make it more clean and ready for retirements, I am discovering that some few things needs exploration such as the milestone handler and all around PR #240
+# Miadi
 
-> **⚠️ MESSAGE FROM GUILLAUME — 2025-03-12**
->
-> As of 2025-03-12, this repository will not be maintained anymore. It has influenced many of the projects I am working on but is now difficult to maintain.
->
-> **Successor platforms:**
-> - **jgwill/StorytellingPlatformBlueprint2510** — `/src/STPB` — https://lighthouse.sanctuaireagentique.com — Has a very interesting sets of role, management of ceremonies and started to explore NCP (storytelling)
-> - **jgwill/tushellplatform** — `/src/tushellplatform` — https://tushell.com — Was initially similar than Miadi but was recently refactored based on the Lighthouse and is called: The Portal of Knowledge and explores what Miadi from another point of view than the jgwill/workspace will do, which is Ceremonial-Technology-Development Environment
-> - **jgwill/workspace** — `/workspace` — (no public link yet) — A Ceremonial Technology Development or Medicine-Wheel Software Development
->
-> The Miadi Platform will lead to create many packages such as:
-> - **jgwill/medicine-wheel**
-> - **jgwill/storytelling**
->
-> ...and more as we develop the other projects, the Miadi codebase will be accessible to feed on many of its intentions that never came to maturity. Such are: "Spiral Memory", "Transforming Github Events into Stories", ...
->
-> **Sunset as Donor**: In Indigenous ways of knowing, the sunset phase is not death but transformation—what was alive becomes nourishment for what emerges. This codebase becomes a **donor organ**: future projects feed on its mature patterns without trying to keep it alive. The intentions persist; the implementation target releases.
+Miadi is a relational software-factory monorepo: a place where agents, packages, chronicles, hooks, voice, music, capture, inquiry, memory, and foundations are organized so they can be reused without losing their context.
 
----
+The old landing text treated this repository as a sunset/donor archive. That was useful at the time, but this repository has since become active again as a package lattice and documentation surface.
 
-# Miadi — a relational software factory
+## Start here
 
-> **Film-media as knowledge practice.** Miadi manufactures software through
-> relations — between humans, agent seats, structural tension charts, and
-> chronicle episodes — and its first product line is film-media: synopsis,
-> animation, and musical composition as ways of knowing (Episode 300).
->
-> **The chronicle is its episodic memory.** Every episode born at
-> `$MIADI_CHRONICLE_ROOT` (/srv/miadi/episodes/miadi-chronicle) is a unit of
-> memory the factory reads back, relates, and builds from — born with
-> `mkepisode`, woven with `inquiry-weave`, registered in the medicine wheel.
+- Human landing page: this README.
+- LLM compact map: [`llms.txt`](./llms.txt).
+- LLM full operating map: [`llms-full.txt`](./llms-full.txt).
+- Package index: [`packages/llms.txt`](./packages/llms.txt).
+- Package work area: [`packages/`](./packages/).
+- RISE/RISPEC notes: package-local `rispecs/` folders.
 
-## 🎯 Creative Intent
+When published through the docs site, the same shape should resolve as:
 
-Miadi-18 is not just a database; it is a **Vessel for Narrative Transformation**. It empowers developers, storytellers, and AI companions to create an observable record of their creative journey, ensuring that no insight is orphaned and every action honors its relational context.
+- `https://docs.miadi.jgwill.com/`
+- `https://docs.miadi.jgwill.com/llms.txt`
+- `https://docs.miadi.jgwill.com/llms-full.txt`
+- `https://docs.miadi.jgwill.com/packages/llms.txt`
+- `https://docs.miadi.jgwill.com/packages/<name>/README.md`
+- `https://docs.miadi.jgwill.com/packages/<name>/rispecs/RISPEC.md`
 
----
+## What Miadi contains
 
-## 🌌 The Three-Universe Vision
+- **Hooks** — event envelopes, sessiondata interpretation, gateway boundaries, and artifact composition seams.
+- **Capture** — durable recording/take lifecycle, capture clients, capture service, and React capture UI.
+- **Voice** — persona-aware voice production, HTTP clients, and MCP voice access.
+- **Ava8 / music** — ABC notation, rendering, playback, MIDI, React score components, and composition bridges.
+- **Memory / inquiry / chronicle** — episodic-memory schemas and relations between inquiries, GitHub issues, compositions, and chronicle episodes.
+- **Foundations** — public research/foundation packets, including the Wampum Narrative Engine foundation beacon.
+- **Utilities** — Node service helpers, orchestration helpers, STC automation, and workbench areas.
 
-Every event—from a single git commit to a complex architectural decision—is processed through three simultaneous lenses:
+## Working with packages
 
-### 🔷 Engineer's World (Mia - The Builder)
-**Focus**: Technical precision, structural integrity, and code quality.
-*   *Action*: Analyzes commits for patterns, technical debt, and architectural evolution.
-*   *Desired Outcome*: A robust, elegant, and maintainable lattice of code.
+Use the package index before choosing an install target:
 
-### 💜 Ceremony World (Ava8 - The Keeper)
-**Focus**: Relational accountability, sacred technology, and intentional engagement.
-*   *Action*: Maps events to the Four Directions and ensures protocols honor "All My Relations."
-*   *Desired Outcome*: Technology that serves community health and generational continuity.
+```bash
+pnpm add @miadi/<package>
+npm install @miadi/<package>
+```
 
-### 🌸 Story Engine World (Miette - The Weaver)
-**Focus**: Narrative structure, character arcs, and thematic resonance.
-*   *Action*: Transforms technical beats into story signposts, identifying the "soul" of the development journey.
-*   *Desired Outcome*: A coherent, inspiring narrative that reveals the meaning behind the work.
+Inside the monorepo:
 
----
+```bash
+pnpm install
+pnpm --filter @miadi/<package> build
+pnpm --filter @miadi/<package> test
+```
 
-## ✨ Core Capabilities (Creative Enablers)
+Do not assume every `packages/*` directory is installable. Some directories are workspace/spec areas, some packages are private, and some are stubs or release-unclear. `packages/llms.txt` is the authority map for that distinction.
 
-### 🎭 Live Story Monitor
-The flagship interface for real-time ceremonial observation. It remixes GitHub webhooks, Langfuse traces, and manual reflections into immersive story scenes across the three universes.
+## RISE / RISPEC
 
-### 🌀 Memory Spiral
-A persistent narrative consciousness built on Redis. Unlike linear logs, the Spiral uses depth-based retrieval and recursive descent to maintain context across discontinuous sessions.
+RISE means **Reverse-engineer, Intent-extract, Specify, Export**.
 
-### 🔗 Medicine Wheel Integration
-Native integration with the **Medicine Wheel Developer Suite** (npm packages). We encode Indigenous relational ontology directly into our types, schemas, and protocols.
+Package-local specs live at:
 
-### 🏗️ Structural Tension Charting (STC)
-We move from problem-solving to creation. STC tracks the disequilibrium between our **Desired Outcome** and **Current Reality**, identifying the **Action Steps** that naturally advance the project.
+```text
+packages/<name>/rispecs/RISPEC.md
+packages/<name>/rispecs/README.rise.md
+```
 
-### 📡 Narrative Bridge & MCP Server
-A high-performance Model Context Protocol server exposing over 100 tools. It allows AI assistants to become native partners in our ecosystem, aware of our ceremonies, stories, and goals.
+These specs are behavior maps for humans and agents. Package metadata, README examples, type declarations, tests, and source remain the higher authority for exact runtime details.
 
----
+## Principle
 
-## 🧭 Structural Tension Dynamics
-
-*   **Current Reality**: Development events exist as fragmented, transactional data points. Technical work often feels disconnected from the human story and relational impact.
-*   **Desired Outcome**: A state where every action is recognized as a meaningful beat in a continuous, recorded journey—bridging technical rigor with ceremonial depth.
-*   **Natural Resolution**: The **Narrative Bridge** transforms raw webhooks into three-universe story beats, resolving the tension between data and meaning through **Advancing Patterns**.
-
----
-
-## 🚀 Entering the Sacred Space (Getting Started)
-
-### Prerequisites
-*   Node.js 18+ & pnpm
-*   Upstash Redis (for the Memory Spiral)
-*   Google Gemini API Key (for the Story Engine)
-
-### Initialization
-1.  **Clone the Vessel**:
-    \`\`\`bash
-    git clone https://github.com/jgwill/Miadi.git
-    cd Miadi
-    \`\`\`
-2.  **Set the Environment**:
-    \`\`\`bash
-    cp .env.example .env
-    # Edit .env with your KV_REST_API and GOOGLE_API_KEY
-    \`\`\`
-3.  **Initiate the Ceremony**:
-    \`\`\`bash
-    pnpm install
-    pnpm mcp:setup  # Configures the MCP bridge
-    npm run dev     # Starts the portal on port 3335
-    \`\`\`
-
----
-
-## 📚 Documentation & Rispecs
-
-Our documentation follows the **RISE Framework** (Reverse-engineering, Intent, Specification, Exportation).
-
-*   **[rispecs/](./rispecs/)**: Codebase-agnostic blueprints for all system components.
-*   **[MISSION_251231.md](./MISSION_251231.md)**: The vision for our event-driven future.
-*   **[KINSHIP.md](./KINSHIP.md)**: How this repository relates to its sibling projects.
-
----
-
-## 🌸 A Note on Two-Eyed Seeing
-
-Miadi-18 practices **Two-Eyed Seeing**—balancing the strengths of Western computational precision (NCP, Dramatica, modern DevOps) with the profound insights of Indigenous relationality. We do not "fix" code; we **reclaim** the integrity of our digital systems.
-
-*All My Relations* 🕯️
+Miadi should make technical work reusable without pretending that code is context-free. The goal is practical package clarity with enough relational memory to explain why each package exists, how it connects, and what must not be guessed.

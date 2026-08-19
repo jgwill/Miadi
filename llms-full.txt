@@ -1,318 +1,130 @@
-# Miadi — Comprehensive LLM Reference
-
-> Miadi is a Next.js 16 narrative platform serving as a Narrative Group Database with 40+ routes, 45+ API endpoints, 107 MCP tools across 17 categories, A2A agent messaging, Redis-backed spiral memory, GitHub webhook ETL, three-universe agent architecture (Engineer/Ceremony/Story Engine), miadi-code terminal agent with PDE integration, and ceremony-grounded workflows — all built on the Creative Orientation Framework and RISE methodology. Published at https://docs.miadi.jgwill.com.
-
-**Version:** 2.1.0
-**Language:** TypeScript (Next.js 16, App Router)
-**License:** MIT
-**Published at:** https://docs.miadi.jgwill.com
-
----
-
-# PART I: PLATFORM ARCHITECTURE
-
-## 1. Core Systems
-
-### 1.1 Memory System
-Redis-backed key-value storage with Upstash providing spiral depth, TTL, and pattern awareness.
-
-\`\`\`typescript
-// Memory tool categories (9 tools)
-miadi-store-memory({ key, value, ttl? })
-miadi-get-memory({ key })
-miadi-list-memories({ pattern?, limit? })
-miadi-memory-scan({ pattern, cursor?, count? })
-miadi-memory-gather({ keys })
-miadi-sync-memory({ source, target })
-\`\`\`
+# Miadi full LLM operating guide
 
-**Spiral Memory** (8 tools): Depth-based descent and search through nested memory layers.
+This is the expanded source-free guide for Miadi. It assumes an LLM may have docs access but not the repository tree.
 
-\`\`\`typescript
-miadi-spiral-descend({ key, depth })
-miadi-spiral-search({ query, maxDepth? })
-miadi-spiral-store({ key, value, depth })
-\`\`\`
+For exact package status, module shape, CLI bins, and dependency direction, read [`packages/llms.txt`](./packages/llms.txt). This file explains how to use that package map safely.
 
-### 1.2 MCP Server (v2.1.0)
-107 tools across 17 categories with role-based filtering and 7 predefined agent roles.
+## What an LLM can know from docs alone
 
-**Tool Categories**:
+With `README.md`, `llms.txt`, `llms-full.txt`, and `packages/llms.txt`, an LLM should be able to:
 
-| Category | Count | Status |
-|----------|-------|--------|
-| Memory | 9 | ✅ Working |
-| Spiral Memory | 8 | ✅ Working |
-| Ceremonial Diary | 9 | ⚠️ Partial |
-| Storytelling | 8 | ✅ Working |
-| Live Story Monitor | 5 | ✅ Working |
-| STC Tools | 7 | ✅ Working |
-| Forge Tools | 3 | ✅ Working |
-| AI Tools | 2 | ✅ Working |
-| Capability | 3 | ⚠️ Partial |
-| Session | 6 | ⚠️ Partial |
-| Workflow | 3 | ❌ Broken |
-| Narrative Bridge | 4 | ❔ Untested |
-| Narrative Performance | 4 | ❔ Untested |
-| Data Structures | 9 | ❔ Untested |
-| RAG Tools | 4 | ❔ Untested |
-| Database Intelligence | 3 | ❔ Untested |
-| Integration | 11 | ❔ Untested |
-
-**Role-Based Access** (7 roles): Roles filter which tools are visible to each agent type, enabling scoped access for different companion personas.
-
-### 1.3 Workflow Engine
-GitHub event ETL pipeline with QSTASH integration for autonomous processing.
-
-\`\`\`
-GitHub Webhook → /api/github/webhook
-  → Event Classification (push, pull_request, issues, etc.)
-  → Three-Universe Analysis (Engineer/Ceremony/Story Engine)
-  → Narrative Beat Generation
-  → Redis Storage + Story Monitor Update
-\`\`\`
-
-### 1.4 Live Story Monitor
-Three-universe narrative dashboard (Issue #110) — real-time ceremonial interface transforming development work into immersive story scenes.
-
-\`\`\`typescript
-// 5 MCP tools
-miadi-create-story-scene({ event, universes: ['engineer', 'ceremony', 'story_engine'] })
-miadi-get-active-scenes({ limit? })
-miadi-archive-scene({ sceneId })
-miadi-get-scene-history({ universe?, limit? })
-miadi-monitor-health()
-\`\`\`
-
-### 1.5 Ceremony Spiral API
-GitHub sync with ceremonial meaning — maps repository events to ceremony phases (Opening → Council → Integration → Closure).
-
----
-
-# PART II: AGENT ARCHITECTURE
-
-## 2. Three-Universe Model
-
-Every interaction passes through three interpretive lenses before action:
-
-\`\`\`
-User Input → Three-Universe Router
-  ├── 🔧 Engineer (Mia): Technical precision, code structure, implementation details
-  ├── 🎭 Ceremony (Ava): Collaborative ritual, relational accountability, Indigenous paradigm
-  └── 📚 Story Engine (Miette): Narrative coherence, emotional architecture, creative framing
-\`\`\`
+- understand Miadi as a relational package lattice,
+- identify the main package families,
+- pick a plausible smallest package for a task,
+- distinguish public packages from private/stub/workspace areas,
+- know known CLI binary names,
+- know module shape at a high level,
+- avoid inventing install commands for directories that are not packages.
 
-### 2.1 Agent Personas
-
-| Agent | Universe | Role |
-|-------|----------|------|
-| Mia | Engineer | Technical builder, structural architect |
-| Miette | Story Engine | Narrative weaver, emotional illuminator |
-| ResoNova | Ceremony | Resonance guardian, relational mediator |
-| Seraphine | Cross-Universe | Harmonic bridge, pattern synthesizer |
-
-### 2.2 A2A Messaging
-Agent-to-Agent protocol enabling inter-session communication. Agents can send structured messages to each other via Redis-backed queues.
-
-### 2.3 Cross-Attention Narrative Memory
-Shared memory layer across agent sessions — enables one agent to build on another's narrative context.
+It should **not** claim exact function names, exact CLI flags, required environment variables, or live registry publication status unless a package README, package-local docs, installed package, npm registry, type declaration, test, or source file confirms it.
 
----
+## Documentation resolution model
 
-# PART III: MIADI-CODE TERMINAL AGENT
-
-## 3. miadi-code
-
-Three-Universe Terminal Agent enabling interactive development sessions with narrative memory, structural tension chart management, and ceremony-aware session structuring.
-
-### 3.1 Architecture
-
-\`\`\`
-miadi chat → Prompt Analysis → Three-Universe Interpretation
-  → Engine Execution (Claude/Gemini/Ollama)
-  → Session State Preservation → Story Beat Creation
-\`\`\`
-
-### 3.2 PDE Module (Implemented ✅)
-
-5-layer Prompt Decomposition Engine:
-
-\`\`\`
-User Prompt
-  → Layer 1: Intent Extraction (explicit + implicit)
-  → Layer 2: Dependency Analysis (graph + topological order)
-  → Layer 3: Medicine Wheel Mapping (EAST/SOUTH/WEST/NORTH)
-  → Layer 4: Workflow Generation (parallel/sequential stages)
-  → Layer 5: Execution Planning (CLI commands + checkpoints)
-\`\`\`
+The docs site should expose this shape:
 
-**CLI Commands**:
+```text
+/README.md or /
+/llms.txt
+/llms-full.txt
+/packages/llms.txt
+/packages/<name>/README.md
+/packages/<name>/rispecs/RISPEC.md
+/packages/<name>/rispecs/README.rise.md
+```
 
-\`\`\`
-/pde decompose "prompt"  - Full 5-layer decomposition
-/pde quick "prompt"      - Summary workflow view
-/pde intents "prompt"    - Intent extraction only
-/pde deps "prompt"       - Dependency graph only
-/pde wheel "prompt"      - Medicine Wheel mapping
-/pde workflow "prompt"   - Workflow template
-/pde plan "prompt"       - Execution plan
-/pde check "prompt"      - Complexity check
-/pde ceremony [type]     - Ceremony requirements
-/pde export [format]     - Export (json/yaml/md)
-/pde last                - Show last decomposition
-\`\`\`
+Package-local `llms.txt` files may be added when a package needs a dedicated machine-first entrypoint. Until then, the package README and package metadata remain enough for exact API lookup.
 
-**Type System**:
-
-\`\`\`typescript
-interface DecomposedPrompt {
-  explicitIntents: ExplicitIntent[];
-  implicitIntents: ImplicitIntent[];
-  classifiedIntents: ClassifiedIntent[];
-  dependencyGraph: DependencyGraph;
-  medicineWheelAssignments: MedicineWheelAssignment[];
-  workflow: WorkflowTemplate;
-  executionPlan: ExecutionPlan;
-}
-\`\`\`
-
-### 3.3 STC Management
+## Safe install baseline
 
-Structural Tension Chart file management in local workspaces:
-- `STC.md` — Current structural tension
-- `STCGOAL.md` — Desired outcomes
-- `STCISSUE.md` — Issue tracking
-- `STCMASTERY.md` — Skill mastery progression
+Use Node `>=20.19` when unsure.
 
-### 3.4 Interactive Dashboard TUI
-Terminal-based visual progress monitoring with real-time updates.
+External consumer, after registry confirmation:
 
----
+```bash
+pnpm add @miadi/<package>
+npm install @miadi/<package>
+```
 
-# PART IV: MIADI-CODE-PDE — MCP INTEGRATION
+Monorepo/workspace consumer:
 
-## 4. PDE as MCP Tool
+```bash
+pnpm install
+pnpm -w add @miadi/<package>@workspace:* --filter <consumer-package>
+pnpm --filter @miadi/<package> build
+pnpm --filter @miadi/<package> test
+```
 
-The miadi-code PDE is being elevated to an MCP tool (`miadi-code-pde`) that mirrors the standalone `mcp-pde` but routes through Miadi's API and Redis for cross-session partner access.
+Do not assume npm can consume internal `workspace:*` dependency declarations from an unpublished package. Published packages should have registry-resolved dependencies.
 
-### 4.1 Architecture
+## Package family guide
 
-\`\`\`
-Agent Session A (Decomposer)
-  → miadi-code-pde::pde_decompose()
-  → LLM processes systemPrompt + userMessage
-  → miadi-code-pde::pde_parse_response()
-    → .pde/<uuid>.json + .pde/<uuid>.md (local)
-    → POST /api/pde/webhook → Redis (pde:decompositions:{uuid})
-    → pde:events:queue (event notification)
+### Hooks
 
-Agent Session B (Partner/Reviewer)
-  → Reads pde:decompositions:{uuid} from Redis
-  → Applies structural-thinking validation
-  → Edits .pde/<uuid>.md or provides review feedback
-\`\`\`
+Start with `@miadi/hooks-core` for event envelopes, taxonomy, validators, sessiondata runtime, and adapters. Add `hooks-gateway` for HTTP ingress/streaming, `hooks-interpreter` for sessiondata observation, and `plan-insight` when plan interpretation must connect to hooks and episodic memory.
 
-### 4.2 Structural-Thinking Integration
+### Capture
 
-The `mcp-structural-thinking` MCP provides 6 analytical tools that complement PDE:
+Start with `@miadi/capture` for take lifecycle and provenance. Add `capture-client` for HTTP access, `capture-service` for a deployable recorder, and `capture-ui` for React hosts.
 
-| Tool | PDE Integration |
-|------|----------------|
-| `structural_thinking_observe` | Analyze PDE markdown for vague terms, missed context |
-| `ask_structural_question` | Generate typed questions for PDE ambiguities |
-| `detect_reactive_patterns` | Ensure decomposition uses creative framing, not problem-solving |
-| `formulate_structural_tension` | Validate desired outcome vs current reality in action stack |
-| `identify_creative_process_phase` | Map decomposition phases to germination/assimilation/completion |
-| `three_universe_analysis` | Cross-validate through Engineer/Ceremony/Story Engine lenses |
+### Voice
 
-### 4.3 Redis Storage Schema
+Start with `@miadi/voice` for voice production. Add `voice-client` for HTTP publishing from other processes and `voice-mcp` for MCP access.
 
-\`\`\`
-pde:decompositions:{uuid}     — Full DecompositionResult JSON
-pde:events:queue               — Event queue for partner notification
-pde:sessions:{session_id}      — Session-scoped decomposition list
-pde:index:timestamp            — Sorted set for time-based queries
-\`\`\`
+### Ava8 and music
 
----
+Start with `@miadi/ava8-core` for headless ABC/MIDI/music primitives. Add `ava8-abcjs` for rendering/playback/SVG/MIDI via ABCJS, `ava8-react` for React UI, and umbrella `ava8` for CLI/server/subpath convenience. Use `composition-to-episode` when musical compositions need chronicle provenance.
 
-# PART V: MCP SKILLS
+### Memory, inquiry, chronicle
 
-## 5. Gemini Skills for MCP Tools
+Start with `@miadi/episodic-memory-schema` for data shape. Add `inquiry-weave` for IAIP artifact ↔ GitHub issue ↔ chronicle episode relations. Add `composition-to-episode` or `capture` when compositions or recordings need episode relations.
 
-10 skills creating a structured learning path from basic memory I/O to sophisticated multi-tool workflows:
+### Foundations
 
-### Skill Progression
+Use `@miadi/foundations` for general foundation packets. Use `@miadi/foundations-wampum-narrative-engine` for the Wampum Narrative Engine foundation beacon and cultural protocol notice.
 
-1. **Core Concepts** — Memory I/O foundation (store, get, list)
-2. **Session Management** — Create and manage interaction containers
-3. **Narrative Creation** — Generate stories and audio performances
-4. **Ceremonial Memory** — Relational/spiritual memory layers
-5. **GitHub Narrative Bridge** — External events → internal narrative
-6. **STC** — Goals and outcome tracking
-7. **Advanced Data Structures** — Specialized formats (lattices, redstones)
-8. **Research Analysis** — Deep synthesized research
-9. **System Intelligence** — Ecosystem monitoring and health
-10. **Advanced Integrations** — External system interfaces
+### Utilities and orchestration
 
----
+Use `@miadi/node-service-kit` for small phone/server Node services. Use `hermes-conductor` for lightweight multi-agent coordination. Use `stcbots` for Structural Tension Chart automation. Use `tide-contract` / `tide` for Tide schema/client boundaries. Use `webweave` for active Webweave session resolution.
 
-# PART VI: KEY CONCEPTS
+## Known caution areas
 
-## 6.1 Three Universes
-- **Engineer** (🔧 Mia): Deterministic precision, code structure, API contracts
-- **Ceremony** (🎭 Ava): Collaborative ritual, relational accountability, Indigenous paradigm coherence
-- **Story Engine** (📚 Miette): Narrative coherence, emotional architecture, creative framing
+- `@miadi/jeremyai` is private and should not be recommended as a registry install.
+- `@miadi/hooks-artifact-composer` is stub/release-unclear; treat it as contract/CLI intent until maturity is confirmed.
+- `@miadi/musical-composition` is a founding/studio domain with release/API status still unclear.
+- Workspace/spec directories without confirmed package metadata must not become invented npm package names.
 
-## 6.2 Four Directions (Medicine Wheel)
-- **East** 🌅 (Vision/Waabinong): Understanding what is being asked
-- **South** 🔥 (Analysis/Zhaawanong): Research, learning, investigation
-- **West** 🌊 (Validation/Epangishmok): Testing, reflection, review
-- **North** ❄️ (Action/Kiiwedinong): Implementation, execution, delivery
+## Source-free code style
 
-## 6.3 Ceremony Phases
-Opening (East) → Council (South) → Integration (West) → Closure (North)
+When exact exports are unknown, use namespace imports and let the consumer inspect installed types or README examples:
 
-## 6.4 Structural Tension
-Desired outcome vs current reality creates structural tension — a dynamic force that naturally seeks resolution through advancing patterns (not problem-solving).
+```js
+import * as ava8Core from '@miadi/ava8-core';
+import * as voiceClient from '@miadi/voice-client';
 
-## 6.5 RISE Framework
-Reverse-engineer → Intent-extract → Specify → Export — creative-oriented analysis and generation methodology.
+const hooksCore = require('@miadi/hooks-core');
+```
 
-## 6.6 Wilson's Three R's
-Respect, Reciprocity, Responsibility — scored 0–1 per relation, guiding relational accountability.
+Do not write calls such as `createEnvelope(...)`, `publishVoice(...)`, or `renderScore(...)` unless the exact function name appears in package docs, types, tests, source, or a user-provided snippet.
 
-## 6.7 OCAP® Principles
-Ownership, Control, Access, Possession — Indigenous data sovereignty framework.
+## RISE / RISPEC rule
 
----
+RISE means **Reverse-engineer, Intent-extract, Specify, Export**.
 
-# PART VII: DEVELOPMENT
+Package RISE pairs live at:
 
-## 7.1 Quick Start
+```text
+packages/<name>/rispecs/RISPEC.md
+packages/<name>/rispecs/README.rise.md
+```
 
-\`\`\`bash
-pnpm dev       # Start development server on port 3335
-pnpm build     # Build production version
-\`\`\`
+RISE files describe behavior and intent. Package metadata, README examples, type declarations, tests, and source remain higher authority for exact runtime behavior.
 
-## 7.2 API Routes
+## Maintenance checklist
 
-45+ API endpoints organized under `/api/`:
-- `/api/stc/*` — Structural Tension Chart management
-- `/api/pde/webhook` — PDE decomposition webhook receiver
-- `/api/github/webhook` — GitHub event processing
-- `/api/mcp/*` — MCP server endpoints
-
-## 7.3 Commit Discipline
-Always reference related GitHub issue: `#<number>` in subject, `Ref: jgwill/Miadi#<number>` in body.
-
----
-
-## Related
-
-- [PDE-MCP](https://docs.workspace.jgwill.com/llms.txt): Standalone Prompt Decomposition Engine
-- [Medicine Wheel](https://docs.medicine-wheel.jgwill.com/llms.txt): Four Directions ontology framework
-- [Creative Orientation Framework](https://llms.jgwill.com): Structural dynamics methodology
-- [Structural Thinking](https://llms.jgwill.com/llms-structural-thinking-opus-4-6-raw.txt): Comprehensive LLM guide
-- [Workspace Platform](https://docs.workspace.jgwill.com): Web shell architecture
+- Keep root README short and oriented.
+- Keep root `llms.txt` compact.
+- Keep `packages/llms.txt` as the package authority map.
+- Mark private, stub, release-unclear, and workspace-only areas clearly.
+- Include CLI bins only when package metadata confirms them.
+- Include public subpaths only when package metadata confirms them.
+- Never let a directory name become an invented install command.

@@ -1,0 +1,7 @@
+# @miadi/musical-composition
+
+Founding domain / release-unclear package.
+
+Do not treat this as a stable public install target unless the registry or package metadata confirms release maturity.
+
+Purpose: studio artifact domain for musical composition: key, capo, tempo, sections, chords, and authored MIDI takes.

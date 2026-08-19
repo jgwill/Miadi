@@ -1,0 +1,7 @@
+# packages/miadi
+
+Workspace/spec area. No package metadata was confirmed in this PR snapshot.
+
+Do not claim `pnpm add @miadi/miadi` unless a package manifest or registry package confirms it.
+
+Use this area as a future/root orchestration concept, not a confirmed public package.

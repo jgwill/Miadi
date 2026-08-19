@@ -1,0 +1,7 @@
+# packages/workbench
+
+Workspace/spec area. No package metadata was confirmed in this PR snapshot.
+
+Do not claim `pnpm add @miadi/workbench` unless a package manifest or registry package confirms it.
+
+Use this area as a developer workbench concept until package metadata exists.
