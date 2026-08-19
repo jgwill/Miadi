@@ -1,6 +1,6 @@
 # Miadi full LLM index
 
-Expanded Context7/LLM read-model for Miadi. This file tells an agent what packages exist, why to install them, and where the portable RISE/RISPEC contracts live.
+Expanded LLM read-model for Miadi. This file tells an agent what packages exist, why to install them, and where the portable RISE/RISPEC contracts live.
 
 ## Reading order
 
