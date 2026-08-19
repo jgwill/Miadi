@@ -1,6 +1,6 @@
 # Miadi
 
-> Compact Context7 / LLM package map for the Miadi monorepo. Use `llms-full.txt` for expanded package guidance.
+> Compact LLM package map for the Miadi monorepo. Use `llms-full.txt` for expanded package guidance.
 
 Miadi is a relational AI software-factory package lattice: orchestration, hooks, capture, voice, music, inquiry, story, memory, and developer workbench surfaces.
 
