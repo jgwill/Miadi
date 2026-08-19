@@ -4,8 +4,6 @@
  * Episode side:  <episode>/inquiry/weave.yaml   (sync state lives here only)
  * Artefact side: <artefact>/.weave.yaml         (durable relations only, so a
  *                sync can copy it verbatim without a self-invalidating hash loop)
- *
- * `.hch/` is best-effort legacy input (see legacy-hch.ts), never written here.
  */
 
 import { mkdir, readFile, writeFile } from "node:fs/promises"

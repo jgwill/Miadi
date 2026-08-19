@@ -4,7 +4,6 @@ import { createServer } from "node:http"
 import { runCli } from "../dist/cli.js"
 import {
   captureStream,
-  EP126_ENV,
   makeArtefact,
   makeEpisode,
   makeRoots,
@@ -58,10 +57,12 @@ async function wovenRoots() {
   const roots = await makeRoots()
   await makeArtefact(roots.inquiryRoot, ARTEFACT, {
     files: { "inquiry.md": "the question\n" },
-    hch: { "issue_245.env": EP126_ENV },
   })
   await makeEpisode(roots.chronicleRoot, EPISODE)
-  const related = await run(["relate", "--artefact", ARTEFACT, "--episode", EPISODE], { roots })
+  const related = await run([
+    "relate", "--artefact", ARTEFACT, "--episode", EPISODE,
+    "--issue", "miadisabelle/Etuaptmumk-RSM#245",
+  ], { roots })
   assert.equal(related.code, 0)
   const synced = await run(["sync", "--artefact", ARTEFACT, "--episode", EPISODE], { roots })
   assert.equal(synced.code, 0)

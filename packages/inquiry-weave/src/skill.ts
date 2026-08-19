@@ -21,7 +21,7 @@ license: MIT
 compatibility: Requires the inquiry-weave CLI from @miadi/inquiry-weave.
 metadata:
   author: Guillaume D. Isabelle
-  version: "0.6.0"
+  version: "0.8.1"
   kin:
     - miaco
     - passages
@@ -62,11 +62,17 @@ surface is the proof, not the yaml edit. See
 
 \`\`\`bash
 inquiry-weave relate  --artefact <name|path> --episode <num|name|path> [--issue owner/repo#N]
+inquiry-weave inquire (--episode <ref> | --new-episode <slug>) --artefact <path>
+                      [--title <text>] [--body <text> | --body-file <path>]
 inquiry-weave promote --artefact <name|path> --new-episode <slug> [--title <t>]
 inquiry-weave sync    --episode <ref> [--all]
 inquiry-weave status  --episode <ref> [--json]
 inquiry-weave register --episode <ref> [--dry-run]
 \`\`\`
+
+\`inquire --artefact .\` uses the current folder's documents as the issue body,
+adds the required \`ep<number>-\` prefix when absent, and can allocate, sync, and
+register a new Chronicle episode with \`--new-episode <slug>\`.
 
 ## The two catalogs (cycle three seam)
 
@@ -94,7 +100,7 @@ authors a story; \`packages/passages\` derives a book from a vessel; the
 
 ## Environment
 
-\`MIADI_CHRONICLE_ROOT\` (chronicle corpus) · \`MIADI_INQUIRY_ROOT\` (artefact
+\`MIADI_CHRONICLE_ROOT\` (chronicle corpus) · \`MIADI_INQUIRY_DIR\` (artefact
 vessels) · \`MIADI_STORIES_ROOT\` (Twine shelf) · \`MW_API_URL\` (medicine
 wheel). Flags \`--chronicle-root\` / \`--inquiry-root\` override per call.
 

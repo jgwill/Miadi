@@ -51,7 +51,7 @@ export type RegisterTransport = (record: MedicineWheelWeaveRecord) => Promise<vo
 export interface RegisterOptions {
   dryRun?: boolean
   now?: () => Date
-  /** Injectable test seam, like INQUIRY_WEAVE_ISSUE_LIB for issues. */
+  /** Injectable transport seam for tests. */
   transport?: RegisterTransport
 }
 

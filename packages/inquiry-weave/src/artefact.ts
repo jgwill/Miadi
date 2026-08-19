@@ -6,10 +6,10 @@
  * (and their chosen ceremonies), never by this package.
  */
 
-import { appendFile, mkdir, readFile } from "node:fs/promises"
+import { appendFile, mkdir, readFile, rename } from "node:fs/promises"
 import { existsSync, statSync } from "node:fs"
 import { randomUUID } from "node:crypto"
-import { basename, isAbsolute, join, resolve } from "node:path"
+import { basename, dirname, isAbsolute, join, resolve } from "node:path"
 
 export interface ArtefactIdentity {
   name: string
@@ -17,6 +17,32 @@ export interface ArtefactIdentity {
 }
 
 export class ArtefactResolutionError extends Error {}
+
+export interface PrefixArtefactResult {
+  artefact: ArtefactIdentity
+  renamedFrom?: string
+}
+
+/** Give a prepared artefact its episode identity before issue/weave writes. */
+export async function ensureEpisodePrefix(
+  artefact: ArtefactIdentity,
+  episodeNumber: number,
+  options: { dryRun?: boolean } = {},
+): Promise<PrefixArtefactResult> {
+  if (/^ep\d+-/.test(artefact.name)) return { artefact }
+  const targetName = `ep${episodeNumber}-${artefact.name}`
+  const targetDir = join(dirname(artefact.dir), targetName)
+  if (existsSync(targetDir)) {
+    throw new ArtefactResolutionError(
+      `cannot prefix artefact: destination already exists: ${targetDir}`,
+    )
+  }
+  if (!options.dryRun) await rename(artefact.dir, targetDir)
+  return {
+    artefact: { name: targetName, dir: targetDir },
+    renamedFrom: artefact.dir,
+  }
+}
 
 export function resolveArtefact(inquiryRoot: string, ref: string): ArtefactIdentity {
   const trimmed = ref.trim().replace(/\/+$/, "")

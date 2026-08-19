@@ -6,10 +6,9 @@ import { join } from "node:path"
 import { runCli } from "../dist/cli.js"
 import {
   captureStream,
-  EP126_ENV,
   makeArtefact,
   makeEpisode,
-  makeFakeIssueLib,
+  makeFakeGh,
   makeRoots,
 } from "./fixtures.mjs"
 
@@ -29,19 +28,18 @@ function run(argv, { roots, env = {} } = {}) {
   }))
 }
 
-test("relate seeds the issue from legacy .hch and writes both weave files", async (t) => {
+test("relate records an explicit issue and writes both weave files", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)
-  await makeArtefact(roots.inquiryRoot, "ep126-x", {
-    files: { "00-explore.md": "notes" },
-    hch: { "issue_245.env": EP126_ENV },
-  })
+  await makeArtefact(roots.inquiryRoot, "ep126-x", { files: { "00-explore.md": "notes" } })
   const episodeDir = await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
 
-  const result = await run(["relate", "--artefact", "ep126-x", "--episode", "126"], { roots })
+  const result = await run([
+    "relate", "--artefact", "ep126-x", "--episode", "126",
+    "--issue", "miadisabelle/Etuaptmumk-RSM#245",
+  ], { roots })
   assert.equal(result.code, 0, result.stderr)
   assert.match(result.stdout, /miadisabelle\/Etuaptmumk-RSM#245/)
-  assert.match(result.stdout, /legacy-hch/)
   assert.ok(existsSync(join(episodeDir, "inquiry", "weave.yaml")))
   assert.ok(existsSync(join(roots.inquiryRoot, "ep126-x", ".weave.yaml")))
   const agents = await readFile(join(roots.inquiryRoot, "ep126-x", "AGENTS.md"), "utf8")
@@ -84,12 +82,12 @@ test("promote --new-episode scaffolds, relates and syncs", async (t) => {
 test("inquire creates an EMPTY vessel + issue + relation (mystery boundary)", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)
-  const lib = await makeFakeIssueLib(roots.base, { issueNumber: 77 })
+  const gh = await makeFakeGh(roots.base, { issueNumber: 77 })
   await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
 
   const result = await run(
     ["inquire", "--episode", "126", "--slug", "new-question"],
-    { roots, env: { INQUIRY_WEAVE_ISSUE_LIB: lib } },
+    { roots, env: { INQUIRY_WEAVE_GH_BIN: gh } },
   )
   assert.equal(result.code, 0, result.stderr)
   assert.match(result.stdout, /fake\/repo#77/)
@@ -102,7 +100,48 @@ test("inquire creates an EMPTY vessel + issue + relation (mystery boundary)", as
 
   // Mystery boundary as an executable test: relation metadata only, zero content files.
   const entries = (await readdir(join(roots.inquiryRoot, vesselName))).sort()
-  assert.deepEqual(entries, [".hch", ".weave.yaml", "AGENTS.md"])
+  assert.deepEqual(entries, [".weave.yaml", "AGENTS.md"])
+})
+
+test("inquire creates an issue from an existing artefact and weaves it", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const artefactDir = await makeArtefact(roots.inquiryRoot, "existing-inquiry", {
+    files: { "inquiry.md": "# Existing inquiry\n\nSubstance." },
+  })
+  const gh = await makeFakeGh(roots.base, { issueNumber: 78 })
+  await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
+
+  const result = await run(
+    ["inquire", "--episode", "126", "--artefact", artefactDir],
+    { roots, env: { INQUIRY_WEAVE_GH_BIN: gh } },
+  )
+  assert.equal(result.code, 0, result.stderr)
+  assert.match(result.stdout, /fake\/repo#78/)
+  const prefixedDir = join(roots.inquiryRoot, "ep126-existing-inquiry")
+  assert.match(result.stdout, /renamed artefact/)
+  assert.ok(!existsSync(artefactDir))
+  assert.ok(existsSync(join(prefixedDir, "inquiry.md")))
+  assert.ok(existsSync(join(prefixedDir, ".weave.yaml")))
+  assert.ok(existsSync(join(roots.chronicleRoot, "2026-07-13-episode-126-mila", "inquiry", "weave.yaml")))
+})
+
+test("inquire can create issue, artefact, and episode together", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const gh = await makeFakeGh(roots.base, { issueNumber: 79 })
+
+  const result = await run(
+    ["inquire", "--new-episode", "fresh-episode", "--slug", "fresh-inquiry"],
+    { roots, env: { INQUIRY_WEAVE_GH_BIN: gh } },
+  )
+  assert.equal(result.code, 0, result.stderr)
+  assert.match(result.stdout, /scaffolded episode/)
+  assert.match(result.stdout, /fake\/repo#79/)
+  const episodes = await readdir(roots.chronicleRoot)
+  assert.ok(episodes.some((name) => name.includes("episode-001-fresh-episode")))
+  const artefacts = await readdir(roots.inquiryRoot)
+  assert.ok(artefacts.some((name) => name.startsWith("ep1-fresh-inquiry-")))
 })
 
 test("inquire --no-issue creates only the vessel and relation", async (t) => {
@@ -111,7 +150,7 @@ test("inquire --no-issue creates only the vessel and relation", async (t) => {
   await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
   const result = await run(
     ["inquire", "--episode", "126", "--slug", "quiet", "--no-issue"],
-    { roots, env: { INQUIRY_WEAVE_ISSUE_LIB: "/nonexistent" } },
+    { roots, env: { INQUIRY_WEAVE_GH_BIN: "/nonexistent" } },
   )
   assert.equal(result.code, 0, result.stderr)
   const vesselName = (await readdir(roots.inquiryRoot)).find((name) =>
@@ -122,16 +161,16 @@ test("inquire --no-issue creates only the vessel and relation", async (t) => {
   assert.match(result.stdout, /none woven/)
 })
 
-test("inquire with a missing issue lib exits 1 with remediation", async (t) => {
+test("inquire with a missing gh executable exits 1 with remediation", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)
   await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
   const result = await run(
     ["inquire", "--episode", "126", "--slug", "doomed"],
-    { roots, env: { INQUIRY_WEAVE_ISSUE_LIB: "/nonexistent/fn.sh" } },
+    { roots, env: { INQUIRY_WEAVE_GH_BIN: "/nonexistent/gh" } },
   )
   assert.equal(result.code, 1)
-  assert.match(result.stderr, /fn_github_issue\.sh not found/)
+  assert.match(result.stderr, /gh issue create failed/)
 })
 
 test("sync --episode with several inquiries requires --all", async (t) => {
@@ -157,14 +196,14 @@ test("sync --episode with several inquiries requires --all", async (t) => {
 test("status --episode --json reports identities, freshness and episode.yaml warning", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)
-  await makeArtefact(roots.inquiryRoot, "ep126-x", {
-    files: { "00-explore.md": "notes" },
-    hch: { "issue_245.env": EP126_ENV },
-  })
+  await makeArtefact(roots.inquiryRoot, "ep126-x", { files: { "00-explore.md": "notes" } })
   await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila", {
     episodeYaml: "episode: 126\ntitle: Mila\nissue_anchors: []\n",
   })
-  await run(["relate", "--artefact", "ep126-x", "--episode", "126"], { roots })
+  await run([
+    "relate", "--artefact", "ep126-x", "--episode", "126",
+    "--issue", "miadisabelle/Etuaptmumk-RSM#245",
+  ], { roots })
   await run(["sync", "--artefact", "ep126-x", "--episode", "126"], { roots })
 
   const result = await run(["status", "--episode", "126", "--json"], { roots })
@@ -203,14 +242,11 @@ test("usage errors exit 2 and --help exits 0", async (t) => {
 test("relate --dry-run writes nothing and shows projected plan", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)
-  await makeArtefact(roots.inquiryRoot, "ep126-x", {
-    files: { "00-explore.md": "notes" },
-    hch: { "issue_245.env": EP126_ENV },
-  })
+  await makeArtefact(roots.inquiryRoot, "ep126-x", { files: { "00-explore.md": "notes" } })
   await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
 
   const result = await run(
-    ["relate", "--artefact", "ep126-x", "--episode", "126", "--dry-run"],
+    ["relate", "--artefact", "ep126-x", "--episode", "126", "--issue", "miadisabelle/Etuaptmumk-RSM#245", "--dry-run"],
     { roots },
   )
   assert.equal(result.code, 0, result.stderr)
@@ -226,12 +262,11 @@ test("relate --dry-run writes nothing and shows projected plan", async (t) => {
 test("inquire --dry-run writes nothing and shows projected plan", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)
-  const lib = await makeFakeIssueLib(roots.base, { issueNumber: 99 })
   await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
 
   const result = await run(
     ["inquire", "--episode", "126", "--slug", "dry-probe", "--dry-run"],
-    { roots, env: { INQUIRY_WEAVE_ISSUE_LIB: lib } },
+    { roots, env: { INQUIRY_WEAVE_GH_BIN: "/must-not-run" } },
   )
   assert.equal(result.code, 0, result.stderr)
   // Output shows the projected plan
@@ -242,26 +277,20 @@ test("inquire --dry-run writes nothing and shows projected plan", async (t) => {
     name.startsWith("ep126-dry-probe-"),
   )
   assert.ok(!vestibule, `unexpected vessel directory created: ${vestibule}`)
-  // Zero GitHub calls: no issue created even though lib was provided without --no-issue
-  // (verified by the fact that the fake lib writes .hch — that directory must not exist)
+  // Zero GitHub calls: the deliberately invalid executable was never invoked.
 })
 
 test("inquire --dry-run never calls createIssue even without --no-issue", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)
-  // Supply a fake lib that would succeed — it must never be called during dry-run.
-  const lib = await makeFakeIssueLib(roots.base, { issueNumber: 42 })
   await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
 
   const result = await run(
     ["inquire", "--episode", "126", "--slug", "no-github-call", "--dry-run"],
-    { roots, env: { INQUIRY_WEAVE_ISSUE_LIB: lib } },
+    { roots, env: { INQUIRY_WEAVE_GH_BIN: "/must-not-run" } },
   )
   assert.equal(result.code, 0, result.stderr)
-  // If createIssue was called, the fake lib would write .hch inside the vessel dir.
-  // Since the vessel dir is never created in dry-run, there can be no .hch.
-  // But to confirm the issue lib was truly never invoked, check for no hch files
-  // anywhere under the inquiry root.
+  // The invalid executable proves createIssue was not called during dry-run.
   const allFiles = existsSync(roots.inquiryRoot)
     ? (await readdir(roots.inquiryRoot))
     : []

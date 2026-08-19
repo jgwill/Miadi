@@ -14,9 +14,26 @@ test("defaults apply with empty environment", () => {
   assert.equal(env.repo, DEFAULT_INQUIRY_REPO)
 })
 
+test("MIADI_INQUIRY_DIR wins over root aliases", () => {
+  const env = resolveEnv({}, {
+    MIADI_INQUIRY_DIR: "/dir",
+    MIADI_INQUIRY_ROOT: "/miadi",
+    INQUIRY_ROOT: "/legacy",
+  })
+  assert.equal(env.inquiryRoot, "/dir")
+})
+
 test("MIADI_INQUIRY_ROOT wins over legacy INQUIRY_ROOT", () => {
   const env = resolveEnv({}, { MIADI_INQUIRY_ROOT: "/miadi", INQUIRY_ROOT: "/legacy" })
   assert.equal(env.inquiryRoot, "/miadi")
+})
+
+test("MIADI_INQUIRY_GITHUB_REPO wins over the legacy repo name", () => {
+  const env = resolveEnv({}, {
+    MIADI_INQUIRY_GITHUB_REPO: "new/repo",
+    MIADI_INQUIRY_REPO: "old/repo",
+  })
+  assert.equal(env.repo, "new/repo")
 })
 
 test("legacy INQUIRY_ROOT is honored when MIADI_INQUIRY_ROOT is absent", () => {

@@ -4,11 +4,13 @@
  * Exit codes: 0 ok, 1 operational error, 2 usage/resolution error.
  */
 
-import { isAbsolute, join } from "node:path"
+import { readFile, writeFile } from "node:fs/promises"
+import { isAbsolute, join, resolve } from "node:path"
 import { resolveEnv, type WeaveEnv } from "./env.js"
 import {
   ArtefactResolutionError,
   buildArtefactName,
+  ensureEpisodePrefix,
   resolveArtefact,
   scaffoldVessel,
   type ArtefactIdentity,
@@ -22,6 +24,7 @@ import {
   type EpisodeIdentity,
 } from "./episode.js"
 import { createIssue, IssueCreationError } from "./issue.js"
+import { issueBodyFromArtefact } from "./issue-content.js"
 import { buildChronicleCatalog } from "./catalog.js"
 import { osc8, readWebBases, resolveForTerminal } from "./chronicle-terminal.js"
 import {
@@ -47,7 +50,11 @@ import {
   type LineageField,
 } from "./lineage.js"
 import { projectLineageEdge, type LineageEdgeOutcome } from "./lineage-edge.js"
-import { episodeNodeId } from "./episode-node.js"
+import {
+  episodeNodeId,
+  registerEpisodeNode,
+  type EpisodeNodeOutcome,
+} from "./episode-node.js"
 import { installSkill, skillMarkdown, SkillInstallError } from "./skill.js"
 import { syncArtefact, type SyncResult } from "./sync.js"
 import { artefactStatus, episodeStatus } from "./status.js"
@@ -71,7 +78,13 @@ const USAGE = `Usage: inquiry-weave <command> [flags]
 Commands:
   relate   --artefact <name|path> --episode <num|name|path> [--issue owner/repo#N]
   promote  --artefact <name|path> (--episode <ref> | --new-episode <slug> [--title <t>])
-  inquire  --episode <ref> --slug <slug> [--title <t>] [--repo owner/repo] [--no-issue]
+  inquire  (--episode <ref> | --new-episode <slug>)
+           (--artefact <name|path> | --slug <new-artefact-slug>)
+           [--title <t>] [--body <text> | --body-file <path>]
+           [--repo owner/repo] [--no-issue]
+           Creates the GitHub issue with gh and immediately weaves it. Use
+           --artefact . from an existing inquiry folder; --slug creates a new
+           empty artefact vessel under the inquiry root.
   sync     (--artefact <ref> [--episode <ref>] | --episode <ref> [--all])
   status   (--episode <ref> | --artefact <ref>) [--json]
   register (--episode <ref> | --artefact <ref>) [--dry-run]
@@ -119,6 +132,8 @@ const VALUE_FLAGS = new Set([
   "issue",
   "slug",
   "title",
+  "body",
+  "body-file",
   "repo",
   "new-episode",
   "inquiry-root",
@@ -252,7 +267,6 @@ async function doRelate(context: CommandContext, artefact: ArtefactIdentity, epi
     artefact,
     episode,
     issue: stringFlag(context.flags, "issue"),
-    fallbackRepo: context.env.repo,
     now: context.now,
     dryRun: context.flags.get("dry-run") === true,
   })
@@ -297,45 +311,139 @@ async function commandPromote(context: CommandContext): Promise<number> {
 }
 
 async function commandInquire(context: CommandContext): Promise<number> {
-  const episode = await resolveEpisode(context.env.chronicleRoot, requireFlag(context.flags, "episode"))
-  const slug = requireFlag(context.flags, "slug")
-  if (episode.number === undefined) {
+  const episodeRef = stringFlag(context.flags, "episode")
+  const newEpisodeSlug = stringFlag(context.flags, "new-episode")
+  if ((episodeRef === undefined) === (newEpisodeSlug === undefined)) {
+    throw new UsageError("inquire needs exactly one of --episode <ref> or --new-episode <slug>")
+  }
+  const dryRun = context.flags.get("dry-run") === true
+  const episode = newEpisodeSlug !== undefined
+    ? await scaffoldEpisode(context.env.chronicleRoot, {
+        slug: newEpisodeSlug,
+        title: stringFlag(context.flags, "title"),
+        dryRun,
+      })
+    : await resolveEpisode(context.env.chronicleRoot, episodeRef!)
+  const artefactRef = stringFlag(context.flags, "artefact")
+  const slug = stringFlag(context.flags, "slug")
+  if ((artefactRef === undefined) === (slug === undefined)) {
+    throw new UsageError("inquire needs exactly one of --artefact <name|path> or --slug <new-slug>")
+  }
+  if (slug !== undefined && episode.number === undefined) {
     throw new WeaveError(
       `episode '${episode.name}' has no parseable number — artefact naming needs ep<NNN>`,
     )
   }
-  const dryRun = context.flags.get("dry-run") === true
-  const name = buildArtefactName({ episodeNumber: episode.number, slug, date: context.now() })
-  // The mystery boundary: an empty vessel only — no content is ever generated.
-  const artefact = await scaffoldVessel(context.env.inquiryRoot, name, { dryRun })
+  const createdVessel = slug !== undefined
+  let artefact = createdVessel
+    ? await scaffoldVessel(
+        context.env.inquiryRoot,
+        buildArtefactName({ episodeNumber: episode.number!, slug, date: context.now() }),
+        { dryRun },
+      )
+    : resolveArtefact(
+        context.env.inquiryRoot,
+        artefactRef === "." ? process.cwd() : artefactRef!,
+      )
+  let renamedFrom: string | undefined
+  if (!createdVessel) {
+    if (episode.number === undefined) {
+      throw new WeaveError(
+        `episode '${episode.name}' has no parseable number — the artefact cannot receive its required ep<number>- prefix`,
+      )
+    }
+    const prefixed = await ensureEpisodePrefix(artefact, episode.number, { dryRun })
+    artefact = prefixed.artefact
+    renamedFrom = prefixed.renamedFrom
+  }
+
+  const body = stringFlag(context.flags, "body")
+  const bodyFile = stringFlag(context.flags, "body-file")
+  if (body !== undefined && bodyFile !== undefined) {
+    throw new UsageError("use only one of --body or --body-file")
+  }
 
   let issue: string | undefined
   let issueUrl: string | undefined
+  let issueSource: "created" | "artefact-weave" | undefined
   if (!dryRun && context.flags.get("no-issue") !== true) {
-    const created = await createIssue({
-      title: stringFlag(context.flags, "title") ?? artefact.dir,
-      body: `Inquiry artefact ${artefact.dir}\n\nRelated miadi-chronicle episode: ${episode.name}`,
-      repo: context.env.repo,
-      cwd: artefact.dir,
-      env: context.processEnv,
-    })
-    issue = created.issue
-    issueUrl = created.issue_url
+    const existing = await readArtefactWeave(artefact.dir)
+    if (existing?.issue) {
+      issue = existing.issue
+      issueUrl = existing.issue_url
+      issueSource = "artefact-weave"
+    } else {
+      const issueBody = bodyFile !== undefined
+        ? await readFile(resolve(bodyFile), "utf8")
+        : body ?? await issueBodyFromArtefact(artefact.dir, episode.name)
+      const created = await createIssue({
+        title: stringFlag(context.flags, "title") ?? artefact.dir,
+        body: issueBody,
+        repo: context.env.repo,
+        cwd: artefact.dir,
+        env: context.processEnv,
+      })
+      issue = created.issue
+      issueUrl = created.issue_url
+      issueSource = "created"
+    }
   }
   const result = await relate({
     artefact,
     episode,
     issue,
     issueUrl,
-    issueSource: issue ? "created" : undefined,
-    fallbackRepo: context.env.repo,
+    issueSource,
     now: context.now,
     dryRun,
   })
-  emit(context, { vessel: artefact, related: result }, [
-    `${dryRun ? "would create vessel" : "vessel created"}: ${artefact.dir}`,
-    "  (empty by design — the inquiry's content is yours to write)",
+  const synced = newEpisodeSlug !== undefined
+      ? await syncArtefact(artefact.dir, episode.dir, {
+        dryRun,
+        allowUnrelated: dryRun,
+        now: context.now,
+      })
+    : undefined
+
+  let episodeRegistration: EpisodeNodeOutcome | undefined
+  const registerEpisode =
+    newEpisodeSlug !== undefined &&
+    !dryRun &&
+    (context.flags.has("mw-url") || Boolean(context.processEnv.MW_API_URL))
+  if (registerEpisode) {
+    episodeRegistration = await registerEpisodeNode(context.env.mwUrl, {
+      episodeName: episode.name,
+      name: `Episode ${episode.number} — ${stringFlag(context.flags, "title") ?? episode.slug ?? newEpisodeSlug}`,
+      description: `Inquiry ${artefact.name}`,
+      sourceIssue: result.issue,
+    })
+    await writeFile(
+      join(episode.dir, ".mw-registration.json"),
+      `${JSON.stringify({
+        ...episodeRegistration,
+        timestamp: context.now().toISOString(),
+        url: context.env.mwUrl,
+      }, null, 2)}\n`,
+      "utf8",
+    )
+  }
+
+  emit(context, { vessel: artefact, related: result, synced, episodeRegistration }, [
+    ...(newEpisodeSlug !== undefined
+      ? [`${dryRun ? "would scaffold" : "scaffolded"} episode: ${episode.dir}`]
+      : []),
+    ...(renamedFrom !== undefined
+      ? [`${dryRun ? "would rename" : "renamed"} artefact: ${renamedFrom} -> ${artefact.dir}`]
+      : []),
+    createdVessel
+      ? `${dryRun ? "would create vessel" : "vessel created"}: ${artefact.dir}`
+      : `artefact: ${artefact.dir}`,
+    ...(createdVessel ? ["  (empty by design — the inquiry's content is yours to write)"] : []),
     ...relateLines(result, "woven"),
+    ...(synced ? syncLines(synced) : []),
+    ...(episodeRegistration
+      ? [`episode registration: ${episodeRegistration.state} (${episodeRegistration.node_id})`]
+      : []),
   ])
   return 0
 }

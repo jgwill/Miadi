@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 
@@ -16,19 +16,13 @@ export async function makeRoots() {
   }
 }
 
-export async function makeArtefact(inquiryRoot, name, { files = {}, hch = {} } = {}) {
+export async function makeArtefact(inquiryRoot, name, { files = {} } = {}) {
   const dir = join(inquiryRoot, name)
   await mkdir(dir, { recursive: true })
   for (const [rel, content] of Object.entries(files)) {
     const filePath = join(dir, rel)
     await mkdir(dirname(filePath), { recursive: true })
     await writeFile(filePath, content)
-  }
-  if (Object.keys(hch).length > 0) {
-    await mkdir(join(dir, ".hch"), { recursive: true })
-    for (const [rel, content] of Object.entries(hch)) {
-      await writeFile(join(dir, ".hch", rel), content)
-    }
   }
   return dir
 }
@@ -40,27 +34,23 @@ export async function makeEpisode(chronicleRoot, name, { episodeYaml } = {}) {
   return dir
 }
 
-/** A bash lib mimicking fn_github_issue.sh's issue_add for tests (no network). */
-export async function makeFakeIssueLib(base, { issueNumber = 77 } = {}) {
-  const lib = join(base, "fake_fn_github_issue.sh")
+/** A fake `gh issue create` executable for tests (no network). */
+export async function makeFakeGh(base, { issueNumber = 77 } = {}) {
+  const bin = join(base, "fake-gh")
   await writeFile(
-    lib,
+    bin,
     [
-      "issue_add() {",
-      '  local title="$1" body="$2" repo="$3"',
-      "  mkdir -p .hch",
-      `  {`,
-      `    echo "issue_id=${issueNumber}"`,
-      '    echo "issue_title=\\"$title\\""',
-      `    echo "issue_url=https://github.com/$repo/issues/${issueNumber}"`,
-      `  } > .hch/issue_${issueNumber}.env`,
-      `  echo "* $repo#${issueNumber}"`,
-      `  echo "issue #${issueNumber}"`,
-      "}",
+      "#!/bin/sh",
+      "repo=",
+      "while [ $# -gt 0 ]; do",
+      '  if [ "$1" = "--repo" ]; then repo="$2"; shift 2; else shift; fi',
+      "done",
+      `echo "https://github.com/$repo/issues/${issueNumber}"`,
       "",
     ].join("\n"),
   )
-  return lib
+  await chmod(bin, 0o755)
+  return bin
 }
 
 export function captureStream() {
@@ -75,10 +65,3 @@ export function captureStream() {
     },
   }
 }
-
-export const EP126_ENV = [
-  "issue_id=245",
-  'issue_title="/a/src/IAIP/prototypes/artefacts/ep126-mila-ai-event"',
-  "issue_url=https://github.com/miadisabelle/Etuaptmumk-RSM/issues/245",
-  "",
-].join("\n")
