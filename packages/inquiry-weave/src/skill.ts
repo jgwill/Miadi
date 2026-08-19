@@ -21,7 +21,7 @@ license: MIT
 compatibility: Requires the inquiry-weave CLI from @miadi/inquiry-weave.
 metadata:
   author: Guillaume D. Isabelle
-  version: "0.8.1"
+  version: "0.8.2"
   kin:
     - miaco
     - passages

@@ -720,8 +720,8 @@ importers:
   packages/inquiry-weave:
     dependencies:
       '@miadi/episodic-memory-schema':
-        specifier: workspace:^
-        version: link:../episodic-memory-schema
+        specifier: ^0.8.0
+        version: 0.8.0
       yaml:
         specifier: ^2.5.0
         version: 2.9.0
