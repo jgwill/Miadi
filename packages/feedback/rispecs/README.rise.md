@@ -1,5 +1,7 @@
-# RISE README: @miadi/feedback
+# RISE README: packages/feedback
 
-Feedback loop for feedback capture, classification, and learning-loop contracts.
+Workspace/spec area for feedback-loop concepts.
 
-Read `./RISPEC.md`, check `../package.json`, and use the narrowest package needed. Indexed from root `llms.txt` and `llms-full.txt`.
+No package metadata was confirmed in this PR snapshot. Do not claim a public `@miadi/feedback` install target until a package manifest or registry package exists.
+
+Use `../llms.txt` for the package-local status note.
