@@ -82,6 +82,9 @@ runtime/tide-runtime-plugin/target/
 packages/foundations/foundations/
 packages/foundations/manifest.json
 
+# @miadi/rispecs-builder — repository-local generated specification projections
+/.miadi/rispecs/
+
 # ── Scratch that kept drawing attention to nothing ───────────────────────────
 # Added 2026-07-30 at William's word: "any crappy script that is confusing and
 # drawing your attention to things that are not useful I want you to clean them
