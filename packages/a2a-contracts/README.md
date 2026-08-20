@@ -91,6 +91,7 @@ type I9Req = RequestOf<"I9">  // = I9_ReasoningRequest
 ## Lineage
 
 - Cheng, Y. et al. (2025). "HAWK: A Hierarchical Agent Workflow Framework for Multi-Agent Collaboration." arXiv:2507.04067. Registered in `foundations/source-ledger.yaml` as `mas.cheng-2025-hawk`.
+- Foundation packet: `foundations/hAWK/README.md` (architecture, CreAgentive evidence, translation boundaries, and cautions).
 - Companion package: `@miadi/episodic-memory-schema` (the durable per-session output).
 - Spec: `rispecs/a2a/06-hawk-inspired-next-gen.spec.md`.
 

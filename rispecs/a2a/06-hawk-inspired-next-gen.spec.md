@@ -1,18 +1,26 @@
 # A2A v2 — HAWK-Inspired Layered Orchestration
 
-> **Status:** Direction-setting spec. Not implemented. Reading-only seed for the next generation.
+> **Status:** Direction-setting spec. The I1–I16 type layer is implemented in
+> `@miadi/a2a-contracts`; the complete HAWK runtime remains unimplemented.
 > **Lineage:** Cheng, Y., Xu, Y., Yu, C., Zhao, Y. (2025). "HAWK: A Hierarchical Agent Workflow Framework for Multi-Agent Collaboration." arXiv:2507.04067. PDF: `foundations/sources/HAWK/2507.04067v1.pdf`. Registered: `foundations/source-ledger.yaml` → `mas.cheng-2025-hawk`.
+> **Foundation packet:** `foundations/hAWK/README.md` — source boundaries,
+> CreAgentive evidence, Miadi translation, and operational cautions.
 
 ---
 
 ## R — Reverse Engineering: Current Reality
 
-A2A v1 is a working but architecturally thin foundation:
+A2A v1 is a working but architecturally thin transport foundation. A2A v2 now
+adds typed I1–I16 contracts and a thin coordinator over that transport, while
+the complete HAWK module architecture remains a direction rather than a
+deployed runtime:
 
 - **Transport works**: Redis-backed message broker (`lib/a2a-message-broker.ts`), structured tracing (`lib/a2a-tracer.ts`), HTTP routes for send/poll/ack.
 - **What's missing structurally**:
   - No layered separation between **scheduling**, **execution**, and **optimization** — all three collapse into ad-hoc call sites.
-  - No **standardized I/O contracts** between modules. Agents pass JSON blobs whose shape is conventional, not specified.
+  - A2A v1 has no standardized I/O contracts. A2A v2 defines Miadi-authored
+    TypeScript payloads, but runtime validation and cross-implementation
+    conformance remain open.
   - No **workflow optimizer** — once a flow is dispatched, no module observes its execution to adjust strategy.
   - No **workflow monitor** — partial failures, hallucinations, and rule violations are not detected as a first-class event class.
   - No **resource abstraction layer** — agents call tools, LLMs, and data sources directly, so swapping any of them requires rewriting agent code.
@@ -30,7 +38,8 @@ The desired outcome is a multi-agent system that:
 
 1. Holds an **auditable trail of every contribution** (per chapter, per beat, per session).
 2. Carries an **explicit evaluation rubric** that any agent can score against, citable across reviews.
-3. Permits **hybrid LLM deployment** — Deepseek-V3 for narrative quality, Qwen-32B for CoT reasoning, GLM-4-9B as fallback — without rewriting agent code.
+3. Permits **hybrid LLM deployment** through locally measured, stage-specific
+   configuration rather than hard-coded provider choices.
 4. Lets the **orchestrator adapt mid-flow** based on observed signals (workflow optimizer).
 5. Scales to dozens of agents through **interface contracts**, not through bespoke routing logic.
 
@@ -54,7 +63,8 @@ The Operator layer is the single highest-value addition: it factors out the six 
 
 ### S.2 — Sixteen Standardized Interfaces
 
-HAWK numbers them I₁–I₁₆. Miadi-next should publish them as versioned contract types in a package (proposed `@miadi/a2a-contracts`):
+HAWK numbers them I₁–I₁₆. Miadi publishes its executable interpretation as
+versioned contract types in `@miadi/a2a-contracts`:
 
 | Interface  | From → To                                          | Purpose                                            |
 | ---------- | -------------------------------------------------- | -------------------------------------------------- |
@@ -73,7 +83,8 @@ HAWK numbers them I₁–I₁₆. Miadi-next should publish them as versioned co
 
 Every session produces and persists:
 
-- One **`EpisodicMemory`** record — schema: `@miadi/episodic-memory-schema` v0.1.0. Already shipped.
+- One **`EpisodicMemory`** record — schema package:
+  `@miadi/episodic-memory-schema` v0.8.0. Already shipped.
 - An **`evaluations[]`** array — HAWK 10-predicate rubric applied by Developmental Editor (Goal axis: coherence, progression, originality, tension, resonance) and Critique Reviewer (Plan axis: feasibility, consistency, interactivity, suspense, cohesion). Already integrated into the schema.
 - A **`continuity.chapterVersions[]`** ledger — HAWK-style versioned audit trail. Already in the schema.
 
@@ -89,7 +100,13 @@ HAWK's CreAgentive uses long-term goals (from outline, determines ending conditi
 
 ### S.5 — Hybrid LLM Routing
 
-HAWK's empirical finding (§4.3): different models excel at different sub-tasks. Miadi-next should publish a **model-routing table** at the Operator/Reasoning module so per-module model choice is configuration, not code. Concrete default seed (from HAWK Table 3, page 11): Deepseek-V3 for prose/Scene Writer + Line Editor; Qwen-32B for planning/Outline Architect + Developmental Editor; GLM-4-9B as fallback.
+HAWK's prototype observations (§4.3) report different strengths across its three
+tested models: Deepseek-V3 produced the strongest narrative continuity, while
+Qwen/QwQ-32B and GLM-4-9B were described as stronger at goal and plan
+reasoning. Miadi should keep per-module model choice configurable and establish
+defaults from local measurements. The paper suggests a future hybrid approach;
+it does not evaluate a router or prescribe Miadi role assignments and fallback
+order.
 
 ### S.6 — Workflow Monitor as First-Class Failure Class
 
@@ -106,10 +123,10 @@ Miadi-next surfaces both through I₄ (Workflow Monitor). The Continuity Keeper 
 
 | Artifact                          | Status   | Notes                                                                 |
 | --------------------------------- | -------- | --------------------------------------------------------------------- |
-| `@miadi/episodic-memory-schema`   | ✅ v0.1.0 | Published. Already used by Storyweaver docs. Carries HAWK rubric.    |
-| `@miadi/a2a-contracts` (proposed) | ⏳ stub   | The 16 interface types as TypeScript contracts. Not started.         |
+| `@miadi/episodic-memory-schema`   | ✅ v0.8.0 | Published. Used beyond Storyweaver; carries the HAWK-derived rubric and chapter-state interpretation. |
+| `@miadi/a2a-contracts`            | ✅ v0.1.1 | Published contract-focused package for the sixteen Miadi payload pairs and envelope helper. |
 | `@miadi/workflow-engine` (proposed) | ⏳ stub | Reference orchestrator implementing the Workflow Layer.              |
-| Storyweaver as proving ground     | ✅        | All HAWK patterns demonstrable through the existing narrative use-case. |
+| Storyweaver as proving ground     | 🟡 partial | Narrative scenario and schemas exist; the full five-layer HAWK runtime is not end-to-end. |
 
 **Test harness**: the *Brief → Story Bible* scenario in `app/docs/miadi-agent/storyweaver/_data.ts` (constant `SCENARIO`) is the minimum end-to-end flow that exercises every layer. v2 ships when that scenario runs through the layered architecture and emits a valid `EpisodicMemory` record without any agent code touching Redis directly.
 

@@ -16,6 +16,7 @@ This folder grounds the Miadi Storyweaver Orchestration Kit — a 13-agent, 9-sk
 | `narrative-studies-and-digital-storytelling/` | Narratology & Digital Storytelling | Story bible, pipeline logic, episode memory |
 | `knowledge-organization-archives-and-provenance/` | Archival Science & Provenance | Source ledger, episode packet, OAIS, FAIR |
 | `multi-agent-systems-and-software-orchestration/` | MAS & Workflow | Agent roles, handoffs, state manifest, pause gates |
+| `hAWK/` | Hierarchical Agent Workflow & Computational Narrative | Five layers, sixteen interfaces, CreAgentive, A2A v2 lineage |
 | `learning-sciences-cognitive-apprenticeship/` | Learning Sciences | Portal-as-teaching surface, scaffolded disclosure *(stub)* |
 | `ritual-design-indigenous-research-paradigms/` | Relational & Ceremonial Design | Medicine Wheel soft binding, consent gates, relational accountability *(stub — handle with care)* |
 

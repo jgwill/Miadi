@@ -52,7 +52,7 @@ answer *"why this structure?"* to academic, engineering, and narrative audiences
 
 ## Scope
 
-Kept intentionally minimal (v0.1.0): read access + bundling. Downstream repos may layer
+Kept intentionally minimal (v0.1.2): read access + bundling. Downstream repos may layer
 `@miadi/foundations-gaia` (infra) and `@miadi/foundations-orchestration-kit` on top; those
 are out of scope here.
 

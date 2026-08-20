@@ -241,6 +241,7 @@ fields:
         url: https://arxiv.org/abs/2507.04067
         identifier: "arXiv:2507.04067v1"
         local_pdf: foundations/sources/HAWK/2507.04067v1.pdf
+        dedicated_packet: foundations/hAWK/
         verified: true
         notes: |
           5-layer hierarchical workflow (User, Workflow, Operator, Agent, Resource) + 16
