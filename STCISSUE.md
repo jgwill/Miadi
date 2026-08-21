@@ -3790,3 +3790,172 @@ A GUI process does not read your shell. Terminator, launched from a desktop sess
 
 Found the hard way on 2026-08-16 while building the chronicle URL handler (`jgwill/Miadi#595`): the click handler worked perfectly from a shell and silently fell back to the localhost d
 
+
+## issue #621 - The runtime stops answering confidently about what it cannot check — version floors, assert-closed, and the manifest-less resolve
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-16T19:18:12Z
+- **Link**: https://github.com/jgwill/Miadi/issues/621
+
+### Current Reality
+## Context
+
+Minting one episode on 2026-08-16 (`ep333`, eury) took an Opus-class seat roughly a dozen tool calls. Every claim below is measured this turn, not recalled.
+
+**The CLI was two minors behind and said the wrong thing about it.**
+
+```
+installed: passages 0.2.2   @miadi/inquiry-weave 0.6.9
+npm:       passages 0.3.0   @miadi/inquiry-weave 0.8.0
+```
+
+`inquiry-weave lineage --from ep333 --to ep331` answered `episode not found: ep333` — the `ep<NNN>` form the `chronicle-episode` skill docu
+
+
+## issue #622 - The studio gets a name: MIADI_STUDIO_DIR, a portable composition ref, and the link readable in both directions
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-17T15:25:24Z
+- **Link**: https://github.com/jgwill/Miadi/issues/622
+
+### Current Reality
+## Context
+
+Measured on gaia, 2026-08-17.
+
+`@miadi/composition-to-episode@0.1.5` is published, builds, and works. Run against the
+three newest studio folders it classifies them correctly and without touching them:
+
+```
+ava001  repairable          (a transcript names source 'simexp-send-text', not a clip here)
+ava002  current-ui-ready
+ava003  compatible-legacy   (manifest predates the `images` collection)
+```
+
+It has never been used at scale. **65 composition folders live under
+`/srv/miadi/episod
+
+
+## issue #624 - inquiry-weave: portable issue + episode composition
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-19T11:20:58Z
+- **Link**: https://github.com/jgwill/Miadi/issues/624
+
+### Current Reality
+Replace the private issue-helper/cache assumption with a portable gh-backed workflow.
+
+Acceptance:
+- create a GitHub issue from an existing inquiry artefact
+- derive the issue body from artefact content
+- prefix prepared artefacts with ep<number>- once the episode is allocated
+- weave and sync into an existing or newly scaffolded Chronicle episode in one command
+- document the passages/inquiry-weave ownership boundary
+- publish @miadi/inquiry-weave patch release and prove it against the live IAI
+
+
+## issue #626 - ghcr.io/swarmclawai/swarmclaw for Miadi
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-19T20:19:29Z
+- **Link**: https://github.com/jgwill/Miadi/issues/626
+
+### Current Reality
+/a/src/Miadi-18/rispecs/swarm - draft: 
+
+## notes
+given: docker pull ghcr.io/swarmclawai/swarmclaw:latest
+* We would envision migrating parts of our idea that did not fully worked into that.  
+* * It implies:   /home/mia/workspace (Mia and her seat as ARchitect) and Mino (see into: /src/_sessiondata/abd7ba82-f029-4243-93fb-72b7de8537e5 which contains some of his file with others into /home/mia/workspace/.mino)
+
+I had not tried that but sounds much more robust than this triage that I did with stc
+
+
+## issue #627 - Create @miadi/rispecs CLI and MCP builder
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-20T17:54:20Z
+- **Link**: https://github.com/jgwill/Miadi/issues/627
+
+### Current Reality
+## Desired outcome
+
+Publish the first version of `@miadi/rispecs` from `packages/rispecs-builder`, giving humans and agents one deterministic way to turn a repository's `rispecs/` tree into implementation-ready Markdown context.
+
+## Current reality
+
+Miadi has a substantial `rispecs/` corpus and RISE guidance, but no package-owned compiler contract, CLI, MCP surface, or conventional CWD-local output. Agents must discover and concatenate specifications ad hoc, which weakens source provenance and c
+
+
+## issue #627 - Create @miadi/rispecs-builder CLI and MCP compiler
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-20T17:55:10Z
+- **Link**: https://github.com/jgwill/Miadi/issues/627
+
+### Current Reality
+## Desired outcome
+
+Publish the first version of `@miadi/rispecs-builder` from `packages/rispecs-builder`, giving humans and agents one deterministic way to turn a repository's `rispecs/` tree into implementation-ready Markdown context.
+
+## Current reality
+
+Miadi has a substantial `rispecs/` corpus and RISE guidance, but no package-owned compiler contract, CLI, MCP surface, or conventional CWD-local output. Agents must discover and concatenate specifications ad hoc, which weakens source provenan
+
+
+## issue #628 - Chimera Archives about JeremyAI for @guillaumedescoteauxisabelle Concordia Film and Academic project abstract
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-20T18:30:16Z
+- **Link**: https://github.com/jgwill/Miadi/issues/628
+
+### Current Reality
+> I will Explore the edgehub to see which keys we have 
+
+- [ ] Chimera Archives about JeremyAI for @guillaumedescoteauxisabelle Concordia Film and Academic project abstract
+
+
+```
+
+(base) ava@gaia:/src/Mia/cache/edgehub$ greps jeremy
+ 
+ >  vi +12   config::roles.json.json      12:    "id": "jeremyai-musical_director",
+ 
+ >  vi +3    EchoNode:Trinity:MentorshipArc.Index.Jericho.JeremyAI.Capabilities.json      3: "value": 
+ 
+ >  vi +3    EchoThread:RepoIndex:jgwill._.EchoThreads#133.json           
+
+
+## issue #629 - Add a HAWK foundations packet to @miadi/foundations
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-20T22:29:17Z
+- **Link**: https://github.com/jgwill/Miadi/issues/629
+
+### Current Reality
+Create `foundations/hAWK` in the same packet shape as the other foundations, grounded in the HAWK/CreAgentive paper. Bundle it into `@miadi/foundations` and publish the next package version.
+
