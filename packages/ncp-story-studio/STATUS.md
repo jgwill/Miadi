@@ -1,0 +1,1 @@
+AGENTS.md might contain outdated information such as versions or package we need to consider that we did not had when drafting this intent here and its link to its prototype that we will use to create all the required libraries in here. that should be auto-upgraded in time.
