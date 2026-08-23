@@ -50,3 +50,10 @@ Prototype
 `https://github.com/miadisabelle/a1f8409e-1a36-495e-9ac2-84f617e6447c-ncp-story-studio-251125` which should be in `/workspace/repos/miadisabelle/a1f8409e-1a36-495e-9ac2-84f617e6447c-ncp-story-studio-251125` has to be observed as the experience in there really was interesting and has sort of influenced the `../../app/ncp` but we never get somewhere in this app
 
 
+## Added files to help
+
+### `concordia-deep-research-report-Martin-Lefebvre-Academic-Profile-2608-6a7e19e2-6a9c-83ea-b079-336ac53136fa.md`
+
+### `mia-ncp-studio-enhancements-260820-rispecs-45cdd676-ba35-47bb-ab1e-cc52997eeff1-app-overview-perplexity.md`
+
+
