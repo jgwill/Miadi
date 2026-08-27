@@ -176,6 +176,20 @@ The artefact owns `.weave.yaml`; the episode owns `inquiry/weave.yaml`, which
 also records sync hashes and counts. These files are authoritative. The
 medicine wheel is their registered projection.
 
+## Chronicle attention through MCP
+
+`inquiry-weave-mcp` exposes the same ATTENTION read/answer service used by the
+Miadi API and `passages attention answer`:
+
+- `chronicle_attention_list` — open items across the Chronicle, optionally one episode;
+- `chronicle_attention_get` — one item plus safe excerpts from episode-local `depth[]` references;
+- `chronicle_attention_answer` — one explicit answer, atomically written and projected.
+
+Set `MIADI_CHRONICLE_ROOT`. Set `MIADI_CHRONICLE_MW_URL` (or `MW_API_URL`) to
+the one Chronicle wheel. With no wheel URL, an answer still lands in the
+authoritative file and the tool returns `pending`; it never falls back to a
+repo-local wheel. See [jgwill/Miadi#631](https://github.com/jgwill/Miadi/issues/631).
+
 ## Episode lineage
 
 ```bash

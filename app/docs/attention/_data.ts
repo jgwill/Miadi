@@ -9,13 +9,15 @@
  * the four changes.
  */
 
-export const TRANSCRIBED_ON = "2026-08-16"
+export const TRANSCRIBED_ON = "2026-08-27"
 
 export const STATUS: { label: string; value: string }[] = [
   { label: "Store", value: "attention.json at an episode folder's root" },
   { label: "Contract", value: "@miadi/episodic-memory-schema 0.8.0" },
   { label: "Verbs", value: "passages attention add · answer · list · sync" },
   { label: "Schema", value: "chronicle.attention.v1" },
+  { label: "Human UI", value: "@miadi/attention-ui 0.1.0" },
+  { label: "Agent UI", value: "inquiry-weave-mcp · list · get · answer" },
 ]
 
 export interface Field {
@@ -41,7 +43,7 @@ export interface Owner {
   file: string
 }
 
-/** Four owners, one contract — no surface re-declares the shape. */
+/** Five owners, one contract — transport, interaction, and persistence stay separate. */
 export const OWNERS: Owner[] = [
   {
     owner: "@miadi/episodic-memory-schema",
@@ -50,18 +52,23 @@ export const OWNERS: Owner[] = [
   },
   {
     owner: "passages",
-    owns: "The transaction and its receipt. File-first atomic write, refuse-over-malformed, project to the wheel, verify, and a truthful .mw-attention.json.",
+    owns: "The creation and operator CLI. add/list/sync remain its verbs; answer delegates to inquiry-weave's shared transaction instead of implementing a second mutation path.",
     file: "packages/passages/js/lib/attention.js",
   },
   {
     owner: "@miadi/inquiry-weave",
-    owns: "The projection. Per-item wheel nodes (attention:<episode>/<id>, south), preflight GET, PATCH-full-metadata on update, fail-open, and a verify leg that proves the wheel SERVES the state.",
-    file: "packages/inquiry-weave/src/attention-node.ts",
+    owns: "The reusable read/answer service and wheel projection. Resolve identity, preview safe episode-local context, lock + atomically answer, verify the projection, and write the truthful receipt once for API, MCP, and CLI.",
+    file: "packages/inquiry-weave/src/attention.ts · attention-node.ts",
+  },
+  {
+    owner: "@miadi/attention-ui",
+    owns: "The transport-free React interaction. Items and an onAnswer callback enter; review/context/answer lifecycle renders. No URL, token, root, or wheel address is embedded, so other hosts can reuse it.",
+    file: "packages/attention-ui/src/attention-panel.tsx",
   },
   {
     owner: "app/chronicle",
-    owns: "The render path. The fs shell that reads a vessel's store, walks the chronicle for open items, and reads the receipt so the badge can be honest.",
-    file: "app/chronicle/lib/attention.ts",
+    owns: "The Miadi host adapters: Chronicle root, gated HTTP transport, palette, credential carrier, router refresh, aggregate board, and episode placement.",
+    file: "app/api/chronicle/attention/route.ts · app/chronicle",
   },
 ]
 
@@ -127,4 +134,5 @@ export const EXIT_CODES: { code: string; means: string }[] = [
 
 export const ATTENTION_ISSUE_REFS: [string, string][] = [
   ["jgwill/Miadi#615", "the attention loop"],
+  ["jgwill/Miadi#631", "the attention conversation"],
 ]

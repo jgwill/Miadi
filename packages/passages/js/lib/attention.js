@@ -227,7 +227,31 @@ async function runAttention(argv, options = {}) {
     const schema = await loadSchemaImpl()
     const mw = wheelUrl(env)
 
-    if (verb === "add" || verb === "answer") {
+    if (verb === "answer") {
+      if (!flags.episode) throw new UsageError("--episode is required")
+      if (!flags.id) throw new UsageError("--id is required")
+      if (!flags.answer) throw new UsageError("--answer is required")
+      const resolved = weave.resolveEnv({ chronicleRoot: flags.chronicleRoot }, env)
+      const result = await weave.answerChronicleAttention(
+        resolved.chronicleRoot,
+        String(flags.episode),
+        flags.id,
+        flags.answer,
+        { mwUrl: mw },
+      )
+      stdout.write(`attention: answered ${result.item.id} in ${result.episode}\n`)
+      const o = result.projection
+      const mark = o.verified
+        ? "[verified]"
+        : o.state === "pending"
+          ? `[PENDING${o.error ? `: ${o.error}` : ""}]`
+          : "[unverified]"
+      stdout.write(`wheel: ${o.state} ${o.node_id} ${mark}\n`)
+      stdout.write(`receipt: ${RECEIPT_FILE} (${o.verified ? 1 : 0}/1 verified)\n`)
+      return result.synchronized ? 0 : 3
+    }
+
+    if (verb === "add") {
       if (!flags.episode) throw new UsageError("--episode is required")
       const { dir, name } = await resolveDir(weave, flags, env)
       const store = await readStoreFile(schema, dir)
@@ -239,42 +263,25 @@ async function runAttention(argv, options = {}) {
       }
       const items = store.items
 
-      if (verb === "add") {
-        if (!flags.question) throw new UsageError("--question is required")
-        const id = flags.id || slugify(flags.question)
-        if (items.some((i) => i.id === id)) {
-          stderr.write(`passages attention: item '${id}' already exists in ${name} — use --id for a distinct one\n`)
-          return 1
-        }
-        const item = {
-          id,
-          question: flags.question,
-          unlocks: flags.unlocks,
-          asked: flags.asked || today(),
-          state: "open",
-          answer: null,
-          answered_at: null,
-          depth: flags.depth.length ? flags.depth : undefined,
-        }
-        items.push(item)
-        await writeStoreFile(schema, dir, items)
-        stdout.write(`attention: added ${id} (open) in ${name}\n`)
-        return projectItems(weave, stdout, dir, name, [item], mw)
-      }
-
-      // answer
-      if (!flags.id) throw new UsageError("--id is required")
-      if (!flags.answer) throw new UsageError("--answer is required")
-      const item = items.find((i) => i.id === flags.id)
-      if (!item) {
-        stderr.write(`passages attention: no item '${flags.id}' in ${name}\n`)
+      if (!flags.question) throw new UsageError("--question is required")
+      const id = flags.id || slugify(flags.question)
+      if (items.some((i) => i.id === id)) {
+        stderr.write(`passages attention: item '${id}' already exists in ${name} — use --id for a distinct one\n`)
         return 1
       }
-      item.state = "answered"
-      item.answer = flags.answer
-      item.answered_at = today()
+      const item = {
+        id,
+        question: flags.question,
+        unlocks: flags.unlocks,
+        asked: flags.asked || today(),
+        state: "open",
+        answer: null,
+        answered_at: null,
+        depth: flags.depth.length ? flags.depth : undefined,
+      }
+      items.push(item)
       await writeStoreFile(schema, dir, items)
-      stdout.write(`attention: answered ${item.id} in ${name}\n`)
+      stdout.write(`attention: added ${id} (open) in ${name}\n`)
       return projectItems(weave, stdout, dir, name, [item], mw)
     }
 

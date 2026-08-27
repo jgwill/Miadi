@@ -57,9 +57,9 @@ export default function AttentionPage() {
           Agents reach questions only a human can answer — a name to rule, a consent to give, a direction to
           pick. The requirement is one sentence: those questions are stored{" "}
           <em className="text-neutral-200">inside the chronicle</em>, and a surface renders them. No terminal,
-          no markdown file. An episode folder carries an{" "}
+          no raw markdown file. An episode folder carries an{" "}
           <Code size="sm">attention.json</Code>; the board on <Code size="sm">/chronicle</Code> is the first
-          thing the human meets.
+          thing the human meets, and the room now lets that human review context and answer in place.
         </p>
         <SpecRef path="packages/episodic-memory-schema/src/attention.ts · app/chronicle/lib/attention.ts" />
       </header>
@@ -70,7 +70,7 @@ export default function AttentionPage() {
         ))}
       </div>
 
-      <Section id="loop" eyebrow="The shape of it" title="One file, two surfaces, one answer">
+      <Section id="loop" eyebrow="The shape of it" title="One file, three doors, one answer transaction">
         <DiagramCard className="mb-5">
           <MermaidRenderer chart={DIAGRAM_ATTENTION_LOOP} title="The attention loop" />
         </DiagramCard>
@@ -168,9 +168,9 @@ export default function AttentionPage() {
               /chronicle/&lt;episode&gt; — the room
             </div>
             <p className="text-sm text-neutral-400 leading-relaxed">
-              A Needs-attention panel rendered <strong className="text-neutral-100">first</strong>, before
-              anything else the episode holds. Open items lead; answered ones stay visible and dimmed — the
-              record of decisions taken, not clutter to sweep.
+              A Needs-attention panel rendered <strong className="text-neutral-100">first</strong>. Select an
+              item to inspect its safe episode-local <Code size="sm">depth[]</Code> excerpts, write an answer,
+              and confirm it. Answered items stay visible and dimmed as the decision record.
             </p>
           </div>
         </div>
@@ -178,7 +178,39 @@ export default function AttentionPage() {
           Existence is checked per folder before anything is read, so a 175-episode chronicle costs 175 stats
           rather than 175 reads.
         </p>
-        <SpecRef path="app/chronicle/components/AttentionBoard.tsx · EpisodeRoom.tsx" />
+        <SpecRef path="packages/attention-ui/src/attention-panel.tsx · app/chronicle/components/EpisodeAttention.tsx" />
+      </Section>
+
+      <Section id="conversation" eyebrow="Human and agent doors" title="The question can now be pulled, discussed, and answered">
+        <div className="grid gap-3 md:grid-cols-3 mb-5">
+          <div className="bg-neutral-900/50 border border-neutral-800 rounded-xl p-4">
+            <div className="font-mono text-sm font-bold text-neutral-200 mb-2">Reusable React</div>
+            <p className="text-sm text-neutral-400 leading-relaxed">
+              <Code size="sm">@miadi/attention-ui</Code> accepts items and an <Code size="sm">onAnswer</Code>{" "}
+              callback. It owns no route or credential, so another page or product can restyle and reuse it.
+            </p>
+          </div>
+          <div className="bg-neutral-900/50 border border-neutral-800 rounded-xl p-4">
+            <div className="font-mono text-sm font-bold text-neutral-200 mb-2">Gated HTTP</div>
+            <p className="text-sm text-neutral-400 leading-relaxed">
+              <Code size="sm">/api/chronicle/attention</Code> lists or gets by identity and records one answer.
+              Writes require loopback, an allowlisted tailnet human, or the writer token.
+            </p>
+          </div>
+          <div className="bg-neutral-900/50 border border-neutral-800 rounded-xl p-4">
+            <div className="font-mono text-sm font-bold text-neutral-200 mb-2">Agent MCP</div>
+            <p className="text-sm text-neutral-400 leading-relaxed">
+              <Code size="sm">chronicle_attention_list</Code>, <Code size="sm">_get</Code>, and{" "}
+              <Code size="sm">_answer</Code> let an agent carry the same item through a discussion.
+            </p>
+          </div>
+        </div>
+        <p className="text-sm text-neutral-500 leading-relaxed">
+          API, MCP, and <Code size="sm">passages attention answer</Code> converge on{" "}
+          <Code size="sm">answerChronicleAttention</Code>. A caller supplies episode + item identity, never a
+          filesystem path; malformed, already-answered, empty, concurrent, and episode-escaping writes refuse.
+        </p>
+        <SpecRef path="packages/inquiry-weave/src/attention.ts · packages/inquiry-weave/src/mcp-server.ts · app/api/chronicle/attention/route.ts" />
       </Section>
 
       <Section id="badge" eyebrow="Honesty on the surface" title="The badge that shows a disagreement">
@@ -203,7 +235,7 @@ export default function AttentionPage() {
             )
           })}
         </div>
-        <SpecRef path="app/chronicle/lib/attention.ts:83" />
+        <SpecRef path="packages/inquiry-weave/src/attention.ts" />
       </Section>
 
       <Section id="verbs" eyebrow="From an agent's hands" title="passages attention">
@@ -261,11 +293,11 @@ passages attention add --episode 332 \\
         <SpecRef path="packages/passages/js/lib/attention.js:27" />
       </Section>
 
-      <Section id="owners" eyebrow="Who owns which half" title="One contract, four owners">
+      <Section id="owners" eyebrow="Who owns which relation" title="One contract, five owners">
         <p className="text-base text-neutral-300 leading-relaxed mb-5">
           Every surface types against the same module, so the shape cannot fork into drifting copies. The
-          dependency edge stays one-directional: passages imports inquiry-weave, inquiry-weave imports the
-          schema, and the schema imports nobody.
+          dependency edge stays one-directional: the app and passages call inquiry-weave, inquiry-weave imports
+          the schema, the reusable UI accepts structural data + callbacks, and the schema imports nobody.
         </p>
         <div className="space-y-3">
           {OWNERS.map((o) => (
@@ -325,7 +357,7 @@ passages attention add --episode 332 \\
           ))}
         </div>
         <div className="font-mono text-xs text-neutral-600">
-          @miadi/episodic-memory-schema 0.8.0 · passages 0.3.0 · @miadi/inquiry-weave 0.8.0 · transcribed{" "}
+          @miadi/episodic-memory-schema 0.8.0 · passages 0.3.0 · @miadi/inquiry-weave 0.8.3 · @miadi/attention-ui 0.1.0 · transcribed{" "}
           {TRANSCRIBED_ON}
         </div>
       </footer>

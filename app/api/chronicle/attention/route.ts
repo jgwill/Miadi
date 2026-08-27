@@ -1,0 +1,127 @@
+/**
+ * Human/agent HTTP door for Chronicle ATTENTION.
+ *
+ * The filesystem is never addressed by the caller. Episode and item identity
+ * are resolved by @miadi/inquiry-weave, which also owns the answer transaction
+ * shared with passages and MCP. Ref: jgwill/Miadi#631.
+ */
+
+import { NextRequest, NextResponse } from "next/server"
+import {
+  ATTENTION_ANSWER_MAX_CHARS,
+  AttentionServiceError,
+  EpisodeResolutionError,
+  answerChronicleAttention,
+  getChronicleAttention,
+  listChronicleAttention,
+} from "@miadi/inquiry-weave"
+import { requireMiadiAuth } from "@/lib/api-gate"
+import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
+
+export const dynamic = "force-dynamic"
+export const runtime = "nodejs"
+
+function noStore(body: unknown, status = 200) {
+  return NextResponse.json(body, { status, headers: { "cache-control": "no-store" } })
+}
+
+function configuredWheelUrl(): string {
+  return (
+    process.env.MW_API_URL_OVERRIDE ??
+    process.env.MW_API_URL ??
+    process.env.MIADI_CHRONICLE_MW_URL ??
+    ""
+  )
+}
+
+function errorResponse(error: unknown) {
+  if (error instanceof AttentionServiceError) {
+    const status =
+      error.code === "invalid_answer"
+        ? 422
+        : error.code === "store_not_found" || error.code === "item_not_found"
+          ? 404
+          : 409
+    return noStore({ error: error.code, message: error.message }, status)
+  }
+  if (error instanceof EpisodeResolutionError) {
+    return noStore({ error: "episode_not_found", message: error.message }, 404)
+  }
+  const message = error instanceof Error ? error.message : String(error)
+  console.error("[chronicle/attention]", error)
+  return noStore({ error: "attention_failed", message }, 500)
+}
+
+/** List open/all items, or pull one item and its episode-local context. */
+export async function GET(request: NextRequest) {
+  const denied = requireMiadiAuth(request)
+  if (denied) return denied
+
+  const params = request.nextUrl.searchParams
+  const episode = params.get("episode")?.trim() || undefined
+  const id = params.get("id")?.trim() || undefined
+  const stateParam = params.get("state") ?? "open"
+  if (!(["open", "answered", "all"] as string[]).includes(stateParam)) {
+    return noStore({ error: "invalid_state", message: "state must be open, answered, or all" }, 400)
+  }
+  if (id && !episode) {
+    return noStore({ error: "episode_required", message: "episode is required when id is given" }, 400)
+  }
+
+  try {
+    if (episode && id) {
+      const item = await getChronicleAttention(chronicleRoot(), episode, id, { includeContext: true })
+      return noStore({ item })
+    }
+    const items = await listChronicleAttention(chronicleRoot(), {
+      episode,
+      state: stateParam as "open" | "answered" | "all",
+      includeContext: params.get("context") === "1",
+    })
+    return noStore({ count: items.length, items })
+  } catch (error) {
+    return errorResponse(error)
+  }
+}
+
+/** Record one explicit answer, then report both file and wheel truth. */
+export async function POST(request: NextRequest) {
+  const denied = requireMiadiAuth(request, { write: true })
+  if (denied) return denied
+
+  let body: { episode?: unknown; id?: unknown; answer?: unknown; expectedState?: unknown }
+  try {
+    body = await request.json()
+  } catch {
+    return noStore({ error: "invalid_json", message: "request body must be JSON" }, 400)
+  }
+
+  const episode = typeof body.episode === "string" ? body.episode.trim() : ""
+  const id = typeof body.id === "string" ? body.id.trim() : ""
+  const answer = typeof body.answer === "string" ? body.answer : ""
+  if (!episode || !id) {
+    return noStore({ error: "identity_required", message: "episode and id are required" }, 422)
+  }
+  if (!answer.trim()) {
+    return noStore({ error: "invalid_answer", message: "answer must not be empty" }, 422)
+  }
+  if (answer.length > ATTENTION_ANSWER_MAX_CHARS) {
+    return noStore(
+      { error: "invalid_answer", message: `answer exceeds ${ATTENTION_ANSWER_MAX_CHARS} characters` },
+      422,
+    )
+  }
+  if (body.expectedState !== undefined && body.expectedState !== "open") {
+    return noStore({ error: "invalid_expected_state", message: "the answer door expects state=open" }, 422)
+  }
+
+  try {
+    const result = await answerChronicleAttention(chronicleRoot(), episode, id, answer, {
+      expectedState: "open",
+      mwUrl: configuredWheelUrl(),
+    })
+    return noStore({ ok: true, result })
+  } catch (error) {
+    return errorResponse(error)
+  }
+}

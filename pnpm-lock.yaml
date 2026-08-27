@@ -98,6 +98,9 @@ importers:
       '@medicine-wheel/ui-components':
         specifier: ^0.6.1
         version: 0.6.1(react@19.2.8)
+      '@miadi/attention-ui':
+        specifier: workspace:*
+        version: link:packages/attention-ui
       '@miadi/composition-to-episode':
         specifier: workspace:*
         version: link:packages/composition-to-episode
@@ -470,6 +473,24 @@ importers:
 
   packages/a2a-contracts:
     devDependencies:
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/attention-ui:
+    devDependencies:
+      '@types/react':
+        specifier: ^19
+        version: 19.2.17
+      '@types/react-dom':
+        specifier: ^19
+        version: 19.2.3(@types/react@19.2.17)
+      react:
+        specifier: ^19
+        version: 19.2.8
+      react-dom:
+        specifier: ^19
+        version: 19.2.8(react@19.2.8)
       typescript:
         specifier: ^5.4.0
         version: 5.9.3
