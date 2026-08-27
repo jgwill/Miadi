@@ -12,4 +12,4 @@ __v0_jsx-dev-runtime.ts
 # Common ignores
 node_modules
 .next/
-.DS_Storenode_modules 
+.DS_Store
