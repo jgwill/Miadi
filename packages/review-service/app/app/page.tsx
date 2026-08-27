@@ -95,6 +95,36 @@ export default function Page() {
 }`}</CodeBlock>
       </Section>
 
+      {/* Manual import */}
+      <Section title="Import Markdown verbatim">
+        <Endpoint method="POST" path="/api/reviews/import" />
+        <p className="mb-4 leading-relaxed text-foreground/90">
+          Use this path when an agent has already written the completed review.
+          The supplied Markdown is stored byte-for-byte and Gemini is never
+          called. Importing the same video again appends a new version rather
+          than discarding the new content.
+        </p>
+        <CodeBlock>{`curl -X POST "$BASE_URL/api/reviews/import" \\
+  -H "Authorization: Bearer $MIADI_REVIEW_TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "url": "youtube.com/watch?v=PIdETjcXNIk",
+    "markdown": "# Completed Miadi review\\n\\nExact review content..."
+  }'`}</CodeBlock>
+        <p className="mb-2 mt-6 font-mono text-xs uppercase tracking-widest text-muted-foreground">
+          Response (201)
+        </p>
+        <CodeBlock>{`{
+  "id": "0358a694-a940-4749-86dc-b018f05622fb",
+  "review_url": "/review/0358a694-a940-4749-86dc-b018f05622fb",
+  "url": "https://your-app.vercel.app/review/0358a694-...",
+  "version": 2,
+  "model": "manual-import",
+  "source": "manual-import",
+  "title": "Completed Miadi review"
+}`}</CodeBlock>
+      </Section>
+
       {/* Get */}
       <Section title="Retrieve full content">
         <Endpoint method="GET" path="/api/reviews/:id" />

@@ -2,6 +2,7 @@ import { sql } from "./db"
 import type { ReviewRow, ReviewVersionRow, ReviewData } from "./db"
 import { parseVideoId, fetchVideoMeta } from "./youtube"
 import { generateReview } from "./review"
+import { MANUAL_IMPORT_MODEL } from "./manual-import"
 
 export async function createReviewRow(videoUrl: string): Promise<ReviewRow> {
   const rows = (await sql`
@@ -77,6 +78,80 @@ export async function listReviews(limit = 20, offset = 0) {
  * Gemini watches the video (or analyzes a supplied transcript) -> structured
  * review -> persist -> bump review metadata.
  */
+export async function importMarkdownVersion(input: {
+  videoUrl: string
+  videoId: string
+  markdown: string
+  title: string
+}): Promise<{ review: ReviewRow; version: ReviewVersionRow }> {
+  const meta = await fetchVideoMeta(input.videoId)
+  const data: ReviewData = {
+    title: input.title,
+    videoTitle: meta?.title ?? undefined,
+    channel: meta?.channel ?? undefined,
+    summary: "Manually imported review.",
+    aspects: [],
+    coreAspect: {
+      title: "Manual import",
+      body: "This review was supplied as completed Markdown and stored verbatim.",
+    },
+    results: [],
+  }
+
+  const rows = (await sql`
+    WITH existing AS (
+      SELECT id
+      FROM reviews
+      WHERE video_id = ${input.videoId}
+      ORDER BY updated_at DESC
+      LIMIT 1
+      FOR UPDATE
+    ), created AS (
+      INSERT INTO reviews (video_url, video_id, title, channel)
+      SELECT ${input.videoUrl}, ${input.videoId}, ${input.title}, ${meta?.channel ?? null}
+      WHERE NOT EXISTS (SELECT 1 FROM existing)
+      RETURNING id
+    ), target AS (
+      SELECT id FROM existing
+      UNION ALL
+      SELECT id FROM created
+      LIMIT 1
+    ), next_version AS (
+      SELECT target.id AS review_id,
+             COALESCE(MAX(review_versions.version), 0) + 1 AS version
+      FROM target
+      LEFT JOIN review_versions ON review_versions.review_id = target.id
+      GROUP BY target.id
+    ), inserted AS (
+      INSERT INTO review_versions
+        (review_id, version, model, title, markdown, data, transcript_chars)
+      SELECT review_id, version, ${MANUAL_IMPORT_MODEL}, ${input.title},
+             ${input.markdown}, ${JSON.stringify(data)}::jsonb, NULL
+      FROM next_version
+      RETURNING *
+    ), updated AS (
+      UPDATE reviews
+      SET latest_version = inserted.version,
+          video_url = ${input.videoUrl},
+          video_id = ${input.videoId},
+          title = ${input.title},
+          channel = COALESCE(${meta?.channel ?? null}, reviews.channel),
+          updated_at = now()
+      FROM inserted
+      WHERE reviews.id = inserted.review_id
+      RETURNING reviews.*
+    )
+    SELECT row_to_json(inserted.*) AS version
+    FROM inserted
+  `) as Array<{ version: ReviewVersionRow }>
+
+  const version = rows[0]?.version
+  if (!version) throw new Error("Manual review import failed.")
+  const review = await getReview(version.review_id)
+  if (!review) throw new Error("Imported review could not be retrieved.")
+  return { review, version }
+}
+
 export async function generateAndStoreVersion(
   review: ReviewRow,
   transcript?: string,
