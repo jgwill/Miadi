@@ -1,0 +1,584 @@
+#!/usr/bin/env python3
+"""Small standard-library client for the Miadi Review API."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import socket
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+DEFAULT_BASE_URL = "https://miadi-review-service.vercel.app"
+SKILL_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_CACHE_DIR = SKILL_ROOT / "cache"
+SAFE_CACHE_COMPONENT_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+YOUTUBE_URL_RE = re.compile(
+    r"https?://(?:www\.)?(?:youtube\.com/(?:watch\?[^\s<>()]*v=|shorts/|live/)|youtu\.be/)[^\s<>()]+",
+    re.IGNORECASE,
+)
+TRAILING_MARKDOWN_PUNCTUATION = ".,;:!?)]}>`'\""
+
+
+class ClientError(RuntimeError):
+    """A safe, user-facing client error."""
+
+
+class RequestTimeout(ClientError):
+    """A request timed out and may be safe to retry idempotently."""
+
+
+def resolve_path(value: str) -> Path:
+    """Resolve normal paths and agent-style @path references."""
+    candidate = Path(value).expanduser()
+    if candidate.exists() or not value.startswith("@"):
+        return candidate
+    return Path(value[1:]).expanduser()
+
+
+def read_text_file(value: str) -> tuple[Path, str]:
+    path = resolve_path(value)
+    if not path.is_file():
+        raise ClientError(f"File not found: {path}")
+    try:
+        return path, path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise ClientError(f"File is not valid UTF-8: {path}") from exc
+
+
+def extract_youtube_url(markdown: str) -> str:
+    field_match = re.search(
+        r"^\s*(?:\*\*)?Video URL:(?:\*\*)?\s*(https?://\S+)",
+        markdown,
+        re.IGNORECASE | re.MULTILINE,
+    )
+    if field_match:
+        candidate = field_match.group(1).rstrip(TRAILING_MARKDOWN_PUNCTUATION)
+        validate_youtube_url(candidate)
+        return candidate
+
+    match = YOUTUBE_URL_RE.search(markdown)
+    if not match:
+        raise ClientError(
+            "No YouTube URL found. Add a 'Video URL:' field or pass --url explicitly."
+        )
+    candidate = match.group(0).rstrip(TRAILING_MARKDOWN_PUNCTUATION)
+    validate_youtube_url(candidate)
+    return candidate
+
+
+def validate_youtube_url(value: str) -> None:
+    parsed = urllib.parse.urlparse(value)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme not in {"http", "https"} or host not in {
+        "youtube.com",
+        "www.youtube.com",
+        "youtu.be",
+    }:
+        raise ClientError(f"Expected a YouTube URL, got: {value}")
+
+
+def validate_base_url(value: str) -> str:
+    normalized = value.rstrip("/")
+    parsed = urllib.parse.urlparse(normalized)
+    host = (parsed.hostname or "").lower()
+    local = host in {"localhost", "127.0.0.1", "::1"}
+    if parsed.scheme != "https" and not (local and parsed.scheme == "http"):
+        raise ClientError("Base URL must use HTTPS (HTTP is allowed only for localhost).")
+    if not host:
+        raise ClientError("Base URL is missing a hostname.")
+    return normalized
+
+
+def require_token() -> str:
+    token = os.environ.get("MIADI_REVIEW_TOKEN", "")
+    if not token:
+        raise ClientError(
+            "MIADI_REVIEW_TOKEN is not set. Export a valid token in the shell."
+        )
+    try:
+        token.encode("ascii")
+    except UnicodeEncodeError as exc:
+        raise ClientError(
+            "MIADI_REVIEW_TOKEN contains non-ASCII characters. Re-export it without smart quotes."
+        ) from exc
+    if token != token.strip():
+        raise ClientError(
+            "MIADI_REVIEW_TOKEN has leading or trailing whitespace. Re-export the exact token."
+        )
+    return token
+
+
+def request_json(
+    base_url: str,
+    method: str,
+    path: str,
+    *,
+    payload: dict[str, Any] | None = None,
+    timeout: float = 120.0,
+) -> Any:
+    token = require_token()
+    body = None
+    headers = {
+        "Accept": "application/json",
+        "Authorization": f"Bearer {token}",
+        "User-Agent": "miadi-review-skill/1.0",
+    }
+    if payload is not None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+
+    request = urllib.request.Request(
+        f"{base_url}{path}", data=body, headers=headers, method=method
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            raw = response.read().decode("utf-8")
+    except urllib.error.HTTPError as exc:
+        raw = exc.read().decode("utf-8", errors="replace")
+        detail = raw[:500].strip()
+        if exc.code == 401:
+            raise ClientError(
+                "Authentication failed (401). Refresh MIADI_REVIEW_TOKEN for this deployment."
+            ) from exc
+        suffix = f": {detail}" if detail else ""
+        raise ClientError(f"Miadi Review API returned HTTP {exc.code}{suffix}") from exc
+    except urllib.error.URLError as exc:
+        raise ClientError(f"Could not reach Miadi Review API: {exc.reason}") from exc
+    except (TimeoutError, socket.timeout) as exc:
+        raise RequestTimeout(
+            f"Miadi Review API timed out after {timeout:g} seconds. The server may still be processing the request."
+        ) from exc
+
+    if not raw:
+        return None
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ClientError("Miadi Review API returned non-JSON content.") from exc
+
+
+def dry_run_summary(path: Path, markdown: str, url: str, base_url: str) -> dict[str, Any]:
+    return {
+        "dry_run": True,
+        "action": "import-markdown",
+        "base_url": base_url,
+        "file": str(path),
+        "bytes": len(markdown.encode("utf-8")),
+        "sha256": hashlib.sha256(markdown.encode("utf-8")).hexdigest(),
+        "video_url": url,
+        "request_fields": ["url", "transcript"],
+        "network_request_sent": False,
+    }
+
+
+def verify_public_review_url(
+    base_url: str,
+    review_url: str,
+    *,
+    timeout: float,
+    attempts: int = 5,
+) -> None:
+    base = urllib.parse.urlparse(base_url)
+    target = urllib.parse.urlparse(review_url)
+    if (target.scheme, target.netloc) != (base.scheme, base.netloc):
+        raise ClientError("API returned a public review URL on an unexpected origin.")
+
+    request = urllib.request.Request(
+        review_url,
+        headers={"Accept": "text/html", "User-Agent": "miadi-review-skill/1.0"},
+        method="GET",
+    )
+    last_error: Exception | None = None
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                if response.status == 200:
+                    return
+        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as exc:
+            last_error = exc
+        if attempt + 1 < attempts:
+            time.sleep(1)
+    raise ClientError(
+        "The API created a record, but its public review URL is not available. Do not report this as a successful review."
+    ) from last_error
+
+
+def create_complete_review(
+    base_url: str,
+    payload: dict[str, Any],
+    *,
+    timeout: float,
+    attempts: int,
+) -> dict[str, Any]:
+    if not 1 <= attempts <= 3:
+        raise ClientError("Create attempts must be between 1 and 3.")
+
+    last_error: ClientError | None = None
+    for attempt in range(attempts):
+        try:
+            result = request_json(
+                base_url,
+                "POST",
+                "/api/reviews",
+                payload=payload,
+                timeout=timeout,
+            )
+        except RequestTimeout as exc:
+            last_error = exc
+            result = None
+
+        if isinstance(result, dict):
+            review_id = result.get("id")
+            review_url = result.get("url")
+            try:
+                version = int(result.get("version", 0))
+            except (TypeError, ValueError):
+                version = 0
+            if review_id and isinstance(review_url, str) and version >= 1:
+                verify_public_review_url(
+                    base_url, review_url, timeout=min(timeout, 30.0)
+                )
+                verified = dict(result)
+                verified["public_url_verified"] = True
+                return verified
+            last_error = ClientError(
+                "The API returned an incomplete review with no generated version."
+            )
+
+        if attempt + 1 < attempts:
+            time.sleep(1)
+
+    if last_error is not None:
+        raise ClientError(
+            f"Review creation did not complete after {attempts} attempt(s): {last_error}"
+        ) from last_error
+    raise ClientError("Review creation returned an unexpected response.")
+
+
+def list_all_reviews(
+    base_url: str,
+    *,
+    page_size: int,
+    timeout: float,
+) -> list[dict[str, Any]]:
+    if not 1 <= page_size <= 100:
+        raise ClientError("Page size must be between 1 and 100.")
+
+    by_id: dict[str, dict[str, Any]] = {}
+    offset = 0
+    while True:
+        query = urllib.parse.urlencode({"limit": page_size, "offset": offset})
+        listing = request_json(
+            base_url, "GET", f"/api/reviews?{query}", timeout=timeout
+        )
+        if not isinstance(listing, dict) or not isinstance(listing.get("reviews"), list):
+            raise ClientError("Review list response has an unexpected shape.")
+        page = listing["reviews"]
+        for review in page:
+            if not isinstance(review, dict) or "id" not in review:
+                raise ClientError("Review list contains an invalid item.")
+            review_id = safe_cache_component(review["id"], "review id")
+            by_id[review_id] = review
+        if len(page) < page_size:
+            break
+        offset += len(page)
+    return list(by_id.values())
+
+
+def query_reviews(
+    base_url: str,
+    term: str,
+    *,
+    page_size: int,
+    timeout: float,
+) -> dict[str, Any]:
+    needle = term.casefold().strip()
+    if not needle:
+        raise ClientError("Query term must not be empty.")
+    fields = ("id", "title", "channel", "video_id", "video_url", "url")
+    matches = []
+    for review in list_all_reviews(base_url, page_size=page_size, timeout=timeout):
+        haystack = "\n".join(str(review.get(field) or "") for field in fields)
+        if needle in haystack.casefold():
+            matches.append(review)
+    return {"query": term, "count": len(matches), "reviews": matches}
+
+
+def safe_cache_component(value: Any, label: str) -> str:
+    if value is None:
+        raise ClientError(f"API returned an unsafe {label}; refusing to write cache files.")
+    component = str(value)
+    if not component or not SAFE_CACHE_COMPONENT_RE.fullmatch(component):
+        raise ClientError(f"API returned an unsafe {label}; refusing to write cache files.")
+    return component
+
+
+def download_all_reviews(
+    base_url: str,
+    cache_dir: Path,
+    *,
+    page_size: int,
+    timeout: float,
+) -> dict[str, Any]:
+    cache_dir = cache_dir.expanduser()
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    reviews = list_all_reviews(base_url, page_size=page_size, timeout=timeout)
+
+    manifest_reviews: list[dict[str, Any]] = []
+    markdown_file_count = 0
+    pending_review_count = 0
+
+    for listing_item in reviews:
+        review_id = safe_cache_component(listing_item["id"], "review id")
+        detail = request_json(
+            base_url,
+            "GET",
+            f"/api/reviews/{urllib.parse.quote(review_id, safe='')}",
+            timeout=timeout,
+        )
+        if not isinstance(detail, dict) or not isinstance(detail.get("versions"), list):
+            raise ClientError(f"Review {review_id} response has an unexpected shape.")
+
+        review_dir = cache_dir / review_id
+        review_dir.mkdir(parents=True, exist_ok=True)
+        files: list[str] = []
+        versions = detail["versions"]
+        for version in versions:
+            if not isinstance(version, dict):
+                raise ClientError(f"Review {review_id} contains an invalid version.")
+        try:
+            versions = sorted(versions, key=lambda item: int(item.get("version", 0)))
+        except (TypeError, ValueError) as exc:
+            raise ClientError(f"Review {review_id} contains an invalid version number.") from exc
+        for version in versions:
+            version_number = safe_cache_component(version.get("version"), "version")
+            markdown = version.get("markdown")
+            if not isinstance(markdown, str):
+                continue
+            destination = review_dir / f"v{version_number}.md"
+            destination.write_text(markdown, encoding="utf-8")
+            files.append(str(destination.relative_to(cache_dir)))
+            markdown_file_count += 1
+
+        if not files:
+            pending_review_count += 1
+        manifest_reviews.append(
+            {
+                "id": review_id,
+                "title": detail.get("title") or listing_item.get("title"),
+                "video_url": detail.get("video_url") or listing_item.get("video_url"),
+                "url": detail.get("url") or listing_item.get("url"),
+                "latest_version": detail.get("latest_version", 0),
+                "created_at": detail.get("created_at"),
+                "updated_at": detail.get("updated_at"),
+                "markdown_files": files,
+            }
+        )
+
+    manifest = {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "base_url": base_url,
+        "cache_dir": str(cache_dir.resolve()),
+        "review_count": len(manifest_reviews),
+        "markdown_file_count": markdown_file_count,
+        "pending_review_count": pending_review_count,
+        "reviews": manifest_reviews,
+    }
+    (cache_dir / "manifest.json").write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    return manifest
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Operate the Miadi Review service.")
+    parser.add_argument(
+        "--base-url",
+        default=os.environ.get("MIADI_REVIEW_BASE_URL", DEFAULT_BASE_URL),
+        help="Service base URL (default: deployed Miadi Review service).",
+    )
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=120.0,
+        help="Network timeout in seconds (default: 120).",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    import_parser = subparsers.add_parser(
+        "import-markdown", help="Submit hand-written Markdown as source transcript."
+    )
+    import_parser.add_argument("file", help="Markdown path; @path syntax is accepted.")
+    import_parser.add_argument("--url", help="Override the YouTube URL in the file.")
+    import_parser.add_argument(
+        "--dry-run", action="store_true", help="Validate without sending a request."
+    )
+    import_parser.add_argument(
+        "--attempts", type=int, default=2, help="Creation attempts after incomplete/time-out responses (default: 2)."
+    )
+
+    create_parser = subparsers.add_parser("create", help="Create a review for a video.")
+    create_parser.add_argument("url", help="YouTube video URL.")
+    create_parser.add_argument(
+        "--transcript-file", help="Optional UTF-8 transcript or Markdown source."
+    )
+    create_parser.add_argument(
+        "--dry-run", action="store_true", help="Validate without sending a request."
+    )
+    create_parser.add_argument(
+        "--attempts", type=int, default=2, help="Creation attempts after incomplete/time-out responses (default: 2)."
+    )
+
+    list_parser = subparsers.add_parser("list", help="List existing reviews.")
+    list_parser.add_argument("--limit", type=int, default=20)
+    list_parser.add_argument("--offset", type=int, default=0)
+
+    query_parser = subparsers.add_parser(
+        "query", help="Search reviews by ID, title, channel, or video URL."
+    )
+    query_parser.add_argument("term", help="Case-insensitive search term.")
+    query_parser.add_argument("--page-size", type=int, default=50)
+
+    get_parser = subparsers.add_parser("get", help="Retrieve a review.")
+    get_parser.add_argument("id", help="Review ID.")
+    get_parser.add_argument("--version", type=int)
+
+    version_parser = subparsers.add_parser(
+        "add-version", help="Generate and append a new review version."
+    )
+    version_parser.add_argument("id", help="Review ID.")
+
+    download_parser = subparsers.add_parser(
+        "download-all", help="Cache every review version as Markdown."
+    )
+    download_parser.add_argument(
+        "cache_dir",
+        nargs="?",
+        default=str(DEFAULT_CACHE_DIR),
+        help=f"Cache directory (default: {DEFAULT_CACHE_DIR}).",
+    )
+    download_parser.add_argument(
+        "--page-size", type=int, default=50, help="List page size, 1-100 (default: 50)."
+    )
+
+    return parser
+
+
+def run(args: argparse.Namespace) -> Any:
+    base_url = validate_base_url(args.base_url)
+    if args.timeout <= 0:
+        raise ClientError("Timeout must be greater than zero.")
+
+    if args.command == "import-markdown":
+        path, markdown = read_text_file(args.file)
+        url = args.url or extract_youtube_url(markdown)
+        validate_youtube_url(url)
+        if args.dry_run:
+            return dry_run_summary(path, markdown, url, base_url)
+        return create_complete_review(
+            base_url,
+            {"url": url, "transcript": markdown},
+            timeout=args.timeout,
+            attempts=args.attempts,
+        )
+
+    if args.command == "create":
+        validate_youtube_url(args.url)
+        payload: dict[str, Any] = {"url": args.url}
+        transcript_metadata = None
+        if args.transcript_file:
+            path, transcript = read_text_file(args.transcript_file)
+            payload["transcript"] = transcript
+            transcript_metadata = {
+                "file": str(path),
+                "bytes": len(transcript.encode("utf-8")),
+                "sha256": hashlib.sha256(transcript.encode("utf-8")).hexdigest(),
+            }
+        if args.dry_run:
+            return {
+                "dry_run": True,
+                "action": "create",
+                "base_url": base_url,
+                "video_url": args.url,
+                "transcript": transcript_metadata,
+                "network_request_sent": False,
+            }
+        return create_complete_review(
+            base_url,
+            payload,
+            timeout=args.timeout,
+            attempts=args.attempts,
+        )
+
+    if args.command == "list":
+        if args.limit < 1 or args.offset < 0:
+            raise ClientError("List requires --limit >= 1 and --offset >= 0.")
+        query = urllib.parse.urlencode({"limit": args.limit, "offset": args.offset})
+        return request_json(
+            base_url, "GET", f"/api/reviews?{query}", timeout=args.timeout
+        )
+
+    if args.command == "query":
+        return query_reviews(
+            base_url,
+            args.term,
+            page_size=args.page_size,
+            timeout=args.timeout,
+        )
+
+    if args.command == "download-all":
+        return download_all_reviews(
+            base_url,
+            resolve_path(args.cache_dir),
+            page_size=args.page_size,
+            timeout=args.timeout,
+        )
+
+    safe_id = urllib.parse.quote(args.id, safe="")
+    if args.command == "get":
+        suffix = ""
+        if args.version is not None:
+            if args.version < 1:
+                raise ClientError("Version must be greater than zero.")
+            suffix = "?" + urllib.parse.urlencode({"version": args.version})
+        return request_json(
+            base_url, "GET", f"/api/reviews/{safe_id}{suffix}", timeout=args.timeout
+        )
+
+    if args.command == "add-version":
+        return request_json(
+            base_url,
+            "POST",
+            f"/api/reviews/{safe_id}/versions",
+            timeout=args.timeout,
+        )
+
+    raise ClientError(f"Unsupported command: {args.command}")
+
+
+def main() -> int:
+    parser = build_parser()
+    try:
+        result = run(parser.parse_args())
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return 0
+    except ClientError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        print("error: interrupted", file=sys.stderr)
+        return 130
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
