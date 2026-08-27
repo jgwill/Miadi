@@ -11,6 +11,7 @@ import re
 import socket
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -323,6 +324,18 @@ def safe_cache_component(value: Any, label: str) -> str:
     return component
 
 
+def safe_filename_title(value: Any, max_length: int = 140) -> str:
+    title = unicodedata.normalize("NFKD", str(value or "Untitled"))
+    title = title.encode("ascii", "ignore").decode("ascii")
+    title = re.sub(r"[^A-Za-z0-9]+", "_", title).strip("_")
+    title = title[:max_length].rstrip("_")
+    return title or "Untitled"
+
+
+def cached_markdown_with_url(markdown: str, review_url: str) -> str:
+    return f"{markdown.rstrip()}\n\n---\n\n## Online Review\n\n<{review_url}>\n"
+
+
 def download_all_reviews(
     base_url: str,
     cache_dir: Path,
@@ -349,8 +362,19 @@ def download_all_reviews(
         if not isinstance(detail, dict) or not isinstance(detail.get("versions"), list):
             raise ClientError(f"Review {review_id} response has an unexpected shape.")
 
-        review_dir = cache_dir / review_id
-        review_dir.mkdir(parents=True, exist_ok=True)
+        full_review_url = detail.get("url") or urllib.parse.urljoin(
+            f"{base_url}/", detail.get("review_url") or f"review/{review_id}"
+        )
+        base_origin = urllib.parse.urlparse(base_url)
+        review_origin = urllib.parse.urlparse(full_review_url)
+        if (review_origin.scheme, review_origin.netloc) != (
+            base_origin.scheme,
+            base_origin.netloc,
+        ):
+            raise ClientError(
+                f"Review {review_id} returned a public URL on an unexpected origin."
+            )
+
         files: list[str] = []
         versions = detail["versions"]
         for version in versions:
@@ -365,8 +389,16 @@ def download_all_reviews(
             markdown = version.get("markdown")
             if not isinstance(markdown, str):
                 continue
-            destination = review_dir / f"v{version_number}.md"
-            destination.write_text(markdown, encoding="utf-8")
+            title = safe_filename_title(
+                version.get("title")
+                or detail.get("title")
+                or listing_item.get("title")
+            )
+            filename = f"{title}.{review_id}.v{version_number}.md"
+            destination = cache_dir / filename
+            destination.write_text(
+                cached_markdown_with_url(markdown, full_review_url), encoding="utf-8"
+            )
             files.append(str(destination.relative_to(cache_dir)))
             markdown_file_count += 1
 

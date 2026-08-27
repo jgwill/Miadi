@@ -130,17 +130,16 @@ Download every available version as Markdown:
 python3 skills/miadi-review/scripts/miadi_review.py download-all
 ```
 
-By default this writes to the skill's `cache/` subfolder:
+By default this writes every Markdown file directly into the skill's `cache/` subfolder:
 
 ```text
 cache/
 ├── manifest.json
-└── <review-id>/
-    ├── v1.md
-    └── v2.md
+├── Architecting_Agentic_Software_Engineering_with_Claude_Code.7e4c8ec5-b2ef-46c2-8695-1aa7e739d3c3.v1.md
+└── Architecting_Agentic_Software_Engineering_with_Claude_Code.7e4c8ec5-b2ef-46c2-8695-1aa7e739d3c3.v2.md
 ```
 
-Each version is preserved separately. Reviews still being generated are recorded in the manifest with no Markdown files and counted as pending. Re-running the command refreshes known files without deleting older cache entries.
+The filename format is `Safe_Title.UUID.vN.md`. The version-specific review title is preferred, converted to ASCII, and unsafe separators are replaced with underscores. Each version is preserved separately in the same folder. Reviews still being generated are recorded in the manifest with no Markdown files and counted as pending. Re-running the command refreshes known files without deleting older cache entries.
 
 A human or agent can choose another cache folder:
 

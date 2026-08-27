@@ -163,8 +163,8 @@ class MiadiReviewTests(unittest.TestCase):
                     "video_url": "https://youtu.be/a",
                     "latest_version": 2,
                     "versions": [
-                        {"version": 2, "markdown": "# A v2\n"},
-                        {"version": 1, "markdown": "# A v1\n"},
+                        {"version": 2, "title": "Architecting: Agentic Software!", "markdown": "# A v2\n"},
+                        {"version": 1, "title": "Architecting: Agentic Software!", "markdown": "# A v1\n"},
                     ],
                 }
             if path == "/api/reviews/review-b":
@@ -186,12 +186,21 @@ class MiadiReviewTests(unittest.TestCase):
                 page_size=50,
                 timeout=10.0,
             )
-            self.assertEqual((cache / "review-a" / "v1.md").read_text(), "# A v1\n")
-            self.assertEqual((cache / "review-a" / "v2.md").read_text(), "# A v2\n")
+            v1 = cache / "Architecting_Agentic_Software.review-a.v1.md"
+            v2 = cache / "Architecting_Agentic_Software.review-a.v2.md"
+            self.assertEqual(v1.read_text(), "# A v1\n")
+            self.assertEqual(v2.read_text(), "# A v2\n")
+            self.assertEqual(list(cache.glob("*/*.md")), [])
             self.assertTrue((cache / "manifest.json").is_file())
             self.assertEqual(manifest["review_count"], 2)
             self.assertEqual(manifest["markdown_file_count"], 2)
             self.assertEqual(manifest["pending_review_count"], 1)
+
+    def test_safe_filename_title_is_ascii_and_underscore_separated(self):
+        self.assertEqual(
+            miadi_review.safe_filename_title("Café / Agentic: Engineering?"),
+            "Cafe_Agentic_Engineering",
+        )
 
     def test_download_rejects_path_traversal_id(self):
         with tempfile.TemporaryDirectory() as directory, mock.patch.object(
