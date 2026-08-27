@@ -7,7 +7,7 @@ disable-model-invocation: false
 compatibility: Python 3 standard library, HTTPS access to the Miadi Review service, and MIADI_REVIEW_TOKEN for live API calls.
 metadata:
   author: Miadi
-  version: "1.0.0"
+  version: "1.1.0"
   service: https://miadi-review-service.vercel.app
 ---
 
@@ -53,6 +53,8 @@ Never print the token while diagnosing authentication. A `401` means the token i
 
 ## Import a hand-written review
 
+This action is a direct upload. It sends `url` and `markdown` to `POST /api/reviews/import`; it must not fetch a transcript or invoke AI generation.
+
 Run a dry check first:
 
 ```bash
@@ -77,11 +79,11 @@ python3 skills/miadi-review/scripts/miadi_review.py \
 
 ### Important import semantics
 
-The deployed API accepts `url` plus optional `transcript`. `import-markdown` sends the hand-written Markdown as that transcript, so the service **analyzes it and creates its normal structured Miadi review**. It does not promise verbatim Markdown storage.
+`import-markdown` uploads the selected Markdown verbatim through the dedicated manual-import endpoint. For a new video, the app creates version 1; for an existing video, it appends a manual version instead of discarding the supplied content.
 
-The create endpoint is idempotent by YouTube video. If the video already exists, the service may return the existing review with `"reused": true` instead of analyzing the supplied file. Inspect the response before claiming that new content was created.
+A `404` or `405` from `/api/reviews/import` means the APP has not deployed direct-import support yet. Report that deployment mismatch; do not fall back to sending Markdown as a transcript through the AI-generation endpoint.
 
-If the user requires byte-for-byte storage of supplied Markdown, stop and explain that the deployed API needs a dedicated manual-import endpoint; do not falsely claim a verbatim import.
+Use `create`—not `import-markdown`—when the user wants the service to generate a review from a YouTube video or transcript.
 
 ## Other actions
 
@@ -181,10 +183,10 @@ Use `cd_command` to navigate directly to the export folder. The absolute file li
 
 1. Parse the JSON response.
 2. For creation/import, require `version >= 1` and `public_url_verified: true` before reporting success.
-3. Report `id`, `url`, `version`, and `reused` only after those completion checks pass.
-4. If `reused` is true, say clearly that no new review was generated.
-5. A record with version `0`, no versions, or a public `404` is incomplete—not a successful review. Retry safely or report the failure.
-6. Creation/import retries once by default after a timeout or incomplete response; use `--attempts 1..3` to control this.
+3. Report `id`, `url`, and `version` only after those completion checks pass.
+4. For AI creation, report `reused` when present; if true, say clearly that no new review was generated.
+5. A record with version `0`, no versions, or a public `404` is incomplete—not a successful review.
+6. AI creation retries once by default after a timeout or incomplete response; use `--attempts 1..3` to control this. Direct Markdown import is submitted once to avoid duplicate manual versions.
 7. On `401`, ask the operator to refresh `MIADI_REVIEW_TOKEN` in their shell; never ask them to paste it into chat.
 8. Preserve all prior versions. Do not attempt deletion.
 

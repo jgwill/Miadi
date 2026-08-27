@@ -24,6 +24,13 @@ DEFAULT_BASE_URL = "https://miadi-review-service.vercel.app"
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CACHE_DIR = SKILL_ROOT / "cache"
 SAFE_CACHE_COMPONENT_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+REVIEW_ID_RE = re.compile(
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+    re.IGNORECASE,
+)
+MEDIA_REVIEW_TITLE_PREFIX_RE = re.compile(
+    r"^media(?:\s*-\s*|\s+)review\s*:\s*", re.IGNORECASE
+)
 YOUTUBE_URL_RE = re.compile(
     r"https?://(?:www\.)?(?:youtube\.com/(?:watch\?[^\s<>()]*v=|shorts/|live/)|youtu\.be/)[^\s<>()]+",
     re.IGNORECASE,
@@ -76,6 +83,38 @@ def extract_youtube_url(markdown: str) -> str:
     candidate = match.group(0).rstrip(TRAILING_MARKDOWN_PUNCTUATION)
     validate_youtube_url(candidate)
     return candidate
+
+
+def normalize_import_markdown(markdown: str) -> tuple[str, str | None]:
+    """Remove a Media-Review wrapper label from the first H1 outside fences."""
+    lines = markdown.splitlines(keepends=True)
+    fence: str | None = None
+
+    for index, line in enumerate(lines):
+        body = line.rstrip("\r\n")
+        ending = line[len(body) :]
+        fence_match = re.match(r"^\s*(`{3,}|~{3,})", body)
+        if fence_match:
+            marker = fence_match.group(1)[0]
+            if fence == marker:
+                fence = None
+            elif fence is None:
+                fence = marker
+            continue
+        if fence is not None:
+            continue
+
+        heading = re.match(r"^#\s+(.+?)\s*#*\s*$", body)
+        if not heading:
+            continue
+        title = heading.group(1).strip()
+        normalized = MEDIA_REVIEW_TITLE_PREFIX_RE.sub("", title, count=1).strip()
+        if normalized and normalized != title:
+            lines[index] = f"# {normalized}{ending}"
+            return "".join(lines), normalized
+        return markdown, None
+
+    return markdown, None
 
 
 def validate_youtube_url(value: str) -> None:
@@ -169,7 +208,13 @@ def request_json(
         raise ClientError("Miadi Review API returned non-JSON content.") from exc
 
 
-def dry_run_summary(path: Path, markdown: str, url: str, base_url: str) -> dict[str, Any]:
+def dry_run_summary(
+    path: Path,
+    markdown: str,
+    url: str,
+    base_url: str,
+    normalized_title: str | None = None,
+) -> dict[str, Any]:
     return {
         "dry_run": True,
         "action": "import-markdown",
@@ -178,7 +223,9 @@ def dry_run_summary(path: Path, markdown: str, url: str, base_url: str) -> dict[
         "bytes": len(markdown.encode("utf-8")),
         "sha256": hashlib.sha256(markdown.encode("utf-8")).hexdigest(),
         "video_url": url,
-        "request_fields": ["url", "transcript"],
+        "request_fields": ["url", "markdown"],
+        "heading_normalized": normalized_title is not None,
+        "normalized_title": normalized_title,
         "network_request_sent": False,
     }
 
@@ -213,6 +260,38 @@ def verify_public_review_url(
     raise ClientError(
         "The API created a record, but its public review URL is not available. Do not report this as a successful review."
     ) from last_error
+
+
+def import_complete_review(
+    base_url: str,
+    url: str,
+    markdown: str,
+    *,
+    timeout: float,
+) -> dict[str, Any]:
+    result = request_json(
+        base_url,
+        "POST",
+        "/api/reviews/import",
+        payload={"url": url, "markdown": markdown},
+        timeout=timeout,
+    )
+    if not isinstance(result, dict):
+        raise ClientError("Markdown import returned an unexpected response.")
+
+    review_id = result.get("id")
+    review_url = result.get("url")
+    try:
+        version = int(result.get("version", 0))
+    except (TypeError, ValueError):
+        version = 0
+    if not review_id or not isinstance(review_url, str) or version < 1:
+        raise ClientError("Markdown import returned an incomplete review.")
+
+    verify_public_review_url(base_url, review_url, timeout=min(timeout, 30.0))
+    verified = dict(result)
+    verified["public_url_verified"] = True
+    return verified
 
 
 def create_complete_review(
@@ -265,6 +344,37 @@ def create_complete_review(
             f"Review creation did not complete after {attempts} attempt(s): {last_error}"
         ) from last_error
     raise ClientError("Review creation returned an unexpected response.")
+
+
+def delete_review(
+    base_url: str,
+    review_id: str,
+    confirmation: str,
+    *,
+    timeout: float,
+) -> dict[str, Any]:
+    if not REVIEW_ID_RE.fullmatch(review_id):
+        raise ClientError("Delete requires a valid review UUID.")
+    if confirmation != review_id:
+        raise ClientError("Deletion confirmation must exactly match the review ID.")
+
+    safe_id = urllib.parse.quote(review_id, safe="")
+    result = request_json(
+        base_url, "DELETE", f"/api/reviews/{safe_id}", timeout=timeout
+    )
+    if not isinstance(result, dict) or result.get("deleted") is not True:
+        raise ClientError("Delete returned an unexpected response.")
+    if result.get("id") != review_id:
+        raise ClientError("Delete response ID did not match the requested review.")
+    try:
+        versions_deleted = int(result.get("versions_deleted", -1))
+    except (TypeError, ValueError) as exc:
+        raise ClientError("Delete response has an invalid version count.") from exc
+    if versions_deleted < 0:
+        raise ClientError("Delete response has an invalid version count.")
+    deleted = dict(result)
+    deleted["versions_deleted"] = versions_deleted
+    return deleted
 
 
 def list_all_reviews(
@@ -390,6 +500,10 @@ def download_all_reviews(
                 raise ClientError(f"Review {review_id} contains an invalid version.")
         try:
             versions = sorted(versions, key=lambda item: int(item.get("version", 0)))
+            latest_version = max(
+                int(detail.get("latest_version") or 0),
+                max((int(item.get("version", 0)) for item in versions), default=0),
+            )
         except (TypeError, ValueError) as exc:
             raise ClientError(f"Review {review_id} contains an invalid version number.") from exc
         for version in versions:
@@ -421,7 +535,7 @@ def download_all_reviews(
                 "title": detail.get("title") or listing_item.get("title"),
                 "video_url": detail.get("video_url") or listing_item.get("video_url"),
                 "url": detail.get("url") or listing_item.get("url"),
-                "latest_version": detail.get("latest_version", 0),
+                "latest_version": latest_version,
                 "created_at": detail.get("created_at"),
                 "updated_at": detail.get("updated_at"),
                 "markdown_files": files,
@@ -475,18 +589,15 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     import_parser = subparsers.add_parser(
-        "import-markdown", help="Submit hand-written Markdown as source transcript."
+        "import-markdown", help="Upload hand-written Markdown verbatim without AI generation."
     )
     import_parser.add_argument("file", help="Markdown path; @path syntax is accepted.")
     import_parser.add_argument("--url", help="Override the YouTube URL in the file.")
     import_parser.add_argument(
         "--dry-run", action="store_true", help="Validate without sending a request."
     )
-    import_parser.add_argument(
-        "--attempts", type=int, default=2, help="Creation attempts after incomplete/time-out responses (default: 2)."
-    )
 
-    create_parser = subparsers.add_parser("create", help="Create a review for a video.")
+    create_parser = subparsers.add_parser("create", help="Create an AI-generated review for a video.")
     create_parser.add_argument("url", help="YouTube video URL.")
     create_parser.add_argument(
         "--transcript-file", help="Optional UTF-8 transcript or Markdown source."
@@ -517,6 +628,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     version_parser.add_argument("id", help="Review ID.")
 
+    delete_parser = subparsers.add_parser(
+        "delete", help="Permanently delete a review and all of its versions."
+    )
+    delete_parser.add_argument("id", help="Review UUID.")
+    delete_parser.add_argument(
+        "--confirm",
+        required=True,
+        help="Exact review UUID, required as destructive-operation confirmation.",
+    )
+
     download_parser = subparsers.add_parser(
         "download-all", help="Cache every review version as Markdown."
     )
@@ -542,13 +663,20 @@ def run(args: argparse.Namespace) -> Any:
         path, markdown = read_text_file(args.file)
         url = args.url or extract_youtube_url(markdown)
         validate_youtube_url(url)
+        upload_markdown, normalized_title = normalize_import_markdown(markdown)
         if args.dry_run:
-            return dry_run_summary(path, markdown, url, base_url)
-        return create_complete_review(
+            return dry_run_summary(
+                path,
+                upload_markdown,
+                url,
+                base_url,
+                normalized_title=normalized_title,
+            )
+        return import_complete_review(
             base_url,
-            {"url": url, "transcript": markdown},
+            url,
+            upload_markdown,
             timeout=args.timeout,
-            attempts=args.attempts,
         )
 
     if args.command == "create":
@@ -619,6 +747,14 @@ def run(args: argparse.Namespace) -> Any:
             base_url,
             "POST",
             f"/api/reviews/{safe_id}/versions",
+            timeout=args.timeout,
+        )
+
+    if args.command == "delete":
+        return delete_review(
+            base_url,
+            args.id,
+            args.confirm,
             timeout=args.timeout,
         )
 

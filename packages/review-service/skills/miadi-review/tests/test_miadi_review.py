@@ -37,6 +37,16 @@ class MiadiReviewTests(unittest.TestCase):
             "https://www.youtube.com/watch?v=abc123",
         )
 
+    def test_normalizes_media_review_wrapper_in_first_h1(self):
+        content = (
+            "```md\n# Media-Review: Hidden\n```\n"
+            "# Media-Review: Pi to Pi: Two-Way Agent Orchestration\n\nBody\n"
+        )
+        normalized, title = miadi_review.normalize_import_markdown(content)
+        self.assertEqual(title, "Pi to Pi: Two-Way Agent Orchestration")
+        self.assertIn("# Media-Review: Hidden", normalized)
+        self.assertIn("# Pi to Pi: Two-Way Agent Orchestration\n", normalized)
+
     def test_resolves_agent_style_path(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "review.md"
@@ -64,13 +74,13 @@ class MiadiReviewTests(unittest.TestCase):
                 result = miadi_review.run(args)
             self.assertTrue(result["dry_run"])
             self.assertFalse(result["network_request_sent"])
-            self.assertEqual(result["request_fields"], ["url", "transcript"])
+            self.assertEqual(result["request_fields"], ["url", "markdown"])
             urlopen.assert_not_called()
 
-    def test_live_import_posts_url_and_transcript(self):
+    def test_live_import_posts_markdown_to_direct_import_endpoint(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "review.md"
-            content = "# Review\n\n**Video URL:** https://youtu.be/abc123\n"
+            content = "# Media-Review: Review\n\n**Video URL:** https://youtu.be/abc123\n"
             path.write_text(content, encoding="utf-8")
             args = argparse.Namespace(
                 base_url=miadi_review.DEFAULT_BASE_URL,
@@ -79,7 +89,6 @@ class MiadiReviewTests(unittest.TestCase):
                 file=str(path),
                 url=None,
                 dry_run=False,
-                attempts=1,
             )
             with mock.patch.dict(
                 os.environ, {"MIADI_REVIEW_TOKEN": "test-token"}, clear=True
@@ -104,12 +113,50 @@ class MiadiReviewTests(unittest.TestCase):
             self.assertTrue(result["public_url_verified"])
             request = urlopen.call_args_list[0].args[0]
             self.assertEqual(request.method, "POST")
+            self.assertEqual(request.full_url, f"{miadi_review.DEFAULT_BASE_URL}/api/reviews/import")
             self.assertEqual(
                 json.loads(request.data.decode("utf-8")),
-                {"url": "https://youtu.be/abc123", "transcript": content},
+                {
+                    "url": "https://youtu.be/abc123",
+                    "markdown": "# Review\n\n**Video URL:** https://youtu.be/abc123\n",
+                },
             )
             self.assertEqual(
                 request.get_header("Authorization"), "Bearer test-token"
+            )
+
+    def test_delete_requires_exact_confirmation_and_uses_delete_endpoint(self):
+        review_id = "ed847495-ff08-43c0-905d-6ca6af43991f"
+        with mock.patch.dict(
+            os.environ, {"MIADI_REVIEW_TOKEN": "test-token"}, clear=True
+        ), mock.patch.object(
+            miadi_review.urllib.request,
+            "urlopen",
+            return_value=FakeResponse(
+                {"deleted": True, "id": review_id, "versions_deleted": 2}
+            ),
+        ) as urlopen:
+            result = miadi_review.delete_review(
+                miadi_review.DEFAULT_BASE_URL,
+                review_id,
+                review_id,
+                timeout=10.0,
+            )
+        self.assertTrue(result["deleted"])
+        self.assertEqual(result["versions_deleted"], 2)
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.method, "DELETE")
+        self.assertEqual(
+            request.full_url,
+            f"{miadi_review.DEFAULT_BASE_URL}/api/reviews/{review_id}",
+        )
+
+        with self.assertRaises(miadi_review.ClientError):
+            miadi_review.delete_review(
+                miadi_review.DEFAULT_BASE_URL,
+                review_id,
+                "wrong-id",
+                timeout=10.0,
             )
 
     def test_incomplete_create_is_not_reported_as_success(self):
@@ -161,7 +208,7 @@ class MiadiReviewTests(unittest.TestCase):
                     "id": "review-a",
                     "title": "A",
                     "video_url": "https://youtu.be/a",
-                    "latest_version": 2,
+                    "latest_version": 0,
                     "versions": [
                         {"version": 2, "title": "Architecting: Agentic Software!", "markdown": "# A v2\n"},
                         {"version": 1, "title": "Architecting: Agentic Software!", "markdown": "# A v1\n"},
@@ -200,6 +247,8 @@ class MiadiReviewTests(unittest.TestCase):
             self.assertEqual(manifest["review_count"], 2)
             self.assertEqual(manifest["markdown_file_count"], 2)
             self.assertEqual(manifest["pending_review_count"], 1)
+            review_a = next(item for item in manifest["reviews"] if item["id"] == "review-a")
+            self.assertEqual(review_a["latest_version"], 2)
             self.assertEqual(manifest["export_directory"], str(cache.resolve()))
             self.assertEqual(manifest["cd_command"], f"cd {cache.resolve()}")
             self.assertEqual(
