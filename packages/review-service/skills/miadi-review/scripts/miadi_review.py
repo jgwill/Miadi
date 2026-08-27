@@ -332,8 +332,15 @@ def safe_filename_title(value: Any, max_length: int = 140) -> str:
     return title or "Untitled"
 
 
-def cached_markdown_with_url(markdown: str, review_url: str) -> str:
-    return f"{markdown.rstrip()}\n\n---\n\n## Online Review\n\n<{review_url}>\n"
+def cached_markdown_with_url(
+    markdown: str, article_title: str, review_url: str
+) -> str:
+    link_title = str(article_title or "Online Review")
+    link_title = link_title.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
+    return (
+        f"{markdown.rstrip()}\n\n---\n\n## Online Review\n\n"
+        f"[{link_title}]({review_url})\n"
+    )
 
 
 def download_all_reviews(
@@ -389,15 +396,18 @@ def download_all_reviews(
             markdown = version.get("markdown")
             if not isinstance(markdown, str):
                 continue
-            title = safe_filename_title(
+            article_title = (
                 version.get("title")
                 or detail.get("title")
                 or listing_item.get("title")
+                or "Online Review"
             )
-            filename = f"{title}.{review_id}.v{version_number}.md"
+            filename_title = safe_filename_title(article_title)
+            filename = f"{filename_title}.{review_id}.v{version_number}.md"
             destination = cache_dir / filename
             destination.write_text(
-                cached_markdown_with_url(markdown, full_review_url), encoding="utf-8"
+                cached_markdown_with_url(markdown, article_title, full_review_url),
+                encoding="utf-8",
             )
             files.append(str(destination.relative_to(cache_dir)))
             markdown_file_count += 1

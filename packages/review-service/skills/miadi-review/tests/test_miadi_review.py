@@ -188,13 +188,29 @@ class MiadiReviewTests(unittest.TestCase):
             )
             v1 = cache / "Architecting_Agentic_Software.review-a.v1.md"
             v2 = cache / "Architecting_Agentic_Software.review-a.v2.md"
-            self.assertEqual(v1.read_text(), "# A v1\n")
-            self.assertEqual(v2.read_text(), "# A v2\n")
+            expected_url = f"{miadi_review.DEFAULT_BASE_URL}/review/review-a"
+            expected_footer = (
+                "\n---\n\n## Online Review\n\n"
+                f"[Architecting: Agentic Software!]({expected_url})\n"
+            )
+            self.assertEqual(v1.read_text(), f"# A v1\n{expected_footer}")
+            self.assertEqual(v2.read_text(), f"# A v2\n{expected_footer}")
             self.assertEqual(list(cache.glob("*/*.md")), [])
             self.assertTrue((cache / "manifest.json").is_file())
             self.assertEqual(manifest["review_count"], 2)
             self.assertEqual(manifest["markdown_file_count"], 2)
             self.assertEqual(manifest["pending_review_count"], 1)
+
+    def test_cached_markdown_url_section_is_added_once(self):
+        cached = miadi_review.cached_markdown_with_url(
+            "# Review\n", "Article [One]", "https://example.test/review/id"
+        )
+        self.assertEqual(cached.count("## Online Review"), 1)
+        self.assertTrue(
+            cached.endswith(
+                "[Article \\[One\\]](https://example.test/review/id)\n"
+            )
+        )
 
     def test_safe_filename_title_is_ascii_and_underscore_separated(self):
         self.assertEqual(

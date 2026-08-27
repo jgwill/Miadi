@@ -139,7 +139,19 @@ cache/
 └── Architecting_Agentic_Software_Engineering_with_Claude_Code.7e4c8ec5-b2ef-46c2-8695-1aa7e739d3c3.v2.md
 ```
 
-The filename format is `Safe_Title.UUID.vN.md`. The version-specific review title is preferred, converted to ASCII, and unsafe separators are replaced with underscores. Each version is preserved separately in the same folder. Reviews still being generated are recorded in the manifest with no Markdown files and counted as pending. Re-running the command refreshes known files without deleting older cache entries.
+The filename format is `Safe_Title.UUID.vN.md`. The version-specific review title is preferred, converted to ASCII, and unsafe separators are replaced with underscores. Each version is preserved separately in the same folder.
+
+Every cached Markdown file ends with its full public review URL:
+
+```markdown
+---
+
+## Online Review
+
+[Title of the review](https://miadi-review-service.vercel.app/review/UUID)
+```
+
+Reviews still being generated are recorded in the manifest with no Markdown files and counted as pending. Re-running the command regenerates known files from service Markdown, so the URL section is added exactly once, without deleting unrelated or older cache entries.
 
 A human or agent can choose another cache folder:
 
