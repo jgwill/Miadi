@@ -200,6 +200,15 @@ class MiadiReviewTests(unittest.TestCase):
             self.assertEqual(manifest["review_count"], 2)
             self.assertEqual(manifest["markdown_file_count"], 2)
             self.assertEqual(manifest["pending_review_count"], 1)
+            self.assertEqual(manifest["export_directory"], str(cache.resolve()))
+            self.assertEqual(manifest["cd_command"], f"cd {cache.resolve()}")
+            self.assertEqual(
+                manifest["manifest_path"], str((cache / "manifest.json").resolve())
+            )
+            self.assertEqual(
+                set(manifest["exported_markdown_files"]),
+                {str(v1.resolve()), str(v2.resolve())},
+            )
 
     def test_cached_markdown_url_section_is_added_once(self):
         cached = miadi_review.cached_markdown_with_url(

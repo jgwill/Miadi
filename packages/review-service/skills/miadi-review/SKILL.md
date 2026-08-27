@@ -162,6 +162,21 @@ python3 skills/miadi-review/scripts/miadi_review.py \
 
 The manifest contains review IDs, public URLs, source video URLs, latest-version numbers, and relative Markdown paths. It never contains the bearer token.
 
+When complete, CLI output also includes navigation fields:
+
+```json
+{
+  "export_directory": "/full/path/to/cache",
+  "cd_command": "cd /full/path/to/cache",
+  "manifest_path": "/full/path/to/cache/manifest.json",
+  "exported_markdown_files": [
+    "/full/path/to/cache/Safe_Title.UUID.v1.md"
+  ]
+}
+```
+
+Use `cd_command` to navigate directly to the export folder. The absolute file list is printed for both humans and downstream agents; these machine-specific absolute paths are not persisted inside `manifest.json`.
+
 ## Response protocol
 
 1. Parse the JSON response.

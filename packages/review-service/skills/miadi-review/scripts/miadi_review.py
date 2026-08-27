@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import socket
 import sys
 import time
@@ -436,10 +437,26 @@ def download_all_reviews(
         "pending_review_count": pending_review_count,
         "reviews": manifest_reviews,
     }
-    (cache_dir / "manifest.json").write_text(
+    manifest_path = cache_dir / "manifest.json"
+    manifest_path.write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
-    return manifest
+
+    export_directory = cache_dir.resolve()
+    result = dict(manifest)
+    result.update(
+        {
+            "export_directory": str(export_directory),
+            "cd_command": f"cd {shlex.quote(str(export_directory))}",
+            "manifest_path": str(manifest_path.resolve()),
+            "exported_markdown_files": [
+                str((cache_dir / relative_path).resolve())
+                for review in manifest_reviews
+                for relative_path in review["markdown_files"]
+            ],
+        }
+    )
+    return result
 
 
 def build_parser() -> argparse.ArgumentParser:
