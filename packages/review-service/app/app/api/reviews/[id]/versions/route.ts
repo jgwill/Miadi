@@ -1,0 +1,57 @@
+import { checkToken } from "@/lib/auth-token"
+import { getOrigin, reviewPath } from "@/lib/public-url"
+import { getReview, generateAndStoreVersion } from "@/lib/reviews-store"
+
+export const runtime = "nodejs"
+export const maxDuration = 300
+
+// POST /api/reviews/:id/versions
+// Re-runs the pipeline for an existing review and appends a new version,
+// keeping prior versions intact.
+export async function POST(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const authError = checkToken(req)
+  if (authError) return Response.json({ error: authError }, { status: 401 })
+
+  const { id } = await params
+  const review = await getReview(id)
+  if (!review) {
+    return Response.json({ error: "Review not found." }, { status: 404 })
+  }
+
+  let transcript: string | undefined
+  try {
+    const body = (await req.json()) as { transcript?: string }
+    transcript = body?.transcript?.trim() || undefined
+  } catch {
+    // No body is fine — regenerate straight from the video.
+  }
+
+  try {
+    const version = await generateAndStoreVersion(review, transcript)
+    const origin = getOrigin(req)
+    const path = reviewPath(review.id)
+    return Response.json(
+      {
+        id: review.id,
+        review_url: path,
+        url: `${origin}${path}`,
+        version: version.version,
+        model: version.model,
+        title: version.title,
+        data: version.data,
+        markdown: version.markdown,
+        created_at: version.created_at,
+      },
+      { status: 201 },
+    )
+  } catch (err) {
+    console.log("[v0] new version generation failed:", (err as Error).message)
+    return Response.json(
+      { error: (err as Error).message || "Failed to generate new version." },
+      { status: 502 },
+    )
+  }
+}
