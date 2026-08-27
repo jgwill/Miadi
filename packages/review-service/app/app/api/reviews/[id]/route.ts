@@ -1,6 +1,11 @@
 import { checkToken } from "@/lib/auth-token"
 import { getOrigin, reviewPath } from "@/lib/public-url"
-import { getReview, getVersions, getVersion } from "@/lib/reviews-store"
+import {
+  deleteReview,
+  getReview,
+  getVersions,
+  getVersion,
+} from "@/lib/reviews-store"
 
 export const runtime = "nodejs"
 
@@ -65,5 +70,30 @@ export async function GET(
       transcript_chars: v.transcript_chars,
       created_at: v.created_at,
     })),
+  })
+}
+
+// DELETE /api/reviews/:id -> permanently delete one review and all versions
+export async function DELETE(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const authError = checkToken(req)
+  if (authError) return Response.json({ error: authError }, { status: 401 })
+
+  const { id } = await params
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    return Response.json({ error: "Invalid review id." }, { status: 400 })
+  }
+
+  const deleted = await deleteReview(id)
+  if (!deleted) {
+    return Response.json({ error: "Review not found." }, { status: 404 })
+  }
+
+  return Response.json({
+    deleted: true,
+    id: deleted.id,
+    versions_deleted: deleted.versionsDeleted,
   })
 }

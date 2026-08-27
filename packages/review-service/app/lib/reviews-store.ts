@@ -73,6 +73,30 @@ export async function listReviews(limit = 20, offset = 0) {
   `) as ReviewRow[]
 }
 
+export async function deleteReview(
+  id: string,
+): Promise<{ id: string; versionsDeleted: number } | null> {
+  const rows = (await sql`
+    WITH deleted_versions AS (
+      DELETE FROM review_versions
+      WHERE review_id = ${id}
+      RETURNING id
+    ), deleted_review AS (
+      DELETE FROM reviews
+      WHERE id = ${id}
+      RETURNING id
+    )
+    SELECT deleted_review.id,
+           (SELECT COUNT(*)::integer FROM deleted_versions) AS versions_deleted
+    FROM deleted_review
+  `) as Array<{ id: string; versions_deleted: number }>
+
+  const deleted = rows[0]
+  return deleted
+    ? { id: deleted.id, versionsDeleted: deleted.versions_deleted }
+    : null
+}
+
 /**
  * Runs the full pipeline for an existing review row and appends a new version:
  * Gemini watches the video (or analyzes a supplied transcript) -> structured

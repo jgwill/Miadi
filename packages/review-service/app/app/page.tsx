@@ -150,6 +150,25 @@ export default function Page() {
   -H "Authorization: Bearer $MIADI_REVIEW_TOKEN"`}</CodeBlock>
       </Section>
 
+      {/* Delete */}
+      <Section title="Delete one review">
+        <Endpoint method="DELETE" path="/api/reviews/:id" />
+        <p className="mb-4 leading-relaxed text-foreground/90">
+          Permanently deletes one review and all of its stored versions. This
+          operation requires the bearer token and cannot be undone.
+        </p>
+        <CodeBlock>{`curl -X DELETE "$BASE_URL/api/reviews/$ID" \\
+  -H "Authorization: Bearer $MIADI_REVIEW_TOKEN"`}</CodeBlock>
+        <p className="mb-2 mt-6 font-mono text-xs uppercase tracking-widest text-muted-foreground">
+          Response (200)
+        </p>
+        <CodeBlock>{`{
+  "deleted": true,
+  "id": "0358a694-a940-4749-86dc-b018f05622fb",
+  "versions_deleted": 2
+}`}</CodeBlock>
+      </Section>
+
       {/* List */}
       <Section title="List reviews">
         <Endpoint method="GET" path="/api/reviews" />
