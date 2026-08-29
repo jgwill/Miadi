@@ -118,3 +118,4 @@ app/articles/.versions/
 
 app/drop/
 app/img/
+.next*
