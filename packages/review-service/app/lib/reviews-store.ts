@@ -176,6 +176,61 @@ export async function importMarkdownVersion(input: {
   return { review, version }
 }
 
+export async function storeEditedVersion(input: {
+  review: ReviewRow
+  markdown: string
+  title: string
+}): Promise<ReviewVersionRow> {
+  const latest = await getLatestVersion(input.review.id)
+  const previousData = latest?.data ?? {
+    title: input.title,
+    summary: "Manually edited review.",
+    aspects: [],
+    coreAspect: {
+      title: "Manual edit",
+      body: "This version was edited in the review manager.",
+    },
+    results: [],
+  }
+  const data: ReviewData = { ...previousData, title: input.title }
+
+  const rows = (await sql`
+    WITH locked_review AS (
+      SELECT id
+      FROM reviews
+      WHERE id = ${input.review.id}
+      FOR UPDATE
+    ), next_version AS (
+      SELECT locked_review.id AS review_id,
+             COALESCE(MAX(review_versions.version), 0) + 1 AS version
+      FROM locked_review
+      LEFT JOIN review_versions ON review_versions.review_id = locked_review.id
+      GROUP BY locked_review.id
+    ), inserted AS (
+      INSERT INTO review_versions
+        (review_id, version, model, title, markdown, data, transcript_chars)
+      SELECT review_id, version, 'manual-edit', ${input.title},
+             ${input.markdown}, ${JSON.stringify(data)}::jsonb, NULL
+      FROM next_version
+      RETURNING *
+    ), updated AS (
+      UPDATE reviews
+      SET latest_version = inserted.version,
+          title = ${input.title},
+          updated_at = now()
+      FROM inserted
+      WHERE reviews.id = inserted.review_id
+      RETURNING reviews.id
+    )
+    SELECT row_to_json(inserted.*) AS version
+    FROM inserted
+  `) as Array<{ version: ReviewVersionRow }>
+
+  const version = rows[0]?.version
+  if (!version) throw new Error("Edited review version could not be stored.")
+  return version
+}
+
 export async function generateAndStoreVersion(
   review: ReviewRow,
   transcript?: string,

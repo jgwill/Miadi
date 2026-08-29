@@ -1,13 +1,26 @@
-import { neon } from "@neondatabase/serverless"
+import { neon, type NeonQueryFunction } from "@neondatabase/serverless"
 
-if (!process.env.DATABASE_URL) {
-  // Surfaced at import time so misconfiguration is obvious in logs.
-  console.log("[v0] DATABASE_URL is not set")
+// Lazily created so that importing this module during the build (page-data
+// collection) does not require DATABASE_URL. The client is only instantiated
+// on the first query at runtime.
+let _sql: NeonQueryFunction<false, false> | null = null
+
+function getSql(): NeonQueryFunction<false, false> {
+  if (!_sql) {
+    const url = process.env.DATABASE_URL
+    if (!url) throw new Error("DATABASE_URL is not set")
+    _sql = neon(url)
+  }
+  return _sql
 }
 
 // Single shared SQL tagged-template client. All interpolations are sent as
-// bound parameters, so this is safe against SQL injection.
-export const sql = neon(process.env.DATABASE_URL!)
+// bound parameters, so this is safe against SQL injection. Calling it forwards
+// to the lazily-initialized underlying Neon client.
+export const sql: NeonQueryFunction<false, false> = ((
+  strings: TemplateStringsArray,
+  ...values: unknown[]
+) => getSql()(strings, ...values)) as NeonQueryFunction<false, false>
 
 export type ReviewRow = {
   id: string

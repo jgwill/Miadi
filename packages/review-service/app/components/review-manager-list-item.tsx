@@ -1,0 +1,85 @@
+"use client"
+
+import Link from "next/link"
+import { Eye, FilePenLine, Trash2 } from "lucide-react"
+import { deleteManagedReview } from "@/app/review/manage/actions"
+import { cn } from "@/lib/utils"
+
+type ReviewManagerListItemProps = {
+  id: string
+  title: string
+  subtitle: string
+  version: number
+  active: boolean
+}
+
+export function ReviewManagerListItem({
+  id,
+  title,
+  subtitle,
+  version,
+  active,
+}: ReviewManagerListItemProps) {
+  return (
+    <div
+      className={cn(
+        "flex items-stretch gap-1 rounded-lg border transition-colors",
+        active
+          ? "border-primary bg-primary/10"
+          : "border-border bg-card hover:bg-muted",
+      )}
+    >
+      <Link
+        href={`/review/manage?selected=${id}#editor`}
+        aria-label={`Edit ${title}`}
+        className={cn(
+          "flex min-w-0 flex-1 flex-col justify-center px-4 py-3",
+          active ? "text-foreground" : "text-muted-foreground",
+        )}
+      >
+        <span className="block truncate font-serif text-sm font-semibold">
+          {title}
+        </span>
+        <span className="mt-1 block truncate font-mono text-xs">{subtitle}</span>
+        <span className="mt-1 block font-mono text-xs">v{version}</span>
+      </Link>
+
+      <div className="flex shrink-0 items-center gap-0.5 pr-1.5">
+        <Link
+          href={`/review/${id}`}
+          target="_blank"
+          aria-label={`View ${title} in a new tab`}
+          className="flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground"
+        >
+          <Eye className="size-5" aria-hidden="true" />
+        </Link>
+        <Link
+          href={`/review/manage?selected=${id}#editor`}
+          aria-label={`Edit ${title}`}
+          className="flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground"
+        >
+          <FilePenLine className="size-5" aria-hidden="true" />
+        </Link>
+        <form
+          action={deleteManagedReview}
+          onSubmit={(event) => {
+            if (
+              !window.confirm(`Permanently delete "${title}" and all versions?`)
+            ) {
+              event.preventDefault()
+            }
+          }}
+        >
+          <input type="hidden" name="id" value={id} />
+          <button
+            type="submit"
+            aria-label={`Delete ${title}`}
+            className="flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/15 hover:text-destructive"
+          >
+            <Trash2 className="size-5" aria-hidden="true" />
+          </button>
+        </form>
+      </div>
+    </div>
+  )
+}
