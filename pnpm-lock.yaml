@@ -500,9 +500,15 @@ importers:
       '@miadi/ava8-abcjs':
         specifier: workspace:*
         version: link:../ava8-abcjs
+      '@miadi/ava8-atelier':
+        specifier: workspace:*
+        version: link:../ava8-atelier
       '@miadi/ava8-core':
         specifier: workspace:*
         version: link:../ava8-core
+      '@miadi/ava8-measure':
+        specifier: workspace:*
+        version: link:../ava8-measure
       '@miadi/ava8-react':
         specifier: workspace:*
         version: link:../ava8-react
@@ -546,11 +552,27 @@ importers:
         specifier: ^5.4.0
         version: 5.9.3
 
+  packages/ava8-atelier:
+    devDependencies:
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
   packages/ava8-core:
     dependencies:
       midi-writer-js:
         specifier: ^3.2.1
         version: 3.2.1
+    devDependencies:
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/ava8-measure:
+    dependencies:
+      '@miadi/ava8-atelier':
+        specifier: workspace:*
+        version: link:../ava8-atelier
     devDependencies:
       typescript:
         specifier: ^5.4.0
@@ -773,6 +795,25 @@ importers:
         specifier: ^5.4.0
         version: 5.9.3
 
+  packages/movement-conductor:
+    dependencies:
+      '@miadi/ava8-measure':
+        specifier: workspace:*
+        version: link:../ava8-measure
+      '@miadi/capture':
+        specifier: workspace:*
+        version: link:../capture
+      '@miadi/osc':
+        specifier: workspace:*
+        version: link:../osc
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.1
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
   packages/musical-composition:
     devDependencies:
       typescript:
@@ -784,6 +825,15 @@ importers:
       typescript:
         specifier: ^5.4.0
         version: 5.7.3
+
+  packages/osc:
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.1
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
 
   packages/plan-insight:
     dependencies:
@@ -818,6 +868,19 @@ importers:
         version: 5.9.3
 
   packages/stcbots: {}
+
+  packages/termux-motion:
+    dependencies:
+      '@miadi/movement-conductor':
+        specifier: workspace:*
+        version: link:../movement-conductor
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.1
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
 
   packages/tide:
     dependencies:

@@ -13,7 +13,39 @@
  * - `@miadi/ava8/server` — `createAva8Server`, `MelodyStore` and its three implementations
  *
  * The `ava8` CLI is the same code with a command line in front of it.
+ *
+ * ## Why the two reading layers arrive as namespaces
+ *
+ * `@miadi/ava8-atelier` and `@miadi/ava8-measure` are re-exported here the same
+ * way everything else is — from the root entry, browser-safe, no subpath — but
+ * as `atelier` and `measure` rather than flattened into the top level. Not a
+ * second convention: a collision.
+ *
+ * `@miadi/ava8-core` and `@miadi/ava8-atelier` both export `GM_DRUMS`,
+ * `DRUM_CHANNEL`, `BandsOverlap` and `WindowTooNarrow`, and they **disagree** —
+ * core's `DRUM_CHANNEL` is 10, the number a musician writes in ABC, and the
+ * atelier's is 9, the nibble a parser reads off the wire. Two `export *`
+ * clauses carrying the same name make that name ambiguous, and an ambiguous
+ * star export is *silently* unreachable at runtime. Whichever of the two a
+ * consumer got would be a coin toss between a working drum filter and one that
+ * excludes the wrong channel — which is the exact defect the atelier's own
+ * docstring says was found by porting rather than by any test.
+ *
+ * So the two disagreeing vocabularies keep their surnames:
+ *
+ * ```js
+ * import { atelier, measure, getGlyph } from '@miadi/ava8'
+ *
+ * const verdict = measure.verify(bytes, { mode: 'ddorian' }, atelier.parseMode)
+ * console.log(measure.formatVerdict(verdict))
+ * ```
+ *
+ * Both are zero-dependency and DOM-free, so this costs the root entry nothing
+ * it was protecting: no `node:*`, no React, no jsdom joins the graph.
  */
 
 export * from '@miadi/ava8-core'
 export * from '@miadi/ava8-abcjs'
+
+export * as atelier from '@miadi/ava8-atelier'
+export * as measure from '@miadi/ava8-measure'

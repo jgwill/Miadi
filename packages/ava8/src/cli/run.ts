@@ -40,17 +40,15 @@ import {
   parseArgs,
   type ParsedArgs,
 } from './args.js'
-
-/** Thrown to end a run with a message and an exit code. */
-class CliError extends Error {
-  readonly code: number
-
-  constructor(message: string, code = 1) {
-    super(message)
-    this.name = 'CliError'
-    this.code = code
-  }
-}
+import { CliError } from './error.js'
+import { err, out, readStdinBytes } from './io.js'
+import {
+  DEFAULT_SECONDS_TOLERANCE,
+  MEASURE_FLAGS,
+  VERIFY_FLAGS,
+  verbMeasure,
+  verbVerify,
+} from './measure.js'
 
 const require = createRequire(import.meta.url)
 
@@ -94,13 +92,16 @@ Verbs:
   midi   <file.abc|-> [-o out.mid]           ABC -> MIDI
   export <glyph>      [-o out.mid]           glyph melody -> MIDI
   symphony [--glyphs a,b,c] [--tempo N] [--title T] [-o out.abc]
+  measure <file|->                           read a rendered artefact, print what is in it
+  verify  <file|-> [claims]                  hold a rendered MIDI to claims; exits non-zero
   serve  [--port ${defaultAva8Port}] [--data <dir>] [--host <addr>]
   init   [dir] [--force]                     write music-data.json
   info   <file.abc|->                        parsed headers + validation report
 
 Options:
   -o, --out <file>      write to a file instead of stdout
-      --json            machine-readable output (glyphs, info, symphony)
+      --json            machine-readable output (glyphs, info, symphony,
+                        measure, verify) — on stdout, with nothing else on it
       --tempo <bpm>     tempo for export/symphony/midi
       --instrument <id> instrument id for export/symphony
       --music-data <f>  load a cosmology from JSON (also: MUSIC_DATA_PATH)
@@ -134,25 +135,42 @@ Frames (frames):
 \`frames\` writes SVG, exactly as \`render\` and \`tunebook\` do. Turning a frame
 directory into a video is \`ffmpeg\`'s work, not this package's.
 
+Reading back (measure, verify):
+  \`measure\` and \`verify\` dispatch on the file's CONTENT, not its extension:
+  MThd is Standard MIDI, RIFF/WAVE is a wave file, one JSON object per line
+  carrying "t" and "values" is a movement capture. A name that disagrees with
+  the bytes is reported and the bytes win.
+
+Claims (verify):
+      --empty <LO-HI>    the register band that must hold no melodic note.
+                         REQUIRED to check one — there is NO default band. A
+                         void band measures a living person's voice; without
+                         this flag no band is checked and \`verify\` says so.
+      --mode <name>      e.g. ddorian, "e phrygian", or a list 2,4,6,7,9,11,1
+      --min-purity <s>   share of sounding duration inside --mode. Default 1.
+      --tempo <a,b,…>    the tempo events, in order, in bpm
+      --tempo-tolerance <bpm>   how far a tempo event may sit. Default 0.5.
+      --kick <0,2,4,6>   the eighth-note slots the kick lands on, within a bar
+      --seconds <s>      total length
+      --tolerance <s>    how far --seconds may be out. Default ${DEFAULT_SECONDS_TOLERANCE}.
+      --source <f.mid>   the render this one claims to be the same material as
+      --multiset         compare --source as the same notes in any order
+      --notes <n>        how many notes there are
+      --json             the whole verdict as JSON, and nothing else, on stdout
+
+Exit codes:
+  0  every claim held, and there was at least one
+  1  the artefact was read and a claim failed
+  2  the command line was wrong, or no claim was made at all
+  Nothing checked is not everything passed: \`verify\` with no claim exits 2.
+
 A file argument of "-" reads stdin. Omitting -o writes stdout.
 Validation failures exit non-zero with the reason on stderr.
 An unknown flag is an error — nothing is accepted and discarded.
 `
 
-function out(text: string): void {
-  process.stdout.write(text)
-}
-
-function err(text: string): void {
-  process.stderr.write(text)
-}
-
 async function readStdin(): Promise<string> {
-  const chunks: Buffer[] = []
-  for await (const chunk of process.stdin) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as string))
-  }
-  return Buffer.concat(chunks).toString('utf8')
+  return (await readStdinBytes()).toString('utf8')
 }
 
 /** `-` means stdin; anything else is a path. */
@@ -596,6 +614,8 @@ const VERBS: Record<string, VerbSpec> = {
     positionals: 0,
     run: verbSymphony,
   },
+  measure: { flags: [...MEASURE_FLAGS], positionals: 1, run: verbMeasure },
+  verify: { flags: [...VERIFY_FLAGS], positionals: 1, run: verbVerify },
   serve: { flags: ['port', 'host', 'data'], positionals: 0, run: verbServe },
   init: { flags: ['force'], positionals: 1, run: verbInit },
   info: { flags: ['json', 'o', 'out'], positionals: 1, run: verbInfo },

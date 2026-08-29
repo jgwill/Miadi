@@ -17,11 +17,24 @@
  * an artefact KIND or a LABEL — that is miadisabelle/gmtermux#46, and William and
  * Jerry rule it. It reuses the `Melody` record ava8 already publishes rather than
  * forking the spelling, so whichever way #46 lands there is one name to move.
+ *
+ * NOT BROWSER-SAFE, ON PURPOSE. As of 0.2.0 this entry point reaches
+ * `node:child_process` and `node:fs` through `./adapter` and `./toolchain`,
+ * because the seat it fills IS the process boundary. `@miadi/ava8-core` stays
+ * pure and is tested for it; this package is the opposite half and says so.
+ * The contract alone — types, capability edges, the measured diff — remains
+ * importable with no node builtin at all through the `./render` subpath.
  */
 
 import type { RenditionFormat } from "./render.js";
 
 export * from "./render.js";
+export * from "./errors.js";
+export * from "./binaries.js";
+export * from "./run.js";
+export * from "./soundfont.js";
+export * from "./toolchain.js";
+export * from "./adapter.js";
 
 /**
  * `@miadi/ava8@0.3.1`'s published melody record, mirrored here STRUCTURALLY —

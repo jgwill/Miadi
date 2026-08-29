@@ -33,6 +33,17 @@ const VALUE_FLAGS = new Set([
   'from',
   'to',
   'cursor-class',
+  // `verify` — every one of these carries a claim, and a claim with no value
+  // is the failure mode this whole verb exists to prevent.
+  'empty',
+  'mode',
+  'min-purity',
+  'tempo-tolerance',
+  'kick',
+  'seconds',
+  'tolerance',
+  'source',
+  'notes',
 ])
 
 export interface ParsedArgs {

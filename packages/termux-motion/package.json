@@ -1,0 +1,60 @@
+{
+  "name": "@miadi/termux-motion",
+  "version": "0.2.0",
+  "description": "An Android phone in Termux takes the stage as the movement sender — the succession of the deprecated iOS MotionSender. Casts device sensors by role (linear acceleration, gyroscope, orientation), normalizes them into the nine-channel movement frame contract, and ships termux-motion-send: one command from body to Wekinator, with the score kept as a take.",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "termux-motion-send": "./bin/termux-motion-send.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm test"
+  },
+  "dependencies": {
+    "@miadi/movement-conductor": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.4.0"
+  },
+  "keywords": [
+    "miadi",
+    "termux",
+    "android",
+    "sensor",
+    "motion",
+    "osc",
+    "wekinator",
+    "movement",
+    "motionsender"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/termux-motion"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,12 +1,65 @@
 # @miadi/ava8
 
 The Ava8 symphony, absorbed from `jgwill/Ava8@3cf080a` into four packages that can
-be taken separately.
+be taken separately, plus two later siblings that read back what the four write.
 
-**ESM only.** Every one of the four is `"type": "module"` with a single `import`
+**ESM only.** Every one of them is `"type": "module"` with a single `import`
 condition and no CommonJS build. `require('@miadi/ava8')` fails with
 `ERR_PACKAGE_PATH_NOT_EXPORTED`; from a CommonJS file, reach it with
 `await import('@miadi/ava8')`. Node 18.17 or newer.
+
+## Prototype status
+
+**Ava8 0.4.0 is a tested prototype surface, not the completed Ava8 instrument or
+product.** The packages make a set of experimental contracts concrete enough to
+measure, review, and change; their test coverage proves those contracts as they
+exist now, not the larger creative system they are meant to become.
+
+The current line does not settle the participatory studio surface, generative
+composition practice, end-to-end film and performance orchestration, consent
+governance, or field validation with performers and audiences. Those relations
+remain design work, and the APIs may change while the family remains in 0.x.
+
+## 0.4.0
+
+Two packages joined the family and the CLI grew the two verbs that read them.
+Additive: nothing from 0.3.x changed shape.
+
+| Package | Holds |
+| --- | --- |
+| [`@miadi/ava8-atelier`](https://www.npmjs.com/package/@miadi/ava8-atelier) | the atelier's law as data — `RegisterPlan`, `parseMode`, the `STRIDENCE` thresholds and the verdicts they produce, the provenance block, the append-only consent ledger |
+| [`@miadi/ava8-measure`](https://www.npmjs.com/package/@miadi/ava8-measure) | reading back — Standard MIDI decoding with register, mode, drum-position and note-for-note measures; spectral share and f0 over PCM; OSC movement analysis |
+
+Both reach the root export as **namespaces**, `atelier` and `measure`:
+
+```js
+import { atelier, measure, notesToMidiBytes } from '@miadi/ava8'
+
+const bytes = await notesToMidiBytes(['C5', 'D5', 'E5', 'F5'], { tempo: 96 })
+const verdict = measure.verify(bytes, { mode: 'cmajor', noteCount: 4 }, atelier.parseMode)
+
+verdict.ok        // true
+verdict.checked   // ['mode', 'noteCount'] — an empty list is NOT a pass
+console.log(measure.formatVerdict(verdict))
+```
+
+That is not a second convention, it is a collision. `@miadi/ava8-core` and
+`@miadi/ava8-atelier` both export `GM_DRUMS`, `DRUM_CHANNEL`, `BandsOverlap` and
+`WindowTooNarrow`, and they disagree about the drum channel deliberately: core's
+is `10`, the number a musician writes as `%%MIDI channel 10`, and the atelier's
+is `9`, the nibble a parser reads off the wire. A name carried by two `export *`
+clauses is ambiguous, and an ambiguous star export is *silently* unreachable —
+so flattening these two in would have made "which channel are the drums on" a
+coin toss with no error message. Both packages are zero-dependency and DOM-free,
+so admitting them costs the root export nothing it was protecting: no `node:*`,
+no React, no jsdom joins the graph.
+
+New verbs, documented under **Reading back** below:
+
+```bash
+ava8 measure render.mid                                  # what is actually in it
+ava8 verify  render.mid --mode ddorian --kick 0,2,4,6    # exits non-zero when a claim fails
+```
 
 ## 0.2.0
 
@@ -50,14 +103,16 @@ Two defects this release closes, both of which produced no error message at all:
 
 ## Build status on this branch
 
-All four packages are built and green.
+All six packages are built and green.
 
 | Package | State on this branch |
 | --- | --- |
 | `@miadi/ava8-core` | **built** — `node --test`, including a resolver hook that makes `midi-writer-js` unreachable and imports the package anyway |
 | `@miadi/ava8-abcjs` | **built** — `abcjs` pinned exactly `6.6.4` |
 | `@miadi/ava8-react` | **built** — jsdom + `react-dom/client` |
-| `@miadi/ava8` (this package) | **built** — 86 assertions: every CLI verb as a spawned process, the server over real HTTP, the storage layer against a real filesystem, `example/node/compose.mjs` as a consumer, the vanilla example resolved against a planted hoisted `node_modules` as well as a nested one, and `ava8 frames` read back off disk with the cursor required to cross the staff |
+| `@miadi/ava8-atelier` | **built** — zero dependencies; a test asserts no band is exported as a default |
+| `@miadi/ava8-measure` | **built** — zero dependencies beyond the atelier; a hand-written FFT, so nothing is trusted that cannot be audited in one sitting |
+| `@miadi/ava8` (this package) | **built** — every CLI verb as a spawned process, the server over real HTTP, the storage layer against a real filesystem, `example/node/compose.mjs` as a consumer, the vanilla example resolved against a planted hoisted `node_modules` as well as a nested one, `ava8 frames` read back off disk with the cursor required to cross the staff, and `ava8 verify` asserted to exit non-zero on a false claim **and** on no claim at all |
 
 The frozen API surface each package was built to is `rispecs/ABSORPTION-CONTRACT.md`;
 what this package did with it, and where it went beyond it, is
@@ -83,14 +138,19 @@ absorption follows that seam. The cosmology is now *the default*, not *the desig
 unrelated composition can take the ABC rendering without inheriting a Next.js app or
 the Chaosophia glyphs.
 
-## The four-package map
+## The package map
+
+The first four are the absorption. The last two arrived in 0.4.0 and go the
+other way: everything above them writes a file, and they read one back.
 
 | Package | Runs where | Depends on | Take it when you want |
 | --- | --- | --- | --- |
 | [`@miadi/ava8-core`](https://www.npmjs.com/package/@miadi/ava8-core) | node + browser, no DOM, no React | `midi-writer-js` | ABC text model, ABC→notes transcription, notes↔MIDI, instruments, tempo, glyph cosmology, symphony composition — with no rendering and no audio |
 | [`@miadi/ava8-abcjs`](https://www.npmjs.com/package/@miadi/ava8-abcjs) | browser + node (jsdom) | `ava8-core`, `abcjs` | score rendering, standalone SVG export and soundfont playback, driven from your own UI or from none |
 | [`@miadi/ava8-react`](https://www.npmjs.com/package/@miadi/ava8-react) | React 18/19 | `ava8-core`, `ava8-abcjs`, `react` (peer) | components and hooks that already own the render/play lifecycle — no radix, no tailwind |
-| [`@miadi/ava8`](https://www.npmjs.com/package/@miadi/ava8) | node + browser | all three | one import for everything, plus the `ava8` CLI and the standalone symphony server |
+| [`@miadi/ava8-atelier`](https://www.npmjs.com/package/@miadi/ava8-atelier) | node + browser, nothing at all | nothing | the law as data: named non-overlapping register bands one of which must stay empty, mode parsing and purity, the spectral thresholds, provenance, a consent ledger |
+| [`@miadi/ava8-measure`](https://www.npmjs.com/package/@miadi/ava8-measure) | node + browser, bytes in, never a path | `ava8-atelier` | to read a rendered artefact back — MIDI notes, registers, mode purity, drum positions, spectral share, f0, movement captures — and hold it to a claim |
+| [`@miadi/ava8`](https://www.npmjs.com/package/@miadi/ava8) | node + browser | all five | one import for everything, plus the `ava8` CLI and the standalone symphony server |
 
 Rules the split enforces:
 
@@ -112,6 +172,8 @@ npm i @miadi/ava8
 npm i @miadi/ava8-core                  # headless music model
 npm i @miadi/ava8-abcjs                 # + rendering and playback
 npm i @miadi/ava8-react react react-dom # + components and hooks
+npm i @miadi/ava8-atelier               # the law: bands, modes, thresholds, consent
+npm i @miadi/ava8-measure               # reading a rendered artefact back
 ```
 
 Subpath exports of `@miadi/ava8`:
@@ -339,6 +401,8 @@ Bin name `ava8`, compiled to `dist/bin.js`.
 | `ava8 midi <file.abc\|-> [-o out.mid]` | ABC → MIDI |
 | `ava8 export <glyph> [-o out.mid]` | glyph melody → MIDI |
 | `ava8 symphony [--glyphs a,b,c] [--tempo N] [--title T] [-o out.abc]` | compose a multi-movement score |
+| `ava8 measure <file\|->` | read a rendered artefact — MIDI, WAV or a movement capture — and print what is in it |
+| `ava8 verify <file\|-> [claims]` | hold a rendered MIDI to claims, and **exit non-zero when one fails** |
 | `ava8 serve [--port 8480] [--data <dir>]` | standalone symphony server |
 | `ava8 init [dir] [--force]` | write `music-data.json` (chaosophia parity) |
 | `ava8 info <file.abc\|->` | parsed headers + validation report |
@@ -433,10 +497,96 @@ Keeping SVG as the master is the point of stopping here: the frames are
 re-encodable at any size, and a package that starts shelling out to encoders has
 stopped being a music package.
 
+### Reading back — `ava8 measure` and `ava8 verify`
+
+Every verb above turns an intention into a file. These two go the other way. A
+generator's header states what it meant; at least three tools sit between that
+intention and the bytes on disk, and each of them has quietly changed something
+at least once. `measure` prints what a rendered artefact actually contains.
+`verify` holds it to claims and **exits non-zero when one fails** — that exit
+code is the entire product, because a verifier that always exits 0 is a
+decoration a build script will run forever without ever reporting anything.
+
+```bash
+ava8 measure render.mid            # notes, registers, tempo map, mode weights, drum grid
+ava8 measure take.wav              # rate, length, spectral share in 2000-5000 Hz
+ava8 measure movement.jsonl        # packets, held ratio, rates, onsets, heading, stillness
+ava8 measure render.mid --json     # the same, as one JSON document
+```
+
+**Dispatch is on content, never on the extension.** `MThd` is Standard MIDI,
+`RIFF`/`WAVE` is a wave file, one JSON object a line carrying `t` and `values`
+is a movement capture. A `.mid` that is really a WAV is an ordinary accident of
+a pipeline with three tools in it, so the header wins and the disagreement is
+reported on stderr rather than becoming a parse error deep inside a reader.
+
+```bash
+ava8 verify render.mid \
+  --empty 88-96 \
+  --mode ddorian --min-purity 0.95 \
+  --tempo 96,136 \
+  --kick 0,2,4,6 \
+  --seconds 8.5 --tolerance 0.2 \
+  --notes 60 \
+  --source previous.mid
+```
+
+| Claim | Holds when |
+| --- | --- |
+| `--empty <LO-HI>` | no melodic note falls inside that inclusive MIDI band. Channel 10 is excluded, so a drum kit never raises a false alarm |
+| `--mode <name>` | the sounding duration inside that mode is at least `--min-purity`. `ddorian`, `"e phrygian"`, `Bb-major`, `dsdorian` for D sharp, or a bare list `2,4,6,7,9,11,1` |
+| `--min-purity <s>` | a share from 0 to 1. Default `1` — exactly pure |
+| `--tempo <a,b,…>` | the file's tempo **events**, in order, within `--tempo-tolerance` bpm (default `0.5`) |
+| `--kick <0,2,4,6>` | note 36 lands on exactly those eighth-note slots within the bar, and nowhere else |
+| `--seconds <s>` `--tolerance <s>` | the last note ends there, give or take. Tolerance defaults to `0.5` s, which is tick arithmetic and not a judgement |
+| `--source <f.mid>` | the same material as another render, note-for-note; `--multiset` forgives the order and nothing else |
+| `--notes <n>` | there are exactly that many notes |
+| `--json` | the whole verdict as JSON on stdout, **and nothing else on stdout** |
+
+Exit codes, which is what a script reads:
+
+| Code | Means |
+| --- | --- |
+| `0` | every claim held, **and there was at least one** |
+| `1` | the artefact was read and a claim failed |
+| `2` | the command line was wrong, or no claim was made at all |
+
+`1` and `2` are deliberately different. "This file does not do what you said"
+and "you did not say anything" are opposite situations, and a pipeline that
+cannot tell them apart will report a green run for a check that never happened.
+
+#### Two things that do not bend
+
+**The register band is never a default.** `--empty` has no fallback value.
+A void band — a register left empty on purpose, so that a person can sing
+through it — is a measurement of that person's body. Shipping one as a default
+would publish it, and a published version cannot be unpublished after
+seventy-two hours. `@miadi/ava8-atelier` makes the same refusal one layer down
+by taking its bands as a required argument. So `ava8 verify` without `--empty`
+checks **no** band, and says so on stderr:
+
+```
+ava8: no register band was checked — pass --empty LO-HI to check one. This CLI
+ships no default band, because a void band is a measurement of a living
+person's voice and a default would publish it.
+```
+
+Silence there would read as a pass, which is the failure this sentence exists
+to prevent. A test in this package reads the compiled verb back and fails if a
+numeric band edge has grown into it.
+
+**Nothing checked is not everything passed.** `ava8 verify render.mid` with no
+claim flags prints `nothing was claimed, so nothing was checked — this is not a
+pass` and exits `2`. `Verdict.ok` from `@miadi/ava8-measure` is `true` in that
+case, and correctly so — no finding failed, because there were none — so the CLI
+requires that at least one claim was actually checked before it will report
+success. `--json` carries the same fact as `checked: []` and
+`nothingClaimed: true`.
+
 Two flags reach every verb: `--json` for machine-readable output where it makes sense
-(`glyphs`, `info`, `symphony`), and `--music-data <file>` — also honoured as
-`MUSIC_DATA_PATH` — to run the whole CLI against a different cosmology. The prototype
-set that variable for `next start` alone.
+(`glyphs`, `info`, `symphony`, `measure`, `verify`), and `--music-data <file>` — also
+honoured as `MUSIC_DATA_PATH` — to run the whole CLI against a different cosmology. The
+prototype set that variable for `next start` alone.
 
 The prototype's exploratory `bin/chaosophia.js` verbs `start`/`build`/`prepare`/`init`
 are superseded. `serve` replaces `start` without a Next.js build in the consumer's
@@ -532,10 +682,12 @@ Every one of these ships inside the published tarball.
 | `rispecs/MIGRATION-from-Ava8-app.md` | prototype file → replacement import, one row per file |
 | `example/README.md` | how to run the three consumers |
 
-The three sibling READMEs are on npm:
+The sibling READMEs are on npm:
 [`@miadi/ava8-core`](https://www.npmjs.com/package/@miadi/ava8-core),
 [`@miadi/ava8-abcjs`](https://www.npmjs.com/package/@miadi/ava8-abcjs),
-[`@miadi/ava8-react`](https://www.npmjs.com/package/@miadi/ava8-react).
+[`@miadi/ava8-react`](https://www.npmjs.com/package/@miadi/ava8-react),
+[`@miadi/ava8-atelier`](https://www.npmjs.com/package/@miadi/ava8-atelier),
+[`@miadi/ava8-measure`](https://www.npmjs.com/package/@miadi/ava8-measure).
 
 ## Build and test
 

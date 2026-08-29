@@ -1,3 +1,32 @@
+# Foundations — packet root
+
+This root holds every `deep-research-foundations` packet in the repo. It began as
+the Storyweaver packet family (2026-05-19) and that section, preserved below, is
+still the entry point for those six fields — but the root now carries more than
+Storyweaver, and this index is the accurate list.
+
+## Packets in this root
+
+| packet | grounds | date | verification |
+|---|---|---|---|
+| [`movement-capture-and-networked-musical-expression/`](./movement-capture-and-networked-musical-expression/) | `@miadi/osc`, `@miadi/movement-conductor`, `@miadi/termux-motion` — OSC, interactive ML, inertial sensing, movement corpora | 2026-08-16 | live-web-verified |
+| [`embodied-research-creation-and-land-based-media/`](./embodied-research-creation-and-land-based-media/) | the Episode 083 practice and the Concordia proposal — research-creation, land-based & Indigenous methodologies, visual music & sonification, the captured body, plus live faculty verification | 2026-08-16 | live-web-verified |
+| [`resource-addressing-and-terminal-hypermedia/`](./resource-addressing-and-terminal-hypermedia/) | `rispecs/miadi-chronicle-dsl/` | 2026-08-07 | live-web-verified |
+| [`software-supply-chain-and-release-engineering/`](./software-supply-chain-and-release-engineering/) | pnpm cooldown vs daily delivery, the guarded prod switch | 2026-07-24 | mixed |
+| [`wampum-narrative-engine/`](./wampum-narrative-engine/) | the wampum narrative engine | 2026-06-15 | mixed |
+| [`tide-runtime-tmuxai/`](./tide-runtime-tmuxai/) | `tide-runtime` ⟂ TmuxAI | 2026-06-05 | light pass |
+| [`content-visualization-and-exposure/`](./content-visualization-and-exposure/) | view-system refactoring (`jgwill/Miadi#388`) | 2026-06-01 | initial |
+| [`terminal-workspace-orchestration/`](./terminal-workspace-orchestration/) | the `ironsilk`/`tide` runtime and its web surfaces | 2026-05-29 | mixed |
+| [`agentic-skill-lineage-knowledge-weaving/`](./agentic-skill-lineage-knowledge-weaving/) | the Iris → Mighty Eagle / Miadi-Agent evolution wave | 2026-05-21 | smoke-test |
+| the six Storyweaver field folders | the Storyweaver Orchestration Kit — see below | 2026-05-19 | training-knowledge-only |
+
+**The two 2026-08-16 packets are siblings and neither is complete alone** — one
+grounds the instrument, one grounds the practice and the proposal. Their shared
+prediction record is [`PREDICTIONS-260816-movement-packets.md`](./PREDICTIONS-260816-movement-packets.md),
+kept including the predictions that turned out wrong.
+
+---
+
 # Storyweaver Foundations
 
 **Branch:** `feat/miadi-agent-runtime-250-gaia`
