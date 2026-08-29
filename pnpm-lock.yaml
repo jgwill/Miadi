@@ -794,6 +794,9 @@ importers:
       '@miadi/agent-pi':
         specifier: ^2.0.0
         version: 2.0.0(@mariozechner/pi-agent-core@0.73.1(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.5.1))(supports-color@8.1.1)(ws@8.21.1)(zod@4.5.1))(@mariozechner/pi-coding-agent@0.73.1(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.5.1))(supports-color@8.1.1)(ws@8.21.1)(zod@4.5.1))(@mariozechner/pi-tui@0.73.1)(@sinclair/typebox@0.34.52)
+      '@miadi/attention-ui':
+        specifier: ^0.1.0
+        version: 0.1.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@miadi/ava8':
         specifier: ^0.4.0
         version: 0.4.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -2870,6 +2873,13 @@ packages:
       '@mariozechner/pi-coding-agent': '*'
       '@mariozechner/pi-tui': '*'
       '@sinclair/typebox': '*'
+
+  '@miadi/attention-ui@0.1.0':
+    resolution: {integrity: sha512-dwEdlBda+DMS36jsP+JXYImp0dw8k/nJzcgR12IWQHyHic7fl8fV7pOxUkOfX5fmom84HDYXymHXlM9kNJ/oBA==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      react: '>=18'
+      react-dom: '>=18'
 
   '@miadi/ava8-abcjs@0.4.0':
     resolution: {integrity: sha512-3fO4HujAvZjprgB2lkLLGUR2/2MQdyuX9Z1KoucxlGYeQVJekv9W/8AHqmxu2ElFNasJYzic4G6YzwqLcToZkQ==}
@@ -11081,6 +11091,11 @@ snapshots:
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
+
+  '@miadi/attention-ui@0.1.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+    dependencies:
+      react: 19.2.8
+      react-dom: 19.2.8(react@19.2.8)
 
   '@miadi/ava8-abcjs@0.4.0(jsdom@29.1.1)':
     dependencies:
