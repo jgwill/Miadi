@@ -1,52 +1,49 @@
 {
-  "generated_at": "2026-08-27T10:46:44.622875+00:00",
+  "generated_at": "2026-08-29T01:04:38.673022+00:00",
   "base_url": "https://miadi-review-service.vercel.app",
   "cache_dir": "/a/src/Miadi-18/packages/review-service/skills/miadi-review/cache",
-  "review_count": 13,
-  "markdown_file_count": 6,
-  "pending_review_count": 7,
+  "download_mode": "latest-only",
+  "clean_older_versions": false,
+  "cleaned_markdown_files": [],
+  "review_count": 7,
+  "markdown_file_count": 7,
+  "pending_review_count": 0,
   "reviews": [
     {
       "id": "d4edc6bd-6990-4248-b415-0c11fa6c0160",
       "title": "Pi to Pi: Two-Way Agent Orchestration with the Pi Coding Agent",
       "video_url": "https://www.youtube.com/watch?v=PIdETjcXNIk",
       "url": "https://miadi-review-service.vercel.app/review/d4edc6bd-6990-4248-b415-0c11fa6c0160",
-      "latest_version": 1,
+      "latest_version": 2,
       "created_at": "2026-08-27T10:46:23.535Z",
-      "updated_at": "2026-08-27T10:46:23.535Z",
+      "updated_at": "2026-08-29T01:04:15.960Z",
       "markdown_files": [
-        "Pi_to_Pi_Two_Way_Agent_Orchestration_with_the_Pi_Coding_Agent.d4edc6bd-6990-4248-b415-0c11fa6c0160.v1.md"
+        "Pi_to_Pi_Two_Way_Agent_Orchestration_with_the_Pi_Coding_Agent.d4edc6bd-6990-4248-b415-0c11fa6c0160.latest.md"
       ]
     },
     {
-      "id": "181dcc74-80ec-4d88-a969-11f9bfe92498",
-      "title": null,
-      "video_url": "https://www.youtube.com/watch?v=PIdETjcXNIk",
-      "url": "https://miadi-review-service.vercel.app/review/181dcc74-80ec-4d88-a969-11f9bfe92498",
-      "latest_version": 0,
-      "created_at": "2026-08-27T10:11:18.028Z",
-      "updated_at": "2026-08-27T10:11:18.028Z",
-      "markdown_files": []
+      "id": "114b87ff-da65-4e97-88c0-99a3d4078251",
+      "title": "ARCH::Architecting Agentic Software Engineering with Claude Code",
+      "video_url": "https://youtu.be/BOOfy3Yshtw",
+      "url": "https://miadi-review-service.vercel.app/review/114b87ff-da65-4e97-88c0-99a3d4078251",
+      "latest_version": 3,
+      "created_at": "2026-08-26T22:54:24.657Z",
+      "updated_at": "2026-08-28T17:28:20.029Z",
+      "markdown_files": [
+        "ARCH_Architecting_Agentic_Software_Engineering_with_Claude_Code.114b87ff-da65-4e97-88c0-99a3d4078251.latest.md"
+      ]
     },
     {
-      "id": "d4fa6fb4-c908-48a2-84e1-669c71c6579c",
-      "title": null,
-      "video_url": "http://youtube.com/watch?v=PIdETjcXNIk",
-      "url": "https://miadi-review-service.vercel.app/review/d4fa6fb4-c908-48a2-84e1-669c71c6579c",
-      "latest_version": 0,
-      "created_at": "2026-08-27T10:07:05.103Z",
-      "updated_at": "2026-08-27T10:07:05.103Z",
-      "markdown_files": []
-    },
-    {
-      "id": "81eb5abe-5e8f-4e94-a8bc-17783f36b9ca",
-      "title": null,
-      "video_url": "http://youtube.com/watch?v=PIdETjcXNIk",
-      "url": "https://miadi-review-service.vercel.app/review/81eb5abe-5e8f-4e94-a8bc-17783f36b9ca",
-      "latest_version": 0,
-      "created_at": "2026-08-27T10:05:03.287Z",
-      "updated_at": "2026-08-27T10:05:03.287Z",
-      "markdown_files": []
+      "id": "6394c566-081e-4f89-bace-3758066534a1",
+      "title": "Loop Engineering to Graph Engineering 1",
+      "video_url": "https://youtube.com/watch?v=KoboReader01",
+      "url": "https://miadi-review-service.vercel.app/review/6394c566-081e-4f89-bace-3758066534a1",
+      "latest_version": 7,
+      "created_at": "2026-08-27T11:03:05.721Z",
+      "updated_at": "2026-08-28T17:26:10.489Z",
+      "markdown_files": [
+        "Loop_Engineering_to_Graph_Engineering_1.6394c566-081e-4f89-bace-3758066534a1.latest.md"
+      ]
     },
     {
       "id": "fbcd76b4-68e9-4554-93b0-45d984c13110",
@@ -57,28 +54,8 @@
       "created_at": "2026-08-27T08:25:34.131Z",
       "updated_at": "2026-08-27T08:26:12.402Z",
       "markdown_files": [
-        "Engineering_Review_WebRTC_Architecture_and_Peer_to_Peer_Implementation.fbcd76b4-68e9-4554-93b0-45d984c13110.v1.md"
+        "Engineering_Review_WebRTC_Architecture_and_Peer_to_Peer_Implementation.fbcd76b4-68e9-4554-93b0-45d984c13110.latest.md"
       ]
-    },
-    {
-      "id": "4b7a4573-b2df-492b-affc-532c418ffa80",
-      "title": null,
-      "video_url": "https://www.youtube.com/watch?v=FExZvpVvYxA",
-      "url": "https://miadi-review-service.vercel.app/review/4b7a4573-b2df-492b-affc-532c418ffa80",
-      "latest_version": 0,
-      "created_at": "2026-08-27T08:13:56.881Z",
-      "updated_at": "2026-08-27T08:13:56.881Z",
-      "markdown_files": []
-    },
-    {
-      "id": "525b78d6-29a6-4be1-9537-14e958e98758",
-      "title": null,
-      "video_url": "https://youtu.be/FExZvpVvYxA?si=11jCRI30X5vwuHUo",
-      "url": "https://miadi-review-service.vercel.app/review/525b78d6-29a6-4be1-9537-14e958e98758",
-      "latest_version": 0,
-      "created_at": "2026-08-27T07:52:58.403Z",
-      "updated_at": "2026-08-27T07:52:58.403Z",
-      "markdown_files": []
     },
     {
       "id": "ce3a79ee-08ab-4178-acd6-1875ef7c91ef",
@@ -89,7 +66,7 @@
       "created_at": "2026-08-27T01:00:18.300Z",
       "updated_at": "2026-08-27T01:01:09.046Z",
       "markdown_files": [
-        "Agentic_Systems_Engineering_and_Continuous_Evals_with_Braintrust.ce3a79ee-08ab-4178-acd6-1875ef7c91ef.v1.md"
+        "Agentic_Systems_Engineering_and_Continuous_Evals_with_Braintrust.ce3a79ee-08ab-4178-acd6-1875ef7c91ef.latest.md"
       ]
     },
     {
@@ -101,7 +78,7 @@
       "created_at": "2026-08-26T23:56:21.299Z",
       "updated_at": "2026-08-26T23:57:11.517Z",
       "markdown_files": [
-        "Harnessing_the_Intelligence_Explosion_with_Multi_Model_Fusion.4fe85cc3-19d2-4d0c-8837-8363b010aea3.v1.md"
+        "Harnessing_the_Intelligence_Explosion_with_Multi_Model_Fusion.4fe85cc3-19d2-4d0c-8837-8363b010aea3.latest.md"
       ]
     },
     {
@@ -113,40 +90,8 @@
       "created_at": "2026-08-26T22:56:22.274Z",
       "updated_at": "2026-08-26T22:56:29.330Z",
       "markdown_files": [
-        "Building_a_Graph_Engine_with_Directional_Mapping.adc6cbe9-dc4e-4752-ac34-d89d7a4b5113.v1.md"
+        "Building_a_Graph_Engine_with_Directional_Mapping.adc6cbe9-dc4e-4752-ac34-d89d7a4b5113.latest.md"
       ]
-    },
-    {
-      "id": "7e4c8ec5-b2ef-46c2-8695-1aa7e739d3c3",
-      "title": null,
-      "video_url": "https://youtu.be/dQw4w9WgXcQ",
-      "url": "https://miadi-review-service.vercel.app/review/7e4c8ec5-b2ef-46c2-8695-1aa7e739d3c3",
-      "latest_version": 0,
-      "created_at": "2026-08-26T22:55:32.961Z",
-      "updated_at": "2026-08-26T22:55:32.961Z",
-      "markdown_files": []
-    },
-    {
-      "id": "114b87ff-da65-4e97-88c0-99a3d4078251",
-      "title": "Loop Engineering to Graph Engineering",
-      "video_url": "https://youtu.be/BOOfy3Yshtw",
-      "url": "https://miadi-review-service.vercel.app/review/114b87ff-da65-4e97-88c0-99a3d4078251",
-      "latest_version": 1,
-      "created_at": "2026-08-26T22:54:24.657Z",
-      "updated_at": "2026-08-26T22:54:43.528Z",
-      "markdown_files": [
-        "Architecting_Agentic_Software_Engineering_with_Claude_Code.114b87ff-da65-4e97-88c0-99a3d4078251.v1.md"
-      ]
-    },
-    {
-      "id": "7d77bb3a-6727-4e7a-b65b-61ab953fe795",
-      "title": null,
-      "video_url": "https://youtu.be/BOOfy3Yshtw",
-      "url": "https://miadi-review-service.vercel.app/review/7d77bb3a-6727-4e7a-b65b-61ab953fe795",
-      "latest_version": 0,
-      "created_at": "2026-08-26T22:39:14.758Z",
-      "updated_at": "2026-08-26T22:39:14.758Z",
-      "markdown_files": []
     }
   ]
 }
