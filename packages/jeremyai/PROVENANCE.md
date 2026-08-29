@@ -80,12 +80,27 @@ one.**
 
 ## 5. What has NOT been done
 
+*(Revised 2026-08-17. Two lines here were true on 2026-08-08 and are not any
+more; §6 is about exactly this — a self-designated open question left open after
+the answer arrives is how a stale line becomes a source a successor trusts.)*
+
 - nothing published — `private: true`
-- no adapter written; `Resonator` and `AudioRenderer` have no implementations
+- `Resonator` still has no implementation. `publish()` and `reindex()` are
+  contract only
+- ~~no adapter written~~ — **`AudioRenderer` is implemented** at 0.2.0 as
+  `BinaryAudioRenderer`, over `fluidsynth` and `ffmpeg`, with `abcm2ps` →
+  `rsvg-convert` → `convert` for engraving and `abc2midi` as ABC → MIDI's
+  second provider
 - no file in `Gerico1007/jamai-melody` read, moved, copied or modified
 - no artefact type declared
-- **parity untested.** Capability was proven on a two-bar tune; equivalence with
-  `abc2midi` / `abcm2ps` was not
+- ~~parity untested~~ — **§4 test 3 has run**, on two real atelier pieces. The
+  MIDI note-event stream is NOT equal: abcjs drops `%%MIDI drummap`, the inline
+  `[Q:]` tempo change and `%%MIDI control`, and addresses every program change
+  to channel 1. The other five parity items remain **untested**: same basenames,
+  `melodies.json` key order, audio duration within 50 ms, SVG title and bar
+  count, catalog rebuild from the folder alone
+- the transition form itself is still **unread**, so nothing in §1 has been
+  re-verified against the repository
 
 ## 6. The premise this package lost, and what replaced it
 

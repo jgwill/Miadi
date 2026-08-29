@@ -1,8 +1,8 @@
 {
   "name": "@miadi/jeremyai",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "The melodic resonator layer — publish a melody from ABC and keep its catalog, lineage and consent. Renders through @miadi/ava8 in-process and seams out only to the audio toolchain Miadi does not carry. ESM only.",
+  "description": "The melodic resonator layer — publish a melody from ABC and keep its catalog, lineage and consent, and drive the audio toolchain Miadi does not carry: MIDI→audio through fluidsynth, encoding through ffmpeg, engraving through abcm2ps. Every binary is probed before use, nothing is piped, and a tool that exits 0 while printing errors is failed on what it printed. ESM only, node only.",
   "license": "MIT",
   "author": "Miadi",
   "homepage": "https://github.com/jgwill/Miadi/tree/main/packages/jeremyai",
@@ -26,6 +26,14 @@
     "./render": {
       "types": "./dist/render.d.ts",
       "import": "./dist/render.js"
+    },
+    "./adapter": {
+      "types": "./dist/adapter.d.ts",
+      "import": "./dist/adapter.js"
+    },
+    "./toolchain": {
+      "types": "./dist/toolchain.d.ts",
+      "import": "./dist/toolchain.js"
     },
     "./package.json": "./package.json"
   },

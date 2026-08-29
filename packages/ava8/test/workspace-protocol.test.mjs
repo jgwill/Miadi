@@ -28,7 +28,16 @@ const run = promisify(execFile)
  * it exists — the artifact is the part a consumer receives.
  */
 
-const PACKAGES = ['ava8-core', 'ava8-abcjs', 'ava8-react', 'ava8']
+/**
+ * Every package the umbrella can drag onto a consumer's disk. `ava8-atelier`
+ * and `ava8-measure` joined in 0.4.0, and `ava8-measure` depends on
+ * `ava8-atelier` with the same protocol — so the failure this test exists for
+ * is now reachable one hop away from the umbrella as well as directly under it.
+ */
+const PACKAGES = ['ava8-core', 'ava8-abcjs', 'ava8-react', 'ava8-atelier', 'ava8-measure', 'ava8']
+
+/** The siblings the umbrella pins, and must pin at the versions on disk here. */
+const SIBLINGS = ['ava8-core', 'ava8-abcjs', 'ava8-react', 'ava8-atelier', 'ava8-measure']
 const PACKAGES_DIR = new URL('../../', import.meta.url).pathname
 const DEP_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']
 
@@ -105,7 +114,7 @@ test('the sibling versions a release pins are the versions this worktree holds',
   // instances is a duplication of state, not of bytes — loadMusicData() applied
   // to one is invisible to the other, so a cosmology swap would take effect in
   // the CLI and not in the component, silently.
-  for (const sibling of ['ava8-core', 'ava8-abcjs', 'ava8-react']) {
+  for (const sibling of SIBLINGS) {
     const local = JSON.parse(
       await run('node', ['-p', `JSON.stringify(require('${join(PACKAGES_DIR, sibling, 'package.json')}'))`])
         .then((r) => r.stdout),

@@ -36,6 +36,69 @@ function copyInto(srcRoot, outRoot, relPaths) {
   }
 }
 
+/**
+ * Read a ledger's top-level `fields:` list. Two shapes exist in the wild and
+ * both must answer with human-readable field names:
+ *
+ *   fields:                          fields:
+ *     - Release Engineering            - id: osc-networked-music
+ *     - Configuration Management       name: Open Sound Control & ...
+ *                                      file: ...
+ *
+ * The flat shape is the item text. The structured shape is the item's `name:`,
+ * falling back to its `id:` when a name is absent. Reading only the `- ` line of
+ * a structured entry yields "id: osc-networked-music", which is what this
+ * replaced — every packet using the structured shape reported one garbage field.
+ *
+ * Still deliberately YAML-free: this package ships zero runtime dependencies and
+ * the build stays consistent with that. If ledgers grow shapes beyond these two,
+ * that is the moment to take a real parser rather than a third branch here.
+ */
+function extractFields(ledgerText) {
+  const lines = ledgerText.split("\n");
+  const start = lines.findIndex((l) => /^fields:\s*$/.test(l));
+  if (start === -1) return [];
+
+  const fields = [];
+  let pending = null; // a structured entry awaiting its `name:`
+  let itemIndent = null; // depth of the list's own `- ` items
+  const flush = () => {
+    if (pending) fields.push(pending.name || pending.id);
+    pending = null;
+  };
+
+  for (let i = start + 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.trim() === "") continue;
+    // A non-blank line at column 0 ends the block — the next top-level key.
+    if (!/^\s/.test(line)) break;
+
+    const item = line.match(/^(\s*)-\s*(.*)$/);
+    if (item) {
+      const indent = item[1].length;
+      if (itemIndent === null) itemIndent = indent;
+      // A deeper `- ` belongs to a sub-key of the current entry
+      // (`decisions_supported:` and friends) — not a field of its own.
+      if (indent > itemIndent) continue;
+      flush();
+      const text = item[2].trim();
+      const kv = text.match(/^id:\s*(.+)$/);
+      if (kv) pending = { id: kv[1].trim(), name: null };
+      else if (text) fields.push(text);
+      continue;
+    }
+    // Only the entry's own `name:` counts — a deeper one is a sub-key's.
+    if (pending && itemIndent !== null) {
+      const nameLine = line.match(/^(\s*)name:\s*(.+)$/);
+      if (nameLine && nameLine[1].length <= itemIndent + 2) {
+        pending.name = nameLine[2].trim().replace(/^["']|["']$/g, "");
+      }
+    }
+  }
+  flush();
+  return fields;
+}
+
 // --- foundations ------------------------------------------------------------
 if (!existsSync(REPO_FOUNDATIONS)) {
   console.error(`bundle: repo foundations/ not found at ${REPO_FOUNDATIONS}`);
@@ -60,13 +123,7 @@ for (const name of readdirSync(REPO_FOUNDATIONS)) {
     const led = readFileSync(join(abs, "source-ledger.yaml"), "utf8");
     const gen = led.match(/^\s*generated:\s*([0-9-]+)/m);
     if (gen) generated = gen[1];
-    const fieldsBlock = led.match(/fields:\s*\n((?:\s*-\s*.+\n?)+)/);
-    if (fieldsBlock) {
-      fields = fieldsBlock[1]
-        .split("\n")
-        .map((l) => l.replace(/^\s*-\s*/, "").trim())
-        .filter(Boolean);
-    }
+    fields = extractFields(led);
   }
   packets.push({ slug: name, files, fields, generated, hasLedger });
 }

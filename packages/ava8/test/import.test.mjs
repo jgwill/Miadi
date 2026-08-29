@@ -40,6 +40,8 @@ test('the package imports itself by name through its exports map', async () => {
     'Ava8AbcjsError', 'AbcjsLoadError', 'MissingDomError',
     // ava8-abcjs, new in 0.2.0
     'renderTunebook', 'renderTunebookToSvgStrings', 'releaseScoreContainer', 'clampVolume',
+    // the two reading layers, new in 0.4.0 — namespaces, not flattened. See below.
+    'atelier', 'measure',
   ]
 
   const missing = expected.filter((name) => ava8[name] === undefined)
@@ -49,6 +51,44 @@ test('the package imports itself by name through its exports map', async () => {
   assert.equal(ava8.getGlyph('spiral').name, 'The Spiral Awakens')
   assert.equal(ava8.abcjsPinnedVersion, '6.6.4')
   assert.equal(ava8.instrumentMidiProgram('triangle'), 73)
+})
+
+test('the atelier and the measure layer keep their surnames, because they collide', async () => {
+  const ava8 = await import('@miadi/ava8')
+
+  for (const name of ['RegisterPlan', 'parseMode', 'STRIDENCE', 'stridenceVerdict', 'provenance', 'readLedger']) {
+    assert.notEqual(ava8.atelier[name], undefined, `@miadi/ava8-atelier is missing ${name} through the umbrella`)
+  }
+  for (const name of ['verify', 'formatVerdict', 'midi', 'movement', 'audio', 'fft']) {
+    assert.notEqual(ava8.measure[name], undefined, `@miadi/ava8-measure is missing ${name} through the umbrella`)
+  }
+
+  // Why they are namespaces and not two more `export *` clauses: core and the
+  // atelier both export these four names and DISAGREE about two of them. A name
+  // exported by two star clauses is ambiguous, and an ambiguous star export is
+  // silently unreachable — so flattening would have turned a disagreement about
+  // which channel the drums are on into a coin toss with no error message.
+  const core = await import('@miadi/ava8-core')
+  const atelier = await import('@miadi/ava8-atelier')
+  const collisions = Object.keys(core).filter((name) => name in atelier)
+  assert.deepEqual(
+    collisions.sort(),
+    ['BandsOverlap', 'DRUM_CHANNEL', 'GM_DRUMS', 'WindowTooNarrow'],
+    'the collision set changed — re-read why these two vocabularies are kept apart',
+  )
+  assert.equal(core.DRUM_CHANNEL, 10, 'core names the channel the way a musician writes it in ABC')
+  assert.equal(atelier.DRUM_CHANNEL, 9, 'the atelier names the nibble a parser reads off the wire')
+
+  // The root export keeps core's spelling, unshadowed, exactly as before 0.4.0.
+  assert.equal(ava8.DRUM_CHANNEL, 10)
+  assert.equal(ava8.atelier.DRUM_CHANNEL, 9)
+
+  // Usable through the umbrella alone, with no second import.
+  const bytes = await ava8.notesToMidiBytes(['C5', 'D5', 'E5', 'F5'], { tempo: 96 })
+  const verdict = ava8.measure.verify(bytes, { mode: 'cmajor', noteCount: 4 }, ava8.atelier.parseMode)
+  assert.equal(verdict.ok, true)
+  assert.deepEqual(verdict.checked, ['mode', 'noteCount'])
+  assert.match(ava8.measure.formatVerdict(verdict), /all 2 claim\(s\) held/)
 })
 
 test('notesToMidiBytes is async through the umbrella, and there is no sync twin', async () => {
@@ -114,6 +154,8 @@ async function walkEagerGraph(entry) {
   const entries = {
     '@miadi/ava8-core': resolve(packageRoot, '../ava8-core/dist/index.js'),
     '@miadi/ava8-abcjs': resolve(packageRoot, '../ava8-abcjs/dist/index.js'),
+    '@miadi/ava8-atelier': resolve(packageRoot, '../ava8-atelier/dist/index.js'),
+    '@miadi/ava8-measure': resolve(packageRoot, '../ava8-measure/dist/index.js'),
   }
 
   const seen = new Set()
@@ -149,10 +191,16 @@ test('nothing in the eager module graph of "." reaches for react, react-dom or j
   // 0.2.0: `midi-writer-js` left this list. It is pure CommonJS, and a *static*
   // import of it made evaluating the whole graph fail in a browser and in an
   // ESM-first bundler, taking every unrelated export down with it.
+  //
+  // 0.4.0: the atelier and the measure layer joined it. They are allowed in for
+  // the same reason core is: both are zero-dependency, DOM-free and node-free,
+  // so nothing the forbidden list below protects is given up by admitting them.
+  // The list is exhaustive on purpose — a fifth name appearing here is a new
+  // dependency in the browser-facing entry, and it should have to be argued for.
   assert.deepEqual(
     [...bare].sort(),
-    ['@miadi/ava8-abcjs', '@miadi/ava8-core'],
-    'the browser-facing entry may depend on exactly these two',
+    ['@miadi/ava8-abcjs', '@miadi/ava8-atelier', '@miadi/ava8-core', '@miadi/ava8-measure'],
+    'the browser-facing entry may depend on exactly these four',
   )
   for (const forbidden of ['react', 'react-dom', 'jsdom', 'next', 'abcjs', '@upstash/redis', 'node:http', 'node:fs']) {
     assert.ok(!bare.has(forbidden), `"${forbidden}" must not be an eager dependency of the root export`)

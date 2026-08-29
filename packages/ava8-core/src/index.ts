@@ -42,6 +42,40 @@ export {
 export type { AbcNotesOptions } from './abc-notes.js'
 export { abcBodyToNotes, abcKeyAccidentals } from './abc-notes.js'
 
+export type {
+  DynamicMark,
+  DynamicLadder,
+  DrumHits,
+  DrumPattern,
+  AbcVoiceSpec,
+  AbcHeaderOptions,
+} from './abc-craft.js'
+export {
+  IllegalLength,
+  WindowTooNarrow,
+  BandsOverlap,
+  NOTE_LETTER,
+  LEGAL_LENGTHS,
+  DYNAMIC_MARKS,
+  DEFAULT_DYNAMIC_LADDER,
+  GM_DRUMS,
+  DRUM_CHANNEL,
+  isLegalLength,
+  splitLength,
+  pitch,
+  tiedNote,
+  inWindow,
+  dynamics,
+  dynamicsFromValue,
+  dynamicsIfChanged,
+  tempoInline,
+  drumBar,
+  fourOnTheFloor,
+  offbeatHat,
+  rest,
+  header,
+} from './abc-craft.js'
+
 export type { NoteOnset, NoteTimelineOptions } from './timeline.js'
 export { noteTimeline, timelineDurationMs, noteAtMs } from './timeline.js'
 

@@ -271,3 +271,119 @@ click track to notation without a renderer present.
 
 Added to the frozen surface: `noteTimeline`, `timelineDurationMs`, `noteAtMs`,
 and the types `NoteOnset` and `NoteTimelineOptions`.
+
+---
+
+## Revision — v0.4.0
+
+The atelier's ABC-construction guards, absorbed as an **additive** surface:
+`src/abc-craft.ts`. Source of truth,
+`miadi-orchestration-kit/claude-code/atelier-jerry/scripts/atelier_abc.py` — 886
+lines, standard library only, no I/O at all, which is why it could cross into a
+package that must evaluate in a browser without a single line changing meaning.
+
+**What the v0.3.0 specification did not see: this package knew how to READ ABC and
+not how to WRITE it.** `parseAbcHeaders`, `abcBodyToNotes`, `noteTimeline` and
+`validateAbc` all take a tune that already exists and tell you what is in it.
+Nothing here emitted one. So every generator built on top of `@miadi/ava8-core`
+wrote its own ABC by string concatenation, and each one re-learned the same six
+refusals from the same two binaries — one wrong render at a time, on somebody
+else's music. Six of those refusals were measured on 2026-08-16 and paid for in
+real work. They are now facts of the package rather than knowledge in a person.
+
+### The six traps, and where each one is encoded
+
+| # | The trap | Encoded in | The measurement |
+|---|---|---|---|
+| 1 | An accidental holds to the bar line **for every later note of the same letter** | `pitch` — an explicit `=` or `^` on every note, naturals included | `^F,, =G,, F,, =G,,` renders **42 43 42 43**; `^F,, =G,, =F,, =G,,` renders **42 43 41 43** |
+| 2 | A bare `Q:` line in the body of a **multi-voice** tune is silently ignored | `tempoInline` — `[Q:1/4=136]`, pasted inside the voice | two voices: bare → tempo events `[96.0]`, inline → `[96.0, 136.0]`, **both exit 0**. One voice: bare works |
+| 3 | `z5` is not a rest, it is an error | `rest` / `splitLength` / `tiedNote`, greedy longest-first | abcm2ps: 5, 9, 10, 11 → "Note too much dotted", **exit 1**; 1, 2, 3, 4, 6, 7, 8, 12, 14, 16 pass |
+| 4 | A span narrower than an octave leaves pitch classes with no representative | `inWindow` → `WindowTooNarrow`, whose message names the fix | 59-67 has no A; 69-79 has no G♯. **Two of six harmonic stations** went silently unplayable |
+| 5 | Drums are a voice on channel 10, and never a program | `drumBar` + `header`, which **refuses** channel 10 plus a program | kick 36 `=C,,`, snare 38 `=D,,`, clap 39 `^D,,`, closed hat 42 `^F,,`, open hat 46 `^A,,`; simultaneous hits → `[=C,,^F,,]` |
+| 6 | `clef=treble-8` sounds an octave **below** what is written | `header` emits a `%` warning under any `clef=…-8` | a register check passes while the render is an octave off |
+
+And one measurement that is not a trap but the reason `dynamics` is written
+rather than sent: **`%%MIDI beat` does not reach voice 1** — the rendered MIDI
+carried velocities 80-105 where 40-112 had been asked for. A written `!pp!` …
+`!fff!` arrives twice instead, as velocity in the MIDI and as an engraved mark in
+the score, so a decision a human must be able to undo is visible to the eye.
+`dynamicsIfChanged` returns `''` on a repeat, because a mark re-emitted every bar
+clutters the score and adds nothing at all to the MIDI.
+
+### What was deliberately left out
+
+`RegisterPlan` and `provenance` stayed in `@miadi/ava8-atelier`. That package
+depends on this one and **the edge runs one way**: a register plan names bands on
+a living person's voice, which is a fact about him and not about ABC. So
+`inWindow` takes `lo` / `hi` as arguments rather than a band name, and a plan
+composes it from above.
+
+`BandsOverlap` is the exception, and on purpose: the class lives here while the
+only thing that raises it lives one layer up. An error class defined **above** the
+layer everybody imports makes `instanceof` stop working across the seam, and a
+consumer that catches `Ava8Error` has to catch this one too.
+
+### Verified against the real tools, not against itself
+
+`node --test` asserts the emitted **text**, because a suite that shells out to two
+binaries stops running the day one is missing — which is the day the guard is
+needed. The render was verified out-of-band on 2026-08-17, abc2midi 4.88 and
+abcm2ps-8.14.14, by writing the ABC with these functions and reading the result
+back out of the artifact:
+
+- **Trap 1** — naive bar: registers `F#2-G2`, MIDI 42-43, pitch classes F♯ 50 % /
+  G 50 %. Guarded bar from `pitch`: `F2-G2`, MIDI **41**-43, F 25 % / F♯ 25 % /
+  G 50 %. Note-for-note: `first_divergence {index: 2, a: 42, b: 41}`,
+  `multiset_delta {41: +2, 42: -2}`.
+- **Trap 2** — two voices, change asked at bar 3: bare `Q:1/4=136` → **1** tempo
+  event; inline `[Q:1/4=136]` → **2** (`tick 0 = 96.00 bpm · tick 3840 = 136.00
+  bpm`). Same change in a **single-voice** tune, bare form → 2 events. It works
+  while you prototype and stops the moment the piece grows a second voice.
+- **Trap 3** — `z5` → `error: Note too much dotted`, **exit 1** (and abcm2ps still
+  writes a PostScript file, so only the exit code tells you). `rest(5)` → `z4 z`,
+  exit 0, one page written.
+- **Trap 5** — the drum voice lands on channel index **9**, which is channel 10;
+  the reader's percussion pass finds `kick midi 36 → 0×2 2×2 4×2 6×2`,
+  `hat closed midi 42 → 1×2 3×2 5×2 7×2`, `clap midi 39 → 4×1`,
+  `hat open midi 46 → 7×1`, and *kick four-on-the-floor: yes — 0 2 4 6 and
+  nothing else*. The pitch-class histogram no longer counts them as notes.
+
+That last run also demonstrates the warning `drumBar` carries: an emptiness check
+on MIDI 45-53 **fails on exactly one note, pitch 46** — the open hi-hat. On
+channel 10 a 46 is not a B♭2. Filter the channel before verifying a band, or a
+perfectly placed kit raises a false alarm on the one band that had to stay empty.
+
+### Two measurements taken during this absorption, recorded and not enforced
+
+**The legal-length table is sound, not complete.** Re-measured under `L:1/8`: 15
+and 30 (triple-dotted, 15·2^k) are *accepted* by abcm2ps and refused here — the
+cost is one extra sign, and the cost of the other direction is a score that does
+not exist, so the table stays conservative. Conversely 56, 64 and 96 are *listed*
+here yet answer "Bad length" under `L:1/8`, while all three pass under `L:1/32`:
+the ceiling is on the **absolute** duration and the table cannot see `L:`, which a
+caller sets in a header somewhere else. Nothing below 56 units was refused at any
+`L:` measured, and 56 eighths is seven bars of 4/4 held on one sign.
+
+**A gap in voice ids silently moves a voice — and its channel.** A header whose
+voices are `V:1` and `V:3` renders with `Warning … V:3 out of sequence, treating
+as V:1` on stderr and **exit status 0**. The second voice is renumbered to 2 and
+takes MIDI channel 2 with it, so a drum voice that correctly declared
+`channel: 10` came back on channel index 1 and every kick sounded as a pitched
+bass note. This was hit while verifying trap 5 and is the same shape as trap 5
+itself, arriving from the other side. `header` does **not** renumber: silently
+disagreeing with a hand-written `%%score` would trade one quiet corruption for
+another. The rule is stated in its docstring — voice ids run 1..n with no gap —
+and enforcing it is left to a later revision that can also reconcile `%%score`.
+
+Added to the frozen surface: `pitch`, `tiedNote`, `isLegalLength`, `splitLength`,
+`rest`, `inWindow`, `dynamics`, `dynamicsFromValue`, `dynamicsIfChanged`,
+`tempoInline`, `drumBar`, `fourOnTheFloor`, `offbeatHat`, `header`; the constants
+`NOTE_LETTER`, `LEGAL_LENGTHS`, `DYNAMIC_MARKS`, `DEFAULT_DYNAMIC_LADDER`,
+`GM_DRUMS`, `DRUM_CHANNEL`; the errors `IllegalLength`, `WindowTooNarrow`,
+`BandsOverlap`; and the types `DynamicMark`, `DynamicLadder`, `DrumHits`,
+`DrumPattern`, `AbcVoiceSpec`, `AbcHeaderOptions`.
+
+Nothing existing changed. The package still has one runtime dependency, still
+imports no `node:*` module in `src/`, and `test/purity.test.mjs` and
+`test/browser-safety.test.mjs` still pass — the single edit to either was the
+version pin, `0.3.1` → `0.4.0`.

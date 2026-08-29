@@ -1,0 +1,305 @@
+---
+# Source ledger — Movement Capture & Networked Musical Expression
+# The full per-source tables live in each field file's `## Sources` section.
+# This ledger carries the packet-level provenance and the anchor sources —
+# the ones a claim in synthesis.md rests on directly.
+
+meta:
+  packet: movement-capture-and-networked-musical-expression
+  generated: 2026-08-16
+  method: deep-research-foundations (Research Diamond, 4 parallel lanes)
+  verification_status: live-web-verified
+  dispatcher_model_class: "Opus 5 (1M context)"
+  lane_model_class: "Sonnet"
+  repo: jgwill/Miadi
+  branch: feat/movement-conductor-ep083
+  head: 79d6c55c
+  sibling_packet: ../embodied-research-creation-and-land-based-media/
+  total_sources: 66
+  live_verified: 66
+  predictions_file: ../PREDICTIONS-260816-movement-packets.md
+
+fields:
+  - id: osc-networked-music
+    name: Open Sound Control & Networked Musical Expression
+    file: open-sound-control-and-networked-musical-expression.md
+    sources: 15
+    live_verified: 15
+    decisions_supported:
+      - is OSC still defensible in 2026 against MIDI 2.0 / MPE
+      - what latency budget may be claimed for the tailnet hop (answer: none, measure it)
+      - why nine-channels-per-packet as a complete state snapshot is the correct shape
+      - why holding last-known-good between beats is the literature's mitigation, not a shortcut
+
+  - id: iml-gesture-sound-mapping
+    name: Interactive Machine Learning & Gesture-Sound Mapping
+    file: interactive-machine-learning-and-gesture-sound-mapping.md
+    sources: 18
+    live_verified: 18
+    decisions_supported:
+      - Wekinator's 2026 maintenance and positioning state
+      - how much training data an IML musical mapping actually needs (no canonical number)
+      - whether to train on raw per-packet frames or windowed features at this rate
+      - how a learned mapping is evaluated when there is no ground truth
+
+  - id: inertial-motion-sensing
+    name: Inertial Motion Sensing on Commodity Devices
+    file: inertial-motion-sensing-on-commodity-devices.md
+    sources: 16
+    live_verified: 16
+    decisions_supported:
+      - what 5.01 Hz can and cannot recover (Nyquist ceiling ~2.5 Hz)
+      - why requested and delivered sample rates diverge (SENSOR_DELAY is a hint)
+      - whether channels 1-6 and 7-9 are equally trustworthy (they are not)
+      - whether belly/waist placement is defensible (yes; not optimal)
+      - confirmation that the g-conversion is correct and documented
+
+  - id: movement-corpora-notation-replay
+    name: Movement Corpora, Notation & Replay
+    file: movement-corpora-notation-and-replay.md
+    sources: 17
+    live_verified: 17
+    decisions_supported:
+      - which metadata fields the score format must carry (eight named)
+      - whether JSONL is the right container (yes for write-time; convert for analysis)
+      - what "significant properties" must survive a future format migration
+      - whether calling a sensor log a "score" is licensed (yes, via Goodman's allographic argument)
+
+# Anchor sources — cited directly by synthesis.md. Full tables in the field files.
+sources:
+  - id: osc-1.0
+    field: osc-networked-music
+    title: The Open Sound Control 1.0 Specification
+    author: Matt Wright, CNMAT
+    year: 2002
+    url: https://opensoundcontrol.stanford.edu/spec-1_0.html
+    supports: the wire format @miadi/osc implements
+    verified: true
+
+  - id: osc-1.1-nime09
+    field: osc-networked-music
+    title: Features and Future of Open Sound Control version 1.1 for NIME
+    author: Adrian Freed, Andy Schmeder
+    venue: NIME 2009
+    year: 2009
+    url: https://hangar.org/wp-content/uploads/2012/01/Nime09OSCfinal.pdf
+    supports: OSC 1.1 is the current spec; no 1.2 or 2.0 exists as of 2026
+    verified: true
+
+  - id: osc-best-practices
+    field: osc-networked-music
+    title: Best Practices for Open Sound Control
+    author: Andrew Schmeder, Adrian Freed, David Wessel
+    venue: Linux Audio Conference, Utrecht
+    year: 2010
+    url: https://parlab.eecs.berkeley.edu/sites/all/parlab/files/osc-best-practices.pdf
+    supports: holding last-known-good between beats as UDP-loss mitigation; jitter vs dynamic range; archived streams should use absolute time
+    verified: true
+
+  - id: osc-critique-fraietta
+    field: osc-networked-music
+    title: "Open Sound Control: Constraints and Limitations"
+    author: Angelo Fraietta
+    venue: NIME 2008, Genova
+    year: 2008
+    url: https://www.nime.org/proceedings/2008/nime2008_019.pdf
+    supports: the standing critique that "OSC is fast/efficient" are myths; the message-reordering failure the frame contract is immune to
+    verified: true
+
+  - id: wessel-wright-2001
+    field: osc-networked-music
+    title: Problems and Prospects for Intimate Musical Control of Computers
+    author: David Wessel, Matthew Wright
+    venue: CNMAT / NIME workshop at CHI 2001
+    year: 2001
+    url: https://opensoundcontrol.stanford.edu/files/p1-wessel-1.pdf
+    supports: the 10 ms / 7 ms / 1 ms latency-and-jitter figures and their psychoacoustic grounding — and their limited transfer to a 5-10 Hz whole-body stream
+    verified: true
+
+  - id: midi2-facts
+    field: osc-networked-music
+    title: Introducing MIDI 2.0 (ratification and feature summary)
+    venue: Sound on Sound / MIDI Association
+    year: 2020
+    url: https://www.soundonsound.com/music-business/introducing-midi-20
+    supports: the 2026 comparison a reviewer will raise; MIDI 2.0's transport story is USB/serial/BLE-centric
+    verified: true
+
+  - id: fiebrink-2011-thesis
+    field: iml-gesture-sound-mapping
+    title: Real-time Human Interaction with Supervised Learning Algorithms for Music Composition and Performance
+    author: Rebecca Fiebrink
+    venue: PhD thesis, Princeton University
+    year: 2011
+    url: https://www.cs.princeton.edu/~fiebrink/
+    supports: Wekinator's originating research
+    verified: true
+
+  - id: wekinator-github
+    field: iml-gesture-sound-mapping
+    title: fiebrink1/wekinator repository
+    year: accessed 2026-08-16
+    url: https://github.com/fiebrink1/wekinator
+    supports: 2026 maintenance state — no architectural change since v2.0 (2015), lightly maintained through 2024
+    verified: true
+
+  - id: martin-2026-arxiv
+    field: iml-gesture-sound-mapping
+    title: "Opening the Design Space: Two Years of Performance with Intelligent Musical Instruments"
+    author: Charles Patrick Martin
+    venue: NIME 2026 / arXiv:2604.23583
+    year: 2026
+    url: https://arxiv.org/abs/2604.23583
+    supports: the live 2026 boundary dispute — "intelligent musical instrument" defined to exclude Wekinator-style mapping systems by category
+    verified: true
+
+  - id: hunt-wanderley-paradis-2002
+    field: iml-gesture-sound-mapping
+    title: The Importance of Parameter Mapping in Electronic Instrument Design
+    author: Andy Hunt, Marcelo Wanderley, Matthew Paradis
+    venue: NIME 2002
+    year: 2002
+    url: https://www.nime.org/proceedings/2002/nime2002_088.pdf
+    supports: mapping, not synthesis, is where a digital instrument's feel is decided
+    note: "Matthew Paradis, NOT Joseph Paradiso (GRT). The two are frequently conflated; the dispatcher's brief made this error and the lane corrected it."
+    verified: true
+
+  - id: android-sensors-overview
+    field: inertial-motion-sensing
+    title: Sensors Overview (coordinate system, delay constants, software-based sensors)
+    venue: Android Developers documentation
+    year: accessed 2026-08-16
+    url: https://developer.android.com/develop/sensors-and-location/sensors/sensors_overview
+    supports: m/s2 units; SENSOR_DELAY is a hint not a guarantee; TYPE_ORIENTATION superseded by TYPE_ROTATION_VECTOR
+    verified: true
+
+  - id: yamane-2025
+    field: inertial-motion-sensing
+    title: Effects of Sampling Frequency on Human Activity Recognition with Machine Learning Aiming at Clinical Applications
+    author: Yamane, Kimura, Morita et al.
+    venue: Sensors 25(12):3780
+    year: 2025
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC12196717/
+    supports: HAR accuracy stable near 10 Hz, degrading sharply below 1 Hz — the empirical floor the 5.01 Hz capture sits under
+    verified: true
+
+  - id: fan-2025
+    field: inertial-motion-sensing
+    title: Influence of Sampling Rate on Wearable IMU Orientation Estimation Accuracy for Human Movement Analysis
+    author: Fan, Zhang, Cai, Du, Liu, Li, Shull
+    venue: Sensors 25(7):1976
+    year: 2025
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC11991382/
+    supports: 100 Hz (walking) / 200 Hz (running) / 400 Hz (fast cyclic) for kinematic reconstruction — a different question from HAR classification, and not a universal floor
+    verified: true
+
+  - id: vavasour-2023
+    field: inertial-motion-sensing
+    title: "Waist-What? Can a single sensor positioned at the waist detect parameters of gait...?"
+    author: Vavasour, Giggins, Flood, Doyle, Doheny, Kelly
+    venue: PLOS ONE 18(6):e0286707
+    year: 2023
+    url: https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0286707
+    supports: belly/waist placement is good for step count and gross temporal gait, poor for stride variability
+    verified: true
+
+  - id: c3d
+    field: movement-corpora-notation-replay
+    title: The C3D File Format — parameters section
+    author: Motion Lab Systems (McGuire & Dainis, AMASS)
+    year: 1986-87
+    url: https://www.c3d.org/
+    supports: the forty-year-old precedent for bundling units, coordinate frame and trial context INSIDE the movement file
+    verified: true
+
+  - id: gdif
+    field: movement-corpora-notation-replay
+    title: Towards a Gesture Description Interchange Format
+    author: Jensenius, Kvifte, Godøy
+    venue: NIME 2006, Paris
+    year: 2006
+    url: https://zenodo.org/records/1176931
+    doi: 10.5281/zenodo.1176931
+    supports: a movement corpus's value is metadata completeness, not sampling fidelity
+    note: GDIF never fully standardized — cite as the clearest argument for gesture-specific interchange, not as an adoptable format
+    verified: true
+
+  - id: prov-o
+    field: movement-corpora-notation-replay
+    title: "PROV-DM: The PROV Data Model"
+    author: Moreau & Missier (eds.)
+    venue: W3C Recommendation
+    year: 2013
+    url: https://www.w3.org/TR/prov-dm/
+    supports: wasDerivedFrom (checksum) and wasAttributedTo (producing-agent version) as the two missing provenance fields
+    verified: true
+
+  - id: fair
+    field: movement-corpora-notation-replay
+    title: The FAIR Guiding Principles for scientific data management and stewardship
+    author: Wilkinson et al.
+    venue: Scientific Data 3, 160018
+    year: 2016
+    doi: 10.1038/sdata.2016.18
+    supports: the channel contract living only in a frame.ts comment is an Interoperability/Reusability failure, not a format failure
+    verified: true
+
+  - id: oais
+    field: movement-corpora-notation-replay
+    title: OAIS Reference Model (ISO 14721) — significant properties
+    venue: ISO
+    year: 2002 / rev. 2012, 2025
+    url: https://www.iso.org/standard/87471.html
+    supports: what must survive a migration for a score to still be the same recording
+    verified: true
+
+  - id: goodman
+    field: movement-corpora-notation-replay
+    title: "Languages of Art — allographic/autographic distinction"
+    author: Nelson Goodman
+    year: 1968
+    url: https://plato.stanford.edu/entries/goodman-aesthetics/
+    supports: calling a sensor log a "score" is licensed, not metaphorical — compliance with the schema, not causal history, determines correct performance
+    note: dance is a contested case for this distinction (Magnus & D'Cruz); claim only the logic, not that notation settles dance as it settles music
+    verified: true
+
+# Local primary sources — read directly from the repo and the episode vessel
+local_sources:
+  - id: frame-ts
+    path: packages/movement-conductor/src/frame.ts
+    read: 2026-08-16
+    supports: the nine-channel contract, WEK_INPUTS_ADDRESS, CHANNEL_COUNT, WEKINATOR_INPUT_PORT, FrameBacking
+  - id: source-ts
+    path: packages/termux-motion/src/source.ts
+    read: 2026-08-16
+    supports: "STANDARD_GRAVITY = 9.80665 at :33, applied :173-175 — the g-conversion is present and documented"
+  - id: score-ts
+    path: packages/movement-conductor/src/score.ts
+    read: 2026-08-16
+    supports: JSONL + summary sidecar; close() resolves only once durable
+  - id: ep083-source-ledger
+    path: /srv/miadi/episodes/miadi-chronicle/2026-06-22-episode-083-osc-landbase-movement-capture-to-wekinator/SOURCE-LEDGER.md
+    read: 2026-08-16
+    supports: 376 packets / 74.98 s / 5.01 Hz; sender 100.71.17.43:65336; endpoint gaia.tail3b11eb.ts.net:6448
+
+known_limits:
+  - id: rate-9-9
+    claim: "195/195 packets at 9.9 Hz on 2026-08-15"
+    status: lane-reported, NOT independently verified by this packet
+    action: inspect the raw capture before this figure travels outward
+  - id: tailnet-latency
+    claim: any millisecond latency budget for the gaia.tail3b11eb.ts.net hop
+    status: no peer-reviewed study of OSC over an overlay VPN was found
+    action: measure directly (timestamp echo or OSC time-tag round-trip); never cite a general VPN benchmark
+  - id: mimic-platform
+    claim: "the MIMIC platform as a RAPID-MIX successor"
+    status: unconfirmed — no live source surfaced under that name this session
+    action: treat as unverified pending a primary source; RAPID-MIX's citable deliverable is the RAPID-MIX API
+  - id: termux-sensor-flags
+    claim: termux-sensor CLI flag details
+    status: web-search-verified only — direct wiki fetch blocked by an anti-bot gate
+    action: confirm against the tool itself before citing as primary
+  - id: device-identity
+    claim: MEMS noise-floor figures
+    status: indicative of the hardware class; the Episode 083 device model is unidentified in available material
+    action: record the device model in SummaryMeta going forward

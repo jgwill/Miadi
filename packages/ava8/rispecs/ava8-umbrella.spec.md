@@ -133,13 +133,30 @@ directory. The module-graph test walks the eager imports of `.` and fails if
 
 | Subpath | Holds | Eager dependencies |
 | --- | --- | --- |
-| `.` | all of `@miadi/ava8-core` + all of `@miadi/ava8-abcjs` | `midi-writer-js` only |
+| `.` | all of `@miadi/ava8-core` + all of `@miadi/ava8-abcjs`, plus `@miadi/ava8-atelier` as `atelier` and `@miadi/ava8-measure` as `measure` (0.4.0) | `midi-writer-js` only |
 | `./react` | all of `@miadi/ava8-react` | `react` (optional peer) |
 | `./server` | `createAva8Server`, `MelodyStore` and its three implementations, `playerPage` | `node:http`, `node:fs`, `node:crypto` |
 
-`.` is a two-line file: `export *` from each of the two lower packages. The names
-do not collide, so nothing is renamed and nothing is hidden — the umbrella adds no
-surface of its own, which is what makes "take only the layer you need" honest.
+`.` is four re-export lines. Core and abcjs go in whole — their names do not
+collide, so nothing is renamed and nothing is hidden, which is what makes "take
+only the layer you need" honest.
+
+The two 0.4.0 siblings go in **as namespaces**, and that is forced rather than
+chosen. `@miadi/ava8-core` and `@miadi/ava8-atelier` both export `GM_DRUMS`,
+`DRUM_CHANNEL`, `BandsOverlap` and `WindowTooNarrow`, and the two `DRUM_CHANNEL`
+values **disagree by design** — core's is `10`, what a musician writes as
+`%%MIDI channel 10`; the atelier's is `9`, the nibble a parser reads. A name
+carried by two `export *` clauses is ambiguous, and an ambiguous star export is
+*silently* unreachable at runtime, so flattening would have turned "which
+channel are the drums on" into a coin toss with no error message — the exact
+class of defect the atelier's own docstring records as found by porting rather
+than by any test. A test in this package asserts the collision set, so a future
+change to either vocabulary is reported rather than absorbed.
+
+Admitting them costs the root export nothing it was protecting: both are
+zero-dependency, DOM-free and free of `node:*`, so the eager graph of `.` still
+reaches for no React, no jsdom and no filesystem. That graph is walked by a test
+whose allowed list is exhaustive.
 
 ### Melody storage
 
@@ -179,6 +196,9 @@ All additive; none removes or renames anything the contract froze.
 | `ava8 frames`, with `--fps`, `--from`, `--to`, `--cursor-class` (0.3.0) | `renderScoreFrameToSvgString` answers "this score at this millisecond" and answers it one frame at a time; a sequence is a directory, and a directory of numbered standalone SVGs is a shape this CLI already had. The contract froze `tunebook`'s split across space and said nothing about time, so the verb is additive — and without it the abcjs layer's new capability is reachable only by writing the loop, which is the "knowledge that cannot leave the building" this package exists to end |
 | CLI engraving flags `--scale`, `--staff-width`, `--responsive`, `--padding`, `--print`, `--no-standalone`, `--tune-index`, `--selection-color` (0.2.0) | `SvgExportOptions` exists; before this every one of these parsed into a map no verb read |
 | an unknown flag exits 2 rather than being ignored (0.2.0) | an ignored flag is worse than a rejected one — the user believes it took effect and the output never contradicts them |
+| `ava8 measure` and `ava8 verify`, with the claim flags `--empty`, `--mode`, `--min-purity`, `--tempo`, `--tempo-tolerance`, `--kick`, `--seconds`, `--tolerance`, `--source`, `--multiset`, `--notes`, `--json` (0.4.0) | `@miadi/ava8-measure` answers "what is in these bytes" and `verify(bytes, claim, parseMode)` answers "does it hold". Both are library calls; the distance between them and a person is a file read, a content sniff, an argument grammar and an **exit code**. Writing that is the same "install the package and then write the part that makes it usable" condition `serve`, `tunebook` and `frames` each closed |
+| `verify` exits `1` for a failed claim and `2` for a command line that claimed nothing (0.4.0) | "this file does not do what you said" and "you did not say anything" are opposite situations. `Verdict.ok` is `true` for an empty claim — correctly, since no finding failed — so a CLI that forwarded `ok` as its exit code would hand a build script a green run that checked nothing |
+| `--empty` has no default value, and its absence is announced on stderr (0.4.0) | a void band is a measurement of a living person's voice. `RegisterPlan` refuses a default band one layer down for that reason; a CLI default would publish the same number on a public registry, where it cannot be withdrawn after seventy-two hours. Silence about an unchecked band would read as a pass, so the absence is stated in every run that lacks the flag |
 | `example/vanilla/index.html` writes its import map at load time, from probed candidates, and loads `example/vanilla/app.js` | an import map has one target per specifier and no fallbacks, but npm and yarn hoist `node_modules` where pnpm nests it — a written-out map is correct under one installer and 404s under the other. The map must therefore be built after the layout is known, and a module script cannot be in the document before it |
 | `example/vanilla/index.html` falls back to a CDN engraving, loudly labelled | when a package path cannot be reached the page names the specifier and every path it tried, and when the page really is on `file://` it says that instead. It still draws a staff so the screen is not blank, marked in the banner and above the score as **not** `@miadi/ava8` — 0.2.0 blamed `file://` for every failure and labelled nothing, so a broken install looked like a working package |
 
@@ -224,9 +244,57 @@ that rounding put the cursor on the wrong note near the end of a long tune.
 is the archival master precisely because it is still vector. Encoding belongs to
 whoever is making the film.
 
+### 0.4.0 — reading back
+
+`ava8 measure <file|->` prints what a rendered artefact contains.
+`ava8 verify <file|-> [claims]` holds one to claims and **exits non-zero when a
+claim fails**. Every other verb in this CLI turns an intention into a file;
+these two go the other way, and they exist because a generator's header states
+an intention while at least three tools sit between that intention and the bytes
+on disk.
+
+**Dispatch is on content, never on the extension.** `MThd` is Standard MIDI,
+`RIFF`/`WAVE` is a wave file, one JSON object per line carrying `t` and `values`
+is a movement capture. A `.mid` holding a WAV is an ordinary product of a
+three-tool pipeline, so the header decides and the disagreement is reported on
+stderr — where a name-based dispatch would have produced a decoder error far
+from the cause. Only the first line of a candidate capture is examined: a take
+runs to tens of thousands of lines, and deciding what a file *is* must not cost
+more than measuring it.
+
+**The exit code is the product.** A verifier that always exits 0 is a decoration
+a build script will run forever without ever reporting anything, so the three
+codes are the interface: `0` every claim held and there was at least one, `1` a
+claim failed, `2` the command line was wrong or claimed nothing.
+
+**Two refusals are load-bearing**, and both are the CLI form of a refusal the
+lower packages already make.
+
+`--empty LO-HI` has no default. A void band is a register left empty on purpose
+so a person can sing through it, which makes it a measurement of that person's
+body; `RegisterPlan` takes its bands as a required argument for exactly this
+reason, and a CLI default would publish the number where it cannot be withdrawn
+after seventy-two hours. Without the flag no band is checked **and the run says
+so on stderr**, because silence about an unchecked band reads as a pass. A test
+reads the compiled verb back and fails on a numeric band edge appearing in it —
+the tripwire made mechanical rather than remembered.
+
+`ava8 verify` with no claim flags prints `nothing was claimed, so nothing was
+checked — this is not a pass` and exits `2`. That sentence is
+`@miadi/ava8-measure`'s own; the CLI does not restate it, it prints it.
+
+`--json` emits the verdict and **nothing else** on stdout. Every notice — the
+extension disagreement, the unchecked band, the nothing-claimed refusal — goes
+to stderr, so a caller's `JSON.parse` sees one document in every case, including
+both failure paths. `read` is summarised rather than serialised whole: the
+parsed file carries every note it holds, and a verdict on a four-minute piece
+would be megabytes of note events wrapped around the eight lines a caller came
+for. Counts, track names, and the tempo and meter maps survive, because those
+are what a claim is ever written against.
+
 ### The proof
 
-`npm test` runs 86 `node --test` assertions: every CLI verb as a spawned child
+`npm test` runs 121 `node --test` assertions: every CLI verb as a spawned child
 process with real exit codes and real bytes on stdout and disk, the server over
 real HTTP on an ephemeral port, the storage layer against a real filesystem,
 `example/node/compose.mjs` as a consumer, and the vanilla example's candidate
@@ -236,7 +304,12 @@ under pnpm. `frames` is asserted the same way and one step further: the twenty
 frames of a tune at 4 fps are read back off disk, re-parsed for their SVG
 namespace, and the highlighted note's engraved x position is required to walk all
 seven notes rightwards across the sequence. A frame run whose cursor never moved
-would satisfy "the class is present" and is what that assertion refuses. The browser pass is the one thing tests cannot claim, and it was
+would satisfy "the class is present" and is what that assertion refuses. The
+0.4.0 verbs are asserted the same way: every one of the seven claim kinds driven
+to a failure of its own and required to exit `1`, an empty claim required to
+exit `2`, `--json` re-parsed whole on all three exit paths, MIDI/WAV/JSONL bytes
+each written under a **lying** extension and required to be read as what they
+are, and the compiled verb scanned for a band literal. The browser pass is the one thing tests cannot claim, and it was
 driven in a real Chromium against `example/vanilla/index.html` — served from a
 synthetic npm-hoisted install tree, from `packages/`, and from `packages/ava8`,
 each resolving a different map — and against `ava8 serve`'s `GET /`:

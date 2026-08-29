@@ -1,0 +1,741 @@
+{
+ "generatedBy": "scripts/oracle.py, driven by scripts/regenerate-fixtures.mjs",
+ "oracle": "../../../../../../home/gmusic/salix/repos/miadi-orchestration-kit/claude-code/atelier-jerry/scripts",
+ "python": "3.13.5",
+ "numpy": "2.4.4",
+ "synthetic": "synthetic fixtures only \u2014 every byte measured here came out of a counter in regenerate-fixtures.mjs, never out of a recording",
+ "fixtures": {
+  "movement/staircase.jsonl": {
+   "note": "120 packets at 10 Hz, every new value held four times: 30 new, 90 held \u2014 75 % held, the shape of the real 100 Hz takes. Three real impulses. On the RAW stream the held plateaux produce three extra attacks that no body made.",
+   "structural": {
+    "parse.packets": 120,
+    "parse.lines": 120,
+    "parse.malformed": 0,
+    "dedupe.count": 30,
+    "rates.packets": 120,
+    "rates.newValues": 30,
+    "rates.held": 90,
+    "rates.heldRatio": 0.75,
+    "perSecond.acceleration.seconds": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11
+    ],
+    "perSecond.rotation.seconds": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11
+    ],
+    "onsets.n": 3,
+    "onsets.times": [
+     2.4,
+     5.6,
+     8.8
+    ],
+    "onsets.forces": [
+     2.5,
+     2.5,
+     2.5
+    ],
+    "onsets.deduped": true,
+    "onsetsRaw.n": 6,
+    "onsetsRaw.times": [
+     2.4,
+     2.6,
+     5.6,
+     5.8,
+     8.8,
+     9.0
+    ],
+    "onsetsRaw.forces": [
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5
+    ],
+    "onsetsRaw.deduped": false,
+    "onsetsRawTight.n": 12,
+    "onsetsRawTight.times": [
+     2.4,
+     2.5,
+     2.6,
+     2.7,
+     5.6,
+     5.7,
+     5.8,
+     5.9,
+     8.8,
+     8.9,
+     9.0,
+     9.1
+    ],
+    "onsetsRawTight.forces": [
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5,
+     2.5
+    ],
+    "onsetsRawTight.deduped": false,
+    "onsetsRawWide.n": 3,
+    "onsetsRawWide.times": [
+     2.4,
+     5.6,
+     8.8
+    ],
+    "onsetsRawWide.forces": [
+     2.5,
+     2.5,
+     2.5
+    ],
+    "onsetsRawWide.deduped": false
+   },
+   "numeric": {
+    "rates.duration": 11.9,
+    "rates.packetHz": 10.084033613445378,
+    "rates.newValueHz": 2.5210084033613445,
+    "rates.medianGapNew": 0.40000000000000013,
+    "rates.resolutionMs": 400.0000000000001,
+    "perSecond.acceleration.means": [
+     0.88,
+     0.8300000000000001,
+     1.3533333333333333,
+     0.73,
+     0.68,
+     1.57,
+     0.5800000000000001,
+     0.53,
+     1.16,
+     0.43000000000000005,
+     0.38,
+     0.33
+    ],
+    "perSecond.rotation.means": [
+     0.2,
+     0.2,
+     0.2,
+     0.2,
+     0.2,
+     0.2,
+     0.2,
+     0.2,
+     0.2,
+     0.2,
+     0.2,
+     0.2
+    ],
+    "onsets.threshold": 1.3600472096980596,
+    "onsets.median": 0.65,
+    "onsets.sigma": 0.5917060080817163,
+    "onsets.medianGap": 3.2,
+    "onsets.gapRange": [
+     3.1999999999999997,
+     3.200000000000001
+    ],
+    "onsetsRaw.threshold": 1.3600472096980596,
+    "onsetsRaw.median": 0.65,
+    "onsetsRaw.sigma": 0.5917060080817163,
+    "onsetsRaw.medianGap": 0.20000000000000018,
+    "onsetsRaw.gapRange": [
+     0.1999999999999993,
+     3.000000000000001
+    ],
+    "onsetsRawTight.threshold": 1.3600472096980596,
+    "onsetsRawTight.median": 0.65,
+    "onsetsRawTight.sigma": 0.5917060080817163,
+    "onsetsRawTight.medianGap": 0.10000000000000009,
+    "onsetsRawTight.gapRange": [
+     0.09999999999999964,
+     2.9000000000000004
+    ],
+    "onsetsRawWide.threshold": 1.3600472096980596,
+    "onsetsRawWide.median": 0.65,
+    "onsetsRawWide.sigma": 0.5917060080817163,
+    "onsetsRawWide.medianGap": 3.2,
+    "onsetsRawWide.gapRange": [
+     3.1999999999999997,
+     3.200000000000001
+    ]
+   }
+  },
+  "movement/turning.jsonl": {
+   "note": "A heading crossing 2\u03c0 forwards once and backwards twice; net turn \u22120.5 rad. Read raw the channel claims +331\u00b0, which is a whole turn of nothing. The sextant sequence is recorded for BOTH the raw channel and the unwrapped path, because they agree \u2014 the damage lands on the path, not on the chord.",
+   "structural": {
+    "parse.packets": 30,
+    "parse.lines": 30,
+    "parse.malformed": 0,
+    "heading.count": 30,
+    "heading.wraps": 3,
+    "heading.times": [
+     0.0,
+     0.1,
+     0.2,
+     0.3,
+     0.4,
+     0.5,
+     0.6,
+     0.7,
+     0.8,
+     0.9,
+     1.0,
+     1.1,
+     1.2,
+     1.3,
+     1.4,
+     1.5,
+     1.6,
+     1.7,
+     1.8,
+     1.9,
+     2.0,
+     2.1,
+     2.2,
+     2.3,
+     2.4,
+     2.5,
+     2.6,
+     2.7,
+     2.8,
+     2.9
+    ],
+    "sextants.sextant": [
+     0,
+     0,
+     0,
+     1,
+     1,
+     2,
+     2,
+     3,
+     3,
+     4,
+     4,
+     5,
+     5,
+     0,
+     0,
+     0,
+     5,
+     5,
+     4,
+     4,
+     3,
+     3,
+     2,
+     2,
+     1,
+     1,
+     0,
+     0,
+     0,
+     5
+    ],
+    "sextants.nChanges": 13,
+    "sextants.visited": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "sextants.changes": [
+     [
+      3,
+      0.3,
+      0,
+      1
+     ],
+     [
+      5,
+      0.5,
+      1,
+      2
+     ],
+     [
+      7,
+      0.7,
+      2,
+      3
+     ],
+     [
+      9,
+      0.9,
+      3,
+      4
+     ],
+     [
+      11,
+      1.1,
+      4,
+      5
+     ],
+     [
+      13,
+      1.3,
+      5,
+      0
+     ],
+     [
+      16,
+      1.6,
+      0,
+      5
+     ],
+     [
+      18,
+      1.8,
+      5,
+      4
+     ],
+     [
+      20,
+      2.0,
+      4,
+      3
+     ],
+     [
+      22,
+      2.2,
+      3,
+      2
+     ],
+     [
+      24,
+      2.4,
+      2,
+      1
+     ],
+     [
+      26,
+      2.6,
+      1,
+      0
+     ],
+     [
+      29,
+      2.9,
+      0,
+      5
+     ]
+    ],
+    "sextants.occupancyKeys": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "sextants.occupancy": [
+     0.3,
+     0.13333333333333333,
+     0.13333333333333333,
+     0.13333333333333333,
+     0.13333333333333333,
+     0.16666666666666666
+    ],
+    "sextantsRaw.sextant": [
+     0,
+     0,
+     0,
+     1,
+     1,
+     2,
+     2,
+     3,
+     3,
+     4,
+     4,
+     5,
+     5,
+     0,
+     0,
+     0,
+     5,
+     5,
+     4,
+     4,
+     3,
+     3,
+     2,
+     2,
+     1,
+     1,
+     0,
+     0,
+     0,
+     5
+    ],
+    "sextantsRaw.nChanges": 13,
+    "sextantsRaw.visited": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "sextantsRaw.changes": [
+     [
+      3,
+      3,
+      0,
+      1
+     ],
+     [
+      5,
+      5,
+      1,
+      2
+     ],
+     [
+      7,
+      7,
+      2,
+      3
+     ],
+     [
+      9,
+      9,
+      3,
+      4
+     ],
+     [
+      11,
+      11,
+      4,
+      5
+     ],
+     [
+      13,
+      13,
+      5,
+      0
+     ],
+     [
+      16,
+      16,
+      0,
+      5
+     ],
+     [
+      18,
+      18,
+      5,
+      4
+     ],
+     [
+      20,
+      20,
+      4,
+      3
+     ],
+     [
+      22,
+      22,
+      3,
+      2
+     ],
+     [
+      24,
+      24,
+      2,
+      1
+     ],
+     [
+      26,
+      26,
+      1,
+      0
+     ],
+     [
+      29,
+      29,
+      0,
+      5
+     ]
+    ],
+    "sextantsRaw.occupancyKeys": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "sextantsRaw.occupancy": [
+     0.3,
+     0.13333333333333333,
+     0.13333333333333333,
+     0.13333333333333333,
+     0.13333333333333333,
+     0.16666666666666666
+    ]
+   },
+   "numeric": {
+    "heading.raw": [
+     0.0,
+     0.5,
+     1.0,
+     1.5,
+     2.0,
+     2.5,
+     3.0,
+     3.5,
+     4.0,
+     4.5,
+     5.0,
+     5.5,
+     6.0,
+     0.21681469282041377,
+     0.7168146928204138,
+     0.21681469282041377,
+     6.0,
+     5.5,
+     5.0,
+     4.5,
+     4.0,
+     3.5,
+     3.0,
+     2.5,
+     2.0,
+     1.5,
+     1.0,
+     0.5,
+     0.0,
+     5.783185307179586
+    ],
+    "heading.unwrapped": [
+     0.0,
+     0.5,
+     1.0,
+     1.5,
+     2.0,
+     2.5,
+     3.0,
+     3.5,
+     4.0,
+     4.5,
+     5.0,
+     5.5,
+     6.0,
+     6.5,
+     7.0,
+     6.5,
+     6.0,
+     5.5,
+     5.0,
+     4.5,
+     4.0,
+     3.5,
+     3.0,
+     2.5,
+     2.0,
+     1.5,
+     1.0,
+     0.5,
+     0.0,
+     -0.5
+    ],
+    "heading.turn": -0.5,
+    "heading.turnDegrees": -28.64788975654116,
+    "heading.range": [
+     -0.5,
+     7.0
+    ]
+   }
+  },
+  "movement/sections.jsonl": {
+   "note": "Nine seconds of rotation: still, moving, still. Two sections, and the heading channel never wraps \u2014 which is the signal to doubt that it is a heading at all.",
+   "structural": {
+    "parse.packets": 90,
+    "parse.lines": 90,
+    "parse.malformed": 0,
+    "stillness.seconds": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "stillness.still": [
+     true,
+     true,
+     true,
+     false,
+     false,
+     false,
+     true,
+     true,
+     true
+    ],
+    "stillness.cuts": [
+     0,
+     6
+    ],
+    "stillness.nSections": 2,
+    "stillness.stillShare": 0.6666666666666666,
+    "stillness.spans": [
+     [
+      0,
+      2,
+      3
+     ],
+     [
+      6,
+      8,
+      3
+     ]
+    ],
+    "stillness.thr3.cuts": [
+     0
+    ],
+    "stillness.thr3.nSections": 1,
+    "stillness.thr005.cuts": [],
+    "stillness.thr005.nSections": 1,
+    "stillness.span2.cuts": [
+     0,
+     6
+    ],
+    "stillness.span2.nSections": 2,
+    "stillness.span4.cuts": [],
+    "stillness.span4.nSections": 1,
+    "heading.wraps": 0,
+    "perSecond.rotation.seconds": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "numeric": {
+    "stillness.series": [
+     0.10000450000000001,
+     0.1000145,
+     0.1000245,
+     2.0000345,
+     2.0000445,
+     2.0000545,
+     0.1000645,
+     0.10007450000000001,
+     0.1000845
+    ],
+    "heading.turn": 8.900000000000574e-05,
+    "perSecond.rotation.means": [
+     0.10000450000000001,
+     0.1000145,
+     0.1000245,
+     2.0000345,
+     2.0000445,
+     2.0000545,
+     0.1000645,
+     0.10007450000000001,
+     0.1000845
+    ]
+   }
+  },
+  "movement/damaged.jsonl": {
+   "note": "Four unusable lines among two good packets, plus blank lines. Nothing is padded and nothing is interpolated: seconds 1 and 2 are ABSENT from the grid, not zero.",
+   "structural": {
+    "parse.packets": 2,
+    "parse.lines": 6,
+    "parse.malformed": 4,
+    "magnitudes.count": 2,
+    "perSecond.acceleration.seconds": [
+     0,
+     3
+    ]
+   },
+   "numeric": {
+    "magnitudes.accel": [
+     1.7320508075688772,
+     3.4641016151377544
+    ]
+   }
+  },
+  "movement/short.jsonl": {
+   "note": "A three-channel values array between two nine-channel packets. Acceleration reaches channel 2 so the short packet counts; rotation needs channel 5 and is skipped rather than padded with a zero, which would measure a hole.",
+   "structural": {
+    "parse.packets": 3,
+    "parse.lines": 3,
+    "parse.malformed": 0,
+    "magnitudes.accel.count": 3,
+    "magnitudes.accel.times": [
+     0.0,
+     0.1,
+     0.2
+    ],
+    "magnitudes.rotation.count": 2,
+    "magnitudes.rotation.times": [
+     0.0,
+     0.2
+    ],
+    "magnitudes.attitude.count": 2,
+    "magnitudes.attitude.times": [
+     0.0,
+     0.2
+    ],
+    "heading.times": [
+     0.0,
+     0.2
+    ]
+   },
+   "numeric": {
+    "magnitudes.accel.values": [
+     1.0,
+     5.0,
+     2.0
+    ],
+    "magnitudes.rotation.values": [
+     1.0,
+     2.0
+    ],
+    "magnitudes.attitude.values": [
+     0.5,
+     1.5
+    ],
+    "heading.raw": [
+     0.5,
+     1.5
+    ]
+   }
+  }
+ }
+}

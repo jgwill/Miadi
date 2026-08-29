@@ -1,0 +1,65 @@
+{
+  "name": "@miadi/movement-conductor",
+  "version": "0.3.0",
+  "description": "Movement conducted into musical expression — one source, many listeners. Sensor streams become nine-channel frames; each conducted frame is heard simultaneously by Wekinator (/wek/inputs), by the score being recorded (a TLID-named take, corpus-compatible with the Episode 083 captures), and by live meters. Recording and performing are one gesture. The ./analysis subpath reads a score back as music — held values dropped first, then the real new-value rate, per-second magnitudes, onsets, unwrapped heading, compass sextants and stillness spans.",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./analysis": {
+      "types": "./dist/analysis.d.ts",
+      "import": "./dist/analysis.js",
+      "default": "./dist/analysis.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm test"
+  },
+  "dependencies": {
+    "@miadi/ava8-measure": "workspace:*",
+    "@miadi/capture": "workspace:*",
+    "@miadi/osc": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.4.0"
+  },
+  "keywords": [
+    "miadi",
+    "movement",
+    "osc",
+    "wekinator",
+    "conductor",
+    "capture",
+    "performance",
+    "expression",
+    "gesture",
+    "analysis",
+    "onsets"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/movement-conductor"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  }
+}

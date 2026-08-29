@@ -99,6 +99,25 @@ takes the convergence rule with it. So parity is:
 `abcjs` drops, then ABC → MIDI returns to the seam as an **alternative
 implementation** — an edge with a second provider — never as an absence.
 
+### Test 3 ran on 2026-08-17. The stream is NOT equal.
+
+Subjects: `op-013-paranoia-percA.abc` and `boucle-de-minuit-8.abc`, rendered
+through `@miadi/ava8-abcjs@0.3.1` (abcjs 6.6.4) and `abc2midi` 4.88, both read
+back with `atelier_midi.py verify`.
+
+| | `abc2midi` | abcjs |
+|---|---|---|
+| tempo events | 2 (66.00 @ 0, 100.00 @ 15360) | 1 (66.00 @ 0) |
+| channel-10 notes | 36 ×78, 42 ×152 | 60 ×78, 65 ×152 |
+| program-change channels | 1, 2, 5 | 1 only |
+| `%%MIDI control 7` | 4 emitted | 4 dropped |
+
+Note counts agree (457), division agrees (480), written dynamics are **not**
+dropped, and `%%MIDI channel 10` **is** honoured. So the narrowing holds as
+stated: ABC → MIDI is an edge with two providers — `ABC_TO_MIDI_PROVIDERS` in
+`./render`, with the measurement itself as `IN_PROCESS_LOSS` — and never an
+absence. Tests 1, 2, 4, 5 and 6 remain **untested**.
+
 ---
 
 ## 5. Non-goals
