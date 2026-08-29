@@ -3959,3 +3959,81 @@ Miadi has a substantial `rispecs/` corpus and RISE guidance, but no package-owne
 ### Current Reality
 Create `foundations/hAWK` in the same packet shape as the other foundations, grounded in the HAWK/CreAgentive paper. Bundle it into `@miadi/foundations` and publish the next package version.
 
+
+## issue #628 - Chimera Archives about JeremyAI for @guillaumedescoteauxisabelle Concordia Film and Academic project abstract
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-24T11:36:47Z
+- **Link**: https://github.com/jgwill/Miadi/issues/628
+
+### Current Reality
+> I will Explore the edgehub to see which keys we have 
+
+- [ ] Chimera Archives about JeremyAI for @guillaumedescoteauxisabelle Concordia Film and Academic project abstract
+
+
+```
+
+(base) ava@gaia:/src/Mia/cache/edgehub$ greps jeremy
+ 
+ >  vi +12   config::roles.json.json      12:    "id": "jeremyai-musical_director",
+ 
+ >  vi +3    EchoNode:Trinity:MentorshipArc.Index.Jericho.JeremyAI.Capabilities.json      3: "value": 
+ 
+ >  vi +3    EchoThread:RepoIndex:jgwill._.EchoThreads#133.json           
+
+
+## issue #630 - miadi-review-service
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-27T08:32:10Z
+- **Link**: https://github.com/jgwill/Miadi/issues/630
+
+### Current Reality
+creating skills and CLI to assist with it for creating URL like : https://miadi-review-service.vercel.app/review/fbcd76b4-68e9-4554-93b0-45d984c13110
+
+
+## issue #631 - Chronicle attention becomes a conversation — inspect context, answer in the room, and expose it to agents
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-27T18:05:02Z
+- **Link**: https://github.com/jgwill/Miadi/issues/631
+
+### Current Reality
+## Current reality
+
+The ATTENTION loop introduced by #615 is sound on the storage side: an agent writes `attention.json`, `passages attention` projects each item to the Chronicle medicine wheel, and the UI renders open/answered state.
+
+But the human surface is read-only. In [`miadi-chronicle:333`](https://miadi.tail3b11eb.ts.net/chronicle/2026-08-16-episode-333-the-fork-arrives-launched-not-handed-over), five open items are visible and wheel-verified, yet:
+
+- the question cannot be opened as a f
+
+
+## issue #633 - passages: resolve current inquiry-weave in clean installs
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-29T21:53:56Z
+- **Link**: https://github.com/jgwill/Miadi/issues/633
+
+### Current Reality
+## Desired outcome
+A clean installation of `passages` and the current `@miadi/inquiry-weave` gives `mkepisode` one current inquiry-weave implementation rather than retaining a nested 0.7.0 copy.
+
+## Current reality
+- `passages@0.3.0` declares `@miadi/inquiry-weave: ^0.7.0`.
+- The current source, global CLI, and npm latest for inquiry-weave are 0.8.3.
+- A clean install of `passages@0.3.0 @miadi/inquiry-weave@0.8.3` resolves 0.8.3 at the application root but 0.7.0 from `passages/mkepisode.js`.
+- T
+
