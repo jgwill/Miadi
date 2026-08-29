@@ -13,6 +13,7 @@
   "dependencies": {
     "@miadi/a2a-contracts": "^0.1.1",
     "@miadi/agent-pi": "^2.0.0",
+    "@miadi/attention-ui": "^0.1.0",
     "@miadi/ava8": "^0.4.0",
     "@miadi/ava8-abcjs": "^0.4.0",
     "@miadi/ava8-atelier": "^0.1.0",
