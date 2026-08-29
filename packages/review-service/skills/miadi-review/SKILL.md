@@ -1,13 +1,13 @@
 ---
 name: miadi-review
-description: Create, import, query, retrieve, list, version, and download reviews from the Miadi Review service. Use when asked to review a YouTube URL, add a hand-written Markdown review such as @files/260827040423.md, search or inspect existing Miadi reviews, request a fresh version, or cache all reviews as Markdown.
+description: Create, import, query, retrieve, list, version, delete, and download reviews from the Miadi Review service. Use when asked to review a YouTube URL, add a hand-written Markdown review, remove a review, search or inspect existing Miadi reviews, request a fresh version, or cache all reviews as Markdown.
 argument-hint: "<action> [YouTube URL, Markdown file, or review ID]"
 user-invokable: true
 disable-model-invocation: false
 compatibility: Python 3 standard library, HTTPS access to the Miadi Review service, and MIADI_REVIEW_TOKEN for live API calls.
 metadata:
   author: Miadi
-  version: "1.1.0"
+  version: "1.2.0"
   service: https://miadi-review-service.vercel.app
 ---
 
@@ -25,6 +25,7 @@ Use one of these actions:
 - **Query reviews by ID, title, channel, or video URL**: `query`
 - **Retrieve a review and its versions**: `get`
 - **Generate a new version of an existing review**: `add-version`
+- **Permanently delete a review and all versions**: `delete`
 - **Download all reviews into a local Markdown cache**: `download-all`
 
 This is one skill because all actions share one service boundary and review lifecycle.
@@ -79,7 +80,7 @@ python3 skills/miadi-review/scripts/miadi_review.py \
 
 ### Important import semantics
 
-`import-markdown` uploads the selected Markdown verbatim through the dedicated manual-import endpoint. For a new video, the app creates version 1; for an existing video, it appends a manual version instead of discarding the supplied content.
+`import-markdown` uploads the selected Markdown through the dedicated manual-import endpoint. Before upload, it removes a leading `Media-Review:` or `Media Review:` wrapper from the first H1 so that wrapper text never becomes the article title. Other content is unchanged. For a new video, the app creates version 1; for an existing video, it appends a manual version instead of discarding the supplied content.
 
 A `404` or `405` from `/api/reviews/import` means the APP has not deployed direct-import support yet. Report that deployment mismatch; do not fall back to sending Markdown as a transcript through the AI-generation endpoint.
 
@@ -126,22 +127,44 @@ Generate a fresh version:
 python3 skills/miadi-review/scripts/miadi_review.py add-version REVIEW_ID
 ```
 
-Download every available version as Markdown:
+Permanently delete one review and all stored versions. The exact ID confirmation is mandatory:
+
+```bash
+python3 skills/miadi-review/scripts/miadi_review.py \
+  delete REVIEW_ID --confirm REVIEW_ID
+```
+
+Download the latest version of every review as Markdown:
 
 ```bash
 python3 skills/miadi-review/scripts/miadi_review.py download-all
 ```
 
-By default this writes every Markdown file directly into the skill's `cache/` subfolder:
+By default this writes one `.latest.md` file per completed review directly into the skill's `cache/` subfolder:
 
 ```text
 cache/
 ├── manifest.json
-├── Architecting_Agentic_Software_Engineering_with_Claude_Code.7e4c8ec5-b2ef-46c2-8695-1aa7e739d3c3.v1.md
-└── Architecting_Agentic_Software_Engineering_with_Claude_Code.7e4c8ec5-b2ef-46c2-8695-1aa7e739d3c3.v2.md
+└── Architecting_Agentic_Software_Engineering_with_Claude_Code.7e4c8ec5-b2ef-46c2-8695-1aa7e739d3c3.latest.md
 ```
 
-The filename format is `Safe_Title.UUID.vN.md`. The version-specific review title is preferred, converted to ASCII, and unsafe separators are replaced with underscores. Each version is preserved separately in the same folder.
+Use `--all-versions` to also download every numbered version:
+
+```bash
+python3 skills/miadi-review/scripts/miadi_review.py \
+  download-all --all-versions
+```
+
+This keeps the `.latest.md` alias and adds files using the `Safe_Title.UUID.vN.md` format. The version-specific review title is preferred, converted to ASCII, and unsafe separators are replaced with underscores.
+
+Use `--clean-older-versions` with the default latest-only mode to remove older `.vN.md` files for the fetched reviews. It retains a numbered file matching the current remote version, refreshes `.latest.md`, and does not touch unrelated cache files:
+
+```bash
+python3 skills/miadi-review/scripts/miadi_review.py \
+  download-all --clean-older-versions
+```
+
+`--all-versions` and `--clean-older-versions` are mutually exclusive.
 
 Every cached Markdown file ends with its full public review URL:
 
@@ -153,7 +176,7 @@ Every cached Markdown file ends with its full public review URL:
 [Title of the review](https://miadi-review-service.vercel.app/review/UUID)
 ```
 
-Reviews still being generated are recorded in the manifest with no Markdown files and counted as pending. Re-running the command regenerates known files from service Markdown, so the URL section is added exactly once, without deleting unrelated or older cache entries.
+Reviews still being generated are recorded in the manifest with no Markdown files and counted as pending. Re-running the command refreshes known `.latest.md` files from service Markdown, so the URL section is added exactly once. Older numbered files remain untouched unless `--clean-older-versions` is explicitly supplied.
 
 A human or agent can choose another cache folder:
 
@@ -172,7 +195,7 @@ When complete, CLI output also includes navigation fields:
   "cd_command": "cd /full/path/to/cache",
   "manifest_path": "/full/path/to/cache/manifest.json",
   "exported_markdown_files": [
-    "/full/path/to/cache/Safe_Title.UUID.v1.md"
+    "/full/path/to/cache/Safe_Title.UUID.latest.md"
   ]
 }
 ```
@@ -188,7 +211,7 @@ Use `cd_command` to navigate directly to the export folder. The absolute file li
 5. A record with version `0`, no versions, or a public `404` is incomplete—not a successful review.
 6. AI creation retries once by default after a timeout or incomplete response; use `--attempts 1..3` to control this. Direct Markdown import is submitted once to avoid duplicate manual versions.
 7. On `401`, ask the operator to refresh `MIADI_REVIEW_TOKEN` in their shell; never ask them to paste it into chat.
-8. Preserve all prior versions. Do not attempt deletion.
+8. Preserve prior versions unless the user explicitly requests permanent deletion. For deletion, require exact review-ID confirmation and report `versions_deleted`.
 
 ## Safety boundary
 
@@ -197,4 +220,5 @@ Use `cd_command` to navigate directly to the export folder. The absolute file li
 - Do not send local files other than the file explicitly selected by the user.
 - Do not expose the bearer token in logs, output, dry runs, cache files, or error messages.
 - Reject unsafe review IDs instead of allowing API data to escape the selected cache directory.
+- Treat deletion as destructive: require an explicit user request plus exact ID confirmation, and never broaden one requested ID into bulk deletion.
 - Use `--dry-run` when verifying a path or extracted URL without network mutation.
