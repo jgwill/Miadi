@@ -193,7 +193,7 @@ class MiadiReviewTests(unittest.TestCase):
         self.assertEqual(result["count"], 1)
         self.assertEqual(result["reviews"][0]["id"], "one")
 
-    def test_download_all_writes_versioned_markdown_and_manifest(self):
+    def test_download_all_defaults_to_latest_markdown_and_manifest(self):
         def fake_request(base_url, method, path, **kwargs):
             if path.startswith("/api/reviews?"):
                 return {
@@ -208,7 +208,7 @@ class MiadiReviewTests(unittest.TestCase):
                     "id": "review-a",
                     "title": "A",
                     "video_url": "https://youtu.be/a",
-                    "latest_version": 0,
+                    "latest_version": 2,
                     "versions": [
                         {"version": 2, "title": "Architecting: Agentic Software!", "markdown": "# A v2\n"},
                         {"version": 1, "title": "Architecting: Agentic Software!", "markdown": "# A v1\n"},
@@ -233,30 +233,121 @@ class MiadiReviewTests(unittest.TestCase):
                 page_size=50,
                 timeout=10.0,
             )
-            v1 = cache / "Architecting_Agentic_Software.review-a.v1.md"
-            v2 = cache / "Architecting_Agentic_Software.review-a.v2.md"
+            latest = cache / "Architecting_Agentic_Software.review-a.latest.md"
             expected_url = f"{miadi_review.DEFAULT_BASE_URL}/review/review-a"
             expected_footer = (
                 "\n---\n\n## Online Review\n\n"
                 f"[Architecting: Agentic Software!]({expected_url})\n"
             )
-            self.assertEqual(v1.read_text(), f"# A v1\n{expected_footer}")
-            self.assertEqual(v2.read_text(), f"# A v2\n{expected_footer}")
+            self.assertEqual(latest.read_text(), f"# A v2\n{expected_footer}")
+            self.assertEqual(list(cache.glob("*.v*.md")), [])
             self.assertEqual(list(cache.glob("*/*.md")), [])
             self.assertTrue((cache / "manifest.json").is_file())
+            self.assertEqual(manifest["download_mode"], "latest-only")
             self.assertEqual(manifest["review_count"], 2)
-            self.assertEqual(manifest["markdown_file_count"], 2)
+            self.assertEqual(manifest["markdown_file_count"], 1)
             self.assertEqual(manifest["pending_review_count"], 1)
             review_a = next(item for item in manifest["reviews"] if item["id"] == "review-a")
             self.assertEqual(review_a["latest_version"], 2)
+            self.assertEqual(review_a["markdown_files"], [latest.name])
             self.assertEqual(manifest["export_directory"], str(cache.resolve()))
             self.assertEqual(manifest["cd_command"], f"cd {cache.resolve()}")
             self.assertEqual(
                 manifest["manifest_path"], str((cache / "manifest.json").resolve())
             )
             self.assertEqual(
-                set(manifest["exported_markdown_files"]),
-                {str(v1.resolve()), str(v2.resolve())},
+                manifest["exported_markdown_files"], [str(latest.resolve())]
+            )
+
+    def test_download_all_versions_writes_latest_and_numbered_files(self):
+        detail = {
+            "id": "review-a",
+            "title": "A",
+            "latest_version": 2,
+            "versions": [
+                {"version": 2, "title": "A", "markdown": "# A v2\n"},
+                {"version": 1, "title": "A", "markdown": "# A v1\n"},
+            ],
+        }
+
+        def fake_request(base_url, method, path, **kwargs):
+            if path.startswith("/api/reviews?"):
+                return {"count": 1, "reviews": [{"id": "review-a"}]}
+            if path == "/api/reviews/review-a":
+                return detail
+            self.fail(f"unexpected path: {path}")
+
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(
+            miadi_review, "request_json", side_effect=fake_request
+        ):
+            cache = Path(directory) / "cache"
+            manifest = miadi_review.download_all_reviews(
+                miadi_review.DEFAULT_BASE_URL,
+                cache,
+                page_size=50,
+                timeout=10.0,
+                all_versions=True,
+            )
+            expected = {
+                "A.review-a.latest.md",
+                "A.review-a.v1.md",
+                "A.review-a.v2.md",
+            }
+            self.assertEqual({path.name for path in cache.glob("*.md")}, expected)
+            self.assertEqual(manifest["download_mode"], "all-versions")
+            self.assertEqual(manifest["markdown_file_count"], 3)
+            self.assertEqual(
+                set(manifest["reviews"][0]["markdown_files"]), expected
+            )
+
+    def test_clean_older_versions_is_scoped_to_review_and_keeps_latest_number(self):
+        detail = {
+            "id": "review-a",
+            "title": "Current title",
+            "latest_version": 3,
+            "versions": [
+                {"version": 3, "title": "Current title", "markdown": "# A v3\n"},
+                {"version": 2, "title": "Old title", "markdown": "# A v2\n"},
+            ],
+        }
+
+        def fake_request(base_url, method, path, **kwargs):
+            if path.startswith("/api/reviews?"):
+                return {"count": 1, "reviews": [{"id": "review-a"}]}
+            if path == "/api/reviews/review-a":
+                return detail
+            self.fail(f"unexpected path: {path}")
+
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(
+            miadi_review, "request_json", side_effect=fake_request
+        ):
+            cache = Path(directory) / "cache"
+            cache.mkdir()
+            old_v1 = cache / "Old_title.review-a.v1.md"
+            old_v2 = cache / "Old_title.review-a.v2.md"
+            current_v3 = cache / "Current_title.review-a.v3.md"
+            stale_latest = cache / "Old_title.review-a.latest.md"
+            unrelated = cache / "Other.review-z.v1.md"
+            for path in (old_v1, old_v2, current_v3, stale_latest, unrelated):
+                path.write_text("old", encoding="utf-8")
+
+            manifest = miadi_review.download_all_reviews(
+                miadi_review.DEFAULT_BASE_URL,
+                cache,
+                page_size=50,
+                timeout=10.0,
+                clean_older_versions=True,
+            )
+
+            self.assertFalse(old_v1.exists())
+            self.assertFalse(old_v2.exists())
+            self.assertFalse(stale_latest.exists())
+            self.assertTrue(current_v3.exists())
+            self.assertTrue(unrelated.exists())
+            self.assertTrue((cache / "Current_title.review-a.latest.md").exists())
+            self.assertEqual(
+                set(manifest["cleaned_markdown_files"]),
+                {old_v1.name, old_v2.name, stale_latest.name},
             )
 
     def test_cached_markdown_url_section_is_added_once(self):

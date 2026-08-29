@@ -454,13 +454,44 @@ def cached_markdown_with_url(
     )
 
 
+def clean_older_cached_versions(
+    cache_dir: Path,
+    review_id: str,
+    latest_version: int,
+    latest_destination: Path,
+) -> list[str]:
+    """Remove stale cache files for one review without touching unrelated files."""
+    cleaned: list[str] = []
+    version_pattern = re.compile(
+        rf"^.+\.{re.escape(review_id)}\.v([0-9]+)\.md$"
+    )
+    for candidate in cache_dir.glob(f"*.{review_id}.v*.md"):
+        match = version_pattern.fullmatch(candidate.name)
+        if match and int(match.group(1)) < latest_version:
+            candidate.unlink()
+            cleaned.append(str(candidate.relative_to(cache_dir)))
+
+    for candidate in cache_dir.glob(f"*.{review_id}.latest.md"):
+        if candidate != latest_destination:
+            candidate.unlink()
+            cleaned.append(str(candidate.relative_to(cache_dir)))
+    return sorted(cleaned)
+
+
 def download_all_reviews(
     base_url: str,
     cache_dir: Path,
     *,
     page_size: int,
     timeout: float,
+    all_versions: bool = False,
+    clean_older_versions: bool = False,
 ) -> dict[str, Any]:
+    if all_versions and clean_older_versions:
+        raise ClientError(
+            "--all-versions and --clean-older-versions cannot be used together."
+        )
+
     cache_dir = cache_dir.expanduser()
     cache_dir.mkdir(parents=True, exist_ok=True)
     reviews = list_all_reviews(base_url, page_size=page_size, timeout=timeout)
@@ -468,6 +499,7 @@ def download_all_reviews(
     manifest_reviews: list[dict[str, Any]] = []
     markdown_file_count = 0
     pending_review_count = 0
+    cleaned_markdown_files: list[str] = []
 
     for listing_item in reviews:
         review_id = safe_cache_component(listing_item["id"], "review id")
@@ -506,26 +538,59 @@ def download_all_reviews(
             )
         except (TypeError, ValueError) as exc:
             raise ClientError(f"Review {review_id} contains an invalid version number.") from exc
-        for version in versions:
-            version_number = safe_cache_component(version.get("version"), "version")
-            markdown = version.get("markdown")
-            if not isinstance(markdown, str):
-                continue
+
+        latest = versions[-1] if versions else None
+        if latest and isinstance(latest.get("markdown"), str):
             article_title = (
-                version.get("title")
+                latest.get("title")
                 or detail.get("title")
                 or listing_item.get("title")
                 or "Online Review"
             )
             filename_title = safe_filename_title(article_title)
-            filename = f"{filename_title}.{review_id}.v{version_number}.md"
-            destination = cache_dir / filename
-            destination.write_text(
-                cached_markdown_with_url(markdown, article_title, full_review_url),
+            latest_destination = cache_dir / f"{filename_title}.{review_id}.latest.md"
+
+            if clean_older_versions:
+                cleaned_markdown_files.extend(
+                    clean_older_cached_versions(
+                        cache_dir, review_id, latest_version, latest_destination
+                    )
+                )
+
+            latest_destination.write_text(
+                cached_markdown_with_url(
+                    latest["markdown"], article_title, full_review_url
+                ),
                 encoding="utf-8",
             )
-            files.append(str(destination.relative_to(cache_dir)))
+            files.append(str(latest_destination.relative_to(cache_dir)))
             markdown_file_count += 1
+
+            if all_versions:
+                for version in versions:
+                    markdown = version.get("markdown")
+                    if not isinstance(markdown, str):
+                        continue
+                    version_number = safe_cache_component(
+                        version.get("version"), "version"
+                    )
+                    version_title = (
+                        version.get("title")
+                        or detail.get("title")
+                        or listing_item.get("title")
+                        or "Online Review"
+                    )
+                    destination = cache_dir / (
+                        f"{safe_filename_title(version_title)}.{review_id}.v{version_number}.md"
+                    )
+                    destination.write_text(
+                        cached_markdown_with_url(
+                            markdown, version_title, full_review_url
+                        ),
+                        encoding="utf-8",
+                    )
+                    files.append(str(destination.relative_to(cache_dir)))
+                    markdown_file_count += 1
 
         if not files:
             pending_review_count += 1
@@ -546,6 +611,9 @@ def download_all_reviews(
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "base_url": base_url,
         "cache_dir": str(cache_dir.resolve()),
+        "download_mode": "all-versions" if all_versions else "latest-only",
+        "clean_older_versions": clean_older_versions,
+        "cleaned_markdown_files": sorted(cleaned_markdown_files),
         "review_count": len(manifest_reviews),
         "markdown_file_count": markdown_file_count,
         "pending_review_count": pending_review_count,
@@ -589,7 +657,7 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     import_parser = subparsers.add_parser(
-        "import-markdown", help="Upload hand-written Markdown verbatim without AI generation."
+        "import-markdown", help="Upload hand-written Markdown without AI generation."
     )
     import_parser.add_argument("file", help="Markdown path; @path syntax is accepted.")
     import_parser.add_argument("--url", help="Override the YouTube URL in the file.")
@@ -639,7 +707,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     download_parser = subparsers.add_parser(
-        "download-all", help="Cache every review version as Markdown."
+        "download-all", help="Cache the latest version of every review as Markdown."
     )
     download_parser.add_argument(
         "cache_dir",
@@ -649,6 +717,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     download_parser.add_argument(
         "--page-size", type=int, default=50, help="List page size, 1-100 (default: 50)."
+    )
+    download_mode = download_parser.add_mutually_exclusive_group()
+    download_mode.add_argument(
+        "--all-versions",
+        action="store_true",
+        help="Also cache every numbered version as .vN.md.",
+    )
+    download_mode.add_argument(
+        "--clean-older-versions",
+        action="store_true",
+        help="Remove older numbered cache files after writing each .latest.md file.",
     )
 
     return parser
@@ -729,6 +808,8 @@ def run(args: argparse.Namespace) -> Any:
             resolve_path(args.cache_dir),
             page_size=args.page_size,
             timeout=args.timeout,
+            all_versions=args.all_versions,
+            clean_older_versions=args.clean_older_versions,
         )
 
     safe_id = urllib.parse.quote(args.id, safe="")
