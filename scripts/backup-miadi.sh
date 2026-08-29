@@ -12,7 +12,7 @@ _BACKUP_TAR_FILENAME=$_BACKUP_FAST_TMP/$_BACKUP_TAR_FILEBASENAME
 
 
 cd $location && \
-	tar --exclude='node_modules' --exclude='.next'  -cf $_BACKUP_TAR_FILENAME . && \
+	tar --exclude='node_modules' --exclude='.next*'  -cf $_BACKUP_TAR_FILENAME . && \
 	echo -n "Created backup file: $_BACKUP_TAR_FILENAME, gzipping it now so whatever you wanted todo in $(pwd) can start hapenning ;)...it will end up compressed into $_BACKUP_ROOT" && \
 	gzip -f $_BACKUP_TAR_FILENAME && \
 	mv $_BACKUP_TAR_FILENAME.gz $_BACKUP_ROOT && \
