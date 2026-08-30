@@ -1,7 +1,9 @@
 {
   "name": "@miadi/jeremyai",
   "version": "0.2.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "The melodic resonator layer — publish a melody from ABC and keep its catalog, lineage and consent, and drive the audio toolchain Miadi does not carry: MIDI→audio through fluidsynth, encoding through ffmpeg, engraving through abcm2ps. Every binary is probed before use, nothing is piped, and a tool that exits 0 while printing errors is failed on what it printed. ESM only, node only.",
   "license": "MIT",
   "author": "Miadi",
