@@ -1,12 +1,12 @@
 ---
 name: chronicle-reference
-description: Use when a Miadi Chronicle episode or artifact must be named, resolved, opened, linked, or made clickable consistently across terminal, browser, wheel, and local filesystem using miadi-chronicle: references.
+description: "Use when a Miadi Chronicle episode or artifact must be named, resolved, opened, linked, or made clickable consistently across terminal, browser, wheel, and local filesystem using miadi-chronicle: references."
 license: MIT
-compatibility: Requires @miadi/inquiry-weave with the resolve command; terminal installation additionally targets Terminator.
 metadata:
   author: Guillaume D. Isabelle
   package: "@miadi/inquiry-weave"
   role: reference-resolver
+  compatibility: Requires @miadi/inquiry-weave with the resolve command; terminal installation additionally targets Terminator.
   kin:
     - inquiry-weave
     - inquiry-weave-audit
@@ -26,6 +26,17 @@ miadi-chronicle:103/state-machine#state=<durable-state-name>
 ```
 
 The reference is identity. Local paths, tailnet URLs, public URLs, wheel nodes, and artifact files are destinations chosen at resolution time.
+
+## One episode, four responsibilities
+
+Keep the Chronicle skill family small by routing work by responsibility:
+
+- Use `chronicle-episode` to create, adopt, register, verify, commit, or publish a vessel on the current host.
+- Use this skill to name, resolve, open, or link that vessel and its registered artifacts.
+- Use `inquiry-weave` to create relations, inquiry entries, lineage, and catalogs.
+- Use the Attention contract below when an episode is waiting for a human decision.
+
+Do not mint an episode with the resolver, infer an identity from a local path, or make a second Attention store. Creation produces the vessel; `miadi-chronicle:` gives it a portable name; `attention.json` remains the decision record.
 
 ## Resolve before opening
 
@@ -79,6 +90,23 @@ Good candidates:
 - event names.
 
 Do not invent positional fragments such as a transition index when inserting a sibling would change what the reference means. A reference that rots under ordinary editing is not a reference contract.
+
+## Attention access
+
+Address Attention through the episode reference and stable item ID, never through an absolute path:
+
+```bash
+passages attention list --episode 'miadi-chronicle:334'
+passages attention add --episode 'miadi-chronicle:334' --id '<stable-id>' --question '<one decision>' --unlocks '<what the answer releases>' --depth '<episode-local context ref>'
+passages attention answer --episode 'miadi-chronicle:334' --id '<stable-id>' --answer '<the human word>'
+passages attention sync --episode 'miadi-chronicle:334'
+```
+
+`chronicle_attention_list`, `chronicle_attention_get`, and `chronicle_attention_answer` expose the same transaction through `inquiry-weave-mcp`. `GET /api/chronicle/attention` is the public read door; `POST` requires loopback, an allowlisted Tailscale identity, or writer authority.
+
+In the episode room, open decisions remain prominent. Answered decisions move under **History**; when 0 remain open, the panel becomes a compact **Attention complete** disclosure. A public visitor may inspect questions, context, answers, and history but receives no answer form.
+
+Reading and answering are different authorities. Never probe write access by submitting a real answer; use the API capability response or the host’s rendered access state.
 
 ## Terminal surface
 

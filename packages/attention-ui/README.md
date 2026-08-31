@@ -4,18 +4,34 @@ Reusable React presentation for Chronicle ATTENTION. The package owns the
 review/answer interaction, accessible semantic markup, stable `attention-*`
 class names, and host-overridable labels/theme. It owns no transport.
 
+Lifecycle changes the panel’s posture. Open items remain prominent. In a mixed
+store, answered decisions move under **History**. When everything is answered,
+the panel becomes one quiet **Attention complete** row; **View Decisions** makes
+the full record available on demand without displacing the host’s main content.
+
 ```tsx
-import { AttentionPanel } from "@miadi/attention-ui"
-import "@miadi/attention-ui/styles.css"
+import { AttentionPanel } from "@miadi/attention-ui";
+import "@miadi/attention-ui/styles.css";
 
 <AttentionPanel
   items={items}
   onAnswer={async (item, answer) => {
-    await client.answer({ episode: item.episode, id: item.id, answer })
-    return { tone: "ok", message: "Answer recorded." }
+    await client.answer({ episode: item.episode, id: item.id, answer });
+    return { tone: "ok", message: "Answer recorded." };
   }}
-/>
+/>;
 ```
+
+A public or otherwise non-writing host can use the same context and history
+surface without presenting a form:
+
+```tsx
+<AttentionPanel items={items} interaction="read-only" />
+```
+
+`interaction` is a host-granted capability, not a network inference. The host
+decides whether it is `"answer"` or `"read-only"`; the package never inspects a
+hostname, token, filesystem root, or medicine-wheel address.
 
 The host supplies items and `onAnswer`; therefore a Next route, MCP-backed
 desktop UI, Forgewright view, or another agent-authored interface can reuse the
@@ -35,3 +51,5 @@ results, identifies the durable attention ID, and leaves transport/error
 semantics to the host callback.
 
 Contract and first host: [jgwill/Miadi#631](https://github.com/jgwill/Miadi/issues/631).
+Quiet history and the public witness boundary:
+[jgwill/Miadi#635](https://github.com/jgwill/Miadi/issues/635).

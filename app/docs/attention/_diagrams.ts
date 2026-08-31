@@ -6,13 +6,14 @@ export const DIAGRAM_ATTENTION_LOOP = `graph TD
     F -->|receipt| R[".mw-attention.json"]
 
     F --> S["@miadi/inquiry-weave<br/>read + answer transaction"]
-    S --> API["/api/chronicle/attention"]
+    S --> API["/api/chronicle/attention<br/>public GET · authorized POST"]
     S --> MCP["inquiry-weave-mcp<br/>list · get · answer"]
     API --> UI["@miadi/attention-ui<br/>host-driven React component"]
     UI --> M["/chronicle<br/>board + episode room"]
     W --> FW["forgewright<br/>chronicle view"]
 
-    M --> H["the human answers"]
+    M --> P["the community reads"]
+    M --> H["an authorized human answers"]
     MCP --> H
     H -->|one shared transaction| S
     S -->|atomic write| F
@@ -22,5 +23,5 @@ export const DIAGRAM_ATTENTION_LOOP = `graph TD
     classDef human fill:#e0e7ff,stroke:#4f46e5,stroke-width:2px
     class F,R file
     class M,FW,W,S,API,MCP,UI surf
-    class H,AG human
-`
+    class H,P,AG human
+`;

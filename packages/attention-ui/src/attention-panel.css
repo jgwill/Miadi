@@ -10,18 +10,24 @@
 
 .attention-panel-summary,
 .attention-panel-toggle,
+.attention-panel-history-toggle,
+.attention-panel-tab,
 .attention-panel-submit {
   -webkit-tap-highlight-color: color-mix(in srgb, var(--attention-accent) 24%, transparent);
   touch-action: manipulation;
 }
 
 .attention-panel-toggle,
+.attention-panel-history-toggle,
+.attention-panel-tab,
 .attention-panel-submit {
   min-height: 40px;
 }
 
 .attention-panel-summary:focus-visible,
 .attention-panel-toggle:focus-visible,
+.attention-panel-history-toggle:focus-visible,
+.attention-panel-tab:focus-visible,
 .attention-panel-submit:focus-visible,
 .attention-panel-form textarea:focus-visible,
 .attention-panel-context summary:focus-visible {
@@ -34,6 +40,8 @@
 }
 
 .attention-panel-toggle:active:not(:disabled),
+.attention-panel-history-toggle:active:not(:disabled),
+.attention-panel-tab:active:not(:disabled),
 .attention-panel-submit:active:not(:disabled) {
   transform: translateY(1px);
 }
@@ -52,6 +60,8 @@
   }
 
   .attention-panel-toggle:hover:not(:disabled),
+  .attention-panel-history-toggle:hover:not(:disabled),
+  .attention-panel-tab:hover:not(:disabled),
   .attention-panel-submit:hover:not(:disabled) {
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--attention-accent) 45%, transparent);
   }
@@ -67,6 +77,10 @@
     gap: 3px;
   }
 
+  .attention-panel-header {
+    align-items: flex-start !important;
+  }
+
   .attention-panel-heading-meta {
     margin-left: 0 !important;
     line-height: 1.45;
@@ -78,6 +92,11 @@
 
   .attention-panel-toggle {
     align-self: flex-start;
+    min-height: 44px;
+  }
+
+  .attention-panel-history-toggle,
+  .attention-panel-tab {
     min-height: 44px;
   }
 

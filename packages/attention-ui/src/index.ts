@@ -5,15 +5,16 @@
  * a token, or knows a medicine-wheel URL. A host passes items and an onAnswer
  * callback, then chooses its own API/MCP/local transaction adapter and theme.
  *
- * Ref: jgwill/Miadi#631
+ * Refs: jgwill/Miadi#631, jgwill/Miadi#635
  */
 
-export { AttentionPanel } from "./attention-panel.js"
+export { AttentionPanel } from "./attention-panel.js";
 export type {
   AttentionContextView,
   AttentionDecisionItem,
+  AttentionInteraction,
   AttentionPanelLabels,
   AttentionPanelProps,
   AttentionPanelTheme,
   AttentionSubmitResult,
-} from "./attention-panel.js"
+} from "./attention-panel.js";

@@ -4037,3 +4037,21 @@ A clean installation of `passages` and the current `@miadi/inquiry-weave` gives 
 - A clean install of `passages@0.3.0 @miadi/inquiry-weave@0.8.3` resolves 0.8.3 at the application root but 0.7.0 from `passages/mkepisode.js`.
 - T
 
+
+## issue #635 - Chronicle Attention becomes quiet history with a public read-only door
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-31T20:56:11Z
+- **Link**: https://github.com/jgwill/Miadi/issues/635
+
+### Current Reality
+Follow-up to #631.
+
+## Current reality
+
+The actionable Attention loop works, but its resolved state still occupies the episode room like an unresolved alarm. In [`miadi-chronicle:334`](https://heartily-optimum-bobcat.ngrok-free.app/chronicle/2026-08-16-episode-334-the-second-eye-is-a-floor-miette-can-yield), all 4 decisions are answered and 0 remain open, yet the full answered list dominates the top of a room whose primary purpose is to watch/read the episode.
+
+The HTTP read door is also behind
