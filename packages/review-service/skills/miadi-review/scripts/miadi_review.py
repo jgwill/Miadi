@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 DEFAULT_BASE_URL = "https://miadi-review-service.vercel.app"
+DEFAULT_ENV_FILE = Path.home() / ".env"
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CACHE_DIR = SKILL_ROOT / "cache"
 SAFE_CACHE_COMPONENT_RE = re.compile(r"^[A-Za-z0-9._-]+$")
@@ -140,11 +141,47 @@ def validate_base_url(value: str) -> str:
     return normalized
 
 
+def read_dotenv_value(path: Path, key: str) -> str:
+    """Read one literal dotenv value without executing the credential file."""
+    try:
+        lines = path.expanduser().read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return ""
+    except (OSError, UnicodeDecodeError) as exc:
+        raise ClientError(f"Could not read the credential file: {path.expanduser()}") from exc
+
+    for raw_line in lines:
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[len("export ") :].lstrip()
+        name, separator, value = line.partition("=")
+        if not separator or name.strip() != key:
+            continue
+        value = value.strip()
+        quote_pairs = {"'": "'", '"': '"', "‘": "’", "“": "”"}
+        if value[:1] in quote_pairs:
+            closing_quote = quote_pairs[value[0]]
+            if len(value) < 2 or value[-1] != closing_quote:
+                raise ClientError(f"{key} has unmatched quotes in the credential file.")
+            value = value[1:-1]
+        else:
+            value = re.split(r"\s+#", value, maxsplit=1)[0].rstrip()
+        return value
+    return ""
+
+
 def require_token() -> str:
     token = os.environ.get("MIADI_REVIEW_TOKEN", "")
     if not token:
+        env_path = Path(
+            os.environ.get("MIADI_REVIEW_ENV_FILE", str(DEFAULT_ENV_FILE))
+        ).expanduser()
+        token = read_dotenv_value(env_path, "MIADI_REVIEW_TOKEN")
+    if not token:
         raise ClientError(
-            "MIADI_REVIEW_TOKEN is not set. Export a valid token in the shell."
+            "MIADI_REVIEW_TOKEN is not set and was not found in the credential file."
         )
     try:
         token.encode("ascii")
@@ -189,7 +226,7 @@ def request_json(
         detail = raw[:500].strip()
         if exc.code == 401:
             raise ClientError(
-                "Authentication failed (401). Refresh MIADI_REVIEW_TOKEN for this deployment."
+                "Authentication failed (401). Refresh MIADI_REVIEW_TOKEN in the environment or credential file for this deployment."
             ) from exc
         suffix = f": {detail}" if detail else ""
         raise ClientError(f"Miadi Review API returned HTTP {exc.code}{suffix}") from exc
@@ -448,8 +485,9 @@ def cached_markdown_with_url(
 ) -> str:
     link_title = str(article_title or "Online Review")
     link_title = link_title.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
+    normalized_markdown = markdown.replace("\r\n", "\n").replace("\r", "\n")
     return (
-        f"{markdown.rstrip()}\n\n---\n\n## Online Review\n\n"
+        f"{normalized_markdown.rstrip()}\n\n---\n\n## Online Review\n\n"
         f"[{link_title}]({review_url})\n"
     )
 
@@ -610,7 +648,7 @@ def download_all_reviews(
     manifest = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "base_url": base_url,
-        "cache_dir": str(cache_dir.resolve()),
+        "cache_dir": ".",
         "download_mode": "all-versions" if all_versions else "latest-only",
         "clean_older_versions": clean_older_versions,
         "cleaned_markdown_files": sorted(cleaned_markdown_files),

@@ -3,6 +3,12 @@
 > Source: **Braintrust CEO: Evals are the new PRD for AI products** — How I AI
 > https://youtu.be/QE_1hRLsehM
 
+
+## Potential install
+
+>curl -fsSL 'https://www.braintrust.dev/wizard/setup.sh' | sh -s -- --from in_app_onboarding --app-url 'https://www.braintrust.dev' --api-url 'https://api.braintrust.dev' --org-id '35b4ca8b-e91c-4c29-b3c3-6092340878eb' --proj-id '24e8c16a-31d5-4031-9365-b4e5be659b78'
+* I dont know what it does though...
+
 ## Summary
 
 In this episode of How I AI, Braintrust CEO Ankur Goyal and host Claire Vo explore how agentic coding and systematic evaluation transform software engineering. Autonomous coding agents tackle complex systems engineering, such as database optimization, by running continuous benchmarks in parallel. Goyal shows how establishing rigorous evals shifts engineering from specifying implementation details to defining objective quality constraints. By codifying expert taste into automated scorers and leveraging robust CI pipelines, teams automate architectural exploration and maintain uncompromising quality standards.

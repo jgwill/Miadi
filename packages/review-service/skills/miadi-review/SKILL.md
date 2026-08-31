@@ -7,7 +7,7 @@ disable-model-invocation: false
 compatibility: Python 3 standard library, HTTPS access to the Miadi Review service, and MIADI_REVIEW_TOKEN for live API calls.
 metadata:
   author: Miadi
-  version: "1.2.0"
+  version: "1.2.1"
   service: https://miadi-review-service.vercel.app
 ---
 
@@ -32,10 +32,18 @@ This is one skill because all actions share one service boundary and review life
 
 ## Configure authentication
 
-A live request requires:
+A live request requires `MIADI_REVIEW_TOKEN`. The client checks the process environment first, then reads that one literal key from `${MIADI_REVIEW_ENV_FILE:-$HOME/.env}` without sourcing or executing the file. On a configured host, agents should call the client directly—never print, copy, or ask the human to paste the token.
+
+To use a temporary process-local override:
 
 ```bash
 export MIADI_REVIEW_TOKEN='...'
+```
+
+To select a different credential file deliberately:
+
+```bash
+export MIADI_REVIEW_ENV_FILE='/path/to/private.env'
 ```
 
 The client defaults to:
@@ -210,7 +218,7 @@ Use `cd_command` to navigate directly to the export folder. The absolute file li
 4. For AI creation, report `reused` when present; if true, say clearly that no new review was generated.
 5. A record with version `0`, no versions, or a public `404` is incomplete—not a successful review.
 6. AI creation retries once by default after a timeout or incomplete response; use `--attempts 1..3` to control this. Direct Markdown import is submitted once to avoid duplicate manual versions.
-7. On `401`, ask the operator to refresh `MIADI_REVIEW_TOKEN` in their shell; never ask them to paste it into chat.
+7. On `401`, report that `MIADI_REVIEW_TOKEN` must be refreshed in the process environment or configured credential file; never ask the operator to paste it into chat.
 8. Preserve prior versions unless the user explicitly requests permanent deletion. For deletion, require exact review-ID confirmation and report `versions_deleted`.
 
 ## Safety boundary

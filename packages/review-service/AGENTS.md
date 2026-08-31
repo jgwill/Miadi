@@ -1,1 +1,1 @@
-Miadi Review skill: `/home/mia/.agents/skills/miadi-review/SKILL.md`
+Miadi Review skill: `skills/miadi-review/SKILL.md` from this package root. On Ilex, Pi discovers the same live source through `~/.pi/agent/skills/miadi-review`; keep that entry as a symlink rather than copying the skill.

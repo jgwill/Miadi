@@ -4,6 +4,11 @@
 
 ---
 
+## Intent and potential usage for discussion and implementation
+
+<agent put what we need in here that relates to episode 339, 340 and maybe more...>
+
+
 ## Narrative Breakdown & Core Aspects
 
 ### 1. Beyond Isolated Agent Instances

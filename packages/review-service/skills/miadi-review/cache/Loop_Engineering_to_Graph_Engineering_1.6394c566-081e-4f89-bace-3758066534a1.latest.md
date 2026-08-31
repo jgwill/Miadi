@@ -3,6 +3,11 @@
 > Source: **Loop Engineering to Graph Engineering** — SuonRym
 > https://youtu.be/BOOfy3Yshtw
 
+
+## Intent and Buzzword subject
+
+When looking at `https://www.youtube.com/watch?v=VQy50fuxI34`, Dan names it right, it is not true engineering to talk about "Loop engineering", it's "Pipeline Engineering".  I am expecting to get from this review some discussion material that would make our systems implement and leverage Graph Engineering not just some talking about it.
+
 ## Summary
 
 Boris Cherny and Mark Papermaster discuss the rapid shift from manually writing code to directing increasingly autonomous AI systems. The useful engineering lesson is not the fashionable idea of putting agents into indefinite “loops,” but the systematic removal of bottlenecks through goal-directed workflows, explicit task decomposition, verification, and coordination among specialized agents. For Miadi and the Medicine Wheel, this supports moving beyond vague loop engineering toward graph engineering: representing goals, dependencies, decisions, validation, and action as a navigable structure whose paths lead to measurable outcomes.

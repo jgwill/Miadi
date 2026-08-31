@@ -244,6 +244,7 @@ class MiadiReviewTests(unittest.TestCase):
             self.assertEqual(list(cache.glob("*/*.md")), [])
             self.assertTrue((cache / "manifest.json").is_file())
             self.assertEqual(manifest["download_mode"], "latest-only")
+            self.assertEqual(manifest["cache_dir"], ".")
             self.assertEqual(manifest["review_count"], 2)
             self.assertEqual(manifest["markdown_file_count"], 1)
             self.assertEqual(manifest["pending_review_count"], 1)
@@ -352,8 +353,11 @@ class MiadiReviewTests(unittest.TestCase):
 
     def test_cached_markdown_url_section_is_added_once(self):
         cached = miadi_review.cached_markdown_with_url(
-            "# Review\n", "Article [One]", "https://example.test/review/id"
+            "# Review\r\n\r\nBody\r\n",
+            "Article [One]",
+            "https://example.test/review/id",
         )
+        self.assertNotIn("\r", cached)
         self.assertEqual(cached.count("## Online Review"), 1)
         self.assertTrue(
             cached.endswith(
@@ -380,6 +384,37 @@ class MiadiReviewTests(unittest.TestCase):
                     page_size=50,
                     timeout=10.0,
                 )
+
+    def test_loads_token_from_dotenv_without_executing_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            env_file = Path(directory) / ".env"
+            env_file.write_text(
+                "IGNORED=value\nexport MIADI_REVIEW_TOKEN=“dotenv-token”\n",
+                encoding="utf-8",
+            )
+            with mock.patch.dict(
+                os.environ,
+                {"MIADI_REVIEW_ENV_FILE": str(env_file)},
+                clear=True,
+            ):
+                self.assertEqual(miadi_review.require_token(), "dotenv-token")
+
+    def test_process_environment_token_precedes_dotenv(self):
+        with tempfile.TemporaryDirectory() as directory:
+            env_file = Path(directory) / ".env"
+            env_file.write_text(
+                "MIADI_REVIEW_TOKEN=dotenv-token\n",
+                encoding="utf-8",
+            )
+            with mock.patch.dict(
+                os.environ,
+                {
+                    "MIADI_REVIEW_TOKEN": "process-token",
+                    "MIADI_REVIEW_ENV_FILE": str(env_file),
+                },
+                clear=True,
+            ):
+                self.assertEqual(miadi_review.require_token(), "process-token")
 
     def test_rejects_non_ascii_token_without_disclosing_it(self):
         with mock.patch.dict(
