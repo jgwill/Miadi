@@ -9,6 +9,11 @@ status: draft
 ---
 Episodes:   {{ miadi-chronicle://339 }} and inspired devops from :  {{ miadi-chronicle://333 }}
 
+----
+ISSUES
+----
+STATUS: this is an interesting project or at least it sounded like a good project I've set it up so far and it's a mediocre experience the actual memory or our chat history or the windows that the agent has when it works. it's enough to start weight and see what would happen but the whole user interface and the whole experience and what it envision in terms of what could be possible it is just amazing. I found a potential extension to have the agent having their own community and being capable of posting and replying to each other or something really amazing for the future but for right now I don't think this is going to be what I should be using.  Pi-to-Pi Miadi review might be more it.  One or many pi on mobile and on desktop/server doong work and talking to rach other would be a good start.
+
 
 ---
 inquiry-weave:

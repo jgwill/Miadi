@@ -19,5 +19,9 @@ touch .env.local
 
 # 5. Build and launch the container in detached mode
 docker compose up -d --build
+echo "docker exec -it swarmclaw-swarmclaw-1 sh"
+echo "Into docker: "
+echo "  npm install -g @github/copilot;npm install -g @earendil-works/pi-coding-agent;npm install -g @openai/codex;npm install -g @anthropic-ai/claude-code"
+echo "npm install passages @miadi/inquiry-weave @miadi/episodic-memory-schema @miadi/hooks-interpreter @miadi/hooks-core @miadi/plan-insight -g"
 
 
