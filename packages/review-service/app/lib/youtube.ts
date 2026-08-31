@@ -38,6 +38,33 @@ export function canonicalUrl(videoId: string): string {
 }
 
 /**
+ * Canonical short form used when STORING a video URL, so every saved review
+ * references the same URL shape: https://youtu.be/<id>
+ */
+export function shortUrl(videoId: string): string {
+  return `https://youtu.be/${videoId}`
+}
+
+/**
+ * Scans only the first `maxLines` lines of free text for the FIRST YouTube
+ * video reference and returns its 11-char id. Intentionally shallow: a video
+ * linked deeper in the review body (e.g. "see also" at the end) must not be
+ * mistaken for the review's subject. Supports youtu.be, watch?v=, shorts,
+ * embed, and live URLs, with or without a scheme/www.
+ */
+export function findVideoIdInText(text: string, maxLines = 5): string | null {
+  const scope = text.split(/\r?\n/).slice(0, maxLines).join("\n")
+  const re =
+    /(?:https?:\/\/)?(?:www\.)?(?:youtu\.be\/([a-zA-Z0-9_-]{11})|youtube\.com\/(?:watch\?[^\s)]*\bv=([a-zA-Z0-9_-]{11})|(?:shorts|embed|live)\/([a-zA-Z0-9_-]{11})))/gi
+  let m: RegExpExecArray | null
+  while ((m = re.exec(scope))) {
+    const id = m[1] || m[2] || m[3]
+    if (id) return id
+  }
+  return null
+}
+
+/**
  * Lightweight metadata via YouTube's public oEmbed endpoint. This is a plain
  * JSON endpoint that is NOT IP-blocked the way caption scraping is, so it works
  * from datacenter IPs. Returns null fields if it fails — Gemini can still infer

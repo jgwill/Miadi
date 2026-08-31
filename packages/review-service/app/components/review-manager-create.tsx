@@ -41,11 +41,10 @@ export function ReviewManagerCreate() {
 
       <label className="flex flex-col gap-1.5">
         <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-          YouTube URL or video ID
+          YouTube URL or video ID (optional)
         </span>
         <input
           name="url"
-          required
           placeholder="https://youtu.be/..."
           className="h-11 rounded-md border border-border bg-background px-3 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
@@ -65,8 +64,10 @@ export function ReviewManagerCreate() {
       </label>
 
       <p className="text-xs leading-relaxed text-muted-foreground">
-        The title is taken from the first Markdown heading. Submitting an existing
-        video adds a new version to it.
+        The title is taken from the first line. If the URL field is empty, the
+        video link is detected from the first few lines of the Markdown &mdash; if
+        none is found there, you&apos;ll need to fill in the URL. Submitting an
+        existing video adds a new version to it.
       </p>
 
       <div className="flex gap-2">

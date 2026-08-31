@@ -17,12 +17,14 @@ const UUID_RE =
 // flexbox gap, and no required JavaScript. This guarantees the reading page
 // renders on old browser engines like Kobo/Kindle as well as modern ones.
 //
-// Dark theme is the default (preferred). Light-preferring devices get the paper
-// look via a prefers-color-scheme override, and print is forced to white.
+// Light "paper" is the DEFAULT so e-ink readers (Kobo/Kindle) — which are
+// reflective and often ignore prefers-color-scheme entirely — always get a
+// readable white page. Dark is applied only when a device explicitly requests
+// it via prefers-color-scheme: dark (e.g. a phone in dark mode). Print is white.
 const READER_CSS = `
 .miadi-reader {
-  background: #0f1115;
-  color: #e6e6e3;
+  background: #fbfbf9;
+  color: #1a1a1a;
   min-height: 100vh;
   margin: 0;
   padding: 0;
@@ -40,7 +42,7 @@ const READER_CSS = `
   font-size: 0.75rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #6bb6e8;
+  color: #1d4e74;
   margin: 0 0 0.75rem;
 }
 .miadi-title {
@@ -48,23 +50,23 @@ const READER_CSS = `
   line-height: 1.2;
   font-weight: 700;
   margin: 0 0 1rem;
-  color: #f5f5f2;
+  color: #111111;
 }
 .miadi-meta {
   font-family: "Courier New", Courier, monospace;
   font-size: 0.75rem;
-  color: #9a9a94;
+  color: #555555;
   margin: 0 0 1.25rem;
   padding: 0;
 }
-.miadi-meta span { color: #e6e6e3; }
+.miadi-meta span { color: #1a1a1a; }
 .miadi-actions { margin: 0 0 1.5rem; }
 .miadi-actions a,
 .miadi-btn {
   display: inline-block;
-  border: 1px solid #363b44;
-  background: #191c22;
-  color: #6bb6e8;
+  border: 1px solid #c9c7c0;
+  background: #ffffff;
+  color: #1d4e74;
   font-family: Georgia, serif;
   font-size: 0.95rem;
   text-decoration: none;
@@ -74,7 +76,7 @@ const READER_CSS = `
   cursor: pointer;
 }
 .miadi-versions {
-  border-top: 1px solid #2a2e35;
+  border-top: 1px solid #e2e0d8;
   padding-top: 1rem;
   margin-bottom: 1.5rem;
   font-family: "Courier New", Courier, monospace;
@@ -83,90 +85,90 @@ const READER_CSS = `
 .miadi-versions a {
   display: inline-block;
   text-decoration: none;
-  color: #6bb6e8;
-  border: 1px solid #363b44;
+  color: #1d4e74;
+  border: 1px solid #c9c7c0;
   padding: 0.3rem 0.7rem;
   margin: 0 0.4rem 0.4rem 0;
   border-radius: 4px;
 }
 .miadi-versions a.active {
-  background: #2b6ea0;
+  background: #1d4e74;
   color: #ffffff;
-  border-color: #2b6ea0;
+  border-color: #1d4e74;
 }
 .miadi-doc { font-size: 1.08rem; }
 .miadi-doc h1 {
   font-size: 1.6rem;
   line-height: 1.25;
   margin: 2rem 0 1rem;
-  color: #f5f5f2;
+  color: #111111;
 }
 .miadi-doc h2 {
   font-family: "Courier New", Courier, monospace;
   font-size: 0.8rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #6bb6e8;
-  border-bottom: 1px solid #2a2e35;
+  color: #1d4e74;
+  border-bottom: 1px solid #e2e0d8;
   padding-bottom: 0.4rem;
   margin: 2.5rem 0 1rem;
 }
-.miadi-doc h3 { font-size: 1.2rem; margin: 1.75rem 0 0.6rem; color: #f5f5f2; }
+.miadi-doc h3 { font-size: 1.2rem; margin: 1.75rem 0 0.6rem; color: #111111; }
 .miadi-doc p { margin: 0 0 1rem; }
 .miadi-doc ul { margin: 0 0 1.25rem; padding-left: 1.2rem; }
 .miadi-doc li { margin: 0 0 0.6rem; }
-.miadi-doc strong { color: #f5f5f2; }
-.miadi-doc a { color: #6bb6e8; word-break: break-word; }
+.miadi-doc strong { color: #111111; }
+.miadi-doc a { color: #1d4e74; word-break: break-word; }
 .miadi-doc blockquote {
-  border-left: 3px solid #2b6ea0;
+  border-left: 3px solid #1d4e74;
   margin: 0 0 1.25rem;
   padding: 0.25rem 0 0.25rem 1rem;
-  color: #9a9a94;
+  color: #555555;
   font-family: "Courier New", Courier, monospace;
   font-size: 0.9rem;
 }
 .miadi-doc code {
   font-family: "Courier New", Courier, monospace;
-  background: #191c22;
+  background: #f0efe9;
   padding: 0.1rem 0.3rem;
   border-radius: 3px;
   font-size: 0.9em;
 }
 .miadi-doc pre {
-  background: #191c22;
+  background: #f0efe9;
   padding: 1rem;
   border-radius: 4px;
   overflow-x: auto;
 }
 .miadi-doc pre code { background: none; padding: 0; }
 .miadi-footer {
-  border-top: 1px solid #2a2e35;
+  border-top: 1px solid #e2e0d8;
   margin-top: 2.5rem;
   padding-top: 1rem;
   font-family: "Courier New", Courier, monospace;
   font-size: 0.75rem;
-  color: #9a9a94;
+  color: #555555;
 }
-.miadi-footer span { color: #e6e6e3; word-break: break-all; }
-@media (prefers-color-scheme: light) {
-  .miadi-reader { background: #fbfbf9; color: #1a1a1a; }
-  .miadi-eyebrow { color: #1d4e74; }
-  .miadi-title { color: #111111; }
-  .miadi-meta { color: #555555; }
-  .miadi-meta span { color: #1a1a1a; }
+.miadi-footer span { color: #1a1a1a; word-break: break-all; }
+@media (prefers-color-scheme: dark) {
+  .miadi-reader { background: #0f1115; color: #e6e6e3; }
+  .miadi-eyebrow { color: #6bb6e8; }
+  .miadi-title { color: #f5f5f2; }
+  .miadi-meta { color: #9a9a94; }
+  .miadi-meta span { color: #e6e6e3; }
   .miadi-actions a, .miadi-btn {
-    border-color: #c9c7c0; background: #ffffff; color: #1d4e74;
+    border-color: #363b44; background: #191c22; color: #6bb6e8;
   }
-  .miadi-versions { border-top-color: #e2e0d8; }
-  .miadi-versions a { color: #1d4e74; border-color: #c9c7c0; }
-  .miadi-versions a.active { background: #1d4e74; color: #ffffff; border-color: #1d4e74; }
-  .miadi-doc h1, .miadi-doc h3, .miadi-doc strong { color: #111111; }
-  .miadi-doc h2 { color: #1d4e74; border-bottom-color: #e2e0d8; }
-  .miadi-doc a { color: #1d4e74; }
-  .miadi-doc blockquote { border-left-color: #1d4e74; color: #555555; }
-  .miadi-doc code, .miadi-doc pre { background: #f0efe9; }
-  .miadi-footer { border-top-color: #e2e0d8; color: #555555; }
-  .miadi-footer span { color: #1a1a1a; }
+  .miadi-versions { border-top-color: #2a2e35; }
+  .miadi-versions a { color: #6bb6e8; border-color: #363b44; }
+  .miadi-versions a.active { background: #2b6ea0; color: #ffffff; border-color: #2b6ea0; }
+  .miadi-doc h1, .miadi-doc h3, .miadi-doc strong { color: #f5f5f2; }
+  .miadi-doc h2 { color: #6bb6e8; border-bottom-color: #2a2e35; }
+  .miadi-doc a { color: #6bb6e8; }
+  .miadi-doc blockquote { border-left-color: #2b6ea0; color: #9a9a94; }
+  .miadi-doc code, .miadi-doc pre { background: #191c22; }
+  .miadi-footer { border-top-color: #2a2e35; color: #9a9a94; }
+  .miadi-footer span { color: #e6e6e3; }
 }
 @media print {
   .miadi-actions, .miadi-versions { display: none; }

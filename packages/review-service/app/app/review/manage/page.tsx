@@ -60,13 +60,17 @@ export default async function ReviewManagePage({
             <CheckCircle2 className="size-4 text-primary" aria-hidden="true" />
             {query.saved && `Saved as version ${query.saved}.`}
             {query.deleted && `Review deleted with ${query.deleted} version(s).`}
-            {query.error && "The requested operation could not be completed."}
+            {query.error === "missing-video" &&
+              "No YouTube link found in the first lines of the review. Add the video URL in the field above."}
+            {query.error &&
+              query.error !== "missing-video" &&
+              "The requested operation could not be completed."}
           </div>
         )}
 
         <ReviewManagerCreate />
 
-        {selected && latest ? (
+        {reviews.length > 0 ? (
           <div className="flex flex-col gap-6 lg:flex-row">
             <aside className="flex w-full shrink-0 flex-col gap-2 lg:w-72">
               <h2 className="sr-only">Stored reviews</h2>
@@ -77,18 +81,30 @@ export default async function ReviewManagePage({
                   title={review.title ?? "Untitled review"}
                   subtitle={review.video_id ?? review.id}
                   version={review.latest_version}
-                  active={review.id === selected.id}
+                  active={review.id === selected?.id}
                 />
               ))}
             </aside>
 
-            <ReviewManagerEditor
-              key={`${selected.id}-${latest.version}`}
-              id={selected.id}
-              title={latest.title ?? selected.title ?? "Untitled review"}
-              version={latest.version}
-              markdown={latest.markdown}
-            />
+            {selected && latest ? (
+              <ReviewManagerEditor
+                key={`${selected.id}-${latest.version}`}
+                id={selected.id}
+                title={latest.title ?? selected.title ?? "Untitled review"}
+                version={latest.version}
+                markdown={latest.markdown}
+              />
+            ) : (
+              <section className="flex min-h-64 min-w-0 flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-card px-6 text-center">
+                <BookOpen className="size-8 text-muted-foreground" aria-hidden="true" />
+                <div>
+                  <h2 className="font-serif text-xl font-semibold">Select a review</h2>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    This review has no stored version content yet. Select another review or create a new one.
+                  </p>
+                </div>
+              </section>
+            )}
           </div>
         ) : (
           <section className="flex min-h-96 flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-border bg-card text-center">

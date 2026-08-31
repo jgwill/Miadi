@@ -65,10 +65,19 @@ export async function getLatestVersion(reviewId: string): Promise<ReviewVersionR
 
 export async function listReviews(limit = 20, offset = 0) {
   return (await sql`
-    SELECT r.id, r.video_url, r.video_id, r.title, r.channel,
-           r.latest_version, r.created_at, r.updated_at
-    FROM reviews r
-    ORDER BY r.updated_at DESC
+  SELECT r.id, r.video_url, r.video_id,
+  COALESCE(
+    NULLIF(BTRIM(r.title), ''),
+    NULLIF(BTRIM(latest.title), ''),
+    NULLIF(BTRIM(latest.data->>'title'), ''),
+    'Untitled review'
+  ) AS title,
+  r.channel, r.latest_version, r.created_at, r.updated_at
+  FROM reviews r
+  LEFT JOIN review_versions latest
+    ON latest.review_id = r.id
+   AND latest.version = r.latest_version
+  ORDER BY r.updated_at DESC
     LIMIT ${limit} OFFSET ${offset}
   `) as ReviewRow[]
 }
@@ -251,7 +260,8 @@ export async function generateAndStoreVersion(
   const transcriptChars = transcript ? transcript.length : null
 
   // Resolved metadata: prefer oEmbed, then what the model identified.
-  const resolvedTitle = meta?.title || data.videoTitle || null
+  const resolvedTitle =
+    meta?.title || data.videoTitle || data.title || "Untitled review"
   const resolvedChannel = meta?.channel || data.channel || null
 
   const inserted = (await sql`

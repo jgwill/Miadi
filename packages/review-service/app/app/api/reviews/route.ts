@@ -3,6 +3,7 @@ import { getOrigin, reviewPath } from "@/lib/public-url"
 import { parseVideoId } from "@/lib/youtube"
 import {
   createReviewRow,
+  deleteReview,
   findReviewByVideoId,
   generateAndStoreVersion,
   getLatestVersion,
@@ -60,7 +61,11 @@ export async function POST(req: Request) {
           reused: true,
           version: latest?.version ?? existing.latest_version,
           model: latest?.model ?? null,
-          title: latest?.title ?? existing.title,
+          title:
+            latest?.title ??
+            latest?.data?.title ??
+            existing.title ??
+            "Untitled review",
           data: latest?.data ?? null,
           markdown: latest?.markdown ?? null,
           created_at: latest?.created_at ?? existing.created_at,
@@ -70,7 +75,24 @@ export async function POST(req: Request) {
     }
 
     const review = await createReviewRow(url)
-    const version = await generateAndStoreVersion(review, transcript)
+
+    // Generate the first version. If this fails (e.g. the model is overloaded),
+    // the review row would otherwise be left with no version content — an
+    // orphan that shows as "Untitled review / v0" and 404s when opened. Roll
+    // that row back so a failed generation never persists a broken review.
+    let version
+    try {
+      version = await generateAndStoreVersion(review, transcript)
+    } catch (genErr) {
+      await deleteReview(review.id).catch((cleanupErr) => {
+        console.log(
+          "[v0] failed to roll back empty review:",
+          (cleanupErr as Error).message,
+        )
+      })
+      throw genErr
+    }
+
     const path = reviewPath(review.id)
 
     return Response.json(

@@ -8,8 +8,8 @@ import {
   importMarkdownVersion,
   storeEditedVersion,
 } from "@/lib/reviews-store"
-import { extractMarkdownTitle } from "@/lib/manual-import"
-import { parseVideoId, canonicalUrl } from "@/lib/youtube"
+import { extractFirstLineTitle, extractMarkdownTitle } from "@/lib/manual-import"
+import { parseVideoId, findVideoIdInText, shortUrl } from "@/lib/youtube"
 import { requirePortalAuthorization } from "@/lib/portal-auth"
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -17,17 +17,29 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3
 export async function createReview(formData: FormData) {
   await requirePortalAuthorization()
 
-  const url = String(formData.get("url") ?? "")
+  const url = String(formData.get("url") ?? "").trim()
   const markdown = String(formData.get("markdown") ?? "")
-  const videoId = parseVideoId(url)
 
-  if (!videoId || !markdown.trim()) {
+  if (!markdown.trim()) {
     redirect("/review/manage?error=invalid-create")
   }
 
-  const title = extractMarkdownTitle(markdown) ?? "Untitled review"
+  // Resolve the video id: prefer the URL field, otherwise scan only the first
+  // few lines of the markdown so a video linked later in the body is ignored.
+  const videoId = (url ? parseVideoId(url) : null) ?? findVideoIdInText(markdown, 5)
+
+  if (!videoId) {
+    redirect("/review/manage?error=missing-video")
+  }
+
+  // First line is the title by convention; fall back to any H1, then a default.
+  const title =
+    extractFirstLineTitle(markdown) ??
+    extractMarkdownTitle(markdown) ??
+    "Untitled review"
+
   const { review, version } = await importMarkdownVersion({
-    videoUrl: canonicalUrl(videoId),
+    videoUrl: shortUrl(videoId),
     videoId,
     markdown,
     title,

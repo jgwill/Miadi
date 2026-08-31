@@ -22,6 +22,24 @@ export function extractMarkdownTitle(markdown: string): string | null {
   return null
 }
 
+/**
+ * Title convention for manually-entered reviews: the FIRST non-empty line is
+ * the title. Strips any leading Markdown heading markers (`#`) and trailing
+ * closing hashes so both "# My title" and "My title" yield "My title".
+ */
+export function extractFirstLineTitle(markdown: string): string | null {
+  for (const raw of markdown.split(/\r?\n/)) {
+    const line = raw.trim()
+    if (!line) continue
+    const cleaned = line
+      .replace(/^#{1,6}\s*/, "")
+      .replace(/\s*#*\s*$/, "")
+      .trim()
+    return cleaned || null
+  }
+  return null
+}
+
 export function isNonEmptyMarkdown(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0
 }
