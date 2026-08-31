@@ -10,7 +10,9 @@
  */
 
 import { AttentionPanel, type AttentionSubmitResult } from "@miadi/attention-ui"
+import "@miadi/attention-ui/styles.css"
 import { useRouter } from "next/navigation"
+import { useMemo } from "react"
 import type { AttentionItem } from "../lib/attention"
 import { FONT_MONO, PALETTE } from "../lib/theme"
 
@@ -24,6 +26,12 @@ export function EpisodeAttention({
   parseError?: string
 }) {
   const router = useRouter()
+  // The room already names its episode. Keep that identity in the HTTP adapter,
+  // but omit the repeated folder slug from each visual row—especially on phones.
+  const roomItems = useMemo(
+    () => items.map((item) => ({ ...item, episode: undefined })),
+    [items],
+  )
 
   const answer = async (item: AttentionItem, text: string): Promise<AttentionSubmitResult> => {
     const headers: Record<string, string> = { "content-type": "application/json" }
@@ -57,7 +65,7 @@ export function EpisodeAttention({
   return (
     <div style={{ marginTop: 18 }}>
       <AttentionPanel
-        items={items}
+        items={roomItems}
         parseError={parseError}
         onAnswer={answer}
         onAnswered={() => router.refresh()}

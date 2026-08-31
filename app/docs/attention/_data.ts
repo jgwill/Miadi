@@ -9,14 +9,14 @@
  * the four changes.
  */
 
-export const TRANSCRIBED_ON = "2026-08-27"
+export const TRANSCRIBED_ON = "2026-08-30"
 
 export const STATUS: { label: string; value: string }[] = [
   { label: "Store", value: "attention.json at an episode folder's root" },
   { label: "Contract", value: "@miadi/episodic-memory-schema 0.8.0" },
   { label: "Verbs", value: "passages attention add · answer · list · sync" },
   { label: "Schema", value: "chronicle.attention.v1" },
-  { label: "Human UI", value: "@miadi/attention-ui 0.1.0" },
+  { label: "Human UI", value: "@miadi/attention-ui 0.1.1" },
   { label: "Agent UI", value: "inquiry-weave-mcp · list · get · answer" },
 ]
 
@@ -62,8 +62,8 @@ export const OWNERS: Owner[] = [
   },
   {
     owner: "@miadi/attention-ui",
-    owns: "The transport-free React interaction. Items and an onAnswer callback enter; review/context/answer lifecycle renders. No URL, token, root, or wheel address is embedded, so other hosts can reuse it.",
-    file: "packages/attention-ui/src/attention-panel.tsx",
+    owns: "The transport-free React interaction and responsive stylesheet. Items and an onAnswer callback enter; review/context/answer lifecycle, touch layout, focus, validation, durable attention identity, and draft continuity render. No URL, token, root, or wheel address is embedded, so other hosts can reuse it.",
+    file: "packages/attention-ui/src/attention-panel.tsx · attention-panel.css",
   },
   {
     owner: "app/chronicle",

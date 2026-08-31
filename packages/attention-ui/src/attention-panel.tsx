@@ -1,7 +1,7 @@
 "use client"
 
-import { useMemo, useState } from "react"
-import type { FormEvent } from "react"
+import { useId, useMemo, useState } from "react"
+import type { CSSProperties, FormEvent } from "react"
 
 export interface AttentionContextView {
   ref: string
@@ -48,7 +48,10 @@ export interface AttentionPanelLabels {
   viewDecision?: string
   close?: string
   context?: string
+  noContext?: string
+  identity?: string
   answer?: string
+  emptyAnswer?: string
   placeholder?: string
   confirm?: string
   submitting?: string
@@ -79,6 +82,14 @@ const DEFAULT_THEME: AttentionPanelTheme = {
   mono: "ui-monospace, SFMono-Regular, Menlo, monospace",
 }
 
+type AttentionPanelStyle = CSSProperties & {
+  "--attention-accent": string
+}
+
+function safeDomToken(value: string): string {
+  return value.replace(/[^A-Za-z0-9_-]/g, "-")
+}
+
 export function AttentionPanel<T extends AttentionDecisionItem>({
   items,
   onAnswer,
@@ -91,6 +102,7 @@ export function AttentionPanel<T extends AttentionDecisionItem>({
   disabled = false,
 }: AttentionPanelProps<T>) {
   const theme = { ...DEFAULT_THEME, ...themeInput }
+  const instanceId = safeDomToken(useId())
   const [activeKey, setActiveKey] = useState<string | null>(null)
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState<string | null>(null)
@@ -99,10 +111,19 @@ export function AttentionPanel<T extends AttentionDecisionItem>({
     () => [...items].sort((a, b) => (a.state === b.state ? 0 : a.state === "open" ? -1 : 1)),
     [items],
   )
+  const panelStyle: AttentionPanelStyle = {
+    "--attention-accent": theme.accent,
+    border: `1px solid ${theme.accent}55`,
+    borderLeft: `4px solid ${theme.accent}`,
+    borderRadius: 10,
+    background: `${theme.accent}0d`,
+    padding: "12px 16px",
+  }
 
   if (items.length === 0 && !parseError) return null
 
   const keyOf = (item: T) => `${item.episode ?? "episode"}:${item.id}`
+  const answerInputId = (key: string) => `${instanceId}-answer-${safeDomToken(key)}`
   const submit = async (event: FormEvent, item: T) => {
     event.preventDefault()
     const key = keyOf(item)
@@ -110,8 +131,9 @@ export function AttentionPanel<T extends AttentionDecisionItem>({
     if (!answer) {
       setFeedback((current) => ({
         ...current,
-        [key]: { tone: "warn", message: labels?.placeholder ?? "Write an answer first." },
+        [key]: { tone: "warn", message: labels?.emptyAnswer ?? "Write an answer before recording it." },
       }))
+      requestAnimationFrame(() => document.getElementById(answerInputId(key))?.focus())
       return
     }
     setSubmitting(key)
@@ -147,31 +169,32 @@ export function AttentionPanel<T extends AttentionDecisionItem>({
       className={className ?? "attention-panel"}
       data-attention-count={items.length}
       aria-label={labels?.title ?? "Needs attention"}
-      style={{
-        border: `1px solid ${theme.accent}55`,
-        borderLeft: `4px solid ${theme.accent}`,
-        borderRadius: 10,
-        background: `${theme.accent}0d`,
-        padding: "12px 16px",
-      }}
+      style={panelStyle}
     >
-      <div className="attention-panel-heading" style={{ fontSize: 14, fontWeight: 800, color: theme.text, marginBottom: 8 }}>
+      <h2 className="attention-panel-heading" style={{ fontSize: 14, fontWeight: 800, color: theme.text, margin: "0 0 8px" }}>
         {labels?.title ?? "Needs attention"}
-        <span style={{ fontFamily: theme.mono, fontSize: 11, fontWeight: 400, color: theme.muted, marginLeft: 8 }}>
-          {items.filter((item) => item.state === "open").length} open · {labels?.openSuffix ?? "select one to review and answer"}
+        <span className="attention-panel-heading-meta" style={{ fontFamily: theme.mono, fontSize: 11, fontWeight: 400, color: theme.muted, marginLeft: 8 }}>
+          {items.filter((item) => item.state === "open").length} open · {labels?.openSuffix ?? "choose one to review and answer"}
         </span>
-      </div>
+      </h2>
       {parseError ? (
         <div role="alert" className="attention-panel-parse-error" style={{ fontFamily: theme.mono, fontSize: 11.5, color: theme.accent, marginBottom: 8 }}>
           attention.json exists but could not be read: {parseError}
         </div>
       ) : null}
       <ul className="attention-panel-items" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 9 }}>
-        {ordered.map((item) => {
+        {ordered.map((item, index) => {
           const key = keyOf(item)
           const open = item.state === "open"
           const active = activeKey === key
           const itemFeedback = feedback[key]
+          const dialogueId = `${instanceId}-dialogue-${index}`
+          const questionId = `${instanceId}-question-${index}`
+          const inputId = answerInputId(key)
+          const invariantId = `${instanceId}-invariant-${index}`
+          const counterId = `${instanceId}-counter-${index}`
+          const feedbackId = `${instanceId}-feedback-${index}`
+          const draft = drafts[key] ?? ""
           return (
             <li
               key={key}
@@ -180,18 +203,19 @@ export function AttentionPanel<T extends AttentionDecisionItem>({
               data-attention-state={item.state}
               style={{ opacity: open ? 1 : 0.62, borderTop: `1px solid ${theme.border}`, paddingTop: 9 }}
             >
-              <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+              <div className="attention-panel-item-row" style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
                 <button
                   type="button"
                   className="attention-panel-summary"
                   aria-expanded={active}
+                  aria-controls={dialogueId}
                   onClick={() => setActiveKey(active ? null : key)}
                   style={{ flex: 1, minWidth: 0, padding: 0, border: 0, background: "transparent", color: "inherit", textAlign: "left", cursor: "pointer" }}
                 >
                   <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
-                    <span style={{ fontSize: 13.5, fontWeight: 650, color: theme.text }}>{item.question}</span>
-                    {item.episode ? <span style={{ fontFamily: theme.mono, fontSize: 10.5, color: theme.muted }}>{item.episode}</span> : null}
-                    {item.asked ? <span style={{ fontFamily: theme.mono, fontSize: 10.5, color: theme.muted }}>{item.asked}</span> : null}
+                    <span id={questionId} className="attention-panel-question" style={{ fontSize: 13.5, fontWeight: 650, color: theme.text }}>{item.question}</span>
+                    {item.episode ? <span className="attention-panel-meta" translate="no" style={{ fontFamily: theme.mono, fontSize: 10.5, color: theme.muted }}>{item.episode}</span> : null}
+                    {item.asked ? <time className="attention-panel-meta" dateTime={item.asked} style={{ fontFamily: theme.mono, fontSize: 10.5, color: theme.muted }}>{item.asked}</time> : null}
                     {!open ? (
                       <span style={{ fontFamily: theme.mono, fontSize: 10.5, color: theme.muted }}>
                         answered{item.answered_at ? ` ${item.answered_at}` : ""}
@@ -209,15 +233,29 @@ export function AttentionPanel<T extends AttentionDecisionItem>({
                 <button
                   type="button"
                   className="attention-panel-toggle"
+                  aria-expanded={active}
+                  aria-controls={dialogueId}
+                  aria-label={`${active ? labels?.close ?? "Close" : open ? labels?.review ?? "Review & Answer" : labels?.viewDecision ?? "View Decision"}: ${item.question}`}
                   onClick={() => setActiveKey(active ? null : key)}
                   style={{ fontFamily: theme.mono, fontSize: 10.5, color: open ? theme.accent : theme.muted, background: theme.card, border: `1px solid ${open ? `${theme.accent}66` : theme.border}`, borderRadius: 6, padding: "5px 8px", cursor: "pointer", whiteSpace: "nowrap" }}
                 >
-                  {active ? labels?.close ?? "Close" : open ? labels?.review ?? "Review & answer" : labels?.viewDecision ?? "View decision"}
+                  {active ? labels?.close ?? "Close" : open ? labels?.review ?? "Review & Answer" : labels?.viewDecision ?? "View Decision"}
                 </button>
               </div>
 
               {active ? (
-                <div className="attention-panel-dialogue" style={{ marginTop: 10, padding: 12, borderRadius: 8, background: theme.card, border: `1px solid ${theme.border}` }}>
+                <div
+                  id={dialogueId}
+                  role="region"
+                  aria-labelledby={questionId}
+                  aria-busy={submitting === key}
+                  className="attention-panel-dialogue"
+                  style={{ marginTop: 10, padding: 12, borderRadius: 8, background: theme.card, border: `1px solid ${theme.border}` }}
+                >
+                  <div className="attention-panel-identity" style={{ display: "flex", alignItems: "baseline", gap: 7, flexWrap: "wrap", marginBottom: 10, fontFamily: theme.mono, fontSize: 10.5, color: theme.muted }}>
+                    <span>{labels?.identity ?? "Attention ID"}</span>
+                    <code translate="no" style={{ color: theme.textDim }}>{item.id}</code>
+                  </div>
                   {item.context?.length ? (
                     <div className="attention-panel-context" style={{ display: "grid", gap: 8, marginBottom: open ? 12 : 0 }}>
                       <div style={{ fontFamily: theme.mono, fontSize: 10.5, color: theme.muted, textTransform: "uppercase", letterSpacing: "0.08em" }}>
@@ -236,34 +274,54 @@ export function AttentionPanel<T extends AttentionDecisionItem>({
                         </details>
                       ))}
                     </div>
-                  ) : null}
+                  ) : (
+                    <div className="attention-panel-no-context" style={{ marginBottom: open ? 12 : 0, fontSize: 12, color: theme.muted }}>
+                      {labels?.noContext ?? "No cited context was attached. Use the question and its unlocks statement as the decision boundary."}
+                    </div>
+                  )}
 
                   {open ? (
                     <form className="attention-panel-form" onSubmit={(event) => void submit(event, item)}>
-                      <label htmlFor={`attention-answer-${key}`} style={{ display: "block", fontSize: 12, fontWeight: 700, color: theme.text, marginBottom: 5 }}>
+                      <label htmlFor={inputId} style={{ display: "block", fontSize: 12, fontWeight: 700, color: theme.text, marginBottom: 5 }}>
                         {labels?.answer ?? "Your answer — this becomes part of the record"}
                       </label>
                       <textarea
-                        id={`attention-answer-${key}`}
-                        value={drafts[key] ?? ""}
-                        onChange={(event) => setDrafts((current) => ({ ...current, [key]: event.target.value }))}
+                        id={inputId}
+                        name={`attention-answer-${item.id}`}
+                        autoComplete="off"
+                        aria-describedby={`${invariantId} ${counterId}${itemFeedback?.message ? ` ${feedbackId}` : ""}`}
+                        value={draft}
+                        onChange={(event) => {
+                          const value = event.target.value
+                          setDrafts((current) => ({ ...current, [key]: value }))
+                          if (value.trim() && feedback[key]?.tone === "warn") {
+                            setFeedback((current) => {
+                              const next = { ...current }
+                              delete next[key]
+                              return next
+                            })
+                          }
+                        }}
                         maxLength={answerMaxLength}
                         rows={4}
                         disabled={disabled || submitting === key}
                         placeholder={labels?.placeholder ?? "Give the word that releases this held decision…"}
                         style={{ width: "100%", resize: "vertical", boxSizing: "border-box", borderRadius: 7, border: `1px solid ${theme.border}`, background: theme.background, color: theme.text, padding: "9px 10px", fontFamily: "inherit", fontSize: 13, lineHeight: 1.45 }}
                       />
-                      <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between", marginTop: 8, flexWrap: "wrap" }}>
-                        <span style={{ fontFamily: theme.mono, fontSize: 10.5, color: theme.muted }}>
-                          {labels?.invariant ?? "File first · wheel verified when reachable · no silent overwrite"}
+                      <div className="attention-panel-form-actions" style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between", marginTop: 8, flexWrap: "wrap" }}>
+                        <span id={invariantId} style={{ fontFamily: theme.mono, fontSize: 10.5, color: theme.muted }}>
+                          {labels?.invariant ?? "Saved to this episode first · wheel sync verified when reachable · no silent overwrite"}
+                        </span>
+                        <span id={counterId} className="attention-panel-counter" style={{ fontFamily: theme.mono, fontSize: 10.5, color: theme.muted, fontVariantNumeric: "tabular-nums" }}>
+                          {draft.length} / {answerMaxLength}
                         </span>
                         <button
                           type="submit"
                           className="attention-panel-submit"
-                          disabled={disabled || submitting === key || !(drafts[key] ?? "").trim()}
-                          style={{ borderRadius: 6, border: `1px solid ${theme.accent}`, background: `${theme.accent}20`, color: theme.text, padding: "7px 11px", fontSize: 12, fontWeight: 700, cursor: submitting === key ? "wait" : "pointer", opacity: !(drafts[key] ?? "").trim() ? 0.5 : 1 }}
+                          disabled={disabled || submitting === key}
+                          style={{ borderRadius: 6, border: `1px solid ${theme.accent}`, background: `${theme.accent}20`, color: theme.text, padding: "7px 11px", fontSize: 12, fontWeight: 700, cursor: submitting === key ? "wait" : "pointer" }}
                         >
-                          {submitting === key ? labels?.submitting ?? "Recording…" : labels?.confirm ?? "Record this answer"}
+                          {submitting === key ? labels?.submitting ?? "Recording…" : labels?.confirm ?? "Record Answer"}
                         </button>
                       </div>
                     </form>
@@ -272,7 +330,7 @@ export function AttentionPanel<T extends AttentionDecisionItem>({
               ) : null}
 
               {itemFeedback?.message ? (
-                <div role={itemFeedback.tone === "warn" ? "alert" : "status"} className="attention-panel-feedback" style={{ marginTop: 7, fontSize: 12, color: itemFeedback.tone === "warn" ? theme.accent : theme.success }}>
+                <div id={feedbackId} role={itemFeedback.tone === "warn" ? "alert" : "status"} aria-live="polite" className="attention-panel-feedback" style={{ marginTop: 7, fontSize: 12, color: itemFeedback.tone === "warn" ? theme.accent : theme.success }}>
                   {itemFeedback.message}
                 </div>
               ) : null}

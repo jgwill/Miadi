@@ -188,6 +188,7 @@ export default function AttentionPage() {
             <p className="text-sm text-neutral-400 leading-relaxed">
               <Code size="sm">@miadi/attention-ui</Code> accepts items and an <Code size="sm">onAnswer</Code>{" "}
               callback. It owns no route or credential, so another page or product can restyle and reuse it.
+              Its optional stylesheet carries the responsive, keyboard-focus, and touch-target contract.
             </p>
           </div>
           <div className="bg-neutral-900/50 border border-neutral-800 rounded-xl p-4">
@@ -205,12 +206,18 @@ export default function AttentionPage() {
             </p>
           </div>
         </div>
+        <div className="overflow-x-auto rounded-lg border border-neutral-800 bg-neutral-900/60 p-4 mb-5">
+          <pre className="font-mono text-xs md:text-sm text-neutral-300 leading-relaxed">{`pnpm add @miadi/attention-ui
+
+import { AttentionPanel } from "@miadi/attention-ui"
+import "@miadi/attention-ui/styles.css"`}</pre>
+        </div>
         <p className="text-sm text-neutral-500 leading-relaxed">
           API, MCP, and <Code size="sm">passages attention answer</Code> converge on{" "}
           <Code size="sm">answerChronicleAttention</Code>. A caller supplies episode + item identity, never a
           filesystem path; malformed, already-answered, empty, concurrent, and episode-escaping writes refuse.
         </p>
-        <SpecRef path="packages/inquiry-weave/src/attention.ts · packages/inquiry-weave/src/mcp-server.ts · app/api/chronicle/attention/route.ts" />
+        <SpecRef path="packages/attention-ui/src/attention-panel.tsx · attention-panel.css · packages/inquiry-weave/src/attention.ts · packages/inquiry-weave/src/mcp-server.ts · app/api/chronicle/attention/route.ts" />
       </Section>
 
       <Section id="badge" eyebrow="Honesty on the surface" title="The badge that shows a disagreement">
@@ -357,7 +364,7 @@ passages attention add --episode 332 \\
           ))}
         </div>
         <div className="font-mono text-xs text-neutral-600">
-          @miadi/episodic-memory-schema 0.8.0 · passages 0.3.0 · @miadi/inquiry-weave 0.8.3 · @miadi/attention-ui 0.1.0 · transcribed{" "}
+          @miadi/episodic-memory-schema 0.8.0 · passages 0.3.0 · @miadi/inquiry-weave 0.8.3 · @miadi/attention-ui 0.1.1 · transcribed{" "}
           {TRANSCRIBED_ON}
         </div>
       </footer>
