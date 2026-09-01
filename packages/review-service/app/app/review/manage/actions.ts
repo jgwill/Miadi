@@ -72,7 +72,7 @@ export async function saveReviewEdit(formData: FormData) {
 
   revalidatePath("/review/manage")
   revalidatePath(`/review/${id}`)
-  redirect(`/review/manage?selected=${id}&saved=${version.version}`)
+  redirect(`/review/manage?selected=${id}&saved=${version.version}#editor`)
 }
 
 export async function deleteManagedReview(formData: FormData) {
