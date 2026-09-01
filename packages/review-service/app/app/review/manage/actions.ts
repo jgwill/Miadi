@@ -55,6 +55,7 @@ export async function saveReviewEdit(formData: FormData) {
 
   const id = String(formData.get("id") ?? "")
   const markdown = String(formData.get("markdown") ?? "")
+  const fullscreen = formData.get("fullscreen") === "1"
   if (!UUID_PATTERN.test(id) || !markdown.trim()) {
     redirect("/review/manage?error=invalid-edit")
   }
@@ -72,7 +73,10 @@ export async function saveReviewEdit(formData: FormData) {
 
   revalidatePath("/review/manage")
   revalidatePath(`/review/${id}`)
-  redirect(`/review/manage?selected=${id}&saved=${version.version}#editor`)
+  const fullscreenQuery = fullscreen ? "&fullscreen=1" : ""
+  redirect(
+    `/review/manage?selected=${id}&saved=${version.version}${fullscreenQuery}#editor`,
+  )
 }
 
 export async function deleteManagedReview(formData: FormData) {

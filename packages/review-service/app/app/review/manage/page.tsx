@@ -22,6 +22,7 @@ export default async function ReviewManagePage({
     saved?: string
     deleted?: string
     error?: string
+    fullscreen?: string
   }>
 }) {
   await requirePortalAuthorization()
@@ -93,6 +94,7 @@ export default async function ReviewManagePage({
                 title={latest.title ?? selected.title ?? "Untitled review"}
                 version={latest.version}
                 markdown={latest.markdown}
+                initialFullscreen={query.fullscreen === "1"}
               />
             ) : (
               <section className="flex min-h-64 min-w-0 flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-card px-6 text-center">

@@ -5,6 +5,7 @@ import Link from "next/link"
 import { ExternalLink, Save, Trash2 } from "lucide-react"
 import { useState } from "react"
 import "@uiw/react-md-editor/markdown-editor.css"
+import { getExtraCommands } from "@uiw/react-md-editor/commands"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { deleteManagedReview, saveReviewEdit } from "@/app/review/manage/actions"
 
@@ -15,6 +16,7 @@ type ReviewManagerEditorProps = {
   title: string
   version: number
   markdown: string
+  initialFullscreen?: boolean
 }
 
 export function ReviewManagerEditor({
@@ -22,9 +24,19 @@ export function ReviewManagerEditor({
   title: initialTitle,
   version,
   markdown: initialMarkdown,
+  initialFullscreen = false,
 }: ReviewManagerEditorProps) {
   const [markdown, setMarkdown] = useState(initialMarkdown)
   const [title, setTitle] = useState(initialTitle)
+  const [fullscreen, setFullscreen] = useState(initialFullscreen)
+
+  function setFullscreenAndUrl(nextFullscreen: boolean) {
+    setFullscreen(nextFullscreen)
+    const url = new URL(window.location.href)
+    if (nextFullscreen) url.searchParams.set("fullscreen", "1")
+    else url.searchParams.delete("fullscreen")
+    window.history.replaceState(null, "", `${url.pathname}${url.search}#editor`)
+  }
 
   return (
     <section id="editor" className="flex min-w-0 flex-1 scroll-mt-6 flex-col gap-5">
@@ -63,8 +75,9 @@ export function ReviewManagerEditor({
         </div>
       </header>
 
-      <form action={saveReviewEdit} className="flex flex-col gap-4">
+      <form id="review-edit-form" action={saveReviewEdit} className="flex flex-col gap-4">
         <input type="hidden" name="id" value={id} />
+        <input type="hidden" name="fullscreen" value={fullscreen ? "1" : "0"} />
         <textarea className="sr-only" name="markdown" value={markdown} readOnly />
         <div className="flex flex-col gap-2">
           <label
@@ -91,6 +104,38 @@ export function ReviewManagerEditor({
             onChange={(value) => setMarkdown(value ?? "")}
             height={560}
             preview="edit"
+            fullscreen={fullscreen}
+            commandsFilter={(command) => {
+              if (command.keyCommand !== "fullscreen") return command
+              return {
+                ...command,
+                execute: (_state, api, _dispatch, executeState) => {
+                  api.textArea.focus()
+                  setFullscreenAndUrl(!executeState?.fullscreen)
+                },
+              }
+            }}
+            extraCommands={[
+              ...getExtraCommands(),
+              {
+                name: "save-version",
+                keyCommand: "save-version",
+                position: "right",
+                render: () => (
+                  <button
+                    type="submit"
+                    form="review-edit-form"
+                    disabled={!markdown.trim()}
+                    aria-label="Save new version"
+                    title="Save new version"
+                    className="px-2 font-sans text-xs font-medium disabled:opacity-50"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    Save new version
+                  </button>
+                ),
+              },
+            ]}
             visibleDragbar={false}
             textareaProps={{
               "aria-label": "Review Markdown",
