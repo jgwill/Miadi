@@ -150,6 +150,46 @@ const cases = [
     return p.exec()
   }],
   ['del returns count', (r) => r.del(k('s'), k('n'), k('missing'))],
+
+  // Rejection cases. A review on 2026-09-02 found the gateway coercing a null
+  // argument to "" and writing it, where Upstash rejects the request and writes
+  // nothing — and 33/33 passing had given false confidence precisely because
+  // the battery never sent one. These hold that contract in place.
+  ['null arg rejected', async (r) => {
+    try { return await r.set(k('null1'), null) } catch (err) { return `THREW ${err.message.split(',')[0]}` }
+  }],
+  ['null arg writes nothing', (r) => r.exists(k('null1'))],
+  ['null arg in pipeline rejected', async (r) => {
+    const p = r.pipeline()
+    p.set(k('null2'), 'good')
+    p.set(k('null3'), null)
+    try { return await p.exec() } catch (err) { return `THREW ${err.message.split(',')[0]}` }
+  }],
+  ['rejected pipeline wrote nothing', (r) => r.exists(k('null2'), k('null3'))],
+  ['multi-exec succeeds', async (r) => {
+    const m = r.multi()
+    m.set(k('m1'), 'a')
+    m.incr(k('m2'))
+    m.get(k('m1'))
+    return m.exec()
+  }],
+  ['null arg in multi-exec rejected', async (r) => {
+    const m = r.multi()
+    m.set(k('m3'), 'good')
+    m.set(k('m4'), null)
+    try { return await m.exec() } catch (err) { return `THREW ${err.message.split(',')[0]}` }
+  }],
+  ['rejected multi-exec wrote nothing', (r) => r.exists(k('m3'), k('m4'))],
+  ['multi-exec with bad command aborts', async (r) => {
+    const m = r.multi()
+    m.set(k('m5'), 'good')
+    m.incr(k('m5'))
+    m.incr(k('m5'))
+    try { return await m.exec() } catch (err) { return 'THREW' }
+  }],
+  // A runtime error inside a transaction (WRONGTYPE at EXEC, not at queue time)
+  // does not abort the others in real Redis. This checks the gateway agrees.
+  ['multi-exec runtime error leaves earlier writes', (r) => r.get(k('m5'))],
 ]
 
 function stable(value) {

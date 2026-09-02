@@ -35,7 +35,12 @@ const Redis = require('ioredis')
 const PORT = Number(process.env.PORT || 8080)
 const TOKEN = process.env.SRH_TOKEN || ''
 const CONNECTION_STRING = process.env.SRH_CONNECTION_STRING || ''
-const MAX_BODY_BYTES = Number(process.env.SRH_MAX_BODY_BYTES || 32 * 1024 * 1024)
+// 10 MB is Upstash's own request cap, measured against the live endpoint. Being
+// more permissive would let payloads through here that fail in production.
+const MAX_BODY_BYTES = Number(process.env.SRH_MAX_BODY_BYTES || 10 * 1024 * 1024)
+// Bounds an outage: ioredis queues commands while Redis is down, which makes a
+// brief restart invisible to callers but would otherwise hang them forever.
+const COMMAND_TIMEOUT_MS = Number(process.env.SRH_COMMAND_TIMEOUT_MS || 30000)
 
 if (!TOKEN) {
   console.error('miadi-redis-http: SRH_TOKEN is required')
@@ -60,6 +65,7 @@ for (const name of neutralised) {
 
 const redis = new Redis(CONNECTION_STRING, {
   maxRetriesPerRequest: null,
+  commandTimeout: COMMAND_TIMEOUT_MS,
   enableOfflineQueue: true,
   lazyConnect: false,
   retryStrategy: (times) => Math.min(times * 200, 5000),
@@ -92,9 +98,43 @@ function makeEncoder(req) {
   return header === 'base64' ? encodeBase64 : encodePlain
 }
 
+/** Marks an error as a protocol-level rejection, reported as Upstash reports it. */
+class ProtocolError extends Error {
+  constructor(message, status = 400) {
+    super(message)
+    this.status = status
+  }
+}
+
+/**
+ * Upstash rejects null and undefined arguments server-side, before anything
+ * reaches Redis, and rejects the whole request rather than the one command —
+ * verified against the live endpoint on 2026-09-02:
+ *
+ *   POST /            ["SET","k",null]   400 ERR null args are not supported
+ *   POST /pipeline    [...,[...,null]]   400 ERR null args are not supported
+ *   POST /multi-exec  [...,[...,null]]   400 ERR null args are not supported
+ *                                            at index 1, discarding transaction
+ *
+ * and in every case nothing was written. Coercing null to "" instead — which
+ * this gateway did until a review caught it — turns a loud failure into a
+ * silent empty write into the app's real state. Validation therefore runs over
+ * the entire request before a single command executes.
+ */
+function assertNoNullArgs(parts, transactionIndex) {
+  for (const arg of parts) {
+    if (arg === null || arg === undefined) {
+      throw new ProtocolError(
+        transactionIndex === undefined
+          ? 'ERR null args are not supported'
+          : `ERR null args are not supported at index ${transactionIndex}, discarding transaction`
+      )
+    }
+  }
+}
+
 /** Redis arguments must be strings, numbers or Buffers; objects are JSON. */
 function normalizeArg(arg) {
-  if (arg === null || arg === undefined) return ''
   if (typeof arg === 'string' || typeof arg === 'number' || Buffer.isBuffer(arg)) return arg
   if (typeof arg === 'boolean') return arg ? '1' : '0'
   return JSON.stringify(arg)
@@ -102,17 +142,25 @@ function normalizeArg(arg) {
 
 async function runCommand(parts) {
   if (!Array.isArray(parts) || parts.length === 0) {
-    throw new Error('ERR empty command')
+    throw new ProtocolError('ERR empty command')
   }
+  assertNoNullArgs(parts)
   const [command, ...args] = parts
   return redis.callBuffer(String(command), args.map(normalizeArg))
 }
 
 async function runPipeline(commands, transactional) {
   if (!Array.isArray(commands) || commands.some((c) => !Array.isArray(c))) {
-    throw new Error('ERR pipeline body must be an array of command arrays')
+    throw new ProtocolError('ERR pipeline body must be an array of command arrays')
   }
   if (commands.length === 0) return []
+
+  // Validate every command before executing any of them, so a bad argument
+  // late in the batch cannot leave the earlier writes committed.
+  commands.forEach((parts, index) => {
+    if (parts.length === 0) throw new ProtocolError('ERR empty command')
+    assertNoNullArgs(parts, transactional ? index : undefined)
+  })
 
   const pipeline = transactional ? redis.multi() : redis.pipeline()
   for (const parts of commands) {
@@ -128,19 +176,33 @@ async function runPipeline(commands, transactional) {
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
+    const declared = Number(req.headers['content-length'] || 0)
     const chunks = []
     let size = 0
+    let oversize = null
+
+    const tooLarge = (actual) => new ProtocolError(
+      `ERR max request size exceeded. Limit: ${MAX_BODY_BYTES} bytes, Actual: ${actual} bytes`,
+      413,
+    )
+
+    if (declared > MAX_BODY_BYTES) oversize = tooLarge(declared)
+
+    // An oversized body keeps draining rather than destroying the socket. The
+    // earlier version destroyed it mid-write, so the caller saw EPIPE instead
+    // of the 413 that explains what happened.
     req.on('data', (chunk) => {
+      if (oversize) return
       size += chunk.length
       if (size > MAX_BODY_BYTES) {
-        reject(new Error('ERR request body too large'))
-        req.destroy()
+        oversize = tooLarge(size)
+        chunks.length = 0
         return
       }
       chunks.push(chunk)
     })
-    req.on('end', () => resolve(Buffer.concat(chunks)))
-    req.on('error', reject)
+    req.on('end', () => (oversize ? reject(oversize) : resolve(Buffer.concat(chunks))))
+    req.on('error', (err) => reject(oversize ?? err))
   })
 }
 
@@ -186,7 +248,7 @@ const server = http.createServer(async (req, res) => {
   try {
     raw = await readBody(req)
   } catch (err) {
-    sendJson(res, 413, { error: err.message })
+    sendJson(res, err.status ?? 400, { error: err.message })
     return
   }
 
@@ -233,12 +295,14 @@ const server = http.createServer(async (req, res) => {
 
     sendJson(res, 200, { result: encode(await runCommand(parsed)) })
   } catch (err) {
-    sendJson(res, 400, { error: err.message || String(err) })
+    sendJson(res, err.status ?? 400, { error: err.message || String(err) })
   }
 })
 
 server.headersTimeout = 65000
-server.requestTimeout = 0
+// Finite, and generous enough for a large pipeline body. Zero, which this had,
+// leaves a stalled connection open forever.
+server.requestTimeout = 300000
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`miadi-redis-http: listening on ${PORT}`)

@@ -85,6 +85,24 @@ docker run --rm -v miadi-redis-data:/data -v "$PWD:/out" alpine \
     tar czf /out/miadi-redis-$(date +%Y%m%d).tar.gz -C /data .
 ```
 
+## What self-hosting costs, stated plainly
+
+Upstash was a managed service and effectively never presented a restart window
+to the app. `miadi-redis` will: an upgrade, a host reboot or a `docker restart`
+takes it away for a few seconds.
+
+The gateway holds requests through that window rather than failing them —
+ioredis queues commands while the connection is down, so a short restart is
+invisible to callers. Measured during a review on 2026-09-02, a `GET` issued
+across a `docker restart miadi-redis` returned `200` after 3.2s instead of
+erroring. `SRH_COMMAND_TIMEOUT_MS` (default 30s) bounds that, so a *long*
+outage fails callers instead of hanging them forever.
+
+This is a trade-off, not a defect: prefer restarting `miadi-redis` in a low
+traffic window, and expect API routes to be slow rather than broken while it
+comes back. The gateway itself does not need restarting — it reconnects and
+its `/health` returns to `ok` on its own.
+
 ## Migrating data in
 
 ```bash
