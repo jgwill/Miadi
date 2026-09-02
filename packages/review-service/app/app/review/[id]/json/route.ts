@@ -1,0 +1,27 @@
+import { resolvePublicReview, buildReviewJson } from "@/lib/public-review"
+
+export const dynamic = "force-dynamic"
+
+/**
+ * JSON representation of a single review. Supports ?v=<n> to select a version.
+ */
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params
+  const url = new URL(request.url)
+  const v = url.searchParams.get("v")
+
+  const resolved = await resolvePublicReview(id, v)
+  if (!resolved) {
+    return new Response("Review not found.", {
+      status: 404,
+      headers: { "Cache-Control": "no-store" },
+    })
+  }
+
+  return Response.json(buildReviewJson(resolved), {
+    headers: { "Cache-Control": "no-store" },
+  })
+}

@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import type { Metadata } from "next"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
@@ -202,7 +202,10 @@ export async function generateMetadata({
     description: review.title
       ? `A loop-to-graph engineering review of "${review.title}".`
       : "A loop-to-graph engineering review.",
-    robots: { index: false, follow: false },
+    // Public review pages are intentionally indexable so agents/search can
+    // reach them by URL. The rest of the app (list/index/feed/manage) stays
+    // unadvertised and noindex.
+    robots: { index: true, follow: true },
   }
 }
 
@@ -211,10 +214,23 @@ export default async function ReviewPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ v?: string }>
+  searchParams: Promise<{ v?: string; format?: string }>
 }) {
   const { id } = await params
   if (!UUID_RE.test(id)) notFound()
+
+  // Version selection is driven by a plain query param so it works with no JS.
+  const { v, format } = await searchParams
+
+  // ?format=md / ?format=json are conveniences that map onto the dedicated
+  // /raw and /json endpoints so agents can request either shape from the page
+  // URL itself.
+  if (format === "md" || format === "markdown") {
+    redirect(`/review/${id}/raw${v ? `?v=${v}` : ""}`)
+  }
+  if (format === "json") {
+    redirect(`/review/${id}/json${v ? `?v=${v}` : ""}`)
+  }
 
   const review = await getReview(id)
   if (!review) notFound()
@@ -222,8 +238,6 @@ export default async function ReviewPage({
   const versions = await getVersions(id)
   if (versions.length === 0) notFound()
 
-  // Version selection is driven by a plain query param so it works with no JS.
-  const { v } = await searchParams
   const requested = Number(v)
   const current =
     versions.find((ver) => ver.version === requested) ?? versions[0]
