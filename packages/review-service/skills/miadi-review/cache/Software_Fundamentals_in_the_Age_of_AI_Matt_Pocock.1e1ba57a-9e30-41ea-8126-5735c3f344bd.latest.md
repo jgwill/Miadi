@@ -8,6 +8,28 @@
 **Resolved source:** https://app.simplenote.com/publish/C6L6q3
 **Source title:** Software-fundamental-Matt-Pocock-26082715 - Miadi-Review
 
+
+## William's Intent and potential Usage
+
+### Shared Vocabulary
+
+* the section bellow I had created 'Operationalizing Ubiquitous Language' touches something important it seems at the low level and first steps.
+* It will relate heaviely to review: 09de3362-2418-4172-8250-fdcd913c0aa0 [Agentic Engineering Operating Level 260831 IndiDevDan](https://miadi-review-service.vercel.app/review/09de3362-2418-4172-8250-fdcd913c0aa0) [edit](https://miadi-review-service.vercel.app/review/manage?selected=09de3362-2418-4172-8250-fdcd913c0aa0#editor)  that really has a good content to help review and prepare the next scenarios of upgrades of the whole packages that I have created and am quite confused in what comes next, what should I do... feeling that I am already having what I need but dont know where it is or dont have what is efficient for my agent to know or have to give too much references to the context when the agent would have what it needs in terms of documentation to know where we are now todo the work on what next.
+* ...
+
+#### Operationalizing Ubiquitous Language (8:26–9:45)
+
+Beyond simply defining concepts, the **ubiquitous language** functions as a high-fidelity bridge between human intent and machine execution. By formalizing this shared vocabulary into a **Markdown file** (9:00), developers create a living document that serves as the "source of truth" for both themselves and the AI.
+
+*   **Dynamic Alignment:** This file acts as a structured repository of business and system terminology. When this document is provided to the AI, it constrains the agent’s reasoning within the project's specific domain model.
+*   **Efficiency Gains:** By utilizing this shared library, the AI becomes significantly less verbose. It no longer needs to "guess" at terminology or context; instead, it adopts the precise language already established, leading to implementation code that is more concise, predictable, and aligned with architectural goals (9:25–9:42).
+*   **Workflow Integration:** Treating the ubiquitous language as a project asset ensures that every AI-generated task remains consistent. As the codebase evolves, this document is updated, maintaining a continuous feedback loop that minimizes the risk of semantic drift in the generated code.
+
+#### Our types
+
+* `@medicine-wheel/ontology-core`
+* `@miadi/episodic-memory-schema`
+
 ## Summary
 
 In this talk, Matt Pocock contends that software fundamentals are more critical than ever in the age of AI-assisted development. He argues that rather than delegating entirely to AI, developers must retain strategic architectural control by applying proven principles like Domain-Driven Design, Test-Driven Development (TDD), and the creation of deep, well-modularized codebases. By treating AI as a tactical partner and utilizing techniques like the "Grill Me" method (5:50) to ensure shared design intent, engineers can prevent the pitfalls of unmanaged "specs-to-code" workflows and instead maintain scalable, maintainable, and testable systems. Ultimately, Pocock emphasizes that high-quality code is a vital long-term investment necessary to fully leverage the power of AI agent swarms.
