@@ -13,6 +13,9 @@ those copies are now frozen provenance. **Make changes here.**
 | `miadi-fresh-restart.sh` | Nuclear: wipe `.next` + `node_modules`, reinstall, restart | ✗ | minutes |
 | `miadi-autostart.sh` | One-time installer: config, launcher, systemd units, ngrok, tailscale | — | — |
 | `miadi-paths.sh` | Sourced helper resolving the install prefix | — | — |
+| `miadi-redis-migrate.sh` | Copy a Redis keyspace into the local `miadi-redis` (SCAN → DUMP+PTTL → RESTORE REPLACE) | ✗ | none |
+| `miadi-redis-parity-check.mjs` | Prove the local gateway answers `@upstash/redis` identically to Upstash | ✗ | none |
+| `miadi-redis-tailscale-autostart.sh` | Publish the Redis gateway as `svc:red` on the tailnet; refuses to advertise an unlocked store | ✗ | none |
 | `guard-workspace-publish.mjs` | `prepublishOnly` guard — aborts `npm publish` of a manifest still holding `workspace:` ranges | — | — |
 | `verify-published-deps.mjs` | Audits the **registry**: any published manifest with `workspace:` ranges or a pin that does not exist | — | — |
 

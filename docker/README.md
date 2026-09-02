@@ -114,6 +114,42 @@ SCAN → `DUMP` + `PTTL` → `RESTORE ... REPLACE`, with a type-aware fallback f
 any key `RESTORE` refuses, and a full TYPE-histogram parity check at the end.
 Re-runnable. See the header of `scripts/ops/miadi-redis-migrate.mjs`.
 
+## Reaching it from other machines
+
+Because the gateway speaks HTTP rather than the Redis wire protocol, it fits
+`tailscale serve` the same way the seven services already running on this host
+do. `scripts/ops/miadi-redis-tailscale-autostart.sh` publishes it:
+
+```bash
+TAILSCALE_API_TOKEN=tskey-api-... ./scripts/ops/miadi-redis-tailscale-autostart.sh
+# → https://red.tail3b11eb.ts.net
+```
+
+`red` is three letters and unique at the first keystroke on this tailnet, where
+`m` already forks between `miadi` and `mw`.
+
+Another tailnet host then uses the same client the app does:
+
+```
+KV_REST_API_URL="https://red.tail3b11eb.ts.net"
+KV_REST_API_TOKEN="<MIADI_REDIS_REST_TOKEN from docker/.env>"
+```
+
+The installer differs from its siblings in one way that matters. They publish an
+API; this publishes the application's entire state behind one bearer token. So
+it refuses to advertise until it has proven the gateway returns 401 to an
+unauthenticated read, and after publishing it re-proves that through the tailnet
+URL — pulling the service back off if the proxy did not preserve it. Making the
+installer fail closed is more reliable than remembering to check.
+
+Two things it does not do. Tailscale ACLs decide *who* on the tailnet may reach
+`svc:red`; the bearer token is the second lock, not the first. And the gateway
+holds a single Redis connection, so throughput under several hosts at once is
+unmeasured — see the review note in jgwill/Miadi#639.
+
+The native Redis port `6335` is not published this way: `tailscale serve` is
+HTTP-oriented and 6335 is raw TCP. It stays loopback-only.
+
 ## Distributing the whole app
 
 The app itself is not containerised yet. This stack is arranged so that adding
