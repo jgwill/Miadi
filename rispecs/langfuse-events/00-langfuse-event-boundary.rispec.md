@@ -1,19 +1,29 @@
-# Langfuse Event Boundary — RISE Specification
+# Langfuse Producer Adapter — RISE Extension
 
 **Status:** #637 IMPLEMENTED / #638 ENVISIONED, NOT IMPLEMENTED
 
-**Version:** 0.1.0
+**Version:** 0.2.0
 
-**Updated:** 2026-09-01
+**Updated:** 2026-09-02
 
 **Tracking:** [jgwill/Miadi#637](https://github.com/jgwill/Miadi/issues/637), [jgwill/Miadi#638](https://github.com/jgwill/Miadi/issues/638)
 
+**Master contract:**
+[`rispecs/events/00-miadi-event-spine.rispec.md`](../events/00-miadi-event-spine.rispec.md)
+
+This document specifies one external producer adapter. Langfuse does not define
+Miadi's event vocabulary, envelope, gateway, broker, consumers, or Event Inbox.
+Miadi-native compositions and workflows, agent hooks, GitHub, Notion, callbacks,
+Chronicle practices, and future providers may enter the same spine through their
+own adapters.
+
 ## Desired result
 
-Miadi can preserve a person-selected Langfuse context now and, later, discover
-new Langfuse resources on a modest schedule without hiding provider logic in an
-API route, copying sensitive content by default, or turning every observation
-into a Chronicle episode.
+The Langfuse adapter can preserve a person-selected context now and, later,
+discover new resources on a modest schedule. It maps those facts into the
+provider-neutral Miadi event contract without hiding provider logic in an API
+route, copying sensitive content by default, or turning every observation into
+a Chronicle episode.
 
 ## R — Reverse engineering
 
@@ -130,7 +140,7 @@ calls, parsing, event naming, or checkpoint mutation of its own.
 - A partial failure leaves the prior checkpoint authoritative and exits
   non-zero; the next cycle safely retries the same window.
 
-### 4. Event vocabulary
+### 4. Adapter event vocabulary
 
 The first closed vocabulary is:
 
@@ -143,11 +153,12 @@ The first closed vocabulary is:
 | `langfuse.dataset.discovered`        | project + dataset ID                                              |
 | `langfuse.dataset-item.discovered`   | project + dataset-item ID                                         |
 
-Every event carries the provider identity, parent/relation IDs when present,
-provider timestamps, `discovered_at`, project ID, schema version, and
-idempotency key. The base event excludes prompt bodies, observation input and
-output, metadata blobs, and dataset-item content. A consumer that needs content
-retrieves it later under its own authority and retention contract.
+Every event is mapped into the master `MiadiEventEnvelope` and carries the
+provider identity, parent/relation IDs when present, provider timestamps,
+`observed_at`, project ID, schema version, and idempotency key. The adapter
+payload excludes prompt bodies, observation input and output, metadata blobs,
+and dataset-item content. A consumer that needs content retrieves it later
+under its own authority and retention contract.
 
 ### 5. Ownership
 
@@ -155,15 +166,15 @@ retrieves it later under its own authority and retention contract.
 | -------------------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
 | `jgwill/coaiajs`           | Langfuse SDK/API selection, bounded reads, pagination, stable machine JSON | cron, Miadi checkpoints, Chronicle projection |
 | Miadi discovery command    | cadence contract, overlap, checkpoint, normalization, receipts             | provider SDK details, interpretation          |
-| `@miadi/hooks-core`        | an external-source envelope and reusable sink contract, if generalized     | polling and provider clients                  |
+| `@miadi/hooks-core`        | canonical hook facts and candidate provider-neutral base envelope           | polling and provider clients                  |
 | `@miadi/hooks-gateway`     | optional idempotency ledger, queue, replay, worker dispatch                | Langfuse queries                              |
 | `@miadi/hooks-interpreter` | optional interpretation after events exist                                 | discovery truth                               |
 | `passages`                 | optional projection of selected events into an existing episode            | polling or automatic episode birth            |
 
-`HookEventSource` currently permits only `agent` and `terminal`. A future
-`hooks-core` integration must add an honest external/provider source rather
-than disguise Langfuse as an agent. Until that extension exists, the discovery
-command may target a narrow Langfuse event sink directly.
+`HookEventSource` currently permits only `agent` and `terminal`. Integration
+must either generalize it into the master envelope or adapt it at the gateway;
+it must not disguise Langfuse as an agent. Any temporary narrow sink remains an
+adapter implementation detail, not a second event architecture.
 
 ### 6. Event transport is an adapter, not the architecture
 
@@ -194,10 +205,11 @@ Candidate Miadi-Stack adapters include:
 | Redis Streams               | transitional Redis-native stream with consumer groups         | stream IDs, trimming, pending-entry recovery            |
 | Upstash Redis records/lists | simple serverless persistence for #637                        | no claim of broker-grade streaming or replay            |
 
-`@miadi/hooks-core` may own the provider-neutral envelope and publisher port.
-`@miadi/hooks-gateway` is the natural adapter host for broker connections,
-idempotency, replay, and worker dispatch. Langfuse polling must know neither
-broker credentials nor broker-specific APIs.
+The master event-spine spec owns the provider-neutral envelope contract.
+`@miadi/hooks-core` may implement its types/builders and
+`@miadi/hooks-gateway` is the natural host for broker connections, idempotency,
+replay, and worker dispatch. Langfuse polling must know neither broker
+credentials nor broker-specific APIs.
 
 The contract guarantees durable acknowledgement, deterministic identity,
 privacy bounds, and observable failure. It does **not** pretend that NATS,
@@ -224,14 +236,18 @@ enters implementation. No Miadi dependency change is required by this spec.
 
 ### Small delivery sequence
 
-1. **Delivered now:** #637 manual callout preservation and tests.
-2. **Contract next:** open the exact CoAIA capability issues from section 7.
-3. **First executable:** run one baseline-only discovery cycle by hand and
+1. **Delivered now:** #637 manual callout preservation and tests as the first
+   external producer adapter.
+2. **Spine proof first:** adapt one Miadi-native event and the Callout event to
+   the same master envelope and Event Inbox.
+3. **Provider contract next:** open the exact CoAIA capability issues from
+   section 7.
+4. **First discovery executable:** run one baseline-only discovery cycle by hand and
    inspect its receipt.
-4. **Replay proof:** rerun the same cycle and observe zero new events.
-5. **Adapter proof:** publish the same fixture through the local default and one
+5. **Replay proof:** rerun the same cycle and observe zero new events.
+6. **Adapter proof:** publish the same fixture through the local default and one
    broker adapter without changing discovery logic.
-6. **Schedule last:** install a fifteen-minute cron entry that invokes the same
+7. **Schedule last:** install a fifteen-minute cron entry that invokes the same
    proven command.
 
 No UI, event broker, automatic interpretation, content replication, or episode
@@ -248,6 +264,7 @@ creation belongs in the first discovery slice.
 - The scheduler is replaceable because all behavior lives in the command.
 - Replacing the event transport changes an adapter and deployment config, not
   Langfuse discovery or event identity.
+- Generic spine, gateway, and Inbox code does not import Langfuse event names.
 - No Langfuse event creates or selects a Chronicle episode automatically.
 
 ## Provenance and kinship
@@ -258,5 +275,6 @@ creation belongs in the first discovery slice.
 - [Langfuse Query via SDKs](https://langfuse.com/docs/api-and-data-platform/features/query-via-sdk)
 - [`miadi-chronicle:060`](miadi-chronicle:060) — observe-before-submit and resumable agent lanes
 - [`miadi-chronicle:078`](miadi-chronicle:078) — CoAIA Fuse as a readable witness layer
+- `rispecs/events/00-miadi-event-spine.rispec.md` — governing multi-producer contract
 - `rispecs/live-story-monitor/05-integration-points.spec.md` — prior placeholder
 - `packages/hooks-core/docs/distributed-event-architecture.md` — envelope/sink/gateway ownership
