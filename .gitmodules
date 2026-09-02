@@ -4,6 +4,8 @@
 [submodule "runtime/hermes-agent"]
 	path = runtime/hermes-agent
 	url = https://github.com/NousResearch/hermes-agent.git
+	update = none
 [submodule "runtime/swarmclaw"]
 	path = runtime/swarmclaw
 	url = https://github.com/swarmclawai/swarmclaw.git
+	update = none
