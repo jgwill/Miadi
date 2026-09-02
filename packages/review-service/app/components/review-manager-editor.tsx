@@ -38,6 +38,14 @@ export function ReviewManagerEditor({
     window.history.replaceState(null, "", `${url.pathname}${url.search}#editor`)
   }
 
+  const defaultExtraCommands = getExtraCommands()
+  const previewCommands = defaultExtraCommands.filter(
+    (c) => c.keyCommand !== "fullscreen",
+  )
+  const fullscreenCommand = defaultExtraCommands.find(
+    (c) => c.keyCommand === "fullscreen",
+  )
+
   return (
     <section id="editor" className="flex min-w-0 flex-1 scroll-mt-6 flex-col gap-5">
       <header className="flex flex-col gap-4 border-b border-border pb-5 md:flex-row md:items-end md:justify-between">
@@ -116,7 +124,27 @@ export function ReviewManagerEditor({
               }
             }}
             extraCommands={[
-              ...getExtraCommands(),
+              // Keep the preview-mode toggles, drop the default fullscreen so we
+              // can place it explicitly to the right of "Save new version".
+              ...previewCommands,
+              {
+                name: "view-review",
+                keyCommand: "view-review",
+                position: "right",
+                render: () => (
+                  <a
+                    href={`/review/${id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Open review page"
+                    title="Open review page"
+                    className="inline-flex items-center px-3 py-1"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <ExternalLink aria-hidden="true" className="size-3.5" />
+                  </a>
+                ),
+              },
               {
                 name: "save-version",
                 keyCommand: "save-version",
@@ -136,6 +164,7 @@ export function ReviewManagerEditor({
                   </button>
                 ),
               },
+              ...(fullscreenCommand ? [fullscreenCommand] : []),
             ]}
             visibleDragbar={false}
             textareaProps={{
