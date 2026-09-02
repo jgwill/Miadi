@@ -4055,3 +4055,89 @@ Follow-up to #631.
 The actionable Attention loop works, but its resolved state still occupies the episode room like an unresolved alarm. In [`miadi-chronicle:334`](https://heartily-optimum-bobcat.ngrok-free.app/chronicle/2026-08-16-episode-334-the-second-eye-is-a-floor-miette-can-yield), all 4 decisions are answered and 0 remain open, yet the full answered list dominates the top of a room whose primary purpose is to watch/read the episode.
 
 The HTTP read door is also behind
+
+## issue #636 - [DRAFT] revise-pk-miadi-hooks-interpretation-260901
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-01T20:26:19Z
+- **Link**: https://github.com/jgwill/Miadi/issues/636
+
+### Current Reality
+...
+
+
+## issue #637 - feat: receive Langfuse web callouts at the workflow boundary
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-01T23:12:01Z
+- **Link**: https://github.com/jgwill/Miadi/issues/637
+
+### Current Reality
+## Desired outcome
+
+Add a small authenticated `POST /api/workflow/langfuse` ingress that acknowledges and preserves Langfuse web callouts so later workers can interpret them without putting workflow logic in the route.
+
+## Current reality
+
+Langfuse now supports project-level Web Callouts, but Miadi has no Langfuse ingress. A project member can manually trigger a configured callout from a trace, observation, or session view.
+
+Langfuse sends this v1 JSON shape:
+
+```json
+{
+  "version": 1,
+  "items"
+
+
+## issue #637 - feat: receive Langfuse web callouts at the workflow boundary
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-01T23:16:36Z
+- **Link**: https://github.com/jgwill/Miadi/issues/637
+
+### Current Reality
+## Desired outcome
+
+Add a small authenticated `POST /api/workflow/langfuse/webhook` ingress that acknowledges and preserves Langfuse web callouts so later workers can interpret them without putting workflow logic in the route.
+
+## Current reality
+
+Langfuse now supports project-level Web Callouts, but Miadi has no Langfuse ingress. A project member can manually trigger a configured callout from a trace, observation, or session view.
+
+Langfuse sends this v1 JSON shape:
+
+```json
+{
+  "version": 1,
+ 
+
+
+## issue #638 - feat: discover Langfuse resource changes on a 15-minute cadence
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-02T00:20:59Z
+- **Link**: https://github.com/jgwill/Miadi/issues/638
+
+### Current Reality
+## Desired outcome
+
+Every fifteen minutes, one small Miadi job discovers newly visible Langfuse prompts, prompt versions, observations/traces, datasets, and dataset items and makes privacy-bounded, idempotent events available to downstream Miadi consumers.
+
+Related manual doorway: #637.
+
+## Current reality
+
+Langfuse Web Callouts are synchronous user actions, not resource lifecycle webhooks. Creating a trace or observation emits nothing to #637. Prompt automations cover prompt-version changes and
+
