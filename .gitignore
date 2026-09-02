@@ -30,6 +30,7 @@ yarn.lock
 .hch/
 qlcli_session/
 .env*
+!docker/.env.example
 test.env
 scripts/test-api-auth.sh
 
