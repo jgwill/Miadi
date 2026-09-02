@@ -128,9 +128,10 @@ export function ReviewManagerEditor({
                     disabled={!markdown.trim()}
                     aria-label="Save new version"
                     title="Save new version"
-                    className="px-2 font-sans text-xs font-medium disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-2 font-sans text-xs font-medium disabled:opacity-50"
                     onClick={(event) => event.stopPropagation()}
                   >
+                    <Save aria-hidden="true" className="size-3.5" />
                     Save new version
                   </button>
                 ),

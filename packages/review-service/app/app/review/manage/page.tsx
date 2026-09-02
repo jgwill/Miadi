@@ -63,8 +63,11 @@ export default async function ReviewManagePage({
             {query.deleted && `Review deleted with ${query.deleted} version(s).`}
             {query.error === "missing-video" &&
               "No YouTube link found in the first lines of the review. Add the video URL in the field above."}
+            {query.error === "generation-failed" &&
+              "Could not auto-generate the review (the model may be busy). Try again, or paste the Markdown manually."}
             {query.error &&
               query.error !== "missing-video" &&
+              query.error !== "generation-failed" &&
               "The requested operation could not be completed."}
           </div>
         )}

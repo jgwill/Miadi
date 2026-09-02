@@ -1,9 +1,26 @@
 "use client"
 
 import { useState } from "react"
-import { Plus, X } from "lucide-react"
+import { useFormStatus } from "react-dom"
+import { Loader2, Plus, X } from "lucide-react"
 import { createReview } from "@/app/review/manage/actions"
 import { Button } from "@/components/ui/button"
+
+function CreateSubmit() {
+  const { pending } = useFormStatus()
+  return (
+    <Button type="submit" disabled={pending}>
+      {pending ? (
+        <>
+          <Loader2 data-icon="inline-start" className="animate-spin" />
+          Processing…
+        </>
+      ) : (
+        "Create review"
+      )}
+    </Button>
+  )
+}
 
 export function ReviewManagerCreate() {
   const [open, setOpen] = useState(false)
@@ -56,26 +73,38 @@ export function ReviewManagerCreate() {
         </span>
         <textarea
           name="markdown"
-          required
           rows={12}
-          placeholder={"# Review title\n\nWrite the review in Markdown..."}
+          placeholder={"# Review title\n\nWrite the review in Markdown...\n\nOr leave this empty to auto-generate from the video above."}
           className="min-h-48 rounded-md border border-border bg-background p-3 font-mono text-base leading-relaxed text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
       </label>
 
       <p className="text-xs leading-relaxed text-muted-foreground">
-        The title is taken from the first line. If the URL field is empty, the
-        video link is detected from the first few lines of the Markdown &mdash; if
-        none is found there, you&apos;ll need to fill in the URL. Submitting an
-        existing video adds a new version to it.
+        Leave the Markdown empty and provide a URL to auto-generate the review
+        from the video. If you write Markdown, the title is taken from the first
+        line, and the video link is detected from its first few lines when the
+        URL field is empty. Submitting an existing video adds a new version to it.
       </p>
 
-      <div className="flex gap-2">
-        <Button type="submit">Create review</Button>
+      <div className="flex items-center gap-2">
+        <CreateSubmit />
         <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
           Cancel
         </Button>
       </div>
+
+      <ProcessingNote />
     </form>
+  )
+}
+
+function ProcessingNote() {
+  const { pending } = useFormStatus()
+  if (!pending) return null
+  return (
+    <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status" aria-live="polite">
+      <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+      Generating the review from the video — this can take up to a minute. Please keep this open.
+    </p>
   )
 }
