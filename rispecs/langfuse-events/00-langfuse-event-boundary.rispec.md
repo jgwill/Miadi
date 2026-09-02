@@ -88,7 +88,7 @@ The first implementation optimizes for recoverability and legibility:
 - one executable discovery command;
 - one fifteen-minute cron entry containing no domain logic;
 - one atomic checkpoint;
-- one normalized event sink;
+- one normalized publisher port with a replaceable transport adapter;
 - metadata and relations by default, content only by later explicit retrieval.
 
 ## S — Specification
@@ -165,7 +165,46 @@ retrieves it later under its own authority and retention contract.
 than disguise Langfuse as an agent. Until that extension exists, the discovery
 command may target a narrow Langfuse event sink directly.
 
-### 6. Requirements for `jgwill/coaiajs`
+### 6. Event transport is an adapter, not the architecture
+
+The Upstash Redis record and list used by #637 are a durable mailbox for the
+manual callout. They are not the future streaming substrate and do not define
+the discovery event contract.
+
+The discovery command publishes through one narrow port:
+
+```ts
+interface EventPublisher {
+  publish(batch: DiscoveryEventBatch): Promise<PublishReceipt>;
+}
+```
+
+The batch carries stable event IDs, idempotency keys, schema version, subject,
+project/resource routing keys, and privacy-bounded payloads. The receipt names
+which events the adapter durably acknowledged. Only that acknowledgement lets
+the discovery checkpoint advance.
+
+Candidate Miadi-Stack adapters include:
+
+| Hosted application          | Useful posture                                                | Difference the adapter must preserve                    |
+| --------------------------- | ------------------------------------------------------------- | ------------------------------------------------------- |
+| NATS JetStream              | lightweight subjects, durable streams, pull consumers, replay | stream/subject naming, durable consumer acknowledgement |
+| Kafka or Redpanda           | partitioned, retained event log with broad ecosystem support  | partition key, offsets, consumer groups, retention      |
+| RabbitMQ                    | exchanges, queues, routing keys, explicit acknowledgements    | exchange/queue binding and redelivery semantics         |
+| Redis Streams               | transitional Redis-native stream with consumer groups         | stream IDs, trimming, pending-entry recovery            |
+| Upstash Redis records/lists | simple serverless persistence for #637                        | no claim of broker-grade streaming or replay            |
+
+`@miadi/hooks-core` may own the provider-neutral envelope and publisher port.
+`@miadi/hooks-gateway` is the natural adapter host for broker connections,
+idempotency, replay, and worker dispatch. Langfuse polling must know neither
+broker credentials nor broker-specific APIs.
+
+The contract guarantees durable acknowledgement, deterministic identity,
+privacy bounds, and observable failure. It does **not** pretend that NATS,
+Kafka, RabbitMQ, and Redis provide identical ordering or delivery semantics.
+Those capabilities remain explicit in each adapter and its deployment receipt.
+
+### 7. Requirements for `jgwill/coaiajs`
 
 Before Miadi writes provider-specific workarounds, CoAIA should expose:
 
@@ -186,11 +225,13 @@ enters implementation. No Miadi dependency change is required by this spec.
 ### Small delivery sequence
 
 1. **Delivered now:** #637 manual callout preservation and tests.
-2. **Contract next:** open the exact CoAIA capability issues from section 6.
+2. **Contract next:** open the exact CoAIA capability issues from section 7.
 3. **First executable:** run one baseline-only discovery cycle by hand and
    inspect its receipt.
 4. **Replay proof:** rerun the same cycle and observe zero new events.
-5. **Schedule last:** install a fifteen-minute cron entry that invokes the same
+5. **Adapter proof:** publish the same fixture through the local default and one
+   broker adapter without changing discovery logic.
+6. **Schedule last:** install a fifteen-minute cron entry that invokes the same
    proven command.
 
 No UI, event broker, automatic interpretation, content replication, or episode
@@ -205,6 +246,8 @@ creation belongs in the first discovery slice.
 - Failed or incomplete pagination never advances the checkpoint.
 - Default events contain no prompt, trace, or dataset-item content.
 - The scheduler is replaceable because all behavior lives in the command.
+- Replacing the event transport changes an adapter and deployment config, not
+  Langfuse discovery or event identity.
 - No Langfuse event creates or selects a Chronicle episode automatically.
 
 ## Provenance and kinship
