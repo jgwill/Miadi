@@ -2,27 +2,39 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import type { PdeSummary } from "@/lib/pde-types"
+import type { PdeListResponse, PdeSummary } from "@/lib/pde-types"
+import { authenticatedFetch } from "@/lib/client-auth"
 import { DecompositionCard } from "@/components/pde/decomposition-card"
 import { Card, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 
+interface ListState {
+  items: PdeSummary[]
+  sources: { fs: number; redis: number } | null
+  roots: string[]
+}
+
+const EMPTY: ListState = { items: [], sources: null, roots: [] }
+
 export default function PdeDashboard() {
-  const [items, setItems] = useState<PdeSummary[]>([])
+  const [state, setState] = useState<ListState>(EMPTY)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    // NOTE: In production, this fetch would need an Authorization: Bearer <token> header.
-    // The /api/ routes bypass basic auth middleware, but the PDE API checks for Bearer token.
-    // In development/non-production the API allows unauthenticated access.
     async function load() {
       try {
-        const res = await fetch("/api/pde/list?limit=20")
+        const res = await authenticatedFetch("/api/pde/list?limit=50")
         if (!res.ok) throw new Error(`Failed to fetch: ${res.status}`)
-        const data: PdeSummary[] = await res.json()
-        setItems(data)
+        const data: Partial<PdeListResponse> = await res.json()
+        if (!Array.isArray(data.items)) {
+          throw new Error("Unexpected response from /api/pde/list: missing items[]")
+        }
+        setState({
+          items: data.items,
+          sources: data.sources ?? null,
+          roots: Array.isArray(data.roots) ? data.roots : [],
+        })
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load decompositions")
       } finally {
@@ -32,7 +44,8 @@ export default function PdeDashboard() {
     load()
   }, [])
 
-  const totalAmbiguities = items.reduce((sum, d) => sum + d.ambiguityCount, 0)
+  const { items, sources, roots } = state
+  const totalAmbiguities = items.reduce((sum, d) => sum + (d.ambiguityCount ?? 0), 0)
   const validatedCount = items.filter((d) => d.hasValidation).length
 
   return (
@@ -60,6 +73,24 @@ export default function PdeDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Sources line */}
+      {!loading && !error && (sources || roots.length > 0) && (
+        <details className="text-xs text-muted-foreground">
+          <summary className="cursor-pointer select-none">
+            {sources && <>sources: fs {sources.fs} · redis {sources.redis}</>}
+            {sources && roots.length > 0 && " · "}
+            {roots.length > 0 && <>{roots.length} root{roots.length === 1 ? "" : "s"} scanned</>}
+          </summary>
+          {roots.length > 0 && (
+            <ul className="mt-1 font-mono space-y-0.5 break-all">
+              {roots.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          )}
+        </details>
+      )}
 
       {/* Workbench CTA */}
       <Card className="border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950">

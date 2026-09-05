@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import type { PdeSummary } from "@/lib/pde-types"
+import { shortEpisode } from "@/lib/pde-view"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 
@@ -24,6 +25,8 @@ function formatTimestamp(ts: string): string {
 }
 
 export function DecompositionCard({ summary }: DecompositionCardProps) {
+  const engineModel = [summary.engine, summary.model].filter(Boolean).join("/")
+
   return (
     <Link href={`/pde/${summary.id}`} className="block group">
       <Card className="transition-shadow hover:shadow-md group-hover:border-primary/40 h-full">
@@ -49,8 +52,13 @@ export function DecompositionCard({ summary }: DecompositionCardProps) {
             {formatTimestamp(summary.timestamp)}
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="flex gap-2 flex-wrap">
+        <CardContent className="space-y-2">
+          {summary.promptExcerpt && (
+            <p className="text-xs text-muted-foreground line-clamp-2" title={summary.promptExcerpt}>
+              {summary.promptExcerpt}
+            </p>
+          )}
+          <div className="flex gap-1.5 flex-wrap">
             {summary.secondaryCount > 0 && (
               <Badge variant="secondary" className="text-xs">
                 +{summary.secondaryCount} secondary
@@ -62,6 +70,30 @@ export function DecompositionCard({ summary }: DecompositionCardProps) {
               </Badge>
             )}
           </div>
+          {(summary.episode || engineModel || summary.source || summary.childKind) && (
+            <div className="flex gap-1.5 flex-wrap">
+              {summary.episode && (
+                <Badge variant="outline" className="text-[10px] font-mono" title={summary.episode}>
+                  {shortEpisode(summary.episode)}
+                </Badge>
+              )}
+              {engineModel && (
+                <Badge variant="outline" className="text-[10px] font-mono">
+                  {engineModel}
+                </Badge>
+              )}
+              {summary.childKind && (
+                <Badge variant="secondary" className="text-[10px]">
+                  {summary.childKind}
+                </Badge>
+              )}
+              {summary.source && (
+                <Badge variant="outline" className="text-[10px] text-muted-foreground">
+                  {summary.source}
+                </Badge>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
     </Link>

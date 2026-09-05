@@ -244,4 +244,47 @@ export interface PdeSummary {
   secondaryCount: number
   ambiguityCount: number
   hasValidation: boolean
+  // Optional provenance fields — populated by the filesystem store (lib/pde/fs-store.ts)
+  source?: PdeSource
+  folderPath?: string // absolute folder of this PDE
+  root?: string // absolute .pde root it was found under
+  episode?: string | null // chronicle episode folder name when root is under MIADI_CHRONICLE_ROOT, else null
+  engine?: string
+  model?: string
+  promptExcerpt?: string // first 160 chars of prompt, single line
+  parentPdeId?: string | null
+  sessionId?: string | null
+  childKind?: string | null // meta.child_kind when present
+}
+
+// ---------------------------------------------------------------------------
+// PDE source + API response shapes (fs + redis merge) — jgwill/Miadi
+// ---------------------------------------------------------------------------
+
+export type PdeSource = "fs" | "redis"
+
+export interface PdeListResponse {
+  items: PdeSummary[]
+  count: number
+  limit: number
+  sessionId: string | null
+  sources: { fs: number; redis: number }
+  roots: string[]
+}
+
+export interface PdeArtifactRef {
+  name: string
+  path: string
+  kind: string
+  size_bytes: number
+}
+
+export interface PdeDetailResponse extends Omit<PdeStoredEvent, "validation"> {
+  validation: StructuralValidation | null
+  source: PdeSource
+  folderPath?: string
+  root?: string
+  episode?: string | null
+  meta?: Record<string, unknown> // raw meta.json, untyped
+  artifacts?: PdeArtifactRef[]
 }

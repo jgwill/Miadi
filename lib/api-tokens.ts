@@ -95,9 +95,20 @@ export function validateToken(request: Request, requireWriter = false): boolean 
   return requireWriter ? isWriterToken(token) : isReaderToken(token);
 }
 
-/** Token for browser code: the public mirror of the reader tier. */
+/**
+ * Token for browser code: the public mirror of the reader tier.
+ *
+ * Static member access on purpose. Next inlines `process.env.NEXT_PUBLIC_*`
+ * into browser chunks only when the name is written out literally; the dynamic
+ * `process.env[name]` lookup `configured()` uses stays undefined in the browser,
+ * and every client fetch then carried an empty Bearer and got 401 (found
+ * 2026-09-05 on /pde/workbench).
+ */
 export function publicReaderToken(): string {
-  return configured(PUBLIC_READER_ENV) ?? "";
+  const value = process.env.NEXT_PUBLIC_MIADI_API_TOKEN_READER;
+  if (!value) return "";
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : "";
 }
 
 export const TOKEN_ENV_NAMES = {
