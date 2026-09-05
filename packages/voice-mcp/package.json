@@ -1,6 +1,6 @@
 {
   "name": "@miadi/voice-mcp",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "MCP server fronting the Miadi voice layer with episode addressing — play, find, publish and mint episode-bound voice from an agent's tool surface.",
   "license": "MIT",
   "author": "Miadi",

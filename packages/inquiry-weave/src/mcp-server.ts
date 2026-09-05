@@ -490,7 +490,7 @@ rl.on("line", (line) => {
           protocolVersion:
             ((params as Json | undefined)?.protocolVersion as string) || "2024-11-05",
           capabilities: { tools: {} },
-          serverInfo: { name: "inquiry-weave-mcp", version: "0.8.3" },
+          serverInfo: { name: "inquiry-weave-mcp", version: "0.9.0" },
         });
         break;
       case "tools/list":
