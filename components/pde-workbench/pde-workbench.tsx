@@ -3,7 +3,11 @@
 /**
  * PDE Workbench — full-viewport interactive decomposition UI
  * Ported from Claude Design (claude.ai/design)
- * All state is currently local/sample-data only; no mount-time API load is implemented here.
+ * On mount (and on the sidebar Refresh button) the tree is loaded from
+ * GET /api/pde/list + GET /api/pde/<uuid> via `from-api.ts`. When the API is
+ * unreachable, unauthorised, or returns no decompositions, SAMPLE_DATA stays in
+ * place and the sidebar banner says so. Edits, steers and runner output remain
+ * local state; nothing here writes back to the API yet (jgwill/Miadi#286).
  */
 
 import React, {
@@ -14,6 +18,9 @@ import React, {
   useCallback,
   Fragment,
 } from "react"
+import { authenticatedFetch } from "@/lib/client-auth"
+import type { PdeDetailResponse, PdeListResponse } from "@/lib/pde-types"
+import { storeFromDetails } from "./from-api"
 
 // ─── UUID helper ──────────────────────────────────────────────────────────────
 
@@ -72,7 +79,7 @@ interface Decomposition {
   directions: Record<DirectionKey, DirectionData>
 }
 
-interface PdeMeta {
+export interface PdeMeta {
   schema_version: number
   root_pde_id: string
   parent_pde_id: string | null
@@ -144,10 +151,12 @@ export interface Pde {
   _runningStep?: number
 }
 
-interface PdeStore {
+export interface PdeStore {
   pdes: Record<string, Pde>
   rootIds: string[]
 }
+
+export type LoadState = "loading" | "live" | "sample" | "error"
 
 // ─── Kind colours ─────────────────────────────────────────────────────────────
 
@@ -359,7 +368,7 @@ type Action =
   | { type: "setRunning"; uuid: string; step: number }
   | { type: "completeStep"; uuid: string; step: number }
   | { type: "addPde"; pde: Pde; parentId?: string }
-  | { type: "replaceAll"; store: PdeStore }
+  | { type: "replace"; store: PdeStore }
 
 function deepClone<T>(x: T): T {
   return structuredClone(x)
@@ -368,7 +377,7 @@ function deepClone<T>(x: T): T {
 function reducer(state: PdeStore, action: Action): PdeStore {
   const next = deepClone(state)
   const p = next.pdes[("uuid" in action ? action.uuid : "")]
-  if (action.type === "replaceAll") return deepClone(action.store)
+  if (action.type === "replace") return deepClone(action.store)
   if (action.type === "update" && p) {
     const path = action.path
     const val = action.value
@@ -429,7 +438,7 @@ function reducer(state: PdeStore, action: Action): PdeStore {
       if (parent) {
         parent.children.push(action.pde.uuid)
         parent.meta.children = parent.meta.children ?? []
-        parent.meta.children.push(action.pde.uuid)
+        parent.meta.children.push({ uuid: action.pde.uuid, kind: action.pde.kind, created_at: action.pde.timestamp })
       }
     } else {
       next.rootIds.push(action.pde.uuid)
@@ -600,6 +609,9 @@ function Sidebar({
   setKindFilter,
   search,
   setSearch,
+  loadState,
+  loadMessage,
+  onRefresh,
 }: {
   data: PdeStore
   selectedId: string | null
@@ -609,19 +621,32 @@ function Sidebar({
   setKindFilter: (f: Record<string, boolean>) => void
   search: string
   setSearch: (s: string) => void
+  loadState: LoadState
+  loadMessage: string
+  onRefresh: () => void
 }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const toggle = (id: string) =>
     setExpanded((e) => ({ ...e, [id]: e[id] === false ? true : false }))
   const allKinds: ChildKind[] = ["milestone", "issue", "sub-task", "follow-up", "refinement", "sibling"]
+  const loading = loadState === "loading"
 
   return (
     <div className="sidebar">
       <div className="sidebar-header">
         <span className="title">PDE Tree</span>
-        <button className="icon-btn" type="button" title="Refresh unavailable — data is local/sample only" disabled>
+        <button
+          className="icon-btn"
+          type="button"
+          title={loading ? "Loading decompositions…" : "Reload decompositions from /api/pde"}
+          disabled={loading}
+          onClick={onRefresh}
+        >
           <Icon name="rotate" size={14} />
         </button>
+      </div>
+      <div className={`sidebar-load-state ${loadState}`} role="status" title={loadMessage}>
+        {loadMessage}
       </div>
       <button className="new-pde-btn" onClick={onCreate}>
         <Icon name="plus" size={14} /> New PDE — decompose a prompt
@@ -1478,8 +1503,61 @@ export function PdeWorkbench() {
   const [creating, setCreating] = useState(false)
   const [runnerOpen, setRunnerOpen] = useState(false)
   const [runnerLines, setRunnerLines] = useState<{ text: string; cls: string }[]>([])
+  const [loadState, setLoadState] = useState<LoadState>("loading")
+  const [loadMessage, setLoadMessage] = useState("Loading decompositions from /api/pde…")
+  // Monotonic counter so a stale load (Refresh pressed twice) cannot land after a newer one.
+  const loadSeq = useRef(0)
 
   const pde = creating ? null : (selectedId ? data.pdes[selectedId] ?? null : null)
+
+  const loadFromApi = useCallback(async () => {
+    const seq = ++loadSeq.current
+    const isCurrent = () => seq === loadSeq.current
+    setLoadState("loading")
+    setLoadMessage("Loading decompositions from /api/pde…")
+
+    const fallback = (state: "sample" | "error", reason: string) => {
+      if (!isCurrent()) return
+      setLoadState(state)
+      setLoadMessage(`Sample data — ${reason}`)
+    }
+    const describe = (res: Response, what: string) =>
+      res.status === 401 ? "reader token missing" : `${what} returned ${res.status}`
+
+    try {
+      const listRes = await authenticatedFetch("/api/pde/list?limit=60")
+      if (!listRes.ok) return fallback("error", describe(listRes, "GET /api/pde/list"))
+      const list = (await listRes.json()) as PdeListResponse
+      const ids = (list.items ?? []).map((it) => it.id).filter(Boolean)
+      if (ids.length === 0) return fallback("sample", "API returned no decompositions")
+
+      const details: PdeDetailResponse[] = []
+      const BATCH = 8
+      for (let i = 0; i < ids.length; i += BATCH) {
+        const batch = ids.slice(i, i + BATCH)
+        const responses = await Promise.all(batch.map((id) => authenticatedFetch(`/api/pde/${id}`)))
+        for (let j = 0; j < responses.length; j++) {
+          const res = responses[j]
+          if (!res.ok) return fallback("error", describe(res, `GET /api/pde/${shortUuid(batch[j])}`))
+          details.push((await res.json()) as PdeDetailResponse)
+        }
+      }
+
+      const store = storeFromDetails(details)
+      if (!isCurrent()) return
+      if (store.rootIds.length === 0) return fallback("sample", "API returned no decompositions")
+      dispatch({ type: "replace", store })
+      setSelectedId(store.rootIds[0])
+      setLoadState("live")
+      setLoadMessage(`Live — ${Object.keys(store.pdes).length} decompositions`)
+    } catch (err) {
+      fallback("error", err instanceof Error ? err.message : String(err))
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadFromApi()
+  }, [loadFromApi])
 
   const onUpdate = useCallback(
     (uuid: string, path: string, value?: unknown) => dispatch({ type: "update", uuid, path, value }),
@@ -1660,6 +1738,9 @@ export function PdeWorkbench() {
             setKindFilter={setKindFilter}
             search={search}
             setSearch={setSearch}
+            loadState={loadState}
+            loadMessage={loadMessage}
+            onRefresh={() => { void loadFromApi() }}
           />
         </div>
 

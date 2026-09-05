@@ -183,6 +183,10 @@
 .wb-root .sidebar { display: flex; flex-direction: column; background: var(--wb-parchment-100); border-right: 1px solid var(--wb-border-1); height: 100%; overflow: hidden; }
 .wb-root .sidebar-header { display: flex; align-items: center; gap: 8px; padding: 12px 14px 8px; border-bottom: 1px solid var(--wb-border-2); }
 .wb-root .sidebar-header .title { font-family: var(--wb-font-serif); font-size: 14px; font-weight: 600; color: var(--wb-fg-1); margin-right: auto; letter-spacing: -0.01em; }
+.wb-root .sidebar-load-state { padding: 4px 14px; font-family: var(--wb-font-mono); font-size: 10.5px; line-height: 1.4; color: var(--wb-fg-3); border-bottom: 1px solid var(--wb-border-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wb-root .sidebar-load-state.live { color: var(--wb-status-success); }
+.wb-root .sidebar-load-state.sample { color: var(--wb-status-warning); background: var(--wb-accent-soft); }
+.wb-root .sidebar-load-state.error { color: var(--wb-status-danger); background: hsl(0 80% 50% / 0.08); }
 .wb-root .sidebar-search { padding: 8px 14px; border-bottom: 1px solid var(--wb-border-2); }
 .wb-root .sidebar-search input { width: 100%; background: var(--wb-surface-page); border: 1px solid var(--wb-border-1); border-radius: var(--wb-radius-md); padding: 5px 10px; font-size: 12px; font-family: var(--wb-font-mono); }
 .wb-root .sidebar-search input:focus { outline: none; border-color: var(--wb-ember-300); }
