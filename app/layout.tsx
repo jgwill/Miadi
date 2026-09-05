@@ -1,7 +1,6 @@
 import type React from "react"
 import type { Metadata } from "next"
 import { Inter } from "next/font/google"
-import Script from "next/script"
 import "./globals.css"
 import { Redis } from "@upstash/redis"
 import { SiteChrome } from "@/components/site-chrome"
@@ -140,12 +139,18 @@ export default async function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${inter.className} flex flex-col min-h-screen`}>
-        <Script
+      <head>
+        {/* A plain inline <script> in <head>: it runs at parse time, before
+            hydration, which is the whole point of the guard. next/script with
+            beforeInteractive rendered it as a React element inside <body>, and
+            React 19 then logged "Encountered a script tag while rendering React
+            component" on every page load. */}
+        <script
           id="darkreader-hydration-guard"
-          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{ __html: darkReaderHydrationGuard }}
         />
+      </head>
+      <body className={`${inter.className} flex flex-col min-h-screen`}>
         <SiteChrome forgeState={forgeState}>{children}</SiteChrome>
       </body>
     </html>
