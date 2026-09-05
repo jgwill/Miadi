@@ -1,6 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   allowedDevOrigins: [
+    // The loopback and LAN addresses William types in dev mode. Without them
+    // Next 16 blocks the client bundle ("Blocked cross-origin request from
+    // 127.0.0.1") and a page in dev mode never hydrates (found 2026-09-05).
+    '127.0.0.1',
+    '192.168.2.47',
     'miadi.tail3b11eb.ts.net',
     'heartily-optimum-bobcat.ngrok-free.app',
   ],

@@ -196,7 +196,8 @@ function writeUrlPlace(place: { pde: string | null; workspace: string; tab: stri
     const current = window.location.search.replace(/^\?/, "")
     if (next === current) return
     const url = next ? `${window.location.pathname}?${next}` : window.location.pathname
-    window.history.replaceState(window.history.state, "", url)
+    // null state, as the Next docs show: the router syncs useSearchParams without a navigation.
+    window.history.replaceState(null, "", url)
   } catch {
     // history unavailable: the selection still works, it is just not bookmarkable
   }
