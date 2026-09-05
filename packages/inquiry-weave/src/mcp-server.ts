@@ -16,6 +16,13 @@
  *                            Chronicle ATTENTION tools.
  *   MIADI_CHRONICLE_MW_URL   optional — the one Chronicle wheel; without it
  *                            an answer remains file-first and reports pending.
+ *   MIADI_API_TOKEN_WRITER   optional — presented to the app when the episode
+ *                            tools forward over HTTP (see below).
+ *
+ * The episode tools (chronicle_episode_*) speak to the library when
+ * MIADI_CHRONICLE_ROOT names a chronicle on this host, and otherwise forward to
+ * the app's /api/chronicle/episodes door at MIADI_INQUIRY_API_BASE — so an agent
+ * whose MCP host has no chronicle still has the verbs. Ref: jgwill/Miadi#621.
  *
  * Zero new dependencies: raw newline-delimited JSON-RPC over stdio.
  */
@@ -28,6 +35,19 @@ import {
   getChronicleAttention,
   listChronicleAttention,
 } from "./attention.js";
+import {
+  authorEpisodeLineage,
+  checkEpisodeNumber,
+  episodeDoorStatus,
+  landEpisode,
+  mintEpisode,
+  previewAllocation,
+  redeemEpisodeRegistration,
+  resolveDoorContext,
+  weaveEpisodeInquiry,
+  type EpisodeDoorContext,
+  type LineageEdgeRequest,
+} from "./mint.js";
 
 const API_BASE = (process.env.MIADI_INQUIRY_API_BASE || "").replace(/\/$/, "");
 const CHRONICLE_ROOT = process.env.MIADI_CHRONICLE_ROOT || "";
@@ -50,6 +70,58 @@ function chronicleWheelUrl(): string {
     process.env.MIADI_CHRONICLE_MW_URL ||
     ""
   );
+}
+
+type EpisodeDoor = { mode: "library"; context: EpisodeDoorContext } | { mode: "http" };
+
+/** Library when the chronicle is on this host; the HTTP door otherwise. */
+function episodeDoor(): EpisodeDoor {
+  if (CHRONICLE_ROOT && existsSync(CHRONICLE_ROOT)) {
+    return { mode: "library", context: resolveDoorContext({ chronicleRoot: CHRONICLE_ROOT }) };
+  }
+  if (API_BASE) return { mode: "http" };
+  throw new Error(
+    "neither MIADI_CHRONICLE_ROOT (a chronicle on this host) nor MIADI_INQUIRY_API_BASE (the app's /api/chronicle/episodes door) is set — the episode tools need one of them.",
+  );
+}
+
+async function apiCall(method: "GET" | "POST", path: string, body?: unknown): Promise<unknown> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  const token = process.env.MIADI_API_TOKEN_WRITER?.trim();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body !== undefined) headers["content-type"] = "application/json";
+  const res = await fetch(`${API_BASE}${path}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await res.text();
+  let parsed: unknown = text;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    /* a non-JSON body is still the answer */
+  }
+  if (!res.ok) {
+    const detail = typeof parsed === "object" && parsed ? JSON.stringify(parsed) : String(parsed);
+    throw new Error(`${method} ${path} answered ${res.status}: ${detail.slice(0, 600)}`);
+  }
+  return parsed;
+}
+
+function episodeRefArg(args: Json): string {
+  const ref = typeof args.episode === "string" ? args.episode.trim() : "";
+  if (!ref) throw new Error("episode is required (a number, epNNN, or a directory name)");
+  return ref;
+}
+
+function lineageArgs(args: Json): LineageEdgeRequest {
+  return {
+    field: args.field as LineageEdgeRequest["field"],
+    to: typeof args.to === "string" ? args.to : "",
+    relation: typeof args.relation === "string" ? args.relation : "",
+    reverse: typeof args.reverse === "string" ? args.reverse : undefined,
+  };
 }
 
 async function apiGet(path: string): Promise<unknown> {
@@ -162,6 +234,125 @@ const TOOLS = [
       required: ["episode", "id", "answer"],
     },
   },
+  {
+    name: "chronicle_episode_number",
+    description:
+      "Is an episode number free everywhere the chronicle is known (disk, origin/main, wheel)? Without a number: preview the allocation (max+1, never fills a hole). Read-only; fetches origin.",
+    inputSchema: {
+      type: "object",
+      properties: { number: { type: "integer", minimum: 1 } },
+    },
+  },
+  {
+    name: "chronicle_episode_mint",
+    description:
+      "Mint a Chronicle episode vessel in mkepisode's shape (episode.yaml + .mw-registration.json), register its card, commit and push it path-limited, and report the five-stage closing proof. dryRun previews without writing.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        title: { type: "string", minLength: 1 },
+        goal: { type: "string", minLength: 1 },
+        references: { type: "array", items: { type: "string" }, minItems: 1, description: "Provenance; the first owner/repo#n becomes source_issue." },
+        number: { type: "integer", minimum: 1, description: "Explicit number; absent → allocated max+1 over disk ∪ origin ∪ wheel." },
+        date: { type: "string", description: "YYYY-MM-DD; default today (local)." },
+        status: { type: "string", default: "vessel" },
+        lineage: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              field: { type: "string", enum: ["continues_from", "relates_to"] },
+              to: { type: "string" },
+              relation: { type: "string" },
+              reverse: { type: "string" },
+            },
+            required: ["field", "to", "relation"],
+          },
+        },
+        inquiry: {
+          type: "object",
+          properties: { artefact: { type: "string" }, issue: { type: "string" } },
+          required: ["artefact"],
+        },
+        register: { type: "boolean", default: true },
+        land: { type: "boolean", default: true },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["title", "goal", "references"],
+    },
+  },
+  {
+    name: "chronicle_episode_status",
+    description:
+      "The five-stage closing proof for one episode — created, committed, pushed, registered, receipt-verified — each with its probe and what it said, plus drift shapes and owed actions.",
+    inputSchema: {
+      type: "object",
+      properties: { episode: { type: "string", description: "Episode number, epNNN, or folder name." } },
+      required: ["episode"],
+    },
+  },
+  {
+    name: "chronicle_episode_land",
+    description:
+      "Commit (path-limited to the vessel files) and push an episode that exists on disk — the recovery verb for a vessel some tool left uncommitted or unpushed.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        episode: { type: "string" },
+        subject: { type: "string" },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["episode"],
+    },
+  },
+  {
+    name: "chronicle_episode_lineage",
+    description:
+      "Author one episode→episode lineage edge (manifest + wheel edge) on an existing episode, then land it.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        episode: { type: "string" },
+        field: { type: "string", enum: ["continues_from", "relates_to"] },
+        to: { type: "string" },
+        relation: { type: "string" },
+        reverse: { type: "string", description: "When given, also author the reverse relates_to edge with this prose." },
+        land: { type: "boolean", default: true },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["episode", "field", "to", "relation"],
+    },
+  },
+  {
+    name: "chronicle_episode_inquiry",
+    description:
+      "Relate and sync an inquiry artefact that already exists on the server's shelf (by bare directory name) into an episode, register the weave on the wheel, and land the copy.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        episode: { type: "string" },
+        artefact: { type: "string", description: "Directory name under MIADI_INQUIRY_ROOT — never a path." },
+        issue: { type: "string", description: "owner/repo#n" },
+        land: { type: "boolean", default: true },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["episode", "artefact"],
+    },
+  },
+  {
+    name: "chronicle_episode_register",
+    description:
+      "Redeem a registration: register the episode card on the wheel (idempotent), rewrite the receipt truthfully, and land the receipt.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        episode: { type: "string" },
+        land: { type: "boolean", default: true },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["episode"],
+    },
+  },
 ];
 
 async function callTool(name: string, args: Json): Promise<unknown> {
@@ -197,6 +388,75 @@ async function callTool(name: string, args: Json): Promise<unknown> {
         expectedState: "open",
         mwUrl: chronicleWheelUrl(),
       });
+    }
+    case "chronicle_episode_number": {
+      const door = episodeDoor();
+      const number = typeof args.number === "number" ? args.number : undefined;
+      if (door.mode === "http") {
+        return apiCall("GET", number === undefined ? "/api/chronicle/episodes?allocate=1" : `/api/chronicle/episodes?number=${number}`);
+      }
+      return number === undefined
+        ? previewAllocation(door.context)
+        : checkEpisodeNumber(door.context, number);
+    }
+    case "chronicle_episode_mint": {
+      const door = episodeDoor();
+      const input = {
+        title: String(args.title ?? ""),
+        goal: String(args.goal ?? ""),
+        references: Array.isArray(args.references) ? args.references.map(String) : [],
+        number: typeof args.number === "number" ? args.number : undefined,
+        date: typeof args.date === "string" ? args.date : undefined,
+        status: typeof args.status === "string" ? args.status : undefined,
+        lineage: Array.isArray(args.lineage) ? (args.lineage as Json[]).map(lineageArgs) : undefined,
+        inquiry: args.inquiry && typeof args.inquiry === "object"
+          ? { artefact: String((args.inquiry as Json).artefact ?? ""), issue: typeof (args.inquiry as Json).issue === "string" ? String((args.inquiry as Json).issue) : undefined }
+          : undefined,
+        register: args.register !== false,
+        land: args.land !== false,
+        dryRun: args.dryRun === true,
+      };
+      if (door.mode === "http") return apiCall("POST", "/api/chronicle/episodes", input);
+      return mintEpisode(door.context, input);
+    }
+    case "chronicle_episode_status": {
+      const door = episodeDoor();
+      const ref = episodeRefArg(args);
+      if (door.mode === "http") return apiCall("GET", `/api/chronicle/episodes/${encodeURIComponent(ref)}`);
+      return episodeDoorStatus(door.context, ref);
+    }
+    case "chronicle_episode_land": {
+      const door = episodeDoor();
+      const ref = episodeRefArg(args);
+      const input = { subject: typeof args.subject === "string" ? args.subject : undefined, dryRun: args.dryRun === true };
+      if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/land`, input);
+      return landEpisode(door.context, ref, input);
+    }
+    case "chronicle_episode_lineage": {
+      const door = episodeDoor();
+      const ref = episodeRefArg(args);
+      const input = { ...lineageArgs(args), land: args.land !== false, dryRun: args.dryRun === true };
+      if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/lineage`, input);
+      return authorEpisodeLineage(door.context, ref, input);
+    }
+    case "chronicle_episode_inquiry": {
+      const door = episodeDoor();
+      const ref = episodeRefArg(args);
+      const input = {
+        artefact: typeof args.artefact === "string" ? args.artefact : "",
+        issue: typeof args.issue === "string" ? args.issue : undefined,
+        land: args.land !== false,
+        dryRun: args.dryRun === true,
+      };
+      if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/inquiry`, input);
+      return weaveEpisodeInquiry(door.context, ref, input);
+    }
+    case "chronicle_episode_register": {
+      const door = episodeDoor();
+      const ref = episodeRefArg(args);
+      const input = { land: args.land !== false, dryRun: args.dryRun === true };
+      if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/register`, input);
+      return redeemEpisodeRegistration(door.context, ref, input);
     }
     default:
       throw new Error(`unknown tool "${name}"`);
