@@ -228,6 +228,7 @@
 /* Decomposition */
 .wb-root .doc-header { margin-bottom: var(--wb-space-6); padding-bottom: var(--wb-space-5); border-bottom: 1px solid var(--wb-border-1); }
 .wb-root .doc-eyebrow { display: flex; align-items: center; gap: 10px; font-family: var(--wb-font-sans); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--wb-fg-3); font-weight: 500; margin-bottom: 12px; }
+.wb-root .doc-eyebrow .path { text-transform: none; letter-spacing: 0; font-family: var(--wb-font-mono); }
 .wb-root .doc-eyebrow .dot-sep { width: 3px; height: 3px; background: var(--wb-fg-4); border-radius: 50%; }
 .wb-root .doc-title { font-family: var(--wb-font-serif); font-size: 36px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 12px 0; color: var(--wb-fg-1); }
 .wb-root .doc-subtitle { font-family: var(--wb-font-serif); font-style: italic; font-size: 17px; line-height: 1.5; color: var(--wb-fg-2); margin: 0; max-width: 64ch; }

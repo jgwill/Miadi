@@ -8,6 +8,9 @@
  * unreachable, unauthorised, or returns no decompositions, SAMPLE_DATA stays in
  * place and the sidebar banner says so. Edits, steers and runner output remain
  * local state; nothing here writes back to the API yet (jgwill/Miadi#286).
+ * The URL carries the place: ?pde=<uuid> (and ?workspace=, ?tab= when not the
+ * default), written with history.replaceState on every selection and read
+ * once on mount, so a bookmark returns to the same PDE.
  */
 
 import React, {
@@ -165,6 +168,39 @@ export type LoadState = "loading" | "live" | "sample" | "error"
 
 export const ALL_WORKSPACES = "all"
 const WORKSPACE_STORAGE_KEY = "pde-workbench.workspace"
+const DEFAULT_TAB = "decomposition"
+const KNOWN_TABS = new Set(["decomposition", "inquiry", "four-questions", "lineage", "steers", "meta", "json"])
+
+/** ?pde=, ?workspace=, ?tab= as the browser has them right now (client only). */
+function readUrlPlace(): { pde: string | null; workspace: string | null; tab: string | null } {
+  try {
+    const params = new URLSearchParams(window.location.search)
+    const pick = (k: string) => {
+      const v = params.get(k)?.trim()
+      return v ? v : null
+    }
+    return { pde: pick("pde"), workspace: pick("workspace"), tab: pick("tab") }
+  } catch {
+    return { pde: null, workspace: null, tab: null }
+  }
+}
+
+/** Write the place into the URL without a navigation (Next integrates replaceState). */
+function writeUrlPlace(place: { pde: string | null; workspace: string; tab: string }): void {
+  try {
+    const params = new URLSearchParams()
+    if (place.pde) params.set("pde", place.pde)
+    if (place.workspace !== ALL_WORKSPACES) params.set("workspace", place.workspace)
+    if (place.tab !== DEFAULT_TAB) params.set("tab", place.tab)
+    const next = params.toString()
+    const current = window.location.search.replace(/^\?/, "")
+    if (next === current) return
+    const url = next ? `${window.location.pathname}?${next}` : window.location.pathname
+    window.history.replaceState(window.history.state, "", url)
+  } catch {
+    // history unavailable: the selection still works, it is just not bookmarkable
+  }
+}
 
 function readStoredWorkspace(): string {
   try {
@@ -937,7 +973,7 @@ function DecompositionView({
           <div className="doc-eyebrow">
             <KindChip kind={pde.kind} />
             <span className="dot-sep" />
-            <span>{pde.folder}</span>
+            <span className="path">{pde.folder}</span>
             <span className="dot-sep" />
             <span>{fmtRel(pde.timestamp)}</span>
           </div>
@@ -1117,7 +1153,7 @@ function InquiryView({ pde, onRunStep, onOpenRunner }: { pde: Pde; onRunStep: (u
     <div className="content">
       <div className="editorial">
         <div className="doc-header">
-          <div className="doc-eyebrow"><span>inquiry chain</span><span className="dot-sep" /><span>{pde.folder}</span></div>
+          <div className="doc-eyebrow"><span>inquiry chain</span><span className="dot-sep" /><span className="path">{pde.folder}</span></div>
           <h1 className="doc-title" style={{ fontSize: 28 }}>Ground the PDE in local knowledge</h1>
           <p className="doc-subtitle">Clarify obvious ambiguity, formulate focused QMD queries, enrich with retrieved context, then hand off to structural thinking.</p>
         </div>
@@ -1591,6 +1627,9 @@ export function PdeWorkbench() {
   const [workspace, setWorkspace] = useState<string>(ALL_WORKSPACES)
   // localStorage is read after mount so the server and first client render agree.
   const [hydrated, setHydrated] = useState(false)
+  // The PDE a bookmark asked for; honoured by the next successful load even
+  // when the workspace filter would not have listed it.
+  const wantedPdeRef = useRef<string | null>(null)
   // Monotonic counter so a stale load (Refresh pressed twice) cannot land after a newer one.
   const loadSeq = useRef(0)
 
@@ -1623,6 +1662,8 @@ export function PdeWorkbench() {
       const roster = parseWorkspaces(list.workspaces)
       if (isCurrent() && roster.length > 0) setWorkspaces(roster)
       const ids = (list.items ?? []).map((it) => it.id).filter(Boolean)
+      const wanted = wantedPdeRef.current
+      if (wanted && !ids.includes(wanted)) ids.push(wanted)
       if (ids.length === 0) return fallback("sample", "API returned no decompositions")
 
       const details: PdeDetailResponse[] = []
@@ -1632,7 +1673,14 @@ export function PdeWorkbench() {
         const responses = await Promise.all(batch.map((id) => authenticatedFetch(`/api/pde/${id}`)))
         for (let j = 0; j < responses.length; j++) {
           const res = responses[j]
-          if (!res.ok) return fallback("error", describe(res, `GET /api/pde/${shortUuid(batch[j])}`))
+          if (!res.ok) {
+            // A bookmarked uuid that no longer exists is dropped, not fatal.
+            if (batch[j] === wanted) {
+              wantedPdeRef.current = null
+              continue
+            }
+            return fallback("error", describe(res, `GET /api/pde/${shortUuid(batch[j])}`))
+          }
           details.push((await res.json()) as PdeDetailResponse)
         }
       }
@@ -1641,7 +1689,11 @@ export function PdeWorkbench() {
       if (!isCurrent()) return
       if (store.rootIds.length === 0) return fallback("sample", "API returned no decompositions")
       dispatch({ type: "replace", store })
-      setSelectedId(store.rootIds[0])
+      // Bookmark first, then whatever was selected before a refresh, then the newest root.
+      setSelectedId((prev) =>
+        wanted && store.pdes[wanted] ? wanted : prev && store.pdes[prev] ? prev : store.rootIds[0]
+      )
+      wantedPdeRef.current = null
       setLoadState("live")
       setLoadMessage(
         `Live — ${Object.keys(store.pdes).length} decompositions · ${workspaceLabel(roster, wsId)}`
@@ -1652,9 +1704,24 @@ export function PdeWorkbench() {
   }, [])
 
   useEffect(() => {
-    setWorkspace(readStoredWorkspace())
+    // A bookmark wins over the browser's stored workspace.
+    const place = readUrlPlace()
+    if (place.workspace) {
+      setWorkspace(place.workspace)
+      writeStoredWorkspace(place.workspace)
+    } else {
+      setWorkspace(readStoredWorkspace())
+    }
+    if (place.pde) wantedPdeRef.current = place.pde
+    if (place.tab && KNOWN_TABS.has(place.tab)) setTab(place.tab)
     setHydrated(true)
   }, [])
+
+  // Keep the URL on the place the person is looking at, once live data is in.
+  useEffect(() => {
+    if (!hydrated || loadState !== "live") return
+    writeUrlPlace({ pde: creating ? null : selectedId, workspace, tab })
+  }, [hydrated, loadState, creating, selectedId, workspace, tab])
 
   useEffect(() => {
     if (!hydrated) return
