@@ -15,12 +15,14 @@
 import fs from "fs"
 import path from "path"
 import { harvestArtifacts } from "@/lib/pde/tree-reader"
+import { loadWorkspacesConfig } from "@/lib/stc/workspace-resolver"
 import { trace } from "@/lib/tracer"
 import type {
   DecompositionResult,
   PdeArtifactRef,
   PdeStoredEvent,
   PdeSummary,
+  PdeWorkspaceRef,
   StoredDecomposition,
 } from "@/lib/pde-types"
 
@@ -29,12 +31,23 @@ const MAX_DEPTH = 5
 const CACHE_TTL_MS = 10_000
 const SKIP_DIRS = new Set(["node_modules", ".git"])
 
+/** Where a `.pde` root comes from and which workspace it belongs to. */
+export interface PdeRootSpec {
+  root: string // absolute, realpath-resolved .pde directory
+  workspace: string // stc-workspaces id, CHRONICLE_WORKSPACE, or "cwd"
+  label: string
+  episode: string | null // chronicle episode folder name, else null
+}
+
+export const CHRONICLE_WORKSPACE = "miadi-chronicle"
+
 interface FsPdeRecord {
   id: string
   timestamp: string
   folderPath: string
   root: string
   episode: string | null
+  workspace: string
   json: Record<string, unknown>
   meta?: Record<string, unknown>
   markdownPath?: string
@@ -58,26 +71,62 @@ function chronicleRoot(): string | null {
   return path.resolve(raw)
 }
 
+function realpathSafe(p: string): string {
+  try {
+    return fs.realpathSync(p)
+  } catch {
+    return path.resolve(p)
+  }
+}
+
 /**
- * Absolute `.pde` roots to scan.
- * `PDE_ROOTS` (colon-separated) wins when set; otherwise `<cwd>/.pde` plus
- * every existing `<MIADI_CHRONICLE_ROOT>/<episode>/.pde`.
- * Only directories that exist are returned.
+ * The `.pde` roots to scan, each tagged with the workspace it belongs to.
+ *
+ * Order and precedence:
+ * 1. `PDE_ROOTS` (colon-separated) when set: those roots only, matched to a
+ *    configured workspace by realpath when possible, else workspace "custom".
+ * 2. Every `<localPath>/.pde` of `config/stc-workspaces.json` that exists.
+ * 3. `<cwd>/.pde` (deduped: the running tree usually is one of the above).
+ * 4. Every `<MIADI_CHRONICLE_ROOT>/<episode>/.pde`, workspace "miadi-chronicle".
+ * Roots are deduplicated by realpath; only existing directories are returned.
  */
-export function pdeRoots(): string[] {
-  const fromEnv = process.env.PDE_ROOTS
-  if (fromEnv && fromEnv.trim()) {
-    return fromEnv
-      .split(":")
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map((s) => path.resolve(s))
-      .filter(isDir)
+export function pdeRootSpecs(): PdeRootSpec[] {
+  const specs: PdeRootSpec[] = []
+  const seen = new Set<string>()
+  const add = (root: string, workspace: string, label: string, episode: string | null) => {
+    const rp = realpathSafe(root)
+    if (seen.has(rp) || !isDir(rp)) return
+    seen.add(rp)
+    specs.push({ root: rp, workspace, label, episode })
   }
 
-  const roots: string[] = []
-  const local = path.resolve(process.cwd(), ".pde")
-  if (isDir(local)) roots.push(local)
+  let configured: Array<{ id: string; localPath: string; label: string }> = []
+  try {
+    configured = (loadWorkspacesConfig().workspaces ?? []).map((w) => ({
+      id: w.id,
+      localPath: w.localPath,
+      label: w.repository || w.id, // short and recognizable; the description is too long for a <select>
+    }))
+  } catch (e) {
+    console.warn(`[pde/fs-store] cannot read config/stc-workspaces.json: ${String(e)}`)
+  }
+  const byRealpath = new Map<string, { id: string; label: string }>()
+  for (const w of configured) {
+    byRealpath.set(realpathSafe(path.join(w.localPath, ".pde")), { id: w.id, label: w.label })
+  }
+
+  const fromEnv = process.env.PDE_ROOTS
+  if (fromEnv && fromEnv.trim()) {
+    for (const raw of fromEnv.split(":").map((x) => x.trim()).filter(Boolean)) {
+      const match = byRealpath.get(realpathSafe(raw))
+      add(raw, match?.id ?? "custom", match?.label ?? raw, null)
+    }
+    return specs
+  }
+
+  for (const w of configured) add(path.join(w.localPath, ".pde"), w.id, w.label, null)
+
+  add(path.resolve(process.cwd(), ".pde"), "cwd", `${process.cwd()}/.pde`, null)
 
   const chronicle = chronicleRoot()
   if (chronicle && isDir(chronicle)) {
@@ -89,21 +138,16 @@ export function pdeRoots(): string[] {
     }
     for (const entry of entries) {
       if (!entry.isDirectory() || entry.name.startsWith(".")) continue
-      const candidate = path.join(chronicle, entry.name, ".pde")
-      if (isDir(candidate)) roots.push(candidate)
+      add(path.join(chronicle, entry.name, ".pde"), CHRONICLE_WORKSPACE, "Miadi Chronicle episodes", entry.name)
     }
   }
 
-  return roots
+  return specs
 }
 
-function episodeForRoot(root: string): string | null {
-  const chronicle = chronicleRoot()
-  if (!chronicle) return null
-  const rel = path.relative(chronicle, root)
-  if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) return null
-  const first = rel.split(path.sep)[0]
-  return first || null
+/** Absolute `.pde` roots to scan (see pdeRootSpecs for provenance). */
+export function pdeRoots(): string[] {
+  return pdeRootSpecs().map((s) => s.root)
 }
 
 // ---------------------------------------------------------------------------
@@ -132,7 +176,7 @@ function timestampFromFolder(name: string): string {
   return `20${yy}-${mo}-${dd}T${hh}:${mi}:00.000Z`
 }
 
-function readRecord(folderPath: string, root: string, episode: string | null): FsPdeRecord | null {
+function readRecord(folderPath: string, spec: PdeRootSpec): FsPdeRecord | null {
   const name = path.basename(folderPath)
   const uuid = name.slice(name.indexOf("--") + 2)
   const jsonPath = path.join(folderPath, `pde-${uuid}.json`)
@@ -153,10 +197,20 @@ function readRecord(folderPath: string, root: string, episode: string | null): F
     (typeof meta?.created_at === "string" && (meta.created_at as string)) ||
     timestampFromFolder(name)
 
-  return { id, timestamp, folderPath, root, episode, json, meta, markdownPath }
+  return {
+    id,
+    timestamp,
+    folderPath,
+    root: spec.root,
+    episode: spec.episode,
+    workspace: spec.workspace,
+    json,
+    meta,
+    markdownPath,
+  }
 }
 
-function walk(dir: string, depth: number, root: string, episode: string | null, out: FsPdeRecord[]): void {
+function walk(dir: string, depth: number, spec: PdeRootSpec, out: FsPdeRecord[]): void {
   if (depth > MAX_DEPTH) return
   let entries: fs.Dirent[]
   try {
@@ -170,35 +224,63 @@ function walk(dir: string, depth: number, root: string, episode: string | null, 
     if (SKIP_DIRS.has(entry.name)) continue
     const full = path.join(dir, entry.name)
     if (FOLDER_RE.test(entry.name)) {
-      const rec = readRecord(full, root, episode)
+      const rec = readRecord(full, spec)
       if (rec) out.push(rec)
     }
-    walk(full, depth + 1, root, episode, out)
+    walk(full, depth + 1, spec, out)
   }
 }
 
-let scanCache: { key: string; at: number; records: FsPdeRecord[]; roots: string[] } | null = null
+interface ScanResult {
+  records: FsPdeRecord[]
+  roots: string[]
+  workspaces: PdeWorkspaceRef[]
+}
 
-function scan(): { records: FsPdeRecord[]; roots: string[] } {
-  const roots = pdeRoots()
+let scanCache: { key: string; at: number; result: ScanResult } | null = null
+
+function scan(): ScanResult {
+  const specs = pdeRootSpecs()
+  const roots = specs.map((s) => s.root)
   const key = roots.join(":")
   const now = Date.now()
   if (scanCache && scanCache.key === key && now - scanCache.at < CACHE_TTL_MS) {
-    return { records: scanCache.records, roots: scanCache.roots }
+    return scanCache.result
   }
 
   const records: FsPdeRecord[] = []
-  for (const root of roots) {
-    walk(root, 1, root, episodeForRoot(root), records)
+  for (const spec of specs) {
+    walk(spec.root, 1, spec, records)
   }
   // Dedupe by id (same folder reachable twice via PDE_ROOTS overlap); first wins.
   const seen = new Set<string>()
   const unique = records.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)))
   unique.sort((a, b) => (a.timestamp < b.timestamp ? 1 : a.timestamp > b.timestamp ? -1 : 0))
 
-  scanCache = { key, at: now, records: unique, roots }
-  trace("pde.fs.scan", { roots: roots.length, records: unique.length })
-  return { records: unique, roots }
+  // Workspace roster with counts from the full scan; only workspaces holding records.
+  const counts = new Map<string, number>()
+  for (const r of unique) counts.set(r.workspace, (counts.get(r.workspace) ?? 0) + 1)
+  const chronicle = chronicleRoot()
+  const workspaces: PdeWorkspaceRef[] = []
+  const listed = new Set<string>()
+  for (const spec of specs) {
+    if (listed.has(spec.workspace)) continue
+    const count = counts.get(spec.workspace) ?? 0
+    if (count === 0) continue
+    listed.add(spec.workspace)
+    workspaces.push({
+      id: spec.workspace,
+      label: spec.label,
+      path: spec.workspace === CHRONICLE_WORKSPACE && chronicle ? chronicle : spec.root,
+      count,
+    })
+  }
+  workspaces.sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
+
+  const result: ScanResult = { records: unique, roots, workspaces }
+  scanCache = { key, at: now, result }
+  trace("pde.fs.scan", { roots: roots.length, records: unique.length, workspaces: workspaces.length })
+  return result
 }
 
 // ---------------------------------------------------------------------------
@@ -239,7 +321,13 @@ function toSummary(rec: FsPdeRecord): PdeSummary {
     parentPdeId: strOrNull(meta.parent_pde_id),
     sessionId: strOrNull(meta.session_id),
     childKind: strOrNull(meta.child_kind),
+    workspace: rec.workspace,
   }
+}
+
+/** The workspace roster (id, label, path, count) from the full scan. */
+export function listFsWorkspaces(): PdeWorkspaceRef[] {
+  return scan().workspaces
 }
 
 /**
@@ -249,10 +337,14 @@ function toSummary(rec: FsPdeRecord): PdeSummary {
 export async function listFsDecompositions(options?: {
   limit?: number
   sessionId?: string
+  workspace?: string
 }): Promise<PdeSummary[]> {
   const limit = Math.max(1, options?.limit ?? 20)
   const { records } = scan()
   let items = records
+  if (options?.workspace && options.workspace !== "all") {
+    items = items.filter((r) => r.workspace === options.workspace)
+  }
   if (options?.sessionId) {
     items = items.filter((r) => r.meta?.session_id === options.sessionId)
   }
@@ -266,6 +358,7 @@ export interface FsDecomposition {
   folderPath: string
   root: string
   episode: string | null
+  workspace: string
 }
 
 /**
@@ -314,5 +407,6 @@ export async function getFsDecomposition(uuid: string): Promise<FsDecomposition 
     folderPath: rec.folderPath,
     root: rec.root,
     episode: rec.episode,
+    workspace: rec.workspace,
   }
 }

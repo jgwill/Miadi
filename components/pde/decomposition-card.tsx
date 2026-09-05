@@ -70,11 +70,20 @@ export function DecompositionCard({ summary }: DecompositionCardProps) {
               </Badge>
             )}
           </div>
-          {(summary.episode || engineModel || summary.source || summary.childKind) && (
+          {(summary.episode || summary.workspace || engineModel || summary.source || summary.childKind) && (
             <div className="flex gap-1.5 flex-wrap">
               {summary.episode && (
                 <Badge variant="outline" className="text-[10px] font-mono" title={summary.episode}>
                   {shortEpisode(summary.episode)}
+                </Badge>
+              )}
+              {summary.workspace && (
+                <Badge
+                  variant="outline"
+                  className="text-[10px] font-mono"
+                  title={`workspace: ${summary.workspace}`}
+                >
+                  {summary.workspace}
                 </Badge>
               )}
               {engineModel && (

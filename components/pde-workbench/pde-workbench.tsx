@@ -19,7 +19,7 @@ import React, {
   Fragment,
 } from "react"
 import { authenticatedFetch } from "@/lib/client-auth"
-import type { PdeDetailResponse, PdeListResponse } from "@/lib/pde-types"
+import type { PdeDetailResponse, PdeListResponse, PdeWorkspaceRef } from "@/lib/pde-types"
 import { storeFromDetails } from "./from-api"
 
 // ─── UUID helper ──────────────────────────────────────────────────────────────
@@ -158,6 +158,56 @@ export interface PdeStore {
 
 export type LoadState = "loading" | "live" | "sample" | "error"
 
+// ─── Workspace selection ──────────────────────────────────────────────────────
+// The tree can be scoped to one workspace (a `.pde` root known to the API) or to
+// all of them. The choice is persisted per-browser; the API is the authority on
+// which workspaces exist, so an unknown stored id falls back to "all".
+
+export const ALL_WORKSPACES = "all"
+const WORKSPACE_STORAGE_KEY = "pde-workbench.workspace"
+
+function readStoredWorkspace(): string {
+  try {
+    const stored = window.localStorage.getItem(WORKSPACE_STORAGE_KEY)
+    return stored && stored.trim() ? stored : ALL_WORKSPACES
+  } catch {
+    return ALL_WORKSPACES
+  }
+}
+
+function writeStoredWorkspace(id: string): void {
+  try {
+    if (id === ALL_WORKSPACES) window.localStorage.removeItem(WORKSPACE_STORAGE_KEY)
+    else window.localStorage.setItem(WORKSPACE_STORAGE_KEY, id)
+  } catch {
+    // storage unavailable (private window, blocked site data) — selection stays in memory
+  }
+}
+
+/** Tolerates a list response written before the API carried `workspaces`. */
+function parseWorkspaces(raw: unknown): PdeWorkspaceRef[] {
+  if (!Array.isArray(raw)) return []
+  const out: PdeWorkspaceRef[] = []
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") continue
+    const rec = entry as Record<string, unknown>
+    const id = typeof rec.id === "string" ? rec.id : ""
+    if (!id) continue
+    out.push({
+      id,
+      label: typeof rec.label === "string" && rec.label ? rec.label : id,
+      path: typeof rec.path === "string" ? rec.path : "",
+      count: typeof rec.count === "number" ? rec.count : 0,
+    })
+  }
+  return out
+}
+
+function workspaceLabel(workspaces: PdeWorkspaceRef[], id: string): string {
+  if (id === ALL_WORKSPACES) return "all workspaces"
+  return workspaces.find((w) => w.id === id)?.label ?? id
+}
+
 // ─── Kind colours ─────────────────────────────────────────────────────────────
 
 const KIND_COLORS: Record<string, { dot: string; bg: string; fg: string }> = {
@@ -181,7 +231,9 @@ function fmtRel(ts: string): string {
   if (diff < 3600) return `${Math.floor(diff / 60)}m ago`
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`
   if (diff < 86400 * 30) return `${Math.floor(diff / 86400)}d ago`
-  return new Date(ts).toLocaleDateString()
+  // ISO date, not toLocaleDateString(): the server printed 2026-04-12 and the
+  // browser 4/12/2026, and the mismatch failed hydration on every load.
+  return ts.slice(0, 10)
 }
 
 function fmtTime(ts: string): string {
@@ -496,7 +548,7 @@ function Editable({
   className?: string
   placeholder?: string
 }) {
-  const ref = useRef<HTMLDivElement>(null)
+  const ref = useRef<HTMLSpanElement>(null)
   const [editing, setEditing] = useState(false)
 
   useEffect(() => {
@@ -506,8 +558,10 @@ function Editable({
     }
   }, [value, editing])
 
+  // A <span> (display:block via .editable): it sits inside <p> and <h1>, where a
+  // <div> is invalid HTML and React reported it on every workbench load.
   return (
-    <div
+    <span
       ref={ref}
       className={`editable ${editing ? "editing" : ""} ${className}`}
       contentEditable
@@ -612,6 +666,9 @@ function Sidebar({
   loadState,
   loadMessage,
   onRefresh,
+  workspaces,
+  workspace,
+  onWorkspaceChange,
 }: {
   data: PdeStore
   selectedId: string | null
@@ -624,12 +681,18 @@ function Sidebar({
   loadState: LoadState
   loadMessage: string
   onRefresh: () => void
+  workspaces: PdeWorkspaceRef[]
+  workspace: string
+  onWorkspaceChange: (id: string) => void
 }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const toggle = (id: string) =>
     setExpanded((e) => ({ ...e, [id]: e[id] === false ? true : false }))
   const allKinds: ChildKind[] = ["milestone", "issue", "sub-task", "follow-up", "refinement", "sibling"]
   const loading = loadState === "loading"
+  const totalCount = workspaces.reduce((sum, w) => sum + w.count, 0)
+  // An id the roster does not know about (stale localStorage) shows as "all".
+  const selectedWorkspace = workspaces.some((w) => w.id === workspace) ? workspace : ALL_WORKSPACES
 
   return (
     <div className="sidebar">
@@ -644,6 +707,25 @@ function Sidebar({
         >
           <Icon name="rotate" size={14} />
         </button>
+      </div>
+      <div className="sidebar-workspace">
+        <label className="label-mini" htmlFor="wb-workspace-select">workspace</label>
+        <select
+          id="wb-workspace-select"
+          value={selectedWorkspace}
+          disabled={loading || workspaces.length === 0}
+          title="Scope the tree to one workspace"
+          onChange={(e) => onWorkspaceChange(e.target.value)}
+        >
+          <option value={ALL_WORKSPACES}>
+            {workspaces.length === 0 ? "All workspaces" : `All workspaces (${totalCount})`}
+          </option>
+          {workspaces.map((w) => (
+            <option key={w.id} value={w.id} title={w.path || w.id}>
+              {w.label} ({w.count})
+            </option>
+          ))}
+        </select>
       </div>
       <div className={`sidebar-load-state ${loadState}`} role="status" title={loadMessage}>
         {loadMessage}
@@ -992,8 +1074,8 @@ function MetaView({ pde }: { pde: Pde }) {
     ["Children", <span>{m.children.length} <span className="pill">{m.children.map((c) => c.kind).join(", ") || "—"}</span></span>],
     ["Engine", <span>{m.engine}<span className="pill engine">{m.model}</span></span>],
     ["Session ID", <span>{m.session_id || "—"}<span className={`pill ${m.session_id_source}`}>{m.session_id_source}</span></span>],
-    ["Created", <span>{fmtTime(m.created_at)}</span>],
-    ["Updated", <span>{fmtTime(m.updated_at)}</span>],
+    ["Created", <span suppressHydrationWarning>{fmtTime(m.created_at)}</span>],
+    ["Updated", <span suppressHydrationWarning>{fmtTime(m.updated_at)}</span>],
     ["Provenance", <span>{Object.keys(m.provenance ?? {}).length === 0 ? "—" : JSON.stringify(m.provenance)}</span>],
   ]
   return (
@@ -1233,7 +1315,7 @@ function SteersView({
           pde.steers.map((s, i) => (
             <div key={i} className="steer">
               <div className="steer-head">
-                <span className="steer-time">{fmtTime(s.ts)}</span>
+                <span className="steer-time" suppressHydrationWarning>{fmtTime(s.ts)}</span>
                 <span className="steer-meta">via {s.engine} · session {pde.meta.session_id?.slice(0, 12) ?? "—"}</span>
               </div>
               <div className="steer-body">{s.body}</div>
@@ -1505,12 +1587,16 @@ export function PdeWorkbench() {
   const [runnerLines, setRunnerLines] = useState<{ text: string; cls: string }[]>([])
   const [loadState, setLoadState] = useState<LoadState>("loading")
   const [loadMessage, setLoadMessage] = useState("Loading decompositions from /api/pde…")
+  const [workspaces, setWorkspaces] = useState<PdeWorkspaceRef[]>([])
+  const [workspace, setWorkspace] = useState<string>(ALL_WORKSPACES)
+  // localStorage is read after mount so the server and first client render agree.
+  const [hydrated, setHydrated] = useState(false)
   // Monotonic counter so a stale load (Refresh pressed twice) cannot land after a newer one.
   const loadSeq = useRef(0)
 
   const pde = creating ? null : (selectedId ? data.pdes[selectedId] ?? null : null)
 
-  const loadFromApi = useCallback(async () => {
+  const loadFromApi = useCallback(async (wsId: string = ALL_WORKSPACES) => {
     const seq = ++loadSeq.current
     const isCurrent = () => seq === loadSeq.current
     setLoadState("loading")
@@ -1525,9 +1611,17 @@ export function PdeWorkbench() {
       res.status === 401 ? "reader token missing" : `${what} returned ${res.status}`
 
     try {
-      const listRes = await authenticatedFetch("/api/pde/list?limit=60")
+      const query =
+        wsId && wsId !== ALL_WORKSPACES
+          ? `/api/pde/list?limit=60&workspace=${encodeURIComponent(wsId)}`
+          : "/api/pde/list?limit=60"
+      const listRes = await authenticatedFetch(query)
       if (!listRes.ok) return fallback("error", describe(listRes, "GET /api/pde/list"))
       const list = (await listRes.json()) as PdeListResponse
+      // The roster is the full set regardless of the filter; keep the previous
+      // one if this response predates the workspaces field.
+      const roster = parseWorkspaces(list.workspaces)
+      if (isCurrent() && roster.length > 0) setWorkspaces(roster)
       const ids = (list.items ?? []).map((it) => it.id).filter(Boolean)
       if (ids.length === 0) return fallback("sample", "API returned no decompositions")
 
@@ -1549,15 +1643,37 @@ export function PdeWorkbench() {
       dispatch({ type: "replace", store })
       setSelectedId(store.rootIds[0])
       setLoadState("live")
-      setLoadMessage(`Live — ${Object.keys(store.pdes).length} decompositions`)
+      setLoadMessage(
+        `Live — ${Object.keys(store.pdes).length} decompositions · ${workspaceLabel(roster, wsId)}`
+      )
     } catch (err) {
       fallback("error", err instanceof Error ? err.message : String(err))
     }
   }, [])
 
   useEffect(() => {
-    void loadFromApi()
-  }, [loadFromApi])
+    setWorkspace(readStoredWorkspace())
+    setHydrated(true)
+  }, [])
+
+  useEffect(() => {
+    if (!hydrated) return
+    void loadFromApi(workspace)
+  }, [hydrated, workspace, loadFromApi])
+
+  // A stored id the API no longer knows about falls back to all workspaces.
+  useEffect(() => {
+    if (workspace === ALL_WORKSPACES || workspaces.length === 0) return
+    if (!workspaces.some((w) => w.id === workspace)) {
+      setWorkspace(ALL_WORKSPACES)
+      writeStoredWorkspace(ALL_WORKSPACES)
+    }
+  }, [workspaces, workspace])
+
+  const onWorkspaceChange = useCallback((id: string) => {
+    writeStoredWorkspace(id)
+    setWorkspace(id)
+  }, [])
 
   const onUpdate = useCallback(
     (uuid: string, path: string, value?: unknown) => dispatch({ type: "update", uuid, path, value }),
@@ -1740,7 +1856,10 @@ export function PdeWorkbench() {
             setSearch={setSearch}
             loadState={loadState}
             loadMessage={loadMessage}
-            onRefresh={() => { void loadFromApi() }}
+            onRefresh={() => { void loadFromApi(workspace) }}
+            workspaces={workspaces}
+            workspace={workspace}
+            onWorkspaceChange={onWorkspaceChange}
           />
         </div>
 

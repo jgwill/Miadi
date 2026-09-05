@@ -5,6 +5,7 @@
  * Query params:
  *   ?limit=20    — max results (1–100, default 20)
  *   ?session=ID  — scope to a specific session
+ *   ?workspace=ID — scope to one workspace (stc-workspaces id, or "miadi-chronicle"); omit or "all" for every root
  *
  * Response: PdeListResponse (lib/pde-types.ts). Redis is optional: an
  * unreachable Redis yields zero redis items, never a 500.
@@ -16,7 +17,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { Redis } from "@upstash/redis"
 import { trace } from "@/lib/tracer"
 import { listPdeDecompositions } from "@/lib/pde-redis"
-import { listFsDecompositions, pdeRoots } from "@/lib/pde/fs-store"
+import { listFsDecompositions, listFsWorkspaces, pdeRoots } from "@/lib/pde/fs-store"
 import { isReaderToken } from "@/lib/api-tokens"
 import type { PdeListResponse, PdeSummary } from "@/lib/pde-types"
 
@@ -49,18 +50,24 @@ export async function GET(request: NextRequest) {
     const limitParam = parseInt(url.searchParams.get("limit") || "20", 10)
     const limit = Math.max(1, Math.min(isNaN(limitParam) ? 20 : limitParam, 100))
     const sessionId = url.searchParams.get("session") || undefined
+    const workspaceParam = url.searchParams.get("workspace")?.trim() || ""
+    const workspace = workspaceParam && workspaceParam !== "all" ? workspaceParam : null
 
-    trace("pde.list.received", { limit, sessionId })
+    trace("pde.list.received", { limit, sessionId, workspace })
 
+    // Redis records carry no workspace; a workspace filter is a disk-only view.
     let redisItems: PdeSummary[] = []
-    try {
-      redisItems = await listPdeDecompositions(redis, { sessionId, limit })
-    } catch (error) {
-      trace("pde.list.redis.unavailable", { message: String(error) })
-      redisItems = []
+    if (!workspace) {
+      try {
+        redisItems = await listPdeDecompositions(redis, { sessionId, limit })
+      } catch (error) {
+        trace("pde.list.redis.unavailable", { message: String(error) })
+        redisItems = []
+      }
     }
 
-    const fsItems = await listFsDecompositions({ sessionId, limit })
+    const fsItems = await listFsDecompositions({ sessionId, limit, workspace: workspace ?? undefined })
+    const workspaces = listFsWorkspaces()
 
     // Merge by id. Redis wins for hasValidation; fs contributes folderPath/root/episode/...
     const merged = new Map<string, PdeSummary>()
@@ -95,6 +102,8 @@ export async function GET(request: NextRequest) {
       sessionId: sessionId ?? null,
       sources,
       roots,
+      workspaces,
+      workspace,
     }
     return NextResponse.json(body)
   } catch (error) {

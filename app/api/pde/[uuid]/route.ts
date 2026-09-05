@@ -64,6 +64,7 @@ export async function GET(
               folderPath: fsCopy.folderPath,
               root: fsCopy.root,
               episode: fsCopy.episode,
+              workspace: fsCopy.workspace,
               meta: fsCopy.meta,
               artifacts: fsCopy.artifacts,
             }
@@ -88,6 +89,7 @@ export async function GET(
       folderPath: fsResult.folderPath,
       root: fsResult.root,
       episode: fsResult.episode,
+      workspace: fsResult.workspace,
       meta: fsResult.meta,
       artifacts: fsResult.artifacts,
     }

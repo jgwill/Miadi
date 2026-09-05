@@ -183,6 +183,11 @@
 .wb-root .sidebar { display: flex; flex-direction: column; background: var(--wb-parchment-100); border-right: 1px solid var(--wb-border-1); height: 100%; overflow: hidden; }
 .wb-root .sidebar-header { display: flex; align-items: center; gap: 8px; padding: 12px 14px 8px; border-bottom: 1px solid var(--wb-border-2); }
 .wb-root .sidebar-header .title { font-family: var(--wb-font-serif); font-size: 14px; font-weight: 600; color: var(--wb-fg-1); margin-right: auto; letter-spacing: -0.01em; }
+.wb-root .sidebar-workspace { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-bottom: 1px solid var(--wb-border-2); }
+.wb-root .sidebar-workspace .label-mini { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--wb-fg-4); }
+.wb-root .sidebar-workspace select { flex: 1; min-width: 0; background: var(--wb-surface-page); color: var(--wb-fg-1); border: 1px solid var(--wb-border-1); border-radius: var(--wb-radius-md); padding: 5px 8px; font-size: 12px; font-family: var(--wb-font-mono); }
+.wb-root .sidebar-workspace select:focus { outline: none; border-color: var(--wb-ember-300); }
+.wb-root .sidebar-workspace select:disabled { color: var(--wb-fg-4); cursor: not-allowed; }
 .wb-root .sidebar-load-state { padding: 4px 14px; font-family: var(--wb-font-mono); font-size: 10.5px; line-height: 1.4; color: var(--wb-fg-3); border-bottom: 1px solid var(--wb-border-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wb-root .sidebar-load-state.live { color: var(--wb-status-success); }
 .wb-root .sidebar-load-state.sample { color: var(--wb-status-warning); background: var(--wb-accent-soft); }
@@ -231,7 +236,7 @@
 .wb-root .section-title { font-family: var(--wb-font-serif); font-size: 22px; font-weight: 600; letter-spacing: -0.01em; margin: 0; color: var(--wb-fg-1); }
 .wb-root .section-title .facet-emoji { margin-right: 6px; font-size: 18px; }
 .wb-root .section-actions { display: flex; gap: 6px; }
-.wb-root .editable { font-family: var(--wb-font-serif); font-size: 17px; line-height: 1.6; color: var(--wb-graphite-800); padding: 10px 14px; margin: -10px -14px; border: 1px solid transparent; border-radius: var(--wb-radius-md); cursor: text; transition: background var(--wb-dur-fast), border-color var(--wb-dur-fast); white-space: pre-wrap; }
+.wb-root .editable { display: block; font-family: var(--wb-font-serif); font-size: 17px; line-height: 1.6; color: var(--wb-graphite-800); padding: 10px 14px; margin: -10px -14px; border: 1px solid transparent; border-radius: var(--wb-radius-md); cursor: text; transition: background var(--wb-dur-fast), border-color var(--wb-dur-fast); white-space: pre-wrap; }
 .wb-root .editable:hover { background: var(--wb-parchment-100); }
 .wb-root .editable:focus, .wb-root .editable.editing { outline: none; background: var(--wb-surface-page); border-color: var(--wb-ember-300); box-shadow: 0 0 0 3px color-mix(in oklab, var(--wb-ember-500) 8%, transparent); }
 .wb-root .item-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }

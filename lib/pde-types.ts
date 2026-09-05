@@ -255,6 +255,7 @@ export interface PdeSummary {
   parentPdeId?: string | null
   sessionId?: string | null
   childKind?: string | null // meta.child_kind when present
+  workspace?: string | null // stc-workspaces id, or "miadi-chronicle" for episode roots
 }
 
 // ---------------------------------------------------------------------------
@@ -263,6 +264,13 @@ export interface PdeSummary {
 
 export type PdeSource = "fs" | "redis"
 
+export interface PdeWorkspaceRef {
+  id: string // stc-workspaces id (e.g. "miadisabelle-workspace"), or "miadi-chronicle" for episode roots
+  label: string // human label
+  path: string // the .pde root, or the chronicle root for "miadi-chronicle"
+  count: number // decompositions found under it, from the full scan (not post-limit)
+}
+
 export interface PdeListResponse {
   items: PdeSummary[]
   count: number
@@ -270,6 +278,8 @@ export interface PdeListResponse {
   sessionId: string | null
   sources: { fs: number; redis: number }
   roots: string[]
+  workspaces: PdeWorkspaceRef[] // always the full roster, regardless of the filter
+  workspace: string | null // the filter that was applied
 }
 
 export interface PdeArtifactRef {
@@ -285,6 +295,7 @@ export interface PdeDetailResponse extends Omit<PdeStoredEvent, "validation"> {
   folderPath?: string
   root?: string
   episode?: string | null
+  workspace?: string | null
   meta?: Record<string, unknown> // raw meta.json, untyped
   artifacts?: PdeArtifactRef[]
 }
