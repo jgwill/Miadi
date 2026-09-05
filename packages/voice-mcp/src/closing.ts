@@ -8,10 +8,13 @@
 // by running its probe and reporting what the command ACTUALLY said — never a
 // summary of what it should say, and never a later word than the stage proven.
 //
-// Stages 2 (committed) and 3 (pushed) belong to the human. This module still
-// RUNS their probes — read-only — so the report carries observation, but a
-// stage the human has not performed reads `owed` with its exact command in
-// `owedActions`. The tool never runs `git add`, `commit`, or `push`.
+// Stages 2 (committed) and 3 (pushed) belong to the tool or API that minted
+// the vessel, pulling with a safe rebase first (William's word, 2026-09-04;
+// jgwill/Miadi#621). This module is the STATUS side: it RUNS their probes
+// read-only so the report carries observation, and a stage nobody has landed
+// reads `owed` with its exact command in `owedActions`. Tool 4 here still
+// stops at the receipt, so until it lands stages 2 and 3 itself the caller
+// performs them in the same turn; the episode API owns them end to end.
 
 import { execFile } from "node:child_process";
 import { promises as fs } from "node:fs";
@@ -274,8 +277,14 @@ export async function proveClosing(
     observed: receiptObserved,
   });
   if (drift.includes("PENDING-RECEIPT") || drift.includes("LYING-RECEIPT") || drift.includes("POISONED-RECEIPT")) {
+    // The redeem script ships beside the chronicle-episode skill in the
+    // orchestration kit; the former /etc/claude-code/skills/chronicle-episode-closing
+    // directory no longer exists (measured 2026-09-04).
+    const kitRoot = process.env.MIADI_ORCHESTRATION_KIT_ROOT;
     owedActions.push(
-      `/etc/claude-code/skills/chronicle-episode-closing/redeem-receipt.sh ${folder}`,
+      kitRoot
+        ? `${kitRoot}/skills/chronicle-episode/redeem-receipt.sh ${folder}`
+        : `redeem-receipt.sh ${folder}  # from the chronicle-episode skill directory`,
     );
   }
 
