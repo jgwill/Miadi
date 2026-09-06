@@ -1976,7 +1976,7 @@ export function PdeWorkbench() {
         {/* Status bar */}
         <div className="app-statusbar">
           <div className="statusbar">
-            <span className="item"><span className="dot" />connected · localhost:miaco</span>
+            <span className="item" title={loadMessage}><span className={`dot ${loadState}`} />{loadMessage}</span>
             <span className="item">{Object.keys(data.pdes).length} PDEs · {data.rootIds.length} roots</span>
             {pde && <span className="item">{pde.kind} · {shortUuid(pde.uuid)} · updated {fmtRel(pde.meta.updated_at)}</span>}
             <span className="spacer" />

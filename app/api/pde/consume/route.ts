@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { readTreeAuto, validateTree, walkTree, harvestArtifacts } from '@/lib/pde/tree-reader';
 import { composeCeremonyPerspectives } from '@/lib/pde/ceremony-composer';
 import { persistConsumedTree, getConsumedTree } from '@/lib/pde/redis-schema';
+import { getFsDecomposition } from '@/lib/pde/fs-store';
 
 /**
  * POST /api/pde/consume
@@ -50,8 +51,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Determine search path
-    const searchPath = folder_path || pde_id;
+    // Determine search path. A bare uuid is resolved through the filesystem
+    // store first, so records in chronicle episodes and other workspaces are
+    // reachable (readTreeAuto alone only searched <cwd>/.pde).
+    let searchPath: string = folder_path || pde_id;
+    let workspace: string | null = null;
+    if (!folder_path && pde_id) {
+      const known = await getFsDecomposition(String(pde_id));
+      if (known) {
+        searchPath = known.folderPath;
+        workspace = known.workspace;
+      }
+    }
 
     // 1. Read the PDE tree
     const tree = await readTreeAuto(searchPath, base_dir);
@@ -102,6 +113,8 @@ export async function POST(request: NextRequest) {
       success: true,
       root_pde_id: tree.root_pde_id,
       session_id: tree.session_id,
+      folderPath: tree.folder_path,
+      workspace,
       perspectives,
       artifacts_count: Object.values(allArtifacts).reduce((sum, arr) => sum + arr.length, 0),
       redis_key,
