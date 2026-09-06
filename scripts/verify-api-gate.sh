@@ -231,6 +231,33 @@ else
 fi
 
 echo
+echo "16. THE ASSET DOOR — /v/asset serves a page's stylesheet, modules and media"
+echo "   It widens a root from .md/.html to every listed asset type, so its three"
+echo "   limits are asserted here: containment, the extension allowlist, dotfiles."
+ASSET="$LOCAL/v/asset"
+# Containment: the same file section 9 proved readable in 2026-07-29 must refuse.
+check 403 "asset read outside every view root"      "$ASSET/etc/claude-code/CLAUDE.md"
+# A dot segment is refused before the filesystem is touched, so .env, .git and
+# .ssh stay unreadable even inside a permitted root.
+check 403 "asset dot segment refused"               "$ASSET$REPO_ROOT/.env"
+# An extension absent from app/v/asset-types.ts is refused, never guessed at.
+# The file must EXIST for this to prove anything: containment runs first, and a
+# path that is not there answers 403 whatever it is named.
+check 415 "asset type not on the allowlist refused" "$ASSET$REPO_ROOT/pnpm-lock.yaml"
+# A symlink out of a root is refused, the same escape section 13 proves for /v.
+LINK="$REPO_ROOT/tmp/verify-asset-escape.css"
+mkdir -p "$REPO_ROOT/tmp" && ln -sfn /etc/claude-code/CLAUDE.md "$LINK" 2>/dev/null
+check 403 "asset symlink out of root refused"       "$ASSET$LINK"
+rm -f "$LINK"
+# And it must genuinely serve: a page's own stylesheet, from a configured root.
+ASSET_CSS="$(ls /home/mia/Documents/Twine/Mietta-miaco/*/style.css 2>/dev/null | head -1)"
+if [ -n "$ASSET_CSS" ]; then
+  check 200 "asset served from inside a view root"  "$ASSET$ASSET_CSS"
+else
+  printf '  \033[33mSKIP\033[0m  %-52s no page asset found under the Twine root\n' "asset served from inside a view root"
+fi
+
+echo
 echo "──────────────────────────────────────────────────────────────────────────────"
 echo "PASS=$PASS  FAIL=$FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

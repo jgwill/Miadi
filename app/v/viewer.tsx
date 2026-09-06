@@ -1,7 +1,7 @@
 import path from "node:path"
 import { MarkdownContent } from "@/app/components/markdown-content"
+import { assetHref } from "./asset-types"
 import { loadViewFile } from "./file-loader"
-import { rewriteFileLinksInHtml } from "./rewrite-file-links"
 
 export async function ViewFilePage({ requestedPath }: { requestedPath?: string }) {
   const file = await loadViewFile(requestedPath)
@@ -43,11 +43,16 @@ export async function ViewFilePage({ requestedPath }: { requestedPath?: string }
           {file.message}
         </section>
       ) : file.kind === "html" ? (
+        // `src`, never `srcDoc`: a document handed to srcDoc has no URL, so its
+        // stylesheet, its modules, its audio and its captions have nothing to
+        // resolve against and silently fail. Served from /v/asset it carries its
+        // own directory as a base, and the page runs as authored.
         <iframe
           title={path.basename(file.filePath)}
-          srcDoc={rewriteFileLinksInHtml(file.content)}
+          src={assetHref(file.filePath)}
           className="h-[calc(100vh-58px)] w-full border-0 bg-white"
-          sandbox="allow-forms allow-modals allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation"
+          allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write"
+          sandbox="allow-downloads allow-forms allow-modals allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation"
         />
       ) : (
         <article className="mx-auto max-w-5xl px-4 py-8">

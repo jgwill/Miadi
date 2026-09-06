@@ -86,7 +86,7 @@ async function realOrNull(target: string): Promise<string | null> {
  * directory whose name merely begins with a root's name (`/a/src/Miadi-evil`
  * against `/a/src/Miadi`) is not admitted.
  */
-async function isContained(filePath: string): Promise<boolean> {
+export async function isPathContained(filePath: string): Promise<boolean> {
   const realFile = await realOrNull(filePath)
   if (realFile === null) return false
 
@@ -98,12 +98,46 @@ async function isContained(filePath: string): Promise<boolean> {
   return false
 }
 
+/**
+ * When `target` is a directory holding an index.html, returns that file. The
+ * index is re-checked for containment because a directory inside a root can
+ * hold a symlinked index pointing outside it.
+ */
+export async function resolveDirectoryIndex(target: string): Promise<string | null> {
+  try {
+    const stats = await fs.stat(target)
+    if (!stats.isDirectory()) return null
+  } catch {
+    return null
+  }
+  const index = path.join(target, "index.html")
+  if (!(await isPathContained(index))) return null
+  return index
+}
+
 export async function loadViewFile(requestedPath: string | undefined): Promise<ViewFile> {
   if (!requestedPath) {
     return { kind: "empty" }
   }
 
-  const filePath = path.resolve(requestedPath)
+  const requested = path.resolve(requestedPath)
+
+  // Containment is checked before the file is touched, so a refusal cannot be
+  // told apart from a miss by timing, and nothing outside a root is ever stat'd.
+  // It runs BEFORE the extension check as well: a path outside every root should
+  // answer "outside" whatever it is named, and a directory has no extension to
+  // check until we know we are allowed to look inside it.
+  if (!(await isPathContained(requested))) {
+    return {
+      kind: "error",
+      message: "The requested path is outside the directories this viewer may read.",
+      status: 403,
+    }
+  }
+
+  // A directory opens its index.html, so /v/<dir> is the same door as
+  // /v/<dir>/index.html — the way a published page is normally addressed.
+  const filePath = (await resolveDirectoryIndex(requested)) ?? requested
   const extension = path.extname(filePath).toLowerCase()
 
   if (!SUPPORTED_EXTENSIONS.has(extension)) {
@@ -111,16 +145,6 @@ export async function loadViewFile(requestedPath: string | undefined): Promise<V
       kind: "error",
       message: "Only .html, .htm, .md, and .markdown files can be viewed.",
       status: 415,
-    }
-  }
-
-  // Containment is checked before the file is touched, so a refusal cannot be
-  // told apart from a miss by timing, and nothing outside a root is ever stat'd.
-  if (!(await isContained(filePath))) {
-    return {
-      kind: "error",
-      message: "The requested path is outside the directories this viewer may read.",
-      status: 403,
     }
   }
 

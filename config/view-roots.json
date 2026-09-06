@@ -20,9 +20,15 @@
     "the list in code. MIADI_VIEW_ROOTS (colon-separated) overrides this file",
     "entirely for a single deployment; it does not append to it.",
     "",
-    "A root must contain nothing secret, because everything .md or .html beneath it",
-    "is readable by any caller holding a MIADI_API_TOKEN. Never add a home",
-    "directory, /etc, or a repository root that carries CLAUDE.local.md."
+    "WHAT A ROOT NOW EXPOSES. Until /v/asset existed, a root published its .md and",
+    ".html files only. A page is not one file — its stylesheet, modules, audio,",
+    "captions and video are addressed relative to it — so /v/asset serves every file",
+    "beneath a root whose extension is listed in app/v/asset-types.ts. Three limits",
+    "hold: the same realpath containment, that extension allowlist (anything absent",
+    "is 415), and a refusal of every path segment beginning with a dot, which keeps",
+    ".env, .git, .ssh and .claude unreadable inside a permitted root. So: a root must",
+    "contain nothing secret. Never add a home directory, /etc, or a repository root",
+    "that carries CLAUDE.local.md."
   ],
   "roots": [
     {
@@ -52,6 +58,7 @@
   ],
   "notes": {
     "repo_root": "The repository's own working directory is admitted implicitly at runtime so the viewer keeps serving the docs it was built for. It is NOT listed here, because it is resolved from the running process rather than configured — and because listing it would invite someone to widen it to a parent.",
-    "verify": "scripts/verify-api-gate.sh sections 9 and 13 assert both the public refusal and the containment refusal, including the symlink escape."
+    "verify": "scripts/verify-api-gate.sh sections 9 and 13 assert both the public refusal and the containment refusal, including the symlink escape.",
+    "assets": "app/v/asset/[...path] serves a file from inside these same roots with its real content type, so a published page loads its own stylesheet, modules and media. app/v/asset-types.ts is the list of what it will serve; adding an entry there widens every root at once."
   }
 }
