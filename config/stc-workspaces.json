@@ -886,7 +886,7 @@
       "id": "miadisabelle-kherix-hermeneia",
       "repository": "miadisabelle/kherix-hermeneia",
       "localPath": "/home/mia/.hermes",
-      "description": "Kherix's live tree \u2014 NOT /workspace/repos/miadisabelle/kherix-hermeneia, which is a second clone the fallback would otherwise pick",
+      "description": "Kherix's live tree — NOT /workspace/repos/miadisabelle/kherix-hermeneia, which is a second clone the fallback would otherwise pick",
       "stcFiles": {
         "enabled": true,
         "files": [
@@ -913,6 +913,43 @@
       },
       "createdAt": "2026-08-12T21:00:00.000Z",
       "updatedAt": "2026-08-12T21:00:00.000Z"
+    },
+    {
+      "id": "jgwill-miadi-passages",
+      "repository": "jgwill/miadi-passages",
+      "localPath": "/home/mia/Documents/Twine",
+      "description": "Interactive book Twinery for miadi-chronicle - repo where I build books and things relating to /srv/miadi/episodes/miadi-chronicles",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md",
+          "STCKIN.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stckin": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-09-06T02:18:21.608Z",
+      "updatedAt": "2026-09-06T02:18:21.609Z"
     }
   ],
   "defaults": {
