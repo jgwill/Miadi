@@ -1,7 +1,7 @@
 /**
  * Registration — one record, one registry (capture-service.spec.md §4).
  *
- * On stop the service POSTs one record to `{MW_API_URL}/api/captures` through
+ * On stop the service POSTs one record to `{MIADI_CHRONICLE_MW_URL}/api/captures` through
  * `@miadi/capture-client`'s register(). The law this file exists to keep:
  * **registration failure never loses the take.** The take and its provenance
  * sidecar are already durable on disk before register() is ever called — the

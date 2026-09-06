@@ -2,7 +2,7 @@
  * @miadi/capture-service — the deployable that puts the capture core behind
  * HTTP: start/pause/resume/stop over the driver seam, ranged playback,
  * Groq transcription sidecars, and one registration POST per take to the
- * chronicle registry at `{MW_API_URL}/api/captures`.
+ * chronicle registry at `{MIADI_CHRONICLE_MW_URL}/api/captures`.
  *
  * A take is durable on disk — bytes plus `.take.json` provenance — before the
  * registry hears one word about it. Registration failure queues and retries;
@@ -40,7 +40,11 @@ export {
   HOST_ENV,
   INBOX_ENV,
   CHRONICLE_ROOT_ENV,
+  CHRONICLE_MW_URL_ENV,
+  MW_API_URL_OVERRIDE_ENV,
   MW_API_URL_ENV,
+  MW_URL_ENV_VARS,
+  mwUrlFromEnv,
   DEVICE_ENV,
   DRIVER_ENV,
   PUBLIC_URL_ENV,

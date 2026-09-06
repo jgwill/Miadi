@@ -5,7 +5,9 @@ import {
   DEFAULT_PORT,
   FORBIDDEN_PORT,
   DEFAULT_MW_API_URL,
+  MW_URL_ENV_VARS,
   ForbiddenPortError,
+  mwUrlFromEnv,
   resolveConfig,
 } from "../dist/index.js"
 
@@ -71,4 +73,36 @@ test("overrides win over environment", () => {
 test("public base URL defaults to a reachable self-description", () => {
   const config = resolveConfig({}, { port: 9100 })
   assert.match(config.publicBaseUrl, /^http:\/\/.+:9100$/)
+})
+
+test("MIADI_CHRONICLE_MW_URL is the first wheel variable read", () => {
+  assert.deepEqual([...MW_URL_ENV_VARS], [
+    "MIADI_CHRONICLE_MW_URL",
+    "MW_API_URL_OVERRIDE",
+    "MW_API_URL",
+  ])
+  const config = resolveConfig({
+    MIADI_CHRONICLE_MW_URL: "http://record.example/",
+    MW_API_URL_OVERRIDE: "http://override.example",
+    MW_API_URL: "http://legacy.example",
+  })
+  assert.equal(config.mwApiUrl, "http://record.example")
+})
+
+test("the legacy wheel variables still answer when the record one is unset", () => {
+  assert.equal(
+    resolveConfig({ MW_API_URL_OVERRIDE: "http://override.example", MW_API_URL: "http://legacy.example" })
+      .mwApiUrl,
+    "http://override.example",
+  )
+  assert.equal(mwUrlFromEnv({ MIADI_CHRONICLE_MW_URL: "  " }), undefined)
+  assert.equal(mwUrlFromEnv({}), undefined)
+})
+
+test("an explicit override still wins over every wheel variable", () => {
+  const config = resolveConfig(
+    { MIADI_CHRONICLE_MW_URL: "http://record.example" },
+    { mwApiUrl: "http://flag.example" },
+  )
+  assert.equal(config.mwApiUrl, "http://flag.example")
 })

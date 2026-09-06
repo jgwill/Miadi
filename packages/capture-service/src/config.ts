@@ -29,11 +29,33 @@ export const PORT_ENV = "MIADI_CAPTURE_PORT"
 export const HOST_ENV = "MIADI_CAPTURE_HOST"
 export const INBOX_ENV = "MIADI_CAPTURE_INBOX"
 export const CHRONICLE_ROOT_ENV = "MIADI_CHRONICLE_ROOT"
+export const CHRONICLE_MW_URL_ENV = "MIADI_CHRONICLE_MW_URL"
+export const MW_API_URL_OVERRIDE_ENV = "MW_API_URL_OVERRIDE"
 export const MW_API_URL_ENV = "MW_API_URL"
 export const DEVICE_ENV = "MIADI_CAPTURE_DEVICE"
 export const DRIVER_ENV = "MIADI_CAPTURE_DRIVER"
 export const PUBLIC_URL_ENV = "MIADI_CAPTURE_PUBLIC_URL"
 export const LANGUAGE_ENV = "MIADI_CAPTURE_LANGUAGE"
+
+/**
+ * The wheel variables, in the one order every caller reads them.
+ * `MIADI_CHRONICLE_MW_URL` is the variable of record; `MW_API_URL_OVERRIDE` and
+ * `MW_API_URL` are legacy fallbacks, read only when it is unset.
+ */
+export const MW_URL_ENV_VARS = Object.freeze([
+  CHRONICLE_MW_URL_ENV,
+  MW_API_URL_OVERRIDE_ENV,
+  MW_API_URL_ENV,
+] as const)
+
+/** The wheel url named by the environment, or `undefined` when none is set. */
+export function mwUrlFromEnv(env: NodeJS.ProcessEnv): string | undefined {
+  for (const name of MW_URL_ENV_VARS) {
+    const value = env[name]
+    if (typeof value === "string" && value.trim() !== "") return value.trim()
+  }
+  return undefined
+}
 
 export const DRIVER_NAMES = Object.freeze(["file-import", "termux"] as const)
 export type DriverName = (typeof DRIVER_NAMES)[number]
@@ -111,7 +133,7 @@ export function resolveConfig(
     port,
     host: overrides.host ?? env[HOST_ENV] ?? "0.0.0.0",
     takesDir: resolveTakesDir(env, overrides),
-    mwApiUrl: (overrides.mwApiUrl ?? env[MW_API_URL_ENV] ?? DEFAULT_MW_API_URL).replace(
+    mwApiUrl: (overrides.mwApiUrl ?? mwUrlFromEnv(env) ?? DEFAULT_MW_API_URL).replace(
       /\/+$/,
       "",
     ),

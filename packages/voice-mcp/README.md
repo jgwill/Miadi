@@ -114,7 +114,7 @@ A **front**, not a second implementation.
 | `MIADI_API_URL` | `http://127.0.0.1:3335` | Miadi server holding the voice routes |
 | `MIADI_API_TOKEN_WRITER` | — | Read and write. **Required to publish.** |
 | `MIADI_API_TOKEN_READER` | — | Read only; every publish answers 401 |
-| `MW_API_URL` | `http://127.0.0.1:8040` | **Chronicle** wheel |
+| `MIADI_CHRONICLE_MW_URL` | `http://127.0.0.1:8040` | **Chronicle** wheel. Read first; `MW_API_URL_OVERRIDE` / `MW_API_URL` are legacy fallbacks. |
 | `MIADI_CHRONICLE_ROOT` | `/srv/miadi/episodes/miadi-chronicle` | Episode folders |
 | `MIADI_CHRONICLE_GIT_ROOT` | `/srv/miadi/episodes` | Git root — one level **above** the chronicle root |
 | `MIADI_MKEPISODE_PATH` | `…/mightyeagle/packages/passages/js/mkepisode.js` | Vessel creation |

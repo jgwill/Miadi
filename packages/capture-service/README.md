@@ -64,7 +64,7 @@ not an error. Takes live under `MIADI_CAPTURE_INBOX`.
 
 ## Registration — one record, one registry
 
-On stop the service POSTs one record to `{MW_API_URL}/api/captures` through
+On stop the service POSTs one record to `{MIADI_CHRONICLE_MW_URL}/api/captures` through
 `@miadi/capture-client`'s `register()` (the record travels verbatim, honoring
 the id law). The wheel answers `{success, capture, provider}`; the client's
 normalizer is indifferent to the exact envelope — verified against
@@ -113,7 +113,7 @@ implementation never touched by tests:
 | `MIADI_CAPTURE_PORT` | `8770` | **Never 8768** — that port belongs to the pixel prototype and dies with it; the service refuses to boot on it. |
 | `MIADI_CAPTURE_HOST` | `0.0.0.0` | A capture service exists to be reached. |
 | `MIADI_CAPTURE_INBOX` | `$MIADI_CHRONICLE_ROOT/capture-inbox`, else `~/.miadi/capture-inbox` | The take library and the inbox — one directory. |
-| `MW_API_URL` | `http://127.0.0.1:8040` | The chronicle wheel; registration POSTs to `{MW_API_URL}/api/captures`. |
+| `MIADI_CHRONICLE_MW_URL` | `http://127.0.0.1:8040` | The chronicle wheel; registration POSTs to `{MIADI_CHRONICLE_MW_URL}/api/captures`. Read first; `MW_API_URL_OVERRIDE` / `MW_API_URL` are legacy fallbacks. |
 | `MIADI_CAPTURE_DRIVER` | `file-import` | `file-import` or `termux`. |
 | `MIADI_CAPTURE_DEVICE` | `os.hostname()` | The device identity, as it names itself. |
 | `MIADI_CAPTURE_PUBLIC_URL` | `http://<local-ip>:<port>` | Base of the `uri` a registration carries. |

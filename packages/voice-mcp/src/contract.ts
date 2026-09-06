@@ -112,6 +112,26 @@ function tokensFromEnvFile(path: string): Record<string, string> {
   return found;
 }
 
+/**
+ * The wheel variables, in the one order every caller reads them.
+ * `MIADI_CHRONICLE_MW_URL` is the variable of record; `MW_API_URL_OVERRIDE` and
+ * `MW_API_URL` are legacy fallbacks, read only when it is unset.
+ */
+export const MW_URL_ENV_VARS = Object.freeze([
+  "MIADI_CHRONICLE_MW_URL",
+  "MW_API_URL_OVERRIDE",
+  "MW_API_URL",
+] as const);
+
+/** The wheel url named by the environment, or `undefined` when none is set. */
+export function mwUrlFromEnv(env: NodeJS.ProcessEnv): string | undefined {
+  for (const name of MW_URL_ENV_VARS) {
+    const value = env[name];
+    if (typeof value === "string" && value.trim() !== "") return value.trim();
+  }
+  return undefined;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): VoiceMcpConfig {
   const chronicleRoot =
     env.MIADI_CHRONICLE_ROOT || "/srv/miadi/episodes/miadi-chronicle";
@@ -143,7 +163,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): VoiceMcpConfig
     apiToken: token.token ?? undefined,
     tokenTier: token.tier,
     tokenSource,
-    wheelUrl: env.MW_API_URL || "http://127.0.0.1:8040",
+    wheelUrl: mwUrlFromEnv(env) || "http://127.0.0.1:8040",
     chronicleRoot,
     chronicleGitRoot: env.MIADI_CHRONICLE_GIT_ROOT || "/srv/miadi/episodes",
     mkepisodePath:

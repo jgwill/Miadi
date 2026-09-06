@@ -246,7 +246,7 @@ export async function proveClosing(
     receiptState = created ? "failed" : "owed";
     if (created && isCommitted && !isRegistered) drift.push("UNREGISTERED-VESSEL");
     if (created) {
-      receiptObserved += " — born invisible: registration never ran (MW_API_URL law)";
+      receiptObserved += " — born invisible: registration never ran (MIADI_CHRONICLE_MW_URL law)";
     }
   } else if (receipt.url?.includes(POISONED_WHEEL_HOST)) {
     receiptState = "failed";
@@ -364,6 +364,10 @@ export async function mintEpisode(
   const result = await observe(cmd, args, {
     env: {
       ...process.env,
+      // Both names, because the resolved wheel must win over whatever this
+      // process inherited: mkepisode reads MIADI_CHRONICLE_MW_URL first, and
+      // older installs still on the legacy name read MW_API_URL.
+      MIADI_CHRONICLE_MW_URL: config.wheelUrl,
       MW_API_URL: config.wheelUrl,
       MIADI_CHRONICLE_ROOT: config.chronicleRoot,
     },

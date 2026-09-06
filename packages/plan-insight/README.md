@@ -62,7 +62,9 @@ for every related episode; `$MIADI_EPISODE_KEY` supplies one default relation
 when no flag is present.
 
 Without `--dry-run`, the command posts to
-`POST {MW_API_URL}/api/plan-perspectives`. Re-registration uses
+`POST {MIADI_CHRONICLE_MW_URL}/api/plan-perspectives` — the wheel is read from
+`MIADI_CHRONICLE_MW_URL` first, then the legacy `MW_API_URL_OVERRIDE` /
+`MW_API_URL`, and `--mw-url` overrides all three. Re-registration uses
 `plan-perspective:<session_id>` and medicine-wheel unions episode paths. A
 network or upstream failure exits 1 with the session files unchanged.
 
