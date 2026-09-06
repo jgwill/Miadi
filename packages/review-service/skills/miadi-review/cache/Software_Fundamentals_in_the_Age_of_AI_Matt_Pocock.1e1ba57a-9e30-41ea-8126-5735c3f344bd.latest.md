@@ -9,7 +9,11 @@
 **Source title:** Software-fundamental-Matt-Pocock-26082715 - Miadi-Review
 
 
-## William's Intent and potential Usage
+## William's Intent, potential Usage and questions
+
+### Questions
+
+* How will our agents know and be capable to use the shared-vocabulary? How will it be enforced?
 
 ### Shared Vocabulary
 

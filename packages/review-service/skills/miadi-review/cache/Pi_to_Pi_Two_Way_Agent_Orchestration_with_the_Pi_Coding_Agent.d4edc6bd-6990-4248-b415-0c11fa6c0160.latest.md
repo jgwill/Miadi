@@ -2,27 +2,34 @@
 
 **Video URL:** https://www.youtube.com/watch?v=PIdETjcXNIk
 
----
-
-## Intent and potential usage for discussion and implementation
+----
+Intent and potential usage for discussion and implementation
+----
 
 >🌸: The network gives specialized companions a shared doorway without asking any one of them to surrender its memory, purpose, or autonomy.
 
-Miadi now has a concrete implementation path in [`jgwill/miadi-orchestration-kit#48`](https://github.com/jgwill/miadi-orchestration-kit/issues/48), with canonical source at `pi/miadi-pi-network/` on branch `feat/48-miadi-pi-network`. It pairs a current `@earendil-works/pi-coding-agent` extension with a standalone Node 24 HTTP/SSE hub and preserves the four small operations as `miadi_network_peers`, `miadi_network_send`, `miadi_network_get`, and `miadi_network_await`. Setup is deliberately split: run `npm install --ignore-scripts` and `npm run hub` on the VPN-reachable hub with a strong `MIADI_PI_NETWORK_TOKEN`; run `pi install "$PWD"` on each client, then set the same token plus `MIADI_PI_NETWORK_URL`, `MIADI_PI_NETWORK_NAME`, `MIADI_PI_NETWORK_PURPOSE`, and `MIADI_PI_NETWORK_PROJECT`. Six automated tests cover protocol framing, authentication and ownership, idempotency, durable restart replay, hop limits, name collisions, and an actual two-extension exchange.
+## Report for the first version of npmjs `@miadi/pi-network`
+
+### Section for claude-code and the new plugin
+
+{{simple content revised and well crafted about the plugin capabilties, should guide future instance on using it inside of claude-code as well as informing of what we'd support here obviously dont repeat what is in other section}}
+
+### Regarding pi extension
+Miadi now has a concrete implementation path in [`jgwill/miadi-orchestration-kit#48`](https://github.com/jgwill/miadi-orchestration-kit/issues/48), with canonical source at `pi/miadi-pi-network/`. It pairs a current `@earendil-works/pi-coding-agent` extension with a standalone Node 24 HTTP/SSE hub and preserves the four small operations as `miadi_network_peers`, `miadi_network_send`, `miadi_network_get`, and `miadi_network_await`. Setup is deliberately split: run `npm install --ignore-scripts` and `npm run hub` on the VPN-reachable hub with a strong `MIADI_PI_NETWORK_TOKEN`; run `pi install "$PWD"` on each client, then set the same token plus `MIADI_PI_NETWORK_URL`, `MIADI_PI_NETWORK_NAME`, `MIADI_PI_NETWORK_PURPOSE`, and `MIADI_PI_NETWORK_PROJECT`. Six automated tests cover protocol framing, authentication and ownership, idempotency, durable restart replay, hop limits, name collisions, and an actual two-extension exchange.
 
 Episode 339 supplies the implementation boundary: a cross-device companion must preserve sender identity, serialize and correlate inbound turns, survive reconnects without multiplying replies, and keep raw message bodies out of logs. The hub therefore relays bounded intent packets rather than whole sessions, stores its expiring queue at mode `0600`, and remains transport-only—no model or orchestration intelligence lives there. Episode 340 supplies a first role: a purpose-specific review Pi can advertise a dedicated seat, receive a privacy-bounded review request from another device, and return its judgment without surrendering either agent’s context or custody. The Pi-specific implementation remains in the orchestration kit while stable transport-independent contracts are intentionally deferred to `/a/src/Miadi/packages/` until this design has operational evidence.
 
-### regarding the example repo:
+## regarding the example repo:
 
 
-#### repos/miadisabelle/mia-pi-vs-claude-code
+### repos/miadisabelle/mia-pi-vs-claude-code
 
  - Local Pi↔Pi: extensions/coms.ts                                                                     
  - Cross-device network: extensions/coms-net.ts                                                        
  - Network hub: scripts/coms-net-server.ts  
 
 
-####  what's the difference between the cross device network and network hub ?
+###  what's the difference between the cross device network and network hub ?
 
  - Cross-device client (coms-net.ts): Loaded into each Pi. Gives agents         
    identity, discovery, messaging tools, and responses.                         
@@ -34,6 +41,9 @@ Episode 339 supplies the implementation boundary: a cross-device companion must 
 
 
 -----
+original review of the video
+-----
+
 
 ## Narrative Breakdown & Core Aspects
 

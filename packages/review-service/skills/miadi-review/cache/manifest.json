@@ -1,24 +1,60 @@
 {
-  "generated_at": "2026-09-02T11:59:09.786130+00:00",
+  "generated_at": "2026-09-06T21:38:39.772596+00:00",
   "base_url": "https://miadi-review-service.vercel.app",
   "cache_dir": ".",
   "download_mode": "latest-only",
   "clean_older_versions": false,
   "cleaned_markdown_files": [],
-  "review_count": 13,
-  "markdown_file_count": 13,
+  "review_count": 17,
+  "markdown_file_count": 17,
   "pending_review_count": 0,
   "reviews": [
     {
-      "id": "c3595a93-a377-4a22-8b9d-8ac3758f21fd",
-      "title": "Apache Iceberg Made Easy: Local Setup with StarRocks, Docker & MinIO",
-      "video_url": "https://youtu.be/mjf6pJZtLFo",
-      "url": "https://miadi-review-service.vercel.app/review/c3595a93-a377-4a22-8b9d-8ac3758f21fd",
-      "latest_version": 1,
-      "created_at": "2026-09-02T11:49:12.921Z",
-      "updated_at": "2026-09-02T11:49:25.518Z",
+      "id": "12010459-4cd6-41cd-ac5a-1d7aa6a663f3",
+      "title": "[CAREER] Engineering Practical AI Workflows and Overcoming Narrative Fearmongering",
+      "video_url": "https://youtu.be/o-wv_szZ0V0?si=238tdtfhT5R3FZm2",
+      "url": "https://miadi-review-service.vercel.app/review/12010459-4cd6-41cd-ac5a-1d7aa6a663f3",
+      "latest_version": 7,
+      "created_at": "2026-09-04T22:31:00.721Z",
+      "updated_at": "2026-09-04T22:55:24.083Z",
       "markdown_files": [
-        "Local_Apache_Iceberg_Lakehouse_Implementation_Using_StarRocks_and_MinIO.c3595a93-a377-4a22-8b9d-8ac3758f21fd.latest.md"
+        "CAREER_Engineering_Practical_AI_Workflows_and_Overcoming_Narrative_Fearmongering.12010459-4cd6-41cd-ac5a-1d7aa6a663f3.latest.md"
+      ]
+    },
+    {
+      "id": "8c160dcd-3067-4e81-8f4c-07fc4a74ca1c",
+      "title": "[FUNDING] Bridging Hierarchies and Open Collectives via Open Collective",
+      "video_url": "https://youtu.be/IBU5fSILAe8?si=e1CzsiCwjGpoZu8e",
+      "url": "https://miadi-review-service.vercel.app/review/8c160dcd-3067-4e81-8f4c-07fc4a74ca1c",
+      "latest_version": 5,
+      "created_at": "2026-09-04T21:14:22.938Z",
+      "updated_at": "2026-09-04T22:22:12.423Z",
+      "markdown_files": [
+        "FUNDING_Bridging_Hierarchies_and_Open_Collectives_via_Open_Collective.8c160dcd-3067-4e81-8f4c-07fc4a74ca1c.latest.md"
+      ]
+    },
+    {
+      "id": "54cdcc10-f0a8-4d40-bad6-851ec8b0dbe2",
+      "title": "GPT-6 Astra blew away every one of my benchmarks",
+      "video_url": "https://youtu.be/AniiF8rOu9c?si=nS9hE6pp8rMjXkBj",
+      "url": "https://miadi-review-service.vercel.app/review/54cdcc10-f0a8-4d40-bad6-851ec8b0dbe2",
+      "latest_version": 1,
+      "created_at": "2026-09-04T20:45:44.202Z",
+      "updated_at": "2026-09-04T20:46:00.442Z",
+      "markdown_files": [
+        "GPT_6_Astra_Autonomous_Computer_Use_and_Engineering_Review.54cdcc10-f0a8-4d40-bad6-851ec8b0dbe2.latest.md"
+      ]
+    },
+    {
+      "id": "1ab1ffd7-f196-4029-a65a-1fce3b77df5d",
+      "title": "Honcho and Medicine-Wheel Memory Integration Schema 260903",
+      "video_url": "https://youtu.be/oXR0dO8cNc0",
+      "url": "https://miadi-review-service.vercel.app/review/1ab1ffd7-f196-4029-a65a-1fce3b77df5d",
+      "latest_version": 2,
+      "created_at": "2026-09-03T20:03:55.680Z",
+      "updated_at": "2026-09-04T02:45:41.341Z",
+      "markdown_files": [
+        "Honcho_and_Medicine_Wheel_Memory_Integration_Schema_260903.1ab1ffd7-f196-4029-a65a-1fce3b77df5d.latest.md"
       ]
     },
     {
@@ -26,11 +62,35 @@
       "title": "Pi to Pi: Two-Way Agent Orchestration with the Pi Coding Agent",
       "video_url": "https://www.youtube.com/watch?v=PIdETjcXNIk",
       "url": "https://miadi-review-service.vercel.app/review/d4edc6bd-6990-4248-b415-0c11fa6c0160",
-      "latest_version": 9,
+      "latest_version": 12,
       "created_at": "2026-08-27T10:46:23.535Z",
-      "updated_at": "2026-09-02T11:34:39.304Z",
+      "updated_at": "2026-09-03T18:36:11.811Z",
       "markdown_files": [
         "Pi_to_Pi_Two_Way_Agent_Orchestration_with_the_Pi_Coding_Agent.d4edc6bd-6990-4248-b415-0c11fa6c0160.latest.md"
+      ]
+    },
+    {
+      "id": "1e1ba57a-9e30-41ea-8126-5735c3f344bd",
+      "title": "Software Fundamentals in the Age of AI — Matt Pocock",
+      "video_url": "https://youtube.com/watch?v=v4F1gFy-hqg&si=K838HNaa5eB187aJ",
+      "url": "https://miadi-review-service.vercel.app/review/1e1ba57a-9e30-41ea-8126-5735c3f344bd",
+      "latest_version": 7,
+      "created_at": "2026-08-31T14:05:16.033Z",
+      "updated_at": "2026-09-03T18:07:34.434Z",
+      "markdown_files": [
+        "Software_Fundamentals_in_the_Age_of_AI_Matt_Pocock.1e1ba57a-9e30-41ea-8126-5735c3f344bd.latest.md"
+      ]
+    },
+    {
+      "id": "c3595a93-a377-4a22-8b9d-8ac3758f21fd",
+      "title": "Local Apache Iceberg Lakehouse Implementation Using StarRocks and MinIO",
+      "video_url": "https://youtu.be/mjf6pJZtLFo",
+      "url": "https://miadi-review-service.vercel.app/review/c3595a93-a377-4a22-8b9d-8ac3758f21fd",
+      "latest_version": 4,
+      "created_at": "2026-09-02T11:49:12.921Z",
+      "updated_at": "2026-09-02T12:06:31.708Z",
+      "markdown_files": [
+        "Local_Apache_Iceberg_Lakehouse_Implementation_Using_StarRocks_and_MinIO.c3595a93-a377-4a22-8b9d-8ac3758f21fd.latest.md"
       ]
     },
     {
@@ -55,18 +115,6 @@
       "updated_at": "2026-09-02T00:51:52.022Z",
       "markdown_files": [
         "Agentic_Engineering_Operating_Level_260831_IndiDevDan.09de3362-2418-4172-8250-fdcd913c0aa0.latest.md"
-      ]
-    },
-    {
-      "id": "1e1ba57a-9e30-41ea-8126-5735c3f344bd",
-      "title": "Software Fundamentals in the Age of AI — Matt Pocock",
-      "video_url": "https://youtube.com/watch?v=v4F1gFy-hqg&si=K838HNaa5eB187aJ",
-      "url": "https://miadi-review-service.vercel.app/review/1e1ba57a-9e30-41ea-8126-5735c3f344bd",
-      "latest_version": 6,
-      "created_at": "2026-08-31T14:05:16.033Z",
-      "updated_at": "2026-09-01T18:50:53.788Z",
-      "markdown_files": [
-        "Software_Fundamentals_in_the_Age_of_AI_Matt_Pocock.1e1ba57a-9e30-41ea-8126-5735c3f344bd.latest.md"
       ]
     },
     {
