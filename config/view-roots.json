@@ -32,6 +32,22 @@
     {
       "path": "/a/src/IAIP/prototypes/artefacts",
       "why": "INQUIRY_ROOT — the inquiry artefact store. Verified 2026-07-29: the environment exports INQUIRY_ROOT=/src/IAIP/prototypes/artefacts (and IR as its alias), which realpaths to this same directory. MIADI_INQUIRY_ROOT is the planned replacement name and is read first; INQUIRY_ROOT is the legacy name the shell exports today. This root is resolved from the environment at request time, so it needs no edit here on the day the rename lands."
+    },
+    {
+      "path": "/workspace/repos/jgwill/miadi-passages",
+      "why": "The Twine/passages workspace — promoted Chronicle books and their build output (Mietta-miaco/<ceremony>/index.html). Requested 2026-09-06 after /v refused an astra-opening page. Carries no CLAUDE.local.md and no credentials; its content is published story HTML."
+    },
+    {
+      "path": "/workspace/wikis",
+      "why": "The wiki tree — shared markdown notes meant to be read as pages. Requested 2026-09-06."
+    },
+    {
+      "path": "/workspace/repos/avadisabelle/avadisabelle",
+      "why": "Ava's repository — its markdown and html docs are readable as pages. Requested 2026-09-06. Checked for CLAUDE.local.md and dotenv files before adding: only portal/.env.example is present, and no .env is viewable anyway because the extension allowlist admits .md/.markdown/.html/.htm only."
+    },
+    {
+      "path": "/home/mia/Documents/Twine",
+      "why": "The Twine story workspace — Stories/, Mietta-miaco/, episode drafts and promoted books, read as pages. Requested 2026-09-06. It is a directory inside a home, not the home itself: /home/mia is not admitted, and this directory holds no CLAUDE.local.md and no .env."
     }
   ],
   "notes": {
