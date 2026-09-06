@@ -101,8 +101,9 @@ authors a story; \`packages/passages\` derives a book from a vessel; the
 ## Environment
 
 \`MIADI_CHRONICLE_ROOT\` (chronicle corpus) · \`MIADI_INQUIRY_DIR\` (artefact
-vessels) · \`MIADI_STORIES_ROOT\` (Twine shelf) · \`MW_API_URL\` (medicine
-wheel). Flags \`--chronicle-root\` / \`--inquiry-root\` override per call.
+vessels) · \`MIADI_STORIES_ROOT\` (Twine shelf) · \`MIADI_CHRONICLE_MW_URL\`
+(medicine wheel — read before the legacy \`MW_API_URL_OVERRIDE\` /
+\`MW_API_URL\`). Flags \`--chronicle-root\` / \`--inquiry-root\` override per call.
 
 ## Kin (this skill relates to)
 

@@ -27,7 +27,7 @@ import {
   type LineageField,
 } from "./lineage.js"
 import { projectLineageEdge, type LineageEdgeOutcome } from "./lineage-edge.js"
-import { DEFAULT_MW_URL, resolveEnv, type WeaveEnv } from "./env.js"
+import { resolveMwUrl, resolveEnv, type WeaveEnv } from "./env.js"
 import {
   hasEpisodeManifest,
   localDateStamp,
@@ -142,8 +142,7 @@ export function findSourceIssue(references: string[]): string | undefined {
 
 /** `MIADI_CHRONICLE_MW_URL` is the wheel variable of record (chronicle commit 1900c1b, 2026-09-04). */
 export function chronicleWheelUrl(env: NodeJS.ProcessEnv = process.env): string {
-  const url = env.MIADI_CHRONICLE_MW_URL?.trim() || env.MW_API_URL?.trim() || DEFAULT_MW_URL
-  return url.replace(/\/+$/, "")
+  return resolveMwUrl(env)
 }
 
 export interface EpisodeDoorContext {

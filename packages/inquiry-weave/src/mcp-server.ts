@@ -14,8 +14,10 @@
  *                            deployed app origin. No default is invented.
  *   MIADI_CHRONICLE_ROOT     optional — enables inquiry_weave_kin and the
  *                            Chronicle ATTENTION tools.
- *   MIADI_CHRONICLE_MW_URL   optional — the one Chronicle wheel; without it
- *                            an answer remains file-first and reports pending.
+ *   MIADI_CHRONICLE_MW_URL   optional — the one Chronicle wheel, read FIRST;
+ *                            MW_API_URL_OVERRIDE and MW_API_URL are legacy
+ *                            fallbacks. Without any of them an answer remains
+ *                            file-first and reports pending.
  *   MIADI_API_TOKEN_WRITER   optional — presented to the app when the episode
  *                            tools forward over HTTP (see below).
  *
@@ -30,6 +32,7 @@
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { mwUrlFromEnv } from "./env.js";
 import {
   answerChronicleAttention,
   getChronicleAttention,
@@ -63,13 +66,13 @@ function chronicleRoot(): string {
   return CHRONICLE_ROOT;
 }
 
+/**
+ * `MIADI_CHRONICLE_MW_URL` is read first — it is the wheel variable of record.
+ * `MW_API_URL_OVERRIDE` and `MW_API_URL` are legacy fallbacks. No default url
+ * is invented: without one the answer stays file-first and reports pending.
+ */
 function chronicleWheelUrl(): string {
-  return (
-    process.env.MW_API_URL_OVERRIDE ||
-    process.env.MW_API_URL ||
-    process.env.MIADI_CHRONICLE_MW_URL ||
-    ""
-  );
+  return mwUrlFromEnv(process.env) ?? "";
 }
 
 type EpisodeDoor = { mode: "library"; context: EpisodeDoorContext } | { mode: "http" };

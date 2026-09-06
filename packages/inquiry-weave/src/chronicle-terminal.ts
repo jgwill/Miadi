@@ -24,6 +24,7 @@
 import { hostname } from "node:os"
 import { readdir, stat, readFile } from "node:fs/promises"
 import { join } from "node:path"
+import { resolveMwUrl } from "./env.js"
 import {
   parseMiadiChronicleUri,
   wheelNodeId,
@@ -392,7 +393,7 @@ export const WHEEL_PAGE_DOORS = [
 ] as const
 
 export function wheelUrl(env: NodeJS.ProcessEnv = process.env): string {
-  return (env.MW_API_URL || "http://127.0.0.1:8040").replace(/\/$/, "")
+  return resolveMwUrl(env)
 }
 
 /**

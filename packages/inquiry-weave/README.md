@@ -27,7 +27,7 @@ scaffold for combined one-command inquiry flows.
 export MIADI_CHRONICLE_ROOT=/srv/miadi/episodes/miadi-chronicle
 export MIADI_INQUIRY_DIR=/a/src/IAIP/prototypes/artefacts
 export MIADI_INQUIRY_GITHUB_REPO=miadisabelle/Etuaptmumk-RSM
-export MW_API_URL="${MW_API_URL:-${MIADI_CHRONICLE_MW_URL:-http://127.0.0.1:8040}}"
+export MIADI_CHRONICLE_MW_URL="${MIADI_CHRONICLE_MW_URL:-http://127.0.0.1:8040}"
 ```
 
 | Flag | Environment |
@@ -35,11 +35,15 @@ export MW_API_URL="${MW_API_URL:-${MIADI_CHRONICLE_MW_URL:-http://127.0.0.1:8040
 | `--chronicle-root` | `MIADI_CHRONICLE_ROOT` |
 | `--inquiry-root` | `MIADI_INQUIRY_DIR` |
 | `--repo` | `MIADI_INQUIRY_GITHUB_REPO` |
-| `--mw-url` | `MW_API_URL` |
+| `--mw-url` | `MIADI_CHRONICLE_MW_URL` |
 | `--stories-root` | `MIADI_STORIES_ROOT` |
 
 `MIADI_INQUIRY_ROOT`, `INQUIRY_ROOT`, and `MIADI_INQUIRY_REPO` remain fallback
 aliases for older environments.
+
+`MIADI_CHRONICLE_MW_URL` is the wheel variable of record and is read **first**
+everywhere. `MW_API_URL_OVERRIDE` and `MW_API_URL` are legacy fallbacks, read
+only when it is unset.
 
 ## Create an issue and weave the current folder
 
@@ -99,7 +103,7 @@ inquiry-weave inquire \
 ```
 
 Both combined forms also sync the artefact snapshot into the new episode. When
-`MW_API_URL` (or `--mw-url`) is present, the command registers the episode card
+`MIADI_CHRONICLE_MW_URL` (or `--mw-url`) is present, the command registers the episode card
 and writes its `.mw-registration.json` receipt in the same run.
 
 The combined form uses inquiry-weave's compatibility scaffold. For a fully
@@ -185,7 +189,8 @@ Miadi API and `passages attention answer`:
 - `chronicle_attention_get` — one item plus safe excerpts from episode-local `depth[]` references;
 - `chronicle_attention_answer` — one explicit answer, atomically written and projected.
 
-Set `MIADI_CHRONICLE_ROOT`. Set `MIADI_CHRONICLE_MW_URL` (or `MW_API_URL`) to
+Set `MIADI_CHRONICLE_ROOT`. Set `MIADI_CHRONICLE_MW_URL` (the legacy
+`MW_API_URL_OVERRIDE` / `MW_API_URL` are read only if it is unset) to
 the one Chronicle wheel. With no wheel URL, an answer still lands in the
 authoritative file and the tool returns `pending`; it never falls back to a
 repo-local wheel. See [jgwill/Miadi#631](https://github.com/jgwill/Miadi/issues/631).

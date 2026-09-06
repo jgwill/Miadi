@@ -36,9 +36,9 @@ Verbs:
   sync    (--episode <ref> | --all)
                                  re-project file state onto the wheel; redeem pending
 
-Env: MIADI_CHRONICLE_ROOT (vessel root) · MW_API_URL_OVERRIDE / MW_API_URL /
-MIADI_CHRONICLE_MW_URL (the wheel, in that order). Without a wheel url the file
-still writes and the receipt says pending.
+Env: MIADI_CHRONICLE_ROOT (vessel root) · MIADI_CHRONICLE_MW_URL, then the
+legacy MW_API_URL_OVERRIDE / MW_API_URL (the wheel, in that order). Without a
+wheel url the file still writes and the receipt says pending.
 
 Exit codes: 0 done+verified · 3 file written but wheel leg pending · 2 usage · 1 error
 `
@@ -79,8 +79,12 @@ async function loadSchema(importModule = (s) => import(s)) {
   )
 }
 
+/**
+ * `MIADI_CHRONICLE_MW_URL` is the wheel variable of record and is read FIRST.
+ * `MW_API_URL_OVERRIDE` and `MW_API_URL` are legacy fallbacks only.
+ */
 function wheelUrl(env) {
-  return env.MW_API_URL_OVERRIDE || env.MW_API_URL || env.MIADI_CHRONICLE_MW_URL || ""
+  return env.MIADI_CHRONICLE_MW_URL || env.MW_API_URL_OVERRIDE || env.MW_API_URL || ""
 }
 
 function today() {
@@ -175,7 +179,7 @@ async function projectItems(weave, stdout, dir, episodeName, items, mw) {
         node_id: `attention:${episodeName}/${i.id}`,
         state: "pending",
         verified: false,
-        error: "no wheel url (MW_API_URL unset)",
+        error: "no wheel url (MIADI_CHRONICLE_MW_URL unset)",
       })),
     )
     stdout.write(`wheel: PENDING — no wheel url; run 'passages attention sync' when one is set\n`)

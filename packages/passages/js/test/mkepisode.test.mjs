@@ -498,6 +498,39 @@ test("an already-registered card is reported truthfully and never re-POSTed", as
   assert.equal(receipt.state, "already-registered")
 })
 
+test("MIADI_CHRONICLE_MW_URL is read before the legacy wheel variables", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const wheel = await makeNodeServer()
+  t.after(wheel.close)
+  const legacy = await makeNodeServer()
+  t.after(legacy.close)
+  const result = await run(
+    [
+      "-n", "141",
+      "-t", "wheel-of-record",
+      "-g", "Name the one wheel every caller reads first.",
+      "-r", "jgwill/Miadi#490",
+      "--chronicle-root", roots.chronicleRoot,
+    ],
+    {
+      env: {
+        MIADI_CHRONICLE_MW_URL: wheel.url,
+        MW_API_URL_OVERRIDE: legacy.url,
+        MW_API_URL: legacy.url,
+      },
+      loadInquiryWeave: loadSiblingInquiryWeave,
+    },
+  )
+  assert.equal(result.code, 0, result.stderr)
+  assert.ok(wheel.requests.length > 0, "the variable of record must receive the registration")
+  assert.equal(legacy.requests.length, 0, "no legacy variable may be consulted while it is set")
+
+  const dir = join(roots.chronicleRoot, `${LOCAL_TODAY}-episode-141-wheel-of-record`)
+  const receipt = JSON.parse(await readFile(join(dir, MW_RECEIPT_BASENAME), "utf8"))
+  assert.equal(receipt.url, wheel.url)
+})
+
 test("--no-register wins over MW_API_URL: no receipt, no traffic", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)

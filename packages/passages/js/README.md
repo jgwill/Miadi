@@ -103,9 +103,10 @@ episode that already has a manifest, and fails without writing when the number
 already resolves and `--adopt` was not given. A created directory is stamped with the
 local calendar date; an adopted one keeps its own.
 
-**Vessels visible at birth** (`jgwill/Miadi#490`): when `MW_API_URL` is set or
-`--register` is given (`--register <url>` overrides the env; no other default url is
-assumed; `--no-register` always wins), mkepisode registers the episode card into
+**Vessels visible at birth** (`jgwill/Miadi#490`): when a wheel url is set or
+`--register` is given (`--register <url>` overrides the env; the env is read as
+`MIADI_CHRONICLE_MW_URL` first, then the legacy `MW_API_URL_OVERRIDE` /
+`MW_API_URL`; no other default url is assumed; `--no-register` always wins), mkepisode registers the episode card into
 medicine-wheel `/api/nodes` via `@miadi/inquiry-weave`'s `registerEpisodeNode` —
 naming and shining become one gesture. A truthful receipt lands beside
 `episode.yaml` as `.mw-registration.json` (`state`

@@ -6,7 +6,7 @@
 
 import { readFile, writeFile } from "node:fs/promises"
 import { isAbsolute, join, resolve } from "node:path"
-import { resolveEnv, type WeaveEnv } from "./env.js"
+import { hasMwUrlEnv, resolveEnv, type WeaveEnv } from "./env.js"
 import {
   ArtefactResolutionError,
   buildArtefactName,
@@ -119,7 +119,8 @@ Global flags:
   --chronicle-root <dir>  (default: $MIADI_CHRONICLE_ROOT)
   --stories-root <dir>    (default: $MIADI_STORIES_ROOT, then the Twine shelf)
   --repo <owner/repo>     (default: $MIADI_INQUIRY_REPO)
-  --mw-url <url>          (default: $MW_API_URL)
+  --mw-url <url>          (default: $MIADI_CHRONICLE_MW_URL, then the legacy
+                          $MW_API_URL_OVERRIDE / $MW_API_URL)
   --web-url <url>         (default: $MIADI_WEB_URL) last rung of resolve
   --dry-run --json --help
 
@@ -414,7 +415,7 @@ async function commandInquire(context: CommandContext): Promise<number> {
   const registerEpisode =
     newEpisodeSlug !== undefined &&
     !dryRun &&
-    (context.flags.has("mw-url") || Boolean(context.processEnv.MW_API_URL))
+    (context.flags.has("mw-url") || hasMwUrlEnv(context.processEnv))
   if (registerEpisode) {
     episodeRegistration = await registerEpisodeNode(context.env.mwUrl, {
       episodeName: episode.name,

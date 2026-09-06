@@ -22,6 +22,7 @@
 import { chmodSync, copyFileSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { dirname, join } from "node:path"
+import { resolveMwUrl } from "./env.js"
 
 export class TerminalInstallError extends Error {
   constructor(message: string) {
@@ -80,6 +81,9 @@ function envDropinSource(env: {
   ]
   if (env.publicBase) lines.push(`MIADI_URL_BASE=${env.publicBase}`)
   if (env.internalBase) lines.push(`MIADI_URL_BASE_INTERNAL=${env.internalBase}`)
+  // The variable of record first; the legacy name is kept as an alias so
+  // anything still reading it on this host keeps working.
+  lines.push(`MIADI_CHRONICLE_MW_URL=${env.mwUrl}`)
   lines.push(`MW_API_URL=${env.mwUrl}`)
   return `${lines.join("\n")}\n`
 }
@@ -183,6 +187,7 @@ NODE_BIN="\${MIADI_NODE_BIN:-${nodePath}}"
 export MIADI_CHRONICLE_ROOT="\${MIADI_CHRONICLE_ROOT:-${chronicleRoot}}"
 export MIADI_URL_BASE="\${MIADI_URL_BASE:-${publicBase}}"
 export MIADI_URL_BASE_INTERNAL="\${MIADI_URL_BASE_INTERNAL:-${internalBase}}"
+export MIADI_CHRONICLE_MW_URL="\${MIADI_CHRONICLE_MW_URL:-${mwUrl}}"
 export MW_API_URL="\${MW_API_URL:-${mwUrl}}"
 
 [ $# -ge 1 ] || { echo "usage: \$0 \\"miadi-chronicle:<episode>[/<artifact>]\\"" >&2; exit 64; }
@@ -274,7 +279,7 @@ export function installTerminalHandler(
       options.chronicleRoot ?? env.MIADI_CHRONICLE_ROOT ?? "/srv/miadi/episodes/miadi-chronicle",
     publicBase: options.publicBase ?? env.MIADI_URL_BASE ?? "",
     internalBase: options.internalBase ?? env.MIADI_URL_BASE_INTERNAL ?? "",
-    mwUrl: options.mwUrl ?? env.MW_API_URL ?? "http://127.0.0.1:8040",
+    mwUrl: options.mwUrl ?? resolveMwUrl(env),
   }
   const envDropinPath = join(home, ".config", "environment.d", ENV_DROPIN_FILENAME)
 

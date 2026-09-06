@@ -52,8 +52,16 @@ test("buildVesselManifestYaml is byte-identical to passages' mkepisode buildMani
   }
 })
 
-test("chronicleWheelUrl prefers MIADI_CHRONICLE_MW_URL, then MW_API_URL, then the default", () => {
-  assert.equal(chronicleWheelUrl({ MIADI_CHRONICLE_MW_URL: "http://a/", MW_API_URL: "http://b" }), "http://a")
+test("chronicleWheelUrl prefers MIADI_CHRONICLE_MW_URL, then the legacy names, then the default", () => {
+  assert.equal(
+    chronicleWheelUrl({
+      MIADI_CHRONICLE_MW_URL: "http://a/",
+      MW_API_URL_OVERRIDE: "http://o",
+      MW_API_URL: "http://b",
+    }),
+    "http://a",
+  )
+  assert.equal(chronicleWheelUrl({ MW_API_URL_OVERRIDE: "http://o", MW_API_URL: "http://b" }), "http://o")
   assert.equal(chronicleWheelUrl({ MW_API_URL: "http://b" }), "http://b")
   assert.equal(chronicleWheelUrl({}), "http://127.0.0.1:8040")
 })

@@ -12,7 +12,7 @@
  * A successful invocation creates one directory and one episode.yaml. It never
  * creates inquiry content, relations, lineage or narrative material.
  *
- * Vessels visible at birth (jgwill/Miadi#490): when MW_API_URL is set or
+ * Vessels visible at birth (jgwill/Miadi#490): when a wheel url is set or
  * --register is given, the vessel's episode card is registered into
  * medicine-wheel via inquiry-weave's registerEpisodeNode, and a truthful
  * receipt (.mw-registration.json) lands beside episode.yaml. Registration is
@@ -39,8 +39,10 @@ Flags:
                            usually already holds finished work — say so here rather
                            than stamping it empty
       --register [url]     register the episode card into medicine-wheel; url
-                           defaults to $MW_API_URL (no other default is assumed)
-      --no-register        never register, even when MW_API_URL is set
+                           defaults to $MIADI_CHRONICLE_MW_URL, then the legacy
+                           $MW_API_URL_OVERRIDE / $MW_API_URL (no other default
+                           is assumed)
+      --no-register        never register, even when a wheel url is set
   -h, --help
 
 Creates <root>/<local-date>-episode-<number>-<slug>/episode.yaml (status: vessel).
@@ -55,7 +57,7 @@ look healthy while remaining unreadable to everything else.) Adoption writes the
 missing manifest beside the existing content, keeping the directory's own date,
 number and slug, and changes nothing that was already there.
 
-Registration runs when MW_API_URL is set or --register is given, and writes a
+Registration runs when a wheel url is set or --register is given, and writes a
 truthful .mw-registration.json receipt (state registered | already-registered |
 pending) beside episode.yaml. Vessel creation never fails because of it.
 `
@@ -239,20 +241,30 @@ function findSourceIssue(references) {
 
 /**
  * Where (and whether) to register: --no-register always wins; --register uses
- * its explicit url, falling back to MW_API_URL; MW_API_URL alone also enables.
- * No other default url is ever assumed.
+ * its explicit url, falling back to the environment; the environment alone
+ * also enables. No default url is ever assumed.
+ *
+ * `MIADI_CHRONICLE_MW_URL` is the wheel variable of record and is read FIRST;
+ * `MW_API_URL_OVERRIDE` and `MW_API_URL` are legacy fallbacks only.
  */
+const MW_URL_ENV_VARS = ["MIADI_CHRONICLE_MW_URL", "MW_API_URL_OVERRIDE", "MW_API_URL"]
+
+function wheelUrlFromEnv(env) {
+  for (const name of MW_URL_ENV_VARS) {
+    const value = env[name]
+    if (typeof value === "string" && value.trim() !== "") return value.trim()
+  }
+  return undefined
+}
+
 function resolveRegistration(parsed, env) {
   if (parsed.noRegister) return { enabled: false }
-  const envUrl =
-    typeof env.MW_API_URL === "string" && env.MW_API_URL.trim() !== ""
-      ? env.MW_API_URL.trim()
-      : undefined
+  const envUrl = wheelUrlFromEnv(env)
   if (parsed.register) {
     const url = parsed.registerUrl ?? envUrl
     if (url === undefined) {
       throw new MkepisodeUsageError(
-        "--register needs a target: pass --register <url> or set MW_API_URL (no default is assumed)",
+        "--register needs a target: pass --register <url> or set MIADI_CHRONICLE_MW_URL (no default is assumed)",
       )
     }
     return { enabled: true, url }
