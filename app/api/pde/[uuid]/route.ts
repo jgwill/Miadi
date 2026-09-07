@@ -67,6 +67,7 @@ export async function GET(
               workspace: fsCopy.workspace,
               meta: fsCopy.meta,
               artifacts: fsCopy.artifacts,
+              steers: fsCopy.steers,
             }
           : {}),
       }
@@ -92,6 +93,7 @@ export async function GET(
       workspace: fsResult.workspace,
       meta: fsResult.meta,
       artifacts: fsResult.artifacts,
+      steers: fsResult.steers,
     }
     return NextResponse.json(body)
   } catch (error) {

@@ -130,10 +130,21 @@ interface FourQuestions {
   discrepancy: { id: string; q: string; source: string }[]
 }
 
-interface Steer {
+/**
+ * One `steers/<YYMMDDHHMMSS>.md` artifact, as `from-api.ts` maps it.
+ * `prompt`/`response` are the parsed sections; `body` is the fallback the
+ * timeline shows when a file carried neither (hand-written, or pre-header).
+ */
+export interface Steer {
   ts: string
   body: string
   engine: string
+  model?: string | null
+  sessionId?: string | null
+  prompt?: string
+  response?: string
+  file?: string
+  truncated?: boolean
 }
 
 export interface Pde {
@@ -453,7 +464,6 @@ const SAMPLE_DATA: PdeStore = {
 
 type Action =
   | { type: "update"; uuid: string; path: string; value?: unknown }
-  | { type: "addSteer"; uuid: string; body: string }
   | { type: "setRunning"; uuid: string; step: number }
   | { type: "completeStep"; uuid: string; step: number }
   | { type: "addPde"; pde: Pde; parentId?: string }
@@ -491,11 +501,6 @@ function reducer(state: PdeStore, action: Action): PdeStore {
         }
       }
     }
-    p.meta.updated_at = new Date().toISOString()
-  }
-  if (action.type === "addSteer" && p) {
-    p.steers = p.steers ?? []
-    p.steers.unshift({ ts: new Date().toISOString(), body: action.body, engine: p.meta.engine })
     p.meta.updated_at = new Date().toISOString()
   }
   if (action.type === "setRunning" && p) p._runningStep = action.step
@@ -560,6 +565,7 @@ function Icon({ name, size = 16 }: { name: string; size?: number }) {
     rotate:          <><polyline points="23 4 23 10 17 10" /><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" /></>,
     eye:             <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>,
     "corner-down-right": <><polyline points="15 10 20 15 15 20" /><path d="M4 4v7a4 4 0 0 0 4 4h12" /></>,
+    copy:            <><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></>,
   }
   return <svg {...props}>{paths[name] ?? null}</svg>
 }
@@ -1331,35 +1337,85 @@ function FourQuestionsView({ pde }: { pde: Pde }) {
 
 // ─── Steers view ──────────────────────────────────────────────────────────────
 
-function SteersView({
-  pde,
-  onAddSteer,
-}: {
-  pde: Pde
-  onAddSteer: (uuid: string, body: string) => void
-}) {
+/** `miaco steer` runs from the folder holding `.pde/`, not from the PDE folder. */
+function workdirOf(folder: string): string {
+  const i = folder.indexOf("/.pde/")
+  if (i > 0) return folder.slice(0, i)
+  if (folder.startsWith(".pde/")) return "."
+  return folder
+}
+
+/** POSIX single-quoting: the prompt is arbitrary prose and must survive a shell. */
+function shellQuote(value: string): string {
+  return `'${value.replace(/'/g, `'\\''`)}'`
+}
+
+function steerCommand(pde: Pde, draft: string, persist: boolean): string {
+  const workdir = workdirOf(pde.folder)
+  const parts = ["miaco steer", `--pde ${pde.uuid}`]
+  if (workdir && workdir !== ".") parts.push(`--workdir ${shellQuote(workdir)}`)
+  parts.push(`--prompt ${shellQuote(draft.trim())}`)
+  if (!persist) parts.push("--no-persist")
+  return parts.join(" ")
+}
+
+function SteersView({ pde }: { pde: Pde }) {
   const [draft, setDraft] = useState("")
+  const [persist, setPersist] = useState(true)
+  const [copied, setCopied] = useState(false)
+  const steers = pde.steers ?? []
+  const ready = draft.trim().length > 0
+  const command = ready ? steerCommand(pde, draft, persist) : ""
+
+  const copy = async () => {
+    if (!command) return
+    try {
+      await navigator.clipboard.writeText(command)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1600)
+    } catch {
+      setCopied(false)
+    }
+  }
+
   return (
     <div className="content"><div className="editorial">
       <div className="doc-header">
         <div className="doc-eyebrow"><span>steers timeline</span><span className="dot-sep" /><span>steers/</span></div>
         <h1 className="doc-title" style={{ fontSize: 28 }}>Nudge the session</h1>
-        <p className="doc-subtitle">Non-interactive prompts into the existing PDE session. Each steer is persisted as a markdown artifact.</p>
+        <p className="doc-subtitle">
+          Non-interactive prompts sent into this PDE&apos;s engine session by <code>miaco steer</code>.
+          Each one is persisted as a markdown artifact under <code>steers/</code>, and this timeline
+          reads those files back — newest first.
+        </p>
       </div>
 
       <div className="timeline">
-        {pde.steers && pde.steers.length > 0 ? (
-          pde.steers.map((s, i) => (
-            <div key={i} className="steer">
+        {steers.length > 0 ? (
+          steers.map((s, i) => (
+            <div key={s.file || `${s.ts}-${i}`} className="steer">
               <div className="steer-head">
                 <span className="steer-time" suppressHydrationWarning>{fmtTime(s.ts)}</span>
-                <span className="steer-meta">via {s.engine} · session {pde.meta.session_id?.slice(0, 12) ?? "—"}</span>
+                <span className="steer-meta">
+                  via {s.engine || "—"}{s.model ? ` (${s.model})` : ""}
+                  {" · session "}
+                  {(s.sessionId ?? pde.meta.session_id)?.slice(0, 12) ?? "—"}
+                </span>
+                {s.file ? <span className="steer-file">steers/{s.file}</span> : null}
               </div>
-              <div className="steer-body">{s.body}</div>
+              {s.prompt ? <div className="steer-prompt">{s.prompt}</div> : null}
+              {s.response ? (
+                <div className="steer-body">{s.response}</div>
+              ) : !s.prompt && s.body ? (
+                <div className="steer-body">{s.body}</div>
+              ) : null}
+              {s.truncated ? (
+                <div className="steer-note">Cut at 64 KB — the artifact on disk holds the rest.</div>
+              ) : null}
             </div>
           ))
         ) : (
-          <div className="placeholder-block">No steers yet. Send the first nudge below.</div>
+          <div className="placeholder-block">No steers yet. Compose the first nudge below.</div>
         )}
       </div>
 
@@ -1371,16 +1427,24 @@ function SteersView({
           onChange={(e) => setDraft(e.target.value)}
         />
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <button
-            className="btn primary"
-            onClick={() => { if (draft.trim()) { onAddSteer(pde.uuid, draft); setDraft("") } }}
-          >
-            <Icon name="send" size={12} /> Send steer
+          <button className="btn primary" disabled={!ready} onClick={copy}>
+            <Icon name={copied ? "check" : "copy"} size={12} /> {copied ? "Copied" : "Copy command"}
           </button>
           <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--wb-fg-3)" }}>
-            <input type="checkbox" defaultChecked /> persist artifact
+            <input type="checkbox" checked={persist} onChange={(e) => setPersist(e.target.checked)} /> persist artifact
           </label>
         </div>
+      </div>
+
+      {/*
+        The workbench carries the browser-visible READER token, which by design
+        never opens a write route (lib/api-tokens.ts). So this composes the exact
+        command instead of pretending to send it — and `miaco steer` stays the one
+        writer of steer artifacts, which is what keeps the timeline above honest.
+      */}
+      <div className="steer-cmd-block">
+        <div className="steer-cmd-label">Run where the PDE folder lives</div>
+        <pre className="steer-cmd">{command || "miaco steer --pde " + pde.uuid + " --prompt '…'"}</pre>
       </div>
     </div></div>
   )
@@ -1747,10 +1811,6 @@ export function PdeWorkbench() {
     (uuid: string, path: string, value?: unknown) => dispatch({ type: "update", uuid, path, value }),
     []
   )
-  const onAddSteer = useCallback(
-    (uuid: string, body: string) => dispatch({ type: "addSteer", uuid, body }),
-    []
-  )
 
   const appendRun = useCallback(
     (line: string, cls = "dim") => setRunnerLines((ls) => [...ls, { text: line, cls }]),
@@ -1959,7 +2019,7 @@ export function PdeWorkbench() {
                 {tab === "inquiry"        && <InquiryView pde={pde} onRunStep={onRunStep} onOpenRunner={() => setRunnerOpen(true)} />}
                 {tab === "four-questions" && <FourQuestionsView pde={pde} />}
                 {tab === "lineage"        && <LineageGraph pde={pde} allPdes={data.pdes} onSelect={(id) => setSelectedId(id)} />}
-                {tab === "steers"         && <SteersView pde={pde} onAddSteer={onAddSteer} />}
+                {tab === "steers"         && <SteersView pde={pde} />}
                 {tab === "meta"           && <MetaView pde={pde} />}
                 {tab === "json"           && <JsonInspectorView pde={pde} />}
               </>

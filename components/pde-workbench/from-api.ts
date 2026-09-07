@@ -8,7 +8,7 @@
  */
 
 import type { PdeDetailResponse, Direction } from "../../lib/pde-types"
-import type { Pde, PdeStore, PdeMeta, ChildKind } from "./pde-workbench"
+import type { Pde, PdeStore, PdeMeta, ChildKind, Steer } from "./pde-workbench"
 
 const CHILD_KINDS: readonly ChildKind[] = [
   "milestone",
@@ -155,8 +155,35 @@ export function pdeFromDetail(d: PdeDetailResponse): Pde {
     qmd_queries: null,
     enrichment: null,
     four_questions: null,
-    steers: [],
+    steers: steersFromDetail(d),
   }
+}
+
+/**
+ * `steers/*.md` as the timeline renders them. The API sends them oldest first;
+ * the view reads newest first, which is also where a freshly sent steer lands.
+ */
+function steersFromDetail(d: PdeDetailResponse): Steer[] {
+  const steers = asArray(d.steers).map(asRecord)
+  return steers
+    .map((s) => {
+      const prompt = asString(s.prompt) ?? ""
+      const response = asString(s.response) ?? ""
+      return {
+        ts: asString(s.ts) ?? "",
+        engine: asString(s.engine) ?? "",
+        model: asString(s.model),
+        sessionId: asString(s.sessionId),
+        prompt,
+        response,
+        // `body` is what the timeline shows when a steer has no parsed sections
+        // (a hand-written artifact, or one written before the headers existed).
+        body: prompt || response,
+        file: asString(s.name) ?? "",
+        truncated: s.truncated === true,
+      }
+    })
+    .reverse()
 }
 
 /**

@@ -256,6 +256,7 @@ export interface PdeSummary {
   sessionId?: string | null
   childKind?: string | null // meta.child_kind when present
   workspace?: string | null // stc-workspaces id, or "miadi-chronicle" for episode roots
+  steerCount?: number // steers/*.md files in the folder
 }
 
 // ---------------------------------------------------------------------------
@@ -289,6 +290,25 @@ export interface PdeArtifactRef {
   size_bytes: number
 }
 
+/**
+ * One `steers/<YYMMDDHHMMSS>.md` artifact written by `miaco steer` — a
+ * non-interactive prompt sent into this PDE's engine session, and the answer.
+ * Parsed by `lib/pde/steers.ts`; every field but `name`/`path` can be empty
+ * when the file predates a header or was hand-edited.
+ */
+export interface PdeSteerRef {
+  name: string // file basename, e.g. "260428155154.md"
+  path: string // absolute path of the steer markdown
+  ts: string // ISO timestamp from the file header, else derived from the name
+  engine: string // "codex", "copilot", …
+  model: string | null // "gpt-5.5" when the header carried one
+  sessionId: string | null // the engine session the steer resumed
+  prompt: string // what was sent
+  response: string // what came back
+  truncated: boolean // true when prompt or response was cut at STEER_MAX_BYTES
+  size_bytes: number
+}
+
 export interface PdeDetailResponse extends Omit<PdeStoredEvent, "validation"> {
   validation: StructuralValidation | null
   source: PdeSource
@@ -298,4 +318,5 @@ export interface PdeDetailResponse extends Omit<PdeStoredEvent, "validation"> {
   workspace?: string | null
   meta?: Record<string, unknown> // raw meta.json, untyped
   artifacts?: PdeArtifactRef[]
+  steers?: PdeSteerRef[] // steers/*.md, oldest first
 }

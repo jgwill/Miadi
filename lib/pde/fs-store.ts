@@ -15,11 +15,13 @@
 import fs from "fs"
 import path from "path"
 import { harvestArtifacts } from "@/lib/pde/tree-reader"
+import { countSteers, readSteers } from "@/lib/pde/steers"
 import { loadWorkspacesConfig } from "@/lib/stc/workspace-resolver"
 import { trace } from "@/lib/tracer"
 import type {
   DecompositionResult,
   PdeArtifactRef,
+  PdeSteerRef,
   PdeStoredEvent,
   PdeSummary,
   PdeWorkspaceRef,
@@ -322,6 +324,7 @@ function toSummary(rec: FsPdeRecord): PdeSummary {
     sessionId: strOrNull(meta.session_id),
     childKind: strOrNull(meta.child_kind),
     workspace: rec.workspace,
+    steerCount: countSteers(rec.folderPath),
   }
 }
 
@@ -355,6 +358,7 @@ export interface FsDecomposition {
   event: PdeStoredEvent
   meta?: Record<string, unknown>
   artifacts: PdeArtifactRef[]
+  steers: PdeSteerRef[]
   folderPath: string
   root: string
   episode: string | null
@@ -400,10 +404,13 @@ export async function getFsDecomposition(uuid: string): Promise<FsDecomposition 
     size_bytes: a.size_bytes,
   }))
 
+  const steers = await readSteers(rec.folderPath)
+
   return {
     event,
     meta: rec.meta,
     artifacts,
+    steers,
     folderPath: rec.folderPath,
     root: rec.root,
     episode: rec.episode,

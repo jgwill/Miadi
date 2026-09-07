@@ -357,6 +357,15 @@
 .wb-root .steer-input-row { display: flex; gap: 8px; margin-top: var(--wb-space-5); }
 .wb-root .steer-input { flex: 1; border: 1px solid var(--wb-border-1); background: var(--wb-surface-page); border-radius: var(--wb-radius-md); padding: 10px 12px; font-family: var(--wb-font-serif); font-size: 15px; resize: vertical; min-height: 60px; }
 .wb-root .steer-input:focus { outline: none; border-color: var(--wb-ember-300); box-shadow: 0 0 0 3px color-mix(in oklab, var(--wb-ember-500) 8%, transparent); }
+.wb-root .steer-file { font-family: var(--wb-font-mono); font-size: 11px; color: var(--wb-fg-4); margin-left: auto; }
+.wb-root .steer-prompt { font-family: var(--wb-font-mono); font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; color: var(--wb-fg-2); background: var(--wb-surface-page); border: 1px solid var(--wb-border-1); border-radius: var(--wb-radius-md); padding: 10px 12px; margin-bottom: 8px; }
+.wb-root .steer-body { white-space: pre-wrap; word-break: break-word; }
+.wb-root .steer-note { font-family: var(--wb-font-sans); font-size: 11px; color: var(--wb-fg-4); margin-top: 6px; }
+.wb-root .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.wb-root .btn.primary:disabled:hover { background: var(--wb-accent); border-color: var(--wb-accent); }
+.wb-root .steer-cmd-block { margin-top: var(--wb-space-4); }
+.wb-root .steer-cmd-label { font-family: var(--wb-font-sans); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--wb-fg-4); margin-bottom: 6px; }
+.wb-root .steer-cmd { font-family: var(--wb-font-mono); font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--wb-fg-2); background: var(--wb-parchment-100); border: 1px solid var(--wb-border-1); border-radius: var(--wb-radius-md); padding: 10px 12px; margin: 0; }
 
 /* Meta grid */
 .wb-root .meta-grid { display: grid; grid-template-columns: 200px 1fr; background: var(--wb-surface-page); border: 1px solid var(--wb-border-1); border-radius: var(--wb-radius-lg); overflow: hidden; }
