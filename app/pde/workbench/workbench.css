@@ -366,6 +366,15 @@
 .wb-root .steer-cmd-block { margin-top: var(--wb-space-4); }
 .wb-root .steer-cmd-label { font-family: var(--wb-font-sans); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--wb-fg-4); margin-bottom: 6px; }
 .wb-root .steer-cmd { font-family: var(--wb-font-mono); font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--wb-fg-2); background: var(--wb-parchment-100); border: 1px solid var(--wb-border-1); border-radius: var(--wb-radius-md); padding: 10px 12px; margin: 0; }
+.wb-root .steer-live::before { background: var(--wb-ember-500); }
+.wb-root .steer-running::before { animation: wb-steer-pulse 1.2s ease-in-out infinite; }
+@keyframes wb-steer-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.wb-root .steer-failed::before { background: var(--wb-fg-4); }
+.wb-root .steer-progress { font-family: var(--wb-font-mono); font-size: 11px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--wb-fg-3); background: var(--wb-parchment-100); border-radius: var(--wb-radius-md); padding: 8px 10px; margin: 8px 0 0; max-height: 140px; overflow-y: auto; }
+.wb-root .steer-error { margin-top: 8px; font-family: var(--wb-font-sans); font-size: 12px; color: var(--wb-fg-2); border-left: 3px solid var(--wb-ember-500); padding: 8px 12px; background: var(--wb-ember-50); border-radius: 0 var(--wb-radius-md) var(--wb-radius-md) 0; }
+.wb-root .steer-error .steer-cmd-label { margin-top: 8px; }
+.wb-root .steer-hint { font-family: var(--wb-font-mono); font-size: 10px; color: var(--wb-fg-4); }
+.wb-root .steer-input:disabled { opacity: 0.6; }
 
 /* Meta grid */
 .wb-root .meta-grid { display: grid; grid-template-columns: 200px 1fr; background: var(--wb-surface-page); border: 1px solid var(--wb-border-1); border-radius: var(--wb-radius-lg); overflow: hidden; }

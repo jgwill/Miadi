@@ -23,7 +23,7 @@ import React, {
 } from "react"
 import { authenticatedFetch } from "@/lib/client-auth"
 import type { PdeDetailResponse, PdeListResponse, PdeWorkspaceRef } from "@/lib/pde-types"
-import { storeFromDetails } from "./from-api"
+import { storeFromDetails, steersFromApi } from "./from-api"
 
 // ─── UUID helper ──────────────────────────────────────────────────────────────
 
@@ -468,6 +468,7 @@ type Action =
   | { type: "completeStep"; uuid: string; step: number }
   | { type: "addPde"; pde: Pde; parentId?: string }
   | { type: "replace"; store: PdeStore }
+  | { type: "setSteers"; uuid: string; steers: Steer[] }
 
 function deepClone<T>(x: T): T {
   return structuredClone(x)
@@ -503,6 +504,7 @@ function reducer(state: PdeStore, action: Action): PdeStore {
     }
     p.meta.updated_at = new Date().toISOString()
   }
+  if (action.type === "setSteers" && p) p.steers = action.steers
   if (action.type === "setRunning" && p) p._runningStep = action.step
   if (action.type === "completeStep" && p) {
     let didMutate = false
@@ -1350,6 +1352,7 @@ function shellQuote(value: string): string {
   return `'${value.replace(/'/g, `'\\''`)}'`
 }
 
+/** The equivalent terminal command — shown when the server could not run it. */
 function steerCommand(pde: Pde, draft: string, persist: boolean): string {
   const workdir = workdirOf(pde.folder)
   const parts = ["miaco steer", `--pde ${pde.uuid}`]
@@ -1359,24 +1362,152 @@ function steerCommand(pde: Pde, draft: string, persist: boolean): string {
   return parts.join(" ")
 }
 
-function SteersView({ pde }: { pde: Pde }) {
+interface SteerJobView {
+  id: string
+  status: "running" | "done" | "failed"
+  prompt: string
+  engine: string | null
+  model: string | null
+  error: string | null
+  progress: string
+  artifact: string | null
+  response?: string | null
+}
+
+const STEER_POLL_MS = 2500
+
+/**
+ * The Steers tab: the `steers/*.md` timeline, and a composer that actually runs
+ * `miaco steer` on the server (POST /api/pde/<uuid>/steer, then poll the job).
+ *
+ * The POST is writer-gated — the workbench's browser token is reader-tier, so a
+ * run works from this host or with a writer token stored in the browser, and
+ * anywhere else the failure says so and hands over the terminal command.
+ */
+function SteersView({
+  pde,
+  onSteersLoaded,
+}: {
+  pde: Pde
+  onSteersLoaded: (uuid: string, steers: Steer[]) => void
+}) {
   const [draft, setDraft] = useState("")
   const [persist, setPersist] = useState(true)
-  const [copied, setCopied] = useState(false)
-  const steers = pde.steers ?? []
-  const ready = draft.trim().length > 0
-  const command = ready ? steerCommand(pde, draft, persist) : ""
+  const [job, setJob] = useState<SteerJobView | null>(null)
+  const [failure, setFailure] = useState<string | null>(null)
+  const pollRef = useRef<number | null>(null)
+  const liveRef = useRef<HTMLDivElement | null>(null)
 
-  const copy = async () => {
-    if (!command) return
-    try {
-      await navigator.clipboard.writeText(command)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1600)
-    } catch {
-      setCopied(false)
+  const steers = pde.steers ?? []
+  const busy = job?.status === "running"
+  // Only a PDE the API resolved on disk carries an absolute folder, and only
+  // such a PDE can be steered — the sample store's relative folders cannot.
+  const runnable = pde.folder.startsWith("/")
+  const ready = draft.trim().length > 0 && !busy && runnable
+
+  const stopPolling = () => {
+    if (pollRef.current !== null) {
+      window.clearInterval(pollRef.current)
+      pollRef.current = null
     }
   }
+  // A pending poll must not outlive the tab or a switch to another PDE.
+  useEffect(() => stopPolling, [pde.uuid])
+
+  const poll = useCallback(
+    async (jobId: string) => {
+      const res = await authenticatedFetch(`/api/pde/${pde.uuid}/steer?job=${jobId}`)
+      if (!res.ok) {
+        stopPolling()
+        setFailure(`polling the steer returned ${res.status}`)
+        setJob((j) => (j ? { ...j, status: "failed" } : j))
+        return
+      }
+      const body = await res.json()
+      const next = body.job as SteerJobView | null
+      const landed = Array.isArray(body.steers) ? steersFromApi(body.steers) : null
+      if (landed) onSteersLoaded(pde.uuid, landed)
+      if (next && next.status !== "running") {
+        stopPolling()
+        if (next.status !== "done") {
+          setJob(next)
+          setFailure(next.error ?? "the steer failed")
+          return
+        }
+        setDraft("")
+        // The artifact is now in the timeline below, so the live entry would be
+        // the same steer twice. It stays only when nothing was persisted —
+        // then it is the one place the answer exists.
+        const persisted = next.artifact && landed?.some((x) => x.file === next.artifact)
+        setJob(persisted ? null : next)
+        return
+      }
+      if (next) setJob(next)
+    },
+    [pde.uuid, onSteersLoaded]
+  )
+
+  // The timeline is newest-first, so a steer sent from the composer at the
+  // bottom appears at the top, off screen. Bring it to the eye that sent it.
+  useEffect(() => {
+    if (job) liveRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })
+  }, [job?.status])
+
+  // A steer outlives the page: it runs on the server. On mount, adopt whatever
+  // is still in flight for this PDE so a reload (or a second tab) rejoins it
+  // instead of showing a timeline that is quietly one artifact behind.
+  useEffect(() => {
+    if (!runnable) return
+    let live = true
+    void (async () => {
+      try {
+        const res = await authenticatedFetch(`/api/pde/${pde.uuid}/steer`)
+        if (!res.ok || !live) return
+        const body = await res.json()
+        if (Array.isArray(body.steers)) onSteersLoaded(pde.uuid, steersFromApi(body.steers))
+        const open = body.job as SteerJobView | null
+        if (open && open.status === "running") {
+          setJob(open)
+          stopPolling()
+          pollRef.current = window.setInterval(() => void poll(open.id), STEER_POLL_MS)
+        }
+      } catch {
+        // an unreachable runner is reported when a steer is actually sent
+      }
+    })()
+    return () => { live = false }
+  }, [pde.uuid, runnable, poll, onSteersLoaded])
+
+  const send = useCallback(async () => {
+    const prompt = draft.trim()
+    if (!prompt || busy) return
+    setFailure(null)
+    setJob({ id: "", status: "running", prompt, engine: pde.meta.engine || null, model: pde.meta.model || null, error: null, progress: "", artifact: null, response: null })
+    try {
+      const res = await authenticatedFetch(`/api/pde/${pde.uuid}/steer`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ prompt, persist }),
+      })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setJob((j) => (j ? { ...j, status: "failed" } : j))
+        setFailure(
+          res.status === 401
+            ? "Steering needs a writer token. Open the workbench on the host, or store MIADI_API_TOKEN_WRITER in this browser."
+            : body.message || `POST returned ${res.status}`
+        )
+        return
+      }
+      const started = body.job as SteerJobView
+      setJob(started)
+      stopPolling()
+      pollRef.current = window.setInterval(() => void poll(started.id), STEER_POLL_MS)
+    } catch (err) {
+      setJob((j) => (j ? { ...j, status: "failed" } : j))
+      setFailure(err instanceof Error ? err.message : String(err))
+    }
+  }, [draft, busy, persist, pde.uuid, pde.meta.engine, pde.meta.model, poll])
 
   return (
     <div className="content"><div className="editorial">
@@ -1384,13 +1515,45 @@ function SteersView({ pde }: { pde: Pde }) {
         <div className="doc-eyebrow"><span>steers timeline</span><span className="dot-sep" /><span>steers/</span></div>
         <h1 className="doc-title" style={{ fontSize: 28 }}>Nudge the session</h1>
         <p className="doc-subtitle">
-          Non-interactive prompts sent into this PDE&apos;s engine session by <code>miaco steer</code>.
-          Each one is persisted as a markdown artifact under <code>steers/</code>, and this timeline
-          reads those files back — newest first.
+          Non-interactive prompts into this PDE&apos;s engine session. Send one here and the server
+          runs <code>miaco steer</code> against the folder; the answer is persisted as a markdown
+          artifact under <code>steers/</code> and appears below when it lands.
         </p>
       </div>
 
       <div className="timeline">
+        {job ? (
+          <div ref={liveRef} className={`steer steer-live steer-${job.status}`}>
+            <div className="steer-head">
+              <span className="steer-time">
+                {job.status === "running" ? "running…" : job.status === "done" ? "just now" : "failed"}
+              </span>
+              <span className="steer-meta">
+                via {job.engine || pde.meta.engine || "—"}
+                {job.model || pde.meta.model ? ` (${job.model || pde.meta.model})` : ""}
+                {" · session "}
+                {pde.meta.session_id?.slice(0, 12) ?? "—"}
+              </span>
+              {job.status !== "running" ? (
+                <button className="btn tiny subtle" onClick={() => { setJob(null); setFailure(null) }}>dismiss</button>
+              ) : null}
+            </div>
+            <div className="steer-prompt">{job.prompt}</div>
+            {job.progress ? <pre className="steer-progress">{job.progress}</pre> : null}
+            {job.response ? <div className="steer-body">{job.response}</div> : null}
+            {job.status === "done" && !job.artifact ? (
+              <div className="steer-note">Not persisted — this answer is not on disk.</div>
+            ) : null}
+            {failure ? (
+              <div className="steer-error">
+                <div>{failure}</div>
+                <div className="steer-cmd-label">run it in a terminal instead</div>
+                <pre className="steer-cmd">{steerCommand(pde, job.prompt, persist)}</pre>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
         {steers.length > 0 ? (
           steers.map((s, i) => (
             <div key={s.file || `${s.ts}-${i}`} className="steer">
@@ -1414,8 +1577,8 @@ function SteersView({ pde }: { pde: Pde }) {
               ) : null}
             </div>
           ))
-        ) : (
-          <div className="placeholder-block">No steers yet. Compose the first nudge below.</div>
+        ) : job ? null : (
+          <div className="placeholder-block">No steers yet. Send the first nudge below.</div>
         )}
       </div>
 
@@ -1424,27 +1587,19 @@ function SteersView({ pde }: { pde: Pde }) {
           className="steer-input"
           placeholder="Steering prompt — focus the next pass…"
           value={draft}
+          disabled={busy}
           onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send() }}
         />
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <button className="btn primary" disabled={!ready} onClick={copy}>
-            <Icon name={copied ? "check" : "copy"} size={12} /> {copied ? "Copied" : "Copy command"}
+          <button className="btn primary" disabled={!ready} onClick={() => void send()}>
+            <Icon name="send" size={12} /> {busy ? "Steering…" : "Send steer"}
           </button>
           <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--wb-fg-3)" }}>
-            <input type="checkbox" checked={persist} onChange={(e) => setPersist(e.target.checked)} /> persist artifact
+            <input type="checkbox" checked={persist} disabled={busy} onChange={(e) => setPersist(e.target.checked)} /> persist artifact
           </label>
+          <span className="steer-hint">{runnable ? "⌘/Ctrl + Enter" : "sample data"}</span>
         </div>
-      </div>
-
-      {/*
-        The workbench carries the browser-visible READER token, which by design
-        never opens a write route (lib/api-tokens.ts). So this composes the exact
-        command instead of pretending to send it — and `miaco steer` stays the one
-        writer of steer artifacts, which is what keeps the timeline above honest.
-      */}
-      <div className="steer-cmd-block">
-        <div className="steer-cmd-label">Run where the PDE folder lives</div>
-        <pre className="steer-cmd">{command || "miaco steer --pde " + pde.uuid + " --prompt '…'"}</pre>
       </div>
     </div></div>
   )
@@ -1811,6 +1966,10 @@ export function PdeWorkbench() {
     (uuid: string, path: string, value?: unknown) => dispatch({ type: "update", uuid, path, value }),
     []
   )
+  const onSteersLoaded = useCallback(
+    (uuid: string, steers: Steer[]) => dispatch({ type: "setSteers", uuid, steers }),
+    []
+  )
 
   const appendRun = useCallback(
     (line: string, cls = "dim") => setRunnerLines((ls) => [...ls, { text: line, cls }]),
@@ -2019,7 +2178,7 @@ export function PdeWorkbench() {
                 {tab === "inquiry"        && <InquiryView pde={pde} onRunStep={onRunStep} onOpenRunner={() => setRunnerOpen(true)} />}
                 {tab === "four-questions" && <FourQuestionsView pde={pde} />}
                 {tab === "lineage"        && <LineageGraph pde={pde} allPdes={data.pdes} onSelect={(id) => setSelectedId(id)} />}
-                {tab === "steers"         && <SteersView pde={pde} />}
+                {tab === "steers"         && <SteersView pde={pde} onSteersLoaded={onSteersLoaded} />}
                 {tab === "meta"           && <MetaView pde={pde} />}
                 {tab === "json"           && <JsonInspectorView pde={pde} />}
               </>

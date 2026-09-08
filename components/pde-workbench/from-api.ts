@@ -155,16 +155,19 @@ export function pdeFromDetail(d: PdeDetailResponse): Pde {
     qmd_queries: null,
     enrichment: null,
     four_questions: null,
-    steers: steersFromDetail(d),
+    steers: steersFromApi(d.steers),
   }
 }
 
 /**
  * `steers/*.md` as the timeline renders them. The API sends them oldest first;
  * the view reads newest first, which is also where a freshly sent steer lands.
+ *
+ * Exported because two callers need the same mapping: the initial detail load,
+ * and the steer runner's poll, which returns the folder's steers directly.
  */
-function steersFromDetail(d: PdeDetailResponse): Steer[] {
-  const steers = asArray(d.steers).map(asRecord)
+export function steersFromApi(raw: unknown): Steer[] {
+  const steers = asArray(raw).map(asRecord)
   return steers
     .map((s) => {
       const prompt = asString(s.prompt) ?? ""
