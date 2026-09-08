@@ -106,11 +106,27 @@ export async function saveReviewEdit(formData: FormData) {
     extractMarkdownTitle(markdown) ||
     review.title ||
     "Untitled review"
+
+  const fullscreenQuery = fullscreen ? "&fullscreen=1" : ""
+
+  // Don't create an identical version. If neither the markdown nor the title
+  // differ from the current latest version, skip the insert and report that
+  // nothing changed.
+  const latest = await getLatestVersion(id)
+  if (
+    latest &&
+    latest.markdown.trim() === markdown.trim() &&
+    (latest.title ?? "").trim() === title.trim()
+  ) {
+    redirect(
+      `/review/manage?selected=${id}&unchanged=${latest.version}${fullscreenQuery}#editor`,
+    )
+  }
+
   const version = await storeEditedVersion({ review, markdown, title })
 
   revalidatePath("/review/manage")
   revalidatePath(`/review/${id}`)
-  const fullscreenQuery = fullscreen ? "&fullscreen=1" : ""
   redirect(
     `/review/manage?selected=${id}&saved=${version.version}${fullscreenQuery}#editor`,
   )

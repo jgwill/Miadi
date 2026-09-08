@@ -63,22 +63,48 @@ export async function getLatestVersion(reviewId: string): Promise<ReviewVersionR
   return rows[0] ?? null
 }
 
-export async function listReviews(limit = 20, offset = 0) {
+export type ReviewSort = "recent" | "created_desc" | "created_asc"
+
+export async function listReviews(
+  limit = 20,
+  offset = 0,
+  sort: ReviewSort = "recent",
+) {
+  // The SELECT is identical across sorts; only ORDER BY differs. We branch on a
+  // fixed whitelist of sort values so no user input is ever interpolated into
+  // the SQL text (all other values are still sent as bound parameters).
+  if (sort === "created_desc") {
+    return (await sql`
+    SELECT r.id, r.video_url, r.video_id,
+    COALESCE(NULLIF(BTRIM(r.title), ''), NULLIF(BTRIM(latest.title), ''), NULLIF(BTRIM(latest.data->>'title'), ''), 'Untitled review') AS title,
+    r.channel, r.latest_version, r.created_at, r.updated_at
+    FROM reviews r
+    LEFT JOIN review_versions latest ON latest.review_id = r.id AND latest.version = r.latest_version
+    ORDER BY r.created_at DESC
+    LIMIT ${limit} OFFSET ${offset}
+    `) as ReviewRow[]
+  }
+
+  if (sort === "created_asc") {
+    return (await sql`
+    SELECT r.id, r.video_url, r.video_id,
+    COALESCE(NULLIF(BTRIM(r.title), ''), NULLIF(BTRIM(latest.title), ''), NULLIF(BTRIM(latest.data->>'title'), ''), 'Untitled review') AS title,
+    r.channel, r.latest_version, r.created_at, r.updated_at
+    FROM reviews r
+    LEFT JOIN review_versions latest ON latest.review_id = r.id AND latest.version = r.latest_version
+    ORDER BY r.created_at ASC
+    LIMIT ${limit} OFFSET ${offset}
+    `) as ReviewRow[]
+  }
+
   return (await sql`
   SELECT r.id, r.video_url, r.video_id,
-  COALESCE(
-    NULLIF(BTRIM(r.title), ''),
-    NULLIF(BTRIM(latest.title), ''),
-    NULLIF(BTRIM(latest.data->>'title'), ''),
-    'Untitled review'
-  ) AS title,
+  COALESCE(NULLIF(BTRIM(r.title), ''), NULLIF(BTRIM(latest.title), ''), NULLIF(BTRIM(latest.data->>'title'), ''), 'Untitled review') AS title,
   r.channel, r.latest_version, r.created_at, r.updated_at
   FROM reviews r
-  LEFT JOIN review_versions latest
-    ON latest.review_id = r.id
-   AND latest.version = r.latest_version
+  LEFT JOIN review_versions latest ON latest.review_id = r.id AND latest.version = r.latest_version
   ORDER BY r.updated_at DESC
-    LIMIT ${limit} OFFSET ${offset}
+  LIMIT ${limit} OFFSET ${offset}
   `) as ReviewRow[]
 }
 

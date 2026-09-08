@@ -20,6 +20,7 @@ export default async function ReviewManagePage({
   searchParams: Promise<{
     selected?: string
     saved?: string
+    unchanged?: string
     deleted?: string
     error?: string
     fullscreen?: string
@@ -53,13 +54,15 @@ export default async function ReviewManagePage({
           </p>
         </header>
 
-        {(query.saved || query.deleted || query.error) && (
+        {(query.saved || query.unchanged || query.deleted || query.error) && (
           <div
             role="status"
             className="flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm"
           >
             <CheckCircle2 className="size-4 text-primary" aria-hidden="true" />
             {query.saved && `Saved as version ${query.saved}.`}
+            {query.unchanged &&
+              `No changes to save — still on version ${query.unchanged}.`}
             {query.deleted && `Review deleted with ${query.deleted} version(s).`}
             {query.error === "missing-video" &&
               "No YouTube link found in the first lines of the review. Add the video URL in the field above."}
