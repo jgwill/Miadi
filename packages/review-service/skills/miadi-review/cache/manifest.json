@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-09-06T21:38:39.772596+00:00",
+  "generated_at": "2026-09-08T02:41:23.206311+00:00",
   "base_url": "https://miadi-review-service.vercel.app",
   "cache_dir": ".",
   "download_mode": "latest-only",
   "clean_older_versions": false,
   "cleaned_markdown_files": [],
-  "review_count": 17,
-  "markdown_file_count": 17,
+  "review_count": 16,
+  "markdown_file_count": 16,
   "pending_review_count": 0,
   "reviews": [
     {
@@ -175,18 +175,6 @@
       "updated_at": "2026-08-29T19:29:19.008Z",
       "markdown_files": [
         "Engineering_Agent_Workflows_From_Prompts_to_Graph_Engineering.a34a7010-b1b0-4320-aa93-8e905645bec8.latest.md"
-      ]
-    },
-    {
-      "id": "114b87ff-da65-4e97-88c0-99a3d4078251",
-      "title": "ARCH::Architecting Agentic Software Engineering with Claude Code",
-      "video_url": "https://youtu.be/BOOfy3Yshtw",
-      "url": "https://miadi-review-service.vercel.app/review/114b87ff-da65-4e97-88c0-99a3d4078251",
-      "latest_version": 3,
-      "created_at": "2026-08-26T22:54:24.657Z",
-      "updated_at": "2026-08-28T17:28:20.029Z",
-      "markdown_files": [
-        "ARCH_Architecting_Agentic_Software_Engineering_with_Claude_Code.114b87ff-da65-4e97-88c0-99a3d4078251.latest.md"
       ]
     },
     {
