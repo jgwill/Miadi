@@ -29,6 +29,47 @@ Your earlier notes already pointed in this direction: Honcho as a conversational
 What you’re articulating now is essentially: don’t rebuild Honcho’s brain inside medicine-wheel. Let Honcho be the brain; medicine-wheel is the body and ritual interface. That’s coherent and aligned with how you were already thinking.
 
 
+---
+
+## Academics
+
+### Cognitive Neuroscience
+Studies memory integration, consolidation, and how related experiences form overlapping representations. Useful for designing how session notes in medicine-wheel can be linked into longer-term themes and arcs.
+
+### Artificial Intelligence
+Covers memory-augmented agents, episodic memory, and retrieval-based reasoning. Relevant to Honcho acting as the organizing “memory brain” while medicine-wheel remains the capture layer.
+
+### Knowledge Representation and Reasoning
+Focuses on structuring events, entities, and relationships so systems can infer higher-level meaning. This fits schema design for notes, summaries, themes, and cross-session links.
+
+### Human-Computer Interaction
+Explores how people record, revisit, and make sense of personal experience through interfaces. Important for shaping the ritual, note-taking, and review experience in medicine-wheel.
+
+### Information Systems
+Examines how data capture systems connect to downstream processing, workflows, and organizational memory. Relevant to integration patterns between repository services and memory services.
+
+### Software Architecture
+Addresses separation of concerns, event-driven integration, and service boundaries. This field supports the idea of keeping medicine-wheel simple while delegating memory synthesis to Honcho.
+
+## Citations:
+[1] Memory integration: neural mechanisms and implications ... - https://www.sciencedirect.com/science/article/abs/pii/S2352154614000072  
+[2] Extending cognitive architecture with episodic memory | Proceedings of the 22nd national conference on Artificial intelligence - Volume 2 - https://dl.acm.org/doi/10.5555/1619797.1619895  
+[3] Episodic Memory in Agentic Frameworks: Suggesting Next ... - https://arxiv.org/abs/2511.17775  
+[4] AN EPISODIC MEMORY-BASED FRAMEWORK FOR ... - https://openreview.net/pdf/00c84232cbfd93e6038adcc398d3fd1e6d664e4a.pdf  
+[5] Enhancing intelligent agents with episodic memory - https://www.sciencedirect.com/science/article/abs/pii/S1389041711000428  
+[6] 1 - https://arxiv.org/pdf/2511.10652  
+[7] Episodic memory for autonomous agents - https://www.academia.edu/3268279/Episodic_memory_for_autonomous_agents  
+[8] On the risks and benefits of episodic memory in agents On - https://www.cs.columbia.edu/~dechant/safeaiworkshop2023.pdf  
+[9] Editorial: Synthesizing memory: integrating across fields and levels of scale - https://www.frontiersin.org/journals/cognition/articles/10.3389/fcogn.2025.1637173/pdf  
+[10] Elements of episodic memory: insights from artificial agents - https://pmc.ncbi.nlm.nih.gov/articles/PMC11449156/  
+[11] Memory integration: neural mechanisms and implications for ... - https://pmc.ncbi.nlm.nih.gov/articles/PMC4346341/  
+[12] Episodic-Semantic Memory Architecture for Long-Horizon Scientific Agents - https://arxiv.org/html/2605.17625  
+[13] A Structured Approach for Embedded Memory Integration of Emerging Memory Technologies - https://ieeexplore.ieee.org/document/10506121/  
+[14] Contextual Memory Intelligence: A Foundational Paradigm ... - https://arxiv.org/html/2506.05370v1  
+[15] A Proposal for Intelligent Agents - https://arxiv.org/pdf/2005.03182
+
+---
+
 
 
 ---

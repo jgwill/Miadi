@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-09-08T02:41:23.206311+00:00",
+  "generated_at": "2026-09-08T16:52:33.007856+00:00",
   "base_url": "https://miadi-review-service.vercel.app",
   "cache_dir": ".",
   "download_mode": "latest-only",
@@ -9,6 +9,42 @@
   "markdown_file_count": 16,
   "pending_review_count": 0,
   "reviews": [
+    {
+      "id": "c3595a93-a377-4a22-8b9d-8ac3758f21fd",
+      "title": "Local Apache Iceberg Lakehouse Implementation Using StarRocks and MinIO",
+      "video_url": "https://youtu.be/mjf6pJZtLFo",
+      "url": "https://miadi-review-service.vercel.app/review/c3595a93-a377-4a22-8b9d-8ac3758f21fd",
+      "latest_version": 6,
+      "created_at": "2026-09-02T11:49:12.921Z",
+      "updated_at": "2026-09-08T03:08:39.316Z",
+      "markdown_files": [
+        "Local_Apache_Iceberg_Lakehouse_Implementation_Using_StarRocks_and_MinIO.c3595a93-a377-4a22-8b9d-8ac3758f21fd.latest.md"
+      ]
+    },
+    {
+      "id": "8c160dcd-3067-4e81-8f4c-07fc4a74ca1c",
+      "title": "[FUNDING] Bridging Hierarchies and Open Collectives via Open Collective",
+      "video_url": "https://youtu.be/IBU5fSILAe8?si=e1CzsiCwjGpoZu8e",
+      "url": "https://miadi-review-service.vercel.app/review/8c160dcd-3067-4e81-8f4c-07fc4a74ca1c",
+      "latest_version": 10,
+      "created_at": "2026-09-04T21:14:22.938Z",
+      "updated_at": "2026-09-08T03:01:55.364Z",
+      "markdown_files": [
+        "FUNDING_Bridging_Hierarchies_and_Open_Collectives_via_Open_Collective.8c160dcd-3067-4e81-8f4c-07fc4a74ca1c.latest.md"
+      ]
+    },
+    {
+      "id": "1ab1ffd7-f196-4029-a65a-1fce3b77df5d",
+      "title": "Honcho and Medicine-Wheel Memory Integration Schema 260903",
+      "video_url": "https://youtu.be/oXR0dO8cNc0",
+      "url": "https://miadi-review-service.vercel.app/review/1ab1ffd7-f196-4029-a65a-1fce3b77df5d",
+      "latest_version": 3,
+      "created_at": "2026-09-03T20:03:55.680Z",
+      "updated_at": "2026-09-08T02:59:48.068Z",
+      "markdown_files": [
+        "Honcho_and_Medicine_Wheel_Memory_Integration_Schema_260903.1ab1ffd7-f196-4029-a65a-1fce3b77df5d.latest.md"
+      ]
+    },
     {
       "id": "12010459-4cd6-41cd-ac5a-1d7aa6a663f3",
       "title": "[CAREER] Engineering Practical AI Workflows and Overcoming Narrative Fearmongering",
@@ -22,18 +58,6 @@
       ]
     },
     {
-      "id": "8c160dcd-3067-4e81-8f4c-07fc4a74ca1c",
-      "title": "[FUNDING] Bridging Hierarchies and Open Collectives via Open Collective",
-      "video_url": "https://youtu.be/IBU5fSILAe8?si=e1CzsiCwjGpoZu8e",
-      "url": "https://miadi-review-service.vercel.app/review/8c160dcd-3067-4e81-8f4c-07fc4a74ca1c",
-      "latest_version": 5,
-      "created_at": "2026-09-04T21:14:22.938Z",
-      "updated_at": "2026-09-04T22:22:12.423Z",
-      "markdown_files": [
-        "FUNDING_Bridging_Hierarchies_and_Open_Collectives_via_Open_Collective.8c160dcd-3067-4e81-8f4c-07fc4a74ca1c.latest.md"
-      ]
-    },
-    {
       "id": "54cdcc10-f0a8-4d40-bad6-851ec8b0dbe2",
       "title": "GPT-6 Astra blew away every one of my benchmarks",
       "video_url": "https://youtu.be/AniiF8rOu9c?si=nS9hE6pp8rMjXkBj",
@@ -43,18 +67,6 @@
       "updated_at": "2026-09-04T20:46:00.442Z",
       "markdown_files": [
         "GPT_6_Astra_Autonomous_Computer_Use_and_Engineering_Review.54cdcc10-f0a8-4d40-bad6-851ec8b0dbe2.latest.md"
-      ]
-    },
-    {
-      "id": "1ab1ffd7-f196-4029-a65a-1fce3b77df5d",
-      "title": "Honcho and Medicine-Wheel Memory Integration Schema 260903",
-      "video_url": "https://youtu.be/oXR0dO8cNc0",
-      "url": "https://miadi-review-service.vercel.app/review/1ab1ffd7-f196-4029-a65a-1fce3b77df5d",
-      "latest_version": 2,
-      "created_at": "2026-09-03T20:03:55.680Z",
-      "updated_at": "2026-09-04T02:45:41.341Z",
-      "markdown_files": [
-        "Honcho_and_Medicine_Wheel_Memory_Integration_Schema_260903.1ab1ffd7-f196-4029-a65a-1fce3b77df5d.latest.md"
       ]
     },
     {
@@ -79,18 +91,6 @@
       "updated_at": "2026-09-03T18:07:34.434Z",
       "markdown_files": [
         "Software_Fundamentals_in_the_Age_of_AI_Matt_Pocock.1e1ba57a-9e30-41ea-8126-5735c3f344bd.latest.md"
-      ]
-    },
-    {
-      "id": "c3595a93-a377-4a22-8b9d-8ac3758f21fd",
-      "title": "Local Apache Iceberg Lakehouse Implementation Using StarRocks and MinIO",
-      "video_url": "https://youtu.be/mjf6pJZtLFo",
-      "url": "https://miadi-review-service.vercel.app/review/c3595a93-a377-4a22-8b9d-8ac3758f21fd",
-      "latest_version": 4,
-      "created_at": "2026-09-02T11:49:12.921Z",
-      "updated_at": "2026-09-02T12:06:31.708Z",
-      "markdown_files": [
-        "Local_Apache_Iceberg_Lakehouse_Implementation_Using_StarRocks_and_MinIO.c3595a93-a377-4a22-8b9d-8ac3758f21fd.latest.md"
       ]
     },
     {
@@ -206,13 +206,13 @@
   "cd_command": "cd /a/src/Miadi-18/packages/review-service/skills/miadi-review/cache",
   "manifest_path": "/a/src/Miadi-18/packages/review-service/skills/miadi-review/cache/manifest.json",
   "exported_markdown_files": [
-    "/a/src/Miadi-18/packages/review-service/skills/miadi-review/cache/CAREER_Engineering_Practical_AI_Workflows_and_Overcoming_Narrative_Fearmongering.12010459-4cd6-41cd-ac5a-1d7aa6a663f3.latest.md",
+    "/a/src/Miadi-18/packages/review-service/skills/miadi-review/cache/Local_Apache_Iceberg_Lakehouse_Implementation_Using_StarRocks_and_MinIO.c3595a93-a377-4a22-8b9d-8ac3758f21fd.latest.md",
     "/a/src/Miadi-18/packages/review-service/skills/miadi-review/cache/FUNDING_Bridging_Hierarchies_and_Open_Collectives_via_Open_Collective.8c160dcd-3067-4e81-8f4c-07fc4a74ca1c.latest.md",
-    "/a/src/Miadi-18/packages/review-service/skills/miadi-review/cache/GPT_6_Astra_Autonomous_Computer_Use_and_Engineering_Review.54cdcc10-f0a8-4d40-bad6-851ec8b0dbe2.latest.md",
     "/a/src/Miadi-18/packages/review-service/skills/miadi-review/cache/Honcho_and_Medicine_Wheel_Memory_Integration_Schema_260903.1ab1ffd7-f196-4029-a65a-1fce3b77df5d.latest.md",
+    "/a/src/Miadi-18/packages/review-service/skills/miadi-review/cache/CAREER_Engineering_Practical_AI_Workflows_and_Overcoming_Narrative_Fearmongering.12010459-4cd6-41cd-ac5a-1d7aa6a663f3.latest.md",
+    "/a/src/Miadi-18/packages/review-service/skills/miadi-review/cache/GPT_6_Astra_Autonomous_Computer_Use_and_Engineering_Review.54cdcc10-f0a8-4d40-bad6-851ec8b0dbe2.latest.md",
     "/a/src/Miadi-18/packages/review-service/skills/miadi-review/cache/Pi_to_Pi_Two_Way_Agent_Orchestration_with_the_Pi_Coding_Agent.d4edc6bd-6990-4248-b415-0c11fa6c0160.latest.md",
     "/a/src/Miadi-18/packages/review-service/skills/miadi-review/cache/Software_Fundamentals_in_the_Age_of_AI_Matt_Pocock.1e1ba57a-9e30-41ea-8126-5735c3f344bd.latest.md",
-    "/a/src/Miadi-18/packages/review-service/skills/miadi-review/cache/Local_Apache_Iceberg_Lakehouse_Implementation_Using_StarRocks_and_MinIO.c3595a93-a377-4a22-8b9d-8ac3758f21fd.latest.md",
     "/a/src/Miadi-18/packages/review-service/skills/miadi-review/cache/The_Agent_Control_Plane_Verifiable_Graph_Driven_Workflows.c6e4d35a-9412-401f-ac20-b3e5fa7090f9.latest.md",
     "/a/src/Miadi-18/packages/review-service/skills/miadi-review/cache/Agentic_Engineering_Operating_Level_260831_IndiDevDan.09de3362-2418-4172-8250-fdcd913c0aa0.latest.md",
     "/a/src/Miadi-18/packages/review-service/skills/miadi-review/cache/How_to_Build_a_Software_Factory_for_AI_Coding_Agents.1ec1971a-4914-4033-9608-4414cab955a2.latest.md",

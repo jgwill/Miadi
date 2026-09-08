@@ -35,6 +35,49 @@ Open Collective acts as a fiscal and operational proxy, enabling open collective
 - **Automated Back-Office Operations (01:28-01:43):** Taxes, reporting, accounting, and compliance administration are abstracted away, allowing developers and contributors to focus exclusively on community and code.
 
 
+
+## Academics
+
+### Organizational Studies
+Examines how hierarchical firms differ from networked collectives, including structure, coordination, authority, and institutional fit.
+
+### Sociology
+Studies how communities organize, build trust, and coordinate action without centralized ownership or traditional corporate forms.
+
+### Political Economy
+Analyzes how money, labor, and governance flow through open communities and the institutions that support them.
+
+### Nonprofit Management
+Focuses on fiscal hosting, compliance, sponsorship, accounting, and the practical administration of mission-driven groups.
+
+### Law
+Covers legal entity status, liability, contracts, tax reporting, and the role of a fiscal host in enabling lawful financial operations.
+
+### Accounting
+Addresses transparent ledgers, expense tracking, budgeting, reimbursements, and financial recordkeeping for collectives.
+
+### Information Systems
+Studies the digital infrastructure that connects funding, governance, and project tooling across distributed communities.
+
+### Open Source Studies
+Explores sustainability models for open-source projects, including sponsorship, donor relations, and maintenance funding.
+
+### Platform Cooperativism
+Investigates platforms that support shared ownership, community governance, and collective economic coordination.
+
+### Science and Technology Studies
+Looks at how technical systems and social institutions shape each other, especially in decentralized online collaboration.
+
+
+
+## Main Contact Channels
+
+* Open Source Project Support: For your specific open-source project or fund, email the dedicated fiscal host directly. As stated by Open Source Collective, “The best way to get in touch with Open Source Collective (OSC) is by emailing us at hello@oscollective.org.
+* General Platform Support: If you have general questions about the platform, you can reach out via the Open Collective Contact Page. According to Open Collective, “Our support team is available from Monday to Friday. Please expect a response within 3 business days.” https://docs.oscollective.org/about-osc/contact
+* Community Chat: You can also join their community channels or Discord to chat with other project maintainers and staff.
+
+---
+
 ——
 Podcast with Mia and Ava
 ——
@@ -182,6 +225,29 @@ Mia: No. It’s an infrastructure layer. A public rhythm for sustaining the work
 Ava: Good. Then we’re not just opening a funding page. We’re creating a visible support system.
 
 Mia: Exactly. And that is what makes the project stronger over time.
+
+
+
+---
+
+## Citations:
+[1] What Is Fiscal Hosting? - https://opencollective.com/fiscal-hosting  
+[2] Choosing a Fiscal Host - https://documentation.opencollective.com/collectives/choosing-a-fiscal-host  
+[3] Fiscal Hosts FAQ - Old Open Collective Docs - https://docs.opencollective.com/help/fiscal-hosts/fiscal-hosts  
+[4] Fiscal Hosting Options - Open Collective - https://blog.opencollective.com/fiscal-hosting-options/  
+[5] Add Fiscal Host | Open Collective Docs - https://docs.opencollective.com/help/collectives/add-fiscal-host  
+[6] Fiscal Hosting FAQs | OCE - https://docs.opencollective.com/oceurope/faq/fiscal-hosting-faqs  
+[7] Make your community sustainable. Collect and spend money ... - https://opencollective.com/collectives  
+[8] News for Fiscal Hosts - https://blog.opencollective.com/news-for-fiscal-hosts/  
+[9] What We Offer | OCE - https://docs.opencollective.com/oceurope/what-we-offer  
+[10] A Speculative Sketch of a DAO, with Open Collective - https://www.radicalxchange.org/updates/blog/a-speculative-sketch-of-a-dao-with-open-collective/  
+[11] Becoming a Fiscal Host | Old Open Collective Docs - https://docs.opencollective.com/help/fiscal-hosts/become-a-fiscal-host  
+[12] Open Collective: Raise, manage and disburse money with full ... - https://opencollective.com/  
+[13] Fiscal sponsorship has never been easier - https://opencollective.com/become-a-host  
+[14] Creating a Fiscal Host | Old Open Collective Docs - https://docs.opencollective.com/help/fiscal-hosts/create-a-fiscal-host  
+[15] Open Collective Docs: Welcome - https://documentation.opencollective.com/  
+
+---
 
 ---
 
