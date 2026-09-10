@@ -1,6 +1,6 @@
 {
   "name": "@miadi/foundations",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Access every Miadi foundation packet (academic grounding for design/engineering decisions) plus the deep-research-foundations method that produces them. Bundles foundations/* at build time; zero runtime dependencies.",
   "keywords": [
     "miadi",
@@ -25,7 +25,8 @@
   "exports": {
     ".": {
       "types": "./index.d.ts",
-      "import": "./index.js"
+      "import": "./index.js",
+      "default": "./index.js"
     },
     "./manifest.json": "./manifest.json",
     "./package.json": "./package.json"
