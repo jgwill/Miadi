@@ -158,3 +158,35 @@ test("every capture bundle in the live chronicle observes without a diagnostic",
   }
   assert.equal(artifacts, files.length * 4, "audio + two outputs + sidecar, each time")
 })
+
+test("a manifest entry summarizes without carrying the whole descriptor", async () => {
+  const { captureManifestEntry, linkEpisodeCaptures } = await import("../dist/index.js")
+  const entry = captureManifestEntry(descriptor(), { stem: TLID })
+
+  assert.equal(entry.stem, TLID)
+  assert.equal(entry.relativePath, `captures/${TLID}/capture.json`)
+  assert.deepEqual(entry.languages, ["fr", "en"])
+  assert.equal(entry.registration, "registered")
+  assert.equal(entry.bytes, 44075)
+  assert.equal(entry.storedAt, "2026-08-25T15:40:39.079Z")
+
+  const episodes = [
+    { name: "2026-08-25-episode-339-x", nodeId: "chronicle:x", relativePath: "x/episode.yaml", relations: [], structured: true },
+    { name: "2026-01-01-episode-001-y", nodeId: "chronicle:y", relativePath: "y/episode.yaml", relations: [], structured: true },
+  ]
+  const linked = linkEpisodeCaptures(episodes, new Map([
+    ["2026-08-25-episode-339-x", [entry]],
+    ["an-episode-not-in-the-manifest", [entry]],
+  ]))
+
+  assert.equal(linked[0].captures.length, 1)
+  assert.equal(linked[1].captures, undefined, "an episode with no captures gains no key")
+  assert.equal(episodes[0].captures, undefined, "the input is not mutated")
+})
+
+test("a bundle with no words yet has empty languages, not missing ones", async () => {
+  const { captureManifestEntry } = await import("../dist/index.js")
+  const entry = captureManifestEntry(descriptor({ transcription: undefined }), { stem: TLID })
+  assert.deepEqual(entry.languages, [])
+  assert.equal(entry.transcribedAt, undefined)
+})

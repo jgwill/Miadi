@@ -384,3 +384,65 @@ function asString(value: unknown): string | undefined {
 }
 
 export type { ArtifactReference }
+
+/**
+ * One capture bundle, as the chronicle read-model carries it.
+ *
+ * The manifest entry is deliberately not the descriptor: a catalog listing
+ * every episode does not want each bundle's full provenance block, and a
+ * reader that needs it knows where the descriptor is. What survives here is
+ * what a listing answers questions with — how big, what languages, is it
+ * registered, does anyone still have to act on it.
+ */
+export interface CaptureManifestEntry {
+  /** The bundle folder's name — the take's tlid. */
+  stem: string
+  /** `captures/<stem>/capture.json`, relative to the episode. */
+  relativePath: string
+  /** The take's filename. */
+  filename?: string
+  bytes?: number
+  sha256?: string
+  mimetype?: string
+  /** Language tags of the transcriptions present, in manifest order. */
+  languages: string[]
+  transcribedAt?: string
+  /** `registered` | `pending` | absent when registration was never attempted. */
+  registration?: string
+  storedAt?: string
+  updatedAt?: string
+}
+
+/**
+ * Summarize a descriptor into its manifest entry.
+ *
+ * Absence is carried through as absence: a bundle with no transcription has
+ * an empty `languages`, which is "no words yet" and not "no languages found".
+ */
+export function captureManifestEntry(
+  descriptor: EpisodeCaptureDescriptor,
+  options: { stem: string; relativePath?: string },
+): CaptureManifestEntry {
+  const outputs = descriptor.transcription?.outputs ?? []
+
+  return {
+    stem: options.stem,
+    relativePath:
+      options.relativePath ?? `captures/${options.stem}/${EPISODE_CAPTURE_MANIFEST_FILENAME}`,
+    ...(descriptor.audio?.filename === undefined ? {} : { filename: descriptor.audio.filename }),
+    ...(descriptor.audio?.bytes === undefined ? {} : { bytes: descriptor.audio.bytes }),
+    ...(descriptor.audio?.sha256 === undefined ? {} : { sha256: descriptor.audio.sha256 }),
+    ...(descriptor.audio?.mimetype === undefined ? {} : { mimetype: descriptor.audio.mimetype }),
+    languages: outputs
+      .map((output) => output.language)
+      .filter((language): language is string => typeof language === "string"),
+    ...(descriptor.transcription?.timestamp === undefined
+      ? {}
+      : { transcribedAt: descriptor.transcription.timestamp }),
+    ...(descriptor.medicineWheel?.status === undefined
+      ? {}
+      : { registration: descriptor.medicineWheel.status }),
+    ...(descriptor.storedAt === undefined ? {} : { storedAt: descriptor.storedAt }),
+    ...(descriptor.updatedAt === undefined ? {} : { updatedAt: descriptor.updatedAt }),
+  }
+}

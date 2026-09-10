@@ -15,6 +15,7 @@ import type {
   EpisodeObservation,
   EpisodeRelation,
 } from "./observation.js"
+import type { CaptureManifestEntry } from "./adapters/episode-capture.js"
 import type { StoryManifestEntry } from "./story-library-manifest.js"
 
 /** The medicine-wheel parent every chronicle episode node hangs under. */
@@ -55,6 +56,31 @@ export interface EpisodeManifestEntry {
    * from a `StoryLibraryManifest`. Absent when the episode has no published story.
    */
   stories?: StoryManifestEntry[]
+  /**
+   * Capture bundles inside this episode's `captures/` folder, attached by
+   * `linkEpisodeCaptures`. Absent when the episode has no captures — unlike
+   * `stories`, the key is the episode folder itself, so there is no ambiguous
+   * number to resolve and no way for a capture to attach to the wrong vessel.
+   */
+  captures?: CaptureManifestEntry[]
+}
+
+/**
+ * Attach capture bundles to the episodes that hold them.
+ *
+ * `byFolder` is keyed on the episode's folder basename, which is the true key
+ * everywhere in this manifest. An entry for a folder the manifest does not
+ * carry is ignored rather than inventing an episode.
+ */
+export function linkEpisodeCaptures(
+  episodes: readonly EpisodeManifestEntry[],
+  byFolder: ReadonlyMap<string, CaptureManifestEntry[]>,
+): EpisodeManifestEntry[] {
+  return episodes.map((episode) => {
+    const captures = byFolder.get(episode.name)
+    if (captures === undefined || captures.length === 0) return episode
+    return { ...episode, captures: [...captures] }
+  })
 }
 
 /** What the enumerator collects per folder before manifest assembly. */
