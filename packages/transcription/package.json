@@ -1,10 +1,9 @@
 {
   "name": "@miadi/transcription",
-  "version": "0.1.0-alpha.0",
-  "description": "Read a composition's transcriptions by form and intent: label-grammar parsing, prose segmentation, and the semantic-correction advisory that warns and never rewrites.",
+  "version": "0.2.0",
+  "description": "Read a capture's transcriptions by form and intent: label-grammar parsing, prose segmentation, and the semantic-correction advisory that warns and never rewrites. Reads both shapes \u2014 the episode-capture folder the recorder writes today and the legacy gmtermux composition manifest \u2014 into one routed decomposition unit. Reading only: producing words from audio belongs to @miadi/capture-service.",
   "publishConfig": {
-    "access": "public",
-    "tag": "alpha"
+    "access": "public"
   },
   "type": "module",
   "main": "./dist/index.js",
@@ -40,10 +39,12 @@
     "transcription",
     "composition",
     "gmtermux",
-    "whisper",
     "segmentation",
     "intent",
-    "structural-tension"
+    "structural-tension",
+    "capture",
+    "episode-capture",
+    "decomposition"
   ],
   "repository": {
     "type": "git",

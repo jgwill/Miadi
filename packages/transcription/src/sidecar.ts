@@ -75,9 +75,18 @@ export async function hasWords(takePath: string): Promise<boolean> {
 /**
  * Read a parsed sidecar value into the neutral shape.
  *
- * Accepts both the recorder's `{ french, english }` and a forward-looking
- * `{ spoken, spokenLang, english }`, so a sidecar written by either generation
- * reads identically.
+ * Three writers exist and this accepts all of them, because a reader that
+ * understands only its own generation is how the same words go missing twice:
+ *
+ *   - the recorder's `{ french, english }` — every sidecar in the live corpus
+ *   - `@miadi/capture-service`'s `{ language, transcription, translation }`,
+ *     which writes `french` only when the language *is* French, so a Spanish
+ *     or English take read through the ancestor keys alone comes back empty
+ *   - the forward-looking `{ spoken, spokenLang, english }`
+ *
+ * Precedence is neutral-first, then the service's, then the ancestor's — a
+ * writer that states the language explicitly is believed over the key whose
+ * name assumes it.
  */
 export function parseSidecar(value: unknown): TranscriptionSidecar {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
@@ -85,13 +94,15 @@ export function parseSidecar(value: unknown): TranscriptionSidecar {
   }
 
   const record = value as Record<string, unknown>
-  const spokenLang = asString(record.spokenLang) ?? asString(record.lang) ?? "fr"
+  const spokenLang =
+    asString(record.spokenLang) ?? asString(record.lang) ?? asString(record.language) ?? "fr"
 
   return {
     filename: asString(record.filename) ?? "",
     timestamp: asString(record.timestamp) ?? "",
-    spoken: asString(record.spoken) ?? asString(record.french) ?? "",
-    english: asString(record.english) ?? "",
+    spoken:
+      asString(record.spoken) ?? asString(record.transcription) ?? asString(record.french) ?? "",
+    english: asString(record.english) ?? asString(record.translation) ?? "",
     spokenLang,
     corrections: asCorrections(record.corrections),
     raw: record,

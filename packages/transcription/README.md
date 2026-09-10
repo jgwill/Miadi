@@ -21,6 +21,22 @@ Zero runtime dependencies — Node built-ins only. It installs on Termux.
 
 ## The surface
 
+Two shapes carry transcriptions, and both read into the same `TranscriptionReading`.
+
+**An episode capture** — what the recorder writes today:
+
+```ts
+import { readCaptureTranscriptions } from "@miadi/transcription"
+
+// captures/260825114010/ — capture.json, transcription.json, and the .txt outputs
+for (const reading of await readCaptureTranscriptions(captureDir)) {
+  reading.format.format
+  reading.route
+}
+```
+
+**A legacy composition** — the five frozen gmtermux trees:
+
 ```ts
 import { readCompositionTexts, readTranscriptionEntry } from "@miadi/transcription"
 
@@ -120,16 +136,32 @@ about miaco, and a consumer is free to map `approach` itself. A directed act
 (`RequestToJerryFromWilliam`) names two people because it has a sender and a
 receiver; that is direction, not turn-taking, so it routes `direct`.
 
-## Transcribing
+## What this package does not do
 
-`transcribeTake()` is the logic extracted from the recorder monolith's
-`transcribeAudio` — same hosted service, same model, **two renderings both asked
-of the audio** (never one translated from the other). The credential gate
-declines with a reason rather than throwing, and the take is left exactly as it
-was.
+**It does not produce words from audio.** That is `@miadi/capture-service` —
+the Groq contract, the credential, the device. This package reads what that
+produced.
 
-Unlike the monolith, it does not write the sidecar: the record is returned and
-the caller decides. This package never writes into a musician's library.
+The seam was not always there. `transcribeTake()` lived here until 0.2.0,
+extracted from the recorder monolith's `transcribeAudio` on 2026-07-24 — three
+weeks before `@miadi/capture-service` extracted the same contract from the same
+monolith, because this package was sitting unmerged on a branch and could not be
+found. Two packages then declared a type named `TranscriptionSidecar`. The
+producing half is gone from here; `capture-service` owns it alone.
+
+What remains is the reading half, which nothing else owns:
+
+| Concern | Package |
+| --- | --- |
+| producing words from audio | `@miadi/capture-service` |
+| reading words for decomposition | `@miadi/transcription` (this) |
+
+`parseSidecar` understands what all three writers emit — the recorder's
+`{ french, english }`, capture-service's `{ language, transcription,
+translation }`, and the forward-looking `{ spoken, spokenLang, english }`. It
+had to: capture-service writes the `french` key only when the language *is*
+French, so a Spanish take read through the ancestor keys alone came back with
+no words at all.
 
 ## Tests
 
