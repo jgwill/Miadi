@@ -159,7 +159,9 @@ export async function weaveComposition(
     issue: options.issue,
     issueUrl: options.issueUrl,
     issueSource: options.issue === undefined ? undefined : "flag",
-    fallbackRepo: env.repo,
+    // `fallbackRepo` left RelateInput in inquiry-weave 0.8.1 (#624) together
+    // with the legacy `.hch` seed path it existed for. This weaver never wrote
+    // or read a `.hch`, so nothing is lost by dropping it.
     now,
   })
   diagnostics.push(...relation.diagnostics)

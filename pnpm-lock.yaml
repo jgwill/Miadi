@@ -825,11 +825,11 @@ importers:
   packages/musical-composition-to-episode:
     dependencies:
       '@miadi/episodic-memory-schema':
-        specifier: ^0.8.0
-        version: 0.8.0
+        specifier: workspace:^
+        version: link:../episodic-memory-schema
       '@miadi/inquiry-weave':
-        specifier: ^0.8.0
-        version: 0.8.0
+        specifier: workspace:^
+        version: link:../inquiry-weave
       yaml:
         specifier: ^2.5.0
         version: 2.9.0
@@ -2805,10 +2805,6 @@ packages:
 
   '@miadi/inquiry-weave@0.6.9':
     resolution: {integrity: sha512-dEgM08ozLCuY00+gXhXfuBr7nDiHxZgXV/vZVkuCL9tWwGAmCpPAnC/Ts6cNGxVru0cxn/Cf+pK4ApHWmipdBg==}
-    hasBin: true
-
-  '@miadi/inquiry-weave@0.8.0':
-    resolution: {integrity: sha512-uptkamq9IdxEeTVueukCUxlzfDwqAlIdLDRRCUNuXLGU/XayV+oJdX/A2cz2icFA6Sk2i+rYNYaO1qLuGND5rA==}
     hasBin: true
 
   '@miadi/tide-contract@0.3.0':
@@ -10790,11 +10786,6 @@ snapshots:
   '@miadi/inquiry-weave@0.6.9':
     dependencies:
       '@miadi/episodic-memory-schema': 0.7.1
-      yaml: 2.9.0
-
-  '@miadi/inquiry-weave@0.8.0':
-    dependencies:
-      '@miadi/episodic-memory-schema': 0.8.0
       yaml: 2.9.0
 
   '@miadi/tide-contract@0.3.0': {}
