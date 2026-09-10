@@ -17,7 +17,7 @@ specs it implements in [`rispecs/`](./rispecs).
 npm i @miadi/transcription@alpha
 ```
 
-Zero runtime dependencies — Node built-ins only. It installs on Termux.
+One runtime dependency — `@miadi/episodic-memory-schema`, which is itself dependency-free. Node built-ins otherwise, and it installs on Termux.
 
 ## The surface
 

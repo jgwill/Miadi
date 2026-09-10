@@ -1,6 +1,6 @@
 {
   "name": "@miadi/transcription",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Read a capture's transcriptions by form and intent: label-grammar parsing, prose segmentation, and the semantic-correction advisory that warns and never rewrites. Reads both shapes \u2014 the episode-capture folder the recorder writes today and the legacy gmtermux composition manifest \u2014 into one routed decomposition unit. Reading only: producing words from audio belongs to @miadi/capture-service.",
   "publishConfig": {
     "access": "public"
@@ -52,5 +52,8 @@
     "url": "git+https://github.com/jgwill/Miadi.git",
     "directory": "packages/transcription"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@miadi/episodic-memory-schema": "workspace:^"
+  }
 }

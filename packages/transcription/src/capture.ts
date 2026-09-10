@@ -41,6 +41,14 @@ import { readFile, stat } from "node:fs/promises"
 import { basename, join, resolve } from "node:path"
 
 import {
+  EPISODE_CAPTURE_MANIFEST_FILENAME,
+  EPISODE_CAPTURE_SCHEMA,
+  EPISODE_CAPTURE_SIDECAR_FILENAME,
+  type EpisodeCaptureDescriptor,
+  type EpisodeCaptureOutput,
+} from "@miadi/episodic-memory-schema"
+
+import {
   readTranscriptionEntry,
   type ReadTranscriptionOptions,
   type TranscriptionReading,
@@ -48,34 +56,28 @@ import {
 } from "./reading.js"
 import { parseSidecar, type TranscriptionSidecar } from "./sidecar.js"
 
-/** The capture's own manifest. */
-export const CAPTURE_MANIFEST_FILENAME = "capture.json"
-
-/**
- * The transcription sidecar inside a capture folder. A fixed name, unlike the
- * legacy `<stem>.json` rule — the folder is already the take's identity, so
- * the sidecar does not have to repeat it.
+/*
+ * The bundle's shape is DECLARED by @miadi/episodic-memory-schema, not here.
+ *
+ * 0.2.x typed it structurally in this file while gmtermux typed it
+ * structurally in its own, which is two private copies of one contract — the
+ * exact shape of the TranscriptionSidecar duplication this package was just
+ * cleaned of. The declaration moved to the schema package in 0.9.0; what
+ * follows are the names this package has always exported, aliased to it, so
+ * no consumer has to change an import to gain the single source.
  */
-export const CAPTURE_SIDECAR_FILENAME = "transcription.json"
 
-/** The schema every capture in the live corpus declares. */
-export const CAPTURE_SCHEMA = "miadi.episode-capture.v1"
+/** @see EPISODE_CAPTURE_MANIFEST_FILENAME */
+export const CAPTURE_MANIFEST_FILENAME = EPISODE_CAPTURE_MANIFEST_FILENAME
 
-/**
- * One entry of `capture.json`'s `transcription.outputs[]`. Every field is
- * optional for the same reason the legacy entry's are: this reads what is
- * there, and reports honestly when something is not.
- */
-export interface CaptureOutput {
-  /** BCP-47-ish tag as written by the recorder: `"fr"`, `"en"`. */
-  language?: string
-  /** The recorder's own naming, e.g. `"French transcription"`. */
-  label?: string
-  filename?: string
-  relativePath?: string
-  bytes?: number
-  sha256?: string
-}
+/** @see EPISODE_CAPTURE_SIDECAR_FILENAME */
+export const CAPTURE_SIDECAR_FILENAME = EPISODE_CAPTURE_SIDECAR_FILENAME
+
+/** @see EPISODE_CAPTURE_SCHEMA */
+export const CAPTURE_SCHEMA = EPISODE_CAPTURE_SCHEMA
+
+/** One entry of `capture.json`'s `transcription.outputs[]`. */
+export type CaptureOutput = EpisodeCaptureOutput
 
 /** A capture folder, read. */
 export interface EpisodeCaptureSource {
@@ -91,6 +93,8 @@ export interface EpisodeCaptureSource {
   state: "virtual" | "materialized"
   /** Parsed `capture.json`, absent when the folder is still virtual. */
   manifest?: Record<string, unknown>
+  /** The same manifest under its declared type, when it parsed. */
+  descriptor?: EpisodeCaptureDescriptor
   /** The schema the manifest declares, when it declares one. */
   schema?: string
   /** The take these words came from, per `source.filename`. */
@@ -163,6 +167,7 @@ export async function readEpisodeCapture(dir: string): Promise<EpisodeCaptureSou
     manifestPath,
     state: manifest === undefined ? "virtual" : "materialized",
     manifest,
+    descriptor: manifest as EpisodeCaptureDescriptor | undefined,
     schema: asString(manifest?.schema),
     sourceFilename:
       asString(asRecord(manifest?.source)?.filename) ??
