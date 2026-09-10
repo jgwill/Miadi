@@ -16,6 +16,8 @@ export type EpisodeSourceFormat =
   | "episode-yaml"
   | "directory-inferred"
   | "episodic-memory"
+  /** `capture.json` — one capture bundle inside an episode vessel. */
+  | "episode-capture"
 
 export interface SourceDocumentRef {
   format: EpisodeSourceFormat
@@ -499,6 +501,12 @@ export interface EpisodeObservation {
 export interface ObserveCompositionManifestOptions {
   relativePath: string
   zone?: "composition-intake"
+}
+
+export interface ObserveEpisodeCaptureOptions {
+  /** Path to the `capture.json`, relative to the episode directory. */
+  relativePath: string
+  zone?: "chronicle"
 }
 
 export interface ObserveEpisodeYamlManifestOptions {
