@@ -612,8 +612,8 @@ importers:
   packages/capture:
     dependencies:
       '@miadi/episodic-memory-schema':
-        specifier: ^0.8.0
-        version: 0.8.0
+        specifier: workspace:^
+        version: link:../episodic-memory-schema
     devDependencies:
       '@types/node':
         specifier: ^22.0.0

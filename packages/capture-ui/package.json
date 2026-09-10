@@ -1,7 +1,7 @@
 {
   "name": "@miadi/capture-ui",
-  "version": "0.1.0",
-  "description": "Reusable recording UI for the capture domain — a lifecycle hook and headless, minimally-styled React components (record button, recorder panel, take list, inbox, assign-to-episode picker) over @miadi/capture-client. The record button is written once; every surface restyles it. No component fetches episode lists or holds a service URL: the host passes a client instance in and receives callbacks out.",
+  "version": "0.1.1",
+  "description": "Reusable recording UI for the capture domain \u2014 a lifecycle hook and headless, minimally-styled React components (record button, recorder panel, take list, inbox, assign-to-episode picker) over @miadi/capture-client. The record button is written once; every surface restyles it. No component fetches episode lists or holds a service URL: the host passes a client instance in and receives callbacks out.",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
