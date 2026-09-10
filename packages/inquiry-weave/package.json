@@ -1,7 +1,7 @@
 {
   "name": "@miadi/inquiry-weave",
-  "version": "0.10.0",
-  "description": "Relate and sync IAIP inquiry artefacts, their GitHub issues, and miadi-chronicle episodes. Creates vessels and relations only — never inquiry content.",
+  "version": "0.11.0",
+  "description": "Relate and sync IAIP inquiry artefacts, their GitHub issues, and miadi-chronicle episodes. Creates vessels and relations only \u2014 never inquiry content.",
   "publishConfig": {
     "access": "public"
   },
@@ -32,7 +32,7 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@miadi/episodic-memory-schema": "^0.8.0",
+    "@miadi/episodic-memory-schema": "workspace:^",
     "yaml": "^2.5.0"
   },
   "devDependencies": {

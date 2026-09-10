@@ -18,12 +18,14 @@ import { readdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { parse } from "yaml"
 import {
+  linkEpisodeCaptures,
   observeChronicleManifest,
   observeEpisodeYamlManifest,
   type ChronicleManifest,
   type ChronicleManifestEntryInput,
   type CompatibilityDiagnostic,
 } from "@miadi/episodic-memory-schema"
+import { buildEpisodeCaptureIndex } from "./captures.js"
 import { parseEpisodeName } from "./episode.js"
 import {
   registerChronicleRootNode,
@@ -49,6 +51,12 @@ export interface BuildCatalogOptions {
   fs?: CatalogFs
   /** When provided, stamps the manifest's `generatedAt`. */
   now?: () => Date
+  /**
+   * Also walk each episode's `captures/` folder and attach its bundles.
+   * Opt-in: a caller listing episode titles should not pay for a walk into
+   * folders it will not read.
+   */
+  captures?: boolean
 }
 
 /**
@@ -108,8 +116,23 @@ export async function buildChronicleCatalog(
   }
 
   const manifest = observeChronicleManifest(inputs, { series: options.series, now: options.now })
-  if (readDiagnostics.length === 0) return manifest
-  return { ...manifest, diagnostics: [...manifest.diagnostics, ...readDiagnostics] }
+
+  // Capture bundles are attached the way story forms are: enumerated here,
+  // shaped by the schema, keyed on the episode folder. Opt-in, because a
+  // caller listing episode titles should not pay for a walk into every
+  // captures/ folder it will not read.
+  const withCaptures = options.captures === true
+    ? {
+        ...manifest,
+        episodes: linkEpisodeCaptures(
+          manifest.episodes,
+          await buildEpisodeCaptureIndex(chronicleRoot, { diagnostics: readDiagnostics }),
+        ),
+      }
+    : manifest
+
+  if (readDiagnostics.length === 0) return withCaptures
+  return { ...withCaptures, diagnostics: [...withCaptures.diagnostics, ...readDiagnostics] }
 }
 
 export interface RegisterChronicleManifestOptions {
