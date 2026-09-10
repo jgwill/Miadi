@@ -60,16 +60,67 @@ Three roles were entangled in the former `@miadi/composition`, and the human rul
 | Role | Package |
 |---|---|
 | **studio domain** — the musical artifact: key, capo, tempo, sections, chords, MIDI takes | `@miadi/musical-composition` |
-| **migration weaver** — transitional: reads a legacy gmtermux composition folder, weaves its provenance into a chronicle episode | `@miadi/composition-to-episode` |
+| **migration weaver** — transitional: reads a legacy gmtermux musical-composition folder, weaves its provenance into a chronicle episode | `@miadi/musical-composition-to-episode` |
 | **the device act** of capturing | `@miadi/capture`, `@miadi/capture-client` |
 
-This ruling **supersedes the earlier same-day framing** under which the weaver code lived inside `@miadi/musical-composition`. The weaver moved whole to `packages/composition-to-episode` — the "composition" in its name refers to the legacy gmtermux **source format**, not the studio domain. `packages/musical-composition` is now the studio domain home: domain vocabulary and the confession (its PROVENANCE section), no studio code yet — the successor shape remains §11.2's unknown, held by the human.
+This ruling **supersedes the earlier same-day framing** under which the weaver code lived inside `@miadi/musical-composition`. The weaver moved whole to `packages/musical-composition-to-episode` (see §3.2). `packages/musical-composition` is now the studio domain home: domain vocabulary and the confession (its PROVENANCE section), no studio code yet — the successor shape remains §11.2's unknown, held by the human.
 
 The word **"composition" alone is deprecated as over-broad**. The authority is the human's own committed confession at the top of `packages/composition/README.md` (commit `29673b6c`):
 
 > "I think the term 'composition' alone is not vocabulary enough to describe the musical artifacts versus some recording that are not of that domain alone…"
 
 That sentence is the whole case. A voice memo taken in an episode is a take in the capture domain; a song with a capo and sections is a musical-composition. The one word "composition" was carrying both and shall carry neither alone.
+
+### 3.2 Amendment (2026-09-09): the weaver's source format *is* a musical composition
+
+§3.1 named the weaver `@miadi/composition-to-episode` on the reasoning that the
+"composition" in its name referred to the legacy gmtermux **source format**, not
+the studio domain. **That reasoning does not survive contact with the data.**
+
+Read the five frozen manifests the weaver exists to migrate
+(`gmtermux/compositions-episodes/*/composition.json`). Their keys:
+
+```
+title, slug, created, updated, chords, sections, rhythm, bpm, bpmDetected,
+key, capo, notes, clips[], texts[]
+```
+
+`key`, `capo`, `bpm`, `sections`, `chords` — that is `SONGWRITING_LAYER` from
+`@miadi/musical-composition` verbatim. The legacy source format is not merely
+*called* a composition; it carries the studio domain's own fields. The two
+senses §3.1 separated were never separate in the file.
+
+The package is therefore renamed **`@miadi/musical-composition-to-episode`**
+(0.3.0). `@miadi/composition-to-episode` is deprecated on the registry and
+points here. Nothing about its behavior changes: it still reads, never writes,
+and it remains transitional.
+
+**What this amendment does not cover.** The era-2 capture format now written
+into episode vessels — `captures/<TLID>/capture.json`, schema
+`miadi.episode-capture.v1`, with `transcription.json` and per-language `.txt`
+outputs beside it — carries **no songwriting layer at all**. It is not a
+musical composition and this weaver is not its reader. See §3.3.
+
+### 3.3 Transcription — the word §3 never ruled
+
+`transcription` was absent from §3's ruling because
+`packages/transcription` was sitting unmerged on
+`feat/transcription-decomposer-524` when the ruling was made (branch 2026-07-24;
+ruling 2026-08-09). The cost of that absence is measurable: on 2026-08-11,
+`@miadi/capture-service` re-extracted the same Groq `whisper-large-v3` contract
+and the same sidecar shape from the gmtermux monolith, three weeks after the
+branch already had it. Two packages declared a type named `TranscriptionSidecar`
+and neither knew of the other.
+
+The word is now placed, along the same producing/reading seam §3 uses elsewhere:
+
+| Role | Package |
+|---|---|
+| **producing** words from audio — the device, the key, the hosted model | `@miadi/capture-service` |
+| **reading** words for decomposition — form, intent, segments, corrections, route | `@miadi/transcription` |
+
+`packages/transcription` landed on `main` 2026-09-08 (commit `286613fe`,
+jgwill/Miadi#524).
 
 ---
 
@@ -199,7 +250,7 @@ An agent that fills any of these in without the human's word is guessing, and th
 - `packages/recording/` → `@miadi/capture` (core: lifecycle, store, driver seam, tlid)
 - `packages/recording-client/` → `@miadi/capture-client`
 - `packages/musical-composition/` — `@miadi/musical-composition`, the studio domain home (the confession lives verbatim in its PROVENANCE section; originally commit `29673b6c`)
-- `packages/composition-to-episode/` — `@miadi/composition-to-episode`, the migration weaver (transitional; the code formerly named `@miadi/composition`) — see §3.1
+- `packages/musical-composition-to-episode/` — `@miadi/musical-composition-to-episode`, the migration weaver (transitional; formerly `@miadi/composition-to-episode`, before that `@miadi/composition`) — see §3.1 and §3.2
 - `packages/episodic-memory-schema/` — consumed, never forked (§9)
 - medicine-wheel branch `recording-record-family` — the registry the noun ruling moves (§8)
 - forgewright branch `episode-recordings-section` — the fail-closed reader (§8.2)

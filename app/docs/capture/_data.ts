@@ -3,7 +3,7 @@
  *
  * Transcribed from the family's own READMEs and manifests
  * (`packages/capture{,-client,-service,-ui}`, `packages/musical-composition`,
- * `packages/composition-to-episode`) plus the registry versions read on the
+ * `packages/musical-composition-to-episode`) plus the registry versions read on the
  * stamped date. Nothing here is fetched at runtime.
  */
 
@@ -57,7 +57,7 @@ export const OWNS: Owned[] = [
 export const REFUSES: Owned[] = [
   {
     name: "Association",
-    is: "A take is durable before it belongs to anything. Binding to a musical-composition is the studio domain's act; binding to a chronicle episode belongs to inquiry-weave / composition-to-episode.",
+    is: "A take is durable before it belongs to anything. Binding to a musical-composition is the studio domain's act; binding to a chronicle episode belongs to inquiry-weave / musical-composition-to-episode.",
   },
   { name: "Transport", is: "The HTTP envelope lives in @miadi/capture-client." },
   {
@@ -125,7 +125,7 @@ export const ROLES: Role[] = [
   },
   {
     role: "The migration weaver (transitional)",
-    pkg: "@miadi/composition-to-episode",
+    pkg: "@miadi/musical-composition-to-episode",
     is: "Reads a legacy gmtermux composition folder and weaves its provenance into a chronicle episode. A strangler-fig instrument, not a domain home.",
   },
 ]

@@ -1,10 +1,10 @@
-# @miadi/composition-to-episode
+# @miadi/musical-composition-to-episode
 
 The migration weaver. This package reads a **legacy gmtermux composition
 folder** and weaves its provenance into a **miadi-chronicle episode**:
 
 ```bash
-composition-to-episode weave <dir> --number N
+musical-composition-to-episode weave <dir> --number N
 ```
 
 The word "composition" in this package's name refers to the legacy **source
@@ -37,7 +37,7 @@ separate — otherwise, in the human's ruling, they "will always be confused":
 | Role | Package |
 | --- | --- |
 | Studio artifact domain (key, capo, tempo, sections, chords) | `@miadi/musical-composition` |
-| Migration weaver (this package — transitional) | `@miadi/composition-to-episode` |
+| Migration weaver (this package — transitional) | `@miadi/musical-composition-to-episode` |
 | The device act of capturing | `@miadi/capture`, `@miadi/capture-client` |
 
 ## The ownership split
@@ -46,7 +46,7 @@ separate — otherwise, in the human's ruling, they "will always be confused":
 | --- | --- |
 | Creating and narrating episodes | `passages` |
 | Relating and syncing artefacts to episodes | `@miadi/inquiry-weave` |
-| Reading legacy compositions, authoring their provenance | `@miadi/composition-to-episode` |
+| Reading legacy compositions, authoring their provenance | `@miadi/musical-composition-to-episode` |
 | Observing heterogeneous sources without judging them | `@miadi/episodic-memory-schema` |
 
 The dependency runs one way. This package imports inquiry-weave and the schema;
@@ -92,28 +92,28 @@ A composition is addressed by what it is, not by where one machine keeps it:
 under `$MIADI_STUDIO_DIR`.
 
 ```bash
-composition-to-episode list                          # the whole studio, woven and unwoven
-composition-to-episode list --unwoven --agent aureon # one shelf, only what no episode records
-composition-to-episode linked                        # every recorded link, and whether it resolves here
-composition-to-episode linked --episode 2026-08-17-episode-335-…
+musical-composition-to-episode list                          # the whole studio, woven and unwoven
+musical-composition-to-episode list --unwoven --agent aureon # one shelf, only what no episode records
+musical-composition-to-episode linked                        # every recorded link, and whether it resolves here
+musical-composition-to-episode linked --episode 2026-08-17-episode-335-…
 
-composition-to-episode observe  aureon/ava002        # read a composition, print its observation
-composition-to-episode classify aureon/ava002        # classify it without touching it
-composition-to-episode project  aureon/ava002        # print the episode.yaml overlay it would write
-composition-to-episode weave    aureon/ava002 --number 336
-composition-to-episode weave    aureon/ava002 --episode 335 --dry-run
+musical-composition-to-episode observe  aureon/ava002        # read a composition, print its observation
+musical-composition-to-episode classify aureon/ava002        # classify it without touching it
+musical-composition-to-episode project  aureon/ava002        # print the episode.yaml overlay it would write
+musical-composition-to-episode weave    aureon/ava002 --number 336
+musical-composition-to-episode weave    aureon/ava002 --episode 335 --dry-run
 ```
 
 `list` and `linked` both take `--json`, so a person and the chronicle app read
 the same answer out of the same code. `linked` exits `1` when any recorded link
 names a place this host cannot reach — see below.
 
-The bin is named `composition-to-episode`, whole. The bare word `composition`
+The bin is named `musical-composition-to-episode`, whole. The bare word `composition`
 belongs to the studio domain's future and is over-broad by ruling
 (`rispecs/capture-vocabulary.spec.md` §3) — this CLI never claims it.
 
 ```ts
-import { readComposition, classifyComposition, weaveComposition } from "@miadi/composition-to-episode"
+import { readComposition, classifyComposition, weaveComposition } from "@miadi/musical-composition-to-episode"
 
 const source = await readComposition("/path/to/compositions-nyro/ep250-routing")
 const assessment = classifyComposition(source)
@@ -170,7 +170,7 @@ import {
   studioWeaveStatus,       // studio   -> woven | unwoven
   resolveCompositionRef,   // "aureon/ava002" -> an absolute dir on this host
   listStudio,
-} from "@miadi/composition-to-episode"
+} from "@miadi/musical-composition-to-episode"
 ```
 
 `studioWeaveStatus` matches by resolved absolute directory first — the only

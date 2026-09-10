@@ -109,7 +109,7 @@ export async function resolveCompositionRef(
   }
 
   // A bare slug: search the shelves. A path that happens to exist relative to cwd
-  // wins first, so `composition-to-episode classify ava002` works from inside a shelf.
+  // wins first, so `musical-composition-to-episode classify ava002` works from inside a shelf.
   const local = resolve(trimmed)
   if (await isDirectory(local)) return describe(local, studio.studioRoot)
 

@@ -16,7 +16,7 @@ fully separate — otherwise they "will always be confused":
 | Role | Package |
 | --- | --- |
 | **Studio artifact domain** (this package) | `@miadi/musical-composition` |
-| Migration weaver — legacy gmtermux folders → chronicle episodes (transitional) | `@miadi/composition-to-episode` |
+| Migration weaver — legacy gmtermux folders → chronicle episodes (transitional) | `@miadi/musical-composition-to-episode` |
 | The device act of capturing | `@miadi/capture`, `@miadi/capture-client` |
 
 **musical-composition is not capture.** A simple voice memo, a video take, a
@@ -28,7 +28,7 @@ work; today this package depends on neither `@miadi/capture` nor
 
 **musical-composition is not the migration weaver.** The code that reads a
 legacy gmtermux composition folder and weaves its provenance into a
-miadi-chronicle episode lives at `@miadi/composition-to-episode` — transitional,
+miadi-chronicle episode lives at `@miadi/musical-composition-to-episode` — transitional,
 strangler-era tooling whose "composition" refers to the legacy source format,
 not to this domain.
 

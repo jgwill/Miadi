@@ -26,17 +26,17 @@ export interface RunCliOptions {
   env?: NodeJS.ProcessEnv
 }
 
-const USAGE = `composition-to-episode — read studio compositions and weave them into chronicle episodes
+const USAGE = `musical-composition-to-episode — read studio compositions and weave them into chronicle episodes
 
 A composition is addressed as <agent>/<slug> ("aureon/ava002"), as a bare slug searched
 across the shelves, or as a path. Refs resolve under $MIADI_STUDIO_DIR.
 
-  composition-to-episode list      [options]            every composition in the studio, woven or not
-  composition-to-episode linked    [--episode <name>]   the compositions an episode records
-  composition-to-episode observe   <ref>                read a composition and print its observation
-  composition-to-episode classify  <ref>                classify a composition without touching it
-  composition-to-episode project   <ref>                the overlay a weave would write
-  composition-to-episode weave     <ref> [options]      relate a composition to a chronicle episode
+  musical-composition-to-episode list      [options]            every composition in the studio, woven or not
+  musical-composition-to-episode linked    [--episode <name>]   the compositions an episode records
+  musical-composition-to-episode observe   <ref>                read a composition and print its observation
+  musical-composition-to-episode classify  <ref>                classify a composition without touching it
+  musical-composition-to-episode project   <ref>                the overlay a weave would write
+  musical-composition-to-episode weave     <ref> [options]      relate a composition to a chronicle episode
 
 weave options
   --episode <ref>      relate to an existing episode (number, directory name, or path)
@@ -85,13 +85,13 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
         ? await runList(flags, linkedOptions, env, out, json)
         : await runLinked(flags, linkedOptions, env, out, json)
     } catch (error) {
-      err(`composition-to-episode ${command}: ${(error as Error).message}`)
+      err(`musical-composition-to-episode ${command}: ${(error as Error).message}`)
       return error instanceof StudioResolutionError ? 2 : 1
     }
   }
 
   if (dir === undefined) {
-    err(`composition-to-episode ${command}: a composition reference is required`)
+    err(`musical-composition-to-episode ${command}: a composition reference is required`)
     return 2
   }
 
@@ -173,12 +173,12 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
       }
 
       default:
-        err(`composition-to-episode: unknown command '${command}'`)
+        err(`musical-composition-to-episode: unknown command '${command}'`)
         err(USAGE)
         return 2
     }
   } catch (error) {
-    err(`composition-to-episode ${command}: ${(error as Error).message}`)
+    err(`musical-composition-to-episode ${command}: ${(error as Error).message}`)
     return error instanceof CompositionWeaveError || error instanceof StudioResolutionError
       ? 2
       : 1

@@ -9,7 +9,7 @@
  *
  * 2026-08-09: packages/composition was renamed packages/musical-composition,
  * then split later the same day — the weaver code moved whole to
- * packages/composition-to-episode (@miadi/composition-to-episode), while
+ * packages/musical-composition-to-episode (@miadi/musical-composition-to-episode), while
  * @miadi/musical-composition became the studio domain home. The FAMILY row
  * below carries the weaver's name, its other values still as read on
  * 2026-07-26.
@@ -59,7 +59,7 @@ export const FAMILY: FamilyRow[] = [
     refuses: "Never generates inquiry content. Vessels and relations only, enforced by an executable test.",
   },
   {
-    pkg: "@miadi/composition-to-episode",
+    pkg: "@miadi/musical-composition-to-episode",
     version: "0.1.1",
     does: "Reads legacy gmtermux composition folders and weaves them into chronicle episodes, on top of inquiry-weave.",
     refuses: "Never rewrites a composition. It authors episode provenance and stops there.",

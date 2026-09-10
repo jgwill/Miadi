@@ -34,7 +34,7 @@ Extraction contract: `gmtermux/rispecs/composition-recorder-suite.spec.md`
 - **Association.** A take is durable before it belongs to anything. Binding a
   take to a musical-composition is the studio domain's act
   (`@miadi/musical-composition`); binding to a chronicle episode belongs to
-  `@miadi/inquiry-weave` / `@miadi/composition-to-episode`.
+  `@miadi/inquiry-weave` / `@miadi/musical-composition-to-episode`.
   This package only guarantees there is something whole to associate, and
   `toArtifactReference()` to speak the episode vocabulary when asked.
 - **Transport.** The HTTP envelope lives in `@miadi/capture-client`.

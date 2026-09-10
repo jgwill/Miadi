@@ -1,7 +1,7 @@
 /**
  * The compositions an episode came from, read for rendering.
  *
- * The CONTRACT lives in `@miadi/composition-to-episode` (`linked.ts`) — one
+ * The CONTRACT lives in `@miadi/musical-composition-to-episode` (`linked.ts`) — one
  * owner for every surface, the way `attention.ts` defers to
  * `@miadi/episodic-memory-schema`. This module is only the app's shell: it
  * hands the reader this deployment's roots and turns what comes back into
@@ -22,7 +22,7 @@
 import {
   compositionsForEpisode,
   type EpisodeCompositionLink,
-} from "@miadi/composition-to-episode"
+} from "@miadi/musical-composition-to-episode"
 import { chronicleRoot } from "./getManifest"
 
 export type { EpisodeCompositionLink }

@@ -39,7 +39,7 @@ Rendering exists twice in the prototype and the two copies disagree
 `components/music-notation.tsx` dynamic-imports the npm module). The absorption
 reconciles them into **one** renderer with a pluggable loader strategy.
 
-Repo conventions to follow (verified against `packages/composition-to-episode` — `packages/composition` at verification time — `packages/inquiry-weave`,
+Repo conventions to follow (verified against `packages/musical-composition-to-episode` — `packages/composition` at verification time — `packages/inquiry-weave`,
 `packages/tide-contract`): `"type": "module"`, `main`/`types` → `dist`, `exports` map including
 `./package.json`, `publishConfig.access: public`, `files`, build via
 `../../node_modules/.bin/tsc -p tsconfig.build.json`, tests via `node --test`,

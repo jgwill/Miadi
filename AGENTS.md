@@ -149,7 +149,7 @@ reference to production substrate without a fresh contract and validation.
   one shelf per agent, `<agent>/<slug>` (`aureon/ava002`). A composition is
   addressed by that ref, never by an absolute path — a path recorded on the
   Android device resolves on that device and nowhere else (jgwill/Miadi#622).
-  `@miadi/composition-to-episode` resolves refs and reads the composition↔episode
+  `@miadi/musical-composition-to-episode` resolves refs and reads the composition↔episode
   link in both directions; `/chronicle/<episode>` renders it.
 - `CONDUCTOR_SESSION_ROOT=/src/_sessiondata` — conductor receipts; not an episode store.
 - `MIADI_CHRONICLE_MW_URL=http://127.0.0.1:8040` — the **one** chronicle

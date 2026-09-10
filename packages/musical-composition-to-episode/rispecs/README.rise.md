@@ -1,4 +1,4 @@
-# RISE README: @miadi/composition-to-episode
+# RISE README: @miadi/musical-composition-to-episode
 
 Composition to episode bridge for translation from musical/compositional artifacts into chronicle-ready episodes.
 

@@ -227,7 +227,7 @@ export default function CapturePage() {
             </div>
           ))}
         </div>
-        <SpecRef path="packages/musical-composition/README.md · packages/composition-to-episode/README.md" />
+        <SpecRef path="packages/musical-composition/README.md · packages/musical-composition-to-episode/README.md" />
       </Section>
 
       <Section id="next" eyebrow="Where to look next" title="Two doors">
@@ -278,7 +278,7 @@ export default function CapturePage() {
         </div>
         <div className="font-mono text-xs text-neutral-600">
           @miadi/capture 0.1.1 · capture-client 0.1.0 · capture-service 0.1.0 · capture-ui 0.1.0 ·
-          musical-composition 0.1.0 · composition-to-episode 0.1.5 · versions read from the npm registry{" "}
+          musical-composition 0.1.0 · musical-composition-to-episode 0.3.0 · versions read from the npm registry{" "}
           {TRANSCRIBED_ON}
         </div>
       </footer>

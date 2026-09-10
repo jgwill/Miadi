@@ -33,7 +33,7 @@ import {
  *   composition    a studio ref under `$MIADI_STUDIO_DIR` — `<agent>/<slug>`,
  *                  e.g. `aureon/ava002`
  *
- * The grammar and its resolver live in `@miadi/composition-to-episode`
+ * The grammar and its resolver live in `@miadi/musical-composition-to-episode`
  * (`resolveCompositionRef`); this service does not import it, because a
  * recorder must register a take whether or not the studio is reachable from
  * the device. It records what it was told. What it is told should be a ref.

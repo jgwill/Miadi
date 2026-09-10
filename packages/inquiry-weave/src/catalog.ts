@@ -9,9 +9,9 @@
  * surface and forgewright read.
  *
  * This module owns the *catalog of episodes*. It never imports
- * `@miadi/composition-to-episode` (a single composition is a single episode's
+ * `@miadi/musical-composition-to-episode` (a single composition is a single episode's
  * concern); the dependency edge stays
- * `schema ← inquiry-weave ← composition-to-episode`.
+ * `schema ← inquiry-weave ← musical-composition-to-episode`.
  */
 
 import { readdir, readFile } from "node:fs/promises"
