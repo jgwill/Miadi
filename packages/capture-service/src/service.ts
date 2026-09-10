@@ -40,6 +40,7 @@ import type {
   CaptureProvenance,
   RecorderStatus,
   SegmentJoiner,
+  CompletedTake,
   TakeContext,
   TakeListEntry,
 } from "@miadi/capture"
@@ -47,6 +48,9 @@ import { CaptureApiClient } from "@miadi/capture-client"
 import { readJsonSafe, writeJsonAtomic } from "@miadi/node-service-kit"
 import type { CaptureServiceConfig } from "./config.js"
 import { supportsImport } from "./drivers/file-import.js"
+import { storeCaptureBundle, updateBundleRegistration } from "@miadi/episode-capture"
+import { parseSidecar } from "@miadi/transcription"
+import { CHRONICLE_ROOT_ENV } from "./config.js"
 import { HttpRefusal, mimeOf, readJsonBody, sendJson, serveFileRanged } from "./http.js"
 import {
   RegistrationQueue,
@@ -296,6 +300,131 @@ export class CaptureService {
   }
 
   /** Retry the durable queue — called at boot and available to operators. */
+  /**
+   * Bind a take to an episode as a capture bundle.
+   *
+   * The ceremony itself is `@miadi/episode-capture` — a library, so a phone,
+   * a test and this service perform one act rather than three, and so
+   * gmtermux can call it directly without standing this service up. What
+   * belongs here and nowhere else is the runtime: which chronicle root this
+   * deployment can reach, and who to tell afterwards.
+   *
+   * The bundle is durable before the registry hears of it, the same ordering
+   * `stop` already holds. A registration that fails is written back into the
+   * descriptor as `pending` with its reason, so the bundle carries its own
+   * unfinished business rather than depending on a queue nobody reads.
+   */
+  async assign(body: Record<string, unknown>): Promise<{
+    success: true
+    filename: string
+    episode: string
+    bundle: string
+    registered: boolean
+    artifacts: number
+  }> {
+    const filename = body.filename
+    if (typeof filename !== "string" || filename.length === 0) {
+      throw new HttpRefusal(400, "assign needs a filename")
+    }
+    const episodePath = body.episode_path ?? body.episodePath
+    if (typeof episodePath !== "string" || episodePath.length === 0) {
+      throw new HttpRefusal(400, "assign needs an episode_path")
+    }
+    if (this.config.chronicleRoot === undefined) {
+      throw new HttpRefusal(
+        501,
+        `this deployment cannot bind takes to episodes — no ${CHRONICLE_ROOT_ENV} is configured`,
+      )
+    }
+
+    const filepath = this.store.takePath(filename) // traversal gate inside
+    try {
+      await fs.access(filepath)
+    } catch {
+      throw new TakeNotFoundError(filename)
+    }
+
+    const episodeDir = path.resolve(this.config.chronicleRoot, episodePath)
+    if (!episodeDir.startsWith(path.resolve(this.config.chronicleRoot) + path.sep)) {
+      throw new HttpRefusal(400, `episode_path escapes the chronicle root: ${episodePath}`)
+    }
+    try {
+      if (!(await fs.stat(episodeDir)).isDirectory()) throw new Error("not a directory")
+    } catch {
+      throw new HttpRefusal(404, `no such episode: ${episodePath}`)
+    }
+
+    // The words the take already carries, if it has been transcribed. A take
+    // with none is bound anyway — binding and transcription are independent.
+    const cached = readJsonSafe<TranscriptionSidecar>(transcriptionSidecarPath(filepath))
+    const sidecar = cached.ok ? parseSidecar(cached.data) : undefined
+    const outputs = sidecar === undefined
+      ? []
+      : [
+          ...(sidecar.spoken.length > 0
+            ? [{ language: sidecar.spokenLang, label: "Original transcription", content: sidecar.spoken }]
+            : []),
+          ...(sidecar.english.length > 0
+            ? [{ language: "en", label: "English translation", content: sidecar.english }]
+            : []),
+        ]
+
+    const record = await this.store.readTakeRecord(filename)
+    const stored = await storeCaptureBundle(
+      { dir: episodeDir, path: episodePath },
+      filepath,
+      filename,
+      {
+        ...(sidecar === undefined ? {} : { sidecar, outputs }),
+        ...(sidecar?.timestamp === undefined ? {} : { transcribedAt: sidecar.timestamp }),
+        ...(record?.sha256 === undefined ? {} : { expectedSha256: record.sha256 }),
+        now: this.now,
+      },
+    )
+
+    // Register the AUDIO only. `CaptureRegistration` carries no sha256, no
+    // bytes, no mimetype, no source_artifact and no language, so a transcript
+    // record cannot travel this wire yet without losing exactly the fields
+    // that make it a transcript. The bundle records all of it either way, and
+    // the wire contract for derived artifacts is named as open in
+    // jgwill/Miadi#644 rather than half-invented here.
+    const uri = `${this.config.publicBaseUrl}${ROUTE_PREFIX}/audio/${encodeURIComponent(filename)}`
+    const registration = buildRegistration(
+      {
+        filename,
+        tlid: record?.tlid ?? null,
+        origin: record?.origin ?? "captured",
+        capture: record?.capture ?? { device: this.config.device },
+        context: record?.context ?? {},
+      } as CompletedTake,
+      { uri, device: this.config.device, belonging: { episode_path: episodePath } },
+    )
+
+    let registered = false
+    try {
+      const result = await this.registryClient.register(registration)
+      registered = result.ok
+      await updateBundleRegistration(stored.descriptorPath, {
+        registered: result.ok,
+        records: [{ id: result.ok ? result.id : undefined, filename, kind: "audio" }],
+        ...(result.ok ? {} : { error: result.error }),
+      })
+      if (!result.ok) this.queue.enqueue(registration, result.error)
+    } catch (error) {
+      await updateBundleRegistration(stored.descriptorPath, { registered: false, error })
+      this.queue.enqueue(registration, error instanceof Error ? error.message : String(error))
+    }
+
+    return {
+      success: true,
+      filename,
+      episode: episodePath,
+      bundle: stored.bundleDir,
+      registered,
+      artifacts: stored.artifacts.length,
+    }
+  }
+
   async flushPending(): Promise<{ delivered: number; remaining: number }> {
     return this.queue.flush(this.registryClient)
   }
@@ -378,6 +507,7 @@ export class CaptureService {
         resume: `POST ${ROUTE_PREFIX}/resume`,
         stop: `POST ${ROUTE_PREFIX}/stop`,
         transcribe: `POST ${ROUTE_PREFIX}/transcribe`,
+        assign: `POST ${ROUTE_PREFIX}/assign`,
       },
     }
   }
@@ -448,6 +578,10 @@ export class CaptureService {
         }
         case `${ROUTE_PREFIX}/stop`: {
           sendJson(res, 200, await this.stop(await readJsonBody(req)))
+          return
+        }
+        case `${ROUTE_PREFIX}/assign`: {
+          sendJson(res, 200, await this.assign(await readJsonBody(req)))
           return
         }
         case `${ROUTE_PREFIX}/transcribe`: {

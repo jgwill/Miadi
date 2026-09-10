@@ -643,12 +643,18 @@ importers:
       '@miadi/capture-client':
         specifier: workspace:^
         version: link:../capture-client
+      '@miadi/episode-capture':
+        specifier: workspace:^
+        version: link:../episode-capture
       '@miadi/episodic-memory-schema':
-        specifier: ^0.8.0
-        version: 0.8.0
+        specifier: workspace:^
+        version: link:../episodic-memory-schema
       '@miadi/node-service-kit':
         specifier: workspace:^
         version: link:../node-service-kit
+      '@miadi/transcription':
+        specifier: workspace:^
+        version: link:../transcription
     devDependencies:
       '@types/node':
         specifier: ^22.0.0

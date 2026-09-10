@@ -87,9 +87,25 @@ export interface CaptureServiceConfig {
   extension: string
   /** Original language sent on transcription calls, e.g. `fr`. */
   language: string
+  /**
+   * Where episode vessels live, for the assign verb. Absent means this
+   * deployment cannot bind a take to an episode — a recorder with no
+   * chronicle in reach is a legitimate deployment, not a misconfiguration.
+   */
+  chronicleRoot?: string
 }
 
 export interface ConfigOverrides extends Partial<CaptureServiceConfig> {}
+
+/** The chronicle root this deployment can bind takes into, if any. */
+export function resolveChronicleRoot(
+  env: NodeJS.ProcessEnv,
+  overrides: ConfigOverrides = {},
+): string | undefined {
+  if (overrides.chronicleRoot !== undefined) return overrides.chronicleRoot
+  const value = env[CHRONICLE_ROOT_ENV]
+  return value !== undefined && value.length > 0 ? value : undefined
+}
 
 function resolvePort(env: NodeJS.ProcessEnv, overrides: ConfigOverrides): number {
   const raw = overrides.port ?? (env[PORT_ENV] ? Number(env[PORT_ENV]) : undefined)
@@ -146,5 +162,9 @@ export function resolveConfig(
     ).replace(/\/+$/, ""),
     extension: overrides.extension ?? DEFAULT_EXTENSION,
     language: overrides.language ?? env[LANGUAGE_ENV] ?? DEFAULT_LANGUAGE,
+    ...(() => {
+      const chronicleRoot = resolveChronicleRoot(env, overrides)
+      return chronicleRoot === undefined ? {} : { chronicleRoot }
+    })(),
   }
 }
