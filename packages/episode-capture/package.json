@@ -1,0 +1,39 @@
+{
+  "name": "@miadi/episode-capture",
+  "version": "0.1.0",
+  "description": "The association ceremony for a capture: bind a take to a chronicle episode as a durable bundle. Copies the audio into captures/<tlid>/ with a verified digest, writes each transcription output beside it, and emits capture.json (miadi.episode-capture.v1) plus the artifact references a registry needs. Requireable and importable, so a phone, a service and a test all perform the same ceremony.",
+  "publishConfig": { "access": "public" },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": { "miadi-episode-capture": "dist/bin.js" },
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@miadi/capture": "workspace:^",
+    "@miadi/episodic-memory-schema": "workspace:^",
+    "@miadi/transcription": "workspace:^"
+  },
+  "devDependencies": { "typescript": "^5.4.0" },
+  "engines": { "node": ">=18.17" },
+  "keywords": ["miadi", "capture", "episode", "chronicle", "bundle", "provenance", "sha256", "gmtermux"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/episode-capture"
+  },
+  "license": "MIT"
+}

@@ -685,6 +685,22 @@ importers:
         specifier: ^5.4.0
         version: 5.9.3
 
+  packages/episode-capture:
+    dependencies:
+      '@miadi/capture':
+        specifier: workspace:^
+        version: link:../capture
+      '@miadi/episodic-memory-schema':
+        specifier: workspace:^
+        version: link:../episodic-memory-schema
+      '@miadi/transcription':
+        specifier: workspace:^
+        version: link:../transcription
+    devDependencies:
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
   packages/episodic-memory-schema:
     devDependencies:
       typescript:
