@@ -45,6 +45,7 @@ import type {
   TakeListEntry,
 } from "@miadi/capture"
 import { CaptureApiClient } from "@miadi/capture-client"
+import type { RegisterWireResult } from "@miadi/capture-client"
 import { readJsonSafe, writeJsonAtomic } from "@miadi/node-service-kit"
 import type { CaptureServiceConfig } from "./config.js"
 import { supportsImport } from "./drivers/file-import.js"
@@ -55,6 +56,7 @@ import { HttpRefusal, mimeOf, readJsonBody, sendJson, serveFileRanged } from "./
 import {
   RegistrationQueue,
   belongingOf,
+  buildArtifactRegistration,
   buildRegistration,
   PENDING_REGISTRATIONS_FILENAME,
 } from "./registration.js"
@@ -382,38 +384,60 @@ export class CaptureService {
       },
     )
 
-    // Register the AUDIO only. `CaptureRegistration` carries no sha256, no
-    // bytes, no mimetype, no source_artifact and no language, so a transcript
-    // record cannot travel this wire yet without losing exactly the fields
-    // that make it a transcript. The bundle records all of it either way, and
-    // the wire contract for derived artifacts is named as open in
-    // jgwill/Miadi#644 rather than half-invented here.
-    const uri = `${this.config.publicBaseUrl}${ROUTE_PREFIX}/audio/${encodeURIComponent(filename)}`
-    const registration = buildRegistration(
-      {
-        filename,
-        tlid: record?.tlid ?? null,
-        origin: record?.origin ?? "captured",
-        capture: record?.capture ?? { device: this.config.device },
-        context: record?.context ?? {},
-      } as CompletedTake,
-      { uri, device: this.config.device, belonging: { episode_path: episodePath } },
+    // Register every artifact the bundle holds, audio first so the
+    // transcripts can point at the id it was given. @miadi/capture-client
+    // 0.2.0 widened CaptureRegistration to the wheel's real schema — before
+    // that a transcript could not be expressed on this wire at all, and this
+    // verb registered the audio alone while gmtermux had been registering
+    // both for weeks.
+    const chronicleUri = (relativePath: string) =>
+      `miadi-chronicle:${episodePath}/${relativePath}`
+
+    const ordered = [...stored.artifacts].sort((a, b) =>
+      a.origin === "captured" ? -1 : b.origin === "captured" ? 1 : 0,
     )
 
-    let registered = false
-    try {
-      const result = await this.registryClient.register(registration)
-      registered = result.ok
-      await updateBundleRegistration(stored.descriptorPath, {
-        registered: result.ok,
-        records: [{ id: result.ok ? result.id : undefined, filename, kind: "audio" }],
-        ...(result.ok ? {} : { error: result.error }),
+    const answers: Array<{ id?: string; filename: string; role?: string; language?: string }> = []
+    const failures: string[] = []
+    let audioId: string | undefined
+
+    for (const artifact of ordered) {
+      const registration = buildArtifactRegistration(artifact, {
+        uri: chronicleUri(artifact.relativePath),
+        episodePath,
+        ...(audioId === undefined ? {} : { sourceArtifactId: audioId }),
+        device: record?.capture?.device ?? this.config.device,
+        source: "@miadi/capture-service",
       })
-      if (!result.ok) this.queue.enqueue(registration, result.error)
-    } catch (error) {
-      await updateBundleRegistration(stored.descriptorPath, { registered: false, error })
-      this.queue.enqueue(registration, error instanceof Error ? error.message : String(error))
+
+      let outcome: RegisterWireResult
+      try {
+        outcome = await this.registryClient.register(registration)
+      } catch (error) {
+        outcome = { ok: false, error: error instanceof Error ? error.message : String(error) }
+      }
+
+      if (outcome.ok) {
+        const id = outcome.id ?? registration.id
+        if (artifact.origin === "captured") audioId = id
+        answers.push({
+          id,
+          filename: registration.filename,
+          role: registration.artifact_role,
+          ...(registration.language === undefined ? {} : { language: registration.language }),
+        })
+      } else {
+        failures.push(`${registration.filename}: ${outcome.error ?? "refused"}`)
+        this.queue.enqueue(registration, outcome.error)
+      }
     }
+
+    const registered = failures.length === 0 && answers.length > 0
+    await updateBundleRegistration(stored.descriptorPath, {
+      registered,
+      records: answers,
+      ...(registered ? {} : { error: failures.join("; ") || "nothing was registered" }),
+    })
 
     return {
       success: true,

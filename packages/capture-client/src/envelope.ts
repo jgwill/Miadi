@@ -109,19 +109,79 @@ export interface TakeListResult {
  * an identity (assigning it to an episode or composition later), pass the
  * original id — never mint a second name for the same take.
  */
+/**
+ * One record on the registry's wire.
+ *
+ * This mirrors the medicine wheel's own schema at `app/api/captures/route.ts`,
+ * which is `.passthrough()` — it accepts fields it does not declare, and the
+ * live store proves which of those are load-bearing. Measured against the
+ * wheel at the time of writing: **102 records, 36 `audio` and 66 `other`,
+ * every one of the 66 carrying `source_artifact`, `artifact_role` and
+ * `language`.**
+ *
+ * The earlier shape of this type demanded `device`, `started_at` and
+ * `duration_seconds`, none of which the wheel requires and none of which a
+ * transcript has. That made a derived artifact literally unrepresentable
+ * here while gmtermux had been registering them for weeks — the type was
+ * behind the contract, not ahead of it.
+ *
+ * Required is exactly what the wheel requires: `filename`, `kind`, `origin`,
+ * `uri`. Everything else is provenance, observed and never demanded
+ * (`capture-vocabulary.spec.md` §5).
+ */
 export interface CaptureRegistration {
   filename: string
+  /**
+   * The wheel's kind vocabulary is `audio | video | midi | other` — it has no
+   * `transcript`. A transcript therefore travels as `other` and says what it
+   * is in {@link CaptureRegistration.artifact_role}. That is not a workaround
+   * invented here; it is what the 66 transcript records in the store already
+   * do.
+   */
   kind: TakeSummary["kind"]
   origin: ArtifactOrigin
+  /** Where the bytes live. The registry stores this pointer, never bytes. */
   uri: string
-  device: string
-  started_at: string
-  duration_seconds: number
+
+  // ── provenance, all optional ────────────────────────────────────────────
+  device?: string
+  started_at?: string
+  stopped_at?: string
+  duration_seconds?: number
+  /** Size in bytes — a count, never the bytes themselves. */
+  bytes?: number
+  sha256?: string
+  mimetype?: string
+
+  // ── belonging: 0, 1 or 2, at most declared and never demanded (§5) ───────
   /** Episode this capture belongs to, when known. */
   episode_path?: string
+  episode_number?: number
   /** Composition slug this capture belongs to, when known. */
   composition?: string
-  /** The original id, when this capture already has one. */
+  /** Path within the episode, when the bytes live inside a vessel. */
+  episode_file?: string
+
+  // ── lineage and role ────────────────────────────────────────────────────
+  /**
+   * For a derived artifact: the id of the artifact it was made from. A
+   * transcript points at its audio. This is the edge that makes a transcript
+   * findable from the take it transcribes.
+   */
+  source_artifact?: string
+  /**
+   * What this artifact *is*, beneath the wheel's coarser `kind`: `audio`,
+   * `transcript`. Rides `.passthrough()` today and every transcript in the
+   * store carries it.
+   */
+  artifact_role?: string
+  /** Language tag of a transcript's text. */
+  language?: string
+
+  /** Who registered it, e.g. `@miadi/capture-service`, `gmtermux:3768`. */
+  source?: string
+  registered_at?: string
+  /** The original id, when this capture already has one (§6: it is permanent). */
   id?: string
 }
 

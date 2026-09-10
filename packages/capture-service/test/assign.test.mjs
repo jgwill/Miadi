@@ -145,3 +145,78 @@ test("assign is advertised in the service description", async () => {
     assert.equal(s.service.describe().routes.assign, "POST /api/captures/assign")
   } finally { await s.cleanup() }
 })
+
+test("every artifact is registered, and the transcripts point at the audio", async () => {
+  const s = await bootWithChronicle()
+  try {
+    await writeFile(path.join(s.takesDir, "260909120000.json"), JSON.stringify({
+      filename: AUDIO, timestamp: "2026-09-09T12:00:30.000Z",
+      language: "fr", transcription: "bonjour le monde", translation: "hello world",
+    }))
+
+    const result = await s.service.assign({ filename: AUDIO, episode_path: EPISODE })
+    assert.equal(result.registered, true)
+
+    // audio + fr + en + the sidecar
+    assert.equal(s.registered.length, 4, "the whole bundle reaches the registry")
+
+    const audio = s.registered.find((r) => r.artifact_role === "audio")
+    const transcripts = s.registered.filter((r) => r.artifact_role === "transcript")
+
+    assert.equal(audio.kind, "audio")
+    assert.equal(audio.origin, "captured")
+    assert.match(audio.sha256, /^[0-9a-f]{64}$/)
+    assert.equal(audio.source_artifact, undefined)
+
+    assert.equal(transcripts.length, 2)
+    for (const t of transcripts) {
+      assert.equal(t.kind, "other", "the wheel has no transcript kind; role carries it")
+      assert.equal(t.origin, "derived")
+      assert.equal(t.source_artifact, audio.id, "the lineage edge back to the take")
+      assert.equal(t.mimetype, "text/plain; charset=utf-8")
+      assert.match(t.sha256, /^[0-9a-f]{64}$/)
+      assert.ok(t.bytes > 0)
+      assert.ok(t.episode_file.startsWith("captures/"))
+      assert.match(t.uri, /^miadi-chronicle:/)
+    }
+    assert.deepEqual(transcripts.map((t) => t.language).sort(), ["en", "fr"])
+  } finally { await s.cleanup() }
+})
+
+test("the audio is registered before the transcripts that cite it", async () => {
+  const s = await bootWithChronicle()
+  try {
+    await writeFile(path.join(s.takesDir, "260909120000.json"), JSON.stringify({
+      filename: AUDIO, timestamp: "x", language: "fr", transcription: "a", translation: "b",
+    }))
+    await s.service.assign({ filename: AUDIO, episode_path: EPISODE })
+    assert.equal(s.registered[0].artifact_role, "audio",
+      "ordering is the guarantee — source_artifact needs an id that exists")
+  } finally { await s.cleanup() }
+})
+
+test("one artifact refused leaves the bundle pending with the reason", async () => {
+  let n = 0
+  const s = await bootWithChronicle({
+    registryClient: {
+      register: async (record) => {
+        n += 1
+        return n === 1
+          ? { ok: true, id: `capture:${record.filename}` }
+          : { ok: false, error: "413 payload too large" }
+      },
+    },
+  })
+  try {
+    await writeFile(path.join(s.takesDir, "260909120000.json"), JSON.stringify({
+      filename: AUDIO, timestamp: "x", language: "fr", transcription: "a", translation: "b",
+    }))
+    const result = await s.service.assign({ filename: AUDIO, episode_path: EPISODE })
+
+    assert.equal(result.registered, false)
+    const descriptor = JSON.parse(await readFile(path.join(s.bundleDir, "capture.json"), "utf8"))
+    assert.equal(descriptor.medicineWheel.status, "pending")
+    assert.match(descriptor.medicineWheel.error, /413/)
+    assert.equal(descriptor.medicineWheel.records.length, 1, "the one that landed is remembered")
+  } finally { await s.cleanup() }
+})

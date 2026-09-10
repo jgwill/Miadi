@@ -15,6 +15,7 @@
  */
 
 import { inferArtifactKind } from "@miadi/episodic-memory-schema"
+import type { ArtifactReference } from "@miadi/episodic-memory-schema"
 import type { CompletedTake } from "@miadi/capture"
 import type { CaptureRegistration, RegisterWireResult } from "@miadi/capture-client"
 import {
@@ -219,4 +220,78 @@ export class RegistrationQueue {
     this.save(survivors)
     return { delivered, remaining: survivors.length }
   }
+}
+
+/**
+ * A registration for one artifact of a capture bundle.
+ *
+ * `buildRegistration` above builds from a `CompletedTake` — a recording
+ * event, with a device and a duration. A transcript has neither: it was made
+ * from a file, not from a moment. Until `@miadi/capture-client@0.2.0` widened
+ * `CaptureRegistration`, that made a derived artifact unrepresentable on this
+ * wire, and `assign` registered the audio alone while gmtermux had been
+ * registering both for weeks.
+ *
+ * The mapping is the one the live store already uses, measured rather than
+ * chosen: the wheel's `kind` vocabulary is `audio | video | midi | other` and
+ * has no `transcript`, so a transcript travels as `other` and says what it is
+ * in `artifact_role`. Its `source_artifact` points at the audio's id, which is
+ * the edge that makes a transcript findable from the take it transcribes.
+ */
+export interface BuildArtifactRegistrationOptions {
+  /** Where the bytes live — a chronicle URI, not a filesystem path. */
+  uri: string
+  episodePath?: string
+  episodeNumber?: number
+  /** The audio's id, for a derived artifact. */
+  sourceArtifactId?: string
+  device?: string
+  /** Who is registering, e.g. `@miadi/capture-service`. */
+  source?: string
+}
+
+export function buildArtifactRegistration(
+  artifact: ArtifactReference,
+  options: BuildArtifactRegistrationOptions,
+): CaptureRegistration {
+  const filename = artifact.relativePath.split("/").pop() ?? artifact.relativePath
+  const metadata = artifact.metadata ?? {}
+  const role = artifact.kind === "audio" ? "audio" : artifact.kind
+
+  return {
+    filename,
+    // The wheel narrows to audio|video|midi|other; everything else is `other`
+    // and keeps its true role in artifact_role. Consumed, never forked.
+    kind: wireKindOf(filename),
+    origin: artifact.origin ?? "derived",
+    uri: options.uri,
+    ...(options.device === undefined ? {} : { device: options.device }),
+    ...(asNumber(metadata.bytes) === undefined ? {} : { bytes: asNumber(metadata.bytes) }),
+    ...(asString(metadata.sha256) === undefined ? {} : { sha256: asString(metadata.sha256) }),
+    ...(asString(metadata.mimetype) === undefined
+      ? artifact.kind === "transcript"
+        ? { mimetype: "text/plain; charset=utf-8" }
+        : {}
+      : { mimetype: asString(metadata.mimetype) }),
+    ...(options.episodePath === undefined ? {} : { episode_path: options.episodePath }),
+    ...(options.episodeNumber === undefined ? {} : { episode_number: options.episodeNumber }),
+    episode_file: artifact.relativePath,
+    ...(artifact.origin === "derived" && options.sourceArtifactId !== undefined
+      ? { source_artifact: options.sourceArtifactId }
+      : {}),
+    artifact_role: role,
+    ...(asString(metadata.language) === undefined
+      ? {}
+      : { language: asString(metadata.language) }),
+    ...(options.source === undefined ? {} : { source: options.source }),
+    id: artifact.id,
+  }
+}
+
+function asString(value: unknown): string | undefined {
+  return typeof value === "string" && value.length > 0 ? value : undefined
+}
+
+function asNumber(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined
 }
