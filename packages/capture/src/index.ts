@@ -47,6 +47,16 @@ export type {
   CaptureProvenance,
 } from "@miadi/episodic-memory-schema"
 export type { CaptureDriver, SegmentJoiner } from "./driver.js"
+export {
+  TAKE_DIGEST,
+  TakeDigestMismatchError,
+  copyTakeVerified,
+  measureFile,
+  sha256Bytes,
+  sha256File,
+  verifyFileDigest,
+} from "./hash.js"
+export type { VerifiedBytes } from "./hash.js"
 export { Recorder } from "./lifecycle.js"
 export type {
   CompletedTake,

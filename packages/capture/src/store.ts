@@ -25,6 +25,8 @@ import type {
   CaptureProvenance,
 } from "@miadi/episodic-memory-schema"
 import { TakeNotFoundError, UnsafeTakeNameError } from "./errors.js"
+import { measureFile } from "./hash.js"
+import type { VerifiedBytes } from "./hash.js"
 import type { CompletedTake } from "./lifecycle.js"
 import { tlidFromFilename } from "./tlid.js"
 
@@ -42,6 +44,14 @@ export interface TakeRecord {
   capture: CaptureProvenance
   /** The context frozen at start, verbatim. */
   context?: Record<string, unknown>
+  /**
+   * Content digest of the take's bytes. Absent on a record written before
+   * hashing existed, and on one whose file could not be read at record time —
+   * an absence, never a claim that the bytes are unverifiable.
+   */
+  sha256?: string
+  /** Size in bytes at record time, beside the digest that describes them. */
+  bytes?: number
   /** ISO instant this record was written. */
   recordedAt: string
 }
@@ -83,9 +93,21 @@ export class TakeStore {
     return `${this.takePath(filename)}${TAKE_SIDECAR_SUFFIX}`
   }
 
-  /** Persist a completed take's provenance beside it. */
+  /**
+   * Persist a completed take's provenance beside it.
+   *
+   * The digest is measured from the file on disk, so it describes the bytes
+   * that actually landed. A take whose file cannot be measured is still
+   * recorded — provenance without a digest beats no provenance at all.
+   */
   async recordCompletedTake(take: CompletedTake, now = new Date()): Promise<TakeRecord> {
     assertSafeTakeName(take.filename)
+    let measured: VerifiedBytes | undefined
+    try {
+      measured = await measureFile(this.takePath(take.filename))
+    } catch {
+      measured = undefined
+    }
     const record: TakeRecord = {
       schema: TAKE_RECORD_SCHEMA,
       filename: take.filename,
@@ -93,6 +115,7 @@ export class TakeStore {
       origin: take.origin,
       capture: take.capture,
       context: Object.keys(take.context).length ? { ...take.context } : undefined,
+      ...(measured === undefined ? {} : { sha256: measured.sha256, bytes: measured.bytes }),
       recordedAt: now.toISOString(),
     }
     await fs.mkdir(this.dir, { recursive: true })
