@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import {
   STORYBEAT_APPRECIATIONS,
   TONE_ABSTRACTION,
@@ -46,7 +46,17 @@ export function BeatsPanel({
 }: Props) {
   const beats = useMemo(() => orderedBeats(narrative), [narrative])
   const [expanded, setExpanded] = useState<string | null>(focusedBeatId)
+  const [showAll, setShowAll] = useState(false)
   const openBeatId = expanded ?? focusedBeatId
+  const container = useRef<HTMLUListElement>(null)
+
+  // A beat reached from the graph or from an agent link is scrolled to, not
+  // just highlighted somewhere below the fold.
+  useEffect(() => {
+    if (!focusedBeatId || !container.current) return
+    const element = container.current.querySelector(`[data-beat-id="${CSS.escape(focusedBeatId)}"]`)
+    element?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }, [focusedBeatId])
 
   if (beats.length === 0) {
     return (
@@ -63,19 +73,29 @@ export function BeatsPanel({
 
   return (
     <div className="space-y-3">
-      {editable ? (
-        <button type="button" onClick={onAdd} className="rounded border border-border px-3 py-1.5 text-sm hover:bg-muted">
-          Add a beat
+      <div className="flex flex-wrap gap-2">
+        {editable ? (
+          <button type="button" onClick={onAdd} className="rounded border border-border px-3 py-1.5 text-sm hover:bg-muted">
+            Add a beat
+          </button>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => setShowAll((value) => !value)}
+          className="rounded border border-border px-3 py-1.5 text-sm hover:bg-muted"
+        >
+          {showAll ? "Collapse the telling" : "Read the whole thing"}
         </button>
-      ) : null}
+      </div>
 
-      <ul className="space-y-2">
+      <ul ref={container} className="space-y-2">
         {beats.map((beat, index) => {
           const isOpen = openBeatId === beat.id
           return (
             <li
               key={beat.id}
               id={`beat-${beat.id}`}
+              data-beat-id={beat.id}
               className={`rounded-lg border bg-card p-3 ${
                 focusedBeatId === beat.id ? "border-amber-400" : "border-border"
               }`}
@@ -96,6 +116,9 @@ export function BeatsPanel({
                     </span>
                     <span className="mt-0.5 block font-mono text-xs text-muted-foreground">
                       {beat.appreciation} · {beat.custom_narrative_function ?? beat.narrative_function}
+                      {beat.tones
+                        ? ` · ${beat.tones.abstraction} / ${beat.tones.spatial} / ${beat.tones.temporal}`
+                        : " · no tones"}
                     </span>
                   </span>
                 </button>
@@ -141,6 +164,18 @@ export function BeatsPanel({
                   ) : null}
                 </div>
               </div>
+
+              {showAll && !isOpen ? (
+                <div className="mt-2 space-y-1 border-t border-border pt-2 text-sm">
+                  {beat.illustration ? (
+                    <p className="text-muted-foreground">{beat.illustration}</p>
+                  ) : null}
+                  {beat.storytelling ? <p className="whitespace-pre-wrap">{beat.storytelling}</p> : null}
+                  {!beat.illustration && !beat.storytelling ? (
+                    <p className="text-xs text-muted-foreground">Nothing written here yet.</p>
+                  ) : null}
+                </div>
+              ) : null}
 
               {isOpen ? (
                 <div className="mt-3 grid gap-3 border-t border-border pt-3 sm:grid-cols-2">

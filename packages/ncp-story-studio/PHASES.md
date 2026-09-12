@@ -20,6 +20,28 @@
 inside Miadi, with the seed projects (Catalyst of Changes and the other four narratives)
 observable there. It is a target, not a stale reference.
 
+## Status — 2026-09-12 (second round)
+
+A third review — a parity audit against the prototype — returned 14 gaps. What closed:
+
+- **The six teaching stories are back.** Catalyst of Change, Echoes of the Past, Tushell and the
+  Orchestra of Agents, The Keeper Chronicles, The Bridge Walker, The Archive Keeper — every beat
+  toned. Catalyst is assembled from its source document plus the enrichment table the prototype
+  kept separately, so it arrives with its 90 toned beats, 23 moments and 5 overviews (the
+  prototype's own adapter dropped 22 of those moments).
+- **The agent reads the whole story.** The digest threshold was 60k, and the seed story is ~80k, so
+  the studio's own narrative reached the model as an index. Default is 400k now.
+- **A story can be read**: beat storytelling and illustration without opening an editor, tone names
+  beside the colours, storypoint and player storytelling rendered, perspective references named.
+- **The graph says what its colours mean** — a legend, and every node describes itself in words.
+- **Terminology is a place**: `/ncp/terminology`, all 255 terms by section plus the legacy table.
+- **The chat is a chat**: a welcome, a thinking indicator, auto-scroll, and a drawer on a phone.
+- **A story can bring its own reading positions** — the persona registry is open, so the prototype's
+  guest voices (a wise owl, a data dolphin) can be registered without changing this package.
+
+Still open: wiring per-story guest personas into `app/ncp`, and enabling live model calls on 3335
+(`NCP_AGENT_ENABLED=1` plus a key — an ops decision, not a code one).
+
 ## Status — 2026-09-12
 
 Phase 1 and Phase 2 are **built and running**: `@miadi/ncp-story-studio` 0.1.0 with 86 tests, and

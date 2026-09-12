@@ -3,7 +3,7 @@ import { storyCompleteness, validateNcpDocument } from "@miadi/ncp-story-studio/
 import { CredentialPanel } from "./components/credential-panel"
 import { NewProjectPanel } from "./components/new-project-panel"
 import { canWrite, credentialTier } from "./lib/auth"
-import { fixtureFilesPresent, resolveStore } from "./lib/store"
+import { bundledStoryCount, resolveStore } from "./lib/store"
 
 export const dynamic = "force-dynamic"
 
@@ -19,7 +19,7 @@ function percent(value: number): string {
 export default async function NcpIndexPage() {
   const resolved = await resolveStore()
   const summaries = await resolved.store.list()
-  const examplesOnDisk = await fixtureFilesPresent()
+  const bundled = bundledStoryCount()
   const writer = await canWrite()
   const tier = await credentialTier()
 
@@ -29,11 +29,10 @@ export default async function NcpIndexPage() {
       const document = project?.document
       const validation = document ? validateNcpDocument(document) : undefined
       const completeness = document ? storyCompleteness(document.story) : undefined
-      const dialect = (summary.meta?.tags ?? [])
-        .filter((tag): tag is string => typeof tag === "string")
-        .find((tag) => tag.startsWith("dialect:"))
-        ?.slice("dialect:".length)
-      return { summary, validation, completeness, dialect }
+      const tags = (summary.meta?.tags ?? []).filter((tag): tag is string => typeof tag === "string")
+      const dialect = tags.find((tag) => tag.startsWith("dialect:"))?.slice("dialect:".length)
+      const family = tags.find((tag) => tag.startsWith("family:"))?.slice("family:".length)
+      return { summary, validation, completeness, dialect, family }
     }),
   )
 
@@ -72,7 +71,7 @@ export default async function NcpIndexPage() {
             </div>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            {examplesOnDisk} example document{examplesOnDisk === 1 ? "" : "s"} on disk · provider{" "}
+            {bundled} bundled stor{bundled === 1 ? "y" : "ies"} in the package · provider{" "}
             <code className="font-mono">{resolved.store.kind}</code>
           </p>
         </section>
@@ -87,16 +86,39 @@ export default async function NcpIndexPage() {
         />
 
         <section className="mt-8">
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            Projects ({rows.length})
-          </h2>
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+              Projects ({rows.length})
+            </h2>
+            <Link href="/ncp/terminology" className="text-sm underline-offset-4 hover:underline">
+              Terminology →
+            </Link>
+          </div>
           {rows.length === 0 ? (
             <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">
               No projects yet. Create one above, or import an NCP document.
             </p>
           ) : (
-            <ul className="space-y-3">
-              {rows.map(({ summary, validation, completeness, dialect }) => (
+            <div className="space-y-8">
+              {(
+                [
+                  ["miadi", "The studio's own stories", "Written for this studio, each beat toned."],
+                  ["ncp", "Protocol examples", "Shipped with the Narrative Context Protocol."],
+                  [undefined, "Yours", "Created or imported here."],
+                ] as const
+              ).map(([family, heading, blurb]) => {
+                const group = rows.filter((row) =>
+                  family === undefined
+                    ? row.family !== "miadi" && row.family !== "ncp"
+                    : row.family === family,
+                )
+                if (group.length === 0) return null
+                return (
+                  <div key={heading}>
+                    <h3 className="text-sm font-medium">{heading}</h3>
+                    <p className="mb-3 text-xs text-muted-foreground">{blurb}</p>
+                    <ul className="space-y-3">
+              {group.map(({ summary, validation, completeness, dialect }) => (
                 <li key={summary.project_id} className="rounded-lg border border-border bg-card p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -106,7 +128,10 @@ export default async function NcpIndexPage() {
                       >
                         {summary.title}
                       </Link>
-                      <p className="mt-1 font-mono text-xs text-muted-foreground">{summary.project_id}</p>
+                      <p className="mt-1 font-mono text-xs text-muted-foreground">
+                        {summary.project_id}
+                        {summary.genre ? ` · ${summary.genre}` : ""}
+                      </p>
                       {summary.logline ? (
                         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{summary.logline}</p>
                       ) : null}
@@ -161,7 +186,11 @@ export default async function NcpIndexPage() {
                   </dl>
                 </li>
               ))}
-            </ul>
+                    </ul>
+                  </div>
+                )
+              })}
+            </div>
           )}
         </section>
 

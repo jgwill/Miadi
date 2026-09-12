@@ -1,7 +1,7 @@
 "use client"
 
-import { useState, useTransition } from "react"
-import type { MessageSegment } from "@miadi/ncp-story-studio/agents"
+import { useEffect, useRef, useState, useTransition } from "react"
+import { PERSONAS, type MessageSegment } from "@miadi/ncp-story-studio/agents"
 import { askAgent } from "../lib/actions"
 
 interface Turn {
@@ -17,12 +17,25 @@ interface Props {
   onOpenElement: (kind: string, id: string) => void
 }
 
+const WELCOME: Turn = {
+  role: "agent",
+  content:
+    "🌸 This is the lattice for this story. Ask about a beat, a player, or what a perspective is " +
+    "carrying, and the answer will link to the element it is about.",
+}
+
 export function AgentPanel({ projectId, onOpenElement }: Props) {
-  const [turns, setTurns] = useState<Turn[]>([])
+  const [turns, setTurns] = useState<Turn[]>([WELCOME])
+  const transcript = useRef<HTMLDivElement>(null)
   const [message, setMessage] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [dryRun, setDryRun] = useState(true)
   const [busy, startTransition] = useTransition()
+
+  // A new turn scrolls the transcript, so an answer is not written below the fold.
+  useEffect(() => {
+    transcript.current?.scrollTo({ top: transcript.current.scrollHeight, behavior: "smooth" })
+  }, [turns, busy])
 
   // The turn runs as a server action, so it carries the same credential the
   // saves carry and the browser never holds a token.
@@ -30,7 +43,9 @@ export function AgentPanel({ projectId, onOpenElement }: Props) {
     const text = message.trim()
     if (text.length === 0) return
     setError(null)
-    const history = turns.map((turn) => ({ role: turn.role, content: turn.content }))
+    const history = turns
+      .filter((turn) => turn !== WELCOME)
+      .map((turn) => ({ role: turn.role, content: turn.content }))
     setTurns((current) => [...current, { role: "user", content: text }])
     setMessage("")
     startTransition(async () => {
@@ -111,6 +126,19 @@ export function AgentPanel({ projectId, onOpenElement }: Props) {
             ) : null}
           </div>
         ))}
+
+        {busy ? (
+          <div className="mr-4 flex items-center gap-1 rounded-lg border border-border bg-card px-3 py-3">
+            {(["mia", "miette", "ava8"] as const).map((id, index) => (
+              <span
+                key={id}
+                className="inline-block h-2 w-2 animate-bounce rounded-full"
+                style={{ background: PERSONAS[id].color, animationDelay: `${index * 150}ms` }}
+              />
+            ))}
+            <span className="ml-2 font-mono text-xs text-muted-foreground">reading the lattice…</span>
+          </div>
+        ) : null}
 
         {error ? (
           <p className="rounded bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-400">{error}</p>

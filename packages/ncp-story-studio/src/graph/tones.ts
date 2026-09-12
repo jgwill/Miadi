@@ -54,3 +54,26 @@ export function toneRingColors(tones: {
     temporal: temporalColor(tones?.temporal),
   }
 }
+
+export interface ToneLegendEntry {
+  axis: 'abstraction' | 'spatial' | 'temporal'
+  /** Which ring carries this axis, innermost first. */
+  ring: 1 | 2 | 3
+  value: string
+  color: string
+}
+
+/**
+ * What each ring and colour means, so a reader is not left guessing. The order
+ * matches the ring order the layout produces: abstraction is the filled centre,
+ * spatial the middle ring, temporal the outer one.
+ */
+export const TONE_LEGEND: ToneLegendEntry[] = (
+  [
+    ['abstraction', 1],
+    ['spatial', 2],
+    ['temporal', 3],
+  ] as const
+).flatMap(([axis, ring]) =>
+  Object.entries(TONE_COLORS[axis]).map(([value, color]) => ({ axis, ring, value, color }) as ToneLegendEntry),
+)

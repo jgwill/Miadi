@@ -15,6 +15,7 @@ import {
   Bird,
   BookOpen,
   Bot,
+  Feather,
   Flame,
   Home,
   ScrollText,
@@ -52,8 +53,17 @@ export const VOICE_ITEM: NavItem = {
   Icon: Volume2,
 }
 
+/* The story studio is a room like Voice: entered to work in, not navigated
+ * through. West again — it is where a story is structured. */
+export const STORY_STUDIO_ITEM: NavItem = {
+  href: "/ncp",
+  label: "Story Studio",
+  color: "var(--mw-west)",
+  Icon: Feather,
+}
+
 /** Everywhere you can go, for the surfaces that show the whole map at once. */
-export const ALL_DESTINATIONS: NavItem[] = [...NAV_ITEMS, VOICE_ITEM]
+export const ALL_DESTINATIONS: NavItem[] = [...NAV_ITEMS, VOICE_ITEM, STORY_STUDIO_ITEM]
 
 /* What the always-visible icon cluster carries: the six the old second bar
  * carried, in its order. A curated strip, not the full list — it shares the

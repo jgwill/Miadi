@@ -3,7 +3,7 @@
 // `AgentModel` around whatever it already has.
 import { buildLatticeContext, type LatticeContextOptions } from './context.js'
 import { checkLinks, formatLink, parseAgentMessage, type LinkCheck, type MessageSegment } from './links.js'
-import { DEFAULT_PERSONA_ORDER, PERSONAS, type PersonaId } from './personas.js'
+import { DEFAULT_PERSONA_ORDER, personaRoster, type Persona, type PersonaId } from './personas.js'
 import type { Story } from '../schema/types.js'
 
 export interface AgentTurn {
@@ -30,6 +30,8 @@ export interface AgentRequest {
   history?: AgentTurn[]
   /** Which personas may answer. Default: all three, in order. */
   personas?: PersonaId[]
+  /** Reading positions this story brings, beyond the three built in. */
+  extraPersonas?: Persona[]
   context?: LatticeContextOptions
   /** Extra instruction the host appends, e.g. a governance constraint. */
   additionalInstruction?: string
@@ -52,13 +54,18 @@ export interface AgentResponse {
   }
 }
 
-/** The system instruction: who is speaking, and the one output rule. */
-export function buildSystemInstruction(personas: PersonaId[] = DEFAULT_PERSONA_ORDER, extra?: string): string {
-  const roster = personas
-    .map((id) => {
-      const p = PERSONAS[id]
-      return `- ${p.glyph} ${p.display} — ${p.role}. Focus: ${p.focus}. Voice: ${p.voice}`
-    })
+/**
+ * The system instruction: who is speaking, and the one output rule.
+ * `extraPersonas` registers reading positions a story brings with it.
+ */
+export function buildSystemInstruction(
+  personas: PersonaId[] = DEFAULT_PERSONA_ORDER,
+  extra?: string,
+  extraPersonas: readonly Persona[] = [],
+): string {
+  const resolved = personaRoster(personas, extraPersonas)
+  const roster = (resolved.length > 0 ? resolved : personaRoster(DEFAULT_PERSONA_ORDER))
+    .map((p) => `- ${p.glyph} ${p.display} — ${p.role}. Focus: ${p.focus}. Voice: ${p.voice}`)
     .join('\n')
 
   return [
@@ -84,7 +91,7 @@ export function buildSystemInstruction(personas: PersonaId[] = DEFAULT_PERSONA_O
 export async function runAgentTurn(model: AgentModel, request: AgentRequest): Promise<AgentResponse> {
   const personas = request.personas ?? DEFAULT_PERSONA_ORDER
   const context = buildLatticeContext(request.story, request.context)
-  const system = buildSystemInstruction(personas, request.additionalInstruction)
+  const system = buildSystemInstruction(personas, request.additionalInstruction, request.extraPersonas)
   const history = (request.history ?? []).map((turn) => ({
     role: turn.role === 'agent' ? ('model' as const) : ('user' as const),
     text: turn.content,

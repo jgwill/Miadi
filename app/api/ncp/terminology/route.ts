@@ -11,6 +11,23 @@ export async function GET(request: Request) {
   const url = new URL(request.url)
   const query = url.searchParams.get("q")?.trim() ?? ""
   const exact = url.searchParams.get("term")?.trim() ?? ""
+  const wanted = url.searchParams.get("section")?.trim() ?? ""
+
+  if (wanted.length > 0) {
+    const found = TERMINOLOGY.sections.find((candidate) => candidate.slug === wanted)
+    if (!found) {
+      return NextResponse.json(
+        { error: `no section \`${wanted}\`. Known: ${TERMINOLOGY.sections.map((s) => s.slug).join(", ")}` },
+        { status: 404 },
+      )
+    }
+    return NextResponse.json({
+      section: found.slug,
+      title: found.title,
+      intro: found.intro,
+      entries: found.entries,
+    })
+  }
 
   if (exact.length > 0) {
     return NextResponse.json({

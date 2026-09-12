@@ -26,6 +26,7 @@ import {
   upsertStorypoint,
 } from "./mutations"
 import { StoryGraph } from "@miadi/ncp-story-studio/graph/react"
+import { TONE_LEGEND } from "@miadi/ncp-story-studio/graph"
 import { AgentPanel } from "./agent-panel"
 import { BeatsPanel, type BeatEdit } from "./beats-panel"
 import { ElementsPanel } from "./elements-panel"
@@ -75,6 +76,7 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
   const [focusedBeatId, setFocusedBeatId] = useState<string | null>(null)
   const [message, setMessage] = useState<{ kind: "ok" | "warn" | "error"; text: string } | null>(null)
   const [conflict, setConflict] = useState(false)
+  const [chatOpen, setChatOpen] = useState(false)
   const [pending, startTransition] = useTransition()
 
   const narrative = primaryNarrative(current)
@@ -97,6 +99,7 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
     }
     setView(target[kind] ?? "overview")
     if (kind === "Beat") setFocusedBeatId(id)
+    setChatOpen(false)
   }, [])
 
   const editBeat = useCallback(
@@ -342,16 +345,47 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
           ) : null}
 
           {view === "graph" ? (
-            <div className="rounded-lg border border-border bg-card">
-              <StoryGraph
-                narrative={narrative}
-                focusedBeatId={focusedBeatId}
-                onBeatClick={(beatId) => {
-                  setFocusedBeatId(beatId)
-                  setView("storybeats")
-                }}
-                className="text-foreground"
-              />
+            <div className="space-y-4">
+              <div className="rounded-lg border border-border bg-card">
+                <StoryGraph
+                  narrative={narrative}
+                  focusedBeatId={focusedBeatId}
+                  onBeatClick={(beatId) => {
+                    setFocusedBeatId(beatId)
+                    setView("storybeats")
+                  }}
+                  className="text-foreground"
+                />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {(["abstraction", "spatial", "temporal"] as const).map((axis) => {
+                  const entries = TONE_LEGEND.filter((entry) => entry.axis === axis)
+                  const ring = entries[0]?.ring
+                  return (
+                    <div key={axis} className="rounded-lg border border-border p-3">
+                      <p className="text-xs uppercase tracking-wider text-muted-foreground">
+                        {axis} · {ring === 1 ? "centre" : ring === 2 ? "middle ring" : "outer ring"}
+                      </p>
+                      <ul className="mt-2 space-y-1">
+                        {entries.map((entry) => (
+                          <li key={entry.value} className="flex items-center gap-2 text-sm">
+                            <span
+                              className="inline-block h-3 w-3 rounded-full border border-border"
+                              style={{ background: entry.color }}
+                            />
+                            {entry.value}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )
+                })}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Each beat is three rings: the filled centre is its abstraction, the middle ring its
+                spatial tone, the outer ring its temporal tone. A grey ring means that axis is unset.
+                Click a beat to open it.
+              </p>
             </div>
           ) : null}
 
@@ -405,11 +439,34 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
         </div>
       </div>
 
-      <aside className="w-full border-t border-border lg:w-96 lg:border-l lg:border-t-0">
-        <div className="lg:sticky lg:top-0 lg:h-[calc(100vh-3.5rem)]">
+      {/* Desktop: a column beside the work. Small screens: a drawer, because a
+          chat stacked under 90 beats is a chat nobody reaches. */}
+      <aside
+        className={`bg-background lg:block lg:w-96 lg:border-l lg:border-border ${
+          chatOpen ? "fixed inset-0 z-40" : "hidden"
+        }`}
+      >
+        <div className="flex items-center justify-between border-b border-border px-3 py-2 lg:hidden">
+          <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+            Reading positions
+          </span>
+          <button type="button" onClick={() => setChatOpen(false)} className="rounded border border-border px-2 py-1 text-xs">
+            close
+          </button>
+        </div>
+        <div className="h-[calc(100vh-3rem)] lg:sticky lg:top-0 lg:h-[calc(100vh-3.5rem)]">
           <AgentPanel projectId={projectId} onOpenElement={openElement} />
         </div>
       </aside>
+
+      <button
+        type="button"
+        onClick={() => setChatOpen(true)}
+        className="fixed bottom-6 right-6 z-30 rounded-full border border-border bg-card px-4 py-3 text-sm shadow-lg lg:hidden"
+        aria-label="Open the reading positions"
+      >
+        🧠🌸🎨
+      </button>
     </div>
   )
 }

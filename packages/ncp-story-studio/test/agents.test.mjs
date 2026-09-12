@@ -108,7 +108,7 @@ test('the lattice context is wrapped in the markers the studio uses', () => {
   assert.ok(context.text.includes('"b1"'))
 })
 
-test('a large story is carried as a digest instead of the whole document', () => {
+test('a story can be carried as a digest instead of the whole document', () => {
   const context = buildLatticeContext(story(), { digestAbove: 10 })
   assert.equal(context.mode, 'digest')
   assert.ok(context.text.includes('storybeats:'))
@@ -170,4 +170,33 @@ test('a turn records which model answered and how the story was carried', async 
   ])
   assert.ok(captured[0].prompt.includes('What happens first?'))
   assert.ok(captured[0].prompt.includes(CONTEXT_START))
+})
+
+test('a story can bring reading positions of its own', () => {
+  const owl = {
+    id: 'wise-owl',
+    glyph: '🦉',
+    display: 'The Wise Owl',
+    role: 'Guest reader for this story',
+    focus: 'What the orchestration costs the orchestrator',
+    voice: 'Slow and few words.',
+    color: '#a16207',
+  }
+  const instruction = buildSystemInstruction(['mia', 'wise-owl'], undefined, [owl])
+  assert.ok(instruction.includes('The Wise Owl'))
+  assert.ok(instruction.includes('🦉'))
+  assert.ok(instruction.includes('Mia'))
+
+  // An unknown id with nothing registered is dropped rather than crashing.
+  assert.doesNotThrow(() => buildSystemInstruction(['nobody']))
+  assert.ok(buildSystemInstruction(['nobody']).includes('Mia'), 'falls back to the built-in roster')
+})
+
+test('the whole story travels by default; a digest is opt-in or for very large documents', () => {
+  const big = story()
+  // Roughly the size of the studio's own seed story.
+  big.narratives[0].subtext.storybeats[0].storytelling = 'x'.repeat(90_000)
+  assert.equal(buildLatticeContext(big).mode, 'full', 'an 80k story is not digested')
+  assert.equal(buildLatticeContext(big, { mode: 'digest' }).mode, 'digest')
+  assert.equal(buildLatticeContext(big, { digestAbove: 1000 }).mode, 'digest')
 })

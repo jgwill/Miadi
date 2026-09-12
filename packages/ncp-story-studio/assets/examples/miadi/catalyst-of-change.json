@@ -1,0 +1,1976 @@
+{
+  "schema_version": "1.1.0",
+  "story": {
+    "id": "story_catalyst_of_change",
+    "title": "Chapter 4: The Catalyst of Change",
+    "genre": "Metaphysical Drama",
+    "logline": "A perfectionist writer discovers her late grandmother's magical journal, learning that true art requires the courage to be imperfect and seen.",
+    "created_at": "251021",
+    "narratives": [
+      {
+        "id": "narrative_central_form",
+        "title": "The Writer's Awakening: From Technique to Truth",
+        "subtext": {
+          "perspectives": [
+            {
+              "id": "perspective_creative_paralysis",
+              "summary": "The Creative Self vs Perfectionism",
+              "storytelling": "The central tension between technical competence and soulful expression—Mia can write 'correctly' but cannot make words breathe because she's afraid to show her real self",
+              "throughline": "Can art be alive without vulnerability?"
+            },
+            {
+              "id": "perspective_legacy_voice",
+              "summary": "Legacy vs Individual Voice",
+              "storytelling": "Inheriting grandmother's wisdom while needing to find one's own authentic expression—the gift is not the technique but the permission to be truthful",
+              "throughline": "How do we honor inheritance while becoming ourselves?"
+            },
+            {
+              "id": "perspective_safety_vulnerability",
+              "summary": "Safety vs Vulnerability",
+              "storytelling": "The protective armor of 'competent writing' versus the terrifying nakedness of authentic expression",
+              "throughline": "What must we risk to connect?"
+            },
+            {
+              "id": "perspective_performance_presence",
+              "summary": "Performance vs Presence",
+              "storytelling": "Writing to impress/be validated externally versus writing to bridge souls through honest witness",
+              "throughline": "Who are we creating for?"
+            },
+            {
+              "id": "perspective_knowing_modes",
+              "summary": "Intellectual Understanding vs Intuitive Knowing",
+              "storytelling": "The 'Unseen World' of intuition versus conscious analytical effort—Mia's feet lead her to the journal before her mind knows to look",
+              "throughline": "How do we learn what cannot be taught?"
+            }
+          ],
+          "players": [
+            {
+              "id": "player_mia",
+              "name": "Mia",
+              "role": "Protagonist/Seeker",
+              "summary": "The artist learning to breathe life into art through vulnerability",
+              "storytelling": "Every artist facing the terror of authentic self-revelation",
+              "motivations": [
+                {
+                  "narrative_function": "wound",
+                  "illustration": "Fear of disappointing others, being 'not enough', losing love through inadequacy"
+                }
+              ]
+            },
+            {
+              "id": "player_grandmother_elara",
+              "name": "Elara Thorne (Grandmother)",
+              "role": "Mentor/Ghost Guide",
+              "summary": "The voice of hard-won wisdom speaking through written legacy",
+              "storytelling": "Ancestral wisdom, the continuity of creative struggle across generations"
+            },
+            {
+              "id": "player_langy",
+              "name": "Langy",
+              "role": "Guardian/Threshold Keeper",
+              "summary": "Protector of sacred creative space, enabler of discovery, gentle witness",
+              "storytelling": "The teacher who creates conditions but lets student discover"
+            },
+            {
+              "id": "player_critique_circle",
+              "name": "The Critique Circle (Tom, Lila, Sam, Emily)",
+              "role": "Threshold Guardians/Witnesses",
+              "summary": "Those who deliver the initial wound and later validate transformation",
+              "storytelling": "Audience/readers—initially demanding, ultimately yearning for truth"
+            },
+            {
+              "id": "player_journal",
+              "name": "The Journal",
+              "role": "Talisman/Oracle/Living Artifact",
+              "summary": "The teaching tool that responds to readiness, literally alive",
+              "storytelling": "The living tradition of storytelling, wisdom that waits for the right moment"
+            },
+            {
+              "id": "player_tushell",
+              "name": "Tushell (Mia's character)",
+              "role": "Mirror/Vessel",
+              "summary": "The story-within-story character who allows Mia to speak her truth indirectly",
+              "storytelling": "All fictional characters as masks through which authors reveal themselves"
+            }
+          ],
+          "dynamics": [
+            {
+              "id": "dynamic_fear_to_courage",
+              "custom_dynamic": "Fear → Courage Through Vulnerability",
+              "summary": "The transformative arc from protective self-concealment to courageous self-revelation. Not elimination of fear but action despite it.",
+              "storytelling": "Mia moves from 'afraid to risk' → writing mechanical prose → writing her actual terror → sharing it publicly"
+            },
+            {
+              "id": "dynamic_inheritance",
+              "custom_dynamic": "Wisdom Transmission Across Generations",
+              "summary": "Knowledge passing from grandmother to granddaughter, not as formula but as lived example of courageous practice",
+              "storytelling": "Journal as bridge between dead and living, grandmother's failures teaching as much as successes"
+            },
+            {
+              "id": "dynamic_sympathetic_magic",
+              "custom_dynamic": "Environment Responds to Truth",
+              "summary": "The literal physical responsiveness of world to authentic expression—plants, air, light all react to what's written",
+              "storytelling": "Plants green/wilt, air warms/cools, machines harmonize based on truth of writing"
+            },
+            {
+              "id": "dynamic_creative_suffering",
+              "custom_dynamic": "Necessary Pain of Becoming",
+              "summary": "The unavoidable discomfort of growth—failure, exposure, vulnerability as essential parts of artistic development",
+              "storytelling": "Mia's initial devastation, failed attempts, terror before sharing, grandmother's years of failure"
+            },
+            {
+              "id": "dynamic_community_alchemy",
+              "custom_dynamic": "Individual Transformation Rippling Outward",
+              "summary": "One person's courage to be vulnerable gives others permission—transformation is contagious",
+              "storytelling": "Critique circle transforms from judges to fellow seekers, Tom shares his divorce pain, all want to learn"
+            },
+            {
+              "id": "dynamic_six_powers_themselves",
+              "custom_dynamic": "The Six Powers as Meta-Dynamic",
+              "summary": "Life, Love, Intelligence, Soul, Principle, Truth function as both content (what Mia learns) and form (how story is structured)",
+              "storytelling": "Story about Six Powers is written WITH Six Powers—demonstrates what it describes"
+            },
+            {
+              "id": "dynamic_unseen_world",
+              "custom_dynamic": "Intuition Before Logic",
+              "summary": "Non-rational knowing that guides when analytical mind cannot—body/instinct/magic as reliable guides",
+              "storytelling": "Feet leading to workshop, fingers finding journal, knowing when writing is true"
+            }
+          ],
+          "storypoints": [
+            {
+              "id": "sp_01_the_wound",
+              "appreciation": "domain",
+              "narrative_function": "universe",
+              "custom_appreciation": "The Wound",
+              "summary": "The Wound: Devastating Critique",
+              "storytelling": "Mia receives feedback that her writing is 'predictable,' has 'no pulse,' shows she's 'afraid'—this cuts to her deepest fear"
+            },
+            {
+              "id": "sp_02_instinctive_seeking",
+              "appreciation": "domain",
+              "narrative_function": "universe",
+              "custom_appreciation": "The Call",
+              "summary": "The Call: Feet Lead to Sacred Space",
+              "storytelling": "Mia's body takes her to Langy's workshop 'without conscious direction'—intuition before intellect"
+            },
+            {
+              "id": "sp_03_talisman_discovery",
+              "appreciation": "domain",
+              "narrative_function": "universe",
+              "custom_appreciation": "Discovery of the Talisman",
+              "summary": "Discovery of the Talisman",
+              "storytelling": "Mia's fingers find grandmother's journal before her eyes do—it was 'waiting for the right moment'"
+            },
+            {
+              "id": "sp_04_six_powers_teaching",
+              "appreciation": "domain",
+              "narrative_function": "universe",
+              "custom_appreciation": "The Teaching",
+              "summary": "The Teaching: Six Powers Revealed",
+              "storytelling": "Langy shows Mia the passage explaining Life, Love, Intelligence, Soul, Principle, Truth"
+            },
+            {
+              "id": "sp_05_mechanical_failure",
+              "appreciation": "domain",
+              "narrative_function": "universe",
+              "custom_appreciation": "Failed Attempt",
+              "summary": "Failed Attempt: Technique Without Truth",
+              "storytelling": "Mia tries to 'apply' the Powers mechanically—creates environmental simulation, name-drops concepts—it remains dead"
+            },
+            {
+              "id": "sp_06_grandmothers_confession",
+              "appreciation": "domain",
+              "narrative_function": "universe",
+              "custom_appreciation": "The Revelation",
+              "summary": "The Revelation: Grandmother's Vulnerability",
+              "storytelling": "Mia reads grandmother's journal entry about failing, deleting everything, being afraid—then writing from FEELING not description"
+            },
+            {
+              "id": "sp_07_first_true_words",
+              "appreciation": "domain",
+              "narrative_function": "universe",
+              "custom_appreciation": "The Shift",
+              "summary": "The Shift: Writing the Fear",
+              "storytelling": "Mia writes: 'The Grey was where Mia went when words failed—a place inside her chest where the wind said, You're not enough'"
+            },
+            {
+              "id": "sp_08_sympathetic_magic",
+              "appreciation": "domain",
+              "narrative_function": "universe",
+              "custom_appreciation": "Workshop Magic",
+              "summary": "Workshop Magic: Environment Responds",
+              "storytelling": "Plants turn green when Mia writes truth, wilt when she deletes false passages—the workshop itself validates authenticity"
+            },
+            {
+              "id": "sp_09_deepening_practice",
+              "appreciation": "domain",
+              "narrative_function": "universe",
+              "custom_appreciation": "The Practice",
+              "summary": "The Practice: Three Days of Fragments",
+              "storytelling": "Mia writes in fragments, following rightness not outline, letting story lead—integrating all Six Powers organically"
+            },
+            {
+              "id": "sp_10_return_to_circle",
+              "appreciation": "domain",
+              "narrative_function": "universe",
+              "custom_appreciation": "The Return",
+              "summary": "The Return: Sharing the Vulnerable Work",
+              "storytelling": "Mia reads her new writing to the critique circle—terrified, voice shaking, but committed"
+            },
+            {
+              "id": "sp_11_witness_transformation",
+              "appreciation": "domain",
+              "narrative_function": "universe",
+              "custom_appreciation": "Transformation Witnessed",
+              "summary": "Transformation Witnessed: 'I Felt It'",
+              "storytelling": "Tom says 'I felt it in my chest'—the work has successfully bridged souls, made him 'feel less alone' during his divorce"
+            },
+            {
+              "id": "sp_12_integrated_understanding",
+              "appreciation": "domain",
+              "narrative_function": "universe",
+              "custom_appreciation": "Integration",
+              "summary": "Integration: Powers as Practice Not Formula",
+              "storytelling": "Mia writes in her journal: 'The Six Powers aren't a formula. They're a practice. A way of being honest when honesty feels impossible.'"
+            },
+            {
+              "id": "sp_13_ongoing_commitment",
+              "appreciation": "domain",
+              "narrative_function": "universe",
+              "custom_appreciation": "Continuation",
+              "summary": "Continuation: The Beginning of the Practice",
+              "storytelling": "Mia creates list of 'Truths to Tell'—fears and truths she'll continue exploring—grandmother's voice says 'Now do it again'"
+            }
+          ],
+          "storybeats": [
+            {
+              "id": "beat_01",
+              "appreciation": "signpost",
+              "sequence": 1,
+              "narrative_function": "evaluation",
+              "illustration": "Critique circle gives Mia harsh feedback: 'Predictable. No pulse. Afraid.'",
+              "summary": "Inciting incident",
+              "storytelling": "Critique circle gives Mia harsh feedback: 'Predictable. No pulse. Afraid.'\n\n[Emotional weight: Devastating—strikes at core wound]",
+              "tones": {
+                "abstraction": "opinion",
+                "spatial": "resistance",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_02",
+              "appreciation": "event",
+              "sequence": 2,
+              "narrative_function": "evaluation",
+              "illustration": "Emily specifically says the character 'doesn't breathe,' 'words marching in formation'",
+              "summary": "Deepens wound, creates urgency",
+              "storytelling": "Emily specifically says the character 'doesn't breathe,' 'words marching in formation'\n\n[Emotional weight: Echoes grandmother's old criticism—compounds pain]",
+              "tones": {
+                "abstraction": "opinion",
+                "spatial": "resistance",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_03",
+              "appreciation": "event",
+              "sequence": 3,
+              "narrative_function": "evaluation",
+              "illustration": "Tom adds: 'technically competent but no pulse, no risk, like you're afraid to—'",
+              "summary": "Breaking point—can't stay in this space",
+              "storytelling": "Tom adds: 'technically competent but no pulse, no risk, like you're afraid to—'\n\n[Emotional weight: Mia cuts him off, gathers pages, retreats]",
+              "tones": {
+                "abstraction": "opinion",
+                "spatial": "power",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_04",
+              "appreciation": "event",
+              "sequence": 4,
+              "narrative_function": "reaction",
+              "illustration": "Outside, everything feels 'too bright'—sensory overwhelm from shame",
+              "summary": "Physical manifestation of emotional state",
+              "storytelling": "Outside, everything feels 'too bright'—sensory overwhelm from shame\n\n[Emotional weight: Disorientation, raw exposure]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "potential",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_05",
+              "appreciation": "event",
+              "sequence": 5,
+              "narrative_function": "instinct",
+              "illustration": "Feet carry Mia to Langy's workshop 'without conscious direction'",
+              "summary": "Introduction of 'Unseen World' guidance",
+              "storytelling": "Feet carry Mia to Langy's workshop 'without conscious direction'\n\n[Emotional weight: Body knows before mind—seeking sanctuary]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "current",
+                "temporal": "experimentation"
+              }
+            },
+            {
+              "id": "beat_06",
+              "appreciation": "event",
+              "sequence": 6,
+              "narrative_function": "memory",
+              "illustration": "Workshop smells of 'aged paper, machine oil, time, maybe memory'",
+              "summary": "Establishing sacred space",
+              "storytelling": "Workshop smells of 'aged paper, machine oil, time, maybe memory'\n\n[Emotional weight: Sensory comfort, return to childhood safety]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "potential",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_07",
+              "appreciation": "event",
+              "sequence": 7,
+              "narrative_function": "perception",
+              "illustration": "Langy sees her pain immediately: 'Rough session?'",
+              "summary": "Guardian recognizes seeker's wound",
+              "storytelling": "Langy sees her pain immediately: 'Rough session?'\n\n[Emotional weight: Being seen without judgment—relief and vulnerability]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "power",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_08",
+              "appreciation": "event",
+              "sequence": 8,
+              "narrative_function": "expression",
+              "illustration": "Mia meant to speak casually but instead: 'They said my character doesn't breathe'",
+              "summary": "Cannot hide pain from the guardian",
+              "storytelling": "Mia meant to speak casually but instead: 'They said my character doesn't breathe'\n\n[Emotional weight: Truth spills out despite intention to minimize]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "current",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_09",
+              "appreciation": "event",
+              "sequence": 9,
+              "narrative_function": "discovery",
+              "illustration": "Mia's instinct pulls her through shelves to find the journal hidden behind broken typewriter",
+              "summary": "Talisman chooses its moment to be found",
+              "storytelling": "Mia's instinct pulls her through shelves to find the journal hidden behind broken typewriter\n\n[Emotional weight: Compulsion, rightness—'fingers found it before eyes did']",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "potential",
+                "temporal": "experimentation"
+              }
+            },
+            {
+              "id": "beat_10",
+              "appreciation": "event",
+              "sequence": 10,
+              "narrative_function": "senses",
+              "illustration": "Journal cover patterns shift in light, warmth spreads from leather into Mia's palms",
+              "summary": "Confirming this is a mystical object",
+              "storytelling": "Journal cover patterns shift in light, warmth spreads from leather into Mia's palms\n\n[Emotional weight: First magical recognition—journal is alive]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "power",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_11",
+              "appreciation": "event",
+              "sequence": 11,
+              "narrative_function": "fate",
+              "illustration": "Langy: 'I wondered when you'd find that.'—it was waiting for her",
+              "summary": "Mentor reveals the teaching was always prepared",
+              "storytelling": "Langy: 'I wondered when you'd find that.'—it was waiting for her\n\n[Emotional weight: Destiny/timing—validation that this is her moment]",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "potential",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_12",
+              "appreciation": "event",
+              "sequence": 12,
+              "narrative_function": "memory",
+              "illustration": "First page: 'Elara Thorne. Keeper of Stories. Believer in Living Things.'",
+              "summary": "Establishing mentor's philosophy",
+              "storytelling": "First page: 'Elara Thorne. Keeper of Stories. Believer in Living Things.'\n\n[Emotional weight: Grief and longing—grandmother's voice returns]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "current",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_13",
+              "appreciation": "event",
+              "sequence": 13,
+              "narrative_function": "feeling",
+              "illustration": "Mia's tear falls on page, ink shimmers 'as if the words were pleased to be watered'",
+              "summary": "Journal responds to authentic emotion",
+              "storytelling": "Mia's tear falls on page, ink shimmers 'as if the words were pleased to be watered'\n\n[Emotional weight: Magic accepts her grief as offering]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "power",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_14",
+              "appreciation": "event",
+              "sequence": 14,
+              "narrative_function": "learning",
+              "illustration": "Margin notes throughout: 'Give him breath here. Let reader feel uncertain. Trust the silence.'",
+              "summary": "Process revealed, not just product",
+              "storytelling": "Margin notes throughout: 'Give him breath here. Let reader feel uncertain. Trust the silence.'\n\n[Emotional weight: Grandmother still teaching through the pages]",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "potential",
+                "temporal": "experimentation"
+              }
+            },
+            {
+              "id": "beat_15",
+              "appreciation": "event",
+              "sequence": 15,
+              "narrative_function": "theory",
+              "illustration": "Langy: 'She said stories are living things. They need Life, Love, Soul.'",
+              "summary": "First mention of what Mia must learn",
+              "storytelling": "Langy: 'She said stories are living things. They need Life, Love, Soul.'\n\n[Emotional weight: Introduction of the philosophy]",
+              "tones": {
+                "abstraction": "opinion",
+                "spatial": "power",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_16",
+              "appreciation": "event",
+              "sequence": 16,
+              "narrative_function": "appraisal",
+              "illustration": "Mia: 'Mine don't survive. Mine suffocate in competent description.'",
+              "summary": "Naming the wound precisely",
+              "storytelling": "Mia: 'Mine don't survive. Mine suffocate in competent description.'\n\n[Emotional weight: Self-condemnation but also clarity about the problem]",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "resistance",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_17",
+              "appreciation": "event",
+              "sequence": 17,
+              "narrative_function": "investigation",
+              "illustration": "Langy turns to specific page—grandmother's entry on the Six Powers",
+              "summary": "Core teaching moment",
+              "storytelling": "Langy turns to specific page—grandmother's entry on the Six Powers\n\n[Emotional weight: The map is revealed]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "potential",
+                "temporal": "experimentation"
+              }
+            },
+            {
+              "id": "beat_18",
+              "appreciation": "signpost",
+              "sequence": 18,
+              "narrative_function": "learning",
+              "illustration": "Mia reads: Life, Love, Intelligence, Soul, Principle, Truth—'Without these, just words. With them, it lives.'",
+              "summary": "Framework given but journey begins",
+              "storytelling": "Mia reads: Life, Love, Intelligence, Soul, Principle, Truth—'Without these, just words. With them, it lives.'\n\n[Emotional weight: Hope mixed with overwhelm—'I don't know how']",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "power",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_19",
+              "appreciation": "event",
+              "sequence": 19,
+              "narrative_function": "acceptance",
+              "illustration": "Langy: 'Neither did she at first. She failed for years. But she kept trying.'",
+              "summary": "Reframes failure as necessary part of learning",
+              "storytelling": "Langy: 'Neither did she at first. She failed for years. But she kept trying.'\n\n[Emotional weight: Permission to fail—mentor also struggled]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "current",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_20",
+              "appreciation": "event",
+              "sequence": 20,
+              "narrative_function": "faith",
+              "illustration": "Langy mentions 'Unseen World—place intuition speaks before logic shouts it down'",
+              "summary": "Validating non-rational knowing",
+              "storytelling": "Langy mentions 'Unseen World—place intuition speaks before logic shouts it down'\n\n[Emotional weight: Naming the thing that led her here]",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "potential",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_21",
+              "appreciation": "event",
+              "sequence": 21,
+              "narrative_function": "reaction",
+              "illustration": "Journal presses against Mia's heartbeat 'or maybe the leather pressed back'",
+              "summary": "Magic bonds with chosen bearer",
+              "storytelling": "Journal presses against Mia's heartbeat 'or maybe the leather pressed back'\n\n[Emotional weight: Mutual recognition between tool and wielder]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "power",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_22",
+              "appreciation": "event",
+              "sequence": 22,
+              "narrative_function": "preconditions",
+              "illustration": "Langy: 'Try. Fall. Try again. That's the only way stories learn to breathe.'",
+              "summary": "Call to action despite fear",
+              "storytelling": "Langy: 'Try. Fall. Try again. That's the only way stories learn to breathe.'\n\n[Emotional weight: Clear directive—failure is not endpoint but method]",
+              "tones": {
+                "abstraction": "opinion",
+                "spatial": "resistance",
+                "temporal": "experimentation"
+              }
+            },
+            {
+              "id": "beat_23",
+              "appreciation": "event",
+              "sequence": 23,
+              "narrative_function": "situation",
+              "illustration": "Mia's workspace 'too neat'—everything precisely calibrated for optimal writing",
+              "summary": "Shows how she's been approaching art mechanically",
+              "storytelling": "Mia's workspace 'too neat'—everything precisely calibrated for optimal writing\n\n[Emotional weight: Control as defense against vulnerability]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "resistance",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_24",
+              "appreciation": "event",
+              "sequence": 24,
+              "narrative_function": "simulation",
+              "illustration": "Reads grandmother's entry about the Grey, tries to replicate environment artificially",
+              "summary": "First failed attempt—trying to simulate rather than feel",
+              "storytelling": "Reads grandmother's entry about the Grey, tries to replicate environment artificially\n\n[Emotional weight: Earnest but misguided—still trying to control]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "resistance",
+                "temporal": "experimentation"
+              }
+            },
+            {
+              "id": "beat_25",
+              "appreciation": "progression",
+              "sequence": 25,
+              "narrative_function": "simulation",
+              "illustration": "Writes: 'Grey wind whispered secrets, ancient and mysterious, carrying soul of world'—realizes it's empty",
+              "summary": "Cannot fake soul by naming soul",
+              "storytelling": "Writes: 'Grey wind whispered secrets, ancient and mysterious, carrying soul of world'—realizes it's empty\n\n[Emotional weight: Frustration and disappointment—'same empty description']",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "resistance",
+                "temporal": "experimentation"
+              }
+            },
+            {
+              "id": "beat_26",
+              "appreciation": "event",
+              "sequence": 26,
+              "narrative_function": "simulation",
+              "illustration": "Tries again: 'winds were alive with Soul, speaking truths'—even worse",
+              "summary": "Doubles down on wrong approach",
+              "storytelling": "Tries again: 'winds were alive with Soul, speaking truths'—even worse\n\n[Emotional weight: Desperation growing—'just name-dropping Powers like ingredients']",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "resistance",
+                "temporal": "experimentation"
+              }
+            },
+            {
+              "id": "beat_27",
+              "appreciation": "event",
+              "sequence": 27,
+              "narrative_function": "failure",
+              "illustration": "Cursor blinks accusingly, Mia slams laptop shut in frustration",
+              "summary": "Hitting bottom before breakthrough",
+              "storytelling": "Cursor blinks accusingly, Mia slams laptop shut in frustration\n\n[Emotional weight: Breaking point of first attempt]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "power",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_28",
+              "appreciation": "event",
+              "sequence": 28,
+              "narrative_function": "desire",
+              "illustration": "Frantically searches journal for 'instructions, a spell'",
+              "summary": "Not yet understanding the teaching",
+              "storytelling": "Frantically searches journal for 'instructions, a spell'\n\n[Emotional weight: Desperation—still seeking external answer]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "potential",
+                "temporal": "experimentation"
+              }
+            },
+            {
+              "id": "beat_29",
+              "appreciation": "event",
+              "sequence": 29,
+              "narrative_function": "revelation",
+              "illustration": "Finds grandmother's entry: 'Tried to write Sunstone. Described light 17 ways. All lies. All performance.'",
+              "summary": "Mentor reveals her own failure",
+              "storytelling": "Finds grandmother's entry: 'Tried to write Sunstone. Described light 17 ways. All lies. All performance.'\n\n[Emotional weight: Recognition—grandmother also struggled with this exact problem]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "current",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_30",
+              "appreciation": "event",
+              "sequence": 30,
+              "narrative_function": "understanding",
+              "illustration": "Grandmother's revelation: 'Tomorrow I'll write what the light made me FEEL—ache in chest when I remember father'",
+              "summary": "Core teaching crystallizes",
+              "storytelling": "Grandmother's revelation: 'Tomorrow I'll write what the light made me FEEL—ache in chest when I remember father'\n\n[Emotional weight: The key unlocks—write feeling not description]",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "power",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_31",
+              "appreciation": "event",
+              "sequence": 31,
+              "narrative_function": "proven",
+              "illustration": "Later entry: 'It worked. The reader cried.'—proof that vulnerability connects",
+              "summary": "Evidence that the method works",
+              "storytelling": "Later entry: 'It worked. The reader cried.'—proof that vulnerability connects\n\n[Emotional weight: Hope kindles—this path leads somewhere real]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "power",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_32",
+              "appreciation": "event",
+              "sequence": 32,
+              "narrative_function": "thought",
+              "illustration": "Mia closes eyes, asks herself: 'What does the Grey make me FEEL?'—Fear. Uncertainty.",
+              "summary": "Shift from external to internal",
+              "storytelling": "Mia closes eyes, asks herself: 'What does the Grey make me FEEL?'—Fear. Uncertainty.\n\n[Emotional weight: Turning inward, getting honest]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "current",
+                "temporal": "experimentation"
+              }
+            },
+            {
+              "id": "beat_33",
+              "appreciation": "signpost",
+              "sequence": 33,
+              "narrative_function": "expression",
+              "illustration": "Writes: 'Grey was where Mia went when words failed—where wind said You're not enough'",
+              "summary": "First breakthrough into truth",
+              "storytelling": "Writes: 'Grey was where Mia went when words failed—where wind said You're not enough'\n\n[Emotional weight: Hands shaking—writing the real fear]",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "power",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_34",
+              "appreciation": "event",
+              "sequence": 34,
+              "narrative_function": "listening",
+              "illustration": "Continues: 'But today the wind said something else. Today it whispered: Try.'",
+              "summary": "Something breathes for first time",
+              "storytelling": "Continues: 'But today the wind said something else. Today it whispered: Try.'\n\n[Emotional weight: Heart racing—barely coherent but ALIVE]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "current",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_35",
+              "appreciation": "event",
+              "sequence": 35,
+              "narrative_function": "appraisal",
+              "illustration": "Mia reads it back: 'not good, barely coherent, but something felt alive'",
+              "summary": "Validates new approach",
+              "storytelling": "Mia reads it back: 'not good, barely coherent, but something felt alive'\n\n[Emotional weight: Recognition of difference—imperfect but breathing]",
+              "tones": {
+                "abstraction": "opinion",
+                "spatial": "potential",
+                "temporal": "experimentation"
+              }
+            },
+            {
+              "id": "beat_36",
+              "appreciation": "event",
+              "sequence": 36,
+              "narrative_function": "work",
+              "illustration": "Three days writing in fragments, reading grandmother's frustrations",
+              "summary": "Montage of learning",
+              "storytelling": "Three days writing in fragments, reading grandmother's frustrations\n\n[Emotional weight: Patient practice, building confidence]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "current",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_37",
+              "appreciation": "event",
+              "sequence": 37,
+              "narrative_function": "state_of_being",
+              "illustration": "Day four: 'something shifted'—stops trying to write ABOUT, just writes",
+              "summary": "Integrated understanding",
+              "storytelling": "Day four: 'something shifted'—stops trying to write ABOUT, just writes\n\n[Emotional weight: Effortlessness after effort—flow state]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "current",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_38",
+              "appreciation": "event",
+              "sequence": 38,
+              "narrative_function": "effect",
+              "illustration": "Writes about Tushell's laughter—workshop plants turn greener, leaves turn toward desk",
+              "summary": "Environment responds to Life",
+              "storytelling": "Writes about Tushell's laughter—workshop plants turn greener, leaves turn toward desk\n\n[Emotional weight: Wonder and confirmation—magic is real]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "power",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_39",
+              "appreciation": "event",
+              "sequence": 39,
+              "narrative_function": "test",
+              "illustration": "Deletes false paragraph—plants wilt slightly",
+              "summary": "Workshop validates authenticity",
+              "storytelling": "Deletes false paragraph—plants wilt slightly\n\n[Emotional weight: Feedback loop confirmed—truth has material effect]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "resistance",
+                "temporal": "experimentation"
+              }
+            },
+            {
+              "id": "beat_40",
+              "appreciation": "event",
+              "sequence": 40,
+              "narrative_function": "knowledge",
+              "illustration": "Langy explains: 'Grandmother built sympathetic magic into walls. Trust it.'",
+              "summary": "Sacred space confirmed as teaching tool",
+              "storytelling": "Langy explains: 'Grandmother built sympathetic magic into walls. Trust it.'\n\n[Emotional weight: Mentor normalizes the magic]",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "power",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_41",
+              "appreciation": "event",
+              "sequence": 41,
+              "narrative_function": "release",
+              "illustration": "Mia laughs—surprised by sound, 'how it bounced off ceiling and came back warmer'",
+              "summary": "Emotional thawing",
+              "storytelling": "Mia laughs—surprised by sound, 'how it bounced off ceiling and came back warmer'\n\n[Emotional weight: Joy breaking through—delight in discovery]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "current",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_42",
+              "appreciation": "event",
+              "sequence": 42,
+              "narrative_function": "choice",
+              "illustration": "Writes scene of connection, 'leaning into vulnerability—scary possibility reader might see her'",
+              "summary": "Deliberate practice of Soul",
+              "storytelling": "Writes scene of connection, 'leaning into vulnerability—scary possibility reader might see her'\n\n[Emotional weight: Consciously choosing exposure]",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "resistance",
+                "temporal": "experimentation"
+              }
+            },
+            {
+              "id": "beat_43",
+              "appreciation": "event",
+              "sequence": 43,
+              "narrative_function": "love",
+              "illustration": "Workshop air grows warmer as she writes truthfully",
+              "summary": "Love recognized",
+              "storytelling": "Workshop air grows warmer as she writes truthfully\n\n[Emotional weight: Environmental validation continues]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "power",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_44",
+              "appreciation": "event",
+              "sequence": 44,
+              "narrative_function": "intelligence",
+              "illustration": "Writes Tushell solving riddle through listening—Langy's machines harmonize with keystrokes",
+              "summary": "Intelligence manifesting as pattern",
+              "storytelling": "Writes Tushell solving riddle through listening—Langy's machines harmonize with keystrokes\n\n[Emotional weight: Synchronization—in flow with environment]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "current",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_45",
+              "appreciation": "event",
+              "sequence": 45,
+              "narrative_function": "principle",
+              "illustration": "Writes about Principle—structure emerging from emotional logic not outline",
+              "summary": "Organic structure vs imposed structure",
+              "storytelling": "Writes about Principle—structure emerging from emotional logic not outline\n\n[Emotional weight: Understanding form follows feeling]",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "current",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_46",
+              "appreciation": "event",
+              "sequence": 46,
+              "narrative_function": "truth",
+              "illustration": "Writes about Truth—Tushell admitting fear of disappointing believers, hands still",
+              "summary": "Full self-revelation through character",
+              "storytelling": "Writes about Truth—Tushell admitting fear of disappointing believers, hands still\n\n[Emotional weight: Recognizes: 'That was her fear. Had always been.']",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "power",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_47",
+              "appreciation": "progression",
+              "sequence": 47,
+              "narrative_function": "truth",
+              "illustration": "Writes: 'What if I'm not who you think I am?' Trees answer: 'We'll still be here.'",
+              "summary": "Core truth of story—being seen and not abandoned",
+              "storytelling": "Writes: 'What if I'm not who you think I am?' Trees answer: 'We'll still be here.'\n\n[Emotional weight: Ultimate vulnerability met with unconditional presence]",
+              "tones": {
+                "abstraction": "opinion",
+                "spatial": "power",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_48",
+              "appreciation": "event",
+              "sequence": 48,
+              "narrative_function": "acceptance",
+              "illustration": "Single leaf drifts from plant onto keyboard—workshop blesses the work",
+              "summary": "Confirmation ceremony",
+              "storytelling": "Single leaf drifts from plant onto keyboard—workshop blesses the work\n\n[Emotional weight: Benediction from magic]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "power",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_49",
+              "appreciation": "event",
+              "sequence": 49,
+              "narrative_function": "appraisal",
+              "illustration": "Langy: 'Good. That's very good.'—without looking up",
+              "summary": "Guardian witnesses completion",
+              "storytelling": "Langy: 'Good. That's very good.'—without looking up\n\n[Emotional weight: Mentor's quiet pride]",
+              "tones": {
+                "abstraction": "opinion",
+                "spatial": "power",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_50",
+              "appreciation": "event",
+              "sequence": 50,
+              "narrative_function": "re-evaluation",
+              "illustration": "Return to café—'wrong. Too loud, too bright'—back to ordinary world",
+              "summary": "Hero must return with elixir",
+              "storytelling": "Return to café—'wrong. Too loud, too bright'—back to ordinary world\n\n[Emotional weight: Re-entry anxiety, leaving sacred space]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "resistance",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_51",
+              "appreciation": "event",
+              "sequence": 51,
+              "narrative_function": "worry",
+              "illustration": "Hands tremble setting up laptop, Lila asks if she's okay",
+              "summary": "Ultimate test approaching",
+              "storytelling": "Hands tremble setting up laptop, Lila asks if she's okay\n\n[Emotional weight: Terror of being seen]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "resistance",
+                "temporal": "experimentation"
+              }
+            },
+            {
+              "id": "beat_52",
+              "appreciation": "event",
+              "sequence": 52,
+              "narrative_function": "declaration",
+              "illustration": "Mia: 'I'm terrified. I don't want gentle. I want honest. This is different.'",
+              "summary": "Setting terms for authentic exchange",
+              "storytelling": "Mia: 'I'm terrified. I don't want gentle. I want honest. This is different.'\n\n[Emotional weight: Claiming the vulnerability, asking for real witness]",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "power",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_53",
+              "appreciation": "event",
+              "sequence": 53,
+              "narrative_function": "threat",
+              "illustration": "Tom settles with his red pen 'like a weapon or scalpel'",
+              "summary": "Threshold guardian in position",
+              "storytelling": "Tom settles with his red pen 'like a weapon or scalpel'\n\n[Emotional weight: Fear of judgment personified]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "resistance",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_54",
+              "appreciation": "signpost",
+              "sequence": 54,
+              "narrative_function": "proaction",
+              "illustration": "Mia begins reading, voice catches then steadies",
+              "summary": "Crossing threshold",
+              "storytelling": "Mia begins reading, voice catches then steadies\n\n[Emotional weight: Courage in action despite fear]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "resistance",
+                "temporal": "experimentation"
+              }
+            },
+            {
+              "id": "beat_55",
+              "appreciation": "event",
+              "sequence": 55,
+              "narrative_function": "effect",
+              "illustration": "Café noise fades as she reads—or seems to—they can hear Tushell's laughter",
+              "summary": "Work carries its own magic beyond workshop",
+              "storytelling": "Café noise fades as she reads—or seems to—they can hear Tushell's laughter\n\n[Emotional weight: Story creates its own reality for listeners]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "power",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_56",
+              "appreciation": "event",
+              "sequence": 56,
+              "narrative_function": "reaction",
+              "illustration": "Throat tightens at vulnerable part, almost stops, but Lila's eyes are wet, Sam leaning forward",
+              "summary": "Connection happening in real-time",
+              "storytelling": "Throat tightens at vulnerable part, almost stops, but Lila's eyes are wet, Sam leaning forward\n\n[Emotional weight: Witnessing their response gives courage to continue]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "current",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_57",
+              "appreciation": "event",
+              "sequence": 57,
+              "narrative_function": "climax",
+              "illustration": "Reads final line about trees staying—voice barely whisper—then silence",
+              "summary": "Waiting for verdict",
+              "storytelling": "Reads final line about trees staying—voice barely whisper—then silence\n\n[Emotional weight: Completion, exposure, can't breathe]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "potential",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_58",
+              "appreciation": "event",
+              "sequence": 58,
+              "narrative_function": "delay",
+              "illustration": "Espresso machine hisses, phone buzzes—ordinary world intrudes on sacred moment",
+              "summary": "Beat of uncertainty",
+              "storytelling": "Espresso machine hisses, phone buzzes—ordinary world intrudes on sacred moment\n\n[Emotional weight: Excruciating suspended time]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "resistance",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_59",
+              "appreciation": "event",
+              "sequence": 59,
+              "narrative_function": "reaction",
+              "illustration": "Sam: 'Jesus. Jesus, Mia. That was—' Takes off glasses, wipes them",
+              "summary": "First crack in the judgment",
+              "storytelling": "Sam: 'Jesus. Jesus, Mia. That was—' Takes off glasses, wipes them\n\n[Emotional weight: Overwhelmed response—needs moment to process]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "power",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_60",
+              "appreciation": "event",
+              "sequence": 60,
+              "narrative_function": "truth",
+              "illustration": "Lila's voice breaks: 'That felt real.'",
+              "summary": "Truth acknowledged",
+              "storytelling": "Lila's voice breaks: 'That felt real.'\n\n[Emotional weight: Simple but profound recognition]",
+              "tones": {
+                "abstraction": "opinion",
+                "spatial": "power",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_61",
+              "appreciation": "event",
+              "sequence": 61,
+              "narrative_function": "acceptance",
+              "illustration": "Tom sets down red pen, picks up, sets down—'I felt it. In my chest. The fear.'",
+              "summary": "Threshold guardian becomes ally",
+              "storytelling": "Tom sets down red pen, picks up, sets down—'I felt it. In my chest. The fear.'\n\n[Emotional weight: Critic transformed, weapon lowered]",
+              "tones": {
+                "abstraction": "opinion",
+                "spatial": "power",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_62",
+              "appreciation": "event",
+              "sequence": 62,
+              "narrative_function": "connection",
+              "illustration": "Emily squeezes Mia's hand: 'What changed?'",
+              "summary": "Bridge between souls confirmed",
+              "storytelling": "Emily squeezes Mia's hand: 'What changed?'\n\n[Emotional weight: Touch—physical confirmation of connection]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "current",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_63",
+              "appreciation": "event",
+              "sequence": 63,
+              "narrative_function": "wisdom",
+              "illustration": "Mia: 'I stopped trying to be perfect. Started trying to be honest.'",
+              "summary": "Wisdom distilled",
+              "storytelling": "Mia: 'I stopped trying to be perfect. Started trying to be honest.'\n\n[Emotional weight: Can articulate the lesson simply]",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "current",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_64",
+              "appreciation": "event",
+              "sequence": 64,
+              "narrative_function": "validation",
+              "illustration": "Tom critiques middle dialogue but smiles: 'But the soul? You found it.'",
+              "summary": "Imperfection doesn't negate truth",
+              "storytelling": "Tom critiques middle dialogue but smiles: 'But the soul? You found it.'\n\n[Emotional weight: Technical notes don't diminish emotional impact]",
+              "tones": {
+                "abstraction": "opinion",
+                "spatial": "potential",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_65",
+              "appreciation": "event",
+              "sequence": 65,
+              "narrative_function": "desire",
+              "illustration": "Sam immediately: 'How? How did you find it? I want to learn.'",
+              "summary": "Ripple effect begins",
+              "storytelling": "Sam immediately: 'How? How did you find it? I want to learn.'\n\n[Emotional weight: Hunger for what she's discovered]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "potential",
+                "temporal": "experimentation"
+              }
+            },
+            {
+              "id": "beat_66",
+              "appreciation": "event",
+              "sequence": 66,
+              "narrative_function": "sharing",
+              "illustration": "Hour-long conversation about fear, courage, offering self on page",
+              "summary": "Community alchemy",
+              "storytelling": "Hour-long conversation about fear, courage, offering self on page\n\n[Emotional weight: Collective vulnerability—circle transforms]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "current",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_67",
+              "appreciation": "event",
+              "sequence": 67,
+              "narrative_function": "confession",
+              "illustration": "Tom admits writing to impress, Lila fears melodrama, Sam locked emotions on purpose",
+              "summary": "Mia's courage gives permission",
+              "storytelling": "Tom admits writing to impress, Lila fears melodrama, Sam locked emotions on purpose\n\n[Emotional weight: Others reveal their wounds]",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "current",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_68",
+              "appreciation": "event",
+              "sequence": 68,
+              "narrative_function": "understanding",
+              "illustration": "Emily: 'We all needed to hear both stories—Tushell's and yours about being brave.'",
+              "summary": "The teaching is in the telling",
+              "storytelling": "Emily: 'We all needed to hear both stories—Tushell's and yours about being brave.'\n\n[Emotional weight: Meta-recognition of dual narrative]",
+              "tones": {
+                "abstraction": "opinion",
+                "spatial": "power",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_69",
+              "appreciation": "event",
+              "sequence": 69,
+              "narrative_function": "healing",
+              "illustration": "Tom stops Mia leaving: shares he's divorcing, 'first thing in months that made me feel less alone'",
+              "summary": "Individual transformation witnessed",
+              "storytelling": "Tom stops Mia leaving: shares he's divorcing, 'first thing in months that made me feel less alone'\n\n[Emotional weight: Private confession of impact—his wound shown]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "power",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_70",
+              "appreciation": "event",
+              "sequence": 70,
+              "narrative_function": "peace",
+              "illustration": "Walking home, evening air 'felt different, lighter'",
+              "summary": "Changed by the ordeal",
+              "storytelling": "Walking home, evening air 'felt different, lighter'\n\n[Emotional weight: Physical relief, burden lifted]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "current",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_71",
+              "appreciation": "event",
+              "sequence": 71,
+              "narrative_function": "magic",
+              "illustration": "Journal in bag 'seemed to pulse gently, keeping time with heartbeat'",
+              "summary": "Talisman satisfied",
+              "storytelling": "Journal in bag 'seemed to pulse gently, keeping time with heartbeat'\n\n[Emotional weight: Magic acknowledges success]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "power",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_72",
+              "appreciation": "event",
+              "sequence": 72,
+              "narrative_function": "communication",
+              "illustration": "Bedroom scene: rain pattering 'like world trying to tell her something in code'",
+              "summary": "Unseen World still speaking",
+              "storytelling": "Bedroom scene: rain pattering 'like world trying to tell her something in code'\n\n[Emotional weight: Attunement to subtle communication]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "potential",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_73",
+              "appreciation": "event",
+              "sequence": 73,
+              "narrative_function": "rest",
+              "illustration": "Sits with journal and laptop, 'just breathing'",
+              "summary": "Rest after ordeal",
+              "storytelling": "Sits with journal and laptop, 'just breathing'\n\n[Emotional weight: Quiet integration, no urgency]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "current",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_74",
+              "appreciation": "event",
+              "sequence": 74,
+              "narrative_function": "recording",
+              "illustration": "Writes in journal: 'Today I shared my story. Not the perfect one. The scary one.'",
+              "summary": "Journaling the journey",
+              "storytelling": "Writes in journal: 'Today I shared my story. Not the perfect one. The scary one.'\n\n[Emotional weight: Claiming what she did]",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "power",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_75",
+              "appreciation": "event",
+              "sequence": 75,
+              "narrative_function": "responsiveness",
+              "illustration": "Rain intensifies then softens—responsive environment continues",
+              "summary": "Magic persists beyond workshop",
+              "storytelling": "Rain intensifies then softens—responsive environment continues\n\n[Emotional weight: World still listening]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "current",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_76",
+              "appreciation": "progression",
+              "sequence": 76,
+              "narrative_function": "understanding",
+              "illustration": "Reflects: Tom felt less alone—'That's what Grandmother meant. Stories bridge solitary souls.'",
+              "summary": "Core wisdom internalized",
+              "storytelling": "Reflects: Tom felt less alone—'That's what Grandmother meant. Stories bridge solitary souls.'\n\n[Emotional weight: Understanding the purpose of art]",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "potential",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_77",
+              "appreciation": "event",
+              "sequence": 77,
+              "narrative_function": "wisdom",
+              "illustration": "Writes: 'Six Powers aren't formula. They're practice. Being honest when honesty feels impossible.'",
+              "summary": "Teaching integrated",
+              "storytelling": "Writes: 'Six Powers aren't formula. They're practice. Being honest when honesty feels impossible.'\n\n[Emotional weight: Articulating deep understanding]",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "power",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_78",
+              "appreciation": "event",
+              "sequence": 78,
+              "narrative_function": "validation",
+              "illustration": "Journal beside her warms, embossed patterns 'looked like words, or veins, carrying blood'",
+              "summary": "Magic acknowledges completion",
+              "storytelling": "Journal beside her warms, embossed patterns 'looked like words, or veins, carrying blood'\n\n[Emotional weight: Talisman recognizes mastery]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "power",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_79",
+              "appreciation": "event",
+              "sequence": 79,
+              "narrative_function": "gratitude",
+              "illustration": "Whispers to empty room, to grandmother: 'I understand now. You weren't teaching me to write. You were teaching me to be seen.'",
+              "summary": "Truth named completely",
+              "storytelling": "Whispers to empty room, to grandmother: 'I understand now. You weren't teaching me to write. You were teaching me to be seen.'\n\n[Emotional weight: Full comprehension of the gift]",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "power",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_80",
+              "appreciation": "event",
+              "sequence": 80,
+              "narrative_function": "integration",
+              "illustration": "Types out understanding of each Power through her own lens",
+              "summary": "Claiming authority",
+              "storytelling": "Types out understanding of each Power through her own lens\n\n[Emotional weight: Making the teaching her own]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "current",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_81",
+              "appreciation": "event",
+              "sequence": 81,
+              "narrative_function": "closure",
+              "illustration": "Closes laptop, journal pulses 'definitely this time'—then settles to stillness",
+              "summary": "Talisman's work done for now",
+              "storytelling": "Closes laptop, journal pulses 'definitely this time'—then settles to stillness\n\n[Emotional weight: Release, completion of this cycle]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "power",
+                "temporal": "integration"
+              }
+            },
+            {
+              "id": "beat_82",
+              "appreciation": "event",
+              "sequence": 82,
+              "narrative_function": "reset",
+              "illustration": "Outside, rain stops, 'world smelled clean'",
+              "summary": "Environmental reset",
+              "storytelling": "Outside, rain stops, 'world smelled clean'\n\n[Emotional weight: Renewal, freshness, new beginning]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "potential",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_83",
+              "appreciation": "event",
+              "sequence": 83,
+              "narrative_function": "commitment",
+              "illustration": "Pulls out fresh paper notebook—'some things need weight of pen on page'",
+              "summary": "Tactile commitment",
+              "storytelling": "Pulls out fresh paper notebook—'some things need weight of pen on page'\n\n[Emotional weight: Honoring the physical, the embodied]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "resistance",
+                "temporal": "experimentation"
+              }
+            },
+            {
+              "id": "beat_84",
+              "appreciation": "event",
+              "sequence": 84,
+              "narrative_function": "planning",
+              "illustration": "Writes title: 'Story Ideas. Truths to Tell.'",
+              "summary": "Commitment to continue",
+              "storytelling": "Writes title: 'Story Ideas. Truths to Tell.'\n\n[Emotional weight: Forward motion, ongoing practice]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "potential",
+                "temporal": "experimentation"
+              }
+            },
+            {
+              "id": "beat_85",
+              "appreciation": "event",
+              "sequence": 85,
+              "narrative_function": "honesty",
+              "illustration": "Lists her fears: disappointing people, being ordinary, losing everyone, wanting things she can't name",
+              "summary": "Naming the wells to draw from",
+              "storytelling": "Lists her fears: disappointing people, being ordinary, losing everyone, wanting things she can't name\n\n[Emotional weight: Radical honesty with self]",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "resistance",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_86",
+              "appreciation": "event",
+              "sequence": 86,
+              "narrative_function": "commitment",
+              "illustration": "Then truths: 'I'm afraid. I'm trying anyway. That's all anyone can do.'",
+              "summary": "Core ethic established",
+              "storytelling": "Then truths: 'I'm afraid. I'm trying anyway. That's all anyone can do.'\n\n[Emotional weight: Simple profound acceptance]",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "current",
+                "temporal": "expression"
+              }
+            },
+            {
+              "id": "beat_87",
+              "appreciation": "event",
+              "sequence": 87,
+              "narrative_function": "play",
+              "illustration": "Smiles, sets down pen, desk lamp flickers 'as if winking'",
+              "summary": "Ongoing relationship with enchantment",
+              "storytelling": "Smiles, sets down pen, desk lamp flickers 'as if winking'\n\n[Emotional weight: Playfulness, lightness—magic as companion]",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "power",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_88",
+              "appreciation": "event",
+              "sequence": 88,
+              "narrative_function": "beginning",
+              "illustration": "Says aloud: 'This is just the beginning'",
+              "summary": "Commitment to lifelong practice",
+              "storytelling": "Says aloud: 'This is just the beginning'\n\n[Emotional weight: Understanding there's no arrival]",
+              "tones": {
+                "abstraction": "opinion",
+                "spatial": "potential",
+                "temporal": "experimentation"
+              }
+            },
+            {
+              "id": "beat_89",
+              "appreciation": "event",
+              "sequence": 89,
+              "narrative_function": "blessing",
+              "illustration": "Grandmother's laugh heard in the dark 'between worlds'—delighted, proud",
+              "summary": "Spiritual validation",
+              "storytelling": "Grandmother's laugh heard in the dark 'between worlds'—delighted, proud\n\n[Emotional weight: Ancestor's blessing from beyond]",
+              "tones": {
+                "abstraction": "opinion",
+                "spatial": "power",
+                "temporal": "transcendence"
+              }
+            },
+            {
+              "id": "beat_90",
+              "appreciation": "event",
+              "sequence": 90,
+              "narrative_function": "cycle",
+              "illustration": "Grandmother's voice: 'Good. Now do it again.'",
+              "summary": "Circle closes but spiral continues",
+              "storytelling": "Grandmother's voice: 'Good. Now do it again.'\n\n[Emotional weight: Ongoing call to practice—love as demand]",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "current",
+                "temporal": "integration"
+              }
+            }
+          ]
+        },
+        "storytelling": {
+          "overviews": [
+            {
+              "id": "overview_meta_narrative",
+              "summary": "A Story About Storytelling",
+              "storytelling": "This is explicitly a meta-narrative—a story about learning to write stories. The Six Powers that Mia learns are simultaneously the subject matter and the technique through which the narrative itself is constructed. The grandmother's journal serves as both plot device and actual teaching manual. The reader experiences the principles BY experiencing a story that embodies them."
+            },
+            {
+              "id": "overview_generational_transmission",
+              "summary": "Wisdom Passing Between Generations",
+              "storytelling": "Framed as inheritance: a granddaughter receiving her late grandmother's artistic wisdom through a magical journal. This creates poignancy—the mentor cannot speak directly but her voice remains alive through written legacy. Explores how we carry forward the gifts of those who came before while making them our own."
+            },
+            {
+              "id": "overview_heroine_journey",
+              "summary": "Classic Hero's Journey Structure",
+              "storytelling": "Follows archetypal structure: Ordinary World (competent but soulless writing) → Call (devastating critique) → Threshold (workshop) → Mentor (journal) → Trials (failed attempts) → Death/Rebirth (writing vulnerability) → Return (sharing with circle) → Integration (ongoing practice). Traditional narrative shape made fresh through specificity."
+            },
+            {
+              "id": "overview_magical_realism",
+              "summary": "Grounded Magic in Realistic Setting",
+              "storytelling": "Contemporary realist frame (critique circles, coffee shops, laptops) punctuated by subtle magical elements: journal that warms and pulses, plants responding to prose, workshop built with 'sympathetic magic,' grandmother's voice from beyond. Magic is treated matter-of-factly, normalized, integrated into emotional reality rather than spectacular."
+            },
+            {
+              "id": "overview_craft_manual_disguised",
+              "summary": "Writing Advice Embedded in Fiction",
+              "storytelling": "Functions as actual instructional text about creative writing while being engaging story. The Six Powers are legitimate craft principles delivered through character discovery rather than didactic explanation. Reader learns alongside Mia—experiences the teaching rather than being told the teaching."
+            }
+          ],
+          "moments": [
+            {
+              "id": "moment_01_opening_wound",
+              "summary": "The Devastating Critique",
+              "synopsis": "Critique circle delivers harsh judgment on Mia's writing—Emily says character 'doesn't breathe,' Tom calls it 'technically competent but no pulse,' says she's 'afraid'",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_01"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_02"
+                },
+                {
+                  "sequence": 3,
+                  "storybeat_id": "beat_03"
+                }
+              ]
+            },
+            {
+              "id": "moment_02_sanctuary_seeking",
+              "summary": "Feet Lead to Workshop",
+              "synopsis": "Overwhelmed, Mia's body takes her to Langy's workshop 'without conscious direction'—a place she's visited since childhood when grandmother brought her",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_04"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_05"
+                },
+                {
+                  "sequence": 3,
+                  "storybeat_id": "beat_06"
+                }
+              ]
+            },
+            {
+              "id": "moment_03_finding_journal",
+              "summary": "Discovery of the Living Talisman",
+              "synopsis": "Drawn by instinct, Mia finds grandmother's journal hidden behind broken typewriter—'fingers found it before eyes did'—leather warm in her hands, patterns shifting in light",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_09"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_10"
+                },
+                {
+                  "sequence": 3,
+                  "storybeat_id": "beat_11"
+                }
+              ]
+            },
+            {
+              "id": "moment_04_tear_blessing",
+              "summary": "The Journal Accepts Her Grief",
+              "synopsis": "Reading grandmother's inscription, Mia cries—tear falls on page, ink shimmers 'as if words were pleased to be watered'",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_12"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_13"
+                },
+                {
+                  "sequence": 3,
+                  "storybeat_id": "beat_14"
+                }
+              ]
+            },
+            {
+              "id": "moment_05_six_powers_revealed",
+              "summary": "The Teaching Manifests",
+              "synopsis": "Langy turns to specific page, Mia reads grandmother's entry on Six Powers: Life, Love, Intelligence, Soul, Principle, Truth—'Without these, just words. With them, it lives.'",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_17"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_18"
+                },
+                {
+                  "sequence": 3,
+                  "storybeat_id": "beat_19"
+                }
+              ]
+            },
+            {
+              "id": "moment_06_mechanical_failure",
+              "summary": "First Attempt: Faking It",
+              "synopsis": "At perfectly calibrated workspace, Mia tries to artificially create environment from grandmother's writing, writes about 'Grey wind' but realizes it's empty—'just name-dropping Powers like ingredients'",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_23"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_24"
+                },
+                {
+                  "sequence": 3,
+                  "storybeat_id": "beat_25"
+                },
+                {
+                  "sequence": 4,
+                  "storybeat_id": "beat_26"
+                }
+              ]
+            },
+            {
+              "id": "moment_07_grandmothers_confession",
+              "summary": "The Mentor Also Failed",
+              "synopsis": "Mia finds grandmother's vulnerable journal entry about failing to write Sunstone—'Described light 17 ways. All lies. All performance.'—then decision to write FEELING not description, followed by: 'It worked. The reader cried.'",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_29"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_30"
+                },
+                {
+                  "sequence": 3,
+                  "storybeat_id": "beat_31"
+                }
+              ]
+            },
+            {
+              "id": "moment_08_first_true_words",
+              "summary": "Writing the Fear Itself",
+              "synopsis": "Mia asks herself 'What does Grey make me FEEL?'—writes: 'Grey was where Mia went when words failed—where wind said You're not enough. But today it whispered: Try.' Hands shaking, heart racing, 'not good, barely coherent, but something felt alive'",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_32"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_33"
+                },
+                {
+                  "sequence": 3,
+                  "storybeat_id": "beat_34"
+                },
+                {
+                  "sequence": 4,
+                  "storybeat_id": "beat_35"
+                }
+              ]
+            },
+            {
+              "id": "moment_09_sympathetic_magic",
+              "summary": "The Workshop Responds",
+              "synopsis": "Writing about Tushell's laughter, Mia notices plants turn greener, leaves turn toward desk—deletes false paragraph, plants wilt—Langy confirms: 'Grandmother built sympathetic magic into walls'",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_38"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_39"
+                },
+                {
+                  "sequence": 3,
+                  "storybeat_id": "beat_40"
+                },
+                {
+                  "sequence": 4,
+                  "storybeat_id": "beat_41"
+                }
+              ]
+            },
+            {
+              "id": "moment_10_writing_the_wound",
+              "summary": "Tushell Admits His Fear",
+              "synopsis": "Mia writes Truth—Tushell asking 'What if I'm not who you think I am?' and trees responding 'We'll still be here'—recognizes this is HER fear—workshop holds breath, single leaf drifts onto keyboard",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_46"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_47"
+                },
+                {
+                  "sequence": 3,
+                  "storybeat_id": "beat_48"
+                }
+              ]
+            },
+            {
+              "id": "moment_11_return_terror",
+              "summary": "Back to the Circle",
+              "synopsis": "Café feels 'wrong—too loud, too bright'—Mia's hands tremble, Lila worried, but Mia claims it: 'I'm terrified. I don't want gentle. I want honest. This is different.'",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_50"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_51"
+                },
+                {
+                  "sequence": 3,
+                  "storybeat_id": "beat_52"
+                },
+                {
+                  "sequence": 4,
+                  "storybeat_id": "beat_53"
+                }
+              ]
+            },
+            {
+              "id": "moment_12_reading_aloud",
+              "summary": "Speaking the Vulnerable Truth",
+              "synopsis": "Mia reads new work—voice catches then steadies, café noise fades, they can hear Tushell's laughter, throat tightens at vulnerable part but Lila crying, Sam leaning in give courage to finish",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_54"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_55"
+                },
+                {
+                  "sequence": 3,
+                  "storybeat_id": "beat_56"
+                },
+                {
+                  "sequence": 4,
+                  "storybeat_id": "beat_57"
+                }
+              ]
+            },
+            {
+              "id": "moment_13_the_silence",
+              "summary": "Waiting for Judgment",
+              "synopsis": "After final line about trees—silence—espresso machine intrudes, phone buzzes, Mia 'couldn't breathe'",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_57"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_58"
+                }
+              ]
+            },
+            {
+              "id": "moment_14_breakthrough_witnessed",
+              "summary": "'I Felt It'—Connection Confirmed",
+              "synopsis": "Sam overwhelmed, Lila's voice breaks ('That felt real'), Tom sets down red pen: 'I felt it. In my chest. The fear.'—Emily squeezes Mia's hand",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_59"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_60"
+                },
+                {
+                  "sequence": 3,
+                  "storybeat_id": "beat_61"
+                },
+                {
+                  "sequence": 4,
+                  "storybeat_id": "beat_62"
+                }
+              ]
+            },
+            {
+              "id": "moment_15_tom_confession",
+              "summary": "The Critic's Private Wound",
+              "synopsis": "Tom stops Mia leaving, confesses he's divorcing—'first thing in months that made me feel less alone'—specifically mentions trees 'being there' line",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_69"
+                }
+              ]
+            },
+            {
+              "id": "moment_16_walking_home",
+              "summary": "The World Changed",
+              "synopsis": "Evening air 'felt different on her skin, lighter'—journal in bag 'seemed to pulse gently, keeping time with heartbeat'",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_70"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_71"
+                }
+              ]
+            },
+            {
+              "id": "moment_17_rain_speaking",
+              "summary": "Listening to the Unseen",
+              "synopsis": "Bedroom, rain pattering 'like world trying to tell her something in code'—sits with journal and laptop 'just breathing'",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_72"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_73"
+                }
+              ]
+            },
+            {
+              "id": "moment_18_journaling_understanding",
+              "summary": "Writing Her Own Entry",
+              "synopsis": "Mia journals: 'Shared my story. Not perfect one. Scary one.'—reflects on Tom feeling less alone—writes: 'Six Powers aren't formula. They're practice.'—journal warms, patterns look like veins",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_74"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_76"
+                },
+                {
+                  "sequence": 3,
+                  "storybeat_id": "beat_77"
+                },
+                {
+                  "sequence": 4,
+                  "storybeat_id": "beat_78"
+                }
+              ]
+            },
+            {
+              "id": "moment_19_understanding_gift",
+              "summary": "'Teaching Me To Be Seen'",
+              "synopsis": "Whispers to grandmother: 'I understand now. You weren't teaching me to write. You were teaching me to be seen.'—types out Six Powers through her lens—journal pulses 'definitely' then settles",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_79"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_80"
+                },
+                {
+                  "sequence": 3,
+                  "storybeat_id": "beat_81"
+                }
+              ]
+            },
+            {
+              "id": "moment_20_environmental_reset",
+              "summary": "Rain Stops, World Clean",
+              "synopsis": "Outside, rain stops—'world smelled clean'",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_82"
+                }
+              ]
+            },
+            {
+              "id": "moment_21_paper_commitment",
+              "summary": "Truths To Tell",
+              "synopsis": "Pulls out paper notebook ('some things need weight of pen on page')—writes 'Story Ideas. Truths to Tell.'—lists fears: disappointing people, being ordinary, losing everyone—then truth: 'I'm afraid. I'm trying anyway.'",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_83"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_84"
+                },
+                {
+                  "sequence": 3,
+                  "storybeat_id": "beat_85"
+                },
+                {
+                  "sequence": 4,
+                  "storybeat_id": "beat_86"
+                }
+              ]
+            },
+            {
+              "id": "moment_22_playful_magic",
+              "summary": "Lamp Winks",
+              "synopsis": "Smiles, sets down pen—desk lamp flickers 'as if winking'—says aloud: 'This is just the beginning'",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_87"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_88"
+                }
+              ]
+            },
+            {
+              "id": "moment_23_grandmothers_laugh",
+              "summary": "Blessing From Beyond",
+              "synopsis": "In dark, 'space between worlds,' grandmother's laugh—delighted, proud—says what she always said: 'Good. Now do it again.'",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "beat_89"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "beat_90"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

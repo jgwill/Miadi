@@ -32,6 +32,12 @@ export interface GraphNode {
   narrativeFunction: string
   title: string
   summary?: string
+  /** What this beat illustrates, when the source says. */
+  illustration?: string
+  /** The tone triad in words, for a reader who cannot see the colours. */
+  tones?: { abstraction: string; spatial: string; temporal: string }
+  /** One line naming the beat, its series and its tones. */
+  description: string
   x: number
   y: number
   radius: number
@@ -90,6 +96,9 @@ export function layoutNarrative(narrative: Narrative, options?: GraphLayoutOptio
     const r1 = resolved.nodeRadius
     const r2 = r1 + resolved.ringGap
     const r3 = r2 + resolved.ringGap
+    const toneWords = beat.tones
+      ? `${beat.tones.abstraction} / ${beat.tones.spatial} / ${beat.tones.temporal}`
+      : 'no tones'
     return {
       id: beat.id,
       sequence: beat.sequence,
@@ -97,6 +106,15 @@ export function layoutNarrative(narrative: Narrative, options?: GraphLayoutOptio
       narrativeFunction: beat.custom_narrative_function ?? beat.narrative_function,
       title: beatTitle(beat),
       summary: beat.summary,
+      illustration: beat.illustration,
+      tones: beat.tones,
+      description: [
+        `${beat.appreciation} ${beat.sequence} — ${beatTitle(beat)}`,
+        beat.summary,
+        `tones: ${toneWords}`,
+      ]
+        .filter((line): line is string => typeof line === 'string' && line.length > 0)
+        .join('\n'),
       x,
       y,
       radius: r1,
@@ -142,6 +160,7 @@ export function layoutToSvg(layout: GraphLayout, options?: { background?: string
     parts.push(`<circle cx="${node.x}" cy="${node.y}" r="${r3}" fill="none" stroke="${node.ringColors.temporal}" stroke-opacity="0.7" stroke-width="2"/>`)
     parts.push(`<circle cx="${node.x}" cy="${node.y}" r="${r2}" fill="none" stroke="${node.ringColors.spatial}" stroke-opacity="0.8" stroke-width="2"/>`)
     parts.push(`<circle cx="${node.x}" cy="${node.y}" r="${r1}" fill="${node.ringColors.abstraction}" fill-opacity="0.18" stroke="${node.ringColors.abstraction}" stroke-width="2"/>`)
+    parts.push(`<title>${escapeXml(node.description)}</title>`)
     parts.push(`<text x="${node.x}" y="${node.y + 5}" text-anchor="middle" font-family="monospace" font-size="14" fill="#e2e8f0">${node.sequence}</text>`)
     if (showLabels) {
       parts.push(

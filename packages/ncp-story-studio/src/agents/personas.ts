@@ -1,6 +1,10 @@
 // The reading positions the studio ships with. A persona is a voice and a
 // focus, not a model: which model answers is the host's choice.
-export type PersonaId = 'mia' | 'miette' | 'ava8'
+/** The three the studio ships with. A story may register more. */
+export type BuiltInPersonaId = 'mia' | 'miette' | 'ava8'
+
+/** Any registered reading position: the built-ins, or one a story brings. */
+export type PersonaId = BuiltInPersonaId | (string & {})
 
 export interface Persona {
   id: PersonaId
@@ -14,7 +18,7 @@ export interface Persona {
   color: string
 }
 
-export const PERSONAS: Record<PersonaId, Persona> = {
+export const PERSONAS: Record<BuiltInPersonaId, Persona> = {
   mia: {
     id: 'mia',
     glyph: '🧠',
@@ -46,6 +50,15 @@ export const PERSONAS: Record<PersonaId, Persona> = {
 
 export const DEFAULT_PERSONA_ORDER: PersonaId[] = ['mia', 'miette', 'ava8']
 
-export function persona(id: PersonaId): Persona {
-  return PERSONAS[id]
+/**
+ * Resolve a persona from the built-ins plus whatever a caller registered for
+ * this turn. A story can bring its own reading positions — the prototype gave
+ * Tushell a wise owl — without this package deciding who they are.
+ */
+export function persona(id: PersonaId, extra: readonly Persona[] = []): Persona | undefined {
+  return (PERSONAS as Record<string, Persona | undefined>)[id] ?? extra.find((candidate) => candidate.id === id)
+}
+
+export function personaRoster(ids: readonly PersonaId[], extra: readonly Persona[] = []): Persona[] {
+  return ids.map((id) => persona(id, extra)).filter((candidate): candidate is Persona => candidate !== undefined)
 }

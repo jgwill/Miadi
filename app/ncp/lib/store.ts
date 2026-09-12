@@ -10,7 +10,7 @@
 // Point `NCP_DATABASE_URL` at a database on purpose.
 //
 // The choice is reported on the page, so nobody has to guess which one is live.
-import { readFile, readdir } from "node:fs/promises"
+import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import {
   MemoryStoryStore,
@@ -21,6 +21,7 @@ import {
 import { JsonStoryStore } from "@miadi/ncp-story-studio/store/json"
 import { NeonStoryStore } from "@miadi/ncp-story-studio/store/neon"
 import { readNcp } from "@miadi/ncp-story-studio/schema"
+import { FIXTURES } from "@miadi/ncp-story-studio/fixtures/catalog"
 
 /** A project id must name one project — not a path, and not a rewrite of itself. */
 const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._~@+-]{0,127}$/
@@ -39,52 +40,49 @@ export interface ResolvedStore {
   configuredBy: string
 }
 
-const FIXTURE_FILES: { id: string; title: string; file: string; note: string }[] = [
-  {
-    id: "catalyst-of-change",
-    title: "Weaver of Words: The Catalyst of Change",
-    file: "weaver_of_words__the_catalyst_of_change_251101.json",
-    note: "The seed narrative, in the miadi-design dialect.",
-  },
-  {
-    id: "example-story",
-    title: "Minimal example story",
-    file: "example-story.json",
-    note: "One of each element, canonical layout.",
-  },
-  {
-    id: "shawshank-redemption",
-    title: "The Shawshank Redemption",
-    file: "the-shawshank-redemption.json",
-    note: "A full storyform from a subtxt export. Reports duplicate sequence numbers.",
-  },
-  { id: "anora", title: "Anora", file: "anora.json", note: "Storypoints without beats." },
-]
-
+/**
+ * The bundled stories, listed by the package rather than re-listed here.
+ *
+ * The files are read by path rather than through the package's own loader: that
+ * loader resolves them relative to `import.meta.url`, which is the bundle chunk
+ * once Next has compiled the route, not the installed package. `NCP_FIXTURES_DIR`
+ * overrides the location when a host keeps them elsewhere.
+ */
 function fixturesDir(): string {
-  return process.env.NCP_FIXTURES_DIR ?? join(process.cwd(), "packages/ncp-story-studio/assets/examples")
+  return (
+    process.env.NCP_FIXTURES_DIR ??
+    join(process.cwd(), "node_modules/@miadi/ncp-story-studio/assets/examples")
+  )
 }
 
 /** The bundled examples as read-only projects. */
 export async function loadFixtureProjects(): Promise<StoryProject[]> {
   const dir = fixturesDir()
   const projects: StoryProject[] = []
-  for (const entry of FIXTURE_FILES) {
+  for (const entry of FIXTURES) {
     try {
-      const raw = await readFile(join(dir, entry.file), "utf8")
-      const { document, dialect } = readNcp(JSON.parse(raw), { fallbackId: entry.id })
+      const loaded = await loadFromDirectory(entry, dir)
       projects.push({
-        ...newProject(document, {
+        ...newProject(loaded.document, {
           projectId: entry.id,
-          meta: { source: "bundled example (MIT)", tags: ["fixture", `dialect:${dialect}`], note: entry.note },
+          meta: {
+            source: entry.source,
+            tags: ["fixture", `family:${entry.family}`, `dialect:${loaded.dialect}`],
+            note: entry.note,
+          },
         }),
         read_only: true,
       })
     } catch {
-      // A missing example is not a page failure; the list simply omits it.
+      // A story that cannot be read is omitted rather than failing the page.
     }
   }
   return projects
+}
+
+async function loadFromDirectory(entry: (typeof FIXTURES)[number], dir: string) {
+  const raw = await readFile(join(dir, entry.file), "utf8")
+  return { ...readNcp(JSON.parse(raw), { fallbackId: entry.id }), entry }
 }
 
 // The module is compiled once per webpack layer (rsc and action-browser), so a
@@ -154,12 +152,7 @@ export async function seedFixtures(): Promise<{ added: string[]; skipped: string
   return { added, skipped }
 }
 
-/** Names of example files present on disk, for a status line. */
-export async function fixtureFilesPresent(): Promise<number> {
-  try {
-    const files = await readdir(fixturesDir())
-    return files.filter((name) => name.endsWith(".json") && name !== "PROVENANCE.json").length
-  } catch {
-    return 0
-  }
+/** How many stories the package ships, for a status line. */
+export function bundledStoryCount(): number {
+  return FIXTURES.length
 }

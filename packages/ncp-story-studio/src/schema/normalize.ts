@@ -70,6 +70,23 @@ export function normalizeNcpInput(input: unknown, options?: { schemaVersion?: st
   return { document: { schema_version: schemaVersion, story }, notes }
 }
 
+/**
+ * The prototype's own documents name the structural point of view `pov`; the
+ * canonical schema calls it `author_structural_pov`. Carrying `pov` through
+ * untouched loses it silently — the validator has no rule about a stray field —
+ * so it is renamed here and reported.
+ */
+function renamePov(raw: Record<string, unknown>, path: string, notes: NormalizeNote[]): Record<string, unknown> {
+  if (typeof raw['pov'] !== 'string') return raw
+  const { pov, ...rest } = raw
+  if (typeof rest['author_structural_pov'] === 'string') {
+    notes.push({ path: `${path}.pov`, action: 'dropped: `author_structural_pov` is already set' })
+    return rest
+  }
+  notes.push({ path: `${path}.pov`, action: 'read as `author_structural_pov`' })
+  return { ...rest, author_structural_pov: pov }
+}
+
 function normalizeNarrative(input: unknown, path: string, notes: NormalizeNote[]): Narrative {
   if (typeof input !== 'object' || input === null) {
     throw new TypeError(`${path} is not a narrative object`)
@@ -86,7 +103,14 @@ function normalizeNarrative(input: unknown, path: string, notes: NormalizeNote[]
   const subtext: Record<string, unknown> = {}
   for (const key of Object.keys(EMPTY_SUBTEXT) as (keyof typeof EMPTY_SUBTEXT)[]) {
     if (Array.isArray(subtextRaw[key])) {
-      subtext[key] = subtextRaw[key]
+      subtext[key] =
+        key === 'perspectives'
+          ? (subtextRaw[key] as unknown[]).map((candidate, index) =>
+              typeof candidate === 'object' && candidate !== null
+                ? renamePov(candidate as Record<string, unknown>, `${path}.subtext.perspectives[${index}]`, notes)
+                : candidate,
+            )
+          : subtextRaw[key]
     } else {
       subtext[key] = []
       notes.push({ path: `${path}.subtext.${key}`, action: 'added an empty array' })

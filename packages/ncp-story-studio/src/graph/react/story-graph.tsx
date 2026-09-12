@@ -93,7 +93,7 @@ function BeatNode({ node, focused, labels, onClick }: BeatNodeProps): React.Reac
       style={interactive ? { cursor: 'pointer' } : undefined}
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
-      aria-label={`Beat ${node.sequence}: ${node.title}`}
+      aria-label={node.description}
       onClick={interactive ? () => onClick?.(node.id) : undefined}
       onKeyDown={
         interactive
@@ -106,6 +106,7 @@ function BeatNode({ node, focused, labels, onClick }: BeatNodeProps): React.Reac
           : undefined
       }
     >
+      <title>{node.description}</title>
       {focused ? <circle r={r3 + 10} fill="none" stroke="#ffd700" strokeWidth={2} strokeDasharray="4 4" /> : null}
       <circle r={r3} fill="none" stroke={node.ringColors.temporal} strokeOpacity={0.7} strokeWidth={2} />
       <circle r={r2} fill="none" stroke={node.ringColors.spatial} strokeOpacity={0.85} strokeWidth={2} />

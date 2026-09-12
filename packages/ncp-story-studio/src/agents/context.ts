@@ -9,7 +9,12 @@ export const CONTEXT_END = '[NCP LATTICE DATA END]'
 export interface LatticeContextOptions {
   /** `full` sends the document; `digest` sends an index of it. Default `full`. */
   mode?: 'full' | 'digest'
-  /** Switch to a digest automatically above this many characters. Default 60000. */
+  /**
+   * Switch to a digest automatically above this many characters. Default
+   * 400000 — the studio's own seed story is ~80k, and sending a digest of the
+   * story an agent is being asked about is the wrong default when the models
+   * reading it carry a million tokens of context.
+   */
   digestAbove?: number
 }
 
@@ -64,7 +69,7 @@ export function storyDigest(story: Story): string {
 /** Wrap the story for the model in the markers the studio has always used. */
 export function buildLatticeContext(story: Story, options?: LatticeContextOptions): LatticeContext {
   const requested = options?.mode ?? 'full'
-  const digestAbove = options?.digestAbove ?? 60000
+  const digestAbove = options?.digestAbove ?? 400000
   const full = JSON.stringify(story, null, 2)
   const mode = requested === 'digest' || full.length > digestAbove ? 'digest' : 'full'
   const body = mode === 'full' ? full : storyDigest(story)

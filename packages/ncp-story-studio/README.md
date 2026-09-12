@@ -31,7 +31,7 @@ pnpm -w add @miadi/ncp-story-studio@workspace:* --filter <consumer>
 | `.../store/neon` | node, `@neondatabase/serverless` | Postgres, one row per project |
 | `.../agents` | — | Personas, lattice context, the `[[Beat:id\|label]]` link protocol |
 | `.../terminology` | — | The canonical NCP vocabulary as data |
-| `.../fixtures` | node | The bundled example documents |
+| `.../fixtures` | node | Nine bundled stories: six from the studio's own prototype, three canonical NCP examples |
 
 ## Schema
 
@@ -124,6 +124,24 @@ response.provenance// which model answered, and how the story was carried
 
 `AgentModel` is an interface with one method, so the package depends on no vendor SDK. Personas:
 🧠 Mia reads structure, 🌸 Miette reads meaning, 🎨 Ava8 reads tone and musical shape.
+
+## The bundled stories
+
+`/fixtures` ships nine documents in two families.
+
+**`miadi`** — the six teaching narratives the prototype was built around, each with every beat
+toned: *The Catalyst of Change* (the seed: a story about learning to write with soul, inside a tool
+for writing with soul), *Echoes of the Past* (the smallest complete lattice, the one to read first),
+*Tushell and the Orchestra of Agents*, *The Keeper Chronicles: The Initiation*, *The Bridge Walker*,
+*The Archive Keeper*.
+
+Catalyst is assembled by `scripts/build-miadi-fixtures.mjs`: its source document is written in the
+design vocabulary and carries no tones, while the prototype held each beat's appreciation, narrative
+function and tone triad in a separate table. The script merges them and records what it merged. The
+prototype's own adapter is deliberately not used — it dropped 22 of the 23 moments.
+
+**`ncp`** — the protocol repository's own examples: the minimal canonical story, *The Shawshank
+Redemption* (which does not validate clean, and says why), and *Anora*.
 
 ## Where the canonical data comes from
 

@@ -91,3 +91,36 @@ test('SVG output escapes text it did not write', () => {
   assert.ok(!svg.includes('<script>'))
   assert.ok(svg.includes('&lt;script&gt;'))
 })
+
+test('a node describes itself in words, not only in colour', () => {
+  const layout = layoutNarrative(
+    narrative([beat('b1', 1, { abstraction: 'action', spatial: 'power', temporal: 'integration' })]),
+  )
+  const node = layout.nodes[0]
+  assert.ok(node.description.includes('signpost 1'))
+  assert.ok(node.description.includes('sense of self'))
+  assert.ok(node.description.includes('action / power / integration'))
+  assert.deepEqual(node.tones, { abstraction: 'action', spatial: 'power', temporal: 'integration' })
+
+  const untoned = layoutNarrative(narrative([beat('b1', 1)])).nodes[0]
+  assert.ok(untoned.description.includes('no tones'))
+  assert.equal(untoned.tones, undefined)
+})
+
+test('the SVG carries each node description as a title', () => {
+  const svg = layoutToSvg(layoutNarrative(narrative([beat('b1', 1), beat('b2', 2)])))
+  assert.equal(svg.match(/<title>/g).length, 2)
+})
+
+test('the legend names every ring and colour the graph can draw', async () => {
+  const { TONE_LEGEND } = await import('../dist/graph/index.js')
+  assert.equal(TONE_LEGEND.length, 12, 'three axes, four values each')
+  assert.deepEqual(
+    [...new Set(TONE_LEGEND.map((entry) => `${entry.ring}:${entry.axis}`))].sort(),
+    ['1:abstraction', '2:spatial', '3:temporal'],
+  )
+  for (const entry of TONE_LEGEND) {
+    assert.match(entry.color, /^#[0-9a-f]{6}$/i)
+    assert.ok(entry.value.length > 0)
+  }
+})
