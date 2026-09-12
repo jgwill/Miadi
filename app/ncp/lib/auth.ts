@@ -37,6 +37,14 @@ export async function canRead(): Promise<boolean> {
   return isReaderToken(await presentedToken())
 }
 
+/** What this browser carries, for the control that offers to change it. */
+export async function credentialTier(): Promise<"writer" | "reader" | null> {
+  const token = await presentedToken()
+  if (isWriterToken(token)) return "writer"
+  if (isReaderToken(token)) return "reader"
+  return null
+}
+
 export const NOT_AUTHORIZED =
   "Not authorized to write here. An operator enables this browser with: " +
   "curl -X POST <origin>/api/ncp/session -H 'Authorization: Bearer $MIADI_API_TOKEN_WRITER'"

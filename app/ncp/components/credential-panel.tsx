@@ -1,0 +1,103 @@
+"use client"
+
+import { useRouter } from "next/navigation"
+import { useState, useTransition } from "react"
+
+/**
+ * Turns a browser into an author.
+ *
+ * The token is typed by a person and posted to `/api/ncp/session` on the same
+ * origin, which returns it as an HttpOnly cookie. It is never written into page
+ * HTML and never readable from script — which is why this is a form rather than
+ * a value baked into the page at render time.
+ */
+export function CredentialPanel({ tier }: { tier: "writer" | "reader" | null }) {
+  const router = useRouter()
+  const [open, setOpen] = useState(false)
+  const [token, setToken] = useState("")
+  const [error, setError] = useState<string | null>(null)
+  const [pending, startTransition] = useTransition()
+
+  const submit = async () => {
+    setError(null)
+    const value = token.trim()
+    if (value.length === 0) return
+    try {
+      const response = await fetch("/api/ncp/session", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${value}` },
+      })
+      const payload = (await response.json()) as { tier?: string; error?: string }
+      if (!response.ok) {
+        setError(payload.error ?? `The session route answered ${response.status}.`)
+        return
+      }
+      setToken("")
+      setOpen(false)
+      startTransition(() => router.refresh())
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause))
+    }
+  }
+
+  const forget = async () => {
+    await fetch("/api/ncp/session", { method: "DELETE" })
+    startTransition(() => router.refresh())
+  }
+
+  if (tier === "writer") {
+    return (
+      <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+        <span className="rounded bg-emerald-500/15 px-2 py-1 text-emerald-600 dark:text-emerald-400">
+          editing enabled
+        </span>
+        <button type="button" onClick={forget} className="underline-offset-4 hover:underline">
+          forget
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="text-xs">
+      {open ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="password"
+            autoComplete="off"
+            value={token}
+            onChange={(event) => setToken(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault()
+                void submit()
+              }
+            }}
+            placeholder="writer token"
+            className="w-56 rounded border border-border bg-background px-2 py-1 font-mono"
+          />
+          <button
+            type="button"
+            onClick={() => void submit()}
+            disabled={pending || token.trim().length === 0}
+            className="rounded bg-foreground px-2 py-1 text-background disabled:opacity-50"
+          >
+            Enable editing
+          </button>
+          <button type="button" onClick={() => setOpen(false)} className="text-muted-foreground">
+            cancel
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="rounded border border-border px-2 py-1 font-mono text-muted-foreground hover:bg-muted"
+        >
+          {tier === "reader" ? "reader — enable editing" : "enable editing"}
+        </button>
+      )}
+      {error ? <p className="mt-2 text-red-600 dark:text-red-400">{error}</p> : null}
+    </div>
+  )
+}

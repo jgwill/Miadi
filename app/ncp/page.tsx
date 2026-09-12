@@ -1,7 +1,8 @@
 import Link from "next/link"
 import { storyCompleteness, validateNcpDocument } from "@miadi/ncp-story-studio/schema"
+import { CredentialPanel } from "./components/credential-panel"
 import { NewProjectPanel } from "./components/new-project-panel"
-import { canWrite } from "./lib/auth"
+import { canWrite, credentialTier } from "./lib/auth"
 import { fixtureFilesPresent, resolveStore } from "./lib/store"
 
 export const dynamic = "force-dynamic"
@@ -20,6 +21,7 @@ export default async function NcpIndexPage() {
   const summaries = await resolved.store.list()
   const examplesOnDisk = await fixtureFilesPresent()
   const writer = await canWrite()
+  const tier = await credentialTier()
 
   const rows = await Promise.all(
     summaries.map(async (summary) => {
@@ -56,7 +58,9 @@ export default async function NcpIndexPage() {
               <p className="text-xs uppercase tracking-wider text-muted-foreground">Store</p>
               <p className="mt-1 font-mono text-sm">{resolved.description}</p>
             </div>
-            <span
+            <div className="flex items-center gap-3">
+              <CredentialPanel tier={tier} />
+              <span
               className={`rounded px-2 py-1 font-mono text-xs ${
                 resolved.writable && writer
                   ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
@@ -64,7 +68,8 @@ export default async function NcpIndexPage() {
               }`}
             >
               {!resolved.writable ? "read-only store" : writer ? "writable" : "read-only — no credential"}
-            </span>
+              </span>
+            </div>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
             {examplesOnDisk} example document{examplesOnDisk === 1 ? "" : "s"} on disk · provider{" "}
@@ -74,10 +79,10 @@ export default async function NcpIndexPage() {
 
         <NewProjectPanel
           writable={resolved.writable && writer}
-          configuredBy={
+          reason={
             resolved.writable
-              ? "a writer credential in this browser (POST /api/ncp/session with the writer token)"
-              : resolved.configuredBy
+              ? "This browser can read but not write. Use “enable editing” above with the writer token to create or import projects."
+              : `This store is read-only. Set ${resolved.configuredBy} to author.`
           }
         />
 

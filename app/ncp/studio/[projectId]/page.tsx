@@ -1,8 +1,9 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { validateNcpDocument } from "@miadi/ncp-story-studio/schema"
+import { CredentialPanel } from "../../components/credential-panel"
 import { StudioClient } from "../../components/studio-client"
-import { canWrite } from "../../lib/auth"
+import { canWrite, credentialTier } from "../../lib/auth"
 import { isProjectId, resolveStore } from "../../lib/store"
 
 export const dynamic = "force-dynamic"
@@ -20,6 +21,7 @@ export default async function StudioPage({ params }: PageProps) {
 
   const validation = validateNcpDocument(project.document)
   const writer = await canWrite()
+  const tier = await credentialTier()
   const readNotes = Array.isArray(project.meta?.read_notes)
     ? (project.meta?.read_notes as string[])
     : []
@@ -34,14 +36,17 @@ export default async function StudioPage({ params }: PageProps) {
             </Link>
             <h1 className="truncate text-xl font-semibold">{project.document.story.title}</h1>
           </div>
-          <p className="font-mono text-xs text-muted-foreground">
+          <div className="flex items-center gap-3">
+            <CredentialPanel tier={tier} />
+            <p className="font-mono text-xs text-muted-foreground">
             {resolved.store.kind} ·{" "}
             {project.read_only || !resolved.writable
               ? "read-only store"
               : writer
                 ? "writable"
                 : "read-only — no writer credential in this browser"}
-          </p>
+            </p>
+          </div>
         </div>
       </div>
 

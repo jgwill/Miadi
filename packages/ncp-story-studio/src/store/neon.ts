@@ -192,7 +192,15 @@ export class NeonStoryStore implements StoryStore {
          document = EXCLUDED.document,
          meta = EXCLUDED.meta,
          updated_at = now()
-       ${guarded ? `WHERE ${this.table}.updated_at = $5::timestamptz` : ''}
+       ${
+         guarded
+           ? // `updated_at` is a timestamptz with microsecond precision, and the
+             // version a caller carries is an ISO string with milliseconds — a
+             // plain equality never matches. Both sides are truncated so the
+             // guard compares the value the caller was actually given.
+             `WHERE date_trunc('milliseconds', ${this.table}.updated_at) = date_trunc('milliseconds', $5::timestamptz)`
+           : ''
+       }
        RETURNING project_id, document, meta, created_at, updated_at`,
       guarded
         ? [

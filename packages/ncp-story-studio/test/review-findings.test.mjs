@@ -251,7 +251,11 @@ test('F6 — the Neon guard is part of the statement', async () => {
     StoryStoreConflictError,
   )
   const insert = calls.find((call) => call.text.startsWith('INSERT'))
-  assert.ok(insert.text.includes('WHERE ncp_story_projects.updated_at = $5::timestamptz'))
+  // Truncated on both sides: the column keeps microseconds, the version a
+  // caller carries is an ISO string with milliseconds, and a plain equality
+  // would never match a current version (seen against a real Neon database).
+  assert.ok(insert.text.includes("date_trunc('milliseconds', ncp_story_projects.updated_at)"))
+  assert.ok(insert.text.includes("date_trunc('milliseconds', $5::timestamptz)"))
   assert.equal(insert.values.length, 5)
 })
 

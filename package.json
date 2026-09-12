@@ -63,7 +63,7 @@
     "@miadi/musical-composition-to-episode": "workspace:*",
     "@miadi/episodic-memory-schema": "workspace:*",
     "@miadi/inquiry-weave": "workspace:*",
-    "@miadi/ncp-story-studio": "workspace:*",
+    "@miadi/ncp-story-studio": "^0.1.1",
     "@miadi/tide": "workspace:*",
     "@miadi/tide-contract": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.25.1",

@@ -6,10 +6,11 @@ import { createProject, importDocument } from "../lib/actions"
 
 interface Props {
   writable: boolean
-  configuredBy: string
+  /** Why this browser cannot write, in a sentence. */
+  reason: string
 }
 
-export function NewProjectPanel({ writable, configuredBy }: Props) {
+export function NewProjectPanel({ writable, reason }: Props) {
   const router = useRouter()
   const [mode, setMode] = useState<"closed" | "create" | "import">("closed")
   const [title, setTitle] = useState("")
@@ -22,8 +23,7 @@ export function NewProjectPanel({ writable, configuredBy }: Props) {
   if (!writable) {
     return (
       <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
-        This store is read-only. Set <code className="font-mono">{configuredBy}</code> to create or import
-        projects.
+        {reason}
       </p>
     )
   }
