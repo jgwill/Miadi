@@ -1,0 +1,140 @@
+# @miadi/ncp-story-studio
+
+The Narrative Context Protocol story studio, as consumable modules: canonical NCP types and a
+zero-dependency validator, a reader that accepts the NCP dialects that actually exist, a headless
+story-lattice layout with a React renderer, story-project storage over JSON files or Neon Postgres,
+the agent link protocol, and the canonical terminology as data.
+
+Phase plan, sources of truth, and what is deliberately not built yet: [`PHASES.md`](./PHASES.md).
+
+## Install
+
+```bash
+pnpm add @miadi/ncp-story-studio
+# in this workspace
+pnpm -w add @miadi/ncp-story-studio@workspace:* --filter <consumer>
+```
+
+`react` and `@neondatabase/serverless` are optional peer dependencies: they are needed only by
+`/graph/react` and `/store/neon`.
+
+## Modules
+
+| Subpath | Needs | What it is |
+|---|---|---|
+| `@miadi/ncp-story-studio` | — | Package identity plus the schema surface |
+| `.../schema` | — | Types, enums, validator, dialect reader, completeness |
+| `.../graph` | — | Story lattice geometry, tone palette, SVG output |
+| `.../graph/react` | react | `<StoryGraph>` — a client component |
+| `.../store` | — | Story projects, pure edits, the provider contract |
+| `.../store/json` | node | JSON files, one folder per project |
+| `.../store/neon` | node, `@neondatabase/serverless` | Postgres, one row per project |
+| `.../agents` | — | Personas, lattice context, the `[[Beat:id\|label]]` link protocol |
+| `.../terminology` | — | The canonical NCP vocabulary as data |
+| `.../fixtures` | node | The bundled example documents |
+
+## Schema
+
+```ts
+import { readNcp, validateNcpDocument, storyCompleteness } from '@miadi/ncp-story-studio/schema'
+
+const { document, dialect, notes } = readNcp(JSON.parse(raw))
+const result = validateNcpDocument(document)
+
+result.valid          // no issue of severity `error`
+result.issues         // { path, code, severity, message } — evidence, not a score
+result.extensions_used// which declared extensions this document relies on
+storyCompleteness(document.story).overall // 0..1, measured against named targets
+```
+
+### Three dialects, one reader
+
+NCP files in circulation are not all shaped the same way, and none of the differences is a defect —
+they are what different tools wrote. `readNcp` recognizes each and reports every adaptation it makes.
+
+| Dialect | Shape | Example |
+|---|---|---|
+| `canonical` | `{ schema_version, story { narratives[…] } }` | `example-story.json` |
+| `subtxt-export` | `narratives` beside `story`, perspectives keyed by point of view, `context` strings, Dramatica display labels, placeholder ids | `the-shawshank-redemption.json`, `anora.json` |
+| `miadi-design` | NCP container names with a design vocabulary (`label`, `description`, `event`, `structural_function`) | `weaver_of_words__the_catalyst_of_change_251101.json` |
+
+Display labels ("Story Goal", "Success", "Main Character Resolve") are mapped to the canonical
+identifiers through the protocol's own terminology data; whatever cannot be mapped is declared in a
+`custom_*` field rather than silently dropped.
+
+### Declared extensions
+
+Fields this workspace adds beyond the canonical schema are declared, not drifted:
+`perspective.throughline`, `player.motivations`, `storypoint.custom_appreciation`,
+`storypoint.custom_narrative_function`, `storybeat.custom_narrative_function`,
+`dynamic.custom_dynamic`, `dynamic.custom_vector`. `validateNcpDocument` reports each one in use, and
+`{ allowExtensions: false }` turns their use into an error.
+
+### Two strictness levels
+
+By default the validator checks what a studio needs: identity, referential integrity, enum
+membership, and per-series sequence uniqueness. `{ requireCanonicalFields: true }` adds the canonical
+schema's own `required` lists — which name every field, including `visual`, `audio`, `illustration`
+and `tones`. None of the shipped canonical examples satisfies that, which is why it is opt-in.
+
+## Graph
+
+```ts
+import { layoutNarrative, layoutToSvg } from '@miadi/ncp-story-studio/graph'
+const layout = layoutNarrative(narrative, { beatSpacing: 320 })
+const svg = layoutToSvg(layout)          // server-rendered, no DOM
+```
+
+```tsx
+import { StoryGraph } from '@miadi/ncp-story-studio/graph/react'
+<StoryGraph narrative={narrative} focusedBeatId={id} onBeatClick={setId} />
+```
+
+## Store
+
+```ts
+import { JsonStoryStore } from '@miadi/ncp-story-studio/store/json'
+import { NeonStoryStore } from '@miadi/ncp-story-studio/store/neon'
+
+const store = new JsonStoryStore({ root: '/srv/miadi/ncp-story-projects' })
+await store.init()
+const project = await store.get('catalyst-of-change')
+await store.save({ ...project, document }, { expected_updated_at: project.updated_at })
+```
+
+`expected_updated_at` makes a write conditional. On Neon the guard is part of the statement, so two
+concurrent writers cannot both succeed. On the filesystem it is enforced within one process and is
+best-effort across processes — a filesystem has no atomic compare-and-set.
+
+The JSON provider keeps the document as a plain NCP file (`story.ncp.json`) beside its metadata
+(`project.json`), so exporting a project is copying it.
+
+Story edits (`updateStorybeat`, `reorderStorybeats`, `upsertPlayer`, …) are pure: they return a new
+story and never mutate the one they are given, so undo is keeping the previous value.
+
+## Agents
+
+```ts
+import { runAgentTurn, parseAgentMessage } from '@miadi/ncp-story-studio/agents'
+const response = await runAgentTurn(model, { story, message })
+response.segments  // text and links, ready to render
+response.links     // every link with whether it resolves in this story
+response.provenance// which model answered, and how the story was carried
+```
+
+`AgentModel` is an interface with one method, so the package depends on no vendor SDK. Personas:
+🧠 Mia reads structure, 🌸 Miette reads meaning, 🎨 Ava8 reads tone and musical shape.
+
+## Where the canonical data comes from
+
+`assets/ncp-schema.json`, `assets/terminology.json` and `assets/examples/*.json` are copied from the
+[Narrative Context Protocol](https://github.com/avadisabelle/holisticagnostic-narrative-context-protocol)
+repository (MIT). They are re-synced, with a source path and sha256 stamped into the generated files:
+
+```bash
+npm run sync      # sync-schema + sync-docs
+npm test          # build, then node --test
+```
+
+This package is a consumer of that protocol, never its author. When the schema changes there, the
+generated enums, required lists, and term maps change here — and the stamp says which version is in.

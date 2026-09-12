@@ -1,0 +1,162 @@
+// `@miadi/ncp-story-studio/graph` — the story lattice as geometry. No React,
+// no DOM: a route handler, a test, or an SVG writer can call this.
+import { orderedBeats } from '../schema/index.js'
+import type { Narrative, Storybeat } from '../schema/types.js'
+import { toneRingColors, type ToneRingColors } from './tones.js'
+
+export * from './tones.js'
+
+export interface GraphLayoutOptions {
+  /** Horizontal distance between beat centers. */
+  beatSpacing?: number
+  /** Vertical center of the beat row. */
+  centerY?: number
+  /** Radius of the innermost node circle. */
+  nodeRadius?: number
+  /** Distance between tone rings. */
+  ringGap?: number
+  /** Left and right padding around the beat row. */
+  paddingX?: number
+  /** Total canvas height. */
+  height?: number
+  /** How far a connector bows away from the straight line. */
+  curvature?: number
+  /** Beats alternate above and below the center line by this offset. */
+  stagger?: number
+}
+
+export interface GraphNode {
+  id: string
+  sequence: number
+  appreciation: string
+  narrativeFunction: string
+  title: string
+  summary?: string
+  x: number
+  y: number
+  radius: number
+  /** Ring radii, innermost first: abstraction, spatial, temporal. */
+  ringRadii: [number, number, number]
+  ringColors: ToneRingColors
+  hasTones: boolean
+  perspectiveIds: string[]
+}
+
+export interface GraphLink {
+  id: string
+  fromId: string
+  toId: string
+  /** SVG cubic path from one node to the next. */
+  path: string
+}
+
+export interface GraphLayout {
+  nodes: GraphNode[]
+  links: GraphLink[]
+  width: number
+  height: number
+  centerY: number
+  resolved: Required<GraphLayoutOptions>
+}
+
+const DEFAULTS: Required<GraphLayoutOptions> = {
+  beatSpacing: 320,
+  centerY: 300,
+  nodeRadius: 26,
+  ringGap: 9,
+  paddingX: 140,
+  height: 620,
+  curvature: 0.45,
+  stagger: 0,
+}
+
+function beatTitle(beat: Storybeat): string {
+  const fromFunction = beat.custom_narrative_function ?? beat.narrative_function
+  if (typeof fromFunction === 'string' && fromFunction.length > 0) {
+    return fromFunction.replace(/_/g, ' ')
+  }
+  return `beat ${beat.sequence}`
+}
+
+/** Lay a narrative's beats out as a left-to-right lattice. */
+export function layoutNarrative(narrative: Narrative, options?: GraphLayoutOptions): GraphLayout {
+  const resolved: Required<GraphLayoutOptions> = { ...DEFAULTS, ...options }
+  const beats = orderedBeats(narrative)
+
+  const nodes: GraphNode[] = beats.map((beat, index) => {
+    const x = resolved.paddingX + index * resolved.beatSpacing
+    const staggerDirection = index % 2 === 0 ? -1 : 1
+    const y = resolved.centerY + staggerDirection * resolved.stagger
+    const r1 = resolved.nodeRadius
+    const r2 = r1 + resolved.ringGap
+    const r3 = r2 + resolved.ringGap
+    return {
+      id: beat.id,
+      sequence: beat.sequence,
+      appreciation: beat.appreciation,
+      narrativeFunction: beat.custom_narrative_function ?? beat.narrative_function,
+      title: beatTitle(beat),
+      summary: beat.summary,
+      x,
+      y,
+      radius: r1,
+      ringRadii: [r1, r2, r3],
+      ringColors: toneRingColors(beat.tones),
+      hasTones: beat.tones !== undefined,
+      perspectiveIds: (beat.perspectives ?? []).map((ref) => ref.perspective_id),
+    }
+  })
+
+  const links: GraphLink[] = []
+  for (let index = 0; index < nodes.length - 1; index += 1) {
+    const from = nodes[index] as GraphNode
+    const to = nodes[index + 1] as GraphNode
+    const dx = (to.x - from.x) * resolved.curvature
+    links.push({
+      id: `${from.id}->${to.id}`,
+      fromId: from.id,
+      toId: to.id,
+      path: `M ${from.x + from.ringRadii[2]} ${from.y} C ${from.x + dx} ${from.y}, ${to.x - dx} ${to.y}, ${to.x - to.ringRadii[2]} ${to.y}`,
+    })
+  }
+
+  const lastNode = nodes[nodes.length - 1]
+  const width = lastNode ? lastNode.x + resolved.paddingX : resolved.paddingX * 2
+
+  return { nodes, links, width, height: resolved.height, centerY: resolved.centerY, resolved }
+}
+
+/** Render a layout as a standalone SVG string, for exports and server rendering. */
+export function layoutToSvg(layout: GraphLayout, options?: { background?: string; label?: boolean }): string {
+  const background = options?.background ?? '#020617'
+  const showLabels = options?.label ?? true
+  const parts: string[] = [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${layout.width} ${layout.height}" width="${layout.width}" height="${layout.height}">`,
+    `<rect width="${layout.width}" height="${layout.height}" fill="${background}"/>`,
+  ]
+  for (const link of layout.links) {
+    parts.push(`<path d="${link.path}" fill="none" stroke="#6366f1" stroke-opacity="0.45" stroke-width="2"/>`)
+  }
+  for (const node of layout.nodes) {
+    const [r1, r2, r3] = node.ringRadii
+    parts.push(`<circle cx="${node.x}" cy="${node.y}" r="${r3}" fill="none" stroke="${node.ringColors.temporal}" stroke-opacity="0.7" stroke-width="2"/>`)
+    parts.push(`<circle cx="${node.x}" cy="${node.y}" r="${r2}" fill="none" stroke="${node.ringColors.spatial}" stroke-opacity="0.8" stroke-width="2"/>`)
+    parts.push(`<circle cx="${node.x}" cy="${node.y}" r="${r1}" fill="${node.ringColors.abstraction}" fill-opacity="0.18" stroke="${node.ringColors.abstraction}" stroke-width="2"/>`)
+    parts.push(`<text x="${node.x}" y="${node.y + 5}" text-anchor="middle" font-family="monospace" font-size="14" fill="#e2e8f0">${node.sequence}</text>`)
+    if (showLabels) {
+      parts.push(
+        `<text x="${node.x}" y="${node.y + r3 + 22}" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#94a3b8">${escapeXml(node.title)}</text>`,
+      )
+    }
+  }
+  parts.push('</svg>')
+  return parts.join('\n')
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}

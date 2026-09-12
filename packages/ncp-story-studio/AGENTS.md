@@ -20,34 +20,32 @@ Do not start implementation from this file alone. Review the foundation and brid
 
 ## Packages to Consume
 
-| Package | Version | Purpose |
-|---------|---------|---------|
-| `@miadi/episodic-memory-schema` | 0.1.1 | Episodic memory types & JSON Schema for narrative state |
-| `@miadi/a2a-contracts` | 0.1.1 | HAWK-inspired A2A v2 contract types |
-| `@miadi/tide` | 0.1.4 | Typed client for ironsilk tide runtime |
-| `@miadi/tide-contract` | 0.1.3 | Schema-first Tide API contract |
-| `@miadi/hooks-core` | 0.3.0 | Hook taxonomy, event envelope, validators |
-
-Workspace resolution: pnpm monorepo at `/a/src/Miadi-18/packages/`.
+The version table that stood here was stale by the time it was read. Inspect the sibling manifests
+instead — `skills/miadi-package-truth` states the rule and the one-liner. This package currently
+consumes none of them: `/schema`, `/graph`, `/store` and `/agents` are dependency-free, with `react`
+and `@neondatabase/serverless` as optional peers.
 
 ## Core Components
 
-**To Extract & Publish:**
-- Story NCP Display (graph rendering)
-- Narrative visualization components
-- Schema bridging (NCP ↔ Wampum Narrative Engine)
-- Editor-operator surface integration
+Built (Phase 1 and Phase 2 — see `PHASES.md` and `README.md`):
 
-**Sub-packages (future):**
-- `@miadi/ncp-story-studio/graph` - Story graph visualization
-- `@miadi/ncp-story-studio/schema` - NCP + Wampum schema definitions
-- `@miadi/ncp-story-studio/editor` - Editor operator surface
+- `/schema` — canonical types, zero-dependency validator, the three-dialect reader, completeness
+- `/graph`, `/graph/react` — story-lattice geometry, tone palette, SVG, the React renderer
+- `/store`, `/store/json`, `/store/neon` — story projects over JSON files or Neon Postgres
+- `/agents` — personas, lattice context, the `[[Beat:id|label]]` link protocol
+- `/terminology`, `/fixtures` — the canonical vocabulary and example documents
+
+Later phases (not built): the Wampum belt bridge, the narrative workflow runtime, three-universe
+validation. `PHASES.md` says which phase each belongs to and why.
 
 -----
 Prototype
 -----
 
-`https://github.com/miadisabelle/a1f8409e-1a36-495e-9ac2-84f617e6447c-ncp-story-studio-251125` which should be in `/workspace/repos/miadisabelle/a1f8409e-1a36-495e-9ac2-84f617e6447c-ncp-story-studio-251125` has to be observed as the experience in there really was interesting and has sort of influenced the `../../app/ncp` but we never get somewhere in this app
+`https://github.com/miadisabelle/a1f8409e-1a36-495e-9ac2-84f617e6447c-ncp-story-studio-251125` which should be in `/workspace/repos/miadisabelle/a1f8409e-1a36-495e-9ac2-84f617e6447c-ncp-story-studio-251125` has to be observed: that experience is what `app/ncp` rebuilds from these published modules, with the seed projects observable there.
+
+`app/ncp` now exists: `app/ncp` (projects), `app/ncp/studio/[projectId]` (the studio), and
+`app/api/ncp/*` (projects, validate, terminology, agent).
 
 
 ## Added files to help

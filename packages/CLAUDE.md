@@ -22,6 +22,7 @@ Packages are shared contracts, not app utilities. Breaking a type or export here
 | `ava8-core` | npm | Headless ABC text model, notes↔MIDI, instruments, tempo, swappable glyph cosmology |
 | `ava8-abcjs` | npm | abcjs binding — score rendering and soundfont playback, no React |
 | `ava8-react` | npm | React components and hooks over ava8-core/ava8-abcjs, no radix, no tailwind |
+| `ncp-story-studio` | npm | Narrative Context Protocol: types + validator, dialect reader, story-lattice graph, story-project stores (JSON/Neon), agent link protocol, terminology |
 | `stcbots` | npm | GitHub automation for STC workflow (@stcgoal etc.) |
 | `voice` | npm | Voice capability — Edge-TTS producer, persona/voice map, KV ledger, channel adapter |
 | `voice-client` | npm | HTTP access to `/api/voice/*` — wire envelope, writer/reader token tier, episode binding |
@@ -33,7 +34,7 @@ Packages are shared contracts, not app utilities. Breaking a type or export here
 ## Key Decisions
 
 - `hello-world` and `miette-echo` are scaffolds — not production packages
-- `ncp-story-studio` is spec-only for now (only `AGENTS.md`)
+- `ncp-story-studio` carries the NCP layer for `app/ncp` — subpath exports (`/schema`, `/graph`, `/graph/react`, `/store`, `/store/json`, `/store/neon`, `/agents`, `/terminology`, `/fixtures`) so a server route and a browser bundle each take only what they use. Its enums, canonical `required` lists and term maps are **generated** from the protocol repo by `npm run sync`; never hand-edit `src/schema/generated*.ts` or `src/terminology/generated.ts`
 - Each package builds independently — do not reach across package boundaries without proper imports
 - `ava8-react` is the first package here to ship React components — `react`/`react-dom` are peerDependencies there and it sits behind the `@miadi/ava8` `./react` subpath, so node-only consumers install no React
 - Package dependencies must be grounded in sibling `package.json` files. Inspect `../*/package.json` before adding dependencies, use real `@miadi/*` names, prefer `workspace:*` for local packages, and update `pnpm-lock.yaml` with verification.

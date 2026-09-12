@@ -1,0 +1,118 @@
+{
+  "name": "@miadi/ncp-story-studio",
+  "version": "0.1.0",
+  "description": "Narrative Context Protocol story studio as consumable modules: canonical NCP types and a zero-dependency validator, a headless story-lattice layout with a React renderer, story-project storage providers (JSON files and Neon Postgres), the agent link protocol, and the terminology and example data behind the teaching surface.",
+  "license": "MIT",
+  "author": "Miadi",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schema": {
+      "types": "./dist/schema/index.d.ts",
+      "default": "./dist/schema/index.js"
+    },
+    "./graph": {
+      "types": "./dist/graph/index.d.ts",
+      "default": "./dist/graph/index.js"
+    },
+    "./graph/react": {
+      "types": "./dist/graph/react/index.d.ts",
+      "default": "./dist/graph/react/index.js"
+    },
+    "./store": {
+      "types": "./dist/store/index.d.ts",
+      "default": "./dist/store/index.js"
+    },
+    "./store/json": {
+      "types": "./dist/store/json.d.ts",
+      "default": "./dist/store/json.js"
+    },
+    "./store/neon": {
+      "types": "./dist/store/neon.d.ts",
+      "default": "./dist/store/neon.js"
+    },
+    "./agents": {
+      "types": "./dist/agents/index.d.ts",
+      "default": "./dist/agents/index.js"
+    },
+    "./terminology": {
+      "types": "./dist/terminology/index.d.ts",
+      "default": "./dist/terminology/index.js"
+    },
+    "./fixtures": {
+      "types": "./dist/fixtures/index.d.ts",
+      "default": "./dist/fixtures/index.js"
+    },
+    "./ncp-schema.json": "./assets/ncp-schema.json",
+    "./package.json": "./package.json",
+    "./terminology.json": "./assets/terminology.json"
+  },
+  "files": [
+    "dist",
+    "assets",
+    "rispecs",
+    "README.md",
+    "PHASES.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/ncp-story-studio"
+  },
+  "bugs": {
+    "url": "https://github.com/jgwill/Miadi/issues"
+  },
+  "homepage": "https://github.com/jgwill/Miadi/tree/main/packages/ncp-story-studio",
+  "keywords": [
+    "miadi",
+    "ncp",
+    "narrative-context-protocol",
+    "dramatica",
+    "storyform",
+    "narrative",
+    "story-graph",
+    "react",
+    "headless"
+  ],
+  "scripts": {
+    "sync-schema": "node scripts/sync-canonical-schema.mjs",
+    "sync-docs": "node scripts/sync-canonical-docs.mjs",
+    "sync": "npm run sync-schema && npm run sync-docs",
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm test"
+  },
+  "peerDependencies": {
+    "@neondatabase/serverless": ">=0.9",
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "@neondatabase/serverless": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@neondatabase/serverless": "^1.0.2",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19",
+    "react": "^19",
+    "typescript": "^5.4.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
