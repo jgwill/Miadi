@@ -2,7 +2,8 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { validateNcpDocument } from "@miadi/ncp-story-studio/schema"
 import { StudioClient } from "../../components/studio-client"
-import { resolveStore } from "../../lib/store"
+import { canWrite } from "../../lib/auth"
+import { isProjectId, resolveStore } from "../../lib/store"
 
 export const dynamic = "force-dynamic"
 
@@ -12,11 +13,13 @@ interface PageProps {
 
 export default async function StudioPage({ params }: PageProps) {
   const { projectId } = await params
+  if (!isProjectId(projectId)) notFound()
   const resolved = await resolveStore()
   const project = await resolved.store.get(projectId)
   if (!project) notFound()
 
   const validation = validateNcpDocument(project.document)
+  const writer = await canWrite()
   const readNotes = Array.isArray(project.meta?.read_notes)
     ? (project.meta?.read_notes as string[])
     : []
@@ -32,7 +35,12 @@ export default async function StudioPage({ params }: PageProps) {
             <h1 className="truncate text-xl font-semibold">{project.document.story.title}</h1>
           </div>
           <p className="font-mono text-xs text-muted-foreground">
-            {resolved.store.kind} · {project.read_only || !resolved.writable ? "read-only" : "writable"}
+            {resolved.store.kind} ·{" "}
+            {project.read_only || !resolved.writable
+              ? "read-only store"
+              : writer
+                ? "writable"
+                : "read-only — no writer credential in this browser"}
           </p>
         </div>
       </div>
@@ -41,7 +49,7 @@ export default async function StudioPage({ params }: PageProps) {
         projectId={project.project_id}
         story={project.document.story}
         updatedAt={project.updated_at}
-        editable={resolved.writable && !project.read_only}
+        editable={resolved.writable && !project.read_only && writer}
         initialValidation={validation}
         readNotes={readNotes}
       />

@@ -34,6 +34,9 @@ export function TerminologyPanel() {
     const term = query.trim()
     if (term.length < 2) {
       setHits([])
+      // A debounced fetch may still be in flight from a longer query; its
+      // `finally` is skipped once cancelled, so the spinner is cleared here.
+      setBusy(false)
       return
     }
     let cancelled = false

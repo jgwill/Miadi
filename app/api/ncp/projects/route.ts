@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { validateToken } from "@/lib/api-tokens"
 import { newProject, toProjectId } from "@miadi/ncp-story-studio/store"
 import { readNcp, validateNcpDocument } from "@miadi/ncp-story-studio/schema"
-import { resolveStore, seedFixtures } from "@/app/ncp/lib/store"
+import { isProjectId, resolveStore, seedFixtures } from "@/app/ncp/lib/store"
 
 export const dynamic = "force-dynamic"
 
@@ -50,6 +50,19 @@ export async function POST(request: Request) {
   if (input.document === undefined) {
     return NextResponse.json({ error: "`document` is required (or `seed: true`)" }, { status: 400 })
   }
+  if (input.title !== undefined && typeof input.title !== "string") {
+    return NextResponse.json({ error: "`title` must be a string" }, { status: 400 })
+  }
+  if (input.projectId !== undefined && !isProjectId(input.projectId)) {
+    return NextResponse.json(
+      {
+        error:
+          "`projectId` must be a project id: letters, digits and ._~@+- only, 1-128 characters, " +
+          "starting with a letter or digit",
+      },
+      { status: 400 },
+    )
+  }
 
   let read: ReturnType<typeof readNcp>
   try {
@@ -61,7 +74,7 @@ export async function POST(request: Request) {
     )
   }
 
-  const projectId = toProjectId(input.projectId ?? read.document.story.title ?? read.document.story.id)
+  const projectId = input.projectId ?? toProjectId(read.document.story.title ?? read.document.story.id ?? "story")
   if (await resolved.store.get(projectId)) {
     return NextResponse.json({ error: `project \`${projectId}\` already exists` }, { status: 409 })
   }

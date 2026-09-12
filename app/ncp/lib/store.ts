@@ -22,6 +22,13 @@ import { JsonStoryStore } from "@miadi/ncp-story-studio/store/json"
 import { NeonStoryStore } from "@miadi/ncp-story-studio/store/neon"
 import { readNcp } from "@miadi/ncp-story-studio/schema"
 
+/** A project id must name one project — not a path, and not a rewrite of itself. */
+const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._~@+-]{0,127}$/
+
+export function isProjectId(value: unknown): value is string {
+  return typeof value === "string" && PROJECT_ID.test(value)
+}
+
 export interface ResolvedStore {
   store: StoryStore
   /** Whether this surface can save. */
@@ -80,44 +87,53 @@ export async function loadFixtureProjects(): Promise<StoryProject[]> {
   return projects
 }
 
-let cachedStore: ResolvedStore | undefined
+// The module is compiled once per webpack layer (rsc and action-browser), so a
+// module-level variable would give a server action and a route handler two
+// different stores — two save queues, and a conditional write that cannot see
+// the other one. One process, one store.
+const STORE_KEY = "__miadiNcpStore__"
+type StoreHolder = { [STORE_KEY]?: ResolvedStore }
 
 export async function resolveStore(): Promise<ResolvedStore> {
-  if (cachedStore) return cachedStore
+  const holder = globalThis as unknown as StoreHolder
+  const cached = holder[STORE_KEY]
+  if (cached) return cached
 
+  const resolved = await buildStore()
+  holder[STORE_KEY] = resolved
+  return resolved
+}
+
+async function buildStore(): Promise<ResolvedStore> {
   const connectionString = process.env.NCP_DATABASE_URL
   if (connectionString) {
     const store = new NeonStoryStore({ connectionString })
-    cachedStore = {
+    return {
       store,
       writable: true,
       description: `Neon Postgres — ${store.location}`,
       configuredBy: "NCP_DATABASE_URL",
     }
-    return cachedStore
   }
 
   const root = process.env.NCP_STORY_ROOT
   if (root) {
     const store = new JsonStoryStore({ root })
     await store.init()
-    cachedStore = {
+    return {
       store,
       writable: true,
       description: `JSON files — ${store.location}`,
       configuredBy: "NCP_STORY_ROOT",
     }
-    return cachedStore
   }
 
-  const store = new MemoryStoryStore(await loadFixtureProjects())
-  cachedStore = {
-    store,
+  return {
+    store: new MemoryStoryStore(await loadFixtureProjects()),
     writable: false,
     description: "Bundled examples, read-only. Set NCP_STORY_ROOT or NCP_DATABASE_URL to author.",
     configuredBy: "NCP_STORY_ROOT or NCP_DATABASE_URL",
   }
-  return cachedStore
 }
 
 /** Seed a writable store with the bundled examples it does not already hold. */

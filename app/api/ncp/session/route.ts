@@ -1,0 +1,54 @@
+import { NextResponse } from "next/server"
+import { bearerToken, isReaderToken, isWriterToken } from "@/lib/api-tokens"
+import { NCP_SESSION_COOKIE } from "@/app/ncp/lib/auth"
+
+export const dynamic = "force-dynamic"
+
+/**
+ * Exchange a bearer token for an HttpOnly cookie, so the studio's server actions
+ * can check the same credential the REST routes check. The token never reaches
+ * page HTML or client JavaScript.
+ */
+export async function POST(request: Request) {
+  const token = bearerToken(request)
+  if (!isReaderToken(token)) {
+    return NextResponse.json({ error: "a reader or writer token is required" }, { status: 401 })
+  }
+  const tier = isWriterToken(token) ? "writer" : "reader"
+  const response = NextResponse.json({ tier })
+  response.cookies.set({
+    name: NCP_SESSION_COOKIE,
+    value: token as string,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: new URL(request.url).protocol === "https:",
+    path: "/",
+    maxAge: 60 * 60 * 12,
+  })
+  return response
+}
+
+/** Forget the credential in this browser. */
+export async function DELETE(request: Request) {
+  const response = NextResponse.json({ tier: null })
+  response.cookies.set({
+    name: NCP_SESSION_COOKIE,
+    value: "",
+    httpOnly: true,
+    sameSite: "lax",
+    secure: new URL(request.url).protocol === "https:",
+    path: "/",
+    maxAge: 0,
+  })
+  return response
+}
+
+/** What this browser currently carries. */
+export async function GET(request: Request) {
+  const cookieHeader = request.headers.get("cookie") ?? ""
+  const match = cookieHeader.split(/;\s*/).find((part) => part.startsWith(`${NCP_SESSION_COOKIE}=`))
+  const token = match ? decodeURIComponent(match.slice(NCP_SESSION_COOKIE.length + 1)) : null
+  return NextResponse.json({
+    tier: isWriterToken(token) ? "writer" : isReaderToken(token) ? "reader" : null,
+  })
+}

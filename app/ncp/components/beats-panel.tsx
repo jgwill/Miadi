@@ -14,7 +14,8 @@ import { TONE_COLORS, TONE_FALLBACK } from "@miadi/ncp-story-studio/graph"
 
 export interface BeatEdit {
   beatId: string
-  patch: Partial<Omit<Storybeat, "id">>
+  /** `tones: null` clears the tone object. */
+  patch: Partial<Omit<Storybeat, "id">> & { tones?: Storybeat["tones"] | null }
 }
 
 interface Props {
@@ -153,6 +154,25 @@ export function BeatsPanel({
                     />
                   </label>
                   <label className="text-sm">
+                    <span className="text-muted-foreground">Sequence</span>
+                    <input
+                      type="number"
+                      min={1}
+                      step={1}
+                      disabled={!editable}
+                      value={beat.sequence}
+                      onChange={(event) => {
+                        const next = Number.parseInt(event.target.value, 10)
+                        if (Number.isInteger(next)) onEdit({ beatId: beat.id, patch: { sequence: next } })
+                      }}
+                      className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 disabled:opacity-70"
+                    />
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      Numbers this beat inside its own series — a throughline&apos;s signposts, or its
+                      progressions.
+                    </span>
+                  </label>
+                  <label className="text-sm">
                     <span className="text-muted-foreground">Appreciation</span>
                     <select
                       disabled={!editable}
@@ -207,19 +227,24 @@ export function BeatsPanel({
                           <select
                             disabled={!editable}
                             value={beat.tones?.[axis] ?? ""}
-                            onChange={(event) =>
+                            onChange={(event) => {
+                              // Only the chosen axis is written — the other two
+                              // are the author's to say, not this form's to
+                              // invent. Clearing the last one removes the tone
+                              // object rather than leaving an empty value the
+                              // schema has no room for.
+                              const next = {
+                                abstraction: beat.tones?.abstraction,
+                                spatial: beat.tones?.spatial,
+                                temporal: beat.tones?.temporal,
+                                [axis]: event.target.value || undefined,
+                              }
+                              const anySet = Object.values(next).some((value) => typeof value === "string")
                               onEdit({
                                 beatId: beat.id,
-                                patch: {
-                                  tones: {
-                                    abstraction: beat.tones?.abstraction ?? "situation",
-                                    spatial: beat.tones?.spatial ?? "potential",
-                                    temporal: beat.tones?.temporal ?? "expression",
-                                    [axis]: event.target.value,
-                                  } as Storybeat["tones"],
-                                },
+                                patch: { tones: anySet ? (next as Storybeat["tones"]) : null },
                               })
-                            }
+                            }}
                             className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 disabled:opacity-70"
                           >
                             <option value="">— unset —</option>

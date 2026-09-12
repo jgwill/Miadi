@@ -2,6 +2,8 @@ import { NextResponse } from "next/server"
 import Anthropic from "@anthropic-ai/sdk"
 import { validateToken } from "@/lib/api-tokens"
 import {
+  DEFAULT_PERSONA_ORDER,
+  PERSONAS,
   buildLatticeContext,
   buildSystemInstruction,
   runAgentTurn,
@@ -9,7 +11,7 @@ import {
   type AgentTurn,
   type PersonaId,
 } from "@miadi/ncp-story-studio/agents"
-import { resolveStore } from "@/app/ncp/lib/store"
+import { isProjectId, resolveStore } from "@/app/ncp/lib/store"
 
 export const dynamic = "force-dynamic"
 
@@ -63,6 +65,12 @@ class AnthropicAgentModel implements AgentModel {
 }
 
 export async function POST(request: Request) {
+  // Even a dry run answers whether a project exists and returns the persona
+  // instruction, so it sits behind the reader tier like every other read here.
+  if (!validateToken(request)) {
+    return NextResponse.json({ error: "reader token required" }, { status: 401 })
+  }
+
   let body: unknown
   try {
     body = await request.json()
@@ -77,9 +85,16 @@ export async function POST(request: Request) {
     dryRun?: boolean
   }
 
-  if (!input.projectId || !input.message) {
-    return NextResponse.json({ error: "`projectId` and `message` are required" }, { status: 400 })
+  if (typeof input.projectId !== "string" || typeof input.message !== "string" || input.message.trim().length === 0) {
+    return NextResponse.json({ error: "`projectId` and `message` are required strings" }, { status: 400 })
   }
+  if (!isProjectId(input.projectId)) {
+    return NextResponse.json({ error: `no project \`${input.projectId}\`` }, { status: 404 })
+  }
+  const personas = (Array.isArray(input.personas) ? input.personas : DEFAULT_PERSONA_ORDER).filter(
+    (persona): persona is PersonaId => typeof persona === "string" && persona in PERSONAS,
+  )
+  const roster = personas.length > 0 ? personas : DEFAULT_PERSONA_ORDER
 
   const resolved = await resolveStore()
   const project = await resolved.store.get(input.projectId)
@@ -90,7 +105,7 @@ export async function POST(request: Request) {
 
   if (!wantsLive || !live.ok) {
     const context = buildLatticeContext(project.document.story)
-    const system = buildSystemInstruction(input.personas)
+    const system = buildSystemInstruction(roster)
     const explanation = wantsLive && !live.ok ? ` A live call was asked for but ${live.reason}.` : ""
     return NextResponse.json({
       text:
@@ -115,7 +130,7 @@ export async function POST(request: Request) {
       story: project.document.story,
       message: input.message,
       history: input.history,
-      personas: input.personas,
+      personas: roster,
     })
     return NextResponse.json({
       text: response.text,

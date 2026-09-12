@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { validateToken } from "@/lib/api-tokens"
 import { toNcpDocument, validateNcpDocument, type Story } from "@miadi/ncp-story-studio/schema"
-import { resolveStore } from "@/app/ncp/lib/store"
+import { isProjectId, resolveStore } from "@/app/ncp/lib/store"
 
 export const dynamic = "force-dynamic"
 
@@ -15,6 +15,7 @@ export async function GET(request: Request, { params }: RouteContext) {
     return NextResponse.json({ error: "reader token required" }, { status: 401 })
   }
   const { projectId } = await params
+  if (!isProjectId(projectId)) return NextResponse.json({ error: `no project \`${projectId}\`` }, { status: 404 })
   const resolved = await resolveStore()
   const project = await resolved.store.get(projectId)
   if (!project) return NextResponse.json({ error: `no project \`${projectId}\`` }, { status: 404 })
@@ -40,6 +41,7 @@ export async function PUT(request: Request, { params }: RouteContext) {
     return NextResponse.json({ error: "writer token required" }, { status: 401 })
   }
   const { projectId } = await params
+  if (!isProjectId(projectId)) return NextResponse.json({ error: `no project \`${projectId}\`` }, { status: 404 })
   const resolved = await resolveStore()
   if (!resolved.writable) {
     return NextResponse.json({ error: `this store is read-only; set ${resolved.configuredBy}` }, { status: 409 })
@@ -57,11 +59,17 @@ export async function PUT(request: Request, { params }: RouteContext) {
   const input = (body ?? {}) as { story?: Story; expected_updated_at?: string }
   if (!input.story) return NextResponse.json({ error: "`story` is required" }, { status: 400 })
 
+  // A story that was already invalid when it arrived stays editable: the write
+  // is refused only for errors this edit introduces. The pre-existing ones come
+  // back in the response so nobody has to wonder whether they were noticed.
   const document = toNcpDocument(input.story)
-  const validation = validateNcpDocument(document)
-  if (!validation.valid) {
+  const before = validateNcpDocument(existing.document)
+  const after = validateNcpDocument(document)
+  const known = new Set(before.errors.map((issue) => `${issue.code}@${issue.path}`))
+  const introduced = after.errors.filter((issue) => !known.has(`${issue.code}@${issue.path}`))
+  if (introduced.length > 0) {
     return NextResponse.json(
-      { error: "the story has structural errors", issues: validation.errors },
+      { error: "this edit introduces structural errors", issues: introduced },
       { status: 422 },
     )
   }
@@ -71,7 +79,11 @@ export async function PUT(request: Request, { params }: RouteContext) {
       { ...existing, document },
       input.expected_updated_at ? { expected_updated_at: input.expected_updated_at } : undefined,
     )
-    return NextResponse.json({ project_id: saved.project_id, updated_at: saved.updated_at })
+    return NextResponse.json({
+      project_id: saved.project_id,
+      updated_at: saved.updated_at,
+      preexisting_errors: after.errors.length,
+    })
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     const conflict = error instanceof Error && error.name === "StoryStoreConflictError"
@@ -84,6 +96,7 @@ export async function DELETE(request: Request, { params }: RouteContext) {
     return NextResponse.json({ error: "writer token required" }, { status: 401 })
   }
   const { projectId } = await params
+  if (!isProjectId(projectId)) return NextResponse.json({ error: `no project \`${projectId}\`` }, { status: 404 })
   const resolved = await resolveStore()
   if (!resolved.writable) {
     return NextResponse.json({ error: `this store is read-only; set ${resolved.configuredBy}` }, { status: 409 })

@@ -1,7 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useTransition } from "react"
 import type { MessageSegment } from "@miadi/ncp-story-studio/agents"
+import { askAgent } from "../lib/actions"
 
 interface Turn {
   role: "user" | "agent"
@@ -19,44 +20,36 @@ interface Props {
 export function AgentPanel({ projectId, onOpenElement }: Props) {
   const [turns, setTurns] = useState<Turn[]>([])
   const [message, setMessage] = useState("")
-  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [dryRun, setDryRun] = useState(true)
+  const [busy, startTransition] = useTransition()
 
-  const send = async () => {
+  // The turn runs as a server action, so it carries the same credential the
+  // saves carry and the browser never holds a token.
+  const send = () => {
     const text = message.trim()
     if (text.length === 0) return
-    setBusy(true)
     setError(null)
     const history = turns.map((turn) => ({ role: turn.role, content: turn.content }))
     setTurns((current) => [...current, { role: "user", content: text }])
     setMessage("")
-    try {
-      const response = await fetch("/api/ncp/agent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId, message: text, history, dryRun }),
-      })
-      const payload = await response.json()
-      if (!response.ok) {
-        setError(payload.error ?? `The agent route answered ${response.status}.`)
+    startTransition(async () => {
+      const result = await askAgent({ projectId, message: text, history, live: !dryRun })
+      if (!result.ok || !result.data) {
+        setError(result.error ?? "The agent could not answer.")
         return
       }
       setTurns((current) => [
         ...current,
         {
           role: "agent",
-          content: payload.text,
-          segments: payload.segments,
-          unresolved: payload.unresolved,
-          provenance: payload.provenance,
+          content: result.data!.text,
+          segments: result.data!.segments,
+          unresolved: result.data!.unresolved,
+          provenance: result.data!.provenance,
         },
       ])
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   return (
@@ -132,7 +125,7 @@ export function AgentPanel({ projectId, onOpenElement }: Props) {
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey) {
               event.preventDefault()
-              void send()
+              send()
             }
           }}
           placeholder="What does the first signpost do to the relationship?"
@@ -140,7 +133,7 @@ export function AgentPanel({ projectId, onOpenElement }: Props) {
         />
         <button
           type="button"
-          onClick={() => void send()}
+          onClick={send}
           disabled={busy || message.trim().length === 0}
           className="mt-2 w-full rounded bg-foreground px-3 py-1.5 text-sm text-background disabled:opacity-50"
         >

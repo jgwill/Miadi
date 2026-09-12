@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { storyCompleteness, validateNcpDocument } from "@miadi/ncp-story-studio/schema"
 import { NewProjectPanel } from "./components/new-project-panel"
+import { canWrite } from "./lib/auth"
 import { fixtureFilesPresent, resolveStore } from "./lib/store"
 
 export const dynamic = "force-dynamic"
@@ -18,6 +19,7 @@ export default async function NcpIndexPage() {
   const resolved = await resolveStore()
   const summaries = await resolved.store.list()
   const examplesOnDisk = await fixtureFilesPresent()
+  const writer = await canWrite()
 
   const rows = await Promise.all(
     summaries.map(async (summary) => {
@@ -56,12 +58,12 @@ export default async function NcpIndexPage() {
             </div>
             <span
               className={`rounded px-2 py-1 font-mono text-xs ${
-                resolved.writable
+                resolved.writable && writer
                   ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                   : "bg-amber-500/15 text-amber-700 dark:text-amber-400"
               }`}
             >
-              {resolved.writable ? "writable" : "read-only"}
+              {!resolved.writable ? "read-only store" : writer ? "writable" : "read-only — no credential"}
             </span>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
@@ -70,7 +72,14 @@ export default async function NcpIndexPage() {
           </p>
         </section>
 
-        <NewProjectPanel writable={resolved.writable} configuredBy={resolved.configuredBy} />
+        <NewProjectPanel
+          writable={resolved.writable && writer}
+          configuredBy={
+            resolved.writable
+              ? "a writer credential in this browser (POST /api/ncp/session with the writer token)"
+              : resolved.configuredBy
+          }
+        />
 
         <section className="mt-8">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">

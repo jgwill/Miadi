@@ -34,7 +34,6 @@ const nextConfig = {
   transpilePackages: [
     '@miadi/inquiry-weave',
     '@miadi/episodic-memory-schema',
-    '@miadi/ncp-story-studio',
   ],
 
 }

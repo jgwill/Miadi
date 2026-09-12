@@ -31,6 +31,18 @@ rendering graph and beat editor, an edit saved from the browser through a server
 `story.ncp.json` on disk, a conditional `PUT` accepted and a stale one refused with 409, an
 unauthenticated write refused with 401.
 
+Two adversarial reviews ran against this work — one on the package, one on `app/ncp`. They
+returned 18 and 14 findings. All are fixed; the package half carries a regression test per finding
+(`test/review-findings.test.mjs`), and the surface half was re-verified by request:
+
+```bash
+# a server action without the credential is refused, and with it is allowed
+curl -X POST /api/ncp/session -H "Authorization: Bearer $MIADI_API_TOKEN_WRITER" -c jar.txt
+# a story that arrived invalid stays editable; an edit that adds an error does not
+curl -X PUT /api/ncp/projects/shawshank-redemption ...   # 200, preexisting_errors: 19
+# a server action and a REST PUT racing on the same version: one wins, one conflicts
+```
+
 ## Phase 1 — vocabulary and data · **built**
 
 Goal: one NCP type surface everyone can produce compatible data against, and a viewer in

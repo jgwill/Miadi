@@ -1,5 +1,6 @@
 "use client"
 
+import { useRouter } from "next/navigation"
 import { useCallback, useMemo, useState, useTransition } from "react"
 import {
   orderedBeats,
@@ -18,7 +19,6 @@ import {
   addStorybeat,
   removeElement,
   removeStorybeat,
-  reorderStorybeats,
   updateStorybeat,
   upsertDynamicSafe,
   upsertPerspective,
@@ -56,18 +56,32 @@ interface Props {
   readNotes: string[]
 }
 
+/** Two beats belong to the same series when they answer to the same perspectives. */
+function sameScope(a: { perspectives?: { perspective_id: string }[] }, b: { perspectives?: { perspective_id: string }[] }): boolean {
+  const key = (beat: { perspectives?: { perspective_id: string }[] }) =>
+    (beat.perspectives ?? [])
+      .map((ref) => ref.perspective_id)
+      .sort()
+      .join("+")
+  return key(a) === key(b)
+}
+
 export function StudioClient({ projectId, story, updatedAt, editable, initialValidation, readNotes }: Props) {
+  const router = useRouter()
   const [current, setCurrent] = useState<Story>(story)
   const [saved, setSaved] = useState<Story>(story)
   const [stamp, setStamp] = useState(updatedAt)
   const [view, setView] = useState<View>("overview")
   const [focusedBeatId, setFocusedBeatId] = useState<string | null>(null)
-  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null)
+  const [message, setMessage] = useState<{ kind: "ok" | "warn" | "error"; text: string } | null>(null)
+  const [conflict, setConflict] = useState(false)
   const [pending, startTransition] = useTransition()
 
   const narrative = primaryNarrative(current)
   const narrativeId = narrative?.id
-  const dirty = useMemo(() => JSON.stringify(current) !== JSON.stringify(saved), [current, saved])
+  // Every edit returns a new story object, so identity is the honest test —
+  // and it costs nothing on a 97-beat document.
+  const dirty = current !== saved
   const validation = useMemo(
     () => (dirty ? validateNcpDocument(toNcpDocument(current)) : initialValidation),
     [current, dirty, initialValidation],
@@ -110,31 +124,49 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
     setFocusedBeatId(id)
   }, [narrative, narrativeId])
 
+  /**
+   * Move a beat within its own series. A beat's sequence numbers a series — one
+   * throughline's signposts, or its progressions — so renumbering the whole
+   * narrative would destroy that numbering wherever it is not a single 1..n run
+   * (the Shawshank export is exactly that case). Two beats of the same series
+   * swap their sequence numbers; nothing else moves.
+   */
   const moveBeat = useCallback(
     (beatId: string, direction: -1 | 1) => {
       if (!narrative || !narrativeId) return
-      const ids = orderedBeats(narrative).map((beat) => beat.id)
-      const index = ids.indexOf(beatId)
-      const target = index + direction
-      if (index === -1 || target < 0 || target >= ids.length) return
-      const next = [...ids]
-      next[index] = ids[target] as string
-      next[target] = beatId
-      setCurrent((story) => reorderStorybeats(story, narrativeId, next))
+      const beats = narrative.subtext.storybeats
+      const beat = beats.find((candidate) => candidate.id === beatId)
+      if (!beat) return
+      const series = beats
+        .filter((candidate) => candidate.appreciation === beat.appreciation && sameScope(candidate, beat))
+        .sort((a, b) => a.sequence - b.sequence)
+      const index = series.findIndex((candidate) => candidate.id === beatId)
+      const neighbour = series[index + direction]
+      if (!neighbour) return
+      setCurrent((story) => {
+        const swapped = updateStorybeat(story, narrativeId, beat.id, { sequence: neighbour.sequence })
+        return updateStorybeat(swapped, narrativeId, neighbour.id, { sequence: beat.sequence })
+      })
     },
     [narrative, narrativeId],
   )
 
-  const save = () => {
+  const save = (force = false) => {
     startTransition(async () => {
-      const result = await saveStory({ projectId, story: current, expectedUpdatedAt: stamp })
+      const result = await saveStory({ projectId, story: current, expectedUpdatedAt: stamp, force })
       if (result.ok && result.data) {
         setSaved(current)
         setStamp(result.data.updatedAt)
-        setMessage({ kind: "ok", text: `Saved at ${result.data.updatedAt.slice(11, 19)}.` })
+        setConflict(false)
+        setMessage({
+          kind: result.note ? "warn" : "ok",
+          text: result.note ?? `Saved at ${result.data.updatedAt.slice(11, 19)}.`,
+        })
         return
       }
-      setMessage({ kind: "error", text: result.error ?? "Could not save." })
+      const error = result.error ?? "Could not save."
+      setConflict(error.includes("changed since it was read"))
+      setMessage({ kind: "error", text: error })
     })
   }
 
@@ -178,16 +210,36 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
                 className={`font-mono text-xs ${
                   message.kind === "ok"
                     ? "text-emerald-600 dark:text-emerald-400"
-                    : "text-red-600 dark:text-red-400"
+                    : message.kind === "warn"
+                      ? "text-amber-700 dark:text-amber-400"
+                      : "text-red-600 dark:text-red-400"
                 }`}
               >
                 {message.text}
               </span>
             ) : null}
+            {conflict ? (
+              <span className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => router.refresh()}
+                  className="rounded border border-border px-2 py-1 text-xs"
+                >
+                  Reload theirs
+                </button>
+                <button
+                  type="button"
+                  onClick={() => save(true)}
+                  className="rounded border border-amber-500 px-2 py-1 text-xs text-amber-700 dark:text-amber-400"
+                >
+                  Save mine anyway
+                </button>
+              </span>
+            ) : null}
             {editable ? (
               <button
                 type="button"
-                onClick={save}
+                onClick={() => save()}
                 disabled={!dirty || pending}
                 className="rounded bg-foreground px-3 py-1.5 text-sm text-background disabled:opacity-40"
               >
