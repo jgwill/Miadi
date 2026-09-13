@@ -86,6 +86,14 @@ class TerminalContext:
     pid: int
     cwd: str
     tmux_pane: str  # "%42"
+    # The human-readable half of a pane's identity. A pane id is an address, not
+    # a name: "%42" tells an operator nothing about which session it belongs to,
+    # so the cockpit had to guess between identical-looking rows. tmux already
+    # knows both names; collecting them costs no extra round-trip because
+    # ContextEngine asks the same `display-message` that reads pid/cwd/active.
+    # Default "" (never None) so every consumer tests one falsy shape.
+    session_name: str
+    window_name: str
     domain_id: str | None
     domain_confidence: int
     recent_commands: list[str] = field(default_factory=list)
@@ -104,10 +112,17 @@ class TerminalContext:
         recent_commands: list[str] | None = None,
         is_active: bool = False,
         captured_at: str | None = None,
+        # Appended, never inserted: `ironsilk` is published, and shifting the
+        # existing parameters would silently rebind a positional caller's
+        # domain_id to a session name.
+        session_name: str = "",
+        window_name: str = "",
     ) -> None:
         self.pid = pid
         self.cwd = cwd
         self.tmux_pane = tmux_pane
+        self.session_name = session_name
+        self.window_name = window_name
         self.domain_id = domain_id
         self.domain_confidence = domain_confidence
         self.recent_commands = recent_commands or []
@@ -170,6 +185,8 @@ class ContextSnapshot:
             "terminals": [
                 {
                     "tmux_pane": t.tmux_pane,
+                    "session_name": t.session_name,
+                    "window_name": t.window_name,
                     "pid": t.pid,
                     "cwd": t.cwd,
                     "domain_id": t.domain_id,

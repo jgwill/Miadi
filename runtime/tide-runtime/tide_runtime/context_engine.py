@@ -103,6 +103,9 @@ def _dict_to_snapshot(raw: dict) -> "ContextSnapshot":
             pid=t["pid"],
             cwd=t["cwd"],
             tmux_pane=t["tmux_pane"],
+            # Snapshots written before these fields existed simply lack them.
+            session_name=t.get("session_name", ""),
+            window_name=t.get("window_name", ""),
             domain_id=t.get("domain_id"),
             domain_confidence=t.get("domain_confidence", 0),
             recent_commands=t.get("recent_commands", []),
@@ -180,18 +183,30 @@ class ContextEngine:
             return []
 
     def _get_pane_info(self, pane_id: str) -> dict | None:
-        """Get pid, cwd, and is_active for a pane."""
+        """Get pid, cwd, is_active, and the session/window names for a pane.
+
+        The two names are appended to the format string this call ALREADY makes,
+        so they cost nothing: one tmux round-trip per pane before, one after.
+        They are the only human-readable identity a pane has — the cockpit used
+        to render a bare "%42" and leave the operator guessing which of several
+        identical rows to open.
+
+        `maxsplit=4` matters: a window name is user-set and may itself contain
+        "|", and it is the LAST field, so capping the split lets it keep any
+        separator it carries instead of losing everything after the first one.
+        """
         try:
             result = subprocess.run(
                 [
                     "tmux", "display-message", "-p", "-t", pane_id,
-                    "#{pane_pid}|#{pane_current_path}|#{pane_active}",
+                    "#{pane_pid}|#{pane_current_path}|#{pane_active}"
+                    "|#{session_name}|#{window_name}",
                 ],
                 capture_output=True,
                 text=True,
                 timeout=1,
             )
-            parts = result.stdout.strip().split("|")
+            parts = result.stdout.strip().split("|", 4)
             if len(parts) < 3:
                 return None
             pid_str, cwd, active = parts[0], parts[1], parts[2]
@@ -199,6 +214,11 @@ class ContextEngine:
                 "pid": int(pid_str) if pid_str.isdigit() else -1,
                 "cwd": cwd,
                 "is_active": active == "1",
+                # A tmux too old to know these formats, or a truncated reply,
+                # degrades to "" rather than failing the whole pane — a pane
+                # without a title is still a pane worth showing.
+                "session_name": parts[3] if len(parts) > 3 else "",
+                "window_name": parts[4] if len(parts) > 4 else "",
             }
         except (subprocess.TimeoutExpired, FileNotFoundError, OSError, ValueError):
             return None
@@ -213,6 +233,8 @@ class ContextEngine:
             pid=info["pid"],
             cwd=info["cwd"],
             tmux_pane=pane_id,
+            session_name=info.get("session_name", ""),
+            window_name=info.get("window_name", ""),
             domain_id=match.domain_id if match else None,
             domain_confidence=match.confidence if match else 0,
             recent_commands=self.get_recent_commands(pane_id),
