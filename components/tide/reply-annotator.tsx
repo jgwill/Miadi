@@ -36,6 +36,37 @@ interface Exported {
   doc: string
   review: string
   count: number
+  /** mark only: how many records received the author (1 on the normal path) */
+  stamped?: number
+}
+
+/** Who the marks are by — required by the mark route unless the request carries a tailnet identity. */
+interface Author {
+  id: string
+  name: string
+}
+
+const AUTHOR_KEY = "tide.annotate.author"
+
+function loadAuthor(): Author {
+  try {
+    const raw = typeof window !== "undefined" ? window.localStorage.getItem(AUTHOR_KEY) : null
+    if (raw) {
+      const a = JSON.parse(raw) as Partial<Author>
+      if (typeof a.id === "string" && typeof a.name === "string") return { id: a.id, name: a.name }
+    }
+  } catch {
+    // storage blocked or unreadable — start empty
+  }
+  return { id: "", name: "" }
+}
+
+function saveAuthor(a: Author) {
+  try {
+    window.localStorage.setItem(AUTHOR_KEY, JSON.stringify(a))
+  } catch {
+    // per-viewer convenience only
+  }
 }
 
 interface Delivered {
@@ -80,6 +111,10 @@ export function ReplyAnnotator({ paneId, accent }: { paneId: string; accent: str
   const [fetching, setFetching] = useState(false)
   const [fetchError, setFetchError] = useState<string | null>(null)
 
+  const [author, setAuthorState] = useState<Author>(loadAuthor)
+  const setAuthor = (a: Author) => { setAuthorState(a); saveAuthor(a) }
+  const authorReady = author.id.trim().length > 0 && author.name.trim().length > 0
+
   const [selected, setSelected] = useState<number | null>(null)
   const [note, setNote] = useState("")
   const [kind, setKind] = useState<Kind>("comment")
@@ -121,9 +156,10 @@ export function ReplyAnnotator({ paneId, accent }: { paneId: string; accent: str
     if (selected === null && !quote) return
     setMarking(true); setMarkError(null); setDelivered(null)
     try {
+      const who = authorReady ? { author: { id: author.id.trim(), name: author.name.trim() } } : {}
       const body = quote
-        ? { doc: fetched.doc, quote, text: note, kind }
-        : { doc: fetched.doc, block: selected, text: note }
+        ? { doc: fetched.doc, quote, text: note, kind, ...who }
+        : { doc: fetched.doc, block: selected, text: note, ...who }
       setReview(await post<Exported>("/api/tide/annotate/mark", body))
       setNote(""); setQuote(null); setKind("comment")
     } catch (e) {
@@ -131,7 +167,7 @@ export function ReplyAnnotator({ paneId, accent }: { paneId: string; accent: str
     } finally {
       setMarking(false)
     }
-  }, [fetched, note, selected, quote, kind])
+  }, [fetched, note, selected, quote, kind, author, authorReady])
 
   const deliverIt = useCallback(async () => {
     if (!fetched || !review || review.count === 0) return
@@ -196,6 +232,28 @@ export function ReplyAnnotator({ paneId, accent }: { paneId: string; accent: str
               )}
               <button onClick={useSelection} className="tide-ann__btn" style={{ padding: "2px 8px", fontSize: 10 }}>use selected words</button>
               {quote && <button onClick={() => setQuote(null)} className="tide-ann__btn" style={{ padding: "2px 8px", fontSize: 10 }}>clear quote</button>}
+            </div>
+            {/* Who the mark is by. The route derives it from a tailnet identity
+                when there is one; over any other path these two fields are it.
+                Remembered per browser, never sent anywhere but the mark. */}
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6, flexWrap: "wrap" }}>
+              <span style={{ fontSize: 10, color: "#959595" }}>by</span>
+              <input
+                value={author.id}
+                onChange={e => setAuthor({ ...author, id: e.target.value })}
+                placeholder="id (william@gaia)"
+                className="tide-ann__note"
+                style={{ width: 160, padding: "4px 8px", fontSize: 11, resize: "none" }}
+                spellCheck={false}
+              />
+              <input
+                value={author.name}
+                onChange={e => setAuthor({ ...author, name: e.target.value })}
+                placeholder="name"
+                className="tide-ann__note"
+                style={{ width: 120, padding: "4px 8px", fontSize: 11, resize: "none" }}
+              />
+              {!authorReady && <span style={{ fontSize: 10, color: accent }}>needed unless you arrive by tailnet</span>}
             </div>
             <textarea
               value={note}

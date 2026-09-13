@@ -196,8 +196,16 @@ The web leg of the plannotator review loop that `tan <pane>` runs in a terminal.
 `plannotator-tui` — no resolution or delivery logic of its own, so the two clients cannot drift.
 Marks land in plannotator's store keyed by the vessel document, so a review begun in the browser
 can be finished in the terminal TUI and the other way round. A block mark is always a comment;
-`looks_good` / `delete` need a quote (plannotator-tui 0.6.0). tmux only. `deliver` carries the
-steer route's writer gate and answers a pane-guard refusal as `held`, not an error.
+`looks_good` / `delete` need a quote (plannotator-tui 0.6.0). tmux only.
+
+Second pass (2026-09-12, Mia's marks, Episode 339): a vessel remembers the pane it was fetched
+from (`source.json`) and `deliver` refuses any other pane, or a document with no source identity;
+every mark made here carries `author` (a stable principal id) and `author_name` — required in
+`mark()`, derived from a tailnet identity by the route when there is one — while marks made
+earlier or in the TUI stay unattributed. Gates: `resolve` and `mark` are writer-tier
+(`requireMiadiAuth({ write: true })`, as `/api/tide/peek`); `deliver` additionally needs the writer
+token or a tailnet identity, as `/api/tide/steer`, and answers a pane-guard refusal as `held`, not
+an error. Proven in `tests/annotate-routes.test.mjs` and `test/annotate-deliver.test.ts`.
 
 Resolution: `PLANNOTATOR_TMUX_REVIEW_SCRIPT` → the gaia path above; `PLANNOTATOR_TUI_BIN` →
 `which plannotator-tui` → `~/.cargo/bin/plannotator-tui` (the Next server's PATH lacks cargo's

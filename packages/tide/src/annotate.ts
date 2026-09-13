@@ -17,12 +17,24 @@
 // other way round. Measured 2026-09-12 on gaia: `--annotate-block`,
 // `--annotate` and `--export` all return 0 from a process with no TTY.
 //
+// Second pass, 2026-09-12, from Mia's marks on the first account (Episode 339):
+//   • A vessel remembers the pane it was fetched from (`source.json`), and
+//     deliver() refuses any other pane. Root containment and the pane guard
+//     never bound a document to its source, and the script's `--from-file` leg
+//     skips agent resolution — so before this, a reply read from pane A could
+//     be pasted into pane B by anyone holding the writer token.
+//   • Every mark made through this module carries a stable principal id and a
+//     readable name (`author` / `author_name` on the record — both fields exist
+//     in plannotator-tui 0.6.0's struct and survive export and further marks).
+//     Marks made earlier, or in the terminal TUI, stay unattributed; nothing
+//     here assigns an author after the fact.
+//
 // Ref: jgwill/gaia#80 · foundations/annotation-as-coordination/
 
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
-import { mkdir, readdir, readFile, realpath } from "node:fs/promises"
-import { dirname, isAbsolute, join, relative, resolve } from "node:path"
+import { mkdir, readdir, readFile, realpath, writeFile } from "node:fs/promises"
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path"
 import { homedir } from "node:os"
 import { randomBytes } from "node:crypto"
 import { TideError } from "./errors"
@@ -34,8 +46,12 @@ export const REVIEW_SCRIPT_ENV = "PLANNOTATOR_TMUX_REVIEW_SCRIPT"
 /** The script's own override for where run vessels live. Same name, same meaning. */
 export const VESSEL_ROOT_ENV = "PLANNOTATOR_TMUX_REVIEW_DIR"
 export const PLANNOTATOR_BIN_ENV = "PLANNOTATOR_TUI_BIN"
+/** Where plannotator-tui keeps its records; override for tests. */
+export const STORE_ROOT_ENV = "PLANNOTATOR_STORE_DIR"
 /** Web-made runs sit under `<root>/web/<stamp>/` so `cdtan` still lists terminal runs first. */
 export const WEB_VESSEL_SUBDIR = "web"
+/** The vessel's memory of where its document came from. */
+export const SOURCE_FILE = "source.json"
 
 /**
  * Anything tmux accepts as a target, minus anything that could read as an
@@ -47,6 +63,8 @@ export const ANNOTATE_HOSTS = ["claude", "codex", "pi", "omp", "copilot", "droid
 export type AnnotateHost = (typeof ANNOTATE_HOSTS)[number]
 export type MarkKind = "comment" | "looks_good" | "delete"
 export const MARK_KINDS: readonly MarkKind[] = ["comment", "looks_good", "delete"]
+/** A principal id: a login, an e-mail, a seat name. Never empty, never a control character. */
+export const AUTHOR_ID_PATTERN = /^[A-Za-z0-9@._:/+-]{1,120}$/
 
 export interface ReplyBlock {
   index: number
@@ -56,12 +74,37 @@ export interface ReplyBlock {
   text: string
 }
 
+/** Who a mark is by. `id` is stable and filterable; `name` is what a reader sees. */
+export interface MarkAuthor {
+  id: string
+  name: string
+}
+
+/** The pane identity tmux itself reports for a target. `pane_id` is stable for the pane's lifetime. */
+export interface PaneIdentity {
+  pane_id: string
+  session_name: string
+  window_index: string
+  pane_index: string
+  pane_pid: string
+}
+
+export interface SourceIdentity extends PaneIdentity {
+  /** The target as it was requested (`%64`, `56`, `session:0.0`). */
+  target: string
+  agent_pid: string | null
+  host: string | null
+  cwd: string | null
+  fetched_at: string
+}
+
 export interface FetchedReply {
   target: string
   vessel: string
   doc: string
   text: string
   blocks: ReplyBlock[]
+  source: SourceIdentity
   /** The script's stderr, ANSI stripped — the `ok agent N`, `ok transcript host` lines. */
   log: string[]
 }
@@ -71,6 +114,7 @@ export interface MarkInput {
   quote?: string
   text: string
   kind?: MarkKind
+  author: MarkAuthor
 }
 
 export interface ReviewExport {
@@ -80,15 +124,22 @@ export interface ReviewExport {
   count: number
 }
 
+export interface MarkResult extends ReviewExport {
+  /** How many new records received the author. 1 on the normal path. */
+  stamped: number
+  author: MarkAuthor
+}
+
 export interface DeliverResult {
   target: string
   doc: string
+  source: SourceIdentity
   count: number
   delivered: boolean
   submitted: boolean
   /** The pane guard's verdict when it refused: "COMPOSING", "BUSY mid-turn", "gone". */
   held: string | null
-  /** The exact terminal command that re-delivers this document later. */
+  /** The exact terminal command that re-delivers this document later, to its source pane. */
   redeliver: string
   review: string
   log: string[]
@@ -104,6 +155,17 @@ export function resolveVesselRoot(env: NodeJS.ProcessEnv = process.env, home: st
   if (fromEnv) return fromEnv
   const xdg = env.XDG_STATE_HOME?.trim()
   return join(xdg || join(home, ".local", "state"), "plannotator-tmux-review")
+}
+
+/** plannotator-tui's record root: `$PLANNOTATOR_STORE_DIR` → `~/.plannotator/clients/plannotator-tui/annotations`. */
+export function resolveStoreRoot(env: NodeJS.ProcessEnv = process.env, home: string = homedir()): string {
+  const fromEnv = env[STORE_ROOT_ENV]?.trim()
+  if (fromEnv) return fromEnv
+  return join(home, ".plannotator", "clients", "plannotator-tui", "annotations")
+}
+
+function resolveTmuxBin(env: NodeJS.ProcessEnv = process.env): string {
+  return env.TIDE_TMUX_BIN?.trim() || "tmux"
 }
 
 let cachedPlannotator: Promise<string> | null = null
@@ -187,7 +249,7 @@ export function buildDeliverArgv(script: string, target: string, doc: string, su
  * 0.6.0's `--annotate-block` takes no kind and ignores a fourth argument
  * (measured 2026-09-12). Callers wanting looks_good/delete pass a quote.
  */
-export function buildMarkArgv(bin: string, doc: string, input: MarkInput): string[] {
+export function buildMarkArgv(bin: string, doc: string, input: Pick<MarkInput, "block" | "quote" | "text" | "kind">): string[] {
   const kind = input.kind ?? "comment"
   if (input.quote !== undefined) return [bin, "--annotate", doc, input.quote, input.text, kind]
   if (input.block !== undefined) return [bin, "--annotate-block", doc, String(input.block), input.text]
@@ -225,6 +287,146 @@ export async function assertVesselDoc(doc: unknown, root: string = resolveVessel
   if (!isInsideRoot(real, realRoot)) throw new TideError("doc must live inside the review vessel root")
   return real
 }
+
+// ------------------------------------------------------------ pane identity --
+
+/** The `tmux display-message -p` format that yields one PaneIdentity per line. */
+export const TMUX_IDENTITY_FORMAT = "#{pane_id}\t#{session_name}\t#{window_index}\t#{pane_index}\t#{pane_pid}"
+
+export function parsePaneIdentity(line: string): PaneIdentity | null {
+  const parts = line.trim().split("\t")
+  if (parts.length !== 5 || !/^%\d+$/.test(parts[0])) return null
+  const [pane_id, session_name, window_index, pane_index, pane_pid] = parts
+  return { pane_id, session_name, window_index, pane_index, pane_pid }
+}
+
+/** The script names the agent it resolved; keep that beside the pane identity when present. */
+export function parseAgentFromLog(log: string[]): { agent_pid: string | null; host: string | null; cwd: string | null } {
+  let agent_pid: string | null = null
+  let host: string | null = null
+  let cwd: string | null = null
+  for (const line of log) {
+    const a = /\bok agent (\d+) \(([^)]+)\)/.exec(line)
+    if (a) agent_pid = a[1]
+    const h = /\btranscript host (\S+), cwd (.+)$/.exec(line)
+    if (h) {
+      host = h[1]
+      cwd = h[2].trim()
+    }
+  }
+  return { agent_pid, host, cwd }
+}
+
+/** Identity equality is on `pane_id`: tmux never reuses one while the server runs. */
+export function sourceMatches(source: Pick<SourceIdentity, "pane_id">, here: Pick<PaneIdentity, "pane_id">): boolean {
+  return source.pane_id === here.pane_id
+}
+
+export function describePane(p: PaneIdentity): string {
+  return `${p.pane_id} (${p.session_name}:${p.window_index}.${p.pane_index})`
+}
+
+/** Ask tmux who `target` is right now; null when there is no such pane. */
+export async function resolvePaneIdentity(target: string): Promise<PaneIdentity | null> {
+  const r = await run([resolveTmuxBin(), "display-message", "-p", "-t", target, TMUX_IDENTITY_FORMAT], { timeoutMs: 5_000 })
+  if (r.code !== 0) return null
+  return parsePaneIdentity(r.stdout)
+}
+
+export async function readSourceIdentity(doc: string): Promise<SourceIdentity | null> {
+  try {
+    const raw = await readFile(join(dirname(doc), SOURCE_FILE), "utf8")
+    const s = JSON.parse(raw) as Partial<SourceIdentity>
+    if (typeof s.pane_id !== "string" || !/^%\d+$/.test(s.pane_id)) return null
+    return s as SourceIdentity
+  } catch {
+    return null
+  }
+}
+
+// ------------------------------------------------------------ author stamping --
+
+/**
+ * Locate the plannotator record for `doc`: `<store>/<slug>/<doc-slug>/annotations.json`
+ * whose `path` is the document. The slug rule is the tool's own and not stable
+ * across versions, so the record is found by its content, not by rebuilding
+ * the slug.
+ */
+export async function findStoreFile(doc: string, root: string = resolveStoreRoot()): Promise<string | null> {
+  let candidates: string[] = []
+  try {
+    const level1 = await readdir(root, { withFileTypes: true })
+    for (const a of level1) {
+      if (!a.isDirectory()) continue
+      const level2 = await readdir(join(root, a.name), { withFileTypes: true })
+      for (const b of level2) {
+        if (b.isDirectory()) candidates.push(join(root, a.name, b.name, "annotations.json"))
+      }
+    }
+  } catch {
+    return null
+  }
+  let realDoc = doc
+  try {
+    realDoc = await realpath(doc)
+  } catch {
+    // compare on the given path only
+  }
+  for (const file of candidates) {
+    try {
+      const rec = JSON.parse(await readFile(file, "utf8")) as { path?: unknown }
+      if (rec.path === doc || rec.path === realDoc) return file
+    } catch {
+      // not a record — skip
+    }
+  }
+  return null
+}
+
+interface StoreAnnotation {
+  id?: unknown
+  author?: unknown
+  author_name?: unknown
+  [k: string]: unknown
+}
+interface StoreRecord {
+  path?: unknown
+  annotations?: StoreAnnotation[]
+  [k: string]: unknown
+}
+
+export function recordIds(rec: StoreRecord): Set<string> {
+  return new Set((rec.annotations ?? []).map(a => (typeof a.id === "string" ? a.id : "")).filter(Boolean))
+}
+
+/**
+ * Write the author onto exactly the records in `ids` that have none. Returns how
+ * many were stamped. A record that already carries an author is left alone —
+ * the rule is no assignment after the fact, in either direction.
+ */
+export function stampAuthor(rec: StoreRecord, ids: Set<string>, author: MarkAuthor): number {
+  let n = 0
+  for (const a of rec.annotations ?? []) {
+    if (typeof a.id !== "string" || !ids.has(a.id)) continue
+    if (a.author !== null && a.author !== undefined) continue
+    a.author = author.id
+    a.author_name = author.name
+    n++
+  }
+  return n
+}
+
+export function isMarkAuthor(v: unknown): v is MarkAuthor {
+  if (typeof v !== "object" || v === null) return false
+  const a = v as { id?: unknown; name?: unknown }
+  return (
+    typeof a.id === "string" && AUTHOR_ID_PATTERN.test(a.id) &&
+    typeof a.name === "string" && a.name.trim().length > 0 && a.name.length <= 80 &&
+    !/[\p{Cc}]/u.test(a.name)
+  )
+}
+
+// --------------------------------------------------------------- processes --
 
 interface RunResult {
   code: number
@@ -267,27 +469,35 @@ function assertTarget(target: string): void {
   }
 }
 
+// -------------------------------------------------------------------- verbs --
+
 /**
  * Resolve the agent under `target`, read its last reply, and keep it in a fresh
- * vessel. Delivers nothing. The vessel root is set per call so the one directory
- * the script creates is found by listing, not by parsing its stderr.
+ * vessel together with the pane's identity. Delivers nothing. The vessel root is
+ * set per call so the one directory the script creates is found by listing, not
+ * by parsing its stderr.
  */
 export async function fetchReply(target: string, opts: { pick?: number; host?: AnnotateHost } = {}): Promise<FetchedReply> {
   assertTarget(target)
+  const here = await resolvePaneIdentity(target)
+  if (!here) throw new TideError(`no such tmux pane: ${target}`)
   const script = resolveReviewScript()
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+$/, "").replace("T", "-")
   const webRoot = join(resolveVesselRoot(), WEB_VESSEL_SUBDIR, `${stamp}-${randomBytes(3).toString("hex")}`)
   await mkdir(webRoot, { recursive: true })
   const env = { ...(await childEnv()), [VESSEL_ROOT_ENV]: webRoot }
   const r = await run(buildFetchArgv(script, target, opts), { env, timeoutMs: 90_000 })
+  const log = logLines(r.stderr)
   if (r.code !== 0) throw exitError("review script", r)
   const children = (await readdir(webRoot, { withFileTypes: true })).filter(d => d.isDirectory()).map(d => d.name)
   if (children.length !== 1) throw new TideError(`expected one run vessel under ${webRoot}, found ${children.length}`)
   const vessel = join(webRoot, children[0])
   const doc = join(vessel, "reply.md")
+  const source: SourceIdentity = { target, ...here, ...parseAgentFromLog(log), fetched_at: new Date().toISOString() }
+  await writeFile(join(vessel, SOURCE_FILE), JSON.stringify(source, null, 2) + "\n", "utf8")
   const text = await readFile(doc, "utf8")
   const blocks = await listBlocks(doc, text)
-  return { target, vessel, doc, text, blocks, log: logLines(r.stderr) }
+  return { target, vessel, doc, text, blocks, source, log }
 }
 
 export async function listBlocks(doc: string, text?: string): Promise<ReplyBlock[]> {
@@ -305,33 +515,68 @@ export async function exportReview(doc: string): Promise<ReviewExport> {
   return { doc, review: count > 0 ? r.stdout : "", count }
 }
 
-/** Add one mark and return the review as it now stands. */
-export async function mark(doc: string, input: MarkInput): Promise<ReviewExport> {
+/**
+ * Add one mark, attributed. plannotator-tui has no author flag, so the record
+ * is stamped after the fact: the ids present before the call are read, the
+ * mark is made, and the ids that appeared receive `author` / `author_name`.
+ * Two clients marking the same document in the same instant could cross-stamp;
+ * the store is one file per document and this module holds no lock on it.
+ */
+export async function mark(doc: string, input: MarkInput): Promise<MarkResult> {
   if (typeof input.text !== "string" || input.text.trim().length === 0) throw new TideError("mark text required")
+  if (!isMarkAuthor(input.author)) throw new TideError("mark author required: { id, name } — a stable principal id and a readable name")
   const kind = input.kind ?? "comment"
   if (!MARK_KINDS.includes(kind)) throw new TideError(`kind must be one of ${MARK_KINDS.join(", ")}`)
   if (input.quote === undefined && kind !== "comment") {
     throw new TideError("looks_good and delete marks need a quote — a block mark is always a comment")
   }
   const bin = await resolvePlannotatorBin()
+  const storeRoot = resolveStoreRoot()
+  const before = await findStoreFile(doc, storeRoot)
+  const idsBefore = before ? recordIds(JSON.parse(await readFile(before, "utf8")) as StoreRecord) : new Set<string>()
+
   const r = await run(buildMarkArgv(bin, doc, { ...input, kind }), { timeoutMs: 20_000 })
   if (r.code !== 0) throw exitError("plannotator-tui --annotate", r)
-  return exportReview(doc)
+
+  const store = before ?? (await findStoreFile(doc, storeRoot))
+  if (!store) throw new TideError("the mark was written but its record was not found in the plannotator store; author not stamped")
+  const rec = JSON.parse(await readFile(store, "utf8")) as StoreRecord
+  const fresh = new Set([...recordIds(rec)].filter(id => !idsBefore.has(id)))
+  const stamped = stampAuthor(rec, fresh, input.author)
+  if (stamped > 0) await writeFile(store, JSON.stringify(rec, null, 2) + "\n", "utf8")
+  const exported = await exportReview(doc)
+  return { ...exported, stamped, author: input.author }
 }
 
 /**
  * Paste the document's marks into `target` through the script's `--from-file`
  * leg: it exports, runs the pane guard, pastes bracketed, and presses Enter only
- * on `submit`. A guard refusal is a RESULT here (`held`), not an error — the marks
- * are safe in the vessel and `redeliver` is the command that sends them later.
+ * on `submit`. Before any of that, the target must BE the pane the document was
+ * fetched from: the vessel's `source.json` names it, tmux is asked who `target`
+ * is now, and the pane ids must agree. A document without a source identity was
+ * not fetched through this module and is not delivered by it. A guard refusal is
+ * a RESULT (`held`), not an error — the marks are safe in the vessel and
+ * `redeliver` is the command that sends them later.
  */
 export async function deliver(target: string, doc: string, opts: { submit?: boolean } = {}): Promise<DeliverResult> {
   assertTarget(target)
   const submit = opts.submit === true
   const script = resolveReviewScript()
-  const argv = buildDeliverArgv(script, target, doc, submit)
+  const source = await readSourceIdentity(doc)
+  if (!source) {
+    throw new TideError(
+      `refusing: ${basename(dirname(doc))}/reply.md carries no source identity — it was not fetched through this surface. ` +
+        `Deliver it from the terminal: ${script} <its pane> --from-file ${doc} --no-tui`,
+    )
+  }
+  const here = await resolvePaneIdentity(target)
+  if (!here) throw new TideError(`refusing: target ${target} is gone`)
+  if (!sourceMatches(source, here)) {
+    throw new TideError(`refusing: this reply was fetched from ${describePane(source)}; ${target} is ${describePane(here)}`)
+  }
+  const argv = buildDeliverArgv(script, source.pane_id, doc, submit)
   const exported = await exportReview(doc)
-  const base = { target, doc, count: exported.count, submitted: false, review: exported.review, redeliver: argv.join(" ") }
+  const base = { target, doc, source, count: exported.count, submitted: false, review: exported.review, redeliver: argv.join(" ") }
   if (exported.count === 0) {
     return { ...base, delivered: false, held: null, log: ["no annotations on that document — nothing to deliver"] }
   }

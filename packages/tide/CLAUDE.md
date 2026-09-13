@@ -25,6 +25,7 @@ Verb surface (`getContext`, `peek`, `steerProposal`, `send`, etc.) is the stable
 
 - `src/client.ts` — Verb implementations, transport switching
 - `src/herdr.ts` — herdr CLI transport (`multiplexer: "herdr"`): steer, read, run, rename, wait, inventory, label→id resolution
+- `src/annotate.ts` — the web leg of the plannotator review loop: `fetchReply`, `mark` (attributed), `exportReview`, `deliver` (bound to the source pane); an adapter over the gaia review script and a headless `plannotator-tui`, never a second resolver
 - `src/socket.ts` — Daemon socket connection (`daemonRequest`, `isSocketAvailable`)
 - `src/errors.ts` — `TideError`
 - `src/types.ts` — `ContextSnapshot`, `TideTerminalsResult`, etc.

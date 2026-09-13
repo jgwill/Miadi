@@ -1,6 +1,6 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireMiadiAuth, isTrustedTailnetRequest } from "@/lib/api-gate"
 import { NextRequest, NextResponse } from "next/server"
-import { assertVesselDoc, mark, MARK_KINDS, TideError, type MarkKind } from "@miadi/tide"
+import { assertVesselDoc, isMarkAuthor, mark, MARK_KINDS, TideError, type MarkAuthor, type MarkKind } from "@miadi/tide"
 
 /**
  * Add one mark to a fetched reply. The mark goes into plannotator's own store
@@ -13,25 +13,50 @@ import { assertVesselDoc, mark, MARK_KINDS, TideError, type MarkKind } from "@mi
  *   block   0-based block index (from /resolve)                       one of block | quote
  *   quote   exact words inside the reply to anchor on                 one of block | quote
  *   kind    comment | looks_good | delete — quote marks only          optional
+ *   author  { id, name } — who the mark is by                          required unless the
+ *                                                                      request carries a
+ *                                                                      tailnet identity
  *
- * Answers the review as it now stands (`review`, `count`).
+ * Every mark made here is attributed (Mia's rule, Episode 339): a stable
+ * principal id and a readable name land on the record as `author` /
+ * `author_name`. A tailnet identity (the person tailscaled named) wins over
+ * anything in the body, so a body cannot claim to be someone else once the
+ * request is already a named person. Marks made in the terminal TUI stay
+ * unattributed; nothing here assigns them after the fact.
+ *
+ * Gate: writer-tier, the same `requireMiadiAuth({ write: true })` as
+ * /api/tide/peek — this route writes plannotator's store. Loopback and tailnet
+ * admissions apply as everywhere else.
+ *
+ * Answers the review as it now stands (`review`, `count`) plus `stamped` and `author`.
  */
 const MAX_TEXT = 4000
 // The note is later PASTED into a live pane (bracketed, so newlines are safe);
 // other C0 controls have no business in it.
 const BAD_CONTROLS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/
 
+/** The person tailscaled named, when the request is a trusted tailnet request; otherwise null. */
+function principalFromRequest(req: NextRequest): MarkAuthor | null {
+  if (!isTrustedTailnetRequest(req)) return null
+  const login = req.headers.get("tailscale-user-login")?.trim().toLowerCase()
+  if (!login) return null
+  const name = req.headers.get("tailscale-user-name")?.trim()
+  const author = { id: login, name: name && name.length > 0 ? name : login }
+  return isMarkAuthor(author) ? author : null
+}
+
 export async function POST(req: NextRequest) {
   const denied = requireMiadiAuth(req, { write: true })
   if (denied) return denied
 
-  let body: { doc?: unknown; text?: unknown; block?: unknown; quote?: unknown; kind?: unknown }
+  let body: { doc?: unknown; text?: unknown; block?: unknown; quote?: unknown; kind?: unknown; author?: unknown }
   try {
     body = await req.json()
   } catch {
     return NextResponse.json({ error: "invalid JSON" }, { status: 400 })
   }
   const { doc, text, block, quote, kind } = body
+  const author = principalFromRequest(req) ?? (isMarkAuthor(body.author) ? body.author : null)
 
   if (typeof text !== "string" || text.trim().length === 0) {
     return NextResponse.json({ error: "text required" }, { status: 400 })
@@ -51,6 +76,12 @@ export async function POST(req: NextRequest) {
   if (kind !== undefined && !(MARK_KINDS as readonly string[]).includes(kind as string)) {
     return NextResponse.json({ error: `kind must be one of ${MARK_KINDS.join(", ")}` }, { status: 400 })
   }
+  if (author === null) {
+    return NextResponse.json(
+      { error: "author required: { id, name } — a stable principal id (letters, digits, @ . _ : / + -) and a readable name; a tailnet identity supplies it" },
+      { status: 400 },
+    )
+  }
 
   try {
     const real = await assertVesselDoc(doc)
@@ -59,6 +90,7 @@ export async function POST(req: NextRequest) {
       block: block as number | undefined,
       quote: quote as string | undefined,
       kind: kind as MarkKind | undefined,
+      author,
     })
     return NextResponse.json(data)
   } catch (err) {

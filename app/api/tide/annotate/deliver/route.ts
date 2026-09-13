@@ -15,6 +15,12 @@ import { isWriterToken } from "@/lib/api-tokens"
  * 200 with `held` set — the marks are safe and `redeliver` says how to send
  * them later — because a busy pane is a state, not a failure.
  *
+ * The document is bound to the pane it was fetched from: the vessel's
+ * `source.json` names that pane, tmux is asked who `pane` is now, and the two
+ * must agree or the paste is refused (400) before anything runs. A document
+ * without a source identity was not fetched through this surface and is
+ * refused too; the terminal command to deliver it is in the message.
+ *
  * Body:
  *   pane     tmux target the reply was fetched from        required
  *   doc      absolute path of the vessel's reply.md        required

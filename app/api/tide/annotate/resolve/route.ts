@@ -14,8 +14,14 @@ import { fetchReply, ANNOTATE_TARGET_PATTERN, ANNOTATE_HOSTS, TideError, type An
  *   pick   which recent reply, 1 = latest                     optional, 1..20
  *   host   claude|codex|pi|omp|copilot|droid|hermes|opencode  optional (inferred)
  *
- * Answers the reply split into numbered blocks plus the durable vessel path.
- * Writes a vessel on disk, hence POST. Same read gate as /api/tide/peek.
+ * Answers the reply split into numbered blocks, the durable vessel path, and
+ * the pane identity the vessel now remembers (`source`). Writes a vessel on
+ * disk, hence POST.
+ *
+ * Gate: writer-tier — `requireMiadiAuth({ write: true })`, the same call
+ * /api/tide/peek makes. A transcript is host working state and a vessel is a
+ * write; a reader-tier token does not open this route. Loopback and tailnet
+ * admissions apply as everywhere else. Proven in tests/annotate-routes.test.mjs.
  */
 export async function POST(req: NextRequest) {
   const denied = requireMiadiAuth(req, { write: true })
