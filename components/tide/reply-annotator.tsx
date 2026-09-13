@@ -123,7 +123,11 @@ export function ReplyAnnotator({ paneId, accent }: { paneId: string; accent: str
   const [markError, setMarkError] = useState<string | null>(null)
 
   const [review, setReview] = useState<Exported | null>(null)
-  const [pressEnter, setPressEnter] = useState(false)
+  // ON by default (William, 2026-09-13): delivering the marks from the phone
+  // means steering the agent with them. Pasting and leaving Enter to a person
+  // holding a web page, not a terminal, stranded the review in the composer.
+  // Untick to paste only.
+  const [pressEnter, setPressEnter] = useState(true)
   const [delivering, setDelivering] = useState(false)
   const [delivered, setDelivered] = useState<Delivered | null>(null)
   const [deliverError, setDeliverError] = useState<string | null>(null)
