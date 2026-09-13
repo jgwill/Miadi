@@ -255,6 +255,14 @@ class ContextEngine:
         except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
             return []
 
+        # No panes is a NORMAL state, not a failure: tmux is installed but its
+        # server is not running, which is every host before the first session is
+        # created. `ThreadPoolExecutor(max_workers=0)` raises ValueError, so
+        # without this guard "no sessions yet" crashed the whole collection and
+        # took `tide context` and the daemon poll down with it.
+        if not pane_ids:
+            return []
+
         captured_at = datetime.now(timezone.utc).isoformat()
         terminals: list[TerminalContext] = []
 

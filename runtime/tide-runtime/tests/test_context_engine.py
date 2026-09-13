@@ -423,3 +423,26 @@ def test_snapshot_restores_untitled_panes_from_older_snapshots() -> None:
     )
     assert restored.terminals[0].session_name == ""
     assert restored.terminals[0].window_name == ""
+
+
+def test_collect_terminal_snapshot_survives_a_tmux_with_no_panes(
+    engine: ContextEngine,
+) -> None:
+    """tmux installed, server not running — a normal state, not a failure.
+
+    `tmux list-panes -a` prints nothing when no server is up, which is every
+    host before its first session. `ThreadPoolExecutor(max_workers=0)` raises,
+    so without the guard this took `tide context` and the daemon poll down.
+    """
+    with patch("tide_runtime.context_engine.subprocess.run") as run:
+        run.return_value = _FakeCompleted("")
+        assert engine.collect_terminal_snapshot() == []
+
+
+def test_collect_terminal_snapshot_ignores_blank_lines_from_tmux(
+    engine: ContextEngine,
+) -> None:
+    """Whitespace-only output is the same "no panes" state, not one blank pane."""
+    with patch("tide_runtime.context_engine.subprocess.run") as run:
+        run.return_value = _FakeCompleted("\n  \n\n")
+        assert engine.collect_terminal_snapshot() == []
