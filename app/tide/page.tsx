@@ -21,7 +21,9 @@ import { domainColor } from "@/components/tide/domain-badge"
  * panel as a bottom sheet. pane-card and pane-inspector share that number.
  */
 const TIDE_PAGE_CSS = `
-.tide-root { position: relative; background: #0e0e0e; color: #f0f0f0; font-family: system-ui, sans-serif; padding-bottom: env(safe-area-inset-bottom); }
+/* min-height: a search that leaves two cards makes the page shorter than the
+   screen, and the site's light body showed as a white band below the list. */
+.tide-root { position: relative; min-height: 100vh; min-height: 100dvh; background: #0e0e0e; color: #f0f0f0; font-family: system-ui, sans-serif; padding-bottom: env(safe-area-inset-bottom); }
 .tide-sentinel { position: absolute; top: 0; left: 0; width: 1px; height: 40px; pointer-events: none; }
 
 .tide-head { border-bottom: 1px solid #222; padding: 12px 24px; display: flex; align-items: center; gap: 16px; background: #111; }
