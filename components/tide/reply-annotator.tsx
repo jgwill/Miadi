@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useState, useCallback, useEffect, useRef } from "react"
+import { useAutoGrow } from "./use-autogrow"
 
 /**
  * Annotate the agent's last reply from the cockpit — the web client of the
@@ -92,6 +93,8 @@ const CSS = `
 .tide-ann__btn { display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-family: monospace; font-size: 11px; border: 1px solid #404040; background: none; color: #959595; }
 .tide-ann__btn:disabled { cursor: default; opacity: .55; }
 .tide-ann__btn--primary { background: #d4a843; border-color: #d4a843; color: #1c1c1c; font-weight: 700; }
+/* Twice the width it had: the one button pressed on every mark, by thumb. */
+.tide-ann__btn--mark { min-width: 104px; }
 .tide-ann__err { padding: 8px 10px; background: #2a1a1a; border: 1px solid #5a1a1a; border-radius: 6px; font-size: 11px; color: #ef4444; }
 @media (max-width: 760px) {
   .tide-ann__btn { min-height: 44px; }
@@ -117,6 +120,8 @@ export function ReplyAnnotator({ paneId, accent }: { paneId: string; accent: str
 
   const [selected, setSelected] = useState<number | null>(null)
   const [note, setNote] = useState("")
+  const noteRef = useRef<HTMLTextAreaElement>(null)
+  useAutoGrow(noteRef, note)
   const [kind, setKind] = useState<Kind>("comment")
   const [quote, setQuote] = useState<string | null>(null)
   const [marking, setMarking] = useState(false)
@@ -150,9 +155,38 @@ export function ReplyAnnotator({ paneId, accent }: { paneId: string; accent: str
   }, [paneId])
 
   // The browser's selection is the quote — the same gesture as `v` in the TUI.
+  //
+  // It cannot be read at tap time on a phone: iOS clears a selection as soon as
+  // anything outside it is touched, so getSelection() was already empty when
+  // the button's onClick ran, and "use selected words" did nothing. The
+  // selection is captured while it is made (selectionchange), only when it lies
+  // inside the reply blocks, and kept for 1.5s after it collapses so the tap
+  // that collapsed it can still use it.
+  const blocksRef = useRef<HTMLDivElement>(null)
+  const lastSelection = useRef<{ text: string; clearedAt: number | null }>({ text: "", clearedAt: null })
+  useEffect(() => {
+    const onSelectionChange = () => {
+      const sel = window.getSelection()
+      const text = sel?.toString().trim() ?? ""
+      const inside = Boolean(sel?.anchorNode && blocksRef.current?.contains(sel.anchorNode))
+      if (text && inside) {
+        lastSelection.current = { text, clearedAt: null }
+      } else if (lastSelection.current.text && lastSelection.current.clearedAt === null) {
+        lastSelection.current = { ...lastSelection.current, clearedAt: Date.now() }
+      }
+    }
+    document.addEventListener("selectionchange", onSelectionChange)
+    return () => document.removeEventListener("selectionchange", onSelectionChange)
+  }, [])
   const useSelection = () => {
-    const s = typeof window !== "undefined" ? window.getSelection()?.toString().trim() : ""
-    if (s) setQuote(s)
+    const { text, clearedAt } = lastSelection.current
+    lastSelection.current = { text: "", clearedAt: null }
+    if (text && (clearedAt === null || Date.now() - clearedAt < 1500)) {
+      setQuote(text)
+      setMarkError(null)
+    } else {
+      setMarkError("select words inside the reply above first, then tap “use selected words”")
+    }
   }
 
   const markIt = useCallback(async () => {
@@ -205,7 +239,7 @@ export function ReplyAnnotator({ paneId, accent }: { paneId: string; accent: str
 
       {fetched && (
         <>
-          <div className="tide-ann__blocks">
+          <div ref={blocksRef} className="tide-ann__blocks">
             {fetched.blocks.map(b => (
               <div
                 key={b.index}
@@ -234,7 +268,7 @@ export function ReplyAnnotator({ paneId, accent }: { paneId: string; accent: str
                   “{quote}”
                 </span>
               )}
-              <button onClick={useSelection} className="tide-ann__btn" style={{ padding: "2px 8px", fontSize: 10 }}>use selected words</button>
+              <button onPointerDown={e => e.preventDefault()} onClick={useSelection} className="tide-ann__btn" style={{ padding: "2px 8px", fontSize: 10 }}>use selected words</button>
               {quote && <button onClick={() => setQuote(null)} className="tide-ann__btn" style={{ padding: "2px 8px", fontSize: 10 }}>clear quote</button>}
             </div>
             {/* Who the mark is by. The route derives it from a tailnet identity
@@ -260,6 +294,7 @@ export function ReplyAnnotator({ paneId, accent }: { paneId: string; accent: str
               {!authorReady && <span style={{ fontSize: 10, color: accent }}>needed unless you arrive by tailnet</span>}
             </div>
             <textarea
+              ref={noteRef}
               value={note}
               onChange={e => setNote(e.target.value)}
               onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); markIt() } }}
@@ -279,7 +314,7 @@ export function ReplyAnnotator({ paneId, accent }: { paneId: string; accent: str
                 <option value="looks_good">looks good</option>
                 <option value="delete">delete</option>
               </select>
-              <button onClick={markIt} disabled={!canMark || kindNeedsQuote} className="tide-ann__btn tide-ann__btn--primary">
+              <button onClick={markIt} disabled={!canMark || kindNeedsQuote} className="tide-ann__btn tide-ann__btn--primary tide-ann__btn--mark">
                 {marking ? "marking…" : "mark"}
               </button>
               {kindNeedsQuote && <span style={{ fontSize: 10, color: accent }}>that kind needs selected words</span>}

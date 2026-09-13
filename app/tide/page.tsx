@@ -139,9 +139,15 @@ const TIDE_PAGE_CSS = `
      list keeps the full width underneath. */
   .tide-detail {
     position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 50;
-    padding: 0 0 env(safe-area-inset-bottom);
-    max-height: 86vh;
-    max-height: 86dvh;
+    /* Bottom room: iOS Safari's tab bar floats over the page, and the last
+       controls (mark, deliver, send) sat under it with nothing left to scroll.
+       scroll-padding keeps a focused field above the bar as well. */
+    padding: 0 0 calc(env(safe-area-inset-bottom) + 96px);
+    scroll-padding-bottom: calc(env(safe-area-inset-bottom) + 96px);
+    /* Nearly the whole screen. At 86% the page's chips and find box stayed
+       visible above an open sheet, space that did nothing while a pane was open. */
+    max-height: calc(100vh - 8px);
+    max-height: calc(100dvh - 8px);
     overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
     background: #0e0e0e; border-top: 1px solid #3a3a3a;
     border-radius: 14px 14px 0 0;

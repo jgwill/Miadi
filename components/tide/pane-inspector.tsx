@@ -5,6 +5,7 @@ import type { PaneData, HerdrPaneData } from "./pane-card"
 import { HERDR_ACCENT, paneTitle } from "./pane-card"
 import { DomainBadge } from "./domain-badge"
 import { ReplyAnnotator } from "./reply-annotator"
+import { useAutoGrow } from "./use-autogrow"
 
 /**
  * Inspector CSS, injected ONCE by app/tide/page.tsx alongside PANE_CARD_CSS.
@@ -207,6 +208,8 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
   }, [peek, wrapPeek])
 
   const [message, setMessage] = useState("")
+  const steerInputRef = useRef<HTMLTextAreaElement>(null)
+  useAutoGrow(steerInputRef, message)
   const [submitEnter, setSubmitEnter] = useState(true)
   const [showPreview, setShowPreview] = useState(false)
   const [steerResult, setSteerResult] = useState<SteerResult | null>(null)
@@ -471,6 +474,7 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
             Send keys to terminal
           </div>
           <textarea
+            ref={steerInputRef}
             value={message}
             onChange={e => setMessage(e.target.value)}
             onKeyDown={e => {
