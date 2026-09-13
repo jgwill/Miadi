@@ -37,7 +37,7 @@ const BLOCKS_OUT = [
 
 const DOC = "# Draft\n\nFirst paragraph says one thing.\n\nSecond paragraph says another thing.\n\n- a list item\n- another item\n"
 
-test("parseBlocks: each block carries its FULL text, sliced row-to-next-row", () => {
+test("parseBlocks: each block carries its FULL text, from its start to the next block", () => {
   const blocks = parseBlocks(BLOCKS_OUT, DOC)
   assert.equal(blocks.length, 4)
   assert.deepEqual(blocks.map(b => b.index), [0, 1, 2, 3])
@@ -51,6 +51,99 @@ test("parseBlocks: each block carries its FULL text, sliced row-to-next-row", ()
 test("parseBlocks: ignores non-block lines and tolerates an empty document", () => {
   assert.deepEqual(parseBlocks("garbage\n\n", DOC), [])
   assert.deepEqual(parseBlocks("", ""), [])
+})
+
+// Verbatim `plannotator-tui 0.6.0 --blocks` output, 2026-09-13, for the reply a
+// phone fetch split wrong: three one-line paragraphs on document lines 0, 2, 4
+// reported as rows 0, 4, 8. Row-slicing put two paragraphs in block 0 and left
+// block 2 empty.
+const WRAPPED_BLOCKS_OUT = [
+  '   0 Paragraph  row     0  🧠: I pulled "suite 0.5.1" from the memory entry on MW↔Miadi ',
+  "   1 Paragraph  row     4  On the second point: yes, an endeavour. Four concurrent rive",
+  "   2 Paragraph  row     8  🌸: Complexity that large means the next person walking in ne",
+  "",
+].join("\n")
+const WRAPPED_DOC = [
+  `🧠: I pulled "suite 0.5.1" from the memory entry on MW↔Miadi alignment, but you're questioning it—which means either the memory is stale or I'm misreading what it refers to. What is the actual version or state label for that alignment work?`,
+  "",
+  "On the second point: yes, an endeavour. Four concurrent rivers (voice, MW alignment, perspectives pipeline, STC steering) plus the threshold vision (multi-user platform) is not a weekend sprint. Each one pulls in a different direction until the architecture can hold them all at once.",
+  "",
+  "🌸: Complexity that large means the next person walking in needs clearer signposts about what each part actually is.",
+  "",
+].join("\n")
+
+test("parseBlocks: tool rows are not document lines — three paragraphs stay three", () => {
+  const blocks = parseBlocks(WRAPPED_BLOCKS_OUT, WRAPPED_DOC)
+  assert.equal(blocks.length, 3)
+  assert.deepEqual(blocks.map(b => b.row), [0, 2, 4])
+  assert.match(blocks[0].text, /^🧠: I pulled/)
+  assert.doesNotMatch(blocks[0].text, /On the second point/, "block 0 must not swallow the next paragraph")
+  assert.match(blocks[1].text, /^On the second point/)
+  assert.match(blocks[2].text, /^🌸: Complexity/)
+  assert.ok(blocks.every(b => b.text.length > 0), "no block is empty")
+})
+
+// Verbatim output for a document mixing every block kind the tool reports:
+// a heading, a two-line paragraph, three blank lines, a list, a quote, a fenced
+// code block with a blank line inside, and a table.
+const MIXED_DOC = [
+  "# A heading line",
+  "",
+  "First paragraph that is deliberately long enough to wrap past eighty columns in any renderer that wraps text, so rows drift from lines.",
+  "It continues on a second source line of the same paragraph.",
+  "",
+  "",
+  "",
+  "Third block after three blank lines.",
+  "",
+  "- list item one",
+  "- list item two that is also long enough to wrap past eighty columns when rendered by a terminal ui renderer",
+  "- list item three",
+  "",
+  "> a quote line",
+  "> continued quote",
+  "",
+  "```ts",
+  "const x = 1",
+  "",
+  "const y = 2",
+  "```",
+  "",
+  "| a | b |",
+  "|---|---|",
+  "| 1 | 2 |",
+  "",
+  "Last paragraph.",
+  "",
+].join("\n")
+const MIXED_BLOCKS_OUT = [
+  "   0 Heading    row     0  # A heading line",
+  "   1 Paragraph  row     2  First paragraph that is deliberately long enough to wrap pas",
+  "   2 Paragraph  row     5  Third block after three blank lines.",
+  "   3 List       row     7  - list item one",
+  "   4 BlockQuote row    12  > a quote line",
+  "   5 CodeBlock  row    14  ```ts",
+  "   6 Table      row    20  | a | b |",
+  "   7 Paragraph  row    26  Last paragraph.",
+  "",
+].join("\n")
+
+test("parseBlocks: collapsed blank lines, lists, quotes, code and tables map to their source", () => {
+  const blocks = parseBlocks(MIXED_BLOCKS_OUT, MIXED_DOC)
+  assert.deepEqual(blocks.map(b => b.row), [0, 2, 7, 9, 13, 16, 22, 26])
+  assert.equal(blocks[1].text, "First paragraph that is deliberately long enough to wrap past eighty columns in any renderer that wraps text, so rows drift from lines.\nIt continues on a second source line of the same paragraph.")
+  assert.equal(blocks[2].text, "Third block after three blank lines.")
+  assert.equal(blocks[3].text.split("\n").length, 3)
+  assert.equal(blocks[5].text, "```ts\nconst x = 1\n\nconst y = 2\n```")
+  assert.equal(blocks[7].text, "Last paragraph.")
+})
+
+test("parseBlocks: a line inside a code block that looks like the next preview is not the next block", () => {
+  const doc = "```\nLast paragraph.\n```\n\nLast paragraph.\n"
+  const out = "   0 CodeBlock  row     0  ```\n   1 Paragraph  row     4  Last paragraph.\n"
+  const blocks = parseBlocks(out, doc)
+  assert.deepEqual(blocks.map(b => b.row), [0, 4])
+  assert.equal(blocks[0].text, "```\nLast paragraph.\n```")
 })
 
 test("countAnnotations: 'No annotations.' is 0; one per '## Annotation' heading", () => {

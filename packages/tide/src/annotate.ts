@@ -210,20 +210,61 @@ function logLines(stderr: string): string[] {
 
 /**
  * Turn `plannotator-tui --blocks` output plus the document into blocks that
- * carry their FULL text. The tool truncates its preview column to one line;
- * the rows are exact, so each block is the slice from its row to the next.
+ * carry their FULL text.
+ *
+ * The tool's `row` is NOT a document line. It is a position on the tool's own
+ * rendered view: runs of blank lines collapse, and on 2026-09-13 a reply of
+ * three one-line paragraphs (document lines 0, 2, 4) came back as rows 0, 4, 8.
+ * Slicing the document by row put two paragraphs in block 0 and left block 2
+ * past the end of the file, empty. What the tool does keep exact is the ORDER
+ * of blocks and the first line of each block's source in its preview column
+ * (truncated). So each block starts at the first line, at or after the
+ * previous block, whose text begins with its preview, and runs to the next
+ * block's start. A fenced code block is skipped whole before the next search,
+ * so a matching line inside the code cannot be taken for the next block. A
+ * preview that matches nothing falls back to the next non-blank line.
+ *
+ * `row` on the result is the matched document line (0-based). Marks never use
+ * it; they address blocks by `index`.
  */
 export function parseBlocks(blocksOutput: string, docText: string): ReplyBlock[] {
   const lines = docText.split("\n")
-  const heads: Array<{ index: number; kind: string; row: number }> = []
+  const heads: Array<{ index: number; kind: string; toolRow: number; preview: string }> = []
   for (const line of blocksOutput.split("\n")) {
-    const m = /^\s*(\d+)\s+(\S+)\s+row\s+(\d+)\b/.exec(line)
-    if (m) heads.push({ index: Number(m[1]), kind: m[2], row: Number(m[3]) })
+    const m = /^\s*(\d+)\s+(\S+)\s+row\s+(\d+)(?: {2}(.*))?$/.exec(line)
+    if (m) heads.push({ index: Number(m[1]), kind: m[2], toolRow: Number(m[3]), preview: m[4] ?? "" })
   }
-  heads.sort((a, b) => a.row - b.row || a.index - b.index)
+  heads.sort((a, b) => a.index - b.index)
+
+  const norm = (t: string) => t.replace(/\s+/g, " ").trim()
+  const starts: number[] = []
+  let cursor = 0
+  for (const h of heads) {
+    const want = norm(h.preview)
+    let at = -1
+    if (want) {
+      for (let i = cursor; i < lines.length; i++) {
+        if (norm(lines[i]).startsWith(want)) { at = i; break }
+      }
+    }
+    if (at === -1) {
+      at = cursor
+      while (at < lines.length - 1 && lines[at].trim() === "") at++
+    }
+    starts.push(at)
+    cursor = Math.min(at + 1, lines.length)
+    const fence = /^\s*(```|~~~)/.exec(lines[at] ?? "")
+    if (h.kind === "CodeBlock" && fence) {
+      for (let j = at + 1; j < lines.length; j++) {
+        if (lines[j].trimStart().startsWith(fence[1])) { cursor = j + 1; break }
+      }
+    }
+  }
+
   return heads.map((h, i) => {
-    const end = i + 1 < heads.length ? heads[i + 1].row : lines.length
-    return { ...h, text: lines.slice(h.row, end).join("\n").replace(/\s+$/, "") }
+    const start = starts[i]
+    const end = i + 1 < heads.length ? Math.max(starts[i + 1], start) : lines.length
+    return { index: h.index, kind: h.kind, row: start, text: lines.slice(start, end).join("\n").replace(/\s+$/, "") }
   })
 }
 
