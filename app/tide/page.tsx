@@ -144,16 +144,21 @@ const TIDE_PAGE_CSS = `
        scroll-padding keeps a focused field above the bar as well. */
     padding: 0 0 calc(env(safe-area-inset-bottom) + 96px);
     scroll-padding-bottom: calc(env(safe-area-inset-bottom) + 96px);
-    /* Nearly the whole screen. At 86% the page's chips and find box stayed
-       visible above an open sheet, space that did nothing while a pane was open. */
-    max-height: calc(100vh - 8px);
-    max-height: calc(100dvh - 8px);
+    /* The whole screen but 8px, from the first frame. A max-height let the
+       sheet open at its content's height and jump to full once the scrollback
+       arrived, seconds later and often under the finger. At 86% the page's
+       chips and find box also stayed visible above it, doing nothing. */
+    height: calc(100vh - 8px);
+    height: calc(100dvh - 8px);
     overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
     background: #0e0e0e; border-top: 1px solid #3a3a3a;
     border-radius: 14px 14px 0 0;
     box-shadow: 0 -14px 40px rgba(0, 0, 0, .7);
     animation: tide-sheet-in .18s ease-out;
   }
+  /* Page behind an open sheet stays still: a drag that reached the list
+     scrolled it and moved Safari's toolbar, which resized the sheet. */
+  html.tide-sheet-open, html.tide-sheet-open body { overflow: hidden; overscroll-behavior: none; }
   .tide-scrim {
     display: block; position: fixed; inset: 0; z-index: 40;
     border: 0; padding: 0; background: rgba(0, 0, 0, .55);
@@ -502,6 +507,14 @@ export default function TideLivePage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<InspectorTarget | null>(null)
+  // While a pane sheet is open the page behind it is locked (html.tide-sheet-open,
+  // phone widths only in CSS). See the .tide-detail rule for why.
+  useEffect(() => {
+    if (!selected) return
+    const root = document.documentElement
+    root.classList.add("tide-sheet-open")
+    return () => root.classList.remove("tide-sheet-open")
+  }, [selected])
   // Deep link from a voice card: /tide?mux=herdr&session=…&label=…&pane=…&from=<msgId>
   //
   // William's requirement was "immediately" — arriving must be enough, with no
