@@ -91,6 +91,28 @@ test("tide/steer: writer token passes the gate (preview plan, nothing sent)", as
   assert.equal(body.mode, "preview")
 })
 
+test("tide/steer: a multi-line message is flattened and planned, not refused", async () => {
+  const res = await tide.POST(tideRequest({
+    token: WRITER,
+    body: JSON.stringify({ pane: "1", message: "After you finish these elements\nyou’ll present\tthe phases\n", preview: true }),
+  }))
+  assert.equal(res.status, 200)
+  const body = await res.json()
+  assert.equal(body.mode, "preview")
+  const typed = body.result.literal_command.at(-1)
+  assert.equal(typed, "After you finish these elements you’ll present the phases")
+  assert.equal(/[\u0000-\u001F\u007F]/.test(typed), false)
+})
+
+test("tide/steer: a message of only line breaks is still 'message required'", async () => {
+  const res = await tide.POST(tideRequest({
+    token: WRITER,
+    body: JSON.stringify({ pane: "1", message: "\n\r\n\t", preview: true }),
+  }))
+  assert.equal(res.status, 400)
+  assert.equal((await res.json()).error, "message required")
+})
+
 test("tide/steer: MIADI_STEER_DEV_BYPASS=1 opens the explicit dev bypass only while set", async () => {
   process.env.MIADI_STEER_DEV_BYPASS = "1"
   try {

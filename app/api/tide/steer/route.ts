@@ -2,6 +2,7 @@ import { requireMiadiAuth, isTrustedTailnetRequest } from "@/lib/api-gate"
 import { NextRequest, NextResponse } from "next/server"
 import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATTERN, humanConsentSteerGate } from "@miadi/tide"
 import { isWriterToken } from "@/lib/api-tokens"
+import { normalizeSteerMessage } from "@/lib/tide-steer-message"
 
 /**
  * Writer gate. Same shape as `app/api/stc/steer`: enforced in EVERY
@@ -80,17 +81,18 @@ function humanConsentGate() {
  *
  * `submit: false` promises "type it, do not run it" — but a `\n` or `\r` inside
  * `message` is submitted by the terminal itself, so the promise was breakable by
- * the payload. C0 controls are refused for the same reason: this text is typed
- * into a live shell, and several seats on this host run with confirmation
- * bypassed. Found by security review 2026-07-29, after the controller lease was
- * opened and a send began genuinely pressing Enter.
+ * the payload. C0 controls matter for the same reason: this text is typed into
+ * a live shell, and several seats on this host run with confirmation bypassed.
+ * Found by security review 2026-07-29. TAB joined the range on 2026-07-30,
+ * because it is a mode key in a Claude composer (shift+tab cycles permission
+ * modes).
+ *
+ * Since 2026-09-13 those characters are rewritten, not refused.
+ * `normalizeSteerMessage` turns line breaks and tabs into spaces and drops the
+ * other controls BEFORE any check or send, so none of them reaches a pane, and
+ * an operator pasting a paragraph from a phone is not answered with a 400.
+ * The rule and its tests: lib/tide-steer-message.ts.
  */
-// TAB was exempt because the range began one codepoint too high. That was a hole,
-// not a choice: TAB is a MODE key in a Claude composer (shift+tab cycles permission
-// modes), so a steered message carrying one could change how the receiving agent
-// treats everything typed after it. Found by review 2026-07-30, hours after the
-// newline fix that missed it. The range is unbroken now.
-const CONTROL_CHARS = /[\u0000-\u0008\u0009-\u001F\u007F]/
 
 export async function POST(req: NextRequest) {
   const denied = requireMiadiAuth(req, { write: true });
@@ -169,17 +171,12 @@ export async function POST(req: NextRequest) {
     if (paneId === undefined && label === undefined) {
       return NextResponse.json({ error: "herdr steer requires a pane id or a non-empty paneLabel" }, { status: 400 })
     }
-    if (typeof message !== "string" || message.trim().length === 0) {
+    const text = typeof message === "string" ? normalizeSteerMessage(message) : ""
+    if (text.length === 0) {
       return NextResponse.json({ error: "message required" }, { status: 400 })
     }
-    if (message.length > 2000) {
+    if (text.length > 2000) {
       return NextResponse.json({ error: "message too long (max 2000 chars)" }, { status: 400 })
-    }
-    if (CONTROL_CHARS.test(message)) {
-      return NextResponse.json(
-        { error: "message may not contain newlines or control characters — a terminal submits them itself, so they defeat submit:false" },
-        { status: 400 },
-      )
     }
     const withEnter = submit !== false
 
@@ -193,10 +190,10 @@ export async function POST(req: NextRequest) {
             { status: 400 },
           )
         }
-        const result = buildHerdrSendKeysPlan(paneId, message, withEnter, label, sessionName)
+        const result = buildHerdrSendKeysPlan(paneId, text, withEnter, label, sessionName)
         return NextResponse.json({ mode: "preview", result })
       }
-      const result = await sendKeys(paneId ?? "", message, { submit: withEnter, multiplexer: "herdr", paneLabel: label, session: sessionName, gate: humanConsentGate() })
+      const result = await sendKeys(paneId ?? "", text, { submit: withEnter, multiplexer: "herdr", paneLabel: label, session: sessionName, gate: humanConsentGate() })
       return NextResponse.json({ mode: "sent", result })
     } catch (err) {
       const msg = err instanceof Error ? err.message : "tide steer failed"
@@ -223,17 +220,12 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     )
   }
-  if (typeof message !== "string" || message.trim().length === 0) {
+  const text = typeof message === "string" ? normalizeSteerMessage(message) : ""
+  if (text.length === 0) {
     return NextResponse.json({ error: "message required" }, { status: 400 })
   }
-  if (message.length > 2000) {
+  if (text.length > 2000) {
     return NextResponse.json({ error: "message too long (max 2000 chars)" }, { status: 400 })
-  }
-  if (CONTROL_CHARS.test(message)) {
-    return NextResponse.json(
-      { error: "message may not contain newlines or control characters — a terminal submits them itself, so they defeat submit:false" },
-      { status: 400 },
-    )
   }
   // Default to submitting Enter; only an explicit `false` keeps the text unsent.
   const withEnter = submit !== false
@@ -241,10 +233,10 @@ export async function POST(req: NextRequest) {
   // No manual shell escaping: @miadi/tide invokes tmux via execFile arg-arrays (no shell).
   try {
     if (preview === true) {
-      const result = buildSendKeysPlan(pane, message, withEnter)
+      const result = buildSendKeysPlan(pane, text, withEnter)
       return NextResponse.json({ mode: "preview", result })
     }
-    const result = await sendKeys(pane, message, { submit: withEnter, gate: humanConsentGate() })
+    const result = await sendKeys(pane, text, { submit: withEnter, gate: humanConsentGate() })
     return NextResponse.json({ mode: "sent", result })
   } catch (err) {
     const msg = err instanceof Error ? err.message : "tide steer failed"

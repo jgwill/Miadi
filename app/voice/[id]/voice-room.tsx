@@ -72,9 +72,9 @@ interface SteerPosture {
   expires_at: string | null;
 }
 
-/* Reply text is flattened before it is sent. The steer route refuses newlines,
- * tabs and C0 controls with a 400 — a terminal submits a newline itself, so one
- * inside `message` defeats submit:false. A textarea is the right place to compose
+/* Reply text is flattened before it is sent. A terminal submits a newline
+ * itself, so one inside `message` defeats submit:false; the steer route also
+ * flattens on its own (lib/tide-steer-message.ts). A textarea is the right place to compose
  * and the wrong thing to transmit verbatim, so paragraphs become " · " here and
  * the person is told, rather than being handed a 400 after writing. */
 const CONTROL = /[\u0000-\u001F\u007F]/g;
