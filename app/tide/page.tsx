@@ -663,6 +663,33 @@ export default function TideLivePage() {
     }
   }, [herdr, terminals, terminalsFault, locked, steerApplied])
 
+  // The open pane lives in the URL, in the grammar a voice card already links
+  // with (mux, session, pane, label), so a pane can be bookmarked, opened on
+  // another device, or survive a reload: the arrival effect above reads it back.
+  // replaceState, not pushState, so opening panes does not stack history. Held
+  // until the incoming link has been applied, or it would be stripped unread.
+  useEffect(() => {
+    if (!steerApplied) return
+    const url = new URL(window.location.href)
+    const q = url.searchParams
+    const before = q.toString()
+    const linkedPane = q.get("pane")
+    for (const k of ["mux", "session", "pane", "label"]) q.delete(k)
+    if (selected?.kind === "tmux") {
+      q.set("mux", "tmux")
+      if (selected.pane.session_name) q.set("session", selected.pane.session_name)
+      q.set("pane", selected.pane.tmux_pane)
+    } else if (selected?.kind === "herdr") {
+      q.set("mux", "herdr")
+      q.set("pane", selected.pane.pane_id)
+      if (selected.pane.label) q.set("label", selected.pane.label)
+    }
+    // `from` names the voice message that linked here; it stops being true
+    // once a different pane is open, or none.
+    if (!selected || q.get("pane") !== linkedPane) q.delete("from")
+    if (q.toString() !== before) window.history.replaceState(window.history.state, "", url)
+  }, [selected, steerApplied])
+
   const [domainFilter, setDomainFilter] = useState<string | null>(null)
   const [showUnknown, setShowUnknown] = useState(false)
   // Free-text find. The domain chips answer "which project", this answers
