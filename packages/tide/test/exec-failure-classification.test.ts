@@ -71,6 +71,25 @@ test("a slow command that is KILLED reports timeout — never 'failed' — with 
   }
 })
 
+test("a signal from OUTSIDE, well before the limit, is 'killed' — never a timeout", async () => {
+  // 2026-09-13: a server restart SIGTERMed an in-flight peek after 1.3s with an
+  // 8s limit, and the message said TIMED OUT and told the operator to raise the
+  // limit. The shell here signals itself, so execFile did not send the signal.
+  const f = fakeTide("sleep 0.2; kill -TERM $$")
+  try {
+    const err = await failure(["operator", "peek", "%116", "--lines", "40", "--format", "json"], 8_000)
+    assert.equal(err.kind, "killed")
+    assert.equal(err.detail?.signal, "SIGTERM")
+    assert.equal(err.detail?.exitCode, null)
+    assert.ok((err.detail?.elapsedMs ?? 0) < 8_000, "the limit was not reached")
+    assert.match(err.message, /was stopped by SIGTERM/)
+    assert.match(err.message, /before its 8\.0s limit/)
+    assert.doesNotMatch(err.message, /TIMED OUT|Raise the limit/)
+  } finally {
+    f.cleanup()
+  }
+})
+
 test("a genuine non-zero exit reports the code and carries stderr", async () => {
   const f = fakeTide('echo "no such verb: wobble" >&2; exit 3')
   try {

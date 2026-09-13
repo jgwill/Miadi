@@ -16,6 +16,8 @@
  * The kinds below each have a DIFFERENT fix, which is the whole reason to keep
  * them apart:
  *   • `timeout`                — nothing failed; the limit was too small. Raise it or cache.
+ *   • `killed`                 — nothing failed and the limit was not reached: a signal from
+ *                                outside (a server restart stops its children) ended it. Ask again.
  *   • `exit`                   — the CLI genuinely refused. Read `stderr`.
  *   • `binary_missing`         — resolution is wrong (`TIDE_BIN`/PATH), not the runtime.
  *   • `binary_not_executable`  — permissions on the resolved path.
@@ -25,6 +27,7 @@
  */
 export type TideFailureKind =
   | "timeout"
+  | "killed"
   | "exit"
   | "binary_missing"
   | "binary_not_executable"

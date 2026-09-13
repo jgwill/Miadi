@@ -50,7 +50,9 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(data)
     } catch (err) {
       const msg = err instanceof Error ? err.message : "tide operator peek failed"
-      return NextResponse.json({ error: msg }, { status: 500 })
+      // `kind` lets the inspector ask again after a restart ("killed") without
+      // parsing the sentence.
+      return NextResponse.json({ error: msg, kind: (err as { kind?: string } | null)?.kind ?? "unknown" }, { status: 500 })
     }
   }
 
@@ -81,6 +83,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(data)
   } catch (err) {
     const msg = err instanceof Error ? err.message : "tide operator peek failed"
-    return NextResponse.json({ error: msg }, { status: 500 })
+    return NextResponse.json({ error: msg, kind: (err as { kind?: string } | null)?.kind ?? "unknown" }, { status: 500 })
   }
 }

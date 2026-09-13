@@ -160,15 +160,31 @@ function classifyExecFailure(
       { ...base, kind: "output_too_large" },
     )
   }
-  // The timeout kill: `execFile` sets killed and a signal, and leaves `code`
-  // null because the child never got to exit on its own terms.
-  if (e.killed === true || (e.signal != null && typeof e.code !== "number")) {
+  // The timeout kill: `execFile` sets `killed` only when IT sent the signal
+  // (the maxBuffer kill is classified above), and leaves `code` null because
+  // the child never got to exit on its own terms.
+  if (e.killed === true) {
     return new TideError(
       `\`${argv}\` TIMED OUT: killed with ${e.signal ?? "SIGTERM"} after ${secs(elapsedMs)}, ` +
         `limit ${secs(timeoutMs)}. It was not observed to fail — it was not given time to answer. ` +
         `Raise the limit for this verb or serve a cached inventory.${tail}`,
       err,
       { ...base, kind: "timeout", signal: e.signal ?? "SIGTERM", exitCode: null },
+    )
+  }
+  // A signal that execFile did NOT send. On 2026-09-13 a phone peek read
+  // "TIMED OUT: killed with SIGTERM after 1.3s, limit 8.0s": `systemctl stop
+  // miadi-server` (KillMode=control-group) had sent SIGTERM to every child of
+  // the server, including this one. Calling that a timeout told the operator to
+  // raise a limit that was never reached. The command did not fail and did not
+  // run out of time, so the fix is to ask again.
+  if (e.signal != null && typeof e.code !== "number") {
+    return new TideError(
+      `\`${argv}\` was stopped by ${e.signal} after ${secs(elapsedMs)}, before its ` +
+        `${secs(timeoutMs)} limit. The signal came from outside this call, most often a restart ` +
+        `of the server that ran it. The command did not fail; ask again.${tail}`,
+      err,
+      { ...base, kind: "killed", signal: e.signal, exitCode: null },
     )
   }
   if (typeof e.code === "number") {

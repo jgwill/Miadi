@@ -213,7 +213,16 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
   const [steerLoading, setSteerLoading] = useState(false)
   const [steerError, setSteerError] = useState<string | null>(null)
 
+  // A peek cut off by a server restart is not a pane problem. systemd stops the
+  // server's children with SIGTERM, and the route answers kind "killed"; while
+  // the server is down, the fetch rejects or gets an answer that is not JSON.
+  // Those ask again quietly, up to 6 times 1.5s apart. Every other error shows
+  // at once. `peekSeq` drops a late answer for a pane that is no longer open.
+  const peekSeq = useRef(0)
   const loadPeek = useCallback(async () => {
+    const seq = ++peekSeq.current
+    const PEEK_RETRIES = 6
+    const PEEK_RETRY_MS = 1500
     setPeekLoading(true)
     setPeekError(null)
     try {
@@ -221,14 +230,23 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
         ? `/api/tide/peek?pane=${encodeURIComponent(paneParam)}&lines=40&multiplexer=herdr` +
           (herdrLabel ? `&paneLabel=${encodeURIComponent(herdrLabel)}` : "")
         : `/api/tide/peek?pane=${paneParam}&lines=40`
-      const r = await fetch(url)
-      const data = await r.json()
-      if (data.error) throw new Error(data.error)
-      setPeek(data)
+      for (let attempt = 0; ; attempt++) {
+        const data = await fetch(url).then(r => r.json()).catch(() => null)
+        const transient = data === null || data.kind === "killed"
+        if (transient && attempt < PEEK_RETRIES) {
+          await new Promise(resolve => setTimeout(resolve, PEEK_RETRY_MS))
+          if (seq !== peekSeq.current) return
+          continue
+        }
+        if (data === null) throw new Error("the server did not answer — it may be restarting; refresh to try again")
+        if (data.error) throw new Error(data.error)
+        if (seq === peekSeq.current) setPeek(data)
+        return
+      }
     } catch (e) {
-      setPeekError(e instanceof Error ? e.message : "peek failed")
+      if (seq === peekSeq.current) setPeekError(e instanceof Error ? e.message : "peek failed")
     } finally {
-      setPeekLoading(false)
+      if (seq === peekSeq.current) setPeekLoading(false)
     }
   }, [isHerdr, paneParam, herdrLabel])
 
