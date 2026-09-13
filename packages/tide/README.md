@@ -187,6 +187,24 @@ before it reads context or proposes a steer. The cockpit routes (`steer`, `peek`
 `terminals`) are still tmux-only — herdr reachability from `/api/tide/*` is tracked in
 jgwill/Miadi#494.
 
+### Annotate surface — `/api/tide/annotate/{resolve,mark,deliver}` (2026-09-12)
+
+The web leg of the plannotator review loop that `tan <pane>` runs in a terminal. Verbs:
+`fetchReply(pane, {pick, host})`, `listBlocks(doc)`, `mark(doc, {block | quote, text, kind})`,
+`exportReview(doc)`, `deliver(pane, doc, {submit})`. An adapter over
+`/opt/gaia/linux_migration/11-plannotator-tmux-review.sh` (jgwill/gaia#80) and a headless
+`plannotator-tui` — no resolution or delivery logic of its own, so the two clients cannot drift.
+Marks land in plannotator's store keyed by the vessel document, so a review begun in the browser
+can be finished in the terminal TUI and the other way round. A block mark is always a comment;
+`looks_good` / `delete` need a quote (plannotator-tui 0.6.0). tmux only. `deliver` carries the
+steer route's writer gate and answers a pane-guard refusal as `held`, not an error.
+
+Resolution: `PLANNOTATOR_TMUX_REVIEW_SCRIPT` → the gaia path above; `PLANNOTATOR_TUI_BIN` →
+`which plannotator-tui` → `~/.cargo/bin/plannotator-tui` (the Next server's PATH lacks cargo's
+bin); `PLANNOTATOR_TMUX_REVIEW_DIR` is the script's own vessel root, web runs sit under `web/`.
+Grounding: `foundations/annotation-as-coordination/`. Routes: `app/api/tide/annotate/*`;
+UI: `components/tide/reply-annotator.tsx` in the `/tide` pane inspector.
+
 ## Tests
 
 ```bash

@@ -25,6 +25,7 @@ This page talks directly to the tide daemon. Two transport paths exist: Unix soc
 - `page.tsx` — Single-file cockpit; the only file in this dir
 - `@/components/tide/pane-card.tsx` — `DomainGroup`, `PaneData`, `PaneDrift` types and component
 - `@/components/tide/pane-inspector.tsx` — Pane detail panel
+- `@/components/tide/reply-annotator.tsx` — Annotate the agent's last reply and deliver the review (tmux only; mounted by the inspector)
 
 ## Pitfalls
 
