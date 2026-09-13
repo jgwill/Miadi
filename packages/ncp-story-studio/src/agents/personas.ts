@@ -62,3 +62,18 @@ export function persona(id: PersonaId, extra: readonly Persona[] = []): Persona 
 export function personaRoster(ids: readonly PersonaId[], extra: readonly Persona[] = []): Persona[] {
   return ids.map((id) => persona(id, extra)).filter((candidate): candidate is Persona => candidate !== undefined)
 }
+
+/**
+ * Read reading positions off arbitrary metadata — a story project's `meta`,
+ * a config file — keeping only entries that carry every field a persona needs.
+ * Anything malformed is dropped rather than reaching a prompt half-formed.
+ */
+export function readPersonas(value: unknown): Persona[] {
+  if (!Array.isArray(value)) return []
+  const required = ['id', 'glyph', 'display', 'role', 'focus', 'voice', 'color'] as const
+  return value.filter((candidate): candidate is Persona => {
+    if (typeof candidate !== 'object' || candidate === null) return false
+    const holder = candidate as Record<string, unknown>
+    return required.every((field) => typeof holder[field] === 'string' && (holder[field] as string).length > 0)
+  })
+}

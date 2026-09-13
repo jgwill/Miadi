@@ -4,12 +4,20 @@ import { useEffect, useRef, useState, useTransition } from "react"
 import { PERSONAS, type MessageSegment } from "@miadi/ncp-story-studio/agents"
 import { askAgent } from "../lib/actions"
 
+interface RosterCard {
+  id: string
+  glyph: string
+  display: string
+  color: string
+}
+
 interface Turn {
   role: "user" | "agent"
   content: string
   segments?: MessageSegment[]
   unresolved?: string[]
   provenance?: { model_id: string; context_mode: string; context_characters: number }
+  live?: boolean
 }
 
 interface Props {
@@ -29,7 +37,8 @@ export function AgentPanel({ projectId, onOpenElement }: Props) {
   const transcript = useRef<HTMLDivElement>(null)
   const [message, setMessage] = useState("")
   const [error, setError] = useState<string | null>(null)
-  const [dryRun, setDryRun] = useState(true)
+  const [dryRun, setDryRun] = useState(false)
+  const [roster, setRoster] = useState<RosterCard[]>([])
   const [busy, startTransition] = useTransition()
 
   // A new turn scrolls the transcript, so an answer is not written below the fold.
@@ -54,6 +63,7 @@ export function AgentPanel({ projectId, onOpenElement }: Props) {
         setError(result.error ?? "The agent could not answer.")
         return
       }
+      setRoster(result.data.roster ?? [])
       setTurns((current) => [
         ...current,
         {
@@ -62,6 +72,7 @@ export function AgentPanel({ projectId, onOpenElement }: Props) {
           segments: result.data!.segments,
           unresolved: result.data!.unresolved,
           provenance: result.data!.provenance,
+          live: result.data!.live,
         },
       ])
     })
@@ -69,12 +80,23 @@ export function AgentPanel({ projectId, onOpenElement }: Props) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
-        <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Reading positions</p>
-        <label className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
-          <input type="checkbox" checked={dryRun} onChange={(event) => setDryRun(event.target.checked)} />
-          dry run
-        </label>
+      <div className="border-b border-border px-3 py-2">
+        <div className="flex items-center justify-between gap-2">
+          <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Reading positions</p>
+          <label className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+            <input type="checkbox" checked={dryRun} onChange={(event) => setDryRun(event.target.checked)} />
+            dry run
+          </label>
+        </div>
+        {roster.length > 0 ? (
+          <p className="mt-1 flex flex-wrap gap-2 text-xs">
+            {roster.map((persona) => (
+              <span key={persona.id} style={{ color: persona.color }}>
+                {persona.glyph} {persona.display}
+              </span>
+            ))}
+          </p>
+        ) : null}
       </div>
 
       <div className="flex-1 space-y-3 overflow-y-auto p-3">
@@ -120,6 +142,7 @@ export function AgentPanel({ projectId, onOpenElement }: Props) {
             ) : null}
             {turn.provenance ? (
               <p className="mt-2 font-mono text-xs text-muted-foreground">
+                {turn.live === false ? "dry run · " : ""}
                 {turn.provenance.model_id} · context {turn.provenance.context_mode} ·{" "}
                 {turn.provenance.context_characters} chars
               </p>

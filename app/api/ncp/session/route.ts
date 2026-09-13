@@ -23,7 +23,9 @@ export async function POST(request: Request) {
     sameSite: "lax",
     secure: new URL(request.url).protocol === "https:",
     path: "/",
-    maxAge: 60 * 60 * 12,
+    // A month: long enough that an author is not re-entering a token every day,
+    // short enough that a forgotten browser stops being an author eventually.
+    maxAge: 60 * 60 * 24 * 30,
   })
   return response
 }

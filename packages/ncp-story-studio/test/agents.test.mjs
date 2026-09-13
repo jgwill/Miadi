@@ -200,3 +200,59 @@ test('the whole story travels by default; a digest is opt-in or for very large d
   assert.equal(buildLatticeContext(big, { mode: 'digest' }).mode, 'digest')
   assert.equal(buildLatticeContext(big, { digestAbove: 1000 }).mode, 'digest')
 })
+
+test('personas can be read off a project metadata blob, and rubbish is dropped', async () => {
+  const { readPersonas } = await import('../dist/agents/index.js')
+  const good = {
+    id: 'tushell',
+    glyph: '🌊',
+    display: 'Tushell',
+    role: 'Keeper of Echoes',
+    focus: 'orchestration',
+    voice: 'grounded',
+    color: '#0ea5e9',
+  }
+  assert.deepEqual(readPersonas([good]), [good])
+  assert.deepEqual(readPersonas([{ ...good, voice: '' }]), [], 'an empty field is not a persona')
+  assert.deepEqual(readPersonas([{ id: 'x' }, null, 'nope', 42]), [])
+  assert.deepEqual(readPersonas(undefined), [])
+  assert.deepEqual(readPersonas('a string'), [])
+})
+
+test('the stories that had guest voices in the prototype still have them', async () => {
+  const { FIXTURES, GUEST_PERSONAS } = await import('../dist/fixtures/catalog.js')
+  const byId = Object.fromEntries(FIXTURES.map((entry) => [entry.id, entry]))
+  assert.deepEqual(
+    byId['tushell-orchestra'].guest_personas.map((persona) => persona.id),
+    ['tushell', 'wise-owl'],
+  )
+  for (const id of ['keeper-initiation', 'bridge-walker', 'archive-keeper']) {
+    assert.deepEqual(
+      byId[id].guest_personas.map((persona) => persona.id),
+      ['miawapaskone', 'yazhi'],
+      `${id} carries the Keeper Chronicles voices`,
+    )
+  }
+  assert.equal(byId['echoes-of-the-past'].guest_personas, undefined, 'a story without guests has none')
+  assert.equal(GUEST_PERSONAS.yazhi.glyph, '🪶')
+})
+
+test('a guest persona reaches the system instruction through a turn', async () => {
+  const { GUEST_PERSONAS } = await import('../dist/fixtures/catalog.js')
+  const captured = []
+  const model = {
+    id: 'test',
+    generate: async (input) => {
+      captured.push(input)
+      return 'ok'
+    },
+  }
+  await runAgentTurn(model, {
+    story: story(),
+    message: 'who is here?',
+    personas: ['mia', 'tushell'],
+    extraPersonas: [GUEST_PERSONAS.tushell],
+  })
+  assert.ok(captured[0].system.includes('Tushell'))
+  assert.ok(captured[0].system.includes('🌊'))
+})

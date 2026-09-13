@@ -6,7 +6,6 @@
 // same credential the REST routes check (`./auth`). Without it the studio is a
 // reader: the pages render, nothing writes, and no model is called.
 import { revalidatePath } from "next/cache"
-import Anthropic from "@anthropic-ai/sdk"
 import {
   createEmptyStory,
   newProject,
@@ -20,18 +19,8 @@ import {
   type Story,
   type ValidationIssue,
 } from "@miadi/ncp-story-studio/schema"
-import {
-  DEFAULT_PERSONA_ORDER,
-  PERSONAS,
-  runAgentTurn,
-  buildLatticeContext,
-  buildSystemInstruction,
-  type AgentModel,
-  type AgentTurn,
-  type LinkCheck,
-  type MessageSegment,
-  type PersonaId,
-} from "@miadi/ncp-story-studio/agents"
+import type { AgentTurn, PersonaId } from "@miadi/ncp-story-studio/agents"
+import { apiKey, liveDisabled, takeTurn, type AgentAnswer } from "./agent-turn"
 import { NOT_AUTHORIZED, canRead, canWrite } from "./auth"
 import { resolveStore } from "./store"
 
@@ -190,55 +179,19 @@ export async function importDocument(input: {
 // The agent turn
 // ---------------------------------------------------------------------------
 
-const MODEL_ID = process.env.NCP_AGENT_MODEL ?? "claude-opus-5"
-
-function apiKey(): string | undefined {
-  return process.env.NCP_ANTHROPIC_KEY ?? process.env.ANTHROPIC_API_KEY
-}
-
-class AnthropicAgentModel implements AgentModel {
-  readonly id = MODEL_ID
-  private readonly client = new Anthropic({ apiKey: apiKey() })
-
-  async generate(input: { system: string; history: { role: "user" | "model"; text: string }[]; prompt: string }) {
-    const response = await this.client.messages.create({
-      model: MODEL_ID,
-      max_tokens: 16000,
-      system: input.system,
-      messages: [
-        ...input.history.map((turn) => ({
-          role: turn.role === "model" ? ("assistant" as const) : ("user" as const),
-          content: turn.text,
-        })),
-        { role: "user" as const, content: input.prompt },
-      ],
-    })
-    return response.content
-      .filter((block): block is Anthropic.TextBlock => block.type === "text")
-      .map((block) => block.text)
-      .join("\n")
-  }
-}
-
-export interface AgentAnswer {
-  text: string
-  segments?: MessageSegment[]
-  unresolved: string[]
-  provenance: { model_id: string; context_mode: string; context_characters: number }
-  live: boolean
-  reason?: string
-}
-
 /**
- * One agent turn about a story. A live model call needs three things at once:
- * the write credential, `NCP_AGENT_ENABLED=1`, and a key. Anything short of
- * that returns the prompt that would have been sent and spends nothing.
+ * One agent turn about a story. It answers for real by default; it stays a dry
+ * run — the prompt that would have been sent, costing nothing — when live calls
+ * are turned off, when no key is configured, or when this browser has no writer
+ * credential. That last one is what keeps a publicly reachable port from
+ * spending someone else's money.
  */
 export async function askAgent(input: {
   projectId: string
   message: string
   history?: AgentTurn[]
   personas?: PersonaId[]
+  /** False asks for the prompt instead of an answer. */
   live?: boolean
 }): Promise<ActionResult<AgentAnswer>> {
   if (!(await canRead())) return failure(NOT_AUTHORIZED)
@@ -252,62 +205,25 @@ export async function askAgent(input: {
   const project = await resolved.store.get(input.projectId)
   if (!project) return failure(`No project \`${input.projectId}\`.`)
 
-  const personas = (Array.isArray(input.personas) ? input.personas : DEFAULT_PERSONA_ORDER).filter(
-    (persona): persona is PersonaId => typeof persona === "string" && persona in PERSONAS,
-  )
-  const roster = personas.length > 0 ? personas : DEFAULT_PERSONA_ORDER
-
-  const blocked =
-    process.env.NCP_AGENT_ENABLED !== "1"
-      ? "live calls are off (set NCP_AGENT_ENABLED=1 to allow them)"
-      : !apiKey()
-        ? "no key is configured (NCP_ANTHROPIC_KEY or ANTHROPIC_API_KEY)"
-        : !(await canWrite())
-          ? "a writer credential is required for a live call"
-          : undefined
-
-  if (!input.live || blocked) {
-    const context = buildLatticeContext(project.document.story)
-    const system = buildSystemInstruction(roster)
-    const explanation = input.live && blocked ? ` A live call was asked for but ${blocked}.` : ""
-    return {
-      ok: true,
-      data: {
-        text:
-          `Dry run: nothing was sent to a model.${explanation}\n\n` +
-          `Model that would answer: ${MODEL_ID}\n` +
-          `Story carried as: ${context.mode} (${context.characters} characters)\n\n` +
-          `--- system instruction ---\n${system}`,
-        unresolved: [],
-        provenance: {
-          model_id: `${MODEL_ID} (not called)`,
-          context_mode: context.mode,
-          context_characters: context.characters,
-        },
-        live: false,
-        reason: blocked ?? "dry run requested",
-      },
-    }
-  }
+  const blocked = liveDisabled()
+    ? "live calls are turned off here (NCP_AGENT_DISABLED)"
+    : !apiKey()
+      ? "no key is configured (NCP_ANTHROPIC_KEY or ANTHROPIC_API_KEY)"
+      : !(await canWrite())
+        ? "asking for real needs the writer credential — use \u201Cenable editing\u201D"
+        : undefined
 
   try {
-    const response = await runAgentTurn(new AnthropicAgentModel(), {
-      story: project.document.story,
-      message: input.message,
-      history: input.history,
-      personas: roster,
-    })
     return {
       ok: true,
-      data: {
-        text: response.text,
-        segments: response.segments,
-        unresolved: response.links
-          .filter((link: LinkCheck) => !link.resolved)
-          .map((link: LinkCheck) => `${link.link.kind}:${link.link.id}`),
-        provenance: response.provenance,
-        live: true,
-      },
+      data: await takeTurn({
+        project,
+        message: input.message,
+        history: input.history,
+        personas: input.personas,
+        wantsLive: input.live !== false,
+        blocked,
+      }),
     }
   } catch (error) {
     return failure(error instanceof Error ? error.message : String(error))

@@ -125,6 +125,11 @@ response.provenance// which model answered, and how the story was carried
 `AgentModel` is an interface with one method, so the package depends on no vendor SDK. Personas:
 🧠 Mia reads structure, 🌸 Miette reads meaning, 🎨 Ava8 reads tone and musical shape.
 
+The registry is open. A story can bring reading positions of its own — pass them as
+`extraPersonas`, or keep them on the project and read them back with `readPersonas(project.meta.personas)`.
+Four ship with the stories that had them in the prototype: 🌊 Tushell and 🦉 Wise Owl with *Tushell
+and the Orchestra of Agents*, 🌀 Miawapaskone and 🪶 Grandmother Yazhi with the Keeper Chronicles.
+
 ## The bundled stories
 
 `/fixtures` ships nine documents in two families.

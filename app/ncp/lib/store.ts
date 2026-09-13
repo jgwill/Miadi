@@ -69,6 +69,9 @@ export async function loadFixtureProjects(): Promise<StoryProject[]> {
             source: entry.source,
             tags: ["fixture", `family:${entry.family}`, `dialect:${loaded.dialect}`],
             note: entry.note,
+            // A story's own reading positions travel with the project, so the
+            // agent layer never has to know which story it is looking at.
+            ...(entry.guest_personas ? { personas: entry.guest_personas } : {}),
           },
         }),
         read_only: true,

@@ -39,8 +39,12 @@ A third review — a parity audit against the prototype — returned 14 gaps. Wh
 - **A story can bring its own reading positions** — the persona registry is open, so the prototype's
   guest voices (a wise owl, a data dolphin) can be registered without changing this package.
 
-Still open: wiring per-story guest personas into `app/ncp`, and enabling live model calls on 3335
-(`NCP_AGENT_ENABLED=1` plus a key — an ops decision, not a code one).
+Both of those are now closed. A story's guest voices reach the prompt: asking *Tushell and the
+Orchestra of Agents* about its first beat answers as 🧠 Mia · 🌸 Miette · 🎨 Ava8 · 🌊 Tushell ·
+🦉 Wise Owl, and the Keeper Chronicles answer with 🌀 Miawapaskone and 🪶 Grandmother Yazhi. And the
+studio answers for real by default — `NCP_AGENT_DISABLED=1` is the off switch, not an on switch.
+A live call still needs the writer credential, because the port is publicly reachable and a model
+call costs money; a browser without it gets the prompt instead of an error.
 
 ## Status — 2026-09-12
 

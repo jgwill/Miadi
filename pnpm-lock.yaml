@@ -25,7 +25,7 @@ importers:
         version: 1.4.0
       '@hookform/resolvers':
         specifier: ^3.9.1
-        version: 3.10.0(react-hook-form@7.87.0(react@19.2.8))
+        version: 3.10.0(react-hook-form@7.88.0(react@19.2.8))
       '@medicine-wheel/app':
         specifier: ^0.6.1
         version: 0.6.1(@babel/core@7.29.7(supports-color@8.1.1))(@cfworker/json-schema@4.1.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(supports-color@8.1.1)
@@ -111,8 +111,8 @@ importers:
         specifier: workspace:*
         version: link:packages/musical-composition-to-episode
       '@miadi/ncp-story-studio':
-        specifier: ^0.2.1
-        version: 0.2.1(@neondatabase/serverless@1.0.2)(react@19.2.8)
+        specifier: ^0.3.0
+        version: 0.3.0(@neondatabase/serverless@1.0.2)(react@19.2.8)
       '@miadi/tide':
         specifier: workspace:*
         version: link:packages/tide
@@ -335,7 +335,7 @@ importers:
         version: 19.2.8(react@19.2.8)
       react-hook-form:
         specifier: latest
-        version: 7.87.0(react@19.2.8)
+        version: 7.88.0(react@19.2.8)
       react-markdown:
         specifier: latest
         version: 10.1.0(@types/react@19.2.17)(react@19.2.8)(supports-color@8.1.1)
@@ -611,6 +611,8 @@ importers:
       typescript:
         specifier: ^5.4.0
         version: 5.9.3
+
+  packages/ava8-score-editor: {}
 
   packages/capture:
     dependencies:
@@ -2952,8 +2954,8 @@ packages:
     resolution: {integrity: sha512-IRgDXSWuwzFKQk4gwVNZGEGFy9xGuz+MKOV4ji3ZLQ6ckQMpdSibyJ12cswT1UC0gwaoDwUh8gMsZEO8GEiLAA==}
     hasBin: true
 
-  '@miadi/ncp-story-studio@0.2.1':
-    resolution: {integrity: sha512-jU7nWYqClz9Sx4XSk3RwxQwxBthKbytzRf+2cgFnLImfczXhDUE0Kp76ghIo2zGksR7nhL0OH8/wQ3J4msJRcQ==}
+  '@miadi/ncp-story-studio@0.3.0':
+    resolution: {integrity: sha512-UC1jae7tp8T2iCYcsCf5R1pLp7HweepDVqmDsqbZYzSm4et76Kidd3z6tpbm+6lx9lbdyictgldrr10P2s1wJA==}
     engines: {node: '>=20'}
     peerDependencies:
       '@neondatabase/serverless': '>=0.9'
@@ -7633,8 +7635,8 @@ packages:
       react: '>= 16.8 || ^17.0.0 || ^18.0.0 || ^19.0.0'
       react-dom: '>= 16.8 || ^17.0.0 || ^18.0.0 || ^19.0.0'
 
-  react-hook-form@7.87.0:
-    resolution: {integrity: sha512-zhFzWvLxNHH+8839OnZcUxgMZw88ah2jZWDWvKWgF3Tpbnd0vKL+dlcuU3nZVWESZQjd81EW8K+wU+cYfYAc0w==}
+  react-hook-form@7.88.0:
+    resolution: {integrity: sha512-QRaLOWhX93YCnMiRfnOFRSwWXZNt8qhm2JTZwypoDvKpSffTJHmpzMXt8U6PV5UThvL3IiiLDUWe2nHMtz6Mmw==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
       react: ^16.8.0 || ^17 || ^18 || ^19
@@ -10448,9 +10450,9 @@ snapshots:
     dependencies:
       hono: 4.12.32
 
-  '@hookform/resolvers@3.10.0(react-hook-form@7.87.0(react@19.2.8))':
+  '@hookform/resolvers@3.10.0(react-hook-form@7.88.0(react@19.2.8))':
     dependencies:
-      react-hook-form: 7.87.0(react@19.2.8)
+      react-hook-form: 7.88.0(react@19.2.8)
 
   '@humanwhocodes/config-array@0.13.0(supports-color@5.5.0)':
     dependencies:
@@ -11223,7 +11225,7 @@ snapshots:
       '@miadi/inquiry-weave': 0.10.0
       yaml: 2.9.0
 
-  '@miadi/ncp-story-studio@0.2.1(@neondatabase/serverless@1.0.2)(react@19.2.8)':
+  '@miadi/ncp-story-studio@0.3.0(@neondatabase/serverless@1.0.2)(react@19.2.8)':
     optionalDependencies:
       '@neondatabase/serverless': 1.0.2
       react: 19.2.8
@@ -17160,7 +17162,7 @@ snapshots:
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
 
-  react-hook-form@7.87.0(react@19.2.8):
+  react-hook-form@7.88.0(react@19.2.8):
     dependencies:
       react: 19.2.8
 

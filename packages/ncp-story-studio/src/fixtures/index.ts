@@ -51,6 +51,7 @@ export async function fixtureProject(id: string, options?: LoadOptions): Promise
         source: loaded.entry.source,
         tags: ['fixture', `family:${loaded.entry.family}`, `dialect:${loaded.dialect}`],
         note: loaded.entry.note,
+        ...(loaded.entry.guest_personas ? { personas: loaded.entry.guest_personas } : {}),
       },
     }),
     read_only: true,
