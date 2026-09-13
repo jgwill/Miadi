@@ -1,0 +1,55 @@
+meta:
+  packet: annotation-as-coordination
+  generated: 2026-09-12
+  method: relation packet over /opt/gaia/foundations/annotation-as-coordination
+  verification_status: mixed   # the three gaia-packet sources were Crossref-checked there on 2026-09-12; one candidate here is unverified
+  lanes:
+    - boundary-objects
+    - grounding-in-communication
+    - coordination-mechanisms
+    - cscw-annotation-systems   # candidate, no file yet
+
+sources:
+  # ── carried from the gaia packet (checked against Crossref there, 2026-09-12) ──
+  - id: star-griesemer-1989
+    field: sts
+    title: "Institutional Ecology, 'Translations' and Boundary Objects: Amateurs and Professionals in Berkeley's Museum of Vertebrate Zoology, 1907-39"
+    doi: 10.1177/030631289019003001
+    supports: "the exported review is a standardized form both parties use for different jobs"
+    verified: true
+    via: /opt/gaia/foundations/annotation-as-coordination/academic-fields.md
+  - id: clark-brennan-1991
+    field: psycholinguistics
+    title: "Grounding in Communication (in Perspectives on Socially Shared Cognition)"
+    supports: "quoting the exact sentence removes the work of finding what a note refers to; reviewability and revisability of the medium"
+    verified: true
+    via: /opt/gaia/foundations/annotation-as-coordination/academic-fields.md
+  - id: schmidt-simone-1996
+    field: cscw
+    title: "Coordination Mechanisms: Towards a Conceptual Foundation of CSCW Systems Design"
+    doi: 10.1007/BF00133655
+    supports: "the document plus the fixed steps for producing and delivering it is one mechanism"
+    verified: true
+    via: /opt/gaia/foundations/annotation-as-coordination/academic-fields.md
+
+  # ── local evidence (this repo and host) ──
+  - id: plannotator-tui-headless-2026-09-12
+    field: evidence
+    title: "plannotator-tui 0.6.0 --annotate-block / --annotate / --export return 0 from a non-TTY process"
+    supports: "an API or agent can mark and export without opening the TUI"
+    verified: true
+    note: "scratch probe on gaia, 2026-09-12; --annotate-block ignores a fourth (kind) argument"
+  - id: review-script-legs
+    field: evidence
+    title: "11-plannotator-tmux-review.sh --no-tui and --from-file … --no-tui [--submit]"
+    url: /opt/gaia/linux_migration/11-plannotator-tmux-review.sh
+    supports: "fetch and deliver exist as non-interactive legs; the web client reuses them"
+    verified: true
+
+  # ── candidate for the missing field file ──
+  - id: marshall-1997-annotation
+    field: cscw
+    title: "Annotation: from paper books to the digital library"
+    supports: "annotation practice as a shared, situated artefact"
+    verified: false
+    note: "training-knowledge reference; confirm DOI and venue before citing"

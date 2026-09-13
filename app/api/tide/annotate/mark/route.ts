@@ -1,0 +1,69 @@
+import { requireMiadiAuth } from "@/lib/api-gate"
+import { NextRequest, NextResponse } from "next/server"
+import { assertVesselDoc, mark, MARK_KINDS, TideError, type MarkKind } from "@miadi/tide"
+
+/**
+ * Add one mark to a fetched reply. The mark goes into plannotator's own store
+ * (keyed by the document path), so the same document opened later in the
+ * terminal TUI shows it.
+ *
+ * Body:
+ *   doc     absolute path of the vessel's reply.md (from /resolve)   required
+ *   text    the note                                                  required, ≤4000
+ *   block   0-based block index (from /resolve)                       one of block | quote
+ *   quote   exact words inside the reply to anchor on                 one of block | quote
+ *   kind    comment | looks_good | delete — quote marks only          optional
+ *
+ * Answers the review as it now stands (`review`, `count`).
+ */
+const MAX_TEXT = 4000
+// The note is later PASTED into a live pane (bracketed, so newlines are safe);
+// other C0 controls have no business in it.
+const BAD_CONTROLS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/
+
+export async function POST(req: NextRequest) {
+  const denied = requireMiadiAuth(req, { write: true })
+  if (denied) return denied
+
+  let body: { doc?: unknown; text?: unknown; block?: unknown; quote?: unknown; kind?: unknown }
+  try {
+    body = await req.json()
+  } catch {
+    return NextResponse.json({ error: "invalid JSON" }, { status: 400 })
+  }
+  const { doc, text, block, quote, kind } = body
+
+  if (typeof text !== "string" || text.trim().length === 0) {
+    return NextResponse.json({ error: "text required" }, { status: 400 })
+  }
+  if (text.length > MAX_TEXT || BAD_CONTROLS.test(text)) {
+    return NextResponse.json({ error: `text must be ≤${MAX_TEXT} chars with no control characters` }, { status: 400 })
+  }
+  if (block !== undefined && (typeof block !== "number" || !Number.isInteger(block) || block < 0)) {
+    return NextResponse.json({ error: "block must be a non-negative integer" }, { status: 400 })
+  }
+  if (quote !== undefined && (typeof quote !== "string" || quote.trim().length === 0 || quote.length > MAX_TEXT || BAD_CONTROLS.test(quote))) {
+    return NextResponse.json({ error: "quote must be a non-empty string with no control characters" }, { status: 400 })
+  }
+  if (block === undefined && quote === undefined) {
+    return NextResponse.json({ error: "one of block or quote is required" }, { status: 400 })
+  }
+  if (kind !== undefined && !(MARK_KINDS as readonly string[]).includes(kind as string)) {
+    return NextResponse.json({ error: `kind must be one of ${MARK_KINDS.join(", ")}` }, { status: 400 })
+  }
+
+  try {
+    const real = await assertVesselDoc(doc)
+    const data = await mark(real, {
+      text,
+      block: block as number | undefined,
+      quote: quote as string | undefined,
+      kind: kind as MarkKind | undefined,
+    })
+    return NextResponse.json(data)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "annotate mark failed"
+    const status = err instanceof TideError && err.kind === "unknown" ? 400 : 500
+    return NextResponse.json({ error: msg }, { status })
+  }
+}

@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useRef } from "react"
 import type { PaneData, HerdrPaneData } from "./pane-card"
 import { HERDR_ACCENT } from "./pane-card"
 import { DomainBadge } from "./domain-badge"
+import { ReplyAnnotator } from "./reply-annotator"
 
 /**
  * Inspector CSS, injected ONCE by app/tide/page.tsx alongside PANE_CARD_CSS.
@@ -538,6 +539,10 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
             </div>
           )}
         </div>
+
+        {/* Annotate the agent's last reply — the cockpit client of the plannotator
+            review loop (`tan <pane>` in a terminal). tmux only: no herdr leg. */}
+        {target.kind === "tmux" && <ReplyAnnotator paneId={target.pane.tmux_pane} accent={accent} />}
       </div>
     </div>
   )

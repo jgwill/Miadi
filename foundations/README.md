@@ -9,6 +9,7 @@ Storyweaver, and this index is the accurate list.
 
 | packet | grounds | date | verification |
 |---|---|---|---|
+| [`annotation-as-coordination/`](./annotation-as-coordination/) | the tide annotate surface — `packages/tide/src/annotate.ts`, `app/api/tide/annotate/*`, `components/tide/reply-annotator.tsx` — related to the gaia packet of the same name | 2026-09-12 | mixed (relation packet) |
 | [`movement-capture-and-networked-musical-expression/`](./movement-capture-and-networked-musical-expression/) | `@miadi/osc`, `@miadi/movement-conductor`, `@miadi/termux-motion` — OSC, interactive ML, inertial sensing, movement corpora | 2026-08-16 | live-web-verified |
 | [`embodied-research-creation-and-land-based-media/`](./embodied-research-creation-and-land-based-media/) | the Episode 083 practice and the Concordia proposal — research-creation, land-based & Indigenous methodologies, visual music & sonification, the captured body, plus live faculty verification | 2026-08-16 | live-web-verified |
 | [`resource-addressing-and-terminal-hypermedia/`](./resource-addressing-and-terminal-hypermedia/) | `rispecs/miadi-chronicle-dsl/` | 2026-08-07 | live-web-verified |

@@ -2,6 +2,7 @@ export * from "./types"
 export * from "./socket"
 export * from "./client"
 export * from "./herdr"
+export * from "./annotate"
 // steer-gate: explicit exports — trustSteerGateProbes/acceptGateOverrides are
 // deliberately NOT on the package surface (W10a: the test seam must be a
 // direct-module import, never a consumer API).
