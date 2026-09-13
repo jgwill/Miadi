@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect, useRef, type CSSProperties } from "react"
 import Link from "next/link"
 import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, PANE_CARD_CSS, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
+import { paneSearchText, herdrPaneSearchText, withPaneTitles } from "@/lib/tide-pane-identity"
 import { PaneInspector, PANE_INSPECTOR_CSS, type InspectorTarget } from "@/components/tide/pane-inspector"
 import { domainColor } from "@/components/tide/domain-badge"
 
@@ -41,7 +42,27 @@ const TIDE_PAGE_CSS = `
 .tide-summary__bar { height: 6px; border-radius: 3px; flex-shrink: 0; }
 
 .tide-chiprail { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 14px; }
+
 .tide-chip { flex: 0 0 auto; display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; cursor: pointer; font-family: monospace; font-size: 11px; white-space: nowrap; }
+
+.tide-find { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.tide-find__label { font-family: monospace; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #555; flex-shrink: 0; }
+/* min-width: 0 on a flex child that is an input is not optional — an input
+   carries an intrinsic default size and without it this row overflows the
+   360px column instead of the field shrinking. */
+.tide-find__input {
+  flex: 1 1 auto; min-width: 0;
+  background: #161616; border: 1px solid #2a2a2a; border-radius: 8px;
+  color: #f0f0f0; font-family: monospace; font-size: 12px; padding: 7px 10px;
+  -webkit-appearance: none; appearance: none;
+}
+.tide-find__input::placeholder { color: #4a4a4a; }
+.tide-find__input:focus { outline: none; border-color: #d4a84360; background: #1a1a1a; }
+.tide-find__clear {
+  flex-shrink: 0; background: #1a1a1a; border: 1px solid #333; color: #959595;
+  border-radius: 999px; padding: 5px 12px; cursor: pointer;
+  font-family: monospace; font-size: 11px; white-space: nowrap;
+}
 
 .tide-herdr { margin-top: 24px; }
 .tide-herdr__head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding-top: 12px; border-top: 1px solid #1a1a1a; }
@@ -91,6 +112,15 @@ const TIDE_PAGE_CSS = `
   .tide-chiprail { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin-bottom: 10px; }
   .tide-chiprail::-webkit-scrollbar { display: none; }
   .tide-chip { min-height: 44px; padding: 0 14px; font-size: 12px; }
+
+  /* The find row wraps on a phone rather than squeezing: the field gets the
+     full width on its own line and the clear button keeps a 44px target. 16px
+     on the input is the iOS rule — anything smaller and Safari zooms the page
+     on focus, which on this surface means losing the list you were searching. */
+  .tide-find { flex-wrap: wrap; row-gap: 6px; margin-bottom: 10px; }
+  .tide-find__input { flex: 1 1 100%; order: 2; min-height: 44px; font-size: 16px; }
+  .tide-find__label { order: 1; }
+  .tide-find__clear { order: 3; min-height: 44px; margin-left: auto; }
 
   .tide-herdr { margin-top: 16px; }
   .tide-herdr__head { margin-bottom: 8px; padding-top: 10px; flex-wrap: wrap; row-gap: 2px; }
@@ -166,6 +196,8 @@ interface HerdrInventoryData {
  */
 interface TerminalRow {
   session_name: string
+  /** tmux #{window_name}. Optional on the wire: an older tide binary omits it. */
+  window_name?: string
   pane_id: string
   cwd: string
   command?: string
@@ -294,6 +326,12 @@ function ageWords(ms: number): string {
 function terminalToPane(t: TerminalRow): PaneData {
   return {
     tmux_pane: t.pane_id,
+    // These two were on the wire all along and were dropped right here. The
+    // live inventory has carried session_name since the deep-link fix, and
+    // window_name since the runtime started collecting it; the cockpit simply
+    // never read them, which is why every card said "%22" and nothing else.
+    session_name: t.session_name,
+    window_name: t.window_name,
     pid: t.pid ?? 0,
     cwd: t.cwd,
     domain_id: t.domain_id ?? null,
@@ -603,6 +641,9 @@ export default function TideLivePage() {
 
   const [domainFilter, setDomainFilter] = useState<string | null>(null)
   const [showUnknown, setShowUnknown] = useState(false)
+  // Free-text find. The domain chips answer "which project", this answers
+  // "which of the thirteen panes in it" — the question a pane id cannot.
+  const [query, setQuery] = useState("")
 
   // Condensed sticky header.
   //
@@ -681,7 +722,12 @@ export default function TideLivePage() {
 
   useEffect(() => { loadContext() }, [loadContext])
 
-  const driftPanes = panesWithDrift(snapshot, previousSnapshot)
+  // Titles are grafted AFTER drift is computed: drift compares cwd/domain/pid,
+  // and a pane that merely learned its own name has not moved.
+  const driftPanes = withPaneTitles(panesWithDrift(snapshot, previousSnapshot), terminals)
+
+  // What the operator typed into the find box, normalised once for both lists.
+  const needle = query.trim().toLowerCase()
 
   const grouped = snapshot
     ? Object.entries(
@@ -698,11 +744,23 @@ export default function TideLivePage() {
       })
     : []
 
-  const visibleGroups = grouped.filter(([id]) => {
-    if (id === "unknown" && !showUnknown) return false
-    if (domainFilter && id !== domainFilter) return false
-    return true
-  })
+  const visibleGroups = grouped
+    .filter(([id]) => {
+      if (id === "unknown" && !showUnknown) return false
+      if (domainFilter && id !== domainFilter) return false
+      return true
+    })
+    // A search that hid whole domains would hide the count too. Panes are
+    // filtered inside their group and a group emptied by the search drops out,
+    // so what remains is always "these panes, in these domains".
+    .map(([id, panes]): [string, PaneData[]] => [
+      id,
+      needle ? panes.filter(p => paneSearchText(p).includes(needle)) : panes,
+    ])
+    .filter(([, panes]) => panes.length > 0)
+
+  /** How many panes the search is hiding — said out loud, never silently. */
+  const tmuxMatchCount = visibleGroups.reduce((n, [, panes]) => n + panes.length, 0)
 
   // herdr panes grouped by workspace (labels from the workspaces list).
   // Rows without a pane_id cannot be peeked or steered — dropped up front.
@@ -724,8 +782,17 @@ export default function TideLivePage() {
     )
     return Object.entries(byWorkspace)
       .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
-      .map(([id, ps]) => ({ id, label: labels.get(id), panes: ps }))
+      .map(([id, ps]) => ({
+        id,
+        label: labels.get(id),
+        // One box, both inventories. A find that silently skipped half the
+        // cockpit would be worse than no find at all.
+        panes: needle ? ps.filter(p => herdrPaneSearchText(p).includes(needle)) : ps,
+      }))
+      .filter(g => g.panes.length > 0)
   })()
+
+  const herdrMatchCount = herdrGroups.reduce((n, g) => n + g.panes.length, 0)
 
   return (
     <div className="tide-root">
@@ -859,6 +926,62 @@ export default function TideLivePage() {
                   color: "#555", border: "1px solid #2a2a2a",
                 }}
               >{showUnknown ? "hide" : "show"} unknown</button>
+            </div>
+          )}
+
+          {/* Find. The domain chips narrow to a project; this narrows to a pane
+              BY NAME, which is the whole point of putting names on the cards —
+              a title you can read but not search is still thirteen rows to
+              scroll. Matches title, pane id, cwd, domain and last command, so
+              the habits people already have (typing a path, typing "%22") keep
+              working. Not debounced: the list is in memory and a few hundred
+              string compares per keystroke is nothing. */}
+          {snapshot && (
+            <div className="tide-find">
+              <label className="tide-find__label" htmlFor="tide-find">find</label>
+              <input
+                id="tide-find"
+                type="search"
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                placeholder="session, window, path, %pane…"
+                autoComplete="off"
+                spellCheck={false}
+                className="tide-find__input"
+              />
+              {needle && (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  className="tide-find__clear"
+                  aria-label="Clear the search"
+                >
+                  {/* The count is the honesty: a filtered list that does not say
+                      it is filtered is how a live pane reads as a gone pane. */}
+                  {tmuxMatchCount + herdrMatchCount} match
+                  {tmuxMatchCount + herdrMatchCount === 1 ? "" : "es"} · clear ✕
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* A search that matches nothing must say so. Otherwise the cockpit
+              renders an empty column, which is indistinguishable from an
+              inventory that came back empty — the exact lie the fault banners
+              above exist to prevent. */}
+          {snapshot && needle && tmuxMatchCount + herdrMatchCount === 0 && (
+            <div
+              role="status"
+              aria-live="polite"
+              style={{
+                padding: "14px 16px", marginBottom: 16, borderRadius: 8,
+                border: "1px solid #2a2a2a", background: "#161616",
+                fontFamily: "monospace", fontSize: 12, color: "#8a8a8a", lineHeight: 1.6,
+              }}
+            >
+              No pane matches <span style={{ color: "#d4a843" }} translate="no">{query.trim()}</span>.
+              {!showUnknown && " Unknown-domain panes are hidden — try “show unknown”."}
+              {" "}This filters the panes already loaded; it does not ask tmux again.
             </div>
           )}
 

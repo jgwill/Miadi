@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from "react"
 import type { PaneData, HerdrPaneData } from "./pane-card"
-import { HERDR_ACCENT } from "./pane-card"
+import { HERDR_ACCENT, paneTitle } from "./pane-card"
 import { DomainBadge } from "./domain-badge"
 import { ReplyAnnotator } from "./reply-annotator"
 
@@ -171,6 +171,10 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
   // tmux steers by numeric index (id without "%"); herdr ids go verbatim — NEVER stripped.
   const paneParam = isHerdr ? target.pane.pane_id : target.pane.tmux_pane.replace("%", "")
   const displayId = isHerdr ? target.pane.pane_id : target.pane.tmux_pane
+  // The pane's human name, if the list knew one. Same ordering rule the cards
+  // follow — name leads, address follows — so the panel a person opens is
+  // headed by the thing they clicked, not by the id they could not read.
+  const displayTitle = isHerdr ? (target.pane.label ?? null) : paneTitle(target.pane)
   // Durable herdr label: always sent along so steering survives herdr restarts.
   const herdrLabel = isHerdr ? target.pane.label : undefined
   const accent = isHerdr ? HERDR_ACCENT : "#d4a843"
@@ -300,7 +304,28 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
     <div className="tide-inspector">
       {/* Header */}
       <div className="tide-inspector__head">
-        <span style={{ fontSize: 13, fontWeight: 700, color: accent }}>{displayId}</span>
+        {displayTitle ? (
+          <>
+            <span
+              translate="no"
+              title={
+                isHerdr
+                  ? "Durable pane label"
+                  : `session ${target.pane.session_name ?? "?"} · window ${target.pane.window_name ?? "?"}`
+              }
+              style={{
+                fontSize: 13, fontWeight: 700, color: accent,
+                flex: "0 1 auto", minWidth: 0,
+                overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+              }}
+            >
+              {displayTitle}
+            </span>
+            <span translate="no" style={{ fontSize: 11, color: "#6c6c6c", flexShrink: 0 }}>{displayId}</span>
+          </>
+        ) : (
+          <span translate="no" style={{ fontSize: 13, fontWeight: 700, color: accent, flexShrink: 0 }}>{displayId}</span>
+        )}
         {target.kind === "tmux" && (
           <DomainBadge domainId={target.pane.domain_id} confidence={target.pane.domain_confidence} />
         )}

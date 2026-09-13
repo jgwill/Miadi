@@ -11,6 +11,7 @@ import pytest
 
 from tide_runtime.context_engine import (
     ContextEngine,
+    _dict_to_snapshot,
     _parse_since,
     _snapshot_before_cutoff,
 )
@@ -312,3 +313,136 @@ def test_get_context_empty_returns_empty_snapshot(engine: ContextEngine) -> None
     snap = engine.get_context()
     assert snap is not None
     assert snap.terminals == []
+
+
+# ---------------------------------------------------------------------------
+# Pane identity — session_name / window_name
+#
+# Ref: jgwill/Miadi#300. A pane id is an ADDRESS, not a name. The cockpit
+# rendered "%22" three times over and the operator had to guess which session
+# each row belonged to. tmux knows both names; these tests pin that they are
+# collected on the round-trip that already runs, survive serialization, and
+# degrade to "" rather than taking a pane down with them.
+# ---------------------------------------------------------------------------
+
+
+class _FakeCompleted:
+    def __init__(self, stdout: str) -> None:
+        self.stdout = stdout
+        self.returncode = 0
+
+
+def test_get_pane_info_reads_session_and_window_names(engine: ContextEngine) -> None:
+    with patch("tide_runtime.context_engine.subprocess.run") as run:
+        run.return_value = _FakeCompleted("4321|/a/src/Miadi-18|1|ironsilk|cockpit\n")
+        info = engine._get_pane_info("%22")
+
+    assert info == {
+        "pid": 4321,
+        "cwd": "/a/src/Miadi-18",
+        "is_active": True,
+        "session_name": "ironsilk",
+        "window_name": "cockpit",
+    }
+    # One tmux round-trip, not two: the names ride the format string that was
+    # already being asked for. This assertion is the whole cost argument.
+    assert run.call_count == 1
+    fmt = run.call_args[0][0][-1]
+    assert "#{session_name}" in fmt and "#{window_name}" in fmt
+
+
+def test_get_pane_info_keeps_a_window_name_containing_the_separator(
+    engine: ContextEngine,
+) -> None:
+    """Window names are user-set and may contain '|' — maxsplit keeps it whole."""
+    with patch("tide_runtime.context_engine.subprocess.run") as run:
+        run.return_value = _FakeCompleted("7|/tmp|0|miadi|build | watch\n")
+        info = engine._get_pane_info("%23")
+
+    assert info is not None
+    assert info["session_name"] == "miadi"
+    assert info["window_name"] == "build | watch"
+
+
+def test_get_pane_info_degrades_when_names_are_absent(engine: ContextEngine) -> None:
+    """A tmux too old for these formats still yields a usable pane."""
+    with patch("tide_runtime.context_engine.subprocess.run") as run:
+        run.return_value = _FakeCompleted("99|/srv/miadi|0\n")
+        info = engine._get_pane_info("%24")
+
+    assert info is not None
+    assert info["pid"] == 99
+    assert info["session_name"] == ""
+    assert info["window_name"] == ""
+
+
+def test_snapshot_serializes_pane_titles() -> None:
+    snap = ContextSnapshot(
+        snapshot_id="snap-titled",
+        timestamp=datetime.now(timezone.utc).isoformat(),
+        terminals=[
+            TerminalContext(
+                pid=4321,
+                cwd="/a/src/Miadi-18",
+                tmux_pane="%22",
+                session_name="ironsilk",
+                window_name="cockpit",
+                domain_id="miadi",
+                domain_confidence=70,
+            )
+        ],
+        domain_summary={"miadi": 1},
+    )
+
+    payload = snap.to_dict()
+    assert payload["terminals"][0]["session_name"] == "ironsilk"
+    assert payload["terminals"][0]["window_name"] == "cockpit"
+
+    # Round-trip through the on-disk shape the daemon reloads from.
+    restored = _dict_to_snapshot(json.loads(json.dumps(payload)))
+    assert restored.terminals[0].session_name == "ironsilk"
+    assert restored.terminals[0].window_name == "cockpit"
+
+
+def test_snapshot_restores_untitled_panes_from_older_snapshots() -> None:
+    """A snapshot written before these fields existed must still load."""
+    restored = _dict_to_snapshot(
+        {
+            "snapshot_id": "snap-legacy",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "terminals": [
+                {
+                    "pid": 1,
+                    "cwd": "/a/src/Miadi-18",
+                    "tmux_pane": "%22",
+                    "domain_id": None,
+                    "domain_confidence": 0,
+                }
+            ],
+        }
+    )
+    assert restored.terminals[0].session_name == ""
+    assert restored.terminals[0].window_name == ""
+
+
+def test_collect_terminal_snapshot_survives_a_tmux_with_no_panes(
+    engine: ContextEngine,
+) -> None:
+    """tmux installed, server not running — a normal state, not a failure.
+
+    `tmux list-panes -a` prints nothing when no server is up, which is every
+    host before its first session. `ThreadPoolExecutor(max_workers=0)` raises,
+    so without the guard this took `tide context` and the daemon poll down.
+    """
+    with patch("tide_runtime.context_engine.subprocess.run") as run:
+        run.return_value = _FakeCompleted("")
+        assert engine.collect_terminal_snapshot() == []
+
+
+def test_collect_terminal_snapshot_ignores_blank_lines_from_tmux(
+    engine: ContextEngine,
+) -> None:
+    """Whitespace-only output is the same "no panes" state, not one blank pane."""
+    with patch("tide_runtime.context_engine.subprocess.run") as run:
+        run.return_value = _FakeCompleted("\n  \n\n")
+        assert engine.collect_terminal_snapshot() == []

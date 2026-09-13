@@ -84,6 +84,8 @@ export type TidePendingApproval = {
 export type TerminalContext = {
   multiplexer?: Multiplexer
   tmux_pane: string
+  session_name?: string
+  window_name?: string
   pid: number
   cwd: string
   domain_id: string | null

@@ -26,6 +26,15 @@ export interface TerminalContext {
   multiplexer?: Multiplexer
   /** Pane id in the owning multiplexer: tmux (e.g. "%56") or herdr (e.g. "w1:p2" as of herdr 0.7; legacy "1-2" accepted). Field name is historical. */
   tmux_pane: string
+  /**
+   * Name of the owning tmux session (`#{session_name}`) — the human-readable
+   * half of a pane's identity. OPTIONAL, and the optionality is load-bearing:
+   * a producer older than this field omits it, so a consumer falls back to the
+   * pane id rather than rendering an empty title.
+   */
+  session_name?: string
+  /** Name of the owning tmux window (`#{window_name}`). Optional for the same reason as `session_name`. */
+  window_name?: string
   pid: number
   cwd: string
   domain_id: string | null

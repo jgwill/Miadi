@@ -1,6 +1,12 @@
 "use client"
 
 import { DomainBadge, ConfidenceBar, domainColor } from "./domain-badge"
+import { paneTitle } from "@/lib/tide-pane-identity"
+
+// The identity rules live in a React-free module so they can be asserted
+// directly (tests/tide-pane-identity.test.mjs). Re-exported here because this
+// file is the cockpit's existing import surface for everything pane-shaped.
+export { paneTitle, paneSearchText, herdrPaneSearchText, withPaneTitles } from "@/lib/tide-pane-identity"
 
 export type PaneDrift = "new" | "moved" | "stale"
 
@@ -36,6 +42,15 @@ export const PANE_CARD_CSS = `
 
 export interface PaneData {
   tmux_pane: string      // e.g. "%56"
+  /**
+   * Owning tmux session name. OPTIONAL, and the optionality is the whole
+   * design: the context snapshot only started carrying it alongside this
+   * change, so a pane collected by an older daemon has no title and must
+   * still render — as its pane id, never as an empty line.
+   */
+  session_name?: string
+  /** Owning tmux window name. Optional for the same reason as `session_name`. */
+  window_name?: string
   pid: number
   cwd: string
   domain_id: string | null
@@ -56,6 +71,7 @@ export function PaneCard({
   onClick?: () => void
 }) {
   const color = domainColor(pane.domain_id)
+  const title = paneTitle(pane)
   const lastCmd = pane.recent_commands[pane.recent_commands.length - 1]
   const drift =
     pane.drift === "new" ? { label: "new", title: "New since last refresh", color: "#4a9e5c" } :
@@ -82,9 +98,38 @@ export function PaneCard({
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 5 }}>
-        <span style={{ fontFamily: "monospace", fontSize: 12, color: "#d4a843", fontWeight: 600 }}>
-          {pane.tmux_pane}
-        </span>
+        {/* The NAME leads and the ADDRESS follows. Before this, the row opened
+            with "%22" — correct, unusable, and identical to "%23" one card down.
+            When no title is known the pane id keeps the lead slot rather than
+            leaving a hole, so an untitled pane looks exactly as it always did. */}
+        {title ? (
+          <>
+            <span
+              title={`session ${pane.session_name ?? "?"} · window ${pane.window_name ?? "?"}`}
+              translate="no"
+              style={{
+                fontFamily: "monospace", fontSize: 12, color: "#d4a843", fontWeight: 600,
+                // minWidth:0 is what lets a long title ellipsize instead of
+                // shoving ACTIVE and the confidence bar off a 390px screen.
+                flex: "0 1 auto", minWidth: 0,
+                overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+              }}
+            >
+              {title}
+            </span>
+            <span
+              title="tmux pane id — the address steering targets"
+              translate="no"
+              style={{ fontFamily: "monospace", fontSize: 10, color: "#6c6c6c", flexShrink: 0 }}
+            >
+              {pane.tmux_pane}
+            </span>
+          </>
+        ) : (
+          <span translate="no" style={{ fontFamily: "monospace", fontSize: 12, color: "#d4a843", fontWeight: 600, flexShrink: 0 }}>
+            {pane.tmux_pane}
+          </span>
+        )}
         {/* ACTIVE is the one state a phone reader scans for, and at 9px with no
             mark it read as another grey chip. Lit dot + 10px is the whole
             change — no new state, no new source of truth. */}
@@ -93,7 +138,7 @@ export function PaneCard({
             display: "inline-flex", alignItems: "center", gap: 4,
             fontSize: 10, padding: "1px 7px", borderRadius: 999,
             background: "#4a9e5c26", border: "1px solid #4a9e5c80", color: "#63c077",
-            fontFamily: "monospace", letterSpacing: ".08em",
+            fontFamily: "monospace", letterSpacing: ".08em", flexShrink: 0,
           }}>
             <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#4a9e5c", flexShrink: 0 }} />
             ACTIVE
@@ -105,13 +150,13 @@ export function PaneCard({
             style={{
               fontSize: 9, padding: "1px 6px", borderRadius: 999,
               background: `${drift.color}18`, border: `1px solid ${drift.color}55`,
-              color: drift.color, fontFamily: "monospace",
+              color: drift.color, fontFamily: "monospace", flexShrink: 0,
             }}
           >
             {drift.label}
           </span>
         )}
-        <div style={{ marginLeft: "auto" }}>
+        <div style={{ marginLeft: "auto", flexShrink: 0 }}>
           <ConfidenceBar value={pane.domain_confidence} />
         </div>
       </div>
@@ -245,26 +290,40 @@ export function HerdrPaneCard({
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 5 }}>
-        <span style={{ fontFamily: "monospace", fontSize: 12, color: HERDR_ACCENT, fontWeight: 600 }}>
-          {pane.pane_id}
-        </span>
-        {pane.label && (
-          <span
-            title="Durable pane label — steering targets this, so it survives herdr restarts"
-            style={{
-              fontSize: 9, padding: "1px 6px", borderRadius: 999,
-              background: `${HERDR_ACCENT}18`, border: `1px solid ${HERDR_ACCENT}55`,
-              color: HERDR_ACCENT, fontFamily: "monospace",
-            }}
-          >
-            {pane.label}
+        {/* Same ordering rule as the tmux card: the name a person recognises
+            leads, the id that steering targets follows. herdr's durable label
+            is that name — it was already on the card, just behind the id. */}
+        {pane.label ? (
+          <>
+            <span
+              title="Durable pane label — steering targets this, so it survives herdr restarts"
+              translate="no"
+              style={{
+                fontFamily: "monospace", fontSize: 12, color: HERDR_ACCENT, fontWeight: 600,
+                flex: "0 1 auto", minWidth: 0,
+                overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+              }}
+            >
+              {pane.label}
+            </span>
+            <span
+              title="herdr pane id — session-scoped, stale after a restart"
+              translate="no"
+              style={{ fontFamily: "monospace", fontSize: 10, color: "#6c6c6c", flexShrink: 0 }}
+            >
+              {pane.pane_id}
+            </span>
+          </>
+        ) : (
+          <span translate="no" style={{ fontFamily: "monospace", fontSize: 12, color: HERDR_ACCENT, fontWeight: 600, flexShrink: 0 }}>
+            {pane.pane_id}
           </span>
         )}
         {pane.agent_status && (
           <span style={{
             fontSize: 9, padding: "1px 6px", borderRadius: 999,
             background: `${statusColor}22`, border: `1px solid ${statusColor}60`, color: statusColor,
-            fontFamily: "monospace", letterSpacing: ".08em",
+            fontFamily: "monospace", letterSpacing: ".08em", flexShrink: 0,
           }}>{pane.agent_status.toUpperCase()}</span>
         )}
       </div>
