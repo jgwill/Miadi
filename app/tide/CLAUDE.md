@@ -27,7 +27,7 @@ This page talks directly to the tide daemon. Two transport paths exist: Unix soc
 - `@/components/tide/pane-card.tsx` — `DomainGroup`, `PaneData`, `PaneDrift` types and component
 - `@/components/tide/pane-inspector.tsx` — Pane detail panel
 - `@/components/tide/reply-annotator.tsx` — Annotate the agent's last reply and deliver the review (tmux only; mounted by the inspector)
-- `@/lib/tide-pane-identity.ts` — `paneTitle`, `paneSearchText`, `herdrPaneSearchText`, `withPaneTitles`; tests in `tests/tide-pane-identity.test.mjs`
+- `@/lib/tide-pane-identity.ts` — `paneTitle`, `paneSearchText`, `herdrPaneSearchText`, `withPaneTitles`, `isGroupVisible`; tests in `tests/tide-pane-identity.test.mjs`
 
 ## Pane identity: name vs address
 

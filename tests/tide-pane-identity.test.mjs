@@ -27,7 +27,7 @@ execSync(
 )
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
 
-const { paneTitle, paneSearchText, herdrPaneSearchText, withPaneTitles } = await import(
+const { paneTitle, paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible } = await import(
   pathToFileURL(join(outDir, "tide-pane-identity.js")).href
 )
 
@@ -201,6 +201,27 @@ test("tolerates a live row that knows only the session", () => {
     [{ pane_id: "%22", session_name: "ironsilk" }],
   )
   assert.equal(paneTitle(joined), "ironsilk")
+})
+
+console.log("\nisGroupVisible")
+
+const browsing = { showUnknown: false, domainFilter: null, needle: "" }
+
+test("hides the unknown group while browsing, shows it when asked", () => {
+  assert.equal(isGroupVisible("unknown", browsing), false)
+  assert.equal(isGroupVisible("unknown", { ...browsing, showUnknown: true }), true)
+  assert.equal(isGroupVisible("miadi", browsing), true)
+})
+
+test("a search reaches unknown-domain panes, so a pane that exists is not '0 matches'", () => {
+  assert.equal(isGroupVisible("unknown", { ...browsing, needle: "ava-langchainjs" }), true)
+})
+
+test("a chosen domain chip still narrows the search, unknown included", () => {
+  const narrowed = { ...browsing, domainFilter: "miadi", needle: "ep343" }
+  assert.equal(isGroupVisible("miadi", narrowed), true)
+  assert.equal(isGroupVisible("unknown", narrowed), false)
+  assert.equal(isGroupVisible("gaia", narrowed), false)
 })
 
 console.log(`\n${passed} passed, ${failed} failed\n`)

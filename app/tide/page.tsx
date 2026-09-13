@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect, useRef, type CSSProperties } from "react"
 import Link from "next/link"
 import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, PANE_CARD_CSS, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
-import { paneSearchText, herdrPaneSearchText, withPaneTitles } from "@/lib/tide-pane-identity"
+import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible } from "@/lib/tide-pane-identity"
 import { PaneInspector, PANE_INSPECTOR_CSS, type InspectorTarget } from "@/components/tide/pane-inspector"
 import { domainColor } from "@/components/tide/domain-badge"
 
@@ -57,6 +57,9 @@ const TIDE_PAGE_CSS = `
   -webkit-appearance: none; appearance: none;
 }
 .tide-find__input::placeholder { color: #4a4a4a; }
+/* The clear button beside the field already clears it and states the match
+   count. The browser's own blue cancel mark was a second clear control. */
+.tide-find__input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
 .tide-find__input:focus { outline: none; border-color: #d4a84360; background: #1a1a1a; }
 .tide-find__clear {
   flex-shrink: 0; background: #1a1a1a; border: 1px solid #333; color: #959595;
@@ -745,11 +748,7 @@ export default function TideLivePage() {
     : []
 
   const visibleGroups = grouped
-    .filter(([id]) => {
-      if (id === "unknown" && !showUnknown) return false
-      if (domainFilter && id !== domainFilter) return false
-      return true
-    })
+    .filter(([id]) => isGroupVisible(id, { showUnknown, domainFilter, needle }))
     // A search that hid whole domains would hide the count too. Panes are
     // filtered inside their group and a group emptied by the search drops out,
     // so what remains is always "these panes, in these domains".
@@ -980,7 +979,7 @@ export default function TideLivePage() {
               }}
             >
               No pane matches <span style={{ color: "#d4a843" }} translate="no">{query.trim()}</span>.
-              {!showUnknown && " Unknown-domain panes are hidden — try “show unknown”."}
+              {domainFilter && ` The search is limited to the ${domainFilter} domain; choose “all” to search every pane.`}
               {" "}This filters the panes already loaded; it does not ask tmux again.
             </div>
           )}

@@ -143,3 +143,27 @@ export function withPaneTitles<T extends PaneNames & { tmux_pane: string }>(
     return { ...pane, session_name: hit.session_name, window_name: hit.window_name }
   })
 }
+
+/** The filter state that decides which domain groups the cockpit lists. */
+export interface GroupVisibility {
+  showUnknown: boolean
+  domainFilter: string | null
+  /** The find query, already trimmed and lowercased; "" when not searching. */
+  needle: string
+}
+
+/**
+ * Whether a domain group is listed.
+ *
+ * The "unknown" group is hidden by default because it is noise when browsing.
+ * A typed search is different: it asks for a pane BY NAME. On gaia 66 of 81
+ * panes sit in "unknown", so hiding that group made find answer "0 matches"
+ * for panes that exist. A search therefore reaches the unknown group. A chosen
+ * domain chip still narrows the search, because choosing a chip is also an
+ * explicit request.
+ */
+export function isGroupVisible(groupId: string, state: GroupVisibility): boolean {
+  if (state.domainFilter && groupId !== state.domainFilter) return false
+  if (groupId === "unknown" && !state.showUnknown && !state.needle) return false
+  return true
+}
