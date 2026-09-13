@@ -6,6 +6,7 @@ import { HERDR_ACCENT, paneTitle } from "./pane-card"
 import { DomainBadge } from "./domain-badge"
 import { ReplyAnnotator } from "./reply-annotator"
 import { useAutoGrow } from "./use-autogrow"
+import { isAgentBusy, startFollow, nextFollow, isFollowing, FOLLOW_POLL_MS, FOLLOW_TIMEOUT_MS, type FollowState } from "@/lib/tide-agent-activity"
 
 /**
  * Inspector CSS, injected ONCE by app/tide/page.tsx alongside PANE_CARD_CSS.
@@ -33,6 +34,11 @@ export const PANE_INSPECTOR_CSS = `
 }
 .tide-peek { margin: 0; font-size: 11px; line-height: 1.55; color: #d0d0d0; white-space: pre; }
 .tide-peek--wrap { white-space: pre-wrap; word-break: break-word; }
+.tide-follow { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; color: #d4a843; }
+.tide-follow--done { color: #63c077; }
+.tide-follow__dot { width: 7px; height: 7px; border-radius: 50%; background: #d4a843; animation: tide-follow-pulse 1.2s ease-in-out infinite; }
+@keyframes tide-follow-pulse { 0%, 100% { opacity: .35 } 50% { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .tide-follow__dot { animation: none; } }
 @media (max-width: 760px) {
   /* Inside the sheet the panel is the sheet — its own frame would double the
      border, and its \`overflow: hidden\` would make the sticky header inert
@@ -216,12 +222,31 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
   const [steerLoading, setSteerLoading] = useState(false)
   const [steerError, setSteerError] = useState<string | null>(null)
 
+  // Following the agent after the cockpit wrote to it (a send with Enter, or
+  // delivered annotations). The scrollback refreshes every FOLLOW_POLL_MS while
+  // the turn runs, and `replyEpoch` ticks once the agent has answered, so the
+  // annotator loads the new reply. Before this the panel kept showing the old
+  // screen and the old reply until both were refreshed by hand.
+  const [follow, setFollow] = useState<FollowState | null>(null)
+  const [replyEpoch, setReplyEpoch] = useState(0)
+  const [followNow, setFollowNow] = useState(() => Date.now())
+  const beginFollow = useCallback(() => {
+    stickToBottom.current = true
+    const t = Date.now()
+    setFollowNow(t)
+    setFollow(startFollow(t))
+  }, [])
+
   // A peek cut off by a server restart is not a pane problem. systemd stops the
   // server's children with SIGTERM, and the route answers kind "killed"; while
   // the server is down, the fetch rejects or gets an answer that is not JSON.
   // Those ask again quietly, up to 6 times 1.5s apart. Every other error shows
   // at once. `peekSeq` drops a late answer for a pane that is no longer open.
   const peekSeq = useRef(0)
+  const peekUrl = isHerdr
+    ? `/api/tide/peek?pane=${encodeURIComponent(paneParam)}&lines=40&multiplexer=herdr` +
+      (herdrLabel ? `&paneLabel=${encodeURIComponent(herdrLabel)}` : "")
+    : `/api/tide/peek?pane=${paneParam}&lines=40`
   const loadPeek = useCallback(async () => {
     const seq = ++peekSeq.current
     const PEEK_RETRIES = 6
@@ -229,10 +254,7 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
     setPeekLoading(true)
     setPeekError(null)
     try {
-      const url = isHerdr
-        ? `/api/tide/peek?pane=${encodeURIComponent(paneParam)}&lines=40&multiplexer=herdr` +
-          (herdrLabel ? `&paneLabel=${encodeURIComponent(herdrLabel)}` : "")
-        : `/api/tide/peek?pane=${paneParam}&lines=40`
+      const url = peekUrl
       for (let attempt = 0; ; attempt++) {
         const data = await fetch(url).then(r => r.json()).catch(() => null)
         const transient = data === null || data.kind === "killed"
@@ -251,7 +273,31 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
     } finally {
       if (seq === peekSeq.current) setPeekLoading(false)
     }
-  }, [isHerdr, paneParam, herdrLabel])
+  }, [peekUrl])
+
+  // One poll per FOLLOW_POLL_MS while following. A poll that gets no screen
+  // (a restart, a slow tmux) is time passing, not an answer.
+  useEffect(() => {
+    if (!follow || !isFollowing(follow)) return
+    let cancelled = false
+    const timer = setTimeout(async () => {
+      const data = await fetch(peekUrl).then(r => r.json()).catch(() => null)
+      if (cancelled) return
+      const t = Date.now()
+      setFollowNow(t)
+      if (!data || data.error) {
+        setFollow(f => (f && isFollowing(f) ? { ...f, checkedAt: t, phase: t - f.startedAt > FOLLOW_TIMEOUT_MS ? "timeout" : f.phase } : f))
+        return
+      }
+      setPeek(data)
+      const screen = typeof data.content === "string" ? data.content : typeof data.text === "string" ? data.text : ""
+      setFollow(f => (f ? nextFollow(f, isAgentBusy(screen), t) : f))
+    }, FOLLOW_POLL_MS)
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [follow, peekUrl])
+  useEffect(() => {
+    if (follow?.phase === "done") setReplyEpoch(e => e + 1)
+  }, [follow?.phase])
 
   // Auto-load scrollback + resolved target metadata when the selected pane changes,
   // so the copy-session actions are immediately usable without a manual peek.
@@ -259,6 +305,7 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
     setPeek(null)
     setSteerResult(null)
     setSteerError(null)
+    setFollow(null)
     // A new pane is a new tail to follow, whatever the last one's scroll was.
     stickToBottom.current = true
     loadPeek()
@@ -287,12 +334,13 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
       if (data.error) throw new Error(data.error)
       setSteerResult(data)
       setMessage("")
+      if (submitEnter) beginFollow()
     } catch (e) {
       setSteerError(e instanceof Error ? e.message : "send failed")
     } finally {
       setSteerLoading(false)
     }
-  }, [isHerdr, paneParam, herdrLabel, message, submitEnter])
+  }, [isHerdr, paneParam, herdrLabel, message, submitEnter, beginFollow])
 
   // The two peek wire shapes never share keys: herdr carries `multiplexer`/`text`,
   // tmux carries `resolved`/`content`. Branch — the tmux `peek.content` guard
@@ -427,6 +475,14 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
             >
               wrap {wrapPeek ? "on" : "off"}
             </button>
+            {follow && isFollowing(follow) && (
+              <span className="tide-follow" role="status" aria-live="polite">
+                <span className="tide-follow__dot" />
+                {follow.phase === "working" ? "agent working" : "waiting for the agent"} · {Math.max(0, Math.round((followNow - follow.startedAt) / 1000))}s
+              </span>
+            )}
+            {follow?.phase === "done" && <span className="tide-follow tide-follow--done" role="status">✓ agent answered</span>}
+            {follow?.phase === "timeout" && <span className="tide-follow" role="status">stopped following after 15 min · refresh by hand</span>}
             {resolved && (
               <span style={{ fontSize: 10, color: "#555" }}>
                 {resolved.session_name} · {resolved.window_name}
@@ -589,7 +645,7 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
 
         {/* Annotate the agent's last reply — the cockpit client of the plannotator
             review loop (`tan <pane>` in a terminal). tmux only: no herdr leg. */}
-        {target.kind === "tmux" && <ReplyAnnotator paneId={target.pane.tmux_pane} accent={accent} />}
+        {target.kind === "tmux" && <ReplyAnnotator paneId={target.pane.tmux_pane} accent={accent} onDelivered={beginFollow} replyEpoch={replyEpoch} following={isFollowing(follow)} />}
       </div>
     </div>
   )

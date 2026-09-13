@@ -95,6 +95,7 @@ const CSS = `
 .tide-ann__btn--primary { background: #d4a843; border-color: #d4a843; color: #1c1c1c; font-weight: 700; }
 /* Twice the width it had: the one button pressed on every mark, by thumb. */
 .tide-ann__btn--mark { min-width: 104px; }
+.tide-ann__fresh { margin-bottom: 8px; padding: 8px 10px; border: 1px solid #4a9e5c80; background: #4a9e5c14; color: #9fd8ad; border-radius: 6px; font-size: 11px; }
 .tide-ann__err { padding: 8px 10px; background: #2a1a1a; border: 1px solid #5a1a1a; border-radius: 6px; font-size: 11px; color: #ef4444; }
 @media (max-width: 760px) {
   .tide-ann__btn { min-height: 44px; }
@@ -109,7 +110,18 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   return data as T
 }
 
-export function ReplyAnnotator({ paneId, accent }: { paneId: string; accent: string }) {
+export function ReplyAnnotator({
+  paneId, accent, onDelivered, replyEpoch = 0, following = false,
+}: {
+  paneId: string
+  accent: string
+  /** Called after marks were pasted AND submitted, so the inspector can follow the turn. */
+  onDelivered?: () => void
+  /** Ticks when the inspector has watched the agent answer. */
+  replyEpoch?: number
+  /** True while the inspector is following a turn. */
+  following?: boolean
+}) {
   const [fetched, setFetched] = useState<Fetched | null>(null)
   const [fetching, setFetching] = useState(false)
   const [fetchError, setFetchError] = useState<string | null>(null)
@@ -136,10 +148,11 @@ export function ReplyAnnotator({ paneId, accent }: { paneId: string; accent: str
   const [delivering, setDelivering] = useState(false)
   const [delivered, setDelivered] = useState<Delivered | null>(null)
   const [deliverError, setDeliverError] = useState<string | null>(null)
+  const [freshReply, setFreshReply] = useState<string | null>(null)
 
   const reset = () => {
     setSelected(null); setNote(""); setKind("comment"); setQuote(null)
-    setReview(null); setDelivered(null); setMarkError(null); setDeliverError(null)
+    setReview(null); setDelivered(null); setMarkError(null); setDeliverError(null); setFreshReply(null)
   }
 
   const fetchReply = useCallback(async () => {
@@ -189,6 +202,45 @@ export function ReplyAnnotator({ paneId, accent }: { paneId: string; accent: str
     }
   }
 
+  // The agent answered what was sent to it (the inspector watched the turn end).
+  // Load its new reply so the next marks are on what it just said, and put that
+  // reply in view. The transcript can trail the screen by a moment, so an
+  // unchanged reply is asked for again, 3 times 3s apart, before it is shown.
+  // Marks that were never delivered are not wiped: they get a notice instead.
+  const loadNewReply = useCallback(async (previousText: string) => {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      if (attempt > 0) await new Promise(resolve => setTimeout(resolve, 3000))
+      setFetching(true)
+      try {
+        const next = await post<Fetched>("/api/tide/annotate/resolve", { pane: paneId })
+        if (next.text !== previousText || attempt === 3) {
+          reset()
+          setFetched(next)
+          setFetchError(null)
+          if (next.text !== previousText) setFreshReply("new reply from the agent — mark it below")
+          requestAnimationFrame(() => blocksRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }))
+          return
+        }
+      } catch (e) {
+        if (attempt === 3) setFetchError(e instanceof Error ? e.message : "fetch failed")
+      } finally {
+        setFetching(false)
+      }
+    }
+  }, [paneId])
+
+  const seenEpoch = useRef(replyEpoch)
+  useEffect(() => {
+    if (replyEpoch === seenEpoch.current) return
+    seenEpoch.current = replyEpoch
+    if (!fetched) return
+    if (review && review.count > 0 && !delivered?.delivered) {
+      setFreshReply("the agent answered — deliver your marks, or fetch again for its new reply")
+      return
+    }
+    void loadNewReply(fetched.text)
+  }, [replyEpoch, fetched, review, delivered, loadNewReply])
+
   const markIt = useCallback(async () => {
     if (!fetched || !note.trim()) return
     if (selected === null && !quote) return
@@ -211,13 +263,15 @@ export function ReplyAnnotator({ paneId, accent }: { paneId: string; accent: str
     if (!fetched || !review || review.count === 0) return
     setDelivering(true); setDeliverError(null); setDelivered(null)
     try {
-      setDelivered(await post<Delivered>("/api/tide/annotate/deliver", { pane: paneId, doc: fetched.doc, submit: pressEnter }))
+      const d = await post<Delivered>("/api/tide/annotate/deliver", { pane: paneId, doc: fetched.doc, submit: pressEnter })
+      setDelivered(d)
+      if (d.delivered && d.submitted) onDelivered?.()
     } catch (e) {
       setDeliverError(e instanceof Error ? e.message : "deliver failed")
     } finally {
       setDelivering(false)
     }
-  }, [fetched, review, paneId, pressEnter])
+  }, [fetched, review, paneId, pressEnter, onDelivered])
 
   const canMark = Boolean(fetched) && note.trim().length > 0 && (selected !== null || Boolean(quote)) && !marking
   const kindNeedsQuote = kind !== "comment" && !quote
@@ -236,6 +290,7 @@ export function ReplyAnnotator({ paneId, accent }: { paneId: string; accent: str
       </div>
 
       {fetchError && <div className="tide-ann__err" style={{ marginBottom: 8 }}>{fetchError}</div>}
+      {freshReply && <div className="tide-ann__fresh" role="status">{freshReply}</div>}
 
       {fetched && (
         <>
@@ -345,7 +400,7 @@ export function ReplyAnnotator({ paneId, accent }: { paneId: string; accent: str
             <div style={{ marginTop: 8, background: "#0e0e0e", border: "1px solid #2a2a2a", borderRadius: 8, padding: "8px 12px", fontSize: 11 }}>
               {delivered.delivered ? (
                 <div style={{ color: "#4a9e5c" }}>
-                  ✓ {delivered.count} mark{delivered.count === 1 ? "" : "s"} pasted into {paneId}{delivered.submitted ? " and submitted" : " — Enter is yours"}
+                  ✓ {delivered.count} mark{delivered.count === 1 ? "" : "s"} pasted into {paneId}{delivered.submitted ? (following ? " and submitted — the agent is working; its reply loads here when it is done" : " and submitted") : " — Enter is yours"}
                 </div>
               ) : delivered.held ? (
                 <div style={{ color: accent }}>
