@@ -124,6 +124,13 @@ const SURFACES: DocsSurface[] = [
     group: "film",
   },
   {
+    href: "/docs/story-studio",
+    label: "Story Studio",
+    desc: "A story held as structure rather than prose — subtext kept apart from the telling, validated against the Narrative Context Protocol, drawn as a lattice, and answerable by reading positions that link back to the elements they name. Nine modules, published.",
+    accent: "emerald",
+    group: "film",
+  },
+  {
     href: "/docs/voice",
     label: "Voice",
     desc: "Agents speaking out loud: persona-voiced Edge-TTS bound to its episode, refused unless it declares the way back to the terminal that published it, and playable from a tool loop or the listening portal.",
