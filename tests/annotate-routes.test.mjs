@@ -7,6 +7,9 @@
  *   app/api/tide/annotate/mark/route.ts      writer-tier requireMiadiAuth + author required
  *   app/api/tide/annotate/deliver/route.ts   writer-tier requireMiadiAuth + writer token or tailnet
  *
+ * The harness needs no stubs here: these routes import only the gate, the
+ * token helper and @miadi/tide — no tracer, no steering chain.
+ *
  * Requests either omit the loopback admission (so the token gate answers) or
  * carry it (MIADI_GATE_TRUST_LOOPBACK_HOST=1 + Host: localhost) to reach body
  * validation. No test spawns anything: every request that passes a gate is
@@ -21,7 +24,11 @@ import { test, before } from "node:test"
 import assert from "node:assert/strict"
 import { registerRouteTestHooks, importRoute } from "./helpers/next-route-harness.mjs"
 
-registerRouteTestHooks({ stubs: { "@/lib/tracer": "tracer.mjs" } })
+// No stubs: none of the three annotate routes imports @/lib/tracer or any other
+// module the harness has to replace. Ilex's clean-checkout run (Mia, 2026-09-12)
+// found this file failing before its first assertion because the tracer stub was
+// untracked on gaia — a dependency this suite never needed.
+registerRouteTestHooks({})
 
 const WRITER = "test-writer-token-annotate-routes-writer00"
 const READER = "test-reader-token-annotate-routes-reader00"
