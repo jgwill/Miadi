@@ -1,0 +1,47 @@
+# Miadi's SwarmClaw deployment. The upstream app is the submodule at runtime/swarmclaw; this folder
+# holds only what Miadi adds to it. State and secrets live in /srv/miadi/swarmclaw, outside every
+# repo. The image is pushed to jgwill/miadi-swarm and contains no secrets.
+# The project name is pinned so the container stays swarmclaw-swarmclaw-1 when run from here.
+name: swarmclaw
+
+services:
+  swarmclaw:
+    image: jgwill/miadi-swarm:latest
+    build: .
+    ports:
+      - "3456:3456"
+      - "3457:3457"
+    volumes:
+      - /srv/miadi/swarmclaw/data:/app/data
+      - /a/src/Miadi-18:/a/src/Miadi
+      - /srv/miadi/episodes:/srv/miadi/episodes
+      # mia's whole home, not four hand-picked dotfiles. The app derives a lot of state from
+      # $HOME and none of it was surviving a recreate: ~/.swarmclaw/workspace (agent working
+      # dir), ~/.swarmclaw/browser-profiles, ~/.swarmclaw skills, ~/.codex-sessions (per-session
+      # codex homes), ~/.openclaw/workspace, and provider configs under ~/.gemini ~/.factory
+      # ~/.config. Mounting the home covers all of them, and any provider dir added later.
+      - /srv/miadi/swarmclaw/home:/home/mia
+      - /home/mia/Documents/Twine:/home/mia/Documents/Twine
+      - /b/trading:/b/trading
+      - /home/mia/.hermes/skills:/home/mia/.hermes/skills:ro
+      - /home/jgi/.hermes/skills:/home/jgi/.hermes/skills:ro
+      - /workspace/repos:/workspace/repos
+      - /workspace/wikis:/workspace/wikis
+    # Runs as mia:bears — uid 1007, primary gid 1111 (bears) — set by USER in the Dockerfile.
+    # Stated numerically here so the identity is visible next to the mounts it depends on;
+    # 1008 is mia's own group, kept supplementary to match the host account.
+    user: "1007:1111"
+    group_add:
+      - "1008"
+    env_file:
+      - path: /srv/miadi/swarmclaw/.env.local
+        required: false
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3456/api/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
