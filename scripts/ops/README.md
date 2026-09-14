@@ -18,6 +18,7 @@ those copies are now frozen provenance. **Make changes here.**
 | `miadi-redis-tailscale-autostart.sh` | Publish the Redis gateway as `svc:red` on the tailnet; refuses to advertise an unlocked store | ✗ | none |
 | `guard-workspace-publish.mjs` | `prepublishOnly` guard — aborts `npm publish` of a manifest still holding `workspace:` ranges | — | — |
 | `verify-published-deps.mjs` | Audits the **registry**: any published manifest with `workspace:` ranges or a pin that does not exist | — | — |
+| `miadi-data-backup.sh` | Archive `/srv/miadi` + `/srv/git` into `/g/miadi-backups` daily and Dropbox weekly; `status`, `verify`, `restore`. Restore runbook: [`DISASTER-RECOVERY.md`](DISASTER-RECOVERY.md) (jgwill/Miadi#646) | ✗ | none |
 
 ## Publishing a package (the other direction of delivery)
 

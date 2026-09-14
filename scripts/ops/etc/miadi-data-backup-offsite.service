@@ -1,0 +1,12 @@
+[Unit]
+Description=Upload the newest verified Miadi data archive to Dropbox
+Documentation=https://github.com/jgwill/Miadi/issues/646
+Documentation=file:///a/src/Miadi/scripts/ops/DISASTER-RECOVERY.md
+
+[Service]
+Type=oneshot
+# Uploads the newest archive the daily job verified. If that job is still
+# running, the script waits for its lock rather than uploading a stale archive.
+ExecStart=/a/src/Miadi/scripts/ops/miadi-data-backup.sh offsite
+Nice=15
+TimeoutStartSec=12h

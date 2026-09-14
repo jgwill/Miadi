@@ -1,0 +1,435 @@
+{
+  "id": "d401c961-ab58-47f4-b1ed-df173908d4ef",
+  "timestamp": "2026-09-14T23:42:55.279Z",
+  "engine": "claude",
+  "model": "opus",
+  "prompt": "in ./miadi/, ./git/  we have data  that are part of '/a/src/Miadi/'\n\nI want a backup strategy built to backup into our external storage in '/g/<whatever naming>' and also an upload of probably a tar.gz or something into our dropbox using the script 'droxul upload', a schedule and whatever documentation for agents if a disaster happens.   document that as new issue in  repo jgwill/Miadi then make it happen and run it once.  Into `/a/src/Miadi/scripts/ops` are scripts to manage the platform, maybe if relevant the backup suite you'll build will be part of that...\n\n(cwd when spoken: /srv — so ./miadi = /srv/miadi and ./git = /srv/git)\n",
+  "result": {
+    "primary": {
+      "action": "build",
+      "target": "backup suite for /srv/miadi and /srv/git (data of /a/src/Miadi) writing to external storage under /g/ and uploading an archive to Dropbox via 'droxul upload'",
+      "urgency": "session",
+      "confidence": 0.9
+    },
+    "secondary": [
+      {
+        "action": "create",
+        "target": "GitHub issue in jgwill/Miadi documenting the backup strategy",
+        "implicit": false,
+        "dependency": "backup strategy design",
+        "confidence": 0.95
+      },
+      {
+        "action": "implement",
+        "target": "local backup copy into /g/<naming to be chosen>",
+        "implicit": false,
+        "dependency": "inspection of /g mount and free space",
+        "confidence": 0.9
+      },
+      {
+        "action": "package and upload",
+        "target": "compressed archive (probably tar.gz) of /srv/miadi and /srv/git to Dropbox using 'droxul upload'",
+        "implicit": false,
+        "dependency": "droxul availability and authentication check",
+        "confidence": 0.8
+      },
+      {
+        "action": "schedule",
+        "target": "recurring backup run (cron or systemd timer)",
+        "implicit": false,
+        "dependency": "working backup script",
+        "confidence": 0.85
+      },
+      {
+        "action": "write",
+        "target": "disaster-recovery documentation for agents (restore procedure)",
+        "implicit": false,
+        "dependency": "working backup script",
+        "confidence": 0.85
+      },
+      {
+        "action": "place",
+        "target": "backup suite inside /a/src/Miadi/scripts/ops alongside platform management scripts",
+        "implicit": true,
+        "dependency": "review of scripts/ops conventions and README",
+        "confidence": 0.65
+      },
+      {
+        "action": "run",
+        "target": "one full backup execution (local /g copy and Dropbox upload) with captured evidence",
+        "implicit": false,
+        "dependency": "working backup script",
+        "confidence": 0.95
+      },
+      {
+        "action": "choose",
+        "target": "folder naming under /g/ and Dropbox destination path",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.7
+      },
+      {
+        "action": "survey",
+        "target": "size, ownership, permissions, and live-write paths in /srv/miadi and /srv/git",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.8
+      },
+      {
+        "action": "ensure",
+        "target": "consistent capture of live data (bare git repos receiving pushes, .mw/store jsonl, episode ledger writes)",
+        "implicit": true,
+        "dependency": "survey of /srv/miadi and /srv/git",
+        "confidence": 0.6
+      },
+      {
+        "action": "define",
+        "target": "retention and rotation policy for /g and Dropbox copies",
+        "implicit": true,
+        "dependency": "backup strategy design",
+        "confidence": 0.55
+      },
+      {
+        "action": "verify",
+        "target": "archive integrity (checksum manifest) and a restore into a scratch directory",
+        "implicit": true,
+        "dependency": "one backup run",
+        "confidence": 0.6
+      },
+      {
+        "action": "commit and push",
+        "target": "backup scripts, schedule units, and docs with issue reference in jgwill/Miadi",
+        "implicit": true,
+        "dependency": "GitHub issue creation",
+        "confidence": 0.75
+      },
+      {
+        "action": "update",
+        "target": "scripts/ops/README.md to list the backup suite",
+        "implicit": true,
+        "dependency": "backup suite placed in scripts/ops",
+        "confidence": 0.6
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "/srv/miadi/",
+        "/srv/git/",
+        "/g/",
+        "/a/src/Miadi/scripts/ops/",
+        "/a/src/Miadi/scripts/ops/README.md",
+        "/a/src/Miadi/AGENTS.md",
+        "/a/src/Miadi/CLAUDE.md",
+        "/a/src/Miadi/skills/miadi-service-ops/SKILL.md",
+        "path of the droxul executable (which droxul)"
+      ],
+      "tools_required": [
+        "bash",
+        "tar",
+        "gzip or zstd",
+        "sha256sum",
+        "rsync",
+        "du",
+        "df",
+        "findmnt",
+        "droxul upload",
+        "systemd timer or crontab",
+        "git",
+        "gh (issue create, issue comment)",
+        "structural-issue-authoring skill",
+        "pde-vessel-ceremony skill",
+        "miadi-service-ops skill",
+        "pipeline-masks-the-exit skill"
+      ],
+      "assumptions": [
+        "/srv/miadi and /srv/git hold data that belongs to the /a/src/Miadi platform",
+        "/g is a mounted external storage device with enough free space",
+        "'droxul upload' is installed, authenticated, and accepts large files",
+        "tar.gz is an acceptable archive format",
+        "/a/src/Miadi/scripts/ops is an appropriate home for the backup suite",
+        "relative paths resolve from /srv (./miadi = /srv/miadi, ./git = /srv/git)",
+        "running a backup while services are live will not produce an inconsistent copy",
+        "Dropbox has capacity for the archive",
+        "the current user can read everything under /srv/miadi and /srv/git",
+        "/a/src/Miadi and /a/src/Miadi-18 are the same working tree"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "/a/src/Miadi/scripts/ops/miadi-backup.sh",
+        "/a/src/Miadi/scripts/ops/BACKUP-RESTORE.md (disaster-recovery guide for agents)",
+        "systemd unit and timer files (or crontab entry) for the backup schedule",
+        "/g/<chosen-backup-folder>/<timestamp>/ archive with sha256 manifest and run log",
+        "Dropbox copy of the tar.gz archive"
+      ],
+      "updates": [
+        "/a/src/Miadi/scripts/ops/README.md"
+      ],
+      "communications": [
+        "new GitHub issue in jgwill/Miadi describing the backup strategy, schedule, and restore procedure",
+        "commit referencing the new jgwill/Miadi issue",
+        "issue comment with evidence of the first run (paths, sizes, checksums, droxul output)"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Protect /srv/miadi and /srv/git so the platform can be restored after a disaster",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Two copies: one on external storage /g, one off-site in Dropbox",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Agents can follow written instructions to restore without the author present",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Backup suite lives with the platform ops scripts",
+          "confidence": 0.6,
+          "implicit": true
+        }
+      ],
+      "south": [
+        {
+          "text": "Measure size, file counts, ownership, and live-write paths of /srv/miadi and /srv/git",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Inspect /g mount device, filesystem, free space, and existing folder names",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Find droxul, read its upload usage, confirm authentication and file size limits",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Read scripts/ops README and existing scripts for naming, logging, and service conventions",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Decide consistency method for live bare git repos and jsonl stores (git bundle, pause writers, or accept crash-consistent copy)",
+          "confidence": 0.6,
+          "implicit": true
+        },
+        {
+          "text": "Check /srv/miadi for secrets that would need encryption before a Dropbox upload",
+          "confidence": 0.5,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Run the backup once and capture the real exit code and output",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Verify archive checksum on /g and file presence and size in Dropbox",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Restore the archive into a scratch directory and compare against source",
+          "confidence": 0.6,
+          "implicit": true
+        },
+        {
+          "text": "Confirm the schedule is registered and shows the next run time",
+          "confidence": 0.7,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Author the jgwill/Miadi issue with the structural issue pattern",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Implement the backup script in scripts/ops",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Install the schedule",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Write the disaster-recovery guide for agents",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Commit and push only the backup files with the issue reference",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "Post first-run evidence on the issue",
+          "confidence": 0.6,
+          "implicit": true
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Confirm backup scope: /srv/miadi and /srv/git as data of /a/src/Miadi",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Survey /srv/miadi and /srv/git for size, ownership, and live-write paths",
+        "direction": "south",
+        "dependency": "Confirm backup scope: /srv/miadi and /srv/git as data of /a/src/Miadi",
+        "completed": false
+      },
+      {
+        "text": "Inspect /g mount: device, free space, and existing folder naming",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Locate droxul and confirm 'droxul upload' usage, auth, and size limits",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read /a/src/Miadi/scripts/ops/README.md and existing ops scripts for conventions",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Design backup strategy: /g folder name, archive format, retention, schedule mechanism, live-data consistency",
+        "direction": "east",
+        "dependency": "Survey /srv/miadi and /srv/git for size, ownership, and live-write paths",
+        "completed": false
+      },
+      {
+        "text": "Author issue in jgwill/Miadi with the structural issue pattern",
+        "direction": "north",
+        "dependency": "Design backup strategy: /g folder name, archive format, retention, schedule mechanism, live-data consistency",
+        "completed": false
+      },
+      {
+        "text": "Implement backup script in /a/src/Miadi/scripts/ops",
+        "direction": "north",
+        "dependency": "Author issue in jgwill/Miadi with the structural issue pattern",
+        "completed": false
+      },
+      {
+        "text": "Run the backup once and capture exit code and output",
+        "direction": "west",
+        "dependency": "Implement backup script in /a/src/Miadi/scripts/ops",
+        "completed": false
+      },
+      {
+        "text": "Verify /g archive checksum and Dropbox upload presence",
+        "direction": "west",
+        "dependency": "Run the backup once and capture exit code and output",
+        "completed": false
+      },
+      {
+        "text": "Test restore of the archive into a scratch directory",
+        "direction": "west",
+        "dependency": "Verify /g archive checksum and Dropbox upload presence",
+        "completed": false
+      },
+      {
+        "text": "Write disaster-recovery restore guide for agents",
+        "direction": "north",
+        "dependency": "Test restore of the archive into a scratch directory",
+        "completed": false
+      },
+      {
+        "text": "Install schedule (systemd timer or cron) and confirm next run time",
+        "direction": "north",
+        "dependency": "Run the backup once and capture exit code and output",
+        "completed": false
+      },
+      {
+        "text": "Update scripts/ops/README.md with the backup suite",
+        "direction": "north",
+        "dependency": "Write disaster-recovery restore guide for agents",
+        "completed": false
+      },
+      {
+        "text": "Commit and push the backup suite with the issue reference",
+        "direction": "north",
+        "dependency": "Update scripts/ops/README.md with the backup suite",
+        "completed": false
+      },
+      {
+        "text": "Comment first-run evidence on the jgwill/Miadi issue",
+        "direction": "north",
+        "dependency": "Commit and push the backup suite with the issue reference",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "'/g/<whatever naming>'",
+        "suggestion": "Use /g/miadi-backups/<hostname>/<YYMMDDHHMM>/ and record the choice in the issue"
+      },
+      {
+        "text": "'probably a tar.gz or something'",
+        "suggestion": "Use tar.gz (or tar.zst if size matters) with a sha256 manifest, and split into parts if droxul or Dropbox caps file size"
+      },
+      {
+        "text": "'a schedule'",
+        "suggestion": "Daily systemd timer at an off-hours time, and state the frequency in the issue"
+      },
+      {
+        "text": "'whatever documentation for agents'",
+        "suggestion": "scripts/ops/BACKUP-RESTORE.md linked from scripts/ops/README.md and the miadi-service-ops skill"
+      },
+      {
+        "text": "'maybe if relevant ... part of scripts/ops'",
+        "suggestion": "Place it in scripts/ops if those scripts manage the platform lifecycle on this host"
+      },
+      {
+        "text": "Retention for /g and Dropbox copies not stated",
+        "suggestion": "Keep 7 daily and 4 weekly on /g, the latest 3 in Dropbox"
+      },
+      {
+        "text": "Dropbox destination folder not stated",
+        "suggestion": "Upload to /miadi-backups/<hostname>/ in Dropbox"
+      },
+      {
+        "text": "Consistency of live data during backup not addressed",
+        "suggestion": "Use git bundle or a read lock for /srv/git bare repos and accept crash-consistent copies of append-only jsonl stores"
+      },
+      {
+        "text": "Possible secrets in /srv/miadi (for example /srv/miadi/swarmclaw state) going to Dropbox unencrypted",
+        "suggestion": "Check for credential files and encrypt the Dropbox archive (gpg or age) if any are found"
+      },
+      {
+        "text": "Full archive each run versus incremental mirror on /g",
+        "suggestion": "rsync mirror plus a periodic full tar.gz on /g, and a full tar.gz only for Dropbox"
+      },
+      {
+        "text": "Which user and host run the scheduled job",
+        "suggestion": "Run on the host that holds /srv, as a user that can read all of /srv/miadi and /srv/git and write to /g"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2609141942--d401c961-ab58-47f4-b1ed-df173908d4ef",
+  "pde_dir": "/a/src/Miadi/.pde/2609141942--d401c961-ab58-47f4-b1ed-df173908d4ef"
+}
