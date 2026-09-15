@@ -104,6 +104,10 @@ survey, brief obligations, and follow-up are all there.
 - `CONDUCTOR_SESSION_ROOT=/src/_sessiondata` — conductor receipts only, not an episode store.
 - `MIADI_CHRONICLE_MW_URL=http://127.0.0.1:8040` — the one chronicle medicine wheel (ilex, ssh tunnel).
 
+`/srv/miadi` and `/srv/git` are archived daily to `/g/miadi-backups` and weekly to Dropbox
+(`scripts/ops/miadi-data-backup.sh`). When that data is lost or damaged, follow
+`scripts/ops/DISASTER-RECOVERY.md` before changing anything (jgwill/Miadi#646).
+
 Wheel decoys, misrouted-write repair, and episode/artefact relation rules live
 in the `chronicle-medicine-wheel` skill (`skills/chronicle-medicine-wheel/`).
 

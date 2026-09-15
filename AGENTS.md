@@ -155,6 +155,10 @@ reference to production substrate without a fresh contract and validation.
 - `MIADI_CHRONICLE_MW_URL=http://127.0.0.1:8040` — the **one** chronicle
   medicine wheel (ilex, ssh tunnel); `MW_API_URL` defaults to it.
 
+`/srv/miadi` and `/srv/git` are archived daily to `/g/miadi-backups` and weekly to
+Dropbox by `scripts/ops/miadi-data-backup.sh`. When that data is lost or damaged,
+follow `scripts/ops/DISASTER-RECOVERY.md` before changing anything (jgwill/Miadi#646).
+
 Before writing or verifying any episode node, ceremony, or inquiry-weave, load
 the `chronicle-medicine-wheel` skill (`skills/chronicle-medicine-wheel/`) — it
 carries the two decoy wheels, misrouted-write repair, and the inquiry-weave

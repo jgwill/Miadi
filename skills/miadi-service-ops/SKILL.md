@@ -1,6 +1,6 @@
 ---
 name: miadi-service-ops
-description: Miadi service lifecycle and daily dependency delivery. Use when refreshing @miadi/*, @medicine-wheel/* or mia-co dependencies, restarting or rebuilding the Miadi service, switching dev/prod mode, touching anything under scripts/ops/, hitting pnpm minimumReleaseAge cooldown errors, or working with port 3335. Triggers on "miadi-refresh", "restart the service", "prod rebuild", "dependency refresh", "pnpm cooldown", "minimumReleaseAgeExclude".
+description: Miadi service lifecycle and daily dependency delivery. Use when refreshing @miadi/*, @medicine-wheel/* or mia-co dependencies, restarting or rebuilding the Miadi service, switching dev/prod mode, touching anything under scripts/ops/, hitting pnpm minimumReleaseAge cooldown errors, or working with port 3335. Triggers on "miadi-refresh", "restart the service", "prod rebuild", "dependency refresh", "pnpm cooldown", "minimumReleaseAgeExclude", "backup", "restore /srv/miadi", "disaster recovery".
 ---
 
 # Miadi service ops — daily refresh, cooldown rules, port 3335
@@ -46,7 +46,8 @@ Entry points (full table and rationale in that README): `miadi-refresh.sh`
 (daily entry point), `miadi-quick-restart.sh`, `miadi-mode.sh` (dev/prod),
 `miadi-prod-rebuild.sh` (legacy full deploy), `miadi-fresh-restart.sh`
 (nuclear), `miadi-autostart.sh` (one-time installer), `miadi-paths.sh`
-(prefix resolver).
+(prefix resolver), `miadi-data-backup.sh` (daily `/g` and weekly Dropbox archives of
+`/srv/miadi` and `/srv/git`; restore runbook `scripts/ops/DISASTER-RECOVERY.md`).
 
 ## Port 3335 — the single public surface
 
