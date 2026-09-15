@@ -127,9 +127,10 @@ list_members() { pigz -dc -- "$1" | tar -tv; }
 # snapshot_sqlite <snapshot-root> <exclude-list> <report> — see the header.
 snapshot_sqlite() {
     "$PYTHON" - "$1" "$2" "$3" "${SOURCES[@]}" <<'PY'
-import os, sqlite3, sys, urllib.parse
+import os, shutil, sqlite3, sys, tempfile, urllib.parse
 
 root, exclude_list, report, sources = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
+scratch = os.path.dirname(root)  # the stage; only its sqlite/ and _backup/ are archived
 snapped, raw = [], []
 
 for source in sources:
@@ -142,17 +143,31 @@ for source in sources:
                 continue
             try:
                 with open(src, "rb") as fh:
-                    if fh.read(16) != b"SQLite format 3\x00":
-                        continue
+                    header = fh.read(100)
             except OSError as e:
                 raw.append((src, f"unreadable: {e}"))
                 continue
+            if header[:16] != b"SQLite format 3\x00":
+                continue
+            wal_mode = len(header) > 18 and header[18] == 2
             dst = os.path.join(root, src.lstrip("/"))
             os.makedirs(os.path.dirname(dst), exist_ok=True)
+            work = None
             try:
-                # Read-only: a read-write connection that closes last would checkpoint
-                # and delete the -wal of a database nobody else has open.
-                s = sqlite3.connect(f"file:{urllib.parse.quote(src)}?mode=ro", uri=True, timeout=60)
+                if wal_mode and not os.path.exists(src + "-shm"):
+                    # A WAL database no connection has open (an open one always has
+                    # -shm). Opening it in place, even read-only, leaves new -wal and
+                    # -shm files beside it, which the first run did (jgwill/Miadi#646).
+                    # Read a private copy instead.
+                    work = tempfile.mkdtemp(dir=scratch)
+                    for suffix in ("", "-wal"):
+                        if os.path.exists(src + suffix):
+                            shutil.copy2(src + suffix, os.path.join(work, "db" + suffix))
+                    s = sqlite3.connect(os.path.join(work, "db"), timeout=60)
+                else:
+                    # Read-only: a read-write connection that closes last would
+                    # checkpoint and delete the -wal of a database another process holds.
+                    s = sqlite3.connect(f"file:{urllib.parse.quote(src)}?mode=ro", uri=True, timeout=60)
                 d = sqlite3.connect(dst)
                 s.backup(d)
                 check = d.execute("pragma quick_check").fetchone()[0]
@@ -176,6 +191,9 @@ for source in sources:
                 for p in (dst, dst + "-journal", dst + "-wal", dst + "-shm"):
                     if os.path.exists(p):
                         os.remove(p)
+            finally:
+                if work:
+                    shutil.rmtree(work, ignore_errors=True)
 
 with open(exclude_list, "w") as fh:
     for src in snapped:
@@ -457,16 +475,20 @@ cmd_restore() {
 
     cmd_verify "$archive"
 
-    local -a owner=()
+    # As root: keep owners, ACLs and xattrs. As anyone else, leave ACLs and xattrs out.
+    # With them, a non-root tar creates each read-only file with its final mode before
+    # writing it and then cannot open it: the first drill left 1,530 git objects empty
+    # (jgwill/Miadi#646).
+    local -a keep=()
     if (( EUID == 0 )); then
-        owner=(--same-owner)
+        keep=(--same-owner --acls --xattrs)
     else
-        log "not root: extracted files will belong to $(id -un). Run as root to keep owners."
+        log "not root: files will belong to $(id -un), without ACLs. Run as root to keep both."
     fi
     mkdir -p -- "$target"
     log "extracting ${archive##*/} into $target"
     tar --extract --file="$archive" --use-compress-program=pigz \
-        --preserve-permissions --acls --xattrs "${owner[@]}" -C "$target"
+        --preserve-permissions "${keep[@]}" -C "$target"
     log "restored into $target. Compare, stop the writers, then move into place: DISASTER-RECOVERY.md"
 }
 

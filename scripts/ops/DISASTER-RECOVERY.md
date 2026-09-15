@@ -39,7 +39,7 @@ their original paths, without `-wal` or `-shm` files. They need no extra step.
 1. **Freeze and report first.** State what is lost and which archives exist, then wait for the human's word before changing anything.
 2. **Never extract into `/srv/miadi` or `/srv/git`.** Extract into an empty directory on the same disk (`/srv/tmp/restore-<yymmdd>`), compare, then move. The script refuses the live paths.
 3. **Stop the writers before moving data into place:** the SwarmClaw container (`docker ps`, name `swarmclaw-swarmclaw-1`) and the Miadi service (`systemctl --user stop miadi-server`). Start them again afterwards.
-4. **Restore as root to keep ownership.** Files belong to `mia`, `jgi` and `root`, and `episodes/` carries a setgid bit and an ACL for `bears`. Extracted as `mia`, every file becomes `mia`'s.
+4. **Restore as root to keep ownership.** Files belong to `mia`, `jgi` and `root`, and `episodes/` carries a setgid bit and an ACL for `bears`. Extracted as `mia`, every file becomes `mia`'s, and ACLs must be left out: tar run as non-root with `--acls` cannot write a read-only file that carries an ACL. The first drill lost 1,530 git objects that way. The script drops those flags on its own when not root.
 5. **Keep damaged data.** Move a damaged tree aside (`mv /srv/miadi /srv/miadi.damaged-<yymmdd>`). Delete it only on the human's word.
 6. **The archives contain secrets** (`swarmclaw/.env.local`, `swarmclaw/home/.codex/auth.json`, `swarmclaw/home/.pi/agent/auth.json`, several `.env` files). Do not extract them anywhere shared or copy them off the host.
 
@@ -80,7 +80,8 @@ A=/g/miadi-backups/<archive>.tar.gz
 P=srv/miadi/episodes/miadi-chronicle/<episode-folder>      # path inside the archive, no leading /
 zgrep "$P" "$A.manifest.txt.gz" | head                     # confirm it is there
 mkdir -p /srv/tmp/restore-<yymmdd>
-tar -xpzf "$A" --acls -C /srv/tmp/restore-<yymmdd> "$P"
+sudo tar -xpzf "$A" --acls --xattrs --same-owner -C /srv/tmp/restore-<yymmdd> "$P"   # as root: owners and ACLs kept
+# tar -xpzf "$A" -C /srv/tmp/restore-<yymmdd> "$P"                                  # as mia: no --acls (rule 4)
 diff -r "/srv/tmp/restore-<yymmdd>/$P" "/$P"
 ```
 
