@@ -27,18 +27,18 @@ export default async function StudioPage({ params }: PageProps) {
     : []
 
   return (
-    <main className="min-h-screen bg-background text-foreground">
-      <div className="border-b border-border">
+    <main className="min-h-screen bg-slate-950 text-slate-200">
+      <div className="border-b border-slate-800 bg-slate-950">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="min-w-0">
-            <Link href="/ncp" className="font-mono text-xs text-muted-foreground underline-offset-4 hover:underline">
+            <Link href="/ncp" className="font-mono text-xs text-slate-500 underline-offset-4 hover:text-slate-300">
               ← story projects
             </Link>
-            <h1 className="truncate text-xl font-semibold">{project.document.story.title}</h1>
+            <h1 className="truncate text-xl font-bold text-white">{project.document.story.title}</h1>
           </div>
           <div className="flex items-center gap-3">
             <CredentialPanel tier={tier} />
-            <p className="font-mono text-xs text-muted-foreground">
+            <p className="font-mono text-xs text-slate-500">
             {resolved.store.kind} ·{" "}
             {project.read_only || !resolved.writable
               ? "read-only store"

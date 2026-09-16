@@ -20,6 +20,28 @@
 inside Miadi, with the seed projects (Catalyst of Changes and the other four narratives)
 observable there. It is a target, not a stale reference.
 
+## Status — 2026-09-15 (interface round)
+
+The surface was refined against the prototype it is modelled on, which had a visual language the
+rebuild had not carried across:
+
+- **The graph draws cards again.** A node is a numbered mark with three tone rings that turn slowly;
+  above the line its card carries the appreciation, the perspective, the summary and the
+  illustration; below it a panel names each tone axis with its colour. The headless layout is
+  unchanged — this is presentation over the same geometry — so a server still draws the same SVG.
+- **Beats are a timeline, not a list.** A gradient spine with the sequence circles sitting on it and
+  the cards alternating left and right, each card carrying its tone triad as A/S/T chips. Editing
+  opens in place and closes back into the same shape.
+- **Every element view is a card** in the prototype's shapes: perspectives with a point-of-view
+  badge, players with an avatar and their visual and audio lines, storypoints with an appreciation
+  eyebrow and a function chip, dynamics with their vector.
+- **One room, one light.** `app/ncp` uses the prototype's slate ground with indigo, purple and pink
+  accents rather than the portal's neutral tokens — the studio is its own room, and the rest of the
+  portal keeps its own.
+- **The view is in the URL.** `?view=graph&beat=<id>` — a link can point at a story's graph, or at
+  one beat inside it, and a reload lands where it left.
+- **The tab bar counts.** Each view says how much it holds.
+
 ## Status — 2026-09-12 (second round)
 
 A third review — a parity audit against the prototype — returned 14 gaps. What closed:

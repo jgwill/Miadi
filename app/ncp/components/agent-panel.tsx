@@ -80,10 +80,10 @@ export function AgentPanel({ projectId, onOpenElement }: Props) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b border-border px-3 py-2">
+      <div className="border-b border-slate-800 px-3 py-2">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Reading positions</p>
-          <label className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+          <p className="font-mono text-xs uppercase tracking-widest text-slate-500">Reading positions</p>
+          <label className="flex items-center gap-2 font-mono text-xs text-slate-500">
             <input type="checkbox" checked={dryRun} onChange={(event) => setDryRun(event.target.checked)} />
             dry run
           </label>
@@ -111,8 +111,10 @@ export function AgentPanel({ projectId, onOpenElement }: Props) {
         {turns.map((turn, index) => (
           <div
             key={index}
-            className={`rounded-lg px-3 py-2 text-sm ${
-              turn.role === "user" ? "ml-8 bg-muted" : "mr-4 border border-border bg-card"
+            className={`rounded-xl px-3 py-2 text-sm ${
+              turn.role === "user"
+                ? "ml-8 rounded-tr-none bg-indigo-600 text-white"
+                : "mr-4 rounded-tl-none border border-slate-800 bg-slate-900 text-slate-200"
             }`}
           >
             {turn.segments ? (
@@ -125,7 +127,7 @@ export function AgentPanel({ projectId, onOpenElement }: Props) {
                       key={segmentIndex}
                       type="button"
                       onClick={() => onOpenElement(segment.kind, segment.id)}
-                      className="mx-0.5 rounded bg-indigo-500/15 px-1.5 py-0.5 text-indigo-700 underline-offset-2 hover:underline dark:text-indigo-300"
+                      className="mx-0.5 rounded border border-indigo-500/30 bg-indigo-500/20 px-1.5 py-0.5 text-indigo-300 underline-offset-2 hover:underline"
                     >
                       {segment.label}
                     </button>
@@ -136,12 +138,12 @@ export function AgentPanel({ projectId, onOpenElement }: Props) {
               <p className="whitespace-pre-wrap">{turn.content}</p>
             )}
             {turn.unresolved && turn.unresolved.length > 0 ? (
-              <p className="mt-2 font-mono text-xs text-amber-700 dark:text-amber-400">
+              <p className="mt-2 font-mono text-xs text-amber-400">
                 links to nothing in this story: {turn.unresolved.join(", ")}
               </p>
             ) : null}
             {turn.provenance ? (
-              <p className="mt-2 font-mono text-xs text-muted-foreground">
+              <p className="mt-2 font-mono text-xs text-slate-500">
                 {turn.live === false ? "dry run · " : ""}
                 {turn.provenance.model_id} · context {turn.provenance.context_mode} ·{" "}
                 {turn.provenance.context_characters} chars
@@ -151,7 +153,7 @@ export function AgentPanel({ projectId, onOpenElement }: Props) {
         ))}
 
         {busy ? (
-          <div className="mr-4 flex items-center gap-1 rounded-lg border border-border bg-card px-3 py-3">
+          <div className="mr-4 flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900 px-3 py-3">
             {(["mia", "miette", "ava8"] as const).map((id, index) => (
               <span
                 key={id}
@@ -159,16 +161,16 @@ export function AgentPanel({ projectId, onOpenElement }: Props) {
                 style={{ background: PERSONAS[id].color, animationDelay: `${index * 150}ms` }}
               />
             ))}
-            <span className="ml-2 font-mono text-xs text-muted-foreground">reading the lattice…</span>
+            <span className="ml-2 font-mono text-xs text-slate-500">reading the lattice…</span>
           </div>
         ) : null}
 
         {error ? (
-          <p className="rounded bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-400">{error}</p>
+          <p className="rounded border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-400">{error}</p>
         ) : null}
       </div>
 
-      <div className="border-t border-border p-3">
+      <div className="border-t border-slate-800 p-3">
         <textarea
           rows={3}
           value={message}
@@ -180,13 +182,13 @@ export function AgentPanel({ projectId, onOpenElement }: Props) {
             }
           }}
           placeholder="What does the first signpost do to the relationship?"
-          className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
+          className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-slate-200 outline-none focus:border-indigo-500"
         />
         <button
           type="button"
           onClick={send}
           disabled={busy || message.trim().length === 0}
-          className="mt-2 w-full rounded bg-foreground px-3 py-1.5 text-sm text-background disabled:opacity-50"
+          className="mt-2 w-full rounded bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-40"
         >
           {busy ? "Reading…" : dryRun ? "Show the prompt" : "Ask"}
         </button>

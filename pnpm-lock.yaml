@@ -10,13 +10,13 @@ importers:
     dependencies:
       '@anthropic-ai/claude-agent-sdk':
         specifier: ^0.1.30
-        version: 0.1.77(zod@4.6.2)
+        version: 0.1.77(zod@4.6.5)
       '@anthropic-ai/sdk':
         specifier: ^0.69.0
-        version: 0.69.0(zod@4.6.2)
+        version: 0.69.0(zod@4.6.5)
       '@avadisabelle/ava-pi-coding-agent':
         specifier: ^0.65.3
-        version: 0.65.3(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.2))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.2)
+        version: 0.65.3(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.5))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.5)
       '@cfworker/json-schema':
         specifier: latest
         version: 4.1.1
@@ -111,8 +111,8 @@ importers:
         specifier: workspace:*
         version: link:packages/musical-composition-to-episode
       '@miadi/ncp-story-studio':
-        specifier: ^0.3.0
-        version: 0.3.0(@neondatabase/serverless@1.0.2)(react@19.2.8)
+        specifier: ^0.4.0
+        version: 0.4.0(@neondatabase/serverless@1.0.2)(react@19.2.8)
       '@miadi/tide':
         specifier: workspace:*
         version: link:packages/tide
@@ -121,7 +121,7 @@ importers:
         version: link:packages/tide-contract
       '@modelcontextprotocol/sdk':
         specifier: ^1.25.1
-        version: 1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.2)
+        version: 1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.5)
       '@neondatabase/serverless':
         specifier: 1.0.2
         version: 1.0.2
@@ -217,7 +217,7 @@ importers:
         version: 1.38.4
       '@upstash/workflow':
         specifier: latest
-        version: 1.3.3(zod@4.6.2)
+        version: 1.3.3(zod@4.6.5)
       '@vercel/kv':
         specifier: latest
         version: 3.0.0
@@ -280,7 +280,7 @@ importers:
         version: 1.0.7(@types/node@22.20.1)(flowise-embed@3.1.6(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))(lightningcss@1.32.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)(typescript@5.9.3)
       framer-motion:
         specifier: latest
-        version: 13.2.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 13.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       fs:
         specifier: latest
         version: 0.0.1-security
@@ -292,7 +292,7 @@ importers:
         version: 1.5.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       js-yaml:
         specifier: latest
-        version: 5.4.1
+        version: 5.4.2
       langfuse:
         specifier: 3.38.6
         version: 3.38.6
@@ -304,7 +304,7 @@ importers:
         version: 0.454.0(react@19.2.8)
       mcp-handler:
         specifier: ^1.0.5
-        version: 1.1.0(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.2))(next@16.2.12(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))
+        version: 1.1.0(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.5))(next@16.2.12(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))
       mermaid:
         specifier: latest
         version: 12.0.0
@@ -374,7 +374,7 @@ importers:
         version: 8.21.1
       zod:
         specifier: latest
-        version: 4.6.2
+        version: 4.6.5
     devDependencies:
       '@types/jest':
         specifier: ^29.0.0
@@ -1081,6 +1081,7 @@ packages:
   '@avadisabelle/ava-pi-coding-agent@0.65.3':
     resolution: {integrity: sha512-36s2LW2SYt3f195huoeTDuUy1KwMg5hQkKgdeXELiaggifH/H9hliHA0fnOsWlUJbuz3bGrL+66ntEwitCQBtw==}
     engines: {node: '>=20.6.0'}
+    deprecated: 'ava-pi fork archived. Use @earendil-works/pi-coding-agent and add Ava with: pi install npm:@avadisabelle/ava-widgets (github.com/avadisabelle/ava-ceremonial-pi)'
     hasBin: true
 
   '@avadisabelle/ava-pi-tui@0.65.3':
@@ -2954,8 +2955,8 @@ packages:
     resolution: {integrity: sha512-IRgDXSWuwzFKQk4gwVNZGEGFy9xGuz+MKOV4ji3ZLQ6ckQMpdSibyJ12cswT1UC0gwaoDwUh8gMsZEO8GEiLAA==}
     hasBin: true
 
-  '@miadi/ncp-story-studio@0.3.0':
-    resolution: {integrity: sha512-UC1jae7tp8T2iCYcsCf5R1pLp7HweepDVqmDsqbZYzSm4et76Kidd3z6tpbm+6lx9lbdyictgldrr10P2s1wJA==}
+  '@miadi/ncp-story-studio@0.4.0':
+    resolution: {integrity: sha512-gMgRrUY/xZd7vWC9YDuDKtZcGynkZgsf+4SbwItgwxIEglYZdbz4WCpIME+RwFgzrUKx5PFOEMBtG0AAJtRXDQ==}
     engines: {node: '>=20'}
     peerDependencies:
       '@neondatabase/serverless': '>=0.9'
@@ -5786,8 +5787,8 @@ packages:
   fraction.js@5.3.4:
     resolution: {integrity: sha512-1X1NTtiJphryn/uLQz3whtY6jK3fTqoE3ohKs0tT+Ujr1W59oopxmoEh7Lu5p6vBaPbgoM0bzveAW4Qi5RyWDQ==}
 
-  framer-motion@13.2.0:
-    resolution: {integrity: sha512-9E33ebgMaO33w1nN/jEdW8z3/GO483fMi4rqbMG9rt83XgW9QLKRe4NcmJ8s+fQ3O34++UHrIQwlIWGIWTITjA==}
+  framer-motion@13.3.0:
+    resolution: {integrity: sha512-nry9figMPgd/7tTy9zzGRsD+kJ9tjZ74sKJ3jFBa7j6DTBIM04T6eBgneFLXCB0151wychIxsiojPlcG4JxeoA==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
@@ -6397,8 +6398,8 @@ packages:
     resolution: {integrity: sha512-CY6crGq313MX8GkwvB7tzgp99vjQxY1++5y10/BKN/GUfHqWaOGQMNZkBvqSzsZKWk/ijwHlWzzkLulsGHhjWQ==}
     hasBin: true
 
-  js-yaml@5.4.1:
-    resolution: {integrity: sha512-28R/k+NAjeuf7+CKlTxWZVExJGwVVLwY06DgEnOMz2gEpfNkDcD7QvyiVPT0xy0XXhU8vHsd4Ot42OOPdJG7dQ==}
+  js-yaml@5.4.2:
+    resolution: {integrity: sha512-m+aqu+LwO1O6sIopafj8HUVl5aawITwZQe/yHpMCKjaWBaA/d07B/QdMb3529REftiU+RMMHL3Vlsw3hON7vWg==}
     hasBin: true
 
   jsdom@29.1.1:
@@ -6937,11 +6938,11 @@ packages:
     resolution: {integrity: sha512-FP+p8RB8OWpF3YZBCrP5gtADmtXApB5AMLn+vdyA+PyxCjrCs00mjyUozssO33cwDeT3wNGdLxJ5M//YqtHAJw==}
     hasBin: true
 
-  motion-dom@13.2.0:
-    resolution: {integrity: sha512-N6gdSoWRDk0Rh/fVtlqUtLs+fEN3ELFZI3cn3IQE9Mnf3E+Mh8wjO6MstzCOPFh4Yf0L1as5m2eUyYWj8ylVSQ==}
+  motion-dom@13.3.0:
+    resolution: {integrity: sha512-AmAnB6pHdZ1vHGzWzuzteG6Q3j1lHKeX/lbST6jGlgm0cjvLUgaCk1xhOuPMOy5SgovN6wnnUdwFrkcsus7Ftg==}
 
-  motion-utils@13.0.0:
-    resolution: {integrity: sha512-7DnN7TmbLcYXcG4RVadXIihWlyuM9afoUww8Y5Agg431kGKiuL2/OMyP4mJ5wLz+pvN3t5ySClLOaVXJ+wekRQ==}
+  motion-utils@13.3.0:
+    resolution: {integrity: sha512-sgSschQp7EseHInIlR7hBbMuvet3RA0bs28KPZAXJcGKGdxHGvh1ogpYDilY3bOMtl73EqPNmp75sAKHYPU5sg==}
 
   ms@2.0.0:
     resolution: {integrity: sha512-Tpp60P6IUJDTuOq/5Z8cdskzJujfwqfOTkrwIwj7IRISpnkJnT6SyJ4PCPnGMoFjC9ddhal5KVIYtAt97ix05A==}
@@ -8821,8 +8822,8 @@ packages:
   zod@4.4.3:
     resolution: {integrity: sha512-ytENFjIJFl2UwYglde2jchW2Hwm4GJFLDiSXWdTrJQBIN9Fcyp7n4DhxJEiWNAJMV1/BqWfW/kkg71UDcHJyTQ==}
 
-  zod@4.6.2:
-    resolution: {integrity: sha512-lh5RCAGFa1Cm2hjtNwLQhSs/AsqdWnTQaBER9fEwN/88pSh7KOtJavtBx/0VlkN/uFd61SwYmljLMDAsHlvzBQ==}
+  zod@4.6.5:
+    resolution: {integrity: sha512-v5l/aFXZQeai4awLbOpSoHecE9UiMrnfx75tEXLjNonXVARxQ5mOeipTjROUchszUNCqnE+hqAMujRsRHsut2Q==}
 
   zustand@4.5.7:
     resolution: {integrity: sha512-CHOUy7mu3lbD6o6LJLfllpjkzhHXSBlX8B9+qPddUsIfeF5S/UZ5q0kmCsnRqT1UHFQZchNFDDzMbQsuesHWlw==}
@@ -8851,9 +8852,9 @@ snapshots:
       package-manager-detector: 1.8.0
       tinyexec: 1.2.4
 
-  '@anthropic-ai/claude-agent-sdk@0.1.77(zod@4.6.2)':
+  '@anthropic-ai/claude-agent-sdk@0.1.77(zod@4.6.5)':
     dependencies:
-      zod: 4.6.2
+      zod: 4.6.5
     optionalDependencies:
       '@img/sharp-darwin-arm64': 0.33.5
       '@img/sharp-darwin-x64': 0.33.5
@@ -8864,17 +8865,17 @@ snapshots:
       '@img/sharp-linuxmusl-x64': 0.33.5
       '@img/sharp-win32-x64': 0.33.5
 
-  '@anthropic-ai/sdk@0.69.0(zod@4.6.2)':
+  '@anthropic-ai/sdk@0.69.0(zod@4.6.5)':
     dependencies:
       json-schema-to-ts: 3.1.1
     optionalDependencies:
-      zod: 4.6.2
+      zod: 4.6.5
 
-  '@anthropic-ai/sdk@0.90.0(zod@4.6.2)':
+  '@anthropic-ai/sdk@0.90.0(zod@4.6.5)':
     dependencies:
       json-schema-to-ts: 3.1.1
     optionalDependencies:
-      zod: 4.6.2
+      zod: 4.6.5
 
   '@asamuzakjp/css-color@5.1.11':
     dependencies:
@@ -8896,9 +8897,9 @@ snapshots:
 
   '@asamuzakjp/nwsapi@2.3.9': {}
 
-  '@avadisabelle/ava-pi-agent-core@0.65.3(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.2))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.2)':
+  '@avadisabelle/ava-pi-agent-core@0.65.3(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.5))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.5)':
     dependencies:
-      '@avadisabelle/ava-pi-ai': 0.65.3(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.2))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.2)
+      '@avadisabelle/ava-pi-ai': 0.65.3(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.5))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.5)
     transitivePeerDependencies:
       - '@modelcontextprotocol/sdk'
       - '@opentelemetry/api'
@@ -8908,21 +8909,21 @@ snapshots:
       - ws
       - zod
 
-  '@avadisabelle/ava-pi-ai@0.65.3(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.2))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.2)':
+  '@avadisabelle/ava-pi-ai@0.65.3(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.5))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.5)':
     dependencies:
-      '@anthropic-ai/sdk': 0.90.0(zod@4.6.2)
+      '@anthropic-ai/sdk': 0.90.0(zod@4.6.5)
       '@aws-sdk/client-bedrock-runtime': 3.1098.0
-      '@google/genai': 1.52.0(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.2))(supports-color@8.1.1)
+      '@google/genai': 1.52.0(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.5))(supports-color@8.1.1)
       '@mistralai/mistralai': 2.5.0(@opentelemetry/api@1.9.1)
       '@sinclair/typebox': 0.34.52
       ajv: 8.20.0
       ajv-formats: 3.0.1(ajv@8.20.0)
       chalk: 5.6.2
-      openai: 6.26.0(ws@8.21.1)(zod@4.6.2)
+      openai: 6.26.0(ws@8.21.1)(zod@4.6.5)
       partial-json: 0.1.7
       proxy-agent: 6.5.0(supports-color@8.1.1)
       undici: 7.29.0
-      zod-to-json-schema: 3.25.2(zod@4.6.2)
+      zod-to-json-schema: 3.25.2(zod@4.6.5)
     transitivePeerDependencies:
       - '@modelcontextprotocol/sdk'
       - '@opentelemetry/api'
@@ -8932,10 +8933,10 @@ snapshots:
       - ws
       - zod
 
-  '@avadisabelle/ava-pi-coding-agent@0.65.3(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.2))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.2)':
+  '@avadisabelle/ava-pi-coding-agent@0.65.3(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.5))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.5)':
     dependencies:
-      '@avadisabelle/ava-pi-agent-core': 0.65.3(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.2))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.2)
-      '@avadisabelle/ava-pi-ai': 0.65.3(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.2))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.2)
+      '@avadisabelle/ava-pi-agent-core': 0.65.3(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.5))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.5)
+      '@avadisabelle/ava-pi-ai': 0.65.3(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.5))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.5)
       '@avadisabelle/ava-pi-tui': 0.65.3
       '@mariozechner/jiti': 2.6.5
       '@silvia-odwyer/photon-node': 0.3.4
@@ -8956,7 +8957,7 @@ snapshots:
       uuid: 11.1.1
       yaml: 2.9.0
     optionalDependencies:
-      '@avadisabelle/ava-widgets': 0.65.3(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.2))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.2)
+      '@avadisabelle/ava-widgets': 0.65.3(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.5))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.5)
       '@mariozechner/clipboard': 0.3.9
     transitivePeerDependencies:
       - '@cfworker/json-schema'
@@ -8979,10 +8980,10 @@ snapshots:
     optionalDependencies:
       koffi: 2.16.3
 
-  '@avadisabelle/ava-widgets@0.65.3(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.2))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.2)':
+  '@avadisabelle/ava-widgets@0.65.3(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.5))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.5)':
     dependencies:
-      '@avadisabelle/ava-pi-ai': 0.65.3(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.2))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.2)
-      '@avadisabelle/ava-pi-coding-agent': 0.65.3(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.2))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.2)
+      '@avadisabelle/ava-pi-ai': 0.65.3(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.5))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.5)
+      '@avadisabelle/ava-pi-coding-agent': 0.65.3(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.5))(@opentelemetry/api@1.9.1)(supports-color@8.1.1)(ws@8.21.1)(zod@4.6.5)
       '@avadisabelle/ava-pi-tui': 0.65.3
       mia-co: 0.9.4(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(ws@8.21.1)
     transitivePeerDependencies:
@@ -10433,14 +10434,14 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@google/genai@1.52.0(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.2))(supports-color@8.1.1)':
+  '@google/genai@1.52.0(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.5))(supports-color@8.1.1)':
     dependencies:
       google-auth-library: 10.9.1(supports-color@8.1.1)
       p-retry: 4.6.2
       protobufjs: 7.6.5
       ws: 8.21.1
     optionalDependencies:
-      '@modelcontextprotocol/sdk': 1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.2)
+      '@modelcontextprotocol/sdk': 1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.5)
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -11225,7 +11226,7 @@ snapshots:
       '@miadi/inquiry-weave': 0.10.0
       yaml: 2.9.0
 
-  '@miadi/ncp-story-studio@0.3.0(@neondatabase/serverless@1.0.2)(react@19.2.8)':
+  '@miadi/ncp-story-studio@0.4.0(@neondatabase/serverless@1.0.2)(react@19.2.8)':
     optionalDependencies:
       '@neondatabase/serverless': 1.0.2
       react: 19.2.8
@@ -11240,8 +11241,8 @@ snapshots:
     dependencies:
       '@opentelemetry/semantic-conventions': 1.43.0
       ws: 8.21.1
-      zod: 4.6.2
-      zod-to-json-schema: 3.25.2(zod@4.6.2)
+      zod: 4.6.5
+      zod-to-json-schema: 3.25.2(zod@4.6.5)
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
     transitivePeerDependencies:
@@ -11272,7 +11273,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.2)':
+  '@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.5)':
     dependencies:
       '@hono/node-server': 2.0.12(hono@4.12.32)
       ajv: 8.20.0
@@ -11289,8 +11290,8 @@ snapshots:
       json-schema-typed: 8.0.2
       pkce-challenge: 5.0.1
       raw-body: 3.0.2
-      zod: 4.6.2
-      zod-to-json-schema: 3.25.2(zod@4.6.2)
+      zod: 4.6.5
+      zod-to-json-schema: 3.25.2(zod@4.6.5)
     optionalDependencies:
       '@cfworker/json-schema': 4.1.1
     transitivePeerDependencies:
@@ -13195,10 +13196,10 @@ snapshots:
     dependencies:
       uncrypto: 0.1.3
 
-  '@upstash/workflow@1.3.3(zod@4.6.2)':
+  '@upstash/workflow@1.3.3(zod@4.6.5)':
     dependencies:
       '@upstash/qstash': 2.11.3
-      zod: 4.6.2
+      zod: 4.6.5
 
   '@vercel/blob@2.6.1':
     dependencies:
@@ -14952,10 +14953,10 @@ snapshots:
 
   fraction.js@5.3.4: {}
 
-  framer-motion@13.2.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
+  framer-motion@13.3.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
     dependencies:
-      motion-dom: 13.2.0
-      motion-utils: 13.0.0
+      motion-dom: 13.3.0
+      motion-utils: 13.3.0
       tslib: 2.8.1
     optionalDependencies:
       react: 19.2.8
@@ -15743,7 +15744,7 @@ snapshots:
     dependencies:
       argparse: 2.0.1
 
-  js-yaml@5.4.1:
+  js-yaml@5.4.2:
     dependencies:
       argparse: 2.0.1
 
@@ -16007,9 +16008,9 @@ snapshots:
 
   math-intrinsics@1.1.0: {}
 
-  mcp-handler@1.1.0(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.2))(next@16.2.12(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)):
+  mcp-handler@1.1.0(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.5))(next@16.2.12(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)):
     dependencies:
-      '@modelcontextprotocol/sdk': 1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.2)
+      '@modelcontextprotocol/sdk': 1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.5)
       chalk: 5.6.2
       commander: 11.1.0
       redis: 4.7.1
@@ -16482,11 +16483,11 @@ snapshots:
     dependencies:
       minimist: 1.2.8
 
-  motion-dom@13.2.0:
+  motion-dom@13.3.0:
     dependencies:
-      motion-utils: 13.0.0
+      motion-utils: 13.3.0
 
-  motion-utils@13.0.0: {}
+  motion-utils@13.3.0: {}
 
   ms@2.0.0: {}
 
@@ -16678,10 +16679,10 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  openai@6.26.0(ws@8.21.1)(zod@4.6.2):
+  openai@6.26.0(ws@8.21.1)(zod@4.6.5):
     optionalDependencies:
       ws: 8.21.1
-      zod: 4.6.2
+      zod: 4.6.5
 
   openapi-path-templating@2.2.1:
     dependencies:
@@ -18578,9 +18579,9 @@ snapshots:
     dependencies:
       zod: 4.4.3
 
-  zod-to-json-schema@3.25.2(zod@4.6.2):
+  zod-to-json-schema@3.25.2(zod@4.6.5):
     dependencies:
-      zod: 4.6.2
+      zod: 4.6.5
 
   zod@3.25.76: {}
 
@@ -18589,7 +18590,7 @@ snapshots:
 
   zod@4.4.3: {}
 
-  zod@4.6.2: {}
+  zod@4.6.5: {}
 
   zustand@4.5.7(@types/react@19.2.17)(immer@11.1.15)(react@19.2.8):
     dependencies:

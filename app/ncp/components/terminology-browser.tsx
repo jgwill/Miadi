@@ -76,7 +76,7 @@ export function TerminologyBrowser({
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Search every section — sense of self, story goal, holistic…"
-        className="w-full rounded border border-border bg-background px-3 py-2 text-sm"
+        className="w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none focus:border-indigo-500"
       />
 
       <nav className="flex flex-wrap gap-2">
@@ -88,10 +88,10 @@ export function TerminologyBrowser({
               setQuery("")
               setActive(candidate.slug)
             }}
-            className={`rounded border px-3 py-1.5 text-sm ${
+            className={`rounded border px-3 py-1.5 text-sm transition-colors ${
               !searching && candidate.slug === active
-                ? "border-foreground"
-                : "border-border text-muted-foreground hover:text-foreground"
+                ? "border-indigo-500 bg-indigo-500/10 text-white"
+                : "border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200"
             }`}
           >
             {candidate.title} <span className="font-mono text-xs">{candidate.count}</span>
@@ -100,10 +100,10 @@ export function TerminologyBrowser({
       </nav>
 
       {!searching && section?.intro ? (
-        <p className="max-w-2xl text-sm text-muted-foreground">{section.intro}</p>
+        <p className="max-w-2xl text-sm text-slate-400">{section.intro}</p>
       ) : null}
-      {error ? <p className="text-sm text-red-600 dark:text-red-400">{error}</p> : null}
-      {busy ? <p className="font-mono text-xs text-muted-foreground">loading…</p> : null}
+      {error ? <p className="text-sm text-rose-400">{error}</p> : null}
+      {busy ? <p className="font-mono text-xs text-slate-500">loading…</p> : null}
 
       <ul className="grid gap-3 sm:grid-cols-2">
         {entries.map((entry, index) => {
@@ -115,19 +115,17 @@ export function TerminologyBrowser({
             (entry.vector as string) ??
             `entry ${index + 1}`
           return (
-            <li key={`${name}-${index}`} className="rounded-lg border border-border bg-card p-3">
+            <li key={`${name}-${index}`} className="rounded-xl border border-slate-800 bg-slate-900 p-3 transition-colors hover:border-indigo-500/40">
               <p className="flex flex-wrap items-baseline gap-2">
-                <span className="font-medium">{name}</span>
-                {entry.kind ? (
-                  <span className="font-mono text-xs text-muted-foreground">{entry.kind}</span>
-                ) : null}
-                {entry.context ? (
-                  <span className="font-mono text-xs text-muted-foreground">{entry.context}</span>
-                ) : null}
+                <span className="font-medium text-slate-200">{name}</span>
+                {entry.kind ? <span className="font-mono text-xs text-indigo-400">{entry.kind}</span> : null}
+                {entry.context ? <span className="font-mono text-xs text-slate-500">{entry.context}</span> : null}
               </p>
-              {entry.short_definition ? <p className="mt-1 text-sm">{entry.short_definition}</p> : null}
+              {entry.short_definition ? (
+                <p className="mt-1 text-sm text-slate-300">{entry.short_definition}</p>
+              ) : null}
               {entry.synonyms ? (
-                <p className="mt-1 text-xs text-muted-foreground">synonyms: {entry.synonyms}</p>
+                <p className="mt-1 text-xs text-slate-500">synonyms: {entry.synonyms}</p>
               ) : null}
             </li>
           )
@@ -136,13 +134,13 @@ export function TerminologyBrowser({
 
       {!searching ? (
         <section>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+          <h2 className="mb-2 text-sm font-bold uppercase tracking-widest text-slate-500">
             Legacy labels and what they became
           </h2>
-          <ul className="grid gap-1 font-mono text-xs text-muted-foreground sm:grid-cols-2">
+          <ul className="grid gap-1 font-mono text-xs text-slate-500 sm:grid-cols-2">
             {legacyTerms.map((term) => (
               <li key={term.previous}>
-                {term.previous} <span className="text-foreground">→ {term.dramatica}</span>
+                {term.previous} <span className="text-slate-300">→ {term.dramatica}</span>
               </li>
             ))}
           </ul>

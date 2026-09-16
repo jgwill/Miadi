@@ -10,7 +10,17 @@ import {
   type Narrative,
   type Storybeat,
 } from "@miadi/ncp-story-studio/schema"
-import { TONE_COLORS, TONE_FALLBACK } from "@miadi/ncp-story-studio/graph"
+import {
+  AXIS_ACCENT,
+  Chip,
+  Eyebrow,
+  Illustration,
+  StudioButton,
+  StudioInput,
+  StudioSelect,
+  StudioTextarea,
+  ToneChips,
+} from "./ui"
 
 export interface BeatEdit {
   beatId: string
@@ -29,11 +39,12 @@ interface Props {
   onMove: (beatId: string, direction: -1 | 1) => void
 }
 
-function toneSwatch(axis: "abstraction" | "spatial" | "temporal", value: string | undefined) {
-  const palette = TONE_COLORS[axis] as Record<string, string>
-  return value ? (palette[value] ?? TONE_FALLBACK) : TONE_FALLBACK
-}
-
+/**
+ * The beats as the prototype drew them: a gradient spine with the sequence
+ * circles sitting on it and the cards alternating left and right, so the eye
+ * reads the story as a line rather than a list. Editing opens in place — the
+ * card becomes the form, and closes back into the same shape.
+ */
 export function BeatsPanel({
   narrative,
   focusedBeatId,
@@ -45,10 +56,8 @@ export function BeatsPanel({
   onMove,
 }: Props) {
   const beats = useMemo(() => orderedBeats(narrative), [narrative])
-  const [expanded, setExpanded] = useState<string | null>(focusedBeatId)
-  const [showAll, setShowAll] = useState(false)
-  const openBeatId = expanded ?? focusedBeatId
-  const container = useRef<HTMLUListElement>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const container = useRef<HTMLDivElement>(null)
 
   // A beat reached from the graph or from an agent link is scrolled to, not
   // just highlighted somewhere below the fold.
@@ -58,247 +67,280 @@ export function BeatsPanel({
     element?.scrollIntoView({ behavior: "smooth", block: "center" })
   }, [focusedBeatId])
 
+  const perspectiveName = (beat: Storybeat): string | undefined => {
+    const ref = beat.perspectives?.[0]
+    if (!ref) return undefined
+    const perspective = narrative.subtext.perspectives.find((candidate) => candidate.id === ref.perspective_id)
+    return perspective?.summary ?? perspective?.throughline ?? perspective?.author_structural_pov
+  }
+
   if (beats.length === 0) {
     return (
-      <div className="space-y-3">
-        <p className="text-sm text-muted-foreground">This narrative has no storybeats yet.</p>
+      <div className="space-y-4">
+        <p className="text-sm text-slate-400">This narrative has no storybeats yet.</p>
         {editable ? (
-          <button type="button" onClick={onAdd} className="rounded border border-border px-3 py-1.5 text-sm hover:bg-muted">
+          <StudioButton variant="primary" onClick={onAdd}>
             Add the first beat
-          </button>
+          </StudioButton>
         ) : null}
       </div>
     )
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
-        {editable ? (
-          <button type="button" onClick={onAdd} className="rounded border border-border px-3 py-1.5 text-sm hover:bg-muted">
-            Add a beat
-          </button>
-        ) : null}
-        <button
-          type="button"
-          onClick={() => setShowAll((value) => !value)}
-          className="rounded border border-border px-3 py-1.5 text-sm hover:bg-muted"
-        >
-          {showAll ? "Collapse the telling" : "Read the whole thing"}
-        </button>
-      </div>
+    <div className="space-y-6">
+      {editable ? (
+        <StudioButton onClick={onAdd}>Add a beat</StudioButton>
+      ) : null}
 
-      <ul ref={container} className="space-y-2">
+      <div
+        ref={container}
+        className="relative space-y-8 before:absolute before:inset-0 before:ml-5 before:h-full before:w-0.5 before:-translate-x-px before:bg-gradient-to-b before:from-transparent before:via-slate-700 before:to-transparent md:before:mx-auto md:before:translate-x-0"
+      >
         {beats.map((beat, index) => {
-          const isOpen = openBeatId === beat.id
+          const focused = focusedBeatId === beat.id
+          const editing = editingId === beat.id
+          const name = perspectiveName(beat)
           return (
-            <li
+            <div
               key={beat.id}
-              id={`beat-${beat.id}`}
               data-beat-id={beat.id}
-              className={`rounded-lg border bg-card p-3 ${
-                focusedBeatId === beat.id ? "border-amber-400" : "border-border"
+              className={`group relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse ${
+                focused || editing ? "z-10" : ""
               }`}
             >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <button
-                  type="button"
-                  className="flex min-w-0 items-start gap-3 text-left"
-                  onClick={() => {
-                    setExpanded(isOpen ? null : beat.id)
-                    onFocus(beat.id)
-                  }}
-                >
-                  <span className="mt-0.5 font-mono text-xs text-muted-foreground">{beat.sequence}</span>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium">
-                      {beat.summary ?? (beat.custom_narrative_function ?? beat.narrative_function).replace(/_/g, " ")}
-                    </span>
-                    <span className="mt-0.5 block font-mono text-xs text-muted-foreground">
-                      {beat.appreciation} · {beat.custom_narrative_function ?? beat.narrative_function}
-                      {beat.tones
-                        ? ` · ${beat.tones.abstraction} / ${beat.tones.spatial} / ${beat.tones.temporal}`
-                        : " · no tones"}
-                    </span>
+              <button
+                type="button"
+                onClick={() => onFocus(beat.id)}
+                aria-label={`Beat ${beat.sequence}`}
+                className={`z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border bg-slate-900 shadow transition-all md:order-1 md:group-even:translate-x-1/2 md:group-odd:-translate-x-1/2 ${
+                  focused
+                    ? "scale-110 border-indigo-400 bg-indigo-500/20"
+                    : "border-slate-700 group-hover:border-indigo-500 group-hover:bg-indigo-500/20"
+                }`}
+              >
+                <span className={`text-xs font-bold ${focused ? "text-white" : "text-slate-300"}`}>
+                  {beat.sequence}
+                </span>
+              </button>
+
+              <div
+                className={`relative w-[calc(100%-4rem)] rounded-xl border bg-slate-900 p-4 transition-all md:w-[calc(50%-2.5rem)] ${
+                  focused || editing
+                    ? "border-indigo-500 ring-1 ring-indigo-500/50 shadow-[0_0_20px_rgba(99,102,241,0.15)]"
+                    : "border-slate-800 hover:border-slate-700"
+                }`}
+              >
+                <div className="mb-1 flex items-start justify-between gap-2">
+                  <Eyebrow>{beat.appreciation}</Eyebrow>
+                  <span className="flex items-center gap-2">
+                    {name ? <span className="font-mono text-[10px] uppercase text-indigo-400">{name}</span> : null}
+                    <Chip tone="indigo">{beat.custom_narrative_function ?? beat.narrative_function}</Chip>
                   </span>
-                </button>
-                <div className="flex shrink-0 items-center gap-2">
-                  <span className="flex gap-1" title="abstraction / spatial / temporal">
-                    {(["abstraction", "spatial", "temporal"] as const).map((axis) => (
-                      <span
-                        key={axis}
-                        className="inline-block h-3 w-3 rounded-full border border-border"
-                        style={{ background: toneSwatch(axis, beat.tones?.[axis]) }}
+                </div>
+
+                {editing ? (
+                  <div className="mt-3 space-y-3">
+                    <label className="block">
+                      <Eyebrow>Summary</Eyebrow>
+                      <StudioInput
+                        autoFocus
+                        value={beat.summary ?? ""}
+                        onChange={(event) => onEdit({ beatId: beat.id, patch: { summary: event.target.value } })}
+                        placeholder="What this beat is"
                       />
-                    ))}
-                  </span>
-                  {editable ? (
-                    <span className="flex gap-1 font-mono text-xs">
-                      <button
-                        type="button"
-                        disabled={index === 0}
-                        onClick={() => onMove(beat.id, -1)}
-                        className="rounded border border-border px-1.5 disabled:opacity-30"
-                        aria-label="Move earlier"
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        disabled={index === beats.length - 1}
-                        onClick={() => onMove(beat.id, 1)}
-                        className="rounded border border-border px-1.5 disabled:opacity-30"
-                        aria-label="Move later"
-                      >
-                        ↓
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onRemove(beat.id)}
-                        className="rounded border border-border px-1.5 text-red-600 dark:text-red-400"
-                        aria-label="Remove beat"
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ) : null}
-                </div>
-              </div>
+                    </label>
 
-              {showAll && !isOpen ? (
-                <div className="mt-2 space-y-1 border-t border-border pt-2 text-sm">
-                  {beat.illustration ? (
-                    <p className="text-muted-foreground">{beat.illustration}</p>
-                  ) : null}
-                  {beat.storytelling ? <p className="whitespace-pre-wrap">{beat.storytelling}</p> : null}
-                  {!beat.illustration && !beat.storytelling ? (
-                    <p className="text-xs text-muted-foreground">Nothing written here yet.</p>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {isOpen ? (
-                <div className="mt-3 grid gap-3 border-t border-border pt-3 sm:grid-cols-2">
-                  <label className="text-sm">
-                    <span className="text-muted-foreground">Summary</span>
-                    <input
-                      disabled={!editable}
-                      value={beat.summary ?? ""}
-                      onChange={(event) => onEdit({ beatId: beat.id, patch: { summary: event.target.value } })}
-                      className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 disabled:opacity-70"
-                    />
-                  </label>
-                  <label className="text-sm">
-                    <span className="text-muted-foreground">Sequence</span>
-                    <input
-                      type="number"
-                      min={1}
-                      step={1}
-                      disabled={!editable}
-                      value={beat.sequence}
-                      onChange={(event) => {
-                        const next = Number.parseInt(event.target.value, 10)
-                        if (Number.isInteger(next)) onEdit({ beatId: beat.id, patch: { sequence: next } })
-                      }}
-                      className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 disabled:opacity-70"
-                    />
-                    <span className="mt-1 block text-xs text-muted-foreground">
-                      Numbers this beat inside its own series — a throughline&apos;s signposts, or its
-                      progressions.
-                    </span>
-                  </label>
-                  <label className="text-sm">
-                    <span className="text-muted-foreground">Appreciation</span>
-                    <select
-                      disabled={!editable}
-                      value={beat.appreciation}
-                      onChange={(event) =>
-                        onEdit({
-                          beatId: beat.id,
-                          patch: { appreciation: event.target.value as Storybeat["appreciation"] },
-                        })
-                      }
-                      className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 disabled:opacity-70"
-                    >
-                      {STORYBEAT_APPRECIATIONS.map((value) => (
-                        <option key={value} value={value}>
-                          {value}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="text-sm sm:col-span-2">
-                    <span className="text-muted-foreground">Illustration</span>
-                    <input
-                      disabled={!editable}
-                      value={beat.illustration ?? ""}
-                      onChange={(event) => onEdit({ beatId: beat.id, patch: { illustration: event.target.value } })}
-                      className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 disabled:opacity-70"
-                    />
-                  </label>
-                  <label className="text-sm sm:col-span-2">
-                    <span className="text-muted-foreground">Storytelling</span>
-                    <textarea
-                      disabled={!editable}
-                      rows={4}
-                      value={beat.storytelling ?? ""}
-                      onChange={(event) => onEdit({ beatId: beat.id, patch: { storytelling: event.target.value } })}
-                      className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 disabled:opacity-70"
-                    />
-                  </label>
-
-                  <fieldset className="sm:col-span-2">
-                    <legend className="text-xs uppercase tracking-wider text-muted-foreground">Tones</legend>
-                    <div className="mt-1 grid gap-3 sm:grid-cols-3">
-                      {(
-                        [
-                          ["abstraction", TONE_ABSTRACTION],
-                          ["spatial", TONE_SPATIAL],
-                          ["temporal", TONE_TEMPORAL],
-                        ] as const
-                      ).map(([axis, values]) => (
-                        <label key={axis} className="text-sm">
-                          <span className="text-muted-foreground">{axis}</span>
-                          <select
-                            disabled={!editable}
-                            value={beat.tones?.[axis] ?? ""}
-                            onChange={(event) => {
-                              // Only the chosen axis is written — the other two
-                              // are the author's to say, not this form's to
-                              // invent. Clearing the last one removes the tone
-                              // object rather than leaving an empty value the
-                              // schema has no room for.
-                              const next = {
-                                abstraction: beat.tones?.abstraction,
-                                spatial: beat.tones?.spatial,
-                                temporal: beat.tones?.temporal,
-                                [axis]: event.target.value || undefined,
-                              }
-                              const anySet = Object.values(next).some((value) => typeof value === "string")
-                              onEdit({
-                                beatId: beat.id,
-                                patch: { tones: anySet ? (next as Storybeat["tones"]) : null },
-                              })
-                            }}
-                            className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 disabled:opacity-70"
-                          >
-                            <option value="">— unset —</option>
-                            {values.map((value) => (
-                              <option key={value} value={value}>
-                                {value}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      ))}
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="block">
+                        <Eyebrow>Sequence</Eyebrow>
+                        <StudioInput
+                          type="number"
+                          min={1}
+                          step={1}
+                          value={beat.sequence}
+                          onChange={(event) => {
+                            const next = Number.parseInt(event.target.value, 10)
+                            if (Number.isInteger(next)) onEdit({ beatId: beat.id, patch: { sequence: next } })
+                          }}
+                        />
+                      </label>
+                      <label className="block">
+                        <Eyebrow>Appreciation</Eyebrow>
+                        <StudioSelect
+                          value={beat.appreciation}
+                          onChange={(event) =>
+                            onEdit({
+                              beatId: beat.id,
+                              patch: { appreciation: event.target.value as Storybeat["appreciation"] },
+                            })
+                          }
+                        >
+                          {STORYBEAT_APPRECIATIONS.map((value) => (
+                            <option key={value} value={value}>
+                              {value}
+                            </option>
+                          ))}
+                        </StudioSelect>
+                      </label>
                     </div>
-                  </fieldset>
-                </div>
-              ) : null}
-            </li>
+
+                    <label className="block">
+                      <Eyebrow>Illustration</Eyebrow>
+                      <StudioInput
+                        value={beat.illustration ?? ""}
+                        onChange={(event) => onEdit({ beatId: beat.id, patch: { illustration: event.target.value } })}
+                        placeholder="What it looks like"
+                      />
+                    </label>
+
+                    <label className="block">
+                      <Eyebrow>Storytelling</Eyebrow>
+                      <StudioTextarea
+                        rows={6}
+                        value={beat.storytelling ?? ""}
+                        onChange={(event) => onEdit({ beatId: beat.id, patch: { storytelling: event.target.value } })}
+                        placeholder="Describe what happens…"
+                      />
+                    </label>
+
+                    <fieldset>
+                      <legend className="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                        Tones — all three, or none
+                      </legend>
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        {(
+                          [
+                            ["abstraction", TONE_ABSTRACTION],
+                            ["spatial", TONE_SPATIAL],
+                            ["temporal", TONE_TEMPORAL],
+                          ] as const
+                        ).map(([axis, values]) => (
+                          <label key={axis} className="block">
+                            <span className={`text-[10px] font-bold uppercase ${AXIS_ACCENT[axis]}`}>{axis}</span>
+                            <StudioSelect
+                              value={beat.tones?.[axis] ?? ""}
+                              onChange={(event) => {
+                                const next = {
+                                  abstraction: beat.tones?.abstraction,
+                                  spatial: beat.tones?.spatial,
+                                  temporal: beat.tones?.temporal,
+                                  [axis]: event.target.value || undefined,
+                                }
+                                const anySet = Object.values(next).some((value) => typeof value === "string")
+                                onEdit({
+                                  beatId: beat.id,
+                                  patch: { tones: anySet ? (next as Storybeat["tones"]) : null },
+                                })
+                              }}
+                            >
+                              <option value="">— unset —</option>
+                              {values.map((value) => (
+                                <option key={value} value={value}>
+                                  {value}
+                                </option>
+                              ))}
+                            </StudioSelect>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-3">
+                      <StudioButton variant="primary" onClick={() => setEditingId(null)}>
+                        Done
+                      </StudioButton>
+                      <span className="flex items-center gap-2">
+                        <StudioButton
+                          onClick={() => onMove(beat.id, -1)}
+                          title="Move earlier in this series"
+                          aria-label="Move earlier"
+                        >
+                          ↑
+                        </StudioButton>
+                        <StudioButton
+                          onClick={() => onMove(beat.id, 1)}
+                          title="Move later in this series"
+                          aria-label="Move later"
+                        >
+                          ↓
+                        </StudioButton>
+                        <StudioButton
+                          variant="danger"
+                          onClick={() => {
+                            setEditingId(null)
+                            onRemove(beat.id)
+                          }}
+                        >
+                          Remove
+                        </StudioButton>
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="block w-full cursor-text text-left"
+                    onClick={() => {
+                      onFocus(beat.id)
+                      if (editable) setEditingId(beat.id)
+                    }}
+                    title={editable ? "Click to edit" : undefined}
+                  >
+                    <h4 className="mb-1 font-bold leading-snug text-slate-200">
+                      {beat.summary ?? (beat.custom_narrative_function ?? beat.narrative_function).replace(/_/g, " ")}
+                    </h4>
+                    {beat.illustration ? (
+                      <div className="mb-2">
+                        <Illustration>{beat.illustration}</Illustration>
+                      </div>
+                    ) : null}
+                    {beat.storytelling ? (
+                      <p className="mb-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-400">
+                        {beat.storytelling}
+                      </p>
+                    ) : null}
+                    <div className="border-t border-slate-800 pt-3">
+                      <ToneChips tones={beat.tones} />
+                    </div>
+                  </button>
+                )}
+
+                {editable && !editing ? (
+                  <span className="absolute right-3 top-3 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                    <button
+                      type="button"
+                      onClick={() => onMove(beat.id, -1)}
+                      disabled={index === 0}
+                      aria-label="Move earlier"
+                      className="rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-indigo-400 disabled:opacity-30"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onMove(beat.id, 1)}
+                      disabled={index === beats.length - 1}
+                      aria-label="Move later"
+                      className="rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-indigo-400 disabled:opacity-30"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingId(beat.id)}
+                      aria-label="Edit beat"
+                      className="rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-indigo-400"
+                    >
+                      ✎
+                    </button>
+                  </span>
+                ) : null}
+              </div>
+            </div>
           )
         })}
-      </ul>
+      </div>
     </div>
   )
 }

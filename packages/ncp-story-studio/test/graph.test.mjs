@@ -124,3 +124,19 @@ test('the legend names every ring and colour the graph can draw', async () => {
     assert.ok(entry.value.length > 0)
   }
 })
+
+test('the card layout leaves room above and below the line', async () => {
+  // The renderer's defaults must place a node far enough from the top and
+  // bottom that a 300px card and a tone panel both fit inside the canvas.
+  const layout = layoutNarrative(narrative([beat('b1', 1), beat('b2', 2)]), {
+    beatSpacing: 360,
+    centerY: 360,
+    height: 720,
+    paddingX: 200,
+  })
+  assert.equal(layout.nodes[0].x, 200)
+  assert.equal(layout.nodes[1].x, 560)
+  assert.equal(layout.centerY, 360)
+  assert.ok(layout.height - layout.centerY > 300, 'room under the line for the tone panel')
+  assert.ok(layout.centerY > 300, 'room above the line for the card')
+})

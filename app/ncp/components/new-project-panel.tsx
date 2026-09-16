@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 import { createProject, importDocument } from "../lib/actions"
+import { Eyebrow, StudioButton, StudioInput, StudioTextarea } from "./ui"
 
 interface Props {
   writable: boolean
@@ -22,9 +23,7 @@ export function NewProjectPanel({ writable, reason }: Props) {
 
   if (!writable) {
     return (
-      <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
-        {reason}
-      </p>
+      <p className="rounded-xl border border-dashed border-slate-800 p-4 text-sm text-slate-500">{reason}</p>
     )
   }
 
@@ -59,104 +58,65 @@ export function NewProjectPanel({ writable, reason }: Props) {
   }
 
   return (
-    <section className="rounded-lg border border-border bg-card p-4">
+    <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => setMode(mode === "create" ? "closed" : "create")}
-          className="rounded border border-border px-3 py-1.5 text-sm hover:bg-muted"
-        >
-          New project
-        </button>
-        <button
-          type="button"
-          onClick={() => setMode(mode === "import" ? "closed" : "import")}
-          className="rounded border border-border px-3 py-1.5 text-sm hover:bg-muted"
-        >
+        <StudioButton onClick={() => setMode(mode === "create" ? "closed" : "create")}>New project</StudioButton>
+        <StudioButton onClick={() => setMode(mode === "import" ? "closed" : "import")}>
           Import NCP JSON
-        </button>
+        </StudioButton>
       </div>
 
       {mode === "create" ? (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <label className="text-sm">
-            <span className="text-muted-foreground">Title</span>
-            <input
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5"
-              placeholder="The Catalyst of Change"
-            />
+          <label className="block text-sm">
+            <Eyebrow>Title</Eyebrow>
+            <StudioInput value={title} onChange={(event) => setTitle(event.target.value)} placeholder="The Catalyst of Change" />
           </label>
-          <label className="text-sm">
-            <span className="text-muted-foreground">Genre</span>
-            <input
-              value={genre}
-              onChange={(event) => setGenre(event.target.value)}
-              className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5"
-              placeholder="drama"
-            />
+          <label className="block text-sm">
+            <Eyebrow>Genre</Eyebrow>
+            <StudioInput value={genre} onChange={(event) => setGenre(event.target.value)} placeholder="drama" />
           </label>
-          <label className="text-sm sm:col-span-2">
-            <span className="text-muted-foreground">Logline</span>
-            <input
-              value={logline}
-              onChange={(event) => setLogline(event.target.value)}
-              className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5"
-              placeholder="One sentence about what this story is."
-            />
+          <label className="block text-sm sm:col-span-2">
+            <Eyebrow>Logline</Eyebrow>
+            <StudioInput value={logline} onChange={(event) => setLogline(event.target.value)} placeholder="One sentence about what this story is." />
           </label>
           <div className="sm:col-span-2">
-            <button
-              type="button"
-              disabled={pending || title.trim().length === 0}
-              onClick={submitCreate}
-              className="rounded bg-foreground px-3 py-1.5 text-sm text-background disabled:opacity-50"
-            >
+            <StudioButton variant="primary" disabled={pending || title.trim().length === 0} onClick={submitCreate}>
               {pending ? "Creating…" : "Create"}
-            </button>
+            </StudioButton>
           </div>
         </div>
       ) : null}
 
       {mode === "import" ? (
         <div className="mt-4 space-y-3">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-slate-500">
             Paste a document in any recognized dialect: canonical NCP, a subtxt export, or a design-vocabulary
             file. Every adaptation the reader makes is recorded on the project.
           </p>
           <label className="block text-sm">
-            <span className="text-muted-foreground">Title override (optional)</span>
-            <input
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5"
-            />
+            <Eyebrow>Title override (optional)</Eyebrow>
+            <StudioInput value={title} onChange={(event) => setTitle(event.target.value)} />
           </label>
-          <textarea
+          <StudioTextarea
             value={raw}
             onChange={(event) => setRaw(event.target.value)}
             rows={8}
-            className="w-full rounded border border-border bg-background p-2 font-mono text-xs"
+            className="font-mono text-xs"
             placeholder='{"schema_version":"1.1.0","story":{ … }}'
           />
-          <button
-            type="button"
-            disabled={pending || raw.trim().length === 0}
-            onClick={submitImport}
-            className="rounded bg-foreground px-3 py-1.5 text-sm text-background disabled:opacity-50"
-          >
+          <StudioButton variant="primary" disabled={pending || raw.trim().length === 0} onClick={submitImport}>
             {pending ? "Reading…" : "Import"}
-          </button>
+          </StudioButton>
         </div>
       ) : null}
 
       {message ? (
         <p
-          className={`mt-3 rounded px-3 py-2 text-sm ${
+          className={`mt-3 rounded border px-3 py-2 text-sm ${
             message.kind === "ok"
-              ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-              : "bg-red-500/10 text-red-700 dark:text-red-400"
+              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+              : "border-rose-500/30 bg-rose-500/10 text-rose-400"
           }`}
         >
           {message.text}

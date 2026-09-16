@@ -2,6 +2,7 @@ import Link from "next/link"
 import { storyCompleteness, validateNcpDocument } from "@miadi/ncp-story-studio/schema"
 import { CredentialPanel } from "./components/credential-panel"
 import { NewProjectPanel } from "./components/new-project-panel"
+import { Chip } from "./components/ui"
 import { canWrite, credentialTier } from "./lib/auth"
 import { bundledStoryCount, resolveStore } from "./lib/store"
 
@@ -37,42 +38,43 @@ export default async function NcpIndexPage() {
   )
 
   return (
-    <main className="min-h-screen bg-background text-foreground">
+    <main className="min-h-screen bg-slate-950 text-slate-200">
       <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-        <header className="mb-8">
-          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+        <header className="mb-10 text-center">
+          <p className="font-mono text-xs uppercase tracking-widest text-slate-500">
             Narrative Context Protocol
           </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">Story Studio</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Story projects held as NCP: subtext (perspectives, players, dynamics, storypoints, storybeats)
-            separated from storytelling (overviews, moments). Every project is validated against the
-            canonical schema, and the lattice is readable as a graph.
+          <h1 className="mt-3 bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-4xl font-extrabold tracking-tight text-transparent sm:text-5xl">
+            Story Studio
+          </h1>
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-slate-400">
+            Structure deeply, rewrite freely. Subtext — perspectives, players, dynamics, storypoints,
+            storybeats — held apart from the telling, so the telling can change without losing the story.
           </p>
         </header>
 
-        <section className="mb-8 rounded-lg border border-border bg-card p-4">
+        <section className="mb-8 rounded-xl border border-slate-800 bg-slate-900 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Store</p>
-              <p className="mt-1 font-mono text-sm">{resolved.description}</p>
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Store</p>
+              <p className="mt-1 truncate font-mono text-sm text-slate-300">{resolved.description}</p>
             </div>
             <div className="flex items-center gap-3">
               <CredentialPanel tier={tier} />
               <span
-              className={`rounded px-2 py-1 font-mono text-xs ${
+              className={`rounded border px-2 py-1 font-mono text-xs ${
                 resolved.writable && writer
-                  ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                  : "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                  : "border-amber-500/30 bg-amber-500/10 text-amber-400"
               }`}
             >
               {!resolved.writable ? "read-only store" : writer ? "writable" : "read-only — no credential"}
               </span>
             </div>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">
+          <p className="mt-2 text-xs text-slate-500">
             {bundled} bundled stor{bundled === 1 ? "y" : "ies"} in the package · provider{" "}
-            <code className="font-mono">{resolved.store.kind}</code>
+            <code className="font-mono text-slate-400">{resolved.store.kind}</code>
           </p>
         </section>
 
@@ -87,15 +89,16 @@ export default async function NcpIndexPage() {
 
         <section className="mt-8">
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              Projects ({rows.length})
-            </h2>
-            <Link href="/ncp/terminology" className="text-sm underline-offset-4 hover:underline">
+            <h2 className="text-xl font-bold text-white">Projects ({rows.length})</h2>
+            <Link
+              href="/ncp/terminology"
+              className="text-sm text-indigo-400 underline-offset-4 hover:text-indigo-300 hover:underline"
+            >
               Terminology →
             </Link>
           </div>
           {rows.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">
+            <p className="rounded-xl border border-dashed border-slate-800 p-6 text-sm text-slate-500">
               No projects yet. Create one above, or import an NCP document.
             </p>
           ) : (
@@ -115,73 +118,67 @@ export default async function NcpIndexPage() {
                 if (group.length === 0) return null
                 return (
                   <div key={heading}>
-                    <h3 className="text-sm font-medium">{heading}</h3>
-                    <p className="mb-3 text-xs text-muted-foreground">{blurb}</p>
+                    <h3 className="flex items-center gap-2 text-sm font-bold text-slate-200">
+                      <span className="h-4 w-1.5 rounded-full bg-indigo-500" />
+                      {heading}
+                    </h3>
+                    <p className="mb-3 ml-3.5 text-xs text-slate-500">{blurb}</p>
                     <ul className="space-y-3">
               {group.map(({ summary, validation, completeness, dialect }) => (
-                <li key={summary.project_id} className="rounded-lg border border-border bg-card p-4">
+                <li
+                  key={summary.project_id}
+                  className="group rounded-xl border border-slate-800 bg-slate-900 p-5 transition-all hover:border-indigo-500/50"
+                >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <Link
                         href={`/ncp/studio/${summary.project_id}`}
-                        className="text-lg font-medium underline-offset-4 hover:underline"
+                        className="text-xl font-bold text-slate-200 transition-colors group-hover:text-white"
                       >
                         {summary.title}
                       </Link>
-                      <p className="mt-1 font-mono text-xs text-muted-foreground">
-                        {summary.project_id}
-                        {summary.genre ? ` · ${summary.genre}` : ""}
-                      </p>
+                      <p className="mt-1 font-mono text-xs text-slate-500">{summary.project_id}</p>
                       {summary.logline ? (
-                        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{summary.logline}</p>
+                        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">{summary.logline}</p>
                       ) : null}
                     </div>
-                    <div className="flex shrink-0 flex-wrap items-center gap-2 font-mono text-xs">
-                      {summary.read_only ? (
-                        <span className="rounded bg-muted px-2 py-1 text-muted-foreground">read-only</span>
-                      ) : null}
-                      {dialect ? (
-                        <span className="rounded bg-muted px-2 py-1 text-muted-foreground">{dialect}</span>
-                      ) : null}
+                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                      {summary.genre ? <Chip>{summary.genre}</Chip> : null}
+                      {summary.read_only ? <Chip>read-only</Chip> : null}
+                      {dialect ? <Chip>{dialect}</Chip> : null}
                       {validation ? (
-                        <span
-                          className={`rounded px-2 py-1 ${
-                            validation.valid
-                              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                              : "bg-red-500/15 text-red-600 dark:text-red-400"
-                          }`}
-                        >
+                        <Chip tone={validation.valid ? "emerald" : "rose"}>
                           {validation.valid
                             ? `valid · ${validation.warnings.length} note${validation.warnings.length === 1 ? "" : "s"}`
                             : `${validation.errors.length} error${validation.errors.length === 1 ? "" : "s"}`}
-                        </span>
+                        </Chip>
                       ) : null}
                     </div>
                   </div>
-                  <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 font-mono text-xs text-muted-foreground">
+                  <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-1 border-t border-slate-800 pt-3 font-mono text-xs text-slate-500">
                     <div>
                       <dt className="inline">beats </dt>
-                      <dd className="inline text-foreground">{summary.beat_count}</dd>
+                      <dd className="inline text-slate-300">{summary.beat_count}</dd>
                     </div>
                     <div>
                       <dt className="inline">narratives </dt>
-                      <dd className="inline text-foreground">{summary.narrative_count}</dd>
+                      <dd className="inline text-slate-300">{summary.narrative_count}</dd>
                     </div>
                     {completeness ? (
                       <div>
                         <dt className="inline">structure </dt>
-                        <dd className="inline text-foreground">{percent(completeness.overall)}</dd>
+                        <dd className="inline text-slate-300">{percent(completeness.overall)}</dd>
                       </div>
                     ) : null}
                     {completeness ? (
                       <div>
                         <dt className="inline">toned beats </dt>
-                        <dd className="inline text-foreground">{percent(completeness.toned_beats)}</dd>
+                        <dd className="inline text-slate-300">{percent(completeness.toned_beats)}</dd>
                       </div>
                     ) : null}
                     <div>
                       <dt className="inline">updated </dt>
-                      <dd className="inline text-foreground">{summary.updated_at.slice(0, 16).replace("T", " ")}</dd>
+                      <dd className="inline text-slate-300">{summary.updated_at.slice(0, 16).replace("T", " ")}</dd>
                     </div>
                   </dl>
                 </li>
@@ -194,7 +191,7 @@ export default async function NcpIndexPage() {
           )}
         </section>
 
-        <footer className="mt-10 border-t border-border pt-4 text-xs text-muted-foreground">
+        <footer className="mt-10 border-t border-slate-800 pt-4 text-xs text-slate-500">
           Built from <code className="font-mono">@miadi/ncp-story-studio</code> — schema, graph, store, agents,
           terminology. Canonical schema and terminology come from the Narrative Context Protocol repository.
         </footer>

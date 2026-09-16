@@ -47,8 +47,8 @@ export function CredentialPanel({ tier }: { tier: "writer" | "reader" | null }) 
 
   if (tier === "writer") {
     return (
-      <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
-        <span className="rounded bg-emerald-500/15 px-2 py-1 text-emerald-600 dark:text-emerald-400">
+      <div className="flex items-center gap-2 font-mono text-xs text-slate-500">
+        <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-emerald-400">
           editing enabled
         </span>
         <button type="button" onClick={forget} className="underline-offset-4 hover:underline">
@@ -74,17 +74,17 @@ export function CredentialPanel({ tier }: { tier: "writer" | "reader" | null }) 
               }
             }}
             placeholder="writer token"
-            className="w-56 rounded border border-border bg-background px-2 py-1 font-mono"
+            className="w-56 rounded border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-slate-200 outline-none focus:border-indigo-500"
           />
           <button
             type="button"
             onClick={() => void submit()}
             disabled={pending || token.trim().length === 0}
-            className="rounded bg-foreground px-2 py-1 text-background disabled:opacity-50"
+            className="rounded bg-indigo-600 px-2 py-1 text-white hover:bg-indigo-500 disabled:opacity-50"
           >
             Enable editing
           </button>
-          <button type="button" onClick={() => setOpen(false)} className="text-muted-foreground">
+          <button type="button" onClick={() => setOpen(false)} className="text-slate-500 hover:text-slate-300">
             cancel
           </button>
         </div>
@@ -92,12 +92,12 @@ export function CredentialPanel({ tier }: { tier: "writer" | "reader" | null }) 
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="rounded border border-border px-2 py-1 font-mono text-muted-foreground hover:bg-muted"
+          className="rounded border border-slate-700 px-2 py-1 font-mono text-slate-400 hover:border-slate-600 hover:text-slate-200"
         >
           {tier === "reader" ? "reader — enable editing" : "enable editing"}
         </button>
       )}
-      {error ? <p className="mt-2 text-red-600 dark:text-red-400">{error}</p> : null}
+      {error ? <p className="mt-2 text-rose-400">{error}</p> : null}
     </div>
   )
 }

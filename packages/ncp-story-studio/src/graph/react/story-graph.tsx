@@ -1,10 +1,15 @@
 'use client'
 
-// The story lattice as a React component. It owns no data source and no URL:
-// a narrative comes in, a beat id goes out.
+// The story lattice as the studio draws it: one horizontal line, a node per
+// beat carrying its tone rings, the telling above the line and the tone triad
+// below it. The geometry comes from the headless layout so a server can draw
+// the same picture; everything here is presentation.
+//
+// It owns no data source and no URL: a narrative comes in, a beat id goes out.
 import * as React from 'react'
 import { layoutNarrative, type GraphLayout, type GraphLayoutOptions, type GraphNode } from '../index.js'
-import type { Narrative } from '../../schema/types.js'
+import { TONE_FALLBACK } from '../tones.js'
+import type { Narrative, Storybeat } from '../../schema/types.js'
 
 export interface StoryGraphProps {
   narrative: Narrative
@@ -12,11 +17,27 @@ export interface StoryGraphProps {
   focusedBeatId?: string | null
   onBeatClick?: (beatId: string) => void
   options?: GraphLayoutOptions
-  /** Show the beat label under each node (default true). */
-  labels?: boolean
+  /** Show the card above each node (default true). Off gives a compact strip. */
+  cards?: boolean
   className?: string
   /** Rendered when the narrative has no beats. */
   emptyMessage?: React.ReactNode
+}
+
+const AXES = [
+  { axis: 'abstraction', letter: 'A', label: 'Abstraction' },
+  { axis: 'spatial', letter: 'S', label: 'Spatial' },
+  { axis: 'temporal', letter: 'T', label: 'Temporal' },
+] as const
+
+/** Defaults that leave room for a card above and a tone panel below. */
+const CARD_DEFAULTS: GraphLayoutOptions = {
+  beatSpacing: 360,
+  centerY: 360,
+  height: 720,
+  nodeRadius: 26,
+  ringGap: 10,
+  paddingX: 200,
 }
 
 export function StoryGraph({
@@ -24,11 +45,36 @@ export function StoryGraph({
   focusedBeatId,
   onBeatClick,
   options,
-  labels = true,
+  cards = true,
   className,
   emptyMessage = 'This narrative has no storybeats yet.',
 }: StoryGraphProps): React.ReactElement {
-  const layout: GraphLayout = React.useMemo(() => layoutNarrative(narrative, options), [narrative, options])
+  const resolved = React.useMemo(
+    () => ({ ...(cards ? CARD_DEFAULTS : {}), ...options }),
+    [cards, options],
+  )
+  const layout: GraphLayout = React.useMemo(
+    () => layoutNarrative(narrative, resolved),
+    [narrative, resolved],
+  )
+
+  const beatsById = React.useMemo(() => {
+    const map = new Map<string, Storybeat>()
+    for (const beat of narrative.subtext.storybeats) map.set(beat.id, beat)
+    return map
+  }, [narrative])
+
+  const perspectiveName = React.useCallback(
+    (beatId: string): string | undefined => {
+      const ref = beatsById.get(beatId)?.perspectives?.[0]
+      if (!ref) return undefined
+      const perspective = narrative.subtext.perspectives.find(
+        (candidate) => candidate.id === ref.perspective_id,
+      )
+      return perspective?.summary ?? perspective?.throughline ?? perspective?.author_structural_pov
+    },
+    [beatsById, narrative],
+  )
 
   if (layout.nodes.length === 0) {
     return (
@@ -38,93 +84,328 @@ export function StoryGraph({
     )
   }
 
+  const { centerY, width, height } = layout
+
   return (
-    <div className={className} data-ncp-graph="canvas" style={{ overflowX: 'auto', overflowY: 'hidden' }}>
-      <svg
-        viewBox={`0 0 ${layout.width} ${layout.height}`}
-        width={layout.width}
-        height={layout.height}
-        role="img"
-        aria-label={`Story lattice for ${narrative.title}: ${layout.nodes.length} beats`}
+    <div className={className} data-ncp-graph="canvas" style={{ position: 'relative' }}>
+      <div
+        className="ncp-graph-scroll"
+        style={{ overflowX: 'auto', overflowY: 'hidden' }}
       >
-        <g data-ncp-graph-layer="links">
-          {layout.links.map((link) => (
+        <div style={{ position: 'relative', width, height }}>
+          <svg
+            width={width}
+            height={height}
+            style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="ncp-timeline" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#4f46e5" stopOpacity="0" />
+                <stop offset="10%" stopColor="#8b5cf6" stopOpacity="0.5" />
+                <stop offset="90%" stopColor="#ec4899" stopOpacity="0.5" />
+                <stop offset="100%" stopColor="#ec4899" stopOpacity="0" />
+              </linearGradient>
+              <filter id="ncp-glow">
+                <feGaussianBlur stdDeviation="2.5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
             <path
-              key={link.id}
-              d={link.path}
-              fill="none"
-              stroke="currentColor"
-              strokeOpacity={0.35}
+              d={`M 0,${centerY} L ${width},${centerY}`}
+              stroke="url(#ncp-timeline)"
               strokeWidth={2}
+              fill="none"
+              filter="url(#ncp-glow)"
             />
-          ))}
-        </g>
-        <g data-ncp-graph-layer="nodes">
+
+            {cards
+              ? layout.nodes.map((node) => (
+                  <g key={`stem-${node.id}`} stroke="#475569" strokeWidth={1} strokeDasharray="4 4" opacity={0.3}>
+                    <path d={`M ${node.x},${node.y} L ${node.x},${node.y - 110}`} fill="none" />
+                    <path d={`M ${node.x},${node.y} L ${node.x},${node.y + 110}`} fill="none" />
+                  </g>
+                ))
+              : layout.links.map((link) => (
+                  <path
+                    key={link.id}
+                    d={link.path}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeOpacity={0.35}
+                    strokeWidth={2}
+                  />
+                ))}
+          </svg>
+
           {layout.nodes.map((node) => (
-            <BeatNode
+            <BeatMark
               key={node.id}
               node={node}
               focused={focusedBeatId === node.id}
-              labels={labels}
+              cards={cards}
+              perspective={perspectiveName(node.id)}
               onClick={onBeatClick}
             />
           ))}
-        </g>
-      </svg>
+
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              left: width - 40,
+              top: centerY,
+              transform: 'translate(-50%, -50%)',
+              width: 40,
+              height: 40,
+              borderRadius: '9999px',
+              border: '2px dashed #475569',
+              opacity: 0.4,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#94a3b8',
+              fontSize: 14,
+            }}
+          >
+            ▸
+          </div>
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes ncp-ring-spin { to { transform: rotate(360deg); } }
+        [data-ncp-ring="outer"] { animation: ncp-ring-spin 24s linear infinite; transform-origin: 50% 50%; }
+        [data-ncp-ring="middle"] { animation: ncp-ring-spin 18s linear infinite reverse; transform-origin: 50% 50%; }
+        @media (prefers-reduced-motion: reduce) {
+          [data-ncp-ring] { animation: none; }
+        }
+        .ncp-graph-scroll::-webkit-scrollbar { height: 8px; }
+        .ncp-graph-scroll::-webkit-scrollbar-track { background: #0f172a; }
+        .ncp-graph-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+      `}</style>
     </div>
   )
 }
 
-interface BeatNodeProps {
+interface BeatMarkProps {
   node: GraphNode
   focused: boolean
-  labels: boolean
+  cards: boolean
+  perspective?: string
   onClick?: (beatId: string) => void
 }
 
-function BeatNode({ node, focused, labels, onClick }: BeatNodeProps): React.ReactElement {
+function BeatMark({ node, focused, cards, perspective, onClick }: BeatMarkProps): React.ReactElement {
   const interactive = typeof onClick === 'function'
-  const [r1, r2, r3] = node.ringRadii
+  const ringColors = node.ringColors
+  const diameter = node.ringRadii[2] * 2 + 16
+
   return (
-    <g
+    <div
       data-ncp-beat={node.id}
       data-ncp-beat-focused={focused ? 'true' : undefined}
-      transform={`translate(${node.x} ${node.y})`}
-      style={interactive ? { cursor: 'pointer' } : undefined}
-      role={interactive ? 'button' : undefined}
-      tabIndex={interactive ? 0 : undefined}
-      aria-label={node.description}
-      onClick={interactive ? () => onClick?.(node.id) : undefined}
-      onKeyDown={
-        interactive
-          ? (event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault()
-                onClick?.(node.id)
-              }
-            }
-          : undefined
-      }
+      style={{ position: 'absolute', left: node.x, top: node.y, width: 0, height: 0 }}
     >
-      <title>{node.description}</title>
-      {focused ? <circle r={r3 + 10} fill="none" stroke="#ffd700" strokeWidth={2} strokeDasharray="4 4" /> : null}
-      <circle r={r3} fill="none" stroke={node.ringColors.temporal} strokeOpacity={0.7} strokeWidth={2} />
-      <circle r={r2} fill="none" stroke={node.ringColors.spatial} strokeOpacity={0.85} strokeWidth={2} />
-      <circle
-        r={r1}
-        fill={node.ringColors.abstraction}
-        fillOpacity={node.hasTones ? 0.2 : 0.06}
-        stroke={node.ringColors.abstraction}
-        strokeWidth={2}
-      />
-      <text textAnchor="middle" y={5} fontFamily="ui-monospace, monospace" fontSize={14} fill="currentColor">
-        {node.sequence}
-      </text>
-      {labels ? (
-        <text textAnchor="middle" y={r3 + 22} fontSize={13} fill="currentColor" fillOpacity={0.65}>
-          {node.title}
-        </text>
+      {cards ? (
+        <article
+          style={{
+            position: 'absolute',
+            left: '50%',
+            bottom: 52,
+            transform: 'translateX(-50%)',
+            width: 300,
+            borderRadius: 12,
+            border: `1px solid ${focused ? '#6366f1' : '#1e293b'}`,
+            background: 'rgba(15, 23, 42, 0.92)',
+            padding: '16px',
+            boxShadow: focused ? '0 0 24px rgba(99,102,241,0.18)' : '0 10px 30px rgba(0,0,0,0.35)',
+            overflow: 'hidden',
+          }}
+        >
+          <span
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: '100%',
+              height: 3,
+              background: 'linear-gradient(90deg,#6366f1,#a855f7,#ec4899)',
+              opacity: 0.5,
+            }}
+          />
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
+            <span
+              style={{
+                fontSize: 10,
+                textTransform: 'uppercase',
+                letterSpacing: '0.12em',
+                color: '#64748b',
+                border: '1px solid #1e293b',
+                borderRadius: 4,
+                padding: '2px 6px',
+              }}
+            >
+              {node.appreciation}
+            </span>
+            {perspective ? (
+              <span style={{ fontSize: 10, textTransform: 'uppercase', color: '#818cf8' }}>{perspective}</span>
+            ) : null}
+          </div>
+          <h3 style={{ fontSize: 16, fontWeight: 700, color: '#e2e8f0', margin: '0 0 6px', lineHeight: 1.35 }}>
+            {node.summary ?? node.title}
+          </h3>
+          {node.illustration ? (
+            <p style={{ fontSize: 12, fontStyle: 'italic', color: '#94a3b8', margin: 0, lineHeight: 1.5 }}>
+              “{node.illustration}”
+            </p>
+          ) : null}
+        </article>
       ) : null}
-    </g>
+
+      <button
+        type={interactive ? 'button' : undefined}
+        onClick={interactive ? () => onClick?.(node.id) : undefined}
+        disabled={!interactive}
+        aria-label={node.description}
+        title={node.description}
+        style={{
+          position: 'absolute',
+          left: '50%',
+          top: '50%',
+          transform: 'translate(-50%, -50%)',
+          width: diameter,
+          height: diameter,
+          border: 0,
+          background: 'transparent',
+          padding: 0,
+          cursor: interactive ? 'pointer' : 'default',
+          color: 'inherit',
+        }}
+      >
+        <svg width={diameter} height={diameter} viewBox="0 0 100 100" aria-hidden="true">
+          {focused ? (
+            <circle cx="50" cy="50" r="48" fill="none" stroke="#ffd700" strokeWidth="2" strokeDasharray="4 4" />
+          ) : null}
+          <circle
+            data-ncp-ring="outer"
+            cx="50"
+            cy="50"
+            r="44"
+            fill="none"
+            stroke={ringColors.temporal}
+            strokeWidth="2"
+            strokeDasharray="20 40"
+            opacity={node.hasTones ? 0.5 : 0.2}
+          />
+          <circle
+            data-ncp-ring="middle"
+            cx="50"
+            cy="50"
+            r="36"
+            fill="none"
+            stroke={ringColors.spatial}
+            strokeWidth="2"
+            strokeDasharray="40 20"
+            opacity={node.hasTones ? 0.6 : 0.2}
+          />
+          <circle
+            cx="50"
+            cy="50"
+            r="26"
+            fill={node.hasTones ? ringColors.abstraction : TONE_FALLBACK}
+            fillOpacity={node.hasTones ? 0.16 : 0.06}
+            stroke={ringColors.abstraction}
+            strokeWidth="3"
+            opacity={node.hasTones ? 0.9 : 0.4}
+          />
+          <text
+            x="50"
+            y="56"
+            textAnchor="middle"
+            fontFamily="ui-monospace, monospace"
+            fontSize="20"
+            fontWeight="700"
+            fill="currentColor"
+          >
+            {node.sequence}
+          </text>
+        </svg>
+      </button>
+
+      {cards ? (
+        <aside
+          style={{
+            position: 'absolute',
+            left: '50%',
+            top: 52,
+            transform: 'translateX(-50%)',
+            width: 260,
+            borderRadius: 12,
+            border: '1px solid #1e293b',
+            background: 'rgba(2, 6, 23, 0.92)',
+            padding: '12px 14px',
+            display: 'grid',
+            gap: 10,
+          }}
+        >
+          {AXES.map(({ axis, letter, label }) => {
+            const value = node.tones?.[axis]
+            const color = ringColors[axis]
+            return (
+              <div key={axis} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: 6,
+                      border: '1px solid #1e293b',
+                      background: '#0f172a',
+                      color,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {letter}
+                  </span>
+                  <span>
+                    <span
+                      style={{
+                        display: 'block',
+                        fontSize: 9,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.1em',
+                        color: '#64748b',
+                        lineHeight: 1,
+                        marginBottom: 2,
+                      }}
+                    >
+                      {label}
+                    </span>
+                    <span style={{ fontSize: 12, color: '#cbd5e1', textTransform: 'capitalize' }}>
+                      {value ?? '—'}
+                    </span>
+                  </span>
+                </span>
+                <span style={{ height: 4, width: 32, borderRadius: 9999, background: '#1e293b', overflow: 'hidden' }}>
+                  <span
+                    style={{ display: 'block', height: '100%', width: value ? '100%' : '20%', background: color }}
+                  />
+                </span>
+              </div>
+            )
+          })}
+        </aside>
+      ) : null}
+    </div>
   )
 }

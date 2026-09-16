@@ -60,15 +60,18 @@ export function TerminologyPanel() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-slate-400">
         The canonical NCP vocabulary, as the protocol repository defines it. Searching covers names,
         definitions, and synonyms.
       </p>
 
       <div className="flex flex-wrap gap-2 font-mono text-xs">
         {sections.map((section) => (
-          <span key={section.slug} className="rounded bg-muted px-2 py-1 text-muted-foreground">
-            {section.title} <span className="text-foreground">{section.count}</span>
+          <span
+            key={section.slug}
+            className="rounded border border-slate-800 bg-slate-900 px-2 py-1 text-slate-400"
+          >
+            {section.title} <span className="text-slate-200">{section.count}</span>
           </span>
         ))}
       </div>
@@ -77,22 +80,22 @@ export function TerminologyPanel() {
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder="sense of self, story goal, holistic…"
-        className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
+        className="w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none focus:border-indigo-500"
       />
 
-      {busy ? <p className="text-xs text-muted-foreground">searching…</p> : null}
+      {busy ? <p className="font-mono text-xs text-slate-500">searching…</p> : null}
 
       <ul className="space-y-2">
         {hits.map((hit, index) => (
-          <li key={`${hit.name}-${index}`} className="rounded-lg border border-border bg-card p-3">
+          <li key={`${hit.name}-${index}`} className="rounded-xl border border-slate-800 bg-slate-900 p-3">
             <p className="flex flex-wrap items-baseline gap-2">
-              <span className="font-medium">{hit.name}</span>
-              <span className="font-mono text-xs text-muted-foreground">{hit.section}</span>
-              {hit.kind ? <span className="font-mono text-xs text-muted-foreground">{hit.kind}</span> : null}
+              <span className="font-medium text-slate-200">{hit.name}</span>
+              <span className="font-mono text-xs text-indigo-400">{hit.section}</span>
+              {hit.kind ? <span className="font-mono text-xs text-slate-500">{hit.kind}</span> : null}
             </p>
-            {hit.short_definition ? <p className="mt-1 text-sm">{hit.short_definition}</p> : null}
+            {hit.short_definition ? <p className="mt-1 text-sm text-slate-300">{hit.short_definition}</p> : null}
             {hit.synonyms ? (
-              <p className="mt-1 text-xs text-muted-foreground">synonyms: {hit.synonyms}</p>
+              <p className="mt-1 text-xs text-slate-500">synonyms: {hit.synonyms}</p>
             ) : null}
           </li>
         ))}

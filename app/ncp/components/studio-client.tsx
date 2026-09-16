@@ -1,7 +1,7 @@
 "use client"
 
-import { useRouter } from "next/navigation"
-import { useCallback, useMemo, useState, useTransition } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react"
 import {
   orderedBeats,
   primaryNarrative,
@@ -28,6 +28,7 @@ import {
 import { StoryGraph } from "@miadi/ncp-story-studio/graph/react"
 import { TONE_LEGEND } from "@miadi/ncp-story-studio/graph"
 import { AgentPanel } from "./agent-panel"
+import { Chip, Eyebrow, Field, Illustration, Meter, StudioButton, StudioHeading } from "./ui"
 import { BeatsPanel, type BeatEdit } from "./beats-panel"
 import { ElementsPanel } from "./elements-panel"
 import { TerminologyPanel } from "./terminology-panel"
@@ -67,13 +68,21 @@ function sameScope(a: { perspectives?: { perspective_id: string }[] }, b: { pers
   return key(a) === key(b)
 }
 
+function isView(value: string | null): value is View {
+  return value !== null && (VIEWS as readonly string[]).includes(value)
+}
+
 export function StudioClient({ projectId, story, updatedAt, editable, initialValidation, readNotes }: Props) {
   const router = useRouter()
+  const params = useSearchParams()
   const [current, setCurrent] = useState<Story>(story)
   const [saved, setSaved] = useState<Story>(story)
   const [stamp, setStamp] = useState(updatedAt)
-  const [view, setView] = useState<View>("overview")
-  const [focusedBeatId, setFocusedBeatId] = useState<string | null>(null)
+  // The view and the focused beat live in the URL, so a link can point at a
+  // story's graph or at one beat inside it.
+  const requestedView = params.get("view")
+  const [view, setView] = useState<View>(isView(requestedView) ? requestedView : "overview")
+  const [focusedBeatId, setFocusedBeatId] = useState<string | null>(params.get("beat"))
   const [message, setMessage] = useState<{ kind: "ok" | "warn" | "error"; text: string } | null>(null)
   const [conflict, setConflict] = useState(false)
   const [chatOpen, setChatOpen] = useState(false)
@@ -89,6 +98,34 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
     [current, dirty, initialValidation],
   )
   const completeness = useMemo(() => storyCompleteness(current), [current])
+  // How much each view holds, so the tab bar says where the story actually is.
+  const counts = useMemo<Partial<Record<View, number>>>(() => {
+    const first = primaryNarrative(current)
+    if (!first) return {}
+    return {
+      storybeats: first.subtext.storybeats.length,
+      perspectives: first.subtext.perspectives.length,
+      players: first.subtext.players.length,
+      dynamics: first.subtext.dynamics.length,
+      storypoints: first.subtext.storypoints.length,
+    }
+  }, [current])
+
+  // Keep the address bar in step without a navigation: the state is already
+  // here, and a reload should land on the same view.
+  useEffect(() => {
+    const next = new URLSearchParams(Array.from(params.entries()))
+    if (view === "overview") next.delete("view")
+    else next.set("view", view)
+    if (focusedBeatId) next.set("beat", focusedBeatId)
+    else next.delete("beat")
+    const query = next.toString()
+    const url = query.length > 0 ? `?${query}` : window.location.pathname
+    window.history.replaceState(null, "", url)
+    // `params` is intentionally not a dependency: this writes the URL, it does
+    // not read it back.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, focusedBeatId])
 
   const openElement = useCallback((kind: string, id: string) => {
     const target: Record<string, View> = {
@@ -174,36 +211,37 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
   }
 
   if (!narrative || !narrativeId) {
-    return <p className="p-6 text-sm text-muted-foreground">This story has no narrative to show.</p>
+    return <p className="p-6 text-sm text-slate-400">This story has no narrative to show.</p>
   }
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-0 lg:flex-row">
       <div className="min-w-0 flex-1">
-        <nav className="flex gap-1 overflow-x-auto border-b border-border px-4 sm:px-6">
+        <nav className="custom-scrollbar flex gap-1 overflow-x-auto border-b border-slate-800 px-4 sm:px-6">
           {VIEWS.map((candidate) => (
             <button
               key={candidate}
               type="button"
               onClick={() => setView(candidate)}
-              className={`shrink-0 border-b-2 px-3 py-2 text-sm ${
+              className={`shrink-0 border-b-2 px-3 py-2 text-sm transition-colors ${
                 view === candidate
-                  ? "border-foreground font-medium"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
+                  ? "border-indigo-500 font-medium text-white"
+                  : "border-transparent text-slate-500 hover:text-slate-200"
               }`}
             >
               {candidate}
+              {counts[candidate] !== undefined ? (
+                <span className="ml-1.5 font-mono text-[10px] text-slate-600">{counts[candidate]}</span>
+              ) : null}
               {candidate === "validation" && !validation.valid ? (
-                <span className="ml-1 font-mono text-xs text-red-600 dark:text-red-400">
-                  {validation.errors.length}
-                </span>
+                <span className="ml-1 font-mono text-xs text-rose-400">{validation.errors.length}</span>
               ) : null}
             </button>
           ))}
         </nav>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-2 sm:px-6">
-          <p className="font-mono text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-4 py-2 sm:px-6">
+          <p className="font-mono text-xs text-slate-500">
             {orderedBeats(narrative).length} beats · structure {Math.round(completeness.overall * 100)}% ·{" "}
             {dirty ? "unsaved changes" : `saved ${stamp.slice(0, 16).replace("T", " ")}`}
           </p>
@@ -212,10 +250,10 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
               <span
                 className={`font-mono text-xs ${
                   message.kind === "ok"
-                    ? "text-emerald-600 dark:text-emerald-400"
+                    ? "text-emerald-400"
                     : message.kind === "warn"
-                      ? "text-amber-700 dark:text-amber-400"
-                      : "text-red-600 dark:text-red-400"
+                      ? "text-amber-400"
+                      : "text-rose-400"
                 }`}
               >
                 {message.text}
@@ -226,56 +264,64 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
                 <button
                   type="button"
                   onClick={() => router.refresh()}
-                  className="rounded border border-border px-2 py-1 text-xs"
+                  className="rounded border border-slate-700 px-2 py-1 text-xs text-slate-300 hover:border-slate-600"
                 >
                   Reload theirs
                 </button>
                 <button
                   type="button"
                   onClick={() => save(true)}
-                  className="rounded border border-amber-500 px-2 py-1 text-xs text-amber-700 dark:text-amber-400"
+                  className="rounded border border-amber-500/50 px-2 py-1 text-xs text-amber-400 hover:border-amber-400"
                 >
                   Save mine anyway
                 </button>
               </span>
             ) : null}
             {editable ? (
-              <button
-                type="button"
-                onClick={() => save()}
-                disabled={!dirty || pending}
-                className="rounded bg-foreground px-3 py-1.5 text-sm text-background disabled:opacity-40"
-              >
+              <StudioButton variant="primary" onClick={() => save()} disabled={!dirty || pending}>
                 {pending ? "Saving…" : "Save"}
-              </button>
+              </StudioButton>
             ) : (
-              <span className="font-mono text-xs text-muted-foreground">read-only</span>
+              <span className="font-mono text-xs text-slate-500">read-only</span>
             )}
           </div>
         </div>
 
-        <div className="p-4 sm:p-6">
+        <div className="bg-slate-950 p-4 text-slate-200 sm:p-6">
           {view === "overview" ? (
-            <div className="space-y-6">
-              <dl className="grid gap-4 sm:grid-cols-2">
-                {[
-                  ["Title", current.title],
-                  ["Genre", current.genre ?? "—"],
-                  ["Logline", current.logline ?? "—"],
-                  ["Created", current.created_at ?? "—"],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-xs uppercase tracking-wider text-muted-foreground">{label}</dt>
-                    <dd className="mt-1 text-sm">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-
-              <section>
-                <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                  Structure filled in
+            <div className="mx-auto max-w-4xl space-y-8">
+              <div className="rounded-xl border border-slate-800 bg-slate-900 p-8">
+                <h2 className="mb-6 border-b border-slate-800 pb-4 text-2xl font-bold text-white">
+                  Story metadata
                 </h2>
-                <ul className="space-y-1">
+                <div className="grid gap-6 md:grid-cols-2">
+                  <Field label="Title">
+                    <span className="text-lg font-medium">{current.title}</span>
+                  </Field>
+                  <Field label="Genre">
+                    <span className="text-lg font-medium">{current.genre ?? "—"}</span>
+                  </Field>
+                  <Field label="Logline" className="md:col-span-2">
+                    {current.logline ? (
+                      <span className="text-lg italic leading-relaxed text-slate-300">
+                        &ldquo;{current.logline}&rdquo;
+                      </span>
+                    ) : (
+                      <span className="text-slate-500">—</span>
+                    )}
+                  </Field>
+                  <Field label="Created">
+                    <span className="font-mono text-sm text-slate-400">{current.created_at ?? "—"}</span>
+                  </Field>
+                  <Field label="Protocol">
+                    <span className="font-mono text-sm text-indigo-400">NCP v1.1</span>
+                  </Field>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-800 bg-slate-900 p-8">
+                <StudioHeading>{narrative.title}</StudioHeading>
+                <ul className="space-y-2">
                   {(
                     [
                       ["perspectives", completeness.perspectives],
@@ -287,66 +333,64 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
                       ["moments", completeness.moments],
                     ] as const
                   ).map(([label, value]) => (
-                    <li key={label} className="flex items-center gap-3">
-                      <span className="w-28 font-mono text-xs text-muted-foreground">{label}</span>
-                      <span className="h-2 flex-1 overflow-hidden rounded bg-muted">
-                        <span
-                          className="block h-full bg-foreground"
-                          style={{ width: `${Math.round(value * 100)}%` }}
-                        />
-                      </span>
-                      <span className="w-10 text-right font-mono text-xs">{Math.round(value * 100)}%</span>
-                    </li>
+                    <Meter key={label} label={label} value={value} />
                   ))}
                 </ul>
-              </section>
 
-              {narrative.storytelling.overviews.length > 0 ? (
-                <section>
-                  <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                    Overviews
-                  </h2>
-                  <ul className="space-y-2">
+                {narrative.storytelling.overviews.length > 0 ? (
+                  <div className="mt-6 space-y-4">
                     {narrative.storytelling.overviews.map((overview) => (
-                      <li key={overview.id} className="rounded-lg border border-border bg-card p-3">
-                        <p className="text-sm font-medium">{overview.summary ?? overview.id}</p>
+                      <div
+                        key={overview.id}
+                        className="rounded-lg border border-slate-800/60 bg-slate-950/50 p-4"
+                      >
+                        <p className="text-slate-300">{overview.summary ?? overview.id}</p>
                         {overview.storytelling ? (
-                          <p className="mt-1 text-sm text-muted-foreground">{overview.storytelling}</p>
+                          <p className="mt-2 text-sm italic text-slate-400">{overview.storytelling}</p>
                         ) : null}
-                      </li>
+                      </div>
                     ))}
-                  </ul>
-                </section>
-              ) : null}
+                  </div>
+                ) : null}
+              </div>
 
               {narrative.storytelling.moments.length > 0 ? (
-                <section>
-                  <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                    Moments ({narrative.storytelling.moments.length})
-                  </h2>
-                  <ul className="space-y-2">
+                <div className="rounded-xl border border-slate-800 bg-slate-900 p-8">
+                  <StudioHeading>
+                    Moments <span className="font-mono text-sm text-slate-500">({narrative.storytelling.moments.length})</span>
+                  </StudioHeading>
+                  <ul className="space-y-3">
                     {narrative.storytelling.moments.map((moment) => (
-                      <li key={moment.id} className="rounded-lg border border-border bg-card p-3">
-                        <p className="text-sm font-medium">{moment.summary ?? moment.id}</p>
+                      <li key={moment.id} className="rounded-lg border border-slate-800/60 bg-slate-950/50 p-4">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <p className="font-medium text-slate-200">{moment.summary ?? moment.id}</p>
+                          <span className="flex gap-2">
+                            {moment.setting ? <Chip>{moment.setting}</Chip> : null}
+                            <Chip tone="indigo">
+                              {(moment.storybeats ?? []).length} beat
+                              {(moment.storybeats ?? []).length === 1 ? "" : "s"}
+                            </Chip>
+                          </span>
+                        </div>
                         {moment.synopsis ? (
-                          <p className="mt-1 text-sm text-muted-foreground">{moment.synopsis}</p>
+                          <p className="mt-2 text-sm leading-relaxed text-slate-400">{moment.synopsis}</p>
                         ) : null}
-                        <p className="mt-1 font-mono text-xs text-muted-foreground">
-                          {moment.setting ? `${moment.setting} · ` : ""}
-                          {(moment.storybeats ?? []).length} beat
-                          {(moment.storybeats ?? []).length === 1 ? "" : "s"}
-                        </p>
+                        {moment.imperatives ? (
+                          <div className="mt-2">
+                            <Illustration>{moment.imperatives}</Illustration>
+                          </div>
+                        ) : null}
                       </li>
                     ))}
                   </ul>
-                </section>
+                </div>
               ) : null}
             </div>
           ) : null}
 
           {view === "graph" ? (
             <div className="space-y-4">
-              <div className="rounded-lg border border-border bg-card">
+              <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
                 <StoryGraph
                   narrative={narrative}
                   focusedBeatId={focusedBeatId}
@@ -354,7 +398,7 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
                     setFocusedBeatId(beatId)
                     setView("storybeats")
                   }}
-                  className="text-foreground"
+                  className="text-slate-400"
                 />
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
@@ -362,15 +406,15 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
                   const entries = TONE_LEGEND.filter((entry) => entry.axis === axis)
                   const ring = entries[0]?.ring
                   return (
-                    <div key={axis} className="rounded-lg border border-border p-3">
-                      <p className="text-xs uppercase tracking-wider text-muted-foreground">
+                    <div key={axis} className="rounded-xl border border-slate-800 bg-slate-900 p-3">
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
                         {axis} · {ring === 1 ? "centre" : ring === 2 ? "middle ring" : "outer ring"}
                       </p>
                       <ul className="mt-2 space-y-1">
                         {entries.map((entry) => (
-                          <li key={entry.value} className="flex items-center gap-2 text-sm">
+                          <li key={entry.value} className="flex items-center gap-2 text-sm text-slate-300">
                             <span
-                              className="inline-block h-3 w-3 rounded-full border border-border"
+                              className="inline-block h-3 w-3 rounded-full border border-slate-700"
                               style={{ background: entry.color }}
                             />
                             {entry.value}
@@ -381,7 +425,7 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
                   )
                 })}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-slate-500">
                 Each beat is three rings: the filled centre is its abstraction, the middle ring its
                 spatial tone, the outer ring its temporal tone. A grey ring means that axis is unset.
                 Click a beat to open it.
@@ -442,15 +486,17 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
       {/* Desktop: a column beside the work. Small screens: a drawer, because a
           chat stacked under 90 beats is a chat nobody reaches. */}
       <aside
-        className={`bg-background lg:block lg:w-96 lg:border-l lg:border-border ${
+        className={`bg-slate-950 lg:block lg:w-96 lg:border-l lg:border-slate-800 ${
           chatOpen ? "fixed inset-0 z-40" : "hidden"
         }`}
       >
-        <div className="flex items-center justify-between border-b border-border px-3 py-2 lg:hidden">
-          <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
-            Reading positions
-          </span>
-          <button type="button" onClick={() => setChatOpen(false)} className="rounded border border-border px-2 py-1 text-xs">
+        <div className="flex items-center justify-between border-b border-slate-800 px-3 py-2 lg:hidden">
+          <span className="font-mono text-xs uppercase tracking-wider text-slate-500">Reading positions</span>
+          <button
+            type="button"
+            onClick={() => setChatOpen(false)}
+            className="rounded border border-slate-700 px-2 py-1 text-xs text-slate-300"
+          >
             close
           </button>
         </div>
@@ -462,7 +508,7 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
       <button
         type="button"
         onClick={() => setChatOpen(true)}
-        className="fixed bottom-6 right-6 z-30 rounded-full border border-border bg-card px-4 py-3 text-sm shadow-lg lg:hidden"
+        className="fixed bottom-6 right-6 z-30 rounded-full border border-slate-700 bg-slate-900 px-4 py-3 text-sm shadow-lg shadow-indigo-900/20 lg:hidden"
         aria-label="Open the reading positions"
       >
         🧠🌸🎨
