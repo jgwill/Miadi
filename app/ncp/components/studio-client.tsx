@@ -86,6 +86,8 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
   const [message, setMessage] = useState<{ kind: "ok" | "warn" | "error"; text: string } | null>(null)
   const [conflict, setConflict] = useState(false)
   const [chatOpen, setChatOpen] = useState(false)
+  /** `null` means "decide from the story"; see `showCards`. */
+  const [density, setDensity] = useState<"cards" | "compact" | null>(null)
   const [pending, startTransition] = useTransition()
 
   const narrative = primaryNarrative(current)
@@ -110,6 +112,11 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
       storypoints: first.subtext.storypoints.length,
     }
   }, [current])
+
+  // A ninety-beat story with a card per beat is thirty thousand pixels wide.
+  // Cards are the default where they fit; past that, the line itself is the
+  // point — and either way the reader can say which they want.
+  const showCards = density !== null ? density === "cards" : (counts.storybeats ?? 0) <= 24
 
   // Keep the address bar in step without a navigation: the state is already
   // here, and a reload should land on the same view.
@@ -390,10 +397,32 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
 
           {view === "graph" ? (
             <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="font-mono text-xs text-slate-500">
+                  {orderedBeats(narrative).length} beats along one line — click a beat to open it
+                </p>
+                <span className="flex overflow-hidden rounded border border-slate-800">
+                  {(["cards", "compact"] as const).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => setDensity(option)}
+                      className={`px-3 py-1 font-mono text-xs transition-colors ${
+                        showCards === (option === "cards")
+                          ? "bg-indigo-500/20 text-indigo-300"
+                          : "text-slate-500 hover:text-slate-300"
+                      }`}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </span>
+              </div>
               <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
                 <StoryGraph
                   narrative={narrative}
                   focusedBeatId={focusedBeatId}
+                  cards={showCards}
                   onBeatClick={(beatId) => {
                     setFocusedBeatId(beatId)
                     setView("storybeats")
