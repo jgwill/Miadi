@@ -3,23 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-
-type Person = { id: string; name: string; role: string; email?: string };
-type Me = { person: Person; role_label: string; permissions: string[]; credential?: { id: string; label: string }; system?: string; circles: { circle_id: string; role: string; since: string }[] };
-type Token = { id: string; label: string; created_at: string; last_used_at?: string; revoked_at?: string };
-
-const ROLES = ["participant", "emerging_guide", "ceremony_facilitator", "firekeeper", "story_keeper", "admin", "companion_ai", "integration_ai"];
-
-async function api<T>(path: string, init?: RequestInit): Promise<{ ok: boolean; status: number; data: T }> {
-  const res = await fetch(path, { credentials: "include", headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) }, ...init });
-  let data: unknown = null;
-  try {
-    data = await res.json();
-  } catch {
-    /* empty body */
-  }
-  return { ok: res.ok, status: res.status, data: data as T };
-}
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { ErrorNote, Loading, PageShell, ShownOnce } from "@/components/community/page-shell";
+import { api, can, type Me, type Token } from "@/lib/community/client";
 
 export default function MePage() {
   const [me, setMe] = useState<Me | null>(null);
@@ -29,57 +20,57 @@ export default function MePage() {
   const [tokens, setTokens] = useState<Token[]>([]);
   const [newLabel, setNewLabel] = useState("");
   const [shownOnce, setShownOnce] = useState<string | null>(null);
-  const [people, setPeople] = useState<(Person & { role_label: string })[]>([]);
-  const [newPerson, setNewPerson] = useState({ name: "", role: "participant", email: "" });
-  const [firstToken, setFirstToken] = useState<{ name: string; token: string } | null>(null);
+  const [profile, setProfile] = useState({ name: "", email: "" });
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const r = await api<Me & { error?: string }>("/api/identity/me");
-    if (r.status === 401) {
-      setStatus("anonymous");
-      setMe(null);
-      return;
-    }
-    if (!r.ok) {
-      setStatus("error");
-      setError(r.data?.error ?? `HTTP ${r.status}`);
-      return;
+    const r = await api<Me>("/api/identity/me");
+    if (r.status === 401) { setStatus("anonymous"); setMe(null); return; }
+    if (!r.ok) { setStatus("error"); setError(r.data.error ?? `HTTP ${r.status}`); return; }
+    if (!r.data.system) {
+      const t = await api<{ tokens: Token[] }>("/api/identity/tokens");
+      if (t.ok) setTokens(t.data.tokens);
     }
     setMe(r.data);
+    setProfile({ name: r.data.person.name, email: r.data.person.email ?? "" });
     setStatus("signed-in");
-    const t = await api<{ tokens: Token[] }>("/api/identity/tokens");
-    if (t.ok) setTokens(t.data.tokens);
-    if (r.data.permissions.includes("*") || r.data.permissions.includes("manage_people")) {
-      const p = await api<{ people: (Person & { role_label: string })[] }>("/api/identity/people");
-      if (p.ok) setPeople(p.data.people);
-    }
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
   async function signIn(e: React.FormEvent) {
     e.preventDefault();
-    const r = await api<{ error?: string }>("/api/identity/login", { method: "POST", body: JSON.stringify({ token: tokenInput }) });
-    if (!r.ok) return toast.error(r.data?.error ?? "Sign-in refused");
+    setBusy(true);
+    const r = await api("/api/identity/login", { method: "POST", json: { token: tokenInput } });
+    setBusy(false);
+    if (!r.ok) return toast.error(r.data.error ?? "Sign-in refused");
     setTokenInput("");
     toast.success("Signed in");
     await load();
+    window.dispatchEvent(new Event("miadi:identity"));
   }
 
   async function signOut() {
     await api("/api/identity/login", { method: "DELETE" });
     setTokens([]);
-    setPeople([]);
     setShownOnce(null);
+    toast.success("Signed out");
+    await load();
+    window.location.reload();
+  }
+
+  async function saveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    const r = await api<{ person: Me["person"] }>("/api/identity/me", { method: "PATCH", json: { name: profile.name, email: profile.email || null } });
+    if (!r.ok) return toast.error(r.data.error ?? "Could not save");
+    toast.success("Profile saved");
     await load();
   }
 
   async function issueToken(e: React.FormEvent) {
     e.preventDefault();
-    const r = await api<{ token: string; error?: string }>("/api/identity/tokens", { method: "POST", body: JSON.stringify({ label: newLabel || "token" }) });
-    if (!r.ok) return toast.error(r.data?.error ?? "Could not issue");
+    const r = await api<{ token: string }>("/api/identity/tokens", { method: "POST", json: { label: newLabel || "token" } });
+    if (!r.ok) return toast.error(r.data.error ?? "Could not issue");
     setShownOnce(r.data.token);
     setNewLabel("");
     const t = await api<{ tokens: Token[] }>("/api/identity/tokens");
@@ -87,127 +78,106 @@ export default function MePage() {
   }
 
   async function revoke(id: string) {
-    const r = await api<{ error?: string }>(`/api/identity/tokens?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-    if (!r.ok) return toast.error(r.data?.error ?? "Could not revoke");
+    const r = await api(`/api/identity/tokens?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+    if (!r.ok) return toast.error(r.data.error ?? "Could not revoke");
+    toast.success("Token revoked");
     setTokens((ts) => ts.map((t) => (t.id === id ? { ...t, revoked_at: new Date().toISOString() } : t)));
   }
 
-  async function createPerson(e: React.FormEvent) {
-    e.preventDefault();
-    const body = { name: newPerson.name, role: newPerson.role, ...(newPerson.email ? { email: newPerson.email } : {}) };
-    const r = await api<{ person: Person; token: string; error?: string }>("/api/identity/people", { method: "POST", body: JSON.stringify(body) });
-    if (!r.ok) return toast.error(r.data?.error ?? "Could not create");
-    setFirstToken({ name: r.data.person.name, token: r.data.token });
-    setNewPerson({ name: "", role: "participant", email: "" });
-    const p = await api<{ people: (Person & { role_label: string })[] }>("/api/identity/people");
-    if (p.ok) setPeople(p.data.people);
+  if (status === "loading") return <PageShell title="Me"><Loading /></PageShell>;
+  if (status === "error") return <PageShell title="Me"><ErrorNote message={error ?? "unknown"} /></PageShell>;
+
+  if (status === "anonymous") {
+    return (
+      <PageShell title="Sign in" description="A person on the wheel signs in with a token. Newcomers register with an invitation code.">
+        <div className="grid gap-6 md:grid-cols-2">
+          <Card>
+            <CardHeader><CardTitle>With your token</CardTitle><CardDescription>Paste the token you were handed or issued yourself.</CardDescription></CardHeader>
+            <CardContent>
+              <form onSubmit={signIn} className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="token">Token</Label>
+                  <Input id="token" type="password" autoComplete="current-password" required value={tokenInput} onChange={(e) => setTokenInput(e.target.value)} placeholder="mwt_…" className="font-mono" />
+                </div>
+                <Button type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
+              </form>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle>New here?</CardTitle><CardDescription>Someone in a circle gives you an invitation code. It makes you a person on the wheel and seats you in their circle.</CardDescription></CardHeader>
+            <CardContent><Button asChild variant="outline"><Link href="/register">Register with a code</Link></Button></CardContent>
+          </Card>
+        </div>
+      </PageShell>
+    );
   }
 
-  async function changeRole(id: string, role: string) {
-    const r = await api<{ error?: string }>(`/api/identity/people/${encodeURIComponent(id)}/role`, { method: "POST", body: JSON.stringify({ role }) });
-    if (!r.ok) return toast.error(r.data?.error ?? "Could not change role");
-    toast.success("Role changed");
-    setPeople((ps) => ps.map((p) => (p.id === id ? { ...p, role } : p)));
-  }
-
-  const isAdmin = me?.permissions.includes("*") || me?.permissions.includes("manage_people");
-
+  const m = me!;
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 space-y-8">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">Me</h1>
-        <p className="text-sm text-muted-foreground">Who you are on the wheel, what you may do, and the tokens that prove it.</p>
-      </header>
-
-      {status === "loading" && <p className="text-sm text-muted-foreground">Asking the wheel…</p>}
-      {status === "error" && <p className="text-sm text-red-600">{error}</p>}
-
-      {status === "anonymous" && (
-        <form onSubmit={signIn} className="space-y-3 rounded-lg border p-4">
-          <h2 className="font-medium">Sign in with your token</h2>
-          <p className="text-sm text-muted-foreground">A person receives a first token from an admin, then issues their own here.</p>
-          <input id="token" type="password" autoComplete="off" value={tokenInput} onChange={(e) => setTokenInput(e.target.value)} placeholder="mwt_…" className="w-full rounded-md border bg-background px-3 py-2 font-mono text-sm" />
-          <button type="submit" className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Sign in</button>
-        </form>
-      )}
-
-      {status === "signed-in" && me && (
-        <>
-          <section className="rounded-lg border p-4 space-y-2">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-lg font-medium">{me.person.name}</h2>
-              <button onClick={signOut} className="text-sm underline">Sign out</button>
-            </div>
-            <p className="text-sm"><span className="mw-badge">{me.role_label}</span> <code className="text-xs text-muted-foreground">{me.person.id}</code></p>
-            <p className="text-xs text-muted-foreground">May: {me.permissions.join(", ")}</p>
-            {me.system && <p className="text-xs text-amber-700">Signed in with the shared {me.system} token. Personal tokens need a person.</p>}
-            <p className="text-sm">
-              Circles: {me.circles.length === 0 ? <span className="text-muted-foreground">none yet</span> : me.circles.map((c) => (
-                <Link key={c.circle_id} href={`/circles/${encodeURIComponent(c.circle_id)}`} className="underline mr-2">{c.circle_id} ({c.role})</Link>
-              ))}{" "}
-              <Link href="/circles" className="underline">all circles</Link>
-            </p>
-          </section>
-
-          {!me.system && (
-            <section className="rounded-lg border p-4 space-y-3">
-              <h2 className="font-medium">My tokens</h2>
-              {shownOnce && (
-                <div className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm dark:bg-amber-950/30">
-                  <p className="font-medium">New token, shown once:</p>
-                  <code className="block break-all font-mono text-xs">{shownOnce}</code>
-                  <button onClick={() => setShownOnce(null)} className="mt-2 text-xs underline">I have kept it</button>
-                </div>
-              )}
-              <ul className="divide-y text-sm">
-                {tokens.map((t) => (
-                  <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                    <span>{t.label} <code className="text-xs text-muted-foreground">{t.id}</code></span>
-                    <span className="text-xs text-muted-foreground">{t.revoked_at ? "revoked" : t.last_used_at ? `used ${new Date(t.last_used_at).toLocaleString()}` : "never used"}</span>
-                    {!t.revoked_at && <button onClick={() => revoke(t.id)} className="text-xs underline">revoke</button>}
-                  </li>
-                ))}
-                {tokens.length === 0 && <li className="py-2 text-muted-foreground">No tokens yet.</li>}
-              </ul>
-              <form onSubmit={issueToken} className="flex flex-wrap gap-2">
-                <input id="label" value={newLabel} onChange={(e) => setNewLabel(e.target.value)} placeholder="label (laptop, phone…)" className="rounded-md border bg-background px-3 py-2 text-sm" />
-                <button type="submit" className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Issue a token</button>
+    <PageShell
+      title={m.person.name}
+      description={<>{m.role_label}{m.system ? ", signed in with the shared token" : ""}. What you may do: {m.permissions.includes("*") ? "everything" : m.permissions.map((x) => x.replace(/_/g, " ")).join(", ")}.</>}
+      actions={<>{can(m, "manage_people") && <Button asChild variant="outline"><Link href="/admin">Admin</Link></Button>}<Button variant="ghost" onClick={signOut}>Sign out</Button></>}
+    >
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card>
+          <CardHeader><CardTitle>Profile</CardTitle><CardDescription>Your name is how the circle sees you. Your role is granted by an admin.</CardDescription></CardHeader>
+          <CardContent>
+            {m.system ? (
+              <p className="text-sm text-muted-foreground">A shared token has no profile. Bring yourself in from <Link href="/admin" className="underline">Admin</Link>, then sign in as yourself.</p>
+            ) : (
+              <form onSubmit={saveProfile} className="space-y-3">
+                <div className="space-y-1.5"><Label htmlFor="name">Name</Label><Input id="name" required value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} /></div>
+                <div className="space-y-1.5"><Label htmlFor="email">Email (optional)</Label><Input id="email" type="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} /></div>
+                <div className="flex items-center gap-3"><Button type="submit" variant="secondary">Save</Button><Badge variant="secondary">{m.role_label}</Badge><code className="text-xs text-muted-foreground">{m.person.id}</code></div>
               </form>
-            </section>
-          )}
+            )}
+          </CardContent>
+        </Card>
 
-          {isAdmin && (
-            <section className="rounded-lg border p-4 space-y-3">
-              <h2 className="font-medium">People (admin)</h2>
-              {firstToken && (
-                <div className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm dark:bg-amber-950/30">
-                  <p className="font-medium">First token for {firstToken.name}, shown once. Give it to them:</p>
-                  <code className="block break-all font-mono text-xs">{firstToken.token}</code>
-                  <button onClick={() => setFirstToken(null)} className="mt-2 text-xs underline">I have passed it on</button>
-                </div>
-              )}
-              <form onSubmit={createPerson} className="grid gap-2 sm:grid-cols-[1fr_auto_1fr_auto]">
-                <input id="person-name" required value={newPerson.name} onChange={(e) => setNewPerson({ ...newPerson, name: e.target.value })} placeholder="name" className="rounded-md border bg-background px-3 py-2 text-sm" />
-                <select id="person-role" value={newPerson.role} onChange={(e) => setNewPerson({ ...newPerson, role: e.target.value })} className="rounded-md border bg-background px-3 py-2 text-sm">
-                  {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-                </select>
-                <input id="person-email" value={newPerson.email} onChange={(e) => setNewPerson({ ...newPerson, email: e.target.value })} placeholder="email (optional)" className="rounded-md border bg-background px-3 py-2 text-sm" />
-                <button type="submit" className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Bring in</button>
-              </form>
+        <Card>
+          <CardHeader><CardTitle>Circles</CardTitle><CardDescription>Where you are seated.</CardDescription></CardHeader>
+          <CardContent className="space-y-3">
+            {m.circles.length === 0 ? (
+              <p className="text-sm text-muted-foreground">You are in no circle yet.</p>
+            ) : (
               <ul className="divide-y text-sm">
-                {people.map((p) => (
-                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                    <span>{p.name} <code className="text-xs text-muted-foreground">{p.id}</code></span>
-                    <select value={p.role} onChange={(e) => changeRole(p.id, e.target.value)} className="rounded-md border bg-background px-2 py-1 text-xs">
-                      {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-                    </select>
+                {m.circles.map((c) => (
+                  <li key={c.circle_id} className="flex items-center justify-between gap-2 py-2">
+                    <Link href={`/circles/${encodeURIComponent(c.circle_id)}`} className="font-medium underline-offset-4 hover:underline">{c.name}</Link>
+                    <Badge variant={c.role === "facilitator" ? "default" : "secondary"}>{c.role}</Badge>
                   </li>
                 ))}
               </ul>
-            </section>
-          )}
-        </>
+            )}
+            <Button asChild variant="outline" size="sm"><Link href="/circles">All circles</Link></Button>
+          </CardContent>
+        </Card>
+      </div>
+
+      {!m.system && (
+        <Card>
+          <CardHeader><CardTitle>My tokens</CardTitle><CardDescription>Each token is a door in your name. Issue one per device; revoke what you lose.</CardDescription></CardHeader>
+          <CardContent className="space-y-4">
+            {shownOnce && <ShownOnce title="New token, shown once" secret={shownOnce} onDone={() => setShownOnce(null)} />}
+            <form onSubmit={issueToken} className="flex flex-wrap items-end gap-2">
+              <div className="space-y-1.5"><Label htmlFor="label">Label</Label><Input id="label" value={newLabel} onChange={(e) => setNewLabel(e.target.value)} placeholder="laptop, phone…" className="w-56" /></div>
+              <Button type="submit">Issue a token</Button>
+            </form>
+            <Separator />
+            <ul className="divide-y text-sm">
+              {tokens.map((t) => (
+                <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span className="font-medium">{t.label}</span>
+                  <span className="text-xs text-muted-foreground">{t.revoked_at ? "revoked" : t.last_used_at ? `last used ${new Date(t.last_used_at).toLocaleString()}` : "never used"} · issued {new Date(t.created_at).toLocaleDateString()}</span>
+                  {!t.revoked_at && <Button size="sm" variant="ghost" onClick={() => revoke(t.id)}>Revoke</Button>}
+                </li>
+              ))}
+              {tokens.length === 0 && <li className="py-2 text-muted-foreground">No tokens yet.</li>}
+            </ul>
+          </CardContent>
+        </Card>
       )}
-    </main>
+    </PageShell>
   );
 }

@@ -43,3 +43,15 @@ export async function GET(request: Request, context: RouteContext) {
   const list = await credentials().list(id);
   return NextResponse.json({ tokens: list.map(publicCredential) }, { headers: { "cache-control": "no-store" } });
 }
+
+/** Revoke one of the person's tokens. Admin only. */
+export async function DELETE(request: Request, context: RouteContext) {
+  const gate = await requireIdentity(request, { permission: "manage_people" });
+  if (gate.response) return gate.response;
+  const { id } = await context.params;
+  const tokenId = new URL(request.url).searchParams.get("id");
+  if (!tokenId) return NextResponse.json({ error: "?id=<credential id> is required" }, { status: 400 });
+  const ok = await credentials().revoke(tokenId, id);
+  if (!ok) return NextResponse.json({ error: "No such token of that person" }, { status: 404 });
+  return NextResponse.json({ revoked: tokenId }, { headers: { "cache-control": "no-store" } });
+}

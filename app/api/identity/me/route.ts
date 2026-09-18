@@ -1,19 +1,23 @@
 import { NextResponse } from "next/server";
-import { circlesOf, ROLE_LABELS, ROLE_PERMISSIONS } from "@medicine-wheel/community-identity";
+import { circleFromNode, circlesOf, personFromNode, ROLE_LABELS, ROLE_PERMISSIONS } from "@medicine-wheel/community-identity";
 import { requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
 
-/** Who am I, what may I do, which circles hold me. */
+/** Who am I, what may I do, which circles hold me (with their names). */
 export async function GET(request: Request) {
   const gate = await requireIdentity(request);
   if (gate.response) return gate.response;
   const { person, credential, system } = gate.identity;
   try {
-    const memberships = person.id.startsWith("system:")
-      ? []
-      : circlesOf(person.id, (await wheel().edges.list({ limit: "all" })).items);
+    const memberships = person.id.startsWith("system:") ? [] : circlesOf(person.id, (await wheel().edges.list({ limit: "all" })).items);
+    const circles = await Promise.all(
+      memberships.map(async (m) => {
+        const circle = circleFromNode(await wheel().nodes.get(m.circle_id).catch(() => null));
+        return { ...m, name: circle?.name ?? m.circle_id, intention: circle?.intention ?? "" };
+      }),
+    );
     return NextResponse.json(
       {
         person,
@@ -21,11 +25,40 @@ export async function GET(request: Request) {
         permissions: ROLE_PERMISSIONS[person.role],
         ...(credential ? { credential } : {}),
         ...(system ? { system } : {}),
-        circles: memberships,
+        circles,
       },
       { headers: { "cache-control": "no-store" } },
     );
   } catch (err) {
     return wheelFailure(err, "identity/me");
+  }
+}
+
+/** Edit my own name or email. The role is not mine to change. */
+export async function PATCH(request: Request) {
+  const gate = await requireIdentity(request);
+  if (gate.response) return gate.response;
+  const me = gate.identity.person;
+  if (gate.identity.system) return NextResponse.json({ error: "A system token has no profile" }, { status: 403 });
+  let body: { name?: unknown; email?: unknown } = {};
+  try {
+    body = (await request.json()) ?? {};
+  } catch {
+    return NextResponse.json({ error: "Body must be JSON" }, { status: 400 });
+  }
+  const name = typeof body.name === "string" && body.name.trim() ? body.name.trim().slice(0, 120) : undefined;
+  const email = body.email === null ? null : typeof body.email === "string" ? body.email.trim() : undefined;
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "email is not an address" }, { status: 400 });
+  if (name === undefined && email === undefined) return NextResponse.json({ error: "Nothing to change" }, { status: 400 });
+  try {
+    const node = await wheel().nodes.get(me.id);
+    if (!node) return NextResponse.json({ error: "You are not on the wheel anymore" }, { status: 404 });
+    const metadata = { ...node.metadata };
+    if (email === null) delete metadata.email;
+    else if (email) metadata.email = email;
+    const patched = await wheel().nodes.patch(me.id, { ...(name ? { name } : {}), metadata });
+    return NextResponse.json({ person: personFromNode(patched) }, { headers: { "cache-control": "no-store" } });
+  } catch (err) {
+    return wheelFailure(err, "identity/me patch");
   }
 }

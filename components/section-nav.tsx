@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 import { ClusterSearch } from "@/components/nav/cluster-search"
 import { NavKeyPanel } from "@/components/nav/nav-key-panel"
 import { NavTools } from "@/components/nav/nav-tools"
+import { IdentityChip } from "@/components/nav/identity-chip"
 import { ALL_DESTINATIONS, NAV_ITEMS, isNavActive } from "@/lib/nav-items"
 
 /* Section navigation — ported from the Medicine Wheel navbar
@@ -101,7 +102,11 @@ export function SectionNav({ forgeState }: SectionNavProps) {
 
         <NavTools forgeState={forgeState} />
 
-        <div className="ml-auto flex min-w-0 items-center gap-0.5 sm:gap-2">
+        {/* Below xl the block holds only fixed-size controls (chip, lookups, menu):
+          * it must never shrink, or its buttons overflow the viewport on a phone
+          * (measured 2026-09-18: 47px past the edge at 390px). At xl the words
+          * join it inside their own nav-scroll, and it may shrink again. */}
+        <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-2 xl:min-w-0 xl:shrink">
           {/* xl, not md: the icon cluster carries the same eight destinations
             * and never leaves, so below 1280px the words are the part that can
             * go — into the disclosure — instead of silently overflowing into
@@ -126,6 +131,8 @@ export function SectionNav({ forgeState }: SectionNavProps) {
           {/* Wide while the words are away; narrower at xl, where the eight of
             * them and the nine icons both want the line. */}
           <ClusterSearch className="hidden sm:block sm:w-[190px] xl:w-[150px] 2xl:w-[190px]" />
+
+          <IdentityChip />
 
           <button
             type="button"

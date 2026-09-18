@@ -4,11 +4,16 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ErrorNote, Loading, PageShell, SignInPrompt } from "@/components/community/page-shell";
+import { api, episodeNumberOf, type Ceremony, type Invitation, type Membership } from "@/lib/community/client";
 
-type Person = { id: string; name: string; role: string };
-type Membership = { person_id: string; role: string; since: string; person: Person | null };
-type Invitation = { code: string; role: string; intended_for?: string; max_uses: number; accepted_by: string[]; expires_at?: string };
-type Ceremony = { id: string; type: string; direction: string; intentions: string[]; timestamp: string; episode_path?: string; closes?: string };
 type CircleView = {
   circle: { id: string; name: string; intention: string; facilitator_id: string; direction?: string; capacity?: number };
   members: Membership[];
@@ -28,40 +33,29 @@ export default function CirclePage() {
   const [code, setCode] = useState("");
   const [minted, setMinted] = useState<Invitation | null>(null);
   const [open, setOpen] = useState({ intention: "", direction: "east", type: "talking_circle", episode_path: "" });
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/circles/${encodeURIComponent(id)}`, { credentials: "include" });
-    if (res.status === 401) return setStatus("anonymous");
-    const data = (await res.json().catch(() => ({}))) as CircleView & { error?: string };
-    if (!res.ok) {
-      setStatus("error");
-      setError(data.error ?? `HTTP ${res.status}`);
-      return;
-    }
-    setView(data);
+    const r = await api<CircleView>(`/api/circles/${encodeURIComponent(id)}`);
+    if (r.status === 401) return setStatus("anonymous");
+    if (!r.ok) { setStatus("error"); setError(r.data.error ?? `HTTP ${r.status}`); return; }
+    setView(r.data);
     setStatus("ready");
   }, [id]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  async function post<T>(path: string, body: unknown): Promise<{ ok: boolean; data: T & { error?: string } }> {
-    const res = await fetch(path, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    return { ok: res.ok, data: (await res.json().catch(() => ({}))) as T & { error?: string } };
-  }
+  useEffect(() => { void load(); }, [load]);
 
   async function join(e: React.FormEvent) {
     e.preventDefault();
-    const r = await post<{ joined?: string }>(`/api/circles/${encodeURIComponent(id)}/join`, { code });
+    const r = await api<{ joined?: string; role?: string }>(`/api/circles/${encodeURIComponent(id)}/join`, { method: "POST", json: { code } });
     if (!r.ok) return toast.error(r.data.error ?? "Could not join");
-    toast.success("You are in the circle");
+    toast.success(`You are in the circle as ${r.data.role ?? "a member"}`);
     setCode("");
     await load();
   }
 
   async function invite() {
-    const r = await post<{ invitation: Invitation }>(`/api/circles/${encodeURIComponent(id)}/invite`, {});
+    const r = await api<{ invitation: Invitation }>(`/api/circles/${encodeURIComponent(id)}/invite`, { method: "POST", json: {} });
     if (!r.ok) return toast.error(r.data.error ?? "Could not invite");
     setMinted(r.data.invitation);
     await load();
@@ -69,92 +63,107 @@ export default function CirclePage() {
 
   async function openCeremony(e: React.FormEvent) {
     e.preventDefault();
-    const body: Record<string, unknown> = { intention: open.intention, direction: open.direction, type: open.type };
-    if (open.episode_path.trim()) body.episode_path = open.episode_path.trim();
-    const r = await post<{ ceremony: { id: string } }>(`/api/circles/${encodeURIComponent(id)}/ceremonies`, body);
+    setBusy(true);
+    const json: Record<string, unknown> = { intention: open.intention, direction: open.direction, type: open.type };
+    if (open.episode_path.trim()) json.episode_path = open.episode_path.trim();
+    const r = await api<{ ceremony: { id: string } }>(`/api/circles/${encodeURIComponent(id)}/ceremonies`, { method: "POST", json });
+    setBusy(false);
     if (!r.ok) return toast.error(r.data.error ?? "Could not open the ceremony");
     toast.success("The circle is open");
     router.push(`/ceremony/${encodeURIComponent(r.data.ceremony.id)}`);
   }
 
-  if (status === "loading") return <main className="mx-auto max-w-3xl px-4 py-8 text-sm text-muted-foreground">Asking the wheel…</main>;
-  if (status === "anonymous") return <main className="mx-auto max-w-3xl px-4 py-8 text-sm"><Link href="/me" className="underline">Sign in</Link> to enter the circle.</main>;
-  if (status === "error" || !view) return <main className="mx-auto max-w-3xl px-4 py-8 text-sm text-red-600">{error}</main>;
+  const crumbs = [{ label: "Home", href: "/" }, { label: "Circles", href: "/circles" }, { label: view?.circle.name ?? id }];
+  if (status === "loading") return <PageShell crumbs={crumbs} title="Circle"><Loading /></PageShell>;
+  if (status === "anonymous") return <PageShell crumbs={crumbs} title="Circle"><SignInPrompt what="Entering a circle needs a person." /></PageShell>;
+  if (status === "error" || !view) return <PageShell crumbs={crumbs} title="Circle"><ErrorNote message={error ?? "unknown"} /></PageShell>;
 
   const { circle, members, me, can, invitations, ceremonies } = view;
   const openInvites = Array.isArray(invitations) ? invitations : null;
-  const openCeremonies = ceremonies.filter((c) => c.type !== "closing");
+  const openCount = openInvites ? openInvites.length : (invitations as { open: number }).open;
+  const held = ceremonies.filter((c) => c.type !== "closing");
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 space-y-8">
-      <header className="space-y-1">
-        <p className="text-xs text-muted-foreground"><Link href="/circles" className="underline">Circles</Link> / {circle.id}</p>
-        <h1 className="text-2xl font-semibold">{circle.name}</h1>
-        <p className="text-sm text-muted-foreground">{circle.intention}</p>
-        <p className="text-xs text-muted-foreground">{circle.direction ? `${circle.direction} · ` : ""}{members.length} member{members.length === 1 ? "" : "s"}{circle.capacity ? ` of ${circle.capacity}` : ""}{me ? ` · you are ${me.role === "facilitator" ? "the facilitator" : "a member"}` : " · you are not in this circle"}</p>
-      </header>
+    <PageShell
+      crumbs={crumbs}
+      title={circle.name}
+      description={<>{circle.intention} <span className="text-xs">· {members.length} member{members.length === 1 ? "" : "s"}{circle.capacity ? ` of ${circle.capacity}` : ""}{circle.direction ? ` · ${circle.direction}` : ""} · {me ? (me.role === "facilitator" ? "you are the facilitator" : "you are a member") : "you are not in this circle"}</span></>}
+      actions={me && can.invite ? <Button variant="outline" onClick={invite}>Mint an invitation code</Button> : undefined}
+    >
+      {minted && (
+        <Card className="border-amber-400/70">
+          <CardHeader><CardTitle className="text-base">Invitation code, one use</CardTitle><CardDescription>Give it to the person. They register with it at <Link href="/register" className="underline">/register</Link>, or join from this page if they already have a token.</CardDescription></CardHeader>
+          <CardContent className="flex flex-wrap items-center gap-3"><code className="rounded bg-secondary px-2 py-1 font-mono text-lg tracking-widest">{minted.code}</code><Button size="sm" variant="secondary" onClick={() => navigator.clipboard?.writeText(minted.code).then(() => toast.success("Copied"), () => undefined)}>Copy</Button></CardContent>
+        </Card>
+      )}
 
-      <section className="rounded-lg border p-4 space-y-2">
-        <h2 className="font-medium">Members</h2>
-        <ul className="text-sm divide-y">
-          {members.map((m) => (
-            <li key={m.person_id} className="flex flex-wrap justify-between gap-2 py-1.5">
-              <span>{m.person?.name ?? m.person_id} {m.role === "facilitator" && <span className="mw-badge">facilitator</span>}</span>
-              <span className="text-xs text-muted-foreground">since {new Date(m.since).toLocaleDateString()}</span>
-            </li>
-          ))}
-        </ul>
-        {!me && (
-          <form onSubmit={join} className="flex flex-wrap gap-2 pt-2">
-            <input id="invite-code" required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="invitation code" className="rounded-md border bg-background px-3 py-2 font-mono text-sm" />
-            <button type="submit" className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Enter with a code</button>
-          </form>
-        )}
-        {can.invite && (
-          <div className="pt-2 space-y-2">
-            <button onClick={invite} className="rounded-md border px-3 py-1.5 text-sm">Mint an invitation code</button>
-            {minted && <p className="text-sm">New code, one use: <code className="font-mono">{minted.code}</code></p>}
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card>
+          <CardHeader><CardTitle>Members</CardTitle><CardDescription>{openCount > 0 ? `${openCount} open invitation${openCount === 1 ? "" : "s"}` : "No open invitation"}</CardDescription></CardHeader>
+          <CardContent className="space-y-3">
+            <ul className="divide-y text-sm">
+              {members.map((m) => (
+                <li key={m.person_id} className="flex items-center justify-between gap-2 py-2">
+                  <span>{m.person?.name ?? m.person_id}</span>
+                  <span className="flex items-center gap-2 text-xs text-muted-foreground"><Badge variant={m.role === "facilitator" ? "default" : "secondary"}>{m.role}</Badge>since {new Date(m.since).toLocaleDateString()}</span>
+                </li>
+              ))}
+            </ul>
+            {!me && (
+              <form onSubmit={join} className="flex flex-wrap items-end gap-2 pt-2">
+                <div className="space-y-1.5"><Label htmlFor="invite-code">Invitation code</Label><Input id="invite-code" required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} className="w-44 font-mono uppercase" /></div>
+                <Button type="submit">Enter the circle</Button>
+              </form>
+            )}
             {openInvites && openInvites.length > 0 && (
-              <ul className="text-xs text-muted-foreground">
-                {openInvites.map((i) => <li key={i.code}><code className="font-mono">{i.code}</code> · {i.role} · {i.accepted_by.length}/{i.max_uses} used{i.intended_for ? ` · for ${i.intended_for}` : ""}</li>)}
+              <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">Open codes (facilitator view)</summary>
+                <ul className="mt-1 space-y-0.5">{openInvites.map((i) => <li key={i.code}><code className="font-mono">{i.code}</code> · {i.role} · {i.accepted_by.length}/{i.max_uses} used{i.intended_for ? ` · for ${i.intended_for}` : ""}</li>)}</ul>
+              </details>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle>Ceremonies</CardTitle><CardDescription>Held in this circle, on the wheel.</CardDescription></CardHeader>
+          <CardContent>
+            {held.length === 0 ? <p className="text-sm text-muted-foreground">None yet.</p> : (
+              <ul className="divide-y text-sm">
+                {held.map((c) => {
+                  const closed = ceremonies.some((x) => x.closes === c.id);
+                  const ep = episodeNumberOf(c.episode_path);
+                  return (
+                    <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                      <Link href={`/ceremony/${encodeURIComponent(c.id)}`} className="font-medium capitalize underline-offset-4 hover:underline">{c.type.replace("_", " ")} · {c.direction}</Link>
+                      <span className="flex items-center gap-2 text-xs text-muted-foreground">{new Date(c.timestamp).toLocaleDateString()}{ep && <Badge variant="outline">ep {ep}</Badge>}<Badge variant={closed ? "secondary" : "default"}>{closed ? "closed" : "open"}</Badge></span>
+                    </li>
+                  );
+                })}
               </ul>
             )}
-            {!openInvites && typeof invitations === "object" && "open" in invitations && <p className="text-xs text-muted-foreground">{invitations.open} open invitation{invitations.open === 1 ? "" : "s"}</p>}
-          </div>
-        )}
-      </section>
+          </CardContent>
+        </Card>
+      </div>
 
-      <section className="rounded-lg border p-4 space-y-2">
-        <h2 className="font-medium">Ceremonies of this circle</h2>
-        <ul className="text-sm divide-y">
-          {openCeremonies.map((c) => {
-            const closed = ceremonies.some((x) => x.closes === c.id);
-            return (
-              <li key={c.id} className="py-1.5 flex flex-wrap justify-between gap-2">
-                <Link href={`/ceremony/${encodeURIComponent(c.id)}`} className="underline">{c.type.replace("_", " ")} · {c.direction}</Link>
-                <span className="text-xs text-muted-foreground">{new Date(c.timestamp).toLocaleString()}{closed ? " · closed" : " · open"}{c.episode_path ? ` · ep ${c.episode_path.match(/-episode-(\d+)-/)?.[1] ?? ""}` : ""}</span>
-              </li>
-            );
-          })}
-          {openCeremonies.length === 0 && <li className="py-1.5 text-muted-foreground">No ceremony yet.</li>}
-        </ul>
-        {can.open_ceremony && (
-          <form onSubmit={openCeremony} className="space-y-2 pt-2">
-            <h3 className="text-sm font-medium">Open a ceremony</h3>
-            <textarea id="ceremony-intention" required value={open.intention} onChange={(e) => setOpen({ ...open, intention: e.target.value })} placeholder="intention" rows={2} className="w-full rounded-md border bg-background px-3 py-2 text-sm" />
-            <div className="flex flex-wrap gap-2">
-              <select id="ceremony-type" value={open.type} onChange={(e) => setOpen({ ...open, type: e.target.value })} className="rounded-md border bg-background px-3 py-2 text-sm">
-                <option value="talking_circle">talking circle</option><option value="opening">opening</option><option value="smudging">smudging</option><option value="spirit_feeding">spirit feeding</option>
-              </select>
-              <select id="ceremony-direction" value={open.direction} onChange={(e) => setOpen({ ...open, direction: e.target.value })} className="rounded-md border bg-background px-3 py-2 text-sm">
-                <option value="east">east</option><option value="south">south</option><option value="west">west</option><option value="north">north</option>
-              </select>
-              <input id="ceremony-episode" value={open.episode_path} onChange={(e) => setOpen({ ...open, episode_path: e.target.value })} placeholder="episode directory (optional)" className="min-w-[18rem] flex-1 rounded-md border bg-background px-3 py-2 font-mono text-xs" />
-              <button type="submit" className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Open</button>
-            </div>
-          </form>
-        )}
-      </section>
-    </main>
+      {me && can.open_ceremony && (
+        <Card>
+          <CardHeader><CardTitle>Open a ceremony</CardTitle><CardDescription>A talking circle by default. Name an episode to bind it into the chronicle, or leave it free.</CardDescription></CardHeader>
+          <CardContent>
+            <form onSubmit={openCeremony} className="space-y-4">
+              <div className="space-y-1.5"><Label htmlFor="ceremony-intention">Intention</Label><Textarea id="ceremony-intention" required rows={2} value={open.intention} onChange={(e) => setOpen({ ...open, intention: e.target.value })} /></div>
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="space-y-1.5"><Label htmlFor="ceremony-type">Kind</Label>
+                  <Select value={open.type} onValueChange={(v) => setOpen({ ...open, type: v })}><SelectTrigger id="ceremony-type" className="w-44"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="talking_circle">Talking circle</SelectItem><SelectItem value="opening">Opening</SelectItem><SelectItem value="smudging">Smudging</SelectItem><SelectItem value="spirit_feeding">Spirit feeding</SelectItem></SelectContent></Select>
+                </div>
+                <div className="space-y-1.5"><Label htmlFor="ceremony-direction">Direction</Label>
+                  <Select value={open.direction} onValueChange={(v) => setOpen({ ...open, direction: v })}><SelectTrigger id="ceremony-direction" className="w-32"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="east">East</SelectItem><SelectItem value="south">South</SelectItem><SelectItem value="west">West</SelectItem><SelectItem value="north">North</SelectItem></SelectContent></Select>
+                </div>
+                <div className="min-w-[16rem] flex-1 space-y-1.5"><Label htmlFor="ceremony-episode">Episode directory (optional)</Label><Input id="ceremony-episode" value={open.episode_path} onChange={(e) => setOpen({ ...open, episode_path: e.target.value })} placeholder="2026-09-17-episode-349-…" className="font-mono text-xs" /></div>
+                <Button type="submit" disabled={busy}>{busy ? "Opening…" : "Open"}</Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+    </PageShell>
   );
 }

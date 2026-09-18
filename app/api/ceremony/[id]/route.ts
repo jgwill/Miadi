@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { closingOf, episodeOf } from "@medicine-wheel/client";
-import { circleFromNode, membersOf, personFromNode } from "@medicine-wheel/community-identity";
+import { circleFromNode, hasPermission, membersOf, personFromNode } from "@medicine-wheel/community-identity";
 import { requireMiadiAuth } from "@/lib/api-gate";
 import { identityOf, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
@@ -54,7 +54,15 @@ export async function GET(request: Request, context: RouteContext) {
         closed: closings.items.length > 0,
         names,
         me: me ? { id: me.id, name: me.name, role: me.role, member: isMember, facilitator: isFacilitator } : null,
-        can: { speak: isMember || isFacilitator, witness: isMember || isFacilitator, diary: isMember || isFacilitator, close: isFacilitator && closings.items.length === 0 },
+        // What the page may offer: a seat in the circle AND the role's permission,
+        // the same two facts the write routes enforce. A button the route would
+        // refuse is a broken promise, not an affordance.
+        can: {
+          speak: (isMember || isFacilitator) && !!me && hasPermission(me.role, "create_beats"),
+          witness: (isMember || isFacilitator) && !!me && hasPermission(me.role, "witness"),
+          diary: (isMember || isFacilitator) && !!me && hasPermission(me.role, "create_beats"),
+          close: isFacilitator && !!me && hasPermission(me.role, "facilitate_ceremony") && closings.items.length === 0,
+        },
       },
       { headers: { "cache-control": "no-store" } },
     );

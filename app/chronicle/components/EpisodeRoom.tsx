@@ -20,10 +20,13 @@ interface Panel {
   revisionMd?: string
 }
 
+// Destinations that exist. /narrative-lattice and /graph were removed on
+// 2026-09-18 (jgwill/Miadi#647); a link to a page that is not there is a 404
+// the room hands to every reader.
 const WEAVE_LINKS: Array<[string, string]> = [
-  ["Narrative Lattice", "/narrative-lattice"],
   ["Ceremony", "/ceremony"],
-  ["Medicine Wheel Graph", "/graph"],
+  ["Circles", "/circles"],
+  ["Ceremonies", "/ceremony/ceremonies"],
 ]
 
 export function EpisodeRoomView({

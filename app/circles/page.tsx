@@ -3,94 +3,109 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-
-type Circle = { id: string; name: string; intention: string; facilitator_id: string; direction?: string; capacity?: number; members: number; member: boolean; created_at: string };
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ErrorNote, Loading, PageShell, SignInPrompt } from "@/components/community/page-shell";
+import { api, can, type Circle, type Me } from "@/lib/community/client";
 
 export default function CirclesPage() {
   const [circles, setCircles] = useState<Circle[]>([]);
   const [status, setStatus] = useState<"loading" | "anonymous" | "ready" | "error">("loading");
   const [error, setError] = useState<string | null>(null);
-  const [permissions, setPermissions] = useState<string[]>([]);
-  const [form, setForm] = useState({ name: "", intention: "", direction: "", capacity: "" });
+  const [me, setMe] = useState<Me | null>(null);
+  const [form, setForm] = useState({ name: "", intention: "", direction: "none", capacity: "" });
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const me = await fetch("/api/identity/me", { credentials: "include" });
-    if (me.status === 401) return setStatus("anonymous");
-    if (me.ok) setPermissions(((await me.json()) as { permissions: string[] }).permissions);
-    const res = await fetch("/api/circles", { credentials: "include" });
-    if (!res.ok) {
-      setStatus("error");
-      setError(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `HTTP ${res.status}`);
-      return;
-    }
-    setCircles(((await res.json()) as { circles: Circle[] }).circles);
+    const m = await api<Me>("/api/identity/me");
+    if (m.status === 401) return setStatus("anonymous");
+    if (m.ok) setMe(m.data);
+    const r = await api<{ circles: Circle[] }>("/api/circles");
+    if (!r.ok) { setStatus("error"); setError(r.data.error ?? `HTTP ${r.status}`); return; }
+    setCircles(r.data.circles);
     setStatus("ready");
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
-    const body: Record<string, unknown> = { name: form.name, intention: form.intention };
-    if (form.direction) body.direction = form.direction;
-    if (form.capacity) body.capacity = Number(form.capacity);
-    const res = await fetch("/api/circles", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const data = (await res.json().catch(() => ({}))) as { circle?: { id: string }; error?: string };
-    if (!res.ok) return toast.error(data.error ?? "Could not open the circle");
+    setBusy(true);
+    const json: Record<string, unknown> = { name: form.name, intention: form.intention };
+    if (form.direction !== "none") json.direction = form.direction;
+    if (form.capacity) json.capacity = Number(form.capacity);
+    const r = await api<{ circle: { id: string } }>("/api/circles", { method: "POST", json });
+    setBusy(false);
+    if (!r.ok) return toast.error(r.data.error ?? "Could not open the circle");
     toast.success("Circle opened");
-    setForm({ name: "", intention: "", direction: "", capacity: "" });
+    setForm({ name: "", intention: "", direction: "none", capacity: "" });
     await load();
   }
 
-  const mayCreate = permissions.includes("*") || permissions.includes("create_circles");
+  const shell = (children: React.ReactNode) => (
+    <PageShell crumbs={[{ label: "Home", href: "/" }, { label: "Circles" }]} title="Circles" description="A circle holds ceremony together. Its members are relations on the wheel; its ceremonies carry its name.">{children}</PageShell>
+  );
 
-  return (
-    <main className="mx-auto max-w-3xl px-4 py-8 space-y-8">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">Circles</h1>
-        <p className="text-sm text-muted-foreground">A circle holds ceremony together. Its members are relations on the wheel; its ceremonies carry its name.</p>
-      </header>
+  if (status === "loading") return shell(<Loading />);
+  if (status === "anonymous") return shell(<SignInPrompt what="The circles are visible to people on the wheel." />);
+  if (status === "error") return shell(<ErrorNote message={error ?? "unknown"} />);
 
-      {status === "loading" && <p className="text-sm text-muted-foreground">Asking the wheel…</p>}
-      {status === "anonymous" && <p className="text-sm"><Link href="/me" className="underline">Sign in</Link> to see the circles.</p>}
-      {status === "error" && <p className="text-sm text-red-600">{error}</p>}
+  return shell(
+    <>
+      {circles.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No circle yet.</p>
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {circles.map((c) => (
+            <li key={c.id}>
+              <Card className="h-full">
+                <CardHeader>
+                  <CardTitle className="text-base"><Link href={`/circles/${encodeURIComponent(c.id)}`} className="underline-offset-4 hover:underline">{c.name}</Link></CardTitle>
+                  <CardDescription>{c.intention}</CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span>{c.members} member{c.members === 1 ? "" : "s"}{c.capacity ? ` of ${c.capacity}` : ""}</span>
+                  {c.direction && <Badge variant="outline">{c.direction}</Badge>}
+                  {c.member && <Badge>you belong</Badge>}
+                </CardContent>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
 
-      {status === "ready" && (
-        <>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {circles.map((c) => (
-              <li key={c.id} className="rounded-lg border p-4 space-y-1">
-                <Link href={`/circles/${encodeURIComponent(c.id)}`} className="font-medium underline">{c.name}</Link>
-                <p className="text-sm text-muted-foreground">{c.intention}</p>
-                <p className="text-xs text-muted-foreground">
-                  {c.members} member{c.members === 1 ? "" : "s"}{c.capacity ? ` of ${c.capacity}` : ""}{c.direction ? ` · ${c.direction}` : ""}{c.member ? " · you belong" : ""}
-                </p>
-              </li>
-            ))}
-            {circles.length === 0 && <li className="text-sm text-muted-foreground">No circle yet.</li>}
-          </ul>
-
-          {mayCreate ? (
-            <form onSubmit={create} className="rounded-lg border p-4 space-y-3">
-              <h2 className="font-medium">Open a circle</h2>
-              <input id="circle-name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="name" className="w-full rounded-md border bg-background px-3 py-2 text-sm" />
-              <textarea id="circle-intention" required value={form.intention} onChange={(e) => setForm({ ...form, intention: e.target.value })} placeholder="intention: what this circle holds" className="w-full rounded-md border bg-background px-3 py-2 text-sm" rows={2} />
-              <div className="flex flex-wrap gap-2">
-                <select id="circle-direction" value={form.direction} onChange={(e) => setForm({ ...form, direction: e.target.value })} className="rounded-md border bg-background px-3 py-2 text-sm">
-                  <option value="">no direction</option>
-                  <option value="east">east</option><option value="south">south</option><option value="west">west</option><option value="north">north</option>
-                </select>
-                <input id="circle-capacity" type="number" min={1} value={form.capacity} onChange={(e) => setForm({ ...form, capacity: e.target.value })} placeholder="capacity (optional)" className="w-44 rounded-md border bg-background px-3 py-2 text-sm" />
-                <button type="submit" className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Open</button>
+      {can(me, "create_circles") ? (
+        <Card>
+          <CardHeader><CardTitle>Open a circle</CardTitle><CardDescription>You become its facilitator. Invite others with a code from the circle's page.</CardDescription></CardHeader>
+          <CardContent>
+            <form onSubmit={create} className="space-y-4">
+              <div className="space-y-1.5"><Label htmlFor="circle-name">Name</Label><Input id="circle-name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
+              <div className="space-y-1.5"><Label htmlFor="circle-intention">Intention</Label><Textarea id="circle-intention" required rows={2} value={form.intention} onChange={(e) => setForm({ ...form, intention: e.target.value })} placeholder="What this circle holds" /></div>
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="circle-direction">Direction</Label>
+                  <Select value={form.direction} onValueChange={(v) => setForm({ ...form, direction: v })}>
+                    <SelectTrigger id="circle-direction" className="w-40"><SelectValue placeholder="Direction" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No direction</SelectItem>
+                      <SelectItem value="east">East</SelectItem><SelectItem value="south">South</SelectItem><SelectItem value="west">West</SelectItem><SelectItem value="north">North</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5"><Label htmlFor="circle-capacity">Capacity (optional)</Label><Input id="circle-capacity" type="number" min={1} className="w-36" value={form.capacity} onChange={(e) => setForm({ ...form, capacity: e.target.value })} /></div>
+                <Button type="submit" disabled={busy}>{busy ? "Opening…" : "Open the circle"}</Button>
               </div>
             </form>
-          ) : (
-            <p className="text-xs text-muted-foreground">Opening a circle needs the ceremony facilitator role or above.</p>
-          )}
-        </>
+          </CardContent>
+        </Card>
+      ) : (
+        <p className="text-xs text-muted-foreground">Opening a circle needs the ceremony facilitator role or above.</p>
       )}
-    </main>
+    </>,
   );
 }

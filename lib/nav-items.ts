@@ -20,6 +20,7 @@ import {
   Home,
   ScrollText,
   Search,
+  Users,
   Volume2,
   type LucideIcon,
 } from "lucide-react"
@@ -34,6 +35,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Home", color: "var(--mw-east)", Icon: Home }, // East — dawn / beginning
   { href: "/ceremony", label: "Ceremony", color: "var(--mw-south)", Icon: Flame }, // South — fire
+  { href: "/circles", label: "Circles", color: "var(--mw-south)", Icon: Users }, // South — the people around the fire
   { href: "/chronicle", label: "Chronicle", color: "var(--mw-ring)", Icon: ScrollText }, // Ceremony gold
   { href: "/c", label: "Memory", color: "var(--mw-node-spirit)", Icon: Search }, // Spirit — remembering
   { href: "/pde", label: "Agents", color: "var(--mw-node-future)", Icon: Bot }, // Future — orchestration

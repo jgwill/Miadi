@@ -26,6 +26,7 @@ const EPISODE_PATH = /^\d{4}-\d{2}-\d{2}-episode-\d{3,}-[a-z0-9-]+$/;
 //   ?type=opening            — filter by ceremony type
 //   ?episode_path=<dir name> — ceremonies bound to one episode
 //   ?circle_id=<node id>     — ceremonies held in one circle
+//   ?closes=<ceremony id>    — the closing of one ceremony, if any
 //   ?id=<id>                 — one ceremony
 //   ?limit=20|all            — default 50
 
@@ -38,6 +39,7 @@ export async function GET(request: NextRequest) {
     const type = searchParams.get('type') as CeremonyType | null;
     const episodePath = searchParams.get('episode_path');
     const circleId = searchParams.get('circle_id');
+    const closes = searchParams.get('closes');
     const id = searchParams.get('id');
     const rawLimit = searchParams.get('limit');
     const limit: number | 'all' = rawLimit === 'all' ? 'all' : Math.min(Math.max(parseInt(rawLimit ?? '50', 10) || 50, 1), 500);
@@ -62,6 +64,7 @@ export async function GET(request: NextRequest) {
       type: type ?? undefined,
       episode_path: episodePath ?? undefined,
       circle_id: circleId ?? undefined,
+      closes: closes ?? undefined,
       limit,
     });
 
@@ -73,7 +76,7 @@ export async function GET(request: NextRequest) {
       truncated: page.truncated,
       store: 'chronicle-wheel',
       ...(page.provider ? { provider: page.provider } : {}),
-      filters: { ...(direction && { direction }), ...(type && { type }), ...(episodePath && { episode_path: episodePath }), ...(circleId && { circle_id: circleId }), limit },
+      filters: { ...(direction && { direction }), ...(type && { type }), ...(episodePath && { episode_path: episodePath }), ...(circleId && { circle_id: circleId }), ...(closes && { closes }), limit },
     });
   } catch (err) {
     return wheelFailure(err, 'ceremony list');

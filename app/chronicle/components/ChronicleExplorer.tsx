@@ -105,9 +105,8 @@ export function ChronicleExplorer({
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 18 }}>
         {[
           ["Story Shelf", "/chronicle/books"],
-          ["Medicine Wheel", "/graph"],
-          ["Narrative Lattice", "/narrative-lattice"],
           ["Ceremony", "/ceremony"],
+          ["Circles", "/circles"],
           ["Cluster Search", "/c"],
         ].map(([label, href]) => (
           <Link
