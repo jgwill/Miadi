@@ -9,7 +9,7 @@
  *
  * This replaces the retired Upstash-Redis shadow (`lib/medicine-wheel-store.ts`)
  * for the ceremony read/write and ceremonial-diary/github-ceremony surfaces.
- * The Redis-local ceremony spiral (`lib/ceremonial-spiral.ts`) — consensus,
+ * The Redis-local ceremony spiral was retired on 2026-09-18 (jgwill/Miadi#647); consensus,
  * structural-tension, archive — is a separate concern and is untouched.
  */
 

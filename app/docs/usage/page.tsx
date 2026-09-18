@@ -169,40 +169,6 @@ export default function ApiUsage() {
           </p>
         </section>
 
-        <section className="mb-12">
-          <h2 className="text-2xl font-semibold mb-4 dark:text-white">Narrative Performance API</h2>
-
-          <h3 className="text-xl font-medium mb-2 dark:text-gray-200">Create Performance Session</h3>
-          <div className="bg-gray-100 dark:bg-gray-900 p-4 rounded-md mb-6">
-            <code className="text-sm dark:text-gray-300">POST /api/narrative-performance</code>
-            <p className="mt-2 text-sm dark:text-gray-300">
-              Creates a new performance session for a narrative stored in Redis.
-            </p>
-            <pre className="mt-1 text-sm dark:text-gray-300">{`{
-  "narrativeKey": "redstones:narrative:123",
-  "mode": "emotional_storytelling"
-}`}</pre>
-          </div>
-
-          <h3 className="text-xl font-medium mb-2 dark:text-gray-200">Initialize Performance</h3>
-          <div className="bg-gray-100 dark:bg-gray-900 p-4 rounded-md mb-6">
-            <code className="text-sm dark:text-gray-300">POST /api/narrative-performance/initialize</code>
-            <p className="mt-2 text-sm dark:text-gray-300">
-              Initializes a performance by analyzing narrative structure and preparing for playback.
-            </p>
-          </div>
-
-          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 p-4 rounded-md mb-6">
-            <h4 className="font-medium mb-2 text-blue-700 dark:text-blue-300">Learn More</h4>
-            <p className="text-sm text-blue-700 dark:text-blue-300 mb-2">
-              The Narrative Performance feature transforms written narratives into immersive audio experiences with
-              customizable emotional modulation.
-            </p>
-            <Link href="/docs/narrative-performance" className="text-sm text-blue-700 dark:text-blue-300 underline">
-              View complete Narrative Performance documentation
-            </Link>
-          </div>
-        </section>
 
         <h3 className="text-xl font-medium mb-2 dark:text-gray-200">Authentication</h3>
         <p className="mb-4 dark:text-gray-300">All APIs require Bearer token authentication:</p>

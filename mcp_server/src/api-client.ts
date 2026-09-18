@@ -29,14 +29,6 @@ import {
   ForgeStateUpdateResponse,
   CueDetectRequest,
   CueDetectResponse,
-  NarrativeBridgeAnalyzeRequest,
-  NarrativeBridgeAnalyzeResponse,
-  CreateBeatRequest,
-  CreateBeatResponse,
-  NarrativePosition,
-  BeatsQuery,
-  BeatsListResponse,
-  BeatResponse
 } from './types';
 import { MiadiApiError, isHtmlBody, unsupportedResult } from './api-error';
 
@@ -361,80 +353,6 @@ export const miadiApi = {
   getGlyphMap: async (): Promise<any> => {
     const response = await apiClient.get('/api/glyph-map');
     return response.data;
-  },
-
-  // Narrative Bridge Operations
-  analyzeNarrativeEvent: async (data: NarrativeBridgeAnalyzeRequest): Promise<NarrativeBridgeAnalyzeResponse> => {
-    const response = await apiClient.post<NarrativeBridgeAnalyzeResponse>('/api/narrative-bridge/analyze', data);
-    return response.data;
-  },
-
-  createStoryBeat: async (data: CreateBeatRequest): Promise<CreateBeatResponse> => {
-    const response = await apiClient.post<CreateBeatResponse>('/api/narrative-bridge/create-beat', data);
-    return response.data;
-  },
-
-  getNarrativePosition: async (): Promise<NarrativePosition> => {
-    const response = await apiClient.get<NarrativePosition>('/api/narrative-bridge/get-position');
-    return response.data;
-  },
-
-  getBeats: async (query?: BeatsQuery): Promise<BeatsListResponse> => {
-    const params: any = {};
-    if (query?.startDate) params.startDate = query.startDate;
-    if (query?.endDate) params.endDate = query.endDate;
-    if (query?.universe) params.universe = query.universe;
-    if (query?.act !== undefined) params.act = query.act.toString();
-    if (query?.narrativeFunction) params.narrativeFunction = query.narrativeFunction;
-    if (query?.limit !== undefined) params.limit = query.limit.toString();
-    if (query?.offset !== undefined) params.offset = query.offset.toString();
-    if (query?.beatId) params.beatId = query.beatId;
-
-    const response = await apiClient.get<BeatsListResponse>('/api/narrative-bridge/beats', { params });
-    return response.data;
-  },
-
-  getBeatById: async (beatId: string): Promise<BeatResponse> => {
-    const response = await apiClient.get<BeatResponse>('/api/narrative-bridge/beats', {
-      params: { beatId }
-    });
-    return response.data;
-  },
-
-  // Narrative Performance Operations
-  createNarrativePerformance: async (data: any): Promise<any> => {
-    const response = await apiClient.post('/api/narrative-performance', data);
-    return response.data;
-  },
-
-  getNarrativePerformance: async (sessionId: string): Promise<any> => {
-    const response = await apiClient.get('/api/narrative-performance', {
-      params: { sessionId }
-    });
-    return response.data;
-  },
-
-  deleteNarrativePerformance: async (sessionId: string): Promise<any> => {
-    const response = await apiClient.delete(`/api/narrative-performance?sessionId=${sessionId}`);
-    return response.data;
-  },
-
-  // The portal has no /api/narrative-performance/list route — performances live
-  // in Redis under `performance:*`, so the listing is composed from the scan
-  // surface that does exist.
-  listNarrativePerformances: async (): Promise<any> => {
-    const response = await apiClient.get<ScanResponse>('/api/scan', {
-      params: { pattern: 'performance:*', limit: 100 }
-    });
-    const keys = (response.data as any)?.keys ?? [];
-    return {
-      sessions: keys.map((key: string) => ({
-        key,
-        sessionId: String(key).replace(/^performance:/, '')
-      })),
-      count: keys.length,
-      source: '/api/scan?pattern=performance:*'
-    };
   },
 
   // Lattice Operations

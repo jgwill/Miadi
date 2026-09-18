@@ -19,9 +19,7 @@ import { spiralMemoryTools } from './tools/spiral-memory-tools.js';
 import { ceremonialDiaryTools } from './tools/ceremonial-diary-tools.js';
 import { storytellingTools } from './tools/storytelling-tools.js';
 import { liveStoryMonitorTools } from './tools/live-story-monitor-tools.js';
-import { narrativeBridgeTools } from './tools/narrative-bridge-tools.js';
 import { stcTools } from './tools/stc-tools.js';
-import { narrativePerformanceTools } from './tools/narrative-performance-tools.js';
 import { dataStructureTools } from './tools/data-structure-tools.js';
 import { ragTools } from './tools/rag-tools.js';
 import { databaseIntelligenceTools } from './tools/database-intelligence-tools.js';
@@ -494,61 +492,6 @@ function createConfiguredServer(): McpServer {
     getRecentEvents: a => [a.pattern ?? 'Workspace.jgwill.*', a.limit ?? 20]
   });
 
-  // Narrative bridge tools
-  Object.entries(narrativeBridgeTools).forEach(([name, handler]) => {
-    const miadiName = toMiadiName(name);
-    if (!shouldRegisterTool(name, miadiName, 'narrative')) { skippedCount++; return; }
-    registeredCount++;
-    registerMiadiTool(
-      name,
-      `Miadi narrative bridge ${name} operation`,
-      {
-        eventType: z.string().optional().describe('Webhook event type'),
-        eventId: z.string().optional().describe('Event identifier'),
-        repository: z.string().optional().describe('Repository name'),
-        action: z.string().optional().describe('Event action'),
-        timestamp: z.string().optional().describe('Event timestamp (ISO 8601)'),
-        sender: z.string().optional().describe('Event sender'),
-        payload: z.record(z.unknown()).optional().describe('Full webhook payload'),
-        analysis: z.any().optional().describe('Three-universe analysis result'),
-        rawPayload: z.record(z.unknown()).optional().describe('Original webhook payload'),
-        beatId: z.string().optional().describe('Story beat ID'),
-        days: z.number().optional().describe('Number of days to look back'),
-        limit: z.number().optional().describe('Maximum results')
-      },
-      (args: any) => {
-        switch (name) {
-          case 'analyzeEvent':
-            return (handler as Function)(
-              args.eventType, args.eventId, args.repository, args.action,
-              args.timestamp, args.sender, args.payload
-            );
-          case 'createBeat':
-            return (handler as Function)(args.eventId, args.analysis, args.rawPayload);
-          case 'getNarrativePosition':
-            return (handler as Function)();
-          case 'processWebhookEvent':
-            return (handler as Function)(
-              args.eventType, args.eventId, args.repository, args.action,
-              args.timestamp, args.sender, args.payload
-            );
-          case 'listBeats':
-            // Positional: (startDate, endDate, universe, act, narrativeFunction, limit, offset).
-            // Passing `limit` first sent it as startDate and the query hung.
-            return (handler as Function)(
-              args.startDate, args.endDate, args.universe, args.act,
-              args.narrativeFunction, args.limit, args.offset
-            );
-          case 'getBeat':
-            return (handler as Function)(args.beatId);
-          case 'getRecentBeats':
-            return (handler as Function)(args.days, args.limit);
-          default:
-            return (handler as Function)(args);
-        }
-      }
-    );
-  });
 
   // STC tools
   Object.entries(stcTools).forEach(([name, handler]) => {
@@ -604,39 +547,6 @@ function createConfiguredServer(): McpServer {
     );
   });
 
-  // Narrative performance tools
-  Object.entries(narrativePerformanceTools).forEach(([name, handler]) => {
-    const miadiName = toMiadiName(name);
-    if (!shouldRegisterTool(name, miadiName, 'narrative-performance')) { skippedCount++; return; }
-    registeredCount++;
-    registerMiadiTool(
-      name,
-      `Miadi narrative performance ${name} operation`,
-      {
-        textContent: z.string().optional().describe('Text content to transform into audio'),
-        mode: z.enum(['soft_ritual', 'emotional_storytelling', 'technical_epic']).optional().describe('Performance mode'),
-        performerName: z.string().optional().describe('Performer/narrator name'),
-        voiceGender: z.enum(['MALE', 'FEMALE', 'NEUTRAL']).optional().describe('Voice gender'),
-        languageCode: z.string().optional().describe('Language code'),
-        sessionId: z.string().optional().describe('Performance session ID')
-      },
-      (args: any) => {
-        switch (name) {
-          case 'createPerformance':
-            return (handler as Function)(
-              args.textContent, args.mode, args.performerName, args.voiceGender, args.languageCode
-            );
-          case 'getPerformance':
-          case 'deletePerformance':
-            return (handler as Function)(args.sessionId);
-          case 'listPerformances':
-            return (handler as Function)();
-          default:
-            return (handler as Function)(args);
-        }
-      }
-    );
-  });
 
   // Data structure tools
   Object.entries(dataStructureTools).forEach(([name, handler]) => {

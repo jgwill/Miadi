@@ -21,7 +21,6 @@ import {
   ScrollText,
   Search,
   Volume2,
-  Waypoints,
   type LucideIcon,
 } from "lucide-react"
 
@@ -34,7 +33,6 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Home", color: "var(--mw-east)", Icon: Home }, // East — dawn / beginning
-  { href: "/narrative-lattice", label: "Narrative", color: "var(--mw-west)", Icon: Waypoints }, // West — story
   { href: "/ceremony", label: "Ceremony", color: "var(--mw-south)", Icon: Flame }, // South — fire
   { href: "/chronicle", label: "Chronicle", color: "var(--mw-ring)", Icon: ScrollText }, // Ceremony gold
   { href: "/c", label: "Memory", color: "var(--mw-node-spirit)", Icon: Search }, // Spirit — remembering
