@@ -32,6 +32,9 @@ services:
       - /src/STPB:/opt/stpb:ro
       - /home/mia/workspace/.pde:/home/mia/workspace/.pde:ro
       - /home/ava/workspace/.pde:/home/ava/workspace/.pde:ro
+      # The episodes bare repo, so vessel commits can be pushed: its ssh://gaia remote resolves
+      # to a link-local address in here. ~/.gitconfig maps that URL onto this path.
+      - /srv/git/jgwill/episodes.git:/srv/git/jgwill/episodes.git
     # Runs as mia:bears — uid 1007, primary gid 1111 (bears) — set by USER in the Dockerfile.
     # Stated numerically here so the identity is visible next to the mounts it depends on;
     # 1008 is mia's own group, kept supplementary to match the host account. 1000 (jgi) is also
