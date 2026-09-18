@@ -29,6 +29,7 @@ import {
   type Person,
 } from "@medicine-wheel/community-identity";
 import { MedicineWheelClientError } from "@medicine-wheel/client";
+import { requireMiadiAuth } from "@/lib/api-gate";
 import { bearerToken, isReaderToken, isWriterToken } from "@/lib/api-tokens";
 import { wheel } from "@/lib/wheel";
 
@@ -139,6 +140,20 @@ export async function requireIdentity(request: Request, options: { permission?: 
     };
   }
   return { identity };
+}
+
+/**
+ * The read gate for what a circle holds. `requireMiadiAuth` admits loopback,
+ * the tailnet and the two shared tokens, and never reads the identity cookie,
+ * so a person signed in on the public front was refused the ceremonies that
+ * `/api/identity/me` had just recognised them for (measured 2026-09-18 through
+ * ngrok on ep349's room: me 200, ceremony list 401). A signed-in person may read.
+ */
+export async function requireReader(request: Request): Promise<Response | null> {
+  const denied = requireMiadiAuth(request);
+  if (!denied) return null;
+  const who = await identityOf(request).catch(() => null);
+  return who ? null : denied;
 }
 
 function isHttps(request: Request): boolean {

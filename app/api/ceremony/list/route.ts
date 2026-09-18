@@ -12,7 +12,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { DirectionName, CeremonyType } from '@medicine-wheel/ontology-core';
 import { episodeOf, closingOf } from '@medicine-wheel/client';
 import { wheel } from '@/lib/wheel';
-import { identityOf, wheelFailure } from '@/lib/identity';
+import { identityOf, requireReader, wheelFailure } from '@/lib/identity';
 import { writeCeremonyNote } from '@/lib/chronicle-vessel';
 
 export const runtime = 'nodejs';
@@ -31,7 +31,7 @@ const EPISODE_PATH = /^\d{4}-\d{2}-\d{2}-episode-\d{3,}-[a-z0-9-]+$/;
 //   ?limit=20|all            — default 50
 
 export async function GET(request: NextRequest) {
-  const denied = requireMiadiAuth(request);
+  const denied = await requireReader(request);
   if (denied) return denied;
   try {
     const { searchParams } = new URL(request.url);

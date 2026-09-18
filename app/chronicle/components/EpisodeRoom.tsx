@@ -378,30 +378,33 @@ export function EpisodeRoomView({
   )
 }
 
-/**
- * The door to this episode's interactive book.
- *
- * Multiplicity is already resolved upstream (`lib/storyShelf.ts` →
- * `selectBookForms`): this renders one entrance, lists the other spellings as
- * alternates rather than hiding them, and names the companion folders that are
- * not pages. The links are plain anchors, not `next/link` — the target is a
- * route handler streaming raw HTML, so the client router must not intercept it.
- */
 type RoomCeremony = { id: string; type: string; direction: string; intentions: string[]; timestamp: string; closes?: string }
 
-/** The ceremonies the wheel binds to this episode, read live; a closing is shown against its opening. */
+/**
+ * The ceremonies the wheel binds to this episode, read live; a closing is shown
+ * against its opening. What a circle holds is read by its people: an anonymous
+ * reader is shown the door to sign in, not the gate's status code.
+ */
 function EpisodeCeremonies({ episode }: { episode: string }) {
-  const [state, setState] = useState<{ items: RoomCeremony[] } | { error: string } | null>(null)
+  const [state, setState] = useState<{ items: RoomCeremony[] } | { error: string } | { signIn: true } | null>(null)
   useEffect(() => {
     fetch(`/api/ceremony/list?episode_path=${encodeURIComponent(episode)}&limit=all`)
-      .then(async (r) => (r.ok ? { items: ((await r.json()) as { ceremonies: RoomCeremony[] }).ceremonies } : { error: `HTTP ${r.status}` }))
+      .then(async (r) => {
+        if (r.ok) return { items: ((await r.json()) as { ceremonies: RoomCeremony[] }).ceremonies }
+        if (r.status === 401) return { signIn: true as const }
+        return { error: `HTTP ${r.status}` }
+      })
       .then(setState)
       .catch((e) => setState({ error: String(e) }))
   }, [episode])
   if (!state || ("items" in state && state.items.length === 0)) return null
   return (
     <Card title="Ceremonies">
-      {"error" in state ? (
+      {"signIn" in state ? (
+        <span style={{ fontSize: 13, color: PALETTE.muted }}>
+          <a href="/me" style={{ color: PALETTE.accent, textDecoration: "underline" }}>Sign in</a> to see the ceremonies held for this episode.
+        </span>
+      ) : "error" in state ? (
         <span style={{ fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.muted }}>wheel: {state.error}</span>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -420,6 +423,15 @@ function EpisodeCeremonies({ episode }: { episode: string }) {
   )
 }
 
+/**
+ * The door to this episode's interactive book.
+ *
+ * Multiplicity is already resolved upstream (`lib/storyShelf.ts` →
+ * `selectBookForms`): this renders one entrance, lists the other spellings as
+ * alternates rather than hiding them, and names the companion folders that are
+ * not pages. The links are plain anchors, not `next/link` — the target is a
+ * route handler streaming raw HTML, so the client router must not intercept it.
+ */
 function BookCard({ books }: { books: EpisodeBooksView }) {
   return (
     <Card title="The Book">

@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { closingOf, episodeOf } from "@medicine-wheel/client";
 import { circleFromNode, hasPermission, membersOf, personFromNode } from "@medicine-wheel/community-identity";
-import { requireMiadiAuth } from "@/lib/api-gate";
-import { identityOf, wheelFailure } from "@/lib/identity";
+import { identityOf, requireReader, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -14,7 +13,7 @@ type RouteContext = { params: Promise<{ id: string }> };
  * diary entries, and its closing if any. What the circle sees when it enters.
  */
 export async function GET(request: Request, context: RouteContext) {
-  const denied = requireMiadiAuth(request);
+  const denied = await requireReader(request);
   if (denied) return denied;
   const { id } = await context.params;
   try {
