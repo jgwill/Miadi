@@ -27,12 +27,19 @@ services:
       - /home/jgi/.hermes/skills:/home/jgi/.hermes/skills:ro
       - /workspace/repos:/workspace/repos
       - /workspace/wikis:/workspace/wikis
+      # Read-only prior art for the ceremony work (jgwill/Miadi#647), at the paths the specs and
+      # issues cite: STPB (/opt/stpb is a host symlink to /src/STPB) and the PDE decompositions.
+      - /src/STPB:/opt/stpb:ro
+      - /home/mia/workspace/.pde:/home/mia/workspace/.pde:ro
+      - /home/ava/workspace/.pde:/home/ava/workspace/.pde:ro
     # Runs as mia:bears — uid 1007, primary gid 1111 (bears) — set by USER in the Dockerfile.
     # Stated numerically here so the identity is visible next to the mounts it depends on;
-    # 1008 is mia's own group, kept supplementary to match the host account.
+    # 1008 is mia's own group, kept supplementary to match the host account. 1000 (jgi) is also
+    # mia's on the host; /src/STPB is jgi:jgi 2771 and cannot be listed without it.
     user: "1007:1111"
     group_add:
       - "1008"
+      - "1000"
     env_file:
       - path: /srv/miadi/swarmclaw/.env.local
         required: false
