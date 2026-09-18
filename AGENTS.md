@@ -13,21 +13,10 @@ episodic memory system. Every contract below exists to keep that identity
 buildable. Relations to sibling repos live in KINSHIP.md; the coordination
 ground is /workspace/JGWILL.md (jgwill/workspace).
 
-## Active Branch Mission
-
-Primary branch: `feat/miadi-agent-runtime-250`
-
-The branch is stabilizing the Hermes-derived runtime boundary that becomes
-Miadi-Agent:
-
-- target identity: `miadi-agent`
-- technical boundary: `runtime/hermes-agent`
-- architecture: thin Miadi adapter, isolated replaceable runtime
-- baseline: capability parity with Miadi-Code
-- first concrete surface: launch contract, orchestration contract, and
-  responsibility table
-
 **Canonical component specs** (canonical checkout: `/a/src/Miadi`):
+
+### Component Specs
+* STATUS: WAY OUTDATED, please clean or upgrade it
 
 | Component | Specification |
 |-----------|---------------|
@@ -42,36 +31,13 @@ Miadi-Agent:
 | **PDE Orchestration** | `/a/src/Miadi/rispecs/miadi-code/pde/pde-structural-thinking-automation.rispec.md` |
 | **MAPE-K Architecture** | `/a/src/Miadi/rispecs/miadi-code/miadi-agent/ARCHITECTURE_MAPE-K.md` |
 
-## GitHub Issue Anchors
 
-Use these anchors when choosing commit and PR traceability (all verified open
-2026-08-03):
-
-- `jgwill/Miadi#250` - Hermes Agent runtime boundary
-- `jgwill/Miadi#252` - Miadi-Agent rispec thread
-- `jgwill/Miadi#254` - A2A runtime contract, fork policy, promotion path
-- `jgwill/Miadi#258` - git sync safety around untracked files
-- `jgwill/Miadi#263` and `jgwill/Miadi#264` - security review and reusable
-  remediation orchestration
-- `jgwill/Miadi#265` - Hermes Navigator v1 focus contract
-- `jgwill/Miadi#239` - milestone-aware chart routing and PDE chain
-  orchestration
-- `jgwill/Miadi#261` - cross-instance collaboration / MiaClaw direction
-- `jgwill/Miadi#262` - self-referential loops and deep-search survey
-- `jgwill/Miadi#467` - package dependency truth rules after PR #465
-
-No commit should land without an issue reference in the subject or body.
-
-When unrelated work is already staged, never run a bare `git commit -m ...`.
-Commit only the intended paths:
+When unrelated work is already staged, never run a bare `git commit -m ...`. Commit only the intended paths:
 
 ```bash
 git commit path/to/file another/file -m "message #issue"
 ```
 
-If an intended file is new and untracked, stage only that file first, then use
-the path-limited commit. Do not use `git add .` when the worktree contains
-unrelated changes.
 
 ## Accountability Rules
 
@@ -115,11 +81,7 @@ blockers or as evidence a change is broken. Judge correctness from
 
 ## Knowledge Inquiry
 
-EURY/QMD is part of the intended Miadi-Agent capability surface. When a task
-depends on repository memory, cross-instance context, prior waves, or knowledge
-outside the immediate checkout, load the system-wide `eury-qmd-inquiry` skill —
-it carries the interface order, capacity discipline, and the ten-inquiry
-research bar for instruction work.
+EURY/QMD is offline and never really provided something useful.  Maybe 'honcho' will help us, I dont know...
 
 ## Packages to Consume
 
@@ -137,6 +99,7 @@ lifecycle, provider dispatch, session continuity, logs, traces, and artifact
 manifests. Provider shims own CLI/API invocation details and capability
 declarations. `miadi-orchestration-kit` owns reusable recipes, parity rules,
 handoff templates, and cross-provider workflow composition.
+* the `miadi-orchestration-kit` sounds unclear above, it is a repo `jgwill/miadi-orchestration-kit` which obviosuly will have very relevant work to what we do here..
 
 Do not let Miadi routes become a hidden runtime. Do not let provider-specific
 behavior leak into product persistence. Do not promote A2A from historical
@@ -181,5 +144,4 @@ issue, currently `#263` and follow-up orchestration issue `#264`.
 
 ----
 
-## `BRANCHES.md`
-* Contains branches for adequate navigation during this major refactoring
+
