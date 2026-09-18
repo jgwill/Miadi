@@ -1,37 +1,12 @@
 # CLAUDE.md
 
 This file gives Claude-specific working guidance for agents operating in
-`jgwill/Miadi` (canonical checkout `/a/src/Miadi`; `/a/src/Miadi-18` and
-`/a/src/Miadi-46` are the same working tree, one inode).
+`jgwill/Miadi` (canonical checkout `/a/src/Miadi` (alias of `/a/src/Miadi-18`)
 
 Read `AGENTS.md` first. It is the provider-neutral repository contract. This
 file adds Claude-facing detail for the active branch and must stay consistent
 with `AGENTS.md`.
 
-## Current branch mission
-
-**Primary active line:** `feat/miadi-agent-runtime-250` — shaping Hermes-agent
-into the runtime that becomes **Miadi-Agent**: thin Miadi adapter, isolated
-runtime boundary at `runtime/hermes-agent`, capability parity with Miadi-Code,
-provider-neutral orchestration contracts. The full mission statement, canonical
-spec table, and GitHub issue anchors live in `AGENTS.md`. Governing specs:
-`rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md` and
-`rispecs/miadi-code/miadi-agent/` (SPEC, STATUS, contracts/); branch plan:
-`.hermes/plans/2026-04-25_141822-miadi-runtime-fork-session-brief-updated.md`.
-
-### Working decisions for now
-1. Keep the runtime boundary at `runtime/hermes-agent` until contracts stabilize.
-2. Treat `miadi-agent` as the target identity emerging from that runtime boundary.
-3. Prefer **submodule or pinned checkout** over full vendoring/import.
-4. Keep Miadi-owned code in a **thin adapter / launcher / config layer**.
-5. Focus first on the runtime boundary, launch contract, and execution model.
-6. Do **not** assume prior A2A work is production-valid; treat it as exploratory history unless revalidated.
-7. Keep orchestration contracts narrow and provider-neutral.
-8. Do not rename `runtime/hermes-agent` to `runtime/miadi-agent` until the launch contract and fork policy are stable.
-
-## A2A caution
-
-A2A material in this repo is design vocabulary and historical exploration, not
 proven runtime infrastructure; re-specify and revalidate from reality before reuse.
 
 ## Package dependency truth
@@ -86,9 +61,6 @@ correctness from `cd packages/<pkg> && npm test` instead.
 
 ## What to avoid
 - do not collapse runtime code into random app folders
-- do not full-import upstream runtime unless explicitly decided
-- do not let adapter logic become the hidden runtime
-- do not rename the runtime boundary too early
 - do not treat old broad repo prose as more authoritative than the active rispecs and branch plans
 - do not treat `.github/copilot-instructions.md`, `GEMINI.md`, or old nested agent files as more current than `AGENTS.md` plus this file
 
@@ -130,14 +102,5 @@ skill; `AGENTS.md` → *Knowledge Inquiry* carries the contract-level rule.
 When unsure, read in this order:
 1. `AGENTS.md`
 2. `CLAUDE.md`
-3. `.hermes/plans/2026-04-25_141822-miadi-runtime-fork-session-brief-updated.md`
-4. `rispecs/miadi-code/miadi-agent/SPEC.md`
-5. `rispecs/miadi-code/miadi-agent/contracts/`
-6. `rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md`
-7. `rispecs/miadi-code/miadi-agent/a2a/SPEC.md` *(historical / cautionary, not assumed working)*
 
-## Short status
 
-This repo contains old material. For this branch, treat the **runtime rispecs +
-branch plans** as the active source of truth. `BRANCHES.md` maps branches for
-navigation during the major refactoring.
