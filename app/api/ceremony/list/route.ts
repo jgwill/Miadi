@@ -28,6 +28,12 @@ const VALID_TYPES: CeremonyType[] = [
   'closing',
 ];
 
+/** The wheel's canonical ceremony id: `ceremony:<ms>:<rand>` (MW MCP ceremony-lifecycle.ts mints the same). */
+const CEREMONY_ID = /^ceremony:\d+:[a-z0-9]{4,12}$/;
+function mintCeremonyId(): string {
+  return `ceremony:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`;
+}
+
 // ── GET /api/ceremony/list ──────────────────────────────────────────────────
 // Query params:
 //   ?direction=east        — filter by direction
@@ -100,7 +106,10 @@ export async function GET(request: NextRequest) {
 }
 
 // ── POST /api/ceremony/list ─────────────────────────────────────────────────
-// Body: CeremonyLog JSON (id, type, direction, participants, etc.)
+// Body: CeremonyLog JSON (type, direction, participants, etc.). The id is the
+// store's: minted here in the wheel's canonical shape `ceremony:<ms>:<rand>`,
+// the same the MW MCP `mw_ceremony_open` mints. A caller may pass an id only
+// in that shape; anything else is refused so no second id shape enters the store.
 
 export async function POST(request: NextRequest) {
   const denied = requireMiadiAuth(request, { write: true });
@@ -110,11 +119,15 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
 
     // Validate required fields
-    const { id, type, direction, participants, medicines_used, intentions, timestamp } = body;
+    const { type, direction, participants, medicines_used, intentions, timestamp } = body;
 
-    if (!id || typeof id !== 'string') {
-      return NextResponse.json({ error: 'Missing or invalid "id"' }, { status: 400 });
+    if (body.id !== undefined && !(typeof body.id === 'string' && CEREMONY_ID.test(body.id))) {
+      return NextResponse.json(
+        { error: 'Invalid "id". Omit it, or pass one shaped ceremony:<ms>:<rand>' },
+        { status: 400 }
+      );
     }
+    const id: string = body.id ?? mintCeremonyId();
     if (!type || !VALID_TYPES.includes(type)) {
       return NextResponse.json(
         { error: `Invalid "type". Must be one of: ${VALID_TYPES.join(', ')}` },

@@ -38,7 +38,6 @@ function CeremoniesContent() {
     const form = new FormData(e.currentTarget);
     const rawType = (form.get("type") as string).replace(/^[^\w]+/, "").trim();
     const body = {
-      id: `cer-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       type: rawType.replace(/\s+/g, "_"),
       direction: form.get("direction") as string,
       participants: (form.get("participants") as string)
