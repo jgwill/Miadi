@@ -1,49 +1,54 @@
 ---
 name: miadi-package-truth
-description: Package dependency truth rules for the Miadi workspace. Load BEFORE adding, editing, or reviewing any packages/*/package.json dependency, choosing between workspace:* and a published version, or citing an @miadi/* package name or version. Triggers on "package.json", "add a dependency", "@miadi/", "pnpm workspace", "workspace:*", "pnpm-lock.yaml".
+description: Dependency rules for packages in this pnpm workspace. Load BEFORE adding, editing, or reviewing any packages/*/package.json dependency, choosing a version specifier for a sibling package, or citing an @miadi/* package name or version. Triggers on "package.json", "add a dependency", "@miadi/", "pnpm workspace", "workspace:*", "workspace:^", "pnpm-lock.yaml".
 ---
 
-# Miadi package dependency truth
+# Package dependency truth
 
-Extracted whole from `CLAUDE.md` (*Package dependency truth*) and `AGENTS.md`
-(*Packages to Consume*) on 2026-08-03. Anchor: `jgwill/Miadi#467` — package
-dependency truth rules after PR #465's placeholder dependency.
+The manifests are the only source for package names and versions. Read them.
+Never cite a name or version from memory, docs, or this file.
 
-## Inspect the sibling manifests first
+## Names and versions
 
-Before adding, editing, or reviewing a `packages/*/package.json` dependency,
-inspect the sibling manifests directly from that package's `../` directory and
-use the real `@miadi/*` name:
+From the repo root:
 
 ```bash
-for f in ../*/package.json; do node -e "const p=require(process.argv[1]); console.log(p.name, p.version)" "$f"; done
+for f in packages/*/package.json; do node -p "const p=require('./$f'); p.name+' '+p.version"; done
 ```
 
-For example, `packages/hooks-core/package.json` declares `@miadi/hooks-core`
-(0.4.0 when this rule was written — the manifest, not this file, is the version
-authority); a package depending on hooks-core must not invent or leave masked
-names such as `@******/hooks-core` anywhere in manifests, source, tests,
-examples, or README files. Use the real package name and scope from the sibling
-manifest.
+Use the exact `name` from the sibling manifest. Never invent or mask a scope.
 
-## workspace:* and the lockfile
+## Specifier for a sibling package
 
-For local workspace packages, prefer `workspace:*` unless the issue explicitly
-requires testing a published version. Any package manifest change must update
-`pnpm-lock.yaml` and include install, build, and test verification of the
-affected package — or record the exact blocker before asking for review.
+| specifier | installs from | published as |
+|---|---|---|
+| `workspace:^` | the local folder | `^x.y.z` |
+| `workspace:*` | the local folder | `x.y.z` (exact) |
+| `^x.y.z` (plain range) | the npm registry | as written |
 
-## First-party packages to consume
+Use a `workspace:` specifier when the dependent package must see local,
+unpublished changes. With a plain range, edits to the sibling reach the
+dependent only after the sibling is published (pnpm's default
+`link-workspace-packages: false`).
 
-Consume from this checkout's `packages/*` workspace via pnpm workspace
-resolution. The first-party surface (versions deliberately not pinned here —
-they rot; read the manifests):
+To check what a package actually gets, read `pnpm-lock.yaml`:
+`version: link:../<pkg>` is local, a bare version is from npm.
 
-- `@miadi/episodic-memory-schema` — episodic memory types & JSON Schema for narrative state
-- `@miadi/a2a-contracts` — HAWK-inspired A2A v2 contract types
-- `@miadi/tide` — typed client for ironsilk tide runtime
-- `@miadi/tide-contract` — schema-first Tide API contract
-- `@miadi/hooks-core` — hook taxonomy, event envelope, validators
+## After any manifest change
 
-(A pinned version table previously lived in `AGENTS.md` and had already gone
-stale by 2026-08-03; it was retired in favor of reading manifests directly.)
+```bash
+pnpm install
+pnpm --filter <name> build
+pnpm --filter <name> test
+```
+
+Commit the manifest and `pnpm-lock.yaml` together. If a step fails, record the
+exact blocker before asking for review.
+
+## Publishing
+
+Publish with `pnpm publish`, never `npm publish`. Only pnpm rewrites
+`workspace:` specifiers. Publish a sibling before the packages that depend on
+it. Guards and details: `packages/CLAUDE.md` → *Publishing*.
+
+Ref: jgwill/Miadi#467
