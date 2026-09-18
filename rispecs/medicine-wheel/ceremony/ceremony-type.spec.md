@@ -1,10 +1,10 @@
-# ceremony-type — RISE Specification (draft, decision open)
+# ceremony-type — RISE Specification
 
 **Domain:** `rispecs/medicine-wheel/ceremony/`
 **Home issue:** jgwill/Miadi#647 · **Episode:** miadi-chronicle://349
-**Decision this spec waits on:** attention item `ceremony-type-owner` on episode 349
+**Decision:** `ceremony-type-owner` on episode 349 was answered 2026-09-18 by delegation ("it is your job to actually analyze and do what is best for us"). Decided the same day, below.
 **Kin context:** `ceremony.md`, `ceremonial-diary.md` (Guillaume's observations, 2026-09-17)
-**Last measured:** 2026-09-18
+**Last measured:** 2026-09-18 (the chronicle wheel holds 410 ceremonies; Miadi's local store 52; overlap 0)
 
 ## Intent
 
@@ -127,10 +127,39 @@ answer that all three can import. The tension resolves when the owner is
 named (`ceremony-type-owner`) and the other two shapes are mapped or related
 rather than left parallel.
 
-## Path (after the decision)
+## Decision (2026-09-18)
 
-1. The owner package publishes the type; if it is `@medicine-wheel/ontology-core`,
-   the `data-store` duplicate is retired upstream in jgwill/medicine-wheel.
+**`@medicine-wheel/ontology-core` owns the ceremony type (`CeremonyLog`).** The
+reasons are all measured, none aesthetic:
+
+1. It is the shape the chronicle wheel serves and stores (410 records), the shape
+   `@medicine-wheel/storage-provider` reads and writes, the shape the MW MCP mints,
+   and the shape gmtermux normalizes. Every writer that matters already agrees.
+2. The `ceremony-store` decision (same day) names the chronicle wheel at
+   `MIADI_CHRONICLE_MW_URL` as Miadi's ceremony store. The store's type is the type.
+3. Shape B is not a ceremony; it is a GitHub event with ceremonial framing, backed
+   by the Upstash spiral that jgwill/Miadi#508 retires. It becomes *events inside*
+   a ceremony, related by id, not a second ceremony type.
+4. Shape C carries what A lacks (an identified person, movements with timestamps,
+   consent to share). It stays a *session of* a ceremony, related by id, and is
+   the shape the `portal-path` work will grow toward once jgwill/Miadi#318's
+   authentication exists.
+
+**Id grammar (measured, not decided here):** the wheel's HTTP `POST /api/ceremonies`
+mints `crypto.randomUUID()`; the MW MCP mints `ceremony:<ms>:<rand>`. Both live
+in the store today. gmtermux accepts only the UUID form (`assertCeremonyId`,
+`store.js`). Miadi therefore passes no id and lets the store mint. Unifying the
+two grammars is upstream work, filed with the `data-store` duplicate.
+
+**Upstream revision to file in jgwill/medicine-wheel:** retire the duplicate
+`CeremonyLog` in `src/data-store/src/store.ts:35` in favour of ontology-core's;
+one id grammar for the MCP and the HTTP door; an `episode_path` field (or a typed
+`research_context`) so the episode binding stops living inside a JSON string.
+
+## Path
+
+1. ontology-core already publishes the type (0.13.0, consumed by Miadi since
+   jgwill/Miadi `6b951da9`); the `data-store` duplicate is retired upstream.
 2. Miadi deletes `types/ceremony.ts`'s ceremony definition and imports the
    owner's; the GitHub-event surfaces adopt the *event inside* mapping.
 3. The STPB session shape is registered as a related kind, or absorbed, per the
