@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
@@ -340,6 +340,9 @@ export function EpisodeRoomView({
             </Card>
           )}
 
+          {/* ceremonies bound to this episode (wheel, typed episode_path) */}
+          <EpisodeCeremonies episode={room.name} />
+
           {/* documents in the folder */}
           {room.docs.length > 0 && (
             <Card title="Ledger & documents">
@@ -381,6 +384,39 @@ export function EpisodeRoomView({
  * not pages. The links are plain anchors, not `next/link` — the target is a
  * route handler streaming raw HTML, so the client router must not intercept it.
  */
+type RoomCeremony = { id: string; type: string; direction: string; intentions: string[]; timestamp: string; closes?: string }
+
+/** The ceremonies the wheel binds to this episode, read live; a closing is shown against its opening. */
+function EpisodeCeremonies({ episode }: { episode: string }) {
+  const [state, setState] = useState<{ items: RoomCeremony[] } | { error: string } | null>(null)
+  useEffect(() => {
+    fetch(`/api/ceremony/list?episode_path=${encodeURIComponent(episode)}&limit=all`)
+      .then(async (r) => (r.ok ? { items: ((await r.json()) as { ceremonies: RoomCeremony[] }).ceremonies } : { error: `HTTP ${r.status}` }))
+      .then(setState)
+      .catch((e) => setState({ error: String(e) }))
+  }, [episode])
+  if (!state || ("items" in state && state.items.length === 0)) return null
+  return (
+    <Card title="Ceremonies">
+      {"error" in state ? (
+        <span style={{ fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.muted }}>wheel: {state.error}</span>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          {state.items.filter((c) => c.type !== "closing").map((c) => {
+            const closed = state.items.some((x) => x.closes === c.id)
+            return (
+              <a key={c.id} href={`/ceremony/${encodeURIComponent(c.id)}`} style={{ fontSize: 13, color: PALETTE.accent, textDecoration: "underline" }}>
+                {c.type.replace("_", " ")} · {c.direction} · {new Date(c.timestamp).toLocaleDateString()}{closed ? " · closed" : " · open"}
+                {c.intentions[0] ? <span style={{ color: PALETTE.muted, fontSize: 12 }}> — {c.intentions[0].slice(0, 90)}</span> : null}
+              </a>
+            )
+          })}
+        </div>
+      )}
+    </Card>
+  )
+}
+
 function BookCard({ books }: { books: EpisodeBooksView }) {
   return (
     <Card title="The Book">

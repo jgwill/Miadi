@@ -3,6 +3,7 @@
 import { useEffect, useState, Suspense, useMemo } from "react";
 import type { FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import {
   type CeremonyLog,
   type DirectionName,
@@ -306,6 +307,9 @@ function CeremoniesContent() {
               </div>
               {expandedId === c.id && (
                 <div className="px-4 pb-4 space-y-3 border-t pt-3">
+                  <Link href={`/ceremony/${encodeURIComponent(c.id)}`} onClick={(e) => e.stopPropagation()} className="inline-block text-sm underline">
+                    Enter this ceremony →
+                  </Link>
                   {c.intentions.length > 0 && (
                     <div>
                       <div className="text-xs font-medium text-muted-foreground uppercase mb-1">

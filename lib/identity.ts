@@ -1,0 +1,174 @@
+/**
+ * Who is calling.
+ *
+ * Until 2026-09-18 Miadi could not tell two people apart: `lib/api-gate.ts`
+ * knows two shared tokens (writer, reader) and loopback. This file adds a
+ * person behind a token, on top of the gate and without weakening it:
+ *
+ * - a person is a `human` node on the chronicle wheel with a role
+ *   (`@medicine-wheel/community-identity`, `personFromNode`);
+ * - the secret that proves it is a credential kept on this host, hashed,
+ *   under `MIADI_IDENTITY_DIR` (default `/srv/miadi/identity`, which the
+ *   daily backup covers), never on the wheel;
+ * - the two legacy tokens keep working and resolve to system identities,
+ *   so nothing that authenticated yesterday stops today.
+ *
+ * jgwill/Miadi#647 (episode 349), on Guillaume's word: "users get the right
+ * to create their own token", "I want it to work".
+ */
+
+import { NextResponse } from "next/server";
+import { join } from "node:path";
+import {
+  hasPermission,
+  JsonlCredentialStore,
+  JsonlInvitationStore,
+  personFromNode,
+  type CredentialRecord,
+  type Permission,
+  type Person,
+} from "@medicine-wheel/community-identity";
+import { MedicineWheelClientError } from "@medicine-wheel/client";
+import { bearerToken, isReaderToken, isWriterToken } from "@/lib/api-tokens";
+import { wheel } from "@/lib/wheel";
+
+export const IDENTITY_COOKIE = "miadi_identity";
+
+export function identityDir(): string {
+  return process.env.MIADI_IDENTITY_DIR?.trim() || "/srv/miadi/identity";
+}
+
+let credentialStore: JsonlCredentialStore | null = null;
+let invitationStore: JsonlInvitationStore | null = null;
+
+export function credentials(): JsonlCredentialStore {
+  if (!credentialStore) credentialStore = new JsonlCredentialStore(join(identityDir(), "credentials.jsonl"));
+  return credentialStore;
+}
+
+export function invitations(): JsonlInvitationStore {
+  if (!invitationStore) invitationStore = new JsonlInvitationStore(join(identityDir(), "invitations.jsonl"));
+  return invitationStore;
+}
+
+export interface Identity {
+  person: Person;
+  /** The credential that proved it; absent for the two legacy tokens. */
+  credential?: Pick<CredentialRecord, "id" | "label">;
+  /** Set when the caller used one of the legacy shared tokens. */
+  system?: "writer" | "reader";
+}
+
+function systemIdentity(kind: "writer" | "reader"): Identity {
+  const now = "2026-09-18T00:00:00.000Z";
+  return {
+    system: kind,
+    person: {
+      id: `system:${kind}`,
+      name: kind === "writer" ? "Miadi (writer token)" : "Miadi (reader token)",
+      role: kind === "writer" ? "admin" : "participant",
+      created_at: now,
+      updated_at: now,
+    },
+  };
+}
+
+function cookieToken(request: Request): string | null {
+  const raw = request.headers.get("cookie");
+  if (!raw) return null;
+  for (const part of raw.split(";")) {
+    const [k, ...rest] = part.trim().split("=");
+    if (k === IDENTITY_COOKIE) {
+      const v = rest.join("=").trim();
+      return v ? decodeURIComponent(v) : null;
+    }
+  }
+  return null;
+}
+
+/** The token a request presents: Authorization bearer, `x-miadi-token`, or the identity cookie. */
+export function presentedIdentityToken(request: Request): string | null {
+  return bearerToken(request) ?? request.headers.get("x-miadi-token")?.trim() ?? cookieToken(request);
+}
+
+/** Resolve the caller. Null when no token, an unknown or revoked token, or a token whose person left the wheel. */
+export async function identityOf(request: Request): Promise<Identity | null> {
+  const token = presentedIdentityToken(request);
+  if (!token) return null;
+  if (isWriterToken(token)) return systemIdentity("writer");
+  if (isReaderToken(token)) return systemIdentity("reader");
+  const record = await credentials().verify(token);
+  if (!record) return null;
+  const node = await wheel().nodes.get(record.person_id);
+  const person = personFromNode(node);
+  if (!person) return null;
+  return { person, credential: { id: record.id, label: record.label } };
+}
+
+export type Required = { identity: Identity; response?: undefined } | { identity?: undefined; response: NextResponse };
+
+/**
+ * The one check an identity-bearing route needs. 401 without a person, 403
+ * without the permission. The legacy writer token is an admin; the legacy
+ * reader token is a participant.
+ */
+export async function requireIdentity(request: Request, options: { permission?: Permission } = {}): Promise<Required> {
+  let identity: Identity | null;
+  try {
+    identity = await identityOf(request);
+  } catch (err) {
+    if (err instanceof MedicineWheelClientError) {
+      return { response: NextResponse.json({ error: err.message, store: "chronicle-wheel" }, { status: err.status }) };
+    }
+    throw err;
+  }
+  if (!identity) {
+    return {
+      response: NextResponse.json(
+        { error: "Sign in first", hint: "POST /api/identity/login with your token, or send Authorization: Bearer <token>" },
+        { status: 401, headers: { "cache-control": "no-store" } },
+      ),
+    };
+  }
+  if (options.permission && !hasPermission(identity.person.role, options.permission)) {
+    return {
+      response: NextResponse.json(
+        { error: `Your role (${identity.person.role}) does not carry ${options.permission}` },
+        { status: 403, headers: { "cache-control": "no-store" } },
+      ),
+    };
+  }
+  return { identity };
+}
+
+function isHttps(request: Request): boolean {
+  const proto = request.headers.get("x-forwarded-proto");
+  if (proto) return proto.split(",")[0]!.trim() === "https";
+  return new URL(request.url).protocol === "https:";
+}
+
+export function withIdentityCookie<T extends NextResponse>(response: T, request: Request, token: string): T {
+  response.cookies.set(IDENTITY_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isHttps(request),
+    path: "/",
+    maxAge: 60 * 60 * 24 * 90,
+  });
+  return response;
+}
+
+export function withoutIdentityCookie<T extends NextResponse>(response: T): T {
+  response.cookies.set(IDENTITY_COOKIE, "", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 0 });
+  return response;
+}
+
+/** Map a wheel error into a response; rethrow anything else. */
+export function wheelFailure(err: unknown, where: string): NextResponse {
+  if (err instanceof MedicineWheelClientError) {
+    console.error(`[${where}] ${err.message}`);
+    return NextResponse.json({ error: err.message, store: "chronicle-wheel" }, { status: err.status });
+  }
+  console.error(`[${where}] error:`, err);
+  return NextResponse.json({ error: `Failed: ${where}` }, { status: 500 });
+}

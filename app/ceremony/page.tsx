@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   DIRECTIONS,
@@ -35,6 +35,41 @@ function CeremonyNav({ active }: { active: string }) {
 }
 
 export { CeremonyNav };
+
+type LiveCeremony = { id: string; type: string; direction: DirectionName; intentions: string[]; timestamp: string; circle_id?: string; episode_path?: string };
+
+/** What is happening on the wheel now: the latest ceremonies, and the doors into a circle. */
+function LiveOnTheWheel() {
+  const [live, setLive] = useState<{ ceremonies: LiveCeremony[]; total?: number } | null>(null);
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  useEffect(() => {
+    fetch("/api/ceremony/list?limit=6")
+      .then((r) => r.json())
+      .then((d) => setLive({ ceremonies: Array.isArray(d?.ceremonies) ? d.ceremonies : [], total: d?.total }))
+      .catch(() => setLive({ ceremonies: [] }));
+    fetch("/api/identity/me", { credentials: "include" }).then((r) => setSignedIn(r.ok)).catch(() => setSignedIn(false));
+  }, []);
+  return (
+    <section className="w-full max-w-2xl rounded-lg border p-4 space-y-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-medium">Live on the wheel{live?.total !== undefined ? ` · ${live.total} ceremonies` : ""}</h2>
+        <span className="text-xs">
+          <Link href="/circles" className="underline">circles</Link> · <Link href="/me" className="underline">{signedIn ? "me" : "sign in"}</Link>
+        </span>
+      </div>
+      <ul className="text-sm divide-y">
+        {(live?.ceremonies ?? []).map((c) => (
+          <li key={c.id} className="py-1.5 flex flex-wrap justify-between gap-2">
+            <Link href={`/ceremony/${encodeURIComponent(c.id)}`} className="underline capitalize">{c.type.replace("_", " ")} · {c.direction}</Link>
+            <span className="text-xs text-muted-foreground truncate max-w-[60%]">{c.intentions[0] ?? ""}</span>
+          </li>
+        ))}
+        {live && live.ceremonies.length === 0 && <li className="py-1.5 text-muted-foreground">The wheel is quiet, or unreachable.</li>}
+        {!live && <li className="py-1.5 text-muted-foreground">Asking the wheel…</li>}
+      </ul>
+    </section>
+  );
+}
 
 export default function CeremonyWheelPage() {
   const [selected, setSelected] = useState<DirectionName | null>(null);
@@ -78,6 +113,8 @@ export default function CeremonyWheelPage() {
             teachings, ceremonies, and relational obligations.
           </p>
         </div>
+
+        <LiveOnTheWheel />
 
         {/* SVG Medicine Wheel */}
         <div className="relative">

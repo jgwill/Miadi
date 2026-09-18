@@ -1,0 +1,65 @@
+import { NextResponse } from "next/server";
+import type { CeremonyType, DirectionName } from "@medicine-wheel/ontology-core";
+import { circleFromNode, membersOf } from "@medicine-wheel/community-identity";
+import { requireIdentity, wheelFailure } from "@/lib/identity";
+import { wheel } from "@/lib/wheel";
+import { writeCeremonyNote } from "@/lib/chronicle-vessel";
+
+export const runtime = "nodejs";
+type RouteContext = { params: Promise<{ id: string }> };
+
+const DIRECTIONS: DirectionName[] = ["east", "south", "west", "north"];
+const TYPES: CeremonyType[] = ["talking_circle", "smudging", "spirit_feeding", "opening", "closing"];
+const EPISODE_PATH = /^\d{4}-\d{2}-\d{2}-episode-\d{3,}-[a-z0-9-]+$/;
+
+/**
+ * Hold a ceremony in this circle — a talking circle by default. The record is
+ * the wheel's; the circle's members are its participants; an episode may be
+ * named, or not: a ceremony exists with or without a chronicle.
+ */
+export async function POST(request: Request, context: RouteContext) {
+  const gate = await requireIdentity(request, { permission: "facilitate_ceremony" });
+  if (gate.response) return gate.response;
+  const { id } = await context.params;
+  const me = gate.identity.person;
+  let body: { type?: unknown; direction?: unknown; intention?: unknown; intentions?: unknown; medicines_used?: unknown; episode_path?: unknown } = {};
+  try {
+    body = (await request.json()) ?? {};
+  } catch {
+    return NextResponse.json({ error: "Body must be JSON" }, { status: 400 });
+  }
+  const type = (typeof body.type === "string" ? body.type : "talking_circle") as CeremonyType;
+  const direction = (typeof body.direction === "string" ? body.direction : "east") as DirectionName;
+  if (!TYPES.includes(type)) return NextResponse.json({ error: `type must be one of ${TYPES.join(", ")}` }, { status: 400 });
+  if (!DIRECTIONS.includes(direction)) return NextResponse.json({ error: `direction must be one of ${DIRECTIONS.join(", ")}` }, { status: 400 });
+  const intentions = Array.isArray(body.intentions)
+    ? body.intentions.filter((s): s is string => typeof s === "string" && s.trim() !== "")
+    : typeof body.intention === "string" && body.intention.trim()
+      ? [body.intention.trim()]
+      : [];
+  if (intentions.length === 0) return NextResponse.json({ error: "An intention is required to open a ceremony" }, { status: 400 });
+  const episodePath = typeof body.episode_path === "string" && body.episode_path.trim() ? body.episode_path.trim() : undefined;
+  if (episodePath && !EPISODE_PATH.test(episodePath)) return NextResponse.json({ error: "Invalid episode_path" }, { status: 400 });
+  try {
+    const circle = circleFromNode(await wheel().nodes.get(id));
+    if (!circle) return NextResponse.json({ error: `No circle ${id}` }, { status: 404 });
+    const members = membersOf(id, (await wheel().edges.list({ limit: "all" })).items);
+    const belongs = members.some((m) => m.person_id === me.id) || circle.facilitator_id === me.id || me.role === "admin";
+    if (!belongs) return NextResponse.json({ error: "Only a member of the circle may open a ceremony in it" }, { status: 403 });
+    const created = await wheel().ceremonies.create({
+      type,
+      direction,
+      participants: members.map((m) => m.person_id),
+      medicines_used: Array.isArray(body.medicines_used) ? body.medicines_used.filter((s): s is string => typeof s === "string") : [],
+      intentions,
+      circle_id: id,
+      source: `miadi:/api/circles/${id}/ceremonies`,
+      ...(episodePath ? { episode_path: episodePath } : {}),
+      relations_honored: [me.id],
+    });
+    const note = episodePath ? await writeCeremonyNote(episodePath, created, { openedBy: me.name, circle: circle.name }) : null;
+    return NextResponse.json({ ceremony: created, ...(note ? { note } : {}) }, { status: 201, headers: { "cache-control": "no-store" } });
+  } catch (err) {
+    return wheelFailure(err, "circle ceremony");
+  }
+}

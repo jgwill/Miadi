@@ -1,0 +1,64 @@
+import { NextResponse } from "next/server";
+import { closingOf, episodeOf } from "@medicine-wheel/client";
+import { circleFromNode, membersOf, personFromNode } from "@medicine-wheel/community-identity";
+import { requireMiadiAuth } from "@/lib/api-gate";
+import { identityOf, wheelFailure } from "@/lib/identity";
+import { wheel } from "@/lib/wheel";
+
+export const runtime = "nodejs";
+type RouteContext = { params: Promise<{ id: string }> };
+
+/**
+ * One ceremony, whole: the record, its episode, its circle and members, its
+ * turns (beats naming it, with speaker and witnesses resolved to names), its
+ * diary entries, and its closing if any. What the circle sees when it enters.
+ */
+export async function GET(request: Request, context: RouteContext) {
+  const denied = requireMiadiAuth(request);
+  if (denied) return denied;
+  const { id } = await context.params;
+  try {
+    const ceremony = await wheel().ceremonies.get(id);
+    if (!ceremony) return NextResponse.json({ error: `No ceremony ${id}` }, { status: 404 });
+    const [beats, diary, closings, edges] = await Promise.all([
+      wheel().beats.list({ ceremony: id, limit: "all" }),
+      wheel().diary.list({ ceremony_id: id, limit: "all" }),
+      wheel().ceremonies.list({ closes: id, limit: "all" }),
+      ceremony.circle_id ? wheel().edges.list({ limit: "all" }) : Promise.resolve(null),
+    ]);
+    const circleNode = ceremony.circle_id ? await wheel().nodes.get(ceremony.circle_id) : null;
+    const circle = circleFromNode(circleNode);
+    const memberships = circle && edges ? membersOf(circle.id, edges.items) : [];
+    const ids = new Set<string>([...memberships.map((m) => m.person_id), ...ceremony.participants, ...beats.items.flatMap((b) => [b.speaker ?? "", ...(b.witnesses ?? [])])].filter(Boolean));
+    const names: Record<string, string> = {};
+    await Promise.all(
+      [...ids].map(async (pid) => {
+        if (!pid.startsWith("node:") && !pid.startsWith("system:")) return;
+        const person = personFromNode(await wheel().nodes.get(pid).catch(() => null));
+        if (person) names[pid] = person.name;
+      }),
+    );
+    const who = await identityOf(request).catch(() => null);
+    const me = who?.person ?? null;
+    const isMember = me ? memberships.some((m) => m.person_id === me.id) || ceremony.participants.includes(me.id) : false;
+    const isFacilitator = me ? memberships.some((m) => m.person_id === me.id && m.role === "facilitator") || circle?.facilitator_id === me.id || me.role === "admin" : false;
+    const turns = [...beats.items].sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
+    return NextResponse.json(
+      {
+        ceremony,
+        episode: episodeOf(ceremony),
+        circle: circle ? { ...circle, members: memberships.map((m) => ({ ...m, name: names[m.person_id] ?? m.person_id })) } : null,
+        turns: turns.map((t) => ({ ...t, speaker_name: t.speaker ? (names[t.speaker] ?? t.speaker) : undefined, witness_names: (t.witnesses ?? []).map((w) => names[w] ?? w) })),
+        diary: diary.items,
+        closing: closings.items[0] ?? null,
+        closed: closings.items.length > 0,
+        names,
+        me: me ? { id: me.id, name: me.name, role: me.role, member: isMember, facilitator: isFacilitator } : null,
+        can: { speak: isMember || isFacilitator, witness: isMember || isFacilitator, diary: isMember || isFacilitator, close: isFacilitator && closings.items.length === 0 },
+      },
+      { headers: { "cache-control": "no-store" } },
+    );
+  } catch (err) {
+    return wheelFailure(err, "ceremony read");
+  }
+}

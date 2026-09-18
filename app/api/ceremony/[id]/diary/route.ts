@@ -1,0 +1,59 @@
+import { NextResponse } from "next/server";
+import { requireIdentity, wheelFailure } from "@/lib/identity";
+import { wheel } from "@/lib/wheel";
+
+export const runtime = "nodejs";
+type RouteContext = { params: Promise<{ id: string }> };
+
+const PHASES = ["miigwechiwendam", "nindokendaan", "ningwaab", "nindoodam", "migwech"] as const;
+const ENTRY_TYPES = ["intention", "observation", "hypothesis", "data", "synthesis", "action", "reflection", "learning"] as const;
+
+/** The diary a ceremony carries: entries on the wheel that name this ceremony. */
+export async function GET(request: Request, context: RouteContext) {
+  const gate = await requireIdentity(request);
+  if (gate.response) return gate.response;
+  const { id } = await context.params;
+  try {
+    const page = await wheel().diary.list({ ceremony_id: id, limit: "all" });
+    return NextResponse.json({ entries: page.items, count: page.count }, { headers: { "cache-control": "no-store" } });
+  } catch (err) {
+    return wheelFailure(err, "ceremony diary list");
+  }
+}
+
+/** Write into the ceremony's diary in my own voice. Needs `create_beats` (the same right as speaking). */
+export async function POST(request: Request, context: RouteContext) {
+  const gate = await requireIdentity(request, { permission: "create_beats" });
+  if (gate.response) return gate.response;
+  const { id } = await context.params;
+  const me = gate.identity.person;
+  let body: { phase?: unknown; entryType?: unknown; content?: unknown; tags?: unknown } = {};
+  try {
+    body = (await request.json()) ?? {};
+  } catch {
+    return NextResponse.json({ error: "Body must be JSON" }, { status: 400 });
+  }
+  const phase = typeof body.phase === "string" ? body.phase : "nindokendaan";
+  const entryType = typeof body.entryType === "string" ? body.entryType : "reflection";
+  const content = typeof body.content === "string" ? body.content.trim() : "";
+  if (!(PHASES as readonly string[]).includes(phase)) return NextResponse.json({ error: `phase must be one of ${PHASES.join(", ")}` }, { status: 400 });
+  if (!(ENTRY_TYPES as readonly string[]).includes(entryType)) return NextResponse.json({ error: `entryType must be one of ${ENTRY_TYPES.join(", ")}` }, { status: 400 });
+  if (!content) return NextResponse.json({ error: "content is required" }, { status: 400 });
+  try {
+    const ceremony = await wheel().ceremonies.get(id);
+    if (!ceremony) return NextResponse.json({ error: `No ceremony ${id}` }, { status: 404 });
+    const entry = await wheel().diary.create({
+      participant: me.id,
+      agent: "miadi",
+      phase: phase as (typeof PHASES)[number],
+      entryType: entryType as (typeof ENTRY_TYPES)[number],
+      content,
+      ceremony_id: id,
+      ...(ceremony.episode_path ? { chronicle: `chronicle:${ceremony.episode_path}` } : {}),
+      metadata: { participant_name: me.name, ...(Array.isArray(body.tags) ? { tags: body.tags.filter((t): t is string => typeof t === "string") } : {}) },
+    });
+    return NextResponse.json({ entry }, { status: 201, headers: { "cache-control": "no-store" } });
+  } catch (err) {
+    return wheelFailure(err, "ceremony diary write");
+  }
+}
