@@ -1,0 +1,111 @@
+/**
+ * How a list of ceremony records reads to a person: each held ceremony with
+ * its closing beside it, the open ones first, and times and durations in
+ * words. Dependency-free so `tests/ceremony-view.test.mjs` can compile it
+ * alone, and so it can be lifted into `@medicine-wheel/*` when the wheel's
+ * packages carry a presentation layer. jgwill/Miadi#648.
+ */
+
+export interface CeremonyRecord {
+  id: string
+  type: string
+  direction: string
+  intentions?: string[]
+  participants?: string[]
+  timestamp: string
+  episode_path?: string
+  circle_id?: string
+  /** Set on a closing: the id of the ceremony it closes. */
+  closes?: string
+}
+
+export interface HeldCeremony {
+  ceremony: CeremonyRecord
+  /** The latest closing that names this ceremony, when there is one. */
+  closing?: CeremonyRecord
+  open: boolean
+  /** Opening to closing, in milliseconds. Absent while open. */
+  durationMs?: number
+}
+
+const time = (iso: string | undefined) => {
+  const t = iso ? Date.parse(iso) : NaN
+  return Number.isNaN(t) ? 0 : t
+}
+
+/**
+ * Fold closings into the ceremonies they close. A closing whose ceremony is
+ * not in the list is not shown on its own. Open ceremonies come first, then
+ * closed ones; each group is newest first.
+ */
+export function holdCeremonies(records: readonly CeremonyRecord[]): HeldCeremony[] {
+  const closings = new Map<string, CeremonyRecord>()
+  for (const r of records) {
+    if (r.type !== "closing" || !r.closes) continue
+    const seen = closings.get(r.closes)
+    if (!seen || time(r.timestamp) > time(seen.timestamp)) closings.set(r.closes, r)
+  }
+  const held = records
+    .filter((r) => r.type !== "closing")
+    .map((ceremony): HeldCeremony => {
+      const closing = closings.get(ceremony.id)
+      if (!closing) return { ceremony, open: true }
+      return { ceremony, closing, open: false, durationMs: Math.max(0, time(closing.timestamp) - time(ceremony.timestamp)) }
+    })
+  return held.sort((a, b) => Number(b.open) - Number(a.open) || time(b.ceremony.timestamp) - time(a.ceremony.timestamp))
+}
+
+/** "<1 min", "14 min", "2 h 5 min", "3 days". */
+export function formatDuration(ms: number): string {
+  const minutes = Math.floor(ms / 60_000)
+  if (minutes < 1) return "<1 min"
+  if (minutes < 60) return `${minutes} min`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) {
+    const rest = minutes % 60
+    return rest ? `${hours} h ${rest} min` : `${hours} h`
+  }
+  const days = Math.floor(hours / 24)
+  return days === 1 ? "1 day" : `${days} days`
+}
+
+export interface WhenOptions {
+  now?: Date
+  locale?: string
+  timeZone?: string
+}
+
+/**
+ * A short label for when a ceremony was held, as a mail client dates a message:
+ * the time for today, "Yesterday", the date within the year, the date with the
+ * year before that. `full` carries the whole date and time for a tooltip.
+ */
+export function formatWhen(iso: string, options: WhenOptions = {}): { label: string; full: string } {
+  const at = new Date(iso)
+  if (Number.isNaN(at.getTime())) return { label: iso, full: iso }
+  const { now = new Date(), locale, timeZone } = options
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" })
+  const dayOf = (d: Date) => day.format(d)
+  const full = new Intl.DateTimeFormat(locale, { timeZone, dateStyle: "full", timeStyle: "short" }).format(at)
+  if (dayOf(at) === dayOf(now)) return { label: new Intl.DateTimeFormat(locale, { timeZone, hour: "numeric", minute: "2-digit" }).format(at), full }
+  if (dayOf(at) === dayOf(new Date(now.getTime() - 86_400_000))) return { label: "Yesterday", full }
+  const sameYear = dayOf(at).slice(0, 4) === dayOf(now).slice(0, 4)
+  return { label: new Intl.DateTimeFormat(locale, { timeZone, month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }) }).format(at), full }
+}
+
+const TYPE_LABELS: Record<string, string> = {
+  talking_circle: "Talking circle",
+  opening: "Opening",
+  closing: "Closing",
+  smudging: "Smudging",
+  spirit_feeding: "Spirit feeding",
+}
+
+export function ceremonyTypeLabel(type: string): string {
+  return TYPE_LABELS[type] ?? type.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase())
+}
+
+/** The episode number in an episode directory name, e.g. "349". */
+export function episodeNumber(path: string | undefined): string | undefined {
+  return path?.match(/-episode-(\d+)-/)?.[1]
+}

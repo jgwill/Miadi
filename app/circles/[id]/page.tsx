@@ -12,7 +12,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ErrorNote, Loading, PageShell, SignInPrompt } from "@/components/community/page-shell";
-import { api, episodeNumberOf, type Ceremony, type Invitation, type Membership } from "@/lib/community/client";
+import { CeremonyList } from "@/components/ceremony/ceremony-list";
+import { api, type Ceremony, type Invitation, type Membership } from "@/lib/community/client";
 
 type CircleView = {
   circle: { id: string; name: string; intention: string; facilitator_id: string; direction?: string; capacity?: number };
@@ -81,7 +82,6 @@ export default function CirclePage() {
   const { circle, members, me, can, invitations, ceremonies } = view;
   const openInvites = Array.isArray(invitations) ? invitations : null;
   const openCount = openInvites ? openInvites.length : (invitations as { open: number }).open;
-  const held = ceremonies.filter((c) => c.type !== "closing");
 
   return (
     <PageShell
@@ -126,20 +126,7 @@ export default function CirclePage() {
         <Card>
           <CardHeader><CardTitle>Ceremonies</CardTitle><CardDescription>Held in this circle, on the wheel.</CardDescription></CardHeader>
           <CardContent>
-            {held.length === 0 ? <p className="text-sm text-muted-foreground">None yet.</p> : (
-              <ul className="divide-y text-sm">
-                {held.map((c) => {
-                  const closed = ceremonies.some((x) => x.closes === c.id);
-                  const ep = episodeNumberOf(c.episode_path);
-                  return (
-                    <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                      <Link href={`/ceremony/${encodeURIComponent(c.id)}`} className="font-medium capitalize underline-offset-4 hover:underline">{c.type.replace("_", " ")} · {c.direction}</Link>
-                      <span className="flex items-center gap-2 text-xs text-muted-foreground">{new Date(c.timestamp).toLocaleDateString()}{ep && <Badge variant="outline">ep {ep}</Badge>}<Badge variant={closed ? "secondary" : "default"}>{closed ? "closed" : "open"}</Badge></span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+            <CeremonyList ceremonies={ceremonies} showEpisode emptyText="None yet." />
           </CardContent>
         </Card>
       </div>

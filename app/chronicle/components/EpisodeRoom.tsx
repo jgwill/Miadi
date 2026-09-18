@@ -8,8 +8,11 @@ import type { ChronicleEntryView, EpisodeBooksView } from "../lib/types"
 import type { AudioTrackView, EpisodeRoom } from "../lib/episodeRoom"
 import type { AttentionItem } from "../lib/attention"
 import type { EpisodeCompositions } from "../lib/compositions"
-import { PALETTE, FONT_MONO, DIRECTIONS, THEMES } from "../lib/theme"
+import { PALETTE, FONT_MONO, DIRECTIONS, THEMES, tint } from "../lib/theme"
 import { EpisodeAttention } from "./EpisodeAttention"
+import { LockKeyhole } from "lucide-react"
+import { CeremonyList } from "@/components/ceremony/ceremony-list"
+import type { CeremonyRecord } from "@/lib/ceremony-view"
 
 interface Panel {
   id: string
@@ -378,19 +381,17 @@ export function EpisodeRoomView({
   )
 }
 
-type RoomCeremony = { id: string; type: string; direction: string; intentions: string[]; timestamp: string; closes?: string }
-
 /**
- * The ceremonies the wheel binds to this episode, read live; a closing is shown
- * against its opening. What a circle holds is read by its people: an anonymous
- * reader is shown the door to sign in, not the gate's status code.
+ * The ceremonies the wheel binds to this episode, read live and shown through
+ * the shared `CeremonyList`. What a circle holds is read by its people: an
+ * anonymous reader is shown the door to sign in, not the gate's status code.
  */
 function EpisodeCeremonies({ episode }: { episode: string }) {
-  const [state, setState] = useState<{ items: RoomCeremony[] } | { error: string } | { signIn: true } | null>(null)
+  const [state, setState] = useState<{ items: CeremonyRecord[] } | { error: string } | { signIn: true } | null>(null)
   useEffect(() => {
     fetch(`/api/ceremony/list?episode_path=${encodeURIComponent(episode)}&limit=all`)
       .then(async (r) => {
-        if (r.ok) return { items: ((await r.json()) as { ceremonies: RoomCeremony[] }).ceremonies }
+        if (r.ok) return { items: ((await r.json()) as { ceremonies: CeremonyRecord[] }).ceremonies }
         if (r.status === 401) return { signIn: true as const }
         return { error: `HTTP ${r.status}` }
       })
@@ -401,23 +402,23 @@ function EpisodeCeremonies({ episode }: { episode: string }) {
   return (
     <Card title="Ceremonies">
       {"signIn" in state ? (
-        <span style={{ fontSize: 13, color: PALETTE.muted }}>
-          <a href="/me" style={{ color: PALETTE.accent, textDecoration: "underline" }}>Sign in</a> to see the ceremonies held for this episode.
-        </span>
+        <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+          <span aria-hidden="true" style={{ flex: "none", width: 32, height: 32, borderRadius: 9999, display: "grid", placeItems: "center", color: PALETTE.accent, background: tint(PALETTE.accent, "1a"), border: `1px solid ${tint(PALETTE.accent, "55")}` }}>
+            <LockKeyhole size={15} strokeWidth={1.75} />
+          </span>
+          <div style={{ fontSize: 13, lineHeight: 1.5, color: PALETTE.textDim }}>
+            The ceremonies held for this episode are open to their circle.
+            <div style={{ marginTop: 8 }}>
+              <a href="/me" style={{ display: "inline-block", padding: "5px 12px", borderRadius: 9999, fontSize: 12.5, fontWeight: 700, color: PALETTE.bg, background: PALETTE.accent, textDecoration: "none" }}>
+                Sign in to see them
+              </a>
+            </div>
+          </div>
+        </div>
       ) : "error" in state ? (
         <span style={{ fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.muted }}>wheel: {state.error}</span>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          {state.items.filter((c) => c.type !== "closing").map((c) => {
-            const closed = state.items.some((x) => x.closes === c.id)
-            return (
-              <a key={c.id} href={`/ceremony/${encodeURIComponent(c.id)}`} style={{ fontSize: 13, color: PALETTE.accent, textDecoration: "underline" }}>
-                {c.type.replace("_", " ")} · {c.direction} · {new Date(c.timestamp).toLocaleDateString()}{closed ? " · closed" : " · open"}
-                {c.intentions[0] ? <span style={{ color: PALETTE.muted, fontSize: 12 }}> — {c.intentions[0].slice(0, 90)}</span> : null}
-              </a>
-            )
-          })}
-        </div>
+        <CeremonyList ceremonies={state.items} tone="night" />
       )}
     </Card>
   )
