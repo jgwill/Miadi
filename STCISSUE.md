@@ -4141,3 +4141,349 @@ Related manual doorway: #637.
 
 Langfuse Web Callouts are synchronous user actions, not resource lifecycle webhooks. Creating a trace or observation emits nothing to #637. Prompt automations cover prompt-version changes and
 
+
+## issue #639 - Self-host Miadi's Redis in a local miadi-redis container on 6335, with the data migrated off Upstash
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-02T13:57:06Z
+- **Link**: https://github.com/jgwill/Miadi/issues/639
+
+### Current Reality
+## Context
+
+Every Redis read and write in this app goes to one hosted Upstash database,
+`full-alpaca-12634.upstash.io`, over Upstash's HTTP REST protocol.
+
+Measured on 2026-09-02:
+
+```
+$ curl -s "$KV_REST_API_URL/dbsize" -H "Authorization: Bearer $KV_REST_API_TOKEN"
+{"result":13685}
+# INFO: used_memory_human:4.816MB  total_data_size_human:31.689MB
+#       maxmemory_policy:noeviction  expired_keys:61030
+```
+
+The call sites are uniform, which is what makes this tractable:
+
+| fact | value |
+|---|--
+
+
+## issue #640 - Serve the self-hosted Miadi Redis to the tailnet as svc:red, locked behind its own gate
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-02T14:42:46Z
+- **Link**: https://github.com/jgwill/Miadi/issues/640
+
+### Current Reality
+## Context
+
+jgwill/Miadi#639 moved the app's Redis off Upstash into a local `miadi-redis`
+container, reached through `miadi-redis-http` — a gateway that answers Upstash's
+HTTP dialect so the 93 files importing `@upstash/redis` did not have to change.
+
+That gateway was bound to `127.0.0.1:6336`. Only gaia could reach the store.
+Every other tailnet host — ilex, hu, honcho, eury-gw — could either not see it
+at all or was still talking to the hosted Upstash endpoint for the same data.
+
+Seven s
+
+
+## issue #641 - Passages extensions: pre-production tooling (survey, explore, verify-ready)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-05T17:08:54Z
+- **Link**: https://github.com/jgwill/Miadi/issues/641
+
+### Current Reality
+## Context
+`passages` CLI currently handles episode creation only via `mkepisode`. Pre-production exploration — lineage mapping, workspace staging, readiness verification — requires hand-rolled scripts or external tools. Extended passages would unify the exploration-to-episode arc under one package.
+
+## Desired State
+Passages CLI supports three pre-production commands: `survey` (map lineage, community proposals), `explore` (stage workspace with predictable structure), `verify-ready` (readine
+
+
+## issue #642 - packages/community/
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-05T17:50:24Z
+- **Link**: https://github.com/jgwill/Miadi/issues/642
+
+### Current Reality
+probably exploring the whole community and its relation to other stuff, see commit attached to this issue
+
+
+## commit 6c0f262 - import community draft and notes
+
+- **Repository**: jgwill/Miadi
+- **Surface**: commit
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-05T17:51:14Z
+- **Link**: https://github.com/jgwill/Miadi/commit/6c0f26213d7d6d537678408ebae2275ba3213199
+
+### Current Reality
+import community draft and notes
+* jgwill/Miadi#642
+@stcissue Really needs attention and relationship with other stuff but not just a flat keyword search look at README.md of other stuff...
+— commit 6c0f262 (6c0f26213d7d6d537678408ebae2275ba3213199) on branch main of jgwill/Miadi
+— pushed by miadisabelle, authored by miadisabelle
+— files (1): packages/community/AGENTS.md
+— workspace: /workspace/repos/jgwill/Miadi
+— https://github.com/jgwill/Miadi/commit/6c0f26213d7d6d537678408ebae2275b
+
+
+## issue #643 - [DRAFT] Annotate capabilities
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-06T19:26:37Z
+- **Link**: https://github.com/jgwill/Miadi/issues/643
+
+### Current Reality
+
+## screenshot
+<img width="1772" height="1026" alt="Image" src="https://github.com/user-attachments/assets/6a747556-cd29-49f4-bbd4-0ea0103ec826" />
+
+
+## issue #644 - gmtermux writes every capture in the chronicle; the @miadi/capture family has written one
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-10T03:35:19Z
+- **Link**: https://github.com/jgwill/Miadi/issues/644
+
+### Current Reality
+## Context
+
+gmtermux and the `@miadi/capture*` family both hold the capture→episode capability. Only one of them has ever written into the chronicle.
+
+```
+miadi.episode-capture.v1  (gmtermux writes it)     → 33 in the chronicle
+miadi.take.v1             (@miadi/capture writes)  →  1 (a 5-second ilex-android device test, ep320)
+```
+
+`@miadi/capture-service` has never run against the chronicle — zero `.pending-registrations.json` anywhere under `$MIADI_CHRONICLE_ROOT`.
+
+gmtermux is no long
+
+
+## issue #646 - Miadi data outside the repo (/srv/miadi, /srv/git) is backed up to /g and Dropbox on a schedule, with a restore runbook for agents
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-14T23:46:59Z
+- **Link**: https://github.com/jgwill/Miadi/issues/646
+
+### Current Reality
+## Context
+
+- `/srv/miadi` (5.9 GiB) and `/srv/git` (1.7 GiB), 24,880 files, hold data the platform reads at runtime that no clone of jgwill/Miadi can rebuild:
+  - the chronicle and studio (`MIADI_CHRONICLE_ROOT=/srv/miadi/episodes/miadi-chronicle`, `MIADI_STUDIO_DIR=/srv/miadi/episodes/miadi-studio`)
+  - voice audio (`/srv/miadi/voice-audio`, written by `packages/voice/src/audio-store.ts`)
+  - SwarmClaw state and secrets, moved out of the repo in jgwill/Miadi#626 (`/srv/miadi/swarmclaw`)
+  - ba
+
+
+## issue #646 - Miadi data outside the repo (/srv/miadi, /srv/git) is backed up to /g and Dropbox on a schedule, with a restore runbook for agents
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-15T00:14:15Z
+- **Link**: https://github.com/jgwill/Miadi/issues/646
+
+### Current Reality
+## Context
+
+- `/srv/miadi` (5.9 GiB) and `/srv/git` (1.7 GiB), 24,880 files, hold data the platform reads at runtime that no clone of jgwill/Miadi can rebuild:
+  - the chronicle and studio (`MIADI_CHRONICLE_ROOT=/srv/miadi/episodes/miadi-chronicle`, `MIADI_STUDIO_DIR=/srv/miadi/episodes/miadi-studio`)
+  - voice audio (`/srv/miadi/voice-audio`, written by `packages/voice/src/audio-store.ts`)
+  - SwarmClaw state and secrets, moved out of the repo in jgwill/Miadi#626 (`/srv/miadi/swarmclaw`)
+  - ba
+
+
+## issue #647 - Miadi conducts a ceremony its circle can enter: one ceremony type, one store, bound to its episode (ep349, specs at rispecs/medicine-wheel/ceremony)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-18T02:55:34Z
+- **Link**: https://github.com/jgwill/Miadi/issues/647
+
+### Current Reality
+## Context
+
+Guillaume drafted observations and intent on 2026-09-17 under `rispecs/medicine-wheel/ceremony/` (`README.md`, `ceremony.md`, `ceremonial-diary.md`) with `rispecs/ceremony/STATUS.md` and `rispecs/medicine-wheel/STATUS.md` pointing at them. Those five files are the seed of this issue and of episode 349. Everything below was measured on gaia the same day.
+
+**Three definitions of a ceremony, no shared one.**
+
+| where | shape | id |
+|---|---|---|
+| `types/ceremony.ts` (Miadi) | `Ceremony
+
+
+## issue #647 - Miadi conducts a ceremony its circle can enter: one ceremony type, one store, bound to its episode (ep349, specs at rispecs/medicine-wheel/ceremony)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-18T04:13:49Z
+- **Link**: https://github.com/jgwill/Miadi/issues/647
+
+### Current Reality
+## Context
+
+Guillaume drafted observations and intent on 2026-09-17 under `rispecs/medicine-wheel/ceremony/` (`README.md`, `ceremony.md`, `ceremonial-diary.md`) with `rispecs/ceremony/STATUS.md` and `rispecs/medicine-wheel/STATUS.md` pointing at them. Those five files are the seed of this issue and of episode 349. Everything below was measured on gaia the same day.
+
+**Three definitions of a ceremony, no shared one.**
+
+| where | shape | id |
+|---|---|---|
+| `types/ceremony.ts` (Miadi) | `Ceremony
+
+
+## issue #647 - Miadi conducts a ceremony its circle can enter: one ceremony type, one store, bound to its episode (ep349, specs at rispecs/medicine-wheel/ceremony)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-18T04:24:37Z
+- **Link**: https://github.com/jgwill/Miadi/issues/647
+
+### Current Reality
+## Context
+
+Guillaume drafted observations and intent on 2026-09-17 under `rispecs/medicine-wheel/ceremony/` (`README.md`, `ceremony.md`, `ceremonial-diary.md`) with `rispecs/ceremony/STATUS.md` and `rispecs/medicine-wheel/STATUS.md` pointing at them. Those five files are the seed of this issue and of episode 349. Everything below was measured on gaia the same day.
+
+**Three definitions of a ceremony, no shared one.**
+
+| where | shape | id |
+|---|---|---|
+| `types/ceremony.ts` (Miadi) | `Ceremony
+
+
+## issue #647 - Miadi conducts a ceremony its circle can enter: one ceremony type, one store, bound to its episode (ep349, specs at rispecs/medicine-wheel/ceremony)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-18T05:04:47Z
+- **Link**: https://github.com/jgwill/Miadi/issues/647
+
+### Current Reality
+## Context
+
+Guillaume drafted observations and intent on 2026-09-17 under `rispecs/medicine-wheel/ceremony/` (`README.md`, `ceremony.md`, `ceremonial-diary.md`) with `rispecs/ceremony/STATUS.md` and `rispecs/medicine-wheel/STATUS.md` pointing at them. Those five files are the seed of this issue and of episode 349. Everything below was measured on gaia the same day.
+
+**Three definitions of a ceremony, no shared one.**
+
+| where | shape | id |
+|---|---|---|
+| `types/ceremony.ts` (Miadi) | `Ceremony
+
+
+## issue #647 - Miadi conducts a ceremony its circle can enter: one ceremony type, one store, bound to its episode (ep349, specs at rispecs/medicine-wheel/ceremony)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-18T05:48:55Z
+- **Link**: https://github.com/jgwill/Miadi/issues/647
+
+### Current Reality
+## Context
+
+Guillaume drafted observations and intent on 2026-09-17 under `rispecs/medicine-wheel/ceremony/` (`README.md`, `ceremony.md`, `ceremonial-diary.md`) with `rispecs/ceremony/STATUS.md` and `rispecs/medicine-wheel/STATUS.md` pointing at them. Those five files are the seed of this issue and of episode 349. Everything below was measured on gaia the same day.
+
+**Three definitions of a ceremony, no shared one.**
+
+| where | shape | id |
+|---|---|---|
+| `types/ceremony.ts` (Miadi) | `Ceremony
+
+
+## issue #647 - Miadi conducts a ceremony its circle can enter: one ceremony type, one store, bound to its episode (ep349, specs at rispecs/medicine-wheel/ceremony)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-18T14:14:47Z
+- **Link**: https://github.com/jgwill/Miadi/issues/647
+
+### Current Reality
+## Context
+
+Guillaume drafted observations and intent on 2026-09-17 under `rispecs/medicine-wheel/ceremony/` (`README.md`, `ceremony.md`, `ceremonial-diary.md`) with `rispecs/ceremony/STATUS.md` and `rispecs/medicine-wheel/STATUS.md` pointing at them. Those five files are the seed of this issue and of episode 349. Everything below was measured on gaia the same day.
+
+**Three definitions of a ceremony, no shared one.**
+
+| where | shape | id |
+|---|---|---|
+| `types/ceremony.ts` (Miadi) | `Ceremony
+
+
+## issue #648 - A signed-in person reads their circle's ceremonies from any front, and the episode room offers the door, not a 401
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-18T22:53:17Z
+- **Link**: https://github.com/jgwill/Miadi/issues/648
+
+### Current Reality
+Child of jgwill/Miadi#647. Documents the regression Guillaume saw on the ep349 room on 2026-09-18 and the fix shipped in jgwill/Miadi@4265923d. The evidence is in the comments below.
+
+## Context
+
+- The episode room `/chronicle/2026-09-17-episode-349-miadi-conducts-a-ceremony-its-circle-can-enter`, opened through the ngrok front, showed `wheel: HTTP 401` in its Ceremonies card.
+- The card came in with jgwill/Miadi@6119a8d7. It fetches `GET /api/ceremony/list?episode_path=…` from the browser.
+- 
+
+
+## issue #647 - Miadi conducts a ceremony its circle can enter: one ceremony type, one store, bound to its episode (ep349, specs at rispecs/medicine-wheel/ceremony)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-19T03:28:56Z
+- **Link**: https://github.com/jgwill/Miadi/issues/647
+
+### Current Reality
+## Context
+
+Guillaume drafted observations and intent on 2026-09-17 under `rispecs/medicine-wheel/ceremony/` (`README.md`, `ceremony.md`, `ceremonial-diary.md`) with `rispecs/ceremony/STATUS.md` and `rispecs/medicine-wheel/STATUS.md` pointing at them. Those five files are the seed of this issue and of episode 349. Everything below was measured on gaia the same day.
+
+**Three definitions of a ceremony, no shared one.**
+
+| where | shape | id |
+|---|---|---|
+| `types/ceremony.ts` (Miadi) | `Ceremony
+
