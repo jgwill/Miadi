@@ -1,7 +1,7 @@
 /* The wheel, once. Three surfaces read from this list — the words in
  * components/section-nav.tsx, the icon cluster in components/nav/nav-tools.tsx,
  * and the mobile sheet — so a destination cannot gain a colour or an icon in
- * one and lose it in another.
+ * one and lose it in another. Each surface picks its own subset by href.
  *
  * Direction colours come from @medicine-wheel/ui-components/tokens.css (the
  * --mw-* tokens); app/globals.css resolves them into --nav-accent so they hold
@@ -32,7 +32,7 @@ export interface NavItem {
   Icon: LucideIcon
 }
 
-export const NAV_ITEMS: NavItem[] = [
+const WHEEL_ITEMS: NavItem[] = [
   { href: "/", label: "Home", color: "var(--mw-east)", Icon: Home }, // East — dawn / beginning
   { href: "/ceremony", label: "Ceremony", color: "var(--mw-south)", Icon: Flame }, // South — fire
   { href: "/circles", label: "Circles", color: "var(--mw-south)", Icon: Users }, // South — the people around the fire
@@ -63,16 +63,31 @@ export const STORY_STUDIO_ITEM: NavItem = {
 }
 
 /** Everywhere you can go, for the surfaces that show the whole map at once. */
-export const ALL_DESTINATIONS: NavItem[] = [...NAV_ITEMS, VOICE_ITEM, STORY_STUDIO_ITEM]
+export const ALL_DESTINATIONS: NavItem[] = [...WHEEL_ITEMS, VOICE_ITEM, STORY_STUDIO_ITEM]
+
+const pick = (hrefs: string[]): NavItem[] =>
+  hrefs.map((href) => ALL_DESTINATIONS.find((item) => item.href === href)!)
 
 /* What the always-visible icon cluster carries: the six the old second bar
- * carried, in its order. A curated strip, not the full list — it shares the
- * bar with the brand and the disclosures at every width. */
-const CLUSTER_HREFS = ["/", "/c", "/articles", "/chronicle", "/voice", "/docs/mighty-eagle"]
+ * carried, in its order, then the story studio beside voice — the other room,
+ * which had no way in from the bar above the phone sheet. A curated strip, not
+ * the full list — it shares the bar with the brand and the disclosures at
+ * every width. */
+export const CLUSTER_ITEMS: NavItem[] = pick([
+  "/",
+  "/c",
+  "/articles",
+  "/chronicle",
+  "/voice",
+  "/ncp",
+  "/docs/mighty-eagle",
+])
 
-export const CLUSTER_ITEMS: NavItem[] = CLUSTER_HREFS.map(
-  (href) => ALL_DESTINATIONS.find((item) => item.href === href)!,
-)
+/* The words in the bar, shown from xl. 2026-09-19: Chronicle, Memory and Docs
+ * left the words — the cluster already carries them as icons, and the line
+ * needed the room for the search field and the icons behind the fade. Ceremony,
+ * Circles and Agents have no icon in the cluster, so their words stay. */
+export const NAV_ITEMS: NavItem[] = pick(["/", "/ceremony", "/circles", "/pde", "/articles"])
 
 export function isNavActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/"
