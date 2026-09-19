@@ -67,7 +67,8 @@ command is not affected.)
 ## Slash command
 
 `/miadi-status` — platform reachability, API token presence (never values),
-conductor root, and medicine-wheel URL at a glance.
+conductor root, and medicine-wheel reachability (`GET /api/nodes?limit=1`, 3 s)
+at a glance.
 
 ## Compatibility
 

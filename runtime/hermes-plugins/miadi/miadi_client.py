@@ -191,7 +191,7 @@ def api_token(readonly: bool) -> str:
 
 def http_json(method: str, url: str, body: dict | None = None, timeout: int = 8, token: str = "") -> dict:
     data = json.dumps(body).encode() if body is not None else None
-    headers = {"Content-Type": "application/json", "User-Agent": "mightyeagle-miadi-plugin/0.2.1"}
+    headers = {"Content-Type": "application/json", "User-Agent": "mightyeagle-miadi-plugin/0.2.2"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(url, data=data, method=method, headers=headers)

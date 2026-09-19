@@ -113,13 +113,15 @@ def _herdr_route(args, **_kw) -> str:
 
 def _miadi_status_command(_argv, **_kw) -> str:
     health = mc.api("/api/health", "GET", None, readonly=True)
+    wheel = mc.http_json("GET", mc.MW_API_URL + "/api/nodes?limit=1", timeout=3)
     tokens = {tier: "set" if mc.api_token(tier == "reader") else "missing" for tier in ("reader", "writer")}
     lines = [
         f"Miadi API ({mc.MIADI_API_URL}): "
         + (f"HTTP {health.get('status')}" if "status" in health else health.get("error", "?")),
         f"API tokens: reader {tokens['reader']}, writer {tokens['writer']}",
         f"Conductor session root: {mc.SESSION_ROOT}",
-        f"Medicine-wheel: {mc.MW_API_URL}",
+        f"Medicine-wheel ({mc.MW_API_URL}): "
+        + (f"HTTP {wheel.get('status')}" if "status" in wheel else wheel.get("error", "?")),
     ]
     return "\n".join(lines)
 
