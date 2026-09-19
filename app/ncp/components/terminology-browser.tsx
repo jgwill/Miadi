@@ -5,7 +5,8 @@ import { useEffect, useState } from "react"
 interface SectionSummary {
   slug: string
   title: string
-  intro: string
+  /** When absent, the intro arrives with the section's entries. */
+  intro?: string
   count: number
 }
 
@@ -29,19 +30,22 @@ export function TerminologyBrowser({
   legacyTerms,
 }: {
   sections: SectionSummary[]
-  legacyTerms: { previous: string; dramatica: string }[]
+  /** Omitted inside the studio, where the table belongs to the standalone page. */
+  legacyTerms?: { previous: string; dramatica: string }[]
 }) {
   const [active, setActive] = useState<string>(sections[0]?.slug ?? "")
   const [entries, setEntries] = useState<Entry[]>([])
   const [query, setQuery] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [fetchedIntro, setFetchedIntro] = useState<string | null>(null)
 
   useEffect(() => {
     const term = query.trim()
     let cancelled = false
     setBusy(true)
     setError(null)
+    setFetchedIntro(null)
     const url =
       term.length >= 2
         ? `/api/ncp/terminology?q=${encodeURIComponent(term)}`
@@ -49,9 +53,10 @@ export function TerminologyBrowser({
     const timer = setTimeout(() => {
       void fetch(url)
         .then((response) => response.json())
-        .then((payload: { hits?: Entry[]; entries?: Entry[]; error?: string }) => {
+        .then((payload: { hits?: Entry[]; entries?: Entry[]; error?: string; intro?: string }) => {
           if (cancelled) return
           if (payload.error) setError(payload.error)
+          if (typeof payload.intro === "string") setFetchedIntro(payload.intro)
           setEntries(payload.hits ?? payload.entries ?? [])
         })
         .catch((cause) => {
@@ -102,8 +107,8 @@ export function TerminologyBrowser({
         ))}
       </nav>
 
-      {!searching && section?.intro ? (
-        <p className="max-w-2xl text-sm text-slate-400">{section.intro}</p>
+      {!searching && (section?.intro || fetchedIntro) ? (
+        <p className="max-w-2xl text-sm text-slate-400">{section?.intro || fetchedIntro}</p>
       ) : null}
       {error ? <p className="text-sm text-rose-400">{error}</p> : null}
       {busy ? <p className="font-mono text-xs text-slate-500">loading…</p> : null}
@@ -135,7 +140,7 @@ export function TerminologyBrowser({
         })}
       </ul>
 
-      {!searching ? (
+      {!searching && legacyTerms && legacyTerms.length > 0 ? (
         <section>
           <h2 className="mb-2 text-sm font-bold uppercase tracking-widest text-slate-500">
             Legacy labels and what they became

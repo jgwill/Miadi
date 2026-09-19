@@ -181,7 +181,8 @@ export function scrollLeftForNode(layout: GraphLayout, index: number, viewportWi
  */
 export function scrubIndex(count: number, fraction: number): number {
   if (count <= 0) return -1
-  if (!Number.isFinite(fraction)) return 0
+  if (Number.isNaN(fraction)) return 0
+  // ±Infinity is a finger infinitely far off one end: the clamp puts it on that end.
   return Math.min(count - 1, Math.max(0, Math.floor(fraction * count)))
 }
 

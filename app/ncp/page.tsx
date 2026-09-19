@@ -53,41 +53,7 @@ export default async function NcpIndexPage() {
           </p>
         </header>
 
-        <section className="mb-8 rounded-xl border border-slate-800 bg-slate-900 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Store</p>
-              <p className="mt-1 truncate font-mono text-sm text-slate-300">{resolved.description}</p>
-            </div>
-            <div className="flex items-center gap-3">
-              <CredentialPanel tier={tier} />
-              <span
-              className={`rounded border px-2 py-1 font-mono text-xs ${
-                resolved.writable && writer
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                  : "border-amber-500/30 bg-amber-500/10 text-amber-400"
-              }`}
-            >
-              {!resolved.writable ? "read-only store" : writer ? "writable" : "read-only — no credential"}
-              </span>
-            </div>
-          </div>
-          <p className="mt-2 text-xs text-slate-500">
-            {bundled} bundled stor{bundled === 1 ? "y" : "ies"} in the package · provider{" "}
-            <code className="font-mono text-slate-400">{resolved.store.kind}</code>
-          </p>
-        </section>
-
-        <NewProjectPanel
-          writable={resolved.writable && writer}
-          reason={
-            resolved.writable
-              ? "This browser can read but not write. Use “enable editing” above with the writer token to create or import projects."
-              : `This store is read-only. Set ${resolved.configuredBy} to author.`
-          }
-        />
-
-        <section className="mt-8">
+        <section>
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
             <h2 className="text-xl font-bold text-white">Projects ({rows.length})</h2>
             <Link
@@ -192,6 +158,45 @@ export default async function NcpIndexPage() {
             </div>
           )}
         </section>
+
+        {/* The stories come first: a reader opens the studio to open a story.
+            Where they are kept, and who may write to them, follows the list. */}
+        <div className="mt-10 space-y-4">
+        <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Store</p>
+              <p className="mt-1 truncate font-mono text-sm text-slate-300">{resolved.description}</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <CredentialPanel tier={tier} />
+              <span
+              className={`rounded border px-2 py-1 font-mono text-xs ${
+                resolved.writable && writer
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                  : "border-slate-700 bg-slate-800/60 text-slate-400"
+              }`}
+            >
+              {!resolved.writable ? "read-only store" : writer ? "writable" : "read-only — no credential"}
+              </span>
+            </div>
+          </div>
+          <p className="mt-2 text-xs text-slate-500">
+            {bundled} bundled stor{bundled === 1 ? "y" : "ies"} in the package · provider{" "}
+            <code className="font-mono text-slate-400">{resolved.store.kind}</code>
+          </p>
+        </section>
+
+        <NewProjectPanel
+          writable={resolved.writable && writer}
+          reason={
+            resolved.writable
+              ? "This browser can read but not write. Use “enable editing” above with the writer token to create or import projects."
+              : `This store is read-only. Set ${resolved.configuredBy} to author.`
+          }
+        />
+
+        </div>
 
         <footer className="mt-10 border-t border-slate-800 pt-4 text-xs text-slate-500">
           Built from <code className="font-mono">@miadi/ncp-story-studio</code> — schema, graph, store, agents,

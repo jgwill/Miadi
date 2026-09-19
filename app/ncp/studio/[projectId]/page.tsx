@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { Lock } from "lucide-react"
 import { notFound } from "next/navigation"
 import { validateNcpDocument } from "@miadi/ncp-story-studio/schema"
 import { CredentialPanel } from "../../components/credential-panel"
@@ -22,6 +23,13 @@ export default async function StudioPage({ params }: PageProps) {
   const validation = validateNcpDocument(project.document)
   const writer = await canWrite()
   const tier = await credentialTier()
+  const editable = resolved.writable && !project.read_only && writer
+  const storeState =
+    project.read_only || !resolved.writable
+      ? "read-only store"
+      : writer
+        ? "writable"
+        : "read-only — no writer credential in this browser"
   const readNotes = Array.isArray(project.meta?.read_notes)
     ? (project.meta?.read_notes as string[])
     : []
@@ -43,15 +51,21 @@ export default async function StudioPage({ params }: PageProps) {
             </Link>
             <h1 className="min-w-0 truncate text-base font-bold text-white sm:text-xl">{project.document.story.title}</h1>
           </div>
-          <div className="flex items-center gap-3">
+          {/* On a phone the title takes the row: the credential control lives
+              at the foot of the views sheet, and a lock says read-only here. */}
+          {!editable ? (
+            <span
+              className="flex h-10 w-10 items-center justify-center text-slate-500 sm:hidden"
+              title={storeState}
+              aria-label={storeState}
+            >
+              <Lock className="h-4 w-4" aria-hidden="true" />
+            </span>
+          ) : null}
+          <div className="hidden items-center gap-3 sm:flex">
             <CredentialPanel tier={tier} />
-            <p className="hidden font-mono text-xs text-slate-500 sm:block">
-              {resolved.store.kind} ·{" "}
-              {project.read_only || !resolved.writable
-                ? "read-only store"
-                : writer
-                  ? "writable"
-                  : "read-only — no writer credential in this browser"}
+            <p className="hidden font-mono text-xs text-slate-500 lg:block">
+              {resolved.store.kind} · {storeState}
             </p>
           </div>
         </div>
@@ -61,7 +75,9 @@ export default async function StudioPage({ params }: PageProps) {
         projectId={project.project_id}
         story={project.document.story}
         updatedAt={project.updated_at}
-        editable={resolved.writable && !project.read_only && writer}
+        editable={editable}
+        tier={tier}
+        storeLabel={`${resolved.store.kind} · ${storeState}`}
         initialValidation={validation}
         readNotes={readNotes}
       />

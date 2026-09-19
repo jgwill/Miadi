@@ -72,6 +72,10 @@ Fields this workspace adds beyond the canonical schema are declared, not drifted
 
 ### Two strictness levels
 
+An issue that is about particular elements names them in `elementIds` — two beats sharing a
+sequence are both named, though the issue's path points at the collection — so a surface can take
+the reader to them.
+
 By default the validator checks what a studio needs: identity, referential integrity, enum
 membership, and per-series sequence uniqueness. `{ requireCanonicalFields: true }` adds the canonical
 schema's own `required` lists — which name every field, including `visual`, `audio`, `illustration`
@@ -117,10 +121,17 @@ import { BeatScrubber, StoryGraph } from '@miadi/ncp-story-studio/graph/react'
   `focusedBeatId` without the two chasing each other.
 - **A vertical swipe on the line scrolls the page.** Touch is left to the browser's native pan;
   only a mouse drag is captured.
+- **`centerBeatId`** keeps a beat at the centre apart from the focus ring — pass where the reader
+  is (a scrubber position, a list scrolled by hand) and keep `focusedBeatId` for the beat they
+  chose. The line is put back on that beat when its layout changes (cards ↔ compact).
+- **A tap on a card opens its beat**, as the ring always did; a mouse drag that starts on a card
+  still pans.
 - **`<BeatScrubber>`** is one tick per beat, coloured by its abstraction tone and sized by its
-  appreciation (signposts tallest). A thumb runs along it; `onScrub` fires once per beat crossed
-  and `onScrubEnd` when the thumb lifts. It is a `role="slider"` — arrow keys step, Page Up/Down
-  step ten, Home and End go to the ends.
+  appreciation (signposts tallest). A thumb runs along it; `onScrub` fires at most once a frame as
+  beats are crossed, and once more with the beat the thumb lifted on, then `onScrubEnd`. Holding
+  the thumb still for 300ms switches to fine mode, 12px a beat. The counter under it takes a
+  number. It is a `role="slider"` with a visible focus ring — arrow keys step, Page Up/Down step
+  ten, Home and End go to the ends.
 - The pure geometry behind both is exported from `/graph` for any other surface:
   `nearestNodeIndex(layout, x)`, `scrollLeftForNode(layout, index, viewportWidth)`,
   `scrubIndex(count, fraction)`.

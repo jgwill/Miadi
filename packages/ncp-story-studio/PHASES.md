@@ -20,6 +20,27 @@
 inside Miadi, with the seed projects (Catalyst of Changes and the other four narratives)
 observable there. It is a target, not a stale reference.
 
+## Status — 2026-09-19 (phone round, second pass — 0.7.0 to 0.7.2)
+
+Two independent reviews read the first pass: a code review (9 findings) and a phone UX walk at
+360, 390, 430, 768 and landscape (20 findings, one blocking). What the package took from them:
+
+- **The line and the scrubber cannot disagree.** `centerBeatId` separates where the reader is from
+  the beat they chose; a relaid line (cards ↔ compact) is put back on its beat.
+- **A swipe is reported where it comes to rest**, not beat by beat as it passes; the scroll the
+  graph makes itself is never reported. The scrubber reads the beat from where the thumb lifts.
+- **Fine mode and go-to-number** on the scrubber: ninety beats across a phone is four pixels a
+  beat; a resting thumb gets twelve, and the counter takes "60".
+- **Cards open their beat**; rings are thicker and more opaque; nothing in the graph is under
+  10px; the scrubber has a visible keyboard focus ring.
+- **`ValidationIssue.elementIds`**: a sequence clash names its beats, once per clash.
+- **A crossing costs two beats, not ninety** (0.7.2): beat marks are memoised behind one stable
+  click handler, so the scrubber no longer drags a full re-render of the line behind the thumb.
+  Fine mode reads the pause from event timestamps (0.7.1): a timer fired mid-slide on a busy page.
+- Held for Guillaume: a tone palette where each axis owns a hue family. Three axes currently share
+  purples (opinion, power, transcendence), which a phone cannot tell apart; the prototype's
+  palette is kept until that is decided.
+
 ## Status — 2026-09-19 (phone round)
 
 The studio was built at a desk and read on a phone. On a 390px screen the nine tabs wrapped into

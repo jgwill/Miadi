@@ -40,6 +40,8 @@ const STUDIO_SHEET_CSS = `
   cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent;
 }
 .ncp-sheet-handle:active { cursor: grabbing; }
+.ncp-sheet:focus { outline: none; }
+.ncp-sheet-handle:focus-visible { outline: 2px solid #818cf8; outline-offset: -4px; border-radius: 10px; }
 .ncp-sheet-handle span {
   width: 44px; height: 5px; border-radius: 3px;
   background: linear-gradient(90deg, #6366f1, #a855f7, #ec4899); opacity: .55;
@@ -79,8 +81,10 @@ export function StudioSheet({
         scrimLabel={`Close ${label}`}
         lockClassName="ncp-sheet-open"
         gesture={tall ? undefined : SHORT_SHEET_GESTURE}
+        modal
+        label={label}
       >
-        <div className="ncp-sheet-body" role="dialog" aria-label={label}>
+        <div className="ncp-sheet-body">
           {children}
         </div>
       </DragSheet>

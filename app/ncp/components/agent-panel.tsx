@@ -1,8 +1,9 @@
 "use client"
 
-import { useEffect, useRef, useState, useTransition } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react"
 import { PERSONAS, type MessageSegment } from "@miadi/ncp-story-studio/agents"
 import { askAgent } from "../lib/actions"
+import { CredentialPanel } from "./credential-panel"
 
 interface RosterCard {
   id: string
@@ -28,6 +29,29 @@ const WELCOME: Turn = {
 }
 
 /**
+ * The half-typed question, in a store only the panel subscribes to. Held in
+ * the studio's own state, every keystroke re-rendered the ninety-beat list or
+ * graph behind the chat sheet — over a second per key on a throttled phone.
+ */
+function createDraft() {
+  let value = ""
+  const listeners = new Set<() => void>()
+  return {
+    get: () => value,
+    set: (next: string) => {
+      value = next
+      listeners.forEach((listener) => listener())
+    },
+    subscribe: (listener: () => void) => {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+  }
+}
+
+/**
  * The conversation, held apart from the panel that shows it.
  *
  * On a phone the panel lives in a bottom sheet that unmounts when it closes, and
@@ -37,7 +61,7 @@ const WELCOME: Turn = {
  */
 export function useAgentConversation(projectId: string) {
   const [turns, setTurns] = useState<Turn[]>([WELCOME])
-  const [message, setMessage] = useState("")
+  const [draft] = useState(createDraft)
   const [error, setError] = useState<string | null>(null)
   const [dryRun, setDryRun] = useState(false)
   const [roster, setRoster] = useState<RosterCard[]>([])
@@ -46,18 +70,23 @@ export function useAgentConversation(projectId: string) {
   // The turn runs as a server action, so it carries the same credential the
   // saves carry and the browser never holds a token.
   const send = () => {
-    const text = message.trim()
+    const text = draft.get().trim()
     if (text.length === 0) return
     setError(null)
     const history = turns
       .filter((turn) => turn !== WELCOME)
       .map((turn) => ({ role: turn.role, content: turn.content }))
     setTurns((current) => [...current, { role: "user", content: text }])
-    setMessage("")
+    draft.set("")
     startTransition(async () => {
       const result = await askAgent({ projectId, message: text, history, live: !dryRun })
       if (!result.ok || !result.data) {
-        setError(result.error ?? "The agent could not answer.")
+        const refused = (result.error ?? "").startsWith("Not authorized")
+        setError(
+          refused
+            ? "This browser's credential no longer reaches this store. Enter a reader or writer token to ask."
+            : (result.error ?? "The agent could not answer."),
+        )
         return
       }
       setRoster(result.data.roster ?? [])
@@ -75,7 +104,7 @@ export function useAgentConversation(projectId: string) {
     })
   }
 
-  return { turns, message, setMessage, error, dryRun, setDryRun, roster, busy, send }
+  return { turns, draft, error, dryRun, setDryRun, roster, busy, send }
 }
 
 export type AgentConversation = ReturnType<typeof useAgentConversation>
@@ -83,12 +112,21 @@ export type AgentConversation = ReturnType<typeof useAgentConversation>
 interface Props {
   conversation: AgentConversation
   onOpenElement: (kind: string, id: string) => void
+  /**
+   * What this browser carries. Asking needs at least a reader token; without
+   * one the panel says so and offers the field, instead of letting a question
+   * be typed that the server will refuse. The dry run — the prompt the studio
+   * would send — is an author's tool, so only a writer sees it.
+   */
+  tier: "writer" | "reader" | null
   /** Shown as a Done button in the header, for when the panel is a sheet. */
   onClose?: () => void
 }
 
-export function AgentPanel({ conversation, onOpenElement, onClose }: Props) {
-  const { turns, message, setMessage, error, dryRun, setDryRun, roster, busy, send } = conversation
+export function AgentPanel({ conversation, onOpenElement, onClose, tier }: Props) {
+  const { turns, draft, error, dryRun, setDryRun, roster, busy, send } = conversation
+  const message = useSyncExternalStore(draft.subscribe, draft.get, draft.get)
+  const canAsk = tier !== null
   const transcript = useRef<HTMLDivElement>(null)
 
   // A new turn scrolls the transcript, so an answer is not written below the fold.
@@ -102,15 +140,27 @@ export function AgentPanel({ conversation, onOpenElement, onClose }: Props) {
         <div className="flex items-center justify-between gap-2">
           <p className="font-mono text-xs uppercase tracking-widest text-slate-500">Reading positions</p>
           <span className="flex items-center gap-3">
-            <label className="flex min-h-9 items-center gap-2 font-mono text-xs text-slate-500">
-              <input type="checkbox" checked={dryRun} onChange={(event) => setDryRun(event.target.checked)} />
-              dry run
-            </label>
+            {tier === "writer" ? (
+              <label className="flex min-h-10 cursor-pointer items-center gap-2 font-mono text-xs text-slate-500">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={dryRun}
+                  onChange={(event) => setDryRun(event.target.checked)}
+                  className="peer sr-only"
+                />
+                <span
+                  aria-hidden="true"
+                  className="relative h-5 w-9 rounded-full bg-slate-800 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-slate-400 after:transition-transform after:content-[''] peer-checked:bg-indigo-600 peer-checked:after:translate-x-4 peer-checked:after:bg-white peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400"
+                />
+                dry run
+              </label>
+            ) : null}
             {onClose ? (
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-9 rounded border border-slate-700 px-3 text-xs text-slate-300 hover:border-slate-600"
+                className="min-h-10 rounded border border-slate-700 px-4 text-xs text-slate-300 hover:border-slate-600"
               >
                 Done
               </button>
@@ -191,11 +241,20 @@ export function AgentPanel({ conversation, onOpenElement, onClose }: Props) {
         ) : null}
       </div>
 
+      {!canAsk ? (
+        <div className="space-y-3 border-t border-slate-800 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <p className="text-sm leading-relaxed text-slate-300">
+            Asking needs a reader token for this store. Enter one here and the reading positions will answer;
+            a writer token also lets you edit.
+          </p>
+          <CredentialPanel tier={tier} startOpen />
+        </div>
+      ) : (
       <div className="border-t border-slate-800 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <textarea
           rows={2}
           value={message}
-          onChange={(event) => setMessage(event.target.value)}
+          onChange={(event) => draft.set(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey) {
               event.preventDefault()
@@ -211,9 +270,10 @@ export function AgentPanel({ conversation, onOpenElement, onClose }: Props) {
           disabled={busy || message.trim().length === 0}
           className="mt-2 min-h-10 w-full rounded bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-40"
         >
-          {busy ? "Reading…" : dryRun ? "Show the prompt" : "Ask"}
+          {busy ? "Reading…" : dryRun && tier === "writer" ? "Show the prompt" : "Ask"}
         </button>
       </div>
+      )}
     </div>
   )
 }

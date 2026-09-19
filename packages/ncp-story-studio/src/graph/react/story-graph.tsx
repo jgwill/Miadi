@@ -35,6 +35,14 @@ export interface StoryGraphProps {
    */
   followFocus?: boolean
   /**
+   * The beat to keep at the centre, when a host tracks it apart from the focus
+   * — where the reader is (a scrubber, a list scrolled by hand) rather than the
+   * beat they chose. Defaults to `focusedBeatId`; the ring always marks the
+   * focus. Without it, a host whose reader moved without choosing would show
+   * one beat in the line and name another beside it.
+   */
+  centerBeatId?: string | null
+  /**
    * Snap the line so a swipe comes to rest with one beat centred. Meant for
    * touch, where the line is a carousel; a mouse drag suspends it while held.
    */
@@ -79,6 +87,7 @@ export function StoryGraph({
   className,
   emptyMessage = 'This narrative has no storybeats yet.',
   followFocus = true,
+  centerBeatId,
   snap = false,
   onCenteredBeatChange,
 }: StoryGraphProps): React.ReactElement {
@@ -111,64 +120,107 @@ export function StoryGraph({
 
   const scroller = React.useRef<HTMLDivElement>(null)
   const drag = React.useRef<{ pointerId: number; startX: number; startY: number; scrollLeft: number } | null>(null)
+  // A card is the largest thing on the line, so a press on it opens its beat —
+  // unless the press became a drag. Recorded at the press, because a mouse
+  // drag captures the pointer and its click then lands on the scroller.
+  const pressedCard = React.useRef<string | null>(null)
+  const dragMoved = React.useRef(false)
+  // One stable click handler for every beat, reading the host's latest through
+  // a ref: a host passing a fresh arrow each render would otherwise re-render
+  // all ninety marks on every focus change, which on a phone is the scrubber
+  // falling behind the thumb.
+  const clickRef = React.useRef(onBeatClick)
+  React.useEffect(() => {
+    clickRef.current = onBeatClick
+  }, [onBeatClick])
+  const handleBeatClick = React.useCallback((beatId: string) => clickRef.current?.(beatId), [])
+  const interactive = typeof onBeatClick === 'function'
   const [dragging, setDragging] = React.useState(false)
   // The beat last reported (or scrolled to) as centred. The focus effect skips
   // a focus that is already centred, which is what lets a host wire
   // `onCenteredBeatChange` straight back into `focusedBeatId`.
   const centered = React.useRef<string | null>(null)
-  // Where a scroll this component started is headed. While it is in flight the
-  // beats it passes are not reported: they are on the way, not chosen.
-  const heading = React.useRef<{ left: number; until: number } | null>(null)
-  const frame = React.useRef(0)
+  // Set while a scroll this component started is in flight. The beats it
+  // passes are on the way, not chosen, and where it comes to rest is the beat
+  // the host already asked for — so a scroll that ends with this set is not
+  // reported at all.
+  const heading = React.useRef(false)
+  const settleTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const firstFollow = React.useRef(true)
+  const laidOut = React.useRef<GraphLayout | null>(null)
+  const target = centerBeatId !== undefined ? centerBeatId : focusedBeatId
 
-  React.useEffect(() => () => cancelAnimationFrame(frame.current), [])
+  React.useEffect(() => () => clearTimeout(settleTimer.current), [])
 
   React.useEffect(() => {
     const element = scroller.current
-    if (!followFocus || !focusedBeatId || !element) return
-    if (focusedBeatId === centered.current) {
+    // A new layout (cards to compact, say) moves every beat: the one at the
+    // centre has to be put back there, even though it has not changed.
+    const relaid = laidOut.current !== null && laidOut.current !== layout
+    laidOut.current = layout
+    if (!followFocus || !target || !element) return
+    if (target === centered.current && !relaid) {
       firstFollow.current = false
       return
     }
-    const index = layout.nodes.findIndex((node) => node.id === focusedBeatId)
+    const index = layout.nodes.findIndex((node) => node.id === target)
     if (index < 0) return
     const left = scrollLeftForNode(layout, index, element.clientWidth)
     const instant =
       firstFollow.current ||
+      relaid ||
       (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
     firstFollow.current = false
-    centered.current = focusedBeatId
-    heading.current = { left, until: Date.now() + 1200 }
+    centered.current = target
+    if (Math.abs(element.scrollLeft - left) < 1) return
+    heading.current = true
     element.scrollTo({ left, behavior: instant ? 'auto' : 'smooth' })
-  }, [focusedBeatId, followFocus, layout])
+  }, [target, followFocus, layout])
+
+  // A scroll is reported when it comes to rest, not on every frame: the beats a
+  // swipe passes over are not where the reader is. `scrollend` says so at once
+  // where the browser has it; the timer is the fallback, and on a browser with
+  // both, whichever fires first settles it and the other finds nothing to do.
+  const settle = () => {
+    clearTimeout(settleTimer.current)
+    settleTimer.current = undefined
+    const element = scroller.current
+    if (!element) return
+    // Arriving is not choosing either: a scroll clamped at either end of the
+    // line can come to rest with a neighbour nearer the centre than the beat
+    // it was sent to, and reporting that would move the focus off the beat
+    // the reader just picked.
+    if (heading.current) {
+      heading.current = false
+      return
+    }
+    if (!onCenteredBeatChange) return
+    const node = layout.nodes[nearestNodeIndex(layout, element.scrollLeft + element.clientWidth / 2)]
+    if (!node || node.id === centered.current) return
+    centered.current = node.id
+    onCenteredBeatChange(node.id)
+  }
 
   const onScroll = () => {
-    if (!onCenteredBeatChange || frame.current) return
-    frame.current = requestAnimationFrame(() => {
-      frame.current = 0
-      const element = scroller.current
-      if (!element) return
-      // Arriving is not choosing either: a scroll clamped at either end of the
-      // line can come to rest with a neighbour nearer the centre than the beat
-      // it was sent to, and reporting that would move the focus off the beat
-      // the reader just picked.
-      const target = heading.current
-      if (target) {
-        if (Math.abs(element.scrollLeft - target.left) <= 2 || Date.now() >= target.until) heading.current = null
-        return
-      }
-      const node = layout.nodes[nearestNodeIndex(layout, element.scrollLeft + element.clientWidth / 2)]
-      if (!node || node.id === centered.current) return
-      centered.current = node.id
-      onCenteredBeatChange(node.id)
-    })
+    clearTimeout(settleTimer.current)
+    settleTimer.current = setTimeout(settle, 140)
   }
 
-  // A reader's own gesture cancels any scroll this component was making.
+  // A reader's own gesture takes over from any scroll this component was
+  // making, so where that gesture comes to rest is reported.
   const takeOver = () => {
-    heading.current = null
+    heading.current = false
   }
+
+  React.useEffect(() => {
+    const element = scroller.current
+    if (!element || !('onscrollend' in element)) return
+    const onScrollEnd = () => {
+      if (settleTimer.current !== undefined) settle()
+    }
+    element.addEventListener('scrollend', onScrollEnd)
+    return () => element.removeEventListener('scrollend', onScrollEnd)
+  })
 
   // Dragging the empty space moves the line with a mouse. Touch is left to the
   // browser, which pans natively and lets a vertical swipe scroll the page — a
@@ -176,6 +228,9 @@ export function StoryGraph({
   // A beat is a button, so a press that starts on one is left alone.
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     takeOver()
+    pressedCard.current =
+      (event.target as HTMLElement).closest('[data-ncp-card]')?.getAttribute('data-ncp-card') ?? null
+    dragMoved.current = false
     if (!scroller.current || event.pointerType === 'touch') return
     if ((event.target as HTMLElement).closest('button, a, input, select, textarea')) return
     drag.current = {
@@ -191,7 +246,14 @@ export function StoryGraph({
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const state = drag.current
     if (!state || !scroller.current || state.pointerId !== event.pointerId) return
+    if (Math.abs(event.clientX - state.startX) > 5) dragMoved.current = true
     scroller.current.scrollLeft = state.scrollLeft - (event.clientX - state.startX)
+  }
+
+  const onCardClick = () => {
+    const beatId = pressedCard.current
+    pressedCard.current = null
+    if (beatId && !dragMoved.current) onBeatClick?.(beatId)
   }
 
   const endDrag = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -242,7 +304,11 @@ export function StoryGraph({
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
-        onPointerCancel={endDrag}
+        onPointerCancel={(event) => {
+          pressedCard.current = null
+          endDrag(event)
+        }}
+        onClick={onCardClick}
         onKeyDown={onKeyDown}
         onScroll={onScroll}
         onWheel={takeOver}
@@ -332,7 +398,7 @@ export function StoryGraph({
               focused={focusedBeatId === node.id}
               cards={cards}
               perspective={perspectiveName(node.id)}
-              onClick={onBeatClick}
+              onClick={interactive ? handleBeatClick : undefined}
             />
           ))}
 
@@ -391,7 +457,16 @@ interface BeatMarkProps {
   onClick?: (beatId: string) => void
 }
 
-function BeatMark({ node, focused, cards, perspective, onClick }: BeatMarkProps): React.ReactElement {
+// Memoised: a focus change touches two marks, not ninety. Every prop is stable
+// between renders unless its beat changed — `node` comes from the layout memo,
+// `onClick` is the graph's own stable handler.
+const BeatMark = React.memo(function BeatMark({
+  node,
+  focused,
+  cards,
+  perspective,
+  onClick,
+}: BeatMarkProps): React.ReactElement {
   const interactive = typeof onClick === 'function'
   const ringColors = node.ringColors
   const diameter = node.ringRadii[2] * 2 + 16
@@ -404,8 +479,10 @@ function BeatMark({ node, focused, cards, perspective, onClick }: BeatMarkProps)
     >
       {cards ? (
         <article
+          data-ncp-card={interactive ? node.id : undefined}
           title={[node.summary ?? node.title, node.illustration].filter(Boolean).join('\n\n')}
           style={{
+            cursor: interactive ? 'pointer' : undefined,
             position: 'absolute',
             left: '50%',
             bottom: 52,
@@ -491,9 +568,9 @@ function BeatMark({ node, focused, cards, perspective, onClick }: BeatMarkProps)
             r="44"
             fill="none"
             stroke={ringColors.temporal}
-            strokeWidth="2"
+            strokeWidth="3"
             strokeDasharray="20 40"
-            opacity={node.hasTones ? 0.5 : 0.2}
+            opacity={node.hasTones ? 0.8 : 0.2}
           />
           <circle
             data-ncp-ring="middle"
@@ -502,9 +579,9 @@ function BeatMark({ node, focused, cards, perspective, onClick }: BeatMarkProps)
             r="36"
             fill="none"
             stroke={ringColors.spatial}
-            strokeWidth="2"
+            strokeWidth="3"
             strokeDasharray="40 20"
-            opacity={node.hasTones ? 0.6 : 0.2}
+            opacity={node.hasTones ? 0.85 : 0.2}
           />
           <circle
             cx="50"
@@ -578,7 +655,7 @@ function BeatMark({ node, focused, cards, perspective, onClick }: BeatMarkProps)
                 key={axis}
                 title={`${axis}: ${node.tones?.[axis] ?? 'unset'}`}
                 style={{
-                  fontSize: 9,
+                  fontSize: 10,
                   fontWeight: 700,
                   lineHeight: '14px',
                   width: 14,
@@ -639,7 +716,7 @@ function BeatMark({ node, focused, cards, perspective, onClick }: BeatMarkProps)
                     <span
                       style={{
                         display: 'block',
-                        fontSize: 9,
+                        fontSize: 10,
                         textTransform: 'uppercase',
                         letterSpacing: '0.1em',
                         color: '#64748b',
@@ -666,4 +743,4 @@ function BeatMark({ node, focused, cards, perspective, onClick }: BeatMarkProps)
       ) : null}
     </div>
   )
-}
+})

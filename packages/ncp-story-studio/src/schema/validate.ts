@@ -42,6 +42,12 @@ export interface ValidationIssue {
   message: string
   expected?: readonly string[]
   received?: unknown
+  /**
+   * The ids of the elements the issue is about, when the path alone cannot say
+   * — two beats sharing a sequence are both named here, though the path points
+   * at the collection that holds them. A reader can then be taken to them.
+   */
+  elementIds?: readonly string[]
 }
 
 export interface ValidationCounts {
@@ -346,6 +352,8 @@ function validateNarrative(raw: unknown, path: string, c: Collector): void {
   // its own signposts 1..4 and its own progressions 1..n. Uniqueness is checked
   // per perspective scope and per appreciation, which is what a series is.
   const sequencesByScope = new Map<string, number[]>()
+  // Which beats hold each sequence in each series, so a clash can name them.
+  const beatIdsByScopeSequence = new Map<string, string[]>()
   storybeats.forEach((raw, index) => {
     const at = `${path}.subtext.storybeats[${index}]`
     if (typeof raw !== 'object' || raw === null) {
@@ -400,6 +408,11 @@ function validateNarrative(raw: unknown, path: string, c: Collector): void {
       const list = sequencesByScope.get(key) ?? []
       list.push(sequence)
       sequencesByScope.set(key, list)
+      if (typeof beat['id'] === 'string') {
+        const holders = beatIdsByScopeSequence.get(`${key}#${sequence}`) ?? []
+        holders.push(beat['id'] as string)
+        beatIdsByScopeSequence.set(`${key}#${sequence}`, holders)
+      }
     }
 
     const tones = beat['tones']
@@ -434,12 +447,18 @@ function validateNarrative(raw: unknown, path: string, c: Collector): void {
       perspectiveScope === 'unscoped'
         ? `the \`${series}\` series with no perspective`
         : `the \`${series}\` series of perspective \`${perspectiveScope}\``
+    const reported = new Set<number>()
     for (const sequence of sequences) {
-      if (seen.has(sequence)) {
+      if (seen.has(sequence) && !reported.has(sequence)) {
+        reported.add(sequence)
+        const holders = beatIdsByScopeSequence.get(`${scope}#${sequence}`) ?? []
         c.error(
           `${path}.subtext.storybeats`,
           'duplicate_sequence',
-          `Sequence ${sequence} is used twice within ${scopeLabel}; beat order is ambiguous there.`,
+          holders.length > 2
+            ? `Sequence ${sequence} is used ${holders.length} times within ${scopeLabel}; beat order is ambiguous there.`
+            : `Sequence ${sequence} is used twice within ${scopeLabel}; beat order is ambiguous there.`,
+          holders.length > 0 ? { elementIds: holders } : undefined,
         )
       }
       seen.add(sequence)

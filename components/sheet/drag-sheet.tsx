@@ -49,6 +49,26 @@ export interface DragSheetProps {
   gesture?: Partial<SheetGestureConfig>
   /** How long the exit ride lasts. Keep it in step with the surface's CSS. */
   exitMs?: number
+  /**
+   * Behave as a modal dialog: the surface is announced as one, focus moves
+   * into it on open and back to where it came from on close, Tab and
+   * Shift+Tab stay inside it, and Escape closes it with the exit ride. Off by
+   * default because not every DragSheet is modal — the tide cockpit's is a
+   * column beside the pane list on a wide screen, and trapping focus there
+   * would lock the rest of the cockpit.
+   */
+  modal?: boolean
+  /** The dialog's accessible name when `modal`. */
+  label?: string
+}
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+function focusablesIn(root: HTMLElement): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+    (node) => node.offsetParent !== null || node === document.activeElement,
+  )
 }
 
 export function DragSheet({
@@ -65,6 +85,8 @@ export function DragSheet({
   lockClassName = "sheet-open",
   gesture,
   exitMs,
+  modal = false,
+  label,
 }: DragSheetProps) {
   const { sheetRef, scrimRef, handleProps, dismiss } = useDragDismiss({
     onClose,
@@ -83,6 +105,46 @@ export function DragSheet({
     return () => root.classList.remove(lockClassName)
   }, [lockClassName])
 
+  // The modal contract. Focus lands on the surface itself, so a screen reader
+  // announces the dialog by name before anything inside it; Tab then reaches
+  // the first control. On close it goes back to whatever opened the sheet.
+  useEffect(() => {
+    if (!modal) return
+    const sheet = sheetRef.current
+    if (!sheet) return
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    sheet.focus({ preventScroll: true })
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault()
+        dismiss()
+        return
+      }
+      if (event.key !== "Tab") return
+      const inside = focusablesIn(sheet)
+      const first = inside[0]
+      const last = inside[inside.length - 1]
+      if (!first || !last) {
+        event.preventDefault()
+        return
+      }
+      const active = document.activeElement
+      const outside = !sheet.contains(active)
+      if (event.shiftKey && (active === first || active === sheet || outside)) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && (active === last || outside)) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    document.addEventListener("keydown", onKeyDown)
+    return () => {
+      document.removeEventListener("keydown", onKeyDown)
+      if (opener?.isConnected) opener.focus({ preventScroll: true })
+    }
+  }, [modal, dismiss, sheetRef])
+
   return (
     <>
       <button
@@ -91,7 +153,11 @@ export function DragSheet({
         aria-label={scrimLabel}
         onClick={dismiss}
       />
-      <div ref={node => { sheetRef.current = node }} className={className}>
+      <div
+        ref={node => { sheetRef.current = node }}
+        className={className}
+        {...(modal ? { role: "dialog", "aria-modal": true, "aria-label": label, tabIndex: -1 } : {})}
+      >
         {showHandle && (
           <button className={handleClassName} aria-label={handleLabel} {...handleProps}>
             <span className={handleBarClassName} />

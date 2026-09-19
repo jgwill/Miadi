@@ -16,7 +16,10 @@ export interface BeatScrubberProps {
   narrative: Narrative
   /** The beat the strip marks as current. */
   currentBeatId?: string | null
-  /** Called as the finger crosses each beat, and on a tap or a key press. */
+  /**
+   * Called as the finger crosses beats — at most once a frame — and once more
+   * with the beat it lifted on; also on a tap or a key press.
+   */
   onScrub: (beatId: string) => void
   /** Called once when the finger lifts, with the beat it lifted on. */
   onScrubEnd?: (beatId: string) => void
@@ -30,12 +33,28 @@ export interface BeatScrubberProps {
   style?: React.CSSProperties
 }
 
+/** Pixels of thumb travel per beat once the thumb has held still (fine mode). */
+const FINE_PX = 12
+/** How long a thumb has to rest before the strip slows down under it. */
+const FINE_HOLD_MS = 300
+
 /** Signposts stand tallest: they are the four posts the rest hang between. */
 const TICK_HEIGHT: Record<string, number> = {
   signpost: 1,
   progression: 0.72,
   event: 0.5,
 }
+
+/**
+ * A pointer press shows no ring; a keyboard arrival does. The strip is the only
+ * thing that says where focus is when a keyboard reaches it, so the ring is not
+ * optional (WCAG 2.4.7) — and it lives in a stylesheet because an inline
+ * `outline` cannot be conditioned on `:focus-visible`.
+ */
+const SCRUBBER_CSS = `
+[data-ncp-scrubber] [role="slider"]:focus { outline: none; }
+[data-ncp-scrubber] [role="slider"]:focus-visible { outline: 2px solid #818cf8; outline-offset: 4px; border-radius: 6px; }
+`
 
 function tickHeight(node: GraphNode): number {
   return TICK_HEIGHT[node.appreciation] ?? 0.4
@@ -60,6 +79,25 @@ export function BeatScrubber({
   // finger is a thumb nobody trusts.
   const [held, setHeld] = React.useState<number | null>(null)
   const pointer = React.useRef<number | null>(null)
+  // The host hears one crossing per frame, not one per pointer event: a host
+  // that re-renders a ninety-beat line on each crossing would otherwise fall
+  // behind the thumb, and the browser starts coalescing the moves it cannot
+  // deliver in time.
+  const pendingScrub = React.useRef<string | null>(null)
+  const frame = React.useRef(0)
+  // Ninety beats across a phone is four pixels a beat, finer than a thumb.
+  // Holding still for a moment switches to FINE_PX a beat around where the
+  // thumb rests, so the last few beats are a slow slide instead of a guess.
+  //
+  // The pause is read from the events' own timestamps, not from a timer: on a
+  // page busy re-rendering after each crossing, a timer can fire between two
+  // queued moves of a fast slide and slow it down mid-stroke.
+  const [fine, setFine] = React.useState(false)
+  const fineAnchor = React.useRef<{ x: number; index: number } | null>(null)
+  const lastMove = React.useRef<{ x: number; t: number; index: number } | null>(null)
+  // The counter under the strip takes a number: "60" is quicker than a slide.
+  const [typing, setTyping] = React.useState<string | null>(null)
+  React.useEffect(() => () => cancelAnimationFrame(frame.current), [])
 
   const hostIndex = React.useMemo(() => {
     const index = nodes.findIndex((node) => node.id === currentBeatId)
@@ -71,9 +109,29 @@ export function BeatScrubber({
   if (nodes.length === 0 || !current) return null
 
   const indexAt = (clientX: number): number => {
+    const anchor = fineAnchor.current
+    if (anchor) {
+      const next = anchor.index + Math.round((clientX - anchor.x) / FINE_PX)
+      return Math.min(nodes.length - 1, Math.max(0, next))
+    }
     const rect = strip.current?.getBoundingClientRect()
     if (!rect || rect.width === 0) return index
     return scrubIndex(nodes.length, (clientX - rect.left) / rect.width)
+  }
+
+  /** A thumb that rested before this event slides finely from where it rested. */
+  const noteMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const last = lastMove.current
+    if (!fineAnchor.current && last && event.timeStamp - last.t >= FINE_HOLD_MS) {
+      fineAnchor.current = { x: last.x, index: last.index }
+      setFine(true)
+    }
+  }
+
+  const endFine = () => {
+    lastMove.current = null
+    fineAnchor.current = null
+    setFine(false)
   }
 
   // A key press is a whole gesture: it crosses one beat and lifts at once.
@@ -84,31 +142,57 @@ export function BeatScrubber({
     onScrubEnd?.(node.id)
   }
 
+  const scrubSoon = (beatId: string) => {
+    pendingScrub.current = beatId
+    if (frame.current) return
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0
+      const next = pendingScrub.current
+      pendingScrub.current = null
+      if (next) onScrub(next)
+    })
+  }
+
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return
     event.currentTarget.setPointerCapture(event.pointerId)
     pointer.current = event.pointerId
+    endFine()
     const next = indexAt(event.clientX)
     setHeld(next)
+    lastMove.current = { x: event.clientX, t: event.timeStamp, index: next }
     const node = nodes[next]
-    if (node) onScrub(node.id)
+    if (node) scrubSoon(node.id)
   }
 
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     if (pointer.current !== event.pointerId) return
+    // A move of a pixel or two is a thumb resting, not travelling.
+    const last = lastMove.current
+    if (last && Math.abs(event.clientX - last.x) < 3 && !fineAnchor.current) return
+    noteMove(event)
     const next = indexAt(event.clientX)
+    lastMove.current = { x: event.clientX, t: event.timeStamp, index: next }
     if (next === held) return
     setHeld(next)
     const node = nodes[next]
-    if (node) onScrub(node.id)
+    if (node) scrubSoon(node.id)
   }
 
+  // The beat is where the finger lifted, read from the lift itself: the last
+  // move the page managed to process can be several beats behind it.
   const release = (event: React.PointerEvent<HTMLDivElement>) => {
     if (pointer.current !== event.pointerId) return
     pointer.current = null
-    const node = nodes[held ?? index]
+    cancelAnimationFrame(frame.current)
+    frame.current = 0
+    pendingScrub.current = null
+    const node = nodes[event.type === 'pointercancel' ? (held ?? index) : indexAt(event.clientX)]
+    endFine()
     setHeld(null)
-    if (node) onScrubEnd?.(node.id)
+    if (!node) return
+    onScrub(node.id)
+    onScrubEnd?.(node.id)
   }
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -129,11 +213,18 @@ export function BeatScrubber({
     step(next)
   }
 
+  const commitTyped = () => {
+    const wanted = Number.parseInt(typing ?? '', 10)
+    setTyping(null)
+    if (Number.isInteger(wanted)) step(wanted - 1)
+  }
+
   const thumbLeft = `${((index + 0.5) / nodes.length) * 100}%`
   const title = current.summary ?? current.title
 
   return (
     <div className={className} data-ncp-scrubber="" style={{ userSelect: 'none', ...style }}>
+      <style>{SCRUBBER_CSS}</style>
       <div
         ref={strip}
         role="slider"
@@ -159,7 +250,6 @@ export function BeatScrubber({
           // The strip is the gesture: the browser must not scroll the page
           // sideways, or pull it to refresh, out from under a thumb on it.
           touchAction: 'none',
-          outline: 'none',
           WebkitTapHighlightColor: 'transparent',
         }}
       >
@@ -190,18 +280,19 @@ export function BeatScrubber({
             left: thumbLeft,
             top: -3,
             bottom: -3,
-            width: 3,
+            width: fine ? 5 : 3,
             transform: 'translateX(-50%)',
             borderRadius: 3,
             background: '#ffd700',
-            boxShadow: '0 0 0 2px rgba(2, 6, 23, 0.9), 0 0 10px rgba(255, 215, 0, 0.45)',
+            boxShadow: fine
+              ? '0 0 0 2px rgba(2, 6, 23, 0.9), 0 0 16px rgba(255, 215, 0, 0.8)'
+              : '0 0 0 2px rgba(2, 6, 23, 0.9), 0 0 10px rgba(255, 215, 0, 0.45)',
             pointerEvents: 'none',
           }}
         />
       </div>
       {caption ? (
         <p
-          aria-hidden="true"
           style={{
             margin: '6px 0 0',
             display: 'flex',
@@ -213,22 +304,85 @@ export function BeatScrubber({
             minWidth: 0,
           }}
         >
-          <span style={{ fontFamily: 'ui-monospace, monospace', color: '#e2e8f0', flexShrink: 0 }}>
-            {index + 1}/{nodes.length}
-          </span>
+          {typing !== null ? (
+            <input
+              autoFocus
+              inputMode="numeric"
+              enterKeyHint="go"
+              aria-label={`Go to beat number, 1 to ${nodes.length}`}
+              value={typing}
+              onChange={(event) => setTyping(event.target.value.replace(/[^0-9]/g, '').slice(0, 4))}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  commitTyped()
+                } else if (event.key === 'Escape') {
+                  event.preventDefault()
+                  setTyping(null)
+                }
+              }}
+              onBlur={() => setTyping(null)}
+              style={{
+                width: '3.5em',
+                fontFamily: 'ui-monospace, monospace',
+                // 16px, or iOS zooms the page into the field.
+                fontSize: 16,
+                lineHeight: 1.2,
+                color: '#e2e8f0',
+                background: '#020617',
+                border: '1px solid #6366f1',
+                borderRadius: 6,
+                padding: '2px 6px',
+                flexShrink: 0,
+              }}
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setTyping(String(index + 1))}
+              aria-label={`Beat ${index + 1} of ${nodes.length}. Go to a beat by number`}
+              title="Go to a beat by number"
+              style={{
+                fontFamily: 'ui-monospace, monospace',
+                fontSize: 11,
+                color: '#e2e8f0',
+                background: 'transparent',
+                border: '1px dashed #334155',
+                borderRadius: 6,
+                padding: '2px 6px',
+                margin: '-3px 0',
+                cursor: 'text',
+                flexShrink: 0,
+              }}
+            >
+              {index + 1}/{nodes.length}
+            </button>
+          )}
+          {fine ? (
+            <span
+              aria-hidden="true"
+              style={{ fontFamily: 'ui-monospace, monospace', fontSize: 10, color: '#ffd700', flexShrink: 0 }}
+            >
+              fine
+            </span>
+          ) : null}
           <span
+            aria-hidden="true"
             style={{
               fontFamily: 'ui-monospace, monospace',
               textTransform: 'uppercase',
               letterSpacing: '0.08em',
-              fontSize: 9,
+              fontSize: 10,
               color: '#818cf8',
               flexShrink: 0,
             }}
           >
             {current.appreciation} {current.sequence}
           </span>
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+          <span
+            aria-hidden="true"
+            style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}
+          >
             {title}
           </span>
         </p>

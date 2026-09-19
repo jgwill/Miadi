@@ -11,9 +11,16 @@ import { useState, useTransition } from "react"
  * HTML and never readable from script — which is why this is a form rather than
  * a value baked into the page at render time.
  */
-export function CredentialPanel({ tier }: { tier: "writer" | "reader" | null }) {
+export function CredentialPanel({
+  tier,
+  startOpen = false,
+}: {
+  tier: "writer" | "reader" | null
+  /** Show the token field at once, where entering a token is the point. */
+  startOpen?: boolean
+}) {
   const router = useRouter()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(startOpen)
   const [token, setToken] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
@@ -73,7 +80,7 @@ export function CredentialPanel({ tier }: { tier: "writer" | "reader" | null }) 
                 void submit()
               }
             }}
-            placeholder="writer token"
+            placeholder={startOpen ? "reader or writer token" : "writer token"}
             className="min-h-10 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-base text-slate-200 outline-none focus:border-indigo-500 sm:min-h-0 sm:w-56 sm:text-xs"
           />
           <button
@@ -82,11 +89,13 @@ export function CredentialPanel({ tier }: { tier: "writer" | "reader" | null }) 
             disabled={pending || token.trim().length === 0}
             className="min-h-10 rounded bg-indigo-600 px-3 py-1 text-white hover:bg-indigo-500 disabled:opacity-50 sm:min-h-0 sm:px-2"
           >
-            Enable editing
+            {startOpen ? "Use this token" : "Enable editing"}
           </button>
-          <button type="button" onClick={() => setOpen(false)} className="min-h-10 px-2 text-slate-500 hover:text-slate-300 sm:min-h-0">
-            cancel
-          </button>
+          {startOpen ? null : (
+            <button type="button" onClick={() => setOpen(false)} className="min-h-10 px-2 text-slate-500 hover:text-slate-300 sm:min-h-0">
+              cancel
+            </button>
+          )}
         </div>
       ) : (
         <button

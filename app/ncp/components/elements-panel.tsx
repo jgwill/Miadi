@@ -44,6 +44,17 @@ const SINGULAR: Record<Collection, string> = {
   storypoints: "storypoint",
 }
 
+/**
+ * A hue of its own for each player, from its id, so three players who share an
+ * initial are still three faces — The Critique Circle, The Journal and Tushell
+ * were three identical grey "T"s.
+ */
+function avatarHue(id: string): number {
+  let hash = 0
+  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
+  return hash % 360
+}
+
 /** The perspectives an element answers to, named rather than referenced by id. */
 function perspectiveNames(narrative: Narrative, element: { perspectives?: { perspective_id: string }[] }): string[] {
   return (element.perspectives ?? []).map((ref) => {
@@ -106,7 +117,7 @@ export function ElementsPanel({
       key={id}
       className={`group relative overflow-hidden rounded-xl border border-slate-800 bg-slate-900 p-4 transition-all hover:border-indigo-500/40 sm:p-5 ${className}`}
     >
-      <span className="absolute left-0 top-0 h-full w-1 bg-gradient-to-b from-indigo-500 to-purple-500 opacity-0 transition-opacity group-hover:opacity-100" />
+      <span className="absolute left-0 top-0 h-full w-1 bg-gradient-to-b from-indigo-500 to-purple-500 opacity-0 transition-opacity group-hover:opacity-100 [@media(hover:none)]:opacity-60" />
       {children}
       {header(id)}
     </div>
@@ -241,8 +252,16 @@ export function ElementsPanel({
                 </div>
               ) : (
                 <div className="flex gap-4">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-slate-700 bg-slate-800 text-lg">
-                    {item.name.slice(0, 1).toUpperCase()}
+                  <span
+                    aria-hidden="true"
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border text-lg font-semibold"
+                    style={{
+                      background: `hsl(${avatarHue(item.id)} 45% 18%)`,
+                      borderColor: `hsl(${avatarHue(item.id)} 55% 38%)`,
+                      color: `hsl(${avatarHue(item.id)} 85% 80%)`,
+                    }}
+                  >
+                    {(item.name || "?").slice(0, 1).toUpperCase()}
                   </span>
                   <div className="min-w-0">
                     <h4 className="font-bold text-slate-200">{item.name}</h4>
@@ -340,11 +359,16 @@ export function ElementsPanel({
               ) : (
                 <>
                   <div className="mb-3 flex items-start justify-between gap-3">
-                    <div>
-                      <Eyebrow>{(item.dynamic ?? item.custom_dynamic ?? "dynamic").replace(/_/g, " ")}</Eyebrow>
-                      <h4 className="mt-1 font-bold leading-tight text-slate-200">
-                        {item.summary ?? item.custom_dynamic ?? item.id}
+                    {/* The kind is what a dynamic is; the summary is what it says
+                        about this story. Headed the other way round, a three-line
+                        sentence in bold sat over a 10px name. */}
+                    <div className="min-w-0">
+                      <h4 className="font-bold capitalize leading-tight text-slate-100">
+                        {(item.dynamic ?? item.custom_dynamic ?? "dynamic").replace(/_/g, " ")}
                       </h4>
+                      {item.summary ? (
+                        <p className="mt-1 text-sm leading-snug text-slate-300">{item.summary}</p>
+                      ) : null}
                     </div>
                     {item.vector ? <Chip tone="indigo">{item.vector}</Chip> : null}
                   </div>

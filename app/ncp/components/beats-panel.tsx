@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Rows3, Search, X } from "lucide-react"
+import { LayoutList, Plus, Rows3, Search, SlidersHorizontal, X } from "lucide-react"
 import {
   STORYBEAT_APPRECIATIONS,
   TONE_ABSTRACTION,
@@ -50,12 +50,79 @@ type Layout = "cards" | "outline"
 /** A per-browser preference, so a reader who chose the outline keeps it. */
 const LAYOUT_KEY = "ncp.beats.layout"
 
-function readLayout(): Layout {
+/**
+ * The layout this browser chose, or — until it chooses — the one that fits: on
+ * a touch screen a story longer than two dozen beats opens as the outline,
+ * eight beats a screen instead of one; everywhere else it opens as cards.
+ */
+function readLayout(beatCount: number): Layout {
   try {
-    return window.localStorage.getItem(LAYOUT_KEY) === "outline" ? "outline" : "cards"
+    const stored = window.localStorage.getItem(LAYOUT_KEY)
+    if (stored === "outline" || stored === "cards") return stored
   } catch {
-    return "cards"
+    // Storage refused: fall through to the fitting default.
   }
+  return beatCount > 24 && window.matchMedia("(pointer: coarse)").matches ? "outline" : "cards"
+}
+
+/**
+ * The words a search found, marked where they stand, so a reader sees why a
+ * beat matched instead of reading every card to find out.
+ */
+function Marked({ text, needle }: { text: string; needle: string }) {
+  if (needle.length === 0) return <>{text}</>
+  const lower = text.toLowerCase()
+  const parts: React.ReactNode[] = []
+  let from = 0
+  let at = lower.indexOf(needle)
+  while (at !== -1) {
+    if (at > from) parts.push(text.slice(from, at))
+    parts.push(
+      <mark key={at} className="rounded-sm bg-indigo-500/35 px-0.5 text-indigo-50">
+        {text.slice(at, at + needle.length)}
+      </mark>,
+    )
+    from = at + needle.length
+    at = lower.indexOf(needle, from)
+  }
+  if (from < text.length) parts.push(text.slice(from))
+  return <>{parts}</>
+}
+
+/**
+ * Where a search matched, when it was not in the title: an outline row shows
+ * only the title, and a row that matched on its telling looked like a row that
+ * did not match at all. A few words either side of the first hit.
+ */
+function excerpt(beat: Storybeat, needle: string): string | undefined {
+  if (needle.length === 0 || beatTitle(beat).toLowerCase().includes(needle)) return undefined
+  for (const field of [beat.illustration, beat.storytelling]) {
+    if (!field) continue
+    const at = field.toLowerCase().indexOf(needle)
+    if (at === -1) continue
+    const start = Math.max(0, at - 32)
+    const end = Math.min(field.length, at + needle.length + 48)
+    return `${start > 0 ? "…" : ""}${field.slice(start, end).replace(/\s+/g, " ").trim()}${end < field.length ? "…" : ""}`
+  }
+  return undefined
+}
+
+/**
+ * A beat's telling without what the card already shows: many stories open the
+ * storytelling with the illustration word for word, and close it with a
+ * bracketed production note ("[Emotional weight: …]") that reads as a note,
+ * not as the telling.
+ */
+function tellingOf(beat: Storybeat): { body: string; note?: string } {
+  let body = (beat.storytelling ?? "").trim()
+  const illustration = (beat.illustration ?? "").trim()
+  if (illustration.length > 0 && body.startsWith(illustration)) body = body.slice(illustration.length).trim()
+  const trailing = /\n*\[([^\[\]]+)\]\s*$/.exec(body)
+  if (trailing && trailing.index > 0) {
+    return { body: body.slice(0, trailing.index).trim(), note: trailing[1]?.trim() }
+  }
+  if (trailing && trailing.index === 0) return { body: "", note: trailing[1]?.trim() }
+  return { body }
 }
 
 function beatTitle(beat: Storybeat): string {
@@ -102,8 +169,32 @@ export function BeatsPanel({
   const [layout, setLayout] = useState<Layout>("cards")
   const container = useRef<HTMLDivElement>(null)
   const lastFocusAt = useRef(0)
+  // True while the list is scrolling itself to a focused beat. The beats that
+  // scroll passes are not where the reader is, and where it stops may not be
+  // the beat either: the last few beats of a list cannot reach the middle of
+  // the screen, so reporting the mid-screen beat there would pull the scrubber
+  // off beat 90 the moment it arrived.
+  //
+  // It ends when the reader moves the page themselves — a wheel, a touch, a
+  // key, a press — not on a timer: on a busy phone the observer's last
+  // callbacks for the list's own scroll can arrive after any timer has run.
+  const selfScroll = useRef(false)
+  useEffect(() => {
+    const readerMoves = () => {
+      selfScroll.current = false
+    }
+    const events = ["wheel", "touchstart", "keydown", "pointerdown"] as const
+    for (const name of events) window.addEventListener(name, readerMoves, { capture: true, passive: true })
+    return () => {
+      for (const name of events) window.removeEventListener(name, readerMoves, { capture: true })
+    }
+  }, [])
 
-  useEffect(() => setLayout(readLayout()), [])
+  const [showFilters, setShowFilters] = useState(false)
+  // Read once, on arrival: a story that grows past two dozen beats while it is
+  // open does not switch layouts under the author.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => setLayout(readLayout(beats.length)), [])
 
   const chooseLayout = (next: Layout) => {
     setLayout(next)
@@ -124,16 +215,19 @@ export function BeatsPanel({
   // beat reached from the scrubber or an agent link that the filter then hid
   // would be a jump to nowhere.
   const needle = query.trim().toLowerCase()
-  const shown = useMemo(
+  const matching = useMemo(
     () =>
       beats.filter(
-        (beat) =>
-          beat.id === focusedBeatId ||
-          ((appreciation === null || beat.appreciation === appreciation) && matches(beat, needle)),
+        (beat) => (appreciation === null || beat.appreciation === appreciation) && matches(beat, needle),
       ),
-    [appreciation, beats, focusedBeatId, needle],
+    [appreciation, beats, needle],
+  )
+  const shown = useMemo(
+    () => beats.filter((beat) => beat.id === focusedBeatId || matching.includes(beat)),
+    [beats, focusedBeatId, matching],
   )
   const filtering = needle.length > 0 || appreciation !== null
+  const pinned = filtering && focusedBeatId !== null && !matching.some((beat) => beat.id === focusedBeatId)
 
   // A beat reached from the graph, the scrubber or an agent link is scrolled
   // to, not just highlighted somewhere below the fold. One jump glides; a run
@@ -146,7 +240,9 @@ export function BeatsPanel({
     const rapid = now - lastFocusAt.current < 250
     lastFocusAt.current = now
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    element?.scrollIntoView({ behavior: rapid || reduced ? "auto" : "smooth", block: "center" })
+    if (!element) return
+    selfScroll.current = true
+    element.scrollIntoView({ behavior: rapid || reduced ? "auto" : "smooth", block: "center" })
   }, [focusedBeatId, layout])
 
   // Report the beat crossing the middle of the screen, so the scrubber follows
@@ -156,6 +252,7 @@ export function BeatsPanel({
     if (!root || !onReadingBeatChange || typeof IntersectionObserver === "undefined") return
     const observer = new IntersectionObserver(
       (entries) => {
+        if (selfScroll.current) return
         const crossing = entries.find((entry) => entry.isIntersecting)
         const id = crossing?.target.getAttribute("data-beat-id")
         if (id) onReadingBeatChange(id)
@@ -324,6 +421,7 @@ export function BeatsPanel({
     const focused = focusedBeatId === beat.id
     const editing = editingId === beat.id
     const name = perspectiveName(beat)
+    const telling = tellingOf(beat)
     return (
       <div
         className={`group relative rounded-xl border bg-slate-900 p-4 transition-all ${
@@ -346,23 +444,37 @@ export function BeatsPanel({
           <button
             type="button"
             className="block w-full cursor-text text-left"
+            // With a mouse a click on the text opens the form, as it always
+            // has. On touch a tap is how a reader chooses a beat, so it only
+            // focuses; the ✎ in the card's action row edits.
             onClick={() => {
               onFocus(beat.id)
-              if (editable) setEditingId(beat.id)
+              if (editable && window.matchMedia("(hover: hover)").matches) setEditingId(beat.id)
             }}
             title={editable ? "Click to edit" : undefined}
           >
-            <h4 className="mb-1 font-bold leading-snug text-slate-200">{beatTitle(beat)}</h4>
+            <h4 className="mb-1 font-bold leading-snug text-slate-200">
+              <Marked text={beatTitle(beat)} needle={needle} />
+            </h4>
             {beat.illustration ? (
               <div className="mb-2">
-                <Illustration>{beat.illustration}</Illustration>
+                <Illustration>
+                  <Marked text={beat.illustration} needle={needle} />
+                </Illustration>
               </div>
             ) : null}
-            {beat.storytelling ? (
-              <p className="mb-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-400">{beat.storytelling}</p>
+            {telling.body ? (
+              <p className="mb-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-400">
+                <Marked text={telling.body} needle={needle} />
+              </p>
             ) : null}
             <div className="border-t border-slate-800 pt-3">
               <ToneChips tones={beat.tones} />
+              {telling.note ? (
+                <p className="mt-2 text-xs italic leading-relaxed text-slate-500">
+                  <Marked text={telling.note} needle={needle} />
+                </p>
+              ) : null}
             </div>
           </button>
         )}
@@ -407,8 +519,8 @@ export function BeatsPanel({
   return (
     <div className="space-y-5">
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="relative w-full min-w-0 sm:w-auto sm:flex-1">
+        <div className="flex items-center gap-2">
+          <label className="relative min-w-0 flex-1">
             <span className="sr-only">Find a beat</span>
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
@@ -432,29 +544,64 @@ export function BeatsPanel({
               </button>
             ) : null}
           </label>
-          <span className="flex overflow-hidden rounded border border-slate-800" role="group" aria-label="Layout">
+          {appreciations.length > 1 ? (
+            <button
+              type="button"
+              onClick={() => setShowFilters((open) => !open)}
+              aria-expanded={showFilters || appreciation !== null}
+              aria-label="Filter by appreciation"
+              className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded border transition-colors sm:hidden ${
+                showFilters || appreciation !== null
+                  ? "border-indigo-500/60 text-indigo-300"
+                  : "border-slate-700 text-slate-400"
+              }`}
+            >
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+              {appreciation !== null ? (
+                <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-indigo-400" aria-hidden="true" />
+              ) : null}
+            </button>
+          ) : null}
+          <span className="flex shrink-0 overflow-hidden rounded border border-slate-800" role="group" aria-label="Layout">
             {(["cards", "outline"] as const).map((option) => (
               <button
                 key={option}
                 type="button"
                 onClick={() => chooseLayout(option)}
                 aria-pressed={layout === option}
-                className={`flex min-h-10 items-center gap-1.5 px-3 font-mono text-xs transition-colors sm:min-h-9 ${
+                aria-label={option}
+                title={option}
+                className={`flex min-h-10 min-w-10 items-center justify-center gap-1.5 px-2.5 font-mono text-xs transition-colors sm:min-h-9 sm:px-3 ${
                   layout === option ? "bg-indigo-500/20 text-indigo-300" : "text-slate-500 hover:text-slate-300"
                 }`}
               >
-                {option === "outline" ? <Rows3 className="h-3.5 w-3.5" aria-hidden="true" /> : null}
-                {option}
+                {option === "outline" ? (
+                  <Rows3 className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <LayoutList className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span className="hidden sm:inline">{option}</span>
               </button>
             ))}
           </span>
-          {editable ? <StudioButton onClick={onAdd}>Add a beat</StudioButton> : null}
+          {editable ? (
+            <StudioButton onClick={onAdd} aria-label="Add a beat" className="flex shrink-0 items-center gap-1.5">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Add a beat</span>
+            </StudioButton>
+          ) : null}
         </div>
 
         {appreciations.length > 1 ? (
           // One row that scrolls sideways on a phone rather than wrapping into
           // three: these are filters, and a reader scans them, not reads them.
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+          // On a phone the row waits behind the filter button until asked for,
+          // or while a filter is on; with room to spare it is always there.
+          <div
+            className={`-mx-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex sm:flex-wrap sm:overflow-visible sm:px-0 ${
+              showFilters || appreciation !== null ? "flex" : "hidden"
+            }`}
+          >
             {[null, ...appreciations.map(([value]) => value)].map((value) => {
               const active = appreciation === value
               const count = value === null ? beats.length : appreciations.find(([name]) => name === value)?.[1]
@@ -479,8 +626,8 @@ export function BeatsPanel({
 
         {filtering ? (
           <p className="font-mono text-xs text-slate-500">
-            {shown.length} of {beats.length} beats
-            {shown.length === 0 ? " — nothing matches" : ""}
+            {matching.length === 0 ? "nothing matches" : `${matching.length} of ${beats.length} beats`}
+            {pinned ? " · the beat you are on stays in view" : ""}
           </p>
         ) : null}
       </div>
@@ -512,17 +659,28 @@ export function BeatsPanel({
                     {beat.sequence}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-mono text-[9px] uppercase tracking-widest text-slate-500">
+                    <span className="block font-mono text-[10px] uppercase tracking-widest text-slate-500">
                       {beat.appreciation} · {(beat.custom_narrative_function ?? beat.narrative_function).replace(/_/g, " ")}
                     </span>
-                    <span className="line-clamp-2 text-sm leading-snug text-slate-200">{beatTitle(beat)}</span>
+                    <span className="line-clamp-2 text-sm leading-snug text-slate-200">
+                      <Marked text={beatTitle(beat)} needle={needle} />
+                    </span>
+                    {excerpt(beat, needle) ? (
+                      <span className="mt-0.5 line-clamp-2 text-xs italic leading-snug text-slate-400">
+                        <Marked text={excerpt(beat, needle) ?? ""} needle={needle} />
+                      </span>
+                    ) : null}
                   </span>
                   <span className="flex shrink-0 gap-1" aria-hidden="true">
                     {(["abstraction", "spatial", "temporal"] as const).map((axis) => (
                       <span
                         key={axis}
-                        className="h-2 w-2 rounded-full"
-                        style={{ background: beat.tones?.[axis] ? colors[axis] : "#1e293b" }}
+                        className="flex h-4 w-4 items-center justify-center rounded font-mono text-[10px] font-bold"
+                        style={{
+                          background: beat.tones?.[axis] ? colors[axis] : "transparent",
+                          color: beat.tones?.[axis] ? "#020617" : "#475569",
+                          border: `1px solid ${beat.tones?.[axis] ? colors[axis] : "#1e293b"}`,
+                        }}
                       />
                     ))}
                   </span>
@@ -535,7 +693,7 @@ export function BeatsPanel({
       ) : (
         <div
           ref={container}
-          className="relative space-y-6 before:absolute before:inset-0 before:ml-4 before:h-full before:w-0.5 before:-translate-x-px before:bg-gradient-to-b before:from-transparent before:via-slate-700 before:to-transparent sm:space-y-8 md:before:mx-auto md:before:translate-x-0"
+          className="relative space-y-6 before:absolute before:inset-0 before:ml-4 before:h-full before:w-0.5 before:-translate-x-px before:bg-gradient-to-b before:from-transparent before:via-slate-700 before:to-transparent sm:space-y-8 lg:before:mx-auto lg:before:translate-x-0"
         >
           {shown.map((beat) => {
             const index = beats.indexOf(beat)
@@ -545,7 +703,7 @@ export function BeatsPanel({
               <div
                 key={beat.id}
                 data-beat-id={beat.id}
-                className={`relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse ${
+                className={`relative flex items-center justify-between lg:justify-normal lg:odd:flex-row-reverse ${
                   focused || editing ? "z-10" : ""
                 } [&:hover>button]:border-indigo-500`}
               >
@@ -553,7 +711,7 @@ export function BeatsPanel({
                   type="button"
                   onClick={() => onFocus(beat.id)}
                   aria-label={`Beat ${beat.sequence}`}
-                  className={`z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border bg-slate-900 shadow transition-all sm:h-10 sm:w-10 md:order-1 md:[div:nth-child(even)>&]:translate-x-1/2 md:[div:nth-child(odd)>&]:-translate-x-1/2 ${
+                  className={`z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border bg-slate-900 shadow transition-all sm:h-10 sm:w-10 lg:order-1 lg:[div:nth-child(even)>&]:translate-x-1/2 lg:[div:nth-child(odd)>&]:-translate-x-1/2 ${
                     focused ? "scale-110 border-indigo-400 bg-indigo-500/20" : "border-slate-700"
                   }`}
                 >
@@ -561,7 +719,7 @@ export function BeatsPanel({
                     {beat.sequence}
                   </span>
                 </button>
-                <div className="w-[calc(100%-2.75rem)] sm:w-[calc(100%-3.5rem)] md:w-[calc(50%-2.5rem)]">
+                <div className="w-[calc(100%-2.75rem)] sm:w-[calc(100%-3.5rem)] lg:w-[calc(50%-2.5rem)]">
                   {card(beat, index)}
                 </div>
               </div>

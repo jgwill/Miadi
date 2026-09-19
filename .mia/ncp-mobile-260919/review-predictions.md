@@ -29,3 +29,31 @@ contrast with what the lanes find cannot be quietly absorbed afterwards.
 
 - A layout break at 360px width.
 - The chat sheet failing when the on-screen keyboard opens (I could not test a real keyboard).
+
+## Outcome — written after both lanes reported
+
+Code review (Opus 5, `code-review/findings.md`) and phone UX walk (Fable 5.1, `ux/review.md`).
+
+Predicted and found: P1 → C5 (relaid line off-centre), P2 → C3 (sheets not dialogs), P3 → C7
+("1 of 90" when nothing matches), U1 → UX U2 (chrome 31–36% of the screen), U2 → UX U10 (outline
+should be the phone default), U4 → UX U20 (white portal bar in light mode), U5 → UX U6/U11 (graph
+first screen).
+
+Predicted and not found: P4 (`aria-current` on buttons — changed to `aria-pressed` anyway), P5 (a
+scrubber edge bug — the real scrubber defects were elsewhere), U3 (a beat editor sheet — the UX lane
+found instead that a writer's tap on a card opened the editor).
+
+Found and not predicted — the part neither half of me was looking at:
+- C1: the graph followed the focus while the scrubber showed the reading position; the two named
+  different beats. The largest defect of the first pass.
+- UX U1 (P0): every question from a browser without a credential answered with an operator's curl
+  command. I had only ever tested the chat with a draft, never with a send.
+- UX U3/U4: a turned phone crossed the width breakpoint and got the tablet chrome; the tablet was
+  the desktop squeezed. I had tested widths, never heights.
+- UX U5, U7, U8, U9: validation named UUIDs; three axes share purples; 4px per beat is finer than a
+  thumb; search did not say why a card matched.
+- C2, C4, C6, C8, C9: the list could not hold beat 90; no visible slider focus; a keystroke
+  re-rendered ninety beats; a live region that arrived populated; `scrubIndex(Infinity)`.
+
+Synthesis: my own probes tested what I built; the lanes tested what a reader does. Every blocking
+finding came from a task I had not walked (send a question, turn the phone, open Shawshank).

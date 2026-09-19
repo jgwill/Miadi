@@ -142,6 +142,23 @@ test('sequence uniqueness is per series and per perspective, not per narrative',
   assert.equal(clash.errors.filter((issue) => issue.code === 'duplicate_sequence').length, 1)
 })
 
+test('a sequence clash names the beats that share the place, once per clash', () => {
+  const clashing = story()
+  const beats = clashing.narratives[0].subtext.storybeats
+  const first = beats[0]
+  beats.push({ ...first, id: 'twin', sequence: first.sequence })
+  const twice = validateStory(clashing).errors.filter((issue) => issue.code === 'duplicate_sequence')
+  assert.equal(twice.length, 1)
+  assert.deepEqual([...twice[0].elementIds].sort(), [first.id, 'twin'].sort())
+  assert.match(twice[0].message, /used twice/)
+
+  beats.push({ ...first, id: 'triplet', sequence: first.sequence })
+  const thrice = validateStory(clashing).errors.filter((issue) => issue.code === 'duplicate_sequence')
+  assert.equal(thrice.length, 1, 'three beats on one place is one clash, not two')
+  assert.equal(thrice[0].elementIds.length, 3)
+  assert.match(thrice[0].message, /used 3 times/)
+})
+
 test('extensions can be disallowed', () => {
   const extended = story()
   extended.narratives[0].subtext.perspectives[0].throughline = 'Objective Story'

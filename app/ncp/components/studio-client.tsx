@@ -44,6 +44,7 @@ import {
 import { BeatScrubber, StoryGraph } from "@miadi/ncp-story-studio/graph/react"
 import { TONE_LEGEND } from "@miadi/ncp-story-studio/graph"
 import { AgentPanel, useAgentConversation } from "./agent-panel"
+import { CredentialPanel } from "./credential-panel"
 import { Chip, Field, Illustration, Meter, StudioButton, StudioHeading } from "./ui"
 import { BeatsPanel, type BeatEdit } from "./beats-panel"
 import { ElementsPanel } from "./elements-panel"
@@ -83,11 +84,29 @@ const VIEW_META: Record<View, { icon: LucideIcon; blurb: string }> = {
 /** The three views a phone's bottom bar carries directly; the rest are one tap into "more". */
 const PRIMARY: readonly View[] = ["overview", "graph", "storybeats"]
 
+/**
+ * The phone's line: the card needs about 230px above the line once it is
+ * clamped to three lines, and the tone panel about 180 below it (three rows of
+ * label and value). The desk defaults leave more air than a 740px screen can
+ * spare. Module-level so the graph's layout memo holds.
+ */
+const PHONE_GRAPH = { centerY: 250, height: 490 }
+
+// Which chrome a screen gets is decided by width AND height. A phone turned
+// sideways is 844 wide and 390 tall: by width alone it got the tablet's tab
+// bar and ninety pixels of story. The desk chrome is written out in full as
+// [@media(min-width:768px)_and_(min-height:501px)] because Tailwind reads class names from
+// the source and cannot see a constant.
+
 interface Props {
   projectId: string
   story: Story
   updatedAt: string
   editable: boolean
+  /** What this browser's credential reaches: asking needs a reader. */
+  tier: "writer" | "reader" | null
+  /** One line on the store and whether this browser may write to it. */
+  storeLabel: string
   initialValidation: ValidationResult
   readNotes: string[]
 }
@@ -106,7 +125,16 @@ function isView(value: string | null): value is View {
   return value !== null && (VIEWS as readonly string[]).includes(value)
 }
 
-export function StudioClient({ projectId, story, updatedAt, editable, initialValidation, readNotes }: Props) {
+export function StudioClient({
+  projectId,
+  story,
+  updatedAt,
+  editable,
+  tier,
+  storeLabel,
+  initialValidation,
+  readNotes,
+}: Props) {
   const router = useRouter()
   const params = useSearchParams()
   const [current, setCurrent] = useState<Story>(story)
@@ -304,13 +332,13 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
         {/* Every view is reachable without dragging: the bar wraps rather than
             scrolling sideways, which hid `terminology` behind a drag. On a
             phone the same views live in the bottom bar instead. */}
-        <nav className="hidden flex-wrap gap-x-1 gap-y-0 border-b border-slate-800 px-4 sm:px-6 md:flex">
+        <nav className="relative hidden overflow-x-auto border-b border-slate-800 px-4 [scrollbar-width:none] sm:px-6 [@media(min-width:768px)_and_(min-height:501px)]:flex">
           {VIEWS.map((candidate) => (
             <button
               key={candidate}
               type="button"
               onClick={() => changeView(candidate)}
-              aria-current={view === candidate ? "page" : undefined}
+              aria-pressed={view === candidate}
               className={`shrink-0 border-b-2 px-2.5 py-2 text-[13px] transition-colors sm:px-3 sm:text-sm ${
                 view === candidate
                   ? "border-indigo-500 font-medium text-white"
@@ -331,23 +359,34 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
         {/* The bar stays while the story scrolls: what state the work is in,
             the save, and — along the line — the scrubber. A save that lived at
             the top of a 30,000px list was a save nobody reached. */}
-        <div className="sticky top-0 z-20 border-b border-slate-800 bg-slate-950/90 px-4 py-2 backdrop-blur-md supports-[backdrop-filter]:bg-slate-950/75 sm:px-6">
-          <div className="flex items-center justify-between gap-3">
+        <div
+          className={`sticky top-0 z-20 border-b border-slate-800 bg-slate-950/90 px-4 py-2 backdrop-blur-md supports-[backdrop-filter]:bg-slate-950/75 sm:px-6 ${
+            editable || alongTheLine || message || conflict ? "" : "hidden [@media(min-width:768px)_and_(min-height:501px)]:block"
+          }`}
+        >
+          {/* On a phone the sentence repeated the header and the bottom bar;
+              for an author it stays, as the dot and the save. */}
+          <div
+            className={`items-center justify-between gap-3 ${
+              editable ? "flex" : "hidden [@media(min-width:768px)_and_(min-height:501px)]:flex"
+            }`}
+          >
             <p className="flex min-w-0 items-center gap-2 font-mono text-xs text-slate-500">
               <span
                 aria-hidden="true"
                 className={`h-2 w-2 shrink-0 rounded-full ${dirty ? "bg-amber-400" : "bg-emerald-500/70"}`}
               />
               <span className="truncate">
-                {beats.length} beats · <span className="hidden sm:inline">structure </span>
-                {Math.round(completeness.overall * 100)}% ·{" "}
-                {dirty ? "unsaved" : `saved ${stamp.slice(5, 16).replace("T", " ")}`}
+                <span className="hidden sm:inline">
+                  {beats.length} beats · structure {Math.round(completeness.overall * 100)}% ·{" "}
+                </span>
+                {dirty ? "unsaved changes" : `saved ${stamp.slice(5, 16).replace("T", " ")}`}
               </span>
             </p>
             <div className="flex shrink-0 items-center gap-2">
               {message ? (
                 <span
-                  role="status"
+                  aria-hidden="true"
                   className={`hidden max-w-[16rem] truncate font-mono text-xs sm:inline ${
                     message.kind === "ok"
                       ? "text-emerald-400"
@@ -368,9 +407,15 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
               )}
             </div>
           </div>
+          {/* Present from the first render, empty until there is news: a live
+              region that arrives already holding its message is one many
+              screen readers never announce. The visible lines are for eyes. */}
+          <p role="status" aria-live="polite" className="sr-only">
+            {message?.text ?? ""}
+          </p>
           {message ? (
             <p
-              role="status"
+              aria-hidden="true"
               className={`mt-1 font-mono text-xs sm:hidden ${
                 message.kind === "ok" ? "text-emerald-400" : message.kind === "warn" ? "text-amber-400" : "text-rose-400"
               }`}
@@ -396,12 +441,12 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
               onScrub={goToBeat}
               label={`Move along the ${beats.length} beats`}
               height={coarse ? 30 : 22}
-              className="mt-2"
+              className={editable ? "mt-2" : "[@media(min-width:768px)_and_(min-height:501px)]:mt-2"}
             />
           ) : null}
         </div>
 
-        <div className="bg-slate-950 p-4 pb-28 text-slate-200 sm:p-6 md:pb-6">
+        <div className="bg-slate-950 p-4 pb-28 text-slate-200 sm:p-6 sm:pb-28 [@media(min-width:768px)_and_(min-height:501px)]:pb-6">
           {view === "overview" ? (
             <div className="mx-auto max-w-4xl space-y-6 sm:space-y-8">
               <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 sm:p-8">
@@ -505,12 +550,14 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
           {view === "graph" ? (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="font-mono text-xs text-slate-500">
+                <p className="font-mono text-[11px] text-slate-500 sm:text-xs">
                   {coarse
-                    ? "Swipe along the line · tap a beat to read it"
+                    ? "Swipe along the line · tap a card to read it"
                     : `${beats.length} beats along one line — drag to pan, click a beat to open it`}
                 </p>
-                <span className="flex overflow-hidden rounded border border-slate-800">
+                {/* Compact is for seeing the shape of a long story at a desk; on
+                    a phone it was one ring and half of another. */}
+                <span className="hidden overflow-hidden rounded border border-slate-800 [@media(min-width:768px)_and_(min-height:501px)]:flex">
                   {(["cards", "compact"] as const).map((option) => (
                     <button
                       key={option}
@@ -532,7 +579,9 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
                 <StoryGraph
                   narrative={narrative}
                   focusedBeatId={focusedBeatId}
-                  cards={showCards}
+                  centerBeatId={lineBeat?.id ?? null}
+                  cards={showCards || coarse}
+                  options={coarse ? PHONE_GRAPH : undefined}
                   snap={coarse}
                   onCenteredBeatChange={setPosition}
                   onBeatClick={(beatId) => {
@@ -637,7 +686,17 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
             />
           ) : null}
 
-          {view === "validation" ? <ValidationPanel validation={validation} readNotes={readNotes} /> : null}
+          {view === "validation" ? (
+            <ValidationPanel
+              validation={validation}
+              readNotes={readNotes}
+              narrative={narrative}
+              onOpenBeat={(beatId) => {
+                goToBeat(beatId)
+                changeView("storybeats")
+              }}
+            />
+          ) : null}
           {view === "terminology" ? <TerminologyPanel /> : null}
         </div>
       </div>
@@ -647,24 +706,25 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
           the round button on a tablet. */}
       <aside className="hidden bg-slate-950 lg:block lg:w-96 lg:border-l lg:border-slate-800">
         <div className="sticky top-0 h-[calc(100dvh-3.5rem)]">
-          <AgentPanel conversation={conversation} onOpenElement={openElement} />
+          <AgentPanel conversation={conversation} onOpenElement={openElement} tier={tier} />
         </div>
       </aside>
 
       <button
         type="button"
         onClick={() => setSheet("ask")}
-        className="fixed bottom-6 right-6 z-30 hidden rounded-full border border-slate-700 bg-slate-900 px-4 py-3 text-sm shadow-lg shadow-indigo-900/20 md:block lg:hidden"
+        className="fixed bottom-6 right-6 z-30 hidden items-center gap-2 rounded-full border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-slate-200 shadow-lg shadow-indigo-900/20 [@media(min-width:768px)_and_(min-height:501px)]:flex lg:!hidden"
         aria-label="Open the reading positions"
       >
-        🧠🌸🎨
+        <MessagesSquare className="h-4 w-4 text-indigo-300" aria-hidden="true" />
+        ask
       </button>
 
       {/* A phone's views live under the thumb. Three are direct; "more" opens
           the rest with what each holds, and names the one you are on. */}
       <nav
         aria-label="Studio views"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-slate-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-slate-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md [@media(min-width:768px)_and_(min-height:501px)]:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-5">
           {PRIMARY.map((candidate) => (
@@ -732,13 +792,22 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
                 )
               })}
             </ul>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-3">
+              <p className="min-w-0 font-mono text-[11px] text-slate-500">{storeLabel}</p>
+              <CredentialPanel tier={tier} />
+            </div>
           </div>
         </StudioSheet>
       ) : null}
 
       {sheet === "ask" ? (
         <StudioSheet label="the reading positions" tall onClose={() => setSheet(null)}>
-          <AgentPanel conversation={conversation} onOpenElement={openElement} onClose={() => setSheet(null)} />
+          <AgentPanel
+            conversation={conversation}
+            onOpenElement={openElement}
+            tier={tier}
+            onClose={() => setSheet(null)}
+          />
         </StudioSheet>
       ) : null}
     </div>
@@ -828,11 +897,11 @@ function ToneLegend() {
   )
   return (
     <>
-      <div className="hidden space-y-3 md:block">
+      <div className="hidden space-y-3 [@media(min-width:768px)_and_(min-height:501px)]:block">
         {grid}
         {note}
       </div>
-      <details className="group rounded-xl border border-slate-800 bg-slate-900/60 md:hidden">
+      <details className="group rounded-xl border border-slate-800 bg-slate-900/60 [@media(min-width:768px)_and_(min-height:501px)]:hidden">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-sm text-slate-300">
           What the colours mean
           <ChevronRight className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-90" aria-hidden="true" />

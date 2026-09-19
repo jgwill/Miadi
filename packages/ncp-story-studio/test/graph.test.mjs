@@ -190,6 +190,8 @@ test('a finger along a scrubber lands on one of equal slots, and stays on the st
   assert.equal(scrubIndex(90, -0.3), 0, 'a finger slid off the left stays on the first')
   assert.equal(scrubIndex(90, 7), 89, 'a finger slid off the right stays on the last')
   assert.equal(scrubIndex(90, Number.NaN), 0)
+  assert.equal(scrubIndex(90, Number.POSITIVE_INFINITY), 89, 'infinitely far right is the last beat')
+  assert.equal(scrubIndex(90, Number.NEGATIVE_INFINITY), 0)
   assert.equal(scrubIndex(0, 0.5), -1)
 })
 
@@ -207,4 +209,37 @@ test('the graph leaves vertical swipes to the page, and snaps only when asked', 
   assert.match(graph, /touchAction: 'pan-x pan-y'/, 'a vertical swipe on the canvas must scroll the page')
   assert.match(graph, /pointerType === 'touch'/, 'touch pans natively; only a mouse is captured')
   assert.match(graph, /scrollSnapType: snap && !dragging \? 'x mandatory' : undefined/)
+})
+
+test('the graph centres a beat the host names apart from the focus, and re-centres on a new layout', async () => {
+  const graph = await readFile(new URL('../dist/graph/react/story-graph.js', import.meta.url), 'utf8')
+  assert.match(graph, /centerBeatId !== undefined \? centerBeatId : focusedBeatId/)
+  assert.match(graph, /laidOut\.current !== layout/, 'a relaid line puts the centred beat back')
+})
+
+test('the scrubber shows where keyboard focus is', async () => {
+  const scrubber = await readFile(new URL('../dist/graph/react/beat-scrubber.js', import.meta.url), 'utf8')
+  assert.match(scrubber, /:focus-visible \{ outline: 2px solid/)
+  assert.doesNotMatch(scrubber, /outline: 'none'/, 'an inline outline would beat the focus-visible rule')
+})
+
+test('a tap on a card opens its beat, but a drag that starts on one still pans', async () => {
+  const graph = await readFile(new URL('../dist/graph/react/story-graph.js', import.meta.url), 'utf8')
+  assert.match(graph, /"data-ncp-card": interactive \? node\.id : undefined/)
+  assert.match(graph, /if \(beatId && !dragMoved\.current\)\s+onBeatClick/)
+})
+
+test('the scrubber slows under a resting thumb and takes a beat number', async () => {
+  const scrubber = await readFile(new URL('../dist/graph/react/beat-scrubber.js', import.meta.url), 'utf8')
+  assert.match(scrubber, /const FINE_PX = 12/)
+  assert.match(scrubber, /Go to a beat by number/)
+  assert.match(scrubber, /fontSize: 16/, 'the number field is 16px so iOS does not zoom into it')
+  assert.doesNotMatch(scrubber, /setTimeout/, 'the pause is read from event timestamps; a timer fires mid-slide on a busy page')
+  assert.match(scrubber, /event\.timeStamp - last\.t >= FINE_HOLD_MS/)
+})
+
+test('a focus change re-renders two beat marks, not all of them', async () => {
+  const graph = await readFile(new URL('../dist/graph/react/story-graph.js', import.meta.url), 'utf8')
+  assert.match(graph, /const BeatMark = React\.memo\(/)
+  assert.match(graph, /onClick: interactive \? handleBeatClick : undefined/)
 })
