@@ -114,8 +114,8 @@ importers:
         specifier: workspace:*
         version: link:packages/musical-composition-to-episode
       '@miadi/ncp-story-studio':
-        specifier: ^0.4.0
-        version: 0.4.0(@neondatabase/serverless@1.0.2)(react@19.2.8)
+        specifier: ^0.5.0
+        version: 0.5.0(@neondatabase/serverless@1.0.2)(react@19.2.8)
       '@miadi/tide':
         specifier: workspace:*
         version: link:packages/tide
@@ -2935,8 +2935,8 @@ packages:
     resolution: {integrity: sha512-IRgDXSWuwzFKQk4gwVNZGEGFy9xGuz+MKOV4ji3ZLQ6ckQMpdSibyJ12cswT1UC0gwaoDwUh8gMsZEO8GEiLAA==}
     hasBin: true
 
-  '@miadi/ncp-story-studio@0.4.0':
-    resolution: {integrity: sha512-gMgRrUY/xZd7vWC9YDuDKtZcGynkZgsf+4SbwItgwxIEglYZdbz4WCpIME+RwFgzrUKx5PFOEMBtG0AAJtRXDQ==}
+  '@miadi/ncp-story-studio@0.5.0':
+    resolution: {integrity: sha512-suEBoGq0+QN53szeaidYPJO/mDLocuqkRdNWsBNhDD+soR6XUYgZGX51OgXr7GR5rTe7OETv8tEhCYZOBeEX3A==}
     engines: {node: '>=20'}
     peerDependencies:
       '@neondatabase/serverless': '>=0.9'
@@ -10712,7 +10712,7 @@ snapshots:
       '@miadi/inquiry-weave': 0.10.0
       yaml: 2.9.0
 
-  '@miadi/ncp-story-studio@0.4.0(@neondatabase/serverless@1.0.2)(react@19.2.8)':
+  '@miadi/ncp-story-studio@0.5.0(@neondatabase/serverless@1.0.2)(react@19.2.8)':
     optionalDependencies:
       '@neondatabase/serverless': 1.0.2
       react: 19.2.8

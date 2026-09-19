@@ -113,10 +113,10 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
     }
   }, [current])
 
-  // A ninety-beat story with a card per beat is thirty thousand pixels wide.
-  // Cards are the default where they fit; past that, the line itself is the
-  // point — and either way the reader can say which they want.
-  const showCards = density !== null ? density === "cards" : (counts.storybeats ?? 0) <= 24
+  // Cards are the default at every length: the card is what makes a beat
+  // readable, and the line is navigable by dragging it. Compact stays one click
+  // away for a long story someone wants to see the shape of.
+  const showCards = density !== "compact"
 
   // Keep the address bar in step without a navigation: the state is already
   // here, and a reload should land on the same view.
@@ -224,13 +224,15 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-0 lg:flex-row">
       <div className="min-w-0 flex-1">
-        <nav className="custom-scrollbar flex gap-1 overflow-x-auto border-b border-slate-800 px-4 sm:px-6">
+        {/* Every view is reachable without dragging: the bar wraps rather than
+            scrolling sideways, which hid `terminology` behind a drag. */}
+        <nav className="flex flex-wrap gap-x-1 gap-y-0 border-b border-slate-800 px-4 sm:px-6">
           {VIEWS.map((candidate) => (
             <button
               key={candidate}
               type="button"
               onClick={() => setView(candidate)}
-              className={`shrink-0 border-b-2 px-3 py-2 text-sm transition-colors ${
+              className={`shrink-0 border-b-2 px-2.5 py-2 text-[13px] transition-colors sm:px-3 sm:text-sm ${
                 view === candidate
                   ? "border-indigo-500 font-medium text-white"
                   : "border-transparent text-slate-500 hover:text-slate-200"
@@ -399,7 +401,7 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="font-mono text-xs text-slate-500">
-                  {orderedBeats(narrative).length} beats along one line — click a beat to open it
+                  {orderedBeats(narrative).length} beats along one line — drag to pan, click a beat to open it
                 </p>
                 <span className="flex overflow-hidden rounded border border-slate-800">
                   {(["cards", "compact"] as const).map((option) => (

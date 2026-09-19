@@ -90,6 +90,11 @@ import { StoryGraph } from '@miadi/ncp-story-studio/graph/react'
 <StoryGraph narrative={narrative} focusedBeatId={id} onBeatClick={setId} />
 ```
 
+The line is navigable: drag the empty space to pan, arrow keys scroll it (shift for a longer
+step, Home and End for the ends), and a press that starts on a beat still opens that beat.
+`cards={false}` gives a compact strip — still a caption per beat, with its narrative function, its
+summary and its three tone letters, so a long story stays readable at a glance.
+
 ## Store
 
 ```ts

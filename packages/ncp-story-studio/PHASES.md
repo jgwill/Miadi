@@ -20,6 +20,22 @@
 inside Miadi, with the seed projects (Catalyst of Changes and the other four narratives)
 observable there. It is a target, not a stale reference.
 
+## Status — 2026-09-19 (navigation round)
+
+Four things a reader asked for after using it:
+
+- **The line is navigable.** Drag the empty space to pan; arrow keys scroll it, shift for a longer
+  step, Home and End for the ends. A press that starts on a beat still opens that beat.
+- **Compact says something.** It was circles; now each mark carries its narrative function, its
+  summary and its three tone letters, so a ninety-beat story is readable at a glance.
+- **Cards are the default at every length** — the card is what makes a beat readable, and the line
+  is now navigable, so length is no longer a reason to hide them. Compact is one click away.
+- **Every view is reachable without dragging.** The tab bar wraps; `terminology` was hidden behind a
+  sideways scroll.
+- **Validation reads as three things**: what to fix, what the story extends (declared, not drift),
+  and what is worth knowing — each group counted once with its places behind a disclosure, instead
+  of sixty-three identical lines.
+
 ## Status — 2026-09-15 (interface round)
 
 The surface was refined against the prototype it is modelled on, which had a visual language the

@@ -76,6 +76,57 @@ export function StoryGraph({
     [beatsById, narrative],
   )
 
+  const scroller = React.useRef<HTMLDivElement>(null)
+  const drag = React.useRef<{ pointerId: number; startX: number; startY: number; scrollLeft: number } | null>(null)
+  const [dragging, setDragging] = React.useState(false)
+
+  // Dragging the empty space moves the line. A beat is a button, so a press
+  // that starts on one is left alone; anywhere else is a grab.
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!scroller.current) return
+    if ((event.target as HTMLElement).closest('button, a, input, select, textarea')) return
+    drag.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      scrollLeft: scroller.current.scrollLeft,
+    }
+    setDragging(true)
+    scroller.current.setPointerCapture(event.pointerId)
+  }
+
+  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const state = drag.current
+    if (!state || !scroller.current || state.pointerId !== event.pointerId) return
+    scroller.current.scrollLeft = state.scrollLeft - (event.clientX - state.startX)
+  }
+
+  const endDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    const state = drag.current
+    if (!state || state.pointerId !== event.pointerId) return
+    scroller.current?.releasePointerCapture(event.pointerId)
+    drag.current = null
+    setDragging(false)
+  }
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!scroller.current) return
+    const step = event.shiftKey ? 600 : 200
+    if (event.key === 'ArrowRight') {
+      scroller.current.scrollLeft += step
+      event.preventDefault()
+    } else if (event.key === 'ArrowLeft') {
+      scroller.current.scrollLeft -= step
+      event.preventDefault()
+    } else if (event.key === 'Home') {
+      scroller.current.scrollLeft = 0
+      event.preventDefault()
+    } else if (event.key === 'End') {
+      scroller.current.scrollLeft = scroller.current.scrollWidth
+      event.preventDefault()
+    }
+  }
+
   if (layout.nodes.length === 0) {
     return (
       <div className={className} data-ncp-graph="empty" style={{ padding: '2rem', color: '#94a3b8' }}>
@@ -89,8 +140,23 @@ export function StoryGraph({
   return (
     <div className={className} data-ncp-graph="canvas" style={{ position: 'relative' }}>
       <div
+        ref={scroller}
         className="ncp-graph-scroll"
-        style={{ overflowX: 'auto', overflowY: 'hidden' }}
+        role="region"
+        aria-label={`Story lattice: ${layout.nodes.length} beats. Drag to pan, arrow keys to scroll.`}
+        tabIndex={0}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onKeyDown={onKeyDown}
+        style={{
+          overflowX: 'auto',
+          overflowY: 'hidden',
+          cursor: dragging ? 'grabbing' : 'grab',
+          touchAction: 'pan-x',
+          outline: 'none',
+        }}
       >
         <div style={{ position: 'relative', width, height }}>
           <svg
@@ -337,6 +403,72 @@ function BeatMark({ node, focused, cards, perspective, onClick }: BeatMarkProps)
           </text>
         </svg>
       </button>
+
+      {!cards ? (
+        <div
+          style={{
+            position: 'absolute',
+            left: '50%',
+            top: 46,
+            transform: 'translateX(-50%)',
+            width: 180,
+            textAlign: 'center',
+            pointerEvents: 'none',
+          }}
+        >
+          <p
+            style={{
+              margin: 0,
+              fontSize: 11,
+              fontWeight: 600,
+              color: '#cbd5e1',
+              textTransform: 'capitalize',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {node.title}
+          </p>
+          {node.summary ? (
+            <p
+              style={{
+                margin: '2px 0 0',
+                fontSize: 10,
+                lineHeight: 1.35,
+                color: '#64748b',
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+              }}
+            >
+              {node.summary}
+            </p>
+          ) : null}
+          <p style={{ margin: '6px 0 0', display: 'flex', gap: 4, justifyContent: 'center' }}>
+            {AXES.map(({ axis, letter }) => (
+              <span
+                key={axis}
+                title={`${axis}: ${node.tones?.[axis] ?? 'unset'}`}
+                style={{
+                  fontSize: 9,
+                  fontWeight: 700,
+                  lineHeight: '14px',
+                  width: 14,
+                  height: 14,
+                  borderRadius: 4,
+                  color: node.tones?.[axis] ? '#020617' : '#475569',
+                  background: node.tones?.[axis] ? ringColors[axis] : 'transparent',
+                  border: `1px solid ${node.tones?.[axis] ? ringColors[axis] : '#1e293b'}`,
+                }}
+              >
+                {letter}
+              </span>
+            ))}
+          </p>
+        </div>
+      ) : null}
 
       {cards ? (
         <aside
