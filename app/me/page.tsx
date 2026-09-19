@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { ErrorNote, Loading, PageShell, ShownOnce } from "@/components/community/page-shell";
+import { ErrorNote, Loading, PageShell } from "@/components/community/page-shell";
+import { TokenDialog } from "@/components/community/token-dialog";
 import { api, can, type Me, type Token } from "@/lib/community/client";
 
 export default function MePage() {
@@ -18,8 +19,7 @@ export default function MePage() {
   const [error, setError] = useState<string | null>(null);
   const [tokenInput, setTokenInput] = useState("");
   const [tokens, setTokens] = useState<Token[]>([]);
-  const [newLabel, setNewLabel] = useState("");
-  const [shownOnce, setShownOnce] = useState<string | null>(null);
+  const [issuing, setIssuing] = useState(false);
   const [profile, setProfile] = useState({ name: "", email: "" });
   const [busy, setBusy] = useState(false);
 
@@ -61,7 +61,6 @@ export default function MePage() {
   async function signOut() {
     await api("/api/identity/login", { method: "DELETE" });
     setTokens([]);
-    setShownOnce(null);
     toast.success("Signed out");
     await load();
     window.location.reload();
@@ -75,12 +74,7 @@ export default function MePage() {
     await load();
   }
 
-  async function issueToken(e: React.FormEvent) {
-    e.preventDefault();
-    const r = await api<{ token: string }>("/api/identity/tokens", { method: "POST", json: { label: newLabel || "token" } });
-    if (!r.ok) return toast.error(r.data.error ?? "Could not issue");
-    setShownOnce(r.data.token);
-    setNewLabel("");
+  async function reloadTokens() {
     const t = await api<{ tokens: Token[] }>("/api/identity/tokens");
     if (t.ok) setTokens(t.data.tokens);
   }
@@ -167,12 +161,11 @@ export default function MePage() {
         <Card>
           <CardHeader><CardTitle>My tokens</CardTitle><CardDescription>Each token is a door in your name. Issue one per device; revoke what you lose.</CardDescription></CardHeader>
           <CardContent className="space-y-4">
-            {shownOnce && <ShownOnce title="New token, shown once" secret={shownOnce} onDone={() => setShownOnce(null)} />}
             {m.person.api_access ? (
-              <form onSubmit={issueToken} className="flex flex-wrap items-end gap-2">
-                <div className="space-y-1.5"><Label htmlFor="label">Label</Label><Input id="label" value={newLabel} onChange={(e) => setNewLabel(e.target.value)} placeholder="laptop, phone…" className="w-56" /></div>
-                <Button type="submit">Issue a token</Button>
-              </form>
+              <>
+                <Button onClick={() => setIssuing(true)}>Issue a token</Button>
+                <TokenDialog open={issuing} onOpenChange={setIssuing} title="New token" description="Name it after the device or tool that will hold it, so you know what to revoke." endpoint="/api/identity/tokens" onIssued={() => void reloadTokens()} />
+              </>
             ) : (
               <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground" role="status">API access is not enabled for you: you cannot issue your own tokens yet. An admin enables it, or hands you a token.</p>
             )}

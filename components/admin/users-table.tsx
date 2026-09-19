@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { TokenDialog } from "@/components/community/token-dialog";
 import { api, relTime, ROLE_GLYPH, ROLE_LABELS, ROLES, type Person } from "@/lib/community/client";
 
 /**
@@ -16,13 +17,15 @@ import { api, relTime, ROLE_GLYPH, ROLE_LABELS, ROLES, type Person } from "@/lib
  * role and status, a row per person with role, status, API access (live
  * tokens), joined, last seen, and an actions menu.
  */
-export function UsersTable({ meId, onPick, onToken, refreshKey }: { meId: string; onPick: (p: Person) => void; onToken: (name: string, token: string) => void; refreshKey?: number }) {
+export function UsersTable({ meId, onPick, refreshKey }: { meId: string; onPick: (p: Person) => void; refreshKey?: number }) {
   const [people, setPeople] = useState<Person[]>([]);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("all");
   const [status, setStatus] = useState("all");
   const [loading, setLoading] = useState(true);
+  const [tokenFor, setTokenFor] = useState<Person | null>(null);
+  const [tokenOpen, setTokenOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -52,12 +55,6 @@ export function UsersTable({ meId, onPick, onToken, refreshKey }: { meId: string
     const r = await api(`/api/identity/people/${encodeURIComponent(p.id)}`, { method: "PATCH", json: { status: active ? "active" : "deactivated" } });
     if (!r.ok) return toast.error(r.data.error ?? "Could not change status");
     toast.success(active ? `${p.name} reactivated` : `${p.name} deactivated; their tokens are revoked`);
-    await load();
-  }
-  async function issue(p: Person) {
-    const r = await api<{ token: string }>(`/api/identity/people/${encodeURIComponent(p.id)}/tokens`, { method: "POST", json: { label: "issued by admin" } });
-    if (!r.ok) return toast.error(r.data.error ?? "Could not issue");
-    onToken(p.name, r.data.token);
     await load();
   }
   async function setApiAccess(p: Person, enabled: boolean) {
@@ -113,7 +110,7 @@ export function UsersTable({ meId, onPick, onToken, refreshKey }: { meId: string
                 <TableCell className="text-sm text-muted-foreground">{new Date(p.created_at).toLocaleDateString()}</TableCell>
                 <TableCell className="text-sm text-muted-foreground">{relTime(p.last_seen)}</TableCell>
                 <TableCell className="text-right">
-                  <DropdownMenu>
+                  <DropdownMenu modal={false}>
                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${p.name}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-56">
                       <DropdownMenuLabel>{p.name}</DropdownMenuLabel>
@@ -128,7 +125,7 @@ export function UsersTable({ meId, onPick, onToken, refreshKey }: { meId: string
                       ) : (
                         <DropdownMenuItem onSelect={() => setApiAccess(p, true)}>Enable API access</DropdownMenuItem>
                       )}
-                      <DropdownMenuItem onSelect={() => issue(p)}>Issue a token</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => { setTokenFor(p); setTokenOpen(true); }}>Issue a token…</DropdownMenuItem>
                       <DropdownMenuItem disabled={(p.live_tokens ?? 0) === 0} onSelect={() => revokeAll(p)}>Revoke all tokens</DropdownMenuItem>
                       <DropdownMenuSeparator />
                       {p.status === "active" ? (
@@ -146,6 +143,16 @@ export function UsersTable({ meId, onPick, onToken, refreshKey }: { meId: string
         </Table>
       </div>
       <p className="text-xs text-muted-foreground">{people.length} of {total} shown.</p>
+      {tokenFor && (
+        <TokenDialog
+          open={tokenOpen}
+          onOpenChange={setTokenOpen}
+          title={`Token for ${tokenFor.name}`}
+          description="Name it after where they will use it. Hand the token over; the record says you issued it."
+          endpoint={`/api/identity/people/${encodeURIComponent(tokenFor.id)}/tokens`}
+          onIssued={() => void load()}
+        />
+      )}
     </div>
   );
 }

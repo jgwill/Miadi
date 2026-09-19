@@ -17,15 +17,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { TokenDialog } from "@/components/community/token-dialog";
 import { api, relTime, ROLE_GLYPH, ROLE_LABELS, ROLES, type AuditRecord, type Circle, type PersonDetail as Detail, type Role } from "@/lib/community/client";
 
-type Props = { personId: string | null; meId: string; refreshKey?: number; onToken: (name: string, token: string) => void; onChanged: () => void; onClosed?: () => void };
+type Props = { personId: string | null; meId: string; refreshKey?: number; onChanged: () => void; onClosed?: () => void };
 
-export function PersonDetail({ personId, meId, refreshKey, onToken, onChanged, onClosed }: Props) {
+export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }: Props) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [loading, setLoading] = useState(false);
   const [profile, setProfile] = useState({ name: "", email: "" });
-  const [label, setLabel] = useState("");
+  const [issuing, setIssuing] = useState(false);
   const [seatIn, setSeatIn] = useState("");
   const [circles, setCircles] = useState<Circle[]>([]);
   const [activity, setActivity] = useState<AuditRecord[]>([]);
@@ -55,16 +56,6 @@ export function PersonDetail({ personId, meId, refreshKey, onToken, onChanged, o
     const r = await api(path, { method: "PATCH", json });
     if (!r.ok) return toast.error(r.data.error ?? "Could not change");
     toast.success(done);
-    await load();
-    onChanged();
-  }
-  async function issue(e: React.FormEvent) {
-    e.preventDefault();
-    if (!path || !detail) return;
-    const r = await api<{ token: string }>(`${path}/tokens`, { method: "POST", json: { label: label.trim() || "issued by admin" } });
-    if (!r.ok) return toast.error(r.data.error ?? "Could not issue");
-    onToken(detail.person.name, r.data.token);
-    setLabel("");
     await load();
     onChanged();
   }
@@ -174,11 +165,18 @@ export function PersonDetail({ personId, meId, refreshKey, onToken, onChanged, o
             ))}
             {tokens.length === 0 && <li className="py-1.5 text-muted-foreground">No tokens.</li>}
           </ul>
-          <form onSubmit={issue} className="mt-2 flex flex-wrap items-end gap-2">
-            <div className="min-w-[10rem] flex-1 space-y-1.5"><Label htmlFor="pd-label">Issue a token</Label><Input id="pd-label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="label, e.g. laptop" disabled={person.status !== "active"} /></div>
-            <Button type="submit" size="sm" disabled={person.status !== "active"}><KeyRound className="mr-1.5 h-4 w-4" aria-hidden="true" />Issue</Button>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Button type="button" size="sm" onClick={() => setIssuing(true)} disabled={person.status !== "active"}><KeyRound className="mr-1.5 h-4 w-4" aria-hidden="true" />Issue a token</Button>
             {live.length > 0 && <Button type="button" size="sm" variant="outline" onClick={() => revoke()}>Revoke all</Button>}
-          </form>
+          </div>
+          <TokenDialog
+            open={issuing}
+            onOpenChange={setIssuing}
+            title={`Token for ${person.name}`}
+            description="Name it after where they will use it. Hand the token over; the record says you issued it."
+            endpoint={`${path}/tokens`}
+            onIssued={() => { void load(); onChanged(); }}
+          />
         </section>
 
         <section>

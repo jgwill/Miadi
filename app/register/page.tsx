@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PageShell, ShownOnce } from "@/components/community/page-shell";
+import { PageShell } from "@/components/community/page-shell";
+import { TokenDialog } from "@/components/community/token-dialog";
 import { api } from "@/lib/community/client";
 
 export default function RegisterPage() {
@@ -16,6 +17,7 @@ export default function RegisterPage() {
   const [form, setForm] = useState({ name: "", email: "", code: "" });
   const [done, setDone] = useState<{ token: string; circle: string; name: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tokenOpen, setTokenOpen] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -24,6 +26,7 @@ export default function RegisterPage() {
     setBusy(false);
     if (!r.ok || !r.data.token) return toast.error(r.data.error ?? "Could not register");
     setDone({ token: r.data.token, circle: r.data.circle?.name ?? "", name: r.data.person?.name ?? form.name });
+    setTokenOpen(true);
     window.dispatchEvent(new Event("miadi:identity"));
   }
 
@@ -33,7 +36,7 @@ export default function RegisterPage() {
         <Card>
           <CardHeader><CardTitle>Welcome, {done.name}</CardTitle><CardDescription>You are seated in {done.circle} and signed in on this browser.</CardDescription></CardHeader>
           <CardContent className="space-y-4">
-            <ShownOnce title="Your token, shown once. Keep it to sign in elsewhere." secret={done.token} onDone={() => router.push("/me")} />
+            <TokenDialog open={tokenOpen} onOpenChange={setTokenOpen} title="Your token" description="Keep it to sign in on another browser or device." secret={done.token} />
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => router.push("/me")}>Go to my profile</Button>
               <Button asChild variant="outline"><Link href="/circles">See the circles</Link></Button>

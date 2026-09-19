@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ErrorNote, Loading, PageShell, ShownOnce, SignInPrompt } from "@/components/community/page-shell";
+import { ErrorNote, Loading, PageShell, SignInPrompt } from "@/components/community/page-shell";
+import { TokenDialog } from "@/components/community/token-dialog";
 import { UsersTable } from "@/components/admin/users-table";
 import { CircleManager } from "@/components/admin/circle-manager";
 import { AuditTable } from "@/components/admin/audit-table";
@@ -37,7 +38,8 @@ export default function AdminPage() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [shownOnce, setShownOnce] = useState<{ name: string; token: string } | null>(null);
+  const [broughtIn, setBroughtIn] = useState<{ name: string; token: string } | null>(null);
+  const [broughtInOpen, setBroughtInOpen] = useState(false);
   const [newPerson, setNewPerson] = useState({ name: "", role: "participant", email: "" });
 
   const loadStats = useCallback(async () => {
@@ -64,7 +66,8 @@ export default function AdminPage() {
     e.preventDefault();
     const r = await api<{ person: Person; token: string }>("/api/identity/people", { method: "POST", json: { name: newPerson.name, role: newPerson.role, ...(newPerson.email ? { email: newPerson.email } : {}) } });
     if (!r.ok) return toast.error(r.data.error ?? "Could not create");
-    setShownOnce({ name: r.data.person.name, token: r.data.token });
+    setBroughtIn({ name: r.data.person.name, token: r.data.token });
+    setBroughtInOpen(true);
     setNewPerson({ name: "", role: "participant", email: "" });
     changed();
   }
@@ -81,7 +84,7 @@ export default function AdminPage() {
 
   return shell(
     <>
-      {shownOnce && <ShownOnce title={`Token for ${shownOnce.name}, shown once. Hand it over.`} secret={shownOnce.token} onDone={() => setShownOnce(null)} />}
+      {broughtIn && <TokenDialog open={broughtInOpen} onOpenChange={setBroughtInOpen} title={`First token for ${broughtIn.name}`} description="They are on the wheel. Hand this token over so they can sign in." secret={broughtIn.token} />}
 
       {stats && (
         <>
@@ -126,7 +129,7 @@ export default function AdminPage() {
 
         <TabsContent value="users" className="mt-4 space-y-4">
           <div className="grid gap-4 lg:grid-cols-[1fr_minmax(18rem,22rem)]">
-            <div className="min-w-0"><UsersTable meId={me!.person.id} onPick={openPerson} onToken={(name, token) => setShownOnce({ name, token })} refreshKey={refreshKey} /></div>
+            <div className="min-w-0"><UsersTable meId={me!.person.id} onPick={openPerson} refreshKey={refreshKey} /></div>
             <div className="space-y-4">
               <Card>
                 <CardHeader className="pb-2"><CardTitle className="text-base">Bring a person in</CardTitle><CardDescription>They get a first token, shown once.</CardDescription></CardHeader>
@@ -141,7 +144,7 @@ export default function AdminPage() {
                   </form>
                 </CardContent>
               </Card>
-              <PersonDetail personId={selectedId} meId={me!.person.id} refreshKey={refreshKey} onToken={(name, token) => setShownOnce({ name, token })} onChanged={changed} onClosed={() => setSelectedId(null)} />
+              <PersonDetail personId={selectedId} meId={me!.person.id} refreshKey={refreshKey} onChanged={changed} onClosed={() => setSelectedId(null)} />
             </div>
           </div>
         </TabsContent>
