@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Merge upstream (jgwill/Miadi) main into our main and push it to origin.
 # Tracked local edits are autostashed around the merge: the stcbots dispatch
-# log is written all day, so the worktree is rarely clean. A conflict stops
-# the run with the merge left in progress.
+# log is written all day, so the worktree is rarely clean. Conflicting hunks
+# take upstream's side. A conflict git cannot settle that way (modify/delete,
+# rename) stops the run with the merge left in progress.
 set -euo pipefail
 
 die() { echo "upstream-merge: $*" >&2; exit 1; }
@@ -15,7 +16,8 @@ git rev-parse -q --verify MERGE_HEAD >/dev/null \
 git switch main || die "could not switch to main"
 git fetch upstream main || die "fetch from upstream failed"
 
-if ! git merge --no-edit --autostash upstream/main; then
+if ! git merge --no-edit --autostash -X theirs \
+    -m "merge: receive upstream main into fork #630" upstream/main; then
   echo "upstream-merge: conflicts:" >&2
   git diff --name-only --diff-filter=U | sed 's/^/  /' >&2
   die "resolve them, 'git add' each, 'git commit --no-edit' (local edits come back on commit), then re-run to push"
