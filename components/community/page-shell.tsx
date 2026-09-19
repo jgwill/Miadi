@@ -75,16 +75,61 @@ export function ErrorNote({ message }: { message: string }) {
   );
 }
 
+/**
+ * Copy with a legacy fallback. `navigator.clipboard` does not exist on a
+ * non-secure origin (http://gaia:3335, a LAN address), so the Copy button of a
+ * token box did nothing and said nothing there.
+ */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    /* fall through to the legacy path */
+  }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 /** A secret shown once: the same box everywhere a token is handed over. */
 export function ShownOnce({ title, secret, onDone }: { title: string; secret: string; onDone: () => void }) {
+  const [copy, setCopy] = React.useState<"idle" | "done" | "failed">("idle");
+  const codeRef = React.useRef<HTMLElement>(null);
+  async function onCopy() {
+    const ok = await copyText(secret);
+    setCopy(ok ? "done" : "failed");
+    if (!ok && codeRef.current) {
+      // Leave the secret selected so Ctrl+C / long-press still works.
+      const range = document.createRange();
+      range.selectNodeContents(codeRef.current);
+      const sel = window.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+    }
+  }
   return (
     <Alert className="border-amber-400/70 bg-amber-50 text-amber-950 dark:bg-amber-950/30 dark:text-amber-100" role="status" aria-live="polite">
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription className="space-y-2">
-        <code className="block select-all break-all rounded bg-background/60 px-2 py-1 font-mono text-xs">{secret}</code>
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" onClick={() => navigator.clipboard?.writeText(secret).then(() => undefined, () => undefined)}>Copy</Button>
+        <code ref={codeRef} className="block select-all break-all rounded bg-background/60 px-2 py-1 font-mono text-xs">{secret}</code>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="secondary" onClick={onCopy}>{copy === "done" ? "Copied" : "Copy"}</Button>
           <Button size="sm" variant="ghost" onClick={onDone}>I have kept it</Button>
+          {copy === "failed" && <span className="text-xs">This browser blocked the copy. The token is selected: press Ctrl+C.</span>}
         </div>
       </AlertDescription>
     </Alert>
