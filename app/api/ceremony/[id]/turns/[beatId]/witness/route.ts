@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireIdentity, wheelFailure } from "@/lib/identity";
+import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -17,6 +17,7 @@ export async function POST(request: Request, context: RouteContext) {
     if (!beat || !beat.ceremonies?.includes(id)) return NextResponse.json({ error: `No turn ${beatId} in ceremony ${id}` }, { status: 404 });
     if (beat.speaker === me.id) return NextResponse.json({ error: "You spoke this turn; another witnesses it" }, { status: 409 });
     const witnessed = await wheel().beats.witness(beatId, { witnesses: [me.id] });
+    await audit(gate.identity, "turn.witnessed", { type: "beat", id: beatId }, { ceremony_id: id, speaker: beat.speaker ?? null }, request);
     return NextResponse.json({ turn: witnessed }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "ceremony witness");

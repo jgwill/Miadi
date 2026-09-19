@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isRole, personFromNode, roleGrant } from "@medicine-wheel/community-identity";
-import { requireIdentity, wheelFailure } from "@/lib/identity";
+import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -21,8 +21,11 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     const node = await wheel().nodes.get(id);
     if (!node || node.type !== "human") return NextResponse.json({ error: `No person ${id}` }, { status: 404 });
+    const before = personFromNode(node);
     const patched = await wheel().nodes.patch(id, { metadata: roleGrant(role, node.metadata) });
-    return NextResponse.json({ person: personFromNode(patched) }, { headers: { "cache-control": "no-store" } });
+    const person = personFromNode(patched);
+    await audit(gate.identity, "person.role_changed", { type: "person", id }, { name: person?.name, from: before?.role, to: role }, request);
+    return NextResponse.json({ person }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "identity/people role");
   }

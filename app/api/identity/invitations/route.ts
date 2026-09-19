@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { circleFromNode, invitationState } from "@medicine-wheel/community-identity";
-import { invitations, requireIdentity, wheelFailure } from "@/lib/identity";
+import { audit, invitations, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -30,5 +30,6 @@ export async function DELETE(request: Request) {
   if (!code) return NextResponse.json({ error: "?code= is required" }, { status: 400 });
   const ok = await invitations().revoke(code);
   if (!ok) return NextResponse.json({ error: "Unknown code" }, { status: 404 });
+  await audit(gate.identity, "invitation.revoked", { type: "invitation", id: code.toUpperCase() }, undefined, request);
   return NextResponse.json({ revoked: code.toUpperCase() });
 }

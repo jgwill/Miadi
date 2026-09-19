@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { circleFromNode, membersOf } from "@medicine-wheel/community-identity";
-import { invitations, requireIdentity, wheelFailure } from "@/lib/identity";
+import { audit, invitations, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -32,6 +32,7 @@ export async function POST(request: Request, context: RouteContext) {
       ...(typeof body.max_uses === "number" && body.max_uses > 0 ? { max_uses: Math.floor(body.max_uses) } : {}),
       ...(typeof body.expires_at === "string" && !Number.isNaN(Date.parse(body.expires_at)) ? { expires_at: body.expires_at } : {}),
     });
+    await audit(gate.identity, "invitation.created", { type: "invitation", id: invitation.code }, { circle_id: id, role: invitation.role, intended_for: invitation.intended_for ?? null }, request);
     return NextResponse.json({ invitation }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "circle invite");

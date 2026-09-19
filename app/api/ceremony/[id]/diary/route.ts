@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireIdentity, wheelFailure } from "@/lib/identity";
+import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -52,6 +52,7 @@ export async function POST(request: Request, context: RouteContext) {
       ...(ceremony.episode_path ? { chronicle: `chronicle:${ceremony.episode_path}` } : {}),
       metadata: { participant_name: me.name, ...(Array.isArray(body.tags) ? { tags: body.tags.filter((t): t is string => typeof t === "string") } : {}) },
     });
+    await audit(gate.identity, "diary.written", { type: "diary", id: entry.id }, { ceremony_id: id, phase, entryType }, request);
     return NextResponse.json({ entry }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "ceremony diary write");

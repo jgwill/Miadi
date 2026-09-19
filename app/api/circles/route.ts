@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { circleFromNode, circleNode, circlesOf, membersOf, membershipEdge, NewCircleSchema } from "@medicine-wheel/community-identity";
-import { requireIdentity, wheelFailure } from "@/lib/identity";
+import { circleFromNode, circleNode, circlesOf, membersOf, membershipEdge, NewCircleSchema, personFromNode } from "@medicine-wheel/community-identity";
+import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -12,10 +12,20 @@ export async function GET(request: Request) {
   try {
     const [nodes, edges] = await Promise.all([wheel().nodes.list({ type: "circle", limit: "all" }), wheel().edges.list({ limit: "all" })]);
     const mine = new Set(circlesOf(gate.identity.person.id, edges.items).map((m) => m.circle_id));
-    const circles = nodes.items
-      .map(circleFromNode)
-      .filter((c): c is NonNullable<typeof c> => c !== null)
-      .map((c) => ({ ...c, members: membersOf(c.id, edges.items).length, member: mine.has(c.id) }));
+    const admin = gate.identity.person.role === "admin";
+    const includeInactive = admin && new URL(request.url).searchParams.get("all") === "1";
+    const names = new Map<string, string>();
+    const circles = await Promise.all(
+      nodes.items
+        .map(circleFromNode)
+        .filter((c): c is NonNullable<typeof c> => c !== null)
+        .filter((c) => c.active || includeInactive || mine.has(c.id))
+        .map(async (c) => {
+          if (!names.has(c.facilitator_id)) names.set(c.facilitator_id, personFromNode(await wheel().nodes.get(c.facilitator_id).catch(() => null))?.name ?? c.facilitator_id);
+          return { ...c, facilitator_name: names.get(c.facilitator_id)!, members: membersOf(c.id, edges.items).length, member: mine.has(c.id) };
+        }),
+    );
+    circles.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
     return NextResponse.json({ circles, count: circles.length }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "circles list");
@@ -41,6 +51,7 @@ export async function POST(request: Request) {
     const created = await wheel().nodes.create({ id: node.id, name: node.name, type: "circle", ...(node.direction ? { direction: node.direction } : {}), metadata: node.metadata });
     const edge = membershipEdge(me.id, created.id, "facilitator");
     await wheel().edges.create({ from_id: edge.from_id, to_id: edge.to_id, relationship_type: edge.relationship_type, strength: edge.strength, ceremony_honored: edge.ceremony_honored, obligations: edge.obligations });
+    await audit(gate.identity, "circle.created", { type: "circle", id: created.id }, { name: created.name }, request);
     return NextResponse.json({ circle: circleFromNode(created), facilitator: me.id }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "circles create");

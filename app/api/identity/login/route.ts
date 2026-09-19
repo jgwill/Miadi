@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { identityOf, withIdentityCookie, withoutIdentityCookie, wheelFailure } from "@/lib/identity";
+import { audit, identityOf, withIdentityCookie, withoutIdentityCookie, wheelFailure } from "@/lib/identity";
 
 export const runtime = "nodejs";
 
@@ -21,6 +21,7 @@ export async function POST(request: Request) {
     const probe = new Request(request.url, { headers: { authorization: `Bearer ${token.trim()}` } });
     const identity = await identityOf(probe);
     if (!identity) return NextResponse.json({ error: "Unknown or revoked token" }, { status: 401 });
+    await audit(identity, "session.signed_in", { type: "person", id: identity.person.id }, { via: "cookie", ...(identity.credential ? { credential: identity.credential.id } : {}), ...(identity.system ? { system: identity.system } : {}) }, request);
     const res = NextResponse.json({ person: identity.person, ...(identity.system ? { system: identity.system } : {}) }, { headers: { "cache-control": "no-store" } });
     return withIdentityCookie(res, request, token.trim());
   } catch (err) {
@@ -28,6 +29,8 @@ export async function POST(request: Request) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
+  const identity = await identityOf(request).catch(() => null);
+  if (identity) await audit(identity, "session.signed_out", { type: "person", id: identity.person.id }, undefined, request);
   return withoutIdentityCookie(NextResponse.json({ signed_out: true }));
 }

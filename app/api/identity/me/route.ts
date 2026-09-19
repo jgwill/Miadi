@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { circleFromNode, circlesOf, personFromNode, ROLE_LABELS, ROLE_PERMISSIONS } from "@medicine-wheel/community-identity";
-import { requireIdentity, wheelFailure } from "@/lib/identity";
+import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -57,6 +57,7 @@ export async function PATCH(request: Request) {
     if (email === null) delete metadata.email;
     else if (email) metadata.email = email;
     const patched = await wheel().nodes.patch(me.id, { ...(name ? { name } : {}), metadata });
+    await audit(gate.identity, "person.updated", { type: "person", id: me.id }, { self: true, ...(name ? { name } : {}), ...(email !== undefined ? { email: email ?? null } : {}) }, request);
     return NextResponse.json({ person: personFromNode(patched) }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "identity/me patch");

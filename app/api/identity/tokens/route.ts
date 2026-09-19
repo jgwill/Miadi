@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { publicCredential } from "@medicine-wheel/community-identity";
-import { credentials, requireIdentity } from "@/lib/identity";
+import { audit, credentials, requireIdentity } from "@/lib/identity";
 
 export const runtime = "nodejs";
 
@@ -29,6 +29,7 @@ export async function POST(request: Request) {
     /* no body is fine */
   }
   const issued = await credentials().issue(gate.identity.person.id, label);
+  await audit(gate.identity, "token.issued", { type: "token", id: issued.record.id }, { label, self: true }, request);
   return NextResponse.json(
     { token: issued.token, record: publicCredential(issued.record), note: "Shown once. Keep it." },
     { status: 201, headers: { "cache-control": "no-store" } },
@@ -42,5 +43,6 @@ export async function DELETE(request: Request) {
   if (!id) return NextResponse.json({ error: "?id=<credential id> is required" }, { status: 400 });
   const ok = await credentials().revoke(id, gate.identity.person.id);
   if (!ok) return NextResponse.json({ error: "No such token of yours" }, { status: 404 });
+  await audit(gate.identity, "token.revoked", { type: "token", id }, { self: true }, request);
   return NextResponse.json({ revoked: id }, { headers: { "cache-control": "no-store" } });
 }

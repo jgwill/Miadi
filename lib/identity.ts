@@ -20,10 +20,15 @@
 import { NextResponse } from "next/server";
 import { join } from "node:path";
 import {
-  hasPermission,
+  JsonConfigStore,
+  JsonlAuditStore,
   JsonlCredentialStore,
   JsonlInvitationStore,
+  mayDo,
   personFromNode,
+  type AuditAction,
+  type AuditEntityType,
+  type CommunityConfig,
   type CredentialRecord,
   type Permission,
   type Person,
@@ -41,6 +46,8 @@ export function identityDir(): string {
 
 let credentialStore: JsonlCredentialStore | null = null;
 let invitationStore: JsonlInvitationStore | null = null;
+let auditStore: JsonlAuditStore | null = null;
+let configStore: JsonConfigStore | null = null;
 
 export function credentials(): JsonlCredentialStore {
   if (!credentialStore) credentialStore = new JsonlCredentialStore(join(identityDir(), "credentials.jsonl"));
@@ -50,6 +57,41 @@ export function credentials(): JsonlCredentialStore {
 export function invitations(): JsonlInvitationStore {
   if (!invitationStore) invitationStore = new JsonlInvitationStore(join(identityDir(), "invitations.jsonl"));
   return invitationStore;
+}
+
+/** Who did what to whom: the admin's Audit tab reads it; every mutating route writes it. */
+export function auditLog(): JsonlAuditStore {
+  if (!auditStore) auditStore = new JsonlAuditStore(join(identityDir(), "audit.jsonl"));
+  return auditStore;
+}
+
+/** The community's configuration: registration mode, default role, role grants, site notice. */
+export function communityConfig(): JsonConfigStore {
+  if (!configStore) configStore = new JsonConfigStore(join(identityDir(), "config.json"));
+  return configStore;
+}
+
+/** Record an action. Never throws: an audit failure must not turn a done action into a reported failure. */
+export async function audit(
+  actor: Pick<Person, "id" | "name"> | Identity,
+  action: AuditAction,
+  entity?: { type: AuditEntityType; id: string },
+  metadata?: Record<string, unknown>,
+  request?: Request,
+): Promise<void> {
+  const person = "person" in actor ? actor.person : actor;
+  try {
+    await auditLog().log({
+      actor_id: person.id,
+      actor_name: person.name,
+      action,
+      ...(entity ? { entity_type: entity.type, entity_id: entity.id } : {}),
+      ...(metadata ? { metadata } : {}),
+      ...(request ? { origin: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "loopback" } : {}),
+    });
+  } catch (err) {
+    console.error("[audit] could not record", action, err);
+  }
 }
 
 export interface Identity {
@@ -68,6 +110,7 @@ function systemIdentity(kind: "writer" | "reader"): Identity {
       id: `system:${kind}`,
       name: kind === "writer" ? "Miadi (writer token)" : "Miadi (reader token)",
       role: kind === "writer" ? "admin" : "participant",
+      status: "active",
       created_at: now,
       updated_at: now,
     },
@@ -103,7 +146,15 @@ export async function identityOf(request: Request): Promise<Identity | null> {
   const node = await wheel().nodes.get(record.person_id);
   const person = personFromNode(node);
   if (!person) return null;
+  // A deactivated person keeps their node and history; their tokens open nothing.
+  if (person.status === "deactivated") return null;
   return { person, credential: { id: record.id, label: record.label } };
+}
+
+/** May this identity do this, with the community's grants applied? */
+export async function may(identity: Identity, permission: Permission): Promise<boolean> {
+  const config: CommunityConfig = await communityConfig().get();
+  return mayDo(identity.person.role, permission, config);
 }
 
 export type Required = { identity: Identity; response?: undefined } | { identity?: undefined; response: NextResponse };
@@ -131,7 +182,7 @@ export async function requireIdentity(request: Request, options: { permission?: 
       ),
     };
   }
-  if (options.permission && !hasPermission(identity.person.role, options.permission)) {
+  if (options.permission && !(await may(identity, options.permission))) {
     return {
       response: NextResponse.json(
         { error: `Your role (${identity.person.role}) does not carry ${options.permission}` },

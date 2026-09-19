@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { circleFromNode, membersOf } from "@medicine-wheel/community-identity";
-import { requireIdentity, wheelFailure } from "@/lib/identity";
+import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -49,6 +49,7 @@ export async function POST(request: Request, context: RouteContext) {
       speaker: me.id,
       origin: { producer: "miadi:talking-circle", source_ref: id, method: "spoken in the circle" },
     });
+    await audit(gate.identity, "turn.spoken", { type: "beat", id: beat.id }, { ceremony_id: id, words: said.split(/\s+/).length }, request);
     return NextResponse.json({ turn: { ...beat, speaker_name: me.name } }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "ceremony speak");

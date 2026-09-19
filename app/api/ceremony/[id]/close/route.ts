@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { circleFromNode, membersOf } from "@medicine-wheel/community-identity";
-import { requireIdentity, wheelFailure } from "@/lib/identity";
+import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 import { writeCeremonyNote } from "@/lib/chronicle-vessel";
 
@@ -51,6 +51,7 @@ export async function POST(request: Request, context: RouteContext) {
       source: `miadi:/api/ceremony/${id}/close`,
     });
     const note = ceremony.episode_path ? await writeCeremonyNote(ceremony.episode_path, closing, { openedBy: me.name }) : null;
+    await audit(gate.identity, "ceremony.closed", { type: "ceremony", id }, { closing_id: closing.id, learnings: learnings.length, ...(ceremony.circle_id ? { circle_id: ceremony.circle_id } : {}) }, request);
     return NextResponse.json({ closing, ...(note ? { note } : {}) }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "ceremony close");

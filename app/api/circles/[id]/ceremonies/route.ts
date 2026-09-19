@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { CeremonyType, DirectionName } from "@medicine-wheel/ontology-core";
 import { circleFromNode, membersOf } from "@medicine-wheel/community-identity";
-import { requireIdentity, wheelFailure } from "@/lib/identity";
+import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 import { writeCeremonyNote } from "@/lib/chronicle-vessel";
 
@@ -58,6 +58,7 @@ export async function POST(request: Request, context: RouteContext) {
       relations_honored: [me.id],
     });
     const note = episodePath ? await writeCeremonyNote(episodePath, created, { openedBy: me.name, circle: circle.name }) : null;
+    await audit(gate.identity, "ceremony.opened", { type: "ceremony", id: created.id }, { type: created.type, direction: created.direction, circle_id: id, ...(episodePath ? { episode_path: episodePath } : {}) }, request);
     return NextResponse.json({ ceremony: created, ...(note ? { note } : {}) }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "circle ceremony");

@@ -1,21 +1,47 @@
 import { NextResponse } from "next/server";
-import { NewPersonSchema, personFromNode, personNode, publicCredential, ROLE_LABELS } from "@medicine-wheel/community-identity";
-import { credentials, requireIdentity, wheelFailure } from "@/lib/identity";
+import { circlesOf, isRole, NewPersonSchema, personFromNode, personNode, publicCredential, ROLE_LABELS } from "@medicine-wheel/community-identity";
+import { audit, credentials, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
 
-/** Everyone the wheel knows as a person. Any signed-in caller may see names and roles. */
+/**
+ * Everyone the wheel knows as a person. Any signed-in caller may see names and
+ * roles; the admin's table also gets status, API access (live tokens), when they
+ * were last seen, and their circles. Filters as STPB's users list: ?search=
+ * (name or email), ?role=, ?status=active|deactivated, ?limit=, ?offset=.
+ */
 export async function GET(request: Request) {
   const gate = await requireIdentity(request);
   if (gate.response) return gate.response;
+  const admin = gate.identity.person.role === "admin";
+  const { searchParams } = new URL(request.url);
+  const search = (searchParams.get("search") ?? "").trim().toLowerCase();
+  const role = searchParams.get("role");
+  const status = searchParams.get("status");
+  const limit = Math.min(Math.max(parseInt(searchParams.get("limit") ?? "200", 10) || 200, 1), 1000);
+  const offset = Math.max(parseInt(searchParams.get("offset") ?? "0", 10) || 0, 0);
+  if (role && !isRole(role)) return NextResponse.json({ error: "Unknown role" }, { status: 400 });
   try {
-    const page = await wheel().nodes.list({ type: "human", limit: "all" });
-    const people = page.items.map(personFromNode).filter((p): p is NonNullable<typeof p> => p !== null);
-    return NextResponse.json(
-      { people: people.map((p) => ({ ...p, role_label: ROLE_LABELS[p.role] })), count: people.length },
-      { headers: { "cache-control": "no-store" } },
+    const [page, edges] = await Promise.all([wheel().nodes.list({ type: "human", limit: "all" }), admin ? wheel().edges.list({ limit: "all" }) : Promise.resolve(null)]);
+    let people = page.items.map(personFromNode).filter((p): p is NonNullable<typeof p> => p !== null);
+    if (search) people = people.filter((p) => p.name.toLowerCase().includes(search) || (p.email ?? "").toLowerCase().includes(search));
+    if (role) people = people.filter((p) => p.role === role);
+    if (status === "active" || status === "deactivated") people = people.filter((p) => p.status === status);
+    people.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    const total = people.length;
+    const slice = people.slice(offset, offset + limit);
+    const rows = await Promise.all(
+      slice.map(async (p) => {
+        const base = { ...p, role_label: ROLE_LABELS[p.role] };
+        if (!admin) return base;
+        const tokens = await credentials().list(p.id);
+        const live = tokens.filter((t) => !t.revoked_at);
+        const lastSeen = tokens.map((t) => t.last_used_at).filter((x): x is string => !!x).sort().at(-1);
+        return { ...base, api_access: live.length, ...(lastSeen ? { last_seen: lastSeen } : {}), circles: edges ? circlesOf(p.id, edges.items).length : 0 };
+      }),
     );
+    return NextResponse.json({ people: rows, count: rows.length, total, truncated: offset + rows.length < total }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "identity/people");
   }
@@ -41,15 +67,11 @@ export async function POST(request: Request) {
   }
   try {
     const node = personNode(parsed.data);
-    const created = await wheel().nodes.create({
-      id: node.id,
-      name: node.name,
-      type: "human",
-      ...(node.direction ? { direction: node.direction } : {}),
-      metadata: node.metadata,
-    });
+    const created = await wheel().nodes.create({ id: node.id, name: node.name, type: "human", ...(node.direction ? { direction: node.direction } : {}), metadata: node.metadata });
     const person = personFromNode(created) ?? personFromNode(node)!;
     const issued = await credentials().issue(person.id, "first token");
+    await audit(gate.identity, "person.created", { type: "person", id: person.id }, { name: person.name, role: person.role }, request);
+    await audit(gate.identity, "token.issued", { type: "token", id: issued.record.id }, { for: person.id, label: issued.record.label }, request);
     return NextResponse.json(
       { person, token: issued.token, credential: publicCredential(issued.record), note: "The token is shown once. Give it to them." },
       { status: 201, headers: { "cache-control": "no-store" } },
