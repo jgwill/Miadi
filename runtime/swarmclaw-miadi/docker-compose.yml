@@ -14,6 +14,7 @@ services:
     volumes:
       - /srv/miadi/swarmclaw/data:/app/data
       - /a/src/Miadi-18:/a/src/Miadi
+      - /a/src/_sessiondata:/a/src/_sessiondata
       - /srv/miadi/episodes:/srv/miadi/episodes
       # mia's whole home, not four hand-picked dotfiles. The app derives a lot of state from
       # $HOME and none of it was surviving a recreate: ~/.swarmclaw/workspace (agent working
@@ -35,6 +36,7 @@ services:
       # The episodes bare repo, so vessel commits can be pushed: its ssh://gaia remote resolves
       # to a link-local address in here. ~/.gitconfig maps that URL onto this path.
       - /srv/git/jgwill/episodes.git:/srv/git/jgwill/episodes.git
+      - /opt/binscripts:/opt/binscripts
     # Runs as mia:bears — uid 1007, primary gid 1111 (bears) — set by USER in the Dockerfile.
     # Stated numerically here so the identity is visible next to the mounts it depends on;
     # 1008 is mia's own group, kept supplementary to match the host account. 1000 (jgi) is also
