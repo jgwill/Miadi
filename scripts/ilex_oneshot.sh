@@ -14,7 +14,9 @@
 set -u
 PROMPT="${1:?usage: ilex_oneshot.sh \"<prompt>\" [session_id]}"
 SESSION_ID="${2:-ep141}"
-ILEX_HOST="${ILEX_HOST:-100.119.147.78}"
+# Ilex by its tailnet name, so whatever address it holds is the one used. The
+# fixed 100.119.147.78 has been offline since 2026-08.
+ILEX_HOST="${ILEX_HOST:-ilex.tail3b11eb.ts.net}"
 ILEX_PORT="${ILEX_PORT:-8022}"
 RETRIES="${ILEX_RETRIES:-3}"
 PLUGIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../runtime/hermes-plugins/miadi" && pwd)"
