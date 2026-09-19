@@ -50,6 +50,9 @@ MW_API_URL = _first_env(
     default="http://127.0.0.1:8040",
 ).rstrip("/")
 CAPTURED_BY = "mightyeagle_hermes"
+# A dev-mode Miadi (gaia) compiles routes on first hit; parallel tool calls
+# were measured stalling past 8 s on it.
+API_TIMEOUT = 30
 
 # Read-only path prefixes reachable through miadi_api_read (webhook tier).
 API_READ_PREFIXES = (
@@ -191,7 +194,7 @@ def api_token(readonly: bool) -> str:
 
 def http_json(method: str, url: str, body: dict | None = None, timeout: int = 8, token: str = "") -> dict:
     data = json.dumps(body).encode() if body is not None else None
-    headers = {"Content-Type": "application/json", "User-Agent": "mightyeagle-miadi-plugin/0.2.2"}
+    headers = {"Content-Type": "application/json", "User-Agent": "mightyeagle-miadi-plugin/0.2.3"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(url, data=data, method=method, headers=headers)
@@ -217,7 +220,7 @@ def api(path: str, method: str = "GET", body: dict | None = None, readonly: bool
             return {"error": "read tier allows GET only"}
         if not _read_path_allowed(path):
             return {"error": f"path not in read allowlist", "allowed_prefixes": list(API_READ_PREFIXES)}
-    return http_json(method, MIADI_API_URL + path, body, token=api_token(readonly))
+    return http_json(method, MIADI_API_URL + path, body, timeout=API_TIMEOUT, token=api_token(readonly))
 
 
 def _read_path_allowed(path: str) -> bool:

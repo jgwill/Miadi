@@ -39,6 +39,8 @@ or write access.
   `.`/`..` segments, because the server resolves them (`/api/health/%2e%2e/lattices`
   reaches the lattices route).
   Hook discovery is `GET /api/hooks/list`; `/api/hooks` itself is not a route.
+  API calls wait up to 30 s: a dev-mode target (gaia) compiles routes on first
+  hit, and parallel tool calls were measured stalling past 8 s on it.
   Requests carry `Authorization: Bearer` from `MIADI_API_TOKEN_READER` (read
   tier) or `MIADI_API_TOKEN_WRITER` (`miadi_api`), per `lib/api-tokens.ts`.
   The read tier never carries the writer token. Steer routes refuse loopback
