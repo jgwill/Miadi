@@ -4,7 +4,7 @@ import { notFound } from "next/navigation"
 import { validateNcpDocument } from "@miadi/ncp-story-studio/schema"
 import { CredentialPanel } from "../../components/credential-panel"
 import { StudioClient } from "../../components/studio-client"
-import { canWrite, credentialTier } from "../../lib/auth"
+import { credential } from "../../lib/auth"
 import { isProjectId, resolveStore } from "../../lib/store"
 
 export const dynamic = "force-dynamic"
@@ -21,8 +21,8 @@ export default async function StudioPage({ params }: PageProps) {
   if (!project) notFound()
 
   const validation = validateNcpDocument(project.document)
-  const writer = await canWrite()
-  const tier = await credentialTier()
+  const { tier, signedInAs } = await credential()
+  const writer = tier === "writer"
   const editable = resolved.writable && !project.read_only && writer
   const storeState =
     project.read_only || !resolved.writable
@@ -63,7 +63,7 @@ export default async function StudioPage({ params }: PageProps) {
             </span>
           ) : null}
           <div className="hidden items-center gap-3 sm:flex">
-            <CredentialPanel tier={tier} />
+            <CredentialPanel tier={tier} signedInAs={signedInAs} />
             <p className="hidden font-mono text-xs text-slate-500 lg:block">
               {resolved.store.kind} · {storeState}
             </p>
@@ -77,6 +77,7 @@ export default async function StudioPage({ params }: PageProps) {
         updatedAt={project.updated_at}
         editable={editable}
         tier={tier}
+        signedInAs={signedInAs}
         storeLabel={`${resolved.store.kind} · ${storeState}`}
         initialValidation={validation}
         readNotes={readNotes}

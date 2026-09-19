@@ -3,7 +3,7 @@ import { storyCompleteness, validateNcpDocument } from "@miadi/ncp-story-studio/
 import { CredentialPanel } from "./components/credential-panel"
 import { NewProjectPanel } from "./components/new-project-panel"
 import { Chip } from "./components/ui"
-import { canWrite, credentialTier } from "./lib/auth"
+import { credential } from "./lib/auth"
 import { bundledStoryCount, resolveStore } from "./lib/store"
 
 export const dynamic = "force-dynamic"
@@ -21,8 +21,8 @@ export default async function NcpIndexPage() {
   const resolved = await resolveStore()
   const summaries = await resolved.store.list()
   const bundled = bundledStoryCount()
-  const writer = await canWrite()
-  const tier = await credentialTier()
+  const { tier, signedInAs } = await credential()
+  const writer = tier === "writer"
 
   const rows = await Promise.all(
     summaries.map(async (summary) => {
@@ -169,7 +169,7 @@ export default async function NcpIndexPage() {
               <p className="mt-1 truncate font-mono text-sm text-slate-300">{resolved.description}</p>
             </div>
             <div className="flex items-center gap-3">
-              <CredentialPanel tier={tier} />
+              <CredentialPanel tier={tier} signedInAs={signedInAs} />
               <span
               className={`rounded border px-2 py-1 font-mono text-xs ${
                 resolved.writable && writer

@@ -105,6 +105,8 @@ interface Props {
   editable: boolean
   /** What this browser's credential reaches: asking needs a reader. */
   tier: "writer" | "reader" | null
+  /** Who is signed in on this site, when that is where the tier comes from. */
+  signedInAs?: string | null
   /** One line on the store and whether this browser may write to it. */
   storeLabel: string
   initialValidation: ValidationResult
@@ -131,6 +133,7 @@ export function StudioClient({
   updatedAt,
   editable,
   tier,
+  signedInAs = null,
   storeLabel,
   initialValidation,
   readNotes,
@@ -805,7 +808,7 @@ export function StudioClient({
             </ul>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-3">
               <p className="min-w-0 font-mono text-[11px] text-slate-500">{storeLabel}</p>
-              <CredentialPanel tier={tier} />
+              <CredentialPanel tier={tier} signedInAs={signedInAs} />
             </div>
           </div>
         </StudioSheet>

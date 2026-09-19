@@ -13,9 +13,12 @@ import { useState, useTransition } from "react"
  */
 export function CredentialPanel({
   tier,
+  signedInAs = null,
   startOpen = false,
 }: {
   tier: "writer" | "reader" | null
+  /** Set when the tier comes from the person signed in on this site: there is no token here to forget. */
+  signedInAs?: string | null
   /** Show the token field at once, where entering a token is the point. */
   startOpen?: boolean
 }) {
@@ -50,6 +53,14 @@ export function CredentialPanel({
   const forget = async () => {
     await fetch("/api/ncp/session", { method: "DELETE" })
     startTransition(() => router.refresh())
+  }
+
+  if (tier === "writer" && signedInAs) {
+    return (
+      <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 font-mono text-xs text-emerald-400">
+        editing as {signedInAs}
+      </span>
+    )
   }
 
   if (tier === "writer") {
@@ -103,7 +114,7 @@ export function CredentialPanel({
           onClick={() => setOpen(true)}
           className="min-h-9 rounded border border-slate-700 px-2 py-1 font-mono text-slate-400 hover:border-slate-600 hover:text-slate-200 sm:min-h-0"
         >
-          {tier === "reader" ? "reader — enable editing" : "enable editing"}
+          {tier === "reader" ? `${signedInAs ? `reading as ${signedInAs}` : "reader"} — enable editing` : "enable editing"}
         </button>
       )}
       {error ? <p className="mt-2 text-rose-400">{error}</p> : null}
