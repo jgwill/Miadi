@@ -155,8 +155,9 @@ opened in a browser.
 
 ## Host state on gaia, verified 2026-07-29
 
-The `/etc/jgwill` → `/etc/miadi` cutover **has not happened here.** `/etc/miadi`
-does not exist; `miadi-paths.sh` falls back correctly to `/etc/jgwill`. The live
+The `/etc/jgwill` → `/etc/miadi` cutover **has not happened here.** Since
+2026-09-18 `/etc/miadi` holds only `miadi.env` from the `miadi` apt package;
+`/etc/miadi/mode` is absent, so `miadi-paths.sh` falls back correctly to `/etc/jgwill`. The live
 launcher at `/etc/jgwill/miadi-server.sh` is dated 2026-06-11 and therefore
 predates the generator in `miadi-autostart.sh`. It is frozen in this repository
 at `scripts/ops/etc/miadi-server.legacy-jgwill-260611.sh` — the last operational

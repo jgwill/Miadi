@@ -41,7 +41,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-read -r -a SOURCES <<< "${MIADI_BACKUP_SOURCES:-/srv/miadi /srv/git}"
+read -r -a SOURCES <<< "${MIADI_BACKUP_SOURCES:-/srv/miadi /srv/git /etc/miadi}"
 DEST="${MIADI_BACKUP_DEST:-/g/miadi-backups}"
 NAMESPACE="${MIADI_BACKUP_NAMESPACE:-miadi-srv}"
 KEEP_LOCAL="${MIADI_BACKUP_KEEP_LOCAL:-7}"

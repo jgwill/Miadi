@@ -1,6 +1,6 @@
 # Disaster recovery: Miadi data outside the repository
 
-Scope: `/srv/miadi` and `/srv/git` on gaia. Issue: jgwill/Miadi#646.
+Scope: `/srv/miadi`, `/srv/git` and `/etc/miadi` (the host's Miadi values) on gaia. Issue: jgwill/Miadi#646.
 Script: `scripts/ops/miadi-data-backup.sh`.
 
 This file also exists inside every archive (`_backup/DISASTER-RECOVERY.md`), beside
@@ -101,6 +101,8 @@ Show the diff to the human. Copy back what they confirm with `rsync -a` (as root
    sudo mv /srv/tmp/restore-<yymmdd>/srv/miadi /srv/miadi
    sudo mv /srv/git /srv/git.damaged-<yymmdd>         # only if it still exists
    sudo mv /srv/tmp/restore-<yymmdd>/srv/git /srv/git
+   sudo apt install miadi                             # if /usr/share/miadi/env.sh is missing
+   sudo install -m 0644 /srv/tmp/restore-<yymmdd>/etc/miadi/miadi.env /etc/miadi/miadi.env
    ```
 5. Check:
    ```bash
