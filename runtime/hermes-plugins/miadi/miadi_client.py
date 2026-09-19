@@ -27,6 +27,7 @@ import shutil
 import subprocess
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 
@@ -190,7 +191,7 @@ def api_token(readonly: bool) -> str:
 
 def http_json(method: str, url: str, body: dict | None = None, timeout: int = 8, token: str = "") -> dict:
     data = json.dumps(body).encode() if body is not None else None
-    headers = {"Content-Type": "application/json", "User-Agent": "mightyeagle-miadi-plugin/0.2"}
+    headers = {"Content-Type": "application/json", "User-Agent": "mightyeagle-miadi-plugin/0.2.1"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(url, data=data, method=method, headers=headers)
@@ -214,9 +215,28 @@ def api(path: str, method: str = "GET", body: dict | None = None, readonly: bool
     if readonly:
         if method != "GET":
             return {"error": "read tier allows GET only"}
-        if not any(path.startswith(p) for p in API_READ_PREFIXES):
+        if not _read_path_allowed(path):
             return {"error": f"path not in read allowlist", "allowed_prefixes": list(API_READ_PREFIXES)}
     return http_json(method, MIADI_API_URL + path, body, token=api_token(readonly))
+
+
+def _read_path_allowed(path: str) -> bool:
+    """Allowlist check on whole segments of the decoded route.
+
+    The server resolves dot-segments (measured: /api/health/%2e%2e/lattices
+    reaches the lattices gate), so a raw startswith() let the read tier carry
+    its token to any route.
+    """
+    route = urllib.parse.urlsplit(path).path
+    decoded = route
+    while True:
+        once = urllib.parse.unquote(decoded)
+        if once == decoded:
+            break
+        decoded = once
+    if "\\" in decoded or any(seg in (".", "..") for seg in decoded.split("/")):
+        return False
+    return any(route == p or route.startswith(p + "/") for p in API_READ_PREFIXES)
 
 
 def episode_register(record: dict, mw_url: str | None = None) -> dict:

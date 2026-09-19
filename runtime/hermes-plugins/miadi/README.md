@@ -35,6 +35,9 @@ or write access.
   `@miadi/hermes-conductor` (amendment D4).
 - **Miadi platform API** (`MIADI_API_URL`, default `http://localhost:3335`):
   full access via `miadi_api`; GET-only prefix-allowlisted via `miadi_api_read`.
+  The allowlist matches whole segments of the percent-decoded route and refuses
+  `.`/`..` segments, because the server resolves them (`/api/health/%2e%2e/lattices`
+  reaches the lattices route).
   Hook discovery is `GET /api/hooks/list`; `/api/hooks` itself is not a route.
   Requests carry `Authorization: Bearer` from `MIADI_API_TOKEN_READER` (read
   tier) or `MIADI_API_TOKEN_WRITER` (`miadi_api`), per `lib/api-tokens.ts`.
