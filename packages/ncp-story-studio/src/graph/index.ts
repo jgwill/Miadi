@@ -175,6 +175,26 @@ export function scrollLeftForNode(layout: GraphLayout, index: number, viewportWi
 }
 
 /**
+ * The nodes worth drawing for a view `viewportWidth` wide scrolled to
+ * `scrollLeft`, with `pad` beats either side, as an inclusive `[first, last]`
+ * (`[0, -1]` when there are none). A ninety-beat line is 32,000px of cards,
+ * shadows and turning rings; a phone asked to hold all of it at once runs out
+ * of memory. Drawing the window around the view keeps it to a dozen.
+ */
+export function visibleNodeRange(
+  layout: GraphLayout,
+  scrollLeft: number,
+  viewportWidth: number,
+  pad = 4,
+): [number, number] {
+  const count = layout.nodes.length
+  if (count === 0) return [0, -1]
+  const first = Math.max(0, nearestNodeIndex(layout, scrollLeft) - pad)
+  const last = Math.min(count - 1, nearestNodeIndex(layout, scrollLeft + Math.max(0, viewportWidth)) + pad)
+  return [first, last]
+}
+
+/**
  * Which of `count` equal slots a fraction of a strip falls in — a finger 40%
  * along a scrubber of 90 beats is on beat index 36. Clamped, so a finger that
  * slides off either end stays on the first or the last.

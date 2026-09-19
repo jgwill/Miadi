@@ -11,6 +11,7 @@ import {
   layoutNarrative,
   nearestNodeIndex,
   scrollLeftForNode,
+  visibleNodeRange,
   type GraphLayout,
   type GraphLayoutOptions,
   type GraphNode,
@@ -150,6 +151,20 @@ export function StoryGraph({
   const laidOut = React.useRef<GraphLayout | null>(null)
   const target = centerBeatId !== undefined ? centerBeatId : focusedBeatId
 
+  // Only the beats around the view are drawn (see visibleNodeRange). Before the
+  // first measurement — on the server, and on the first client render — the
+  // window is placed around the beat the graph is about to centre.
+  const [range, setRange] = React.useState<[number, number]>(() => {
+    const at = Math.max(0, layout.nodes.findIndex((node) => node.id === target))
+    return [Math.max(0, at - WINDOW_GUESS), Math.min(layout.nodes.length - 1, at + WINDOW_GUESS)]
+  })
+  const measure = React.useCallback(() => {
+    const element = scroller.current
+    if (!element) return
+    const [first, last] = visibleNodeRange(layout, element.scrollLeft, element.clientWidth, WINDOW_PAD)
+    setRange((previous) => (previous[0] === first && previous[1] === last ? previous : [first, last]))
+  }, [layout])
+
   React.useEffect(() => () => clearTimeout(settleTimer.current), [])
 
   React.useEffect(() => {
@@ -177,6 +192,13 @@ export function StoryGraph({
     element.scrollTo({ left, behavior: instant ? 'auto' : 'smooth' })
   }, [target, followFocus, layout])
 
+  // Declared after the follow so it measures where that effect left the line.
+  React.useEffect(() => {
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [measure])
+
   // A scroll is reported when it comes to rest, not on every frame: the beats a
   // swipe passes over are not where the reader is. `scrollend` says so at once
   // where the browser has it; the timer is the fallback, and on a browser with
@@ -202,6 +224,7 @@ export function StoryGraph({
   }
 
   const onScroll = () => {
+    measure()
     clearTimeout(settleTimer.current)
     settleTimer.current = setTimeout(settle, 140)
   }
@@ -292,6 +315,7 @@ export function StoryGraph({
   }
 
   const { centerY, width, height } = layout
+  const drawn = layout.nodes.slice(range[0], range[1] + 1)
 
   return (
     <div className={className} data-ncp-graph="canvas" style={{ position: 'relative' }}>
@@ -338,31 +362,33 @@ export function StoryGraph({
                 <stop offset="90%" stopColor="#ec4899" stopOpacity="0.5" />
                 <stop offset="100%" stopColor="#ec4899" stopOpacity="0" />
               </linearGradient>
-              <filter id="ncp-glow">
-                <feGaussianBlur stdDeviation="2.5" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
             </defs>
 
+            {/* The glow is a wide faint stroke under the thin one. An SVG blur
+                filter here meant a blur buffer the full length of the line —
+                97,000 device pixels on a phone for a ninety-beat story. */}
+            <path
+              d={`M 0,${centerY} L ${width},${centerY}`}
+              stroke="url(#ncp-timeline)"
+              strokeWidth={7}
+              strokeOpacity={0.25}
+              fill="none"
+            />
             <path
               d={`M 0,${centerY} L ${width},${centerY}`}
               stroke="url(#ncp-timeline)"
               strokeWidth={2}
               fill="none"
-              filter="url(#ncp-glow)"
             />
 
             {cards
-              ? layout.nodes.map((node) => (
+              ? drawn.map((node) => (
                   <g key={`stem-${node.id}`} stroke="#475569" strokeWidth={1} strokeDasharray="4 4" opacity={0.3}>
                     <path d={`M ${node.x},${node.y} L ${node.x},${node.y - 110}`} fill="none" />
                     <path d={`M ${node.x},${node.y} L ${node.x},${node.y + 110}`} fill="none" />
                   </g>
                 ))
-              : layout.links.map((link) => (
+              : layout.links.slice(range[0], Math.max(range[0], range[1])).map((link) => (
                   <path
                     key={link.id}
                     d={link.path}
@@ -391,7 +417,7 @@ export function StoryGraph({
               ))
             : null}
 
-          {layout.nodes.map((node) => (
+          {drawn.map((node) => (
             <BeatMark
               key={node.id}
               node={node}
@@ -440,6 +466,11 @@ export function StoryGraph({
     </div>
   )
 }
+
+/** Beats drawn beyond each edge of the view, so a fling does not outrun them. */
+const WINDOW_PAD = 4
+/** Beats drawn either side of the centred one before the view is measured. */
+const WINDOW_GUESS = 6
 
 /** Three lines and an ellipsis: the card is a preview, the beat view has the rest. */
 const CLAMP_3: React.CSSProperties = {

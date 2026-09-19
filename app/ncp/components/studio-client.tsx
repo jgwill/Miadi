@@ -92,6 +92,9 @@ const PRIMARY: readonly View[] = ["overview", "graph", "storybeats"]
  */
 const PHONE_GRAPH = { centerY: 250, height: 470 }
 
+/** How long the view and beat must hold before the address bar is rewritten. */
+const URL_SETTLE_MS = 400
+
 // Which chrome a screen gets is decided by width AND height. A phone turned
 // sideways is 844 wide and 390 tall: by width alone it got the tablet's tab
 // bar and ninety pixels of story. The desk chrome is written out in full as
@@ -196,18 +199,31 @@ export function StudioClient({
 
   // Keep the address bar in step without a navigation: the state is already
   // here, and a reload should land on the same view.
+  //
+  // Written once the reader comes to rest, not on every change. A thumb along
+  // the scrubber crosses ninety beats in a second, and WebKit — the engine of
+  // every browser on an iPhone — throws a SecurityError once replaceState is
+  // called more than 100 times in 10 seconds: a sweep to the end and back took
+  // the page down (reported from a phone, 2026-09-19). The write is also
+  // guarded, so a limit reached some other way costs one URL update, not the
+  // page.
   useEffect(() => {
-    const next = new URLSearchParams(Array.from(params.entries()))
-    if (view === "overview") next.delete("view")
-    else next.set("view", view)
-    if (focusedBeatId) next.set("beat", focusedBeatId)
-    else next.delete("beat")
-    const query = next.toString()
-    const url = query.length > 0 ? `?${query}` : window.location.pathname
-    window.history.replaceState(null, "", url)
-    // `params` is intentionally not a dependency: this writes the URL, it does
-    // not read it back.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const timer = window.setTimeout(() => {
+      const next = new URLSearchParams(window.location.search)
+      if (view === "overview") next.delete("view")
+      else next.set("view", view)
+      if (focusedBeatId) next.set("beat", focusedBeatId)
+      else next.delete("beat")
+      const query = next.toString()
+      const search = query.length > 0 ? `?${query}` : ""
+      if (search === window.location.search) return
+      try {
+        window.history.replaceState(null, "", search || window.location.pathname)
+      } catch {
+        // Rate-limited: the next change that settles writes the URL again.
+      }
+    }, URL_SETTLE_MS)
+    return () => window.clearTimeout(timer)
   }, [view, focusedBeatId])
 
   // A screen that grows past the breakpoint shows the chat as a column again;

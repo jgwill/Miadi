@@ -10,6 +10,7 @@ import {
   scrollLeftForNode,
   scrubIndex,
   toneRingColors,
+  visibleNodeRange,
 } from '../dist/graph/index.js'
 
 function narrative(beats) {
@@ -242,4 +243,23 @@ test('a focus change re-renders two beat marks, not all of them', async () => {
   const graph = await readFile(new URL('../dist/graph/react/story-graph.js', import.meta.url), 'utf8')
   assert.match(graph, /const BeatMark = React\.memo\(/)
   assert.match(graph, /onClick: interactive \? handleBeatClick : undefined/)
+})
+
+test('only the beats around the view are drawn, with a margin either side', () => {
+  const beats = Array.from({ length: 90 }, (_, index) => beat(`b${index + 1}`, index + 1))
+  const layout = layoutNarrative(narrative(beats), { beatSpacing: 360, paddingX: 200 })
+  // a 390px phone looking at beat 40 (x = 200 + 39 * 360 = 14240)
+  const [first, last] = visibleNodeRange(layout, 14240 - 195, 390, 4)
+  assert.ok(first <= 39 && last >= 39, 'the beat in view is drawn')
+  assert.ok(last - first + 1 <= 12, `a dozen at most, not ninety (drew ${last - first + 1})`)
+  assert.deepEqual(visibleNodeRange(layout, 0, 390, 4)[0], 0)
+  assert.equal(visibleNodeRange(layout, layout.width, 390, 4)[1], 89, 'the end clamps to the last beat')
+  assert.deepEqual(visibleNodeRange(layoutNarrative(narrative([])), 0, 390), [0, -1])
+})
+
+test('the line is drawn without a full-length blur, and the marks through the window', async () => {
+  const graph = await readFile(new URL('../dist/graph/react/story-graph.js', import.meta.url), 'utf8')
+  assert.doesNotMatch(graph, /feGaussianBlur/, 'a blur the length of the line exhausts a phone')
+  assert.match(graph, /drawn\.map\(/)
+  assert.doesNotMatch(graph, /layout\.nodes\.map\(\(node\) => \(_jsx\(BeatMark/)
 })

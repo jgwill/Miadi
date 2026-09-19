@@ -20,6 +20,19 @@
 inside Miadi, with the seed projects (Catalyst of Changes and the other four narratives)
 observable there. It is a target, not a stale reference.
 
+## Status — 2026-09-19 (phone round, from a real phone — 0.7.3)
+
+Reported from an iPhone: sweep the scrubber to the end and back, and the page died. Reproduced in
+WebKit (the engine of every iOS browser) with Playwright's iPhone profile: the studio rewrote the
+URL on every beat crossed, and WebKit throws a `SecurityError` past 100 `replaceState` calls in 10
+seconds. The app now writes the URL once the reader rests. In the package, for the phone's memory:
+
+- **The graph draws the window around the view, not the whole line** (`visibleNodeRange`): a dozen
+  cards, rings and stems instead of ninety, however long the story. The canvas keeps its full width,
+  so scrolling, snapping and focus-following are unchanged.
+- **No full-length SVG blur.** The line's glow was an `feGaussianBlur` over a 32,000px path — at
+  a phone's 3x density a buffer 97,000 pixels wide. It is now a faint wide stroke under the thin one.
+
 ## Status — 2026-09-19 (phone round, second pass — 0.7.0 to 0.7.2)
 
 Two independent reviews read the first pass: a code review (9 findings) and a phone UX walk at

@@ -132,9 +132,11 @@ import { BeatScrubber, StoryGraph } from '@miadi/ncp-story-studio/graph/react'
   the thumb still for 300ms switches to fine mode, 12px a beat. The counter under it takes a
   number. It is a `role="slider"` with a visible focus ring — arrow keys step, Page Up/Down step
   ten, Home and End go to the ends.
+- **Only the beats around the view are drawn** — a dozen, however long the story — so a phone
+  holds a ninety-beat line without running out of memory. The canvas keeps its full width.
 - The pure geometry behind both is exported from `/graph` for any other surface:
   `nearestNodeIndex(layout, x)`, `scrollLeftForNode(layout, index, viewportWidth)`,
-  `scrubIndex(count, fraction)`.
+  `scrubIndex(count, fraction)`, `visibleNodeRange(layout, scrollLeft, viewportWidth, pad)`.
 
 Cards clamp their summary and illustration to three lines, so the canvas is 480px tall rather than
 720 — the full telling is one tap away, and a phone shows the line and its tones on one screen.
