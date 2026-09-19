@@ -88,4 +88,4 @@ no-ops once every daemon carries them.
 | Transport logic in this file | Belongs in `@miadi/tide` package |
 | A phone affordance that only looks interactive | If it looks like a grabber it has to move. `DragSheet` gives the handle both a drag and a tap |
 | Re-implementing the sheet gesture here | It is `@/components/sheet` now, and shared. Tune it with the `gesture` prop, not a fork |
-| Styling the drag phases with class names | The hook publishes `data-sheet-dragging` / `-settling` / `-leaving`; style those |
+| Styling the drag phases with class names | The hook publishes `data-sheet-touched` / `-dragging` / `-settling` / `-leaving`; style those |

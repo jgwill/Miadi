@@ -110,14 +110,20 @@ export function DragSheet({
  * selectors are attribute-based (`[data-sheet-dragging]`), so they cost nothing until
  * the hook sets the phase, and they attach to whatever class the caller passed.
  *
- * `[data-sheet-dragging]` must kill every transition and animation on the surface:
- * under the thumb the sheet answers on every frame, and anything interpolating
- * between frames is the sheet lagging behind the finger.
+ * `[data-sheet-dragging]` must kill every transition on the surface: under the
+ * thumb the sheet answers on every frame, and anything interpolating between
+ * frames is the sheet lagging behind the finger.
+ *
+ * The entry animation is killed by `[data-sheet-touched]`, which is never
+ * cleared, not by `[data-sheet-dragging]`. Removing `animation: none` restarts a
+ * CSS animation, and a restarted entry animation outranks the inline transform:
+ * on every release the sheet jumped back open instead of riding off.
  */
 export const DRAG_SHEET_CSS = `
 /* !important because the surface's own entry animation is an equal-specificity
    class rule, and which one wins would otherwise depend on injection order. */
-[data-sheet-dragging] { transition: none !important; animation: none !important; will-change: transform; }
+[data-sheet-touched] { animation: none !important; }
+[data-sheet-dragging] { transition: none !important; will-change: transform; }
 [data-sheet-settling] { transition: transform .22s cubic-bezier(.22, .61, .36, 1), opacity .22s ease; }
 [data-sheet-leaving] { pointer-events: none; }
 

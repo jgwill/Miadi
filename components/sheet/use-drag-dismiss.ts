@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef } from "react"
-import type { PointerEvent as ReactPointerEvent, RefObject } from "react"
+import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, RefObject } from "react"
 import {
   isDrag,
   resolveGesture,
@@ -21,7 +21,8 @@ import {
  * components/sheet/drag-sheet.tsx; reach for the hook when the surface is
  * already written and only the gesture is missing.
  *
- * STATE IS PUBLISHED AS DATA ATTRIBUTES, not class names: `data-sheet-dragging`,
+ * STATE IS PUBLISHED AS DATA ATTRIBUTES, not class names: `data-sheet-touched`
+ * (set on the first grab or exit, never cleared), `data-sheet-dragging`,
  * `data-sheet-settling`, `data-sheet-leaving`. Plain CSS reads them as
  * `[data-sheet-dragging]` and Tailwind as `data-[sheet-dragging]:…`, so a caller
  * styles the phases without this hook and that caller having to agree on a
@@ -53,7 +54,7 @@ export interface DragDismissHandleProps {
   onPointerMove: (e: ReactPointerEvent<HTMLElement>) => void
   onPointerUp: (e: ReactPointerEvent<HTMLElement>) => void
   onPointerCancel: (e: ReactPointerEvent<HTMLElement>) => void
-  onClick: () => void
+  onClick: (e: ReactMouseEvent<HTMLElement>) => void
 }
 
 export interface DragDismiss {
@@ -117,7 +118,10 @@ export function useDragDismiss({
     timers.current = []
   }, [])
 
-  const phase = useCallback((name: "sheetDragging" | "sheetSettling" | "sheetLeaving", on: boolean) => {
+  const phase = useCallback((
+    name: "sheetTouched" | "sheetDragging" | "sheetSettling" | "sheetLeaving",
+    on: boolean,
+  ) => {
     for (const node of [sheetRef.current, scrimRef.current]) {
       if (!node) continue
       if (on) node.dataset[name] = ""
@@ -146,6 +150,7 @@ export function useDragDismiss({
     if (!sheet) { closeRef.current(); return }
     // Ride the rest of the way off-screen before unmounting, so the sheet is
     // seen to leave rather than blinking out from under the finger.
+    phase("sheetTouched", true)
     phase("sheetSettling", true)
     phase("sheetLeaving", true)
     paint(sheet.offsetHeight)
@@ -165,6 +170,11 @@ export function useDragDismiss({
       velocity: 0,
     }
     moved.current = false
+    // Set once, never cleared: the surface's entry animation is over for good.
+    // Clearing `animation: none` restarts a CSS animation, so if it rode on
+    // `dragging` alone the sheet would replay its entry over every release and
+    // jump back open instead of riding off.
+    phase("sheetTouched", true)
     phase("sheetSettling", false)
     phase("sheetDragging", true)
   }, [enabled, phase])
@@ -198,10 +208,14 @@ export function useDragDismiss({
     settle()
   }, [phase, settle])
 
-  // A tap, or a keyboard press on a <button> handle — which fires no pointer
-  // events at all, so `moved` is false and this is the whole gesture for it.
-  const onClick = useCallback(() => {
-    if (!moved.current) dismiss()
+  // A tap, or a keyboard press on a <button> handle. A keyboard press fires no
+  // pointer events and arrives with `detail === 0`, so it closes whatever an
+  // earlier drag left in `moved` — a drag that sprang back must not eat the
+  // next Enter.
+  const onClick = useCallback((e: ReactMouseEvent<HTMLElement>) => {
+    const wasDrag = moved.current && e.detail !== 0
+    moved.current = false
+    if (!wasDrag) dismiss()
   }, [dismiss])
 
   return {
