@@ -86,11 +86,11 @@ const PRIMARY: readonly View[] = ["overview", "graph", "storybeats"]
 
 /**
  * The phone's line: the card needs about 230px above the line once it is
- * clamped to three lines, and the tone panel about 180 below it (three rows of
- * label and value). The desk defaults leave more air than a 740px screen can
+ * clamped to three lines, and the tone panel about 150 below it plus its 52px
+ * offset (three rows of label and value). The desk defaults leave more air than a 740px screen can
  * spare. Module-level so the graph's layout memo holds.
  */
-const PHONE_GRAPH = { centerY: 250, height: 490 }
+const PHONE_GRAPH = { centerY: 250, height: 470 }
 
 // Which chrome a screen gets is decided by width AND height. A phone turned
 // sideways is 844 wide and 390 tall: by width alone it got the tablet's tab
@@ -332,7 +332,14 @@ export function StudioClient({
         {/* Every view is reachable without dragging: the bar wraps rather than
             scrolling sideways, which hid `terminology` behind a drag. On a
             phone the same views live in the bottom bar instead. */}
-        <nav className="relative hidden overflow-x-auto border-b border-slate-800 px-4 [scrollbar-width:none] sm:px-6 [@media(min-width:768px)_and_(min-height:501px)]:flex">
+        {/* One row that scrolls sideways; the fade at its right edge says there
+            is more when a tablet cannot show all nine. */}
+        <div className="relative hidden [@media(min-width:768px)_and_(min-height:501px)]:block">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-slate-950 to-transparent lg:hidden"
+        />
+        <nav className="relative flex overflow-x-auto border-b border-slate-800 px-4 pr-10 [scrollbar-width:none] sm:px-6 sm:pr-10 lg:pr-6">
           {VIEWS.map((candidate) => (
             <button
               key={candidate}
@@ -355,6 +362,7 @@ export function StudioClient({
             </button>
           ))}
         </nav>
+        </div>
 
         {/* The bar stays while the story scrolls: what state the work is in,
             the save, and — along the line — the scrubber. A save that lived at
@@ -548,8 +556,11 @@ export function StudioClient({
           ) : null}
 
           {view === "graph" ? (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-col gap-4">
+              {/* On touch the stepper takes this row instead: prev, the beat, next
+                  is the instruction, and it keeps the line and its tones on one
+                  screen at 740px. */}
+              <div className={`flex-wrap items-center justify-between gap-3 ${coarse ? "hidden" : "flex"}`}>
                 <p className="font-mono text-[11px] text-slate-500 sm:text-xs">
                   {coarse
                     ? "Swipe along the line · tap a card to read it"
@@ -595,7 +606,7 @@ export function StudioClient({
               {/* One beat at a time, with targets a thumb can hit, and a way
                   from the line into the beat's full telling. */}
               {lineBeat ? (
-                <div className="flex items-stretch gap-2">
+                <div className={`flex items-stretch gap-2 ${coarse ? "order-first" : ""}`}>
                   <StudioButton
                     aria-label="Previous beat"
                     disabled={lineIndex === 0}

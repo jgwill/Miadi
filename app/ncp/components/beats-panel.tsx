@@ -681,7 +681,9 @@ export function BeatsPanel({
                           color: beat.tones?.[axis] ? "#020617" : "#475569",
                           border: `1px solid ${beat.tones?.[axis] ? colors[axis] : "#1e293b"}`,
                         }}
-                      />
+                      >
+                        {axis.slice(0, 1).toUpperCase()}
+                      </span>
                     ))}
                   </span>
                 </button>
