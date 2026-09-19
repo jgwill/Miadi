@@ -60,6 +60,12 @@ export function UsersTable({ meId, onPick, onToken, refreshKey }: { meId: string
     onToken(p.name, r.data.token);
     await load();
   }
+  async function setApiAccess(p: Person, enabled: boolean) {
+    const r = await api(`/api/identity/people/${encodeURIComponent(p.id)}`, { method: "PATCH", json: { api_access: enabled } });
+    if (!r.ok) return toast.error(r.data.error ?? "Could not change API access");
+    toast.success(enabled ? `${p.name} may issue their own tokens` : `${p.name} can no longer issue tokens`);
+    await load();
+  }
   async function revokeAll(p: Person) {
     const r = await api<{ count: number }>(`/api/identity/people/${encodeURIComponent(p.id)}/tokens?all=1`, { method: "DELETE" });
     if (!r.ok) return toast.error(r.data.error ?? "Could not revoke");
@@ -100,7 +106,10 @@ export function UsersTable({ meId, onPick, onToken, refreshKey }: { meId: string
                 </TableCell>
                 <TableCell><Badge variant="secondary">{ROLE_GLYPH[p.role]} {ROLE_LABELS[p.role]}</Badge></TableCell>
                 <TableCell><Badge variant="outline" className={p.status === "active" ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}>{p.status === "active" ? "Active" : "Deactivated"}</Badge></TableCell>
-                <TableCell>{(p.api_access ?? 0) > 0 ? <Badge variant="outline">{p.api_access} token{p.api_access === 1 ? "" : "s"}</Badge> : <Badge variant="outline" className="text-muted-foreground">None</Badge>}</TableCell>
+                <TableCell>
+                  {p.api_access ? <Badge variant="outline" className="text-sky-700 dark:text-sky-400">Enabled</Badge> : <Badge variant="outline" className="text-muted-foreground">Disabled</Badge>}
+                  {(p.live_tokens ?? 0) > 0 && <span className="ml-1.5 text-xs text-muted-foreground">{p.live_tokens} live token{p.live_tokens === 1 ? "" : "s"}</span>}
+                </TableCell>
                 <TableCell className="text-sm text-muted-foreground">{new Date(p.created_at).toLocaleDateString()}</TableCell>
                 <TableCell className="text-sm text-muted-foreground">{relTime(p.last_seen)}</TableCell>
                 <TableCell className="text-right">
@@ -114,8 +123,13 @@ export function UsersTable({ meId, onPick, onToken, refreshKey }: { meId: string
                         <DropdownMenuSubContent>{ROLES.map((r) => <DropdownMenuItem key={r} disabled={r === p.role} onSelect={() => changeRole(p, r)}>{ROLE_GLYPH[r]} {ROLE_LABELS[r]}</DropdownMenuItem>)}</DropdownMenuSubContent>
                       </DropdownMenuSub>
                       <DropdownMenuSeparator />
+                      {p.api_access ? (
+                        <DropdownMenuItem onSelect={() => setApiAccess(p, false)}>Disable API access</DropdownMenuItem>
+                      ) : (
+                        <DropdownMenuItem onSelect={() => setApiAccess(p, true)}>Enable API access</DropdownMenuItem>
+                      )}
                       <DropdownMenuItem onSelect={() => issue(p)}>Issue a token</DropdownMenuItem>
-                      <DropdownMenuItem disabled={(p.api_access ?? 0) === 0} onSelect={() => revokeAll(p)}>Revoke all tokens</DropdownMenuItem>
+                      <DropdownMenuItem disabled={(p.live_tokens ?? 0) === 0} onSelect={() => revokeAll(p)}>Revoke all tokens</DropdownMenuItem>
                       <DropdownMenuSeparator />
                       {p.status === "active" ? (
                         <DropdownMenuItem disabled={p.id === meId} className="text-red-700 dark:text-red-400" onSelect={() => setActive(p, false)}>Deactivate</DropdownMenuItem>

@@ -111,6 +111,7 @@ function systemIdentity(kind: "writer" | "reader"): Identity {
       name: kind === "writer" ? "Miadi (writer token)" : "Miadi (reader token)",
       role: kind === "writer" ? "admin" : "participant",
       status: "active",
+      api_access: false,
       created_at: now,
       updated_at: now,
     },

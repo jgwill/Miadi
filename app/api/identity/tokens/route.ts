@@ -21,6 +21,9 @@ export async function POST(request: Request) {
   if (gate.identity.system) {
     return NextResponse.json({ error: "Sign in as a person to issue a personal token" }, { status: 403 });
   }
+  if (!gate.identity.person.api_access) {
+    return NextResponse.json({ error: "API access is not enabled for you. Ask an admin to enable it; they can also hand you a token." }, { status: 403 });
+  }
   let label = "token";
   try {
     const body = (await request.json()) as { label?: unknown };

@@ -38,6 +38,14 @@ export default function MePage() {
 
   useEffect(() => { void load(); }, [load]);
 
+  async function leave(circleId: string, name: string) {
+    if (!me) return;
+    const r = await api(`/api/circles/${encodeURIComponent(circleId)}/members?person_id=${encodeURIComponent(me.person.id)}`, { method: "DELETE" });
+    if (!r.ok) return toast.error(r.data.error ?? "Could not leave");
+    toast.success(`You left ${name}`);
+    await load();
+  }
+
   async function signIn(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -129,7 +137,7 @@ export default function MePage() {
               <form onSubmit={saveProfile} className="space-y-3">
                 <div className="space-y-1.5"><Label htmlFor="name">Name</Label><Input id="name" required value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} /></div>
                 <div className="space-y-1.5"><Label htmlFor="email">Email (optional)</Label><Input id="email" type="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} /></div>
-                <div className="flex items-center gap-3"><Button type="submit" variant="secondary">Save</Button><Badge variant="secondary">{m.role_label}</Badge><code className="text-xs text-muted-foreground">{m.person.id}</code></div>
+                <div className="flex flex-wrap items-center gap-3"><Button type="submit" variant="secondary">Save</Button><Badge variant="secondary">{m.role_label}</Badge><Badge variant="outline">{m.person.api_access ? "API access enabled" : "API access off"}</Badge><code className="text-xs text-muted-foreground">{m.person.id}</code></div>
               </form>
             )}
           </CardContent>
@@ -145,7 +153,7 @@ export default function MePage() {
                 {m.circles.map((c) => (
                   <li key={c.circle_id} className="flex items-center justify-between gap-2 py-2">
                     <Link href={`/circles/${encodeURIComponent(c.circle_id)}`} className="font-medium underline-offset-4 hover:underline">{c.name}</Link>
-                    <Badge variant={c.role === "facilitator" ? "default" : "secondary"}>{c.role}</Badge>
+                    <span className="flex items-center gap-1.5"><Badge variant={c.role === "facilitator" ? "default" : "secondary"}>{c.role}</Badge>{c.role !== "facilitator" && <Button size="sm" variant="ghost" onClick={() => leave(c.circle_id, c.name)}>Leave</Button>}</span>
                   </li>
                 ))}
               </ul>
@@ -160,10 +168,14 @@ export default function MePage() {
           <CardHeader><CardTitle>My tokens</CardTitle><CardDescription>Each token is a door in your name. Issue one per device; revoke what you lose.</CardDescription></CardHeader>
           <CardContent className="space-y-4">
             {shownOnce && <ShownOnce title="New token, shown once" secret={shownOnce} onDone={() => setShownOnce(null)} />}
-            <form onSubmit={issueToken} className="flex flex-wrap items-end gap-2">
-              <div className="space-y-1.5"><Label htmlFor="label">Label</Label><Input id="label" value={newLabel} onChange={(e) => setNewLabel(e.target.value)} placeholder="laptop, phone…" className="w-56" /></div>
-              <Button type="submit">Issue a token</Button>
-            </form>
+            {m.person.api_access ? (
+              <form onSubmit={issueToken} className="flex flex-wrap items-end gap-2">
+                <div className="space-y-1.5"><Label htmlFor="label">Label</Label><Input id="label" value={newLabel} onChange={(e) => setNewLabel(e.target.value)} placeholder="laptop, phone…" className="w-56" /></div>
+                <Button type="submit">Issue a token</Button>
+              </form>
+            ) : (
+              <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground" role="status">API access is not enabled for you: you cannot issue your own tokens yet. An admin enables it, or hands you a token.</p>
+            )}
             <Separator />
             <ul className="divide-y text-sm">
               {tokens.map((t) => (

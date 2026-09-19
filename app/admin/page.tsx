@@ -1,10 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { Activity, BarChart3, Circle as CircleIcon, FileText, Flame, MessageSquare, Settings, ShieldCheck, Users } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,9 +15,8 @@ import { CircleManager } from "@/components/admin/circle-manager";
 import { AuditTable } from "@/components/admin/audit-table";
 import { ConfigPanel } from "@/components/admin/config-panel";
 import { AdminAnalytics } from "@/components/admin/analytics";
-import { api, can, relTime, ROLE_GLYPH, ROLE_LABELS, ROLES, type Me, type Person, type Role, type Stats, type Token } from "@/lib/community/client";
-
-type PersonDetail = { person: Person; tokens: Token[]; circles: { circle_id: string; name: string; role: string }[] };
+import { PersonDetail } from "@/components/admin/person-detail";
+import { api, can, ROLE_GLYPH, ROLE_LABELS, ROLES, type Me, type Person, type Role, type Stats } from "@/lib/community/client";
 
 function StatTile({ label, value, sub, icon: Icon }: { label: string; value: number; sub: string; icon: typeof Users }) {
   return (
@@ -39,7 +36,7 @@ export default function AdminPage() {
   const [me, setMe] = useState<Me | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [selected, setSelected] = useState<PersonDetail | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [shownOnce, setShownOnce] = useState<{ name: string; token: string } | null>(null);
   const [newPerson, setNewPerson] = useState({ name: "", role: "participant", email: "" });
 
@@ -62,24 +59,13 @@ export default function AdminPage() {
 
   const changed = useCallback(() => { setRefreshKey((k) => k + 1); void loadStats(); }, [loadStats]);
 
-  async function openPerson(p: Person) {
-    const r = await api<PersonDetail>(`/api/identity/people/${encodeURIComponent(p.id)}`);
-    if (!r.ok) return toast.error(r.data.error ?? "Could not read");
-    setSelected(r.data);
-  }
+  const openPerson = (p: Person) => setSelectedId(p.id);
   async function bringIn(e: React.FormEvent) {
     e.preventDefault();
     const r = await api<{ person: Person; token: string }>("/api/identity/people", { method: "POST", json: { name: newPerson.name, role: newPerson.role, ...(newPerson.email ? { email: newPerson.email } : {}) } });
     if (!r.ok) return toast.error(r.data.error ?? "Could not create");
     setShownOnce({ name: r.data.person.name, token: r.data.token });
     setNewPerson({ name: "", role: "participant", email: "" });
-    changed();
-  }
-  async function revokeFor(pid: string, tokenId: string) {
-    const r = await api(`/api/identity/people/${encodeURIComponent(pid)}/tokens?id=${encodeURIComponent(tokenId)}`, { method: "DELETE" });
-    if (!r.ok) return toast.error(r.data.error ?? "Could not revoke");
-    toast.success("Token revoked");
-    if (selected) await openPerson(selected.person);
     changed();
   }
 
@@ -155,34 +141,7 @@ export default function AdminPage() {
                   </form>
                 </CardContent>
               </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-base">{selected ? selected.person.name : "Pick a person"}</CardTitle>
-                  <CardDescription>{selected ? <>{ROLE_LABELS[selected.person.role]} · {selected.person.status}{selected.person.email ? ` · ${selected.person.email}` : ""} · since {new Date(selected.person.created_at).toLocaleDateString()}</> : "Their tokens and circles appear here."}</CardDescription>
-                </CardHeader>
-                {selected && (
-                  <CardContent className="space-y-3 text-sm">
-                    <p className="text-xs"><code className="text-muted-foreground">{selected.person.id}</code></p>
-                    <div>
-                      <h3 className="mb-1 text-xs font-medium uppercase text-muted-foreground">Circles</h3>
-                      {selected.circles.length === 0 ? <p className="text-muted-foreground">None.</p> : <ul className="space-y-1">{selected.circles.map((c) => <li key={c.circle_id}><Link href={`/circles/${encodeURIComponent(c.circle_id)}`} className="underline">{c.name}</Link> <Badge variant="secondary">{c.role}</Badge></li>)}</ul>}
-                    </div>
-                    <div>
-                      <h3 className="mb-1 text-xs font-medium uppercase text-muted-foreground">Tokens</h3>
-                      <ul className="divide-y">
-                        {selected.tokens.map((t) => (
-                          <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
-                            <span className="truncate">{t.label}</span>
-                            <span className="text-xs text-muted-foreground">{t.revoked_at ? "revoked" : `used ${relTime(t.last_used_at)}`}</span>
-                            {!t.revoked_at && <Button size="sm" variant="ghost" onClick={() => revokeFor(selected.person.id, t.id)}>Revoke</Button>}
-                          </li>
-                        ))}
-                        {selected.tokens.length === 0 && <li className="py-1.5 text-muted-foreground">No tokens.</li>}
-                      </ul>
-                    </div>
-                  </CardContent>
-                )}
-              </Card>
+              <PersonDetail personId={selectedId} meId={me!.person.id} refreshKey={refreshKey} onToken={(name, token) => setShownOnce({ name, token })} onChanged={changed} onClosed={() => setSelectedId(null)} />
             </div>
           </div>
         </TabsContent>

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import AutoRefreshScript from "@/components/auto-refresh-script"
 import { SectionNav } from "@/components/section-nav"
 import { ThemeProvider } from "@/components/theme-provider"
+import { Toaster } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
 
 interface SiteChromeProps {
@@ -49,6 +50,9 @@ export function SiteChrome({ children, forgeState }: SiteChromeProps) {
         {!isViewerRoute && <AutoRefreshScript forgeState={forgeState} />}
         {children}
       </div>
+      {/* Every toast.success / toast.error in the app lands here; without a mounted
+        * Toaster they were silent, so a refused save looked like nothing happened. */}
+      <Toaster position="bottom-right" closeButton />
     </ThemeProvider>
   )
 }

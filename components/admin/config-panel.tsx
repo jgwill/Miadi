@@ -25,7 +25,7 @@ export function ConfigPanel({ onSaved }: { onSaved?: () => void }) {
   async function save() {
     if (!config) return;
     setSaving(true);
-    const r = await api<{ config: CommunityConfig }>("/api/identity/config", { method: "PUT", json: { registration: config.registration, default_role: config.default_role, role_grants: config.role_grants, site_notice: config.site_notice ?? "" } });
+    const r = await api<{ config: CommunityConfig }>("/api/identity/config", { method: "PUT", json: { registration: config.registration, default_role: config.default_role, default_api_access: config.default_api_access, role_grants: config.role_grants, site_notice: config.site_notice ?? "" } });
     setSaving(false);
     if (!r.ok) return toast.error(r.data.error ?? "Could not save");
     setConfig(r.data.config);
@@ -57,6 +57,10 @@ export function ConfigPanel({ onSaved }: { onSaved?: () => void }) {
       <Card>
         <CardHeader><CardTitle className="text-base">Permissions beyond the map</CardTitle><CardDescription>STPB's map lets participants speak and join; witnessing starts at emerging guide. A community may grant more.</CardDescription></CardHeader>
         <CardContent className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="cfg-api" className="leading-snug">Newcomers may issue their own tokens (API access on from the start)</Label>
+            <Switch id="cfg-api" checked={config.default_api_access} onCheckedChange={(v) => setConfig({ ...config, default_api_access: v })} />
+          </div>
           <div className="flex items-center justify-between gap-3">
             <Label htmlFor="cfg-witness" className="leading-snug">Participants may witness a turn</Label>
             <Switch id="cfg-witness" checked={participantWitness} onCheckedChange={(v) => setConfig({ ...config, role_grants: { ...config.role_grants, participant: v ? [...new Set([...(config.role_grants.participant ?? []), "witness"])] : (config.role_grants.participant ?? []).filter((p) => p !== "witness") } })} />

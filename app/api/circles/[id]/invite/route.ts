@@ -1,17 +1,33 @@
 import { NextResponse } from "next/server";
 import { circleFromNode, membersOf } from "@medicine-wheel/community-identity";
-import { audit, invitations, requireIdentity, wheelFailure } from "@/lib/identity";
+import { audit, invitations, may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
 
-/** Mint an invitation code for this circle. Needs `invite_members` and membership (or the facilitator seat, or admin). */
-export async function POST(request: Request, context: RouteContext) {
-  const gate = await requireIdentity(request, { permission: "invite_members" });
-  if (gate.response) return gate.response;
-  const { id } = await context.params;
+/**
+ * Who may mint or revoke a circle's codes: its facilitator and an admin always;
+ * any other member when their role carries `invite_members`. A facilitator's
+ * standing comes from the seat, not from the platform role.
+ */
+async function inviter(request: Request, id: string) {
+  const gate = await requireIdentity(request);
+  if (gate.response) return { response: gate.response };
   const me = gate.identity.person;
+  const circle = circleFromNode(await wheel().nodes.get(id));
+  if (!circle) return { response: NextResponse.json({ error: `No circle ${id}` }, { status: 404 }) };
+  const members = membersOf(id, (await wheel().edges.list({ limit: "all" })).items);
+  const facilitator = circle.facilitator_id === me.id || members.some((m) => m.person_id === me.id && m.role === "facilitator") || me.role === "admin";
+  const member = members.some((m) => m.person_id === me.id);
+  const allowed = facilitator || (member && (await may(gate.identity, "invite_members")));
+  if (!allowed) return { response: NextResponse.json({ error: member ? `Your role (${me.role}) does not carry invite_members` : "Only a member of the circle may invite into it" }, { status: 403 }) };
+  return { gate, circle, facilitator };
+}
+
+/** Mint an invitation code for this circle. */
+export async function POST(request: Request, context: RouteContext) {
+  const { id } = await context.params;
   let body: { role?: unknown; intended_for?: unknown; max_uses?: unknown; expires_at?: unknown } = {};
   try {
     body = (await request.json()) ?? {};
@@ -19,15 +35,15 @@ export async function POST(request: Request, context: RouteContext) {
     /* no body is fine */
   }
   try {
-    const circle = circleFromNode(await wheel().nodes.get(id));
-    if (!circle) return NextResponse.json({ error: `No circle ${id}` }, { status: 404 });
-    const members = membersOf(id, (await wheel().edges.list({ limit: "all" })).items);
-    const belongs = members.some((m) => m.person_id === me.id) || circle.facilitator_id === me.id || me.role === "admin";
-    if (!belongs) return NextResponse.json({ error: "Only a member of the circle may invite into it" }, { status: 403 });
+    const s = await inviter(request, id);
+    if ("response" in s) return s.response;
+    const { gate } = s;
+    const me = gate.identity.person;
+    // Only a facilitator or an admin seats a facilitator by code.
     const invitation = await invitations().create({
       circle_id: id,
       invited_by: me.id,
-      role: body.role === "facilitator" ? "facilitator" : "member",
+      role: body.role === "facilitator" && s.facilitator ? "facilitator" : "member",
       ...(typeof body.intended_for === "string" && body.intended_for.trim() ? { intended_for: body.intended_for.trim() } : {}),
       ...(typeof body.max_uses === "number" && body.max_uses > 0 ? { max_uses: Math.floor(body.max_uses) } : {}),
       ...(typeof body.expires_at === "string" && !Number.isNaN(Date.parse(body.expires_at)) ? { expires_at: body.expires_at } : {}),
@@ -36,5 +52,25 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ invitation }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "circle invite");
+  }
+}
+
+/** Revoke one of this circle's codes. The facilitator or an admin. */
+export async function DELETE(request: Request, context: RouteContext) {
+  const { id } = await context.params;
+  const code = new URL(request.url).searchParams.get("code");
+  if (!code) return NextResponse.json({ error: "?code= is required" }, { status: 400 });
+  try {
+    const s = await inviter(request, id);
+    if ("response" in s) return s.response;
+    const { gate } = s;
+    if (!s.facilitator) return NextResponse.json({ error: "Only the facilitator or an admin revokes a code" }, { status: 403 });
+    const invitation = (await invitations().listForCircle(id)).find((i) => i.code === code.toUpperCase());
+    if (!invitation) return NextResponse.json({ error: "No such code in this circle" }, { status: 404 });
+    await invitations().revoke(invitation.code);
+    await audit(gate.identity, "invitation.revoked", { type: "invitation", id: invitation.code }, { circle_id: id }, request);
+    return NextResponse.json({ revoked: invitation.code }, { headers: { "cache-control": "no-store" } });
+  } catch (err) {
+    return wheelFailure(err, "circle invite revoke");
   }
 }

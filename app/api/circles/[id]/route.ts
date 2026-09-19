@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { circleFromNode, circleNodePatch, CirclePatchSchema, invitationState, membersOf, personFromNode } from "@medicine-wheel/community-identity";
-import { audit, invitations, requireIdentity, wheelFailure } from "@/lib/identity";
+import { circleFromNode, circleNodePatch, CirclePatchSchema, invitationState, membersOf, membershipEdge, personFromNode } from "@medicine-wheel/community-identity";
+import { audit, invitations, may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -17,10 +17,15 @@ export async function GET(request: Request, context: RouteContext) {
     if (!circle) return NextResponse.json({ error: `No circle ${id}` }, { status: 404 });
     const [edges, ceremonies] = await Promise.all([wheel().edges.list({ limit: "all" }), wheel().ceremonies.list({ circle_id: id, limit: "all" })]);
     const memberships = membersOf(id, edges.items);
-    const people = await Promise.all(memberships.map(async (m) => ({ ...m, person: personFromNode(await wheel().nodes.get(m.person_id)) })));
     const me = gate.identity.person.id;
     const mine = memberships.find((m) => m.person_id === me);
     const isFacilitator = mine?.role === "facilitator" || circle.facilitator_id === me || gate.identity.person.role === "admin";
+    // Members see each other's names and roles; emails are for whoever manages the seating.
+    const people = await Promise.all(memberships.map(async (m) => {
+      const person = personFromNode(await wheel().nodes.get(m.person_id));
+      if (person && !isFacilitator) delete person.email;
+      return { ...m, person };
+    }));
     const facilitator = personFromNode(await wheel().nodes.get(circle.facilitator_id).catch(() => null));
     const invites = await invitations().listForCircle(id);
     const open = invites.filter((i) => invitationState(i) === "open");
@@ -29,10 +34,13 @@ export async function GET(request: Request, context: RouteContext) {
         circle: { ...circle, facilitator_name: facilitator?.name ?? circle.facilitator_id },
         members: people,
         me: mine ? { role: mine.role } : null,
+        // Standing in the circle comes from the seat: its facilitator and an admin may do everything here.
+        // Any other member needs the platform permission, as the routes themselves check.
         can: {
-          invite: isFacilitator || (mine !== undefined && gate.identity.person.role !== "participant"),
-          open_ceremony: circle.active && (isFacilitator || mine !== undefined),
+          invite: isFacilitator || (mine !== undefined && (await may(gate.identity, "invite_members"))),
+          open_ceremony: circle.active && (isFacilitator || (mine !== undefined && (await may(gate.identity, "facilitate_ceremony")))),
           manage: isFacilitator,
+          leave: mine !== undefined && circle.facilitator_id !== me,
           delete: gate.identity.person.role === "admin" && ceremonies.items.length === 0,
         },
         invitations: isFacilitator ? open : { open: open.length },
@@ -71,8 +79,23 @@ export async function PATCH(request: Request, context: RouteContext) {
     }
     const patched = await wheel().nodes.patch(id, circleNodePatch(node, parsed.data));
     const circle = circleFromNode(patched)!;
-    const action = parsed.data.active === false && before.active ? "circle.deactivated" : parsed.data.active === true && !before.active ? "circle.reactivated" : "circle.updated";
-    await audit(gate.identity, action, { type: "circle", id }, { name: circle.name, changed: Object.keys(parsed.data) }, request);
+    const handedTo = parsed.data.facilitator_id && parsed.data.facilitator_id !== before.facilitator_id ? parsed.data.facilitator_id : undefined;
+    if (handedTo) {
+      // Rewire the seats: the former facilitator stays as a member, the new one holds the space.
+      const reseat = async (personId: string, role: "member" | "facilitator") => {
+        await wheel().edges.remove(personId, id).catch(() => undefined);
+        const e = membershipEdge(personId, id, role);
+        await wheel().edges.create({ from_id: e.from_id, to_id: e.to_id, relationship_type: e.relationship_type, strength: e.strength, ceremony_honored: e.ceremony_honored, obligations: e.obligations });
+      };
+      if (members.some((m) => m.person_id === before.facilitator_id)) await reseat(before.facilitator_id, "member");
+      await reseat(handedTo, "facilitator");
+      await audit(gate.identity, "circle.facilitator_changed", { type: "circle", id }, { name: circle.name, from: before.facilitator_id, to: handedTo }, request);
+    }
+    const rest = Object.keys(parsed.data).filter((k) => k !== "facilitator_id");
+    if (rest.length) {
+      const action = parsed.data.active === false && before.active ? "circle.deactivated" : parsed.data.active === true && !before.active ? "circle.reactivated" : "circle.updated";
+      await audit(gate.identity, action, { type: "circle", id }, { name: circle.name, changed: rest }, request);
+    }
     return NextResponse.json({ circle }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "circle patch");

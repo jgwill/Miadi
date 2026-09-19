@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { CeremonyType, DirectionName } from "@medicine-wheel/ontology-core";
 import { circleFromNode, membersOf } from "@medicine-wheel/community-identity";
-import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
+import { audit, may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 import { writeCeremonyNote } from "@/lib/chronicle-vessel";
 
@@ -18,7 +18,7 @@ const EPISODE_PATH = /^\d{4}-\d{2}-\d{2}-episode-\d{3,}-[a-z0-9-]+$/;
  * named, or not: a ceremony exists with or without a chronicle.
  */
 export async function POST(request: Request, context: RouteContext) {
-  const gate = await requireIdentity(request, { permission: "facilitate_ceremony" });
+  const gate = await requireIdentity(request);
   if (gate.response) return gate.response;
   const { id } = await context.params;
   const me = gate.identity.person;
@@ -44,8 +44,12 @@ export async function POST(request: Request, context: RouteContext) {
     const circle = circleFromNode(await wheel().nodes.get(id));
     if (!circle) return NextResponse.json({ error: `No circle ${id}` }, { status: 404 });
     const members = membersOf(id, (await wheel().edges.list({ limit: "all" })).items);
-    const belongs = members.some((m) => m.person_id === me.id) || circle.facilitator_id === me.id || me.role === "admin";
-    if (!belongs) return NextResponse.json({ error: "Only a member of the circle may open a ceremony in it" }, { status: 403 });
+    // The circle's facilitator and an admin open ceremonies by their seat; another member needs `facilitate_ceremony`.
+    const facilitator = circle.facilitator_id === me.id || members.some((m) => m.person_id === me.id && m.role === "facilitator") || me.role === "admin";
+    const member = members.some((m) => m.person_id === me.id);
+    if (!facilitator && !member) return NextResponse.json({ error: "Only a member of the circle may open a ceremony in it" }, { status: 403 });
+    if (!facilitator && !(await may(gate.identity, "facilitate_ceremony"))) return NextResponse.json({ error: `Your role (${me.role}) does not carry facilitate_ceremony` }, { status: 403 });
+    if (!circle.active) return NextResponse.json({ error: "The circle is inactive" }, { status: 409 });
     const created = await wheel().ceremonies.create({
       type,
       direction,

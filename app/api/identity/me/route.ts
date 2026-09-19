@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { circleFromNode, circlesOf, personFromNode, ROLE_LABELS, ROLE_PERMISSIONS } from "@medicine-wheel/community-identity";
-import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
+import { circleFromNode, circlesOf, permissionsFor, personFromNode, ROLE_LABELS } from "@medicine-wheel/community-identity";
+import { audit, communityConfig, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
       {
         person,
         role_label: ROLE_LABELS[person.role],
-        permissions: ROLE_PERMISSIONS[person.role],
+        permissions: permissionsFor(person.role, await communityConfig().get()),
         ...(credential ? { credential } : {}),
         ...(system ? { system } : {}),
         circles,

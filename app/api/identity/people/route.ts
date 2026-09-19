@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
 import { circlesOf, isRole, NewPersonSchema, personFromNode, personNode, publicCredential, ROLE_LABELS } from "@medicine-wheel/community-identity";
-import { audit, credentials, requireIdentity, wheelFailure } from "@/lib/identity";
+import { audit, communityConfig, credentials, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
 
 /**
  * Everyone the wheel knows as a person. Any signed-in caller may see names and
- * roles; the admin's table also gets status, API access (live tokens), when they
- * were last seen, and their circles. Filters as STPB's users list: ?search=
+ * roles (a facilitator seats from this directory); emails, status detail, API
+ * access (live tokens), when they were last seen and their circles are the admin's. Filters as STPB's users list: ?search=
  * (name or email), ?role=, ?status=active|deactivated, ?limit=, ?offset=.
  */
 export async function GET(request: Request) {
@@ -34,11 +34,14 @@ export async function GET(request: Request) {
     const rows = await Promise.all(
       slice.map(async (p) => {
         const base = { ...p, role_label: ROLE_LABELS[p.role] };
-        if (!admin) return base;
+        if (!admin) {
+          const { email: _email, ...directory } = base;
+          return directory;
+        }
         const tokens = await credentials().list(p.id);
         const live = tokens.filter((t) => !t.revoked_at);
         const lastSeen = tokens.map((t) => t.last_used_at).filter((x): x is string => !!x).sort().at(-1);
-        return { ...base, api_access: live.length, ...(lastSeen ? { last_seen: lastSeen } : {}), circles: edges ? circlesOf(p.id, edges.items).length : 0 };
+        return { ...base, live_tokens: live.length, ...(lastSeen ? { last_seen: lastSeen } : {}), circles: edges ? circlesOf(p.id, edges.items).length : 0 };
       }),
     );
     return NextResponse.json({ people: rows, count: rows.length, total, truncated: offset + rows.length < total }, { headers: { "cache-control": "no-store" } });
@@ -66,7 +69,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid person", issues: parsed.error.issues }, { status: 400 });
   }
   try {
-    const node = personNode(parsed.data);
+    const config = await communityConfig().get();
+    const node = personNode({ ...parsed.data, api_access: parsed.data.api_access ?? config.default_api_access });
     const created = await wheel().nodes.create({ id: node.id, name: node.name, type: "human", ...(node.direction ? { direction: node.direction } : {}), metadata: node.metadata });
     const person = personFromNode(created) ?? personFromNode(node)!;
     const issued = await credentials().issue(person.id, "first token");

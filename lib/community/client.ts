@@ -24,13 +24,25 @@ export const ROLE_LABELS: Record<Role, string> = {
 };
 
 export type PersonStatus = "active" | "deactivated";
-export interface Person { id: string; name: string; role: Role; status: PersonStatus; role_label?: string; email?: string; created_at: string; updated_at?: string; api_access?: number; last_seen?: string; circles?: number }
+export interface Person { id: string; name: string; role: Role; status: PersonStatus; api_access: boolean; role_label?: string; email?: string; created_at: string; updated_at?: string; live_tokens?: number; last_seen?: string; circles?: number }
 export interface Me { person: Person; role_label: string; permissions: string[]; credential?: { id: string; label: string }; system?: "writer" | "reader"; circles: { circle_id: string; role: string; since: string; name: string; intention: string }[] }
 export interface Token { id: string; label: string; created_at: string; last_used_at?: string; revoked_at?: string }
 export type CircleType = "ongoing" | "seasonal" | "one_time";
 export interface CircleContainer { private_by_default: boolean; explicit_sharing_consent: boolean; hide_engagement_metrics: boolean }
 export interface Circle { id: string; name: string; intention: string; facilitator_id: string; facilitator_name?: string; direction?: string; capacity?: number; circle_type: CircleType; is_public: boolean; active: boolean; container: CircleContainer; members: number; member: boolean; created_at: string; updated_at?: string }
 export interface Membership { person_id: string; role: string; since: string; person: Person | null }
+export const CIRCLE_TYPES: { value: CircleType; label: string }[] = [{ value: "ongoing", label: "Ongoing" }, { value: "seasonal", label: "Seasonal" }, { value: "one_time", label: "One time" }];
+/** What GET /api/circles/[id] answers: the circle, who sits in it, what the caller may do there. */
+export interface CircleView {
+  circle: Omit<Circle, "members" | "member"> & { facilitator_name?: string };
+  members: Membership[];
+  me: { role: string } | null;
+  can: { invite: boolean; open_ceremony: boolean; manage: boolean; delete: boolean; leave: boolean };
+  invitations: Invitation[] | { open: number };
+  ceremonies: Ceremony[];
+}
+/** What GET /api/identity/people/[id] answers the admin. */
+export interface PersonDetail { person: Person; tokens: Token[]; circles: { circle_id: string; name: string; role: string; since: string }[] }
 export interface Invitation { code: string; circle_id: string; circle_name?: string; invited_by: string; role: string; state?: string; intended_for?: string; max_uses: number; accepted_by: string[]; expires_at?: string }
 export interface Ceremony { id: string; type: string; direction: string; intentions: string[]; participants: string[]; medicines_used: string[]; timestamp: string; episode_path?: string; episode_number?: number; circle_id?: string; closes?: string }
 
@@ -68,7 +80,7 @@ export function episodeNumberOf(path?: string): string | undefined {
 
 export interface AuditRecord { id: string; at: string; actor_id: string; actor_name?: string; action: string; entity_type?: string; entity_id?: string; metadata?: Record<string, unknown>; origin?: string }
 export type RegistrationMode = "invite_only" | "open" | "closed";
-export interface CommunityConfig { registration: RegistrationMode; default_role: Role; role_grants: Partial<Record<Role, string[]>>; site_notice?: string; updated_at?: string; updated_by?: string }
+export interface CommunityConfig { registration: RegistrationMode; default_role: Role; default_api_access: boolean; role_grants: Partial<Record<Role, string[]>>; site_notice?: string; updated_at?: string; updated_by?: string }
 export interface Stats {
   people: { total: number; new_this_week: number; deactivated: number; by_role: Record<string, { total: number; active: number }> };
   circles: { total: number; active: number };

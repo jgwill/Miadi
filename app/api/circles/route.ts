@@ -44,15 +44,23 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "Body must be JSON" }, { status: 400 });
   }
-  const parsed = NewCircleSchema.safeParse({ ...(body as object), facilitator_id: me.id });
+  // An admin may open a circle for someone else: the named person becomes its facilitator and takes the seat.
+  const named = (body as { facilitator_id?: unknown } | null)?.facilitator_id;
+  const facilitatorId = me.role === "admin" && typeof named === "string" && named.trim() ? named.trim() : me.id;
+  const parsed = NewCircleSchema.safeParse({ ...(body as object), facilitator_id: facilitatorId });
   if (!parsed.success) return NextResponse.json({ error: "Invalid circle", issues: parsed.error.issues }, { status: 400 });
   try {
+    if (facilitatorId !== me.id) {
+      const facilitator = personFromNode(await wheel().nodes.get(facilitatorId).catch(() => null));
+      if (!facilitator) return NextResponse.json({ error: `No person ${facilitatorId}` }, { status: 404 });
+      if (facilitator.status === "deactivated") return NextResponse.json({ error: `${facilitator.name} is deactivated` }, { status: 409 });
+    }
     const node = circleNode(parsed.data);
     const created = await wheel().nodes.create({ id: node.id, name: node.name, type: "circle", ...(node.direction ? { direction: node.direction } : {}), metadata: node.metadata });
-    const edge = membershipEdge(me.id, created.id, "facilitator");
+    const edge = membershipEdge(facilitatorId, created.id, "facilitator");
     await wheel().edges.create({ from_id: edge.from_id, to_id: edge.to_id, relationship_type: edge.relationship_type, strength: edge.strength, ceremony_honored: edge.ceremony_honored, obligations: edge.obligations });
-    await audit(gate.identity, "circle.created", { type: "circle", id: created.id }, { name: created.name }, request);
-    return NextResponse.json({ circle: circleFromNode(created), facilitator: me.id }, { status: 201, headers: { "cache-control": "no-store" } });
+    await audit(gate.identity, "circle.created", { type: "circle", id: created.id }, { name: created.name, facilitator_id: facilitatorId }, request);
+    return NextResponse.json({ circle: circleFromNode(created), facilitator: facilitatorId }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "circles create");
   }
