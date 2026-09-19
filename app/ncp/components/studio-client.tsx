@@ -3,6 +3,22 @@
 import { useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react"
 import {
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  GitCommitHorizontal,
+  LayoutGrid,
+  Library,
+  ListOrdered,
+  MessagesSquare,
+  Scale,
+  ShieldCheck,
+  Target,
+  Users,
+  type LucideIcon,
+} from "lucide-react"
+import {
   orderedBeats,
   primaryNarrative,
   storyCompleteness,
@@ -25,14 +41,16 @@ import {
   upsertPlayer,
   upsertStorypoint,
 } from "./mutations"
-import { StoryGraph } from "@miadi/ncp-story-studio/graph/react"
+import { BeatScrubber, StoryGraph } from "@miadi/ncp-story-studio/graph/react"
 import { TONE_LEGEND } from "@miadi/ncp-story-studio/graph"
-import { AgentPanel } from "./agent-panel"
-import { Chip, Eyebrow, Field, Illustration, Meter, StudioButton, StudioHeading } from "./ui"
+import { AgentPanel, useAgentConversation } from "./agent-panel"
+import { Chip, Field, Illustration, Meter, StudioButton, StudioHeading } from "./ui"
 import { BeatsPanel, type BeatEdit } from "./beats-panel"
 import { ElementsPanel } from "./elements-panel"
+import { StudioSheet } from "./studio-sheet"
 import { TerminologyPanel } from "./terminology-panel"
 import { ValidationPanel } from "./validation-panel"
+import { useMedia } from "./use-media"
 import { saveStory } from "../lib/actions"
 
 const VIEWS = [
@@ -48,6 +66,22 @@ const VIEWS = [
 ] as const
 
 type View = (typeof VIEWS)[number]
+
+/** What each view is, in the words the views sheet shows beside it. */
+const VIEW_META: Record<View, { icon: LucideIcon; blurb: string }> = {
+  overview: { icon: BookOpen, blurb: "Title, logline, how complete the structure is" },
+  graph: { icon: GitCommitHorizontal, blurb: "Every beat along one line, with its tones" },
+  storybeats: { icon: ListOrdered, blurb: "The beats in order, to read or edit" },
+  perspectives: { icon: Eye, blurb: "Whose eyes the story is held through" },
+  players: { icon: Users, blurb: "Who carries the story, and how they look and sound" },
+  dynamics: { icon: Scale, blurb: "The forces the story turns on" },
+  storypoints: { icon: Target, blurb: "The structural points the story makes" },
+  validation: { icon: ShieldCheck, blurb: "What the protocol checks found" },
+  terminology: { icon: Library, blurb: "The NCP vocabulary, searchable" },
+}
+
+/** The three views a phone's bottom bar carries directly; the rest are one tap into "more". */
+const PRIMARY: readonly View[] = ["overview", "graph", "storybeats"]
 
 interface Props {
   projectId: string
@@ -83,12 +117,22 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
   const requestedView = params.get("view")
   const [view, setView] = useState<View>(isView(requestedView) ? requestedView : "overview")
   const [focusedBeatId, setFocusedBeatId] = useState<string | null>(params.get("beat"))
+  // Where the reader is along the line — the beat centred in the graph, or the
+  // one crossing the middle of the screen in the list. Kept apart from the
+  // focus: reading past a beat is not choosing it, and a focus that followed
+  // the scroll would scroll the list to itself under the reader's thumb.
+  const [position, setPosition] = useState<string | null>(params.get("beat"))
   const [message, setMessage] = useState<{ kind: "ok" | "warn" | "error"; text: string } | null>(null)
   const [conflict, setConflict] = useState(false)
-  const [chatOpen, setChatOpen] = useState(false)
+  const [sheet, setSheet] = useState<"views" | "ask" | null>(null)
   /** `null` means "decide from the story"; see `showCards`. */
   const [density, setDensity] = useState<"cards" | "compact" | null>(null)
   const [pending, startTransition] = useTransition()
+  const conversation = useAgentConversation(projectId)
+  // Touch gets a line that snaps one beat to the centre, like a carousel; a
+  // mouse keeps free panning.
+  const coarse = useMedia("(pointer: coarse)")
+  const wide = useMedia("(min-width: 1024px)")
 
   const narrative = primaryNarrative(current)
   const narrativeId = narrative?.id
@@ -100,6 +144,7 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
     [current, dirty, initialValidation],
   )
   const completeness = useMemo(() => storyCompleteness(current), [current])
+  const beats = useMemo(() => (narrative ? orderedBeats(narrative) : []), [narrative])
   // How much each view holds, so the tab bar says where the story actually is.
   const counts = useMemo<Partial<Record<View, number>>>(() => {
     const first = primaryNarrative(current)
@@ -134,17 +179,41 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, focusedBeatId])
 
-  const openElement = useCallback((kind: string, id: string) => {
-    const target: Record<string, View> = {
-      Beat: "storybeats",
-      Player: "players",
-      Perspective: "perspectives",
-      Point: "storypoints",
-    }
-    setView(target[kind] ?? "overview")
-    if (kind === "Beat") setFocusedBeatId(id)
-    setChatOpen(false)
+  // A screen that grows past the breakpoint shows the chat as a column again;
+  // a sheet left open over it would be the same chat twice.
+  useEffect(() => {
+    if (wide && sheet === "ask") setSheet(null)
+  }, [wide, sheet])
+
+  /**
+   * Change view and start it from its top. Without the scroll, leaving beat 60
+   * for the players left the reader 30,000px down a page six cards long.
+   */
+  const changeView = useCallback((next: View) => {
+    setView(next)
+    setSheet(null)
+    window.scrollTo({ top: 0 })
   }, [])
+
+  /** Move to a beat: the focus and the reading position together. */
+  const goToBeat = useCallback((beatId: string) => {
+    setFocusedBeatId(beatId)
+    setPosition(beatId)
+  }, [])
+
+  const openElement = useCallback(
+    (kind: string, id: string) => {
+      const target: Record<string, View> = {
+        Beat: "storybeats",
+        Player: "players",
+        Perspective: "perspectives",
+        Point: "storypoints",
+      }
+      changeView(target[kind] ?? "overview")
+      if (kind === "Beat") goToBeat(id)
+    },
+    [changeView, goToBeat],
+  )
 
   const editBeat = useCallback(
     ({ beatId, patch }: BeatEdit) => {
@@ -156,7 +225,6 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
 
   const addBeat = useCallback(() => {
     if (!narrative || !narrativeId) return
-    const beats = orderedBeats(narrative)
     const nextSequence = (beats[beats.length - 1]?.sequence ?? 0) + 1
     const id = `beat-${Date.now().toString(36)}`
     setCurrent((story) =>
@@ -168,8 +236,8 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
         summary: "",
       }),
     )
-    setFocusedBeatId(id)
-  }, [narrative, narrativeId])
+    goToBeat(id)
+  }, [beats, goToBeat, narrative, narrativeId])
 
   /**
    * Move a beat within its own series. A beat's sequence numbers a series — one
@@ -181,10 +249,10 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
   const moveBeat = useCallback(
     (beatId: string, direction: -1 | 1) => {
       if (!narrative || !narrativeId) return
-      const beats = narrative.subtext.storybeats
-      const beat = beats.find((candidate) => candidate.id === beatId)
+      const all = narrative.subtext.storybeats
+      const beat = all.find((candidate) => candidate.id === beatId)
       if (!beat) return
-      const series = beats
+      const series = all
         .filter((candidate) => candidate.appreciation === beat.appreciation && sameScope(candidate, beat))
         .sort((a, b) => a.sequence - b.sequence)
       const index = series.findIndex((candidate) => candidate.id === beatId)
@@ -221,17 +289,28 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
     return <p className="p-6 text-sm text-slate-400">This story has no narrative to show.</p>
   }
 
+  // Where the line is: the reading position, else the focus, else the first beat.
+  const lineIndex = Math.max(
+    0,
+    beats.findIndex((beat) => beat.id === (position ?? focusedBeatId)),
+  )
+  const lineBeat = beats[lineIndex]
+  const alongTheLine = view === "graph" || view === "storybeats"
+  const inMore = !PRIMARY.includes(view)
+
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-0 lg:flex-row">
       <div className="min-w-0 flex-1">
         {/* Every view is reachable without dragging: the bar wraps rather than
-            scrolling sideways, which hid `terminology` behind a drag. */}
-        <nav className="flex flex-wrap gap-x-1 gap-y-0 border-b border-slate-800 px-4 sm:px-6">
+            scrolling sideways, which hid `terminology` behind a drag. On a
+            phone the same views live in the bottom bar instead. */}
+        <nav className="hidden flex-wrap gap-x-1 gap-y-0 border-b border-slate-800 px-4 sm:px-6 md:flex">
           {VIEWS.map((candidate) => (
             <button
               key={candidate}
               type="button"
-              onClick={() => setView(candidate)}
+              onClick={() => changeView(candidate)}
+              aria-current={view === candidate ? "page" : undefined}
               className={`shrink-0 border-b-2 px-2.5 py-2 text-[13px] transition-colors sm:px-3 sm:text-sm ${
                 view === candidate
                   ? "border-indigo-500 font-medium text-white"
@@ -249,70 +328,96 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
           ))}
         </nav>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-4 py-2 sm:px-6">
-          <p className="font-mono text-xs text-slate-500">
-            {orderedBeats(narrative).length} beats · structure {Math.round(completeness.overall * 100)}% ·{" "}
-            {dirty ? "unsaved changes" : `saved ${stamp.slice(0, 16).replace("T", " ")}`}
-          </p>
-          <div className="flex items-center gap-2">
-            {message ? (
+        {/* The bar stays while the story scrolls: what state the work is in,
+            the save, and — along the line — the scrubber. A save that lived at
+            the top of a 30,000px list was a save nobody reached. */}
+        <div className="sticky top-0 z-20 border-b border-slate-800 bg-slate-950/90 px-4 py-2 backdrop-blur-md supports-[backdrop-filter]:bg-slate-950/75 sm:px-6">
+          <div className="flex items-center justify-between gap-3">
+            <p className="flex min-w-0 items-center gap-2 font-mono text-xs text-slate-500">
               <span
-                className={`font-mono text-xs ${
-                  message.kind === "ok"
-                    ? "text-emerald-400"
-                    : message.kind === "warn"
-                      ? "text-amber-400"
-                      : "text-rose-400"
-                }`}
-              >
-                {message.text}
+                aria-hidden="true"
+                className={`h-2 w-2 shrink-0 rounded-full ${dirty ? "bg-amber-400" : "bg-emerald-500/70"}`}
+              />
+              <span className="truncate">
+                {beats.length} beats · <span className="hidden sm:inline">structure </span>
+                {Math.round(completeness.overall * 100)}% ·{" "}
+                {dirty ? "unsaved" : `saved ${stamp.slice(5, 16).replace("T", " ")}`}
               </span>
-            ) : null}
-            {conflict ? (
-              <span className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => router.refresh()}
-                  className="rounded border border-slate-700 px-2 py-1 text-xs text-slate-300 hover:border-slate-600"
+            </p>
+            <div className="flex shrink-0 items-center gap-2">
+              {message ? (
+                <span
+                  role="status"
+                  className={`hidden max-w-[16rem] truncate font-mono text-xs sm:inline ${
+                    message.kind === "ok"
+                      ? "text-emerald-400"
+                      : message.kind === "warn"
+                        ? "text-amber-400"
+                        : "text-rose-400"
+                  }`}
                 >
-                  Reload theirs
-                </button>
-                <button
-                  type="button"
-                  onClick={() => save(true)}
-                  className="rounded border border-amber-500/50 px-2 py-1 text-xs text-amber-400 hover:border-amber-400"
-                >
-                  Save mine anyway
-                </button>
-              </span>
-            ) : null}
-            {editable ? (
-              <StudioButton variant="primary" onClick={() => save()} disabled={!dirty || pending}>
-                {pending ? "Saving…" : "Save"}
-              </StudioButton>
-            ) : (
-              <span className="font-mono text-xs text-slate-500">read-only</span>
-            )}
+                  {message.text}
+                </span>
+              ) : null}
+              {editable ? (
+                <StudioButton variant="primary" onClick={() => save()} disabled={!dirty || pending}>
+                  {pending ? "Saving…" : "Save"}
+                </StudioButton>
+              ) : (
+                <span className="font-mono text-xs text-slate-500">read-only</span>
+              )}
+            </div>
           </div>
+          {message ? (
+            <p
+              role="status"
+              className={`mt-1 font-mono text-xs sm:hidden ${
+                message.kind === "ok" ? "text-emerald-400" : message.kind === "warn" ? "text-amber-400" : "text-rose-400"
+              }`}
+            >
+              {message.text}
+            </p>
+          ) : null}
+          {conflict ? (
+            <div className="mt-2 flex flex-wrap gap-2">
+              <StudioButton onClick={() => router.refresh()}>Reload theirs</StudioButton>
+              <StudioButton
+                onClick={() => save(true)}
+                className="!border-amber-500/50 text-amber-400 hover:!border-amber-400"
+              >
+                Save mine anyway
+              </StudioButton>
+            </div>
+          ) : null}
+          {alongTheLine && beats.length > 1 ? (
+            <BeatScrubber
+              narrative={narrative}
+              currentBeatId={lineBeat?.id}
+              onScrub={goToBeat}
+              label={`Move along the ${beats.length} beats`}
+              height={coarse ? 30 : 22}
+              className="mt-2"
+            />
+          ) : null}
         </div>
 
-        <div className="bg-slate-950 p-4 text-slate-200 sm:p-6">
+        <div className="bg-slate-950 p-4 pb-28 text-slate-200 sm:p-6 md:pb-6">
           {view === "overview" ? (
-            <div className="mx-auto max-w-4xl space-y-8">
-              <div className="rounded-xl border border-slate-800 bg-slate-900 p-8">
-                <h2 className="mb-6 border-b border-slate-800 pb-4 text-2xl font-bold text-white">
+            <div className="mx-auto max-w-4xl space-y-6 sm:space-y-8">
+              <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 sm:p-8">
+                <h2 className="mb-4 border-b border-slate-800 pb-3 text-xl font-bold text-white sm:mb-6 sm:pb-4 sm:text-2xl">
                   Story metadata
                 </h2>
                 <div className="grid gap-6 md:grid-cols-2">
                   <Field label="Title">
-                    <span className="text-lg font-medium">{current.title}</span>
+                    <span className="text-base font-medium sm:text-lg">{current.title}</span>
                   </Field>
                   <Field label="Genre">
-                    <span className="text-lg font-medium">{current.genre ?? "—"}</span>
+                    <span className="text-base font-medium sm:text-lg">{current.genre ?? "—"}</span>
                   </Field>
                   <Field label="Logline" className="md:col-span-2">
                     {current.logline ? (
-                      <span className="text-lg italic leading-relaxed text-slate-300">
+                      <span className="text-base italic leading-relaxed text-slate-300 sm:text-lg">
                         &ldquo;{current.logline}&rdquo;
                       </span>
                     ) : (
@@ -328,7 +433,7 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-800 bg-slate-900 p-8">
+              <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 sm:p-8">
                 <StudioHeading>{narrative.title}</StudioHeading>
                 <ul className="space-y-2">
                   {(
@@ -364,7 +469,7 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
               </div>
 
               {narrative.storytelling.moments.length > 0 ? (
-                <div className="rounded-xl border border-slate-800 bg-slate-900 p-8">
+                <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 sm:p-8">
                   <StudioHeading>
                     Moments <span className="font-mono text-sm text-slate-500">({narrative.storytelling.moments.length})</span>
                   </StudioHeading>
@@ -401,7 +506,9 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="font-mono text-xs text-slate-500">
-                  {orderedBeats(narrative).length} beats along one line — drag to pan, click a beat to open it
+                  {coarse
+                    ? "Swipe along the line · tap a beat to read it"
+                    : `${beats.length} beats along one line — drag to pan, click a beat to open it`}
                 </p>
                 <span className="flex overflow-hidden rounded border border-slate-800">
                   {(["cards", "compact"] as const).map((option) => (
@@ -409,7 +516,8 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
                       key={option}
                       type="button"
                       onClick={() => setDensity(option)}
-                      className={`px-3 py-1 font-mono text-xs transition-colors ${
+                      aria-pressed={showCards === (option === "cards")}
+                      className={`min-h-9 px-3 py-1 font-mono text-xs transition-colors ${
                         showCards === (option === "cards")
                           ? "bg-indigo-500/20 text-indigo-300"
                           : "text-slate-500 hover:text-slate-300"
@@ -420,47 +528,66 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
                   ))}
                 </span>
               </div>
-              <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
+              <div className="-mx-4 overflow-hidden border-y border-slate-800 bg-slate-950 sm:mx-0 sm:rounded-xl sm:border">
                 <StoryGraph
                   narrative={narrative}
                   focusedBeatId={focusedBeatId}
                   cards={showCards}
+                  snap={coarse}
+                  onCenteredBeatChange={setPosition}
                   onBeatClick={(beatId) => {
-                    setFocusedBeatId(beatId)
-                    setView("storybeats")
+                    goToBeat(beatId)
+                    changeView("storybeats")
                   }}
                   className="text-slate-400"
                 />
               </div>
-              <div className="grid gap-3 sm:grid-cols-3">
-                {(["abstraction", "spatial", "temporal"] as const).map((axis) => {
-                  const entries = TONE_LEGEND.filter((entry) => entry.axis === axis)
-                  const ring = entries[0]?.ring
-                  return (
-                    <div key={axis} className="rounded-xl border border-slate-800 bg-slate-900 p-3">
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
-                        {axis} · {ring === 1 ? "centre" : ring === 2 ? "middle ring" : "outer ring"}
-                      </p>
-                      <ul className="mt-2 space-y-1">
-                        {entries.map((entry) => (
-                          <li key={entry.value} className="flex items-center gap-2 text-sm text-slate-300">
-                            <span
-                              className="inline-block h-3 w-3 rounded-full border border-slate-700"
-                              style={{ background: entry.color }}
-                            />
-                            {entry.value}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )
-                })}
-              </div>
-              <p className="text-xs text-slate-500">
-                Each beat is three rings: the filled centre is its abstraction, the middle ring its
-                spatial tone, the outer ring its temporal tone. A grey ring means that axis is unset.
-                Click a beat to open it.
-              </p>
+
+              {/* One beat at a time, with targets a thumb can hit, and a way
+                  from the line into the beat's full telling. */}
+              {lineBeat ? (
+                <div className="flex items-stretch gap-2">
+                  <StudioButton
+                    aria-label="Previous beat"
+                    disabled={lineIndex === 0}
+                    onClick={() => {
+                      const previous = beats[lineIndex - 1]
+                      if (previous) goToBeat(previous.id)
+                    }}
+                    className="flex items-center"
+                  >
+                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  </StudioButton>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      goToBeat(lineBeat.id)
+                      changeView("storybeats")
+                    }}
+                    className="min-h-10 min-w-0 flex-1 rounded border border-slate-800 bg-slate-900 px-3 py-1.5 text-left transition-colors hover:border-indigo-500/50"
+                  >
+                    <span className="block font-mono text-[10px] uppercase tracking-widest text-slate-500">
+                      {lineBeat.appreciation} {lineBeat.sequence} · read it
+                    </span>
+                    <span className="block truncate text-sm text-slate-200">
+                      {lineBeat.summary ?? (lineBeat.custom_narrative_function ?? lineBeat.narrative_function).replace(/_/g, " ")}
+                    </span>
+                  </button>
+                  <StudioButton
+                    aria-label="Next beat"
+                    disabled={lineIndex >= beats.length - 1}
+                    onClick={() => {
+                      const next = beats[lineIndex + 1]
+                      if (next) goToBeat(next.id)
+                    }}
+                    className="flex items-center"
+                  >
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </StudioButton>
+                </div>
+              ) : null}
+
+              <ToneLegend />
             </div>
           ) : null}
 
@@ -469,7 +596,8 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
               narrative={narrative}
               focusedBeatId={focusedBeatId}
               editable={editable}
-              onFocus={setFocusedBeatId}
+              onFocus={goToBeat}
+              onReadingBeatChange={setPosition}
               onEdit={editBeat}
               onAdd={addBeat}
               onRemove={(beatId) => setCurrent((story) => removeStorybeat(story, narrativeId, beatId))}
@@ -514,36 +642,206 @@ export function StudioClient({ projectId, story, updatedAt, editable, initialVal
         </div>
       </div>
 
-      {/* Desktop: a column beside the work. Small screens: a drawer, because a
-          chat stacked under 90 beats is a chat nobody reaches. */}
-      <aside
-        className={`bg-slate-950 lg:block lg:w-96 lg:border-l lg:border-slate-800 ${
-          chatOpen ? "fixed inset-0 z-40" : "hidden"
-        }`}
-      >
-        <div className="flex items-center justify-between border-b border-slate-800 px-3 py-2 lg:hidden">
-          <span className="font-mono text-xs uppercase tracking-wider text-slate-500">Reading positions</span>
-          <button
-            type="button"
-            onClick={() => setChatOpen(false)}
-            className="rounded border border-slate-700 px-2 py-1 text-xs text-slate-300"
-          >
-            close
-          </button>
-        </div>
-        <div className="h-[calc(100vh-3rem)] lg:sticky lg:top-0 lg:h-[calc(100vh-3.5rem)]">
-          <AgentPanel projectId={projectId} onOpenElement={openElement} />
+      {/* A wide screen keeps the chat as a column beside the work. Narrower
+          screens open it as a sheet, from the bottom bar on a phone and from
+          the round button on a tablet. */}
+      <aside className="hidden bg-slate-950 lg:block lg:w-96 lg:border-l lg:border-slate-800">
+        <div className="sticky top-0 h-[calc(100dvh-3.5rem)]">
+          <AgentPanel conversation={conversation} onOpenElement={openElement} />
         </div>
       </aside>
 
       <button
         type="button"
-        onClick={() => setChatOpen(true)}
-        className="fixed bottom-6 right-6 z-30 rounded-full border border-slate-700 bg-slate-900 px-4 py-3 text-sm shadow-lg shadow-indigo-900/20 lg:hidden"
+        onClick={() => setSheet("ask")}
+        className="fixed bottom-6 right-6 z-30 hidden rounded-full border border-slate-700 bg-slate-900 px-4 py-3 text-sm shadow-lg shadow-indigo-900/20 md:block lg:hidden"
         aria-label="Open the reading positions"
       >
         🧠🌸🎨
       </button>
+
+      {/* A phone's views live under the thumb. Three are direct; "more" opens
+          the rest with what each holds, and names the one you are on. */}
+      <nav
+        aria-label="Studio views"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-slate-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+      >
+        <div className="mx-auto grid max-w-md grid-cols-5">
+          {PRIMARY.map((candidate) => (
+            <BottomTab
+              key={candidate}
+              icon={VIEW_META[candidate].icon}
+              label={candidate === "storybeats" ? "beats" : candidate}
+              active={view === candidate && sheet === null}
+              count={counts[candidate]}
+              onClick={() => changeView(candidate)}
+            />
+          ))}
+          <BottomTab
+            icon={MessagesSquare}
+            label="ask"
+            active={sheet === "ask"}
+            onClick={() => setSheet("ask")}
+          />
+          <BottomTab
+            icon={inMore ? VIEW_META[view].icon : LayoutGrid}
+            label={inMore ? view : "more"}
+            active={sheet === "views" || (inMore && sheet === null)}
+            alert={!validation.valid ? validation.errors.length : undefined}
+            onClick={() => setSheet("views")}
+          />
+        </div>
+      </nav>
+
+      {sheet === "views" ? (
+        <StudioSheet label="the story's views" onClose={() => setSheet(null)}>
+          <div className="px-4 pb-4">
+            <p className="mb-3 truncate text-[10px] font-bold uppercase tracking-widest text-slate-500">
+              {current.title}
+            </p>
+            <ul className="grid grid-cols-2 gap-2">
+              {VIEWS.map((candidate) => {
+                const Icon = VIEW_META[candidate].icon
+                const active = view === candidate
+                return (
+                  <li key={candidate}>
+                    <button
+                      type="button"
+                      onClick={() => changeView(candidate)}
+                      aria-current={active ? "page" : undefined}
+                      className={`flex h-full min-h-[5.5rem] w-full flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors ${
+                        active
+                          ? "border-indigo-500 bg-indigo-500/10"
+                          : "border-slate-800 bg-slate-900 active:border-indigo-500/50"
+                      }`}
+                    >
+                      <span className="flex w-full items-center justify-between gap-2">
+                        <span className="flex items-center gap-2 text-sm font-medium text-slate-100">
+                          <Icon className={`h-4 w-4 ${active ? "text-indigo-300" : "text-slate-500"}`} aria-hidden="true" />
+                          {candidate}
+                        </span>
+                        {candidate === "validation" && !validation.valid ? (
+                          <span className="font-mono text-xs text-rose-400">{validation.errors.length}</span>
+                        ) : counts[candidate] !== undefined ? (
+                          <span className="font-mono text-xs text-slate-500">{counts[candidate]}</span>
+                        ) : null}
+                      </span>
+                      <span className="text-[11px] leading-snug text-slate-500">{VIEW_META[candidate].blurb}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        </StudioSheet>
+      ) : null}
+
+      {sheet === "ask" ? (
+        <StudioSheet label="the reading positions" tall onClose={() => setSheet(null)}>
+          <AgentPanel conversation={conversation} onOpenElement={openElement} onClose={() => setSheet(null)} />
+        </StudioSheet>
+      ) : null}
     </div>
+  )
+}
+
+function BottomTab({
+  icon: Icon,
+  label,
+  active,
+  count,
+  alert,
+  onClick,
+}: {
+  icon: LucideIcon
+  label: string
+  active: boolean
+  count?: number
+  alert?: number
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={active ? "page" : undefined}
+      className={`relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-1 pb-1.5 pt-2 transition-colors ${
+        active ? "text-indigo-300" : "text-slate-500 active:text-slate-300"
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`absolute inset-x-4 top-0 h-0.5 rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 transition-opacity ${
+          active ? "opacity-100" : "opacity-0"
+        }`}
+      />
+      <span className="relative">
+        <Icon className="h-5 w-5" aria-hidden="true" />
+        {alert ? (
+          <span className="absolute -right-2.5 -top-1.5 rounded-full bg-rose-500 px-1 font-mono text-[9px] leading-[14px] text-white">
+            {alert}
+          </span>
+        ) : null}
+      </span>
+      <span className="max-w-full truncate text-[10px] font-medium">
+        {label}
+        {count !== undefined ? <span className="ml-1 font-mono text-slate-600">{count}</span> : null}
+      </span>
+    </button>
+  )
+}
+
+/** What the rings mean: open beside the line on a wide screen, one tap away on a phone. */
+function ToneLegend() {
+  const axes = (["abstraction", "spatial", "temporal"] as const).map((axis) => {
+    const entries = TONE_LEGEND.filter((entry) => entry.axis === axis)
+    const ring = entries[0]?.ring
+    return { axis, entries, where: ring === 1 ? "centre" : ring === 2 ? "middle ring" : "outer ring" }
+  })
+  const grid = (
+    <div className="grid gap-3 sm:grid-cols-3">
+      {axes.map(({ axis, entries, where }) => (
+        <div key={axis} className="rounded-xl border border-slate-800 bg-slate-900 p-3">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
+            {axis} · {where}
+          </p>
+          <ul className="mt-2 grid grid-cols-2 gap-1 sm:grid-cols-1">
+            {entries.map((entry) => (
+              <li key={entry.value} className="flex items-center gap-2 text-sm text-slate-300">
+                <span
+                  className="inline-block h-3 w-3 shrink-0 rounded-full border border-slate-700"
+                  style={{ background: entry.color }}
+                />
+                {entry.value}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  )
+  const note = (
+    <p className="text-xs text-slate-500">
+      Each beat is three rings: the filled centre is its abstraction, the middle ring its spatial tone, the outer
+      ring its temporal tone. A grey ring means that axis is unset.
+    </p>
+  )
+  return (
+    <>
+      <div className="hidden space-y-3 md:block">
+        {grid}
+        {note}
+      </div>
+      <details className="group rounded-xl border border-slate-800 bg-slate-900/60 md:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-sm text-slate-300">
+          What the colours mean
+          <ChevronRight className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-90" aria-hidden="true" />
+        </summary>
+        <div className="space-y-3 px-3 pb-3">
+          {grid}
+          {note}
+        </div>
+      </details>
+    </>
   )
 }

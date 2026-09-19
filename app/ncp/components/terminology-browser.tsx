@@ -76,10 +76,13 @@ export function TerminologyBrowser({
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Search every section — sense of self, story goal, holistic…"
-        className="w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none focus:border-indigo-500"
+        type="search"
+        className="w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-base text-slate-200 outline-none focus:border-indigo-500 sm:text-sm"
       />
 
-      <nav className="flex flex-wrap gap-2">
+      {/* One sideways row on a phone, so the sections do not push the entries
+          a screen down; wrapped where there is room. */}
+      <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         {sections.map((candidate) => (
           <button
             key={candidate.slug}
@@ -88,7 +91,7 @@ export function TerminologyBrowser({
               setQuery("")
               setActive(candidate.slug)
             }}
-            className={`rounded border px-3 py-1.5 text-sm transition-colors ${
+            className={`min-h-10 shrink-0 rounded border px-3 py-1.5 text-sm transition-colors sm:min-h-0 ${
               !searching && candidate.slug === active
                 ? "border-indigo-500 bg-indigo-500/10 text-white"
                 : "border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200"

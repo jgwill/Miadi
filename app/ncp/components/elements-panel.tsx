@@ -11,7 +11,17 @@ import {
   type Player,
   type Storypoint,
 } from "@miadi/ncp-story-studio/schema"
-import { Chip, Eyebrow, Illustration, StudioButton, StudioInput, StudioSelect, StudioTextarea } from "./ui"
+import {
+  CARD_ACTION,
+  CARD_ACTIONS,
+  Chip,
+  Eyebrow,
+  Illustration,
+  StudioButton,
+  StudioInput,
+  StudioSelect,
+  StudioTextarea,
+} from "./ui"
 
 type Collection = "perspectives" | "players" | "dynamics" | "storypoints"
 
@@ -68,12 +78,12 @@ export function ElementsPanel({
 
   const header = (id: string) =>
     editable ? (
-      <span className="absolute right-3 top-3 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+      <span className={CARD_ACTIONS}>
         <button
           type="button"
           onClick={() => setEditingId(editingId === id ? null : id)}
           aria-label="Edit"
-          className="rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-indigo-400"
+          className={CARD_ACTION}
         >
           ✎
         </button>
@@ -84,7 +94,7 @@ export function ElementsPanel({
             onRemove(collection, id)
           }}
           aria-label="Remove"
-          className="rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-rose-400"
+          className={`${CARD_ACTION} hover:text-rose-400`}
         >
           ×
         </button>
@@ -94,11 +104,11 @@ export function ElementsPanel({
   const shell = (id: string, children: React.ReactNode, className = "") => (
     <div
       key={id}
-      className={`group relative overflow-hidden rounded-xl border border-slate-800 bg-slate-900 p-5 transition-all hover:border-indigo-500/40 ${className}`}
+      className={`group relative overflow-hidden rounded-xl border border-slate-800 bg-slate-900 p-4 transition-all hover:border-indigo-500/40 sm:p-5 ${className}`}
     >
       <span className="absolute left-0 top-0 h-full w-1 bg-gradient-to-b from-indigo-500 to-purple-500 opacity-0 transition-opacity group-hover:opacity-100" />
-      {header(id)}
       {children}
+      {header(id)}
     </div>
   )
 

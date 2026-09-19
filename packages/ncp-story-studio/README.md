@@ -95,6 +95,39 @@ step, Home and End for the ends), and a press that starts on a beat still opens 
 `cards={false}` gives a compact strip — still a caption per beat, with its narrative function, its
 summary and its three tone letters, so a long story stays readable at a glance.
 
+### On a phone
+
+```tsx
+import { BeatScrubber, StoryGraph } from '@miadi/ncp-story-studio/graph/react'
+
+<BeatScrubber narrative={narrative} currentBeatId={position} onScrub={goToBeat} />
+<StoryGraph
+  narrative={narrative}
+  focusedBeatId={focused}
+  snap={isTouch}                    // one beat comes to rest at the centre, like a carousel
+  onCenteredBeatChange={setPosition} // the beat a swipe settled on
+/>
+```
+
+- **The graph follows its focus.** When `focusedBeatId` changes the line scrolls that beat to the
+  centre (`followFocus={false}` turns it off), so a link to beat 40 lands on beat 40.
+- **`snap`** makes a swipe settle with one beat centred. A mouse drag suspends it while held.
+- **`onCenteredBeatChange`** reports the beat a reader's own scroll settled on. The scroll the graph
+  makes itself to follow a focus is not reported, so a host can feed it straight back into
+  `focusedBeatId` without the two chasing each other.
+- **A vertical swipe on the line scrolls the page.** Touch is left to the browser's native pan;
+  only a mouse drag is captured.
+- **`<BeatScrubber>`** is one tick per beat, coloured by its abstraction tone and sized by its
+  appreciation (signposts tallest). A thumb runs along it; `onScrub` fires once per beat crossed
+  and `onScrubEnd` when the thumb lifts. It is a `role="slider"` — arrow keys step, Page Up/Down
+  step ten, Home and End go to the ends.
+- The pure geometry behind both is exported from `/graph` for any other surface:
+  `nearestNodeIndex(layout, x)`, `scrollLeftForNode(layout, index, viewportWidth)`,
+  `scrubIndex(count, fraction)`.
+
+Cards clamp their summary and illustration to three lines, so the canvas is 480px tall rather than
+720 — the full telling is one tap away, and a phone shows the line and its tones on one screen.
+
 ## Store
 
 ```ts

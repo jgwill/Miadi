@@ -20,11 +20,6 @@ interface Turn {
   live?: boolean
 }
 
-interface Props {
-  projectId: string
-  onOpenElement: (kind: string, id: string) => void
-}
-
 const WELCOME: Turn = {
   role: "agent",
   content:
@@ -32,19 +27,21 @@ const WELCOME: Turn = {
     "carrying, and the answer will link to the element it is about.",
 }
 
-export function AgentPanel({ projectId, onOpenElement }: Props) {
+/**
+ * The conversation, held apart from the panel that shows it.
+ *
+ * On a phone the panel lives in a bottom sheet that unmounts when it closes, and
+ * a chat that forgot itself every time the sheet was pulled down — the answer,
+ * and the half-typed next question — is a chat nobody finishes. The studio owns
+ * this hook, so the transcript outlives any one sheet.
+ */
+export function useAgentConversation(projectId: string) {
   const [turns, setTurns] = useState<Turn[]>([WELCOME])
-  const transcript = useRef<HTMLDivElement>(null)
   const [message, setMessage] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [dryRun, setDryRun] = useState(false)
   const [roster, setRoster] = useState<RosterCard[]>([])
   const [busy, startTransition] = useTransition()
-
-  // A new turn scrolls the transcript, so an answer is not written below the fold.
-  useEffect(() => {
-    transcript.current?.scrollTo({ top: transcript.current.scrollHeight, behavior: "smooth" })
-  }, [turns, busy])
 
   // The turn runs as a server action, so it carries the same credential the
   // saves carry and the browser never holds a token.
@@ -78,15 +75,47 @@ export function AgentPanel({ projectId, onOpenElement }: Props) {
     })
   }
 
+  return { turns, message, setMessage, error, dryRun, setDryRun, roster, busy, send }
+}
+
+export type AgentConversation = ReturnType<typeof useAgentConversation>
+
+interface Props {
+  conversation: AgentConversation
+  onOpenElement: (kind: string, id: string) => void
+  /** Shown as a Done button in the header, for when the panel is a sheet. */
+  onClose?: () => void
+}
+
+export function AgentPanel({ conversation, onOpenElement, onClose }: Props) {
+  const { turns, message, setMessage, error, dryRun, setDryRun, roster, busy, send } = conversation
+  const transcript = useRef<HTMLDivElement>(null)
+
+  // A new turn scrolls the transcript, so an answer is not written below the fold.
+  useEffect(() => {
+    transcript.current?.scrollTo({ top: transcript.current.scrollHeight, behavior: "smooth" })
+  }, [turns, busy])
+
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-slate-800 px-3 py-2">
         <div className="flex items-center justify-between gap-2">
           <p className="font-mono text-xs uppercase tracking-widest text-slate-500">Reading positions</p>
-          <label className="flex items-center gap-2 font-mono text-xs text-slate-500">
-            <input type="checkbox" checked={dryRun} onChange={(event) => setDryRun(event.target.checked)} />
-            dry run
-          </label>
+          <span className="flex items-center gap-3">
+            <label className="flex min-h-9 items-center gap-2 font-mono text-xs text-slate-500">
+              <input type="checkbox" checked={dryRun} onChange={(event) => setDryRun(event.target.checked)} />
+              dry run
+            </label>
+            {onClose ? (
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-9 rounded border border-slate-700 px-3 text-xs text-slate-300 hover:border-slate-600"
+              >
+                Done
+              </button>
+            ) : null}
+          </span>
         </div>
         {roster.length > 0 ? (
           <p className="mt-1 flex flex-wrap gap-2 text-xs">
@@ -99,15 +128,7 @@ export function AgentPanel({ projectId, onOpenElement }: Props) {
         ) : null}
       </div>
 
-      <div className="flex-1 space-y-3 overflow-y-auto p-3">
-        {turns.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Ask about this story. 🧠 Mia reads structure, 🌸 Miette reads meaning, 🎨 Ava8 reads tone and
-            musical shape. With <span className="font-mono">dry run</span> on, the route returns the prompt it
-            would send and spends nothing.
-          </p>
-        ) : null}
-
+      <div ref={transcript} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3">
         {turns.map((turn, index) => (
           <div
             key={index}
@@ -170,9 +191,9 @@ export function AgentPanel({ projectId, onOpenElement }: Props) {
         ) : null}
       </div>
 
-      <div className="border-t border-slate-800 p-3">
+      <div className="border-t border-slate-800 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <textarea
-          rows={3}
+          rows={2}
           value={message}
           onChange={(event) => setMessage(event.target.value)}
           onKeyDown={(event) => {
@@ -182,13 +203,13 @@ export function AgentPanel({ projectId, onOpenElement }: Props) {
             }
           }}
           placeholder="What does the first signpost do to the relationship?"
-          className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-slate-200 outline-none focus:border-indigo-500"
+          className="w-full resize-none rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-base text-slate-200 outline-none focus:border-indigo-500 sm:text-sm"
         />
         <button
           type="button"
           onClick={send}
           disabled={busy || message.trim().length === 0}
-          className="mt-2 w-full rounded bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-40"
+          className="mt-2 min-h-10 w-full rounded bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-40"
         >
           {busy ? "Reading…" : dryRun ? "Show the prompt" : "Ask"}
         </button>

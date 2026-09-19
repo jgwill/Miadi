@@ -7,7 +7,14 @@
 //
 // It owns no data source and no URL: a narrative comes in, a beat id goes out.
 import * as React from 'react'
-import { layoutNarrative, type GraphLayout, type GraphLayoutOptions, type GraphNode } from '../index.js'
+import {
+  layoutNarrative,
+  nearestNodeIndex,
+  scrollLeftForNode,
+  type GraphLayout,
+  type GraphLayoutOptions,
+  type GraphNode,
+} from '../index.js'
 import { TONE_FALLBACK } from '../tones.js'
 import type { Narrative, Storybeat } from '../../schema/types.js'
 
@@ -22,6 +29,23 @@ export interface StoryGraphProps {
   className?: string
   /** Rendered when the narrative has no beats. */
   emptyMessage?: React.ReactNode
+  /**
+   * Scroll the focused beat to the centre whenever `focusedBeatId` changes
+   * (default true). A link that names a beat lands on it instead of on beat 1.
+   */
+  followFocus?: boolean
+  /**
+   * Snap the line so a swipe comes to rest with one beat centred. Meant for
+   * touch, where the line is a carousel; a mouse drag suspends it while held.
+   */
+  snap?: boolean
+  /**
+   * Called when a different beat comes to rest under the centre of the view
+   * because the reader scrolled, swiped or dragged. Not called for the scroll
+   * `followFocus` makes itself, so a host can feed it back into
+   * `focusedBeatId` without the two chasing each other.
+   */
+  onCenteredBeatChange?: (beatId: string) => void
 }
 
 const AXES = [
@@ -30,11 +54,17 @@ const AXES = [
   { axis: 'temporal', letter: 'T', label: 'Temporal' },
 ] as const
 
-/** Defaults that leave room for a card above and a tone panel below. */
+/**
+ * Defaults that leave room for a card above and a tone panel below. The card
+ * clamps its summary and illustration to three lines each, so its height is
+ * bounded and the canvas does not have to reserve room for the longest beat —
+ * 480 rather than 720, which on a phone is the difference between the line and
+ * its tones fitting on one screen or not.
+ */
 const CARD_DEFAULTS: GraphLayoutOptions = {
   beatSpacing: 360,
-  centerY: 360,
-  height: 720,
+  centerY: 280,
+  height: 480,
   nodeRadius: 26,
   ringGap: 10,
   paddingX: 200,
@@ -48,6 +78,9 @@ export function StoryGraph({
   cards = true,
   className,
   emptyMessage = 'This narrative has no storybeats yet.',
+  followFocus = true,
+  snap = false,
+  onCenteredBeatChange,
 }: StoryGraphProps): React.ReactElement {
   const resolved = React.useMemo(
     () => ({ ...(cards ? CARD_DEFAULTS : {}), ...options }),
@@ -79,11 +112,71 @@ export function StoryGraph({
   const scroller = React.useRef<HTMLDivElement>(null)
   const drag = React.useRef<{ pointerId: number; startX: number; startY: number; scrollLeft: number } | null>(null)
   const [dragging, setDragging] = React.useState(false)
+  // The beat last reported (or scrolled to) as centred. The focus effect skips
+  // a focus that is already centred, which is what lets a host wire
+  // `onCenteredBeatChange` straight back into `focusedBeatId`.
+  const centered = React.useRef<string | null>(null)
+  // Where a scroll this component started is headed. While it is in flight the
+  // beats it passes are not reported: they are on the way, not chosen.
+  const heading = React.useRef<{ left: number; until: number } | null>(null)
+  const frame = React.useRef(0)
+  const firstFollow = React.useRef(true)
 
-  // Dragging the empty space moves the line. A beat is a button, so a press
-  // that starts on one is left alone; anywhere else is a grab.
+  React.useEffect(() => () => cancelAnimationFrame(frame.current), [])
+
+  React.useEffect(() => {
+    const element = scroller.current
+    if (!followFocus || !focusedBeatId || !element) return
+    if (focusedBeatId === centered.current) {
+      firstFollow.current = false
+      return
+    }
+    const index = layout.nodes.findIndex((node) => node.id === focusedBeatId)
+    if (index < 0) return
+    const left = scrollLeftForNode(layout, index, element.clientWidth)
+    const instant =
+      firstFollow.current ||
+      (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+    firstFollow.current = false
+    centered.current = focusedBeatId
+    heading.current = { left, until: Date.now() + 1200 }
+    element.scrollTo({ left, behavior: instant ? 'auto' : 'smooth' })
+  }, [focusedBeatId, followFocus, layout])
+
+  const onScroll = () => {
+    if (!onCenteredBeatChange || frame.current) return
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0
+      const element = scroller.current
+      if (!element) return
+      // Arriving is not choosing either: a scroll clamped at either end of the
+      // line can come to rest with a neighbour nearer the centre than the beat
+      // it was sent to, and reporting that would move the focus off the beat
+      // the reader just picked.
+      const target = heading.current
+      if (target) {
+        if (Math.abs(element.scrollLeft - target.left) <= 2 || Date.now() >= target.until) heading.current = null
+        return
+      }
+      const node = layout.nodes[nearestNodeIndex(layout, element.scrollLeft + element.clientWidth / 2)]
+      if (!node || node.id === centered.current) return
+      centered.current = node.id
+      onCenteredBeatChange(node.id)
+    })
+  }
+
+  // A reader's own gesture cancels any scroll this component was making.
+  const takeOver = () => {
+    heading.current = null
+  }
+
+  // Dragging the empty space moves the line with a mouse. Touch is left to the
+  // browser, which pans natively and lets a vertical swipe scroll the page — a
+  // captured pointer would trap the page behind a canvas taller than the screen.
+  // A beat is a button, so a press that starts on one is left alone.
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!scroller.current) return
+    takeOver()
+    if (!scroller.current || event.pointerType === 'touch') return
     if ((event.target as HTMLElement).closest('button, a, input, select, textarea')) return
     drag.current = {
       pointerId: event.pointerId,
@@ -111,6 +204,7 @@ export function StoryGraph({
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (!scroller.current) return
+    takeOver()
     const step = event.shiftKey ? 600 : 200
     if (event.key === 'ArrowRight') {
       scroller.current.scrollLeft += step
@@ -150,12 +244,18 @@ export function StoryGraph({
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         onKeyDown={onKeyDown}
+        onScroll={onScroll}
+        onWheel={takeOver}
+        onTouchStart={takeOver}
         style={{
           overflowX: 'auto',
           overflowY: 'hidden',
           cursor: dragging ? 'grabbing' : 'grab',
-          touchAction: 'pan-x',
+          touchAction: 'pan-x pan-y',
           outline: 'none',
+          overscrollBehaviorX: 'contain',
+          scrollSnapType: snap && !dragging ? 'x mandatory' : undefined,
+          WebkitOverflowScrolling: 'touch',
         }}
       >
         <div style={{ position: 'relative', width, height }}>
@@ -208,6 +308,23 @@ export function StoryGraph({
                 ))}
           </svg>
 
+          {snap
+            ? layout.nodes.map((node) => (
+                <span
+                  key={`snap-${node.id}`}
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    left: node.x,
+                    top: 0,
+                    width: 1,
+                    height: 1,
+                    scrollSnapAlign: 'center',
+                  }}
+                />
+              ))
+            : null}
+
           {layout.nodes.map((node) => (
             <BeatMark
               key={node.id}
@@ -258,6 +375,14 @@ export function StoryGraph({
   )
 }
 
+/** Three lines and an ellipsis: the card is a preview, the beat view has the rest. */
+const CLAMP_3: React.CSSProperties = {
+  display: '-webkit-box',
+  WebkitLineClamp: 3,
+  WebkitBoxOrient: 'vertical',
+  overflow: 'hidden',
+}
+
 interface BeatMarkProps {
   node: GraphNode
   focused: boolean
@@ -279,6 +404,7 @@ function BeatMark({ node, focused, cards, perspective, onClick }: BeatMarkProps)
     >
       {cards ? (
         <article
+          title={[node.summary ?? node.title, node.illustration].filter(Boolean).join('\n\n')}
           style={{
             position: 'absolute',
             left: '50%',
@@ -323,11 +449,11 @@ function BeatMark({ node, focused, cards, perspective, onClick }: BeatMarkProps)
               <span style={{ fontSize: 10, textTransform: 'uppercase', color: '#818cf8' }}>{perspective}</span>
             ) : null}
           </div>
-          <h3 style={{ fontSize: 16, fontWeight: 700, color: '#e2e8f0', margin: '0 0 6px', lineHeight: 1.35 }}>
+          <h3 style={{ ...CLAMP_3, fontSize: 16, fontWeight: 700, color: '#e2e8f0', margin: '0 0 6px', lineHeight: 1.35 }}>
             {node.summary ?? node.title}
           </h3>
           {node.illustration ? (
-            <p style={{ fontSize: 12, fontStyle: 'italic', color: '#94a3b8', margin: 0, lineHeight: 1.5 }}>
+            <p style={{ ...CLAMP_3, fontSize: 12, fontStyle: 'italic', color: '#94a3b8', margin: 0, lineHeight: 1.5 }}>
               “{node.illustration}”
             </p>
           ) : null}

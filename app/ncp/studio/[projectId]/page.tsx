@@ -29,22 +29,29 @@ export default async function StudioPage({ params }: PageProps) {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-200">
       <div className="border-b border-slate-800 bg-slate-950">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="min-w-0">
-            <Link href="/ncp" className="font-mono text-xs text-slate-500 underline-offset-4 hover:text-slate-300">
-              ← story projects
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 sm:px-6 sm:py-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:block">
+            {/* A phone gets a thumb-sized back arrow beside the title; a wider
+                screen keeps the labelled link above it. */}
+            <Link
+              href="/ncp"
+              aria-label="Back to story projects"
+              className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded text-slate-400 hover:text-slate-200 sm:ml-0 sm:inline sm:h-auto sm:w-auto sm:font-mono sm:text-xs sm:text-slate-500 sm:underline-offset-4 sm:hover:underline"
+            >
+              <span aria-hidden="true">←</span>
+              <span className="hidden sm:inline"> story projects</span>
             </Link>
-            <h1 className="truncate text-xl font-bold text-white">{project.document.story.title}</h1>
+            <h1 className="min-w-0 truncate text-base font-bold text-white sm:text-xl">{project.document.story.title}</h1>
           </div>
           <div className="flex items-center gap-3">
             <CredentialPanel tier={tier} />
-            <p className="font-mono text-xs text-slate-500">
-            {resolved.store.kind} ·{" "}
-            {project.read_only || !resolved.writable
-              ? "read-only store"
-              : writer
-                ? "writable"
-                : "read-only — no writer credential in this browser"}
+            <p className="hidden font-mono text-xs text-slate-500 sm:block">
+              {resolved.store.kind} ·{" "}
+              {project.read_only || !resolved.writable
+                ? "read-only store"
+                : writer
+                  ? "writable"
+                  : "read-only — no writer credential in this browser"}
             </p>
           </div>
         </div>

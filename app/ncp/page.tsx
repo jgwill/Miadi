@@ -39,15 +39,15 @@ export default async function NcpIndexPage() {
 
   return (
     <main className="min-h-screen bg-slate-950 text-slate-200">
-      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-        <header className="mb-10 text-center">
+      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
+        <header className="mb-6 text-center sm:mb-10">
           <p className="font-mono text-xs uppercase tracking-widest text-slate-500">
             Narrative Context Protocol
           </p>
-          <h1 className="mt-3 bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-4xl font-extrabold tracking-tight text-transparent sm:text-5xl">
+          <h1 className="mt-2 bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-3xl font-extrabold tracking-tight text-transparent sm:mt-3 sm:text-5xl">
             Story Studio
           </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-slate-400">
+          <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-slate-400 sm:mt-4 sm:text-base">
             Structure deeply, rewrite freely. Subtext — perspectives, players, dynamics, storypoints,
             storybeats — held apart from the telling, so the telling can change without losing the story.
           </p>
@@ -92,7 +92,7 @@ export default async function NcpIndexPage() {
             <h2 className="text-xl font-bold text-white">Projects ({rows.length})</h2>
             <Link
               href="/ncp/terminology"
-              className="text-sm text-indigo-400 underline-offset-4 hover:text-indigo-300 hover:underline"
+              className="flex min-h-10 items-center text-sm text-indigo-400 underline-offset-4 hover:text-indigo-300 hover:underline"
             >
               Terminology →
             </Link>
@@ -127,13 +127,15 @@ export default async function NcpIndexPage() {
               {group.map(({ summary, validation, completeness, dialect }) => (
                 <li
                   key={summary.project_id}
-                  className="group rounded-xl border border-slate-800 bg-slate-900 p-5 transition-all hover:border-indigo-500/50"
+                  className="group relative rounded-xl border border-slate-800 bg-slate-900 p-4 transition-all hover:border-indigo-500/50 active:border-indigo-500/60 sm:p-5"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
+                      {/* The whole card is the link: a title is a small target
+                          on a phone, and nothing else on the card is interactive. */}
                       <Link
                         href={`/ncp/studio/${summary.project_id}`}
-                        className="text-xl font-bold text-slate-200 transition-colors group-hover:text-white"
+                        className="text-lg font-bold text-slate-200 transition-colors after:absolute after:inset-0 after:rounded-xl after:content-[''] group-hover:text-white sm:text-xl"
                       >
                         {summary.title}
                       </Link>
@@ -142,7 +144,7 @@ export default async function NcpIndexPage() {
                         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">{summary.logline}</p>
                       ) : null}
                     </div>
-                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                    <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                       {summary.genre ? <Chip>{summary.genre}</Chip> : null}
                       {summary.read_only ? <Chip>read-only</Chip> : null}
                       {dialect ? <Chip>{dialect}</Chip> : null}

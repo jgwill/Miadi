@@ -89,12 +89,12 @@ function Paths({ issues }: { issues: ValidationIssue[] }) {
   }
   return (
     <details className="mt-2">
-      <summary className="cursor-pointer font-mono text-[11px] text-slate-500 hover:text-slate-300">
+      <summary className="cursor-pointer py-2 font-mono text-[11px] text-slate-500 hover:text-slate-300 sm:py-0">
         {issues.length} places
       </summary>
       <ul className="mt-1 max-h-48 space-y-0.5 overflow-y-auto">
         {issues.map((issue, index) => (
-          <li key={`${issue.path}-${index}`} className="font-mono text-[11px] text-slate-500">
+          <li key={`${issue.path}-${index}`} className="break-all font-mono text-[11px] text-slate-500">
             {issue.path}
           </li>
         ))}
@@ -112,7 +112,7 @@ function GroupCard({ group }: { group: Group }) {
         ? "border-slate-800 bg-slate-900"
         : "border-amber-500/20 bg-amber-500/5"
   return (
-    <li className={`rounded-xl border p-4 ${tone}`}>
+    <li className={`rounded-xl border p-3 sm:p-4 ${tone}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="font-medium text-slate-200">{meaning?.title ?? group.code}</p>
         <span className="flex items-center gap-2">

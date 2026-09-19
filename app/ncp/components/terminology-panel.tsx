@@ -80,7 +80,8 @@ export function TerminologyPanel() {
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder="sense of self, story goal, holistic…"
-        className="w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none focus:border-indigo-500"
+        type="search"
+        className="w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-base text-slate-200 outline-none focus:border-indigo-500 sm:text-sm"
       />
 
       {busy ? <p className="font-mono text-xs text-slate-500">searching…</p> : null}

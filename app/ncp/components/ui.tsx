@@ -138,13 +138,19 @@ export function Field({
   )
 }
 
-/** A text input in the studio's own light. */
+/**
+ * A text input in the studio's own light.
+ *
+ * Fields are 16px on a phone and 14px above it: iOS Safari zooms the whole page
+ * into any focused field smaller than 16px, and a page that zooms on every tap
+ * into a form has to be pinched back out before the next one.
+ */
 export function StudioInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   const { className = "", ...rest } = props
   return (
     <input
       {...rest}
-      className={`w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none transition-colors focus:border-indigo-500 disabled:opacity-60 ${className}`}
+      className={`w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-base text-slate-200 sm:text-sm outline-none transition-colors focus:border-indigo-500 disabled:opacity-60 ${className}`}
     />
   )
 }
@@ -154,7 +160,7 @@ export function StudioTextarea(props: React.TextareaHTMLAttributes<HTMLTextAreaE
   return (
     <textarea
       {...rest}
-      className={`w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm leading-relaxed text-slate-300 outline-none transition-colors focus:border-indigo-500 disabled:opacity-60 ${className}`}
+      className={`w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-base leading-relaxed text-slate-300 sm:text-sm outline-none transition-colors focus:border-indigo-500 disabled:opacity-60 ${className}`}
     />
   )
 }
@@ -164,7 +170,7 @@ export function StudioSelect(props: React.SelectHTMLAttributes<HTMLSelectElement
   return (
     <select
       {...rest}
-      className={`w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none transition-colors focus:border-indigo-500 disabled:opacity-60 ${className}`}
+      className={`w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-base text-slate-200 sm:text-sm outline-none transition-colors focus:border-indigo-500 disabled:opacity-60 ${className}`}
     >
       {children}
     </select>
@@ -183,7 +189,10 @@ export function StudioButton({
   } as const
   const { className = "", ...props } = rest
   return (
-    <button {...props} className={`rounded px-3 py-1.5 text-sm font-medium transition-colors ${variants[variant]} ${className}`}>
+    <button
+      {...props}
+      className={`min-h-10 rounded px-3 py-2 text-sm font-medium transition-colors sm:min-h-0 sm:py-1.5 ${variants[variant]} ${className}`}
+    >
       {children}
     </button>
   )
@@ -194,7 +203,7 @@ export function Meter({ label, value }: { label: string; value: number }) {
   const percent = Math.round(value * 100)
   return (
     <li className="flex items-center gap-3">
-      <span className="w-28 font-mono text-xs text-slate-500">{label}</span>
+      <span className="w-24 shrink-0 font-mono text-xs text-slate-500 sm:w-28">{label}</span>
       <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800">
         <span
           className="block h-full rounded-full bg-gradient-to-r from-indigo-500 to-purple-500"
@@ -205,3 +214,20 @@ export function Meter({ label, value }: { label: string; value: number }) {
     </li>
   )
 }
+
+/**
+ * Where a card's small actions (move, edit, remove) sit.
+ *
+ * On a device that can hover they float at the card's top-right corner and wait
+ * for the card to be hovered or focused, as before. A touch screen has no
+ * hover, so hiding them until hover hid them for good — the only way to edit a
+ * perspective on a phone was to already know an invisible button was there.
+ * There they become the card's last row, always shown, sized for a thumb, and
+ * clear of the text above them. Render the rail after the card's content.
+ */
+export const CARD_ACTIONS =
+  "flex gap-1 transition-opacity [@media(hover:none)]:mt-3 [@media(hover:none)]:justify-end [@media(hover:none)]:border-t [@media(hover:none)]:border-slate-800 [@media(hover:none)]:pt-2 [@media(hover:hover)]:absolute [@media(hover:hover)]:right-2 [@media(hover:hover)]:top-2 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100"
+
+/** One button in the action rail: 40px on touch, compact where a pointer is precise. */
+export const CARD_ACTION =
+  "flex h-10 w-10 items-center justify-center rounded text-slate-500 hover:bg-slate-800 hover:text-indigo-400 disabled:opacity-30 [@media(hover:hover)]:h-7 [@media(hover:hover)]:w-7"

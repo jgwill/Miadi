@@ -74,17 +74,17 @@ export function CredentialPanel({ tier }: { tier: "writer" | "reader" | null }) 
               }
             }}
             placeholder="writer token"
-            className="w-56 rounded border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-slate-200 outline-none focus:border-indigo-500"
+            className="min-h-10 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-base text-slate-200 outline-none focus:border-indigo-500 sm:min-h-0 sm:w-56 sm:text-xs"
           />
           <button
             type="button"
             onClick={() => void submit()}
             disabled={pending || token.trim().length === 0}
-            className="rounded bg-indigo-600 px-2 py-1 text-white hover:bg-indigo-500 disabled:opacity-50"
+            className="min-h-10 rounded bg-indigo-600 px-3 py-1 text-white hover:bg-indigo-500 disabled:opacity-50 sm:min-h-0 sm:px-2"
           >
             Enable editing
           </button>
-          <button type="button" onClick={() => setOpen(false)} className="text-slate-500 hover:text-slate-300">
+          <button type="button" onClick={() => setOpen(false)} className="min-h-10 px-2 text-slate-500 hover:text-slate-300 sm:min-h-0">
             cancel
           </button>
         </div>
@@ -92,7 +92,7 @@ export function CredentialPanel({ tier }: { tier: "writer" | "reader" | null }) 
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="rounded border border-slate-700 px-2 py-1 font-mono text-slate-400 hover:border-slate-600 hover:text-slate-200"
+          className="min-h-9 rounded border border-slate-700 px-2 py-1 font-mono text-slate-400 hover:border-slate-600 hover:text-slate-200 sm:min-h-0"
         >
           {tier === "reader" ? "reader — enable editing" : "enable editing"}
         </button>

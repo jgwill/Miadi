@@ -144,6 +144,47 @@ export function layoutNarrative(narrative: Narrative, options?: GraphLayoutOptio
   return { nodes, links, width, height: resolved.height, centerY: resolved.centerY, resolved }
 }
 
+/**
+ * The index of the node nearest to a horizontal position on the canvas: the
+ * beat under a viewport's centre line, or under a finger on a scrubber. -1 when
+ * the layout has no nodes. Nodes are in `x` order, so this is a binary search.
+ */
+export function nearestNodeIndex(layout: GraphLayout, x: number): number {
+  const { nodes } = layout
+  if (nodes.length === 0) return -1
+  let low = 0
+  let high = nodes.length - 1
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if ((nodes[middle] as GraphNode).x < x) low = middle + 1
+    else high = middle
+  }
+  if (low > 0 && x - (nodes[low - 1] as GraphNode).x <= (nodes[low] as GraphNode).x - x) return low - 1
+  return low
+}
+
+/**
+ * Where a scroller of `viewportWidth` has to sit for node `index` to be at its
+ * centre, clamped to what the canvas can actually scroll.
+ */
+export function scrollLeftForNode(layout: GraphLayout, index: number, viewportWidth: number): number {
+  const node = layout.nodes[index]
+  if (!node) return 0
+  const max = Math.max(0, layout.width - viewportWidth)
+  return Math.min(max, Math.max(0, node.x - viewportWidth / 2))
+}
+
+/**
+ * Which of `count` equal slots a fraction of a strip falls in — a finger 40%
+ * along a scrubber of 90 beats is on beat index 36. Clamped, so a finger that
+ * slides off either end stays on the first or the last.
+ */
+export function scrubIndex(count: number, fraction: number): number {
+  if (count <= 0) return -1
+  if (!Number.isFinite(fraction)) return 0
+  return Math.min(count - 1, Math.max(0, Math.floor(fraction * count)))
+}
+
 /** Render a layout as a standalone SVG string, for exports and server rendering. */
 export function layoutToSvg(layout: GraphLayout, options?: { background?: string; label?: boolean }): string {
   const background = options?.background ?? '#020617'

@@ -1,7 +1,6 @@
-`@miadi/ncp-story-studio` **0.5.0** is published and consumed by `app/ncp` (0.5.1 carries the same
-code and was published behind it). Phase 1 and Phase 2 are
-built: schema, graph (card renderer, drag-to-pan, captioned compact mode), store (JSON and Neon),
-agents, terminology, fixtures.
+`@miadi/ncp-story-studio` **0.6.1** is published and consumed by `app/ncp`. Phase 1 and Phase 2 are
+built: schema, graph (card renderer, drag-to-pan, captioned compact mode, touch snapping, focus
+following, the beat scrubber), store (JSON and Neon), agents, terminology, fixtures.
 Nine stories live in the Neon store — six from the studio's own prototype, three protocol examples.
 
 Read `PHASES.md` for what each phase holds and what the next ones add, `README.md` for the module

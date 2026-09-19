@@ -42,7 +42,7 @@ export function updateStorybeat(
   story: Story,
   narrativeId: string,
   beatId: string,
-  patch: Partial<Omit<Storybeat, 'id'>> & { tones?: Storybeat['tones'] | null },
+  patch: Partial<Omit<Storybeat, 'id' | 'tones'>> & { tones?: Storybeat['tones'] | null },
 ): Story {
   return replaceNarrative(story, narrativeId, (narrative) => {
     let found = false

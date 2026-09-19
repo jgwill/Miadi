@@ -20,6 +20,25 @@
 inside Miadi, with the seed projects (Catalyst of Changes and the other four narratives)
 observable there. It is a target, not a stale reference.
 
+## Status — 2026-09-19 (phone round)
+
+The studio was built at a desk and read on a phone. On a 390px screen the nine tabs wrapped into
+three rows and scrolled away with the page, the save sat at the top of a 32,000px beat list, the
+edit buttons appeared only on hover — which a touch screen never does — and a vertical swipe that
+started on the graph could not scroll the page past it. What changed (0.6.0, and `app/ncp`):
+
+- **`<BeatScrubber>`** — one tick per beat, coloured by tone, signposts tallest. A thumb runs along
+  ninety beats in one stroke; the graph or the list follows it. It rides in the studio's sticky bar
+  in both the graph and the beats view.
+- **The graph on touch is a carousel.** `snap` settles one beat at the centre; `followFocus` scrolls
+  a linked beat into view (before, `?view=graph&beat=x` opened on beat 1); `onCenteredBeatChange`
+  lets the host know where the reader is. Vertical swipes pass through to the page.
+- **Shorter cards, shorter canvas.** Cards clamp to three lines; the canvas drops from 720 to 480.
+- **In the app:** a bottom bar on phones (overview · graph · beats · ask · more), a views sheet and
+  the chat as sheets over the shared `DragSheet` (jgwill/Miadi#381), a sticky status bar with the
+  save, beats that filter by words and appreciation and fold into an outline, card actions shown on
+  touch, 16px fields so iOS does not zoom into every edit, and whole-card links on the project list.
+
 ## Status — 2026-09-19 (navigation round)
 
 Four things a reader asked for after using it:

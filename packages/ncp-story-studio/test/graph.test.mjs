@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { TONE_COLORS, TONE_FALLBACK, layoutNarrative, layoutToSvg, toneRingColors } from '../dist/graph/index.js'
+import { readFile } from 'node:fs/promises'
+import {
+  TONE_COLORS,
+  TONE_FALLBACK,
+  layoutNarrative,
+  layoutToSvg,
+  nearestNodeIndex,
+  scrollLeftForNode,
+  scrubIndex,
+  toneRingColors,
+} from '../dist/graph/index.js'
 
 function narrative(beats) {
   return {
@@ -139,4 +149,62 @@ test('the card layout leaves room above and below the line', async () => {
   assert.equal(layout.centerY, 360)
   assert.ok(layout.height - layout.centerY > 300, 'room under the line for the tone panel')
   assert.ok(layout.centerY > 300, 'room above the line for the card')
+})
+
+// Mobile navigation (2026-09-19): the geometry a phone needs to move along the
+// line — which beat is under the centre, where to scroll to centre one, and
+// which beat a finger on a scrubber strip is over.
+
+test('the nearest node to a position is the beat under it, ties going left', () => {
+  const layout = layoutNarrative(narrative([beat('b1', 1), beat('b2', 2), beat('b3', 3)]), {
+    beatSpacing: 100,
+    paddingX: 50,
+  })
+  // nodes at x = 50, 150, 250
+  assert.equal(nearestNodeIndex(layout, -1000), 0)
+  assert.equal(nearestNodeIndex(layout, 50), 0)
+  assert.equal(nearestNodeIndex(layout, 99), 0)
+  assert.equal(nearestNodeIndex(layout, 100), 0, 'exactly between two beats keeps the earlier one')
+  assert.equal(nearestNodeIndex(layout, 101), 1)
+  assert.equal(nearestNodeIndex(layout, 260), 2)
+  assert.equal(nearestNodeIndex(layout, 1e6), 2)
+  assert.equal(nearestNodeIndex(layoutNarrative(narrative([])), 10), -1)
+})
+
+test('centring a beat scrolls to it, clamped to what the canvas can scroll', () => {
+  const beats = Array.from({ length: 10 }, (_, index) => beat(`b${index + 1}`, index + 1))
+  const layout = layoutNarrative(narrative(beats), { beatSpacing: 100, paddingX: 50 })
+  // nodes at 50..950, canvas 1000 wide
+  assert.equal(scrollLeftForNode(layout, 4, 200), 350, 'beat 5 at x=450 sits mid-way in a 200px view')
+  assert.equal(scrollLeftForNode(layout, 0, 200), 0, 'the first beat cannot scroll left of the canvas')
+  assert.equal(scrollLeftForNode(layout, 9, 200), 800, 'the last beat cannot scroll past the end')
+  assert.equal(scrollLeftForNode(layout, 3, 2000), 0, 'a view wider than the canvas never scrolls')
+  assert.equal(scrollLeftForNode(layout, 99, 200), 0, 'an index that is not there does not throw')
+})
+
+test('a finger along a scrubber lands on one of equal slots, and stays on the strip', () => {
+  assert.equal(scrubIndex(90, 0), 0)
+  assert.equal(scrubIndex(90, 0.4), 36)
+  assert.equal(scrubIndex(90, 0.9999), 89)
+  assert.equal(scrubIndex(90, 1), 89, 'the right edge is the last beat, not one past it')
+  assert.equal(scrubIndex(90, -0.3), 0, 'a finger slid off the left stays on the first')
+  assert.equal(scrubIndex(90, 7), 89, 'a finger slid off the right stays on the last')
+  assert.equal(scrubIndex(90, Number.NaN), 0)
+  assert.equal(scrubIndex(0, 0.5), -1)
+})
+
+test('the React entry ships the scrubber beside the graph, both client components', async () => {
+  const entry = await readFile(new URL('../dist/graph/react/index.js', import.meta.url), 'utf8')
+  assert.match(entry, /BeatScrubber/)
+  assert.match(entry, /StoryGraph/)
+  const scrubber = await readFile(new URL('../dist/graph/react/beat-scrubber.js', import.meta.url), 'utf8')
+  assert.ok(scrubber.startsWith("'use client'"))
+  assert.match(scrubber, /role: "slider"/)
+})
+
+test('the graph leaves vertical swipes to the page, and snaps only when asked', async () => {
+  const graph = await readFile(new URL('../dist/graph/react/story-graph.js', import.meta.url), 'utf8')
+  assert.match(graph, /touchAction: 'pan-x pan-y'/, 'a vertical swipe on the canvas must scroll the page')
+  assert.match(graph, /pointerType === 'touch'/, 'touch pans natively; only a mouse is captured')
+  assert.match(graph, /scrollSnapType: snap && !dragging \? 'x mandatory' : undefined/)
 })
