@@ -24,3 +24,4 @@ Two routes: `/c` (search entry form) and `/c/[term]` (results). The entry page r
 |---------|-----|
 | Pushing raw search term without encode | `encodeURIComponent(term)` always |
 | Moving admin tools to root page | Keep in `admin/` sub-route |
+| Reading keys before checking who is signed in | `layout.tsx` and `[term]/page.tsx` both call `currentIdentity()` (`lib/session.ts`) first; `admin/layout.tsx` requires an admin. The public front must never list keys to an anonymous visitor |

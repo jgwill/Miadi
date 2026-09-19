@@ -2,6 +2,8 @@ import { Redis } from "@upstash/redis"
 import { AdvancedClusterView } from "@/components/advanced-cluster-view"
 import type { Metadata } from "next"
 import { GlyphSearchPanel } from "@/components/glyph-search-panel"
+import { SignInPrompt } from "@/components/community/page-shell"
+import { currentIdentity } from "@/lib/session"
 
 // Initialize Redis client
 const redis = new Redis({
@@ -20,7 +22,18 @@ export async function generateMetadata({ params }: { params: Promise<{ term: str
   }
 }
 
+export const dynamic = "force-dynamic"
+
 export default async function ClusterPage({ params }: { params: Promise<{ term: string }> }) {
+  // Checked here as well as in ../layout.tsx: the layout does not stop this page
+  // from rendering, and this is where the keys are read.
+  if (!(await currentIdentity())) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center p-4">
+        <SignInPrompt what="The key cluster browser is for people signed in on this site." />
+      </main>
+    )
+  }
   const { term } = await params
   const decodedTerm = decodeURIComponent(term)
 
