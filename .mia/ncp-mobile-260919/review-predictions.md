@@ -57,3 +57,12 @@ Found and not predicted — the part neither half of me was looking at:
 
 Synthesis: my own probes tested what I built; the lanes tested what a reader does. Every blocking
 finding came from a task I had not walked (send a question, turn the phone, open Shawshank).
+
+## Third lane — predictions before a WebKit review of 1dd87830 (written 2026-09-19, before dispatch)
+
+- W1. On iOS, `overflow: hidden` on `html` does not stop the page scrolling behind an open sheet.
+- W2. Something in the sheets or the chat input behaves differently in WebKit (focus into the
+  dialog, the textarea under the on-screen keyboard).
+- W3. The windowed graph is correct for scroll, snap and focus; a finding there would surprise me.
+- W4. There is at least one other WebKit-only difference I have not thought of — that is why the
+  lane runs in WebKit.
