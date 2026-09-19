@@ -1,12 +1,12 @@
 "use client"
 
-import { useState, useCallback, useEffect, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react"
+import { useState, useCallback, useEffect, useRef, type CSSProperties } from "react"
 import Link from "next/link"
 import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, PANE_CARD_CSS, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
 import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible } from "@/lib/tide-pane-identity"
-import { sheetOffset, shouldDismiss, isDrag, scrimOpacity } from "@/lib/tide-sheet-gesture"
 import { PaneInspector, PANE_INSPECTOR_CSS, type InspectorTarget } from "@/components/tide/pane-inspector"
 import { domainColor } from "@/components/tide/domain-badge"
+import { DragSheet, DRAG_SHEET_CSS } from "@/components/sheet/drag-sheet"
 
 /**
  * The cockpit's own CSS, injected once alongside the two component sheets.
@@ -165,12 +165,16 @@ const TIDE_PAGE_CSS = `
     border: 0; padding: 0; background: rgba(0, 0, 0, .55);
     animation: tide-fade .18s ease-out;
   }
-  /* The handle drags. A rounded bar at the top of a bottom sheet is a promise
-     every phone has already made, so the old tap-only button read as a dead
-     end: thumbs pulled it, nothing moved, and the list looked unreachable.
-     34px because a drag needs a target a thumb can land on, not just a tap.
-     \`touch-action: none\` because the gesture is ours — the browser must not
-     scroll the sheet or pull-to-refresh the page out from under it. */
+  /* The handle drags — the gesture is components/sheet (DragSheet), and the
+     phase styling it needs rides in with DRAG_SHEET_CSS below. What is here is
+     only what the grabber LOOKS like on this surface.
+
+     A rounded bar at the top of a bottom sheet is a promise every phone has
+     already made, so the old tap-only button read as a dead end: thumbs pulled
+     it, nothing moved, and the list looked unreachable. 34px because a drag
+     needs a target a thumb can land on, not just a tap. \`touch-action: none\`
+     because the gesture is ours — the browser must not scroll the sheet or
+     pull-to-refresh the page out from under it. */
   .tide-sheet-handle {
     display: flex; align-items: center; justify-content: center;
     position: sticky; top: 0; z-index: 3;
@@ -184,23 +188,12 @@ const TIDE_PAGE_CSS = `
     transition: background .15s ease, width .15s ease;
   }
   .tide-sheet-handle:active span { background: #8a8a8a; width: 56px; }
-
-  /* Under the thumb the sheet answers every frame, so nothing may interpolate
-     or animate it. Let go and it either springs back or leaves — both are the
-     same eased transition, and \`is-leaving\` stops a stray tap from landing on
-     a sheet that is already on its way out. */
-  .tide-detail.is-dragging { animation: none; transition: none; will-change: transform; }
-  .tide-detail.is-settling { transition: transform .22s cubic-bezier(.22, .61, .36, 1); }
-  .tide-detail.is-leaving { pointer-events: none; }
-  .tide-scrim { transition: opacity .22s ease; }
-  .tide-scrim.is-dragging { transition: none; }
 }
 
 @keyframes tide-sheet-in { from { transform: translateY(16px); opacity: .5 } to { transform: none; opacity: 1 } }
 @keyframes tide-fade { from { opacity: 0 } to { opacity: 1 } }
 @media (prefers-reduced-motion: reduce) {
   .tide-detail, .tide-scrim { animation: none; }
-  .tide-detail.is-settling, .tide-scrim { transition: none; }
 }
 `
 
@@ -512,147 +505,6 @@ function panesWithDrift(
   return [...livePanes, ...stalePanes]
 }
 
-/**
- * The pane detail — a column on a desktop, a draggable bottom sheet on a phone.
- *
- * THE BUG THIS EXISTS FOR. The grabber was a tap-only close button. Every phone
- * has taught every thumb that a rounded bar at the top of a sheet is something
- * you PULL, so that is what happened, and the sheet did not move: the cockpit
- * read as stuck, with the pane list behind it and no obvious way back. So the
- * handle now does both. Pull it past the threshold in lib/tide-sheet-gesture.ts
- * and the sheet leaves; let go short of that and it springs back under the
- * thumb; tap it — or press it with a keyboard, which fires no pointer events —
- * and it closes, exactly as before.
- *
- * The drag is painted straight onto the node instead of through state. A sheet
- * that re-rendered a 40-line scrollback on every pointermove would lag behind
- * the finger, and a sheet that lags behind the finger is not a drag, it is an
- * animation you happen to be touching.
- *
- * Ref: jgwill/Miadi#381
- */
-function PaneSheet({ target, onClose }: { target: InspectorTarget; onClose: () => void }) {
-  const sheetRef = useRef<HTMLDivElement | null>(null)
-  const scrimRef = useRef<HTMLButtonElement | null>(null)
-  const drag = useRef<{
-    id: number
-    startY: number
-    lastY: number
-    lastT: number
-    velocity: number
-  } | null>(null)
-  // A drag that ended in a dismiss must not also fire the tap-to-close path,
-  // and a drag that sprang back must not close at all — both are one click.
-  const moved = useRef(false)
-  const leaving = useRef<number | null>(null)
-
-  useEffect(() => () => { if (leaving.current) window.clearTimeout(leaving.current) }, [])
-
-  const paint = useCallback((offset: number) => {
-    const sheet = sheetRef.current
-    if (sheet) sheet.style.transform = offset === 0 ? "" : `translateY(${offset}px)`
-    const scrim = scrimRef.current
-    if (scrim) {
-      scrim.style.opacity =
-        offset <= 0 ? "" : String(scrimOpacity(offset, sheet?.offsetHeight ?? 0))
-    }
-  }, [])
-
-  const setDragging = useCallback((on: boolean) => {
-    sheetRef.current?.classList.toggle("is-dragging", on)
-    scrimRef.current?.classList.toggle("is-dragging", on)
-  }, [])
-
-  const onPointerDown = useCallback((e: ReactPointerEvent<HTMLButtonElement>) => {
-    if (e.pointerType === "mouse" && e.button !== 0) return
-    e.currentTarget.setPointerCapture(e.pointerId)
-    drag.current = {
-      id: e.pointerId,
-      startY: e.clientY,
-      lastY: e.clientY,
-      lastT: e.timeStamp,
-      velocity: 0,
-    }
-    moved.current = false
-    sheetRef.current?.classList.remove("is-settling")
-    setDragging(true)
-  }, [setDragging])
-
-  const onPointerMove = useCallback((e: ReactPointerEvent<HTMLButtonElement>) => {
-    const d = drag.current
-    if (!d || d.id !== e.pointerId) return
-    const dt = e.timeStamp - d.lastT
-    if (dt > 0) d.velocity = (e.clientY - d.lastY) / dt
-    d.lastY = e.clientY
-    d.lastT = e.timeStamp
-    const dy = e.clientY - d.startY
-    if (isDrag(dy)) moved.current = true
-    paint(sheetOffset(dy))
-  }, [paint])
-
-  const settle = useCallback(() => {
-    const sheet = sheetRef.current
-    sheet?.classList.add("is-settling")
-    paint(0)
-    // The class outlives the transition by a frame or two on purpose: removing
-    // it mid-transition would snap the sheet the rest of the way home.
-    window.setTimeout(() => sheet?.classList.remove("is-settling"), 260)
-  }, [paint])
-
-  const dismiss = useCallback(() => {
-    const sheet = sheetRef.current
-    if (!sheet) { onClose(); return }
-    // Ride the rest of the way off-screen before unmounting, so the sheet is
-    // seen to leave rather than blinking out from under the finger.
-    sheet.classList.add("is-settling", "is-leaving")
-    paint(sheet.offsetHeight)
-    if (scrimRef.current) scrimRef.current.style.opacity = "0"
-    leaving.current = window.setTimeout(onClose, 180)
-  }, [onClose, paint])
-
-  const onPointerEnd = useCallback((e: ReactPointerEvent<HTMLButtonElement>) => {
-    const d = drag.current
-    if (!d || d.id !== e.pointerId) return
-    drag.current = null
-    setDragging(false)
-    const dy = e.clientY - d.startY
-    if (moved.current && shouldDismiss({ dy, velocity: d.velocity })) dismiss()
-    else settle()
-  }, [dismiss, setDragging, settle])
-
-  const onPointerCancel = useCallback((e: ReactPointerEvent<HTMLButtonElement>) => {
-    if (!drag.current || drag.current.id !== e.pointerId) return
-    drag.current = null
-    setDragging(false)
-    settle()
-  }, [setDragging, settle])
-
-  return (
-    <>
-      <button
-        ref={scrimRef}
-        className="tide-scrim"
-        aria-label="Close pane details"
-        onClick={onClose}
-      />
-      <div className="tide-detail" ref={sheetRef}>
-        <button
-          className="tide-sheet-handle"
-          aria-label="Drag down or press to close pane details"
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerEnd}
-          onPointerCancel={onPointerCancel}
-          onClick={() => { if (!moved.current) onClose() }}
-        >
-          <span />
-        </button>
-        <PaneInspector target={target} onClose={onClose} />
-      </div>
-    </>
-  )
-}
-
 export default function TideLivePage() {
   const [snapshots, setSnapshots] = useState<{
     current: ContextSnapshot | null
@@ -670,14 +522,6 @@ export default function TideLivePage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<InspectorTarget | null>(null)
-  // While a pane sheet is open the page behind it is locked (html.tide-sheet-open,
-  // phone widths only in CSS). See the .tide-detail rule for why.
-  useEffect(() => {
-    if (!selected) return
-    const root = document.documentElement
-    root.classList.add("tide-sheet-open")
-    return () => root.classList.remove("tide-sheet-open")
-  }, [selected])
   // Deep link from a voice card: /tide?mux=herdr&session=…&label=…&pane=…&from=<msgId>
   //
   // William's requirement was "immediately" — arriving must be enough, with no
@@ -1006,7 +850,7 @@ export default function TideLivePage() {
 
   return (
     <div className="tide-root">
-      <style>{`${TIDE_PAGE_CSS}\n${PANE_CARD_CSS}\n${PANE_INSPECTOR_CSS}`}</style>
+      <style>{`${TIDE_PAGE_CSS}\n${PANE_CARD_CSS}\n${PANE_INSPECTOR_CSS}\n${DRAG_SHEET_CSS}`}</style>
       <div ref={topSentinel} className="tide-sentinel" aria-hidden="true" />
 
       {/* Header */}
@@ -1367,7 +1211,17 @@ export default function TideLivePage() {
             state, same close path. The scrim and the handle are display:none
             above 760px, so the desktop column is exactly what it was. */}
         {selected && (
-          <PaneSheet target={selected} onClose={() => setSelected(null)} />
+          <DragSheet
+            onClose={() => setSelected(null)}
+            className="tide-detail"
+            scrimClassName="tide-scrim"
+            handleClassName="tide-sheet-handle"
+            handleLabel="Drag down or press to close pane details"
+            scrimLabel="Close pane details"
+            lockClassName="tide-sheet-open"
+          >
+            <PaneInspector target={selected} onClose={() => setSelected(null)} />
+          </DragSheet>
         )}
       </div>
     </div>

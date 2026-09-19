@@ -28,7 +28,9 @@ This page talks directly to the tide daemon. Two transport paths exist: Unix soc
 - `@/components/tide/pane-inspector.tsx` — Pane detail panel
 - `@/components/tide/reply-annotator.tsx` — Annotate the agent's last reply and deliver the review (tmux only; mounted by the inspector)
 - `@/lib/tide-pane-identity.ts` — `paneTitle`, `paneSearchText`, `herdrPaneSearchText`, `withPaneTitles`, `isGroupVisible`; tests in `tests/tide-pane-identity.test.mjs`
-- `@/lib/tide-sheet-gesture.ts` — `sheetOffset`, `shouldDismiss`, `isDrag`, `scrimOpacity`: the phone sheet's drag-to-dismiss thresholds; tests in `tests/tide-sheet-gesture.test.mjs`
+- `@/components/sheet/drag-sheet.tsx` — `DragSheet` + `DRAG_SHEET_CSS`: the bottom sheet's scrim, handle, scroll lock and exit. Shared, not tide's
+- `@/components/sheet/use-drag-dismiss.ts` — the headless gesture, for a surface that already has its own DOM
+- `@/lib/sheet-gesture.ts` — `sheetOffset`, `shouldDismiss`, `isDrag`, `scrimOpacity`, `resolveGesture`: the thresholds, React-free; tests in `tests/sheet-gesture.test.mjs`
 
 ## The phone sheet drags
 
@@ -39,12 +41,28 @@ looked draggable would be a lie. Thumbs pulled it anyway — every phone has
 already made that promise — nothing moved, and the cockpit read as a dead end
 with no way back to the list.
 
-`PaneSheet` in `page.tsx` owns the gesture; `lib/tide-sheet-gesture.ts` owns the
-numbers. The drag is painted directly onto the node (`style.transform`), never
-through React state: a sheet that re-rendered a 40-line scrollback per
-`pointermove` would trail the finger, and a sheet that trails the finger is not a
-drag. Tap and keyboard activation still close, which is what the desktop and a
-screen reader see.
+**The gesture is not tide's.** It lives in `components/sheet` (`DragSheet`, and
+`useDragDismiss` under it) with the thresholds in `lib/sheet-gesture.ts`; this
+page supplies only class names and a `PaneInspector` to put inside. What stays
+here is what the sheet LOOKS like — `.tide-detail`, `.tide-scrim`,
+`.tide-sheet-handle` — plus `DRAG_SHEET_CSS` appended to the injected
+stylesheet, which is what makes the drag phases render.
+
+Three things about it that are easy to undo by accident:
+
+- The drag is painted directly onto the node (`style.transform`), never through
+  React state. A sheet that re-rendered a 40-line scrollback per `pointermove`
+  would trail the finger, and a sheet that trails the finger is not a drag.
+- `touch-action: none` on the handle is load-bearing. Without it Safari scrolls
+  the sheet, or pull-to-refreshes the page, out from under the gesture.
+- Tap and keyboard activation still close. That is what the desktop column and a
+  screen reader see, and the desktop column is unchanged.
+
+Not to be confused with `components/ui/drawer.tsx` (vaul) or
+`components/ui/sheet.tsx` (Radix). Those are the shadcn stack and bring their
+own DOM and styling conventions; this cockpit injects a plain stylesheet and has
+no Radix in it. `components/sheet` is the gesture alone, for surfaces like this
+one.
 
 ## Pane identity: name vs address
 
@@ -68,4 +86,6 @@ no-ops once every daemon carries them.
 | Rendering a pane as its id alone | Lead with `paneTitle()`; fall back to the id only when it returns `null` |
 | Adding pure pane logic to `page.tsx` | It belongs in `lib/tide-pane-identity.ts`, where it can be tested |
 | Transport logic in this file | Belongs in `@miadi/tide` package |
-| A phone affordance that only looks interactive | The sheet handle drags AND taps — if it looks like a grabber it has to move; thresholds live in `lib/tide-sheet-gesture.ts` |
+| A phone affordance that only looks interactive | If it looks like a grabber it has to move. `DragSheet` gives the handle both a drag and a tap |
+| Re-implementing the sheet gesture here | It is `@/components/sheet` now, and shared. Tune it with the `gesture` prop, not a fork |
+| Styling the drag phases with class names | The hook publishes `data-sheet-dragging` / `-settling` / `-leaving`; style those |
