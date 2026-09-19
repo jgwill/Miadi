@@ -20,7 +20,7 @@ export const DIAGRAM_MENTION_TRAVEL = `flowchart TB
   J --> K["resolveTmuxPane<br/>pins to the pane running claude"]
   K --> L["tmux send-keys -l, sleep 400ms, Enter"]
   L --> M["the seat reads its steering"]
-  J --> N[".stc/dispatches.jsonl"]`
+  J --> N[".stc/dispatches.#lt;host#gt;.jsonl"]`
 
 /** The nine live routes, grouped by what they actually do. */
 export const DIAGRAM_ROUTES = `flowchart LR
@@ -43,7 +43,7 @@ export const DIAGRAM_ROUTES = `flowchart LR
   end
   S2 -.->|"shares steeringStatus()"| S1
   S3 -.->|"points the caller at"| S1
-  S1 --> D1[".stc/dispatches.jsonl"]
+  S1 --> D1[".stc/dispatches.#lt;host#gt;.jsonl"]
   R1 --> D2["Redis stc:mention:*"]
   R3 --> D3["Redis stc:triage:*"]
   C1 --> D4[".coaia/*.jsonl in the workspace"]`

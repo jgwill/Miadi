@@ -26,6 +26,7 @@
 
 import { execFile } from 'child_process';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { promisify } from 'util';
 
@@ -180,7 +181,13 @@ export interface DispatchRecord {
 const CONFIG_PATH = path.join(process.cwd(), 'config', 'stc-steering.json');
 const BACKUP_DIR = path.join(process.cwd(), 'config', 'backups');
 const LOG_DIR = path.join(process.cwd(), '.stc');
-const LOG_PATH = path.join(LOG_DIR, 'dispatches.jsonl');
+/** Each host appends to its own ledger. A single shared dispatches.jsonl was
+ *  appended to by every host running the server, so every pull between hosts
+ *  conflicted on it. A host only steers its own tmux seat, so the debounce and
+ *  the recent-dispatch list only ever need that host's records. The shared
+ *  file is left in place as the history written before the split. */
+const HOST_NAME = os.hostname().split('.')[0].replace(/[^A-Za-z0-9_-]/g, '_') || 'unknown-host';
+const LOG_PATH = path.join(LOG_DIR, `dispatches.${HOST_NAME}.jsonl`);
 
 const FALLBACK_TARGET: SteerTarget = {
   kind: 'tmux',

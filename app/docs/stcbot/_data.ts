@@ -29,7 +29,7 @@ export const ROUTES: Route[] = [
     path: "app/api/stc/steer",
     methods: "POST, GET",
     does: "The verb. Composes the prompt, resolves the tmux pane, types the keystrokes, presses Enter. A refused dispatch returns 409, not 500.",
-    writes: "keystrokes into tmux · .stc/dispatches.jsonl",
+    writes: "keystrokes into tmux · .stc/dispatches.<host>.jsonl",
   },
   {
     path: "app/api/stc/steering",
