@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis"
+import { smartGet } from "@/lib/redis-smart"
 import { trace } from "@/lib/tracer"
 import {
   decideReaderPattern,
@@ -74,8 +75,10 @@ export async function GET(request: Request) {
 
     const items = await Promise.all(
       limitedKeys.map(async (key) => {
-        const value = await redis.get(key)
-        return { key, value }
+        // A hash, list, set or sorted set answers GET with WRONGTYPE and failed the
+        // whole request (stc:mention:* are hashes); read each key as what it is.
+        const { type, value } = await smartGet(redis, key)
+        return { key, type, value }
       }),
     )
 
