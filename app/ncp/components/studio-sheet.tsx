@@ -31,7 +31,7 @@ const STUDIO_SHEET_CSS = `
 .ncp-sheet--tall .ncp-sheet-body { overflow: hidden; display: flex; flex-direction: column; }
 .ncp-scrim {
   position: fixed; inset: 0; z-index: 55; border: 0; padding: 0;
-  background: rgba(2, 6, 23, .7); backdrop-filter: blur(2px);
+  background: rgba(2, 6, 23, .72);
   animation: ncp-fade .2s ease-out;
 }
 .ncp-sheet-handle {
@@ -57,6 +57,15 @@ html.ncp-sheet-open, html.ncp-sheet-open body { overflow: hidden; overscroll-beh
 /** A short sheet should not need most of its own height dragged to let go. */
 const SHORT_SHEET_GESTURE = { dismissDistance: 80 }
 
+/**
+ * The sheet's stylesheet, mounted once by the page that opens sheets rather than
+ * with each sheet: WebKit kept 2.5–3.6 MB per open and close when every opening
+ * brought its own <style> and a backdrop blur behind the scrim.
+ */
+export function StudioSheetStyles() {
+  return <style>{`${DRAG_SHEET_CSS}\n${STUDIO_SHEET_CSS}`}</style>
+}
+
 export function StudioSheet({
   label,
   onClose,
@@ -71,7 +80,6 @@ export function StudioSheet({
 }) {
   return (
     <>
-      <style>{`${DRAG_SHEET_CSS}\n${STUDIO_SHEET_CSS}`}</style>
       <DragSheet
         onClose={onClose}
         className={tall ? "ncp-sheet ncp-sheet--tall" : "ncp-sheet"}

@@ -158,16 +158,24 @@ export function StoryGraph({
     const at = Math.max(0, layout.nodes.findIndex((node) => node.id === target))
     return [Math.max(0, at - WINDOW_GUESS), Math.min(layout.nodes.length - 1, at + WINDOW_GUESS)]
   })
+  // Until the view is measured, the first screen is drawn as well: the server's
+  // scroller sits at 0, and the line only moves to a linked beat once the page
+  // hydrates. Drawing only the linked beat's window left the first paint empty.
+  const [measured, setMeasured] = React.useState(false)
+  // A beat holding keyboard focus stays drawn wherever the view goes. Unmounted,
+  // it would drop focus to <body> and the arrow keys would stop moving the line.
+  const [heldBeat, setHeldBeat] = React.useState<string | null>(null)
   const measure = React.useCallback(() => {
     const element = scroller.current
     if (!element) return
     const [first, last] = visibleNodeRange(layout, element.scrollLeft, element.clientWidth, WINDOW_PAD)
     setRange((previous) => (previous[0] === first && previous[1] === last ? previous : [first, last]))
+    setMeasured(true)
   }, [layout])
 
   React.useEffect(() => () => clearTimeout(settleTimer.current), [])
 
-  React.useEffect(() => {
+  useBeforePaint(() => {
     const element = scroller.current
     // A new layout (cards to compact, say) moves every beat: the one at the
     // centre has to be put back there, even though it has not changed.
@@ -181,7 +189,12 @@ export function StoryGraph({
     const index = layout.nodes.findIndex((node) => node.id === target)
     if (index < 0) return
     const left = scrollLeftForNode(layout, index, element.clientWidth)
+    // A hop of a few beats glides; a jump across the story cuts. Gliding past
+    // seventy beats is a blur nobody can read, and the drawn window cannot keep
+    // up with it — WebKit showed empty frames on the way from beat 3 to 80.
+    const from = nearestNodeIndex(layout, element.scrollLeft + element.clientWidth / 2)
     const instant =
+      Math.abs(index - from) > GLIDE_BEATS ||
       firstFollow.current ||
       relaid ||
       (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
@@ -190,7 +203,10 @@ export function StoryGraph({
     if (Math.abs(element.scrollLeft - left) < 1) return
     heading.current = true
     element.scrollTo({ left, behavior: instant ? 'auto' : 'smooth' })
-  }, [target, followFocus, layout])
+    // A cut lands at once: draw the beats around the landing before the frame
+    // is painted, not a frame later with the line empty in between.
+    if (instant) measure()
+  }, [target, followFocus, layout, measure])
 
   // Declared after the follow so it measures where that effect left the line.
   React.useEffect(() => {
@@ -315,7 +331,14 @@ export function StoryGraph({
   }
 
   const { centerY, width, height } = layout
-  const drawn = layout.nodes.slice(range[0], range[1] + 1)
+  const drawnIndices = new Set<number>()
+  for (let index = range[0]; index <= range[1]; index += 1) drawnIndices.add(index)
+  if (!measured) for (let index = 0; index <= Math.min(WINDOW_GUESS, layout.nodes.length - 1); index += 1) drawnIndices.add(index)
+  if (heldBeat) {
+    const held = layout.nodes.findIndex((node) => node.id === heldBeat)
+    if (held >= 0) drawnIndices.add(held)
+  }
+  const drawn = [...drawnIndices].sort((a, b) => a - b).flatMap((index) => layout.nodes[index] ?? [])
 
   return (
     <div className={className} data-ncp-graph="canvas" style={{ position: 'relative' }}>
@@ -334,6 +357,14 @@ export function StoryGraph({
         }}
         onClick={onCardClick}
         onKeyDown={onKeyDown}
+        onFocus={(event) => {
+          const beat = (event.target as HTMLElement).closest('[data-ncp-beat]')?.getAttribute('data-ncp-beat')
+          if (beat) setHeldBeat(beat)
+        }}
+        onBlur={(event) => {
+          const next = event.relatedTarget as HTMLElement | null
+          if (!next?.closest?.('[data-ncp-beat]')) setHeldBeat(null)
+        }}
         onScroll={onScroll}
         onWheel={takeOver}
         onTouchStart={takeOver}
@@ -466,6 +497,12 @@ export function StoryGraph({
     </div>
   )
 }
+
+/** A layout effect in the browser, a no-op on the server, where nothing paints. */
+const useBeforePaint = typeof window === 'undefined' ? React.useEffect : React.useLayoutEffect
+
+/** The furthest a follow glides; a longer jump cuts straight to the beat. */
+const GLIDE_BEATS = 6
 
 /** Beats drawn beyond each edge of the view, so a fling does not outrun them. */
 const WINDOW_PAD = 4

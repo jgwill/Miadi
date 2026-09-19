@@ -263,3 +263,14 @@ test('the line is drawn without a full-length blur, and the marks through the wi
   assert.match(graph, /drawn\.map\(/)
   assert.doesNotMatch(graph, /layout\.nodes\.map\(\(node\) => \(_jsx\(BeatMark/)
 })
+
+test('the graph keeps a focused beat drawn, and draws the first screen before it is measured', async () => {
+  const graph = await readFile(new URL('../dist/graph/react/story-graph.js', import.meta.url), 'utf8')
+  assert.match(graph, /if \(heldBeat\)/, 'a beat holding keyboard focus is never unmounted')
+  assert.match(graph, /if \(!measured\)/, 'the server draws the first screen as well as the linked beat')
+})
+
+test('a follow across the story cuts instead of gliding', async () => {
+  const graph = await readFile(new URL('../dist/graph/react/story-graph.js', import.meta.url), 'utf8')
+  assert.match(graph, /Math\.abs\(index - from\) > GLIDE_BEATS/)
+})

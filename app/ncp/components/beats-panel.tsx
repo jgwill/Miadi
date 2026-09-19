@@ -65,6 +65,28 @@ function readLayout(beatCount: number): Layout {
   return beatCount > 24 && window.matchMedia("(pointer: coarse)").matches ? "outline" : "cards"
 }
 
+/** Focus changes closer together than this are a thumb travelling, not a choice. */
+const RAPID_MS = 250
+
+/**
+ * Bring a beat into view. Most beats are centred. A beat taller than the room
+ * between the sticky bar and the bottom bar opens at its top instead, just under
+ * the sticky bar: centred, a thousand-pixel beat began mid-paragraph with its
+ * heading hidden behind the bar.
+ */
+function placeBeat(element: Element, behavior: ScrollBehavior) {
+  const rect = element.getBoundingClientRect()
+  const sticky = document.querySelector("[data-ncp-sticky]")?.getBoundingClientRect().height ?? 0
+  const bar = document.querySelector('nav[aria-label="Studio views"]')?.getBoundingClientRect()
+  const below = bar && bar.height > 0 ? window.innerHeight - bar.top : 0
+  const room = window.innerHeight - sticky - below
+  if (rect.height > room - 24) {
+    window.scrollTo({ top: window.scrollY + rect.top - sticky - 12, behavior })
+    return
+  }
+  element.scrollIntoView({ behavior, block: "center" })
+}
+
 /**
  * The words a search found, marked where they stand, so a reader sees why a
  * beat matched instead of reading every card to find out.
@@ -169,6 +191,7 @@ export function BeatsPanel({
   const [layout, setLayout] = useState<Layout>("cards")
   const container = useRef<HTMLDivElement>(null)
   const lastFocusAt = useRef(0)
+  const scrollTimer = useRef<number | undefined>(undefined)
   // True while the list is scrolling itself to a focused beat. The beats that
   // scroll passes are not where the reader is, and where it stops may not be
   // the beat either: the last few beats of a list cannot reach the middle of
@@ -230,20 +253,31 @@ export function BeatsPanel({
   const pinned = filtering && focusedBeatId !== null && !matching.some((beat) => beat.id === focusedBeatId)
 
   // A beat reached from the graph, the scrubber or an agent link is scrolled
-  // to, not just highlighted somewhere below the fold. One jump glides; a run
-  // of them (a thumb along the scrubber) snaps, or the list would still be
-  // gliding toward beat 20 when the thumb is already on beat 60.
+  // to, not just highlighted somewhere below the fold. One jump glides. A run
+  // of them — a thumb along the scrubber — scrolls once, when the thumb rests:
+  // jumping the whole list on every beat crossed drove WebKit to 1.4 GB on an
+  // iPhone profile, where a phone's page is killed long before that. The
+  // scrubber's caption names the beat meanwhile.
   useEffect(() => {
     if (!focusedBeatId || !container.current) return
-    const element = container.current.querySelector(`[data-beat-id="${CSS.escape(focusedBeatId)}"]`)
     const now = Date.now()
-    const rapid = now - lastFocusAt.current < 250
+    const rapid = now - lastFocusAt.current < RAPID_MS
     lastFocusAt.current = now
+    window.clearTimeout(scrollTimer.current)
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    if (!element) return
-    selfScroll.current = true
-    element.scrollIntoView({ behavior: rapid || reduced ? "auto" : "smooth", block: "center" })
+    const go = (behavior: ScrollBehavior) => {
+      const element = container.current?.querySelector(`[data-beat-id="${CSS.escape(focusedBeatId)}"]`)
+      if (!element) return
+      selfScroll.current = true
+      placeBeat(element, behavior)
+    }
+    if (rapid) {
+      scrollTimer.current = window.setTimeout(() => go("auto"), RAPID_MS)
+      return
+    }
+    go(reduced ? "auto" : "smooth")
   }, [focusedBeatId, layout])
+  useEffect(() => () => window.clearTimeout(scrollTimer.current), [])
 
   // Report the beat crossing the middle of the screen, so the scrubber follows
   // the reading instead of sitting where the last jump left it.

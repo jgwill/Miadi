@@ -20,7 +20,7 @@
 inside Miadi, with the seed projects (Catalyst of Changes and the other four narratives)
 observable there. It is a target, not a stale reference.
 
-## Status — 2026-09-19 (phone round, from a real phone — 0.7.3)
+## Status — 2026-09-19 (phone round, from a real phone — 0.7.3 to 0.7.6)
 
 Reported from an iPhone: sweep the scrubber to the end and back, and the page died. Reproduced in
 WebKit (the engine of every iOS browser) with Playwright's iPhone profile: the studio rewrote the
@@ -30,6 +30,10 @@ seconds. The app now writes the URL once the reader rests. In the package, for t
 - **The graph draws the window around the view, not the whole line** (`visibleNodeRange`): a dozen
   cards, rings and stems instead of ninety, however long the story. The canvas keeps its full width,
   so scrolling, snapping and focus-following are unchanged.
+- **A focused beat stays drawn, and the first screen is drawn before hydration** (0.7.4, from a
+  WebKit review); a follow longer than six beats cuts instead of gliding, and the follow
+  runs before paint so a cut never shows an empty frame (0.7.5, 0.7.6): arrow keys kept working past the window's edge only while the focused beat
+  stayed mounted, and a link to beat 40 painted an empty line until the page hydrated.
 - **No full-length SVG blur.** The line's glow was an `feGaussianBlur` over a 32,000px path — at
   a phone's 3x density a buffer 97,000 pixels wide. It is now a faint wide stroke under the thin one.
 

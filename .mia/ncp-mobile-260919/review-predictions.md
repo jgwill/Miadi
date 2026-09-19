@@ -66,3 +66,11 @@ finding came from a task I had not walked (send a question, turn the phone, open
 - W3. The windowed graph is correct for scroll, snap and focus; a finding there would surprise me.
 - W4. There is at least one other WebKit-only difference I have not thought of — that is why the
   lane runs in WebKit.
+
+### Third lane outcome
+W1 predicted (iOS scroll lock): not found — the page behind the sheet held still in WebKit.
+W2 predicted (sheets/keyboard differ): partly — sheets worked; they leaked memory instead (W3).
+W3 predicted (windowing correct): wrong — the window dropped a focused beat (W4) and left the
+pre-hydration paint empty (W5). W4 predicted (an unthought-of WebKit difference): found, and it
+was the one that mattered — my try/catch protected nothing, because Next's router writes history a
+second time outside it. The fix I had shipped and described as a guard was not one.

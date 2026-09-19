@@ -48,7 +48,7 @@ import { CredentialPanel } from "./credential-panel"
 import { Chip, Field, Illustration, Meter, StudioButton, StudioHeading } from "./ui"
 import { BeatsPanel, type BeatEdit } from "./beats-panel"
 import { ElementsPanel } from "./elements-panel"
-import { StudioSheet } from "./studio-sheet"
+import { StudioSheet, StudioSheetStyles } from "./studio-sheet"
 import { TerminologyPanel } from "./terminology-panel"
 import { ValidationPanel } from "./validation-panel"
 import { useMedia } from "./use-media"
@@ -91,6 +91,13 @@ const PRIMARY: readonly View[] = ["overview", "graph", "storybeats"]
  * spare. Module-level so the graph's layout memo holds.
  */
 const PHONE_GRAPH = { centerY: 250, height: 470 }
+
+/**
+ * A phone held sideways has 340px of height: the line goes compact — a ring, a
+ * caption and the tone letters — so it is on screen at all, and the stepper row
+ * gives its height to the line (the scrubber and a tap on a ring do its work).
+ */
+const SHORT_GRAPH = { centerY: 70, height: 190 }
 
 /** How long the view and beat must hold before the address bar is rewritten. */
 const URL_SETTLE_MS = 400
@@ -166,6 +173,8 @@ export function StudioClient({
   // Touch gets a line that snaps one beat to the centre, like a carousel; a
   // mouse keeps free panning.
   const coarse = useMedia("(pointer: coarse)")
+  // A phone held sideways: 340px of height under the browser's own bars.
+  const short = useMedia("(max-height: 500px)")
   const wide = useMedia("(min-width: 1024px)")
 
   const narrative = primaryNarrative(current)
@@ -204,9 +213,7 @@ export function StudioClient({
   // the scrubber crosses ninety beats in a second, and WebKit — the engine of
   // every browser on an iPhone — throws a SecurityError once replaceState is
   // called more than 100 times in 10 seconds: a sweep to the end and back took
-  // the page down (reported from a phone, 2026-09-19). The write is also
-  // guarded, so a limit reached some other way costs one URL update, not the
-  // page.
+  // the page down (reported from a phone, 2026-09-19).
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const next = new URLSearchParams(window.location.search)
@@ -218,13 +225,30 @@ export function StudioClient({
       const search = query.length > 0 ? `?${query}` : ""
       if (search === window.location.search) return
       try {
-        window.history.replaceState(null, "", search || window.location.pathname)
+        // The browser's own replaceState, not the one Next installs on
+        // window.history. Next's wrapper also schedules a second write inside
+        // its router, outside this try: in WebKit that second write is what
+        // threw past the limit and put Next's "This page couldn't load" in
+        // front of the reader. Next's own history state is carried over so
+        // back and forward still restore the page without a reload.
+        History.prototype.replaceState.call(window.history, window.history.state, "", search || window.location.pathname)
       } catch {
-        // Rate-limited: the next change that settles writes the URL again.
+        // Rate-limited all the same: the next change that settles writes it.
       }
     }, URL_SETTLE_MS)
     return () => window.clearTimeout(timer)
   }, [view, focusedBeatId])
+
+  // A phone held sideways has room for the line or for the page's headers, not
+  // both: the graph view opens scrolled to the studio's own bar, with the
+  // portal bar and the title above it, one swipe up.
+  useEffect(() => {
+    if (!short || view !== "graph") return
+    const bar = document.querySelector("[data-ncp-sticky]")
+    if (!bar) return
+    const top = bar.getBoundingClientRect().top + window.scrollY
+    if (window.scrollY < top - 1) window.scrollTo({ top })
+  }, [short, view])
 
   // A screen that grows past the breakpoint shows the chat as a column again;
   // a sheet left open over it would be the same chat twice.
@@ -387,6 +411,7 @@ export function StudioClient({
             the save, and — along the line — the scrubber. A save that lived at
             the top of a 30,000px list was a save nobody reached. */}
         <div
+          data-ncp-sticky=""
           className={`sticky top-0 z-20 border-b border-slate-800 bg-slate-950/90 px-4 py-2 backdrop-blur-md supports-[backdrop-filter]:bg-slate-950/75 sm:px-6 ${
             editable || alongTheLine || message || conflict ? "" : "hidden [@media(min-width:768px)_and_(min-height:501px)]:block"
           }`}
@@ -610,8 +635,8 @@ export function StudioClient({
                   narrative={narrative}
                   focusedBeatId={focusedBeatId}
                   centerBeatId={lineBeat?.id ?? null}
-                  cards={showCards || coarse}
-                  options={coarse ? PHONE_GRAPH : undefined}
+                  cards={(showCards || coarse) && !short}
+                  options={short ? SHORT_GRAPH : coarse ? PHONE_GRAPH : undefined}
                   snap={coarse}
                   onCenteredBeatChange={setPosition}
                   onBeatClick={(beatId) => {
@@ -625,7 +650,11 @@ export function StudioClient({
               {/* One beat at a time, with targets a thumb can hit, and a way
                   from the line into the beat's full telling. */}
               {lineBeat ? (
-                <div className={`flex items-stretch gap-2 ${coarse ? "order-first" : ""}`}>
+                <div
+                  className={`flex items-stretch gap-2 ${coarse ? "order-first" : ""} ${
+                    short ? "hidden" : ""
+                  }`}
+                >
                   <StudioButton
                     aria-label="Previous beat"
                     disabled={lineIndex === 0}
@@ -782,6 +811,8 @@ export function StudioClient({
           />
         </div>
       </nav>
+
+      <StudioSheetStyles />
 
       {sheet === "views" ? (
         <StudioSheet label="the story's views" onClose={() => setSheet(null)}>
