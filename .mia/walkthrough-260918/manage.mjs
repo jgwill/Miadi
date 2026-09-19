@@ -27,9 +27,10 @@ const signIn = async (p, token, expect) => { await p.goto(`${BASE}/me`, { waitUn
 const bringIn = async (name) => {
   await page.locator("#adm-name").fill(name);
   await page.getByRole("button", { name: "Bring in" }).click();
-  await visible(page, `Token for ${name}`);
-  const token = (await page.locator("code.select-all").first().innerText()).trim();
-  await page.getByRole("button", { name: /i have kept it/i }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText(`First token for ${name}`).waitFor();
+  const token = (await dialog.getByLabel("New token").inputValue()).trim();
+  await dialog.getByRole("button", { name: "Done" }).click();
   return token;
 };
 const pickPerson = async (name) => { await page.getByLabel("Search people").fill(name); await page.getByRole("cell", { name }).first().waitFor(); await settle(page); await page.getByRole("button", { name, exact: true }).first().click(); await page.locator("[data-person-detail]").waitFor(); await settle(page); };
@@ -59,10 +60,11 @@ try {
   await visible(page, "may issue their own tokens");
   await settle(page);
   if ((await selfIssue(stewardToken)) !== 201) throw new Error("API access on, yet self-issue refused");
-  await editor.locator("#pd-label").fill("laptop");
-  await editor.getByRole("button", { name: "Issue", exact: true }).click();
-  await visible(page, `Token for ${steward}`);
-  await page.getByRole("button", { name: /i have kept it/i }).click();
+  await editor.getByRole("button", { name: "Issue a token" }).click();
+  await page.getByRole("dialog").getByLabel("Token name").fill("laptop");
+  await page.getByRole("dialog").getByRole("button", { name: "Create token" }).click();
+  await page.getByRole("dialog").getByLabel("New token").waitFor();
+  await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
   await editor.getByText("laptop (by", { exact: false }).waitFor();
   await editor.getByRole("button", { name: "Revoke all" }).click();
   await visible(page, "tokens revoked");

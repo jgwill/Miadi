@@ -34,9 +34,9 @@ try {
   const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 900 } }); ctx2.setDefaultTimeout(60000); const p2 = await ctx2.newPage();
   await page.getByLabel("Name", { exact: true }).fill(name);
   await page.getByRole("button", { name: "Bring in" }).click();
-  await visible(page, `Token for ${name}`);
-  const token = (await page.locator("code.select-all").first().innerText()).trim();
-  await page.getByRole("button", { name: /i have kept it/i }).click();
+  await page.getByRole("dialog").getByText(`First token for ${name}`).waitFor();
+  const token = (await page.getByRole("dialog").getByLabel("New token").inputValue()).trim();
+  await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
   await page.getByLabel("Search people").fill(name);
   await page.getByRole("cell", { name: name }).first().waitFor();
   await page.locator("svg.animate-spin").first().waitFor({ state: "detached", timeout: 15000 }).catch(() => {});
@@ -60,17 +60,17 @@ try {
   await page.locator("svg.animate-spin").first().waitFor({ state: "detached", timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(400);
   await page.getByRole("button", { name: `Actions for ${name}` }).click();
-  const issueItem = page.getByRole("menuitem", { name: /^issue a token$/i });
+  const issueItem = page.getByRole("menuitem", { name: /^issue a token/i });
   await issueItem.waitFor({ state: "visible" });
   await issueItem.click();
-  await visible(page, `Token for ${name}`);
-  await page.getByRole("button", { name: /i have kept it/i }).click();
+  await page.getByRole("dialog").getByLabel("Token name").fill("menu");
+  await page.getByRole("dialog").getByRole("button", { name: "Create token" }).click();
+  const menuToken = (await page.getByRole("dialog").getByLabel("New token").inputValue()).trim();
+  await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
   note(`2 users: brought in ${name}, searched, deactivated (token refused with 401), reactivated, token issued`);
 
   // API access: off by default → the guest cannot issue; the admin enables → they can; disables → they cannot; /me says so
-  const guestToken = (await page.locator("code.select-all").first().innerText().catch(() => "")).trim();
-  const lastShown = guestToken.startsWith("mwt_") ? guestToken : null;
-  await page.getByRole("button", { name: /i have kept it/i }).click().catch(() => {});
+  const lastShown = menuToken.startsWith("mwt_") ? menuToken : null;
   const guestIssue = async (tok) => (await p2.request.post(`${BASE}/api/identity/tokens`, { headers: { authorization: `Bearer ${tok}` }, data: { label: "self" } })).status();
   const gid = (await page.request.get(`${BASE}/api/identity/people?search=${encodeURIComponent(name)}`).then((r) => r.json())).people[0].id;
   const handed = await page.request.post(`${BASE}/api/identity/people/${encodeURIComponent(gid)}/tokens`, { data: { label: "walk" } }).then((r) => r.json());
