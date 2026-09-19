@@ -1,27 +1,15 @@
 import { getModels, getModelById } from "@/lib/models-config"
-import { isWriterToken } from "@/lib/api-tokens"
+import { isWriterRequest } from "@/lib/api-access"
 
 // Validate the token (require writer token)
-function validateWriterToken(request: Request): boolean {
-  // Get the Authorization header
-  const authHeader = request.headers.get("Authorization")
-
-  // Check if the header exists and starts with "Bearer "
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-
-  // Extract the token
-  const token = authHeader.substring(7) // Remove "Bearer " prefix
-
-  // For AI operations, require writer permission
-  return isWriterToken(token)
+async function validateWriterToken(request: Request): Promise<boolean> {
+  return isWriterRequest(request)
 }
 
 export async function GET(request: Request) {
   try {
     // Validate the writer token
-    if (!validateWriterToken(request)) {
+    if (!(await validateWriterToken(request))) {
       return new Response(
         JSON.stringify({
           error: "Unauthorized",

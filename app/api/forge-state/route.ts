@@ -1,5 +1,5 @@
 import { Redis } from "@upstash/redis"
-import { isWriterToken } from "@/lib/api-tokens"
+import { validateApiToken } from "@/lib/api-access"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -8,27 +8,15 @@ const redis = new Redis({
 })
 
 // Validate the token (require writer token)
-function validateToken(request: Request): boolean {
-  // Get the Authorization header
-  const authHeader = request.headers.get("Authorization")
-
-  // Check if the header exists and starts with "Bearer "
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-
-  // Extract the token
-  const token = authHeader.substring(7) // Remove "Bearer " prefix
-
-  // For forge state operations, require writer permission
-  return isWriterToken(token)
+async function validateToken(request: Request): Promise<boolean> {
+  return validateApiToken(request, true)
 }
 
 // GET endpoint to retrieve forge state
 export async function GET(request: Request) {
   try {
     // Validate the token
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return new Response(
         JSON.stringify({
           error: "Unauthorized",
@@ -79,7 +67,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     // Validate the token
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return new Response(
         JSON.stringify({
           error: "Unauthorized",

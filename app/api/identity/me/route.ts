@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { circleFromNode, circlesOf, permissionsFor, personFromNode, ROLE_LABELS } from "@medicine-wheel/community-identity";
 import { audit, communityConfig, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
+import { tierOfRole } from "@/lib/api-access";
 
 export const runtime = "nodejs";
 
@@ -23,6 +24,9 @@ export async function GET(request: Request) {
         person,
         role_label: ROLE_LABELS[person.role],
         permissions: permissionsFor(person.role, await communityConfig().get()),
+        // What this token reaches across /api beyond /api/identity (lib/api-access.ts).
+        // The shared tokens answer for themselves: writer writes, reader reads.
+        api_tier: system ? (system === "writer" ? "write" : "read") : await tierOfRole(person.role),
         ...(credential ? { credential } : {}),
         ...(system ? { system } : {}),
         circles,

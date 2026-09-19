@@ -17,7 +17,7 @@ import { trace } from "@/lib/tracer"
 import { generatePerspective } from "@/lib/plan-insight/generatePerspective"
 import { isAcceptableSessionFolder } from "@/lib/plan-insight/readSessionContext"
 import type { PlanInsightPayload, PlanInsightJob } from "@/lib/plan-insight/types"
-import { isReaderToken } from "@/lib/api-tokens"
+import { validateApiToken } from "@/lib/api-access"
 
 // ─── Redis ───────────────────────────────────────────────────────────────────
 
@@ -32,11 +32,8 @@ const KEY_PREFIX_IDEM = "plan-insight:idempotency:"
 
 // ─── Auth ────────────────────────────────────────────────────────────────────
 
-function validateToken(request: NextRequest): boolean {
-  const authHeader = request.headers.get("authorization")
-  if (!authHeader?.startsWith("Bearer ")) return false
-  const token = authHeader.substring(7)
-  return isReaderToken(token)
+async function validateToken(request: Request): Promise<boolean> {
+  return validateApiToken(request)
 }
 
 // ─── Idempotency key ─────────────────────────────────────────────────────────
@@ -100,7 +97,7 @@ export async function POST(request: NextRequest) {
   try {
     trace("plan-insight.post.received", { url: request.url })
 
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return NextResponse.json(
         { error: "Unauthorized", message: "Invalid or missing bearer token" },
         { status: 401 }

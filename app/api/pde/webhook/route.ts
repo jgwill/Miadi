@@ -17,7 +17,7 @@ import { exec } from "child_process"
 import { promises as fs } from "fs"
 import { join } from "path"
 import type { PdeStoredEvent, StoredDecomposition, DecompositionResult } from "@/lib/pde-types"
-import { isReaderToken } from "@/lib/api-tokens"
+import { validateApiToken } from "@/lib/api-access"
 import { storePdeDecomposition } from "@/lib/pde-redis"
 
 const redis = new Redis({
@@ -32,20 +32,15 @@ interface PdeWebhookPayload {
   sentAt: string
 }
 
-function validateToken(request: NextRequest): boolean {
-  const authHeader = request.headers.get("authorization")
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-  const token = authHeader.substring(7)
-  return isReaderToken(token)
+async function validateToken(request: Request): Promise<boolean> {
+  return validateApiToken(request)
 }
 
 export async function POST(request: NextRequest) {
   try {
     trace("pde.webhook.received", { url: request.url })
 
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return NextResponse.json(
         { error: "Unauthorized", message: "Invalid or missing bearer token" },
         { status: 401 }

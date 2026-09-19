@@ -1,4 +1,4 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 /**
  * Ceremony List API — GET (list/filter) & POST (create)
  *
@@ -91,7 +91,7 @@ export async function GET(request: NextRequest) {
 // among the participants and as the relation honoured.
 
 export async function POST(request: NextRequest) {
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied;
   try {
     const body = await request.json();

@@ -3,7 +3,7 @@ import { kv } from '@vercel/kv';
 
 import { trace } from '@/lib/tracer';
 import { claudeCodeExecutor, AgentExecutionRequest } from '@/lib/claude-code-executor';
-import { isWriterToken } from "@/lib/api-tokens"
+import { isWriterRequest } from "@/lib/api-access";
 
 /**
  * Agent Stream API
@@ -29,19 +29,15 @@ import { isWriterToken } from "@/lib/api-tokens"
  *
  * Ref: jgwill/Miadi#564
  */
-function isAuthorizedWriter(request: NextRequest): boolean {
-  const authHeader = request.headers.get('authorization');
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined;
-  return Boolean(
-    token && (isWriterToken(token)),
-  );
+async function isAuthorizedWriter(request: NextRequest): Promise<boolean> {
+  return isWriterRequest(request);
 }
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ executionId: string }> }
 ) {
-  if (!isAuthorizedWriter(request)) {
+  if (!(await isAuthorizedWriter(request))) {
     if (process.env.NODE_ENV === 'production') {
       trace('agent.stream.unauthorized', { source: 'http' });
       return NextResponse.json(

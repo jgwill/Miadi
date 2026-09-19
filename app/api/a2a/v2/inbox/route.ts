@@ -1,4 +1,4 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 /**
  * A2A v2 Inbox API
  *
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
   // anonymous caller could choose its own `from`, so a forged envelope could
   // impersonate any module — and unlike a forged voice card, no human reads an
   // envelope before a worker acts on it. Writes are writer-tier.
-  const denied = requireMiadiAuth(request);
+  const denied = await requireApiAccess(request);
   if (denied) return denied;
   const { searchParams } = new URL(request.url)
   const moduleId = searchParams.get("moduleId") as ModuleId | null
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
   // anonymous caller could choose its own `from`, so a forged envelope could
   // impersonate any module — and unlike a forged voice card, no human reads an
   // envelope before a worker acts on it. Writes are writer-tier.
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied;
   let body: AckBody
   try {

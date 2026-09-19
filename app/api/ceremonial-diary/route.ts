@@ -1,4 +1,4 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 /**
  * Ceremonial Diary API Route
  *
@@ -113,7 +113,7 @@ async function maybeProjectToWheel(entry: DiaryEntry) {
 // ============================================================================
 
 export async function POST(request: NextRequest) {
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied;
   try {
     trace('api.diary.post.req', { url: request.url });
@@ -312,7 +312,7 @@ async function handleCreateWalkingEntry(
 // ============================================================================
 
 export async function GET(request: NextRequest) {
-  const denied = requireMiadiAuth(request);
+  const denied = await requireApiAccess(request);
   if (denied) return denied;
   try {
     trace('api.diary.get.req', { url: request.url });
@@ -489,7 +489,7 @@ async function handleExport(
 
 // DELETE /api/ceremonial-diary?id=<entry-id>
 export async function DELETE(request: NextRequest) {
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied;
   try {
     const url = new URL(request.url);

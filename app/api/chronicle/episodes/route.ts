@@ -16,7 +16,7 @@ import {
   previewAllocation,
   type LineageEdgeRequest,
 } from "@miadi/inquiry-weave";
-import { requireMiadiAuth } from "@/lib/api-gate";
+import { requireApiAccess } from "@/lib/api-access";
 import {
   capabilities,
   doorContext,
@@ -63,7 +63,7 @@ export async function GET(request: Request) {
   const context = doorContext();
   const body: Record<string, unknown> = {
     usage: USAGE,
-    capabilities: capabilities(request),
+    capabilities: await capabilities(request),
     chronicle: {
       root: context.chronicleRoot,
       inquiryRoot: context.inquiryRoot,
@@ -105,7 +105,7 @@ function lineageFromBody(value: unknown): LineageEdgeRequest[] | undefined {
 }
 
 export async function POST(request: Request) {
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied;
 
   const read = await readJsonBody(request);

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { validateToken } from "@/lib/api-tokens"
+import { validateApiToken } from "@/lib/api-access"
 import {
   detectDialect,
   readNcp,
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic"
  * This is the contract a producer of NCP data checks itself against.
  */
 export async function POST(request: Request) {
-  if (!validateToken(request)) {
+  if (!(await validateApiToken(request))) {
     return NextResponse.json({ error: "reader token required" }, { status: 401 })
   }
 

@@ -1,4 +1,4 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 /**
  * STC Mentions Retrieval Endpoint
  * Retrieves STC bot mentions with full data packages (mention + webhook + beat)
@@ -123,7 +123,7 @@ async function getMentionsForDateRange(
 }
 
 export async function GET(request: NextRequest) {
-  const denied = requireMiadiAuth(request);
+  const denied = await requireApiAccess(request);
   if (denied) return denied;
   try {
     const { searchParams } = new URL(request.url);

@@ -1,4 +1,4 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 // POST /api/voice/publish — the "publish voice" entry point.
 // { text, persona?, lang?, source?, project_path?, episode?, metadata? }
 //   → produce() → 201 { message }.
@@ -37,7 +37,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  const denied = requireMiadiAuth(req, { write: true });
+  const denied = await requireApiAccess(req, { write: true });
   if (denied) return denied;
   let body: unknown;
   try {

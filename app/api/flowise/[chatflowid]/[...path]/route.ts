@@ -1,4 +1,4 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 import { flowiseDisabled } from "@/lib/flowise-flag"
 import { NextRequest, NextResponse } from 'next/server';
 import { kv } from '@vercel/kv';
@@ -19,7 +19,7 @@ async function handleRequest(
   // could make the server issue a LOOPBACK request — which the gate admits without
   // a token. An ungated proxy here collapses every other gate in the app. Found by
   // security review 2026-07-29.
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied;
   const off = flowiseDisabled();
   if (off) return off;

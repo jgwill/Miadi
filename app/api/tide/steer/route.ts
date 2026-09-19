@@ -1,14 +1,14 @@
-import { requireMiadiAuth, isTrustedTailnetRequest } from "@/lib/api-gate"
+import { isTrustedTailnetRequest } from "@/lib/api-gate"
+import { requireApiAccess, isWriterRequest } from "@/lib/api-access"
 import { NextRequest, NextResponse } from "next/server"
 import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATTERN, humanConsentSteerGate } from "@miadi/tide"
-import { isWriterToken } from "@/lib/api-tokens"
 import { normalizeSteerMessage } from "@/lib/tide-steer-message"
 
 /**
  * Writer gate. Same shape as `app/api/stc/steer`: enforced in EVERY
  * environment — missing/invalid token answers 401 whatever NODE_ENV says
  * (jgwill/Miadi#607 finding 2; this used to warn-and-serve outside
- * production). Accepts the same tokens as `lib/auth-utils.ts`.
+ * production). Accepts the writer tier of `lib/api-access.ts`: the writer token, or an admin's own token.
  *
  * This is the widest keystroke funnel in the app. POST here types text into a
  * pane and presses Enter, across **both** tmux and herdr — and herdr seats are
@@ -23,7 +23,7 @@ import { normalizeSteerMessage } from "@/lib/tide-steer-message"
  *
  * Ref: jgwill/Miadi#559
  */
-function isAuthorizedWriter(request: NextRequest): boolean {
+async function isAuthorizedWriter(request: NextRequest): Promise<boolean> {
   // A named person arriving over the Tailscale service is a writer here, and
   // ONLY here among the six routes carrying a copy of this check. This is the
   // one William reaches by tapping a voice card on his phone, and asking him to
@@ -35,11 +35,7 @@ function isAuthorizedWriter(request: NextRequest): boolean {
   // disagreeing on purpose. See isTrustedTailnetRequest for the three locks and
   // the measurements behind them.
   if (isTrustedTailnetRequest(request)) return true
-  const authHeader = request.headers.get("authorization")
-  const token = authHeader?.startsWith("Bearer ") ? authHeader.substring(7) : undefined
-  return Boolean(
-    token && (isWriterToken(token)),
-  )
+  return isWriterRequest(request)
 }
 
 /**
@@ -95,9 +91,9 @@ function humanConsentGate() {
  */
 
 export async function POST(req: NextRequest) {
-  const denied = requireMiadiAuth(req, { write: true });
+  const denied = await requireApiAccess(req, { write: true });
   if (denied) return denied;
-  if (!isAuthorizedWriter(req)) {
+  if (!(await isAuthorizedWriter(req))) {
     // FAIL CLOSED IN EVERY ENVIRONMENT — jgwill/Miadi#607 finding 2. This
     // branch used to warn-and-serve when NODE_ENV != production, which made
     // "development" an unauthenticated keystroke door on a host whose port is

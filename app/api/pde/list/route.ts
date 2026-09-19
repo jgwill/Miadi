@@ -18,7 +18,7 @@ import { Redis } from "@upstash/redis"
 import { trace } from "@/lib/tracer"
 import { listPdeDecompositions } from "@/lib/pde-redis"
 import { listFsDecompositions, listFsWorkspaces, pdeRoots } from "@/lib/pde/fs-store"
-import { isReaderToken } from "@/lib/api-tokens"
+import { validateApiToken } from "@/lib/api-access"
 import type { PdeListResponse, PdeSummary } from "@/lib/pde-types"
 
 const redis = new Redis({
@@ -26,11 +26,8 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-function validateToken(request: NextRequest): boolean {
-  const authHeader = request.headers.get("authorization")
-  if (!authHeader || !authHeader.startsWith("Bearer ")) return false
-  const token = authHeader.substring(7)
-  return isReaderToken(token)
+async function validateToken(request: Request): Promise<boolean> {
+  return validateApiToken(request)
 }
 
 function byTimestampDesc(a: PdeSummary, b: PdeSummary): number {
@@ -39,7 +36,7 @@ function byTimestampDesc(a: PdeSummary, b: PdeSummary): number {
 
 export async function GET(request: NextRequest) {
   try {
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return NextResponse.json(
         { error: "Unauthorized", message: "Invalid or missing bearer token" },
         { status: 401 },

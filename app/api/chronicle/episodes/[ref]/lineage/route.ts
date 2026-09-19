@@ -4,7 +4,7 @@
  */
 
 import { authorEpisodeLineage, type LineageEdgeRequest } from "@miadi/inquiry-weave";
-import { requireMiadiAuth } from "@/lib/api-gate";
+import { requireApiAccess } from "@/lib/api-access";
 import {
   doorContext,
   errorResponse,
@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function POST(request: Request, context: RefRouteContext) {
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied;
   const read = await readJsonBody(request);
   if ("denied" in read) return read.denied;

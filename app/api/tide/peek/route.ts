@@ -1,9 +1,9 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 import { NextRequest, NextResponse } from "next/server"
 import { peek, HERDR_PANE_ID_PATTERN } from "@miadi/tide"
 
 export async function GET(req: NextRequest) {
-  const denied = requireMiadiAuth(req, { write: true });
+  const denied = await requireApiAccess(req, { write: true });
   if (denied) return denied;
   const pane = req.nextUrl.searchParams.get("pane")
   const lines = req.nextUrl.searchParams.get("lines") ?? "30"

@@ -1,4 +1,4 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 import { NextResponse } from "next/server"
 import { Redis } from "@upstash/redis"
 
@@ -43,7 +43,7 @@ function safeId(v: unknown): string | null {
 }
 
 export async function POST(request: Request) {
-  const denied = requireMiadiAuth(request, { write: true })
+  const denied = await requireApiAccess(request, { write: true })
   if (denied) return denied
 
   let body: Record<string, unknown>
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
-  const denied = requireMiadiAuth(request)
+  const denied = await requireApiAccess(request)
   if (denied) return denied
 
   const url = new URL(request.url)

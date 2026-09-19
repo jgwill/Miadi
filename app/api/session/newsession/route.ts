@@ -10,7 +10,7 @@ import { trace } from "@/lib/tracer"
 import { exec } from "child_process"
 import { promises as fs } from "fs"
 import { join } from "path"
-import { isReaderToken } from "@/lib/api-tokens"
+import { validateApiToken } from "@/lib/api-access"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -31,13 +31,8 @@ interface NewSessionPayload {
 }
 
 // Validate bearer token
-function validateToken(request: NextRequest): boolean {
-  const authHeader = request.headers.get("authorization")
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-  const token = authHeader.substring(7)
-  return isReaderToken(token)
+async function validateToken(request: Request): Promise<boolean> {
+  return validateApiToken(request)
 }
 
 export async function POST(request: NextRequest) {
@@ -45,7 +40,7 @@ export async function POST(request: NextRequest) {
     trace("session.newsession.received", { url: request.url })
 
     // Validate auth token
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return NextResponse.json(
         { error: "Unauthorized", message: "Invalid or missing bearer token" },
         { status: 401 }

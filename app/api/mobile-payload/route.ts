@@ -1,4 +1,4 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 /**
  * GET /api/mobile-payload — Returns the latest PDE mobile payload as JSON
  * GET /api/mobile-payload?format=markdown — Returns mobile-optimized markdown
@@ -21,7 +21,7 @@ import {
 import { join } from "path"
 
 export async function GET(request: NextRequest) {
-  const denied = requireMiadiAuth(request);
+  const denied = await requireApiAccess(request);
   if (denied) return denied;
   try {
     const format = request.nextUrl.searchParams.get("format") ?? "json"
@@ -85,7 +85,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied;
   try {
     const body = await request.text()

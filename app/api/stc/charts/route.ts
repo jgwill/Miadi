@@ -1,4 +1,4 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 /**
  * STC Workspace Charts API
  * Manage coaia-narrative charts in workspaces
@@ -30,7 +30,7 @@ import {
  * GET /api/stc/charts - List charts or get specific chart
  */
 export async function GET(request: NextRequest) {
-  const denied = requireMiadiAuth(request);
+  const denied = await requireApiAccess(request);
   if (denied) return denied;
   try {
     const { searchParams } = new URL(request.url);
@@ -83,7 +83,7 @@ export async function GET(request: NextRequest) {
  * Actions: initialize, add-observation, add-action, add-beat, commit, sync
  */
 export async function POST(request: NextRequest) {
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied;
   try {
     const body = await request.json();

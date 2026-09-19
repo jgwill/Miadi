@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { validateToken } from "@/lib/api-tokens"
+import { validateApiToken } from "@/lib/api-access"
 import type { AgentTurn, PersonaId } from "@miadi/ncp-story-studio/agents"
 import { apiKey, liveDisabled, takeTurn } from "@/app/ncp/lib/agent-turn"
 import { isProjectId, resolveStore } from "@/app/ncp/lib/store"
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic"
 export async function POST(request: Request) {
   // Even a dry run answers whether a project exists and returns the persona
   // instruction, so it sits behind the reader tier like every other read here.
-  if (!validateToken(request)) {
+  if (!(await validateApiToken(request))) {
     return NextResponse.json({ error: "reader token required" }, { status: 401 })
   }
 
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     ? "live calls are turned off here (NCP_AGENT_DISABLED)"
     : !apiKey()
       ? "no key is configured (NCP_ANTHROPIC_KEY or ANTHROPIC_API_KEY)"
-      : !validateToken(request, true)
+      : !(await validateApiToken(request, true))
         ? "a writer token is required for a live call"
         : undefined
 

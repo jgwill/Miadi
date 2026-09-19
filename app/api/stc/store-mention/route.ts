@@ -1,4 +1,4 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess, isWriterRequest } from "@/lib/api-access"
 /**
  * STC Mentions Storage Endpoint
  * Internal endpoint for webhook handlers to store STC bot mentions
@@ -7,7 +7,6 @@ import { requireMiadiAuth } from "@/lib/api-gate"
 import { NextRequest, NextResponse } from 'next/server';
 import { Redis } from '@upstash/redis';
 import type { STCBotName } from '@/lib/stc-bot-detector';
-import { isWriterToken } from "@/lib/api-tokens"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -63,7 +62,7 @@ const MENTION_TTL_SECONDS = Number.parseInt(process.env.STC_MENTION_TTL || '7776
  * Writer gate. Follows the house pattern used by the other webhook-ish routes
  * (`app/api/workflow/webhook`, `app/api/notion/webhook`, `app/api/pde/webhook`):
  * enforced in production, open outside it so local development keeps working.
- * Accepts the same tokens as `lib/auth-utils.ts`.
+ * Accepts the writer tier of `lib/api-access.ts`: the writer token, or an admin's own token.
  *
  * The only live caller is `.github-hooks/stc`, whose curl runs backgrounded with
  * output discarded — so a 401 here would be invisible. It must send the header;
@@ -71,19 +70,15 @@ const MENTION_TTL_SECONDS = Number.parseInt(process.env.STC_MENTION_TTL || '7776
  *
  * Ref: jgwill/Miadi#556
  */
-function isAuthorizedWriter(request: NextRequest): boolean {
-  const authHeader = request.headers.get('authorization');
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined;
-  return Boolean(
-    token && (isWriterToken(token)),
-  );
+async function isAuthorizedWriter(request: NextRequest): Promise<boolean> {
+  return isWriterRequest(request);
 }
 
 export async function POST(request: NextRequest) {
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied;
   try {
-    if (!isAuthorizedWriter(request)) {
+    if (!(await isAuthorizedWriter(request))) {
       if (process.env.NODE_ENV === 'production') {
         return NextResponse.json(
           { error: 'Unauthorized', message: 'Writer token required to store a mention' },

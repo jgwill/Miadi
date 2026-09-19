@@ -1,4 +1,4 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 import { NextRequest, NextResponse } from "next/server"
 import { getTerminals, TERMINALS_TIMEOUT_MS, TideError } from "@miadi/tide"
 import type { TideTerminalsResult } from "@miadi/tide"
@@ -185,7 +185,7 @@ function serve(entry: Inventory, freshness: "fresh" | "stale"): NextResponse {
 }
 
 export async function GET(req: NextRequest) {
-  const denied = requireMiadiAuth(req)
+  const denied = await requireApiAccess(req)
   if (denied) return denied
   const domain = req.nextUrl.searchParams.get("domain")?.trim() || undefined
   const key = domain ?? "*"

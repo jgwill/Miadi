@@ -1,7 +1,7 @@
-import { requireMiadiAuth, isTrustedTailnetRequest } from "@/lib/api-gate"
+import { isTrustedTailnetRequest } from "@/lib/api-gate"
+import { requireApiAccess, isWriterRequest } from "@/lib/api-access"
 import { NextRequest, NextResponse } from "next/server"
 import { assertVesselDoc, deliver, ANNOTATE_TARGET_PATTERN, TideError } from "@miadi/tide"
-import { isWriterToken } from "@/lib/api-tokens"
 
 /**
  * Paste a fetched reply's marks back into the agent's pane.
@@ -26,17 +26,15 @@ import { isWriterToken } from "@/lib/api-tokens"
  *   doc      absolute path of the vessel's reply.md        required
  *   submit   press Enter after the paste                   optional, default false
  */
-function isAuthorizedWriter(request: NextRequest): boolean {
+async function isAuthorizedWriter(request: NextRequest): Promise<boolean> {
   if (isTrustedTailnetRequest(request)) return true
-  const authHeader = request.headers.get("authorization")
-  const token = authHeader?.startsWith("Bearer ") ? authHeader.substring(7) : undefined
-  return Boolean(token && isWriterToken(token))
+  return isWriterRequest(request)
 }
 
 export async function POST(req: NextRequest) {
-  const denied = requireMiadiAuth(req, { write: true })
+  const denied = await requireApiAccess(req, { write: true })
   if (denied) return denied
-  if (!isAuthorizedWriter(req)) {
+  if (!(await isAuthorizedWriter(req))) {
     return NextResponse.json(
       { error: "Unauthorized", message: "Writer token required to deliver a review into a pane" },
       { status: 401, headers: { "WWW-Authenticate": "Bearer" } },

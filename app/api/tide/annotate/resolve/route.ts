@@ -1,4 +1,4 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 import { NextRequest, NextResponse } from "next/server"
 import { fetchReply, ANNOTATE_TARGET_PATTERN, ANNOTATE_HOSTS, TideError, type AnnotateHost } from "@miadi/tide"
 
@@ -24,7 +24,7 @@ import { fetchReply, ANNOTATE_TARGET_PATTERN, ANNOTATE_HOSTS, TideError, type An
  * admissions apply as everywhere else. Proven in tests/annotate-routes.test.mjs.
  */
 export async function POST(req: NextRequest) {
-  const denied = requireMiadiAuth(req, { write: true })
+  const denied = await requireApiAccess(req, { write: true })
   if (denied) return denied
 
   let body: { pane?: unknown; pick?: unknown; host?: unknown }

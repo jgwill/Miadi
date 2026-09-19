@@ -1,4 +1,4 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 import { flowiseDisabled } from "@/lib/flowise-flag"
 import { NextRequest, NextResponse } from 'next/server';
 import { kv } from '@vercel/kv';
@@ -22,7 +22,7 @@ export async function POST(
   // Writer-tier. This route sets the apiHost that /api/flowise forwards to, so it
   // is the first leg of an SSRF that would let an internet caller originate a
   // loopback request the gate admits. Found by security review 2026-07-29.
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied as never;
   const off = flowiseDisabled();
   if (off) return off as never;
@@ -91,7 +91,7 @@ export async function GET(
   // Writer-tier. This route sets the apiHost that /api/flowise forwards to, so it
   // is the first leg of an SSRF that would let an internet caller originate a
   // loopback request the gate admits. Found by security review 2026-07-29.
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied as never;
   const off = flowiseDisabled();
   if (off) return off as never;
@@ -141,7 +141,7 @@ export async function PUT(
   // Writer-tier. This route sets the apiHost that /api/flowise forwards to, so it
   // is the first leg of an SSRF that would let an internet caller originate a
   // loopback request the gate admits. Found by security review 2026-07-29.
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied as never;
   const off = flowiseDisabled();
   if (off) return off as never;
@@ -205,7 +205,7 @@ export async function DELETE(
   // Writer-tier. This route sets the apiHost that /api/flowise forwards to, so it
   // is the first leg of an SSRF that would let an internet caller originate a
   // loopback request the gate admits. Found by security review 2026-07-29.
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied as never;
   const off = flowiseDisabled();
   if (off) return off as never;

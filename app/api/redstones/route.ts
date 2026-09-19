@@ -1,5 +1,5 @@
 import { Redis } from "@upstash/redis"
-import { isReaderToken, isWriterToken } from "@/lib/api-tokens"
+import { validateApiToken } from "@/lib/api-access"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -8,25 +8,8 @@ const redis = new Redis({
 })
 
 // Reuse the validateToken function from memory API
-function validateToken(request: Request, requireWriter = false): boolean {
-  // Get the Authorization header
-  const authHeader = request.headers.get("Authorization")
-
-  // Check if the header exists and starts with "Bearer "
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-
-  // Extract the token
-  const token = authHeader.substring(7) // Remove "Bearer " prefix
-
-  if (requireWriter) {
-    // For operations that require writer access, check against the writer token
-    return isWriterToken(token)
-  } else {
-    // For read operations, check against either token (writers can also read)
-    return isReaderToken(token)
-  }
+async function validateToken(request: Request, requireWriter = false): Promise<boolean> {
+  return validateApiToken(request, requireWriter)
 }
 
 // Helper function to ensure proper key formatting
@@ -45,7 +28,7 @@ function formatRedstoneKey(key: string): string {
 export async function GET(request: Request) {
   try {
     // Validate the token (either reader or writer)
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return new Response(
         JSON.stringify({
           error: "Unauthorized",
@@ -153,7 +136,7 @@ async function handleRedstoneGather(request: Request, searchParams: URLSearchPar
 export async function POST(request: Request) {
   try {
     // Validate the token (readers can collect)
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return new Response(
         JSON.stringify({
           error: "Unauthorized",

@@ -1,4 +1,4 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 import { NextResponse } from 'next/server';
 import { kv } from '@vercel/kv';
 import type { ChatbotConfig, ChatbotListResponse } from '@/types/flowise-chatbot';
@@ -11,7 +11,7 @@ const REDIS_INDEX_KEY = `${REDIS_KEY_PREFIX}:index`;
  * List all registered Flowise chatbots
  */
 export async function GET(request: Request): Promise<NextResponse<ChatbotListResponse>> {
-  const denied = requireMiadiAuth(request);
+  const denied = await requireApiAccess(request);
   if (denied) return denied as NextResponse<ChatbotListResponse>;
   try {
     // Get all chatflow IDs from index

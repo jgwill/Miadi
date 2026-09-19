@@ -1,29 +1,21 @@
 import { Redis } from "@upstash/redis"
 import { formatLatticeKey } from "@/lib/lattice"
 import { normalizeLatticeListPattern, stripLatticeListPrefix, buildLatticeKeyList } from "@/lib/lattice-listing"
-import { isReaderToken, isWriterToken } from "@/lib/api-tokens"
+import { validateApiToken } from "@/lib/api-access"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-function validateToken(request: Request, requireWriter = false): boolean {
-  const authHeader = request.headers.get("Authorization")
-  if (!authHeader || !authHeader.startsWith("Bearer ")) return false
-  const token = authHeader.substring(7)
-  if (requireWriter) {
-    return isWriterToken(token)
-  }
-  return (
-    isReaderToken(token)
-  )
+async function validateToken(request: Request, requireWriter = false): Promise<boolean> {
+  return validateApiToken(request, requireWriter)
 }
 
 // GET endpoint to retrieve Lattice content via gather/list operations
 export async function GET(request: Request) {
   try {
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return new Response(
         JSON.stringify({ error: "Unauthorized", message: "Invalid or missing authentication token" }),
         { status: 401, headers: { "Content-Type": "application/json", "WWW-Authenticate": "Bearer" } },
@@ -95,7 +87,7 @@ export async function GET(request: Request) {
 // POST endpoint to collect multiple Lattices
 export async function POST(request: Request) {
   try {
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return new Response(
         JSON.stringify({ error: "Unauthorized", message: "Invalid or missing authentication token" }),
         { status: 401, headers: { "Content-Type": "application/json", "WWW-Authenticate": "Bearer" } },

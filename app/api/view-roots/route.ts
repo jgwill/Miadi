@@ -17,8 +17,7 @@
 import { NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { requireMiadiAuth } from "@/lib/api-gate";
-import { isWriterToken } from "@/lib/api-tokens";
+import { requireApiAccess, isWriterRequest } from "@/lib/api-access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,10 +25,8 @@ export const dynamic = "force-dynamic";
 const CONFIG_PATH = path.join(process.cwd(), "config", "view-roots.json");
 
 /** The second wall, same shape as app/api/stc/steering's writer check. */
-function isAuthorizedWriter(request: Request): boolean {
-  const auth = request.headers.get("authorization");
-  const token = auth && /^Bearer\s+/i.test(auth) ? auth.replace(/^Bearer\s+/i, "").trim() : null;
-  return isWriterToken(token);
+async function isAuthorizedWriter(request: Request): Promise<boolean> {
+  return isWriterRequest(request);
 }
 
 type RootEntry = { path: string; why?: string };
@@ -95,7 +92,7 @@ async function validateCandidate(candidate: string): Promise<string | null> {
 }
 
 export async function GET(request: Request) {
-  const denied = requireMiadiAuth(request);
+  const denied = await requireApiAccess(request);
   if (denied) return denied;
   try {
     const config = await readConfig();
@@ -119,9 +116,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied;
-  if (!isAuthorizedWriter(request)) {
+  if (!(await isAuthorizedWriter(request))) {
     return NextResponse.json(
       { error: "Unauthorized", message: "A writer token is required to widen what the viewer may read." },
       { status: 401 },
@@ -171,9 +168,9 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied;
-  if (!isAuthorizedWriter(request)) {
+  if (!(await isAuthorizedWriter(request))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

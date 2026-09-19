@@ -3,8 +3,9 @@
 // Server actions are POST endpoints like any other. Port 3335 is publicly
 // tunnelled, and Next's own Origin check refuses a foreign origin but accepts a
 // request with no Origin header at all — so an action that checks nothing is an
-// open write. These helpers put the studio behind the same two tokens the REST
-// routes use (`lib/api-tokens.ts`).
+// open write. These helpers put the studio behind the same tiers the REST
+// routes use (`lib/api-access.ts`): the two shared tokens, or a person's own
+// token whose role reaches the API.
 //
 // The token reaches the browser as an HttpOnly cookie, set once by an operator:
 //
@@ -13,7 +14,7 @@
 //
 // so the writer token is never inlined into a page or readable from script.
 import { cookies } from "next/headers"
-import { isReaderToken, isWriterToken } from "@/lib/api-tokens"
+import { tierOfToken } from "@/lib/api-access"
 
 export const NCP_SESSION_COOKIE = "miadi_ncp_token"
 
@@ -29,20 +30,18 @@ async function presentedToken(): Promise<string | null> {
 
 /** True when this browser carries the write-tier token. */
 export async function canWrite(): Promise<boolean> {
-  return isWriterToken(await presentedToken())
+  return (await tierOfToken(await presentedToken())) === "write"
 }
 
 /** True when this browser carries any token that satisfies a read. */
 export async function canRead(): Promise<boolean> {
-  return isReaderToken(await presentedToken())
+  return (await tierOfToken(await presentedToken())) !== null
 }
 
 /** What this browser carries, for the control that offers to change it. */
 export async function credentialTier(): Promise<"writer" | "reader" | null> {
-  const token = await presentedToken()
-  if (isWriterToken(token)) return "writer"
-  if (isReaderToken(token)) return "reader"
-  return null
+  const tier = await tierOfToken(await presentedToken())
+  return tier === "write" ? "writer" : tier === "read" ? "reader" : null
 }
 
 export const NOT_AUTHORIZED =

@@ -16,7 +16,7 @@
 
 import { Redis } from "@upstash/redis";
 import { randomUUID } from "node:crypto";
-import { validateToken } from "@/lib/api-tokens";
+import { validateApiToken } from "@/lib/api-access";
 import { trace } from "@/lib/tracer";
 
 export const runtime = "nodejs";
@@ -86,7 +86,7 @@ function isCalloutPayload(value: unknown): value is LangfuseCalloutPayload {
 }
 
 export async function POST(request: Request) {
-  if (!validateToken(request, true)) {
+  if (!(await validateApiToken(request, true))) {
     return Response.json(
       {
         error: "Unauthorized",

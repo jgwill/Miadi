@@ -6,31 +6,21 @@ import {
   readerScanIsStrict,
   type PatternDecision,
 } from "@/lib/scan-allowlist"
-import { isReaderToken, isWriterToken } from "@/lib/api-tokens"
+import { apiTierOf } from "@/lib/api-access"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-function validateToken(request: Request): { isValid: boolean; isWriter: boolean } {
-  const authHeader = request.headers.get("Authorization")
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return { isValid: false, isWriter: false }
-  }
-  const token = authHeader.substring(7)
-  if (isWriterToken(token)) {
-    return { isValid: true, isWriter: true }
-  }
-  if (isReaderToken(token)) {
-    return { isValid: true, isWriter: false }
-  }
-  return { isValid: false, isWriter: false }
+async function validateToken(request: Request): Promise<{ isValid: boolean; isWriter: boolean }> {
+  const tier = await apiTierOf(request)
+  return { isValid: tier !== null, isWriter: tier === "write" }
 }
 
 export async function GET(request: Request) {
   try {
-    const { isValid, isWriter } = validateToken(request)
+    const { isValid, isWriter } = await validateToken(request)
     trace("gather.req", { ip: request.headers.get("x-forwarded-for"), url: request.url })
     if (!isValid) {
       return new Response(

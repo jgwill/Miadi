@@ -16,7 +16,7 @@ import {
   getChronicleAttention,
   listChronicleAttention,
 } from "@miadi/inquiry-weave";
-import { requireMiadiAuth } from "@/lib/api-gate";
+import { mayWrite, requireApiAccess } from "@/lib/api-access";
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest";
 
 export const dynamic = "force-dynamic";
@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
   // or view-only variant without attempting a mutation first.
   const capabilities = {
     view: true,
-    answer: requireMiadiAuth(request, { write: true }) === null,
+    answer: await mayWrite(request),
   };
   if (params.get("capabilities") === "1") return noStore({ capabilities });
 
@@ -112,7 +112,7 @@ export async function GET(request: NextRequest) {
 
 /** Record one explicit answer, then report both file and wheel truth. */
 export async function POST(request: NextRequest) {
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied;
 
   let body: {

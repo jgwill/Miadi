@@ -1,4 +1,5 @@
-import { requireMiadiAuth, isTrustedTailnetRequest } from "@/lib/api-gate"
+import { isTrustedTailnetRequest } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 import { NextRequest, NextResponse } from "next/server"
 import { assertVesselDoc, isMarkAuthor, mark, MARK_KINDS, TideError, type MarkAuthor, type MarkKind } from "@miadi/tide"
 
@@ -46,7 +47,7 @@ function principalFromRequest(req: NextRequest): MarkAuthor | null {
 }
 
 export async function POST(req: NextRequest) {
-  const denied = requireMiadiAuth(req, { write: true })
+  const denied = await requireApiAccess(req, { write: true })
   if (denied) return denied
 
   let body: { doc?: unknown; text?: unknown; block?: unknown; quote?: unknown; kind?: unknown; author?: unknown }

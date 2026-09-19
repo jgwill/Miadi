@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { validateConfigPatch } from "@medicine-wheel/community-identity";
 import { audit, communityConfig, requireIdentity } from "@/lib/identity";
+import { apiTiers } from "@/lib/api-access";
 
 export const runtime = "nodejs";
 
@@ -12,7 +13,7 @@ export async function GET(request: Request) {
     const c = await communityConfig().get();
     return NextResponse.json({ config: { registration: c.registration, ...(c.site_notice ? { site_notice: c.site_notice } : {}) }, public: true }, { headers: { "cache-control": "no-store" } });
   }
-  return NextResponse.json({ config: await communityConfig().get() }, { headers: { "cache-control": "no-store" } });
+  return NextResponse.json({ config: await communityConfig().get(), api_tiers: await apiTiers() }, { headers: { "cache-control": "no-store" } });
 }
 
 export async function PUT(request: Request) {

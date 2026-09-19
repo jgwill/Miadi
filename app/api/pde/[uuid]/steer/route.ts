@@ -19,7 +19,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server"
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 import { getFsDecomposition } from "@/lib/pde/fs-store"
 import { readSteers } from "@/lib/pde/steers"
 import { getSteerJob, runningSteerJob, startSteer, resolveMiacoBin } from "@/lib/pde/steer-runner"
@@ -31,7 +31,7 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ uuid: string }> },
 ) {
-  const denied = requireMiadiAuth(request, { write: true })
+  const denied = await requireApiAccess(request, { write: true })
   if (denied) return denied
 
   const { uuid } = await params
@@ -93,7 +93,7 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ uuid: string }> },
 ) {
-  const denied = requireMiadiAuth(request, { write: true })
+  const denied = await requireApiAccess(request, { write: true })
   if (denied) return denied
 
   const { uuid } = await params

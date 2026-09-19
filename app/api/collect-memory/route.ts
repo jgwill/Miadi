@@ -1,21 +1,14 @@
 import { Redis } from "@upstash/redis"
 import { trace } from "@/lib/tracer"
-import { isReaderToken } from "@/lib/api-tokens"
+import { validateApiToken } from "@/lib/api-access"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-function validateToken(request: Request): boolean {
-  const authHeader = request.headers.get("Authorization")
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-  const token = authHeader.substring(7)
-  return (
-    isReaderToken(token)
-  )
+async function validateToken(request: Request): Promise<boolean> {
+  return validateApiToken(request)
 }
 
 // Helper: safely extract nested value from object using dot-notation path
@@ -28,7 +21,7 @@ function getNestedValue(obj: any, path: string): any {
 export async function POST(request: Request) {
   try {
     trace("collect.req", { url: request.url })
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return new Response(
         JSON.stringify({ error: "Unauthorized", message: "Invalid or missing authentication token" }),
         { status: 401, headers: { "Content-Type": "application/json", "WWW-Authenticate": "Bearer" } },

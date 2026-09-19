@@ -1,4 +1,4 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 /**
  * A2A v2 Send API
  *
@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
   // anonymous caller could choose its own `from`, so a forged envelope could
   // impersonate any module — and unlike a forged voice card, no human reads an
   // envelope before a worker acts on it. Writes are writer-tier.
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied;
   let body: SendBody
   try {

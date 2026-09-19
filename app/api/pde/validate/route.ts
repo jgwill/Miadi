@@ -14,23 +14,20 @@ import { Redis } from "@upstash/redis"
 import { trace } from "@/lib/tracer"
 import { storePdeValidation, getPdeDecomposition } from "@/lib/pde-redis"
 import type { StructuralValidation } from "@/lib/pde-types"
-import { isReaderToken } from "@/lib/api-tokens"
+import { validateApiToken } from "@/lib/api-access"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-function validateToken(request: NextRequest): boolean {
-  const authHeader = request.headers.get("authorization")
-  if (!authHeader || !authHeader.startsWith("Bearer ")) return false
-  const token = authHeader.substring(7)
-  return isReaderToken(token)
+async function validateToken(request: Request): Promise<boolean> {
+  return validateApiToken(request)
 }
 
 export async function POST(request: NextRequest) {
   try {
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return NextResponse.json(
         { error: "Unauthorized", message: "Invalid or missing bearer token" },
         { status: 401 },

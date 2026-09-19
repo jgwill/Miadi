@@ -1,22 +1,17 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getGlyphPatterns } from "@/lib/glyph-map"
 import { scanKeys } from "@/lib/scan-subkeys"
-import { isReaderToken } from "@/lib/api-tokens"
+import { validateApiToken } from "@/lib/api-access"
 
 // Validate the token
-function validateToken(request: Request): boolean {
-  const authHeader = request.headers.get("Authorization")
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-  const token = authHeader.substring(7)
-  return isReaderToken(token)
+async function validateToken(request: Request): Promise<boolean> {
+  return validateApiToken(request)
 }
 
 export async function GET(request: NextRequest) {
   try {
     // Validate the token
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return NextResponse.json(
         { 
           error: "Unauthorized",

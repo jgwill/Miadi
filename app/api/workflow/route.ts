@@ -1,6 +1,6 @@
 import { Client } from "@upstash/workflow"
 import { Redis } from "@upstash/redis"
-import { isWriterToken } from "@/lib/api-tokens"
+import { isWriterRequest } from "@/lib/api-access"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -14,27 +14,15 @@ const workflowClient = new Client({
 })
 
 // Validate the token (require writer token)
-function validateWriterToken(request: Request): boolean {
-  // Get the Authorization header
-  const authHeader = request.headers.get("Authorization")
-
-  // Check if the header exists and starts with "Bearer "
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-
-  // Extract the token
-  const token = authHeader.substring(7) // Remove "Bearer " prefix
-
-  // For workflow operations, require writer permission
-  return isWriterToken(token)
+async function validateWriterToken(request: Request): Promise<boolean> {
+  return isWriterRequest(request)
 }
 
 // POST endpoint to trigger a workflow
 export async function POST(request: Request) {
   try {
     // Validate the writer token
-    if (!validateWriterToken(request)) {
+    if (!(await validateWriterToken(request))) {
       return new Response(
         JSON.stringify({
           error: "Unauthorized",
@@ -122,7 +110,7 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   try {
     // Validate the token (either reader or writer)
-    if (!validateWriterToken(request)) {
+    if (!(await validateWriterToken(request))) {
       return new Response(
         JSON.stringify({
           error: "Unauthorized",

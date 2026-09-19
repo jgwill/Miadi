@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 export async function GET(request: Request, context: RefRouteContext) {
   try {
     const status = await episodeDoorStatus(doorContext(), await refOf(context));
-    return noStore({ capabilities: capabilities(request), ...status });
+    return noStore({ capabilities: await capabilities(request), ...status });
   } catch (error) {
     return errorResponse(error);
   }

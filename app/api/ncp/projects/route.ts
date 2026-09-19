@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { validateToken } from "@/lib/api-tokens"
+import { validateApiToken } from "@/lib/api-access"
 import { newProject, toProjectId } from "@miadi/ncp-story-studio/store"
 import { readNcp, validateNcpDocument } from "@miadi/ncp-story-studio/schema"
 import { isProjectId, resolveStore, seedFixtures } from "@/app/ncp/lib/store"
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic"
 
 /** GET /api/ncp/projects — list the story projects this surface holds. */
 export async function GET(request: Request) {
-  if (!validateToken(request)) {
+  if (!(await validateApiToken(request))) {
     return NextResponse.json({ error: "reader token required" }, { status: 401 })
   }
   const resolved = await resolveStore()
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
  * dialect, or seed the bundled examples with `{"seed": true}`.
  */
 export async function POST(request: Request) {
-  if (!validateToken(request, true)) {
+  if (!(await validateApiToken(request, true))) {
     return NextResponse.json({ error: "writer token required" }, { status: 401 })
   }
   const resolved = await resolveStore()

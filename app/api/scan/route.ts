@@ -5,7 +5,7 @@ import {
   readerScanIsStrict,
   type PatternDecision,
 } from "@/lib/scan-allowlist"
-import { isReaderToken, isWriterToken } from "@/lib/api-tokens"
+import { apiTierOf } from "@/lib/api-access"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -15,37 +15,16 @@ const redis = new Redis({
 
 
 // Validate the token and determine permission level
-function validateToken(request: Request): { isValid: boolean; isWriter: boolean } {
-  // Get the Authorization header
-  const authHeader = request.headers.get("Authorization")
-
-  // Check if the header exists and starts with "Bearer "
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return { isValid: false, isWriter: false }
-  }
-
-  // Extract the token
-  const token = authHeader.substring(7) // Remove "Bearer " prefix
-
-  // Check if it's a writer token
-  if (isWriterToken(token)) {
-    return { isValid: true, isWriter: true }
-  }
-
-  // Check if it's a reader token
-  if (isReaderToken(token)) {
-    return { isValid: true, isWriter: false }
-  }
-
-  // Invalid token
-  return { isValid: false, isWriter: false }
+async function validateToken(request: Request): Promise<{ isValid: boolean; isWriter: boolean }> {
+  const tier = await apiTierOf(request)
+  return { isValid: tier !== null, isWriter: tier === "write" }
 }
 
 // GET endpoint to scan Redis keys
 export async function GET(request: Request) {
   try {
     // Validate the token
-    const { isValid, isWriter } = validateToken(request)
+    const { isValid, isWriter } = await validateToken(request)
 
     if (!isValid) {
       return new Response(

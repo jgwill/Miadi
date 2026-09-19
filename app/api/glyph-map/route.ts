@@ -1,10 +1,10 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 import { NextResponse } from "next/server"
 import fs from "fs"
 import path from "path"
 
 export async function GET(request: Request) {
-  const denied = requireMiadiAuth(request);
+  const denied = await requireApiAccess(request);
   if (denied) return denied;
   try {
     // Path to the GlyphMap.json file

@@ -1,4 +1,4 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 /**
  * A2A Health Check
  *
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   // anonymous caller could choose its own `from`, so a forged envelope could
   // impersonate any module — and unlike a forged voice card, no human reads an
   // envelope before a worker acts on it. Writes are writer-tier.
-  const denied = requireMiadiAuth(request);
+  const denied = await requireApiAccess(request);
   if (denied) return denied;
   try {
     const redis = new Redis({

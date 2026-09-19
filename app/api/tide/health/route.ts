@@ -1,4 +1,4 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 import { NextResponse } from "next/server"
 import { access, stat } from "node:fs/promises"
 import { constants as FS_CONST } from "node:fs"
@@ -163,7 +163,7 @@ async function probeContextFreshness(
 }
 
 export async function GET(request: Request) {
-  const denied = requireMiadiAuth(request);
+  const denied = await requireApiAccess(request);
   if (denied) return denied;
   const t = describeTransport() // { transport, socketPath, socketAvailable }
 

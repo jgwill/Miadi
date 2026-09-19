@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { validateToken } from "@/lib/api-tokens"
+import { validateApiToken } from "@/lib/api-access"
 import { toNcpDocument, validateNcpDocument, type Story } from "@miadi/ncp-story-studio/schema"
 import { isProjectId, resolveStore } from "@/app/ncp/lib/store"
 
@@ -11,7 +11,7 @@ interface RouteContext {
 
 /** GET one project, with its validation report. */
 export async function GET(request: Request, { params }: RouteContext) {
-  if (!validateToken(request)) {
+  if (!(await validateApiToken(request))) {
     return NextResponse.json({ error: "reader token required" }, { status: 401 })
   }
   const { projectId } = await params
@@ -37,7 +37,7 @@ export async function GET(request: Request, { params }: RouteContext) {
  * client cannot silently overwrite a newer edit.
  */
 export async function PUT(request: Request, { params }: RouteContext) {
-  if (!validateToken(request, true)) {
+  if (!(await validateApiToken(request, true))) {
     return NextResponse.json({ error: "writer token required" }, { status: 401 })
   }
   const { projectId } = await params
@@ -92,7 +92,7 @@ export async function PUT(request: Request, { params }: RouteContext) {
 }
 
 export async function DELETE(request: Request, { params }: RouteContext) {
-  if (!validateToken(request, true)) {
+  if (!(await validateApiToken(request, true))) {
     return NextResponse.json({ error: "writer token required" }, { status: 401 })
   }
   const { projectId } = await params

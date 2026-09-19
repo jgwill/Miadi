@@ -19,7 +19,7 @@ import {
   resolveDoorContext,
   type EpisodeDoorContext,
 } from "@miadi/inquiry-weave";
-import { requireMiadiAuth } from "@/lib/api-gate";
+import { mayWrite } from "@/lib/api-access";
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest";
 
 export function noStore(body: unknown, status = 200) {
@@ -34,10 +34,10 @@ export function doorContext(): EpisodeDoorContext {
   return resolveDoorContext({ chronicleRoot: chronicleRoot() });
 }
 
-export function capabilities(request: Request) {
+export async function capabilities(request: Request) {
   return {
     view: true,
-    mint: requireMiadiAuth(request, { write: true }) === null,
+    mint: await mayWrite(request),
   };
 }
 

@@ -1,4 +1,4 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess, isWriterRequest } from "@/lib/api-access"
 /**
  * POST /api/stc/steer — the single funnel.
  *
@@ -16,13 +16,12 @@ import { NextResponse } from 'next/server';
 
 import { trace } from '@/lib/tracer';
 import { steer, steeringStatus, normalizeBot, type SteerInput } from '@/lib/stc/steering';
-import { isWriterToken } from "@/lib/api-tokens"
 
 /**
  * Writer gate. Enforced in EVERY environment — missing/invalid token answers
  * 401 whatever NODE_ENV says (jgwill/Miadi#607 finding 2; this used to follow
  * the webhook-route pattern of "enforced in production, open outside it", and
- * that openness was the finding). Accepts the same tokens as `lib/auth-utils.ts`.
+ * that openness was the finding). Accepts the writer tier of `lib/api-access.ts`: the writer token, or an admin's own token.
  *
  * This is the sharpest edge in the STC surface: POST here types text into a live
  * tmux session and presses Enter, and several seats on this host run with
@@ -36,12 +35,8 @@ import { isWriterToken } from "@/lib/api-tokens"
  *
  * Ref: jgwill/Miadi#556
  */
-function isAuthorizedWriter(request: Request): boolean {
-  const authHeader = request.headers.get('authorization');
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined;
-  return Boolean(
-    token && (isWriterToken(token)),
-  );
+async function isAuthorizedWriter(request: Request): Promise<boolean> {
+  return isWriterRequest(request);
 }
 
 function pick<T>(...values: (T | undefined | null)[]): T | undefined {
@@ -83,9 +78,9 @@ function toSteerInput(body: Record<string, any>): SteerInput {
 }
 
 export async function POST(request: Request) {
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied;
-  if (!isAuthorizedWriter(request)) {
+  if (!(await isAuthorizedWriter(request))) {
     // FAIL CLOSED IN EVERY ENVIRONMENT — jgwill/Miadi#607 finding 2. This
     // branch used to warn-and-serve when NODE_ENV != production; an ungated
     // POST here is remote code execution by way of an agent's keyboard, and
@@ -174,7 +169,7 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
-  const denied = requireMiadiAuth(request);
+  const denied = await requireApiAccess(request);
   if (denied) return denied;
   try {
     const status = await steeringStatus();

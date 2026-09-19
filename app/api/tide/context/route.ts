@@ -1,9 +1,9 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess } from "@/lib/api-access"
 import { NextResponse } from "next/server"
 import { getContext, TideError } from "@miadi/tide"
 
 export async function GET(request: Request) {
-  const denied = requireMiadiAuth(request);
+  const denied = await requireApiAccess(request);
   if (denied) return denied;
   try {
     const data = await getContext()

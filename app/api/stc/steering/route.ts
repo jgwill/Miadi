@@ -1,4 +1,4 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireApiAccess, isWriterRequest } from "@/lib/api-access"
 /**
  * GET  /api/stc/steering — the editable prompt set plus target status.
  * PUT  /api/stc/steering — replace the config (validated, backed up, atomic).
@@ -21,7 +21,6 @@ import {
   STEER_VARIABLES,
   type SteeringConfig,
 } from '@/lib/stc/steering';
-import { isWriterToken } from "@/lib/api-tokens"
 
 /**
  * Writer gate — same shape as `app/api/stc/store-mention` and `app/api/stc/steer`:
@@ -35,16 +34,12 @@ import { isWriterToken } from "@/lib/api-tokens"
  *
  * Ref: jgwill/Miadi#556
  */
-function isAuthorizedWriter(request: Request): boolean {
-  const authHeader = request.headers.get('authorization');
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined;
-  return Boolean(
-    token && (isWriterToken(token)),
-  );
+async function isAuthorizedWriter(request: Request): Promise<boolean> {
+  return isWriterRequest(request);
 }
 
 export async function GET(request: Request) {
-  const denied = requireMiadiAuth(request);
+  const denied = await requireApiAccess(request);
   if (denied) return denied;
   try {
     const config = loadSteeringConfig();
@@ -63,9 +58,9 @@ export async function GET(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied;
-  if (!isAuthorizedWriter(request)) {
+  if (!(await isAuthorizedWriter(request))) {
     if (process.env.NODE_ENV === 'production') {
       trace('stc.steering.unauthorized', { method: 'PUT' });
       return NextResponse.json(
@@ -112,7 +107,7 @@ export async function PUT(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const denied = requireMiadiAuth(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied;
   let body: Record<string, any>;
   try {

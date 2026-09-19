@@ -118,7 +118,7 @@ function systemIdentity(kind: "writer" | "reader"): Identity {
   };
 }
 
-function cookieToken(request: Request): string | null {
+export function cookieToken(request: Request): string | null {
   const raw = request.headers.get("cookie");
   if (!raw) return null;
   for (const part of raw.split(";")) {
@@ -140,6 +140,11 @@ export function presentedIdentityToken(request: Request): string | null {
 export async function identityOf(request: Request): Promise<Identity | null> {
   const token = presentedIdentityToken(request);
   if (!token) return null;
+  return identityFromToken(token);
+}
+
+/** Resolve one token: a legacy shared token to its system identity, a person's token to the person. */
+export async function identityFromToken(token: string): Promise<Identity | null> {
   if (isWriterToken(token)) return systemIdentity("writer");
   if (isReaderToken(token)) return systemIdentity("reader");
   const record = await credentials().verify(token);

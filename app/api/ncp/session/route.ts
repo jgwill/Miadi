@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
-import { bearerToken, isReaderToken, isWriterToken } from "@/lib/api-tokens"
+import { bearerToken } from "@/lib/api-tokens"
+import { tierOfToken } from "@/lib/api-access"
 import { NCP_SESSION_COOKIE } from "@/app/ncp/lib/auth"
 
 export const dynamic = "force-dynamic"
@@ -11,10 +12,11 @@ export const dynamic = "force-dynamic"
  */
 export async function POST(request: Request) {
   const token = bearerToken(request)
-  if (!isReaderToken(token)) {
-    return NextResponse.json({ error: "a reader or writer token is required" }, { status: 401 })
+  const reach = await tierOfToken(token)
+  if (!reach) {
+    return NextResponse.json({ error: "a reader or writer token is required, or a person's token whose role reaches the API" }, { status: 401 })
   }
-  const tier = isWriterToken(token) ? "writer" : "reader"
+  const tier = reach === "write" ? "writer" : "reader"
   const response = NextResponse.json({ tier })
   response.cookies.set({
     name: NCP_SESSION_COOKIE,
@@ -50,7 +52,8 @@ export async function GET(request: Request) {
   const cookieHeader = request.headers.get("cookie") ?? ""
   const match = cookieHeader.split(/;\s*/).find((part) => part.startsWith(`${NCP_SESSION_COOKIE}=`))
   const token = match ? decodeURIComponent(match.slice(NCP_SESSION_COOKIE.length + 1)) : null
+  const reach = await tierOfToken(token)
   return NextResponse.json({
-    tier: isWriterToken(token) ? "writer" : isReaderToken(token) ? "reader" : null,
+    tier: reach === "write" ? "writer" : reach === "read" ? "reader" : null,
   })
 }

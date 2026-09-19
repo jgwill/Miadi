@@ -18,7 +18,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { Redis } from "@upstash/redis"
 import { trace } from "@/lib/tracer"
 import type { PlanInsightJob } from "@/lib/plan-insight/types"
-import { isReaderToken } from "@/lib/api-tokens"
+import { validateApiToken } from "@/lib/api-access"
 
 // ─── Redis ───────────────────────────────────────────────────────────────────
 
@@ -31,13 +31,10 @@ const KEY_PREFIX_JOB = "plan-insight:job:"
 
 // ─── Auth ────────────────────────────────────────────────────────────────────
 // Identical to the sibling POST route's gate (../route.ts) — deliberately the
-// same mechanism, invented nowhere: a Bearer token that isReaderToken accepts.
+// same mechanism, invented nowhere: a Bearer token of the reader tier (lib/api-access).
 
-function validateToken(request: NextRequest): boolean {
-  const authHeader = request.headers.get("authorization")
-  if (!authHeader?.startsWith("Bearer ")) return false
-  const token = authHeader.substring(7)
-  return isReaderToken(token)
+async function validateToken(request: Request): Promise<boolean> {
+  return validateApiToken(request)
 }
 
 // ─── GET handler ─────────────────────────────────────────────────────────────
@@ -47,7 +44,7 @@ export async function GET(
   { params }: { params: Promise<{ job_id: string }> }
 ) {
   try {
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return NextResponse.json(
         { error: "Unauthorized", message: "Invalid or missing bearer token" },
         { status: 401 }
