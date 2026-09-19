@@ -21,10 +21,15 @@ import assert from "node:assert/strict"
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..")
 const outDir = mkdtempSync(join(tmpdir(), "miadi-tide-pane-identity-test-"))
 
-execSync(
-  `npx tsc lib/tide-pane-identity.ts --outDir ${outDir} --module es2022 --target es2022 --moduleResolution bundler --skipLibCheck`,
-  { cwd: repoRoot, stdio: "inherit" },
-)
+// tsc 6 refuses a file on the command line while a tsconfig.json sits beside it
+// unless told to ignore it; tsc 5 has no such flag. Try the modern form first so
+// this keeps compiling on whichever the repo is pinned to today.
+const tscArgs = `lib/tide-pane-identity.ts --outDir ${outDir} --module es2022 --target es2022 --moduleResolution bundler --skipLibCheck`
+try {
+  execSync(`npx tsc --ignoreConfig ${tscArgs}`, { cwd: repoRoot, stdio: "inherit" })
+} catch {
+  execSync(`npx tsc ${tscArgs}`, { cwd: repoRoot, stdio: "inherit" })
+}
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
 
 const { paneTitle, paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible } = await import(
