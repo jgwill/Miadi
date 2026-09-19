@@ -28,6 +28,23 @@ This page talks directly to the tide daemon. Two transport paths exist: Unix soc
 - `@/components/tide/pane-inspector.tsx` — Pane detail panel
 - `@/components/tide/reply-annotator.tsx` — Annotate the agent's last reply and deliver the review (tmux only; mounted by the inspector)
 - `@/lib/tide-pane-identity.ts` — `paneTitle`, `paneSearchText`, `herdrPaneSearchText`, `withPaneTitles`, `isGroupVisible`; tests in `tests/tide-pane-identity.test.mjs`
+- `@/lib/tide-sheet-gesture.ts` — `sheetOffset`, `shouldDismiss`, `isDrag`, `scrimOpacity`: the phone sheet's drag-to-dismiss thresholds; tests in `tests/tide-sheet-gesture.test.mjs`
+
+## The phone sheet drags
+
+At phone widths the detail panel is a fixed bottom sheet over the pane list, and
+the bar at its top is a **grabber, not a button that looks like one**. It was the
+latter for a while: tap-only, with a comment arguing that a handle which merely
+looked draggable would be a lie. Thumbs pulled it anyway — every phone has
+already made that promise — nothing moved, and the cockpit read as a dead end
+with no way back to the list.
+
+`PaneSheet` in `page.tsx` owns the gesture; `lib/tide-sheet-gesture.ts` owns the
+numbers. The drag is painted directly onto the node (`style.transform`), never
+through React state: a sheet that re-rendered a 40-line scrollback per
+`pointermove` would trail the finger, and a sheet that trails the finger is not a
+drag. Tap and keyboard activation still close, which is what the desktop and a
+screen reader see.
 
 ## Pane identity: name vs address
 
@@ -51,3 +68,4 @@ no-ops once every daemon carries them.
 | Rendering a pane as its id alone | Lead with `paneTitle()`; fall back to the id only when it returns `null` |
 | Adding pure pane logic to `page.tsx` | It belongs in `lib/tide-pane-identity.ts`, where it can be tested |
 | Transport logic in this file | Belongs in `@miadi/tide` package |
+| A phone affordance that only looks interactive | The sheet handle drags AND taps — if it looks like a grabber it has to move; thresholds live in `lib/tide-sheet-gesture.ts` |
