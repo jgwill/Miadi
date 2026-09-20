@@ -248,7 +248,8 @@ test("role capabilities are data, and every verb maps to one", () => {
   assert.equal(capabilitiesFor("participant").read, true)
   assert.equal(capabilitiesFor("admin").edit, true)
   assert.equal(capabilitiesFor("ceremony_facilitator").attachToCeremony, true)
-  assert.equal(capabilitiesFor(null).read, false, "anonymous sees that files exist, not what they say")
+  assert.equal(capabilitiesFor(null).read, true, "the room is public; the browser must not refuse what the page shows")
+  assert.equal(capabilitiesFor(null).edit, false)
   assert.equal(capabilitiesFor("unknown_role").edit, false)
 
   // A community config may narrow or widen a role without a code change.

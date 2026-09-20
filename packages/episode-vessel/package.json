@@ -1,7 +1,7 @@
 {
   "name": "@miadi/episode-vessel",
-  "version": "0.1.0",
-  "description": "The file law of a chronicle episode folder, written once: bounded contained listing, text read and revision-guarded atomic write, ceremony notes and ceremony file attachments. No HTTP, no React, no service URL — a phone, a Next.js route and a test open the same vessel the same way.",
+  "version": "0.1.1",
+  "description": "The file law of a chronicle episode folder, written once: bounded contained listing, text read and revision-guarded atomic write, ceremony notes and ceremony file attachments. No HTTP, no React, no service URL \u2014 a phone, a Next.js route and a test open the same vessel the same way.",
   "license": "MIT",
   "publishConfig": {
     "access": "public"

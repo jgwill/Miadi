@@ -71,8 +71,20 @@ export const DEFAULT_ROLE_CAPABILITIES: Record<string, EpisodeCapabilities> = {
   integration_ai: { ...reader, upload: true, attachCapture: true },
 }
 
-/** An unauthenticated reader of a public front. */
-export const ANONYMOUS_CAPABILITIES: EpisodeCapabilities = { ...NO_CAPABILITIES, browse: true }
+/**
+ * An unauthenticated reader of a public front.
+ *
+ * `read: true` is deliberate and matches what the surfaces already do: Miadi's
+ * episode room renders a vessel's script and narration to anyone, and `/v`
+ * serves its documents. Returning `read: false` here would have made the file
+ * browser refuse to open what the page beside it was already showing. A host
+ * whose chronicle is not public passes its own `fallback`.
+ */
+export const ANONYMOUS_CAPABILITIES: EpisodeCapabilities = {
+  ...NO_CAPABILITIES,
+  browse: true,
+  read: true,
+}
 
 export interface CapabilityLookup {
   /** Override or extend the defaults, e.g. from a community config. */
