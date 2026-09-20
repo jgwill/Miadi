@@ -1,4 +1,6 @@
 # Narrative Group Database Roadmap
+**STATUS**: Way outdated and does not correspond to what we are doing, needs cleanup and reorganization.
+
 
 This document outlines the development roadmap for the Narrative Group Database project, highlighting planned features, improvements, and strategic direction.
 
