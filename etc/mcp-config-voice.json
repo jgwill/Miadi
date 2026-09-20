@@ -7,7 +7,7 @@
       "command": "node",
       "args": ["${MIADI_SRC}/packages/voice-mcp/dist/index.js"],
       "env": {
-        "MIADI_API_URL": "http://127.0.0.1:3335",
+        "MIADI_API_URL": "${MIADI_API_URL}",
         "MIADI_API_TOKEN_WRITER": "${MIADI_API_TOKEN_WRITER}",
         "MIADI_SRC": "${MIADI_SRC}",
         "MIADI_CHRONICLE_ROOT": "${MIADI_CHRONICLE_ROOT}",

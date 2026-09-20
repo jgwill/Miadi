@@ -6,7 +6,7 @@
       "args": ["${MIADI_SRC}/mcp_server/dist/index.js"],
       "env": {
         "MIADI_API_TOKEN_WRITER": "${MIADI_API_TOKEN_WRITER}",
-        "EH_API_URL": "https://heartily-optimum-bobcat.ngrok-free.app"
+        "EH_API_URL": "${EH_API_URL}",
       }
     }
   }
