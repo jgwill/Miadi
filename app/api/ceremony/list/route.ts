@@ -13,7 +13,7 @@ import type { DirectionName, CeremonyType } from '@medicine-wheel/ontology-core'
 import { episodeOf, closingOf } from '@medicine-wheel/client';
 import { wheel } from '@/lib/wheel';
 import { identityOf, requireIdentity, wheelFailure } from '@/lib/identity';
-import { canReadCeremony } from '@/lib/ceremony-access';
+import { canReadCeremony, ceremonyReader } from '@/lib/ceremony-access';
 import { writeCeremonyNote } from '@/lib/chronicle-vessel';
 
 export const runtime = 'nodejs';
@@ -70,8 +70,9 @@ export async function GET(request: NextRequest) {
       limit,
     });
 
+    const canRead = ceremonyReader(gate.identity);
     const visible = await Promise.all(page.items.map(async ceremony =>
-      await canReadCeremony(gate.identity, ceremony) ? ceremony : null));
+      await canRead(ceremony) ? ceremony : null));
     const ceremonies = visible.filter((ceremony): ceremony is NonNullable<typeof ceremony> => ceremony !== null);
     const privileged = Boolean(gate.identity.system) || gate.identity.person.role === 'admin';
     return NextResponse.json({
