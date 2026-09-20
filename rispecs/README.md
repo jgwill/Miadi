@@ -19,6 +19,11 @@ This folder contains **RISE framework specifications** for the Miadi platform—
 
 ## Specification Folders
 
+### ⚖️ [governance/](./governance/)
+**NCP governance layers** — five optional protocol extensions saying who may tell a story, who
+authorised it, which frame it was carved in, whether it exists only in enactment, and what kind of
+knowledge it is. Specification only; grounded in three carried foundations packets. Phase 3.
+
 ### 🔍 [edgehub-ava/](./edgehub-ava/)
 **EdgeHub Core Systems** - The most up-to-date specifications
 

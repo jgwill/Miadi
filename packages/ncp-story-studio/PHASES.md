@@ -220,7 +220,13 @@ Goal: one NCP type surface everyone can produce compatible data against, and a v
   the `project`/`read` bridge with its `crossing_report`, and the four-layer perspective
   prompt). First concrete artifact: **Catalyst of Changes rendered in belt form**, to look at
   and reflect on, before any schema support lands.
-- **S6 governance, first implementations** — only the layers earlier phases proved they need.
+- **S6 governance** — the ground is now local and pinned. The three research packets were carried
+  into `foundations/` on 2026-09-20 from `avadisabelle/holisticagnostic-narrative-context-protocol`
+  at `0ce09365` (an unmerged branch — see each packet's `carried-from.yaml`), and the five layers
+  are specified one folder each in `rispecs/governance/`: transmission conditions, relational
+  provenance, linguistic frame, performativity, semantic access control. Nothing is implemented,
+  deliberately — only the layers a later phase proves it needs, and the refusal gate the Wampum
+  perspective layer already requires.
 
 ## Phase 4 — narrative workflow runtime
 

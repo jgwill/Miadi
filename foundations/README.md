@@ -15,6 +15,9 @@ Storyweaver, and this index is the accurate list.
 | [`resource-addressing-and-terminal-hypermedia/`](./resource-addressing-and-terminal-hypermedia/) | `rispecs/miadi-chronicle-dsl/` | 2026-08-07 | live-web-verified |
 | [`software-supply-chain-and-release-engineering/`](./software-supply-chain-and-release-engineering/) | pnpm cooldown vs daily delivery, the guarded prod switch | 2026-07-24 | mixed |
 | [`wampum-narrative-engine/`](./wampum-narrative-engine/) | the wampum narrative engine | 2026-06-15 | mixed |
+| [`decolonization-protocol-extensions/`](./decolonization-protocol-extensions/) | the five NCP governance layers — Phase 3 of `packages/ncp-story-studio/PHASES.md`, specified in `rispecs/governance/` | 2026-05-28 | mixed (**carried**, see `carried-from.yaml`) |
+| [`oral-tradition-storywork/`](./oral-tradition-storywork/) | transmission as protocol — grounds the transmission-conditions and performativity layers | 2026-05-28 | mixed (**carried**) |
+| [`linguistic-relativity-indigenous-epistemology/`](./linguistic-relativity-indigenous-epistemology/) | language as frame — grounds the linguistic-frame layer | 2026-05-28 | mixed (**carried**) |
 | [`tide-runtime-tmuxai/`](./tide-runtime-tmuxai/) | `tide-runtime` ⟂ TmuxAI | 2026-06-05 | light pass |
 | [`content-visualization-and-exposure/`](./content-visualization-and-exposure/) | view-system refactoring (`jgwill/Miadi#388`) | 2026-06-01 | initial |
 | [`terminal-workspace-orchestration/`](./terminal-workspace-orchestration/) | the `ironsilk`/`tide` runtime and its web surfaces | 2026-05-29 | mixed |
@@ -25,6 +28,11 @@ Storyweaver, and this index is the accurate list.
 grounds the instrument, one grounds the practice and the proposal. Their shared
 prediction record is [`PREDICTIONS-260816-movement-packets.md`](./PREDICTIONS-260816-movement-packets.md),
 kept including the predictions that turned out wrong.
+
+**Three packets are *carried*, not researched here** — they came from
+`avadisabelle/holisticagnostic-narrative-context-protocol` at commit `0ce09365`, from a branch
+(`copilot/linguistic-relativity-analysis`) that has never been merged to that repo's main. Each
+carries a `carried-from.yaml` with the pin, the licence and that caution.
 
 ---
 

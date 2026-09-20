@@ -1,0 +1,63 @@
+# How this packet reached this repository.
+#
+# The text is carried verbatim; nothing in the sibling files was edited. Its own
+# source-ledger.yaml records where its *sources* came from. This file records
+# where the *packet* came from, so a later reader can tell a deliberate update
+# from a silent drift.
+carried_from:
+  repo: avadisabelle/holisticagnostic-narrative-context-protocol
+  branch: copilot/linguistic-relativity-analysis
+  commit: 0ce09365fa83e697395e2f095065a8159be65942
+  commit_date: "2026-05-28"
+  retrieved: "2026-09-20"
+  into: jgwill/Miadi
+  license: >
+    MIT (upstream LICENSE.md). That file also records that "Universal Narrative Model"
+    (UNM) is a trademark of the Entertainment Technology Center at the University of
+    Southern California.
+  verbatim: true
+  local_edits: none
+upstream_state:
+  on_default_branch: false
+  diverged_from_main: "5 ahead, 12 behind, measured 2026-09-20"
+  caution: >
+    This text has never been merged upstream to main, and main has moved on. It exists
+    only on the branch named above. Treat it as research carried at a known commit, not
+    as upstream-canonical, and re-check the branch before updating.
+refresh:
+  how: >
+    gh api repos/avadisabelle/holisticagnostic-narrative-context-protocol/tarball/<commit>
+    then replace this packet's files and update the commit and retrieved fields above.
+
+# Verification pass run in this repo on 2026-09-20, after carrying. This is a
+# spot-check of the carried ledger, not a re-run of the research.
+verification_on_arrival:
+  date: "2026-09-20"
+  method: resolved every URL in the three carried ledgers; resolved both claimed DOIs
+  urls:
+    total: 20
+    resolved: 18
+    bot_blocked_but_alive: ["https://fnigc.ca/ocap-training/", "https://www.un.org/development/desa/indigenouspeoples/..."]
+    dead:
+      - url: "https://www.gida-global.org/care"
+        note: >
+          404. The CARE Principles moved; the GIDA site root (https://www.gida-global.org/)
+          is alive. The citation is real — the deep link rotted. Update the link, not the claim.
+  dois:
+    - doi: "10.1017/CBO9781139173438"
+      status: resolves
+      returns: "Speech Acts (1969)"
+      note: matches the citation exactly
+    - doi: "10.1017/CBO9781139013468.026"
+      status: 404
+      cited_as: "Boroditsky, 'Linguistic Relativity'"
+      note: >
+        Does not resolve at doi.org. The work is real and widely cited; this identifier is
+        wrong or was never issued. Treat the DOI as unverified and cite the chapter by
+        title until a correct identifier is confirmed.
+  judgement: >
+    The 36 entries marked `verified: false` across the three packets are canonical works
+    (Austin 1962, Searle 1969, Whorf 1956, Hymes 1972, Christen 2012, Anderson & Christen
+    2019, Caswell 2014), not invented citations. `verified: false` in these ledgers means
+    "not machine-checked at generation time", not "fabricated". Two concrete defects were
+    found and are recorded above; nothing suggests hallucinated sources.
