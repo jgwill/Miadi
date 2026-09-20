@@ -1,7 +1,7 @@
 {
   "name": "@miadi/episode-ui",
-  "version": "0.1.0",
-  "description": "Host-driven React components for an episode vessel: browse its files, read one, edit one with a conflict that never loses the draft, keep a ceremony's working notes and name the artefacts a circle was held about. No component fetches, holds a URL or a token, or knows a chronicle root — files, content, capabilities and callbacks come in; intent comes out.",
+  "version": "0.1.1",
+  "description": "Host-driven React components for an episode vessel: browse its files, read one, edit one with a conflict that never loses the draft, keep a ceremony's working notes and name the artefacts a circle was held about. No component fetches, holds a URL or a token, or knows a chronicle root \u2014 files, content, capabilities and callbacks come in; intent comes out.",
   "license": "MIT",
   "publishConfig": {
     "access": "public"

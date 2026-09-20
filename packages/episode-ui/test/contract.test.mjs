@@ -89,7 +89,8 @@ test("the helpers a host renders with", () => {
 
 test("the stylesheet ships and keeps phone-sized touch targets", () => {
   const css = readFileSync(path.join(srcDir, "episode-ui.css"), "utf8")
-  assert.ok(css.includes("min-height: 40px"), "touch targets smaller than 40px on a phone")
+  assert.ok(css.includes("min-height: 44px"), "touch targets smaller than 44px on a phone")
+  assert.ok(!css.includes("min-height: 40px"), "a 40px target survived the raise to 44px")
   assert.ok(css.includes("var(--episode-accent)"), "the stylesheet does not read the theme")
   assert.ok(!css.includes("@import"), "the stylesheet pulls in another file")
 })

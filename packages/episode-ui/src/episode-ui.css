@@ -4,7 +4,11 @@
  * overrides the properties or the classes; nothing here is !important and
  * nothing assumes a framework.
  *
- * Touch targets are 40px because the first surface this runs on is a phone.
+ * Touch targets are 44px because the first surface this runs on is a phone.
+ * That is the platform convention (Apple HIG 44, Material 48), not a WCAG
+ * floor — WCAG 2.2 SC 2.5.8 is 24px at AA, and 44px is SC 2.5.5 at AAA. The
+ * device lane measured gmtermux's 34px mode switcher as the hardest control to
+ * hit on a real phone (miadisabelle/gmtermux#86), so both surfaces use 44.
  */
 
 .episode-file-browser,
@@ -47,7 +51,7 @@
 .episode-file-browser-filter,
 .episode-shelf-filter {
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   padding: 8px 10px;
   margin-bottom: 8px;
   background: var(--episode-bg);
@@ -79,7 +83,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 9px;
   background: transparent;
   color: inherit;
@@ -131,7 +135,7 @@
 .episode-file-attach,
 .ceremony-attachment-detach,
 .episode-text-viewer-toggle {
-  min-height: 40px;
+  min-height: 44px;
   padding: 4px 10px;
   background: transparent;
   color: var(--episode-text-dim);
@@ -245,7 +249,7 @@
 
 .episode-text-editor-actions button,
 .ceremony-note-actions button {
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 14px;
   background: var(--episode-accent);
   color: #1a1a1a;
@@ -329,7 +333,7 @@
 }
 
 .ceremony-attachment-open {
-  min-height: 40px;
+  min-height: 44px;
   padding: 2px 0;
   background: none;
   border: none;
@@ -359,7 +363,7 @@
   align-items: flex-start;
   gap: 10px;
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   padding: 8px 10px;
   background: transparent;
   color: inherit;
