@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
+import { canReadCeremony } from "@/lib/ceremony-access";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
@@ -14,6 +15,9 @@ export async function GET(request: Request, context: RouteContext) {
   if (gate.response) return gate.response;
   const { id } = await context.params;
   try {
+    const ceremony = await wheel().ceremonies.get(id);
+    if (!ceremony) return NextResponse.json({ error: 'Ceremony not found' }, { status: 404 });
+    if (!(await canReadCeremony(gate.identity, ceremony))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     const page = await wheel().diary.list({ ceremony_id: id, limit: "all" });
     return NextResponse.json({ entries: page.items, count: page.count }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
@@ -42,6 +46,7 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     const ceremony = await wheel().ceremonies.get(id);
     if (!ceremony) return NextResponse.json({ error: `No ceremony ${id}` }, { status: 404 });
+    if (!(await canReadCeremony(gate.identity, ceremony))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     const entry = await wheel().diary.create({
       participant: me.id,
       agent: "miadi",

@@ -38,14 +38,11 @@ export async function GET(
   { params }: { params: Promise<{ executionId: string }> }
 ) {
   if (!(await isAuthorizedWriter(request))) {
-    if (process.env.NODE_ENV === 'production') {
-      trace('agent.stream.unauthorized', { source: 'http' });
-      return NextResponse.json(
-        { error: 'Unauthorized', message: 'Writer token required to stream an agent execution' },
-        { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } },
-      );
-    }
-    console.warn('[agent/stream] unauthenticated agent execution accepted (NODE_ENV != production)');
+    trace('agent.stream.unauthorized', { source: 'http' });
+    return NextResponse.json(
+      { error: 'Unauthorized', message: 'Writer token required to stream an agent execution' },
+      { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } },
+    );
   }
 
   const { executionId } = await params;

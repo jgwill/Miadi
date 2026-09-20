@@ -1,9 +1,12 @@
+import { requireApiAccess } from "@/lib/api-access";
 import { NextRequest, NextResponse } from "next/server"
 import { SessionManager } from "@/lib/session-manager"
 import { trace } from "@/lib/tracer"
 import type { SessionCurrentResponse } from "@/types/agent-system"
 
 export async function GET(request: NextRequest) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   try {
     // Get session ID from query params or headers
     const { searchParams } = new URL(request.url)

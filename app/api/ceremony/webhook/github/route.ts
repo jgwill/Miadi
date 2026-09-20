@@ -1,3 +1,4 @@
+import { validateGitHubWebhook } from "@/lib/github-signature";
 /**
  * POST /api/ceremony/webhook/github
  *
@@ -20,38 +21,6 @@ import { getMwStore } from '@/lib/mw-store';
 export const runtime = 'nodejs';
 
 // Validate GitHub webhook signature
-async function validateGitHubWebhook(request: Request): Promise<boolean> {
-  const signature = request.headers.get('x-hub-signature-256');
-
-  // In non-production allow requests without signature for testing
-  if (!signature) {
-    if (process.env.NODE_ENV !== 'production') return true;
-    return false;
-  }
-
-  const webhookSecret = process.env.GITHUB_WEBHOOK_SECRET;
-  if (!webhookSecret) {
-    console.error('GitHub webhook secret is not configured');
-    return false;
-  }
-
-  try {
-    const clonedRequest = request.clone();
-    const payload = await clonedRequest.text();
-    const crypto = require('crypto');
-    const hmac = crypto.createHmac('sha256', webhookSecret);
-    hmac.update(payload);
-    const calculatedSignature = `sha256=${hmac.digest('hex')}`;
-    const match = calculatedSignature === signature;
-
-    // Allow mismatch during local tests
-    if (!match && process.env.NODE_ENV !== 'production') return true;
-    return match;
-  } catch (error) {
-    console.error('Error validating GitHub webhook signature:', error);
-    return false;
-  }
-}
 
 /**
  * PR review submitted → update the Redis-local consensus for the ceremony.

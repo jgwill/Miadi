@@ -1,3 +1,4 @@
+import { requireApiAccess } from "@/lib/api-access";
 /**
  * RAG Execute API Route
  * 
@@ -100,6 +101,8 @@ const FLOWISE_CHATFLOW_ID = process.env.FLOWISE_CHATFLOW_ID || '';
 // ============================================================================
 
 export async function POST(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   const traceId = crypto.randomUUID();
   
   // lib/tracer.ts trace() is a fire-and-forget logger, not a span wrapper.

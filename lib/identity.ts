@@ -35,7 +35,7 @@ import {
 } from "@medicine-wheel/community-identity";
 import { MedicineWheelClientError } from "@medicine-wheel/client";
 import { requireMiadiAuth } from "@/lib/api-gate";
-import { bearerToken, isReaderToken, isWriterToken } from "@/lib/api-tokens";
+import { bearerToken, isReaderToken, isWriterToken, readerToken } from "@/lib/api-tokens";
 import { wheel } from "@/lib/wheel";
 
 export const IDENTITY_COOKIE = "miadi_identity";
@@ -146,7 +146,10 @@ export async function identityOf(request: Request): Promise<Identity | null> {
 /** Resolve one token: a legacy shared token to its system identity, a person's token to the person. */
 export async function identityFromToken(token: string): Promise<Identity | null> {
   if (isWriterToken(token)) return systemIdentity("writer");
-  if (isReaderToken(token)) return systemIdentity("reader");
+  const privateReader = readerToken();
+  if (privateReader && token === privateReader) return systemIdentity("reader");
+  // A value shipped in a browser bundle is not a community identity. #657
+  if (isReaderToken(token)) return null;
   const record = await credentials().verify(token);
   if (!record) return null;
   const node = await wheel().nodes.get(record.person_id);

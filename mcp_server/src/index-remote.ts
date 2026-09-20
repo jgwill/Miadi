@@ -2,6 +2,7 @@
 
 import express from 'express';
 import cors from 'cors';
+import { httpSecurity } from './http-security.js';
 import { randomUUID } from 'node:crypto';
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -711,18 +712,15 @@ function createConfiguredServer(): McpServer {
 console.log('📝 Registering Miadi tools...');
 
 // Create Express app for HTTP transport
+const security = httpSecurity();
 const app = express();
+// Check caller and Origin before parsing a body or allocating a session.
+app.use('/mcp', security.authenticate);
 const PORT = parseInt(getEnvVar('MCP_PORT', '3330'));
 
 // CORS configuration for Claude.ai
 app.use(cors({
-  origin: [
-    'https://claude.ai',
-    'https://api.claude.ai',
-    'https://app.claude.ai',
-    /\.ngrok\.io$/,
-    /\.ngrok-free\.app$/
-  ],
+  origin: security.origins,
   credentials: true,
   methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Mcp-Session-Id']
@@ -826,9 +824,9 @@ app.get('/mcp', handleMcpRequest);
 app.delete('/mcp', handleMcpRequest);
 
 // Start server
-const httpServer = app.listen(PORT, '0.0.0.0', () => {
-  console.log(`🚀 Miadi MCP Official Server listening on http://0.0.0.0:${PORT}`);
-  console.log(`📡 MCP endpoint: http://0.0.0.0:${PORT}/mcp`);
+const httpServer = app.listen(PORT, security.host, () => {
+  console.log(`🚀 Miadi MCP Official Server listening on http://${security.host}:${PORT}`);
+  console.log(`📡 MCP endpoint: http://${security.host}:${PORT}/mcp`);
   console.log(`🔧 Tools registered per session (first connection triggers count)`);
 });
 

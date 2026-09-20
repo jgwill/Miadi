@@ -1,3 +1,4 @@
+import { requireApiAccess } from "@/lib/api-access";
 import { NextRequest, NextResponse } from "next/server"
 
 export const dynamic = 'force-dynamic'
@@ -41,6 +42,8 @@ async function qstashRequest(endpoint: string, options: RequestInit) {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   try {
     if (!QSTASH_CONFIG.token) {
       return NextResponse.json(
@@ -178,6 +181,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   try {
     const { searchParams } = new URL(request.url)
     const action = searchParams.get('action') || 'info'

@@ -38,25 +38,27 @@ Client (Claude.ai / VS Code / Copilot) → HTTP POST /mcp → Express + Streamab
 
 ### Authentication
 
-`/mcp` requires `Authorization: Bearer <token>` — `MCP_AUTH_TOKEN`. `/health` and `/` are unauthenticated.
+Both HTTP entry points require `Authorization: Bearer <token>` on `/mcp`. `MCP_AUTH_TOKEN` must contain at least 32 characters; missing/short values prevent HTTP startup. `/health` and `/` (where provided) are unauthenticated.
 
 The token this server presents to the **portal** is separate: `MIADI_API_TOKEN_WRITER` (preferred) or `MIADI_API_TOKEN_READER`. The tier matters — `/api/memory` POST, `list=true` key listing and `/api/forge-state` all answer 401 to a reader-tier token, which is what made half the memory tools look broken.
 
 ### CORS
 
-Pre-configured for: `claude.ai`, `api.claude.ai`, `app.claude.ai`, `*.ngrok.io`, `*.ngrok-free.app`
+`MCP_ALLOWED_ORIGINS` is an exact comma-separated list, defaulting to `https://claude.ai`, `https://api.claude.ai`, and `https://app.claude.ai`. Foreign browser origins are rejected before MCP handling; requests without Origin still require authentication. Wildcard tunnel origins are not allowed.
 
 ## Required Environment
 
 \`\`\`bash
 MIADI_API_TOKEN_WRITER=<writer-tier token>   # or MIADI_API_TOKEN_READER; one is required
 MIADI_MCP_API_URL=<portal base url>          # defaults to http://localhost:3335
+MCP_AUTH_TOKEN=<private random ingress token, at least 32 characters> # HTTP only
 \`\`\`
 
 ### Optional
 
 \`\`\`bash
 MCP_PORT=3330                          # Default: 3330
+MCP_HOST=127.0.0.1                      # Loopback by default
 MIADI_TOOLS_ROLE=developer             # Predefined role (developer|storyteller|researcher|agent|administrator|observer|minimal)
 MIADI_TOOLS_ENABLED=memory,session     # Category or tool-level selection
 MIADI_TOOLS_DISABLED=workflow,forge    # Exclusions

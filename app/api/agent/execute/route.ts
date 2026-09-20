@@ -57,8 +57,8 @@ const VALID_AGENT_TYPES = ['storytelling', 'research', 'analysis', 'code-review'
 
 /**
  * Writer gate. Same shape as `app/api/stc/steer` and `app/api/tide/steer`:
- * enforced in production, loud warning and continue outside it so local
- * development keeps working. Accepts the writer tier of `lib/api-access.ts`: the writer token, or an admin's own token.
+ * enforced in every environment. Accepts the writer tier of
+ * `lib/api-access.ts`: the writer token, or an admin's own token.
  *
  * This is the sharpest edge in the whole app. POST here reaches
  * `spawn('claude', ['--print', …, task])` with a caller-supplied prompt, and
@@ -133,16 +133,11 @@ function generateExecutionId(): string {
 
 export async function POST(request: NextRequest) {
   if (!(await isAuthorizedWriter(request))) {
-    if (process.env.NODE_ENV === 'production') {
-      trace('agent.execute.unauthorized', { source: 'http' });
-      return NextResponse.json(
-        { error: 'Unauthorized', message: 'Writer token required to execute an agent' },
-        { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } },
-      );
-    }
-    // Outside production, serve the request but make the gap audible rather
-    // than silent — this is the line that tells us a caller needs the header.
-    console.warn('[agent/execute] unauthenticated agent execution accepted (NODE_ENV != production)');
+    trace('agent.execute.unauthorized', { source: 'http' });
+    return NextResponse.json(
+      { error: 'Unauthorized', message: 'Writer token required to execute an agent' },
+      { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } },
+    );
   }
 
   try {

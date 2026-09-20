@@ -45,6 +45,9 @@ const BASE_HEADERS: Record<string, string> = {
   "Referrer-Policy": "no-referrer",
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "SAMEORIGIN",
+  // Also applies on direct navigation: artifact scripts get an opaque origin,
+  // never the signed-in application's cookies, storage or parent DOM. #657
+  "Content-Security-Policy": "sandbox allow-scripts allow-downloads; base-uri 'none'; object-src 'none'",
 }
 
 function refuse(message: string, status: number) {

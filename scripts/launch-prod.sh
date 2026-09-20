@@ -23,4 +23,4 @@ if [ ! -f .next/BUILD_ID ]; then
 fi
 
 echo "launch-prod: starting Miadi (production) on port ${PORT}"
-exec npx next start -p "${PORT}"
+exec npx next start -H "${MIADI_BIND_HOST:-127.0.0.1}" -p "${PORT}"

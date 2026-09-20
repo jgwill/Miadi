@@ -52,7 +52,7 @@ export async function ViewFilePage({ requestedPath }: { requestedPath?: string }
           src={assetHref(file.filePath)}
           className="h-[calc(100vh-58px)] w-full border-0 bg-white"
           allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write"
-          sandbox="allow-downloads allow-forms allow-modals allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation"
+          sandbox="allow-downloads allow-scripts"
         />
       ) : (
         <article className="mx-auto max-w-5xl px-4 py-8">

@@ -1,3 +1,4 @@
+import { requireApiAccess } from "@/lib/api-access";
 /**
  * RAG Status API Route
  * 
@@ -39,6 +40,8 @@ export async function GET(
   request: NextRequest,
   { params }: { params: { uuid: string } }
 ) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   // lib/tracer.ts trace() is a fire-and-forget logger, not a span wrapper.
   // Called as one, the handler body never ran and this route answered 500 with
   // an empty body. The body now runs directly; trace() logs beside it.

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { closingOf, episodeOf } from "@medicine-wheel/client";
 import { circleFromNode, hasPermission, membersOf, personFromNode } from "@medicine-wheel/community-identity";
-import { identityOf, requireReader, wheelFailure } from "@/lib/identity";
+import { requireIdentity, wheelFailure } from "@/lib/identity";
+import { canReadCeremony } from "@/lib/ceremony-access";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -13,12 +14,15 @@ type RouteContext = { params: Promise<{ id: string }> };
  * diary entries, and its closing if any. What the circle sees when it enters.
  */
 export async function GET(request: Request, context: RouteContext) {
-  const denied = await requireReader(request);
-  if (denied) return denied;
+  const gate = await requireIdentity(request);
+  if (gate.response) return gate.response;
   const { id } = await context.params;
   try {
     const ceremony = await wheel().ceremonies.get(id);
     if (!ceremony) return NextResponse.json({ error: `No ceremony ${id}` }, { status: 404 });
+    if (!(await canReadCeremony(gate.identity, ceremony))) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
     const [beats, diary, closings, edges] = await Promise.all([
       wheel().beats.list({ ceremony: id, limit: "all" }),
       wheel().diary.list({ ceremony_id: id, limit: "all" }),
@@ -37,7 +41,7 @@ export async function GET(request: Request, context: RouteContext) {
         if (person) names[pid] = person.name;
       }),
     );
-    const who = await identityOf(request).catch(() => null);
+    const who = gate.identity;
     const me = who?.person ?? null;
     const isMember = me ? memberships.some((m) => m.person_id === me.id) || ceremony.participants.includes(me.id) : false;
     const isFacilitator = me ? memberships.some((m) => m.person_id === me.id && m.role === "facilitator") || circle?.facilitator_id === me.id || me.role === "admin" : false;

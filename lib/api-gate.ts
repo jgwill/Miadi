@@ -243,10 +243,8 @@ function tokensMatch(expected: string, presented: string): boolean {
  * for the same reason: an assumption that a network implies trust is tolerable
  * only when someone wrote down that it does.
  *
- * WHAT THIS GRANTS, stated plainly: every allowlisted identity on the tailnet is
- * a writer. That is the deliberate trade — the tailnet is William's own devices,
- * and the alternative was a writer token typed on a phone or carried in a URL,
- * which is how the 2026-07-29 leak happened.
+ * This admits operational reads only. Writes require a writer credential or
+ * an application identity with the relevant role, on every ingress. #657
  */
 export function isTrustedTailnetRequest(request: Request): boolean {
   const serviceHost = process.env.MIADI_TRUST_TAILNET_SERVICE?.trim().toLowerCase();
@@ -296,8 +294,7 @@ export type GateOptions = {
  * is configured.
  */
 export function requireMiadiAuth(request: Request, options: GateOptions = {}): Response | null {
-  if (isLoopbackRequest(request)) return null;
-  if (isTrustedTailnetRequest(request)) return null;
+  if (!options.write && (isLoopbackRequest(request) || isTrustedTailnetRequest(request))) return null;
 
   const presented = presentedToken(request);
   const accepted = acceptedTokens(options.write === true);

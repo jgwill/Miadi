@@ -12,6 +12,14 @@ The old landing text treated this repository as a sunset/donor archive. That was
 - Package index: [`packages/llms.txt`](./packages/llms.txt).
 - Package work area: [`packages/`](./packages/).
 - RISE/RISPEC notes: package-local `rispecs/` folders.
+- Security reporting: [`SECURITY.md`](./SECURITY.md).
+- Deployment and access changes: [`docs/security-deployment.md`](./docs/security-deployment.md).
+
+## Active platform and current work
+
+`app/` contains the web platform and APIs, including community identity, ceremonies, Chronicle views, and agent/session interfaces. `packages/` contains reusable workspace components; `runtime/` contains runtime integrations; `mcp_server/` provides local and HTTP tool transports. Their manifests, source, tests, and launch contracts establish current behavior.
+
+The [September 2026 security audit](https://github.com/jgwill/Miadi/issues/657) tracks public-repository exposure, application permissions, VPN/public ingress, and installation hardening. Source fixes still require deployment verification. [Documentation refresh #667](https://github.com/jgwill/Miadi/issues/667) tracks reconciliation of older guides and package indexes. The older sections of [`ROADMAP.md`](./ROADMAP.md) are historical planning, not a verified description of the current platform.
 
 When published through the docs site, the same shape should resolve as:
 

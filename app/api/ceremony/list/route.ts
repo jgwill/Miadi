@@ -12,7 +12,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { DirectionName, CeremonyType } from '@medicine-wheel/ontology-core';
 import { episodeOf, closingOf } from '@medicine-wheel/client';
 import { wheel } from '@/lib/wheel';
-import { identityOf, requireReader, wheelFailure } from '@/lib/identity';
+import { identityOf, requireIdentity, wheelFailure } from '@/lib/identity';
+import { canReadCeremony } from '@/lib/ceremony-access';
 import { writeCeremonyNote } from '@/lib/chronicle-vessel';
 
 export const runtime = 'nodejs';
@@ -31,8 +32,8 @@ const EPISODE_PATH = /^\d{4}-\d{2}-\d{2}-episode-\d{3,}-[a-z0-9-]+$/;
 //   ?limit=20|all            — default 50
 
 export async function GET(request: NextRequest) {
-  const denied = await requireReader(request);
-  if (denied) return denied;
+  const gate = await requireIdentity(request);
+  if (gate.response) return gate.response;
   try {
     const { searchParams } = new URL(request.url);
     const direction = searchParams.get('direction') as DirectionName | null;
@@ -47,6 +48,7 @@ export async function GET(request: NextRequest) {
     if (id) {
       const ceremony = await wheel().ceremonies.get(id);
       if (!ceremony) return NextResponse.json({ error: `Ceremony '${id}' not found` }, { status: 404 });
+      if (!(await canReadCeremony(gate.identity, ceremony))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       return NextResponse.json({ ceremony, episode: episodeOf(ceremony), closes: closingOf(ceremony) });
     }
     if (direction && !VALID_DIRECTIONS.includes(direction)) {
@@ -68,11 +70,15 @@ export async function GET(request: NextRequest) {
       limit,
     });
 
+    const visible = await Promise.all(page.items.map(async ceremony =>
+      await canReadCeremony(gate.identity, ceremony) ? ceremony : null));
+    const ceremonies = visible.filter((ceremony): ceremony is NonNullable<typeof ceremony> => ceremony !== null);
+    const privileged = Boolean(gate.identity.system) || gate.identity.person.role === 'admin';
     return NextResponse.json({
-      ceremonies: page.items,
-      count: page.count,
-      ...(page.total !== undefined ? { total: page.total } : {}),
-      ...(page.matched !== undefined ? { matched: page.matched } : {}),
+      ceremonies,
+      count: ceremonies.length,
+      ...(privileged && page.total !== undefined ? { total: page.total } : {}),
+      ...(privileged && page.matched !== undefined ? { matched: page.matched } : {}),
       truncated: page.truncated,
       store: 'chronicle-wheel',
       ...(page.provider ? { provider: page.provider } : {}),

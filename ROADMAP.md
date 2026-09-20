@@ -1,10 +1,20 @@
-# Narrative Group Database Roadmap
-**STATUS**: Way outdated and does not correspond to what we are doing, needs cleanup and reorganization.
+# Miadi Roadmap
+
+## Current security and documentation work — September 2026
+
+- [Security audit and remediation #657](https://github.com/jgwill/Miadi/issues/657): public-source exposure, authorization, VPN/public access, tool transports, publication boundaries, dependencies, and secure installation.
+- [Documentation refresh #667](https://github.com/jgwill/Miadi/issues/667): reconcile the active `app/`, `packages/`, and runtime contracts against source and tests.
+
+See [deployment notes](docs/security-deployment.md) for the immediate security changes and remaining rollout work. Issue status and validation receipts establish what is complete.
+
+## Historical Narrative Group Database roadmap
+
+The remainder is preserved historical planning. Its version numbers, dates, checkboxes, paths, and architecture claims have not been revalidated against the current platform.
 
 
 This document outlines the development roadmap for the Narrative Group Database project, highlighting planned features, improvements, and strategic direction.
 
-## 🚀 Current Version: 0.4.1
+## 🚀 Historical Version: 0.4.1
 
 **Major Additions in 0.4.1** (STC Bot Monitoring):
 - ✅ **STC Bot Webhook Handlers**: @stcgoal, @stcissue, @stcmastery detection and processing

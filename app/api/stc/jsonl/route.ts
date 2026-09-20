@@ -10,6 +10,7 @@ import path from 'path';
 import { resolveWorkspace } from '@/lib/stc/workspace-resolver';
 import { autoCommitChartChanges, isAutoCommitEnabled } from '@/lib/stc/chart-manager';
 import { trace } from '@/lib/tracer';
+import { chartFilePath } from '@/lib/stc/chart-files';
 
 function getCoaiaDir(workspacePath: string): string {
   return path.join(workspacePath, '.coaia');
@@ -39,7 +40,8 @@ export async function GET(request: NextRequest) {
 
     // If specific file requested, return its content
     if (chartFile) {
-      const filePath = path.join(coaiaDir, chartFile);
+      const filePath = chartFilePath(resolved.workspace.localPath, chartFile);
+      if (!filePath) return NextResponse.json({ error: 'Invalid chart file' }, { status: 400 });
       if (!fs.existsSync(filePath)) {
         return NextResponse.json({ error: 'File not found' }, { status: 404 });
       }
@@ -49,10 +51,10 @@ export async function GET(request: NextRequest) {
 
     // Otherwise list all JSONL files with their content
     const files = fs.readdirSync(coaiaDir).filter(f => f.endsWith('.jsonl'));
-    const result = files.map(file => ({
-      file,
-      content: fs.readFileSync(path.join(coaiaDir, file), 'utf-8'),
-    }));
+    const result = files.flatMap(file => {
+      const filePath = chartFilePath(resolved.workspace.localPath, file);
+      return filePath ? [{ file, content: fs.readFileSync(filePath, 'utf-8') }] : [];
+    });
 
     return NextResponse.json({ success: true, files: result });
   } catch (error) {
@@ -67,7 +69,7 @@ export async function PUT(request: NextRequest) {
     const body = await request.json();
     const { repository, file, content, commitMessage } = body;
 
-    if (!repository || !file || !content) {
+    if (typeof repository !== 'string' || !repository || typeof file !== 'string' || !file || typeof content !== 'string' || !content) {
       return NextResponse.json({ error: 'Missing repository, file, or content' }, { status: 400 });
     }
 
@@ -81,7 +83,8 @@ export async function PUT(request: NextRequest) {
       fs.mkdirSync(coaiaDir, { recursive: true });
     }
 
-    const filePath = path.join(coaiaDir, file);
+    const filePath = chartFilePath(resolved.workspace.localPath, file);
+    if (!filePath) return NextResponse.json({ error: 'Invalid chart file' }, { status: 400 });
 
     // Sanitize: strip empty-observation entity lines before writing
     const sanitized = content
@@ -104,7 +107,9 @@ export async function PUT(request: NextRequest) {
       })
       .join('\n') + '\n';
 
-    fs.writeFileSync(filePath, sanitized);
+    // Refuse a last-moment symlink at the destination as well. #657
+    const fd = fs.openSync(filePath, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_TRUNC | fs.constants.O_NOFOLLOW, 0o600);
+    try { fs.writeFileSync(fd, sanitized); } finally { fs.closeSync(fd); }
 
     // Auto-commit if enabled
     const shouldCommit = isAutoCommitEnabled(repository);
