@@ -1,8 +1,45 @@
 # `@miadi/honcho-provider` — one provider, one client for Honcho memory
 
-Status: design document (envisioning). No code in this file.
+Status: **superseded in its projection half — 2026-09-20, William's word.**
+`feat/honcho-memory-integration` never matured and is discarded. What follows is
+kept for the recall design and for the drift it documents; read §0 first.
+
+Original framing: design document (envisioning). No code in this file.
 Motivating work: branch `feat/honcho-memory-integration`, PR `jgwill/Miadi#502`,
 collision issue `jgwill/Miadi#501`.
+
+---
+
+## 0. What changed on 2026-09-20
+
+`@medicine-wheel/honcho` and **the river** landed on the medicine-wheel branch
+`claude/medicine-wheel-mia-honcho-tsko1s`. A wheel started with `HONCHO_URL` set
+projects every stored beat, ceremony and diary entry into Honcho as it is
+written, in the background, with no caller in the loop.
+
+**Miadi already writes through that route.** `lib/wheel.ts` opens
+`@medicine-wheel/client`; `app/api/ceremony/list/route.ts` calls
+`wheel().ceremonies.create(...)`, which is `POST /api/ceremonies` on the
+chronicle wheel — the route the river hangs off. Verified on 2026-09-19 by
+creating a ceremony through that same client: it arrived in Honcho carrying
+`source: miadi:/api/ceremony/list`, its participants seated as peers, its
+`episode_path` on the message.
+
+So **the projection half of this document needs no Miadi code.** Sections 1–2's
+premise — six places each carrying their own copy of Honcho knowledge, `toPeerId`
+in two files, the chronicle registration shape in three and already disagreeing
+about `_incoming-episode-083-osc` — describes the discarded branch. That drift
+goes with it.
+
+One correction to the record while it is being read: the medicine-wheel package
+claimed the published `@honcho-ai/sdk` speaks `/v2` and a 3.x server 404s it.
+That was wrong. Checked against the deployed 3.0.11: SDK 2.2.0 and 2.5.0 both
+call `/v3`, and a live `peer.chat` answers. Nothing here was blocked by the SDK.
+
+**What is still open** is the recall half: Miadi's own rooms asking Honcho a
+question. That is a much smaller surface than this document designs, and it waits
+on `@medicine-wheel/honcho` reaching npm — the package is in the suite's release
+set but has never been published.
 
 ---
 
