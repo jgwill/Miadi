@@ -82,7 +82,10 @@ export const DEFAULT_THEME: EpisodeUITheme = {
   card: "#15181d",
   text: "#e8e6e1",
   textDim: "#b3afa6",
-  muted: "#7d7a72",
+  // 5.03:1 on the card, 5.42:1 on the background. #7d7a72 read at 4.48/4.15
+  // and failed AA for the 10.5px meta text and the guidance filename that use
+  // it — measured 2026-09-20 while checking gmtermux's dimming (gmtermux#86).
+  muted: "#8b8880",
   accent: "#ffd700",
   border: "#2a2e35",
   success: "#5ac37d",

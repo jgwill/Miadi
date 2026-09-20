@@ -87,6 +87,28 @@ test("the helpers a host renders with", () => {
   assert.ok(Object.keys(vars).every((key) => key.startsWith("--episode-")))
 })
 
+/**
+ * Dimming is how this package says "this file is guidance, not content", and it
+ * is the one place a theme can quietly go unreadable. `--episode-muted` carries
+ * the 10.5px meta line and the guidance filename, so it is held to the 4.5:1
+ * body-text floor against both surfaces it is drawn on.
+ */
+test("every muted value stays readable on both backgrounds", () => {
+  const lin = (c) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : Math.pow((c / 255 + 0.055) / 1.055, 2.4))
+  const L = (hex) => {
+    const n = Number.parseInt(hex.slice(1), 16)
+    return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255)
+  }
+  const ratio = (a, b) => (Math.max(L(a), L(b)) + 0.05) / (Math.min(L(a), L(b)) + 0.05)
+
+  for (const surface of [DEFAULT_THEME.background, DEFAULT_THEME.card]) {
+    for (const key of ["muted", "textDim", "text", "accent", "warning", "success"]) {
+      const r = ratio(DEFAULT_THEME[key], surface)
+      assert.ok(r >= 4.5, `${key} (${DEFAULT_THEME[key]}) is ${r.toFixed(2)}:1 on ${surface}, under the 4.5 floor`)
+    }
+  }
+})
+
 test("the stylesheet ships and keeps phone-sized touch targets", () => {
   const css = readFileSync(path.join(srcDir, "episode-ui.css"), "utf8")
   assert.ok(css.includes("min-height: 44px"), "touch targets smaller than 44px on a phone")
