@@ -1,4 +1,4 @@
-import { cellAt } from './notation.js'
+import { cellAt, isBeadKind } from './notation.js'
 import type { Belt } from './types.js'
 
 export interface BeltProblem {
@@ -12,23 +12,50 @@ export interface BeltValidation {
 }
 
 /**
- * Structural checks only: that the field is the size it claims, that every
- * anchor is on it, and that ids are unique.
+ * Structural checks only: that the field is a field, that every anchor is on
+ * it, and that ids are unique.
  *
- * Nothing here judges whether a belt is *right* — whether its category suits its
- * story, whether a reading is apt, whether the weave means what it says. Those
- * are not decidable by a validator, and a validator that pretended otherwise
- * would be making the authoring decisions it is meant to leave alone.
+ * This runs on belts nobody constructed through this package's own helpers —
+ * deserialized from a store, hand-authored, arrived over a wire. So it cannot
+ * assume `blankNotation` guarded the dimensions, and it checks them itself. An
+ * earlier version compared `cells.length` against `rows * columns` alone, which
+ * accepted a `-2 x -3` field carrying six beads.
+ *
+ * Nothing here judges whether a belt is *right* — whether its category suits
+ * its story, whether a reading is apt, whether the weave means what it says.
+ * Those are not decidable by a validator, and one that pretended otherwise
+ * would be making the authoring decisions it exists to leave alone.
  */
 export function validateBelt(belt: Belt): BeltValidation {
   const problems: BeltProblem[] = []
   const { notation } = belt
 
-  const expected = notation.rows * notation.columns
-  if (notation.cells.length !== expected) {
+  const dimensionsOk =
+    Number.isInteger(notation.rows) &&
+    Number.isInteger(notation.columns) &&
+    notation.rows >= 1 &&
+    notation.columns >= 1
+
+  if (!dimensionsOk) {
     problems.push({
-      path: 'notation.cells',
-      message: `field is ${notation.rows} x ${notation.columns} (${expected} beads) but carries ${notation.cells.length}`,
+      path: 'notation',
+      message: `a field needs whole positive dimensions, got ${notation.rows} x ${notation.columns}`,
+    })
+  } else {
+    const expected = notation.rows * notation.columns
+    if (notation.cells.length !== expected) {
+      problems.push({
+        path: 'notation.cells',
+        message: `field is ${notation.rows} x ${notation.columns} (${expected} beads) but carries ${notation.cells.length}`,
+      })
+    }
+  }
+
+  const strange = notation.cells.findIndex((bead) => !isBeadKind(bead))
+  if (strange >= 0) {
+    problems.push({
+      path: `notation.cells[${strange}]`,
+      message: `a bead is "W" or "P", got ${JSON.stringify(notation.cells[strange])}`,
     })
   }
 
@@ -39,10 +66,10 @@ export function validateBelt(belt: Belt): BeltValidation {
     }
     seen.add(anchor.id)
 
-    if (cellAt(notation, anchor.row, anchor.col) === undefined) {
+    if (dimensionsOk && cellAt(notation, anchor.row, anchor.col) === undefined) {
       problems.push({
         path: `anchors[${index}]`,
-        message: `anchor "${anchor.id}" sits at (${anchor.row},${anchor.col}), off a ${notation.rows} x ${notation.columns} field`,
+        message: `anchor "${anchor.id}" sits at (${anchor.row},${anchor.col}), which is not a position on a ${notation.rows} x ${notation.columns} field`,
       })
     }
   })

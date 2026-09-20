@@ -76,6 +76,16 @@ export interface StoryGraphProps {
    * field would assert an order the field does not have.
    */
   spine?: boolean
+  /**
+   * Draw only the beats around the view (default true).
+   *
+   * The window is counted in node indices, which on a line is about a screen's
+   * worth. A layout that stacks its nodes in rows puts far more of them inside
+   * the same horizontal span, and the window then covers a couple of columns
+   * and leaves the rest of the field blank on the first paint. A host drawing
+   * such a layout turns this off and accepts the whole of it.
+   */
+  windowed?: boolean
 }
 
 const AXES = [
@@ -115,6 +125,7 @@ export function StoryGraph({
   layout: layoutProp,
   regionLabel,
   spine = true,
+  windowed = true,
 }: StoryGraphProps): React.ReactElement {
   const resolved = React.useMemo(
     () => ({ ...(cards ? CARD_DEFAULTS : {}), ...options }),
@@ -356,7 +367,8 @@ export function StoryGraph({
 
   const { centerY, width, height } = layout
   const drawnIndices = new Set<number>()
-  for (let index = range[0]; index <= range[1]; index += 1) drawnIndices.add(index)
+  if (!windowed) for (let index = 0; index < layout.nodes.length; index += 1) drawnIndices.add(index)
+  else for (let index = range[0]; index <= range[1]; index += 1) drawnIndices.add(index)
   if (!measured) for (let index = 0; index <= Math.min(WINDOW_GUESS, layout.nodes.length - 1); index += 1) drawnIndices.add(index)
   if (heldBeat) {
     const held = layout.nodes.findIndex((node) => node.id === heldBeat)

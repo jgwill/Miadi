@@ -147,7 +147,7 @@ test('a belt validates when every anchor is on the field', () => {
 test('an anchor off the field is reported with its coordinates', () => {
   const result = validateBelt(belt([anchor('a1', 9, 9)]))
   assert.equal(result.ok, false)
-  assert.match(result.problems[0].message, /\(9,9\), off a 3 x 4 field/)
+  assert.match(result.problems[0].message, /\(9,9\), which is not a position on a 3 x 4 field/)
 })
 
 test('duplicate ids and doubly occupied positions are both reported', () => {
@@ -165,4 +165,57 @@ test('a field that lies about its own size is reported', () => {
   const result = validateBelt(belt([], notation))
   assert.equal(result.ok, false)
   assert.match(result.problems[0].message, /12 beads.*carries 2/)
+})
+
+test('a fractional coordinate is off the field, not near it', () => {
+  // Without the whole-number check the index arithmetic lands somewhere real:
+  // (1.5,0) on a four-column field reads (1,2), and every caller inherits it.
+  const notation = blankNotation(3, 4)
+  assert.equal(cellAt(notation, 1.5, 0), undefined)
+  assert.throws(() => setCell(notation, 1.5, 0, 'P'), RangeError)
+
+  const result = validateBelt(belt([anchor('a1', 1.5, 0)], notation))
+  assert.equal(result.ok, false)
+  assert.match(result.problems[0].message, /not a position on/)
+})
+
+test('a field with impossible dimensions is refused', () => {
+  // -2 x -3 is 6, so a cell-count check alone called this well formed.
+  const negative = validateBelt(belt([], { rows: -2, columns: -3, cells: new Array(6).fill('W') }))
+  assert.equal(negative.ok, false)
+  assert.match(negative.problems[0].message, /whole positive dimensions/)
+
+  assert.equal(validateBelt(belt([], { rows: 0, columns: 0, cells: [] })).ok, false)
+  assert.equal(validateBelt(belt([], { rows: 1.5, columns: 2, cells: ['W', 'W', 'W'] })).ok, false)
+})
+
+test('a bead that is not a bead is refused, on the field and at the setter', () => {
+  const result = validateBelt(belt([], { rows: 1, columns: 2, cells: ['X', 'purple'] }))
+  assert.equal(result.ok, false)
+  assert.match(result.problems[0].message, /a bead is "W" or "P"/)
+  assert.throws(() => setCell(blankNotation(2, 2), 0, 0, 'purple'), TypeError)
+})
+
+test('a note does not outlive the status it explained', () => {
+  const challenged = callUnderReview(openCommitment(['Elara']), 'the 2026 dispute')
+  const renewed = polishTheChain(challenged, '2026-09-20T00:00:00.000Z')
+  assert.equal(renewed.note, undefined, 'a renewed bond does not still carry the dispute')
+  assert.equal(restToActive(renewed).note, undefined)
+
+  const again = callUnderReview(renewed)
+  assert.equal(again.note, undefined, 'a fresh challenge with no reason states no reason')
+})
+
+test('a repeated position in the order list is read once', () => {
+  const a = anchor('a1', 0, 0, { HOST: 'h', GUEST: 'g' })
+  assert.deepEqual(readingsOf(a, ['HOST', 'HOST', 'GUEST']), [
+    { perspectiveId: 'HOST', reading: 'h' },
+    { perspectiveId: 'GUEST', reading: 'g' },
+  ])
+})
+
+test('a belt with no category is valid, because nobody has chosen one', () => {
+  const { category, ...noCategory } = belt([anchor('a1', 0, 0)])
+  void category
+  assert.equal(validateBelt(noCategory).ok, true)
 })

@@ -14,7 +14,7 @@ A **peer** narrative engine, not a view of another one. It has no dependencies,
 and it imports no other narrative schema — deliberately. The moment this package
 knows what a `Storyform` is, the belt has been absorbed into the model it was
 meant to stand beside. Crossing between the two is the entire job of
-[`@miadi/ncp-wampum-bridge`](../ncp-wampum-bridge), which is the only package
+[`@miadi/ncp-wampum-bridge`](https://github.com/jgwill/Miadi/tree/main/packages/ncp-wampum-bridge), which is the only package
 that knows both.
 
 ## What it holds that a linear story model does not
@@ -23,7 +23,7 @@ that knows both.
 |---|---|
 | **Position instead of order** | An anchor sits at `(row, col)`. `anchorsInFieldOrder` offers a reading order because a screen needs one — it is not *the* order, and a caller that treats it as a sequence has put the line back. |
 | **Several readings, none promoted** | `NarrativeAnchor.readings` maps a perspective id to what that position says. There is no `canonical` field, on purpose: adding one would collapse the plurality the type exists to hold. |
-| **A bond that lapses** | `CommitmentLog` moves `active → under_review → renewed_bond` and settles back to `active`. `renewed_bond` is not terminal. A record that stays true only by being re-affirmed has no equivalent in a store where everything is true until edited. |
+| **A bond that must be re-affirmed** | `CommitmentLog` moves `active → under_review → renewed_bond` and settles back to `active`. `renewed_bond` is not terminal. A record that stays true only by being re-affirmed has no equivalent in a store where everything is true until edited. The status is moved by the people who hold the bond — this package computes no expiry and has no lapsed state. |
 | **An open set of positions** | `createRegistry()` seeds `ELDER`, `HOST`, `GUEST`, `OBSERVER` and accepts any id after that. A work with no standing to fill `ELDER` registers its own positions instead. |
 
 ## A notation is authored, never derived

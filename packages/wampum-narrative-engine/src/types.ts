@@ -94,7 +94,13 @@ export interface Custodianship {
 export interface Belt {
   id: string
   title: string
-  category: BeltCategory
+  /**
+   * Optional on purpose. A category is a relational stance somebody takes, and
+   * it cannot be read off a story. Absent means nobody has chosen one yet —
+   * which is a truthful state, and better than a plausible value written into
+   * the field by a tool that had no way to know.
+   */
+  category?: BeltCategory
   notation: Notation
   anchors: NarrativeAnchor[]
   commitment?: CommitmentLog

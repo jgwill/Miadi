@@ -22,7 +22,10 @@ export function readingsOf(
   order?: readonly string[],
 ): Array<{ perspectiveId: string; reading: string }> {
   const readings = anchor.readings ?? {}
-  const ids = order ? order.filter((id) => id in readings) : Object.keys(readings)
+  // An order list naming the same position twice asks for one reading twice;
+  // returning it twice would double a voice purely because a caller repeated
+  // itself, which on a surface showing "four readings" is a miscount.
+  const ids = order ? [...new Set(order)].filter((id) => id in readings) : Object.keys(readings)
   return ids.flatMap((perspectiveId) => {
     const reading = readings[perspectiveId]
     return reading === undefined ? [] : [{ perspectiveId, reading }]

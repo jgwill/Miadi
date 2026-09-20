@@ -47,8 +47,8 @@
     "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm test"
   },
   "peerDependencies": {
-    "@miadi/ncp-story-studio": ">=0.8.0",
-    "@miadi/wampum-narrative-engine": ">=0.1.0"
+    "@miadi/ncp-story-studio": "^0.8.0",
+    "@miadi/wampum-narrative-engine": "^0.1.0"
   },
   "devDependencies": {
     "@miadi/ncp-story-studio": "workspace:^",

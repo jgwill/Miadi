@@ -5,7 +5,9 @@ import type { CommitmentLog } from './types.js'
  * signatories and records why it stopped counting.
  */
 export function callUnderReview(log: CommitmentLog, note?: string): CommitmentLog {
-  return { ...log, status: 'under_review', ...(note === undefined ? {} : { note }) }
+  const { note: previous, ...rest } = log
+  void previous
+  return { ...rest, status: 'under_review', ...(note === undefined ? {} : { note }) }
 }
 
 /**
@@ -13,12 +15,13 @@ export function callUnderReview(log: CommitmentLog, note?: string): CommitmentLo
  * the chain, and the name is kept because it says what the operation is: the
  * bond was always there, and it is being made bright again.
  */
-export function polishTheChain(log: CommitmentLog, at?: string): CommitmentLog {
-  return {
-    ...log,
-    status: 'renewed_bond',
-    last_affirmed: at ?? new Date().toISOString(),
-  }
+export function polishTheChain(log: CommitmentLog, at: string = new Date().toISOString()): CommitmentLog {
+  // `note` says why the status is what it is, so it does not outlive the status
+  // it explained. Carrying "the 2026 dispute" onto a renewed bond would make
+  // the log state the opposite of what happened.
+  const { note, ...rest } = log
+  void note
+  return { ...rest, status: 'renewed_bond', last_affirmed: at }
 }
 
 /**
@@ -27,7 +30,9 @@ export function polishTheChain(log: CommitmentLog, at?: string): CommitmentLog {
  * is due again. `last_affirmed` is kept so a consumer can say how long ago.
  */
 export function restToActive(log: CommitmentLog): CommitmentLog {
-  return { ...log, status: 'active' }
+  const { note, ...rest } = log
+  void note
+  return { ...rest, status: 'active' }
 }
 
 /** A fresh log for a bond nobody has challenged yet. */

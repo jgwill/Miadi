@@ -9,9 +9,9 @@ npm install @miadi/ncp-wampum-bridge
 ```
 
 Both engines are **peer dependencies** — the host supplies
-[`@miadi/ncp-story-studio`](../ncp-story-studio) and
-[`@miadi/wampum-narrative-engine`](../wampum-narrative-engine), so nobody ends up
-holding two copies of a model.
+[`@miadi/ncp-story-studio`](https://github.com/jgwill/Miadi/tree/main/packages/ncp-story-studio)
+and [`@miadi/wampum-narrative-engine`](https://github.com/jgwill/Miadi/tree/main/packages/wampum-narrative-engine),
+so nobody ends up holding two copies of a model.
 
 ## Why this package exists separately
 
@@ -43,9 +43,9 @@ into the other.
 | `authoring_required` | cannot be derived, and has to be written by a person |
 
 `needsAuthoring(report)` is the difference between *it worked* and *it is
-finished*. A belt whose notation and category were both defaulted is structurally
-valid and says nothing yet; a consumer that ignores this will present blank
-ground as though it were a weave.
+finished*. A belt with an unwoven field and no category is structurally valid
+and says nothing yet; a consumer that ignores this will present blank ground as
+though it were a weave.
 
 ## Usage
 
@@ -57,39 +57,64 @@ const { belt, crossing } = projectNarrative(narrative, { columns: 18 })
 // crossing.notes says the moments and overviews had nothing to receive them
 
 const layout = beltLayout(narrative, belt)
-// a GraphLayout the studio's own <StoryGraph layout={layout} spine={false} />
-// renders unchanged: same marks, same rings, same cards, different positions
 ```
+
+```tsx
+<StoryGraph
+  narrative={narrative}
+  layout={layout}
+  cards={false}      // a 300px card at a 200px column pitch overlaps its neighbour
+  spine={false}      // a sequence rule drawn through a field asserts an order it lacks
+  windowed={false}   // the window is counted in node indices, which is a column or two here
+  regionLabel={`Belt: ${belt.anchors.length} anchors on a ${belt.notation.rows} by ${belt.notation.columns} field.`}
+/>
+```
+
+Do **not** pass `onCenteredBeatChange` with a belt layout. See the tie note below.
 
 ## What `projectNarrative` will not do
 
-Row-major placement wrapped at `columns` puts every beat *somewhere* so the field
-can be looked at. It makes no claim that those positions mean anything. Meaning
-comes from a weave, and **a weave is authored** — no arrangement of events
-implies a pattern, so nothing here invents one. Pass `notation` when somebody has
-woven it; otherwise the field is blank and the report says who needs to act.
+Row-major placement puts every beat *somewhere* so the field can be looked at.
+It claims nothing about what those positions mean. Meaning comes from a weave,
+and **a weave is authored** — no arrangement of events implies a pattern, so
+nothing here invents one.
 
-The same holds for `category`. A belt's category is a relational stance, not a
-genre that can be read off a story's dynamics. Left out, `memory` stands in and
-the report names it as a placeholder rather than a finding.
+- **An authored `notation` governs the placement.** Its width is the width, and
+  its capacity is the limit. Beats that will not fit throw a `RangeError` rather
+  than being dropped or laid past the edge of somebody's field.
+- **No category is invented.** `Belt.category` is optional, and a belt nobody
+  chose a stance for simply has none. The report says one is wanted.
+- When the field's *shape* was sized to hold the beats rather than chosen, that
+  is itself reported as `authoring_required` on `notation.shape`.
 
-## `beltLayout` — two load-bearing details
+## `beltLayout` — three load-bearing details
 
 1. **Nodes come back sorted by ascending `x`.** `nearestNodeIndex` in the studio
    binary-searches that array, and a row-major field resets `x` on every row.
-   Row-major order would not throw; it would quietly scroll to the wrong beat and
-   window the wrong range.
-2. **There are no links.** A belt asserts no order between its anchors, so
-   connectors would draw the line back on top of the field. Render with
-   `spine={false}` for the same reason.
+   Row-major order would not throw; it would quietly scroll to the wrong beat.
+2. **Ids are unique in the result.** The studio keys React elements by node id
+   and resolves focus with `findIndex`, so a repeated id renders a second mark
+   that can never be reached. `beltLayoutWithReport` names the duplicates.
+3. **There are no links.** A belt asserts no order between its anchors.
+
+**What x-sorting does not fix:** every anchor in a column shares one `x`, so
+`nearestNodeIndex` resolves any query in that column to its topmost node.
+Centre-tracking is not meaningful on a belt — hence the warning about
+`onCenteredBeatChange` above.
+
+`beltLayoutWithReport` returns the layout plus `unanchoredAnchorIds`,
+`undrawnBeatIds` and `duplicateAnchorIds`, so a surface can say what it is not
+drawing instead of silently showing less than the story.
 
 ## API
 
 - `projectNarrative(narrative, options?) → { belt, crossing }`
-- `readBelt(belt) → { beats, crossing }` — `ReadBeat`, deliberately not a
-  `Storybeat`: the belt carries no appreciation, function or tones, and returning
-  that shape would invite saving it over a real one
+- `readBelt(belt) → { beats, crossing }` — `ReadBeat` is deliberately not a
+  `Storybeat`, and carries `title` rather than `summary`: the belt holds no
+  appreciation, function or tones, and calling an anchor's title a summary would
+  promote it into a field it was never written for
 - `beltLayout(narrative, belt, options?) → GraphLayout`
+- `beltLayoutWithReport(narrative, belt, options?) → BeltLayoutResult`
 - `notesOfKind(report, kind)`, `needsAuthoring(report)`
 - `DEFAULT_COLUMNS` (18)
 

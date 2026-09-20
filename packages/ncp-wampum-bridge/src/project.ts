@@ -1,25 +1,27 @@
 import { orderedBeats } from '@miadi/ncp-story-studio/schema'
 import type { Narrative } from '@miadi/ncp-story-studio/schema'
-import { blankNotation, isWoven } from '@miadi/wampum-narrative-engine'
+import { blankNotation, isWoven, notationCapacity } from '@miadi/wampum-narrative-engine'
 import type { Belt, BeltCategory, NarrativeAnchor, Notation } from '@miadi/wampum-narrative-engine'
 import type { CrossingNote, CrossingReport } from './crossing.js'
 
-/** Columns before the placement wraps to the next row. */
+/** Columns before the placement wraps, when no authored field says otherwise. */
 export const DEFAULT_COLUMNS = 18
 
 export interface ProjectOptions {
+  /** Ignored when `notation` is given: an authored field states its own width. */
   columns?: number
   id?: string
   title?: string
   /**
-   * The belt's relational stance. **Not derivable** from a narrative: a story's
-   * dynamics are binary tensions and a category is a kind of agreement. Left
-   * out, `memory` stands in and the crossing report says so.
+   * The belt's relational stance. **Not derivable** from a narrative. Left out,
+   * the belt simply has no category — which is truthful, where a plausible
+   * value written into the field by a tool that could not know would not be.
    */
   category?: BeltCategory
   /**
-   * An authored weave. Left out, the field is blank — a real state, not a
-   * placeholder, and the crossing report names it as needing a weaver.
+   * An authored weave. Left out, the field is blank at whatever size holds the
+   * beats — a real state, not a placeholder, and the report names it as wanting
+   * a weaver.
    */
   notation?: Notation
 }
@@ -37,19 +39,34 @@ function anchorTitle(summary: string | undefined, fallback: string): string {
 /**
  * Lay a narrative's beats out as anchors on a belt.
  *
- * Placement is row-major by sequence, wrapped at `columns`. That is a starting
- * arrangement and nothing more: it puts every beat somewhere so the field can be
- * looked at, and it makes no claim that these positions mean anything. Meaning
- * comes from a weave, and a weave is authored.
+ * Placement is row-major by sequence, wrapped at the field's width. That is a
+ * starting arrangement and nothing more: it puts every beat somewhere so the
+ * field can be looked at, and it claims nothing about what those positions
+ * mean. Meaning comes from a weave, and a weave is authored.
+ *
+ * **An authored `notation` governs the placement.** Its width is the width and
+ * its capacity is the limit, because the one path this design exists to protect
+ * is the one where a person has woven something — and a projection that laid
+ * beats past the edge of their field would break exactly there.
  */
 export function projectNarrative(narrative: Narrative, options: ProjectOptions = {}): ProjectResult {
-  const columns = options.columns ?? DEFAULT_COLUMNS
+  const beats = orderedBeats(narrative)
+  const authored = options.notation
+
+  const columns = authored?.columns ?? options.columns ?? DEFAULT_COLUMNS
   if (!Number.isInteger(columns) || columns < 1) {
     throw new RangeError(`columns must be a whole positive number, got ${String(columns)}`)
   }
 
-  const beats = orderedBeats(narrative)
-  const rows = Math.max(1, Math.ceil(beats.length / columns))
+  const notation = authored ?? blankNotation(Math.max(1, Math.ceil(beats.length / columns)), columns)
+
+  if (beats.length > notationCapacity(notation)) {
+    throw new RangeError(
+      `${beats.length} beats will not fit a ${notation.rows} x ${notation.columns} field ` +
+        `(${notationCapacity(notation)} positions). Weave a larger field, or project fewer beats — ` +
+        'dropping the remainder silently would lose them.',
+    )
+  }
 
   const anchors: NarrativeAnchor[] = beats.map((beat, index) => ({
     id: beat.id,
@@ -63,7 +80,6 @@ export function projectNarrative(narrative: Narrative, options: ProjectOptions =
     },
   }))
 
-  const notation = options.notation ?? blankNotation(rows, columns)
   const notes: CrossingNote[] = []
 
   if (beats.length > 0) {
@@ -71,7 +87,7 @@ export function projectNarrative(narrative: Narrative, options: ProjectOptions =
       kind: 'order_relaxed',
       subject: 'subtext.storybeats',
       count: beats.length,
-      message: `sequence 1-${beats.length} became position on a ${notation.rows} x ${notation.columns} field; coordinate order is offered, not imposed`,
+      message: `sequence 1-${beats.length} became position on a ${notation.rows} x ${notation.columns} field; coordinate order is offered, not imposed, and the original sequence is kept as annotation`,
     })
   }
 
@@ -83,11 +99,19 @@ export function projectNarrative(narrative: Narrative, options: ProjectOptions =
     })
   }
 
+  if (!authored) {
+    notes.push({
+      kind: 'authoring_required',
+      subject: 'notation.shape',
+      message: `the field was sized ${notation.rows} x ${notation.columns} to hold the beats, which is an arrangement of convenience rather than a shape anybody chose`,
+    })
+  }
+
   if (options.category === undefined) {
     notes.push({
       kind: 'authoring_required',
       subject: 'category',
-      message: "a belt's category is a relational stance and was not derived; \"memory\" stands in until it is authored",
+      message: "a belt's category is a relational stance and was not derived; this belt has none until somebody chooses one",
     })
   }
 
@@ -141,9 +165,9 @@ export function projectNarrative(narrative: Narrative, options: ProjectOptions =
   const belt: Belt = {
     id: options.id ?? `${narrative.id}-belt`,
     title: options.title ?? narrative.title,
-    category: options.category ?? 'memory',
     notation,
     anchors,
+    ...(options.category === undefined ? {} : { category: options.category }),
   }
 
   return { belt, crossing: { direction: 'narrative_to_belt', notes } }
