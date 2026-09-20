@@ -29,6 +29,8 @@ Packages are shared contracts, not app utilities. Breaking a type or export here
 | `voice-mcp` | npm | MCP server: play, find, publish and mint episode-bound voice from an agent's tool loop |
 | `recording` | npm | Capture core abstracted from gmtermux — take lifecycle over a pluggable driver, one TLID rule, provenance sidecars |
 | `recording-client` | npm | HTTP access to a recording service — canonical `/api/recordings` envelope + gmtermux pixel dialect, dep-free fetch client |
+| `episode-vessel` | npm | The file law of an episode folder — contained bounded listing, revision-guarded atomic text write, ceremony notes and ceremony file attachments, role→capability map. No HTTP, no React |
+| `episode-ui` | npm | Host-driven React over `episode-vessel`: file browser, viewer, conflict-aware editor, ceremony notes and attachments. Fetches nothing, holds no URL or token |
 | `miadi` | Python | Python package (see `pyproject.toml`) |
 
 ## Key Decisions
@@ -118,6 +120,7 @@ schema package never imports an enumerator; the enumerator never imports the app
 |---------|-----|
 | App-specific logic in a package | Move to `app/` or `lib/` |
 | Opening a new package for the chronicle→book edge | Four owners already exist — see the table above; pick the half, not a new package |
+| Re-implementing episode-folder containment or a vessel text write | `@miadi/episode-vessel` owns it. Three copies survive (`app/chronicle/lib/episodeRoom.ts`, `storyShelf.ts`, `episode-capture/src/paths.ts`) and are to be retired onto it, not joined |
 | A package walking the filesystem *and* shaping the read-model | Schema shapes what it is handed; `inquiry-weave` does the walking |
 | Mutating public exports without checking consumers | `grep` for all usages first |
 | Masked package scopes like `@******/hooks-core` | Read the sibling manifest and use `@miadi/hooks-core` |
