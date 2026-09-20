@@ -18,12 +18,21 @@ cannot.
 | figure | the claim it makes |
 |---|---|
 | The belt | a storyform is a sequence, a belt is a field, and `crossing_report` is the visible residue of moving between them |
+| Two eyes | what each tradition holds that the other does not, and what both hold — drawn as two overlapping eyes, never as concentric rings |
+| What becomes sayable | six traditions the present schema cannot hold without deforming them, and the capability each one needs |
 | The sound | the four beats of *Echoes of the Past* already carry a rising arc, in the studio's own tone colours |
 | The sign, not the gate | where the protocol's authority ends and the community's begins |
 | The candidate | one turn of the runtime: three futures scored, one written, two kept |
 
 Nothing in the drawings is invented: the tone hexes are `TONE_COLORS` from the package, the beats
 are the real fixture, the bridge contract is from `rispecs/wampum-narrative-engine/`.
+
+## On the form
+
+Concentric circles were considered and rejected. Concentric means containment: an outer ring
+encloses an inner one, and whichever sits inside reads as the lesser. The specs are explicit that
+the belt is NCP's **second eye, not its replacement** (*Etuaptmumk*), so the figure is two
+overlapping eyes with a shared field — neither one closing for the other.
 
 ## The seven decisions
 
