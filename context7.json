@@ -4,6 +4,7 @@
   "description": "AI Narrative Companionship for Software Development Life Cycle (SDLC) eco-system",
   "excludeFolders": [
     "archive",
+    "scripts/archives",
     "archived",
     "old",
     "docs/old",
