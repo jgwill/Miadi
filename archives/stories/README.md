@@ -1,0 +1,3 @@
+this is for archived stuff that were at the $root/stories that dont belong there and probably not in this repo... maybe it will be a transition to other locations or just a place where the'll get deleted later...
+
+
