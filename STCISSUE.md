@@ -4487,3 +4487,180 @@ Guillaume drafted observations and intent on 2026-09-17 under `rispecs/medicine-
 |---|---|---|
 | `types/ceremony.ts` (Miadi) | `Ceremony
 
+
+## issue #651 - One file law for an episode vessel: @miadi/episode-vessel and @miadi/episode-ui, read and written the same way by a phone and by the web
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-20T00:38:40Z
+- **Link**: https://github.com/jgwill/Miadi/issues/651
+
+### Current Reality
+## Context
+
+The file law of an episode vessel — what a folder contains, what may be read,
+what may be written and how a write is guarded — is written twice, in two
+languages, in two repositories, and agrees with itself only by hand.
+
+- `miadisabelle/gmtermux:web/pixel/episodes/store.js` is 426 lines and is the
+  only complete implementation: bounded walk (`MAX_DEPTH 3`, `MAX_FILES 120`,
+  lines 20-21), symlink refusal (187, 238), realpath containment (240), sha256
+  revision guard with atomi
+
+
+## issue #652 - The /v viewer runs a vessel's HTML with the reader's own authority
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-20T00:38:46Z
+- **Link**: https://github.com/jgwill/Miadi/issues/652
+
+### Current Reality
+Found while measuring the episode room for jgwill/Miadi#651. It is pre-existing
+and unrelated to that work, and it is filed separately rather than fixed inside
+it.
+
+## Context
+
+`/v` renders an HTML file from a view root in an iframe with
+`sandbox="… allow-same-origin allow-scripts …"` and `src` pointing at
+same-origin `/v/asset/...` (`app/v/viewer.tsx:50-56`). `allow-same-origin`
+together with `allow-scripts`, on a document served from the app's own origin,
+leaves the document with the origi
+
+
+## issue #653 - The episode room opens its files: a listing, a reader and a revision-guarded writer, with the capability that decides who gets each
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-20T00:38:53Z
+- **Link**: https://github.com/jgwill/Miadi/issues/653
+
+### Current Reality
+Child of jgwill/Miadi#583, which already carries the document route as an action
+step. This issue is the rest of the room: the write path and the capability that
+decides who gets it.
+
+## Context
+
+Guillaume opened
+`/chronicle/2026-09-17-episode-349-miadi-conducts-a-ceremony-its-circle-can-enter`
+on 2026-09-18 and said: *"nothing enables us to navigate, open, edit (obviously
+if admin or a role that enables us to do that)."*
+
+The first thing measured is that **the reading half already works, at ano
+
+
+## issue #654 - A talking circle holds the files it was held about
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-20T00:38:59Z
+- **Link**: https://github.com/jgwill/Miadi/issues/654
+
+### Current Reality
+## Context
+
+A talking circle is held about something, and nothing records what.
+
+Measured against the live wheel on 2026-09-19
+(`GET http://127.0.0.1:8040/api/ceremonies?limit=500`): **9 records carry
+`episode_path` for ep349 — 5 `talking_circle` and 4 `closing`**. A tenth, the
+opening `603bfaa1-958d-42a1-bbdf-a25fc2cfdaae`, has a folder in the vessel but no
+`episode_path` on its record (jgwill/Miadi#648 counts the same ten). Of those,
+**3** have a `ceremonies/<id>/notes.md` on disk.
+
+In the s
+
+
+## issue #652 - The /v viewer runs a vessel's HTML with the reader's own authority
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-20T00:39:05Z
+- **Link**: https://github.com/jgwill/Miadi/issues/652
+
+### Current Reality
+Found while measuring the episode room for jgwill/Miadi#651. It is pre-existing
+and unrelated to that work, and it is filed separately rather than fixed inside
+it.
+
+## Context
+
+`/v` renders an HTML file from a view root in an iframe with
+`sandbox="… allow-same-origin allow-scripts …"` and `src` pointing at
+same-origin `/v/asset/...` (`app/v/viewer.tsx:50-56`). `allow-same-origin`
+together with `allow-scripts`, on a document served from the app's own origin,
+leaves the document with the origi
+
+
+## issue #651 - One file law for an episode vessel: @miadi/episode-vessel and @miadi/episode-ui, read and written the same way by a phone and by the web
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-20T00:39:20Z
+- **Link**: https://github.com/jgwill/Miadi/issues/651
+
+### Current Reality
+## Context
+
+The file law of an episode vessel — what a folder contains, what may be read,
+what may be written and how a write is guarded — is written twice, in two
+languages, in two repositories, and agrees with itself only by hand.
+
+- `miadisabelle/gmtermux:web/pixel/episodes/store.js` is 426 lines and is the
+  only complete implementation: bounded walk (`MAX_DEPTH 3`, `MAX_FILES 120`,
+  lines 20-21), symlink refusal (187, 238), realpath containment (240), sha256
+  revision guard with atomi
+
+
+## issue #655 - repo has too many token >1,800,000 for context7
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-20T19:14:20Z
+- **Link**: https://github.com/jgwill/Miadi/issues/655
+
+### Current Reality
+I will cleanup bunch of stuff that should not be where it is
+
+
+## issue #655 - repo has too many  >1,872,007 tokens for context7
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-20T19:15:46Z
+- **Link**: https://github.com/jgwill/Miadi/issues/655
+
+### Current Reality
+I will cleanup bunch of stuff that should not be where it is
+
+
+## issue #656 - Adequate Repo for being Public
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-09-20T19:19:22Z
+- **Link**: https://github.com/jgwill/Miadi/issues/656
+
+### Current Reality
+This issue will associate with actions that will make this repo acceptable to be achanged to public and own what it is to build in public...
+
