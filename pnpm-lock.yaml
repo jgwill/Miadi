@@ -120,14 +120,20 @@ importers:
         specifier: workspace:*
         version: link:packages/musical-composition-to-episode
       '@miadi/ncp-story-studio':
-        specifier: ^0.7.6
-        version: 0.7.6(@neondatabase/serverless@1.0.2)(react@19.2.8)
+        specifier: ^0.8.0
+        version: 0.8.0(@neondatabase/serverless@1.0.2)(react@19.2.8)
+      '@miadi/ncp-wampum-bridge':
+        specifier: ^0.1.0
+        version: 0.1.0(@miadi/ncp-story-studio@0.8.0(@neondatabase/serverless@1.0.2)(react@19.2.8))(@miadi/wampum-narrative-engine@0.1.0)
       '@miadi/tide':
         specifier: workspace:*
         version: link:packages/tide
       '@miadi/tide-contract':
         specifier: workspace:*
         version: link:packages/tide-contract
+      '@miadi/wampum-narrative-engine':
+        specifier: ^0.1.0
+        version: 0.1.0
       '@modelcontextprotocol/sdk':
         specifier: ^1.25.1
         version: 1.30.0(@cfworker/json-schema@4.1.1)(supports-color@5.5.0)(zod@4.6.5)
@@ -2991,8 +2997,8 @@ packages:
     resolution: {integrity: sha512-IRgDXSWuwzFKQk4gwVNZGEGFy9xGuz+MKOV4ji3ZLQ6ckQMpdSibyJ12cswT1UC0gwaoDwUh8gMsZEO8GEiLAA==}
     hasBin: true
 
-  '@miadi/ncp-story-studio@0.7.6':
-    resolution: {integrity: sha512-kh10RHwWXeXkU/T0qh593LVSOjiFKqcr2H7+ZoAhsrbxmqMSdgndz5G60HSHPjW/RJ3iDXjLYnlVVf3p1hBb1w==}
+  '@miadi/ncp-story-studio@0.8.0':
+    resolution: {integrity: sha512-0K3b2yCmzJCN8I1qWpDaP7IJjdVw9k9EPK/Ifi/gkDxWWAl2f+HG7Hhj9VD/28Y+vcK0SSnqy8PeII4CGLxF9A==}
     engines: {node: '>=20'}
     peerDependencies:
       '@neondatabase/serverless': '>=0.9'
@@ -3003,6 +3009,13 @@ packages:
       react:
         optional: true
 
+  '@miadi/ncp-wampum-bridge@0.1.0':
+    resolution: {integrity: sha512-mwYp/58MceqTnMvjvHXvOSm/xuiUqpIcwVxMijzOxNEZGw1LJgKTr+oo4/mLGtE8hEMuUndM2l23T+uH7HyQUg==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      '@miadi/ncp-story-studio': ^0.8.0
+      '@miadi/wampum-narrative-engine': ^0.1.0
+
   '@miadi/tide-contract@0.3.0':
     resolution: {integrity: sha512-WtBfNaxrfXCKq+Do/XbsE8ZVbh8FL8MOJ0wpuMsMEBHz1dxXheRyz6vanN7fng7l7caZst3yBl1/Ym/uq3mITw==}
 
@@ -3010,6 +3023,10 @@ packages:
     resolution: {integrity: sha512-NCBF/tArVgLec3wFGapdrcjz4//sl88IKe7tC5IiujKNQPMKmOZF9t2kTEbkjmbCc6fpvgAFUwX8vDKVL+QltA==}
     engines: {node: '>=18.17'}
     hasBin: true
+
+  '@miadi/wampum-narrative-engine@0.1.0':
+    resolution: {integrity: sha512-2lNysqhuy3yHWhM9aod/+ioSowxHdy5yGIGsZX0ugLtDs5hgb7l0Nbet+0SPUiuN4EvQJu7SZDJrzqcxbjwWlg==}
+    engines: {node: '>=20'}
 
   '@microsoft/fetch-event-source@2.0.1':
     resolution: {integrity: sha512-W6CLUJ2eBMw3Rec70qrsEW0jOm/3twwJv21mrmj2yORiaVmVYGS4sSS5yUwvQc1ZlDLYGPnClVWmUUMagKNsfA==}
@@ -10768,16 +10785,23 @@ snapshots:
       '@miadi/inquiry-weave': 0.10.0
       yaml: 2.9.0
 
-  '@miadi/ncp-story-studio@0.7.6(@neondatabase/serverless@1.0.2)(react@19.2.8)':
+  '@miadi/ncp-story-studio@0.8.0(@neondatabase/serverless@1.0.2)(react@19.2.8)':
     optionalDependencies:
       '@neondatabase/serverless': 1.0.2
       react: 19.2.8
+
+  '@miadi/ncp-wampum-bridge@0.1.0(@miadi/ncp-story-studio@0.8.0(@neondatabase/serverless@1.0.2)(react@19.2.8))(@miadi/wampum-narrative-engine@0.1.0)':
+    dependencies:
+      '@miadi/ncp-story-studio': 0.8.0(@neondatabase/serverless@1.0.2)(react@19.2.8)
+      '@miadi/wampum-narrative-engine': 0.1.0
 
   '@miadi/tide-contract@0.3.0': {}
 
   '@miadi/transcription@0.3.1':
     dependencies:
       '@miadi/episodic-memory-schema': 0.10.0
+
+  '@miadi/wampum-narrative-engine@0.1.0': {}
 
   '@microsoft/fetch-event-source@2.0.1': {}
 

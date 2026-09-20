@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Eye,
   GitCommitHorizontal,
+  Grid3x3,
   LayoutGrid,
   Library,
   ListOrdered,
@@ -43,6 +44,15 @@ import {
 } from "./mutations"
 import { BeatScrubber, StoryGraph } from "@miadi/ncp-story-studio/graph/react"
 import { TONE_LEGEND } from "@miadi/ncp-story-studio/graph"
+// The second narrative engine, consumed as published packages like everything
+// else here. The belt model itself never enters this file: the app talks to the
+// bridge, which is the only place that knows both models.
+import {
+  beltLayoutWithReport,
+  needsAuthoring,
+  projectNarrative,
+  type CrossingNote,
+} from "@miadi/ncp-wampum-bridge"
 import { AgentPanel, useAgentConversation } from "./agent-panel"
 import { CredentialPanel } from "./credential-panel"
 import { Chip, Field, Illustration, Meter, StudioButton, StudioHeading } from "./ui"
@@ -57,6 +67,7 @@ import { saveStory } from "../lib/actions"
 const VIEWS = [
   "overview",
   "graph",
+  "belt",
   "storybeats",
   "perspectives",
   "players",
@@ -72,6 +83,7 @@ type View = (typeof VIEWS)[number]
 const VIEW_META: Record<View, { icon: LucideIcon; blurb: string }> = {
   overview: { icon: BookOpen, blurb: "Title, logline, how complete the structure is" },
   graph: { icon: GitCommitHorizontal, blurb: "Every beat along one line, with its tones" },
+  belt: { icon: Grid3x3, blurb: "The same beats placed on a field, where position carries the meaning" },
   storybeats: { icon: ListOrdered, blurb: "The beats in order, to read or edit" },
   perspectives: { icon: Eye, blurb: "Whose eyes the story is held through" },
   players: { icon: Users, blurb: "Who carries the story, and how they look and sound" },
@@ -188,6 +200,17 @@ export function StudioClient({
   )
   const completeness = useMemo(() => storyCompleteness(current), [current])
   const beats = useMemo(() => (narrative ? orderedBeats(narrative) : []), [narrative])
+
+  // The belt is derived on read and never stored. The studio holds one story;
+  // this is a second way of looking at it, so opening the view costs the story
+  // nothing and closing it leaves nothing behind. When a weave is eventually
+  // authored it will be stored beside the story and passed in here instead.
+  const belt = useMemo(() => {
+    if (!narrative) return null
+    const { belt: projected, crossing } = projectNarrative(narrative)
+    const { layout } = beltLayoutWithReport(narrative, projected)
+    return { projected, crossing, layout }
+  }, [narrative])
   // How much each view holds, so the tab bar says where the story actually is.
   const counts = useMemo<Partial<Record<View, number>>>(() => {
     const first = primaryNarrative(current)
@@ -694,6 +717,71 @@ export function StudioClient({
                   </StudioButton>
                 </div>
               ) : null}
+
+              <ToneLegend />
+            </div>
+          ) : null}
+
+          {/* The same beats, placed rather than ordered. Every mark is the one
+              the line draws — only position differs — so nothing here is a
+              second renderer. `onCenteredBeatChange` is deliberately not passed:
+              every anchor in a column shares one x, so the studio's centre
+              search resolves the whole column to its topmost beat. */}
+          {view === "belt" && belt ? (
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-3">
+                <p className="font-mono text-[11px] text-slate-500 sm:text-xs">
+                  {belt.projected.anchors.length} anchors on a {belt.projected.notation.rows} × {belt.projected.notation.columns} field
+                  {coarse ? " — tap a beat to read it" : " — drag to pan, click a beat to open it"}
+                </p>
+                {needsAuthoring(belt.crossing) ? (
+                  <span className="rounded border border-amber-500/40 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-amber-400">
+                    unwoven
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="-mx-4 overflow-hidden border-y border-slate-800 bg-slate-950 sm:mx-0 sm:rounded-xl sm:border">
+                <StoryGraph
+                  narrative={narrative}
+                  layout={belt.layout}
+                  focusedBeatId={focusedBeatId}
+                  cards={false}
+                  spine={false}
+                  windowed={false}
+                  regionLabel={`Belt: ${belt.projected.anchors.length} anchors on a ${belt.projected.notation.rows} by ${belt.projected.notation.columns} field. Drag to pan, arrow keys to scroll.`}
+                  onBeatClick={(beatId) => {
+                    goToBeat(beatId)
+                    changeView("storybeats")
+                  }}
+                  className="text-slate-400"
+                />
+              </div>
+
+              {needsAuthoring(belt.crossing) ? (
+                <p className="text-[11px] leading-relaxed text-slate-500">
+                  Nobody has woven this field. Position here is sequence wrapped at{" "}
+                  {belt.projected.notation.columns}, which puts every beat somewhere to be looked at and
+                  claims nothing about what the places mean. A weave is authored, never worked out from
+                  a story.
+                </p>
+              ) : null}
+
+              <details className="rounded border border-slate-800 bg-slate-900/50">
+                <summary className="min-h-9 cursor-pointer px-3 py-2 font-mono text-[11px] uppercase tracking-widest text-slate-400">
+                  what did not carry across ({belt.crossing.notes.length})
+                </summary>
+                <ul className="flex flex-col gap-2.5 border-t border-slate-800 px-3 py-3">
+                  {belt.crossing.notes.map((note: CrossingNote) => (
+                    <li key={`${note.kind}-${note.subject}`}>
+                      <span className="font-mono text-[10px] uppercase tracking-widest text-slate-600">
+                        {note.kind.replace(/_/g, " ")}
+                      </span>
+                      <span className="block text-[11px] leading-relaxed text-slate-500">{note.message}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
 
               <ToneLegend />
             </div>
