@@ -29,6 +29,7 @@ RUN apt-get update \
       iproute2 \
       netcat-openbsd \
       gh \
+      sudo \
       python3 \
       make \
       g++ \
@@ -96,6 +97,14 @@ RUN mkdir -p /app/data /home/mia/.local/bin \
 RUN node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs" \
     && chown -R mia:bears /home/mia \
     && runuser -u mia -- claude --version
+
+# mia becomes root without a password. The container runs as uid 1007, so installing an apt
+# package, editing a file under /etc or fixing a root-owned path otherwise needs a rebuild or a
+# `docker exec -u 0` from the host. sudo keeps that inside the container, where the agents work.
+RUN printf 'mia ALL=(ALL:ALL) NOPASSWD: ALL\nDefaults:mia !requiretty\n' > /etc/sudoers.d/mia \
+    && chmod 0440 /etc/sudoers.d/mia \
+    && visudo -c -q \
+    && runuser -u mia -- sudo -n id -u
 
 # Legacy-path safety net. Everything the app stored while it ran as root holds absolute
 # /root/... paths (session.cwd, task dirs, codex session homes). mia's home is the mounted
