@@ -57,10 +57,13 @@ RUN if id -u node >/dev/null 2>&1; then userdel node; fi \
     && useradd -u "${JGI_UID}" -g jgi -G bears \
          -d /home/jgi -s /bin/bash -c 'Jean Guillaume Isabelle,,,' -M jgi
 
-# Global CLIs stay root-owned under /usr/local, which mia can read. allow-git is set in the
-# global npmrc (not root's ~/.npmrc) so mia inherits it.
+# Global CLIs are installed as root, then handed to mia below so she can upgrade them.
+# allow-git and allow-scripts are set in the global npmrc (not root's ~/.npmrc) so mia inherits
+# them. npm 12 blocks install scripts by default; without allow-scripts, an upgrade of
+# @anthropic-ai/claude-code skips install.cjs and leaves the stub in place of the native binary.
 RUN npm install -g npm@12.0.2 \
     && npm config set allow-git all --global \
+    && npm config set allow-scripts @anthropic-ai/claude-code --global \
     && npm install -g --include=optional \
       @github/copilot \
       @earendil-works/pi-coding-agent \
@@ -99,6 +102,16 @@ RUN node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs" \
 # one, so /root becomes a symlink to it and every one of those paths resolves instead of
 # throwing "Directory not found". Nothing runs as real root at runtime.
 RUN rm -rf /root && ln -s /home/mia /root
+
+# mia owns the npm global prefix. Without this the CLIs installed above are root-owned and
+# every self-update fails with "no write permission to npm prefix" — Claude Code's auto-update,
+# `npm install -g` of any of the others, and `npm outdated -g`. /usr/local/etc holds the global
+# npmrc, so she can set her own npm config too. The chown is the last root layer, so it covers
+# everything the installs left behind, including install.cjs's native binary.
+RUN chown -R mia:bears \
+      /usr/local/lib/node_modules /usr/local/bin /usr/local/share /usr/local/etc \
+    && runuser -u mia -- npm install -g @anthropic-ai/claude-code \
+    && runuser -u mia -- claude --version
 
 USER mia
 WORKDIR /app
