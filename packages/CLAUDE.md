@@ -31,12 +31,15 @@ Packages are shared contracts, not app utilities. Breaking a type or export here
 | `recording-client` | npm | HTTP access to a recording service — canonical `/api/recordings` envelope + gmtermux pixel dialect, dep-free fetch client |
 | `episode-vessel` | npm | The file law of an episode folder — contained bounded listing, revision-guarded atomic text write, ceremony notes and ceremony file attachments, role→capability map. No HTTP, no React |
 | `episode-ui` | npm | Host-driven React over `episode-vessel`: file browser, viewer, conflict-aware editor, ceremony notes and attachments. Fetches nothing, holds no URL or token |
+| `wampum-narrative-engine` | npm | The belt as a narrative model — authored `W`/`P` notation, anchors at `(row, col)` holding several co-valid readings, a renewable `CommitmentLog`, an open perspective registry. Zero dependencies, imports no other narrative schema |
+| `ncp-wampum-bridge` | npm | The crossing between the two narrative engines — `projectNarrative`, `readBelt`, `CrossingReport`, and `beltLayout`. The only package that knows both; both are peer deps |
 | `miadi` | Python | Python package (see `pyproject.toml`) |
 
 ## Key Decisions
 
 - `hello-world` and `miette-echo` are scaffolds — not production packages
 - `ncp-story-studio` carries the NCP layer for `app/ncp` — subpath exports (`/schema`, `/graph`, `/graph/react`, `/store`, `/store/json`, `/store/neon`, `/agents`, `/terminology`, `/fixtures`) so a server route and a browser bundle each take only what they use. Its enums, canonical `required` lists and term maps are **generated** from the protocol repo by `npm run sync`; never hand-edit `src/schema/generated*.ts` or `src/terminology/generated.ts`
+- **Two narrative engines, and the boundary between them is structural.** `ncp-story-studio` carries the NCP/Dramatica model; `wampum-narrative-engine` carries the belt model. They are **peers**, not a model and its view. `wampum-narrative-engine` has no dependencies and must never import a story schema — the moment it knows what a `Storyform` is, the belt has been absorbed and the distinction is gone. Everything that knows both lives in `ncp-wampum-bridge`, which takes both as *peer* dependencies so no consumer holds two copies of a model. The edge is one-directional: `ncp-story-studio ← ncp-wampum-bridge → wampum-narrative-engine`, and neither engine imports the bridge. A belt's `notation` is **authored, never derived** — no code in any of the three may infer a weave from a story, and `projectNarrative` reports `authoring_required` rather than inventing one
 - Each package builds independently — do not reach across package boundaries without proper imports
 - `ava8-react` is the first package here to ship React components — `react`/`react-dom` are peerDependencies there and it sits behind the `@miadi/ava8` `./react` subpath, so node-only consumers install no React
 - Package dependencies must be grounded in sibling `package.json` files. Inspect `../*/package.json` before adding dependencies, use real `@miadi/*` names, prefer `workspace:*` for local packages, and update `pnpm-lock.yaml` with verification.

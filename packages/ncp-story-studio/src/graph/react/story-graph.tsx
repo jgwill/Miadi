@@ -55,6 +55,27 @@ export interface StoryGraphProps {
    * `focusedBeatId` without the two chasing each other.
    */
   onCenteredBeatChange?: (beatId: string) => void
+  /**
+   * Draw this layout instead of computing the line from `narrative`.
+   *
+   * For a host that lays the same beats out some other way — a belt, where a
+   * beat's place on a woven field carries the meaning that order carries here.
+   * The nodes must be this narrative's own, so every mark, ring, card and tone
+   * panel below is unchanged; only where they sit differs. Nodes are expected in
+   * ascending `x`, which is what `nearestNodeIndex` binary-searches.
+   */
+  layout?: GraphLayout
+  /**
+   * The scroll region's accessible name. A host drawing something that is not a
+   * line says what it is, rather than letting a screen reader announce a lattice.
+   */
+  regionLabel?: string
+  /**
+   * Draw the horizontal timeline spine and the end marker (default true). A
+   * layout that is not a line turns it off: a sequence rule drawn through a
+   * field would assert an order the field does not have.
+   */
+  spine?: boolean
 }
 
 const AXES = [
@@ -91,14 +112,17 @@ export function StoryGraph({
   centerBeatId,
   snap = false,
   onCenteredBeatChange,
+  layout: layoutProp,
+  regionLabel,
+  spine = true,
 }: StoryGraphProps): React.ReactElement {
   const resolved = React.useMemo(
     () => ({ ...(cards ? CARD_DEFAULTS : {}), ...options }),
     [cards, options],
   )
   const layout: GraphLayout = React.useMemo(
-    () => layoutNarrative(narrative, resolved),
-    [narrative, resolved],
+    () => layoutProp ?? layoutNarrative(narrative, resolved),
+    [layoutProp, narrative, resolved],
   )
 
   const beatsById = React.useMemo(() => {
@@ -346,7 +370,9 @@ export function StoryGraph({
         ref={scroller}
         className="ncp-graph-scroll"
         role="region"
-        aria-label={`Story lattice: ${layout.nodes.length} beats. Drag to pan, arrow keys to scroll.`}
+        aria-label={
+          regionLabel ?? `Story lattice: ${layout.nodes.length} beats. Drag to pan, arrow keys to scroll.`
+        }
         tabIndex={0}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -398,19 +424,23 @@ export function StoryGraph({
             {/* The glow is a wide faint stroke under the thin one. An SVG blur
                 filter here meant a blur buffer the full length of the line —
                 97,000 device pixels on a phone for a ninety-beat story. */}
-            <path
-              d={`M 0,${centerY} L ${width},${centerY}`}
-              stroke="url(#ncp-timeline)"
-              strokeWidth={7}
-              strokeOpacity={0.25}
-              fill="none"
-            />
-            <path
-              d={`M 0,${centerY} L ${width},${centerY}`}
-              stroke="url(#ncp-timeline)"
-              strokeWidth={2}
-              fill="none"
-            />
+            {spine ? (
+              <>
+                <path
+                  d={`M 0,${centerY} L ${width},${centerY}`}
+                  stroke="url(#ncp-timeline)"
+                  strokeWidth={7}
+                  strokeOpacity={0.25}
+                  fill="none"
+                />
+                <path
+                  d={`M 0,${centerY} L ${width},${centerY}`}
+                  stroke="url(#ncp-timeline)"
+                  strokeWidth={2}
+                  fill="none"
+                />
+              </>
+            ) : null}
 
             {cards
               ? drawn.map((node) => (
@@ -459,6 +489,7 @@ export function StoryGraph({
             />
           ))}
 
+          {spine ? (
           <div
             aria-hidden="true"
             style={{
@@ -480,6 +511,7 @@ export function StoryGraph({
           >
             ▸
           </div>
+          ) : null}
         </div>
       </div>
 
