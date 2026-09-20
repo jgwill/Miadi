@@ -1,0 +1,184 @@
+/**
+ * One file in one vessel.
+ *
+ *   GET  …/files/<path>   text with its revision; media by byte range;
+ *                         a document as a download, never inline
+ *   PUT  …/files/<path>   revision-guarded write, 409 with what is on disk
+ *
+ * Ref: jgwill/Miadi#653.
+ */
+
+import { createReadStream } from "node:fs";
+import { Readable } from "node:stream";
+import path from "node:path";
+import {
+  fileKind,
+  isEpisodeTextEditable,
+  readEpisodeText,
+  resolveEpisodeFile,
+  writeEpisodeText,
+} from "@miadi/episode-vessel";
+import { mayWrite } from "@/lib/api-access";
+import {
+  callerCapabilities,
+  noStore,
+  resolveEpisodeName,
+  vesselError,
+  vesselOptions,
+  type FilesRouteContext,
+} from "../shared";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+const MEDIA_TYPES: Record<string, string> = {
+  ".m4a": "audio/mp4", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".opus": "audio/opus",
+  ".aac": "audio/aac", ".amr": "audio/amr", ".ogg": "audio/ogg", ".mid": "audio/midi",
+  ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime",
+};
+
+const DOCUMENT_TYPES: Record<string, string> = {
+  ".html": "text/html", ".htm": "text/html", ".pdf": "application/pdf", ".csv": "text/csv",
+};
+
+function parseRange(value: string | null, size: number): { start: number; end: number } | null {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(value ?? "");
+  if (!match || (!match[1] && !match[2])) return null;
+  let start: number;
+  let end: number;
+  if (!match[1]) {
+    const suffix = Number.parseInt(match[2]!, 10);
+    if (!Number.isInteger(suffix) || suffix <= 0) return null;
+    start = Math.max(0, size - suffix);
+    end = size - 1;
+  } else {
+    start = Number.parseInt(match[1], 10);
+    end = match[2] ? Number.parseInt(match[2], 10) : size - 1;
+  }
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || start >= size || end < start) {
+    return null;
+  }
+  return { start, end: Math.min(end, size - 1) };
+}
+
+async function locate(context: FilesRouteContext) {
+  const { ref, path: segments } = await context.params;
+  const episode = resolveEpisodeName(ref);
+  if (!episode) return { error: noStore({ error: "episode_not_found", message: `No episode answers to ${ref}` }, 404) };
+  const file = (segments ?? []).map((segment) => decodeURIComponent(segment)).join("/");
+  if (!file) return { error: noStore({ error: "no_file", message: "name a file inside the episode" }, 400) };
+  return { episode, file };
+}
+
+export async function GET(request: Request, context: FilesRouteContext) {
+  try {
+    const located = await locate(context);
+    if ("error" in located) return located.error;
+    const { episode, file } = located;
+    const options = vesselOptions();
+
+    const resolved = resolveEpisodeFile(episode, file, options);
+    const kind = fileKind(resolved.path);
+    const extension = path.extname(resolved.path).toLowerCase();
+
+    if (kind === "text") {
+      const text = readEpisodeText(episode, file, options);
+      return noStore({
+        episode,
+        file,
+        ...text,
+        editable: isEpisodeTextEditable(file),
+        capabilities: await callerCapabilities(request),
+      });
+    }
+
+    // A document is handed over as an attachment with nosniff. A vessel's HTML
+    // is agent-written; rendering it in this origin would give it the reader's
+    // own authority (jgwill/Miadi#652).
+    if (kind === "document") {
+      const stream = Readable.toWeb(createReadStream(resolved.path)) as ReadableStream;
+      return new Response(stream, {
+        headers: {
+          "content-type": DOCUMENT_TYPES[extension] ?? "application/octet-stream",
+          "content-length": String(resolved.stat.size),
+          "content-disposition": `attachment; filename="${path.basename(resolved.path).replace(/"/g, "")}"`,
+          "x-content-type-options": "nosniff",
+          "cache-control": "no-store",
+        },
+      });
+    }
+
+    if (kind !== "media") {
+      return noStore({ error: "unreadable_kind", message: "that file is not one this vessel serves" }, 415);
+    }
+
+    const size = resolved.stat.size;
+    const type = MEDIA_TYPES[extension] ?? "application/octet-stream";
+    const range = parseRange(request.headers.get("range"), size);
+    if (!request.headers.get("range")) {
+      const stream = Readable.toWeb(createReadStream(resolved.path)) as ReadableStream;
+      return new Response(stream, {
+        headers: {
+          "content-type": type,
+          "content-length": String(size),
+          "accept-ranges": "bytes",
+          "cache-control": "private, max-age=60",
+        },
+      });
+    }
+    if (!range) {
+      return new Response(null, { status: 416, headers: { "content-range": `bytes */${size}` } });
+    }
+    const stream = Readable.toWeb(createReadStream(resolved.path, range)) as ReadableStream;
+    return new Response(stream, {
+      status: 206,
+      headers: {
+        "content-type": type,
+        "content-range": `bytes ${range.start}-${range.end}/${size}`,
+        "content-length": String(range.end - range.start + 1),
+        "accept-ranges": "bytes",
+        "cache-control": "private, max-age=60",
+      },
+    });
+  } catch (error) {
+    return vesselError(error);
+  }
+}
+
+export async function PUT(request: Request, context: FilesRouteContext) {
+  try {
+    const located = await locate(context);
+    if ("error" in located) return located.error;
+    const { episode, file } = located;
+
+    // Two checks, and neither replaces the other: the gate says this request may
+    // write at all, the capability says this person's role may edit a vessel
+    // file. `Permission` is a closed union in the identity suite, so the
+    // capability cannot live there — see jgwill/Miadi#653.
+    if (!(await mayWrite(request))) {
+      return noStore({ error: "forbidden", message: "this request may not write" }, 403);
+    }
+    const capabilities = await callerCapabilities(request);
+    if (!capabilities.edit) {
+      return noStore({ error: "not_permitted", message: "your role does not edit episode files" }, 403);
+    }
+
+    let body: { content?: unknown; expectedRevision?: unknown };
+    try {
+      body = await request.json();
+    } catch {
+      return noStore({ error: "invalid_json", message: "request body must be JSON" }, 400);
+    }
+    if (typeof body?.content !== "string" || typeof body?.expectedRevision !== "string") {
+      return noStore(
+        { error: "invalid_body", message: "content and expectedRevision are required" },
+        400,
+      );
+    }
+
+    const written = writeEpisodeText(episode, file, body.content, body.expectedRevision, vesselOptions());
+    return noStore({ episode, file, ...written, editable: true, capabilities });
+  } catch (error) {
+    return vesselError(error);
+  }
+}

@@ -10,6 +10,7 @@ import type { AttentionItem } from "../lib/attention"
 import type { EpisodeCompositions } from "../lib/compositions"
 import { PALETTE, FONT_MONO, DIRECTIONS, THEMES, tint } from "../lib/theme"
 import { EpisodeAttention } from "./EpisodeAttention"
+import { EpisodeFiles } from "./EpisodeFiles"
 import { LockKeyhole } from "lucide-react"
 import { CeremonyList } from "@/components/ceremony/ceremony-list"
 import type { CeremonyRecord } from "@/lib/ceremony-view"
@@ -349,20 +350,11 @@ export function EpisodeRoomView({
           {/* ceremonies bound to this episode (wheel, typed episode_path) */}
           <EpisodeCeremonies episode={room.name} />
 
-          {/* documents in the folder */}
-          {room.docs.length > 0 && (
-            <Card title="Ledger & documents">
-              <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                {room.docs.map((d) => (
-                  <div key={d.file} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: PALETTE.textDim3 }}>
-                    <span style={{ color: PALETTE.muted2 }}>▪</span>
-                    <span>{d.label}</span>
-                    <span style={{ marginLeft: "auto", fontFamily: FONT_MONO, fontSize: 10, color: PALETTE.faint2 }}>{d.file}</span>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          )}
+          {/* Everything in the folder, openable. This was a list of names the
+              reader could do nothing with, and it showed only .md/.txt — the
+              room dropped every other file, including ep349's three .html
+              proposals. jgwill/Miadi#653 (child of #583). */}
+          <EpisodeFiles episode={room.name} />
 
           {/* medicine-wheel node id + weave-into */}
           <Card title="Medicine Wheel">

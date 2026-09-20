@@ -61,6 +61,8 @@
     "@medicine-wheel/transformation-tracker": "^0.14.4",
     "@medicine-wheel/ui-components": "^0.14.4",
     "@miadi/attention-ui": "workspace:*",
+    "@miadi/episode-ui": "workspace:*",
+    "@miadi/episode-vessel": "workspace:*",
     "@miadi/episodic-memory-schema": "workspace:*",
     "@miadi/inquiry-weave": "workspace:*",
     "@miadi/musical-composition-to-episode": "workspace:*",

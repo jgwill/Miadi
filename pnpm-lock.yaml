@@ -104,6 +104,12 @@ importers:
       '@miadi/attention-ui':
         specifier: workspace:*
         version: link:packages/attention-ui
+      '@miadi/episode-ui':
+        specifier: workspace:*
+        version: link:packages/episode-ui
+      '@miadi/episode-vessel':
+        specifier: workspace:*
+        version: link:packages/episode-vessel
       '@miadi/episodic-memory-schema':
         specifier: workspace:*
         version: link:packages/episodic-memory-schema
@@ -614,8 +620,6 @@ importers:
       typescript:
         specifier: ^5.4.0
         version: 5.9.3
-
-  packages/ava8-score-editor: {}
 
   packages/capture:
     dependencies:
