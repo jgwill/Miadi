@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { bearerToken } from "@/lib/api-tokens"
 import { tierOfToken } from "@/lib/api-access"
-import { NCP_SESSION_COOKIE } from "@/app/ncp/lib/auth"
+import { NCP_SESSION_COOKIE, credential } from "@/app/ncp/lib/auth"
 
 export const dynamic = "force-dynamic"
 
@@ -47,13 +47,16 @@ export async function DELETE(request: Request) {
   return response
 }
 
-/** What this browser currently carries. */
-export async function GET(request: Request) {
-  const cookieHeader = request.headers.get("cookie") ?? ""
-  const match = cookieHeader.split(/;\s*/).find((part) => part.startsWith(`${NCP_SESSION_COOKIE}=`))
-  const token = match ? decodeURIComponent(match.slice(NCP_SESSION_COOKIE.length + 1)) : null
-  const reach = await tierOfToken(token)
-  return NextResponse.json({
-    tier: reach === "write" ? "writer" : reach === "read" ? "reader" : null,
-  })
+/**
+ * What this browser currently carries.
+ *
+ * This asks `credential()` — the same answer the pages render — rather than
+ * reading the studio's own cookie alone. Reading only that cookie told a person
+ * signed in at /me as an admin that they carried nothing, while the page beside
+ * it said "editing as <name>": one surface contradicting the other about the
+ * same browser.
+ */
+export async function GET() {
+  const { tier, signedInAs } = await credential()
+  return NextResponse.json({ tier, signedInAs })
 }

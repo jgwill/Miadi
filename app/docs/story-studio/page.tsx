@@ -330,10 +330,18 @@ export default async function StoryStudioDocsPage() {
 
       <Section id="writing" eyebrow="what it costs" title="How writing is gated">
         <p className="text-neutral-300 leading-relaxed mb-3">
-          Reading is open to anyone who can reach the page. Writing — and asking a model for a real answer
-          — needs the writer credential, because this port is publicly reachable and both spend something
-          that is not the visitor's. In the studio that is one control: <em>enable editing</em>, the token
-          once, and the browser carries it for a month in a cookie no script can read.
+          Reading is open to anyone who can reach the page. Writing — and asking a model for a real
+          answer — needs a credential that reaches the write tier, because this port is publicly
+          reachable and both spend something that is not the visitor's. Ordinarily there is nothing to
+          enter: <strong>a person signed in at <Code>/me</Code> is recognised as they are</strong>. An
+          admin writes; a role an admin has turned on under <em>Config → Reads the API</em> reads; any
+          other role carries no API tier. The control says <em>editing as &lt;name&gt;</em>, and there is
+          no token to forget.
+        </p>
+        <p className="text-neutral-300 leading-relaxed mb-3">
+          The token field is the fallback, for a browser nobody is signed in to: <em>enable editing</em>,
+          a token once, and it is held for a month in a cookie no script can read. The studio takes
+          whichever of the two reaches further, so signing in never makes a browser less able than it was.
         </p>
         <p className="text-neutral-300 leading-relaxed">
           Without it, nothing breaks: the studio is a reading room, and the reading positions return the

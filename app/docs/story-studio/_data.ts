@@ -4,7 +4,7 @@
  * installed — is read live by the page.
  */
 
-export const TRANSCRIBED_ON = "2026-09-13"
+export const TRANSCRIBED_ON = "2026-09-20"
 
 export const PACKAGE_NAME = "@miadi/ncp-story-studio"
 
@@ -77,6 +77,13 @@ export const MODULES: StudioModule[] = [
     purpose: "The bundled stories, read from disk. Its catalog half carries no filesystem, so a bundler can read the list.",
     usedBy: "seeding a store that has nothing in it yet",
   },
+  {
+    subpath: "/fixtures/catalog",
+    needs: "nothing",
+    purpose:
+      "What ships, as data: the nine stories, which family each belongs to, and the guest reading positions a story brings. No filesystem and no asset URL, so a bundler can read the list without trying to resolve a directory that does not exist inside a bundle.",
+    usedBy: "the surface's own loader, which reads the files by path",
+  },
 ]
 
 export interface Dialect {
@@ -121,7 +128,12 @@ export const CAPABILITIES: Capability[] = [
   {
     title: "See the shape of it",
     detail:
-      "Every beat is three rings — abstraction at the centre, spatial in the middle, temporal outside — connected in reading order. Click a node and the beat opens.",
+      "Every beat is a numbered mark with three tone rings — abstraction at the centre, spatial in the middle, temporal outside — its card above the line and the tone axes named below. The line is walkable: drag the empty space, or use the arrow keys, Home and End. Compact carries each beat's function, summary and three tone letters, so ninety beats stay readable at a glance.",
+  },
+  {
+    title: "Read it on a phone",
+    detail:
+      "A bottom bar, a scrubber with one tick per beat coloured by its abstraction tone, and a line that snaps one beat to the centre as it is swiped. Only the beats around the view are drawn, so a ninety-beat story does not exhaust a phone's memory, and a vertical swipe still scrolls the page.",
   },
   {
     title: "Write and rewrite",
@@ -131,7 +143,7 @@ export const CAPABILITIES: Capability[] = [
   {
     title: "Validate against the protocol",
     detail:
-      "Every check reports a path, a code and a claim rather than a score. A story that arrived invalid stays editable — a save is refused only for errors the edit introduces.",
+      "Every check reports a path, a code and a claim rather than a score, grouped as three things: what to fix, what the story extends (declared, not drift), and what is worth knowing — each counted once with its places behind a disclosure. A story that arrived invalid stays editable; a save is refused only for errors the edit introduces.",
   },
   {
     title: "Bring a story in from anywhere",
