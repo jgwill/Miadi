@@ -43,7 +43,7 @@ const MAX_ATTACHMENTS = 50
 export function assertCeremonyId(value: string): string {
   if (typeof value !== "string" || (!CEREMONY_UUID.test(value) && !CEREMONY_MINTED.test(value))) {
     throw new EpisodePathError(
-      "Ceremony must be a medicine-wheel UUID or a minted ceremony:<time>:<token> id",
+      "Ceremony must be a Medicine Wheel UUID or a minted ceremony:<time>:<token> id",
       "INVALID_CEREMONY",
     )
   }

@@ -217,7 +217,7 @@ export function writeEpisodeText(
   options: VesselOptions = {},
 ): EpisodeText {
   if (!isEpisodeTextEditable(relativeFile)) {
-    throw new EpisodePathError("Episode file is not editable through a file browser", "NOT_EDITABLE")
+    throw new EpisodePathError("Episode file is not editable through the file browser", "NOT_EDITABLE")
   }
   if (typeof content !== "string") throw new EpisodePathError("Episode file content must be text")
   if (Buffer.byteLength(content, "utf8") > MAX_TEXT_BYTES) {
