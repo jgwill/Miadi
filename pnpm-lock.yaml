@@ -715,6 +715,34 @@ importers:
         specifier: ^5.4.0
         version: 5.9.3
 
+  packages/episode-ui:
+    dependencies:
+      '@miadi/episode-vessel':
+        specifier: workspace:^
+        version: link:../episode-vessel
+    devDependencies:
+      '@types/react':
+        specifier: ^19
+        version: 19.2.17
+      '@types/react-dom':
+        specifier: ^19
+        version: 19.2.3(@types/react@19.2.17)
+      react:
+        specifier: ^19
+        version: 19.3.0
+      react-dom:
+        specifier: ^19
+        version: 19.3.0(react@19.3.0)
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/episode-vessel:
+    devDependencies:
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
   packages/episodic-memory-schema:
     devDependencies:
       typescript:
