@@ -40,9 +40,12 @@ const refusal = { requireApiAccess: async () => Response.json({error: 'Unauthori
 const noEffects = new Proxy({}, {get() { throw new Error('Denied request reached a backend'); }});
 class RedisStub { static fromEnv() { return noEffects; } }
 const common = {
+  zod: require('zod'),
   '@/lib/api-access': refusal, '@/lib/tracer': { trace() {} },
   '@upstash/redis': { Redis: RedisStub }, '@vercel/kv': { kv: noEffects },
   '@/lib/session-manager': { SessionManager: noEffects }, '@/lib/data-cache': { CachedDataLoader: noEffects },
+  '@/lib/api-tokens': {readerToken() {}, writerToken() {}}, './prompts': {},
+  '@/lib/pde-redis': {}, '@/lib/pde-neon': {}, '../../../../lib/retry-failure-recording': {},
 };
 for (const [file, method] of [
   ['app/api/workflow/qstash/route.ts', 'POST'], ['app/api/workflow/qstash/route.ts', 'GET'],
@@ -50,6 +53,9 @@ for (const [file, method] of [
   ['app/api/session/start/route.ts', 'POST'], ['app/api/session/current/route.ts', 'GET'],
   ['app/api/rag/execute/route.ts', 'POST'], ['app/api/rag/status/[uuid]/route.ts', 'GET'],
   ['app/api/rag/results/[uuid]/route.ts', 'GET'], ['app/api/agent/status/[executionId]/route.ts', 'GET'],
+  ['app/api/workflow/engine/route.ts', 'POST'],
+  ['app/api/workflow/story-generate/route.ts', 'POST'], ['app/api/workflow/story-generate/route.ts', 'GET'],
+  ['app/api/pde/milestone-chain/route.ts', 'POST'], ['app/api/pde/milestone-chain/route.ts', 'GET'],
 ]) {
   test(`${method} ${file} rejects before body/backend access`, async () => {
     const route = load(file, common);
@@ -65,6 +71,32 @@ test('authorized messaging request still reaches its configured provider', async
   });
   assert.equal((await route.POST(req('POST', {action: 'publish', destination: 'https://fixture.invalid/job', body: {ok: true}}))).status, 200);
   assert.equal(calls, 1);
+});
+test('provider completion requires writer authority before reading input or configuration', async () => {
+  const route = load('app/api/openai/route.ts', {...common,
+    '@/lib/api-access': {validateApiToken: async (_request, write) => {assert.equal(write, true);return false;}},
+    '@/lib/openai-config': {getModelConfig() {throw new Error('Denied provider configuration read');}},
+  });
+  const request = req('POST'); request.json = () => {throw new Error('Denied body was parsed');};
+  assert.equal((await route.POST(request)).status, 401);
+});
+test('workspace identifiers and fallback symlinks cannot select roots outside configuration', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'miadi-workspace-security-'));
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+  const cloneRoot = path.join(dir, 'clones');
+  fs.mkdirSync(path.join(cloneRoot, 'fixture', '.github'), {recursive: true});
+  fs.mkdirSync(path.join(dir, 'config'));
+  fs.mkdirSync(path.join(dir, 'outside'));
+  fs.symlinkSync(path.join(dir, 'outside'), path.join(cloneRoot, 'fixture', 'escape'));
+  fs.writeFileSync(path.join(dir, 'config', 'stc-workspaces.json'), JSON.stringify({
+    workspaces: [], defaults: {autoClonePath: cloneRoot, stcFiles: [], bots: {}},
+  }));
+  const {resolveWorkspace} = load('lib/stc/workspace-resolver.ts', {}, {}, {process: {env: {}, cwd: () => dir}});
+  for (const repository of ['../..', '../outside', 'fixture/..', 'fixture/.', 'fixture/../../outside', 'fixture\\outside/repo', 'fixture/escape']) {
+    assert.equal(resolveWorkspace(repository), null);
+  }
+  assert.equal(resolveWorkspace('fixture/.github').exists, true);
+  assert.equal(resolveWorkspace('fixture/missing').exists, false);
 });
 for (const mode of ['development', 'production', 'test']) {
   for (const file of ['app/api/agent/execute/route.ts', 'app/api/agent/stream/[executionId]/route.ts']) {

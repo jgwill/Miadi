@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { requireApiAccess } from "@/lib/api-access"
 import { z } from "zod"
 import { writerToken } from "@/lib/api-tokens"
 
@@ -471,6 +472,8 @@ async function processEvent(eventId: string, payload: any) {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   try {
     const body = await request.json()
     const { action, workflowType, eventId, payload } = body as WorkflowEngineRequest

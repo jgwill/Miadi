@@ -17,8 +17,8 @@ async function validateToken(request: Request, requireWriter = false): Promise<b
 // POST endpoint to make OpenAI API requests
 export async function POST(request: Request) {
   try {
-    // Validate the token (either reader or writer)
-    if (!(await validateToken(request))) {
+    // Provider calls consume server authority and require writer access. #657
+    if (!(await validateToken(request, true))) {
       return new Response(
         JSON.stringify({
           error: "Unauthorized",

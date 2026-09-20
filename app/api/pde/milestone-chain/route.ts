@@ -24,6 +24,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server"
+import { requireApiAccess } from "@/lib/api-access"
 import { Redis } from "@upstash/redis"
 import { trace } from "@/lib/tracer"
 import type { MilestoneChain, MilestoneChainStatus } from "@/lib/pde-types"
@@ -62,6 +63,8 @@ async function shadow<T>(label: string, op: Promise<T>): Promise<T | null> {
 }
 
 export async function GET(request: NextRequest) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   const { searchParams } = new URL(request.url)
   const repo = searchParams.get("repo")
   const milestone = searchParams.get("milestone")
@@ -114,6 +117,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   try {
     const body = await request.json()
     const { action, repository, milestoneNumber } = body

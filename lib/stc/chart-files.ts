@@ -7,7 +7,8 @@ export function chartFilePath(workspace: string, filename: string): string | nul
   const root = fs.realpathSync(workspace);
   const dir = path.join(root, ".coaia");
   if (fs.realpathSync(dir) !== dir) return null;
-  const target = path.join(dir, filename);
+  const target = path.resolve(dir, filename);
+  if (!target.startsWith(dir + path.sep)) return null;
   try {
     const info = fs.lstatSync(target);
     if (!info.isFile() || info.isSymbolicLink() || fs.realpathSync(target) !== target) return null;
