@@ -1,0 +1,571 @@
+<title>Belt, Sound and Candidate</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --shell: #f4f1ec;
+    --shell-deep: #e7e1d7;
+    --ink: #1c2230;
+    --ink-soft: #4a5468;
+    --ink-faint: #7b8598;
+    --rule: #d6cfc2;
+    --card: #fffdfa;
+    --indigo: #6b4efc;
+    --gold: #b8860b;
+    --gold-mark: #ffd700;
+    --quill: #5b4636;
+
+    --t-situation: #93c5fd; --t-action: #fca5a5; --t-justification: #fcd34d; --t-opinion: #d8b4fe;
+    --t-potential: #38bdf8; --t-resistance: #f87171; --t-current: #34d399; --t-power: #a78bfa;
+    --t-expression: #fbbf24; --t-experimentation: #fb923c; --t-integration: #2dd4bf; --t-transcendence: #e879f9;
+
+    --display: "Fraunces", "Iowan Old Style", Georgia, serif;
+    --body: "Source Sans 3", -apple-system, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --shell: #141821; --shell-deep: #0e121a; --ink: #eceef4; --ink-soft: #a9b2c4;
+      --ink-faint: #6f7a8e; --rule: #2b3241; --card: #1b2029;
+      --indigo: #9d86ff; --gold: #e8c860; --quill: #c8b8a4;
+    }
+  }
+  :root[data-theme="dark"] {
+    --shell: #141821; --shell-deep: #0e121a; --ink: #eceef4; --ink-soft: #a9b2c4;
+    --ink-faint: #6f7a8e; --rule: #2b3241; --card: #1b2029;
+    --indigo: #9d86ff; --gold: #e8c860; --quill: #c8b8a4;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--shell); color: var(--ink);
+    font-family: var(--body); font-size: 17px; line-height: 1.6;
+    padding-inline: 20px; padding-block: 0;
+  }
+  .wrap { max-width: 860px; margin-inline: auto; padding-block: 56px 80px; }
+
+  h1 {
+    font-family: var(--display); font-weight: 600; font-size: clamp(2.1rem, 6vw, 3.4rem);
+    line-height: 1.08; margin: 0 0 18px; text-wrap: balance; letter-spacing: -0.015em;
+  }
+  h2 {
+    font-family: var(--display); font-weight: 600; font-size: clamp(1.5rem, 3.6vw, 2.05rem);
+    line-height: 1.15; margin: 0 0 6px; text-wrap: balance;
+  }
+  h3 { font-family: var(--body); font-weight: 600; font-size: 1.05rem; margin: 0 0 6px; }
+  p { margin: 0 0 15px; max-width: 64ch; }
+  .lede { font-size: 1.16rem; color: var(--ink-soft); max-width: 60ch; }
+
+  .eyebrow {
+    font-family: var(--mono); font-size: 0.705rem; text-transform: uppercase;
+    letter-spacing: 0.16em; color: var(--ink-faint); margin: 0 0 9px;
+  }
+  .rule { height: 1px; background: var(--rule); border: 0; margin: 52px 0 0; }
+  section { margin-top: 46px; }
+
+  figure { margin: 22px 0 8px; }
+  figure svg { display: block; width: 100%; max-width: 100%; height: auto; }
+  figcaption {
+    font-size: 0.9rem; color: var(--ink-soft); margin-top: 11px;
+    padding-left: 13px; border-left: 2px solid var(--rule); max-width: 62ch;
+  }
+
+  .card {
+    background: var(--card); border: 1px solid var(--rule);
+    border-radius: 3px; padding: 19px 21px;
+  }
+  .grid { display: grid; gap: 14px; }
+  @media (min-width: 680px) { .grid-3 { grid-template-columns: repeat(3, 1fr); } }
+
+  .decide {
+    border-left: 3px solid var(--gold-mark); background: var(--card);
+    padding: 15px 18px; margin: 15px 0; border-radius: 0 3px 3px 0;
+  }
+  .decide .tag {
+    font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase;
+    letter-spacing: 0.14em; color: var(--gold); display: block; margin-bottom: 5px;
+  }
+  .decide p { margin: 0; font-size: 0.97rem; }
+  .decide p + p { margin-top: 8px; }
+
+  .status {
+    font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.06em;
+    padding: 2px 8px; border: 1px solid currentColor; border-radius: 99px;
+    white-space: nowrap;
+  }
+  .s-blocked { color: #b4530a; }
+  .s-clear { color: #1d7a53; }
+  .s-spec { color: var(--indigo); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .s-blocked { color: #f0a868; }
+    :root:not([data-theme="light"]) .s-clear { color: #5fd3a0; }
+  }
+  :root[data-theme="dark"] .s-blocked { color: #f0a868; }
+  :root[data-theme="dark"] .s-clear { color: #5fd3a0; }
+
+  .strandhead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+  code, .mono { font-family: var(--mono); font-size: 0.875em; }
+  code { background: var(--shell-deep); padding: 1px 5px; border-radius: 2px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.93rem; margin: 14px 0; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-family: var(--mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-faint); font-weight: 400; }
+  td.num { font-variant-numeric: tabular-nums; }
+  .scroll { overflow-x: auto; }
+
+  .foot { margin-top: 58px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 0.86rem; color: var(--ink-faint); }
+  a { color: var(--indigo); }
+  :focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+</style>
+
+<div class="wrap">
+
+  <p class="eyebrow">NCP Story Studio · phases three and four</p>
+  <h1>Belt, Sound and Candidate</h1>
+  <p class="lede">
+    Three readings the studio cannot yet hold, and one way of generating it does not yet have.
+    Everything drawn here uses the studio's own data — real beats, real tone colours, the real
+    bridge contract. The gold marks are the decisions that are yours.
+  </p>
+
+  <hr class="rule">
+
+  <!-- ─────────────────────────  STRAND 1 : WAMPUM  ───────────────────────── -->
+  <section>
+    <p class="eyebrow">Phase 3 · strand one</p>
+    <div class="strandhead">
+      <h2>The belt</h2>
+      <span class="status s-blocked">one real blocker</span>
+    </div>
+    <p>
+      A storyform is a line: beat 1, beat 2, beat 3, and meaning comes from the order. A wampum belt
+      is a woven field: meaning comes from <em>where on the weave</em> a thing sits, and the same
+      anchor read from four relational positions yields four co-valid tellings. The studio can only
+      hold the line. This strand gives it the field beside it — not instead of it.
+    </p>
+
+    <figure>
+      <svg viewBox="0 0 860 360" role="img" aria-label="A linear storyform of nine beats projects into a two-dimensional wampum belt of purple and white beads; four fields cannot cross and fall out between them as the crossing report.">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <polygon points="0,0 10,5 0,10" fill="currentColor"/>
+          </marker>
+          <marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <polygon points="0,0 10,5 0,10" fill="#b8860b"/>
+          </marker>
+        </defs>
+
+        <!-- LEFT : the line -->
+        <text x="8" y="22" font-family="ui-monospace, monospace" font-size="11" fill="currentColor" opacity="0.62">STORYFORM — a sequence</text>
+        <line x1="10" y1="92" x2="300" y2="92" stroke="currentColor" stroke-width="1.4" opacity="0.4"/>
+        <g font-family="ui-monospace, monospace" font-size="10" fill="currentColor">
+          <circle cx="28"  cy="92" r="11" fill="none" stroke="#93c5fd" stroke-width="2.2"/><text x="28" y="96" text-anchor="middle">1</text>
+          <circle cx="73"  cy="92" r="11" fill="none" stroke="#fca5a5" stroke-width="2.2"/><text x="73" y="96" text-anchor="middle">2</text>
+          <circle cx="118" cy="92" r="11" fill="none" stroke="#fcd34d" stroke-width="2.2"/><text x="118" y="96" text-anchor="middle">3</text>
+          <circle cx="163" cy="92" r="11" fill="none" stroke="#d8b4fe" stroke-width="2.2"/><text x="163" y="96" text-anchor="middle">4</text>
+          <circle cx="208" cy="92" r="11" fill="none" stroke="#93c5fd" stroke-width="2.2"/><text x="208" y="96" text-anchor="middle">5</text>
+          <circle cx="253" cy="92" r="11" fill="none" stroke="#fca5a5" stroke-width="2.2"/><text x="253" y="96" text-anchor="middle">6</text>
+        </g>
+        <text x="10" y="128" font-size="11.5" fill="currentColor" opacity="0.72">order carries the meaning</text>
+        <text x="10" y="146" font-family="ui-monospace, monospace" font-size="10.5" fill="currentColor" opacity="0.52">Catalyst of Change · 90 beats</text>
+
+        <!-- RIGHT : the belt -->
+        <text x="512" y="22" font-family="ui-monospace, monospace" font-size="11" fill="currentColor" opacity="0.62">BELT — a woven field</text>
+        <g>
+          <rect x="512" y="34" width="336" height="116" fill="#efe9dd" stroke="#c9bfa8" stroke-width="1"/>
+          <!-- weave: white ground, purple figure (Kaswentha: two parallel rows) -->
+          <g fill="#6b4efc" opacity="0.88">
+            <rect x="512" y="58" width="336" height="13"/>
+            <rect x="512" y="112" width="336" height="13"/>
+          </g>
+          <g fill="#ffffff" opacity="0.75">
+            <rect x="512" y="34" width="336" height="24"/>
+            <rect x="512" y="71" width="336" height="41"/>
+            <rect x="512" y="125" width="336" height="25"/>
+          </g>
+          <g fill="#6b4efc" opacity="0.88">
+            <rect x="512" y="58" width="336" height="13"/>
+            <rect x="512" y="112" width="336" height="13"/>
+          </g>
+          <!-- anchors at (row,col) -->
+          <g>
+            <circle cx="566" cy="92" r="9.5" fill="#1c2230" stroke="#ffd700" stroke-width="2"/>
+            <circle cx="650" cy="64.5" r="9.5" fill="#1c2230" stroke="#ffd700" stroke-width="2"/>
+            <circle cx="734" cy="92" r="9.5" fill="#1c2230" stroke="#ffd700" stroke-width="2"/>
+            <circle cx="806" cy="118.5" r="9.5" fill="#1c2230" stroke="#ffd700" stroke-width="2"/>
+          </g>
+          <text x="566" y="96" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.5" fill="#ffffff">a</text>
+          <text x="650" y="68" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.5" fill="#ffffff">b</text>
+          <text x="734" y="96" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.5" fill="#ffffff">c</text>
+          <text x="806" y="122" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.5" fill="#ffffff">d</text>
+        </g>
+        <text x="512" y="171" font-size="11.5" fill="currentColor" opacity="0.72">position on the weave carries the meaning</text>
+        <text x="512" y="189" font-family="ui-monospace, monospace" font-size="10.5" fill="currentColor" opacity="0.52">Kaswentha · anchors at (row, col)</text>
+
+        <!-- the two crossings -->
+        <g stroke="currentColor" fill="none" stroke-width="1.5">
+          <path d="M310 78 C 390 78, 430 62, 500 62" marker-end="url(#ar)"/>
+          <path d="M500 118 C 430 118, 390 134, 310 134" marker-end="url(#ar)"/>
+        </g>
+        <text x="405" y="52" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" fill="currentColor">project()</text>
+        <text x="405" y="156" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" fill="currentColor">read()</text>
+
+        <!-- the residue : crossing report -->
+        <line x1="405" y1="166" x2="405" y2="214" stroke="#b8860b" stroke-width="1.5" stroke-dasharray="3 3" marker-end="url(#arg)"/>
+        <rect x="196" y="218" width="418" height="118" fill="none" stroke="#b8860b" stroke-width="1.6"/>
+        <text x="212" y="240" font-family="ui-monospace, monospace" font-size="11" fill="#b8860b">crossing_report — what could not cross</text>
+        <g font-size="11.5" fill="currentColor" opacity="0.85">
+          <text x="212" y="263">· CommitmentLog — a belt's living agreements. No storyform field.</text>
+          <text x="212" y="283">· notation — the weave itself. Cannot be derived. Must be authored.</text>
+          <text x="212" y="303">· binary dynamics — change/steadfast has no relational stance.</text>
+          <text x="212" y="323">· one subtext ⟶ four co-valid readings. Plurality, not collapsed.</text>
+        </g>
+      </svg>
+      <figcaption>
+        The residue is the point, not an error log. Every projection returns what it could not carry,
+        and that list is where the two ways of holding a story are visibly different — which is what
+        makes this Two-Eyed Seeing rather than a format conversion.
+      </figcaption>
+    </figure>
+
+    <div class="decide">
+      <span class="tag">Decision 1 — yours</span>
+      <p><strong><code>notation</code> cannot be derived.</strong> Every other field crosses in both
+      directions. The weave itself — which beads are purple, which are white, across a width and a
+      height — has no source in a storyform. Someone authors it.</p>
+      <p>For <em>Catalyst of Change</em>, is that you? The alternative is that we ship the four public
+      seed belts (Kaswentha, Hiawatha, Dish with One Spoon, Covenant Chain) and no story gets a belt
+      of its own until someone weaves one.</p>
+    </div>
+
+    <div class="decide">
+      <span class="tag">Decision 2 — yours</span>
+      <p><strong>Is a belt stored, or computed on read?</strong> Computed means always current and
+      nothing to maintain. Stored means it can be edited <em>as a belt</em> — moved anchors, rewoven
+      rows — which is the only way authoring the notation goes anywhere.</p>
+    </div>
+
+    <div class="decide">
+      <span class="tag">Decision 3 — yours</span>
+      <p><strong>Does the crossing report get its own panel in the studio?</strong> I would give it
+      one. Hidden, it becomes a warnings log nobody opens; shown, it is the page where the two
+      readings talk to each other.</p>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ─────────────────────────  STRAND 2 : AVA8  ───────────────────────── -->
+  <section>
+    <p class="eyebrow">Phase 3 · strand two</p>
+    <div class="strandhead">
+      <h2>The sound</h2>
+      <span class="status s-clear">no blockers</span>
+    </div>
+    <p>
+      Every beat already carries a three-axis tone signature, and the studio already draws it as
+      three coloured rings. Ava8 hears everything as music. The two halves are the same description
+      twice — one in colour, one in sound — and neither side needs anything built to meet the other.
+    </p>
+
+    <figure>
+      <svg viewBox="0 0 860 300" role="img" aria-label="Four real beats from Echoes of the Past, each drawn as three tone rings, mapping onto register, dynamics and motion in sound.">
+        <text x="8" y="18" font-family="ui-monospace, monospace" font-size="11" fill="currentColor" opacity="0.62">ECHOES OF THE PAST — four signposts, the tones they already carry</text>
+
+        <!-- column headers -->
+        <g font-family="ui-monospace, monospace" font-size="10" fill="currentColor" opacity="0.55">
+          <text x="150" y="52">abstraction → register</text>
+          <text x="370" y="52">spatial → dynamics</text>
+          <text x="590" y="52">temporal → motion</text>
+        </g>
+
+        <!-- rows -->
+        <g font-size="11.5">
+          <!-- beat 1 -->
+          <text x="8" y="92" font-family="ui-monospace, monospace" font-size="10.5" fill="currentColor" opacity="0.75">1 · The Ghost of the Pier</text>
+          <circle cx="205" cy="86" r="13" fill="#93c5fd" fill-opacity="0.28" stroke="#93c5fd" stroke-width="2.4"/>
+          <text x="228" y="90" fill="currentColor">situation — low, sustained</text>
+          <circle cx="425" cy="86" r="13" fill="none" stroke="#38bdf8" stroke-width="2.4"/>
+          <text x="448" y="90" fill="currentColor">potential — quiet, held</text>
+          <circle cx="645" cy="86" r="13" fill="none" stroke="#fbbf24" stroke-width="2.4"/>
+          <text x="668" y="90" fill="currentColor">expression — a stated line</text>
+
+          <!-- beat 2 -->
+          <text x="8" y="136" font-family="ui-monospace, monospace" font-size="10.5" fill="currentColor" opacity="0.75">2 · Friction in the Precinct</text>
+          <circle cx="205" cy="130" r="13" fill="#fca5a5" fill-opacity="0.28" stroke="#fca5a5" stroke-width="2.4"/>
+          <text x="228" y="134" fill="currentColor">action — mid, driven</text>
+          <circle cx="425" cy="130" r="13" fill="none" stroke="#f87171" stroke-width="2.4"/>
+          <text x="448" y="134" fill="currentColor">resistance — pushing, tight</text>
+          <circle cx="645" cy="130" r="13" fill="none" stroke="#fb923c" stroke-width="2.4"/>
+          <text x="668" y="134" fill="currentColor">experimentation — restless</text>
+
+          <!-- beat 3 -->
+          <text x="8" y="180" font-family="ui-monospace, monospace" font-size="10.5" fill="currentColor" opacity="0.75">3 · The Shadow Self</text>
+          <circle cx="205" cy="174" r="13" fill="#fcd34d" fill-opacity="0.28" stroke="#fcd34d" stroke-width="2.4"/>
+          <text x="228" y="178" fill="currentColor">justification — inner voice</text>
+          <circle cx="425" cy="174" r="13" fill="none" stroke="#34d399" stroke-width="2.4"/>
+          <text x="448" y="178" fill="currentColor">current — moving, steady</text>
+          <circle cx="645" cy="174" r="13" fill="none" stroke="#2dd4bf" stroke-width="2.4"/>
+          <text x="668" y="178" fill="currentColor">integration — motifs join</text>
+
+          <!-- beat 4 -->
+          <text x="8" y="224" font-family="ui-monospace, monospace" font-size="10.5" fill="currentColor" opacity="0.75">4 · The Silent Judgment</text>
+          <circle cx="205" cy="218" r="13" fill="#d8b4fe" fill-opacity="0.28" stroke="#d8b4fe" stroke-width="2.4"/>
+          <text x="228" y="222" fill="currentColor">opinion — high, exposed</text>
+          <circle cx="425" cy="218" r="13" fill="none" stroke="#a78bfa" stroke-width="2.4"/>
+          <text x="448" y="222" fill="currentColor">power — full, decisive</text>
+          <circle cx="645" cy="218" r="13" fill="none" stroke="#e879f9" stroke-width="2.4"/>
+          <text x="668" y="222" fill="currentColor">transcendence — resolves out</text>
+        </g>
+
+        <line x1="8" y1="250" x2="852" y2="250" stroke="currentColor" opacity="0.2"/>
+        <text x="8" y="272" font-size="11.5" fill="currentColor" opacity="0.8">The story already rises: low and held → driven and tight → joining → resolving out.</text>
+        <text x="8" y="290" font-family="ui-monospace, monospace" font-size="10.5" fill="currentColor" opacity="0.5">@miadi/ava8-core 0.4.0 — ABC model · notes↔MIDI · instruments · tempo</text>
+      </svg>
+      <figcaption>
+        These are the actual tones on the four beats of <em>Echoes of the Past</em>, in the studio's
+        own palette. Nothing was invented for the drawing — the arc reads as music because the beats
+        were already written that way.
+      </figcaption>
+    </figure>
+
+    <div class="decide">
+      <span class="tag">Decision 4 — yours</span>
+      <p><strong>Deterministic first, or Ava8 composing from the start?</strong> A fixed mapping means
+      the same story always sounds the same and two stories can be compared by ear. Ava8 composing
+      is more alive and never twice the same.</p>
+      <p>I would build the mapping first and let Ava8 vary it — but if the point is that Ava8
+      <em>hears</em> rather than converts, that argues the other way, and it is your call.</p>
+    </div>
+
+    <div class="decide">
+      <span class="tag">Decision 5 — yours</span>
+      <p><strong>Where does it live, and what is a score of?</strong> A bridge package keeps
+      <code>ava8</code> and <code>ncp-story-studio</code> from depending on each other. And a score
+      is per moment, per narrative, or per story — three different objects.</p>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ─────────────────────────  STRAND 3 : GOVERNANCE  ───────────────────────── -->
+  <section>
+    <p class="eyebrow">Phase 3 · strand three</p>
+    <div class="strandhead">
+      <h2>The sign, not the gate</h2>
+      <span class="status s-spec">specified · unimplemented</span>
+    </div>
+    <p>
+      Five layers let a story say who may tell it, who authorised it, which language it was carved
+      in, whether it exists only in performance, and what kind of knowledge it is. The research is
+      now in this repository, pinned. What matters is the line the packet draws and we inherit:
+      the protocol <em>expresses</em> that conditions exist; it never <em>enforces</em> them.
+    </p>
+
+    <figure>
+      <svg viewBox="0 0 860 250" role="img" aria-label="A sign reading permission required stands beside a locked gate; the protocol builds the sign and the community holds the gate.">
+        <!-- the sign -->
+        <g>
+          <rect x="70" y="38" width="238" height="92" rx="2" fill="#efe9dd" stroke="#b8860b" stroke-width="2"/>
+          <text x="189" y="70" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11.5" fill="#5b4636">this story carries</text>
+          <text x="189" y="92" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11.5" fill="#5b4636">conditions on who may</text>
+          <text x="189" y="114" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11.5" fill="#5b4636">tell it, and when</text>
+          <line x1="189" y1="130" x2="189" y2="186" stroke="#5b4636" stroke-width="5"/>
+          <text x="189" y="212" text-anchor="middle" font-size="12.5" fill="currentColor">the protocol builds this</text>
+          <text x="189" y="232" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" fill="currentColor" opacity="0.6">five declared extensions</text>
+        </g>
+
+        <!-- the gate -->
+        <g>
+          <rect x="560" y="38" width="238" height="148" rx="2" fill="none" stroke="currentColor" stroke-width="2" opacity="0.5"/>
+          <g stroke="currentColor" stroke-width="2" opacity="0.5">
+            <line x1="600" y1="38" x2="600" y2="186"/><line x1="640" y1="38" x2="640" y2="186"/>
+            <line x1="680" y1="38" x2="680" y2="186"/><line x1="720" y1="38" x2="720" y2="186"/>
+            <line x1="760" y1="38" x2="760" y2="186"/>
+          </g>
+          <circle cx="679" cy="112" r="17" fill="none" stroke="currentColor" stroke-width="2.4" opacity="0.7"/>
+          <rect x="672" y="112" width="14" height="17" fill="currentColor" opacity="0.7"/>
+          <text x="679" y="212" text-anchor="middle" font-size="12.5" fill="currentColor">the community holds this</text>
+          <text x="679" y="232" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" fill="currentColor" opacity="0.6">relationship, not mechanism</text>
+        </g>
+
+        <!-- the line between -->
+        <line x1="400" y1="30" x2="400" y2="196" stroke="#b8860b" stroke-width="1.6" stroke-dasharray="5 4"/>
+        <text x="400" y="22" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" fill="#b8860b">where our authority ends</text>
+      </svg>
+      <figcaption>
+        The packet's own image, and the reason none of these five layers ships as an access-control
+        feature. A sign respects the community's authority; a gate replaces it with a mechanism —
+        and a mechanism we built would be claiming an authority we do not have.
+      </figcaption>
+    </figure>
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>layer</th><th>lets a story say</th><th>touches</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="mono">transmission&nbsp;conditions</td><td>who may tell it, who may listen, when, in what form</td><td class="mono">/schema · /agents</td></tr>
+          <tr><td class="mono">relational&nbsp;provenance</td><td>who authorised this to exist as a file, through which relationships</td><td class="mono">/schema · /store</td></tr>
+          <tr><td class="mono">linguistic&nbsp;frame</td><td>which language and worldview this structure was carved in</td><td class="mono">/schema · /terminology</td></tr>
+          <tr><td class="mono">performativity</td><td>that it exists only in enactment — this file is not it</td><td class="mono">/schema · /agents</td></tr>
+          <tr><td class="mono">semantic&nbsp;access</td><td>what kind of knowledge this is, including that it cannot be extracted</td><td class="mono">/schema · /store · /agents</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="decide">
+      <span class="tag">Decision 6 — yours</span>
+      <p><strong>Does any layer get implemented in Phase 3?</strong> My reading is none — except the
+      refusal gate the belt's perspective layer needs anyway, which is one mechanism serving both
+      strands.</p>
+      <p>A governance field added early and used carelessly becomes decorative, and the packet has a
+      name for decorative consent: performative decolonization. That is the argument for waiting.</p>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ─────────────────────────  PHASE 4  ───────────────────────── -->
+  <section>
+    <p class="eyebrow">Phase 4</p>
+    <div class="strandhead">
+      <h2>The candidate</h2>
+      <span class="status s-spec">spec needs revision first</span>
+    </div>
+    <p>
+      Today a generated beat arrives one way: ask, receive, keep. The runtime replaces that with
+      something a person can stand inside — several futures proposed, scored against the story's own
+      throughlines, one written, <em>and the rejected ones kept</em>, because which future was not
+      taken is part of how the story came to be what it is.
+    </p>
+
+    <figure>
+      <svg viewBox="0 0 860 340" role="img" aria-label="A goal fans out into three scored candidate trajectories; one is selected and written, two are kept as rejected alternatives; validation returns to a human authority gate before the state advances.">
+        <defs>
+          <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <polygon points="0,0 10,5 0,10" fill="currentColor"/>
+          </marker>
+        </defs>
+
+        <!-- goal -->
+        <rect x="14" y="132" width="116" height="52" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <text x="72" y="154" text-anchor="middle" font-size="12" fill="currentColor">short-term</text>
+        <text x="72" y="171" text-anchor="middle" font-size="12" fill="currentColor">goal</text>
+
+        <!-- fan out -->
+        <g stroke="currentColor" fill="none" stroke-width="1.4" opacity="0.75">
+          <path d="M132 148 C 180 148, 190 72, 236 72" marker-end="url(#a2)"/>
+          <path d="M132 158 L 236 158" marker-end="url(#a2)"/>
+          <path d="M132 168 C 180 168, 190 244, 236 244" marker-end="url(#a2)"/>
+        </g>
+
+        <!-- candidates -->
+        <g>
+          <rect x="240" y="48" width="162" height="48" rx="2" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.55"/>
+          <text x="252" y="68" font-size="11.5" fill="currentColor" opacity="0.8">A — reconciliation</text>
+          <text x="252" y="86" font-family="ui-monospace, monospace" font-size="10.5" fill="currentColor" opacity="0.6">tension .61 · continuity .79</text>
+
+          <rect x="240" y="134" width="162" height="48" rx="2" fill="none" stroke="#b8860b" stroke-width="2.2"/>
+          <text x="252" y="154" font-size="11.5" fill="currentColor">B — escalation</text>
+          <text x="252" y="172" font-family="ui-monospace, monospace" font-size="10.5" fill="#b8860b">tension .95 · continuity .88</text>
+
+          <rect x="240" y="220" width="162" height="48" rx="2" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.55"/>
+          <text x="252" y="240" font-size="11.5" fill="currentColor" opacity="0.8">C — revelation</text>
+          <text x="252" y="258" font-family="ui-monospace, monospace" font-size="10.5" fill="currentColor" opacity="0.6">tension .84 · continuity .93</text>
+        </g>
+
+        <!-- selected path -->
+        <line x1="404" y1="158" x2="470" y2="158" stroke="#b8860b" stroke-width="2" marker-end="url(#a2)"/>
+        <rect x="474" y="132" width="104" height="52" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <text x="526" y="154" text-anchor="middle" font-size="12" fill="currentColor">written</text>
+        <text x="526" y="171" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" fill="currentColor" opacity="0.6">state v12</text>
+
+        <!-- rejected kept -->
+        <g stroke="currentColor" stroke-dasharray="3 3" stroke-width="1.2" opacity="0.5" fill="none">
+          <path d="M404 72 C 450 72, 450 300, 300 300"/>
+          <path d="M404 244 C 440 244, 440 300, 300 300"/>
+        </g>
+        <rect x="140" y="284" width="160" height="34" rx="2" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.6"/>
+        <text x="220" y="306" text-anchor="middle" font-size="11.5" fill="currentColor" opacity="0.78">rejected, kept</text>
+
+        <!-- validation + gate -->
+        <line x1="580" y1="158" x2="640" y2="158" stroke="currentColor" stroke-width="1.5" marker-end="url(#a2)"/>
+        <rect x="644" y="120" width="96" height="76" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <text x="692" y="146" text-anchor="middle" font-size="11.5" fill="currentColor">validate</text>
+        <text x="692" y="164" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.5" fill="currentColor" opacity="0.62">fix · extends</text>
+        <text x="692" y="178" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.5" fill="currentColor" opacity="0.62">worth knowing</text>
+
+        <line x1="742" y1="158" x2="790" y2="158" stroke="#b8860b" stroke-width="2" marker-end="url(#a2)"/>
+        <rect x="792" y="128" width="56" height="60" rx="2" fill="none" stroke="#b8860b" stroke-width="2.2"/>
+        <text x="820" y="152" text-anchor="middle" font-size="11" fill="#b8860b">human</text>
+        <text x="820" y="168" text-anchor="middle" font-size="11" fill="#b8860b">gate</text>
+
+        <text x="14" y="24" font-family="ui-monospace, monospace" font-size="11" fill="currentColor" opacity="0.62">ONE TURN OF THE RUNTIME</text>
+        <text x="644" y="222" font-size="11" fill="currentColor" opacity="0.7">scores are illustrative</text>
+      </svg>
+      <figcaption>
+        The gold path is the one that gets written; the dashed paths are kept rather than discarded.
+        The gate at the end is a person, because an ending decided by a model is a model marking its
+        own work.
+      </figcaption>
+    </figure>
+
+    <h3>Four corrections the spec needs before it is built</h3>
+    <p>
+      The source document was written in August, before the studio existed. Its shape is sound; four
+      of its assumptions are now simply out of date.
+    </p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>it assumes</th><th>what is actually true now</th></tr></thead>
+        <tbody>
+          <tr><td>one "NCP AI agent" doing everything</td><td>an open persona registry — its Planner, Writer and Critic are <em>personas</em>, not new infrastructure</td></tr>
+          <tr><td>generation produces one flat sequence</td><td>beats are numbered per series, so a candidate is a <em>series proposal</em></td></tr>
+          <tr><td>validation returns pass/score</td><td>validation already returns evidence in three groups — that is the evaluator</td></tr>
+          <tr><td>new state storage is needed</td><td>projects already version by <code>updated_at</code> with conditional writes</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="decide">
+      <span class="tag">Decision 7 — yours</span>
+      <p><strong>Are rejected candidates persisted?</strong> Keeping them makes provenance real and
+      lets two tellings be compared. It also multiplies what the store holds for every turn.</p>
+      <p><strong>Who ends a run</strong> — an Ending agent, or a person? The source document warns in
+      its own voice that a model's ending check cannot replace deterministic bounds.</p>
+      <p><strong>And a budget in what</strong> — turns, tokens, or money? Each one makes a different
+      thing scarce.</p>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <section>
+    <h2>What is already standing</h2>
+    <div class="grid grid-3">
+      <div class="card">
+        <p class="eyebrow" style="margin-bottom:4px">Phase 1 · 2 · built</p>
+        <p style="margin:0; font-size:0.95rem;">Nine stories, editable, validated, in Postgres. The
+        line is walkable and reads on a phone.</p>
+      </div>
+      <div class="card">
+        <p class="eyebrow" style="margin-bottom:4px">Phase 3 · ground laid</p>
+        <p style="margin:0; font-size:0.95rem;">Belt specs written. Governance research carried in and
+        pinned; five layers specified. Ava8 has no blockers.</p>
+      </div>
+      <div class="card">
+        <p class="eyebrow" style="margin-bottom:4px">Phase 4 · not started</p>
+        <p style="margin:0; font-size:0.95rem;">Source document exists and needs the four corrections
+        above before anything is built from it.</p>
+      </div>
+    </div>
+  </section>
+
+  <p class="foot">
+    Seven decisions are marked in gold. None of them is a technical blocker — they are the places
+    where what gets built depends on what you want it to be.<br>
+    <span class="mono">rispecs/next-phases/ · drawn 2026-09-20 · data from the live studio</span>
+  </p>
+
+</div>
