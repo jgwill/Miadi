@@ -155,13 +155,38 @@ export async function identityFromToken(token: string): Promise<Identity | null>
   if (isReaderToken(token)) return null;
   const record = await credentials().verify(token);
   if (!record) return null;
-  const node = await wheel().nodes.get(record.person_id);
+  let node: Awaited<ReturnType<ReturnType<typeof wheel>["nodes"]["get"]>>;
+  try {
+    node = await wheel().nodes.get(record.person_id);
+  } catch (err) {
+    const known = lastKnown.get(record.id);
+    if (known && err instanceof MedicineWheelClientError && err.status >= 500) {
+      console.warn(`[identity] wheel unreachable, keeping ${known.person.name} signed in from the last answer: ${err.message}`);
+      return known;
+    }
+    throw err;
+  }
   const person = personFromNode(node);
-  if (!person) return null;
   // A deactivated person keeps their node and history; their tokens open nothing.
-  if (person.status === "deactivated") return null;
-  return { person, credential: { id: record.id, label: record.label }, grants: personGrantsOf(node?.metadata) };
+  if (!person || person.status === "deactivated") {
+    lastKnown.delete(record.id);
+    return null;
+  }
+  const identity: Identity = { person, credential: { id: record.id, label: record.label }, grants: personGrantsOf(node?.metadata) };
+  lastKnown.set(record.id, identity);
+  return identity;
 }
+
+/**
+ * The person each credential last resolved to, by credential id. The token is
+ * verified locally, but the person lives on the chronicle wheel behind an ssh
+ * tunnel; when the tunnel dropped, every signed-in person read as signed out
+ * (the nav said "Not signed in", the cockpit said "locked") and Guillaume
+ * signed in again three times in two days (2026-09-21). A credential this
+ * process already resolved keeps its person through a wheel outage. A revoked
+ * token fails `verify` above, and a deactivation lands on the next answer.
+ */
+const lastKnown = new Map<string, Identity>();
 
 /**
  * May this identity do this? Its role with the community's grants applied, or
@@ -237,13 +262,20 @@ function isHttps(request: Request): boolean {
   return new URL(request.url).protocol === "https:";
 }
 
+/**
+ * 400 days, the longest a browser keeps a cookie. `/api/identity/me` sets it
+ * again on every answer, so a browser in use stays signed in: it is signed
+ * out by signing out or revoking the token, not by the calendar.
+ */
+const IDENTITY_COOKIE_MAX_AGE = 60 * 60 * 24 * 400;
+
 export function withIdentityCookie<T extends NextResponse>(response: T, request: Request, token: string): T {
   response.cookies.set(IDENTITY_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: isHttps(request),
     path: "/",
-    maxAge: 60 * 60 * 24 * 90,
+    maxAge: IDENTITY_COOKIE_MAX_AGE,
   });
   return response;
 }

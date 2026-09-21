@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { circleFromNode, circlesOf, personFromNode, ROLE_LABELS } from "@medicine-wheel/community-identity";
-import { audit, effectivePermissions, requireIdentity, wheelFailure } from "@/lib/identity";
-import { wheel } from "@/lib/wheel";
+import { audit, cookieToken, effectivePermissions, presentedIdentityToken, requireIdentity, wheelFailure, withIdentityCookie } from "@/lib/identity";
+import { MedicineWheelClientError, wheel } from "@/lib/wheel";
 import { tierOfIdentity } from "@/lib/api-access";
 
 export const runtime = "nodejs";
@@ -12,14 +12,28 @@ export async function GET(request: Request) {
   if (gate.response) return gate.response;
   const { person, credential, system } = gate.identity;
   try {
-    const memberships = person.id.startsWith("system:") ? [] : circlesOf(person.id, (await wheel().edges.list({ limit: "all" })).items);
+    // Circles come from the wheel. When it cannot be reached the answer still
+    // says who you are, without circles: an outage must not read as signed out.
+    let circlesUnavailable = false;
+    const memberships = person.id.startsWith("system:")
+      ? []
+      : await wheel().edges.list({ limit: "all" }).then(
+          (edges) => circlesOf(person.id, edges.items),
+          (err: unknown) => {
+            if (err instanceof MedicineWheelClientError && err.status >= 500) {
+              circlesUnavailable = true;
+              return [];
+            }
+            throw err;
+          },
+        );
     const circles = await Promise.all(
       memberships.map(async (m) => {
         const circle = circleFromNode(await wheel().nodes.get(m.circle_id).catch(() => null));
         return { ...m, name: circle?.name ?? m.circle_id, intention: circle?.intention ?? "" };
       }),
     );
-    return NextResponse.json(
+    const res = NextResponse.json(
       {
         person,
         role_label: ROLE_LABELS[person.role],
@@ -32,9 +46,14 @@ export async function GET(request: Request) {
         ...(credential ? { credential } : {}),
         ...(system ? { system } : {}),
         circles,
+        ...(circlesUnavailable ? { circles_unavailable: true } : {}),
       },
       { headers: { "cache-control": "no-store" } },
     );
+    // Signed in by the cookie: set it again, so the 400 days count from the
+    // last visit and a browser in use is never signed out by the calendar.
+    const cookie = cookieToken(request);
+    return cookie && cookie === presentedIdentityToken(request) ? withIdentityCookie(res, request, cookie) : res;
   } catch (err) {
     return wheelFailure(err, "identity/me");
   }
