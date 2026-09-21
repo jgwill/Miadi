@@ -25,7 +25,7 @@ import type { BookFormView } from "../lib/types"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "The Story Shelf — Chronicle",
+  title: "The Book Shelf — Chronicle",
   description:
     "Every published interactive book in the Miadi Chronicle, by episode and beyond it.",
 }
@@ -137,7 +137,7 @@ export default async function StoryShelfPage() {
           >
             SHELF
           </span>
-          <h1 style={{ margin: 0, fontSize: 30, fontWeight: 900, letterSpacing: "-0.01em" }}>The Story Shelf</h1>
+          <h1 style={{ margin: 0, fontSize: 30, fontWeight: 900, letterSpacing: "-0.01em" }}>The Book Shelf</h1>
         </div>
 
         <p style={{ margin: "10px 0 4px", maxWidth: 860, fontSize: 15, lineHeight: 1.6, color: PALETTE.textDim2 }}>

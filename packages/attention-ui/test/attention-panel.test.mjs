@@ -88,6 +88,63 @@ test("mixed attention initially separates open work from answered history", () =
   assert.doesNotMatch(html, /Review &amp; Answer/);
 });
 
+test("a global inbox links each row to its room without nesting a link in the row button", () => {
+  const html = renderToStaticMarkup(
+    createElement(AttentionPanel, {
+      items: [
+        {
+          id: "named-word",
+          episode: "episode-631",
+          question: "Which word releases the work?",
+          state: "open",
+        },
+      ],
+      interaction: "read-only",
+      renderEpisodeRef: (item) =>
+        createElement("a", { href: `/chronicle/${item.episode}` }, item.episode),
+    }),
+  );
+
+  assert.match(html, /attention-panel-item-ref/);
+  assert.match(html, /href="\/chronicle\/episode-631"/);
+  assert.equal(
+    html.match(/episode-631<\/a>/g)?.length,
+    1,
+    "the host reference replaces the plain slug instead of repeating it",
+  );
+  assert.ok(
+    html.indexOf("<a ") > html.lastIndexOf("attention-panel-toggle"),
+    "the link is rendered after the row buttons, never inside one",
+  );
+});
+
+test("a deep link opens its item on first render, answered history included", () => {
+  const open = renderToStaticMarkup(
+    createElement(AttentionPanel, {
+      items: [
+        { id: "first", question: "First question?", state: "open" },
+        { id: "second", question: "Second question?", state: "open" },
+      ],
+      interaction: "read-only",
+      initialOpenId: "second",
+    }),
+  );
+  assert.match(open, /data-attention-id="second"[^>]*>[\s\S]*?aria-expanded="true"/);
+  assert.match(open, /Attention ID/, "the linked item is already disclosed");
+
+  const answered = renderToStaticMarkup(
+    createElement(AttentionPanel, {
+      items: [
+        { id: "past", question: "Already decided?", state: "answered", answer: "Held." },
+      ],
+      interaction: "read-only",
+      initialOpenId: "past",
+    }),
+  );
+  assert.match(answered, /data-attention-view="history"/);
+  assert.match(answered, /Already decided\?/);
+});
+
 test("the published stylesheet carries responsive and keyboard interaction contracts", async () => {
   const manifest = JSON.parse(
     await readFile(new URL("../package.json", import.meta.url), "utf8"),

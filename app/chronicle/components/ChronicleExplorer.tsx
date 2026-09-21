@@ -8,7 +8,7 @@ import { PALETTE, FONT_MONO, DIRECTIONS, THEMES, DIRECTION_ORDER, type Direction
 import { LineageWeb } from "./LineageWeb"
 import { Almanac } from "./Almanac"
 import { OperatorConsole } from "./OperatorConsole"
-import { AttentionBoard } from "./AttentionBoard"
+import { ChronicleAttention } from "./ChronicleAttention"
 
 type ViewKey = "lineage" | "almanac" | "console" | "attention"
 
@@ -108,12 +108,7 @@ export function ChronicleExplorer({
         <h1 style={{ margin: 0, fontSize: 30, fontWeight: 900, letterSpacing: "-0.01em" }}>The Chronicle</h1>
         <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.muted2 }}>{series}</span>
       </div>
-      <p style={{ margin: "10px 0 4px", maxWidth: 900, fontSize: 15, lineHeight: 1.6, color: PALETTE.textDim2 }}>
-        A native <b style={{ color: PALETTE.text }}>/chronicle</b> surface — the living lineage entered four ways. The
-        index is read straight from the episode folders (<b style={{ color: PALETTE.text }}>{counts.total}</b> episodes,
-        no hand-list), grouped by relation, by direction, and by book arc; the fourth holds what waits on a human.
-      </p>
-      <p style={{ margin: "0 0 18px", fontSize: 12.5, color: PALETTE.muted }}>
+      <p style={{ margin: "10px 0 18px", fontSize: 12.5, color: PALETTE.muted }}>
         {counts.total} episodes · {counts.arcs} arcs · {counts.voiced} voiced · {counts.booked} with a book ·{" "}
         {counts.span}
         {collisions > 0 && (
@@ -123,31 +118,6 @@ export function ChronicleExplorer({
           </span>
         )}
       </p>
-
-      {/* ---- weave-into quick links ---- */}
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 18 }}>
-        {[
-          ["Story Shelf", "/chronicle/books"],
-          ["Ceremony", "/ceremony"],
-          ["Circles", "/circles"],
-          ["Cluster Search", "/c"],
-        ].map(([label, href]) => (
-          <Link
-            key={href}
-            href={href}
-            style={{
-              fontFamily: FONT_MONO,
-              fontSize: 11.5,
-              color: PALETTE.muted,
-              border: `1px solid ${PALETTE.borderSubtle}`,
-              padding: "4px 10px",
-              borderRadius: 999,
-            }}
-          >
-            {label} →
-          </Link>
-        ))}
-      </div>
 
       {/* ---- controls: view tabs + search + direction chips ---- */}
       <div
@@ -159,7 +129,7 @@ export function ChronicleExplorer({
           marginBottom: 8,
         }}
       >
-        <div style={{ display: "flex", gap: 6 }}>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {VIEWS.map((v) => {
             const active = v.key === view
             return (
@@ -198,6 +168,22 @@ export function ChronicleExplorer({
               </button>
             )
           })}
+          {/* The shelf is a fifth way in, and it is a page of its own — a tab
+              that says so with an arrow rather than pretending to be a view. */}
+          <Link
+            href="/chronicle/books"
+            style={{
+              padding: "7px 14px",
+              borderRadius: 8,
+              fontSize: 13,
+              fontWeight: 700,
+              background: "transparent",
+              color: PALETTE.faint,
+              border: `1px solid ${PALETTE.border}`,
+            }}
+          >
+            Book Shelf →
+          </Link>
         </div>
 
         <div style={{ position: "relative", flex: "1 1 260px", minWidth: 220 }}>
@@ -259,7 +245,10 @@ export function ChronicleExplorer({
         })}
       </div>
 
-      <div style={{ fontSize: 13, color: PALETTE.muted, marginBottom: 14 }}>{activeView.blurb}</div>
+      {/* The attention panel states its own count and what to do with it. */}
+      {!onAttention && (
+        <div style={{ fontSize: 13, color: PALETTE.muted, marginBottom: 14 }}>{activeView.blurb}</div>
+      )}
 
       {/* ---- the active view ---- */}
       {view === "lineage" && (
@@ -269,7 +258,7 @@ export function ChronicleExplorer({
       {view === "console" && (
         <OperatorConsole entries={filtered} selected={selected} onSelect={setSelected} />
       )}
-      {onAttention && <AttentionBoard items={filteredAttention} total={attention.length} />}
+      {onAttention && <ChronicleAttention items={filteredAttention} total={attention.length} />}
 
       {/* ---- shared inspector: an episode selection, not an attention item ---- */}
       {!onAttention && selectedEntry && <Inspector entry={selectedEntry} />}

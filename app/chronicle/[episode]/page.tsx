@@ -21,9 +21,19 @@ function issueLinks(refs: string[]) {
   })
 }
 
-export default async function EpisodeRoomPage({ params }: { params: Promise<{ episode: string }> }) {
+export default async function EpisodeRoomPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ episode: string }>
+  searchParams?: Promise<Record<string, string | string[] | undefined>>
+}) {
   const { episode: raw } = await params
   const episode = decodeURIComponent(raw)
+  // A chronicle-board link names the question it is about, so the room opens
+  // on it instead of on the list holding it.
+  const focusParam = (await searchParams)?.attention
+  const focusAttentionId = Array.isArray(focusParam) ? focusParam[0] : focusParam
 
   const room = await getEpisodeRoom(episode)
   if (!room) notFound()
@@ -65,6 +75,7 @@ export default async function EpisodeRoomPage({ params }: { params: Promise<{ ep
         issues={issueLinks(room.issueRefs)}
         attention={attention?.items}
         attentionError={attention?.parseError}
+        focusAttentionId={focusAttentionId}
         compositions={compositions}
       />
     </main>

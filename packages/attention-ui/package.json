@@ -1,6 +1,6 @@
 {
   "name": "@miadi/attention-ui",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Reusable, host-driven React components for reviewing and answering Chronicle ATTENTION items. No component owns a URL, token, filesystem root, or medicine-wheel address: items and callbacks come in; explicit answers and lifecycle callbacks come out.",
   "license": "MIT",
   "publishConfig": {

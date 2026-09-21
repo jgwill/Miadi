@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import type { CSSProperties, FormEvent } from "react";
+import type { CSSProperties, FormEvent, ReactNode } from "react";
 
 export interface AttentionContextView {
   ref: string;
@@ -79,6 +79,21 @@ export interface AttentionPanelProps<
   labels?: AttentionPanelLabels;
   theme?: Partial<AttentionPanelTheme>;
   answerMaxLength?: number;
+  /**
+   * Host-rendered reference to the item's episode, for a global inbox where
+   * every row belongs to a different room. The row's own summary is a
+   * disclosure button and cannot carry a link, so the node is rendered beside
+   * it and replaces the plain `episode` slug. The package still learns no URL:
+   * the host returns whatever navigation it owns.
+   */
+  renderEpisodeRef?: (item: T) => ReactNode;
+  /**
+   * Open one item on mount, by its durable attention id. A global inbox links
+   * a row straight to the question in its room; without this the reader lands
+   * on a list and has to find it a second time. History opens with it when the
+   * item is already answered.
+   */
+  initialOpenId?: string;
   /** Explicit host-granted capability. The package never infers network trust. */
   interaction?: AttentionInteraction;
   /** @deprecated Prefer interaction="read-only" when the host cannot answer. */
@@ -105,8 +120,15 @@ function safeDomToken(value: string): string {
   return value.replace(/[^A-Za-z0-9_-]/g, "-");
 }
 
+/** Stable per-item key: an id is unique inside an episode, not across one. */
+function itemKey(item: AttentionDecisionItem): string {
+  return `${item.episode ?? "episode"}:${item.id}`;
+}
+
 export function AttentionPanel<T extends AttentionDecisionItem>({
   items,
+  renderEpisodeRef,
+  initialOpenId,
   onAnswer,
   onAnswered,
   parseError,
@@ -119,7 +141,14 @@ export function AttentionPanel<T extends AttentionDecisionItem>({
 }: AttentionPanelProps<T>) {
   const theme = { ...DEFAULT_THEME, ...themeInput };
   const instanceId = safeDomToken(useId());
-  const [activeKey, setActiveKey] = useState<string | null>(null);
+  // A deep link opens its item on the first render, server-side included, so
+  // the reader lands on the question instead of on the list holding it.
+  const linkedItem = initialOpenId
+    ? items.find((item) => item.id === initialOpenId)
+    : undefined;
+  const [activeKey, setActiveKey] = useState<string | null>(
+    linkedItem ? itemKey(linkedItem) : null,
+  );
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<
@@ -135,7 +164,11 @@ export function AttentionPanel<T extends AttentionDecisionItem>({
   );
   type AttentionView = "open" | "history" | "summary";
   const [selectedView, setSelectedView] = useState<AttentionView>(() =>
-    openItems.length > 0 ? "open" : "summary",
+    linkedItem?.state === "answered"
+      ? "history"
+      : openItems.length > 0
+        ? "open"
+        : "summary",
   );
   const view: AttentionView =
     selectedView === "history" && answeredItems.length === 0
@@ -164,7 +197,7 @@ export function AttentionPanel<T extends AttentionDecisionItem>({
 
   if (items.length === 0 && !parseError) return null;
 
-  const keyOf = (item: T) => `${item.episode ?? "episode"}:${item.id}`;
+  const keyOf = (item: T) => itemKey(item);
   const answerInputId = (key: string) =>
     `${instanceId}-answer-${safeDomToken(key)}`;
   const submit = async (event: FormEvent, item: T) => {
@@ -450,7 +483,7 @@ export function AttentionPanel<T extends AttentionDecisionItem>({
                         >
                           {item.question}
                         </span>
-                        {item.episode ? (
+                        {item.episode && !renderEpisodeRef ? (
                           <span
                             className="attention-panel-meta"
                             translate="no"
@@ -556,6 +589,20 @@ export function AttentionPanel<T extends AttentionDecisionItem>({
                           : (labels?.viewDecision ?? "View Decision")}
                     </button>
                   </div>
+
+                  {renderEpisodeRef ? (
+                    <div
+                      className="attention-panel-item-ref"
+                      style={{
+                        fontFamily: theme.mono,
+                        fontSize: 10.5,
+                        color: theme.muted,
+                        marginTop: 3,
+                      }}
+                    >
+                      {renderEpisodeRef(item)}
+                    </div>
+                  ) : null}
 
                   {active ? (
                     <div

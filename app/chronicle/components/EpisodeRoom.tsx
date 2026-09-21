@@ -39,6 +39,7 @@ export function EpisodeRoomView({
   issues,
   attention = [],
   attentionError,
+  focusAttentionId,
   compositions,
 }: {
   entry: ChronicleEntryView
@@ -46,6 +47,7 @@ export function EpisodeRoomView({
   issues: Array<{ ref: string; url: string | null }>
   attention?: AttentionItem[]
   attentionError?: string
+  focusAttentionId?: string
   compositions?: EpisodeCompositions | null
 }) {
   const dm = DIRECTIONS[entry.direction]
@@ -117,7 +119,12 @@ export function EpisodeRoomView({
 
       {/* The human half of ATTENTION: review context, answer explicitly, and
           keep both file and wheel truth visible. Ref: jgwill/Miadi#631. */}
-      <EpisodeAttention episode={room.name} items={attention} parseError={attentionError} />
+      <EpisodeAttention
+        episode={room.name}
+        items={attention}
+        parseError={attentionError}
+        focusId={focusAttentionId}
+      />
 
       {/* Where this episode came from. A composition is the recording session;
           the episode is the room it is read in. An `unresolved` badge means the
