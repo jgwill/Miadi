@@ -4,38 +4,44 @@ import { PALETTE, FONT_MONO } from "../lib/theme"
 
 /**
  * The board of everything across the chronicle that NEEDS A HUMAN — rendered
- * above the explorer so it is the first thing William meets, and absent
- * entirely when nothing waits (a quiet board is a true statement, not a
- * hidden one). Server component; each item links into its episode room.
+ * as a view of the explorer, beside Lineage Web / Almanac / Operator Console,
+ * so the count stays in sight on the tab and the list is entered on purpose
+ * instead of standing between the reader and the chronicle. A quiet board
+ * still renders: "nothing waits" is a true statement, not a hidden one.
+ * Each item links into its episode room.
  */
-export function AttentionBoard({ items }: { items: OpenAttention[] }) {
-  if (items.length === 0) return null
+export function AttentionBoard({ items, total }: { items: OpenAttention[]; total?: number }) {
+  const all = total ?? items.length
+  const quiet = all === 0
+  const count = quiet
+    ? "nothing open"
+    : items.length === all
+      ? `${all} open · newest first`
+      : `${items.length} of ${all} open · newest first`
   return (
     <section
       aria-label="Needs attention"
       style={{
-        maxWidth: 1080,
-        margin: "0 auto",
-        padding: "20px 24px 0",
+        border: `1px solid ${quiet ? PALETTE.border : `${PALETTE.accent}55`}`,
+        borderLeft: `4px solid ${quiet ? PALETTE.border : PALETTE.accent}`,
+        borderRadius: 8,
+        background: quiet ? PALETTE.panelAlt : `${PALETTE.accent}0d`,
+        padding: "14px 18px",
       }}
     >
-      <div
-        style={{
-          border: `1px solid ${PALETTE.accent}55`,
-          borderLeft: `4px solid ${PALETTE.accent}`,
-          borderRadius: 8,
-          background: `${PALETTE.accent}0d`,
-          padding: "14px 18px",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 10 }}>
-          <span style={{ fontSize: 15, fontWeight: 700, color: PALETTE.text }}>
-            Needs your attention
-          </span>
-          <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.textDim }}>
-            {items.length} open · newest first
-          </span>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 10 }}>
+        <span style={{ fontSize: 15, fontWeight: 700, color: PALETTE.text }}>
+          Needs your attention
+        </span>
+        <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.textDim }}>{count}</span>
+      </div>
+      {items.length === 0 ? (
+        <div style={{ fontSize: 13, color: PALETTE.muted }}>
+          {quiet
+            ? "Every ATTENTION item in the chronicle is answered."
+            : "No open item matches this search."}
         </div>
+      ) : (
         <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10 }}>
           {items.map((item) => (
             <li key={`${item.episode}:${item.id}`}>
@@ -68,7 +74,7 @@ export function AttentionBoard({ items }: { items: OpenAttention[] }) {
             </li>
           ))}
         </ul>
-      </div>
+      )}
     </section>
   )
 }

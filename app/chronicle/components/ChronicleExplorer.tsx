@@ -3,26 +3,35 @@
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import type { ChronicleEntryView } from "../lib/types"
+import type { OpenAttention } from "../lib/attention"
 import { PALETTE, FONT_MONO, DIRECTIONS, THEMES, DIRECTION_ORDER, type DirectionKey } from "../lib/theme"
 import { LineageWeb } from "./LineageWeb"
 import { Almanac } from "./Almanac"
 import { OperatorConsole } from "./OperatorConsole"
+import { AttentionBoard } from "./AttentionBoard"
 
-type ViewKey = "lineage" | "almanac" | "console"
+type ViewKey = "lineage" | "almanac" | "console" | "attention"
 
 const VIEWS: Array<{ key: ViewKey; label: string; blurb: string }> = [
   { key: "lineage", label: "Lineage Web", blurb: "A living constellation — the spine is time, the threads are kinship." },
   { key: "almanac", label: "Directional Almanac", blurb: "Walkable by the Four Directions and by book arc." },
   { key: "console", label: "Operator Console", blurb: "Dense, filterable index — the working-tool take." },
+  {
+    key: "attention",
+    label: "Attention",
+    blurb: "Everything across the chronicle that waits on a human — newest asked first.",
+  },
 ]
 
 export function ChronicleExplorer({
   entries,
+  attention,
   generatedAt,
   collisions,
   series,
 }: {
   entries: ChronicleEntryView[]
+  attention: OpenAttention[]
   generatedAt?: string
   collisions: number
   series: string
@@ -45,6 +54,19 @@ export function ChronicleExplorer({
     )
   }, [entries, q, dir])
 
+  // The one search box serves both: episodes in the three index views, open
+  // ATTENTION items in the fourth.
+  const filteredAttention = useMemo(() => {
+    const query = q.trim().toLowerCase()
+    if (!query) return attention
+    return attention.filter(
+      (a) =>
+        a.question.toLowerCase().includes(query) ||
+        a.episode.toLowerCase().includes(query) ||
+        (a.unlocks ?? "").toLowerCase().includes(query),
+    )
+  }, [attention, q])
+
   const selectedEntry = useMemo(
     () => entries.find((e) => e.name === selected) ?? null,
     [entries, selected],
@@ -63,6 +85,7 @@ export function ChronicleExplorer({
   }, [entries])
 
   const activeView = VIEWS.find((v) => v.key === view)!
+  const onAttention = view === "attention"
 
   return (
     <div style={{ maxWidth: 1440, margin: "0 auto", padding: "26px 22px 60px" }}>
@@ -86,9 +109,9 @@ export function ChronicleExplorer({
         <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.muted2 }}>{series}</span>
       </div>
       <p style={{ margin: "10px 0 4px", maxWidth: 900, fontSize: 15, lineHeight: 1.6, color: PALETTE.textDim2 }}>
-        A native <b style={{ color: PALETTE.text }}>/chronicle</b> surface — the living lineage entered three ways. The
+        A native <b style={{ color: PALETTE.text }}>/chronicle</b> surface — the living lineage entered four ways. The
         index is read straight from the episode folders (<b style={{ color: PALETTE.text }}>{counts.total}</b> episodes,
-        no hand-list), grouped by relation, by direction, and by book arc.
+        no hand-list), grouped by relation, by direction, and by book arc; the fourth holds what waits on a human.
       </p>
       <p style={{ margin: "0 0 18px", fontSize: 12.5, color: PALETTE.muted }}>
         {counts.total} episodes · {counts.arcs} arcs · {counts.voiced} voiced · {counts.booked} with a book ·{" "}
@@ -156,6 +179,22 @@ export function ChronicleExplorer({
                 }}
               >
                 {v.label}
+                {v.key === "attention" && attention.length > 0 && (
+                  <span
+                    style={{
+                      marginLeft: 8,
+                      fontFamily: FONT_MONO,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      padding: "1px 6px",
+                      borderRadius: 999,
+                      background: active ? PALETTE.bg : PALETTE.accent,
+                      color: active ? PALETTE.accent : PALETTE.bg,
+                    }}
+                  >
+                    {attention.length}
+                  </span>
+                )}
               </button>
             )
           })}
@@ -182,7 +221,14 @@ export function ChronicleExplorer({
         </div>
       </div>
 
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 16 }}>
+      <div
+        style={{
+          display: onAttention ? "none" : "flex",
+          gap: 6,
+          flexWrap: "wrap",
+          marginBottom: 16,
+        }}
+      >
         {(["all", ...DIRECTION_ORDER] as const).map((key) => {
           const active = dir === key
           const meta = key === "all" ? null : DIRECTIONS[key as DirectionKey]
@@ -223,9 +269,10 @@ export function ChronicleExplorer({
       {view === "console" && (
         <OperatorConsole entries={filtered} selected={selected} onSelect={setSelected} />
       )}
+      {onAttention && <AttentionBoard items={filteredAttention} total={attention.length} />}
 
-      {/* ---- shared inspector ---- */}
-      {selectedEntry && <Inspector entry={selectedEntry} />}
+      {/* ---- shared inspector: an episode selection, not an attention item ---- */}
+      {!onAttention && selectedEntry && <Inspector entry={selectedEntry} />}
     </div>
   )
 }
