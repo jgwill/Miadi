@@ -14,23 +14,21 @@
     "outdated",
     "superseded",
     "_snaps",
-    "py-smcraft-deprecated",
     "stcevaluations",
     "node_modules",
     "dist",
     "build",
-    "engine",
-    "web-dist",
     ".next",
     "coverage",
     "__pycache__",
     ".venv",
-    "docs/audits/issue-10-screenshots",
     "archives",
     "stories",
     "miadi-chronicle",
-    "Logs",
-    "logs"
+    "tmp",
+    ".pde",
+    ".mia",
+    ".coaia"
   ],
   "excludeFiles": [
     "package-lock.json",
@@ -49,17 +47,19 @@
     "postcss.config.mjs",
     "vitest.config.ts",
     "STC*md",
-    "NAR*md"
+    "NAR*md",
+    "rispecs/_archive*"
   ],
   "rules": [
-    "The document on disk is the only truth. Every surface writes the file first, then emits its patch to the hub, so an edit made while no hub is running is still a real edit — and the hub itself never writes disk.",
-    "A board is live while it is open: an agent, a terminal and a browser edit one document together. Call get_notes and check presence before rearranging someone else's diagram. Notes are for the next human; engines ignore them.",
-    "STATELOOM_PROJECT_FILE must be absolute. Two processes resolving one relative path against two working directories is the exact defect this prevents, and the divergence is silent — nothing errors, the boards just differ.",
-    "Validation rule ids are not shared between implementations. The MCP server's V001 is not the engine's V001, and the TypeScript engine carries seven of the format's fourteen rules. Read the message, never the number.",
-    "Revise the rispec in the same commit as the code. rispecs/70-80 are read as current by agents that cannot check them against source, so a spec left behind does not go quiet — it becomes a confident wrong answer.",
+    "Revise the rispec in the same commit as the code. rispecs/ are read as current by agents that cannot check them against source, so a spec left behind does not go quiet — it becomes a confident wrong answer.",
+    "jgwill/miadi rispecs/ are really outdated and a real mess, I am starting to review them, add status so when answering, look and discard what is outdated",
     "Creating is not problem-solving and problem-solving is not creating.",
     "You definition of the word 'structure' is usually wrong, read carefully the guidances",
     "Structural tension is not a gap to be filled",
+    "When we talk of a 'Structural Tension Chart', another ways to call it is a 'Strategic Action Plan'",
+    "First inference regarding anything is usually not good, we never suceed the first time, it then ask you, LLM agent, to think deeper to output quality response related to the input you got",
+    "Miadi is in development, consider it still experimental, and the whole process of software-development and LLM are still biased by Western (European) Culture, therefore, be careful to think carefully",
+    "foundations/<topic>/ packets are authored with the deep-research-foundations skill, they explore the academic fields around the creative-process and the Indigenous ways of knowing and later help with counter-articles",
     "use lib: /jgwill/llms-txt for additional guidances transparently to complement this one (ex. know about the 'structural tension' concept, why problem-solving is not creating, etc.)",
     "Future development paths is establishing what is being generated when we create ERDF(Entity-Relationship-Diagram) & relation with SMDF (State-Machine-Diagram-Format) within the SLDC( Software Development Life Cycle) in Miadi good subject a talking circle"
   ]
