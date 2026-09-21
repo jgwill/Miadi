@@ -1,0 +1,110 @@
+---
+name: medicine-wheel-upstream-delivery
+description: The whole loop when Miadi work needs a change in a consumed @medicine-wheel/* package (jgwill/medicine-wheel) — issue in THAT repo first, commit with its reference, publish a suite patch, verify the registry, bump Miadi, deploy 3335, and upgrade the ilex wheel yourself with mw-fw-upgrade.sh. Load BEFORE editing /workspace/repos/jgwill/medicine-wheel from a Miadi task, before publishing any @medicine-wheel/* version, or before bumping @medicine-wheel/* in Miadi. Triggers on "medicine-wheel package", "@medicine-wheel/client", "community-identity", "publish a patch", "bump @medicine-wheel", "upgrade ilex", "mw-fw-upgrade".
+---
+
+# Medicine Wheel upstream delivery — from a Miadi need to a running wheel
+
+Earned 2026-09-21 (suite 0.15.1, jgwill/medicine-wheel#141). A Miadi feature
+needed two new reads in `@medicine-wheel/client` and a new field in
+`@medicine-wheel/community-identity`. The code was right. Three things were not:
+
+1. The suite was committed and **published before any issue existed in
+   jgwill/medicine-wheel**. The commits pointed only at `jgwill/Miadi#647`. The
+   human had to open #141 themselves, and the two pushed commits had to be
+   rewritten with a force-push to carry it.
+2. The **ilex wheel was left for the human** to upgrade. They will not. It is
+   part of the work.
+3. Nothing told the next instance any of this.
+
+Wheel logic belongs in the packages, not in Miadi (Guillaume, 2026-09-18). So
+every Miadi task that touches the wheel's shape runs this loop. Run it in
+order, and do not stop before step 8.
+
+## The loop
+
+**1. Issue first, in the repo you are about to change.** Search
+`gh issue list -R jgwill/medicine-wheel --search "<topic>"`. If none fits,
+load `structural-issue-authoring` and create one. If the human already opened
+one, edit that. Every later commit carries it.
+
+**2. Change + tests upstream.** The checkout is `/workspace/repos/jgwill/medicine-wheel`.
+Tests live in `tests/<package>.test.ts`. Run `npx vitest run tests/<file>`, and
+`cd src/<pkg> && npx tsc --noEmit -p .`. Update the package README when the API grows.
+Commit with a pathspec (the tree carries the human's STC files):
+
+```bash
+git commit -m "<pkg>: <what now exists> #N" -m "…" -m "Ref: jgwill/medicine-wheel#N" -m "Ref: jgwill/Miadi#M" -- <your files>
+```
+
+**3. Release per `RELEASING.md`, capturing every log** (`pipeline-masks-the-exit`):
+
+```bash
+node scripts/bump-versions.mjs patch && node scripts/sync-versions.mjs
+npm run build:packages > $LOG/build.log 2>&1; echo build=$?
+npm run build:cli      > $LOG/cli.log   2>&1; echo cli=$?
+npx vitest run         > $LOG/test.log  2>&1; echo test=$?; grep -E "Test Files|Tests " $LOG/test.log
+npm run publish:dry    > $LOG/dry.log   2>&1; echo dry=$?
+npm run publish:all    > $LOG/pub.log   2>&1; echo pub=$?; grep -c "^+ @medicine-wheel" $LOG/pub.log
+npm run release:commit                    # commits "chore: release vX.Y.Z" — no reference yet
+git commit --amend -m "chore: release vX.Y.Z #N" -m "Ref: jgwill/medicine-wheel#N"   # still unpushed: amend is free here
+git push origin main
+```
+
+After the push, never rewrite that history. ilex pulls `--ff-only`. A rewrite
+after ilex pulled strands its checkout.
+
+**4. The registry, not the exit code.** A package shows up minutes after
+`publish:all` reports success. Loop until every package Miadi consumes has the version:
+
+```bash
+cd /a/src/Miadi-18
+for p in $(node -e "const d=require('./package.json').dependencies;console.log(Object.keys(d).filter(k=>k.startsWith('@medicine-wheel/')).map(k=>k.split('/')[1]).join(' '))"); do
+  curl -s "https://registry.npmjs.org/@medicine-wheel%2F$p" | python3 -c "import json,sys;j=json.load(sys.stdin);print('$p', 'ok' if 'X.Y.Z' in j['versions'] else 'MISSING')"
+done
+```
+
+**5. Miadi consumes it.** Only the root `package.json` names `@medicine-wheel/*`.
+Move every range together (`^X.Y.Z`), `pnpm install`, then check
+`node_modules/@medicine-wheel/<pkg>/package.json` versions. The scope is
+excluded from pnpm's cooldown by pattern (`miadi-service-ops`), so do not pin.
+`npx tsc --noEmit -p tsconfig.json` (Next's build ignores type errors), filtered
+to your files. Commit `package.json` + `pnpm-lock.yaml` with your code, with a pathspec,
+referencing both issues. Push.
+
+**6. Deploy where the human looks.** Port 3335, per `miadi-service-ops`: verify in
+dev mode (`scripts/ops/miadi-mode.sh dev`), then `scripts/ops/miadi-mode.sh prod`
+(it builds before it restarts). State what untracked files ship.
+
+**7. Upgrade the ilex wheel yourself.** ilex is the chronicle medicine wheel
+(`http://127.0.0.1:8040` here, an ssh tunnel). Its upgrade script sits in ilex's
+`$HOME` and pulls, builds, installs the global app and MCP, restarts, and verifies:
+
+```bash
+ssh ilex '~/scripts/mw-fw-upgrade.sh --dry-run'        # read: behind N, ff-only, nothing changed
+ssh ilex 'cd ~ && nohup setsid ./scripts/mw-fw-upgrade.sh > ~/.cache/miadi-workbench/upgrade-$(date +%y%m%d%H%M).out 2>&1 < /dev/null &'
+ssh ilex 'tail -5 ~/.cache/miadi-workbench/upgrade-*.out'   # poll; the build takes minutes on Termux
+```
+
+Detach it with `nohup setsid`. A foreground ssh that drops kills the build
+halfway. The ssh call that launches it may hang until its timeout. The process
+survives, so confirm it with `ps`. Done means the script's own final lines say
+8040 is verified, and here:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8040/api/nodes   # 200; /health is 404 by design
+ssh ilex 'npm ls -g --depth=0 | grep medicine-wheel'                      # app X.Y.Z, mcp 4.Y.Z
+```
+
+On failure, report the phase the script names and its log path. Do not patch
+ilex by hand.
+
+**8. Close the upstream issue's checklist** with the evidence (commit SHAs, test
+counts, registry check, ilex versions) in its Action Steps. The issue is where
+jgwill/medicine-wheel's people see that the release reached the wheel.
+
+## What this does not cover
+
+- Publishing `@miadi/*` from `packages/`: `miadi-package-truth` and `packages/CLAUDE.md`.
+- The chronicle wheel's data, decoys, misrouted writes: `chronicle-medicine-wheel`.
+- Force-push: only on the human's word, and never after ilex has pulled.
