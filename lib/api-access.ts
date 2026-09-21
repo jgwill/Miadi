@@ -126,12 +126,19 @@ function allows(tier: ApiTier | null, write: boolean): boolean {
  *
  *   const denied = await requireApiAccess(request, { write: true });
  *   if (denied) return denied;
+ *
+ * `readOnly` marks a GET that needs the write tier for WHAT it reads (a live
+ * terminal, a running job), not for anything it changes. Through the cookie
+ * such a GET keeps the person's full tier: a foreign page can navigate the
+ * browser to it but cannot read the answer, and there is nothing to trigger.
+ * Without it, Guillaume signed in at /me as an admin got 403 from
+ * /api/tide/peek on 2026-09-21.
  */
-export async function requireApiAccess(request: Request, options: { write?: boolean } = {}): Promise<Response | null> {
+export async function requireApiAccess(request: Request, options: { write?: boolean; readOnly?: boolean } = {}): Promise<Response | null> {
   const write = options.write === true;
   const denied = requireMiadiAuth(request, { write });
   if (!denied) return null;
-  const access = await personAccess(request);
+  const access = await personAccess(request, options.readOnly ? "POST" : request.method);
   if (!access) return denied;
   if (allows(access.tier, write)) return null;
   return forbidden(access, write);

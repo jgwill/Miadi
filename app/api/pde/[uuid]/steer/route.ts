@@ -93,7 +93,7 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ uuid: string }> },
 ) {
-  const denied = await requireApiAccess(request, { write: true })
+  const denied = await requireApiAccess(request, { write: true, readOnly: true })
   if (denied) return denied
 
   const { uuid } = await params

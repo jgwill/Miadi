@@ -91,7 +91,7 @@ export async function GET(
   // Writer-tier. This route sets the apiHost that /api/flowise forwards to, so it
   // is the first leg of an SSRF that would let an internet caller originate a
   // loopback request the gate admits. Found by security review 2026-07-29.
-  const denied = await requireApiAccess(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true, readOnly: true });
   if (denied) return denied as never;
   const off = flowiseDisabled();
   if (off) return off as never;
