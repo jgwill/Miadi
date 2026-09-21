@@ -8,12 +8,12 @@ import {
   CeremonyAttachments,
   CeremonyNoteEditor,
   DEFAULT_THEME,
-  EpisodeFileBrowser,
+  EpisodeFiles,
   EpisodeShelfFilter,
-  EpisodeTextEditor,
-  EpisodeTextViewer,
   formatBytes,
+  httpEpisodeFiles,
   iconFor,
+  mountEpisodeFiles,
   themeVars,
 } from "../dist/index.js"
 import {
@@ -26,9 +26,9 @@ const srcDir = path.join(here, "..", "src")
 
 test("every component is exported and is a function", () => {
   for (const [name, component] of Object.entries({
-    EpisodeFileBrowser,
-    EpisodeTextEditor,
-    EpisodeTextViewer,
+    EpisodeFiles,
+    mountEpisodeFiles,
+    httpEpisodeFiles,
     CeremonyNoteEditor,
     CeremonyAttachments,
     EpisodeShelfFilter,
@@ -39,13 +39,12 @@ test("every component is exported and is a function", () => {
 
 /**
  * The contract in one assertion: these components take data and callbacks, and
- * do not reach the network or the filesystem themselves. A component that
- * fetched would put a URL inside the package, which is the thing the package
- * exists to avoid.
+ * do not reach the network or the filesystem themselves. `http.ts` is the one
+ * service module that fetches, and only from URLs the host passes it.
  */
 test("no component fetches, holds a URL, or touches a filesystem", () => {
   const sources = readdirSync(srcDir)
-    .filter((name) => name.endsWith(".tsx") || name.endsWith(".ts"))
+    .filter((name) => (name.endsWith(".tsx") || name.endsWith(".ts")) && name !== "http.ts")
     .map((name) => [name, readFileSync(path.join(srcDir, name), "utf8")])
 
   for (const [name, source] of sources) {
@@ -115,4 +114,42 @@ test("the stylesheet ships and keeps phone-sized touch targets", () => {
   assert.ok(!css.includes("min-height: 40px"), "a 40px target survived the raise to 44px")
   assert.ok(css.includes("var(--episode-accent)"), "the stylesheet does not read the theme")
   assert.ok(!css.includes("@import"), "the stylesheet pulls in another file")
+})
+
+test("the browser bundle is self-contained for a page with no bundler", () => {
+  const bundle = readFileSync(path.join(here, "..", "dist", "browser", "episode-files.js"), "utf8")
+  assert.ok(!/(^|[;\s])import\s*[{"'*\w]/.test(bundle.slice(0, 2000)), "the bundle imports another module")
+  assert.ok(!bundle.includes('from"react"') && !bundle.includes("from 'react'"), "the bundle pulls React in")
+  assert.ok(bundle.includes("mountEpisodeFiles") || /export\{/.test(bundle), "the bundle exports nothing")
+})
+
+test("the http service reads and saves, and a 409 keeps the conflict", async () => {
+  const calls = []
+  const replies = [
+    { status: 200, body: { content: "a", contentType: ".md", size: 1, revision: { sha256: "r1", modifiedAt: "t", bytes: 1 } } },
+    { status: 409, body: { error: "CONFLICT", message: "moved", currentRevision: { sha256: "r2", modifiedAt: "t2", bytes: 2 } } },
+    { status: 500, body: { success: false, error: "boom" } },
+  ]
+  const original = globalThis.fetch
+  globalThis.fetch = async (url, init) => {
+    calls.push([url, init?.method ?? "GET", init?.headers])
+    const reply = replies.shift()
+    return new Response(JSON.stringify(reply.body), { status: reply.status })
+  }
+  try {
+    const service = httpEpisodeFiles({ fileUrl: (f) => `/files/${f.relativePath}`, headers: () => ({ "x-token": "t" }) })
+    const file = { relativePath: "notes.md", name: "notes.md", kind: "text" }
+    assert.equal((await service.read(file)).revision.sha256, "r1")
+    const conflict = await service.save(file, "b", "r1")
+    assert.equal(conflict.ok, false)
+    assert.equal(conflict.conflict.currentRevision.sha256, "r2")
+    assert.equal(conflict.message, "moved")
+    const failed = await service.save(file, "b", "r1")
+    assert.deepEqual([failed.ok, failed.message], [false, "boom"])
+    assert.equal(calls[1][1], "PUT")
+    assert.equal(calls[1][2]["x-token"], "t")
+    assert.equal(service.mediaUrl(file), "/files/notes.md")
+  } finally {
+    globalThis.fetch = original
+  }
 })

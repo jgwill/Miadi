@@ -3,28 +3,24 @@
 /**
  * Chronicle host adapter for @miadi/episode-ui.
  *
- * The package owns the browser, the viewer and the conflict-aware editor. This
- * adapter alone knows Miadi's routes, its credential carrier and the chronicle
- * palette — the same division `EpisodeAttention` uses for `@miadi/attention-ui`.
+ * The package owns the files workspace — list, markdown preview, CodeMirror
+ * editor, full screen, conflict-aware save — and gmtermux mounts the same one.
+ * This adapter alone knows Miadi's routes, its credential carrier and the
+ * chronicle palette — the same division `EpisodeAttention` uses for `@miadi/attention-ui`.
  *
  * It replaces the "Ledger & documents" card, which listed each file as three
  * spans and gave a reader nothing to open (jgwill/Miadi#653, child of #583).
  *
  * A `document` (`.html`, `.pdf`) is offered as a download, not a preview: the
- * route serves it with `nosniff` and `Content-Disposition: attachment`, and the
- * inline viewer at `/v` is not linked until jgwill/Miadi#652 is decided.
+ * route serves it with `nosniff` and `Content-Disposition: attachment`.
  */
 
-import { useCallback, useEffect, useState } from "react"
-import ReactMarkdown from "react-markdown"
-import remarkGfm from "remark-gfm"
+import { useEffect, useMemo, useState } from "react"
 import {
-  EpisodeFileBrowser,
-  EpisodeTextEditor,
-  EpisodeTextViewer,
+  EpisodeFiles as EpisodeFilesWorkspace,
+  httpEpisodeFiles,
   type EpisodeCapabilitiesView,
   type EpisodeFileView,
-  type EpisodeTextView,
   type EpisodeUITheme,
 } from "@miadi/episode-ui"
 import "@miadi/episode-ui/styles.css"
@@ -67,10 +63,7 @@ export function EpisodeFiles({ episode }: { episode: string }) {
 
   const [files, setFiles] = useState<EpisodeFileView[]>([])
   const [capabilities, setCapabilities] = useState<EpisodeCapabilitiesView>(NOTHING)
-  const [selected, setSelected] = useState<EpisodeFileView | null>(null)
-  const [loaded, setLoaded] = useState<EpisodeTextView | null>(null)
   const [error, setError] = useState<string>("")
-  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     let live = true
@@ -87,99 +80,24 @@ export function EpisodeFiles({ episode }: { episode: string }) {
     }
   }, [base])
 
-  const fileUrl = useCallback(
-    (file: EpisodeFileView) =>
-      `${base}/${file.relativePath.split("/").map(encodeURIComponent).join("/")}`,
+  const service = useMemo(
+    () =>
+      httpEpisodeFiles({
+        fileUrl: (file) => `${base}/${file.relativePath.split("/").map(encodeURIComponent).join("/")}`,
+        headers: credentialHeaders,
+      }),
     [base],
   )
 
-  const open = useCallback(
-    async (file: EpisodeFileView) => {
-      setError("")
-      if (file.kind !== "text") {
-        // The route answers a document as a download and media as a byte range;
-        // either way the browser owns it from here.
-        window.open(fileUrl(file), "_blank", "noopener,noreferrer")
-        return
-      }
-      setSelected(file)
-      setLoaded(null)
-      setBusy(true)
-      try {
-        const response = await fetch(fileUrl(file), { headers: credentialHeaders(), cache: "no-store" })
-        if (!response.ok) throw new Error(String(response.status))
-        setLoaded(await response.json())
-      } catch {
-        setError(`${file.relativePath} could not be read.`)
-        setSelected(null)
-      } finally {
-        setBusy(false)
-      }
-    },
-    [fileUrl],
-  )
-
-  const save = useCallback(
-    async (content: string, expectedRevision: string) => {
-      if (!selected) return { ok: false, message: "No file is open." }
-      const response = await fetch(fileUrl(selected), {
-        method: "PUT",
-        headers: { "content-type": "application/json", ...credentialHeaders() },
-        body: JSON.stringify({ content, expectedRevision }),
-      })
-      const payload = await response.json().catch(() => ({}))
-      if (response.ok) {
-        setLoaded(payload)
-        return { ok: true, message: "Saved." }
-      }
-      if (response.status === 409 && payload.currentRevision) {
-        return { ok: false, conflict: { currentRevision: payload.currentRevision }, message: payload.message }
-      }
-      return { ok: false, message: payload.message ?? `It could not be saved (${response.status}).` }
-    },
-    [fileUrl, selected],
-  )
-
-  const reload = useCallback(() => {
-    if (selected) void open(selected)
-  }, [open, selected])
-
-  if (error && files.length === 0) {
-    return <div style={{ fontSize: 12, color: PALETTE.muted }}>{error}</div>
-  }
+  if (error) return <div style={{ fontSize: 12, color: PALETTE.muted }}>{error}</div>
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <EpisodeFileBrowser
-        files={files}
-        capabilities={capabilities}
-        selected={selected?.relativePath ?? null}
-        onSelect={(file) => void open(file)}
-        theme={THEME}
-        title="Ledger & documents"
-      />
-
-      {busy && <div style={{ fontSize: 12, color: PALETTE.muted }}>Opening…</div>}
-      {error && files.length > 0 && <div style={{ fontSize: 12, color: "#e0a458" }}>{error}</div>}
-
-      {selected && loaded && (
-        selected.editable && capabilities.edit ? (
-          <EpisodeTextEditor
-            file={selected.relativePath}
-            loaded={loaded}
-            onSave={save}
-            onReload={reload}
-            theme={THEME}
-          />
-        ) : (
-          <EpisodeTextViewer
-            file={selected.relativePath}
-            loaded={loaded}
-            theme={THEME}
-            renderMarkdown={(source) => <ReactMarkdown remarkPlugins={[remarkGfm]}>{source}</ReactMarkdown>}
-          />
-        )
-      )}
-    </div>
+    <EpisodeFilesWorkspace
+      files={files}
+      capabilities={capabilities}
+      service={service}
+      theme={THEME}
+      title="Ledger & documents"
+    />
   )
 }

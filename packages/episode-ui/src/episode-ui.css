@@ -11,9 +11,7 @@
  * hit on a real phone (miadisabelle/gmtermux#86), so both surfaces use 44.
  */
 
-.episode-file-browser,
-.episode-text-editor,
-.episode-text-viewer,
+.episode-files,
 .ceremony-note-editor,
 .ceremony-attachments,
 .episode-shelf {
@@ -22,33 +20,14 @@
   line-height: 1.5;
 }
 
-/* ---------- file browser ---------- */
+/* ---------- shared list and filter ---------- */
 
-.episode-file-browser-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 8px;
-}
-
-.episode-file-browser-title {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--episode-text-dim);
-}
-
-.episode-file-browser-count,
 .episode-shelf-count {
   font-family: var(--episode-mono);
   font-size: 11px;
   color: var(--episode-muted);
 }
 
-.episode-file-browser-filter,
 .episode-shelf-filter {
   width: 100%;
   min-height: 44px;
@@ -61,7 +40,6 @@
   font: inherit;
 }
 
-.episode-file-browser-list,
 .episode-shelf-list,
 .ceremony-attachments-list {
   list-style: none;
@@ -72,59 +50,11 @@
   gap: 2px;
 }
 
-.episode-file-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.episode-file-open {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 44px;
-  padding: 6px 9px;
-  background: transparent;
-  color: inherit;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.episode-file-open:hover:not(:disabled),
 .episode-shelf-entry:hover {
   background: var(--episode-card);
   border-color: var(--episode-border);
 }
 
-.episode-file-open:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-
-.episode-file-row.is-selected .episode-file-open {
-  background: var(--episode-card);
-  border-color: var(--episode-accent);
-}
-
-.episode-file-row.is-guidance .episode-file-name {
-  color: var(--episode-muted);
-}
-
-.episode-file-icon {
-  flex: none;
-  font-size: 14px;
-}
-
-.episode-file-name {
-  flex: 1;
-  overflow-wrap: anywhere;
-}
-
-.episode-file-meta,
 .ceremony-attachment-meta {
   flex: none;
   font-family: var(--episode-mono);
@@ -132,9 +62,7 @@
   color: var(--episode-muted);
 }
 
-.episode-file-attach,
-.ceremony-attachment-detach,
-.episode-text-viewer-toggle {
+.ceremony-attachment-detach {
   min-height: 44px;
   padding: 4px 10px;
   background: transparent;
@@ -146,31 +74,14 @@
   cursor: pointer;
 }
 
-.episode-file-attach[aria-pressed="true"] {
-  color: var(--episode-accent);
-  border-color: var(--episode-accent);
-}
-
-.episode-file-browser-empty,
-.ceremony-attachments-empty,
-.episode-file-browser-notice {
+.ceremony-attachments-empty {
   margin: 6px 0 0;
   color: var(--episode-muted);
   font-size: 12px;
 }
 
-/* ---------- text editor and viewer ---------- */
+/* ---------- ceremony note field ---------- */
 
-.episode-text-editor,
-.episode-text-viewer {
-  border: 1px solid var(--episode-border);
-  border-radius: 10px;
-  background: var(--episode-card);
-  padding: 10px 12px;
-}
-
-.episode-text-editor-head,
-.episode-text-viewer-head,
 .ceremony-note-head {
   display: flex;
   align-items: center;
@@ -179,51 +90,6 @@
   margin-bottom: 8px;
 }
 
-.episode-text-editor-file,
-.episode-text-viewer-file {
-  font-family: var(--episode-mono);
-  font-size: 11.5px;
-  color: var(--episode-text-dim);
-  overflow-wrap: anywhere;
-}
-
-.episode-text-editor-state {
-  flex: none;
-  font-family: var(--episode-mono);
-  font-size: 10.5px;
-  color: var(--episode-muted);
-}
-
-.episode-text-editor-state.is-saved {
-  color: var(--episode-success);
-}
-
-.episode-text-editor-state.is-conflict,
-.episode-text-editor-state.is-error {
-  color: var(--episode-warning);
-}
-
-.episode-text-editor-message {
-  margin: 0 0 8px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  font-size: 12px;
-  background: var(--episode-bg);
-  border: 1px solid var(--episode-border);
-}
-
-.episode-text-editor-message.is-conflict,
-.episode-text-editor-message.is-error {
-  border-color: var(--episode-warning);
-}
-
-.episode-text-editor-their-revision {
-  color: var(--episode-muted);
-  font-family: var(--episode-mono);
-  font-size: 11px;
-}
-
-.episode-text-editor-field,
 .ceremony-note-field {
   width: 100%;
   min-height: 220px;
@@ -238,7 +104,6 @@
   resize: vertical;
 }
 
-.episode-text-editor-actions,
 .ceremony-note-actions {
   display: flex;
   align-items: center;
@@ -247,7 +112,6 @@
   flex-wrap: wrap;
 }
 
-.episode-text-editor-actions button,
 .ceremony-note-actions button {
   min-height: 44px;
   padding: 6px 14px;
@@ -260,33 +124,9 @@
   cursor: pointer;
 }
 
-.episode-text-editor-actions button:disabled,
 .ceremony-note-actions button:disabled {
   opacity: 0.45;
   cursor: default;
-}
-
-.episode-text-editor-reload {
-  background: transparent !important;
-  color: var(--episode-warning) !important;
-  border: 1px solid var(--episode-warning) !important;
-  font-weight: 400 !important;
-}
-
-.episode-text-viewer-source {
-  margin: 0;
-  max-height: 60vh;
-  overflow: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-family: var(--episode-mono);
-  font-size: 12.5px;
-  color: var(--episode-text-dim);
-}
-
-.episode-text-viewer-rich {
-  font-size: 14px;
-  line-height: 1.65;
 }
 
 /* ---------- ceremony ---------- */
@@ -393,12 +233,312 @@
   color: var(--episode-muted);
 }
 
-.episode-file-open:focus-visible,
-.episode-file-attach:focus-visible,
 .episode-shelf-entry:focus-visible,
 .ceremony-attachment-open:focus-visible,
-.episode-text-editor-actions button:focus-visible,
 .ceremony-note-actions button:focus-visible {
   outline: 2px solid var(--episode-accent);
   outline-offset: 2px;
+}
+
+/* ---------- files workspace (mountEpisodeFiles) ---------- */
+
+.episode-files-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.episode-files-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--episode-text-dim);
+}
+
+.episode-files-count {
+  font-family: var(--episode-mono);
+  font-size: 11px;
+  color: var(--episode-muted);
+}
+
+.episode-files-filter {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  background: var(--episode-bg);
+  color: var(--episode-text);
+  border: 1px solid var(--episode-border);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.episode-files-body {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 2fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.episode-files-body:has(> .episode-files-viewer[hidden]) {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 760px) {
+  .episode-files-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+.episode-files-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.episode-files-open {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 6px 9px;
+  background: transparent;
+  color: inherit;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.episode-files-open:hover:not(:disabled) {
+  background: var(--episode-card);
+  border-color: var(--episode-border);
+}
+
+.episode-files-open:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.episode-files-row.is-selected .episode-files-open {
+  background: var(--episode-card);
+  border-color: var(--episode-accent);
+}
+
+.episode-files-row.is-guidance .episode-files-path {
+  color: var(--episode-muted);
+}
+
+.episode-files-icon {
+  flex: none;
+  font-size: 14px;
+}
+
+.episode-files-path {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.episode-files-meta {
+  flex: none;
+  font-family: var(--episode-mono);
+  font-size: 10.5px;
+  color: var(--episode-muted);
+}
+
+.episode-files-empty,
+.episode-files-notice {
+  padding: 8px 9px;
+  font-size: 12px;
+  color: var(--episode-muted);
+}
+
+.episode-files-viewer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--episode-card);
+  border: 1px solid var(--episode-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.episode-files-viewer.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+}
+
+body.episode-files-locked {
+  overflow: hidden;
+}
+
+.episode-files-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 6px 8px 6px 12px;
+  border-bottom: 1px solid var(--episode-border);
+}
+
+.episode-files-name {
+  flex: 1 1 160px;
+  min-width: 0;
+  font-family: var(--episode-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.episode-files-status {
+  font-family: var(--episode-mono);
+  font-size: 11px;
+  color: var(--episode-muted);
+}
+
+.episode-files-status[data-state="dirty"] {
+  color: var(--episode-warning);
+}
+
+.episode-files-status[data-state="saved"] {
+  color: var(--episode-success);
+}
+
+.episode-files-status[data-state="conflict"],
+.episode-files-status[data-state="error"] {
+  color: var(--episode-warning);
+}
+
+.episode-files-tools {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.episode-files-tools button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 12px;
+  background: transparent;
+  color: var(--episode-text-dim);
+  border: 1px solid var(--episode-border);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.episode-files-tools button[aria-pressed="true"] {
+  color: var(--episode-accent);
+  border-color: var(--episode-accent);
+}
+
+.episode-files-tools .episode-files-save {
+  background: var(--episode-accent);
+  color: #111;
+  border-color: var(--episode-accent);
+  font-weight: 700;
+}
+
+.episode-files-tools .episode-files-save:disabled {
+  background: transparent;
+  color: var(--episode-muted);
+  border-color: var(--episode-border);
+  font-weight: 400;
+  cursor: default;
+}
+
+.episode-files-tools .episode-files-full {
+  font-size: 16px;
+}
+
+.episode-files-message {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--episode-text-dim);
+  border-bottom: 1px solid var(--episode-border);
+}
+
+.episode-files-message[data-tone="warning"] {
+  color: var(--episode-warning);
+}
+
+.episode-files-editor {
+  height: min(65vh, 720px);
+  min-height: 240px;
+}
+
+.episode-files-viewer.is-fullscreen .episode-files-editor,
+.episode-files-viewer.is-fullscreen .episode-files-preview {
+  flex: 1;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+}
+
+.episode-files-preview {
+  max-height: min(65vh, 720px);
+  overflow: auto;
+  padding: 4px 16px 16px;
+  background: var(--episode-bg);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.episode-files-preview pre {
+  overflow-x: auto;
+  padding: 10px;
+  background: var(--episode-card);
+  border-radius: 6px;
+}
+
+.episode-files-preview a {
+  color: var(--episode-accent);
+}
+
+.episode-files-preview img {
+  max-width: 100%;
+}
+
+.episode-files-media {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+
+.episode-files-media audio,
+.episode-files-media video {
+  width: 100%;
+}
+
+.episode-files-download {
+  color: var(--episode-accent);
+}
+
+.episode-files-open:focus-visible,
+.episode-files-tools button:focus-visible,
+.episode-files-filter:focus-visible {
+  outline: 2px solid var(--episode-accent);
+  outline-offset: 2px;
+}
+
+.episode-files [hidden] {
+  display: none;
 }

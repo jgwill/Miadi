@@ -30,7 +30,7 @@ Packages are shared contracts, not app utilities. Breaking a type or export here
 | `recording` | npm | Capture core abstracted from gmtermux — take lifecycle over a pluggable driver, one TLID rule, provenance sidecars |
 | `recording-client` | npm | HTTP access to a recording service — canonical `/api/recordings` envelope + gmtermux pixel dialect, dep-free fetch client |
 | `episode-vessel` | npm | The file law of an episode folder — contained bounded listing, revision-guarded atomic text write, ceremony notes and ceremony file attachments, role→capability map. No HTTP, no React |
-| `episode-ui` | npm | Host-driven React over `episode-vessel`: file browser, viewer, conflict-aware editor, ceremony notes and attachments. Fetches nothing, holds no URL or token |
+| `episode-ui` | npm | The episode files workspace (list, markdown preview, CodeMirror editor, full screen, conflict-aware save), framework-free with a React wrapper and a no-bundler browser build, so Miadi and gmtermux mount one implementation. Plus React ceremony notes, attachments and shelf. Holds no URL or token |
 | `wampum-narrative-engine` | npm | The belt as a narrative model — authored `W`/`P` notation, anchors at `(row, col)` holding several co-valid readings, a renewable `CommitmentLog`, an open perspective registry. Zero dependencies, imports no other narrative schema |
 | `ncp-wampum-bridge` | npm | The crossing between the two narrative engines — `projectNarrative`, `readBelt`, `CrossingReport`, and `beltLayout`. The only package that knows both; both are peer deps |
 | `miadi` | Python | Python package (see `pyproject.toml`) |

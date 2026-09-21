@@ -1,0 +1,490 @@
+/**
+ * The episode files workspace: list, filter, read, edit, full screen.
+ *
+ * Framework-free on purpose. gmtermux serves plain pages on a phone with no
+ * bundler; Miadi renders React. Both mount this same function (Miadi through
+ * `<EpisodeFiles>` in `react.tsx`, gmtermux through `dist/browser/episode-files.js`),
+ * so there is one implementation of the experience, not one per host.
+ *
+ * It holds no URL. Reading and saving go through the `service` the host passes
+ * in; `httpEpisodeFiles` in `http.ts` is the ready-made one both hosts use.
+ *
+ * The editor is CodeMirror 6: syntax colour for markdown, JSON and YAML,
+ * undo history, search (Ctrl/Cmd-F) and line wrapping that works on a phone.
+ * Markdown preview is `marked`, sanitised by DOMPurify, so both hosts show the
+ * same preview through the same sanitiser.
+ *
+ * The conflict rule is unchanged from the vessel: a save carries the revision
+ * it was read at, a 409 keeps the draft and says so, and nothing is retried.
+ */
+
+import { EditorView, basicSetup } from "codemirror"
+import { EditorState, type Extension } from "@codemirror/state"
+import { keymap } from "@codemirror/view"
+import { LanguageSupport, syntaxHighlighting } from "@codemirror/language"
+import { markdownLanguage } from "@codemirror/lang-markdown"
+import { json } from "@codemirror/lang-json"
+import { yaml } from "@codemirror/lang-yaml"
+import { oneDarkHighlightStyle } from "@codemirror/theme-one-dark"
+import { marked } from "marked"
+import DOMPurify from "dompurify"
+import {
+  DEFAULT_THEME,
+  formatBytes,
+  iconFor,
+  themeVars,
+  type EpisodeCapabilitiesView,
+  type EpisodeFileView,
+  type EpisodeTextView,
+  type EpisodeUITheme,
+  type FileRevisionView,
+} from "./types.js"
+
+export interface SaveOutcome {
+  ok: boolean
+  /** What is on disk now, after a successful save. */
+  loaded?: EpisodeTextView
+  /** Present when the file moved under the writer. */
+  conflict?: { currentRevision: FileRevisionView }
+  message?: string
+}
+
+/** How the workspace reaches the vessel. The host owns every URL and header. */
+export interface EpisodeFilesService {
+  read(file: EpisodeFileView): Promise<EpisodeTextView>
+  save(file: EpisodeFileView, content: string, expectedRevision: string): Promise<SaveOutcome>
+  /** Where the browser streams or downloads a media file or a document. */
+  mediaUrl(file: EpisodeFileView): string
+}
+
+export interface EpisodeFilesOptions {
+  files: EpisodeFileView[]
+  service: EpisodeFilesService
+  /** Omitted capabilities default to read and edit, gmtermux's single-owner case. */
+  capabilities?: Partial<EpisodeCapabilitiesView>
+  theme?: EpisodeUITheme
+  title?: string
+  emptyLabel?: string
+  /** Asked before a draft is dropped. Defaults to `window.confirm`. */
+  confirmDiscard?: (message: string) => boolean
+}
+
+export interface EpisodeFilesHandle {
+  update(options: Partial<EpisodeFilesOptions>): void
+  destroy(): void
+}
+
+const AUDIO = ["m4a", "mp3", "wav", "opus", "aac", "amr", "ogg"]
+const VIDEO = ["mp4", "webm", "mov"]
+
+function extensionOf(name: string): string {
+  return /\.([^.]+)$/.exec(name)?.[1]?.toLowerCase() ?? ""
+}
+
+function languageFor(name: string): Extension[] {
+  const extension = extensionOf(name)
+  if (extension === "md" || extension === "markdown") return [new LanguageSupport(markdownLanguage)]
+  if (extension === "json" || extension === "jsonl") return [json()]
+  if (extension === "yaml" || extension === "yml") return [yaml()]
+  return []
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag)
+  if (className) node.className = className
+  if (text !== undefined) node.textContent = text
+  return node
+}
+
+function button(label: string, className: string, onClick: () => void, title?: string): HTMLButtonElement {
+  const node = el("button", className, label)
+  node.type = "button"
+  if (title) {
+    node.title = title
+    node.setAttribute("aria-label", title)
+  }
+  node.addEventListener("click", onClick)
+  return node
+}
+
+const editorTheme = EditorView.theme(
+  {
+    "&": {
+      color: "var(--episode-text)",
+      backgroundColor: "var(--episode-bg)",
+      fontSize: "13px",
+      height: "100%",
+    },
+    ".cm-scroller": { fontFamily: "var(--episode-mono)", lineHeight: "1.55" },
+    ".cm-content": { caretColor: "var(--episode-accent)" },
+    ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--episode-accent)" },
+    ".cm-gutters": {
+      backgroundColor: "var(--episode-card)",
+      color: "var(--episode-muted)",
+      borderRight: "1px solid var(--episode-border)",
+    },
+    ".cm-activeLine, .cm-activeLineGutter": { backgroundColor: "rgba(255, 255, 255, 0.04)" },
+    "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": {
+      backgroundColor: "rgba(255, 215, 0, 0.22)",
+    },
+    ".cm-panels": { backgroundColor: "var(--episode-card)", color: "var(--episode-text)" },
+    ".cm-searchMatch": { backgroundColor: "rgba(255, 215, 0, 0.25)" },
+  },
+  { dark: true },
+)
+
+type Mode = "preview" | "source"
+type SaveState = "idle" | "saving" | "saved" | "conflict" | "error"
+
+/** Mount the workspace into `root`. Returns a handle to feed new files or tear down. */
+export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOptions): EpisodeFilesHandle {
+  let options: EpisodeFilesOptions = initial
+  let current: EpisodeFileView | null = null
+  let loaded: EpisodeTextView | null = null
+  let view: EditorView | null = null
+  let mode: Mode = "source"
+  let saveState: SaveState = "idle"
+  let query = ""
+  let fullscreen = false
+
+  const capabilities = (): EpisodeCapabilitiesView => ({
+    browse: true,
+    read: true,
+    edit: true,
+    upload: false,
+    attachCapture: false,
+    writeCeremonyNote: false,
+    attachToCeremony: false,
+    ...options.capabilities,
+  })
+  const canEdit = () => Boolean(current?.editable && capabilities().edit)
+  const draft = () => view?.state.doc.toString() ?? ""
+  const dirty = () => Boolean(loaded && view && draft() !== loaded.content)
+  const confirmDiscard = (message: string) =>
+    options.confirmDiscard ? options.confirmDiscard(message) : window.confirm(message)
+
+  // ---------- skeleton ----------
+  const section = el("section", "episode-files")
+  const head = el("header", "episode-files-head")
+  const title = el("h3", "episode-files-title")
+  const count = el("span", "episode-files-count")
+  head.append(title, count)
+  const filter = el("input", "episode-files-filter")
+  filter.type = "search"
+  filter.placeholder = "Filter by name"
+  filter.setAttribute("aria-label", "Filter files")
+  const body = el("div", "episode-files-body")
+  const list = el("ul", "episode-files-list")
+  const notice = el("p", "episode-files-notice")
+
+  const viewer = el("div", "episode-files-viewer")
+  viewer.hidden = true
+  const bar = el("div", "episode-files-bar")
+  const name = el("span", "episode-files-name")
+  const status = el("span", "episode-files-status")
+  status.setAttribute("role", "status")
+  status.setAttribute("aria-live", "polite")
+  const tools = el("span", "episode-files-tools")
+  const previewButton = button("Preview", "episode-files-mode", () => setMode("preview"))
+  const sourceButton = button("Source", "episode-files-mode", () => setMode("source"))
+  const saveButton = button("Save", "episode-files-save", () => void save(), "Save (Ctrl/Cmd-S)")
+  const reloadButton = button("Reload", "episode-files-reload", () => reload(), "Discard my draft and reload from disk")
+  const fullButton = button("⛶", "episode-files-full", () => setFullscreen(!fullscreen), "Full screen")
+  tools.append(previewButton, sourceButton, saveButton, reloadButton, fullButton)
+  bar.append(name, status, tools)
+  const message = el("p", "episode-files-message")
+  message.hidden = true
+  const preview = el("div", "episode-files-preview")
+  const editorHost = el("div", "episode-files-editor")
+  const media = el("div", "episode-files-media")
+  viewer.append(bar, message, preview, editorHost, media)
+
+  body.append(list, viewer)
+  section.append(head, filter, body, notice)
+  root.replaceChildren(section)
+
+  // ---------- rendering ----------
+  function renderShell() {
+    Object.entries(themeVars(options.theme ?? DEFAULT_THEME)).forEach(([key, value]) =>
+      section.style.setProperty(key, value),
+    )
+    title.textContent = options.title ?? "Files in this episode"
+    const total = options.files.length
+    count.textContent = `${total} ${total === 1 ? "file" : "files"}`
+    notice.hidden = capabilities().read
+    notice.textContent = "Sign in to read these files. What is here is listed for everyone; what it says is not."
+    renderList()
+  }
+
+  function renderList() {
+    const needle = query.trim().toLowerCase()
+    const shown = options.files.filter((file) => !needle || file.relativePath.toLowerCase().includes(needle))
+    filter.hidden = options.files.length <= 6
+    list.replaceChildren()
+    if (options.files.length === 0 || shown.length === 0) {
+      list.append(
+        el(
+          "li",
+          "episode-files-empty",
+          options.files.length === 0
+            ? options.emptyLabel ?? "This episode folder holds no readable file yet."
+            : "No file matches this filter.",
+        ),
+      )
+      return
+    }
+    for (const file of shown) {
+      const row = el("li", "episode-files-row")
+      if (file.guidance) row.classList.add("is-guidance")
+      const selected = current?.relativePath === file.relativePath
+      if (selected) row.classList.add("is-selected")
+      const open = el("button", "episode-files-open")
+      open.type = "button"
+      open.disabled = !capabilities().read || (file.kind === "text" && !file.previewable)
+      if (selected) open.setAttribute("aria-current", "true")
+      const meta = [
+        formatBytes(file.size),
+        file.kind === "text" && !file.previewable ? "too large" : "",
+        file.editable && capabilities().edit ? "editable" : "",
+        file.kind === "document" ? "download" : "",
+        file.guidance ? "guidance" : "",
+      ].filter(Boolean)
+      open.append(
+        el("span", "episode-files-icon", iconFor(file)),
+        el("span", "episode-files-path", file.relativePath),
+        el("span", "episode-files-meta", meta.join(" · ")),
+      )
+      open.addEventListener("click", () => void openFile(file))
+      row.append(open)
+      list.append(row)
+    }
+  }
+
+  function renderStatus() {
+    const labels: Record<SaveState, string> = {
+      idle: dirty() ? "Unsaved changes" : canEdit() ? "Up to date" : "Read only",
+      saving: "Saving…",
+      saved: "Saved",
+      conflict: "Changed on disk",
+      error: "Not saved",
+    }
+    const isText = current?.kind === "text" && loaded
+    status.textContent = isText ? labels[saveState] : ""
+    status.dataset.state = saveState === "idle" && dirty() ? "dirty" : saveState
+    saveButton.hidden = !isText || !canEdit()
+    saveButton.disabled = saveState === "saving" || !(dirty() || saveState === "conflict")
+    reloadButton.hidden = saveState !== "conflict"
+  }
+
+  function say(text: string, tone: "info" | "warning" = "info") {
+    message.textContent = text
+    message.dataset.tone = tone
+    message.hidden = !text
+  }
+
+  function setMode(next: Mode) {
+    const isMarkdown = Boolean(current && extensionOf(current.name) === "md" && loaded)
+    mode = next === "preview" && isMarkdown ? "preview" : "source"
+    previewButton.hidden = !isMarkdown
+    sourceButton.hidden = !isMarkdown
+    previewButton.setAttribute("aria-pressed", String(mode === "preview"))
+    sourceButton.setAttribute("aria-pressed", String(mode === "source"))
+    preview.hidden = mode !== "preview"
+    editorHost.hidden = mode !== "source" || !loaded
+    if (mode === "preview" && loaded) {
+      const html = marked.parse(draft() || loaded.content, { async: false }) as string
+      preview.innerHTML = DOMPurify.sanitize(html)
+    }
+    if (mode === "source") view?.focus()
+  }
+
+  function setFullscreen(open: boolean) {
+    fullscreen = open
+    viewer.classList.toggle("is-fullscreen", open)
+    document.body.classList.toggle("episode-files-locked", open)
+    fullButton.textContent = open ? "×" : "⛶"
+    fullButton.title = open ? "Back to normal view (Esc)" : "Full screen"
+    fullButton.setAttribute("aria-label", fullButton.title)
+    fullButton.setAttribute("aria-pressed", String(open))
+    if (mode === "source") view?.focus()
+    else fullButton.focus()
+  }
+
+  function makeEditor(file: EpisodeFileView, content: string) {
+    view?.destroy()
+    const editable = canEdit()
+    view = new EditorView({
+      parent: editorHost,
+      state: EditorState.create({
+        doc: content,
+        extensions: [
+          keymap.of([
+            {
+              key: "Mod-s",
+              preventDefault: true,
+              run: () => {
+                void save()
+                return true
+              },
+            },
+          ]),
+          basicSetup,
+          EditorView.lineWrapping,
+          editorTheme,
+          syntaxHighlighting(oneDarkHighlightStyle),
+          EditorState.readOnly.of(!editable),
+          EditorView.editable.of(editable),
+          EditorView.contentAttributes.of({ "aria-label": `Contents of ${file.relativePath}` }),
+          EditorView.updateListener.of((update) => {
+            if (!update.docChanged) return
+            if (saveState === "saved" || saveState === "error") saveState = "idle"
+            renderStatus()
+          }),
+          ...languageFor(file.name),
+        ],
+      }),
+    })
+  }
+
+  function showMedia(file: EpisodeFileView) {
+    const url = options.service.mediaUrl(file)
+    const extension = extensionOf(file.name)
+    media.replaceChildren()
+    if (AUDIO.includes(extension)) {
+      const audio = el("audio")
+      audio.controls = true
+      audio.preload = "metadata"
+      audio.src = url
+      media.append(audio)
+    } else if (VIDEO.includes(extension)) {
+      const video = el("video")
+      video.controls = true
+      video.preload = "metadata"
+      video.playsInline = true
+      video.src = url
+      media.append(video)
+    }
+    const link = el("a", "episode-files-download", file.kind === "document" ? "Download" : "Open in a new tab")
+    link.href = url
+    link.target = "_blank"
+    link.rel = "noopener noreferrer"
+    if (file.kind === "document") link.setAttribute("download", file.name)
+    media.append(link)
+  }
+
+  // ---------- intent ----------
+  async function openFile(file: EpisodeFileView, force = false) {
+    if (!force && dirty() && !confirmDiscard("Discard unsaved changes to " + current?.relativePath + "?")) return
+    current = file
+    loaded = null
+    saveState = "idle"
+    view?.destroy()
+    view = null
+    say("")
+    viewer.hidden = false
+    name.textContent = file.relativePath
+    preview.replaceChildren()
+    media.replaceChildren()
+    media.hidden = file.kind === "text"
+    renderList()
+
+    if (file.kind !== "text") {
+      preview.hidden = true
+      editorHost.hidden = true
+      previewButton.hidden = sourceButton.hidden = true
+      showMedia(file)
+      renderStatus()
+      return
+    }
+
+    status.textContent = "Opening…"
+    saveButton.hidden = reloadButton.hidden = true
+    preview.hidden = editorHost.hidden = true
+    try {
+      const text = await options.service.read(file)
+      if (current !== file) return
+      loaded = text
+      makeEditor(file, text.content)
+      setMode(extensionOf(file.name) === "md" ? "preview" : "source")
+      renderStatus()
+      if (window.matchMedia?.("(max-width: 760px)").matches) viewer.scrollIntoView({ block: "start" })
+    } catch (error) {
+      if (current !== file) return
+      status.textContent = ""
+      say(`${file.relativePath} could not be read. ${error instanceof Error ? error.message : ""}`, "warning")
+    }
+  }
+
+  async function save() {
+    if (!current || !loaded || !view || !canEdit() || saveState === "saving") return
+    if (!dirty() && saveState !== "conflict") return
+    saveState = "saving"
+    say("")
+    renderStatus()
+    const content = draft()
+    try {
+      const outcome = await options.service.save(current, content, loaded.revision.sha256)
+      if (outcome.ok) {
+        loaded = outcome.loaded ?? { ...loaded, content }
+        saveState = "saved"
+      } else if (outcome.conflict) {
+        saveState = "conflict"
+        const theirs = outcome.conflict.currentRevision
+        say(
+          (outcome.message ??
+            "This file changed on disk while you were writing. Nothing was overwritten and your draft is still here.") +
+            ` On disk now: ${theirs.bytes} bytes, ${theirs.modifiedAt}.`,
+          "warning",
+        )
+      } else {
+        saveState = "error"
+        say(outcome.message ?? "It could not be saved.", "warning")
+      }
+    } catch (error) {
+      saveState = "error"
+      say(error instanceof Error ? error.message : "It could not be saved.", "warning")
+    }
+    renderStatus()
+  }
+
+  function reload() {
+    if (current && confirmDiscard("Drop your draft and load what is on disk now?")) void openFile(current, true)
+  }
+
+  // ---------- events ----------
+  const onFilter = () => {
+    query = filter.value
+    renderList()
+  }
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key === "Escape" && fullscreen && !event.defaultPrevented) setFullscreen(false)
+  }
+  const onBeforeUnload = (event: BeforeUnloadEvent) => {
+    if (dirty()) event.preventDefault()
+  }
+  filter.addEventListener("input", onFilter)
+  document.addEventListener("keydown", onKey)
+  window.addEventListener("beforeunload", onBeforeUnload)
+
+  renderShell()
+
+  return {
+    update(next) {
+      options = { ...options, ...next }
+      if (current) current = options.files.find((file) => file.relativePath === current!.relativePath) ?? current
+      renderShell()
+      renderStatus()
+    },
+    destroy() {
+      window.removeEventListener("beforeunload", onBeforeUnload)
+      document.removeEventListener("keydown", onKey)
+      document.body.classList.remove("episode-files-locked")
+      view?.destroy()
+      root.replaceChildren()
+    },
+  }
+}

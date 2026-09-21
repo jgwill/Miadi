@@ -1,69 +1,85 @@
 # @miadi/episode-ui
 
-The episode-vessel experience, as React.
-
-Browse an episode's files, read one, edit one with a conflict that never loses
-the draft, keep a ceremony's working notes, and name the artefacts a circle was
-held about.
+The episode-vessel experience: browse an episode's files, read one, preview its
+markdown, edit it in CodeMirror, go full screen with only Save and Back, and
+survive a conflict without losing the draft. Plus React components for a
+ceremony's working notes, its attachments, and the episode shelf.
 
 ```bash
 npm i @miadi/episode-ui
 ```
 
+## One files workspace, two kinds of host
+
+`mountEpisodeFiles` is framework-free, so a plain page and a React app mount the
+same implementation.
+
+React (Miadi `app/chronicle`):
+
 ```jsx
-import { EpisodeFileBrowser, EpisodeTextEditor } from "@miadi/episode-ui"
+import { EpisodeFiles, httpEpisodeFiles } from "@miadi/episode-ui"
 import "@miadi/episode-ui/styles.css"
 
-<EpisodeFileBrowser
-  files={files}                    // from @miadi/episode-vessel, however you fetched it
-  capabilities={capabilities}      // from @miadi/episode-vessel/permissions
-  selected={open?.relativePath}
-  onSelect={(file) => open(file)}
-/>
+const service = httpEpisodeFiles({ fileUrl: (file) => `/api/files/${file.relativePath}` })
+<EpisodeFiles files={files} capabilities={capabilities} service={service} />
 ```
+
+A page with no bundler (gmtermux): serve `dist/browser/episode-files.js`
+(CodeMirror, marked and DOMPurify inlined) and `src/episode-ui.css`.
+
+```html
+<div id="files"></div>
+<script type="module">
+  import { mountEpisodeFiles, httpEpisodeFiles } from "/vendor/episode-ui/episode-files.js"
+  mountEpisodeFiles(document.getElementById("files"), {
+    files,
+    service: httpEpisodeFiles({
+      fileUrl: (file) => `/api/episode-file?file=${encodeURIComponent(file.relativePath)}`,
+      mediaUrl: (file) => `/api/episode-media?file=${encodeURIComponent(file.relativePath)}`,
+    }),
+  })
+</script>
+```
+
+## What it does
+
+- A filterable file list, with guidance files dimmed and media and documents marked.
+- Markdown opens in a sanitised preview (`marked` + DOMPurify); `Source` shows CodeMirror.
+- CodeMirror 6 with markdown, JSON and YAML colouring, undo, search (Ctrl/Cmd-F),
+  line wrapping, and Ctrl/Cmd-S to save.
+- `⛶` opens the viewer full screen with only the file name, its state, Save and `×`.
+  Esc returns.
+- Audio and video play inline; documents are a download.
+- Leaving a file or the page with unsaved changes asks first.
+
+## The conflict path
+
+A save carries the revision the file was read at. When someone else wrote in
+between, the host answers 409 with `currentRevision`: the draft stays in the
+editor, the message says what is on disk now, and Reload is a choice the person
+makes. **A save is never retried automatically.**
 
 ## The contract
 
-**Data and callbacks in, intent out.** No component fetches, holds a URL or a
-token, knows a chronicle root, or decides what a person is allowed to do. The
-host resolves capabilities and remains the authority; a capability here decides
-only what is *offered*. `test/contract.test.mjs` asserts it — the sources
-contain no `fetch(`, no URL, no `node:fs`, no `process.env`.
+No component holds a URL or a token, knows a chronicle root, or decides what a
+person is allowed to do. The host passes a `service`; `httpEpisodeFiles` is the
+one module that fetches, and only from URLs the host gives it. The host resolves
+capabilities (`@miadi/episode-vessel/permissions`) and stays the authority; a
+capability here decides only what is offered. `test/contract.test.mjs` asserts it.
 
-This is the pattern `@miadi/attention-ui` and `@miadi/capture-ui` already use.
-
-## Components
-
-| component | what it is for |
+| export | what it is for |
 |---|---|
-| `EpisodeFileBrowser` | the vessel's files, filterable, with an optional attach control when a ceremony is in context |
-| `EpisodeTextViewer` | read one artefact; pass `renderMarkdown` to render, omit it and the source is shown |
-| `EpisodeTextEditor` | edit one; carries `expectedRevision` and handles the 409 |
-| `CeremonyNoteEditor` | a ceremony's working notes |
-| `CeremonyAttachments` | what a circle was held about |
-| `EpisodeShelfFilter` | find an episode by number, title or slug |
-
-## The conflict path is the point
-
-When someone else writes between load and save, the vessel refuses and hands
-back the revision on disk. `EpisodeTextEditor` then keeps the draft in the
-textarea and says so, shows what is on disk now rather than a status code, and
-offers reload as a choice the person makes. **A save is never retried
-automatically** — overwriting someone's work silently is the failure the guard
-exists to prevent, and a retry is exactly that.
-
-## Markdown
-
-The package ships no markdown engine. Miadi renders with `react-markdown`,
-gmtermux with `marked` + `sanitize-html`, and a second engine here would be a
-second sanitisation boundary to keep correct. Pass `renderMarkdown` or get the
-source, which is always safe.
+| `mountEpisodeFiles(el, options)` | the files workspace; returns `{ update, destroy }` |
+| `EpisodeFiles` | the same, as a React component |
+| `httpEpisodeFiles({ fileUrl, mediaUrl?, headers? })` | the service for a host that answers GET/PUT JSON |
+| `CeremonyNoteEditor` | a ceremony's working notes (React) |
+| `CeremonyAttachments` | what a circle was held about (React) |
+| `EpisodeShelfFilter` | find an episode by number, title or slug (React) |
 
 ## Styling
 
-One stylesheet of plain class names over CSS custom properties, set from a
-`EpisodeUITheme` through `themeVars(theme)`. Override the properties, override
-the classes, or write your own stylesheet against the same names. Touch targets
-are 40px because the first surface this runs on is a phone.
+One stylesheet of plain class names over CSS custom properties, set from an
+`EpisodeUITheme`. Touch targets are 44px because the first surface this runs on
+is a phone.
 
-Ref jgwill/Miadi#651.
+Ref jgwill/Miadi#651, jgwill/Miadi#653.

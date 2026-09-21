@@ -1,15 +1,15 @@
 /**
  * @miadi/episode-ui — the episode-vessel experience, as React.
  *
- * gmtermux proved this experience on a phone in vanilla JS
- * (`web/lib/file-browser.js`, `web/lib/fullscreen-editor.js`,
- * `web/lib/episode-shelf-filter.js`) where no React surface could reach it. The
- * Miadi episode room meanwhile rendered its files as text it could not open.
- * These components are that experience in a form both can hold.
+ * The files workspace (`mountEpisodeFiles`) is framework-free so that gmtermux,
+ * which serves plain pages with no bundler, and Miadi, which renders React,
+ * mount the same implementation. `EpisodeFiles` is its React wrapper and
+ * `dist/browser/episode-files.js` is its self-contained browser bundle.
  *
  * The contract, in one line: **data and callbacks in, intent out.** No
- * component fetches, holds a URL or token, knows a chronicle root, or decides
- * what a person is allowed to do. The host resolves capabilities (see
+ * component holds a URL or token, knows a chronicle root, or decides what a
+ * person is allowed to do. `httpEpisodeFiles` is the one module that fetches,
+ * and only from URLs the host hands it. The host resolves capabilities (see
  * `@miadi/episode-vessel/permissions`) and remains the authority; a capability
  * here decides only what is offered.
  *
@@ -18,14 +18,15 @@
  * class names.
  */
 
-export { EpisodeFileBrowser, type EpisodeFileBrowserProps } from "./file-browser.js"
 export {
-  EpisodeTextEditor,
-  EpisodeTextViewer,
-  type EpisodeTextEditorProps,
-  type EpisodeTextViewerProps,
+  mountEpisodeFiles,
+  type EpisodeFilesOptions,
+  type EpisodeFilesHandle,
+  type EpisodeFilesService,
   type SaveOutcome,
-} from "./text-editor.js"
+} from "./episode-files.js"
+export { httpEpisodeFiles, type HttpEpisodeFilesOptions } from "./http.js"
+export { EpisodeFiles, type EpisodeFilesProps } from "./react.js"
 export {
   CeremonyNoteEditor,
   CeremonyAttachments,
