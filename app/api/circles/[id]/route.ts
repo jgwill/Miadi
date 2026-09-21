@@ -3,6 +3,7 @@ import { circleFromNode, circleNodePatch, CirclePatchSchema, invitationState, me
 import { audit, invitations, may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 import { EPISODE_PATH } from "@/lib/episode-wheel";
+import { ceremonyReader } from "@/lib/ceremony-access";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
@@ -45,7 +46,8 @@ export async function GET(request: Request, context: RouteContext) {
           delete: gate.identity.person.role === "admin" && ceremonies.items.length === 0,
         },
         invitations: isFacilitator ? open : { open: open.length },
-        ceremonies: ceremonies.items,
+        // What the circle held is read by its people: a visitor (arrived by invitation) sees only what they took part in.
+        ceremonies: await visibleTo(gate.identity, ceremonies.items),
       },
       { headers: { "cache-control": "no-store" } },
     );
@@ -126,4 +128,10 @@ export async function DELETE(request: Request, context: RouteContext) {
   } catch (err) {
     return wheelFailure(err, "circle delete");
   }
+}
+
+async function visibleTo<T extends { participants: string[]; circle_id?: string | null }>(identity: Parameters<typeof ceremonyReader>[0], items: T[]): Promise<T[]> {
+  const canRead = ceremonyReader(identity);
+  const keep = await Promise.all(items.map((c) => canRead(c)));
+  return items.filter((_, i) => keep[i]);
 }

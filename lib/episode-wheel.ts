@@ -28,6 +28,8 @@ export interface EpisodeWheelHost {
   id: string
   name: string
   opened_for: boolean
+  /** The reader sits in it (an admin may hold a ceremony in any circle, seated or not). */
+  seated: boolean
   members: number
 }
 
@@ -42,8 +44,12 @@ export interface EpisodeWheelView {
   truncated: boolean
 }
 
-/** The folder-name form every ceremony and circle binds by. */
-export const EPISODE_PATH = /^\d{4}-\d{2}-\d{2}-episode-\d{3,}-[a-z0-9-]+$/
+/**
+ * The folder-name form every ceremony and circle binds by. Real folders carry
+ * uppercase and underscores (`…-episode-037--TO_BE_DEFINED`), so the slug takes
+ * `[A-Za-z0-9_-]`; no `/` or `.`, so a value can never leave the chronicle root.
+ */
+export const EPISODE_PATH = /^\d{4}-\d{2}-\d{2}-episode-\d{3,}-[A-Za-z0-9_-]+$/
 
 const q = (params: Record<string, string | undefined>) => {
   const qs = new URLSearchParams()

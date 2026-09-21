@@ -15,12 +15,12 @@ import { wheel } from '@/lib/wheel';
 import { identityOf, requireIdentity, wheelFailure } from '@/lib/identity';
 import { canReadCeremony, ceremonyReader } from '@/lib/ceremony-access';
 import { writeCeremonyNote } from '@/lib/chronicle-vessel';
+import { EPISODE_PATH } from '@/lib/episode-wheel';
 
 export const runtime = 'nodejs';
 
 const VALID_DIRECTIONS: DirectionName[] = ['east', 'south', 'west', 'north'];
 const VALID_TYPES: CeremonyType[] = ['smudging', 'talking_circle', 'spirit_feeding', 'opening', 'closing'];
-const EPISODE_PATH = /^\d{4}-\d{2}-\d{2}-episode-\d{3,}-[a-z0-9-]+$/;
 
 // ── GET /api/ceremony/list ──────────────────────────────────────────────────
 //   ?direction=east          — filter by direction

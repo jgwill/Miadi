@@ -76,7 +76,11 @@ referencing both issues. Push.
 dev mode (`scripts/ops/miadi-mode.sh dev`), then `scripts/ops/miadi-mode.sh prod`
 (it builds before it restarts). State what untracked files ship.
 
-**7. Upgrade the ilex wheel yourself.** ilex is the chronicle medicine wheel
+**7. Upgrade the ilex wheel yourself, after the registry shows the new `app` and `mcp`.**
+The script builds first and checks `npm view @medicine-wheel/app@<version>`
+last. Started too early, it builds for minutes and then fails at the global install.
+
+ilex is the chronicle medicine wheel
 (`http://127.0.0.1:8040` here, an ssh tunnel). Its upgrade script sits in ilex's
 `$HOME` and pulls, builds, installs the global app and MCP, restarts, and verifies:
 
@@ -87,9 +91,12 @@ ssh ilex 'tail -5 ~/.cache/miadi-workbench/upgrade-*.out'   # poll; the build ta
 ```
 
 Detach it with `nohup setsid`. A foreground ssh that drops kills the build
-halfway. The ssh call that launches it may hang until its timeout. The process
-survives, so confirm it with `ps`. Done means the script's own final lines say
-8040 is verified, and here:
+halfway. The ssh call that launches it may hang until its timeout, but the
+process survives. Wait on the log line, not on the process:
+`ssh ilex 'grep -c "Upgrade complete" ~/.cache/miadi-workbench/upgrade-*.out'`.
+A `pgrep -f mw-fw-upgrade.sh` sent through `ssh '…'` matches its own shell and
+never reports the job gone (2026-09-21). Done means the log ends with
+`Upgrade complete`, `Medicine Wheel: X.Y.Z @ <sha>`, and here:
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8040/api/nodes   # 200; /health is 404 by design

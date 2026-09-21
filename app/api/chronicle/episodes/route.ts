@@ -53,6 +53,7 @@ const USAGE = {
   "POST /api/chronicle/episodes/{ref}/lineage": "{ field, to, relation, reverse?, land?, dryRun? }",
   "POST /api/chronicle/episodes/{ref}/inquiry": "{ artefact, issue?, land?, dryRun? }",
   "POST /api/chronicle/episodes/{ref}/register": "{ land?, dryRun? } — redeem a registration receipt",
+  "GET /api/chronicle/episodes/{ref}/wheel": "the episode on the medicine wheel: registered?, and for a signed-in reader its ceremonies, its circles, and where they may open a new one (jgwill/medicine-wheel#141)",
   auth: "every POST needs the writer token (Authorization: Bearer, x-miadi-token, or ?token=); GETs are public",
   ref: "an episode number, epNNN, or the directory name — never a path",
   design: "miadi-orchestration-kit foundations/chronicle-one-skill/03-api-design.md",

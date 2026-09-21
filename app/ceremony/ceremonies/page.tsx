@@ -65,7 +65,6 @@ function CeremoniesContent() {
       intentions: [(form.get("intention") as string)].filter(Boolean),
       research_context: (form.get("context") as string) || undefined,
       ...(episodePath ? { episode_path: episodePath } : {}),
-      ...(circleId ? { circle_id: circleId } : {}),
     };
     const res = await fetch("/api/ceremony/list", {
       method: "POST",

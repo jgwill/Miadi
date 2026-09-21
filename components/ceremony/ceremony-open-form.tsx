@@ -13,7 +13,7 @@ const FREESTANDING = "__freestanding__"
 
 export interface CeremonyOpenFormProps {
   /** Circles where the reader may hold a ceremony. Ignored when `circleId` is given. */
-  hosts?: { id: string; name: string }[]
+  hosts?: { id: string; name: string; opened_for?: boolean; seated?: boolean }[]
   /** Hold it in this circle, with no choice offered (the circle's own page). */
   circleId?: string
   /** Circle selected first when `hosts` offers a choice. */
@@ -37,7 +37,12 @@ export interface CeremonyOpenFormProps {
  * jgwill/medicine-wheel#141, jgwill/Miadi#647.
  */
 export function CeremonyOpenForm({ hosts = [], circleId, defaultCircleId, freestanding = false, episodePath = "", episodeLocked = false, episodeLabel, idPrefix = "co", onOpened }: CeremonyOpenFormProps) {
-  const firstChoice = defaultCircleId && hosts.some((h) => h.id === defaultCircleId) ? defaultCircleId : hosts[0]?.id ?? (freestanding ? FREESTANDING : "")
+  // Chosen first: the circle named by the caller, else one opened for the episode or one the reader sits in,
+  // else "no circle" for a writer. Never an arbitrary circle an admin merely may enter.
+  const firstChoice =
+    (defaultCircleId && hosts.some((h) => h.id === defaultCircleId) ? defaultCircleId : undefined) ??
+    hosts.find((h) => h.opened_for || h.seated)?.id ??
+    (freestanding ? FREESTANDING : hosts[0]?.id ?? "")
   const [form, setForm] = useState({ intention: "", direction: "east", type: "talking_circle", episode_path: episodePath, circle: firstChoice })
   const [busy, setBusy] = useState(false)
   const where = circleId ?? form.circle

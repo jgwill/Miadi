@@ -12,8 +12,8 @@
 import { mkdir, writeFile, access } from "node:fs/promises";
 import { join } from "node:path";
 import type { CeremonyLog } from "@medicine-wheel/ontology-core";
+import { EPISODE_PATH } from "@/lib/episode-wheel";
 
-const EPISODE_PATH = /^\d{4}-\d{2}-\d{2}-episode-\d{3,}-[a-z0-9-]+$/;
 const CEREMONY_ID = /^[a-z0-9:._-]+$/i;
 
 export function chronicleRoot(): string | null {

@@ -4,13 +4,13 @@ import { circleFromNode, membersOf } from "@medicine-wheel/community-identity";
 import { audit, may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 import { writeCeremonyNote } from "@/lib/chronicle-vessel";
+import { EPISODE_PATH } from "@/lib/episode-wheel";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
 
 const DIRECTIONS: DirectionName[] = ["east", "south", "west", "north"];
 const TYPES: CeremonyType[] = ["talking_circle", "smudging", "spirit_feeding", "opening", "closing"];
-const EPISODE_PATH = /^\d{4}-\d{2}-\d{2}-episode-\d{3,}-[a-z0-9-]+$/;
 
 /**
  * Hold a ceremony in this circle — a talking circle by default. The record is

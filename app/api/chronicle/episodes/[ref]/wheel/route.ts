@@ -23,18 +23,18 @@ import { identityOf, may, wheelFailure } from "@/lib/identity";
 import { ceremonyReader } from "@/lib/ceremony-access";
 import { wheel } from "@/lib/wheel";
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest";
-import type { EpisodeWheelCircle, EpisodeWheelView } from "@/lib/episode-wheel";
+import { EPISODE_PATH, type EpisodeWheelCircle, type EpisodeWheelView } from "@/lib/episode-wheel";
 import { errorResponse, noStore, refOf, type RefRouteContext } from "../../shared";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const EPISODE_REF = /^(?:ep)?\d+$|^\d{4}-\d{2}-\d{2}-episode-\d{3,}-[a-z0-9-]+$/i;
+const EPISODE_NUMBER = /^(?:ep)?\d+$/i;
 
 
 export async function GET(request: Request, context: RefRouteContext) {
   const ref = await refOf(context);
-  if (!EPISODE_REF.test(ref)) return noStore({ error: "invalid_ref", message: "An episode number or directory name is expected" }, 422);
+  if (!EPISODE_NUMBER.test(ref) && !EPISODE_PATH.test(ref)) return noStore({ error: "invalid_ref", message: "An episode number or directory name is expected" }, 422);
   let episodePath: string;
   let episodeNumber: number | undefined;
   let episodeDir: string;
@@ -78,7 +78,8 @@ export async function GET(request: Request, context: RefRouteContext) {
     );
 
     const me = reader.person.id;
-    const admin = Boolean(reader.system) || reader.person.role === "admin";
+    // The same standing as GET /api/circles and POST /api/circles/[id]/ceremonies: the role, not the token kind.
+    const admin = reader.person.role === "admin";
     const seats = new Map(circlesOf(me, edges.items).map((m) => [m.circle_id, m.role]));
     const circles = new Map(
       circleNodes.items.map(circleFromNode).filter((c): c is NonNullable<typeof c> => c !== null).map((c) => [c.id, c]),
@@ -100,8 +101,9 @@ export async function GET(request: Request, context: RefRouteContext) {
     }
     for (const c of circles.values()) {
       if (c.episode_path !== episodePath || named.has(c.id)) continue;
-      // The same rule as GET /api/circles: an inactive circle is named to its members and admins only.
-      if (!c.active && !seats.has(c.id) && !admin) continue;
+      // A private circle is named to its members and admins only, and an inactive one likewise.
+      // (A circle named above held a ceremony this reader may read, so naming it tells nothing new.)
+      if (!seats.has(c.id) && !admin && (!c.is_public || !c.active)) continue;
       named.set(c.id, { id: c.id, name: c.name, active: c.active, member: seats.has(c.id), opened_for: true, gone: false, ceremonies: 0, open: 0 });
     }
 
@@ -115,8 +117,14 @@ export async function GET(request: Request, context: RefRouteContext) {
         if (c.facilitator_id === me || seat === "facilitator") return true;
         return seat !== undefined && facilitates;
       })
-      .map((c) => ({ id: c.id, name: c.name, opened_for: c.episode_path === episodePath, members: membersOf(c.id, edges.items).length }))
-      .sort((a, b) => Number(b.opened_for) - Number(a.opened_for) || a.name.localeCompare(b.name));
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        opened_for: c.episode_path === episodePath,
+        seated: seats.has(c.id) || c.facilitator_id === me,
+        members: membersOf(c.id, edges.items).length,
+      }))
+      .sort((a, b) => Number(b.opened_for) - Number(a.opened_for) || Number(b.seated) - Number(a.seated) || a.name.localeCompare(b.name));
 
     return noStore({
       episode,
