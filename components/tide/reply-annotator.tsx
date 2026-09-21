@@ -193,14 +193,17 @@ export function ReplyAnnotator({
   const fetchReply = useCallback(async () => {
     setFetching(true); setFetchError(null); reset()
     try {
-      setFetched(await post<Fetched>("/api/tide/annotate/resolve", { pane: paneId }))
+      const got = await post<Fetched>("/api/tide/annotate/resolve", { pane: paneId })
+      setFetched(got)
+      // A reply already marked (by anyone) is reopened with its marks; show whose they are.
+      void loadMarks(got.doc)
     } catch (e) {
       setFetched(null)
       setFetchError(e instanceof Error ? e.message : "fetch failed")
     } finally {
       setFetching(false)
     }
-  }, [paneId])
+  }, [paneId, loadMarks])
 
   // The browser's selection is the quote — the same gesture as `v` in the TUI.
   //
@@ -251,6 +254,7 @@ export function ReplyAnnotator({
         if (next.text !== previousText || attempt === 3) {
           reset()
           setFetched(next)
+          void loadMarks(next.doc)
           setFetchError(null)
           if (next.text !== previousText) setFreshReply("new reply from the agent — mark it below")
           requestAnimationFrame(() => blocksRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }))
@@ -262,7 +266,7 @@ export function ReplyAnnotator({
         setFetching(false)
       }
     }
-  }, [paneId])
+  }, [paneId, loadMarks])
 
   const seenEpoch = useRef(replyEpoch)
   useEffect(() => {

@@ -33,7 +33,7 @@
 
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
-import { mkdir, readdir, readFile, realpath, writeFile } from "node:fs/promises"
+import { mkdir, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises"
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path"
 import { homedir } from "node:os"
 import { randomBytes } from "node:crypto"
@@ -107,6 +107,8 @@ export interface FetchedReply {
   source: SourceIdentity
   /** The script's stderr, ANSI stripped — the `ok agent N`, `ok transcript host` lines. */
   log: string[]
+  /** True when an earlier vessel holding this same reply, already marked, was reopened instead of a fresh copy. */
+  reopened?: boolean
 }
 
 export interface MarkInput {
@@ -513,8 +515,51 @@ function assertTarget(target: string): void {
 // -------------------------------------------------------------------- verbs --
 
 /**
+ * The newest earlier web vessel that holds this very reply from this very pane
+ * and has marks on it. Fetching reopens it instead of keeping a fresh copy, so
+ * marks another person made on the reply are there when it is fetched again
+ * (Episode 339: William opens an agent in the cockpit and finds Mia's marks).
+ * Null when the reply changed since, or nobody marked it.
+ */
+export async function findMarkedVessel(
+  paneId: string,
+  text: string,
+  opts: { root?: string; storeRoot?: string; exclude?: string } = {},
+): Promise<{ vessel: string; doc: string; source: SourceIdentity } | null> {
+  const webDir = join(opts.root ?? resolveVesselRoot(), WEB_VESSEL_SUBDIR)
+  const dirs = async (dir: string) =>
+    (await readdir(dir, { withFileTypes: true })).filter(d => d.isDirectory()).map(d => d.name)
+  let runs: string[]
+  try {
+    // Run directories are stamped, so name order is time order.
+    runs = (await dirs(webDir)).sort().reverse().slice(0, 200)
+  } catch {
+    return null
+  }
+  for (const run of runs) {
+    const runDir = join(webDir, run)
+    if (runDir === opts.exclude) continue
+    for (const child of await dirs(runDir).catch(() => [] as string[])) {
+      const vessel = join(runDir, child)
+      const doc = join(vessel, "reply.md")
+      try {
+        const source = JSON.parse(await readFile(join(vessel, SOURCE_FILE), "utf8")) as SourceIdentity
+        if (source.pane_id !== paneId) continue
+        if ((await readFile(doc, "utf8")) !== text) continue
+        if ((await listMarks(doc, opts.storeRoot)).length > 0) return { vessel, doc, source }
+      } catch {
+        // not a complete web vessel — skip
+      }
+    }
+  }
+  return null
+}
+
+/**
  * Resolve the agent under `target`, read its last reply, and keep it in a fresh
- * vessel together with the pane's identity. Delivers nothing. The vessel root is
+ * vessel together with the pane's identity. When an earlier vessel already holds
+ * the same reply with marks on it, that vessel is returned (`reopened`) and the
+ * fresh copy is removed. Delivers nothing. The vessel root is
  * set per call so the one directory the script creates is found by listing, not
  * by parsing its stderr.
  */
@@ -537,6 +582,12 @@ export async function fetchReply(target: string, opts: { pick?: number; host?: A
   const source: SourceIdentity = { target, ...here, ...parseAgentFromLog(log), fetched_at: new Date().toISOString() }
   await writeFile(join(vessel, SOURCE_FILE), JSON.stringify(source, null, 2) + "\n", "utf8")
   const text = await readFile(doc, "utf8")
+  const earlier = await findMarkedVessel(here.pane_id, text, { exclude: webRoot })
+  if (earlier) {
+    await rm(webRoot, { recursive: true, force: true })
+    const blocks = await listBlocks(earlier.doc, text)
+    return { target, vessel: earlier.vessel, doc: earlier.doc, text, blocks, source: earlier.source, log, reopened: true }
+  }
   const blocks = await listBlocks(doc, text)
   return { target, vessel, doc, text, blocks, source, log }
 }
@@ -567,8 +618,8 @@ export interface MarkRecord {
 }
 
 /** The marks on a document with their authors, oldest first, so a reader can see whose each one is. */
-export async function listMarks(doc: string): Promise<MarkRecord[]> {
-  const file = await findStoreFile(doc)
+export async function listMarks(doc: string, storeRoot?: string): Promise<MarkRecord[]> {
+  const file = await findStoreFile(doc, storeRoot)
   if (!file) return []
   const rec = JSON.parse(await readFile(file, "utf8")) as StoreRecord
   const text = (v: unknown) => (typeof v === "string" ? v : "")
