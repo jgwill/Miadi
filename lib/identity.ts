@@ -24,7 +24,7 @@ import {
   JsonlAuditStore,
   JsonlCredentialStore,
   JsonlInvitationStore,
-  mayDo,
+  permissionsFor,
   personFromNode,
   type AuditAction,
   type AuditEntityType,
@@ -37,6 +37,7 @@ import { MedicineWheelClientError } from "@medicine-wheel/client";
 import { requireMiadiAuth } from "@/lib/api-gate";
 import { bearerToken, isReaderToken, isWriterToken, readerToken } from "@/lib/api-tokens";
 import { wheel } from "@/lib/wheel";
+import { personGrantsOf } from "@/lib/community/permissions";
 
 export const IDENTITY_COOKIE = "miadi_identity";
 
@@ -100,6 +101,8 @@ export interface Identity {
   credential?: Pick<CredentialRecord, "id" | "label">;
   /** Set when the caller used one of the legacy shared tokens. */
   system?: "writer" | "reader";
+  /** Permissions given to this person alone, on top of their role (`lib/community/permissions.ts`). */
+  grants?: string[];
 }
 
 function systemIdentity(kind: "writer" | "reader"): Identity {
@@ -157,13 +160,25 @@ export async function identityFromToken(token: string): Promise<Identity | null>
   if (!person) return null;
   // A deactivated person keeps their node and history; their tokens open nothing.
   if (person.status === "deactivated") return null;
-  return { person, credential: { id: record.id, label: record.label } };
+  return { person, credential: { id: record.id, label: record.label }, grants: personGrantsOf(node?.metadata) };
 }
 
-/** May this identity do this, with the community's grants applied? */
-export async function may(identity: Identity, permission: Permission): Promise<boolean> {
+/**
+ * May this identity do this? Its role with the community's grants applied, or
+ * a permission given to this person alone. `permission` is a community-identity
+ * permission or a Miadi one from `PERMISSION_CATALOG`; a Miadi permission no
+ * role carries is reached only by the admin's `*` or a personal grant.
+ */
+export async function may(identity: Identity, permission: Permission | string): Promise<boolean> {
+  if (identity.grants?.includes(permission)) return true;
   const config: CommunityConfig = await communityConfig().get();
-  return mayDo(identity.person.role, permission, config);
+  return permissionsFor(identity.person.role, config).some((p) => p === "*" || p === permission);
+}
+
+/** Everything this identity may do: its role's permissions with the community's grants, then its own. */
+export async function effectivePermissions(identity: Identity): Promise<string[]> {
+  const fromRole = permissionsFor(identity.person.role, await communityConfig().get());
+  return [...new Set([...fromRole, ...(identity.grants ?? [])])];
 }
 
 export type Required = { identity: Identity; response?: undefined } | { identity?: undefined; response: NextResponse };
@@ -173,7 +188,7 @@ export type Required = { identity: Identity; response?: undefined } | { identity
  * without the permission. The legacy writer token is an admin; the legacy
  * reader token is a participant.
  */
-export async function requireIdentity(request: Request, options: { permission?: Permission } = {}): Promise<Required> {
+export async function requireIdentity(request: Request, options: { permission?: Permission | string } = {}): Promise<Required> {
   let identity: Identity | null;
   try {
     identity = await identityOf(request);

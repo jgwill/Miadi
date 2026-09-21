@@ -1,19 +1,23 @@
 import { NextResponse } from "next/server";
-import { apiAccessPatch, circleFromNode, circlesOf, deactivatePatch, isRole, personFromNode, publicCredential, reactivatePatch, roleGrant, ROLE_LABELS } from "@medicine-wheel/community-identity";
-import { audit, auditLog, credentials, requireIdentity, wheelFailure } from "@/lib/identity";
+import { apiAccessPatch, circleFromNode, circlesOf, deactivatePatch, isRole, permissionsFor, personFromNode, publicCredential, reactivatePatch, roleGrant, ROLE_LABELS } from "@medicine-wheel/community-identity";
+import { isGrantable, personGrantsOf } from "@/lib/community/permissions";
+import { audit, auditLog, communityConfig, credentials, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
 
-/** One person, for the admin: role, status, tokens (no hashes), circles. */
+/** One person, for the admin: role, status, additional permissions, tokens (no hashes), circles. */
 export async function GET(request: Request, context: RouteContext) {
   const gate = await requireIdentity(request, { permission: "manage_people" });
   if (gate.response) return gate.response;
   const { id } = await context.params;
   try {
-    const person = personFromNode(await wheel().nodes.get(id));
-    if (!person) return NextResponse.json({ error: `No person ${id}` }, { status: 404 });
+    const node = await wheel().nodes.get(id);
+    const found = personFromNode(node);
+    if (!found) return NextResponse.json({ error: `No person ${id}` }, { status: 404 });
+    // What the role already carries, so the admin page shows those as given by the role.
+    const person = { ...found, grants: personGrantsOf(node?.metadata), role_permissions: permissionsFor(found.role, await communityConfig().get()) };
     const [tokens, edges] = await Promise.all([credentials().list(id), wheel().edges.list({ limit: "all" })]);
     const circles = await Promise.all(
       circlesOf(id, edges.items).map(async (m) => ({ ...m, name: circleFromNode(await wheel().nodes.get(m.circle_id).catch(() => null))?.name ?? m.circle_id })),
@@ -29,7 +33,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   const gate = await requireIdentity(request, { permission: "manage_people" });
   if (gate.response) return gate.response;
   const { id } = await context.params;
-  let body: { status?: unknown; name?: unknown; email?: unknown; api_access?: unknown; role?: unknown } = {};
+  let body: { status?: unknown; name?: unknown; email?: unknown; api_access?: unknown; role?: unknown; grants?: unknown } = {};
   try {
     body = (await request.json()) ?? {};
   } catch {
@@ -41,6 +45,10 @@ export async function PATCH(request: Request, context: RouteContext) {
   if (body.role !== undefined && !isRole(body.role)) return NextResponse.json({ error: "Unknown role" }, { status: 400 });
   if (body.api_access !== undefined && typeof body.api_access !== "boolean") {
     return NextResponse.json({ error: "api_access must be true or false" }, { status: 400 });
+  }
+  // The person's whole set of additional permissions, from PERMISSION_CATALOG only.
+  if (body.grants !== undefined && (!Array.isArray(body.grants) || !body.grants.every(isGrantable))) {
+    return NextResponse.json({ error: "grants must be a list of permissions from the catalog" }, { status: 400 });
   }
   if (body.status === "deactivated" && id === gate.identity.person.id) {
     return NextResponse.json({ error: "You cannot deactivate yourself" }, { status: 409 });
@@ -54,6 +62,9 @@ export async function PATCH(request: Request, context: RouteContext) {
     if (body.status === "active") metadata = reactivatePatch(metadata);
     if (typeof body.api_access === "boolean") metadata = apiAccessPatch(body.api_access, metadata);
     if (isRole(body.role)) metadata = roleGrant(body.role, metadata);
+    const grantsBefore = personGrantsOf(node.metadata);
+    const grantsAfter = Array.isArray(body.grants) ? [...new Set(body.grants as string[])].sort() : grantsBefore;
+    if (Array.isArray(body.grants)) metadata.grants = grantsAfter;
     if (typeof body.email === "string") {
       if (body.email.trim() === "") delete metadata.email;
       else metadata.email = body.email.trim();
@@ -72,7 +83,10 @@ export async function PATCH(request: Request, context: RouteContext) {
     }
     if (isRole(body.role) && before.role !== body.role) await audit(gate.identity, "person.role_changed", { type: "person", id }, { name: person.name, from: before.role, to: body.role }, request);
     if (name || typeof body.email === "string") await audit(gate.identity, "person.updated", { type: "person", id }, { name: person.name, email: person.email ?? null }, request);
-    return NextResponse.json({ person: { ...person, role_label: ROLE_LABELS[person.role] } }, { headers: { "cache-control": "no-store" } });
+    const added = grantsAfter.filter((g) => !grantsBefore.includes(g));
+    const removed = grantsBefore.filter((g) => !grantsAfter.includes(g));
+    if (added.length || removed.length) await audit(gate.identity, "person.updated", { type: "person", id }, { name: person.name, grants_added: added, grants_removed: removed }, request);
+    return NextResponse.json({ person: { ...person, role_label: ROLE_LABELS[person.role], grants: grantsAfter } }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "identity/person patch");
   }

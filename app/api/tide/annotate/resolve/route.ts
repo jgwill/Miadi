@@ -1,4 +1,4 @@
-import { requireApiAccess } from "@/lib/api-access"
+import { annotateAccess } from "@/lib/tide-annotate-access"
 import { NextRequest, NextResponse } from "next/server"
 import { fetchReply, ANNOTATE_TARGET_PATTERN, ANNOTATE_HOSTS, TideError, type AnnotateHost } from "@miadi/tide"
 
@@ -18,14 +18,15 @@ import { fetchReply, ANNOTATE_TARGET_PATTERN, ANNOTATE_HOSTS, TideError, type An
  * the pane identity the vessel now remembers (`source`). Writes a vessel on
  * disk, hence POST.
  *
- * Gate: writer-tier — `requireMiadiAuth({ write: true })`, the same call
+ * Gate: `annotateAccess` (lib/tide-annotate-access.ts). A person's token needs
+ * `tide_annotate`; anything else passes the writer tier, the same call
  * /api/tide/peek makes. A transcript is host working state and a vessel is a
  * write; a reader-tier token does not open this route. Loopback and tailnet
  * admissions apply as everywhere else. Proven in tests/annotate-routes.test.mjs.
  */
 export async function POST(req: NextRequest) {
-  const denied = await requireApiAccess(req, { write: true })
-  if (denied) return denied
+  const access = await annotateAccess(req)
+  if (access.response) return access.response
 
   let body: { pane?: unknown; pick?: unknown; host?: unknown }
   try {

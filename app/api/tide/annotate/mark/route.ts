@@ -1,5 +1,5 @@
 import { isTrustedTailnetRequest } from "@/lib/api-gate"
-import { requireApiAccess } from "@/lib/api-access"
+import { annotateAccess } from "@/lib/tide-annotate-access"
 import { NextRequest, NextResponse } from "next/server"
 import { assertVesselDoc, isMarkAuthor, mark, MARK_KINDS, TideError, type MarkAuthor, type MarkKind } from "@miadi/tide"
 
@@ -16,18 +16,21 @@ import { assertVesselDoc, isMarkAuthor, mark, MARK_KINDS, TideError, type MarkAu
  *   kind    comment | looks_good | delete — quote marks only          optional
  *   author  { id, name } — who the mark is by                          required unless the
  *                                                                      request carries a
+ *                                                                      person's token or a
  *                                                                      tailnet identity
  *
  * Every mark made here is attributed (Mia's rule, Episode 339): a stable
  * principal id and a readable name land on the record as `author` /
- * `author_name`. A tailnet identity (the person tailscaled named) wins over
- * anything in the body, so a body cannot claim to be someone else once the
- * request is already a named person. Marks made in the terminal TUI stay
- * unattributed; nothing here assigns them after the fact.
+ * `author_name`. A person's token wins over everything: the mark carries that
+ * person's id and name, and a body author naming anyone else is refused (409).
+ * Otherwise a tailnet identity (the person tailscaled named) wins over the
+ * body, so a body cannot claim to be someone else once the request is already
+ * a named person. Marks made in the terminal TUI stay unattributed; nothing
+ * here assigns them after the fact.
  *
- * Gate: writer-tier, the same `requireMiadiAuth({ write: true })` as
- * /api/tide/peek — this route writes plannotator's store. Loopback and tailnet
- * admissions apply as everywhere else.
+ * Gate: `annotateAccess` (lib/tide-annotate-access.ts). A person's token needs
+ * `tide_annotate`; anything else passes the writer tier as /api/tide/peek does,
+ * since this route writes plannotator's store.
  *
  * Answers the review as it now stands (`review`, `count`) plus `stamped` and `author`.
  */
@@ -47,8 +50,8 @@ function principalFromRequest(req: NextRequest): MarkAuthor | null {
 }
 
 export async function POST(req: NextRequest) {
-  const denied = await requireApiAccess(req, { write: true })
-  if (denied) return denied
+  const access = await annotateAccess(req)
+  if (access.response) return access.response
 
   let body: { doc?: unknown; text?: unknown; block?: unknown; quote?: unknown; kind?: unknown; author?: unknown }
   try {
@@ -57,7 +60,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "invalid JSON" }, { status: 400 })
   }
   const { doc, text, block, quote, kind } = body
-  const author = principalFromRequest(req) ?? (isMarkAuthor(body.author) ? body.author : null)
+  const signed: MarkAuthor | null = access.person ? { id: access.person.person.id, name: access.person.person.name } : null
+  if (signed && body.author !== undefined && !(isMarkAuthor(body.author) && body.author.id === signed.id)) {
+    return NextResponse.json({ error: `this token is ${signed.name}'s: a mark made with it carries ${signed.name}, not the author in the body` }, { status: 409 })
+  }
+  const author = signed ?? principalFromRequest(req) ?? (isMarkAuthor(body.author) ? body.author : null)
 
   if (typeof text !== "string" || text.trim().length === 0) {
     return NextResponse.json({ error: "text required" }, { status: 400 })

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { circleFromNode, circlesOf, permissionsFor, personFromNode, ROLE_LABELS } from "@medicine-wheel/community-identity";
-import { audit, communityConfig, requireIdentity, wheelFailure } from "@/lib/identity";
+import { circleFromNode, circlesOf, personFromNode, ROLE_LABELS } from "@medicine-wheel/community-identity";
+import { audit, effectivePermissions, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
-import { tierOfRole } from "@/lib/api-access";
+import { tierOfIdentity } from "@/lib/api-access";
 
 export const runtime = "nodejs";
 
@@ -23,10 +23,12 @@ export async function GET(request: Request) {
       {
         person,
         role_label: ROLE_LABELS[person.role],
-        permissions: permissionsFor(person.role, await communityConfig().get()),
+        // The role's permissions, then those given to this person alone (lib/community/permissions.ts).
+        permissions: await effectivePermissions(gate.identity),
+        grants: gate.identity.grants ?? [],
         // What this token reaches across /api beyond /api/identity (lib/api-access.ts).
         // The shared tokens answer for themselves: writer writes, reader reads.
-        api_tier: system ? (system === "writer" ? "write" : "read") : await tierOfRole(person.role),
+        api_tier: system ? (system === "writer" ? "write" : "read") : await tierOfIdentity(gate.identity),
         ...(credential ? { credential } : {}),
         ...(system ? { system } : {}),
         circles,

@@ -63,6 +63,17 @@ export async function tierOfRole(role: Role): Promise<ApiTier | null> {
   return tierUnder(role, await communityConfig().get());
 }
 
+/**
+ * The tier one person carries: their role's, or read when `read_public_api`
+ * was given to them alone (`lib/community/permissions.ts`). Write is never a
+ * personal grant: it stays with the role that carries `*`.
+ */
+export async function tierOfIdentity(identity: Identity): Promise<ApiTier | null> {
+  const fromRole = await tierOfRole(identity.person.role);
+  if (fromRole) return fromRole;
+  return identity.grants?.includes("read_public_api") ? "read" : null;
+}
+
 /** Every role's tier, by the map alone and with the community's grants: for the admin's Config tab. */
 export async function apiTiers(): Promise<{ by_map: Record<Role, ApiTier | null>; effective: Record<Role, ApiTier | null> }> {
   const config = await communityConfig().get();
@@ -96,10 +107,10 @@ async function personFrom(token: string | null | undefined): Promise<Identity | 
 export async function personAccess(request: Request, method: string = request.method): Promise<PersonAccess | null> {
   const header = bearerToken(request) ?? request.headers.get("x-miadi-token")?.trim() ?? null;
   const fromHeader = await personFrom(header);
-  if (fromHeader) return { identity: fromHeader, tier: await tierOfRole(fromHeader.person.role) };
+  if (fromHeader) return { identity: fromHeader, tier: await tierOfIdentity(fromHeader) };
   const fromCookie = await personFrom(cookieToken(request));
   if (!fromCookie) return null;
-  const tier = await tierOfRole(fromCookie.person.role);
+  const tier = await tierOfIdentity(fromCookie);
   return { identity: fromCookie, tier: tier === "write" && isSafeMethod(method) ? "read" : tier };
 }
 
@@ -180,7 +191,7 @@ export async function tierOfToken(token: string | null | undefined): Promise<Api
   if (isWriterToken(token)) return "write";
   if (isReaderToken(token)) return "read";
   const person = await personFrom(token);
-  return person ? tierOfRole(person.person.role) : null;
+  return person ? tierOfIdentity(person) : null;
 }
 
 /** The tier this request carries, legacy tokens first. For routes that branch on it. */

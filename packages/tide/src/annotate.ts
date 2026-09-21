@@ -556,6 +556,34 @@ export async function exportReview(doc: string): Promise<ReviewExport> {
   return { doc, review: count > 0 ? r.stdout : "", count }
 }
 
+/** One mark as the store holds it. Marks made before attribution, or in the terminal TUI, answer null for their author. */
+export interface MarkRecord {
+  id: string
+  author: string | null
+  author_name: string | null
+  text: string
+  quote: string
+  created_at: string | null
+}
+
+/** The marks on a document with their authors, oldest first, so a reader can see whose each one is. */
+export async function listMarks(doc: string): Promise<MarkRecord[]> {
+  const file = await findStoreFile(doc)
+  if (!file) return []
+  const rec = JSON.parse(await readFile(file, "utf8")) as StoreRecord
+  const text = (v: unknown) => (typeof v === "string" ? v : "")
+  return (rec.annotations ?? [])
+    .map(a => ({
+      id: text(a.id),
+      author: typeof a.author === "string" && a.author ? a.author : null,
+      author_name: typeof a.author_name === "string" && a.author_name ? a.author_name : null,
+      text: text(a.body),
+      quote: text((a.anchor as { originalText?: unknown } | undefined)?.originalText),
+      created_at: typeof a.created_at === "string" ? a.created_at : null,
+    }))
+    .filter(m => m.id)
+}
+
 /**
  * Add one mark, attributed. plannotator-tui has no author flag, so the record
  * is stamped after the fact: the ids present before the call are read, the

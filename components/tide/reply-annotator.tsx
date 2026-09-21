@@ -103,6 +103,22 @@ const CSS = `
 }
 `
 
+async function get<T>(url: string): Promise<T> {
+  const r = await fetch(url, { cache: "no-store" })
+  const data = await r.json()
+  if (data.error) throw new Error(data.message ? `${data.error}: ${data.message}` : data.error)
+  return data as T
+}
+
+/** One mark as the store holds it (/api/tide/annotate/marks), with whose it is. */
+interface Mark {
+  id: string
+  author: string | null
+  author_name: string | null
+  text: string
+  quote: string
+}
+
 async function post<T>(url: string, body: unknown): Promise<T> {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
   const data = await r.json()
@@ -129,6 +145,25 @@ export function ReplyAnnotator({
   const [author, setAuthorState] = useState<Author>(loadAuthor)
   const setAuthor = (a: Author) => { setAuthorState(a); saveAuthor(a) }
   const authorReady = author.id.trim().length > 0 && author.name.trim().length > 0
+  // Signed in at /me: the mark route takes the author from that token, so the
+  // typed fields are neither shown nor sent (a different typed author is refused).
+  const [signedAs, setSignedAs] = useState<string | null>(null)
+  useEffect(() => {
+    get<{ person: { name: string }; system?: string }>("/api/identity/me")
+      .then(me => setSignedAs(me.system ? null : me.person.name))
+      .catch(() => setSignedAs(null))
+  }, [])
+
+  // Every mark on the fetched reply with whose it is, including marks another
+  // person made with their own token (Episode 339: William sees Mia's).
+  const [marks, setMarks] = useState<Mark[]>([])
+  const loadMarks = useCallback(async (doc: string) => {
+    try {
+      setMarks((await get<{ marks: Mark[] }>(`/api/tide/annotate/marks?doc=${encodeURIComponent(doc)}`)).marks)
+    } catch {
+      // the review below still stands; the list is a reading aid
+    }
+  }, [])
 
   const [selected, setSelected] = useState<number | null>(null)
   const [note, setNote] = useState("")
@@ -152,7 +187,7 @@ export function ReplyAnnotator({
 
   const reset = () => {
     setSelected(null); setNote(""); setKind("comment"); setQuote(null)
-    setReview(null); setDelivered(null); setMarkError(null); setDeliverError(null); setFreshReply(null)
+    setReview(null); setDelivered(null); setMarkError(null); setDeliverError(null); setFreshReply(null); setMarks([])
   }
 
   const fetchReply = useCallback(async () => {
@@ -246,21 +281,25 @@ export function ReplyAnnotator({
     if (selected === null && !quote) return
     setMarking(true); setMarkError(null); setDelivered(null)
     try {
-      const who = authorReady ? { author: { id: author.id.trim(), name: author.name.trim() } } : {}
+      const who = !signedAs && authorReady ? { author: { id: author.id.trim(), name: author.name.trim() } } : {}
       const body = quote
         ? { doc: fetched.doc, quote, text: note, kind, ...who }
         : { doc: fetched.doc, block: selected, text: note, ...who }
       setReview(await post<Exported>("/api/tide/annotate/mark", body))
       setNote(""); setQuote(null); setKind("comment")
+      void loadMarks(fetched.doc)
     } catch (e) {
       setMarkError(e instanceof Error ? e.message : "mark failed")
     } finally {
       setMarking(false)
     }
-  }, [fetched, note, selected, quote, kind, author, authorReady])
+  }, [fetched, note, selected, quote, kind, author, authorReady, signedAs, loadMarks])
+
+  // Marks made here set `review`; marks another person made on this reply show in `marks`.
+  const markCount = Math.max(review?.count ?? 0, marks.length)
 
   const deliverIt = useCallback(async () => {
-    if (!fetched || !review || review.count === 0) return
+    if (!fetched || markCount === 0) return
     setDelivering(true); setDeliverError(null); setDelivered(null)
     try {
       const d = await post<Delivered>("/api/tide/annotate/deliver", { pane: paneId, doc: fetched.doc, submit: pressEnter })
@@ -271,7 +310,7 @@ export function ReplyAnnotator({
     } finally {
       setDelivering(false)
     }
-  }, [fetched, review, paneId, pressEnter, onDelivered])
+  }, [fetched, markCount, paneId, pressEnter, onDelivered])
 
   const canMark = Boolean(fetched) && note.trim().length > 0 && (selected !== null || Boolean(quote)) && !marking
   const kindNeedsQuote = kind !== "comment" && !quote
@@ -326,9 +365,13 @@ export function ReplyAnnotator({
               <button onPointerDown={e => e.preventDefault()} onClick={useSelection} className="tide-ann__btn" style={{ padding: "2px 8px", fontSize: 10 }}>use selected words</button>
               {quote && <button onClick={() => setQuote(null)} className="tide-ann__btn" style={{ padding: "2px 8px", fontSize: 10 }}>clear quote</button>}
             </div>
-            {/* Who the mark is by. The route derives it from a tailnet identity
-                when there is one; over any other path these two fields are it.
+            {/* Who the mark is by. Signed in, the route takes it from that
+                token. Otherwise it derives it from a tailnet identity when
+                there is one; over any other path these two fields are it.
                 Remembered per browser, never sent anywhere but the mark. */}
+            {signedAs ? (
+              <div style={{ fontSize: 10, color: "#959595", marginBottom: 6 }}>marks are signed as <span style={{ color: "#d0d0d0" }}>{signedAs}</span></div>
+            ) : (
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6, flexWrap: "wrap" }}>
               <span style={{ fontSize: 10, color: "#959595" }}>by</span>
               <input
@@ -348,6 +391,7 @@ export function ReplyAnnotator({
               />
               {!authorReady && <span style={{ fontSize: 10, color: accent }}>needed unless you arrive by tailnet</span>}
             </div>
+            )}
             <textarea
               ref={noteRef}
               value={note}
@@ -377,6 +421,21 @@ export function ReplyAnnotator({
             {markError && <div className="tide-ann__err" style={{ marginTop: 8 }}>{markError}</div>}
           </div>
 
+          {/* Whose marks these are — including marks another person made with their own token */}
+          <div style={{ marginTop: 12, background: "#0a0a0a", border: "1px solid #2a2a2a", borderRadius: 8, padding: "8px 12px" }} data-tide-marks>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+              <span style={{ fontSize: 9, letterSpacing: ".08em", color: "#555" }}>MARKS · {marks.length}</span>
+              <button onClick={() => fetched && void loadMarks(fetched.doc)} className="tide-ann__btn" style={{ padding: "2px 8px", fontSize: 10 }}>refresh marks</button>
+            </div>
+            {marks.map(m => (
+              <div key={m.id} style={{ fontSize: 11, lineHeight: 1.5, color: "#d0d0d0" }}>
+                <span style={{ color: m.author_name ? accent : "#777" }}>{m.author_name ?? "unsigned"}</span>
+                {" · "}{m.text}
+                {m.quote && <span style={{ color: "#777" }}> — “{m.quote.length > 80 ? `${m.quote.slice(0, 80)}…` : m.quote}”</span>}
+              </div>
+            ))}
+          </div>
+
           {/* The review as it stands — what the agent will receive */}
           {review && review.count > 0 && (
             <div style={{ marginTop: 12, background: "#0a0a0a", border: "1px solid #2a2a2a", borderRadius: 8, padding: "8px 12px" }}>
@@ -387,8 +446,8 @@ export function ReplyAnnotator({
 
           {/* Deliver */}
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 10, flexWrap: "wrap" }}>
-            <button onClick={deliverIt} disabled={!review || review.count === 0 || delivering} className="tide-ann__btn tide-ann__btn--primary">
-              {delivering ? "delivering…" : `deliver ${review?.count ?? 0} → ${paneId}`}
+            <button onClick={deliverIt} disabled={markCount === 0 || delivering} className="tide-ann__btn tide-ann__btn--primary">
+              {delivering ? "delivering…" : `deliver ${markCount} → ${paneId}`}
             </button>
             <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: 11, color: "#d0d0d0" }}>
               <input type="checkbox" checked={pressEnter} onChange={e => setPressEnter(e.target.checked)} style={{ accentColor: "#d4a843", width: 16, height: 16 }} />
