@@ -51,7 +51,7 @@ console.log("06 circle from 349:", page.url().replace(BASE, ""), "episode field:
 
 await page.goto(`${BASE}/chronicle/${E349}`, { waitUntil: "networkidle" });
 await page.getByText("All ceremonies of this episode").click();
-await page.getByText(/Ceremonies of episode 349/).waitFor({ timeout: 60000 });
+await page.getByRole("heading", { name: /Ceremonies of episode 349/ }).waitFor({ timeout: 60000 });
 console.log("07 filtered list:", page.url().replace(BASE, ""), await full("07-filtered-349"));
 
 console.log("errors:", errors.length ? errors.join(" | ") : "none");

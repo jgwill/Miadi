@@ -17,7 +17,7 @@ const card = page.getByText("Medicine Wheel", { exact: true }).locator("xpath=..
 await card.scrollIntoViewIfNeeded();
 await card.screenshot({ path: `${OUT}02b-signed-349-grouped.png` });
 await page.getByText("All ceremonies of this episode").click();
-await page.getByText(/Ceremonies of episode 349/).waitFor({ timeout: 120000 });
+await page.getByRole("heading", { name: /Ceremonies of episode 349/ }).waitFor({ timeout: 120000 });
 await page.waitForTimeout(1500);
 await page.screenshot({ path: `${OUT}07-filtered-349.png`, fullPage: false });
 console.log("07:", page.url().replace(BASE, ""), (await page.locator("h1").first().innerText()), "|", (await page.locator("h1 + p").first().innerText()));
