@@ -1,0 +1,25 @@
+// Re-check after grouping deleted circles: the 349 panel, then the filtered list it links to.
+import { chromium } from "@playwright/test";
+const BASE = process.env.BASE, TOKEN = process.env.TOKEN, OUT = new URL("./shots/", import.meta.url).pathname;
+const E349 = "2026-09-17-episode-349-miadi-conducts-a-ceremony-its-circle-can-enter";
+const b = await chromium.launch({ channel: "chrome", headless: true });
+const page = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+page.setDefaultNavigationTimeout(180000);
+const errors = [];
+page.on("pageerror", (e) => errors.push(`pageerror ${e.message}`));
+await page.goto(`${BASE}/me`, { waitUntil: "networkidle" });
+await page.getByLabel("Token").fill(TOKEN);
+await page.getByRole("button", { name: "Sign in", exact: true }).click();
+await page.getByText("My tokens").waitFor({ timeout: 30000 });
+await page.goto(`${BASE}/chronicle/${E349}`, { waitUntil: "networkidle" });
+await page.getByText("All ceremonies of this episode").waitFor({ timeout: 90000 });
+const card = page.getByText("Medicine Wheel", { exact: true }).locator("xpath=..");
+await card.scrollIntoViewIfNeeded();
+await card.screenshot({ path: `${OUT}02b-signed-349-grouped.png` });
+await page.getByText("All ceremonies of this episode").click();
+await page.getByText(/Ceremonies of episode 349/).waitFor({ timeout: 120000 });
+await page.waitForTimeout(1500);
+await page.screenshot({ path: `${OUT}07-filtered-349.png`, fullPage: false });
+console.log("07:", page.url().replace(BASE, ""), (await page.locator("h1").first().innerText()), "|", (await page.locator("h1 + p").first().innerText()));
+console.log("errors:", errors.length ? errors.join(" | ") : "none");
+await b.close();

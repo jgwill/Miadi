@@ -29,7 +29,7 @@ export interface Me { person: Person; role_label: string; permissions: string[];
 export interface Token { id: string; label: string; created_at: string; last_used_at?: string; revoked_at?: string }
 export type CircleType = "ongoing" | "seasonal" | "one_time";
 export interface CircleContainer { private_by_default: boolean; explicit_sharing_consent: boolean; hide_engagement_metrics: boolean }
-export interface Circle { id: string; name: string; intention: string; facilitator_id: string; facilitator_name?: string; direction?: string; capacity?: number; circle_type: CircleType; is_public: boolean; active: boolean; container: CircleContainer; members: number; member: boolean; created_at: string; updated_at?: string }
+export interface Circle { id: string; name: string; intention: string; facilitator_id: string; facilitator_name?: string; direction?: string; capacity?: number; circle_type: CircleType; is_public: boolean; active: boolean; container: CircleContainer; episode_path?: string; members: number; member: boolean; created_at: string; updated_at?: string }
 export interface Membership { person_id: string; role: string; since: string; person: Person | null }
 export const CIRCLE_TYPES: { value: CircleType; label: string }[] = [{ value: "ongoing", label: "Ongoing" }, { value: "seasonal", label: "Seasonal" }, { value: "one_time", label: "One time" }];
 /** What GET /api/circles/[id] answers: the circle, who sits in it, what the caller may do there. */

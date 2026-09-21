@@ -13,6 +13,8 @@ import {
 } from "@medicine-wheel/ontology-core";
 import { toast } from "sonner";
 import { CeremonyNav } from "../page";
+import { episodeNumber } from "@/lib/ceremony-view";
+import { EPISODE_PATH, episodeWheelHref } from "@/lib/episode-wheel";
 
 function CeremoniesContent() {
   const searchParams = useSearchParams();
@@ -23,16 +25,27 @@ function CeremoniesContent() {
   const [filterType, setFilterType] = useState<string>("all");
   const [showForm, setShowForm] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  // An episode room or a circle opens this list on its own ceremonies (jgwill/medicine-wheel#141).
+  const rawEpisode = searchParams.get("episode_path")?.trim() ?? "";
+  const episodePath = EPISODE_PATH.test(rawEpisode) ? rawEpisode : "";
+  const circleId = searchParams.get("circle_id")?.trim() ?? "";
 
-  useEffect(() => {
+  const listQuery = useMemo(() => {
     const params = new URLSearchParams();
     if (filterDir !== "all") params.set("direction", filterDir);
     if (filterType !== "all") params.set("type", filterType);
-    fetch(`/api/ceremony/list?${params}`)
+    if (episodePath) params.set("episode_path", episodePath);
+    if (circleId) params.set("circle_id", circleId);
+    if (episodePath || circleId) params.set("limit", "all");
+    return params.toString();
+  }, [filterDir, filterType, episodePath, circleId]);
+
+  useEffect(() => {
+    fetch(`/api/ceremony/list?${listQuery}`)
       .then((r) => r.json())
       .then((data) => setCeremonies(Array.isArray(data?.ceremonies) ? data.ceremonies : Array.isArray(data) ? data : []))
       .catch(() => setCeremonies([]));
-  }, [filterDir, filterType]);
+  }, [listQuery]);
 
   async function logCeremony(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -51,6 +64,8 @@ function CeremoniesContent() {
         .filter(Boolean),
       intentions: [(form.get("intention") as string)].filter(Boolean),
       research_context: (form.get("context") as string) || undefined,
+      ...(episodePath ? { episode_path: episodePath } : {}),
+      ...(circleId ? { circle_id: circleId } : {}),
     };
     const res = await fetch("/api/ceremony/list", {
       method: "POST",
@@ -60,7 +75,7 @@ function CeremoniesContent() {
     if (res.ok) {
       toast.success("Ceremony logged");
       setShowForm(false);
-      const data = await fetch("/api/ceremony/list").then((r) => r.json());
+      const data = await fetch(`/api/ceremony/list?${listQuery}`).then((r) => r.json());
       setCeremonies(Array.isArray(data?.ceremonies) ? data.ceremonies : Array.isArray(data) ? data : []);
     } else {
       toast.error("Failed to log ceremony");
@@ -113,9 +128,29 @@ function CeremoniesContent() {
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-2xl font-bold">Ceremonies</h1>
+            <h1 className="text-2xl font-bold">
+              {episodePath ? `Ceremonies of episode ${episodeNumber(episodePath) ?? episodePath}` : circleId ? "Ceremonies of one circle" : "Ceremonies"}
+            </h1>
             <p className="text-sm text-muted-foreground">
               {ceremonies.length} ceremony logs
+              {(episodePath || circleId) && (
+                <>
+                  {" · "}
+                  {episodePath && (
+                    <>
+                      <Link href={episodeWheelHref.room(episodePath)} className="underline">back to the episode</Link>
+                      {" · "}
+                    </>
+                  )}
+                  {circleId && (
+                    <>
+                      <Link href={episodeWheelHref.circle(circleId)} className="underline">the circle</Link>
+                      {" · "}
+                    </>
+                  )}
+                  <Link href="/ceremony/ceremonies" className="underline">all ceremonies</Link>
+                </>
+              )}
             </p>
           </div>
           <button

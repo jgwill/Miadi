@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { circleFromNode, circleNode, circlesOf, membersOf, membershipEdge, NewCircleSchema, personFromNode } from "@medicine-wheel/community-identity";
 import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
+import { EPISODE_PATH } from "@/lib/episode-wheel";
 
 export const runtime = "nodejs";
 
@@ -32,7 +33,10 @@ export async function GET(request: Request) {
   }
 }
 
-/** Open a circle: a `circle` node, and the opener woven in as its facilitator. Needs `create_circles`. */
+/**
+ * Open a circle: a `circle` node, and the opener woven in as its facilitator. Needs `create_circles`.
+ * `episode_path` opens it for a chronicle episode, which then names it among its circles (jgwill/medicine-wheel#141).
+ */
 export async function POST(request: Request) {
   const gate = await requireIdentity(request, { permission: "create_circles" });
   if (gate.response) return gate.response;
@@ -49,6 +53,9 @@ export async function POST(request: Request) {
   const facilitatorId = me.role === "admin" && typeof named === "string" && named.trim() ? named.trim() : me.id;
   const parsed = NewCircleSchema.safeParse({ ...(body as object), facilitator_id: facilitatorId });
   if (!parsed.success) return NextResponse.json({ error: "Invalid circle", issues: parsed.error.issues }, { status: 400 });
+  if (parsed.data.episode_path !== undefined && !EPISODE_PATH.test(parsed.data.episode_path)) {
+    return NextResponse.json({ error: "Invalid episode_path", message: "episode_path names an episode folder, e.g. 2026-09-17-episode-349-…" }, { status: 400 });
+  }
   try {
     if (facilitatorId !== me.id) {
       const facilitator = personFromNode(await wheel().nodes.get(facilitatorId).catch(() => null));
@@ -59,7 +66,7 @@ export async function POST(request: Request) {
     const created = await wheel().nodes.create({ id: node.id, name: node.name, type: "circle", ...(node.direction ? { direction: node.direction } : {}), metadata: node.metadata });
     const edge = membershipEdge(facilitatorId, created.id, "facilitator");
     await wheel().edges.create({ from_id: edge.from_id, to_id: edge.to_id, relationship_type: edge.relationship_type, strength: edge.strength, ceremony_honored: edge.ceremony_honored, obligations: edge.obligations });
-    await audit(gate.identity, "circle.created", { type: "circle", id: created.id }, { name: created.name, facilitator_id: facilitatorId }, request);
+    await audit(gate.identity, "circle.created", { type: "circle", id: created.id }, { name: created.name, facilitator_id: facilitatorId, ...(parsed.data.episode_path ? { episode_path: parsed.data.episode_path } : {}) }, request);
     return NextResponse.json({ circle: circleFromNode(created), facilitator: facilitatorId }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "circles create");

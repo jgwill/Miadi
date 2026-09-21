@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
@@ -8,12 +8,10 @@ import type { ChronicleEntryView, EpisodeBooksView } from "../lib/types"
 import type { AudioTrackView, EpisodeRoom } from "../lib/episodeRoom"
 import type { AttentionItem } from "../lib/attention"
 import type { EpisodeCompositions } from "../lib/compositions"
-import { PALETTE, FONT_MONO, DIRECTIONS, THEMES, tint } from "../lib/theme"
+import { PALETTE, FONT_MONO, DIRECTIONS, THEMES } from "../lib/theme"
 import { EpisodeAttention } from "./EpisodeAttention"
 import { EpisodeFiles } from "./EpisodeFiles"
-import { LockKeyhole } from "lucide-react"
-import { CeremonyList } from "@/components/ceremony/ceremony-list"
-import type { CeremonyRecord } from "@/lib/ceremony-view"
+import { EpisodeWheel } from "@/components/ceremony/episode-wheel"
 
 interface Panel {
   id: string
@@ -23,15 +21,6 @@ interface Panel {
   narrationIsMarkdown?: boolean
   revisionMd?: string
 }
-
-// Destinations that exist. /narrative-lattice and /graph were removed on
-// 2026-09-18 (jgwill/Miadi#647); a link to a page that is not there is a 404
-// the room hands to every reader.
-const WEAVE_LINKS: Array<[string, string]> = [
-  ["Ceremony", "/ceremony"],
-  ["Circles", "/circles"],
-  ["Ceremonies", "/ceremony/ceremonies"],
-]
 
 export function EpisodeRoomView({
   entry,
@@ -354,72 +343,22 @@ export function EpisodeRoomView({
             </Card>
           )}
 
-          {/* ceremonies bound to this episode (wheel, typed episode_path) */}
-          <EpisodeCeremonies episode={room.name} />
-
           {/* Everything in the folder, openable. This was a list of names the
               reader could do nothing with, and it showed only .md/.txt — the
               room dropped every other file, including ep349's three .html
               proposals. jgwill/Miadi#653 (child of #583). */}
           <EpisodeFiles episode={room.name} />
 
-          {/* medicine-wheel node id + weave-into */}
+          {/* The episode on the wheel: registration, its ceremonies and circles,
+              and the doors that open a new ceremony or circle bound to it.
+              These were three fixed links to the generic pages.
+              jgwill/medicine-wheel#141, jgwill/Miadi#647. */}
           <Card title="Medicine Wheel">
-            <div style={{ fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.textDim2, wordBreak: "break-all" }}>{entry.nodeId}</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
-              {WEAVE_LINKS.map(([label, href]) => (
-                <Link key={href} href={href} style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.muted, border: `1px solid ${PALETTE.borderSubtle}`, padding: "4px 9px", borderRadius: 999 }}>
-                  {label} →
-                </Link>
-              ))}
-            </div>
+            <EpisodeWheel episode={room.name} tone="night" />
           </Card>
         </div>
       </div>
     </div>
-  )
-}
-
-/**
- * The ceremonies the wheel binds to this episode, read live and shown through
- * the shared `CeremonyList`. What a circle holds is read by its people: an
- * anonymous reader is shown the door to sign in, not the gate's status code.
- */
-function EpisodeCeremonies({ episode }: { episode: string }) {
-  const [state, setState] = useState<{ items: CeremonyRecord[] } | { error: string } | { signIn: true } | null>(null)
-  useEffect(() => {
-    fetch(`/api/ceremony/list?episode_path=${encodeURIComponent(episode)}&limit=all`)
-      .then(async (r) => {
-        if (r.ok) return { items: ((await r.json()) as { ceremonies: CeremonyRecord[] }).ceremonies }
-        if (r.status === 401) return { signIn: true as const }
-        return { error: `HTTP ${r.status}` }
-      })
-      .then(setState)
-      .catch((e) => setState({ error: String(e) }))
-  }, [episode])
-  if (!state || ("items" in state && state.items.length === 0)) return null
-  return (
-    <Card title="Ceremonies">
-      {"signIn" in state ? (
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
-          <span aria-hidden="true" style={{ flex: "none", width: 32, height: 32, borderRadius: 9999, display: "grid", placeItems: "center", color: PALETTE.accent, background: tint(PALETTE.accent, "1a"), border: `1px solid ${tint(PALETTE.accent, "55")}` }}>
-            <LockKeyhole size={15} strokeWidth={1.75} />
-          </span>
-          <div style={{ fontSize: 13, lineHeight: 1.5, color: PALETTE.textDim }}>
-            The ceremonies held for this episode are open to their circle.
-            <div style={{ marginTop: 8 }}>
-              <a href="/me" style={{ display: "inline-block", padding: "5px 12px", borderRadius: 9999, fontSize: 12.5, fontWeight: 700, color: PALETTE.bg, background: PALETTE.accent, textDecoration: "none" }}>
-                Sign in to see them
-              </a>
-            </div>
-          </div>
-        </div>
-      ) : "error" in state ? (
-        <span style={{ fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.muted }}>wheel: {state.error}</span>
-      ) : (
-        <CeremonyList ceremonies={state.items} tone="night" />
-      )}
-    </Card>
   )
 }
 

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { circleFromNode, circleNodePatch, CirclePatchSchema, invitationState, membersOf, membershipEdge, personFromNode } from "@medicine-wheel/community-identity";
 import { audit, invitations, may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
+import { EPISODE_PATH } from "@/lib/episode-wheel";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
@@ -66,6 +67,9 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
   const parsed = CirclePatchSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid patch", issues: parsed.error.issues }, { status: 400 });
+  if (typeof parsed.data.episode_path === "string" && !EPISODE_PATH.test(parsed.data.episode_path)) {
+    return NextResponse.json({ error: "Invalid episode_path", message: "episode_path names an episode folder, or null releases the circle from one" }, { status: 400 });
+  }
   try {
     const node = await wheel().nodes.get(id);
     const before = circleFromNode(node);
