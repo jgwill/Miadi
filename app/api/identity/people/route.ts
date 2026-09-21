@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { circlesOf, isRole, NewPersonSchema, personFromNode, personNode, publicCredential, ROLE_LABELS } from "@medicine-wheel/community-identity";
+import { circlesOf, isRole, NewPersonSchema, permissionsFor, personFromNode, personNode, publicCredential, ROLE_LABELS } from "@medicine-wheel/community-identity";
+import { personGrantsOf } from "@/lib/community/permissions";
 import { audit, communityConfig, credentials, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
@@ -25,6 +26,9 @@ export async function GET(request: Request) {
   try {
     const [page, edges] = await Promise.all([wheel().nodes.list({ type: "human", limit: "all" }), admin ? wheel().edges.list({ limit: "all" }) : Promise.resolve(null)]);
     let people = page.items.map(personFromNode).filter((p): p is NonNullable<typeof p> => p !== null);
+    // Additional permissions live on each node (lib/community/permissions.ts); the admin's menu shows them.
+    const grantsById = new Map(page.items.map((n) => [n.id, personGrantsOf(n.metadata)]));
+    const config = admin ? await communityConfig().get() : null;
     if (search) people = people.filter((p) => p.name.toLowerCase().includes(search) || (p.email ?? "").toLowerCase().includes(search));
     if (role) people = people.filter((p) => p.role === role);
     if (status === "active" || status === "deactivated") people = people.filter((p) => p.status === status);
@@ -41,7 +45,14 @@ export async function GET(request: Request) {
         const tokens = await credentials().list(p.id);
         const live = tokens.filter((t) => !t.revoked_at);
         const lastSeen = tokens.map((t) => t.last_used_at).filter((x): x is string => !!x).sort().at(-1);
-        return { ...base, live_tokens: live.length, ...(lastSeen ? { last_seen: lastSeen } : {}), circles: edges ? circlesOf(p.id, edges.items).length : 0 };
+        return {
+          ...base,
+          live_tokens: live.length,
+          ...(lastSeen ? { last_seen: lastSeen } : {}),
+          circles: edges ? circlesOf(p.id, edges.items).length : 0,
+          grants: grantsById.get(p.id) ?? [],
+          role_permissions: config ? permissionsFor(p.role, config) : [],
+        };
       }),
     );
     return NextResponse.json({ people: rows, count: rows.length, total, truncated: offset + rows.length < total }, { headers: { "cache-control": "no-store" } });

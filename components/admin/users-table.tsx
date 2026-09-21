@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { PERMISSION_CATALOG } from "@/lib/community/permissions";
 import { TokenDialog } from "@/components/community/token-dialog";
 import { api, relTime, ROLE_GLYPH, ROLE_LABELS, ROLES, type Person } from "@/lib/community/client";
 
@@ -61,6 +62,13 @@ export function UsersTable({ meId, onPick, refreshKey }: { meId: string; onPick:
     const r = await api(`/api/identity/people/${encodeURIComponent(p.id)}`, { method: "PATCH", json: { api_access: enabled } });
     if (!r.ok) return toast.error(r.data.error ?? "Could not change API access");
     toast.success(enabled ? `${p.name} may issue their own tokens` : `${p.name} can no longer issue tokens`);
+    await load();
+  }
+  /** Additional permissions: the whole set for this person, on top of their role (lib/community/permissions.ts). */
+  async function setGrants(p: Person, grants: string[], label: string, on: boolean) {
+    const r = await api(`/api/identity/people/${encodeURIComponent(p.id)}`, { method: "PATCH", json: { grants } });
+    if (!r.ok) return toast.error(r.data.error ?? "Could not change permissions");
+    toast.success(on ? `${p.name} may now: ${label}` : `${p.name} no longer has "${label}"`);
     await load();
   }
   async function revokeAll(p: Person) {
@@ -125,6 +133,29 @@ export function UsersTable({ meId, onPick, refreshKey }: { meId: string; onPick:
                       ) : (
                         <DropdownMenuItem onSelect={() => setApiAccess(p, true)}>Enable API access</DropdownMenuItem>
                       )}
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>Additional permissions{(p.grants?.length ?? 0) > 0 ? ` (${p.grants!.length})` : ""}</DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent className="max-h-80 w-64 overflow-y-auto">
+                          <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">On top of {ROLE_LABELS[p.role]}, for {p.name} only</DropdownMenuLabel>
+                          {PERMISSION_CATALOG.map((perm) => {
+                            const byRole = (p.role_permissions ?? []).some((x) => x === "*" || x === perm.id);
+                            const grants = p.grants ?? [];
+                            const given = grants.includes(perm.id);
+                            return (
+                              <DropdownMenuCheckboxItem
+                                key={perm.id}
+                                checked={byRole || given}
+                                disabled={byRole}
+                                title={perm.description}
+                                onSelect={(e) => e.preventDefault()}
+                                onCheckedChange={() => setGrants(p, given ? grants.filter((g) => g !== perm.id) : [...grants, perm.id], perm.label, !given)}
+                              >
+                                {perm.label}{byRole && <span className="ml-1 text-xs text-muted-foreground">(from role)</span>}
+                              </DropdownMenuCheckboxItem>
+                            );
+                          })}
+                        </DropdownMenuSubContent>
+                      </DropdownMenuSub>
                       <DropdownMenuItem onSelect={() => { setTokenFor(p); setTokenOpen(true); }}>Issue a token…</DropdownMenuItem>
                       <DropdownMenuItem disabled={(p.live_tokens ?? 0) === 0} onSelect={() => revokeAll(p)}>Revoke all tokens</DropdownMenuItem>
                       <DropdownMenuSeparator />
