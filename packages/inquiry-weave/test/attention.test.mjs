@@ -1,7 +1,8 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { createServer } from "node:http"
-import { readFile, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 import {
@@ -9,6 +10,7 @@ import {
   answerChronicleAttention,
   getChronicleAttention,
   listChronicleAttention,
+  readAttentionContext,
   readEpisodeAttention,
 } from "../dist/index.js"
 import { makeEpisode, makeRoots } from "./fixtures.mjs"
@@ -176,4 +178,37 @@ test("malformed stores and empty answers are refused without overwrite", async (
   } finally {
     await roots.cleanup()
   }
+})
+
+test("depth cited by chronicle path resolves inside the named episode, never above it", async () => {
+  const root = await mkdtemp(join(tmpdir(), "attention-cite-"))
+  const here = "2026-08-17-episode-336-three-doors"
+  const there = "2026-06-19-episode-067-renaud-meeting"
+  await mkdir(join(root, here), { recursive: true })
+  await mkdir(join(root, there), { recursive: true })
+  await mkdir(join(root, ".git"), { recursive: true })
+  await writeFile(join(root, here, "review-notes.md"), "# Review\nDoor one holds.")
+  await writeFile(join(root, there, "HELD.md"), "# Held\nThe meeting named the door.")
+  await writeFile(join(root, ".git", "config"), "[remote] url = secret")
+  await writeFile(join(root, "outside.md"), "not an episode")
+
+  const dir = join(root, here)
+  const own = await readAttentionContext(dir, `${here}/review-notes.md`)
+  assert.equal(own.exists, true, "the episode's own folder name resolves inside it")
+  assert.match(own.excerpt, /Door one holds/)
+
+  const sibling = await readAttentionContext(dir, `${there}/HELD.md#held`)
+  assert.equal(sibling.exists, true, "another episode's file resolves inside that episode")
+  assert.match(sibling.excerpt, /named the door/)
+
+  const git = await readAttentionContext(dir, ".git/config")
+  assert.equal(git.exists, false)
+  assert.equal(git.excerpt, undefined, "a dot-folder at the chronicle root is never read")
+
+  const climb = await readAttentionContext(dir, `${there}/../outside.md`)
+  assert.equal(climb.exists, false)
+  assert.equal(climb.excerpt, undefined)
+
+  const escape = await readAttentionContext(dir, "../outside.md")
+  assert.match(escape.error, /leaves the episode/, "the episode-relative boundary is unchanged")
 })

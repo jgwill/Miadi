@@ -18,7 +18,7 @@ import {
   type AttentionItem,
 } from "@miadi/episodic-memory-schema"
 import { open, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises"
-import { isAbsolute, join, relative, resolve } from "node:path"
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { resolveEpisode } from "./episode.js"
 import {
   attentionNodeId,
@@ -184,35 +184,78 @@ export async function readAttentionContext(
   }
 
   const target = resolve(episodeDir, filePart)
-  const rel = relative(episodeDir, target)
-  if (rel === ".." || rel.startsWith(`..${process.platform === "win32" ? "\\" : "/"}`) || isAbsolute(rel)) {
+  if (leaves(episodeDir, target)) {
     return { ref, file: filePart, fragment: parsed.fragment, exists: false, error: "depth path leaves the episode" }
   }
 
+  // Authors also cite by chronicle path — "<episode-folder>/<file>" — for this
+  // episode and for another one. When the episode-relative reading finds
+  // nothing, read it that way instead: inside the named episode, never above
+  // it. A reference that already resolves is never reinterpreted.
+  const cited = (await isFile(target)) ? null : await chronicleCitation(episodeDir, filePart)
+  return readContextFile(ref, filePart, parsed.fragment, cited ?? target)
+}
+
+function leaves(base: string, target: string): boolean {
+  const rel = relative(base, target)
+  return rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)
+}
+
+async function isFile(path: string): Promise<boolean> {
+  try {
+    return (await stat(path)).isFile()
+  } catch {
+    return false
+  }
+}
+
+/**
+ * "<episode-folder>/<path>" read inside that episode, or null. A dot-folder
+ * at the chronicle root (.git, .mw) is never an episode and is never read.
+ */
+async function chronicleCitation(episodeDir: string, filePart: string): Promise<string | null> {
+  const [head, ...rest] = filePart.split(/[\\/]/)
+  if (!head || rest.length === 0 || head.startsWith(".")) return null
+  const citedEpisode = head === basename(episodeDir) ? episodeDir : join(dirname(episodeDir), head)
+  try {
+    if (!(await stat(citedEpisode)).isDirectory()) return null
+  } catch {
+    return null
+  }
+  const target = resolve(citedEpisode, rest.join("/"))
+  return leaves(citedEpisode, target) ? null : target
+}
+
+async function readContextFile(
+  ref: string,
+  filePart: string,
+  fragment: string | undefined,
+  target: string,
+): Promise<AttentionContext> {
   try {
     const fileStat = await stat(target)
     if (!fileStat.isFile()) {
-      return { ref, file: filePart, fragment: parsed.fragment, exists: false, error: "depth target is not a file" }
+      return { ref, file: filePart, fragment: fragment, exists: false, error: "depth target is not a file" }
     }
     if (fileStat.size > ATTENTION_MAX_BYTES) {
-      return { ref, file: filePart, fragment: parsed.fragment, exists: true, error: "depth target is too large to preview" }
+      return { ref, file: filePart, fragment: fragment, exists: true, error: "depth target is too large to preview" }
     }
     const content = await readFile(target, "utf8")
     return {
       ref,
       file: filePart,
-      fragment: parsed.fragment,
+      fragment: fragment,
       exists: true,
-      excerpt: contextExcerpt(content, parsed.fragment),
+      excerpt: contextExcerpt(content, fragment),
     }
   } catch (error) {
     if (isNodeError(error, "ENOENT")) {
-      return { ref, file: filePart, fragment: parsed.fragment, exists: false, error: "depth target does not exist" }
+      return { ref, file: filePart, fragment: fragment, exists: false, error: "depth target does not exist" }
     }
     return {
       ref,
       file: filePart,
-      fragment: parsed.fragment,
+      fragment: fragment,
       exists: false,
       error: error instanceof Error ? error.message : String(error),
     }
