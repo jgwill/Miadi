@@ -95,7 +95,9 @@ export const ATTENTION_THEME = {
   card: PALETTE.card,
   text: PALETTE.text,
   textDim: PALETTE.textDim,
-  muted: PALETTE.muted,
+  // `muted` (#8a8a8a) measures 4.49:1 on the dialogue card; `faint` clears
+  // 4.5:1 on every panel surface (attention-core test/contrast.test.mjs).
+  muted: PALETTE.faint,
   accent: PALETTE.accent,
   border: PALETTE.border,
   mono: FONT_MONO,

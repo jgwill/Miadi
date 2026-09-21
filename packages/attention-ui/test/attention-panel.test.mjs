@@ -145,19 +145,17 @@ test("a deep link opens its item on first render, answered history included", ()
   assert.match(answered, /Already decided\?/);
 });
 
-test("the published stylesheet carries responsive and keyboard interaction contracts", async () => {
+test("the stylesheet is core's, shipped under this package's old path", async () => {
   const manifest = JSON.parse(
     await readFile(new URL("../package.json", import.meta.url), "utf8"),
   );
-  const css = await readFile(
-    new URL("../src/attention-panel.css", import.meta.url),
+  assert.equal(manifest.exports["./styles.css"], "./dist/attention-panel.css");
+  const shipped = await readFile(new URL("../dist/attention-panel.css", import.meta.url), "utf8");
+  const core = await readFile(
+    new URL("../../attention-core/src/attention-panel.css", import.meta.url),
     "utf8",
   );
-
-  assert.equal(manifest.exports["./styles.css"], "./src/attention-panel.css");
-  assert.match(css, /:focus-visible/);
-  assert.match(css, /@media \(max-width: 640px\)/);
-  assert.match(css, /min-height: 44px/);
-  assert.match(css, /attention-panel-history-toggle:focus-visible/);
-  assert.match(css, /attention-panel-tab:focus-visible/);
+  assert.equal(shipped, core, "one stylesheet, authored in @miadi/attention-core");
+  assert.match(shipped, /:focus-visible/);
+  assert.match(shipped, /min-height: 44px/);
 });

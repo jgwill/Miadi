@@ -1,8 +1,14 @@
 # @miadi/attention-ui
 
-Reusable React presentation for Chronicle ATTENTION. The package owns the
-review/answer interaction, accessible semantic markup, stable `attention-*`
-class names, and host-overridable labels/theme. It owns no transport.
+The React host of [`@miadi/attention-core`](../attention-core). Core owns the
+item vocabulary, the panel's behaviour and its visual specification; this
+package owns React state and events, plus a `ReactNode` slot where a host
+renders its own navigation. It owns no transport.
+
+A page without React renders the same panel from core
+(`renderAttentionPanelHtml`, `mountAttentionPanel`); a parity test here holds
+the two markups identical. `@miadi/attention-ui/styles.css` is core's
+stylesheet, shipped under this package's path so existing imports keep working.
 
 Lifecycle changes the panel’s posture. Open items remain prominent. In a mixed
 store, answered decisions move under **History**. When everything is answered,
