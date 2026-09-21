@@ -34,7 +34,7 @@
     "@miadi/episodic-memory-schema": "^0.7.1",
     "@miadi/hooks-core": "^0.5.0",
     "@miadi/node-service-kit": "^0.1.1",
-    "@modelcontextprotocol/sdk": "0.6.1",
+    "@modelcontextprotocol/sdk": "^1.30.0",
     "ava-langchain-narrative-tracing": "^0.1.1",
     "ava-langchain-prompt-decomposition": "^0.1.1",
     "ava-langchain-relational-intelligence": "^0.1.1",
@@ -49,7 +49,7 @@
     "langfuse": "^3.0.0",
     "mia-co": "^0.14.2",
     "ora": "^8.0.0",
-    "uuid": "^10.0.0"
+    "uuid": "^11.1.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
