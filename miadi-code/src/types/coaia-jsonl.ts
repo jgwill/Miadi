@@ -136,7 +136,9 @@ export interface NarrativeBeat {
   title: string;
   act: number;
   dramaticType: string;
-  universes: string[];
+  perspective_types?: string[];
+  /** @deprecated read only from records written before coaia-narrative 0.17.0 */
+  universes?: string[];
   description: string;
   prose: string;
   lessons: string[];

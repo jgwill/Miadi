@@ -58,6 +58,8 @@ export interface CreateBeatParams {
   description: string;
   act?: number;
   drammaticType?: string;
+  perspective_types?: PerspectiveType[];
+  /** @deprecated use perspective_types (coaia-narrative 0.17.0 still accepts universes) */
   universes?: PerspectiveType[];
   fourDirections?: {
     north_vision?: string;

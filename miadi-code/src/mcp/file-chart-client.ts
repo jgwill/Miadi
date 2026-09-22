@@ -417,7 +417,7 @@ export class FileChartClient implements CoaiaClient {
         chartId: params.chartId,
         act: params.act,
         drammaticType: params.drammaticType,
-        universes: params.universes,
+        perspective_types: params.perspective_types ?? params.universes,
         fourDirections: params.fourDirections,
         createdAt: now
       }

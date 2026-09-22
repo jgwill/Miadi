@@ -927,7 +927,7 @@ async function handleSlashCommand(
           description: beatDesc,
           act: 2,
           drammaticType: 'rising_action',
-          universes: ['engineer', 'ceremony', 'story_engine'],
+          perspective_types: ['engineer', 'ceremony', 'story_engine'],
         }).then((beat: any) => {
           console.log(formatSuccess(`Beat created: ${beat.id}`));
           console.log('');

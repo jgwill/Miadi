@@ -241,8 +241,10 @@ export interface NarrativeBeat {
   description: string;
   act: number;
   drammaticType: string;
-  /** coaia-narrative's own field name; it follows when coaia-narrative renames it. */
-  universes: PerspectiveType[];
+  /** coaia-narrative's field since 0.17.0 */
+  perspective_types: PerspectiveType[];
+  /** @deprecated read only from records written before coaia-narrative 0.17.0 */
+  universes?: PerspectiveType[];
   fourDirections?: {
     north_vision: string | null;
     east_intention: string | null;
