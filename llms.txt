@@ -46,10 +46,15 @@ pnpm --filter @miadi/<package> test
 - Hooks: event envelopes, sessiondata interpretation, gateway ingress, plan insight.
 - Capture: take lifecycle, capture HTTP client/service, React capture UI.
 - Voice: voice production, voice HTTP client, voice MCP server.
-- Ava8/music: ABC notation, rendering, playback, MIDI, React score UI, composition bridges.
+- Capture-to-episode: episode-capture bundles, transcription reading.
+- Ava8/music: ABC notation, rendering, playback, MIDI, React score UI, atelier law, measurement, composition bridges.
+- Movement: OSC wire, movement conductor, Termux motion sender.
+- Episode vessels and attention: episode folder file law, episode files UI, ATTENTION core and React host.
+- Narrative engines: NCP story studio, Wampum narrative engine, the bridge between them.
 - Memory/inquiry: episodic-memory schemas, inquiry/issue/episode relations, composition provenance.
 - Foundations: research/foundation packets and Wampum Narrative Engine foundation beacon.
-- Utilities: Node service kit, Hermes conductor, STC bots, Tide contract/client, Webweave facade.
+- Utilities: Node service kit, Hermes conductor, STC bots, Tide contract/client, Webweave facade, RISPEC builder.
+- Umbrellas: `miadi` meta-package, `passages` (`mkepisode`).
 
 ## RISE / RISPEC
 

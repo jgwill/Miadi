@@ -72,11 +72,23 @@ Start with `@miadi/voice` for voice production. Add `voice-client` for HTTP publ
 
 ### Ava8 and music
 
-Start with `@miadi/ava8-core` for headless ABC/MIDI/music primitives. Add `ava8-abcjs` for rendering/playback/SVG/MIDI via ABCJS, `ava8-react` for React UI, and umbrella `ava8` for CLI/server/subpath convenience. Use `composition-to-episode` when musical compositions need chronicle provenance.
+Start with `@miadi/ava8-core` for headless ABC/MIDI/music primitives. Add `ava8-abcjs` for rendering/playback/SVG/MIDI via ABCJS, `ava8-react` for React UI, and umbrella `ava8` for CLI/server/subpath convenience. Use `musical-composition-to-episode` when legacy musical compositions need chronicle provenance.
 
 ### Memory, inquiry, chronicle
 
-Start with `@miadi/episodic-memory-schema` for data shape. Add `inquiry-weave` for IAIP artifact ↔ GitHub issue ↔ chronicle episode relations. Add `composition-to-episode` or `capture` when compositions or recordings need episode relations.
+Start with `@miadi/episodic-memory-schema` for data shape. Add `inquiry-weave` for IAIP artifact ↔ GitHub issue ↔ chronicle episode relations. Add `musical-composition-to-episode`, `capture`, or `episode-capture` when compositions or recordings need episode relations.
+
+### Movement
+
+Use `@miadi/osc` for the OSC wire. Add `movement-conductor` to turn sensor streams into nine-channel frames for Wekinator, a recorded take, and meters, and `termux-motion` to send from an Android phone. `ava8-atelier` and `ava8-measure` hold rendered scores and movement analysis to a stated claim.
+
+### Episode vessels and attention
+
+Use `@miadi/episode-vessel` for episode folder reads and writes, and `episode-ui` to mount the files workspace. Use `attention-core` for ATTENTION items without a framework and `attention-ui` for React hosts. None of them holds a URL or token.
+
+### Narrative engines
+
+Use `@miadi/ncp-story-studio` for the NCP story model and `@miadi/wampum-narrative-engine` for the belt model. They are peers. Only `ncp-wampum-bridge` knows both. A belt's notation is authored, never derived from a story.
 
 ### Foundations
 
@@ -84,7 +96,7 @@ Use `@miadi/foundations` for general foundation packets. Use `@miadi/foundations
 
 ### Utilities and orchestration
 
-Use `@miadi/node-service-kit` for small phone/server Node services. Use `hermes-conductor` for lightweight multi-agent coordination. Use `stcbots` for Structural Tension Chart automation. Use `tide-contract` / `tide` for Tide schema/client boundaries. Use `webweave` for active Webweave session resolution.
+Use `@miadi/node-service-kit` for small phone/server Node services. Use `hermes-conductor` for lightweight multi-agent coordination. Use `stcbots` for Structural Tension Chart automation. Use `tide-contract` / `tide` for Tide schema/client boundaries. Use `webweave` for active Webweave session resolution. Use `rispecs-builder` to compile a repository's RISE specifications into Markdown context.
 
 ## Known caution areas
 
