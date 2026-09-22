@@ -1,7 +1,8 @@
 title: Miadi-18
 theme: jekyll-theme-primer
 
-# Exclude directories that are not part of the static site
+# Exclude directories that are not part of the static site.
+# packages/ is published on purpose. Do not exclude it whole.
 exclude:
   - node_modules
   - vendor
