@@ -1,12 +1,12 @@
 /**
  * Langfuse Tracing for Miadi-Code
- * Narrative-aware tracing across the three universes
+ * Narrative-aware tracing across the three perspectives
  */
 
 import { 
-  ThreeUniverseState, 
+  ThreePerspectiveState, 
   StoryBeat, 
-  Universe,
+  PerspectiveType,
   GLYPHS 
 } from '../types.js';
 
@@ -15,9 +15,9 @@ import {
 // ═══════════════════════════════════════════════════════════════════
 
 export const NARRATIVE_EVENT_TYPES = {
-  // Universe events
-  UNIVERSE_ANALYSIS: 'narrative.universe.analysis',
-  UNIVERSE_LEAD_DETERMINED: 'narrative.universe.lead',
+  // Perspective events
+  PERSPECTIVE_ANALYSIS: 'narrative.perspective.analysis',
+  PERSPECTIVE_LEAD_DETERMINED: 'narrative.perspective.lead',
   
   // Beat events
   BEAT_CREATED: 'narrative.beat.created',
@@ -50,7 +50,7 @@ export interface NarrativeTrace {
   storyId?: string;
   startTime: Date;
   events: NarrativeTraceEvent[];
-  universeStates: ThreeUniverseState[];
+  perspectiveStates: ThreePerspectiveState[];
   beats: StoryBeat[];
   metadata: Record<string, unknown>;
 }
@@ -124,7 +124,7 @@ export class NarrativeTracer {
       storyId,
       startTime: new Date(),
       events: [],
-      universeStates: [],
+      perspectiveStates: [],
       beats: [],
       metadata: {
         isExternalTrace: isExternal,
@@ -196,13 +196,13 @@ export class NarrativeTracer {
     return eventId;
   }
 
-  logUniverseAnalysis(state: ThreeUniverseState): string {
+  logPerspectiveAnalysis(state: ThreePerspectiveState): string {
     const trace = this.currentTraceId ? this.traces.get(this.currentTraceId) : null;
     if (trace) {
-      trace.universeStates.push(state);
+      trace.perspectiveStates.push(state);
     }
 
-    const eventId = this.logEvent(NARRATIVE_EVENT_TYPES.UNIVERSE_ANALYSIS, {
+    const eventId = this.logEvent(NARRATIVE_EVENT_TYPES.PERSPECTIVE_ANALYSIS, {
       engineer: {
         intent: state.engineer.intent,
         confidence: state.engineer.confidence,
@@ -215,12 +215,12 @@ export class NarrativeTracer {
         intent: state.storyEngine.intent,
         confidence: state.storyEngine.confidence,
       },
-      leadUniverse: state.leadUniverse,
+      leadPerspective: state.leadPerspective,
       coherence: state.coherenceScore,
     });
 
-    this.logEvent(NARRATIVE_EVENT_TYPES.UNIVERSE_LEAD_DETERMINED, {
-      universe: state.leadUniverse,
+    this.logEvent(NARRATIVE_EVENT_TYPES.PERSPECTIVE_LEAD_DETERMINED, {
+      leadPerspective: state.leadPerspective,
       confidence: this.getLeadConfidence(state),
     }, eventId);
 
@@ -238,17 +238,17 @@ export class NarrativeTracer {
       narrativeFunction: beat.narrativeFunction,
       act: beat.act,
       phase: beat.phase,
-      leadUniverse: beat.leadUniverse,
+      leadPerspective: beat.leadPerspective,
       coherence: beat.coherence,
       emotionalTone: beat.emotionalTone,
     });
   }
 
-  logFlowRouting(intent: string, selectedFlows: string[], universe: Universe): string {
+  logFlowRouting(intent: string, selectedFlows: string[], perspectiveType: PerspectiveType): string {
     return this.logEvent(NARRATIVE_EVENT_TYPES.FLOW_ROUTED, {
       intent,
       selectedFlows,
-      universe,
+      perspectiveType,
     });
   }
 
@@ -257,7 +257,7 @@ export class NarrativeTracer {
   // ─────────────────────────────────────────────────────────────────
 
   private getGlyphForEventType(type: string): string {
-    if (type.includes('universe')) return GLYPHS.miadi;
+    if (type.includes('perspective')) return GLYPHS.miadi;
     if (type.includes('beat')) return GLYPHS.beat;
     if (type.includes('character')) return GLYPHS.mia;
     if (type.includes('theme')) return GLYPHS.storyEngine;
@@ -265,8 +265,8 @@ export class NarrativeTracer {
     return GLYPHS.info;
   }
 
-  private getLeadConfidence(state: ThreeUniverseState): number {
-    switch (state.leadUniverse) {
+  private getLeadConfidence(state: ThreePerspectiveState): number {
+    switch (state.leadPerspective) {
       case 'engineer': return state.engineer.confidence;
       case 'ceremony': return state.ceremony.confidence;
       case 'story_engine': return state.storyEngine.confidence;
@@ -320,7 +320,7 @@ export class NarrativeTracer {
       // Update trace with final metrics
       langfuseTrace.update({
         output: {
-          universeStates: trace.universeStates.length,
+          perspectiveStates: trace.perspectiveStates.length,
           beats: trace.beats.map(b => ({ id: b.id, function: b.narrativeFunction })),
         },
       });

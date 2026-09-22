@@ -15,7 +15,8 @@ import { existsSync, mkdirSync } from 'fs';
 import { writeJsonAtomic, readJsonSafe, preserveCorruptFile } from '@miadi/node-service-kit/json';
 import { homedir } from 'os';
 import { join } from 'path';
-import { SessionMeta, ThreeUniverseState } from './types.js';
+import { SessionMeta, ThreePerspectiveState } from './types.js';
+import { normalizeSessionMeta } from './perspectives/compat.js';
 import { MiadiRedis, resolveRedisRest, SESSION_INDEX_KEY, sessionKey } from './redis.js';
 
 const SESSION_DIR = join(homedir(), '.config', 'miadi-code', 'sessions');
@@ -51,7 +52,8 @@ function readSessionIndex(): { sessions: SessionMeta[]; writable: boolean } {
   const result = readJsonSafe<SessionMeta[]>(SESSION_INDEX_PATH);
 
   if (result.ok) {
-    return { sessions: Array.isArray(result.data) ? result.data : [], writable: true };
+    // Entries written before jgwill/Miadi#676 carry universeState; read both.
+    return { sessions: Array.isArray(result.data) ? result.data.map(normalizeSessionMeta) : [], writable: true };
   }
   if (result.missing) {
     return { sessions: [], writable: true };
@@ -135,15 +137,15 @@ export function clearSessions(): void {
   saveSessionIndex([]);
 }
 
-export function updateSessionUniverse(
+export function updateSessionPerspective(
   sessionId: string, 
-  universeState: ThreeUniverseState
+  perspectiveState: ThreePerspectiveState
 ): void {
   const sessions = loadSessionIndex();
   const session = sessions.find(s => s.id === sessionId);
   
   if (session) {
-    session.universeState = universeState;
+    session.perspectiveState = perspectiveState;
     saveSessionIndex(sessions);
   }
 }

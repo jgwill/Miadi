@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Miadi-Code Entry Point
- * Three-Universe Narrative Intelligence Terminal Agent
+ * Three-Perspective Narrative Intelligence Terminal Agent
  * 
  * 🌌 MIADI-CODE
  * 🧠 Mia (Engineer) | 🌸 Miette (Story) | 🌿 Ava (Ceremony)
@@ -14,7 +14,7 @@ import { listSessions, clearSessions, pushSessionsToRedis, fetchSessionsFromRedi
 import { isKnownEngine, ENGINES } from './engines/features.js';
 import { runDoctor } from './doctor.js';
 import { toEpisodeMetadata } from './hooks.js';
-import { Engine, Universe } from './types.js';
+import { Engine, PerspectiveType } from './types.js';
 import chalk from 'chalk';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
@@ -30,7 +30,7 @@ const program = new Command();
 program
   .name('miadi-code')
   .description(`
-🌌 MIADI-CODE - Three-Universe Terminal Agent
+🌌 MIADI-CODE - Three-Perspective Terminal Agent
 
   🧠 Mia (Engineer) - Technical precision
   🌸 Miette (Story) - Narrative intelligence  
@@ -51,13 +51,14 @@ program
   .option('-p, --project <path>', 'Project root directory (default: cwd)')
   .option('-r, --resume [sessionId]', 'Resume a session (interactive picker if no ID)')
   .option('-y, --yolo', 'Enable YOLO mode (auto-approve all actions)')
-  .option('--raw', 'Skip universe processing, show raw output')
+  .option('--raw', 'Skip perspective processing, show raw output')
   .option('--claude', 'Use Claude engine (default)')
   .option('--gemini', 'Use Gemini engine')
   .option('--copilot', 'Use GitHub Copilot engine')
   .option('--ollama', 'Use Ollama local engine')
   .option('-m, --model <model>', 'Model to use')
-  .option('-u, --universe <universe>', 'Focus on specific universe (engineer|ceremony|story_engine)')
+  .option('--perspective <perspective>', 'Focus on one perspective (engineer|ceremony|story_engine)')
+  .option('-u, --universe <perspective>', 'Accepted alias of --perspective')
   .option('--add-dir <dirs...>', 'Additional directories to allow tool access to')
   .option('--list-sessions', 'List available sessions and exit')
   .action(async (opts) => {
@@ -70,12 +71,12 @@ program
       }
       console.log(chalk.bold.cyan('━━━ Available Sessions ━━━\n'));
       for (const s of sessions.slice(-20).reverse()) {
-        const universe = s.universeState?.leadUniverse || 'unknown';
-        const coherence = s.universeState?.coherenceScore 
-          ? `${Math.round(s.universeState.coherenceScore * 100)}%` 
+        const lead = s.perspectiveState?.leadPerspective || 'unknown';
+        const coherence = s.perspectiveState?.coherenceScore 
+          ? `${Math.round(s.perspectiveState.coherenceScore * 100)}%` 
           : 'n/a';
         console.log(chalk.white(`  ${s.id}`));
-        console.log(chalk.dim(`    engine: ${s.engine} | universe: ${universe} | coherence: ${coherence}`));
+        console.log(chalk.dim(`    engine: ${s.engine} | lead perspective: ${lead} | coherence: ${coherence}`));
         console.log(chalk.dim(`    started: ${s.startedAt} | project: ${s.projectRoot}`));
         console.log('');
       }
@@ -95,7 +96,7 @@ program
       raw: opts.raw,
       engine,
       model: opts.model,
-      universe: opts.universe as Universe | undefined,
+      perspective: (opts.perspective ?? opts.universe) as PerspectiveType | undefined,
       addDirs: opts.addDir,
     });
   });
@@ -110,7 +111,7 @@ program
   .option('-p, --project <path>', 'Project root directory')
   .option('-r, --resume <sessionId>', 'Resume a specific session')
   .option('-y, --yolo', 'Enable YOLO mode')
-  .option('--raw', 'Skip universe processing')
+  .option('--raw', 'Skip perspective processing')
   .option('--claude', 'Use Claude engine (default)')
   .option('--gemini', 'Use Gemini engine')
   .option('--copilot', 'Use GitHub Copilot engine')
@@ -340,9 +341,9 @@ program
     
     console.log(chalk.dim(`saved sessions (${sessions.length}):`));
     for (const s of sessions.slice(-20)) {
-      const universe = s.universeState?.leadUniverse || 'unknown';
+      const lead = s.perspectiveState?.leadPerspective || 'unknown';
       const msgs = s.messageCount ? `${s.messageCount} msgs` : 'no msgs';
-      console.log(chalk.dim(`  ${s.id.slice(0, 12)}... | ${s.engine} | ${universe} | ${msgs} | ${s.startedAt}`));
+      console.log(chalk.dim(`  ${s.id.slice(0, 12)}... | ${s.engine} | ${lead} | ${msgs} | ${s.startedAt}`));
     }
   });
 

@@ -1,6 +1,6 @@
 /**
  * Miadi-Code Core Types
- * Three-Universe Narrative Intelligence Terminal Agent
+ * Three-Perspective Narrative Intelligence Terminal Agent
  */
 
 // ═══════════════════════════════════════════════════════════════════
@@ -84,7 +84,7 @@ export interface SessionMeta {
   model: string;
   engine: Engine;
   projectRoot: string;
-  universeState?: ThreeUniverseState;
+  perspectiveState?: ThreePerspectiveState;
   coaiaMemoryPath?: string;
   messageCount?: number;
   lastMessageAt?: string;
@@ -99,18 +99,27 @@ export interface ChatMessage {
   content: string;
   timestamp: string;
   sessionId: string;
-  universeState?: ThreeUniverseState;
+  perspectiveState?: ThreePerspectiveState;
   events?: EngineEvent[];
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// Three-Universe Types (Mia/Ava8/Miette)
+// Three-Perspective Types (Mia/Ava8/Miette)
 // ═══════════════════════════════════════════════════════════════════
 
-export type Universe = 'engineer' | 'ceremony' | 'story_engine';
+/**
+ * The three readings of one event. They are perspectives on the same event,
+ * not separate universes (jgwill/Miadi#676). Stored values stay bare:
+ * 'engineer', 'ceremony', 'story_engine'.
+ */
+export type PerspectiveType = 'engineer' | 'ceremony' | 'story_engine';
 
-export interface UniversePerspective {
-  universe: Universe;
+/** @deprecated use PerspectiveType */
+export type Universe = PerspectiveType;
+
+/** One perspective's reading of an event. */
+export interface PerspectiveReading {
+  perspectiveType: PerspectiveType;
   intent: string;
   confidence: number;
   suggestedFlows: string[];
@@ -119,16 +128,16 @@ export interface UniversePerspective {
   agent: string;
 }
 
-export interface ThreeUniverseState {
-  engineer: UniversePerspective;
-  ceremony: UniversePerspective;
-  storyEngine: UniversePerspective;
-  leadUniverse: Universe;
+export interface ThreePerspectiveState {
+  engineer: PerspectiveReading;
+  ceremony: PerspectiveReading;
+  storyEngine: PerspectiveReading;
+  leadPerspective: PerspectiveType;
   coherenceScore: number;
   timestamp: string;
 }
 
-export interface ThreeUniverseEvent {
+export interface ThreePerspectiveEvent {
   eventId: string;
   eventType: string;
   action?: string;
@@ -136,6 +145,13 @@ export interface ThreeUniverseEvent {
   timestamp: string;
   source: 'user' | 'webhook' | 'system';
 }
+
+/** @deprecated use PerspectiveReading */
+export type UniversePerspective = PerspectiveReading;
+/** @deprecated use ThreePerspectiveState */
+export type ThreeUniverseState = ThreePerspectiveState;
+/** @deprecated use ThreePerspectiveEvent */
+export type ThreeUniverseEvent = ThreePerspectiveEvent;
 
 // ═══════════════════════════════════════════════════════════════════
 // Narrative Types (NCP-aligned)
@@ -154,7 +170,7 @@ export interface StoryBeat {
     ceremony: string;
     storyEngine: string;
   };
-  leadUniverse: Universe;
+  leadPerspective: PerspectiveType;
   coherence: number;
   timestamp: string;
 }
@@ -192,7 +208,7 @@ export interface EngineEvent {
 export interface EngineResult {
   sessionId?: string;
   events: EngineEvent[];
-  universeAnalysis?: ThreeUniverseState;
+  perspectiveAnalysis?: ThreePerspectiveState;
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -225,7 +241,8 @@ export interface NarrativeBeat {
   description: string;
   act: number;
   drammaticType: string;
-  universes: Universe[];
+  /** coaia-narrative's own field name; it follows when coaia-narrative renames it. */
+  universes: PerspectiveType[];
   fourDirections?: {
     north_vision: string | null;
     east_intention: string | null;
@@ -251,7 +268,7 @@ export interface CliOptions {
   raw?: boolean;
   engine?: Engine;
   model?: string;
-  universe?: Universe;
+  perspective?: PerspectiveType;
   nonInteractive?: boolean;
   prompt?: string;
   webhookPayload?: string;
@@ -269,7 +286,7 @@ export const GLYPHS = {
   ava: '🌿',
   miadi: '🌌',
   
-  // Universes  
+  // Perspectives  
   engineer: '🔧',
   ceremony: '🙏',
   storyEngine: '📚',
@@ -297,7 +314,7 @@ export const GLYPHS = {
   west: '🌊',
 } as const;
 
-export const AGENT_NAMES: Record<Universe, string> = {
+export const AGENT_NAMES: Record<PerspectiveType, string> = {
   engineer: 'Mia (The Builder)',
   ceremony: 'Ava8 (The Keeper)',
   story_engine: 'Miette (The Weaver)',

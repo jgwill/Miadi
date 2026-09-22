@@ -6,7 +6,7 @@
  */
 
 import chalk from 'chalk';
-import { Universe, GLYPHS, AGENT_NAMES } from '../types.js';
+import { PerspectiveType, GLYPHS, AGENT_NAMES } from '../types.js';
 
 // ═══════════════════════════════════════════════════════════════════
 // Data Structures
@@ -40,7 +40,7 @@ export interface PromptPhase {
   type: PhaseType;
   confidence: number;
   dependencies: number[];
-  suggestedUniverse: Universe;
+  suggestedPerspective: PerspectiveType;
 }
 
 export type PhaseType = 'analysis' | 'ideation' | 'transformation' | 'validation' | 'generation' | 'explanation';
@@ -56,10 +56,10 @@ export interface PromptDecomposition {
 export interface RoutingDecision {
   phases: {
     index: number;
-    universe: Universe;
+    perspectiveType: PerspectiveType;
     reasoning: string;
   }[];
-  primaryUniverse: Universe;
+  primaryPerspective: PerspectiveType;
   coherenceScore: number;
 }
 
@@ -73,7 +73,7 @@ export interface PromptAnalysis {
 // Phase Type Detection Patterns
 // ═══════════════════════════════════════════════════════════════════
 
-const PHASE_PATTERNS: { type: PhaseType; patterns: RegExp[]; universe: Universe }[] = [
+const PHASE_PATTERNS: { type: PhaseType; patterns: RegExp[]; perspectiveType: PerspectiveType }[] = [
   {
     type: 'analysis',
     patterns: [
@@ -81,7 +81,7 @@ const PHASE_PATTERNS: { type: PhaseType; patterns: RegExp[]; universe: Universe 
       /\b(find|identify|detect|discover|locate|extract)\b/i,
       /\b(understand|comprehend|interpret)\b/i,
     ],
-    universe: 'engineer',
+    perspectiveType: 'engineer',
   },
   {
     type: 'ideation',
@@ -90,7 +90,7 @@ const PHASE_PATTERNS: { type: PhaseType; patterns: RegExp[]; universe: Universe 
       /\b(creative|innovate|invent|design)\b/i,
       /\b(improve|enhance|optimize|refine)\b/i,
     ],
-    universe: 'story_engine',
+    perspectiveType: 'story_engine',
   },
   {
     type: 'transformation',
@@ -99,7 +99,7 @@ const PHASE_PATTERNS: { type: PhaseType; patterns: RegExp[]; universe: Universe 
       /\b(change|modify|update|edit|revise)\b/i,
       /\b(translate|migrate|port)\b/i,
     ],
-    universe: 'engineer',
+    perspectiveType: 'engineer',
   },
   {
     type: 'validation',
@@ -107,7 +107,7 @@ const PHASE_PATTERNS: { type: PhaseType; patterns: RegExp[]; universe: Universe 
       /\b(validate|verify|check|test|confirm|ensure)\b/i,
       /\b(lint|audit|review)\b/i,
     ],
-    universe: 'engineer',
+    perspectiveType: 'engineer',
   },
   {
     type: 'generation',
@@ -115,7 +115,7 @@ const PHASE_PATTERNS: { type: PhaseType; patterns: RegExp[]; universe: Universe 
       /\b(create|generate|write|build|make|produce|implement)\b/i,
       /\b(code|script|function|class|module)\b/i,
     ],
-    universe: 'engineer',
+    perspectiveType: 'engineer',
   },
   {
     type: 'explanation',
@@ -124,7 +124,7 @@ const PHASE_PATTERNS: { type: PhaseType; patterns: RegExp[]; universe: Universe 
       /\b(what is|how does|why does|tell me about)\b/i,
       /\b(summarize|summary|overview)\b/i,
     ],
-    universe: 'story_engine',
+    perspectiveType: 'story_engine',
   },
 ];
 
@@ -287,7 +287,7 @@ export function decomposePrompt(prompt: string): PromptDecomposition {
         type: phaseType.type,
         confidence: phaseType.confidence,
         dependencies: [],
-        suggestedUniverse: phaseType.universe,
+        suggestedPerspective: phaseType.perspectiveType,
       }],
       threadingRequired: false,
       complexity: 'simple',
@@ -303,7 +303,7 @@ export function decomposePrompt(prompt: string): PromptDecomposition {
       type: phaseType.type,
       confidence: phaseType.confidence,
       dependencies: index > 0 ? [index - 1] : [], // Sequential dependency by default
-      suggestedUniverse: phaseType.universe,
+      suggestedPerspective: phaseType.perspectiveType,
     };
   });
   
@@ -322,14 +322,14 @@ export function decomposePrompt(prompt: string): PromptDecomposition {
   };
 }
 
-function detectPhaseType(text: string): { type: PhaseType; confidence: number; universe: Universe } {
-  let bestMatch: { type: PhaseType; confidence: number; universe: Universe } = {
+function detectPhaseType(text: string): { type: PhaseType; confidence: number; perspectiveType: PerspectiveType } {
+  let bestMatch: { type: PhaseType; confidence: number; perspectiveType: PerspectiveType } = {
     type: 'generation',
     confidence: 0.5,
-    universe: 'engineer',
+    perspectiveType: 'engineer',
   };
   
-  for (const { type, patterns, universe } of PHASE_PATTERNS) {
+  for (const { type, patterns, perspectiveType } of PHASE_PATTERNS) {
     for (const pattern of patterns) {
       if (pattern.test(text)) {
         // Higher confidence if multiple patterns match
@@ -337,7 +337,7 @@ function detectPhaseType(text: string): { type: PhaseType; confidence: number; u
         const confidence = Math.min(0.95, 0.7 + (matchCount * 0.1));
         
         if (confidence > bestMatch.confidence) {
-          bestMatch = { type, confidence, universe };
+          bestMatch = { type, confidence, perspectiveType };
         }
       }
     }
@@ -353,37 +353,37 @@ function detectPhaseType(text: string): { type: PhaseType; confidence: number; u
 export function routePhases(decomposition: PromptDecomposition): RoutingDecision {
   const routedPhases = decomposition.phases.map(phase => ({
     index: phase.index,
-    universe: phase.suggestedUniverse,
+    perspectiveType: phase.suggestedPerspective,
     reasoning: getRoutingReasoning(phase),
   }));
   
-  // Determine primary universe (most phases)
-  const universeCounts: Record<Universe, number> = {
+  // Determine primary perspective (most phases)
+  const perspectiveCounts: Record<PerspectiveType, number> = {
     engineer: 0,
     ceremony: 0,
     story_engine: 0,
   };
   
   for (const phase of routedPhases) {
-    universeCounts[phase.universe]++;
+    perspectiveCounts[phase.perspectiveType]++;
   }
   
-  const primaryUniverse = (Object.entries(universeCounts) as [Universe, number][])
+  const primaryPerspective = (Object.entries(perspectiveCounts) as [PerspectiveType, number][])
     .sort((a, b) => b[1] - a[1])[0][0];
   
   // Calculate coherence (how aligned are the phases)
-  const primaryCount = universeCounts[primaryUniverse];
+  const primaryCount = perspectiveCounts[primaryPerspective];
   const coherenceScore = primaryCount / decomposition.phaseCount;
   
   return {
     phases: routedPhases,
-    primaryUniverse,
+    primaryPerspective,
     coherenceScore,
   };
 }
 
 function getRoutingReasoning(phase: PromptPhase): string {
-  const agent = AGENT_NAMES[phase.suggestedUniverse];
+  const agent = AGENT_NAMES[phase.suggestedPerspective];
   
   switch (phase.type) {
     case 'analysis':
@@ -487,14 +487,14 @@ export function formatDecomposition(decomposition: PromptDecomposition): string 
   ];
   
   for (const phase of decomposition.phases) {
-    const universeGlyph = phase.suggestedUniverse === 'engineer' ? GLYPHS.engineer :
-                          phase.suggestedUniverse === 'ceremony' ? GLYPHS.ceremony :
+    const perspectiveGlyph = phase.suggestedPerspective === 'engineer' ? GLYPHS.engineer :
+                          phase.suggestedPerspective === 'ceremony' ? GLYPHS.ceremony :
                           GLYPHS.storyEngine;
-    const agent = AGENT_NAMES[phase.suggestedUniverse];
+    const agent = AGENT_NAMES[phase.suggestedPerspective];
     
     lines.push(chalk.bold(`Phase ${phase.index + 1}: ${phase.type}`));
     lines.push(chalk.white(`  "${phase.description}"`));
-    lines.push(chalk.dim(`  ${universeGlyph} Route to: ${agent} (${(phase.confidence * 100).toFixed(0)}% confidence)`));
+    lines.push(chalk.dim(`  ${perspectiveGlyph} Route to: ${agent} (${(phase.confidence * 100).toFixed(0)}% confidence)`));
     
     if (phase.dependencies.length > 0) {
       lines.push(chalk.dim(`  ↳ Depends on: Phase ${phase.dependencies.map(d => d + 1).join(', ')}`));
@@ -506,24 +506,24 @@ export function formatDecomposition(decomposition: PromptDecomposition): string 
 }
 
 export function formatRouting(routing: RoutingDecision): string {
-  const primaryGlyph = routing.primaryUniverse === 'engineer' ? GLYPHS.engineer :
-                       routing.primaryUniverse === 'ceremony' ? GLYPHS.ceremony :
+  const primaryGlyph = routing.primaryPerspective === 'engineer' ? GLYPHS.engineer :
+                       routing.primaryPerspective === 'ceremony' ? GLYPHS.ceremony :
                        GLYPHS.storyEngine;
-  const primaryAgent = AGENT_NAMES[routing.primaryUniverse];
+  const primaryAgent = AGENT_NAMES[routing.primaryPerspective];
   
   const lines: string[] = [
     chalk.bold.magenta('━━━ Routing Decision ━━━'),
     '',
-    `${primaryGlyph} ${chalk.bold('Primary Universe:')} ${primaryAgent}`,
+    `${primaryGlyph} ${chalk.bold('Primary Perspective:')} ${primaryAgent}`,
     chalk.dim(`Coherence: ${(routing.coherenceScore * 100).toFixed(0)}%`),
     '',
   ];
   
   for (const phase of routing.phases) {
-    const glyph = phase.universe === 'engineer' ? GLYPHS.engineer :
-                  phase.universe === 'ceremony' ? GLYPHS.ceremony :
+    const glyph = phase.perspectiveType === 'engineer' ? GLYPHS.engineer :
+                  phase.perspectiveType === 'ceremony' ? GLYPHS.ceremony :
                   GLYPHS.storyEngine;
-    const agent = AGENT_NAMES[phase.universe];
+    const agent = AGENT_NAMES[phase.perspectiveType];
     
     lines.push(`${glyph} Phase ${phase.index + 1} → ${agent}`);
     lines.push(chalk.dim(`   ${phase.reasoning}`));

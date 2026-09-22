@@ -2,7 +2,7 @@
  * Agent Identity Tests
  *
  * miadi-code sent the raw user prompt to the engine and nothing else — no
- * system prompt at any call site. The three-universe classification was
+ * system prompt at any call site. The three-perspective classification was
  * computed one statement before the engine call and never shown to the model,
  * so the agent answered as whatever the underlying tool is by default.
  */
@@ -12,22 +12,22 @@ import assert from 'node:assert';
 import {
   baseIdentity,
   buildSystemPrompt,
-  leadUniverseNote,
+  leadPerspectiveNote,
   engineAcceptsSystemPrompt,
   foldIdentityIntoPrompt,
   IDENTITY_HEADER,
   reachabilityBlock,
 } from './identity.js';
-import type { ThreeUniverseState, Universe } from './types.js';
+import type { ThreePerspectiveState, PerspectiveType } from './types.js';
 
-function stateWithLead(lead: Universe): ThreeUniverseState {
-  const perspective = { universe: lead, intent: 'x', confidence: 1, context: {}, glyph: '' };
+function stateWithLead(lead: PerspectiveType): ThreePerspectiveState {
+  const perspective = { perspectiveType: lead, intent: 'x', confidence: 1, context: {}, glyph: '' };
   return {
-    engineer: { ...perspective, universe: 'engineer' },
-    ceremony: { ...perspective, universe: 'ceremony' },
-    storyEngine: { ...perspective, universe: 'story_engine' },
-    leadUniverse: lead,
-  } as unknown as ThreeUniverseState;
+    engineer: { ...perspective, perspectiveType: 'engineer' },
+    ceremony: { ...perspective, perspectiveType: 'ceremony' },
+    storyEngine: { ...perspective, perspectiveType: 'story_engine' },
+    leadPerspective: lead,
+  } as unknown as ThreePerspectiveState;
 }
 
 describe('baseIdentity', () => {
@@ -64,20 +64,20 @@ describe('baseIdentity', () => {
   });
 });
 
-describe('leadUniverseNote', () => {
+describe('leadPerspectiveNote', () => {
   test('names the leading voice', () => {
-    assert.match(leadUniverseNote(stateWithLead('engineer')), /Mia/);
-    assert.match(leadUniverseNote(stateWithLead('ceremony')), /Ava/);
-    assert.match(leadUniverseNote(stateWithLead('story_engine')), /Miette/);
+    assert.match(leadPerspectiveNote(stateWithLead('engineer')), /Mia/);
+    assert.match(leadPerspectiveNote(stateWithLead('ceremony')), /Ava/);
+    assert.match(leadPerspectiveNote(stateWithLead('story_engine')), /Miette/);
   });
 
   test('keeps the other two in play rather than switching persona', () => {
-    assert.match(leadUniverseNote(stateWithLead('engineer')), /without dropping the other two/);
+    assert.match(leadPerspectiveNote(stateWithLead('engineer')), /without dropping the other two/);
   });
 
   test('returns empty for an unrecognised lead instead of emitting undefined', () => {
-    const broken = { leadUniverse: 'nonsense' } as unknown as ThreeUniverseState;
-    assert.strictEqual(leadUniverseNote(broken), '');
+    const broken = { leadPerspective: 'nonsense' } as unknown as ThreePerspectiveState;
+    assert.strictEqual(leadPerspectiveNote(broken), '');
   });
 });
 

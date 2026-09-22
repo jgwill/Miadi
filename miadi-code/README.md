@@ -1,6 +1,6 @@
 # 🌌 Miadi-Code
 
-**Three-Universe Terminal Agent**
+**Three-Perspective Terminal Agent**
 
 A terminal agent that processes all interactions through three interpretive lenses:
 - 🧠 **Mia** (Engineer) - Technical precision and code quality
@@ -52,7 +52,7 @@ cat webhook_payload.json | miadi webhook --type issues.opened
 ## Features
 
 - **Multi-Engine Support**: Gemini, Claude, Ollama
-- **Three-Universe Analysis**: Every prompt analyzed through technical, relational, and narrative lenses
+- **Three-Perspective Analysis**: Every prompt analyzed through technical, relational, and narrative lenses
 - **Session Persistence**: Resume conversations across terminal sessions
 - **Narrative Memory**: Structural tension charts and story beats via coaia-narrative
 - **Full Tracing**: Langfuse integration for observability
@@ -75,7 +75,7 @@ cat webhook_payload.json | miadi webhook --type issues.opened
 | `/help` | Show help |
 | `/session` | Current session info |
 | `/sessions` | List all sessions |
-| `/universe <u>` | Focus on universe (engineer/ceremony/story_engine) |
+| `/perspective <p>` | Focus on one perspective (engineer/ceremony/story_engine); `/universe` is an accepted alias |
 | `/position` | Show narrative position |
 | `/charts` | List active structural tension charts |
 | `/beat <desc>` | Create a narrative beat |
@@ -156,7 +156,7 @@ Config file location: `~/.config/miadi-code/config.json`
 ┌─────────────────────────────────────────────────────────────────┐
 │                        miadi-code CLI                           │
 ├─────────────────────────────────────────────────────────────────┤
-│                  Three-Universe Processor                       │
+│                  Three-Perspective Processor                    │
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐              │
 │  │ 🔧 Engineer │  │ 🙏 Ceremony │  │ 📚 Story    │              │
 │  └─────────────┘  └─────────────┘  └─────────────┘              │

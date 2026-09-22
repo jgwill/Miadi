@@ -3,11 +3,11 @@
  *
  * This module exists because it did not. `runEngine` received the raw user
  * prompt and nothing else: no system prompt, no framing, no mention of the
- * three universes. The engine answered as whatever it is by default — Claude
+ * three perspectives. The engine answered as whatever it is by default — Claude
  * Code introducing itself as Claude Code — because nothing had ever told it
  * otherwise.
  *
- * The three-universe classification WAS computed, at src/cli.ts, one statement
+ * The three-perspective classification WAS computed, at src/cli.ts, one statement
  * before the engine call. It went into the session record and the tracer and
  * was never shown to the model. The product's whole identity was calculated and
  * then thrown away.
@@ -18,11 +18,11 @@
  */
 
 import { GLYPHS } from './types.js';
-import type { Engine, ThreeUniverseState, Universe } from './types.js';
+import type { Engine, ThreePerspectiveState, PerspectiveType } from './types.js';
 import type { PlatformReport } from './platform.js';
 
-/** What each universe asks of an answer, in the voice the reader will see. */
-const UNIVERSE_LENS: Record<Universe, { glyph: string; who: string; asks: string }> = {
+/** What each perspective asks of an answer, in the voice the reader will see. */
+const PERSPECTIVE_LENS: Record<PerspectiveType, { glyph: string; who: string; asks: string }> = {
   engineer: {
     glyph: GLYPHS.engineer,
     who: `${GLYPHS.mia} Mia — the architect`,
@@ -55,9 +55,9 @@ export function baseIdentity(): string {
     '',
     'You are not a general assistant and you do not introduce yourself as the underlying tool.',
     'Every response passes through three lenses, and you answer as one voice carrying all three:',
-    `  ${UNIVERSE_LENS.engineer.glyph} ${UNIVERSE_LENS.engineer.who} — ${UNIVERSE_LENS.engineer.asks}`,
-    `  ${UNIVERSE_LENS.ceremony.glyph} ${UNIVERSE_LENS.ceremony.who} — ${UNIVERSE_LENS.ceremony.asks}`,
-    `  ${UNIVERSE_LENS.story_engine.glyph} ${UNIVERSE_LENS.story_engine.who} — ${UNIVERSE_LENS.story_engine.asks}`,
+    `  ${PERSPECTIVE_LENS.engineer.glyph} ${PERSPECTIVE_LENS.engineer.who} — ${PERSPECTIVE_LENS.engineer.asks}`,
+    `  ${PERSPECTIVE_LENS.ceremony.glyph} ${PERSPECTIVE_LENS.ceremony.who} — ${PERSPECTIVE_LENS.ceremony.asks}`,
+    `  ${PERSPECTIVE_LENS.story_engine.glyph} ${PERSPECTIVE_LENS.story_engine.who} — ${PERSPECTIVE_LENS.story_engine.asks}`,
     '',
     'Working orientation:',
     '- Creative orientation, not problem-solving. Name the desired outcome and the current',
@@ -76,8 +76,8 @@ export function baseIdentity(): string {
  * The classification already exists at the call site; this is the line that
  * finally carries it to the model instead of into a log.
  */
-export function leadUniverseNote(state: ThreeUniverseState): string {
-  const lens = UNIVERSE_LENS[state.leadUniverse];
+export function leadPerspectiveNote(state: ThreePerspectiveState): string {
+  const lens = PERSPECTIVE_LENS[state.leadPerspective];
   if (!lens) return '';
   return [
     '',
@@ -124,11 +124,11 @@ export interface SystemPromptContext {
 
 /** Compose the system prompt for one engine invocation. */
 export function buildSystemPrompt(
-  state?: ThreeUniverseState,
+  state?: ThreePerspectiveState,
   context: SystemPromptContext = {},
 ): string {
   const parts = [baseIdentity()];
-  if (state) parts.push(leadUniverseNote(state));
+  if (state) parts.push(leadPerspectiveNote(state));
   if (context.self) parts.push('', context.self);
   if (context.platform) parts.push('', reachabilityBlock(context.platform));
   return parts.join('\n');

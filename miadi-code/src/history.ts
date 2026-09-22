@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync, appendFileSync, existsSync, mkdirSync, unl
 import { homedir } from 'os';
 import { join } from 'path';
 import { ChatMessage } from './types.js';
+import { normalizeChatMessage } from './perspectives/compat.js';
 
 const SESSION_DIR = join(homedir(), '.config', 'miadi-code', 'sessions');
 
@@ -56,7 +57,7 @@ export function saveAssistantMessage(
   sessionId: string,
   content: string,
   events?: ChatMessage['events'],
-  universeState?: ChatMessage['universeState'],
+  perspectiveState?: ChatMessage['perspectiveState'],
 ): void {
   appendMessage(sessionId, {
     role: 'assistant',
@@ -64,7 +65,7 @@ export function saveAssistantMessage(
     timestamp: new Date().toISOString(),
     sessionId,
     events,
-    universeState,
+    perspectiveState,
   });
 }
 
@@ -85,7 +86,8 @@ export function loadHistory(sessionId: string): ChatMessage[] {
 
     for (const line of lines) {
       try {
-        messages.push(JSON.parse(line));
+        // Lines written before jgwill/Miadi#676 carry universeState; read both.
+        messages.push(normalizeChatMessage(JSON.parse(line)));
       } catch {
         // Skip malformed lines
       }

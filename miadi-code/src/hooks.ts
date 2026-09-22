@@ -168,7 +168,7 @@ export function toEpisodeMetadata(
     ...(meta.lastMessageAt ? { closedAt: meta.lastMessageAt } : {}),
     charter: {
       purpose: charter.purpose ?? `miadi-code terminal session in ${meta.projectRoot ?? 'unknown project'}`,
-      protocols: charter.protocols ?? ['three-universe', `engine:${meta.engine}`],
+      protocols: charter.protocols ?? ['three-perspective', `engine:${meta.engine}`],
       audience: charter.audience ?? 'miadi-agents',
       // A live terminal session is never final; it is being written.
       authority: charter.authority ?? 'draft',

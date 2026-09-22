@@ -392,7 +392,7 @@ function runBinaryEngine(opts: BinaryEngineOptions): Promise<EngineResult> {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// Parallel Engine Execution (for multi-universe tasks)
+// Parallel Engine Execution (for multi-perspective tasks)
 // ═══════════════════════════════════════════════════════════════════
 
 export async function runParallelEngines(

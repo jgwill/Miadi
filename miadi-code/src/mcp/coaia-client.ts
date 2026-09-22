@@ -7,7 +7,7 @@ import {
   CoaiaChart,
   CoaiaActionStep,
   NarrativeBeat,
-  Universe
+  PerspectiveType
 } from '../types.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -58,7 +58,7 @@ export interface CreateBeatParams {
   description: string;
   act?: number;
   drammaticType?: string;
-  universes?: Universe[];
+  universes?: PerspectiveType[];
   fourDirections?: {
     north_vision?: string;
     east_intention?: string;

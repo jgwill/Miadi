@@ -1,6 +1,6 @@
 /**
  * Miadi-Code CLI
- * Interactive terminal agent with Three-Universe processing
+ * Interactive terminal agent with Three-Perspective processing
  */
 
 import { createInterface, Interface } from 'readline';
@@ -9,17 +9,17 @@ import chalk from 'chalk';
 import { loadConfig, saveConfig } from './config.js';
 import { runEngine } from './engines/runner.js';
 import { 
-  processThreeUniverse, 
+  processThreePerspectives, 
   createStoryBeatFromEvent,
   createUserPromptEvent 
-} from './universes/processor.js';
+} from './perspectives/processor.js';
 import {
   rememberSession, 
   getLastSessionForProject, 
   listSessions, 
   clearSessions,
   generateSessionId,
-  updateSessionUniverse,
+  updateSessionPerspective,
   updateSessionMessageCount
 } from './session.js';
 import { getCoaiaClient, getFocusedClient } from './mcp/coaia-client.js';
@@ -43,7 +43,7 @@ import {
   formatHelpText,
   formatError,
   formatSuccess,
-  formatUniverseAnalysis,
+  formatPerspectiveAnalysis,
   formatNarrativePosition,
   formatStoryBeat,
   renderEventsToText,
@@ -55,7 +55,7 @@ import {
   CliOptions,
   MiadiConfig,
   SessionMeta,
-  Universe,
+  PerspectiveType,
   NarrativePosition,
   GLYPHS,
 } from './types.js';
@@ -215,7 +215,7 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
   if (options.yolo !== undefined) config.yoloMode = options.yolo;
 
   const rawMode = options.raw ?? false;
-  const focusUniverse = options.universe;
+  const focusPerspective = options.perspective;
 
   // Mutable list of additional directories (from CLI + runtime /add-dir)
   const runtimeAddDirs: string[] = [...(options.addDirs || [])];
@@ -249,8 +249,8 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
   if (!currentSessionId) {
     console.log(chalk.dim('new session will be created on first prompt'));
   }
-  if (focusUniverse) {
-    console.log(chalk.dim(`focus: ${focusUniverse} universe`));
+  if (focusPerspective) {
+    console.log(chalk.dim(`focus: ${focusPerspective} perspective`));
   }
   console.log(chalk.dim('type /help for commands, Tab to complete, @file to attach'));
 
@@ -325,24 +325,24 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
       return handleSlashCommandNew(trimmed, config, projectRoot, currentSessionId, tracer, multilineInput, rl, runtimeAddDirs);
     }
 
-    // Process through Three Universes
+    // Process through Three Perspectives
     console.log('');
     console.log(formatThinking());
 
     try {
-      // Create user event and analyze through three universes
+      // Create user event and analyze through three perspectives
       const userEvent = createUserPromptEvent(trimmed);
-      const universeState = processThreeUniverse(userEvent);
+      const perspectiveState = processThreePerspectives(userEvent);
       
       // Log to tracer
-      tracer.logUniverseAnalysis(universeState);
+      tracer.logPerspectiveAnalysis(perspectiveState);
 
-      // Show universe analysis (unless raw mode)
+      // Show perspective analysis (unless raw mode)
       if (!rawMode) {
         process.stdout.write('\x1B[1A\x1B[2K'); // Clear "thinking" line
-        console.log(formatUniverseAnalysis(universeState));
+        console.log(formatPerspectiveAnalysis(perspectiveState));
         console.log('');
-        console.log(formatProcessing(universeState.leadUniverse));
+        console.log(formatProcessing(perspectiveState.leadPerspective));
       }
 
       // Run engine
@@ -353,11 +353,11 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
         sessionId: currentSessionId,
         projectRoot,
         additionalDirs: runtimeAddDirs.length > 0 ? runtimeAddDirs : undefined,
-        // universeState was computed a few lines up and then only logged. This
+        // perspectiveState was computed a few lines up and then only logged. This
         // is the line that finally carries it to the model, which is why the
         // agent used to answer as the underlying tool. --raw stays a real
-        // escape hatch: no universe processing means no identity steering.
-        systemPrompt: rawMode ? undefined : buildSystemPrompt(universeState, promptContext),
+        // escape hatch: no perspective processing means no identity steering.
+        systemPrompt: rawMode ? undefined : buildSystemPrompt(perspectiveState, promptContext),
       });
 
       // Clear processing line
@@ -377,7 +377,7 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
           model: config.model,
           engine: config.engine,
           projectRoot,
-          universeState,
+          perspectiveState,
           coaiaMemoryPath,
         };
         rememberSession(meta);
@@ -396,11 +396,11 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
           console.log(chalk.dim(`announced to sessiondata: ${emitted.sessionDir}`));
         }
       } else if (currentSessionId) {
-        updateSessionUniverse(currentSessionId, universeState);
+        updateSessionPerspective(currentSessionId, perspectiveState);
       }
 
       // Create story beat from interaction
-      const beat = createStoryBeatFromEvent(userEvent, universeState);
+      const beat = createStoryBeatFromEvent(userEvent, perspectiveState);
       tracer.logBeatCreation(beat);
 
       // Display output
@@ -416,7 +416,7 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
           currentSessionId,
           rendered || '',
           result.events,
-          universeState,
+          perspectiveState,
         );
         updateSessionMessageCount(currentSessionId);
       }
@@ -675,10 +675,11 @@ async function handleSlashCommand(
       }
       break;
 
-    case 'universe':
-      const universe = args[0] as Universe | undefined;
-      if (universe && ['engineer', 'ceremony', 'story_engine'].includes(universe)) {
-        console.log(formatSuccess(`Focus set to ${universe} universe`));
+    case 'perspective':
+    case 'universe': // accepted alias of /perspective
+      const perspective = args[0] as PerspectiveType | undefined;
+      if (perspective && ['engineer', 'ceremony', 'story_engine'].includes(perspective)) {
+        console.log(formatSuccess(`Focus set to the ${perspective} perspective`));
       } else {
         console.log(chalk.dim('Available: engineer, ceremony, story_engine'));
       }
@@ -1278,10 +1279,11 @@ async function handleSlashCommandNew(
       }
       break;
 
-    case 'universe':
-      const universe = args[0] as Universe | undefined;
-      if (universe && ['engineer', 'ceremony', 'story_engine'].includes(universe)) {
-        console.log(formatSuccess(`Focus set to ${universe} universe`));
+    case 'perspective':
+    case 'universe': // accepted alias of /perspective
+      const perspective = args[0] as PerspectiveType | undefined;
+      if (perspective && ['engineer', 'ceremony', 'story_engine'].includes(perspective)) {
+        console.log(formatSuccess(`Focus set to the ${perspective} perspective`));
       } else {
         console.log(chalk.dim('Available: engineer, ceremony, story_engine'));
       }
@@ -1462,13 +1464,13 @@ export async function runSinglePrompt(prompt: string, options: CliOptions = {}):
   tracer.startTrace(sessionId || generateSessionId());
 
   try {
-    // Process through Three Universes
+    // Process through Three Perspectives
     const userEvent = createUserPromptEvent(prompt);
-    const universeState = processThreeUniverse(userEvent);
-    tracer.logUniverseAnalysis(universeState);
+    const perspectiveState = processThreePerspectives(userEvent);
+    tracer.logPerspectiveAnalysis(perspectiveState);
 
     if (!rawMode) {
-      console.log(formatUniverseAnalysis(universeState));
+      console.log(formatPerspectiveAnalysis(perspectiveState));
       console.log('');
     }
 
@@ -1479,11 +1481,11 @@ export async function runSinglePrompt(prompt: string, options: CliOptions = {}):
       sessionId,
       projectRoot,
       additionalDirs: options.addDirs,
-      // `--raw` means "skip universe processing", so it also means the identity
+      // `--raw` means "skip perspective processing", so it also means the identity
       // does not steer the answer — the escape hatch stays a real one.
       // Single-shot gets the same boot awareness the interactive path has —
       // a one-prompt run should not be a less-informed agent.
-      systemPrompt: options.raw ? undefined : buildSystemPrompt(universeState, {
+      systemPrompt: options.raw ? undefined : buildSystemPrompt(perspectiveState, {
         self: selfKnowledgeBlock(describeSelf(projectRoot)),
         platform: await probePlatform(1500).catch(() => undefined),
       }),
@@ -1502,7 +1504,7 @@ export async function runSinglePrompt(prompt: string, options: CliOptions = {}):
         model: config.model,
         engine: config.engine,
         projectRoot,
-        universeState,
+        perspectiveState,
         coaiaMemoryPath,
       };
       rememberSession(meta);
@@ -1517,7 +1519,7 @@ export async function runSinglePrompt(prompt: string, options: CliOptions = {}):
     }
 
     // Create and log beat
-    const beat = createStoryBeatFromEvent(userEvent, universeState);
+    const beat = createStoryBeatFromEvent(userEvent, perspectiveState);
     tracer.logBeatCreation(beat);
 
     // Display output
@@ -1532,7 +1534,7 @@ export async function runSinglePrompt(prompt: string, options: CliOptions = {}):
         effectiveSessionId,
         rendered || '',
         result.events,
-        universeState,
+        perspectiveState,
       );
       updateSessionMessageCount(effectiveSessionId);
     }
@@ -1588,15 +1590,15 @@ export async function handleWebhookPayload(
       correlationHeaders: correlationHeaders || {},
     };
 
-    // Process through three universes
-    const universeState = processThreeUniverse(webhookEvent);
-    tracer.logUniverseAnalysis(universeState);
+    // Process through three perspectives
+    const perspectiveState = processThreePerspectives(webhookEvent);
+    tracer.logPerspectiveAnalysis(perspectiveState);
 
     // Display analysis
-    console.log(formatUniverseAnalysis(universeState));
+    console.log(formatPerspectiveAnalysis(perspectiveState));
 
     // Create story beat
-    const beat = createStoryBeatFromEvent(webhookEvent, universeState);
+    const beat = createStoryBeatFromEvent(webhookEvent, perspectiveState);
     tracer.logBeatCreation(beat);
     console.log(formatStoryBeat(beat));
 
