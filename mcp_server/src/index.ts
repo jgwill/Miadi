@@ -890,7 +890,7 @@ function defineAllTools(): void {
   });
 
   // ============================================================================
-  // INTEGRATION TOOLS (GitHub, Flowise, Multiverse, Cache)
+  // INTEGRATION TOOLS (GitHub, Flowise, Cache)
   // ============================================================================
 
   toolRegistry.register({
@@ -994,32 +994,6 @@ function defineAllTools(): void {
         args.chatflowId, args.question, args.sessionId
       );
       return createMCPResponse(result, 'miadi-execute-flowise');
-    }
-  });
-
-  toolRegistry.register({
-    name: 'miadi-get-multiverse-state',
-    category: 'integration',
-    description: 'Get multiverse narrative state',
-    schema: {},
-    handler: async (_args: any) => {
-      logToolUsage('miadi-get-multiverse-state', {});
-      const result = await integrationTools.getMultiverseState();
-      return createMCPResponse(result, 'miadi-get-multiverse-state');
-    }
-  });
-
-  toolRegistry.register({
-    name: 'miadi-sync-multiverse',
-    category: 'integration',
-    description: 'Synchronize across multiverse',
-    schema: {
-      data: z.any().describe('Data to synchronize')
-    },
-    handler: async (args: any) => {
-      logToolUsage('miadi-sync-multiverse', args);
-      const result = await integrationTools.syncMultiverse(args.data);
-      return createMCPResponse(result, 'miadi-sync-multiverse');
     }
   });
 
@@ -1537,16 +1511,17 @@ function defineAllTools(): void {
   toolRegistry.register({
     name: 'miadi-live-story-generate-scene',
     category: 'live-story-monitor',
-    description: 'Generate a live story scene from system events for a universe perspective',
+    description: 'Generate a live story scene from system events, read from one perspective',
     schema: {
-      universe: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).describe('Universe perspective'),
+      perspective: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).optional().describe('Perspective the scene is read from'),
+      universe: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).optional().describe('Accepted alias of perspective'),
       context: z.array(z.any()).optional().describe('Context logs to incorporate'),
       previousSceneId: z.string().optional().describe('ID of previous scene for continuity')
     },
     handler: async (args: any) => {
       logToolUsage('miadi-live-story-generate-scene', args);
       const result = await liveStoryMonitorTools.generateScene(
-        args.universe, args.context, args.previousSceneId
+        args.perspective ?? args.universe, args.context, args.previousSceneId
       );
       return createMCPResponse(result, 'miadi-live-story-generate-scene');
     }
@@ -1573,11 +1548,12 @@ function defineAllTools(): void {
     description: 'Get archived live story scenes',
     schema: {
       limit: z.number().optional().describe('Maximum scenes to return'),
-      universe: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).optional().describe('Filter by universe')
+      perspective: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).optional().describe('Filter by perspective'),
+      universe: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).optional().describe('Accepted alias of perspective')
     },
     handler: async (args: any) => {
       logToolUsage('miadi-live-story-get-archived-scenes', args);
-      const result = await liveStoryMonitorTools.getArchivedScenes(args.limit, args.universe);
+      const result = await liveStoryMonitorTools.getArchivedScenes(args.limit, args.perspective ?? args.universe);
       return createMCPResponse(result, 'miadi-live-story-get-archived-scenes');
     }
   });

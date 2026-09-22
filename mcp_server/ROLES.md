@@ -42,7 +42,7 @@ Roles provide convenient presets for different use cases, automatically enabling
 **Enabled Categories**:
 - `storytelling` (story sessions, generation, outlines)
 - `narrative-performance` (text-to-audio transformation)
-- `live-story-monitor` (three-universe dashboard)
+- `live-story-monitor` (three-perspective dashboard)
 - `diary` (ceremonial diary with five-phase protocol)
 
 **Core Tools Added**:

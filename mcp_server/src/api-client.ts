@@ -535,25 +535,6 @@ export const miadiApi = {
     return response.data;
   },
 
-  // Multiverse Integration — three write surfaces exist, no read surface.
-  getMultiverseState: async (): Promise<any> => {
-    return unsupportedResult(
-      'getMultiverseState',
-      'The multiverse routes are event sinks (write-only); the portal exposes no state read.',
-      ['/api/multiverse/story/beat', '/api/multiverse/ceremony/log', '/api/multiverse/ci/trigger']
-    );
-  },
-
-  syncMultiverse: async (data: any): Promise<any> => {
-    const channel = String(data?.channel ?? data?.universe ?? 'story').toLowerCase();
-    const route =
-      channel.startsWith('cerem') ? '/api/multiverse/ceremony/log' :
-      channel.startsWith('ci') ? '/api/multiverse/ci/trigger' :
-      '/api/multiverse/story/beat';
-    const response = await apiClient.post(route, data ?? {});
-    return { ...response.data, route };
-  },
-
   // Cache Management — one route, action-dispatched.
   getCacheStats: async (): Promise<any> => {
     const response = await apiClient.get('/api/cache', { params: { action: 'stats' } });

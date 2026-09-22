@@ -2,7 +2,7 @@
 
 A **Model Context Protocol (MCP) server** that exposes the **Miadi Three-Pathway Agent System** as tools for Claude, VS Code, Copilot, and any MCP-compatible client.
 
-**Version**: 1.4.8 | **Tools**: 103 across 17 categories | **SDK**: Official MCP TypeScript SDK
+**Version**: 1.4.8 | **Tools**: 101 across 17 categories | **SDK**: Official MCP TypeScript SDK
 
 ---
 
@@ -215,7 +215,7 @@ MIADI_TOOLS_DISABLED=miadi-rag-execute-and-wait
 | spiral | 8 | Spiral memory descent and search |
 | diary | 9 | Ceremonial diary with five-phase protocol |
 | storytelling | 8 | Story session management and generation |
-| live-story-monitor | 5 | Three-universe narrative dashboard |
+| live-story-monitor | 5 | Three-perspective narrative dashboard |
 | capability | 3 | Dynamic capability resolution |
 | ai | 2 | OpenAI and generic AI requests |
 | workflow | 3 | GitHub event workflows |
@@ -225,8 +225,8 @@ MIADI_TOOLS_DISABLED=miadi-rag-execute-and-wait
 | data-structures | 9 | Lattices, redstones, cluster visualization |
 | rag | 4 | Research queries with Two-Eyed Seeing |
 | database-intelligence | 3 | System analytics and health |
-| integration | 11 | GitHub, Flowise, multiverse, cache |
-| narrative | 4 | Three-universe event analysis |
+| integration | 9 | GitHub, Flowise, cache |
+| narrative | 4 | Three-perspective event analysis |
 
 See [ROLES.md](./ROLES.md) for role definitions and [TOOLS_REFERENCE.md](./TOOLS_REFERENCE.md) for parameter documentation.
 

@@ -4,24 +4,28 @@ import { fromFetchResponse } from '../api-error';
 /**
  * Live Story Monitor Tools
  * 
- * MCP tools for the three-universe narrative dashboard.
+ * MCP tools for the three-perspective narrative dashboard.
  * Enables real-time context streaming, AI scene generation,
  * and Walkmemory™ archival.
  */
 
-export type UniverseType = 'ENGINEER' | 'CEREMONY' | 'STORY_ENGINE';
+/** The three perspectives on one event (jgwill/Miadi#676); uppercase API values. */
+export type PerspectiveType = 'ENGINEER' | 'CEREMONY' | 'STORY_ENGINE';
+
+/** @deprecated use PerspectiveType */
+export type UniverseType = PerspectiveType;
 
 export interface ContextLog {
   id: string;
   timestamp: string;
   source: 'GITHUB' | 'LANGFUSE' | 'REFLECTION' | 'SYSTEM';
   content: string;
-  activeUniverse: UniverseType;
+  activePerspective: PerspectiveType;
 }
 
 export interface StoryScene {
   id: string;
-  universe: UniverseType;
+  perspectiveType: PerspectiveType;
   title: string;
   narrativeText: string;
   emotionalResonance: string;
@@ -33,7 +37,9 @@ export interface StoryScene {
 }
 
 export interface SceneGenerationRequest {
-  universe: UniverseType;
+  perspective?: PerspectiveType;
+  /** @deprecated accepted alias of `perspective` */
+  universe?: PerspectiveType;
   context?: ContextLog[];
   previousSceneId?: string;
 }
@@ -45,11 +51,11 @@ export interface ArchiveRequest {
 
 export const liveStoryMonitorTools = {
   /**
-   * Generate a narrative scene for a specific universe.
+   * Generate a narrative scene read from one perspective.
    * Uses AI to transform context into immersive second-person narrative.
    */
   generateScene: async (
-    universe: UniverseType,
+    perspective: PerspectiveType,
     context: ContextLog[] = [],
     previousSceneId?: string
   ): Promise<{ success: boolean; scene?: StoryScene; error?: string }> => {
@@ -58,7 +64,7 @@ export const liveStoryMonitorTools = {
         method: 'POST',
         headers: miadiApi.authHeaders(),
         body: JSON.stringify({
-          universe,
+          perspective,
           context,
           previousSceneId
         })
@@ -103,15 +109,15 @@ export const liveStoryMonitorTools = {
 
   /**
    * Get recently archived scenes from Walkmemory™.
-   * Optionally filter by universe.
+   * Optionally filter by perspective.
    */
   getArchivedScenes: async (
     limit: number = 10,
-    universe?: UniverseType
+    perspective?: PerspectiveType
   ): Promise<{ success: boolean; scenes?: any[]; count?: number; error?: string }> => {
     try {
       const params = new URLSearchParams({ limit: limit.toString() });
-      if (universe) params.append('universe', universe);
+      if (perspective) params.append('perspective', perspective);
 
       const response = await fetch(
         `${miadiApi.baseUrl}/api/live-story-monitor/archive?${params.toString()}`,
@@ -177,12 +183,12 @@ export const liveStoryMonitorTools = {
     const owner = repoMatch ? repoMatch[1] : 'unknown';
     const repo = repoMatch ? repoMatch[2] : 'unknown';
 
-    // Determine universe based on event type
-    let universe: UniverseType = 'ENGINEER';
+    // Determine the perspective this event is read from
+    let perspective: PerspectiveType = 'ENGINEER';
     if (eventType === 'issue') {
-      universe = Math.random() > 0.5 ? 'CEREMONY' : 'ENGINEER';
+      perspective = Math.random() > 0.5 ? 'CEREMONY' : 'ENGINEER';
     } else if (eventType === 'pr') {
-      universe = Math.random() > 0.5 ? 'STORY_ENGINE' : 'ENGINEER';
+      perspective = Math.random() > 0.5 ? 'STORY_ENGINE' : 'ENGINEER';
     }
 
     // Format content
@@ -200,15 +206,15 @@ export const liveStoryMonitorTools = {
     return {
       source: 'GITHUB',
       content,
-      activeUniverse: universe
+      activePerspective: perspective
     };
   },
 
   /**
-   * Get scene reflections based on universe perspective.
+   * Get scene reflections for one perspective.
    */
-  getReflections: (universe: UniverseType): string[] => {
-    const reflections: Record<UniverseType, string[]> = {
+  getReflections: (perspective: PerspectiveType): string[] => {
+    const reflections: Record<PerspectiveType, string[]> = {
       ENGINEER: [
         "Is the code serving the function, or is the function shaping the code?",
         "Where else can friction be transformed into velocity?",
@@ -231,18 +237,18 @@ export const liveStoryMonitorTools = {
         "Who is the mentor that needs to appear?"
       ]
     };
-    return reflections[universe] || reflections.ENGINEER;
+    return reflections[perspective] || reflections.ENGINEER;
   },
 
   /**
-   * Get archetype for a universe.
+   * Get the archetype for a perspective.
    */
-  getArchetype: (universe: UniverseType): string => {
-    const archetypes: Record<UniverseType, string> = {
+  getArchetype: (perspective: PerspectiveType): string => {
+    const archetypes: Record<PerspectiveType, string> = {
       ENGINEER: 'The Builder',
       CEREMONY: 'The Keeper',
       STORY_ENGINE: 'The Weaver'
     };
-    return archetypes[universe] || 'The Builder';
+    return archetypes[perspective] || 'The Builder';
   }
 };

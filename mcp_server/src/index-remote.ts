@@ -194,7 +194,7 @@ function createConfiguredServer(): McpServer {
    * The previous version passed the whole MCP arguments object as the first
    * positional parameter of every function in the group. Since these tool
    * functions take positional arguments — setIntention(participant, intention),
-   * getStoryContext(topic), getArchivedScenes(limit, universe) — each one
+   * getStoryContext(topic), getArchivedScenes(limit, perspective) — each one
    * received `{participant: …, intention: …}` where it expected a string. Tools
    * did not error; they interpolated "[object Object]" into a query and came
    * back empty, which is the worst way for a tool to be broken: it looks like
@@ -479,7 +479,8 @@ function createConfiguredServer(): McpServer {
 
   // Live story monitor tools
   registerGroup(liveStoryMonitorTools, 'live-story-monitor', {
-    universe: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).optional().describe('Universe type'),
+    perspective: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).optional().describe('Perspective the scene is read from'),
+    universe: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).optional().describe('Accepted alias of perspective'),
     context: z.array(z.any()).optional().describe('Context logs'),
     previousSceneId: z.string().optional().describe('Previous scene ID'),
     scene: z.any().optional().describe('Story scene object'),
@@ -487,9 +488,9 @@ function createConfiguredServer(): McpServer {
     limit: z.number().optional().describe('Limit results'),
     pattern: z.string().optional().describe('Event key pattern')
   }, {
-    generateScene: a => [a.universe, a.context ?? [], a.previousSceneId],
+    generateScene: a => [a.perspective ?? a.universe, a.context ?? [], a.previousSceneId],
     archiveScene: a => [a.scene, a.reflection],
-    getArchivedScenes: a => [a.limit ?? 10, a.universe],
+    getArchivedScenes: a => [a.limit ?? 10, a.perspective ?? a.universe],
     getRecentEvents: a => [a.pattern ?? 'Workspace.jgwill.*', a.limit ?? 20]
   });
 
@@ -667,7 +668,6 @@ function createConfiguredServer(): McpServer {
         chatflowId: z.string().optional().describe('Flowise chatflow ID'),
         question: z.string().optional().describe('Question for Flowise'),
         sessionId: z.string().optional().describe('Session ID'),
-        data: z.any().optional().describe('Data to synchronize'),
         pattern: z.string().optional().describe('Cache key pattern to clear')
       },
       (args: any) => {
@@ -678,7 +678,6 @@ function createConfiguredServer(): McpServer {
             return (handler as Function)({ name: args.name, color: args.color, description: args.description });
           case 'getWebhooks':
           case 'getNarrativeTemplates':
-          case 'getMultiverseState':
           case 'getCacheStats':
             return (handler as Function)();
           case 'configureWebhook':
@@ -687,8 +686,6 @@ function createConfiguredServer(): McpServer {
             return (handler as Function)({ name: args.name, template: args.template, variables: args.variables });
           case 'executeFlowiseChatflow':
             return (handler as Function)(args.chatflowId, args.question, args.sessionId);
-          case 'syncMultiverse':
-            return (handler as Function)(args.data);
           case 'clearCache':
             return (handler as Function)(args.pattern);
           default:

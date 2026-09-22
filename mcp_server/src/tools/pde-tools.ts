@@ -185,7 +185,7 @@ export function getPdeToolDefinitions(): ToolDefinition[] {
     {
       name: 'miadi-pde-get-validation',
       category: 'pde',
-      description: 'Get structural validation for a PDE decomposition (reactive patterns, three-universe analysis)',
+      description: 'Get structural validation for a PDE decomposition (reactive patterns, three-perspective analysis)',
       schema: {
         id: z.string().describe('The UUID of the decomposition to get validation for'),
       },
@@ -201,7 +201,7 @@ export function getPdeToolDefinitions(): ToolDefinition[] {
       description: 'Store structural validation results for a PDE decomposition',
       schema: {
         id: z.string().describe('The UUID of the decomposition to validate'),
-        validation: z.object({}).passthrough().describe('StructuralValidation object with reactiveScore, threeUniverseAnalysis, etc.'),
+        validation: z.object({}).passthrough().describe('StructuralValidation object with reactiveScore, threePerspectiveAnalysis, etc.'),
       },
       handler: async (args: any) => {
         logToolUsage('miadi-pde-store-validation', args);

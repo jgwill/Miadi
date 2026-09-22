@@ -2,7 +2,7 @@
 
 **Version**: 2.0.0  
 **Last Updated**: 2025-02-12  
-**Total Tools**: 103
+**Total Tools**: 101
 
 This document provides a reference for all available MCP tools.
 
@@ -25,7 +25,7 @@ This document provides a reference for all available MCP tools.
 - [Data Structures](#data-structures) (9 tools)
 - [RAG (Research)](#rag-research) (4 tools)
 - [Database Intelligence](#database-intelligence) (3 tools)
-- [Integration Tools](#integration-tools) (11 tools)
+- [Integration Tools](#integration-tools) (9 tools)
 
 ---
 
@@ -498,23 +498,6 @@ This document provides a reference for all available MCP tools.
 - `chatflowId` (string, required): Chatflow ID
 - `question` (string, required): Question to ask
 - `sessionId` (string, optional): Session for context
-
----
-
-### Multiverse Integration
-
-#### miadi-get-multiverse-state
-**Purpose**: Get multiverse narrative state
-
-**Parameters**: None
-
----
-
-#### miadi-sync-multiverse
-**Purpose**: Synchronize across multiverse
-
-**Parameters**:
-- `data` (any, required): Data to synchronize
 
 ---
 

@@ -6,7 +6,6 @@ import { miadiApi } from '../api-client';
  * MCP tools for various system integrations:
  * - GitHub: Labels, hooks, narrative templates
  * - Flowise: Chatflow integration
- * - Multiverse: Cross-universe narrative
  * - Cache: System cache management
  */
 
@@ -138,32 +137,6 @@ export const integrationTools = {
         throw new Error('Chatflow ID and question are required');
       }
       return await miadiApi.executeFlowiseChatflow(chatflowId, question, sessionId);
-    } catch (error: any) {
-      throw error;
-    }
-  },
-
-  // ============================================================================
-  // Multiverse Integration
-  // ============================================================================
-
-  /**
-   * Get multiverse narrative state
-   */
-  getMultiverseState: async (): Promise<any> => {
-    try {
-      return await miadiApi.getMultiverseState();
-    } catch (error: any) {
-      throw error;
-    }
-  },
-
-  /**
-   * Synchronize across multiverse
-   */
-  syncMultiverse: async (data: any): Promise<any> => {
-    try {
-      return await miadiApi.syncMultiverse(data);
     } catch (error: any) {
       throw error;
     }

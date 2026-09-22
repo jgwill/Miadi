@@ -102,7 +102,7 @@ export const TOOL_CATEGORIES = {
   integration: [
     'miadi-get-labels', 'miadi-upsert-label', 'miadi-get-webhooks', 'miadi-configure-webhook',
     'miadi-get-narrative-templates', 'miadi-upsert-narrative-template',
-    'miadi-execute-flowise', 'miadi-get-multiverse-state', 'miadi-sync-multiverse',
+    'miadi-execute-flowise',
     'miadi-get-cache-stats', 'miadi-clear-cache'
   ],
   pde: [
