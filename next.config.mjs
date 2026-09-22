@@ -31,6 +31,17 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  async redirects() {
+    return [
+      // The engineer / ceremony / story readings of one event are perspectives,
+      // not universes; the page moved and the old URL keeps working (jgwill/Miadi#676).
+      {
+        source: '/docs/kids/three-universes',
+        destination: '/docs/kids/three-perspectives',
+        permanent: true,
+      },
+    ]
+  },
   transpilePackages: [
     '@miadi/inquiry-weave',
     '@miadi/episodic-memory-schema',

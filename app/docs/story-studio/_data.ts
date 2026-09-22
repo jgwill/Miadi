@@ -258,7 +258,7 @@ export const PHASES: Phase[] = [
   },
   {
     id: "Phase 5",
-    title: "The three universes",
+    title: "The three perspectives",
     state: "later",
     detail:
       "Engineer, Ceremony and Story as named validators that return evidence — deliberately last, so the vocabulary settles before a second one is layered on it.",

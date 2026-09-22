@@ -12,11 +12,11 @@ flowchart TD
   subgraph Surfaces["Access surfaces"]
     direction LR
     Term["Standard terminal<br/>(local CLI)"]
-    Nav["Hermes Navigator<br/>(multiverse UI)"]
+    Nav["Hermes Navigator<br/>(multi-domain UI)"]
     TG["Telegram bot<br/>(mobile / remote)"]
   end
   Agent{{"Miadi-Agent<br/>orchestrator · session handles"}}
-  subgraph Universes["Domains (project contexts)"]
+  subgraph Domains["Domains (project contexts)"]
     direction LR
     Repos[("GitHub repos")]
     Issues[("Issues · project boards")]
@@ -267,7 +267,7 @@ export default function MiadiAgentDocsPage() {
         </div>
 
         {/* System landscape */}
-        <Section id="system-landscape" eyebrow="System landscape" title="User · Surfaces · Agent · Universes">
+        <Section id="system-landscape" eyebrow="System landscape" title="User · Surfaces · Agent · Domains">
           <p className="text-base text-neutral-300 leading-relaxed mb-5">
             One picture before the architecture: the user reaches the Miadi-Agent through several access surfaces.
             The agent holds <em className="text-neutral-100">session handles</em> — the gold-weighted threads — and

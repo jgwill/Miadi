@@ -51,7 +51,7 @@ const sections: { heading: string; items: APIDoc[] }[] = [
       {
         title: "A2A Learning — Agent-to-Agent API",
         description:
-          "Focused spec for the A2A message-passing system. Covers core messaging (Phase 1 ✅), trace correlation, session handoff (Phase 2 🔄), and multiverse coordination (Phase 3 ⏳).",
+          "Focused spec for the A2A message-passing system. Covers core messaging (Phase 1 ✅), trace correlation, session handoff (Phase 2 🔄), and agent coordination (Phase 3 ⏳).",
         href: "/docs/apis/a2a-learning.yml",
         badge: "v0.2.0 · 12 ops",
         badgeColor: "bg-cyan-100 text-cyan-800 dark:bg-cyan-900 dark:text-cyan-200",
@@ -74,7 +74,7 @@ const sections: { heading: string; items: APIDoc[] }[] = [
       {
         title: "Narrative Bridge API",
         description:
-          "Detailed guide for the webhook→narrative-beat pipeline and three-universe event analysis.",
+          "Detailed guide for the webhook→narrative-beat pipeline and three-perspective event analysis.",
         href: "/docs/apis/NARRATIVE_BRIDGE_API.md",
         external: true,
       },

@@ -367,7 +367,7 @@ export default function KidsGarden() {
           ))}
         </Tabs>
 
-        {/* FEATURED: Three Universes Pathway */}
+        {/* FEATURED: Three Perspectives Pathway */}
         <div className="bg-gradient-to-r from-cyan-100 via-purple-100 to-pink-100 rounded-2xl p-8 shadow-xl mb-8 border-4 border-cyan-300">
           <div className="flex flex-col lg:flex-row items-center gap-8">
             <div className="flex-1">
@@ -381,13 +381,13 @@ export default function KidsGarden() {
                 </div>
               </div>
               <h2 className="text-3xl font-bold bg-gradient-to-r from-cyan-700 via-purple-700 to-pink-700 bg-clip-text text-transparent mb-4">
-                🌟 The Three Universes Journey! 🌟
+                🌟 The Three Perspectives Journey! 🌟
               </h2>
               <p className="text-lg text-gray-800 mb-4 font-semibold">
                 Did you know? The same code can mean THREE different things! 
               </p>
               <p className="text-lg text-gray-700 mb-6 leading-relaxed">
-                Discover how <strong>Mia (🔧 Engineer)</strong>, <strong>Ava8 (🟣 Ceremony)</strong>, and <strong>Miette (🌸 Story)</strong> each see your code differently. Follow an interactive 4-step journey from discovering three perspectives to becoming a Three Universe Master! This is where the REAL magic happens! ✨
+                Discover how <strong>Mia (🔧 Engineer)</strong>, <strong>Ava8 (🟣 Ceremony)</strong>, and <strong>Miette (🌸 Story)</strong> each see your code differently. Follow an interactive 4-step journey from discovering three perspectives to becoming a Three Perspective Master! This is where the REAL magic happens! ✨
               </p>
               <div className="flex flex-wrap gap-3 mb-6">
                 <span className="bg-cyan-100 text-cyan-800 px-3 py-1 rounded-full text-sm font-medium">🔧 Engineering Vision</span>
@@ -395,14 +395,14 @@ export default function KidsGarden() {
                 <span className="bg-pink-100 text-pink-800 px-3 py-1 rounded-full text-sm font-medium">🌸 Story Meaning</span>
                 <span className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">✨ Complete Understanding</span>
               </div>
-              <Link href="/docs/kids/three-universes">
+              <Link href="/docs/kids/three-perspectives">
                 <motion.button
                   className="bg-gradient-to-r from-cyan-600 via-purple-600 to-pink-600 hover:from-cyan-700 hover:via-purple-700 hover:to-pink-700 text-white font-bold py-4 px-8 rounded-xl shadow-lg flex items-center gap-3 transition-all duration-300"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                 >
                   <Sparkles className="h-6 w-6" />
-                  Start Your Three Universe Adventure! 🚀
+                  Start Your Three Perspective Adventure! 🚀
                   <ChevronRight className="h-5 w-5" />
                 </motion.button>
               </Link>
@@ -410,7 +410,7 @@ export default function KidsGarden() {
             
             <div className="flex-1 lg:flex-initial">
               <div className="relative">
-                {/* Three Universes visualization */}
+                {/* Three Perspectives visualization */}
                 <div className="bg-white p-6 rounded-2xl shadow-lg border border-gray-300">
                   <div className="text-center mb-4">
                     <h3 className="text-xl font-bold text-gray-800">Meet the Three!</h3>

@@ -97,7 +97,7 @@ export default function CrossAttentionNarrative() {
     { title: "The Memory Bank", icon: "🧠" },
     { title: "The λ Schedule", icon: "📊" },
     { title: "Cross-Attention in Action", icon: "⚡" },
-    { title: "Three Universes See It", icon: "🌍" },
+    { title: "Three Perspectives See It", icon: "🌍" },
   ]
 
   const currentLambda = lambdaSteps[lambdaStep]
@@ -443,20 +443,20 @@ export default function CrossAttentionNarrative() {
           </motion.div>
         )}
 
-        {/* Section 3: Three Universes */}
+        {/* Section 3: Three Perspectives */}
         {activeSection === 3 && (
           <motion.div
-            key="three-universes"
+            key="three-perspectives"
             initial={{ opacity: 0, x: 30 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -30 }}
             className="max-w-4xl mx-auto"
           >
             <div className="bg-slate-800/60 rounded-2xl p-6 border border-slate-700 mb-6">
-              <h2 className="text-2xl font-bold text-green-300 mb-4">🌍 Three Universes See It Differently</h2>
+              <h2 className="text-2xl font-bold text-green-300 mb-4">🌍 Three Perspectives See It Differently</h2>
               <p className="text-slate-300 mb-4">
                 Every cross-attention result is interpreted through <strong>three lenses</strong>.
-                The same attention pattern means different things to each universe!
+                The same attention pattern means different things to each perspective!
               </p>
             </div>
 
@@ -470,7 +470,7 @@ export default function CrossAttentionNarrative() {
               >
                 <div className="text-center mb-3">
                   <span className="text-3xl">🔧</span>
-                  <h3 className="text-lg font-bold text-cyan-300">Engineer Universe</h3>
+                  <h3 className="text-lg font-bold text-cyan-300">Engineer Perspective</h3>
                 </div>
                 <p className="text-sm text-slate-300 mb-3">
                   &quot;λ=0.65 means memory-primary mode. Raven&apos;s polishing attempt (Scene 2)
@@ -494,7 +494,7 @@ export default function CrossAttentionNarrative() {
               >
                 <div className="text-center mb-3">
                   <span className="text-3xl">🟣</span>
-                  <h3 className="text-lg font-bold text-purple-300">Ceremony Universe</h3>
+                  <h3 className="text-lg font-bold text-purple-300">Ceremony Perspective</h3>
                 </div>
                 <p className="text-sm text-slate-300 mb-3">
                   &quot;Raven and Linka&apos;s bond deepens across scenes. The margin note is a
@@ -518,7 +518,7 @@ export default function CrossAttentionNarrative() {
               >
                 <div className="text-center mb-3">
                   <span className="text-3xl">🌸</span>
-                  <h3 className="text-lg font-bold text-pink-300">Story Engine Universe</h3>
+                  <h3 className="text-lg font-bold text-pink-300">Story Engine Perspective</h3>
                 </div>
                 <p className="text-sm text-slate-300 mb-3">
                   &quot;Memory draws from 2 setup, 1 confrontation, 1 resolution scene.

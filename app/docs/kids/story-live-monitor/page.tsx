@@ -117,7 +117,7 @@ export default function LiveStoryMonitorPage() {
               />
             </div>
             <p className="text-lg md:text-xl text-cyan-300 drop-shadow-md mt-2">
-              📡 Watch Events Flow Through All Three Universes in REAL TIME!
+              📡 Watch Events Flow Through All Three Perspectives in REAL TIME!
             </p>
           </motion.div>
         </div>
@@ -180,7 +180,7 @@ export default function LiveStoryMonitorPage() {
             </div>
           </div>
 
-          {/* Three universe resonance indicators */}
+          {/* Three perspective resonance indicators */}
           <div className="grid md:grid-cols-3 gap-4">
             {[
               {
@@ -201,18 +201,18 @@ export default function LiveStoryMonitorPage() {
                 resonance: currentEvent.miette_resonance,
                 color: "from-pink-500 to-rose-500",
               },
-            ].map((universe) => (
+            ].map((perspective) => (
               <motion.div
-                key={universe.name}
-                className={`bg-gradient-to-br ${universe.color} rounded-lg p-4 text-white`}
+                key={perspective.name}
+                className={`bg-gradient-to-br ${perspective.color} rounded-lg p-4 text-white`}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
               >
                 <div className="flex items-center justify-between mb-2">
                   <div>
-                    <p className="font-bold">{universe.emoji} {universe.name}</p>
+                    <p className="font-bold">{perspective.emoji} {perspective.name}</p>
                   </div>
-                  <span className="text-2xl font-bold">{universe.resonance}%</span>
+                  <span className="text-2xl font-bold">{perspective.resonance}%</span>
                 </div>
 
                 {/* Resonance bar */}
@@ -220,17 +220,17 @@ export default function LiveStoryMonitorPage() {
                   <motion.div
                     className="h-full bg-white"
                     initial={{ width: 0 }}
-                    animate={{ width: `${universe.resonance}%` }}
+                    animate={{ width: `${perspective.resonance}%` }}
                     transition={{ duration: 0.8, ease: "easeOut" }}
                   />
                 </div>
 
                 <p className="text-xs text-white text-opacity-80 mt-2">
-                  {universe.resonance > 85
+                  {perspective.resonance > 85
                     ? "✨ Very Strong!"
-                    : universe.resonance > 70
+                    : perspective.resonance > 70
                       ? "👍 Good"
-                      : universe.resonance > 50
+                      : perspective.resonance > 50
                         ? "📊 Fair"
                         : "⚠️ Needs Work"}
                 </p>
@@ -326,7 +326,7 @@ export default function LiveStoryMonitorPage() {
             <div>
               <p className="text-green-200 font-bold mb-2">🔧 Resonance Score</p>
               <p className="text-green-100 text-sm">
-                Shows how strongly each universe agrees with this event. Higher = more agreement!
+                Shows how strongly each perspective agrees with this event. Higher = more agreement!
               </p>
             </div>
 

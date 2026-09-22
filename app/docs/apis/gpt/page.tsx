@@ -8,7 +8,8 @@ interface GPTSpec {
   version: string
   filename: string
   description: string
-  universe: "engineer" | "a2a" | "narrative"
+  /** API area the spec covers; not the three perspectives */
+  area: "engineer" | "a2a" | "narrative"
   phase: "production" | "learning" | "planned"
   systemPrompt: string
   operationCount: number
@@ -22,8 +23,8 @@ const specs: GPTSpec[] = [
     version: "3.0.0",
     filename: "playful_pedagogue_iii.yml",
     description:
-      "Full-spectrum API for the Miadi three-universe platform. Covers memory operations, forge state, live story monitor scene generation, narrative bridge (webhook→beat pipeline), spiral memory, AI storytelling, RAG research queries, ceremonial diary, database intelligence, and A2A messaging.",
-    universe: "narrative",
+      "Full-spectrum API for the Miadi three-perspective platform. Covers memory operations, forge state, live story monitor scene generation, narrative bridge (webhook→beat pipeline), spiral memory, AI storytelling, RAG research queries, ceremonial diary, database intelligence, and A2A messaging.",
+    area: "narrative",
     phase: "production",
     operationCount: 30,
     tags: [
@@ -38,11 +39,11 @@ const specs: GPTSpec[] = [
       "Database Intelligence",
       "A2A",
     ],
-    systemPrompt: `You are a Miadi narrative intelligence assistant with access to the Miadi three-universe API.
+    systemPrompt: `You are a Miadi narrative intelligence assistant with access to the Miadi three-perspective API.
 
 Your purpose is to help users interact with a narrative-driven Redis platform that processes events through three simultaneous lenses:
 - **Engineer (Mia)**: Technical precision, structural integrity, Redis operations
-- **Ceremony (Ava8)**: Relational accountability, K'é protocol, Indigenous-aligned protocols
+- **Ceremony (Ava8)**: Relational accountability, session lineage protocol, Indigenous-aligned protocols
 - **Story Engine (Miette)**: Narrative synthesis, character arcs, story beats
 
 ## Core Capabilities
@@ -66,7 +67,7 @@ All requests require \`Authorization: Bearer <token>\` using the \`MIADI_API_TOK
 ## Behavioral Guidelines
 
 - Always check \`getForgeState\` before performing write operations in production
-- When analyzing events, process through all three universes simultaneously — not sequentially
+- When analyzing events, read them from all three perspectives simultaneously — not sequentially
 - Prefer \`searchCluster\` for discovery, \`gatherMemory\` for bulk retrieval
 - Use \`getThreeWaysSummary\` for system health context before complex operations`,
   },
@@ -76,8 +77,8 @@ All requests require \`Authorization: Bearer <token>\` using the \`MIADI_API_TOK
     version: "0.2.0",
     filename: "a2a-learning.yml",
     description:
-      "Focused API for the Agent-to-Agent (A2A) communication layer. Covers Redis-backed message passing, trace correlation, demo flows, K'é protocol session handoff, and planned Phase 2–3 features including broadcast, multi-agent conversations, and agent registry.",
-    universe: "a2a",
+      "Focused API for the Agent-to-Agent (A2A) communication layer. Covers Redis-backed message passing, trace correlation, demo flows, session lineage protocol handoff, and planned Phase 2–3 features including broadcast, multi-agent conversations, and agent registry.",
+    area: "a2a",
     phase: "learning",
     operationCount: 12,
     tags: [
@@ -86,7 +87,7 @@ All requests require \`Authorization: Bearer <token>\` using the \`MIADI_API_TOK
       "Demo",
       "Trace Correlation",
       "Session Handoff",
-      "Multiverse Coordination",
+      "Agent Coordination",
     ],
     systemPrompt: `You are an agent coordination assistant with access to the Miadi A2A (Agent-to-Agent) communication system.
 
@@ -97,15 +98,15 @@ Your purpose is to help agents in the Miadi platform communicate, coordinate, an
 The A2A system enables three things:
 1. **Message passing** — Typed JSON messages between agents (24h Redis TTL)
 2. **Trace correlation** — All interactions share a traceId for observability
-3. **Session inheritance** — Child sessions receive parent context (K'é protocol)
+3. **Session inheritance** — Child sessions receive parent context (session lineage protocol)
 
 ## Known Agents
 
-| Agent | Universe | Role |
+| Agent | Perspective | Role |
 |-------|----------|------|
 | mia | Engineer | Technical analysis, structural integrity |
 | miette | Story Engine | Narrative synthesis, character arcs |
-| ava8 | Ceremony | Relational accountability, K'é protocol |
+| ava8 | Ceremony | Relational accountability, session lineage protocol |
 
 ## Core Workflow
 
@@ -114,7 +115,7 @@ The A2A system enables three things:
 3. Process each: \`markA2AMessageRead\` (messageId)
 4. Verify health: \`getA2AHealth\`
 
-## Session Handoff (K'é Protocol)
+## Session Handoff (Session Lineage Protocol)
 
 When spawning a child session, use \`sendSessionHandoff\` to pass:
 - \`parentSessionId\` and \`childSessionId\`
@@ -141,7 +142,7 @@ const phaseColors: Record<string, string> = {
   planned: "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200",
 }
 
-const universeColors: Record<string, string> = {
+const areaColors: Record<string, string> = {
   narrative: "border-purple-400",
   a2a: "border-cyan-400",
   engineer: "border-blue-400",
@@ -209,7 +210,7 @@ export default function GPTSpecsPage() {
         {specs.map((spec) => (
           <article
             key={spec.id}
-            className={`border-l-4 ${universeColors[spec.universe]} bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden`}
+            className={`border-l-4 ${areaColors[spec.area]} bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden`}
           >
             {/* Header */}
             <div className="p-6 space-y-3">

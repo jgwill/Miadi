@@ -5,15 +5,15 @@ import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
 import { ChevronRight, Zap, Heart, BookOpen, ArrowRight } from "lucide-react"
 
-export default function ThreeUniversesPage() {
+export default function ThreePerspectivesPage() {
   const [mounted, setMounted] = useState(false)
-  const [activeUniverse, setActiveUniverse] = useState<"engineer" | "ceremony" | "story" | null>(null)
+  const [activePerspective, setActivePerspective] = useState<"engineer" | "ceremony" | "story" | null>(null)
 
   useEffect(() => {
     setMounted(true)
   }, [])
 
-  const universes = [
+  const perspectives = [
     {
       id: "engineer",
       name: "Mia",
@@ -21,11 +21,11 @@ export default function ThreeUniversesPage() {
       color: "from-cyan-400 to-blue-500",
       bgColor: "bg-cyan-50",
       borderColor: "border-cyan-300",
-      title: "The Engineer World",
+      title: "The Engineer Perspective",
       subtitle: "Where problems become solutions!",
       icon: <Zap className="h-12 w-12" />,
       description: "Meet Mia! She's a brilliant engineer who loves solving problems.",
-      perspective: "How do we build this right?",
+      question: "How do we build this right?",
       sees: [
         "🏗️ Structures & systems",
         "⚙️ How things work together",
@@ -44,11 +44,11 @@ export default function ThreeUniversesPage() {
       color: "from-purple-400 to-pink-500",
       bgColor: "bg-purple-50",
       borderColor: "border-purple-300",
-      title: "The Ceremony World",
+      title: "The Ceremony Perspective",
       subtitle: "Where relationships are sacred!",
       icon: <Heart className="h-12 w-12" />,
       description: "Meet Ava8! She's a wise keeper of promises and relationships.",
-      perspective: "How do we do this together?",
+      question: "How do we do this together?",
       sees: [
         "👥 Relationships & connections",
         "🤝 Who's working with whom",
@@ -67,11 +67,11 @@ export default function ThreeUniversesPage() {
       color: "from-pink-400 to-rose-500",
       bgColor: "bg-pink-50",
       borderColor: "border-pink-300",
-      title: "The Story Engine World",
+      title: "The Story Engine Perspective",
       subtitle: "Where everything has meaning!",
       icon: <BookOpen className="h-12 w-12" />,
       description: "Meet Miette! She's a magical storyteller who sees meaning everywhere.",
-      perspective: "What does this MEAN?",
+      question: "What does this MEAN?",
       sees: [
         "📖 Stories & narratives",
         "🎬 How events unfold",
@@ -112,7 +112,7 @@ export default function ThreeUniversesPage() {
             transition={{ duration: 0.8 }}
           >
             <h1 className="text-4xl md:text-5xl font-bold text-white drop-shadow-lg">
-              ✨ The Three Universes ✨
+              ✨ The Three Perspectives ✨
             </h1>
             <p className="text-lg md:text-xl text-white drop-shadow-md mt-2">
               Meet Mia, Ava8, and Miette - Three Amazing Perspectives!
@@ -153,7 +153,7 @@ export default function ThreeUniversesPage() {
           </div>
         </motion.div>
 
-        {/* Meet the Three Universes */}
+        {/* Meet the Three Perspectives */}
         <div className="mb-12">
           <motion.h2
             className="text-4xl font-bold text-center text-gray-800 mb-12"
@@ -165,47 +165,47 @@ export default function ThreeUniversesPage() {
           </motion.h2>
 
           <div className="grid md:grid-cols-3 gap-8">
-            {universes.map((universe, idx) => (
+            {perspectives.map((perspective, idx) => (
               <motion.div
-                key={universe.id}
+                key={perspective.id}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.6 + idx * 0.2 }}
-                onClick={() => setActiveUniverse(activeUniverse === universe.id ? null : (universe.id as any))}
+                onClick={() => setActivePerspective(activePerspective === perspective.id ? null : (perspective.id as any))}
                 className="cursor-pointer"
               >
                 <motion.div
-                  className={`${universe.bgColor} rounded-3xl p-8 border-4 ${universe.borderColor} transition-all duration-300 h-full shadow-xl`}
+                  className={`${perspective.bgColor} rounded-3xl p-8 border-4 ${perspective.borderColor} transition-all duration-300 h-full shadow-xl`}
                   whileHover={{
                     y: -10,
                     boxShadow: "0 20px 40px rgba(0,0,0,0.15)",
                   }}
                 >
-                  {/* Universe header */}
+                  {/* Perspective header */}
                   <div className="text-center mb-6">
                     <motion.div
                       className="text-6xl mb-4"
-                      animate={activeUniverse === universe.id ? { scale: 1.2, rotate: 360 } : { scale: 1, rotate: 0 }}
+                      animate={activePerspective === perspective.id ? { scale: 1.2, rotate: 360 } : { scale: 1, rotate: 0 }}
                       transition={{ duration: 0.5 }}
                     >
-                      {universe.emoji}
+                      {perspective.emoji}
                     </motion.div>
-                    <h3 className={`text-3xl font-bold ${universe.color_dark} mb-2`}>{universe.name}</h3>
-                    <p className={`text-lg font-semibold ${universe.color_light} mb-4`}>{universe.title}</p>
-                    <p className="text-gray-700 text-sm font-medium">{universe.subtitle}</p>
+                    <h3 className={`text-3xl font-bold ${perspective.color_dark} mb-2`}>{perspective.name}</h3>
+                    <p className={`text-lg font-semibold ${perspective.color_light} mb-4`}>{perspective.title}</p>
+                    <p className="text-gray-700 text-sm font-medium">{perspective.subtitle}</p>
                   </div>
 
                   {/* Quick description */}
                   <div className="bg-white bg-opacity-80 rounded-xl p-4 mb-6">
-                    <p className="text-gray-800 font-medium text-center mb-3">{universe.description}</p>
-                    <div className={`text-center p-3 rounded-lg bg-gradient-to-r ${universe.color} text-white font-bold`}>
-                      {universe.perspective}
+                    <p className="text-gray-800 font-medium text-center mb-3">{perspective.description}</p>
+                    <div className={`text-center p-3 rounded-lg bg-gradient-to-r ${perspective.color} text-white font-bold`}>
+                      {perspective.question}
                     </div>
                   </div>
 
                   {/* Expandable content */}
                   <AnimatePresence>
-                    {activeUniverse === universe.id && (
+                    {activePerspective === perspective.id && (
                       <motion.div
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: "auto" }}
@@ -213,9 +213,9 @@ export default function ThreeUniversesPage() {
                         className="space-y-4"
                       >
                         <div className="border-t-2 border-gray-300 pt-4">
-                          <h4 className={`font-bold ${universe.color_dark} mb-3 text-lg`}>What {universe.name} Sees:</h4>
+                          <h4 className={`font-bold ${perspective.color_dark} mb-3 text-lg`}>What {perspective.name} Sees:</h4>
                           <ul className="space-y-2">
-                            {universe.sees.map((item, i) => (
+                            {perspective.sees.map((item, i) => (
                               <motion.li
                                 key={i}
                                 initial={{ opacity: 0, x: -10 }}
@@ -231,7 +231,7 @@ export default function ThreeUniversesPage() {
                         </div>
 
                         <div className="bg-white bg-opacity-60 rounded-lg p-4 border-2 border-gray-300">
-                          <p className="text-gray-800 font-semibold text-center">{universe.activity}</p>
+                          <p className="text-gray-800 font-semibold text-center">{perspective.activity}</p>
                         </div>
                       </motion.div>
                     )}
@@ -240,7 +240,7 @@ export default function ThreeUniversesPage() {
                   {/* Click hint */}
                   <div className="text-center mt-4">
                     <p className="text-xs text-gray-600 font-medium">
-                      {activeUniverse === universe.id ? "✨ Click to close" : "Click to learn more!"}
+                      {activePerspective === perspective.id ? "✨ Click to close" : "Click to learn more!"}
                     </p>
                   </div>
                 </motion.div>

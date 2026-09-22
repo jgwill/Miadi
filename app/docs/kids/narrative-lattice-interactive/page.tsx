@@ -121,7 +121,7 @@ export default function NarrativeLatticeInteractivePage() {
                 delay: 0.8,
               }}
             >
-              ✨ THREE UNIVERSE MASTER! ✨
+              ✨ THREE PERSPECTIVE MASTER! ✨
             </motion.h2>
           </motion.div>
         </motion.div>
@@ -143,7 +143,7 @@ export default function NarrativeLatticeInteractivePage() {
               transition={{ delay: 0.8 }}
             >
               <p className="text-5xl mb-3">✨</p>
-              <h3 className="text-xl font-bold mb-3">Step 1: Learned the Three Universes</h3>
+              <h3 className="text-xl font-bold mb-3">Step 1: Learned the Three Perspectives</h3>
               <p>You met Mia (🔧), Ava8 (🟣), and Miette (🌸) and understood how they see code differently!</p>
             </motion.div>
 
@@ -166,7 +166,7 @@ export default function NarrativeLatticeInteractivePage() {
             >
               <p className="text-5xl mb-3">📡</p>
               <h3 className="text-xl font-bold mb-3">Step 3: Watched the Live Monitor</h3>
-              <p>You observed real-time events flowing through all three universes and saw resonance in action!</p>
+              <p>You observed real-time events flowing through all three perspectives and saw resonance in action!</p>
             </motion.div>
 
             <motion.div
@@ -265,7 +265,7 @@ Each ╳ = Echo (Connection!)
 
           <p className="text-gray-300 text-center text-lg">
             The Narrative Lattice shows how all events connect across all three perspectives. Each echo is a moment where the
-            universes understand and strengthen each other.
+            perspectives understand and strengthen each other.
           </p>
         </motion.div>
 
@@ -315,7 +315,7 @@ Each ╳ = Echo (Connection!)
               <p className="text-3xl mb-3">🤖</p>
               <h3 className="text-xl font-bold text-blue-200 mb-2">Agent Workflows</h3>
               <p className="text-blue-100">
-                Meet robot helpers that use three-universe thinking! They have personalities and can see situations like you do
+                Meet robot helpers that use three-perspective thinking! They have personalities and can see situations like you do
                 now.
               </p>
             </div>
@@ -340,7 +340,7 @@ Each ╳ = Echo (Connection!)
               <p className="text-3xl mb-3">🌈</p>
               <h3 className="text-xl font-bold text-amber-200 mb-2">All of Tushell Land</h3>
               <p className="text-amber-100">
-                Explore every magical corner of Tushell with your new three-universe vision! Everything is more magical now.
+                Explore every magical corner of Tushell with your new three-perspective vision! Everything is more magical now.
               </p>
             </div>
           </div>
