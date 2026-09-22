@@ -18,14 +18,14 @@ A real-time ceremonial interface that transforms development work into living st
 ┌─────────────────────────────────────────────────────────────────────┐
 │                     LIVE STORY MONITOR                               │
 │  ┌─────────────────────────────────────────────────────────────┐    │
-│  │  HEADER: Perspective Navigation Tabs + Status + Specs Button    │ │
+│  │  HEADER: Perspective Navigation Tabs + Status + Specs Button │    │
 │  │  [ENGINEER] [CEREMONY] [WEAVER]           ● System Online    │    │
 │  └─────────────────────────────────────────────────────────────┘    │
 │  ┌─────────────┐  ┌───────────────────────────────────────────┐    │
 │  │             │  │                                            │    │
 │  │  CONTEXT    │  │           NARRATIVE MIRROR                 │    │
 │  │  STREAM     │  │                                            │    │
-│  │             │  │  [Perspective Badge] [Archetype]   [Actions]  │ │
+│  │             │  │  [Perspective Badge] [Archetype] [Actions] │    │
 │  │  - GitHub   │  │  Scene Title                               │    │
 │  │  - Langfuse │  │                                            │    │
 │  │  - Reflect  │  │  "You stand before the lattice of code..." │    │
