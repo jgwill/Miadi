@@ -168,7 +168,7 @@ By the end of Phase 3, William can:
   Environment Sources
   ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐
   │  HERMES_ │ │  tmux    │ │  git     │ │  path    │
-  │  UNIVERSE│ │  panes   │ │  remotes │ │  prefix  │
+  │  DOMAIN  │ │  panes   │ │  remotes │ │  prefix  │
   │  env var │ │  names   │ │  URLs    │ │  match   │
   └────┬─────┘ └────┬─────┘ └────┬─────┘ └────┬─────┘
        └─────────────┴─────────────┴─────────────┘

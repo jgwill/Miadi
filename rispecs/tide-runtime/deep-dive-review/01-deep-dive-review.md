@@ -2,22 +2,22 @@
 
 ## Executive Recommendation
 
-The multiverse context spec should become the operational context layer that binds terminals, windows, branches, sessions, and approval-gated actions across multiple repositories. It should not replace the existing Miadi Context Layer, which currently composes AvaLangStack narrative and PDE state. The clean evolution is to make `UniverseContextState` a thin Miadi extension alongside `MiadiContextState`, with a strict distinction between:
+The multi-domain context spec should become the operational context layer that binds terminals, windows, branches, sessions, and approval-gated actions across multiple repositories. It should not replace the existing Miadi Context Layer, which currently composes AvaLangStack narrative and PDE state. The clean evolution is to make `DomainContextState` a thin Miadi extension alongside `MiadiContextState`, with a strict distinction between:
 
-- **Operational universe**: a real workspace/repo/project environment with terminals, branches, windows, sessions, and action proposals.
-- **Interpretive universe**: the existing Engineer/Ceremony/Story three-universe lens used by Miadi-Code and narrative processing.
+- **Domain**: a real workspace/repo/project environment with terminals, branches, windows, sessions, and action proposals.
+- **Perspective**: the existing Engineer/Ceremony/Story three-perspective lens used by Miadi-Code and narrative processing.
 
-The first proof slice should be R1+R4: continuously detect terminal universe membership and focus the terminal/window group for a named universe. That slice proves the context engine is useful before adding command execution, Telegram, or broad runtime delegation.
+The first proof slice should be R1+R4: continuously detect terminal domain membership and focus the terminal/window group for a named domain. That slice proves the context engine is useful before adding command execution, Telegram, or broad runtime delegation.
 
 ## Current Grounding
 
-### Multiverse Context Spec
+### Multi-Domain Context Spec
 
-`.mia/multiverse-context-spec.md` is a useful draft, but it is still mostly a vision document. It defines the pain clearly: 3 active universes, a 4th planned universe, about 120 terminals, and 50-60 windows. It also names the minimum useful primitive: universe-scoped terminal focus. What it lacks is a typed state contract, detection confidence model, concrete action proposal schema, mode semantics, and a proof path.
+`.mia/multiverse-context-spec.md` is a useful draft, but it is still mostly a vision document. It defines the pain clearly: 3 active domains, a 4th planned domain, about 120 terminals, and 50-60 windows. It also names the minimum useful primitive: domain-scoped terminal focus. What it lacks is a typed state contract, detection confidence model, concrete action proposal schema, mode semantics, and a proof path.
 
 ### Context Layer Spec
 
-`rispecs/context-layer.spec.md` already defines `MiadiContextState` as a composition of AvaLangStack exports plus thin Miadi fields. It is explicitly a consumption spec, not greenfield design. This creates a strong constraint: the multiverse context work should add an operational state extension rather than pretending the Context Layer is empty.
+`rispecs/context-layer.spec.md` already defines `MiadiContextState` as a composition of AvaLangStack exports plus thin Miadi fields. It is explicitly a consumption spec, not greenfield design. This creates a strong constraint: the multi-domain context work should add an operational state extension rather than pretending the Context Layer is empty.
 
 ### A2A / IA2A Grounding
 
@@ -38,15 +38,15 @@ That means "real adapter flow" should be framed as "promote the existing IA2A al
 
 ### Wiki Grounding
 
-The `/workspace/wikis/Miadi` pages are intentionally compact and explanatory. The wiki distinguishes provenance, spec, wiki, and retrieval layers. QMD found the wiki promotion lifecycle and A2A/session-inheritance specs, but not `UniverseContextState`, Telegram walking resume, or IA2A adapter documentation. Wiki updates should therefore be concise concept pages after spec stabilization, not copies of the spec.
+The `/workspace/wikis/Miadi` pages are intentionally compact and explanatory. The wiki distinguishes provenance, spec, wiki, and retrieval layers. QMD found the wiki promotion lifecycle and A2A/session-inheritance specs, but not `DomainContextState`, Telegram walking resume, or IA2A adapter documentation. Wiki updates should therefore be concise concept pages after spec stabilization, not copies of the spec.
 
 ## Key Inconsistencies and Upgrade Recommendations
 
-### 1. "Universe" is overloaded
+### 1. One word carried two concepts
 
-Existing Miadi-Code and context-layer material uses "universe" for Engineer/Ceremony/Story. The multiverse spec uses "universe" for repo/project/workspace environments. This will confuse schemas, logs, UI labels, and search.
+When this review was written, Miadi-Code and context-layer material used "universe" for the Engineer/Ceremony/Story readings, and the multi-domain draft used the same word for repo/project/workspace environments. That confuses schemas, logs, UI labels, and search.
 
-Recommendation: keep the user-facing term "universe" in the multiverse spec, but define it as `OperationalUniverse`. In schemas, use `UniverseContextState` for the operational layer and keep `ThreeUniverseState` for interpretive analysis.
+Resolved 2026-09-22 (jgwill/Miadi#676): the operational sense is a **domain** (`OperationalDomain`, `DomainContextState`), and the Engineer/Ceremony/Story readings are **perspectives** (`ThreePerspectiveState`).
 
 ### 2. Observer mode permits focus but claims read-only
 
@@ -85,7 +85,7 @@ The current "Suggested Next Steps" already says R1+R4 first. Make it normative:
 - No command sending.
 - No runtime execution.
 - No browser observer unless already available.
-- Prove terminal inventory, universe grouping, and focus.
+- Prove terminal inventory, domain grouping, and focus.
 
 ### 6. A2A specs need to reconcile A2A and IA2A
 
@@ -114,11 +114,11 @@ The Miadi-Agent spec says it must keep parity with Miadi-Code, but the parity ba
 
 Recommendation: add a parity matrix with columns for Miadi-Code command/API, runtime API, logs/traces, ownership boundary, and proof status. Use `04-miadi-code-parity-matrix.md` as the starter.
 
-### 9. STC hierarchy should become multi-universe tension mapping
+### 9. STC hierarchy should become multi-domain tension mapping
 
-`rispecs/miadi-code/stc/SPEC.md` is currently chart hierarchy oriented. The multiverse spec needs a higher-level model that links desired outcomes across repos, branches, terminal sessions, and agent sessions.
+`rispecs/miadi-code/stc/SPEC.md` is currently chart hierarchy oriented. The multi-domain spec needs a higher-level model that links desired outcomes across repos, branches, terminal sessions, and agent sessions.
 
-Recommendation: add `MultiUniverseTensionMap` as a graph whose nodes can be operational universes, repos, branches, sessions, charts, and desired outcomes. Edges should include `learns_from`, `blocks`, `parity_with`, `continues`, `delegates_to`, and `depends_on`.
+Recommendation: add `MultiDomainTensionMap` as a graph whose nodes can be domains, repos, branches, sessions, charts, and desired outcomes. Edges should include `learns_from`, `blocks`, `parity_with`, `continues`, `delegates_to`, and `depends_on`.
 
 ## Hallucination and Overclaim Register
 
@@ -134,10 +134,10 @@ Recommendation: add `MultiUniverseTensionMap` as a graph whose nodes can be oper
 
 ## Highest-Value Upgrade Path
 
-1. Normalize terminology: operational universe vs interpretive universe.
-2. Add `UniverseContextState` and `ApprovalProposal` schemas.
+1. Normalize terminology: domain vs perspective.
+2. Add `DomainContextState` and `ApprovalProposal` schemas.
 3. Make R1+R4 the first proof slice with acceptance criteria.
 4. Promote IA2A alpha as the real adapter proof for A2A runtime flow.
 5. Add parity matrix to Miadi-Agent spec.
-6. Add `MultiUniverseTensionMap` to STC spec.
+6. Add `MultiDomainTensionMap` to STC spec.
 7. Add wiki pages only after the spec language is stable enough to explain compactly.

@@ -49,5 +49,5 @@ sources:
     field: hci / software-architecture
     title: "WezTerm — workspaces and session management"
     url: https://wezterm.com/
-    supports: workspace/session substrate for universe reconstruction
+    supports: workspace/session substrate for domain reconstruction
     verified: false

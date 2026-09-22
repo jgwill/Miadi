@@ -15,16 +15,16 @@
 
 ## Core Creative Intent
 
-tide-runtime already makes the multiverse *legible* (domain detection, context
+tide-runtime already makes its domains *legible* (domain detection, context
 engine, focus tracking, mode/safety, threat model). The next wave makes it
 *interactive and observant*: tide-runtime should be able to **read live terminal
 pane content**, **act in an isolated execution pane under approval**, and
 **stay inside a token budget** — the proven primitives of TmuxAI — while keeping
-tide-runtime's distinct universe/multiverse scope and feeding observations to
+tide-runtime's distinct domain/multi-domain scope and feeding observations to
 **miadi-agent**.
 
 The intent is not to clone TmuxAI. It is to adopt its *harness pattern* under
-tide-runtime's universe contract and hand the result to miadi-agent as a safe,
+tide-runtime's domain contract and hand the result to miadi-agent as a safe,
 inspectable terminal-sensing input.
 
 ---
@@ -46,7 +46,7 @@ inspectable terminal-sensing input.
 ### R — Reverse-engineer Current Reality
 
 **tide-runtime today:**
-- Detects domains/universes, builds context, tracks tmux focus.
+- Detects domains, builds context, tracks tmux focus.
 - Has a mode state machine (observer ↔ controller) and an approval lifecycle.
 - Has a threat model and safety boundary.
 - Does **not** read live pane *content*, does **not** execute in an isolated
@@ -72,29 +72,29 @@ inspectable terminal-sensing input.
 
 ### I — Intent-extract — what we want to CREATE
 
-1. **Live observation** — tide-runtime reads visible content of a universe's
+1. **Live observation** — tide-runtime reads visible content of a domain's
    panes, not just window/pane metadata.
-2. **Isolated, approval-gated action** — a dedicated exec pane per universe,
+2. **Isolated, approval-gated action** — a dedicated exec pane per domain,
    never the user's working panes, gated by the existing approval lifecycle
    (`07-mode-and-safety`).
 3. **Budgeted context** — a squash/compaction step so always-on observation
    does not blow the model context or cost.
-4. **Injectable knowledge** — universe-scoped knowledge bases and skills loaded
+4. **Injectable knowledge** — domain-scoped knowledge bases and skills loaded
    into context (reusing the repo's existing skill system where possible).
 5. **Completion-aware execution** — prepare-mode-style command completion/exit
    detection instead of arbitrary waits.
-6. **Multiverse scaling** — many windows across ≥3 universes, not TmuxAI's
+6. **Multi-domain scaling** — many windows across ≥3 domains, not TmuxAI's
    single window.
 7. **miadi-agent handoff** — observations + approved-action results surface to
    miadi-agent as typed anchors, not as a second agent loop.
 
 ### S — Specify
 
-#### S1 — Pane role model (universe-scoped)
+#### S1 — Pane role model (domain-scoped)
 
-Per active universe window:
+Per active domain window:
 ```
-universe/<id>/
+domain/<id>/
   chat-pane      (optional; tide chat surface — may be the TUI, not a tmux pane)
   exec-pane      (tide-owned, isolated; created if absent; never a user pane)
   read-panes[]   (all other panes in scope — content captured read-only)
@@ -120,19 +120,19 @@ capture(read-panes + focused window)            # content, not just titles
 
 - Optional shell-prompt instrumentation (bash/zsh/fish) to mark command
   start/end + exit code, replacing fixed wait intervals.
-- MUST be opt-in per universe and reversible (restore original prompt).
+- MUST be opt-in per domain and reversible (restore original prompt).
 - Reconciles with `12-tmux-focus-tracking` (focus events feed capture scoping).
 
 #### S4 — Context budget + squashing
 
-- Track per-universe context size; expose a `tide info`-style utilization read.
+- Track per-domain context size; expose a `tide info`-style utilization read.
 - Auto-squash at a configurable threshold (default 80%); manual squash command.
 - Squash summaries are chronicle artifacts (preserve `trace_id`); they are
   derived read-models, not authority (consistent with miadi-agent guardrails).
 
 #### S5 — Knowledge + skills injection
 
-- Universe-scoped knowledge packs and skills loaded into observe context.
+- Domain-scoped knowledge packs and skills loaded into observe context.
 - Prefer reuse of the repo skill system + `foundations/` packets over a new KB
   store; map TmuxAI `SKILL.md` frontmatter (name, description,
   `disable-model-invocation`) onto the existing skill contract
@@ -141,7 +141,7 @@ capture(read-panes + focused window)            # content, not just titles
 #### S6 — miadi-agent handoff contract
 
 - tide-runtime emits typed anchors: `observation`, `proposal`, `exec-result`,
-  `squash-summary`, each carrying `universe_id`, `trace_id`, timestamp, and
+  `squash-summary`, each carrying `domain_id`, `trace_id`, timestamp, and
   source pane refs.
 - miadi-agent consumes these as inputs (per `#250` launch/orchestration
   contracts); tide-runtime does NOT run its own delegated coding loop.
@@ -161,7 +161,7 @@ capture(read-panes + focused window)            # content, not just titles
 
 | Desired | Current | Resolution |
 |---|---|---|
-| tide-runtime reads live pane content safely | only metadata/focus today | adopt TmuxAI capture model under universe scope (S1–S2) |
+| tide-runtime reads live pane content safely | only metadata/focus today | adopt TmuxAI capture model under domain scope (S1–S2) |
 | Action without touching user panes | no exec pane concept | tide-owned isolated exec pane + approval (S1, `07`) |
 | Always-on without cost blow-up | no budget mechanism | squash/compaction (S4) |
 | One brain, not two agents | risk of a second agent loop | typed handoff to miadi-agent (S6) |
@@ -186,11 +186,11 @@ capture(read-panes + focused window)            # content, not just titles
 
 ## Acceptance Criteria
 
-- tide-runtime can capture live content of read-panes for a focused universe.
+- tide-runtime can capture live content of read-panes for a focused domain.
 - A tide-owned exec pane runs an approved command and re-captures output, with a
   full audit-trail entry (reusing `07-mode-and-safety`).
 - A context-budget read and an auto/manual squash exist and are chronicle-safe.
-- At least one universe-scoped knowledge/skill pack loads into observe context.
+- At least one domain-scoped knowledge/skill pack loads into observe context.
 - tide-runtime emits typed `observation`/`exec-result` anchors consumable by
   miadi-agent; tide-runtime runs no independent delegated coding loop.
 - Multi-window scope is explicit (not limited to a single tmux window).
@@ -200,7 +200,7 @@ capture(read-panes + focused window)            # content, not just titles
 ## Effect on miadi-agent
 
 - miadi-agent gains a real terminal-sensing input: it can reason over what is
-  actually on the user's screens per universe, and over approved action results.
+  actually on the user's screens per domain, and over approved action results.
 - The launch/orchestration contracts (`#250`) get a concrete upstream producer
   (tide-runtime anchors), sharpening the responsibility split (tide-runtime =
   sensing + safe local action; miadi-agent = delegation, traceability, product).

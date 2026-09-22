@@ -62,7 +62,7 @@ Task requests should include:
 - `intent`
 - `instructions`
 - `workdir`
-- `universeId`
+- `domainId`
 - `continuity`
 - `constraints`
 - `expectedResult`

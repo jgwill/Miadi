@@ -9,9 +9,9 @@ Add after `## 2. Goal`:
 ```markdown
 ## 2.1 Terminology
 
-This spec uses **universe** in the operational sense: a named development environment such as a repository, workspace, project family, or platform instance with its own terminals, branches, windows, sessions, and desired outcomes.
+This spec uses **domain** in the operational sense: a named development environment such as a repository, workspace, project family, or platform instance with its own terminals, branches, windows, sessions, and desired outcomes.
 
-This is distinct from Miadi's existing **three-universe** interpretive model:
+This is distinct from Miadi's existing **three-perspective** interpretive model:
 
 - Engineer
 - Ceremony
@@ -19,9 +19,9 @@ This is distinct from Miadi's existing **three-universe** interpretive model:
 
 When both meanings appear together, this spec uses:
 
-- `OperationalUniverse` for repo/workspace/project environments
-- `ThreeUniverseState` for Engineer/Ceremony/Story analysis
-- `UniverseContextState` for the observable operational state described here
+- `OperationalDomain` for repo/workspace/project environments
+- `ThreePerspectiveState` for Engineer/Ceremony/Story analysis
+- `DomainContextState` for the observable operational state described here
 ```
 
 ## Creative Advancement Scenarios
@@ -33,27 +33,27 @@ Add after `## 4. Core Requirements`:
 
 ### Scenario A: Observer Mode Context Surfacing
 
-**Desired Outcome**: William can ask "what is alive in the aureon universe?" and receive a current, grouped view of terminals, branches, active agents, recent commands, and open work without manually walking through windows.
+**Desired Outcome**: William can ask "what is alive in the aureon domain?" and receive a current, grouped view of terminals, branches, active agents, recent commands, and open work without manually walking through windows.
 
 **Current Reality**: The context exists in terminal panes and editor/browser windows, but it is not addressable as one state object.
 
 **Natural Progression**:
 1. The daemon observes terminals and windows continuously.
-2. Each terminal receives a best-effort `universeId` with confidence and detection signals.
-3. The side agent reads `UniverseContextState` and summarizes the named universe.
+2. Each terminal receives a best-effort `domainId` with confidence and detection signals.
+3. The side agent reads `DomainContextState` and summarizes the named domain.
 4. The human acts manually from the surfaced context.
 
 **Resolution**: Observer mode becomes useful before command execution exists.
 
-### Scenario B: Universe Focus as the First Proof Slice
+### Scenario B: Domain Focus as the First Proof Slice
 
-**Desired Outcome**: William can say "focus aureon" and the system activates the terminals/windows belonging to that named universe.
+**Desired Outcome**: William can say "focus aureon" and the system activates the terminals/windows belonging to that named domain.
 
-**Current Reality**: Universe membership is manually inferred from paths, branches, panes, and window names.
+**Current Reality**: Domain membership is manually inferred from paths, branches, panes, and window names.
 
 **Natural Progression**:
-1. R1 computes universe membership from cwd, git remote, env vars, tmux/window names, and configured aliases.
-2. R4 exposes `focusUniverse(universeId)` as a local UI focus action.
+1. R1 computes domain membership from cwd, git remote, env vars, tmux/window names, and configured aliases.
+2. R4 exposes `focusDomain(domainId)` as a local UI focus action.
 3. Ambiguous terminals are excluded unless explicitly selected.
 4. No shell command is sent in this slice.
 
@@ -67,7 +67,7 @@ Add after `## 4. Core Requirements`:
 
 **Natural Progression**:
 1. The remote front-end sends `/resume <session-name>` to the same session store used by desktop.
-2. The context engine attaches the latest `UniverseContextState` snapshot and pending proposals.
+2. The context engine attaches the latest `DomainContextState` snapshot and pending proposals.
 3. The agent drafts focus/spawn/send proposals without executing them unless active-controller approval is available.
 4. On return to the desk, the desktop approval UI shows prepared actions.
 
@@ -81,7 +81,7 @@ Add after `## 4. Core Requirements`:
 
 **Natural Progression**:
 1. The agent emits an `ApprovalProposal`.
-2. The UI shows target universe, terminals, command/prompt, risk class, and expiry.
+2. The UI shows target domain, terminals, command/prompt, risk class, and expiry.
 3. William approves, edits, rejects, or postpones.
 4. Approved actions execute and emit trace events.
 
@@ -95,17 +95,17 @@ Replace the current suggested next step about R1+R4 with:
 ```markdown
 ## 7.1 First Proof Slice: R1 + R4
 
-The first implementation proof is **universe detection plus universe focus**.
+The first implementation proof is **domain detection plus domain focus**.
 
 ### Scope
 
 Included:
 
 - terminal inventory
-- universe detection from cwd, git remote, env vars, tmux/session/window title
+- domain detection from cwd, git remote, env vars, tmux/session/window title
 - confidence and ambiguity reporting
-- grouping terminals by `universeId`
-- `focusUniverse(universeId)` for local terminal/window focus
+- grouping terminals by `domainId`
+- `focusDomain(domainId)` for local terminal/window focus
 - read-only desktop query surface
 
 Excluded:
@@ -119,10 +119,10 @@ Excluded:
 ### Acceptance Criteria
 
 - The daemon lists all visible terminals with stable terminal IDs.
-- At least three configured universes are detected from real terminal state.
-- Each terminal includes `universeId`, `confidence`, and `signals`.
+- At least three configured domains are detected from real terminal state.
+- Each terminal includes `domainId`, `confidence`, and `signals`.
 - Ambiguous terminals remain visible but are not auto-focused by default.
-- A named universe can be focused without sending shell input.
+- A named domain can be focused without sending shell input.
 - Mode switching between observer and active-controller does not discard context state.
 - The proof emits trace logs for `context.detect`, `context.focus.requested`, and `context.focus.completed`.
 ```
@@ -132,7 +132,7 @@ Excluded:
 Add under architecture or create a new `## 5.1 State Contract`:
 
 ```typescript
-type OperationalUniverseStatus =
+type OperationalDomainStatus =
   | "active"
   | "idle"
   | "ambiguous"
@@ -144,13 +144,13 @@ type DetectionState =
   | "ambiguous"
   | "unknown";
 
-interface UniverseContextState {
-  schemaVersion: "universe-context-state.v1";
+interface DomainContextState {
+  schemaVersion: "domain-context-state.v1";
   snapshotId: string;
   capturedAt: string;
   hostId: string;
-  activeUniverseId?: string;
-  universes: OperationalUniverse[];
+  activeDomainId?: string;
+  domains: OperationalDomain[];
   terminals: TerminalContext[];
   windows: WindowContext[];
   branches: BranchContext[];
@@ -159,19 +159,19 @@ interface UniverseContextState {
   sourceRefs: SourceRef[];
 }
 
-interface OperationalUniverse {
+interface OperationalDomain {
   id: string;
   displayName: string;
   rootPaths: string[];
   repoRemotes: string[];
-  status: OperationalUniverseStatus;
+  status: OperationalDomainStatus;
   desiredOutcomeRefs: string[];
-  relatedUniverseIds: string[];
+  relatedDomainIds: string[];
 }
 
 interface TerminalContext {
   id: string;
-  universeId?: string;
+  domainId?: string;
   detectionState: DetectionState;
   confidence: number;
   signals: DetectionSignal[];
@@ -189,7 +189,7 @@ interface WindowContext {
   id: string;
   kind: "terminal" | "editor" | "browser" | "other";
   title?: string;
-  universeId?: string;
+  domainId?: string;
   terminalIds?: string[];
   activeFileRefs?: SourceRef[];
 }
@@ -200,13 +200,13 @@ interface BranchContext {
   branch: string;
   headSha?: string;
   dirty?: boolean;
-  universeId?: string;
+  domainId?: string;
 }
 
 interface AgentSessionContext {
   sessionId: string;
   runtime: "claude-code" | "codex" | "miadi-agent" | "hermes-agent" | "other";
-  universeId?: string;
+  domainId?: string;
   terminalId?: string;
   status: "running" | "paused" | "completed" | "unknown";
   continuationRef?: SourceRef;
@@ -255,11 +255,11 @@ interface ApprovalProposal {
   expiresAt?: string;
   modeRequired: "active-controller";
   actionType:
-    | "focus_universe"
+    | "focus_domain"
     | "send_terminal_input"
     | "spawn_terminal"
     | "delegate_runtime_task";
-  universeId?: string;
+  domainId?: string;
   targetTerminalIds?: string[];
   commandPreview?: string;
   promptPreview?: string;
@@ -276,5 +276,5 @@ interface ApprovalProposal {
 Add to Open Questions or Architecture:
 
 ```markdown
-The multiverse context engine should integrate with A2A/IA2A only after R1+R4 is proven. A2A is the correct continuation/delegation surface, but terminal detection and local focus do not require runtime handoff.
+The multi-domain context engine should integrate with A2A/IA2A only after R1+R4 is proven. A2A is the correct continuation/delegation surface, but terminal detection and local focus do not require runtime handoff.
 ```

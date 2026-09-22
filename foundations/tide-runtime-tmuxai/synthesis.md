@@ -6,7 +6,7 @@
 
 | TmuxAI primitive | Source | tide-runtime status | Adopt? |
 |---|---|---|---|
-| Pane roles: chat / exec / read-only | `manager.go`, `pane_details.go` | absent | **yes** (universe-scoped) |
+| Pane roles: chat / exec / read-only | `manager.go`, `pane_details.go` | absent | **yes** (domain-scoped) |
 | Observe loop (capture→model→approve→exec→recapture) | `process_message`, `exec_pane.go` | partial (mode/approval exist; no content capture/exec) | **yes** |
 | Prepare mode (prompt markers, completion + exit codes) | README | absent | yes (opt-in) |
 | Watch mode (interval ambient assistance) | README | absent | yes |
@@ -18,8 +18,8 @@
 
 ## 2. Where tide-runtime is *ahead* of TmuxAI
 
-- **Universe/multiverse scope**: TmuxAI is single-window, one-instance-per-window.
-  tide-runtime targets ~120 terminals across ≥3 universes with domain detection
+- **Domain/multi-domain scope**: TmuxAI is single-window, one-instance-per-window.
+  tide-runtime targets ~120 terminals across ≥3 domains with domain detection
   and a relational domain graph (`10-domain-relational-graph`).
 - **Cross-channel continuity** (Telegram bridge, `09`).
 - **Explicit mode/safety + threat model** as first-class specs (`07`, `08`).
@@ -27,7 +27,7 @@
 
 ## 3. The gap this wave closes
 
-tide-runtime can *describe* the multiverse but cannot yet *see pane content* or
+tide-runtime can *describe* its domains but cannot yet *see pane content* or
 *act in an isolated pane under budget*. TmuxAI proves all three are tractable.
 The wave imports the harness pattern (RISE spec `13`) without importing TmuxAI's
 single-window limits, and routes results to miadi-agent rather than spawning a
@@ -40,14 +40,14 @@ second agent loop.
 - **Aider / Goose** — candidate *delegated* coding agents tide-runtime/miadi-agent
   could call in an exec pane, not reimplement.
 - **WezTerm workspaces + CLI**, **tmuxp/Tmuxinator** — session-layout substrate
-  for universe reconstruction (complementary to capture).
+  for domain reconstruction (complementary to capture).
 - **Warp** — commercial reference for block-based command/output grouping UX.
 - Academic vocabulary to adopt: **scaffolding** (prompt + tool schemas) and
   **harness** (runtime orchestration + safety), OpenDev (arXiv 2603.05344).
 
 ## 5. Recommended next-wave shape
 
-1. Prove the **observe loop in Python** (`tide_runtime`) for one universe.
+1. Prove the **observe loop in Python** (`tide_runtime`) for one domain.
 2. Add **squash/budget** (chronicle-safe summaries with `trace_id`).
 3. Define + emit the **miadi-agent handoff anchors** (`observation`,
    `exec-result`, `squash-summary`).

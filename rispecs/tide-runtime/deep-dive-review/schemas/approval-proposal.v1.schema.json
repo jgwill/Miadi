@@ -11,9 +11,9 @@
     "expiresAt": { "type": "string", "format": "date-time" },
     "modeRequired": { "const": "active-controller" },
     "actionType": {
-      "enum": ["focus_universe", "send_terminal_input", "spawn_terminal", "delegate_runtime_task"]
+      "enum": ["focus_domain", "send_terminal_input", "spawn_terminal", "delegate_runtime_task"]
     },
-    "universeId": { "type": "string" },
+    "domainId": { "type": "string" },
     "targetTerminalIds": {
       "type": "array",
       "items": { "type": "string" }

@@ -1,18 +1,18 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://miadi.local/schemas/universe-context-state.v1.schema.json",
-  "title": "UniverseContextState",
+  "$id": "https://miadi.local/schemas/domain-context-state.v1.schema.json",
+  "title": "DomainContextState",
   "type": "object",
-  "required": ["schemaVersion", "snapshotId", "capturedAt", "hostId", "universes", "terminals", "windows", "branches", "sessions", "proposals", "sourceRefs"],
+  "required": ["schemaVersion", "snapshotId", "capturedAt", "hostId", "domains", "terminals", "windows", "branches", "sessions", "proposals", "sourceRefs"],
   "properties": {
-    "schemaVersion": { "const": "universe-context-state.v1" },
+    "schemaVersion": { "const": "domain-context-state.v1" },
     "snapshotId": { "type": "string", "minLength": 1 },
     "capturedAt": { "type": "string", "format": "date-time" },
     "hostId": { "type": "string", "minLength": 1 },
-    "activeUniverseId": { "type": "string" },
-    "universes": {
+    "activeDomainId": { "type": "string" },
+    "domains": {
       "type": "array",
-      "items": { "$ref": "#/$defs/operationalUniverse" }
+      "items": { "$ref": "#/$defs/operationalDomain" }
     },
     "terminals": {
       "type": "array",
@@ -40,9 +40,9 @@
     }
   },
   "$defs": {
-    "operationalUniverse": {
+    "operationalDomain": {
       "type": "object",
-      "required": ["id", "displayName", "rootPaths", "repoRemotes", "status", "desiredOutcomeRefs", "relatedUniverseIds"],
+      "required": ["id", "displayName", "rootPaths", "repoRemotes", "status", "desiredOutcomeRefs", "relatedDomainIds"],
       "properties": {
         "id": { "type": "string", "minLength": 1 },
         "displayName": { "type": "string", "minLength": 1 },
@@ -50,7 +50,7 @@
         "repoRemotes": { "type": "array", "items": { "type": "string" } },
         "status": { "enum": ["active", "idle", "ambiguous", "archived"] },
         "desiredOutcomeRefs": { "type": "array", "items": { "type": "string" } },
-        "relatedUniverseIds": { "type": "array", "items": { "type": "string" } }
+        "relatedDomainIds": { "type": "array", "items": { "type": "string" } }
       },
       "additionalProperties": false
     },
@@ -59,7 +59,7 @@
       "required": ["id", "detectionState", "confidence", "signals", "recentCommandRefs", "recentOutputRefs"],
       "properties": {
         "id": { "type": "string", "minLength": 1 },
-        "universeId": { "type": "string" },
+        "domainId": { "type": "string" },
         "detectionState": { "enum": ["confirmed", "inferred", "ambiguous", "unknown"] },
         "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
         "signals": { "type": "array", "items": { "$ref": "#/$defs/detectionSignal" } },
@@ -81,7 +81,7 @@
         "id": { "type": "string", "minLength": 1 },
         "kind": { "enum": ["terminal", "editor", "browser", "other"] },
         "title": { "type": "string" },
-        "universeId": { "type": "string" },
+        "domainId": { "type": "string" },
         "terminalIds": { "type": "array", "items": { "type": "string" } },
         "activeFileRefs": { "type": "array", "items": { "$ref": "#/$defs/sourceRef" } }
       },
@@ -96,7 +96,7 @@
         "branch": { "type": "string", "minLength": 1 },
         "headSha": { "type": "string" },
         "dirty": { "type": "boolean" },
-        "universeId": { "type": "string" }
+        "domainId": { "type": "string" }
       },
       "additionalProperties": false
     },
@@ -106,7 +106,7 @@
       "properties": {
         "sessionId": { "type": "string", "minLength": 1 },
         "runtime": { "enum": ["claude-code", "codex", "miadi-agent", "hermes-agent", "other"] },
-        "universeId": { "type": "string" },
+        "domainId": { "type": "string" },
         "terminalId": { "type": "string" },
         "status": { "enum": ["running", "paused", "completed", "unknown"] },
         "continuationRef": { "$ref": "#/$defs/sourceRef" }

@@ -146,7 +146,7 @@ all share the one keystone (`tide_runtime/herdr.py`):
 | --- | --- | --- |
 | **A — Observer Presence Rail** | add the rail, read-only, forge the shared Python herdr client | **keystone implemented** (data layer, 221 green) |
 | **B — Project Lifecycle Studio** | create → activate → run → snapshot; project ⇄ herdr workspace | next |
-| **C — Presence Cockpit** | one PresenceEngine in the daemon; multiverse / episode lanes; fan out to terminal + web | the aim |
+| **C — Presence Cockpit** | one PresenceEngine in the daemon; multi-domain / episode lanes; fan out to terminal + web | the aim |
 
 Across all three: the **"Shore" skin** (this spec) and the **package floor** —
 `@miadi/tide 0.3.0` consumer alignment (root `workspace:*` declarations; the
