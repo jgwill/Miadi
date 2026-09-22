@@ -9,6 +9,7 @@ Storyweaver, and this index is the accurate list.
 
 | packet | grounds | date | verification |
 |---|---|---|---|
+| [`universe-and-perspective-vocabulary/`](./universe-and-perspective-vocabulary/) | avadisabelle/coaia-narrative#56 — the three readings of an event as perspectives, "universe" kept for what a creator makes; inventory of 268 files, no renames | 2026-09-22 | mixed (77 sources, 72 verified) |
 | [`annotation-as-coordination/`](./annotation-as-coordination/) | the tide annotate surface — `packages/tide/src/annotate.ts`, `app/api/tide/annotate/*`, `components/tide/reply-annotator.tsx` — related to the gaia packet of the same name | 2026-09-12 | mixed (relation packet) |
 | [`movement-capture-and-networked-musical-expression/`](./movement-capture-and-networked-musical-expression/) | `@miadi/osc`, `@miadi/movement-conductor`, `@miadi/termux-motion` — OSC, interactive ML, inertial sensing, movement corpora | 2026-08-16 | live-web-verified |
 | [`embodied-research-creation-and-land-based-media/`](./embodied-research-creation-and-land-based-media/) | the Episode 083 practice and the Concordia proposal — research-creation, land-based & Indigenous methodologies, visual music & sonification, the captured body, plus live faculty verification | 2026-08-16 | live-web-verified |

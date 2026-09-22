@@ -1,0 +1,542 @@
+meta:
+  packet: universe-and-perspective-vocabulary
+  generated: 2026-09-22
+  method: deep-research-foundations
+  verification_status: mixed  # live-web-verified lanes; entries marked verified: false were not opened
+  question: avadisabelle/coaia-narrative#56
+sources:
+  - id: "Tolkien1947"
+    field: narratology
+    title: "\"On Fairy-Stories\""
+    url: "https://coolcalvary.com/wp-content/uploads/2018/10/on-fairy-stories1.pdf"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: \"the story-maker proves a successful 'sub-creator.' He makes a Secondary World which your mind can enter.\""
+  - id: "Wolf2012"
+    field: narratology
+    title: "*Building Imaginary Worlds: The Theory and History of Subcreation*, Routledge"
+    doi: "10.4324/9780203096994"
+    verified: true
+    verification_note: "yes"
+    supports: "supports, nuances: worlds are \"transnarrative, transmedial, and transauthorial\""
+  - id: "Wolf2013"
+    field: narratology
+    title: "Jenkins interview"
+    url: "http://henryjenkins.org/blog/2013/09/building-imaginary-worlds-an-interview-with-mark-j-p-wolf-part-one.html"
+    verified: true
+    verification_note: "yes"
+    supports: "nuances: subcreation, \"literally, 'creating under'\""
+  - id: "Genette1980"
+    field: narratology
+    title: "*Narrative Discourse*, Cornell UP"
+    url: "https://archive.org/download/NarrativeDiscourseAnEssayInMethod/NarrativeDiscourse-AnEssayInMethod.pdf"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: \"the same event may be evoked several times according to the point of view of several … characters\" (p. 190); diegesis \"designates the universe of the [first] narrative\" (p. 228 n. 41)"
+  - id: "Niederhoff2013a"
+    field: narratology
+    title: "\"Perspective – Point of View\", *living handbook of narratology*"
+    url: "https://www-archiv.fdm.uni-hamburg.de/lhn/node/26.html"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: \"point of view is essentially a relationship rather than a concrete entity\" (Lanser)"
+  - id: "Niederhoff2013b"
+    field: narratology
+    title: "\"Focalization\", *lhn*"
+    url: "https://www-archiv.fdm.uni-hamburg.de/lhn/node/18.html"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: focalization is a selection of information relative to entities in the storyworld"
+  - id: "Bal1997"
+    field: narratology
+    title: "*Narratology*, U of Toronto P (via lhn)"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: the focalizer, \"agent that sees\""
+  - id: "Uspensky1973"
+    field: narratology
+    title: "*A Poetics of Composition*"
+    url: "https://archive.org/details/poeticsofcomposi00uspe"
+    verified: true
+    verification_note: "yes (secondary for the planes)"
+    supports: "supports: ideological, phraseological, spatial-temporal, psychological planes"
+  - id: "Hartner2014"
+    field: narratology
+    title: "\"Multiperspectivity\", *lhn*"
+    url: "https://www-archiv.fdm.uni-hamburg.de/lhn/node/37.html"
+    doi: "10.1515/9783110316469.353"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: \"multiple and often discrepant viewpoints … of a story and its storyworld\""
+  - id: "Nünning2000"
+    field: narratology
+    title: "*Multiperspektivisches Erzählen*, WVT"
+    url: "https://www.wvttrier.de/en/p/multiperspektivisches-erzaehlen"
+    verified: true
+    verification_note: "yes (via Hartner)"
+    supports: "supports: \"successive portrayals of the same event from various points of view\""
+  - id: "Herman2013"
+    field: narratology
+    title: "\"Cognitive Narratology\", *lhn*"
+    url: "https://www-archiv.fdm.uni-hamburg.de/lhn/node/38.html"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: vantage point is a dimension of one narrated world"
+  - id: "Herman2009"
+    field: narratology
+    title: "\"Narrative Ways of Worldmaking\", de Gruyter, pp. 71–87"
+    url: "https://narrative-environments.github.io/CourseCompendium/Storyworld.html"
+    verified: true
+    verification_note: "yes (secondary)"
+    supports: "nuances: storyworlds are interpreters' mental models"
+  - id: "Herman2002"
+    field: narratology
+    title: "*Story Logic*, U of Nebraska P"
+    verified: false
+    verification_note: "no"
+    supports: "listing only"
+  - id: "RyanThon2014"
+    field: narratology
+    title: "*Storyworlds across Media*, U of Nebraska P"
+    url: "https://muse.jhu.edu/book/31010"
+    verified: true
+    verification_note: "yes (secondary)"
+    supports: "supports, nuances: author creates through signs, reader constructs the image (p. 3)"
+  - id: "Ryan2013lhn"
+    field: narratology
+    title: "\"Possible Worlds\", *lhn*"
+    url: "https://www-archiv.fdm.uni-hamburg.de/lhn/node/54.html"
+    verified: true
+    verification_note: "yes"
+    supports: "contradicts in part: characters' \"private universes\" orbit one textual actual world"
+  - id: "Ryan1991"
+    field: narratology
+    title: "*Possible Worlds, Artificial Intelligence, and Narrative Theory*, Indiana UP; Ryan 1985 DOI 10.2307/1771963"
+    doi: "10.2307/1771963"
+    verified: true
+    verification_note: "yes (via lhn)"
+    supports: "contradicts in part: K-, W-, O-worlds inside one narrative universe"
+  - id: "Eco1984"
+    field: narratology
+    title: "*The Role of the Reader*, Indiana UP (via lhn)"
+    verified: true
+    verification_note: "yes (secondary)"
+    supports: "contradicts in part: a text produces possible worlds of fabula, characters, reader"
+  - id: "Doležel1998"
+    field: narratology
+    title: "*Heterocosmica*, Johns Hopkins UP"
+    url: "https://semioticon.com/semiotix/2012/12/a-semiotic-profile-lubomir-dolezel/"
+    verified: true
+    verification_note: "yes (secondary)"
+    supports: "supports, nuances: the narrator's authority creates fictional facts"
+  - id: "Ryan2006"
+    field: narratology
+    title: "\"From Parallel Universes to Possible Worlds\", *Poetics Today* 27(4)"
+    doi: "10.1215/03335372-2006-006"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: many-worlds cosmology is distinct from contradictory versions of facts"
+  - id: "Richter2016"
+    field: narratology
+    title: "\"The Marvel cinematic universe as a transmedia narrative\", *AMERICANA* 12"
+    url: "https://americanaejournal.hu/index.php/americanaejournal/article/view/45110"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: a shared universe is \"created by Marvel Studios\""
+  - id: "Goodman1978"
+    field: narratology
+    title: "*Ways of Worldmaking*, Hackett"
+    doi: "10.31577/orgf.2020.27302"
+    verified: true
+    verification_note: "yes (secondary)"
+    supports: "contradicts: \"there are many worlds, if any\""
+  - id: "Gavins2007/Werth1999"
+    field: narratology
+    title: "Text World Theory"
+    url: "https://files.eric.ed.gov/fulltext/EJ1159187.pdf"
+    verified: false
+    verification_note: "no"
+    supports: "contradicts in part: epistemic modal worlds"
+  - id: "Bartlett-Marshall-Marshall-2012"
+    field: relational-epistemology
+    title: "\"Two-Eyed Seeing and other lessons learned within a co-learning journey…\", *J Environ Stud Sci* 2:331–340"
+    url: "https://doi.org/10.1007/s13412-012-0086-8"
+    doi: "10.1007/s13412-012-0086-8"
+    verified: true
+    verification_note: "yes, full text"
+    supports: "supports, nuances: \"the gift of multiple perspective\" (p. 335); each eye \"a distinct and whole knowledge system\" (p. 335); allows \"Four-Eyed Seeing, or Ten-Eyed Seeing\" (p. 336)"
+  - id: "Roher-Yu-Martin-Benoit-2021"
+    field: relational-epistemology
+    title: "\"How is Etuaptmumk/Two-Eyed Seeing characterized in Indigenous health research? A scoping review\", *PLOS ONE* 16(7): e0254612"
+    url: "https://doi.org/10.1371/journal.pone.0254612"
+    doi: "10.1371/journal.pone.0254612"
+    verified: true
+    verification_note: "yes, full text"
+    supports: "supports, nuances: warns of Etuaptmumk \"used as a 'mechanism' where pieces of knowledge are merely assembled\""
+  - id: "Wilson-2008 (Opaskwayak Cree)"
+    field: relational-epistemology
+    title: "*Research Is Ceremony*, Fernwood"
+    url: "https://cup.columbia.edu/book/research-is-ceremony/9781552662816/"
+    verified: true
+    verification_note: "yes (publisher page and 2010 review)"
+    supports: "nuances: \"reality is not an object but a process of relationships\" (p. 73)"
+  - id: "LittleBear-2000 (Kainai)"
+    field: relational-epistemology
+    title: "\"Jagged Worldviews Colliding\", in Battiste (ed.), *Reclaiming Indigenous Voice and Vision*, UBC Press, pp. 77–85"
+    url: "https://jackmanlaw.utoronto.ca/sites/default/files/assets/files/2025/hewitt-leroy_little_bear_on_jagged_worldviews.pdf"
+    verified: true
+    verification_note: "yes, scanned pages"
+    supports: "supports: \"there are always other ways of interpreting the world\" (p. 77); \"Creation is a continuity\" (p. 78)"
+  - id: "Haraway-1988"
+    field: relational-epistemology
+    title: "\"Situated Knowledges…\", *Feminist Studies* 14(3):575–599"
+    url: "https://doi.org/10.2307/3178066"
+    doi: "10.2307/3178066"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: rejects \"the god trick of seeing everything from nowhere\" (p. 581); \"views from somewhere\" (p. 590)"
+  - id: "Harding-2004"
+    field: relational-epistemology
+    title: "*The Feminist Standpoint Theory Reader*, Routledge, p. 127"
+    url: "https://iep.utm.edu/fem-stan/"
+    verified: false
+    verification_note: "no (secondary only)"
+    supports: "nuances: a standpoint differs from a perspective \"which anyone can have simply by 'opening one's eyes'\""
+  - id: "Jay-1988"
+    field: relational-epistemology
+    title: "\"Scopic Regimes of Modernity\", in Foster (ed.), *Vision and Visuality*"
+    url: "https://ces.uc.pt/ficheiros2/files/Martin_Jay_Scopic_Regimes_of_Modernity.pdf"
+    verified: true
+    verification_note: "yes (text)"
+    supports: "nuances: Cartesian perspectivalism's eye is \"a lone eye looking through a peephole\""
+  - id: "ViveirosdeCastro-1998"
+    field: relational-epistemology
+    title: "\"Cosmological Deixis and Amerindian Perspectivism\", *JRAI* 4(3):469–488"
+    url: "https://doi.org/10.2307/3034157"
+    doi: "10.2307/3034157"
+    verified: true
+    verification_note: "yes"
+    supports: "contradicts the word, supports the case: \"the point of view is located in the body\" (p. 478)"
+  - id: "delaCadena-Blaser-2018"
+    field: relational-epistemology
+    title: "*A World of Many Worlds*, Duke UP"
+    url: "https://assets-us-01.kc-usercontent.com/f7ca9afb-82c2-002a-a423-84e111d5b498/85e63395-b0a4-4a56-8035-83a73585b7c9/978-1-4780-0295-6_601.pdf"
+    verified: true
+    verification_note: "yes"
+    supports: "nuances: \"not talking about … a different (cultural) perspective on … the object that both … would share\" (p. 10)"
+  - id: "Escobar-2018"
+    field: relational-epistemology
+    title: "*Designs for the Pluriverse*, Duke UP"
+    url: "https://www.dukeupress.edu/designs-for-the-pluriverse"
+    verified: true
+    verification_note: "yes"
+    supports: "nuances: design as world-making, which fits the storyteller who makes a universe"
+  - id: "Todd-2016 (Métis)"
+    field: relational-epistemology
+    title: "\"An Indigenous Feminist's Take On The Ontological Turn\", *J Historical Sociology* 29(1):4–22"
+    url: "https://doi.org/10.1111/johs.12124"
+    doi: "10.1111/johs.12124"
+    verified: true
+    verification_note: "yes"
+    supports: "complicates the \"worlds\" side: ontology talk often omits its Indigenous precursors"
+  - id: "FourWorlds-history"
+    field: relational-epistemology
+    title: "Four Worlds Centre history"
+    url: "http://www.fourworlds.ca/who_history.html"
+    verified: true
+    verification_note: "yes"
+    supports: "neutral: the name came from the medicine wheel's significance (1982 gathering, Blood Reserve); does not call each direction a world"
+  - id: "Bopp-Bopp-Brown-Lane-1984"
+    field: relational-epistemology
+    title: "*The Sacred Tree*, Four Worlds Development Project"
+    url: "https://archive.org/details/sacredtree0000unse"
+    verified: false
+    verification_note: "no (record only)"
+    supports: "a Creator named publicly"
+  - id: "NavajoNation-2002"
+    field: relational-epistemology
+    title: "Diné bi beenahaz'áanii, 1 N.N.C. §§201–206"
+    url: "https://courts.navajo-nsn.gov/dine.htm"
+    verified: true
+    verification_note: "yes"
+    supports: "nuances: \"the Holy People\" (plural); k'é a \"sacred system\""
+  - id: "Lee-2014 (Diné contributors)"
+    field: relational-epistemology
+    title: "*Diné Perspectives: Revitalizing and Reclaiming Navajo Thought*, U of Arizona Press"
+    url: "https://www.ubcpress.ca/dine-perspectives"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: Diné scholars use \"perspectives\" for their own thought"
+  - id: "ISO42010-2022"
+    field: systems-and-naming
+    title: "ISO/IEC/IEEE 42010:2022 conceptual model"
+    url: "http://www.iso-architecture.org/42010/cm/"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: a view expresses the architecture \"from the perspective of one or more Stakeholders\"; 2nd ed. adds Stakeholder Perspectives"
+  - id: "Kruchten1995"
+    field: systems-and-naming
+    title: "\"The 4+1 View Model of Architecture\", *IEEE Software* 12(6):42–50"
+    doi: "10.1109/52.469759"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: \"multiple views or perspectives\""
+  - id: "Finkelstein1992"
+    field: systems-and-naming
+    title: "\"Viewpoints: a framework for integrating multiple perspectives in system development\", *IJSEKE* 2(1):31–57"
+    doi: "10.1142/s0218194092000038"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: a viewpoint is the \"view\" or \"perspective\" an actor maintains; its \"domain\" is \"that part of the 'world'\" it covers"
+  - id: "Zachman1987"
+    field: systems-and-naming
+    title: "\"A framework for information systems architecture\", *IBM Systems Journal* 26(3)"
+    doi: "10.1147/sj.263.0276"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: owner's, designer's, builder's perspectives on one product"
+  - id: "RozanskiWoods"
+    field: systems-and-naming
+    title: "*Software Systems Architecture: Working with Stakeholders Using Viewpoints and Perspectives*"
+    url: "https://www.viewpoints-and-perspectives.info/home/perspectives/"
+    verified: true
+    verification_note: "yes (edition year from a listing)"
+    supports: "nuances: \"perspective\" there means a cross-cutting quality concern"
+  - id: "Foster2007"
+    field: systems-and-naming
+    title: "\"Combinators for bidirectional tree transformations\", *ACM TOPLAS* 29(3)"
+    doi: "10.1145/1232420.1232424"
+    verified: true
+    verification_note: "yes"
+    supports: "nuances: a lens implies write-back"
+  - id: "DeMorgan1846"
+    field: systems-and-naming
+    title: "\"On the Syllogism I\", *Trans. Cambridge Phil. Soc.* 8:379–408"
+    url: "https://archive.org/details/transactionsofca08camb"
+    verified: true
+    verification_note: "yes"
+    supports: "supports single container: \"the universe of the proposition\""
+  - id: "Boole1854"
+    field: systems-and-naming
+    title: "*An Investigation of the Laws of Thought*, ch. III"
+    url: "https://www.gutenberg.org/ebooks/15114"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: \"the universe of discourse\" is \"the ultimate subject of the discourse\""
+  - id: "WP-DomainOfDiscourse"
+    field: systems-and-naming
+    title: "\"Domain of discourse\""
+    url: "https://en.wikipedia.org/wiki/Domain_of_discourse"
+    verified: true
+    verification_note: "yes (secondary)"
+    supports: "nuances: universe and domain as synonyms"
+  - id: "Hodges2020"
+    field: systems-and-naming
+    title: "SEP \"Model Theory\""
+    url: "https://plato.stanford.edu/entries/model-theory/"
+    verified: true
+    verification_note: "yes"
+    supports: "nuances: \"the domain or universe of the structure\""
+  - id: "Kripke1963"
+    field: systems-and-naming
+    title: "\"Semantical Considerations on Modal Logic\", *Acta Philosophica Fennica* 16:83–94"
+    verified: true
+    verification_note: "yes (via SEP)"
+    supports: "contradicts keeping \"universe\": worlds are alternative states"
+  - id: "Menzel2016"
+    field: systems-and-naming
+    title: "SEP \"Possible Worlds\""
+    url: "https://plato.stanford.edu/entries/possible-worlds/"
+    verified: true
+    verification_note: "yes"
+    supports: "contradicts keeping \"universe\": \"the actual world is only one among many possible worlds\""
+  - id: "Rendsvig2023"
+    field: systems-and-naming
+    title: "SEP \"Epistemic Logic\""
+    url: "https://plato.stanford.edu/entries/logic-epistemic/"
+    verified: true
+    verification_note: "yes"
+    supports: "nuances: worlds are an agent's epistemic alternatives"
+  - id: "RaoGeorgeff1991"
+    field: systems-and-naming
+    title: "\"Modeling Rational Agents within a BDI-Architecture\", KR'91"
+    url: "https://jmvidal.cse.sc.edu/lib/rao91a.html"
+    verified: true
+    verification_note: "yes"
+    supports: "nuances: possible-worlds model of one agent's attitudes"
+  - id: "RaoGeorgeff1995"
+    field: systems-and-naming
+    title: "\"BDI Agents: From Theory to Practice\", ICMAS'95"
+    url: "https://cdn.aaai.org/ICMAS/1995/ICMAS95-042.pdf"
+    verified: true
+    verification_note: "yes"
+    supports: "nuances: accessible worlds are attitudes about which world obtains"
+  - id: "nLab-TypeUniverse"
+    field: systems-and-naming
+    title: "\"type universe\""
+    url: "https://ncatlab.org/nlab/show/type+universe"
+    verified: true
+    verification_note: "yes"
+    supports: "nuances: another technical meaning of the word"
+  - id: "Roblox-Docs"
+    field: systems-and-naming
+    title: "place publishing guide"
+    url: "https://github.com/Roblox/creator-docs/blob/main/content/en-us/cloud/guides/usage-place-publishing.md"
+    verified: true
+    verification_note: "yes"
+    supports: "supports the creator sense: \"the Universe ID identifies the game\""
+  - id: "SAP-BO"
+    field: systems-and-naming
+    title: "\"Presenting the Universes\""
+    url: "https://learning.sap.com/courses/exploring-the-fundamental-concepts-of-sap-businessobjects-web-intelligence/presenting-the-universes"
+    verified: true
+    verification_note: "yes"
+    supports: "contradicts in part: a universe as a semantic vocabulary layer"
+  - id: "Evans2003/2015"
+    field: systems-and-naming
+    title: "*Domain-Driven Design*; *DDD Reference*"
+    url: "https://www.domainlanguage.com/wp-content/uploads/2016/05/DDD_Reference_2015-03.pdf"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: \"a change in the language is a change to the model\""
+  - id: "Fowler-UL"
+    field: systems-and-naming
+    title: "\"Ubiquitous Language\""
+    url: "https://martinfowler.com/bliki/UbiquitousLanguage.html"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: one rigorous language shared by developers and users"
+  - id: "DeissenboeckPizka2006"
+    field: systems-and-naming
+    title: "\"Concise and Consistent Naming\", *Software Quality Journal* 14(3):261–282"
+    doi: "10.1007/s11219-006-9219-1"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: a homonym is a name mapped to more than one concept; \"readers encountering homonyms are slowed down\""
+  - id: "Arnaoudova2016"
+    field: systems-and-naming
+    title: "\"Linguistic antipatterns: what they are and how developers perceive them\", *EMSE* 21(1):104–158"
+    doi: "10.1007/s10664-014-9350-8"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: name, doc and implementation mismatches are seen as poor practice"
+  - id: "Arnaoudova2014"
+    field: systems-and-naming
+    title: "\"REPENT: Analyzing the Nature of Identifier Renamings\", *IEEE TSE* 40(5)"
+    doi: "10.1109/TSE.2014.2312942"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: developers rename misleading names; renames are rarely documented"
+  - id: "Lawrie2006"
+    field: systems-and-naming
+    title: "\"What's in a Name? A Study of Identifiers\", ICPC 2006"
+    doi: "10.1109/ICPC.2006.51"
+    verified: false
+    verification_note: "no"
+    supports: "full-word identifiers read best"
+  - id: "Sato2014"
+    field: systems-and-naming
+    title: "\"ParallelChange\""
+    url: "https://martinfowler.com/bliki/ParallelChange.html"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: expand, migrate, contract"
+  - id: "AIP-180"
+    field: systems-and-naming
+    title: "\"Backwards compatibility\""
+    url: "https://google.aip.dev/180"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: a rename is remove plus add"
+  - id: "K8s-Deprecation"
+    field: systems-and-naming
+    title: "Kubernetes Deprecation Policy"
+    url: "https://kubernetes.io/docs/reference/using-api/deprecation-policy/"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: persisted data must keep decoding"
+  - id: "SemVer2"
+    field: systems-and-naming
+    title: "https://semver.org/"
+    url: "https://semver.org/"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: deprecate in a minor, remove in a major"
+  - id: "PEP387"
+    field: systems-and-naming
+    title: "\"Backwards Compatibility Policy\""
+    url: "https://peps.python.org/pep-0387/"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: `DeprecationWarning` for at least two minor versions"
+  - id: "TS4.0"
+    field: systems-and-naming
+    title: "TypeScript 4.0 release notes"
+    url: "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-0.html"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: `@deprecated` renders in editors"
+  - id: "Protobuf-proto3"
+    field: systems-and-naming
+    title: "https://protobuf.dev/programming-guides/proto3/"
+    url: "https://protobuf.dev/programming-guides/proto3/"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: JSON field names are serialized, reserve old names"
+  - id: "Ambler-DBRefactoring"
+    field: systems-and-naming
+    title: "\"Database Refactoring: The Process\""
+    url: "https://agiledata.org/essays/database-refactoring-process.html"
+    verified: true
+    verification_note: "yes"
+    supports: "supports: a transition period where old and new coexist, with a removal date"
+  - id: "Ryle1949"
+    field: terms
+    title: "The Concept of Mind (category mistake, p. 17)"
+    url: "https://en.wikipedia.org/wiki/Category_mistake"
+    verified: true
+    verification_note: "secondary pages only"
+    supports: "names treating a reading as a place"
+  - id: "LakoffJohnson1980"
+    field: terms
+    title: "Metaphors We Live By, ch. 3 Highlighting and Hiding"
+    url: "https://press.uchicago.edu/ucp/books/book/chicago/M/bo3637992.html"
+    verified: true
+    verification_note: "publisher page and search summary"
+    supports: "a metaphor's entailments show some aspects and hide others"
+  - id: "miadi-74ab6bf4"
+    field: local-lineage
+    title: "jgwill/Miadi 74ab6bf4, first live-story-monitor specs and UniverseType, 2025-12-04"
+    verified: true
+    verification_note: "git log re-run by the coordinator 2026-09-22"
+    supports: "first Miadi use of the three readings as universes"
+  - id: "miadi-3e2734c2"
+    field: local-lineage
+    title: "jgwill/Miadi 3e2734c2, stories/multiverse_3act_2512012121/CLAUDE.md:15, 2025-12-13"
+    verified: true
+    verification_note: "git log re-run by the coordinator 2026-09-22"
+    supports: "William: \"we would not necessarely call these Universe\""
+  - id: "miadi-d31024db"
+    field: local-lineage
+    title: "jgwill/Miadi d31024db, stories/multiverse_3act_2512012121/README.md:4, 2025-12-13"
+    verified: true
+    verification_note: "git log re-run by the coordinator 2026-09-22"
+    supports: "William: the three worlds are \"abstract class types\""
+  - id: "stories-fe5bd04"
+    field: local-lineage
+    title: "guillaumedescoteauxisabelle/stories fe5bd04, winter_solstice/.../2512012121.txt:3"
+    verified: true
+    verification_note: "git log re-run by the coordinator 2026-09-22"
+    supports: "seed text: each universe reads the event \"through its unique lens\""
+  - id: "coaia-88dd1ae"
+    field: local-lineage
+    title: "avadisabelle/coaia-narrative 88dd1ae DESIGN.md, 2025-12-13"
+    verified: true
+    verification_note: "git log re-run by the coordinator 2026-09-22"
+    supports: "coaia-narrative inherits the term from the Miadi stories session"
+  - id: "miadi-b437a185"
+    field: local-lineage
+    title: "jgwill/Miadi b437a185, universe to domain in hnavig, 2026-05-27"
+    verified: true
+    verification_note: "git log re-run by the coordinator 2026-09-22"
+    supports: "terminal sense already renamed in code"
