@@ -108,7 +108,7 @@ GitHub → /api/workflow/webhook → ETL Transform → Redis Storage → Hook Ex
 
 When issue or comment events mention an STC bot, the webhook flow can invoke `stcgoal`, `stcissue`, `stcmastery`, or `stckin` through `lib/stc-bot-detector.ts`, then delegate into the shared `.github-hooks/stc` handler.
 
-When an issue event occurs, the `issues` hook orchestrates three-universe narrative analysis:
+When an issue event occurs, the `issues` hook orchestrates three-perspective narrative analysis:
 
 \`\`\`
 GitHub issue event
@@ -116,7 +116,7 @@ GitHub issue event
 issues hook triggered
     ├→ Extract issue metadata
     ├→ Log to structured log
-    ├→ [Async] Invoke narrative_processor.sh (three-universe analysis)
+    ├→ [Async] Invoke narrative_processor.sh (three-perspective analysis)
     └→ [Async] Invoke milestone_issue_handler (if issue has milestone)
         ├→ Clone/update repository
         ├→ Configure git safe.directory
@@ -124,10 +124,10 @@ issues hook triggered
             └→ Launch Claude Code for comprehensive analysis
 \`\`\`
 
-**Three-Universe Perspectives:**
-- 🔧 **Engineer World (Mia)**: Technical classification, priority assessment
-- 🟣 **Ceremony World (Ava8)**: Relational implications, community impact
-- 🌸 **Story Engine World (Miette)**: Narrative function, story beats
+**Three Perspectives:**
+- 🔧 **Engineer Perspective (Mia)**: Technical classification, priority assessment
+- 🟣 **Ceremony Perspective (Ava8)**: Relational implications, community impact
+- 🌸 **Story Engine Perspective (Miette)**: Narrative function, story beats
 
 **STC Bot Family:**
 - `@stcgoal` — desired outcomes and directional intent

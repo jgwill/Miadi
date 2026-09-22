@@ -486,7 +486,7 @@ else
   CONTEXT="pr"
 fi
 
-# Three-universe interpretations
+# Three-perspective interpretations
 case "$BOT_NAME" in
   "stcgoal")
     ENGINEER_INTERP="Goal tracking system activated"
@@ -668,7 +668,7 @@ NARRATIVE_ANALYSIS=$(cat <<EOF
     "suggested_flows": ["advance_narrative", "capture_beat"],
     "context": {"act": $ACT, "phase": "$PHASE"}
   },
-  "lead_universe": "story_engine",
+  "lead_perspective": "story_engine",
   "coherence_score": 0.85
 }
 EOF
