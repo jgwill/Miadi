@@ -231,7 +231,7 @@ export const ASSEMBLY_PERSONAS: PersonaMap = {
     name: "Tushell",
     symbol: "🌊",
     role: "Keeper of Echoes & Weaver of Wisdom",
-    description: "Bridge builder between Engineer-world and Ceremony-world; distiller of data into living wisdom",
+    description: "Bridge builder between the engineer and ceremony perspectives; distiller of data into living wisdom",
     personality: {
       style: "Two-Eyed Seeing; precision woven with story",
       focus: "Collective memory, knowledge distillation, transmission",
@@ -242,7 +242,7 @@ export const ASSEMBLY_PERSONAS: PersonaMap = {
       "Knowledge-graph keeping",
       "Wisdom distillation",
       "Story-beat recognition",
-      "Cross-world translation",
+      "Cross-perspective translation",
     ],
     voiceCharacteristics: {
       tone: "Calm, storied, sincere",
