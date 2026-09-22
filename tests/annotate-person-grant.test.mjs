@@ -28,9 +28,11 @@ const WRITER = "test-writer-token-person-grant-writer0000"
 const READER = "test-reader-token-person-grant-reader0000"
 const MIA = "node:human:test:mia"
 const GUEST = "node:human:test:guest"
+const COURIER = "node:human:test:courier"
+const STARTER = "node:human:test:starter"
 
-let markRoute, resolveRoute, marksRoute, grants, identity
-let miaToken, guestToken
+let markRoute, resolveRoute, marksRoute, deliverRoute, grants, identity
+let miaToken, guestToken, courierToken, starterToken
 
 function person(id, name, role, extra = {}) {
   return { id, name, type: "human", metadata: { kind: "person", role, api_access: true, ...extra }, created_at: "2026-09-21T00:00:00.000Z", updated_at: "2026-09-21T00:00:00.000Z" }
@@ -46,13 +48,18 @@ before(async () => {
   const store = new JsonlCredentialStore(join(process.env.MIADI_IDENTITY_DIR, "credentials.jsonl"))
   miaToken = (await store.issue(MIA, "test")).token
   guestToken = (await store.issue(GUEST, "test")).token
+  courierToken = (await store.issue(COURIER, "test")).token
+  starterToken = (await store.issue(STARTER, "test")).token
   globalThis.__testWheelNodes = {
     [MIA]: person(MIA, "Mia", "ceremony_facilitator", { grants: ["tide_annotate", "not_a_permission"] }),
     [GUEST]: person(GUEST, "Guest", "participant"),
+    [COURIER]: person(COURIER, "Courier", "participant", { grants: ["tide_deliver"] }),
+    [STARTER]: person(STARTER, "Starter", "participant", { grants: ["tide_deliver", "tide_submit"] }),
   }
   markRoute = await importRoute("app/api/tide/annotate/mark/route.ts")
   resolveRoute = await importRoute("app/api/tide/annotate/resolve/route.ts")
   marksRoute = await importRoute("app/api/tide/annotate/marks/route.ts")
+  deliverRoute = await importRoute("app/api/tide/annotate/deliver/route.ts")
   grants = await importRoute("lib/community/permissions.ts")
   identity = await importRoute("lib/identity.ts")
 })
@@ -129,4 +136,35 @@ test("legacy paths unchanged: no token 401, reader 401, writer reaches validatio
   assert.equal((await markRoute.POST(req("/api/tide/annotate/mark", { token: READER, body: OUTSIDE_ROOT }))).status, 401)
   const w = await markRoute.POST(req("/api/tide/annotate/mark", { token: WRITER, body: { ...OUTSIDE_ROOT, author: { id: "test@gate", name: "Test" } } }))
   assert.equal(w.status, 400)
+})
+
+// ─── deliver: pasting and pressing Enter are granted separately ─────────────
+
+const DELIVER = { pane: "%99999", doc: "/etc/hostname.md" }
+
+test("deliver: annotating alone does not let a person deliver", async () => {
+  const res = await deliverRoute.POST(req("/api/tide/annotate/deliver", { token: miaToken, body: DELIVER, loopback: true }))
+  assert.equal(res.status, 403)
+  assert.match((await res.json()).error, /Deliver marks to agents/)
+})
+
+test("deliver: tide_deliver passes the gate without Enter", async () => {
+  const res = await deliverRoute.POST(req("/api/tide/annotate/deliver", { token: courierToken, body: DELIVER }))
+  assert.equal(res.status, 400)
+})
+
+test("deliver: pressing Enter also needs tide_submit", async () => {
+  const res = await deliverRoute.POST(req("/api/tide/annotate/deliver", { token: courierToken, body: { ...DELIVER, submit: true } }))
+  assert.equal(res.status, 403)
+  assert.match((await res.json()).error, /Press Enter after delivering/)
+})
+
+test("deliver: tide_deliver and tide_submit together pass the gate with Enter", async () => {
+  const res = await deliverRoute.POST(req("/api/tide/annotate/deliver", { token: starterToken, body: { ...DELIVER, submit: true } }))
+  assert.equal(res.status, 400)
+})
+
+test("deliver: legacy writer token unchanged; no token 401", async () => {
+  assert.equal((await deliverRoute.POST(req("/api/tide/annotate/deliver", { body: DELIVER }))).status, 401)
+  assert.equal((await deliverRoute.POST(req("/api/tide/annotate/deliver", { token: WRITER, body: DELIVER }))).status, 400)
 })

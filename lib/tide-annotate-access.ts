@@ -1,6 +1,9 @@
+import { appendFile } from "node:fs/promises"
+import { dirname, join } from "node:path"
 import { NextResponse } from "next/server"
 import { requireApiAccess } from "@/lib/api-access"
 import { identityOf, may, type Identity } from "@/lib/identity"
+import { PERMISSION_CATALOG } from "@/lib/community/permissions"
 
 /**
  * Who may fetch and mark an agent's reply, and as whom.
@@ -16,23 +19,53 @@ import { identityOf, may, type Identity } from "@/lib/identity"
  * token, loopback, tailnet. Its author is then asserted by the tailnet
  * identity or the request body.
  *
- * Delivering a review and pressing Enter are not covered: /deliver keeps its
- * own writer-tier gate.
+ * /deliver asks for `tide_deliver` the same way, and a person pressing Enter
+ * after the paste also needs `tide_submit`: delivering and starting the agent
+ * are granted separately.
  */
 export type AnnotateAccess = { person: Identity | null; response?: undefined } | { response: Response }
 
-export async function annotateAccess(req: Request): Promise<AnnotateAccess> {
+/** The 403 for a person who does not hold `permission`, naming it as the admin page does. */
+export function notHeld(identity: Identity, permission: string): Response {
+  const label = PERMISSION_CATALOG.find((p) => p.id === permission)?.label ?? permission
+  return NextResponse.json(
+    { error: `${identity.person.name} does not hold "${label}"; an admin gives it in /admin → Additional permissions` },
+    { status: 403 },
+  )
+}
+
+export async function annotateAccess(req: Request, permission = "tide_annotate"): Promise<AnnotateAccess> {
   const identity = await identityOf(req).catch(() => null)
   if (identity && !identity.system) {
-    if (await may(identity, "tide_annotate")) return { person: identity }
-    return {
-      response: NextResponse.json(
-        { error: `${identity.person.name} does not hold "Annotate agent replies"; an admin gives it in /admin → Additional permissions` },
-        { status: 403 },
-      ),
-    }
+    if (await may(identity, permission)) return { person: identity }
+    return { response: notHeld(identity, permission) }
   }
   const denied = await requireApiAccess(req, { write: true })
   if (denied) return { response: denied }
   return { person: null }
+}
+
+/**
+ * A person's delivery, written beside the reply it carried: who, with which
+ * token, into which pane, whether Enter was pressed, and what came back. One
+ * JSON line per delivery in the vessel's `deliveries.jsonl`, never the token.
+ * Never throws: the paste already happened.
+ */
+export async function recordDelivery(
+  doc: string,
+  person: Identity,
+  entry: { pane: string; submit: boolean; delivered: boolean; submitted: boolean; held: string | null; count: number },
+): Promise<void> {
+  const line = {
+    at: new Date().toISOString(),
+    actor_id: person.person.id,
+    actor_name: person.person.name,
+    ...(person.credential ? { credential_id: person.credential.id, credential_label: person.credential.label } : {}),
+    ...entry,
+  }
+  try {
+    await appendFile(join(dirname(doc), "deliveries.jsonl"), JSON.stringify(line) + "\n", "utf8")
+  } catch (err) {
+    console.error("[tide] could not record delivery", doc, err)
+  }
 }
