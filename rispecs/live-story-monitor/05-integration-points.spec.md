@@ -101,7 +101,7 @@ export async function GET(request: Request) {
             timestamp: new Date().toLocaleTimeString(),
             source: 'GITHUB',
             content: formatGitHubEvent(event),
-            activeUniverse: classifyUniverse(event)
+            activePerspective: classifyPerspective(event)
           };
           controller.enqueue(encoder.encode(`data: ${JSON.stringify(log)}\n\n`));
         }
@@ -138,8 +138,8 @@ function formatGitHubEvent(event: any): string {
   return JSON.stringify(event);
 }
 
-function classifyUniverse(event: any): UniverseType {
-  // Classify event by likely universe relevance
+function classifyPerspective(event: any): PerspectiveType {
+  // Classify event by likely perspective relevance
   const content = JSON.stringify(event).toLowerCase();
   if (content.includes('ceremony') || content.includes('ritual') || content.includes('reflection')) {
     return 'CEREMONY';
@@ -182,7 +182,7 @@ async function pollLangfuseTraces(): Promise<ContextLog[]> {
     timestamp: new Date(trace.timestamp).toLocaleTimeString(),
     source: 'LANGFUSE' as const,
     content: `Trace: ${trace.name} - ${trace.status}`,
-    activeUniverse: 'ENGINEER' as UniverseType
+    activePerspective: 'ENGINEER' as PerspectiveType
   }));
 }
 \`\`\`
@@ -198,7 +198,7 @@ async function pollLangfuseTraces(): Promise<ContextLog[]> {
 ### Key Patterns for Live Story Monitor
 \`\`\`typescript
 // Scene archival
-const spiralKey = `Story.live-monitor.${universe}.${Date.now()}`;
+const spiralKey = `Story.live-monitor.${perspective}.${Date.now()}`;
 
 // Scene retrieval
 const pattern = "Story.live-monitor.*";
@@ -224,7 +224,7 @@ export async function POST(request: Request) {
   
   // Generate spiral key
   const timestamp = Date.now();
-  const spiralKey = `Story.live-monitor.${scene.universe.toLowerCase()}.${timestamp}`;
+  const spiralKey = `Story.live-monitor.${scene.perspectiveType.toLowerCase()}.${timestamp}`;
   
   // Archive scene with ceremonial metadata
   const archiveData = {
@@ -269,18 +269,18 @@ export async function POST(request: Request) {
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
-  const { universe, context, previousSceneId } = await request.json();
+  const { perspective, context, previousSceneId } = await request.json(); // `universe` is an accepted alias
   
-  // Build prompt with universe perspective
-  const prompt = buildScenePrompt(universe, context, previousSceneId);
+  // Build prompt with perspective
+  const prompt = buildScenePrompt(perspective, context, previousSceneId);
   
   // Call existing storytelling generation
   const response = await fetch(`${process.env.NEXT_PUBLIC_URL}/api/storytelling`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      topic: `live-monitor-${universe.toLowerCase()}`,
-      intention: `Generate immersive scene from ${universe} perspective`,
+      topic: `live-monitor-${perspective.toLowerCase()}`,
+      intention: `Generate immersive scene from ${perspective} perspective`,
       style: 'ceremonial',
       length: 'medium',
       // Custom parameters for Live Story Monitor
@@ -296,14 +296,14 @@ export async function POST(request: Request) {
   
   // Transform to StoryScene format
   const scene: StoryScene = {
-    id: `${universe.toLowerCase()}-${Date.now()}`,
-    universe,
+    id: `${perspective.toLowerCase()}-${Date.now()}`,
+    perspectiveType: perspective,
     title: extractTitle(data.story),
     narrativeText: data.story,
-    emotionalResonance: getEmotionalResonance(universe),
+    emotionalResonance: getEmotionalResonance(perspective),
     tensionLevel: calculateTension(context),
-    archetype: getArchetype(universe),
-    reflections: generateReflections(universe, context),
+    archetype: getArchetype(perspective),
+    reflections: generateReflections(perspective, context),
     nextSeeds: [],
     generatedAt: new Date().toISOString(),
     sessionId: data.sessionId
@@ -313,7 +313,7 @@ export async function POST(request: Request) {
 }
 
 function buildScenePrompt(
-  universe: UniverseType, 
+  perspective: PerspectiveType, 
   context: ContextLog[], 
   previousSceneId?: string
 ): string {
@@ -331,7 +331,7 @@ function buildScenePrompt(
     .join('\n');
   
   return `
-${perspectives[universe]}
+${perspectives[perspective]}
 
 Recent context:
 ${contextSummary}
@@ -346,22 +346,22 @@ Do NOT generate generic business scenarios. Use ONLY the provided context.
 `;
 }
 
-function getArchetype(universe: UniverseType): string {
+function getArchetype(perspective: PerspectiveType): string {
   const archetypes = {
     ENGINEER: 'The Builder',
     CEREMONY: 'The Keeper',
     STORY_ENGINE: 'The Weaver'
   };
-  return archetypes[universe];
+  return archetypes[perspective];
 }
 
-function getEmotionalResonance(universe: UniverseType): string {
+function getEmotionalResonance(perspective: PerspectiveType): string {
   const resonances = {
     ENGINEER: ['Focused, Analytical', 'Competent, Flowing', 'Determined, Precise'][Math.floor(Math.random() * 3)],
     CEREMONY: ['Quiet, Sacred', 'Reverent, Connected', 'Contemplative, Open'][Math.floor(Math.random() * 3)],
     STORY_ENGINE: ['Wonder, Epic', 'Adventurous, Bold', 'Mysterious, Unfolding'][Math.floor(Math.random() * 3)]
   };
-  return resonances[universe];
+  return resonances[perspective];
 }
 
 function calculateTension(context: ContextLog[]): number {
@@ -372,7 +372,7 @@ function calculateTension(context: ContextLog[]): number {
   return Math.min(baseLevel + contextBonus + sourceVariety, 100);
 }
 
-function generateReflections(universe: UniverseType, context: ContextLog[]): string[] {
+function generateReflections(perspective: PerspectiveType, context: ContextLog[]): string[] {
   const baseReflections = {
     ENGINEER: [
       "Is the code serving the function, or is the function shaping the code?",
@@ -392,7 +392,7 @@ function generateReflections(universe: UniverseType, context: ContextLog[]): str
   };
   
   // Select 1-2 reflections
-  const pool = baseReflections[universe];
+  const pool = baseReflections[perspective];
   return [pool[Math.floor(Math.random() * pool.length)]];
 }
 \`\`\`
@@ -473,14 +473,14 @@ export function useLiveStoryStream() {
 // hooks/useLiveStoryScene.ts
 
 import { useState, useCallback } from 'react';
-import { StoryScene, UniverseType, ContextLog } from '@/types/live-story-monitor';
+import { StoryScene, PerspectiveType, ContextLog } from '@/types/live-story-monitor';
 
 export function useLiveStoryScene() {
   const [scene, setScene] = useState<StoryScene | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
 
   const generateScene = useCallback(async (
-    universe: UniverseType,
+    perspective: PerspectiveType,
     context: ContextLog[]
   ) => {
     setIsGenerating(true);
@@ -488,7 +488,7 @@ export function useLiveStoryScene() {
       const response = await fetch('/api/live-story-monitor/scene', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ universe, context })
+        body: JSON.stringify({ perspective, context })
       });
       const data = await response.json();
       if (data.success) {

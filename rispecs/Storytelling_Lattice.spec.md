@@ -49,10 +49,10 @@ See `types/lattice.ts` for complete type definitions.
 
 ## Relationship to Narrative Lattice Weaver
 
-The Narrative Lattice Weaver (see `rispecs/prototypes/AetherialProject.src.narrative-lattice-weaver/`) is the **production system** that *generates* lattice content by weaving session data through three universe interpreters (Engineer, Ceremony, Story). The Storytelling Lattice feature is the **display layer** that renders the weaver's output as interactive DAGs.
+The Narrative Lattice Weaver (see `rispecs/prototypes/AetherialProject.src.narrative-lattice-weaver/`) is the **production system** that *generates* lattice content by weaving session data through three perspective interpreters (Engineer, Ceremony, Story). The Storytelling Lattice feature is the **display layer** that renders the weaver's output as interactive DAGs.
 
 The weaver's `LatticeWeavingResult` can be mapped to `StoryLattice`:
-- Universe interpretations → `LatticeNode` (type: "insight" or "beat", direction mapped from universe)
+- Perspective interpretations → `LatticeNode` (type: "insight" or "beat", direction mapped from perspective)
 - Echoes → `LatticeEdge` (type: "echoes", weight from resonance score)
 - Synthesis narrative → root `LatticeNode` (type: "bottleneck")
 

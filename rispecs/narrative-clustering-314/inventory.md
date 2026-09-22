@@ -16,7 +16,7 @@ Traceability: jgwill/Miadi#314
 
 | Path | Role | Storage/contract notes |
 |---|---|---|
-| `/home/runner/work/Miadi/Miadi/app/api/narrative-bridge/analyze/route.ts` | Three-universe event analysis (Engineer/Ceremony/Story Engine) | Caches analysis in `ncp:event:{event_id}` with 24h TTL |
+| `/home/runner/work/Miadi/Miadi/app/api/narrative-bridge/analyze/route.ts` | Three-perspective event analysis (Engineer/Ceremony/Story Engine) | Caches analysis in `ncp:event:{event_id}` with 24h TTL |
 | `/home/runner/work/Miadi/Miadi/app/api/narrative-bridge/create-beat/route.ts` | Story beat creation from analysis | Writes `ncp:beats:{YYYY-MM-DD}`, `ncp:beat:{beatId}`, `ncp:beats:current:latest` |
 | `/home/runner/work/Miadi/Miadi/app/api/narrative-bridge/beats/route.ts` | Beat retrieval + filtering + pagination | Reads daily beat lists first, hash fallback for legacy |
 | `/home/runner/work/Miadi/Miadi/app/api/narrative-bridge/get-position/route.ts` | Narrative position/act/phase summary | Derives position from recent beat lists |
@@ -46,7 +46,7 @@ Traceability: jgwill/Miadi#314
 | `/home/runner/work/Miadi/Miadi/mcp_server/src/tools/narrative-bridge-tools.ts` | Client wrappers for analyze/create-beat/get-position/list-beats | Consumes API contracts from narrative bridge routes |
 | `/home/runner/work/Miadi/Miadi/mcp_server/src/tools/narrative-performance-tools.ts` | Narrative performance MCP wrappers | Delegates to API client, no clustering logic |
 | `/home/runner/work/Miadi/Miadi/mcp_server/src/index.ts` | MCP tool registration | Registers `miadi-analyze-narrative-event`, `miadi-create-story-beat`, `miadi-process-webhook-event`, `miadi-get-narrative-position` |
-| `/home/runner/work/Miadi/Miadi/mcp_server/src/types.ts` | Shared TS contract types | Defines `ThreeUniverseAnalysis`, `StoryBeat`, `NarrativePosition`, `BeatsQuery` |
+| `/home/runner/work/Miadi/Miadi/mcp_server/src/types.ts` | Shared TS contract types | Defines `ThreePerspectiveAnalysis`, `StoryBeat`, `NarrativePosition`, `BeatsQuery` |
 
 ### Webhook routing + processing
 
@@ -60,7 +60,7 @@ Traceability: jgwill/Miadi#314
 
 | Path | Role | Notes |
 |---|---|---|
-| `/home/runner/work/Miadi/Miadi/app/docs/narrative-beats.md` | Human-facing beat system doc | Documents tri-universe model, Redis keys, retrieval patterns |
+| `/home/runner/work/Miadi/Miadi/app/docs/narrative-beats.md` | Human-facing beat system doc | Documents three-perspective model, Redis keys, retrieval patterns |
 | `/home/runner/work/Miadi/Miadi/components/live-story-monitor/narrative-mirror.tsx` | Display/export of live narrative scene | Story display/export, but no clustering/triage metadata yet |
 
 ## Specs and design references

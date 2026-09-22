@@ -99,7 +99,7 @@ I can invoke:
 
 Using coaia-narrative, I maintain:
 - Structural tension charts (desired outcomes → current reality → action steps)
-- Narrative beats (story moments with three-perspective perspectives)
+- Narrative beats (story moments read from three perspectives)
 - Session continuity across interactions
 
 ### 4. **Webhook Integration**

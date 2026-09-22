@@ -22,7 +22,7 @@ GitHub event → POST /api/workflow/webhook (Next.js) → GitHubWebhookETL → R
 | Hook | What it achieved |
 |------|-----------------|
 | **push** | Auto-clone and auto-pull repos to `/workspace/repos/{owner}/{repo}`. Every push keeps local workspace fresh. **This is proven and valuable.** |
-| **issues** | Three-universe analysis (Engineer/Ceremony/Story) on new issues. Creates story beats in Redis and Langfuse traces. |
+| **issues** | Three-perspective analysis (Engineer/Ceremony/Story) on new issues. Creates story beats in Redis and Langfuse traces. |
 | **installation** | When GitHub App installed on a repo, auto-clone it locally. Sets up the live workspace. |
 | **newsessionuuid** | Pre-launch context generation: before a Claude session starts, analyze the prompt, create MISSION.md and CONTEXT.md. |
 
@@ -44,7 +44,7 @@ The scripts that came closest to this vision:
 - `scripts/miette_newsession_context.sh` — runs `claude --print` to generate pre-session context
 - `scripts/miette_claude_plan_perspective_claude.sh` — runs `claude --print` to generate narrative perspective on plans
 - `scripts/generate_milestone_context.sh` — orchestrates Claude Code for milestone analysis
-- `.github-hooks/narrative_processor.sh` — three-universe event analysis (background, non-blocking)
+- `.github-hooks/narrative_processor.sh` — three-perspective event analysis (background, non-blocking)
 
 These scripts ARE the intelligence. They're prompts + orchestration. The bash is just glue.
 
@@ -121,7 +121,7 @@ The Miadi platform (Next.js app on port 3335) is being sunset. But the intellige
 | `POST /api/workflow/webhook` | `POST /hooks/github` (mapped endpoint) | Config: `hooks.mappings` with `match.path: "github"` |
 | `lib/github-webhook-etl.ts` | `transform.module` in hook mapping | Custom TypeScript transform, loaded from `hooks.transformsDir` |
 | `.github-hooks/push` (auto-pull) | Transform module in mapped hook | Same git operations, no bash wrapper needed |
-| `.github-hooks/issues` (three-universe) | `/hooks/agent` — isolated agent turn | Agent gets the three-universe prompt, runs in own session |
+| `.github-hooks/issues` (three-perspective) | `/hooks/agent` — isolated agent turn | Agent gets the three-perspective prompt, runs in own session |
 | `scripts/miette_newsession_context.sh` | `command:new` internal hook | Hook fires when `/new` issued, generates context |
 | `scripts/miette_claude_plan_perspective_claude.sh` | `session:compact:after` or custom hook | Triggered when a plan is detected in session |
 | `narrative_processor.sh` | Agent turn with narrative prompt | No more bash → claude --print; the agent IS the narrative processor |
@@ -142,7 +142,7 @@ The Miadi platform (Next.js app on port 3335) is being sunset. But the intellige
 
 1. **The ETL logic** from `lib/github-webhook-etl.ts` → TypeScript transform module
 2. **The STC bot detector** from `lib/stc-bot-detector.ts` → Transform module
-3. **The three-universe prompts** from `narrative_processor.sh` → Agent prompt template
+3. **The three-perspective prompts** from `narrative_processor.sh` → Agent prompt template
 4. **The pre-session context pattern** from `miette_newsession_context.sh` → `command:new` hook handler
 5. **The workspace resolution** from `lib/stc/workspace-resolver.ts` → OpenClaw workspace config or skill
 
@@ -162,8 +162,8 @@ The Miadi platform (Next.js app on port 3335) is being sunset. But the intellige
 | `.github-hooks/push` | Auto-pull logic, narrative processor trigger | HIGH — port first |
 | `.github-hooks/stc` | Unified STC handler, workspace resolution | HIGH — core feature |
 | `.github-hooks/newsessionuuid` | Pre-launch context generation | MEDIUM — maps to command:new hook |
-| `.github-hooks/issues` | Three-universe issue analysis | MEDIUM |
-| `.github-hooks/narrative_processor.sh` | Three-universe event analysis | HIGH — the prompt templates |
+| `.github-hooks/issues` | Three-perspective issue analysis | MEDIUM |
+| `.github-hooks/narrative_processor.sh` | Three-perspective event analysis | HIGH — the prompt templates |
 | `scripts/miette_newsession_context.sh` | Pre-session MISSION + CONTEXT creation | HIGH — the intelligence |
 | `scripts/miette_claude_plan_perspective_claude.sh` | Post-plan narrative perspective | MEDIUM |
 | `scripts/generate_milestone_context.sh` | Milestone context orchestration | LOW |
@@ -189,7 +189,7 @@ The Miadi platform (Next.js app on port 3335) is being sunset. But the intellige
 - **QMD**: 7309 vectors, 2751 files indexed — the semantic memory layer that replaces what Redis + Langfuse couldn't fully provide
 - **Mastery Agent Memory**: `/home/mia/.openclaw/workspace/handoff/mastery-agent-memory-architecture-handoff.md` — Five Spirals (Memory Types, Manager, Operations, Context Engineering, Agent Loop) mapped to Medicine Wheel directions
 - **Polyphonic Memory Review**: `/home/mia/.openclaw/workspace/handoff/mastery-agent-memory-polyphonic-memory-review-and-multi-memory-stc-orchestration-260325.md` — the pattern where design review IS memory review IS governance. South must exist before West.
-- **TV Series Framework**: `/a/src/Miadi/app/articles/files/tv-series-universe-analysis-technical-storytelling-framework.md` — three-universe development events as an interactive show. The South review portal in OpenClaw IS this show: episodes = PDE sessions, scenes = structural tensions, characters = agents, "Previously On..." = episodic memory.
+- **TV Series Framework**: `/a/src/Miadi/app/articles/files/tv-series-universe-analysis-technical-storytelling-framework.md` — three-perspective development events as an interactive show. The South review portal in OpenClaw IS this show: episodes = PDE sessions, scenes = structural tensions, characters = agents, "Previously On..." = episodic memory.
 - **Episodic Memory Types**: From #36/#42 — the 7 memory types (episodic, semantic, procedural, entity/relation, STC/chart state, review/performance, summary/compaction) map to Medicine Wheel directions and each has a corresponding OpenClaw hook that creates it.
 
 ---

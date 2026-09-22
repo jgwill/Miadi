@@ -8,7 +8,7 @@
 
 ## Core Creative Intent
 
-Miadi-Code is a **Three-Universe Terminal Agent** that enables users to create code, manage structural tension charts, and maintain narrative continuity through an interpretive lens. Every interaction passes through Engineer (technical), Ceremony (relational), and Story Engine (narrative) perspectives before action.
+Miadi-Code is a **Three-Perspective Terminal Agent** that enables users to create code, manage structural tension charts, and maintain narrative continuity through an interpretive lens. Every interaction passes through Engineer (technical), Ceremony (relational), and Story Engine (narrative) perspectives before action.
 
 ---
 
@@ -40,7 +40,7 @@ miadi-code integrates with the Medicine Wheel npm ecosystem for ceremony-aware s
 
 When fully integrated, miadi-code sessions will follow ceremony phases:
 1. **Opening** (East 🌅) — Understand the task, decompose the prompt
-2. **Council** (South 🔥) — Analyze through three universes, research
+2. **Council** (South 🔥) — Analyze through three perspectives, research
 3. **Integration** (West 🌊) — Validate, test, review outputs
 4. **Closure** (North ❄️) — Execute, commit, document results
 
@@ -60,7 +60,7 @@ miadi-code connects to the running Miadi platform (localhost:3335) for:
 **What does this application empower users to create?**
 - Interactive development sessions with narrative memory
 - Structural tension charts tracking desired outcomes vs current reality
-- Three-universe interpretations of coding tasks
+- Three-perspective interpretations of coding tasks
 - STC file management (STC.md, STCGOAL.md, STCISSUE.md, STCMASTERY.md) in local workspaces
 - Interactive terminal dashboards for visual progress tracking
 
@@ -75,7 +75,7 @@ miadi-code connects to the running Miadi platform (localhost:3335) for:
 
 1. **Interactive Chat Flow**
    - User launches `miadi chat`
-   - Prompt analyzed through three universes
+   - Prompt analyzed through three perspectives
    - Engine (Claude/Gemini/Ollama) executes
    - Session state preserved
    - Story beat created
@@ -113,7 +113,7 @@ miadi-code connects to the running Miadi platform (localhost:3335) for:
 - `/charts` - View active structural tension charts
 - `/dashboard` - Interactive TUI for visual progress
 - `STCGOAL.md` - Define desired creative outcomes
-- Three-universe analysis before action
+- Three-perspective analysis before action
 - `/pde wheel` - Medicine Wheel direction mapping
 
 **Tension-Resolving Features** (facilitate progression toward goals):
@@ -133,7 +133,7 @@ miadi-code connects to the running Miadi platform (localhost:3335) for:
 1. **MCP Architecture**: Direct stdio connection to coaia-narrative for JSONL chart operations
 2. **Engine Feature Gating**: NoOpClient pattern for unsupported engines
 3. **Registry Pattern**: ChartRegistry tracks active chart sessions
-4. **Three-Universe Processor**: Every event analyzed through engineer/ceremony/story lenses
+4. **Three-Perspective Processor**: Every event analyzed through engineer/ceremony/story lenses
 5. **Prompt Intelligence Layer**: Validation, decomposition, routing
 6. **TUI Pattern**: Full-screen dashboard with readline isolation (see `./dashboard/SPEC.md`)
 7. **Data Adapter Pattern**: Server→UI transformation for flexible rendering
@@ -290,7 +290,7 @@ interface AddActionRequest {
 │                     miadi-code CLI                               │
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────────┐  │
 │  │ /stc        │  │ /charts     │  │ prompt processing       │  │
-│  │ commands    │  │ (coaia-MCP) │  │ (three-universe)        │  │
+│  │ commands    │  │ (coaia-MCP) │  │ (three-perspective)     │  │
 │  └──────┬──────┘  └──────┬──────┘  └─────────────────────────┘  │
 │         │                │                                       │
 └─────────┼────────────────┼───────────────────────────────────────┘

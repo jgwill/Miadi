@@ -1,6 +1,6 @@
 # Miadi MCP Server
 
-A **Model Context Protocol server** that enables AI assistants to create narrative-aware, ceremony-grounded, structurally-intelligent applications by exposing the Miadi three-pathway agent system as 107 conversational tools across 17 categories.
+A **Model Context Protocol server** that enables AI assistants to create narrative-aware, ceremony-grounded, structurally-intelligent applications by exposing the Miadi three-pathway agent system as 105 conversational tools across 17 categories.
 
 **Document ID**: mcp-server-master-spec-v1.0  
 **Component**: Complete MCP Server System  
@@ -12,8 +12,8 @@ A **Model Context Protocol server** that enables AI assistants to create narrati
 
 An AI assistant connected to this MCP server can:
 - Store and retrieve narrative memory with spiral depth, TTL, and pattern awareness
-- Conduct ceremony-informed interactions through the five-phase K'é diary protocol
-- Generate three-universe (Engineer/Ceremony/Story Engine) analysis of any GitHub event in real time
+- Conduct ceremony-informed interactions through the five-phase diary protocol
+- Generate three-perspective (Engineer/Ceremony/Story Engine) analysis of any GitHub event in real time
 - Produce text-to-audio narrative performances
 - Query, track, and advance story beats across sessions and repositories
 - Monitor its own distributed consciousness through the Live Story Monitor
@@ -39,7 +39,7 @@ Users (AI assistants and their operators) move from reactive tool usage to **nar
 │                           │                                      │
 │  ┌────────────────────────▼──────────────────────────────┐      │
 │  │  Tool Handler Dispatch (index.ts / index-remote.ts)   │      │
-│  │  107 registered tools → appropriate handler fn        │      │
+│  │  105 registered tools → appropriate handler fn        │      │
 │  └────────────────────────┬──────────────────────────────┘      │
 │                           │                                      │
 │  ┌────────────────────────▼──────────────────────────────┐      │
@@ -71,17 +71,17 @@ Users (AI assistants and their operators) move from reactive tool usage to **nar
 - **Desired Outcome**: Every non-developer deployment shows only production-safe tools, reducing hallucination from broken tool descriptions
 
 ### 2. Narrative Bridge (`src/tools/narrative-bridge-tools.ts`)
-**Purpose**: Transform GitHub webhook events into structured three-universe story data
+**Purpose**: Transform GitHub webhook events into structured three-perspective story data
 
 - **Behavior**:
-  - `analyzeEvent(eventType, eventId, repo, action, timestamp, sender, payload)` → `ThreeUniverseAnalysis` with `lead_universe`, `coherence_score`, per-universe `intent`
+  - `analyzeEvent(eventType, eventId, repo, action, timestamp, sender, payload)` → `ThreePerspectiveAnalysis` with `lead_perspective`, `coherence_score`, per-perspective `intent`
   - `createBeat(eventId, analysis, rawPayload)` → persisted `StoryBeat` with narrative position
-  - `getNarrativePosition()` → current story arc, active threads, universe balance
+  - `getNarrativePosition()` → current story arc, active threads, perspective balance
   - `processWebhookEvent(eventType, payload)` → full pipeline: analyze + beat + position update
 - **Desired Outcome**: Every GitHub event becomes a narrative moment with structural tension metadata, enabling downstream AI to understand "where are we in the story"
 
 ### 3. Ceremonial Diary (`src/tools/ceremonial-diary-tools.ts`)
-**Purpose**: K'é five-phase ceremonial record-keeping with relational integrity
+**Purpose**: Five-phase ceremonial record-keeping with relational integrity
 
 - **Behavior**:
   - create → set-intention → add-reflection → walking-entry → process-ceremony
@@ -104,11 +104,11 @@ Users (AI assistants and their operators) move from reactive tool usage to **nar
 **Purpose**: Real-time narrative dashboard for system self-observation
 
 - **Behavior**:
-  - `generateScene(universe, context[])` → AI-generated immersive narrative scene (Engineer/Ceremony/Story Engine)
+  - `generateScene(perspective, context[])` → AI-generated immersive narrative scene (Engineer/Ceremony/Story Engine)
   - `archiveScene(scene, reflection)` → persists to Memory Spiral with `sevenGenerationPreservation`
-  - `getArchives(universe, limit)` → retrieve narrative history
+  - `getArchives(perspective, limit)` → retrieve narrative history
   - `getEvents(limit)` → recent workspace events from Redis stream
-  - `getReflections(universe)` → guided reflection prompts per universe
+  - `getReflections(perspective)` → guided reflection prompts per perspective
 - **Desired Outcome**: System becomes aware of its own distributed consciousness; development work reads as story
 
 ### 6. STC Tools (`src/tools/stc-tools.ts`)
@@ -142,7 +142,7 @@ Users (AI assistants and their operators) move from reactive tool usage to **nar
 | **data-structures** | 9 | ❔ Untested | lattice (4), redstone (4), cluster (1) |
 | **rag** | 4 | ❔ Untested | execute, status, results, execute-and-wait |
 | **database-intelligence** | 3 | ❔ Untested | threeways-summary, stats, health |
-| **integration** | 11 | ❔ Untested | labels (2), webhooks (2), templates (2), flowise (1), multiverse (2), cache (2) |
+| **integration** | 9 | ❔ Untested | labels (2), webhooks (2), templates (2), flowise (1), cache (2) |
 | **narrative** | 4 | ❔ Untested | analyze-event, create-beat, get-position, process-webhook |
 
 ---
@@ -191,10 +191,10 @@ MIADI_TOOLS_DISABLED=miadi-clear-cache  # Subtractive: remove specific tools
 **Current Reality**: GitHub events arrive as raw JSON payloads with no narrative meaning
 **Natural Progression**:
 1. Webhook fires → `miadi-process-webhook-event` called
-2. Three-universe analysis runs: Engineer (technical intent), Ceremony (relational impact), Story Engine (narrative significance)
-3. Story beat created with `coherence_score` and `lead_universe`
+2. Three-perspective analysis runs: Engineer (technical intent), Ceremony (relational impact), Story Engine (narrative significance)
+3. Story beat created with `coherence_score` and `lead_perspective`
 4. AI assistant context window receives narrative summary, not raw JSON
-**Achieved Outcome**: AI assistant understands "we are in Act 2 of the K'é ceremony integration arc" rather than "issue #42 was opened"
+**Achieved Outcome**: AI assistant understands "we are in Act 2 of the ceremony integration arc" rather than "issue #42 was opened"
 **Supporting Features**: narrative-bridge-tools, spiral-memory, live-story-monitor
 
 ---
@@ -243,12 +243,12 @@ Built-in: 100 requests/minute per identifier. Prevents API abuse from AI assista
 
 ## Data Models
 
-### ThreeUniverseAnalysis
+### ThreePerspectiveAnalysis
 \`\`\`typescript
 {
-  lead_universe: 'ENGINEER' | 'CEREMONY' | 'STORY_ENGINE';
+  lead_perspective: 'ENGINEER' | 'CEREMONY' | 'STORY_ENGINE';
   coherence_score: number;          // 0-100
-  universes: {
+  readings: {
     engineer: { intent: string; confidence: number; tags: string[] };
     ceremony: { intent: string; confidence: number; tags: string[] };
     story_engine: { intent: string; confidence: number; tags: string[] };
@@ -266,7 +266,7 @@ Built-in: 100 requests/minute per identifier. Prevents API abuse from AI assista
 {
   id: string;
   eventId: string;
-  analysis: ThreeUniverseAnalysis;
+  analysis: ThreePerspectiveAnalysis;
   narrativePosition: NarrativePosition;
   createdAt: string;
   rawPayload?: Record<string, unknown>;

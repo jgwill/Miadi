@@ -28,7 +28,7 @@
 
 **Features**:
 - Boot sequence animation (2.5s ceremonial transition)
-- Three-universe tab navigation (Engineer/Ceremony/Weaver)
+- Three-perspective tab navigation (Engineer/Ceremony/Weaver)
 - Real-time context stream with auto-scroll
 - Narrative Mirror with tension visualization
 - Manual reflection input
@@ -48,11 +48,11 @@
 ### Types (`/types/live-story-monitor.ts`)
 
 **Complete type definitions**:
-- `UniverseType` - Three universe identifiers
+- `PerspectiveType` - Three perspective identifiers
 - `StoryScene` - Immersive narrative scene
 - `ContextLog` - Stream entry format
 - `ToastMessage` - Notification format
-- `ThemeStyles` - Universe color themes
+- `ThemeStyles` - Perspective color themes
 
 ### Components (`/components/live-story-monitor/`)
 
@@ -72,7 +72,7 @@
 **Request**:
 \`\`\`typescript
 {
-  universe: 'ENGINEER' | 'CEREMONY' | 'STORY_ENGINE',
+  perspective: 'ENGINEER' | 'CEREMONY' | 'STORY_ENGINE', // `universe` is an accepted alias
   context: ContextLog[],
   previousSceneId?: string
 }
@@ -84,7 +84,7 @@
   success: true,
   scene: {
     id: 'engineer-1764993215649',
-    universe: 'ENGINEER',
+    perspectiveType: 'ENGINEER',
     title: 'The Loom of Live Stories',
     narrativeText: 'You are woven into the fabric...',
     emotionalResonance: 'Curious, Investigative',
@@ -101,7 +101,7 @@
 
 ### Archive (`/api/live-story-monitor/archive`)
 
-**Redis Key Pattern**: `Story.live-monitor.{universe}.{timestamp}`
+**Redis Key Pattern**: `Story.live-monitor.{perspective}.{timestamp}`
 
 **Stored Data**:
 \`\`\`typescript
@@ -133,11 +133,11 @@
 
 | Tool | Description |
 |------|-------------|
-| `miadi-lsm-generate-scene` | Generate narrative scene for universe |
+| `miadi-lsm-generate-scene` | Generate narrative scene for perspective |
 | `miadi-lsm-archive-scene` | Archive scene to Walkmemory™ |
 | `miadi-lsm-get-archives` | Retrieve archived scenes |
 | `miadi-lsm-get-events` | Get recent workspace events |
-| `miadi-lsm-get-reflections` | Get reflection prompts by universe |
+| `miadi-lsm-get-reflections` | Get reflection prompts by perspective |
 
 **Category**: `live-story-monitor`
 
@@ -174,7 +174,7 @@
 
 **YES** because:
 1. ✅ Three-panel layout implemented correctly
-2. ✅ Universe switching changes theme and scene
+2. ✅ Perspective switching changes theme and scene
 3. ✅ Context stream shows real-time logs
 4. ✅ Narrative Mirror displays immersive scenes
 5. ✅ Tension meter animates smoothly
@@ -190,7 +190,7 @@
 
 1. **Stream Polling**: Currently samples random keys rather than real-time queue
 2. **Langfuse Integration**: Placeholder, not connected to actual traces
-3. **Scene Diversity**: Limited by 3 mock scenes per universe as fallback
+3. **Scene Diversity**: Limited by 3 mock scenes per perspective as fallback
 4. **No WebSocket**: Uses SSE, which doesn't support bidirectional
 
 ---

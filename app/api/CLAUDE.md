@@ -26,7 +26,7 @@ Every route is a thin connector — validate input, delegate to backend service,
 
 - `route.ts` — Root catch-all (SMS debug); golden example of `trace()` usage
 - `hooks/` — Webhook ingestion surface (GitHub, Notion, etc.)
-- `narrative-bridge/` — Three-universe narrative analysis
+- `narrative-bridge/` — Three-perspective narrative analysis
 - `memory/` — Memory read/write routes
 - `stc/` — Structural tension / workspace-aware execution surface
 

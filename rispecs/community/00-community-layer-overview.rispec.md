@@ -79,7 +79,7 @@ community/
   ↓ produces ceremony_access → pde/ (PDE trees respect ceremony gate)
   ↓ produces kinship_level   → context-layer (MiadiContextState.kinship)
   ↓ produces circle_id       → mcp-server (circle-scoped tool access)
-  ↓ admin audit entries      → narrative arc (three-universe Engineer perspective)
+  ↓ admin audit entries      → narrative arc (the engineer perspective)
   ↓ witnessing records       → coaia-narrative (JSONL narrative memory)
 ```
 

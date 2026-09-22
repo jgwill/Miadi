@@ -128,11 +128,11 @@ Informed by LangSmith Agent Builder surface analysis and honest assessment of wh
 - `mcp_server/REMOTE_MCP_TRANSFORMATION_GUIDE.md` — guide for remote deployment
 **Spec needed**: `rispecs/agent-builder/06-mcp-remote-deployment.spec.md`
 
-##### Cross-Universe KINSHIP (Pillar 1)
+##### Cross-Perspective KINSHIP (Pillar 1)
 - **`jgwill/StorytellingPlatformBlueprint2510`** — rispecs to refactor main workflows (TODO: connect repo)
 - **`jgwill/tushellplatform`** → `https://tushell.com` (Vercel) — conceptually inspired by Blueprint, recently upgraded
 - Pattern: when `mcp.tushell.com` achieves working remote MCP, trigger same implementation in Miadi
-- All `miadi-action-trigger-*` packages developed here, consumed internally, published for community/sibling universes
+- All `miadi-action-trigger-*` packages developed here, consumed internally, published for community/sibling projects
 
 
 #### ⏰ Pillar 2: Trigger Configuration

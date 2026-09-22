@@ -177,7 +177,7 @@ All ceremony-critical operations have matches or are appropriately handled at th
 |---|---|---|
 | **STC Storage** | Redis hashes (`stc:{id}`) | File-based JSONL (`.coaia/`) with git auto-commit |
 | **Ceremony Storage** | Redis via relationalMemory | `ceremonial-spiral` service |
-| **Narrative Beats** | NCP bridge (direction-based, act 1-4) | Redis with webhook-event analysis model (universe-based) |
+| **Narrative Beats** | NCP bridge (direction-based, act 1-4) | Redis with webhook-event analysis model (perspective-based) |
 | **Archiving** | OCAP®-enforced with Elder/community gates | Seven-generation preservation with relationship impacts |
 | **Identity Model** | Relational nodes/edges graph | Lattice key-value + labels |
 

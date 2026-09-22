@@ -10,7 +10,7 @@ This folder contains **RISE framework specifications** for the Miadi platform—
 | **Redstones Navigation** | ✅ Working | MEDIUM | Basic implementation functional |
 | **Workflow Engine** | ⚠️ Partial | HIGH | GitHub ETL works, story generation broken |
 | **Agent System** | ❌ Redesign Needed | LOW | Over-engineered, never worked satisfactorily |
-| **Live Story Monitor** | ✅ Working | HIGH | Three-universe narrative dashboard (Issue #110) |
+| **Live Story Monitor** | ✅ Working | HIGH | Three-perspective narrative dashboard (Issue #110) |
 | **Memory Spiral** | 📋 Specified | MEDIUM | Redis-backed spiral memory patterns |
 | **Ceremony Spiral API** | 📋 Specified | MEDIUM | GitHub sync with ceremonial meaning |
 | **MCP Server** | ✅ Active v2.1.0 | HIGH | 107 tools, 17 categories, role-based access |
@@ -34,9 +34,9 @@ Contains:
 - **agent-system/** - Multi-agent personas (⚠️ NEVER WORKED - for redesign reference)
 
 ### 🎭 [live-story-monitor/](./live-story-monitor/) 
-**Three-Universe Narrative Dashboard** (Issue #110) — ✅ WORKING
+**Three-Perspective Narrative Dashboard** (Issue #110) — ✅ WORKING
 
-Real-time ceremonial interface transforming development work into immersive story scenes across three interconnected universes. See [live-story-monitor/STATUS.md](./live-story-monitor/STATUS.md) for full implementation status.
+Real-time ceremonial interface transforming development work into immersive story scenes read from three perspectives. See [live-story-monitor/STATUS.md](./live-story-monitor/STATUS.md) for full implementation status.
 
 ### 🤝 [a2a/](./a2a/)
 **Agent-to-Agent Communication** — Foundation working, integration in progress
@@ -51,7 +51,7 @@ Redis-backed message handoff, trace-aware coordination, session inheritance, and
 ### 🔗 [mcp-server/](./mcp-server/)
 **MCP Server** — ✅ Active v2.1.0
 
-107 tools across 17 categories giving AI assistants direct access to narrative memory, ceremonial rituals, three-universe event analysis, and intelligent GitHub processing.
+105 tools across 17 categories giving AI assistants direct access to narrative memory, ceremonial rituals, three-perspective event analysis, and intelligent GitHub processing.
 
 - **Master Spec**: `00-mcp-server-master.spec.md`
 - **Status**: `STATUS.md` — tool-by-tool implementation status
