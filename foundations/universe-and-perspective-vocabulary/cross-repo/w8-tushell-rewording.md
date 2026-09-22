@@ -1,6 +1,11 @@
-# W8 — Tushell rewording, awaiting Mia's review
+# W8 — Tushell rewording
 
-Not applied. `/etc/claude-code/llms-tushell.md` is live guidance on every session of this host, so the
+**Applied 2026-09-22** after Mia's review with three corrections (jgwill/etc-claude-code `a29264a`,
+jgwill/workspace `de5736e`): the "existing simultaneously" clause in TUSHELL.md reworded, the duplicate table
+row dropped, and the Gemini memory changed to "I learn from Two-Eyed Seeing". The diffs below are the reviewed
+draft.
+
+Originally not applied. `/etc/claude-code/llms-tushell.md` is live guidance on every session of this host, so the
 change waits for Mia's word (William's instruction, 2026-09-22). Both files change in one pass:
 jgwill/etc-claude-code#18 and jgwill/workspace#59.
 

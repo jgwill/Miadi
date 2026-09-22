@@ -11,7 +11,7 @@ belonging to the creator and what the creator makes? (avadisabelle/coaia-narrati
 | D3 | finish the move to `domain` |
 | R1 | the ceremony perspective does not need K'é or Hózhó; take them out of generated ceremony code |
 | episode | 350, "A Perspective Is Not a Universe" |
-| renames | none until William says go; per-repository proposals are in `cross-repo/` |
+| renames | William's go, 2026-09-22: W1 plain guard word, W2 bare values, W5 technical docs only, W9 delete the multiverse stubs, W10 portfolio O1, W11 the order in `cross-repo/README.md`; W3, W4, W6, W7 per each repo file; W8 applied after Mia's review. Status: `cross-repo/README.md` |
 
 ## F1 — the first half holds in every field
 

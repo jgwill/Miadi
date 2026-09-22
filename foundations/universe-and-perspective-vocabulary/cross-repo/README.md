@@ -8,6 +8,32 @@ The naming rule for every file here is `../synthesis.md` D1 with **N1**: no bare
 `perspectives` key in a shared record. Where a file below proposes a bare key (coaia-narrative's
 `perspectives` field), read `perspective_types`.
 
+## Status — 2026-09-22, after William's go
+
+| repository | issue | commits | released | state |
+|---|---|---|---|---|
+| jgwill/llms-txt | jgwill/llms-txt#41 | `afe5a4f`, `5631428` | guidance synced to /etc/claude-code | done |
+| jgwill/etc-claude-code | jgwill/etc-claude-code#18 | `a29264a` | live policy | done (W8 approved by Mia with three corrections) |
+| jgwill/workspace | jgwill/workspace#59 | `de5736e`, `d69858c` | — | done except the `three-universe/` paths and extension id (wait on Q-C) |
+| avadisabelle/avalangstack | avadisabelle/avalangstack#2 | `269817b`, `ea971f7`, `48e5a7d` | chains 0.2.0, graphs 0.3.0 (as avadisabelle) | done; aliases removed in a later major |
+| avadisabelle/coaia-narrative | avadisabelle/coaia-narrative#56 | `b6341c5`, `516599d`, `dc21c19`, `b7d2a08` | 0.17.0 | done; `universes` input removed in 1.0.0 |
+| jgwill/src `mcp-structural-thinking/` | jgwill/src#500 | `29de988` on origin main | unpublished | done |
+| jgwill/mia-code | jgwill/mia-code#93 | six rename commits, `eea3d06`, `f61e7a0` | mia-code 0.6.0, miawa 0.2.0, mia-co 0.19.1 | done |
+| jgwill/medicine-wheel | jgwill/medicine-wheel#143 | `0ea301e`, `76521c7` | app text ships with the next suite release (D4) | done |
+| jgwill/Miadi | jgwill/Miadi#676 | 13 commits to `1c783eb3` | @miadi/mcp 1.5.0, @miadi/hooks-core 0.5.1; prod rebuilt on 3335, API gate 72/72 | done; scene → workspace and alias removals stay open (jgwill/Miadi#337) |
+| jgwill/medicine-wheel-guillaume | jgwill/medicine-wheel-guillaume#15 | `4163cf6` | **not live**: every Vercel deploy authored by mia@jgwill.com fails since 2026-08-16 (F11) | waiting on Vercel access |
+| miadisabelle/mia-code-server | miadisabelle/mia-code-server#7 | — | — | surveyed; waits on Q-A, Q-B |
+| miadisabelle/mia-vscode | miadisabelle/mia-vscode#22 | — | — | surveyed; waits on Q-B, Q-C |
+
+Decisions taken along the way: D4 no dedicated medicine-wheel suite release for one string; D5 `@miadi/voice`
+persona text ships with its next release, and miadi-code keeps its unused ava-lang ranges because the 0.3.0
+graphs need `@langchain/langgraph ^1.4.15` (miadi-code pins 0.2.74); `@miadi/hooks-core` took 0.5.1 so its
+four siblings' `^0.5.0` ranges reach it.
+
+Open for William: Q-A (server value `story` → `story_engine`?), Q-B (is `lake` a fourth perspective or
+Tushell's created world?), Q-C (keep or rename the extension id `mia.three-universe`), and Vercel access for
+the portfolio.
+
 ## Summary
 
 | repository | file | `universe` files / hits | published surfaces | K'é / Hózhó in code |
