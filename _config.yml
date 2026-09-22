@@ -23,7 +23,7 @@ exclude:
   - runtime
   - app
   - mcp_server
-  - llms
+  - llms/
   - scripts
   - tests
   - tmp
