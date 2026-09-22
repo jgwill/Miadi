@@ -21,7 +21,6 @@ exclude:
   - rispecs
   - runtime
   - app
-  - packages
   - mcp_server
   - llms
   - scripts
