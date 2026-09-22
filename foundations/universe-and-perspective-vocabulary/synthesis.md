@@ -3,6 +3,16 @@
 Question: are the engineer / ceremony / story "universes" perspectives on one event, with "universe"
 belonging to the creator and what the creator makes? (avadisabelle/coaia-narrative#56)
 
+## Rulings — William, 2026-09-22
+
+| code | ruling |
+|---|---|
+| D1 | yes: the three readings of one event are perspectives, not universes |
+| D3 | finish the move to `domain` |
+| R1 | the ceremony perspective does not need K'é or Hózhó; take them out of generated ceremony code |
+| episode | 350, "A Perspective Is Not a Universe" |
+| renames | none until William says go; per-repository proposals are in `cross-repo/` |
+
 ## F1 — the first half holds in every field
 
 Three independent fields name several readings of one event with a perspective term and never with
@@ -54,7 +64,7 @@ All three external lanes rank it first, and the code already uses it.
 
 | today | proposed |
 |---|---|
-| `Universe`, `UniverseType`, `CrossAttentionUniverse` | `Perspective`, `PerspectiveType` |
+| `Universe`, `UniverseType`, `CrossAttentionUniverse` | `PerspectiveType`, `CrossAttentionPerspective` (N1) |
 | `UniversePerspective` | `PerspectiveReading` (the per-event result), since the type already holds one perspective's reading |
 | `ThreeUniverseState`, `ThreeUniverseAnalysis` | `ThreePerspectiveState`, `ThreePerspectiveAnalysis` |
 | `leadUniverse`, `lead_universe`, `activeUniverse` | `leadPerspective`, `lead_perspective`, `activePerspective` |
@@ -62,6 +72,14 @@ All three external lanes rank it first, and the code already uses it.
 
 The values `engineer`, `ceremony`, `story_engine` stay. The names are proposals, and William and Guillaume
 decide them.
+
+**N1 — no bare `perspective` key in shared records.** The cross-repository survey found three existing
+meanings of the bare word: avalangstack already exports a different `Perspective` type (a story-schema
+type); `@medicine-wheel/storage-provider` uses `perspective: 1` as a schema-version key on
+`PlanPerspectiveRecord`; NCP uses `perspectives` for Dramatica's four throughlines. So types use
+`PerspectiveType`, fields use `lead_perspective` / `leadPerspective`, and stored lists use
+`perspective_types`. A bare `perspective` or `perspectives` key is never written into a shared record.
+Where a `cross-repo/` file proposes a bare key, N1 overrides it.
 
 Alternatives considered: `viewpoint` fits the enum but not the per-event result; `view` clashes with UI
 and SQL views; `lens` implies write-back in functional programming; `account` and `reading` are plain
@@ -83,7 +101,7 @@ Code already moved it to `domain`. The systems lane notes that once the three re
 the homonym is gone, and `domain` brings its own clashes (DDD, DNS). The leftover aliases and the
 `universe-context-state` schema can close jgwill/Miadi#337, or William can keep `universe` for the
 terminal grouping of his own projects, which fits his creator sense (`rispecs/tide-runtime/00-tide-runtime-v1.spec.md:12`:
-"William develops in parallel across multiple 'universes'"). His decision.
+"William develops in parallel across multiple 'universes'"). **Ruled 2026-09-22: finish the move to `domain`.**
 
 ## R1 — relational cautions for the ceremony perspective
 

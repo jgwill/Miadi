@@ -10,8 +10,11 @@ git grep -icE 'universe' -- ':!*.jsonl' ':!pnpm-lock.yaml' ':!package-lock.json'
   ':!tsconfig.tsbuildinfo' ':!foundations/universe-and-perspective-vocabulary'
 ```
 
-Case-insensitive substring over tracked files, so it counts `universes`, `multiverse`,
-`three-universe`, `leadUniverse`, `UniverseType`, `universe_id`. It does not count `universal`.
+Case-insensitive substring over tracked files, so it counts `universes`, `three-universe`,
+`leadUniverse`, `UniverseType`, `universe_id`. It does not count `universal`, and it does **not**
+count `multiverse`, which does not contain the string "universe" (correction 2026-09-22). The
+`multiverse` form and the "world" form of the same three readings are counted in
+`cross-repo/miadi.md`.
 Two excluded `.jsonl` stores also match, both dated records: `.coaia/jgwill-Miadi.jsonl` (issue
 titles) and one `.pde/2604240931--387dffad…/sessions/pva/` transcript. Result: **268 files, 2,486 hits**.
 
