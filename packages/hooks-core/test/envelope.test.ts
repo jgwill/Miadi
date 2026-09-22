@@ -5,8 +5,30 @@ import {
   buildAgentEnvelope,
   deriveIdempotencyKey,
   SCHEMA_VERSION,
-  stableStringify
+  stableStringify,
+  terminalDomainId
 } from "../src/envelope";
+
+test("terminalDomainId reads domain_id and the older universe_id", () => {
+  assert.equal(
+    terminalDomainId({ kind: "terminal", runtime: "tide-runtime", domain_id: "tide-contract" }),
+    "tide-contract"
+  );
+  assert.equal(
+    terminalDomainId({ kind: "terminal", runtime: "tide-runtime", universe_id: "tide-runtime" }),
+    "tide-runtime"
+  );
+  assert.equal(
+    terminalDomainId({
+      kind: "terminal",
+      runtime: "tide-runtime",
+      domain_id: "new",
+      universe_id: "old"
+    }),
+    "new"
+  );
+  assert.equal(terminalDomainId({ kind: "agent", agent: "claude" }), undefined);
+});
 
 test("stableStringify sorts keys regardless of insertion order", () => {
   assert.equal(
