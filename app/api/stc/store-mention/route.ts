@@ -39,7 +39,7 @@ export interface STCMention {
   webhook_key: string;
   beat_key?: string;
   
-  // Three-universe interpretation
+  // Three-perspective interpretation
   interpretations: {
     engineer: string;
     ceremony: string;

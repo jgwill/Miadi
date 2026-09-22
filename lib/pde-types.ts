@@ -129,17 +129,21 @@ export const DIRECTIONS: Direction[] = ["east", "south", "west", "north"]
 // StructuralValidation (v2 — reactive pattern detection)
 // ---------------------------------------------------------------------------
 
+export interface ThreePerspectiveAnalysis {
+  engineer: string
+  ceremony: string
+  storyEngine: string
+  coherenceScore: number
+}
+
 export interface StructuralValidation {
   timestamp: string
   reactiveScore: number
   reactivePatterns: string[]
   reframingSuggestions: string[]
-  threeUniverseAnalysis: {
-    engineer: string
-    ceremony: string
-    storyEngine: string
-    coherenceScore: number
-  }
+  threePerspectiveAnalysis?: ThreePerspectiveAnalysis
+  /** @deprecated written before jgwill/Miadi#676; read through normalizeStructuralValidation */
+  threeUniverseAnalysis?: ThreePerspectiveAnalysis
   structuralObservation: {
     patterns: string[]
     questions: {
@@ -151,6 +155,17 @@ export interface StructuralValidation {
     vagueTerms: string[]
   }
   overallConfidence: number
+}
+
+/**
+ * Validations stored before jgwill/Miadi#676 carry `threeUniverseAnalysis`.
+ * Readers accept both keys; writers store `threePerspectiveAnalysis` only.
+ */
+export function normalizeStructuralValidation<T extends StructuralValidation | null | undefined>(validation: T): T {
+  if (!validation || typeof validation !== "object") return validation
+  const { threeUniverseAnalysis, ...rest } = validation as StructuralValidation
+  const threePerspectiveAnalysis = rest.threePerspectiveAnalysis ?? threeUniverseAnalysis
+  return (threePerspectiveAnalysis ? { ...rest, threePerspectiveAnalysis } : rest) as T
 }
 
 // ---------------------------------------------------------------------------

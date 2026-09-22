@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useParams } from "next/navigation"
 import Link from "next/link"
 import type { Direction, DecompositionResult, PdeDetailResponse } from "@/lib/pde-types"
-import { DIRECTIONS } from "@/lib/pde-types"
+import { DIRECTIONS, normalizeStructuralValidation } from "@/lib/pde-types"
 import { shortEpisode, formatBytes } from "@/lib/pde-view"
 import { authenticatedFetch } from "@/lib/client-auth"
 import { DirectionCard } from "@/components/pde/direction-card"
@@ -75,7 +75,9 @@ export default function PdeDetailPage() {
     )
   }
 
-  const { decomposition, validation, meta, artifacts } = data
+  const { decomposition, meta, artifacts } = data
+  // Validations stored before jgwill/Miadi#676 carry threeUniverseAnalysis; read both.
+  const validation = normalizeStructuralValidation(data.validation)
   const result: DecompositionResult = decomposition.result
   const primary = result.primary
   const secondary = result.secondary ?? []
@@ -374,16 +376,16 @@ export default function PdeDetailPage() {
                 </div>
               )}
 
-              {validation.threeUniverseAnalysis && (
+              {validation.threePerspectiveAnalysis && (
                 <div>
-                  <p className="text-sm font-medium mb-1">Three-Universe Analysis</p>
+                  <p className="text-sm font-medium mb-1">Three-Perspective Analysis</p>
                   <div className="grid gap-2 sm:grid-cols-3">
-                    {Object.entries(validation.threeUniverseAnalysis).map(([universe, analysis]) => (
+                    {Object.entries(validation.threePerspectiveAnalysis).map(([perspective, analysis]) => (
                       <div
-                        key={universe}
+                        key={perspective}
                         className="rounded-md border p-3 text-sm"
                       >
-                        <p className="font-medium capitalize mb-1">{universe}</p>
+                        <p className="font-medium capitalize mb-1">{perspective}</p>
                         <p className="text-muted-foreground text-xs">{String(analysis)}</p>
                       </div>
                     ))}

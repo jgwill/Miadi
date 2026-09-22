@@ -45,7 +45,7 @@ export function NarrativeMirror({
         <div>
           <div className="flex items-center gap-2 mb-2">
             <span className={`px-2 py-0.5 rounded text-xs font-bold tracking-wider uppercase border transition-colors duration-300 ${styles.accentBg} ${styles.accentText} ${styles.accentBorder}`}>
-              {scene.universe}
+              {scene.perspectiveType}
             </span>
             <span className="text-slate-500 text-xs tracking-widest font-mono uppercase">
               Archetype: {scene.archetype}

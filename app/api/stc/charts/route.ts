@@ -192,7 +192,8 @@ export async function POST(request: NextRequest) {
             act: body.act,
             type_dramatic: body.type_dramatic,
             description: body.description,
-            universes: body.universes,
+            perspective_types: body.perspective_types,
+            universes: body.universes, // accepted alias of perspective_types
             lessons: body.lessons,
           },
           name

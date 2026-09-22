@@ -23,6 +23,7 @@ import type {
   PdeTreeMeta,
   ChildRetryFailure,
 } from "./pde-types"
+import { normalizeStructuralValidation } from "./pde-types"
 
 const PDE_ROOT_KEY = process.env.PDE_ROOT_KEY || "pde:decompositions"
 const PDE_TTL = parseInt(process.env.EH_PDE_TTL || "2592000") // 30 days
@@ -98,7 +99,8 @@ export async function getPdeWithValidation(
     return null
   }
 
-  const validation = safeParse<StructuralValidation>(rawValidation)
+  // Validations stored before jgwill/Miadi#676 carry threeUniverseAnalysis; read both.
+  const validation = normalizeStructuralValidation(safeParse<StructuralValidation>(rawValidation))
   trace("pde.redis.getWithValidation.hit", { id, hasValidation: !!validation })
   return { event, validation }
 }
@@ -194,8 +196,10 @@ export async function storePdeDecomposition(
 export async function storePdeValidation(
   redis: Redis,
   id: string,
-  validation: StructuralValidation,
+  incoming: StructuralValidation,
 ): Promise<void> {
+  // Store threePerspectiveAnalysis only, whichever key the producer sent.
+  const validation = normalizeStructuralValidation(incoming)
   await redis.set(validationKey(id), JSON.stringify(validation), { ex: PDE_TTL })
 
   // Also patch the stored event to embed validation inline

@@ -10,6 +10,7 @@ import path from 'path';
 import type { STCBotName } from '@/lib/stc-bot-detector';
 import { resolveWorkspace, STCWorkspace } from './workspace-resolver';
 import { trace } from '../tracer';
+import { toPerspectiveValues } from '../perspective';
 
 export interface WorkspaceChart {
   chartId: string;
@@ -425,6 +426,9 @@ export function addChartNarrativeBeat(
     act: number;
     type_dramatic: string;
     description: string;
+    /** Perspectives that read this beat: engineer, ceremony, story_engine. */
+    perspective_types?: string[];
+    /** @deprecated accepted alias of perspective_types (jgwill/Miadi#676) */
     universes?: string[];
     lessons?: string[];
   },
@@ -459,6 +463,10 @@ export function addChartNarrativeBeat(
 
     const timestamp = new Date().toISOString();
     const beatId = `${chartId}_beat_${Date.now()}`;
+    // Writers store bare values under perspective_types; an input sent with the
+    // old `universes` key or '*-world' values is mapped (jgwill/Miadi#676).
+    const requested = toPerspectiveValues(beatData.perspective_types ?? beatData.universes);
+    const perspectiveTypes = requested.length > 0 ? requested : ['engineer'];
 
     const beatEntity: ChartRecord = {
       type: 'entity',
@@ -467,13 +475,13 @@ export function addChartNarrativeBeat(
       observations: [
         `Act ${beatData.act} ${beatData.type_dramatic}`,
         `Timestamp: ${timestamp}`,
-        `Universe: ${(beatData.universes || ['engineer-world']).join(', ')}`,
+        `Perspectives: ${perspectiveTypes.join(', ')}`,
       ],
       metadata: {
         chartId,
         act: beatData.act,
         type_dramatic: beatData.type_dramatic,
-        universes: beatData.universes || ['engineer-world'],
+        perspective_types: perspectiveTypes,
         timestamp,
         createdAt: timestamp,
         narrative: {

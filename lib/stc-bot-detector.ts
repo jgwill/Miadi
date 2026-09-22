@@ -196,7 +196,7 @@ export class STCBotDetector {
     //   "@stcissue jgwill/Miadi variables setup and documentations with issues,
     //    inquiries etc"
     // Every layer fired and fired correctly — the push hook ran, the
-    // three-universe analysis ran, a story beat was created, a Redis key was
+    // three-perspective analysis ran, a story beat was created, a Redis key was
     // written. The seat was never told, because THIS function only ever looked
     // at payload.issue / payload.pull_request / payload.comment / payload.member,
     // and a push payload has none of them. The mention had nowhere to become a

@@ -1,5 +1,6 @@
 import { Redis } from "@upstash/redis";
 import { NextResponse } from "next/server";
+import { normalizeStoryScene, toPerspectiveType } from "@/types/live-story-monitor";
 
 /**
  * Live Story Monitor - Archive API
@@ -14,9 +15,11 @@ const redis = new Redis({
 
 export async function POST(request: Request) {
   try {
-    const { scene, reflection } = await request.json();
+    const { scene: rawScene, reflection } = await request.json();
+    // Scenes built before jgwill/Miadi#676 carry `universe`; store them with `perspectiveType`.
+    const scene = rawScene ? normalizeStoryScene(rawScene) : null;
     
-    if (!scene || !scene.id || !scene.universe) {
+    if (!scene || !scene.id || !toPerspectiveType(rawScene.perspectiveType ?? rawScene.universe)) {
       return NextResponse.json({ 
         success: false, 
         error: 'Invalid scene data' 
@@ -25,7 +28,7 @@ export async function POST(request: Request) {
     
     // Generate spiral key following Memory Spiral Architecture patterns
     const timestamp = Date.now();
-    const spiralKey = `Story.live-monitor.${scene.universe.toLowerCase()}.${timestamp}`;
+    const spiralKey = `Story.live-monitor.${scene.perspectiveType.toLowerCase()}.${timestamp}`;
     
     // Build archive data with ceremonial metadata
     const archiveData = {
@@ -58,7 +61,7 @@ export async function POST(request: Request) {
     await redis.set(logKey, JSON.stringify({
       action: 'archive',
       sceneId: scene.id,
-      universe: scene.universe,
+      perspectiveType: scene.perspectiveType,
       title: scene.title,
       reflection,
       timestamp: new Date().toISOString()
@@ -87,7 +90,8 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const limit = parseInt(searchParams.get('limit') || '10');
-    const universe = searchParams.get('universe');
+    // `perspective` is the filter; `universe` stays an accepted alias.
+    const perspective = toPerspectiveType(searchParams.get('perspective') ?? searchParams.get('universe'));
     
     // Get recent scene keys
     const recentKeys = await redis.lrange('Story.live-monitor.recent', 0, limit - 1);
@@ -105,9 +109,9 @@ export async function GET(request: Request) {
     for (const key of recentKeys) {
       const data = await redis.get(key as string);
       if (data) {
-        const scene = typeof data === 'string' ? JSON.parse(data) : data;
-        // Filter by universe if specified
-        if (!universe || scene.universe === universe) {
+        const scene = normalizeStoryScene(typeof data === 'string' ? JSON.parse(data) : data);
+        // Filter by perspective if specified
+        if (!perspective || scene.perspectiveType === perspective) {
           scenes.push({ key, ...scene });
         }
       }

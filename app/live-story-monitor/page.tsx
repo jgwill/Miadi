@@ -6,5 +6,5 @@ export default function LiveStoryMonitorPage() {
 
 export const metadata = {
   title: "Live Story Monitor | Miadi",
-  description: "Real-time narrative dashboard transforming development work into immersive story scenes across three universes"
+  description: "Real-time narrative dashboard transforming development work into immersive story scenes from three perspectives"
 }
