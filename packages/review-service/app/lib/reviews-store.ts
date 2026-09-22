@@ -108,6 +108,62 @@ export async function listReviews(
   `) as ReviewRow[]
 }
 
+/**
+ * Phase-1 search: match a keyword or a partial/full review UUID against the
+ * review's id, title, video id, channel, and the latest version's Markdown.
+ *
+ * The return shape is a `ReviewRow` plus `matchedOn`/`score` so it satisfies
+ * `ReviewSearchHit` structurally without this module importing the search layer
+ * (which would create an import cycle). `q` is turned into a safely-escaped
+ * `ILIKE` pattern so user-typed `%`, `_`, and `\` are treated as literals.
+ */
+export async function searchReviewsInDb(
+  q: string,
+  limit = 50,
+): Promise<Array<ReviewRow & { matchedOn: "id" | "keyword"; score: number }>> {
+  const trimmed = q.trim()
+  if (!trimmed) return []
+
+  // Escape LIKE metacharacters so the query is a literal substring match.
+  const escaped = trimmed.replace(/[\\%_]/g, (c) => `\\${c}`)
+  const pattern = `%${escaped}%`
+
+  const rows = (await sql`
+    SELECT r.id, r.video_url, r.video_id,
+      COALESCE(
+        NULLIF(BTRIM(r.title), ''),
+        NULLIF(BTRIM(latest.title), ''),
+        NULLIF(BTRIM(latest.data->>'title'), ''),
+        'Untitled review'
+      ) AS title,
+      r.channel, r.latest_version, r.created_at, r.updated_at,
+      CASE WHEN r.id::text ILIKE ${pattern} THEN 'id' ELSE 'keyword' END AS matched_on
+    FROM reviews r
+    LEFT JOIN review_versions latest
+      ON latest.review_id = r.id
+     AND latest.version = r.latest_version
+    WHERE r.id::text ILIKE ${pattern}
+       OR COALESCE(r.title, '') ILIKE ${pattern}
+       OR COALESCE(latest.title, '') ILIKE ${pattern}
+       OR COALESCE(r.video_id, '') ILIKE ${pattern}
+       OR COALESCE(r.channel, '') ILIKE ${pattern}
+       OR COALESCE(latest.markdown, '') ILIKE ${pattern}
+    ORDER BY
+      CASE WHEN r.id::text ILIKE ${pattern} THEN 0 ELSE 1 END,
+      r.updated_at DESC
+    LIMIT ${limit}
+  `) as Array<ReviewRow & { matched_on: "id" | "keyword" }>
+
+  return rows.map((row) => {
+    const { matched_on, ...rest } = row
+    return {
+      ...(rest as ReviewRow),
+      matchedOn: matched_on,
+      score: matched_on === "id" ? 1 : 0.5,
+    }
+  })
+}
+
 export async function deleteReview(
   id: string,
 ): Promise<{ id: string; versionsDeleted: number } | null> {

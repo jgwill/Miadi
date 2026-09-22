@@ -3,7 +3,9 @@ import { BookOpen, CheckCircle2, FilePenLine } from "lucide-react"
 import { ReviewManagerCreate } from "@/components/review-manager-create"
 import { ReviewManagerEditor } from "@/components/review-manager-editor"
 import { ReviewManagerListItem } from "@/components/review-manager-list-item"
+import { ReviewManagerSearch } from "@/components/review-manager-search"
 import { getLatestVersion, getReview, listReviews } from "@/lib/reviews-store"
+import { searchReviews } from "@/lib/review-search"
 import { requirePortalAuthorization } from "@/lib/portal-auth"
 
 export const metadata = {
@@ -24,14 +26,25 @@ export default async function ReviewManagePage({
     deleted?: string
     error?: string
     fullscreen?: string
+    q?: string
   }>
 }) {
   await requirePortalAuthorization()
 
   const query = await searchParams
-  const reviews = await listReviews(100, 0)
+  const searchTerm = (query.q ?? "").trim()
+
+  const [reviews, hits] = await Promise.all([
+    listReviews(100, 0),
+    searchTerm ? searchReviews(searchTerm, { limit: 50 }) : Promise.resolve(null),
+  ])
+
+  // When a search is active, the sidebar shows the hits; otherwise the recent
+  // list. Selection still resolves against the full store so a linked id opens
+  // even if it is outside the current result set.
+  const listItems = hits ?? reviews
   const requested = query.selected ? await getReview(query.selected) : null
-  const selected = requested ?? reviews[0] ?? null
+  const selected = requested ?? listItems[0] ?? null
   const latest = selected ? await getLatestVersion(selected.id) : null
 
   return (
@@ -78,19 +91,31 @@ export default async function ReviewManagePage({
         <ReviewManagerCreate />
 
         {reviews.length > 0 ? (
-          <div className="flex flex-col gap-6 lg:flex-row">
+          <div className="flex flex-col gap-6">
+            <ReviewManagerSearch query={searchTerm} resultCount={listItems.length} />
+            <div className="flex flex-col gap-6 lg:flex-row">
             <aside className="flex w-full shrink-0 flex-col gap-2 lg:w-72">
-              <h2 className="sr-only">Stored reviews</h2>
-              {reviews.map((review) => (
-                <ReviewManagerListItem
-                  key={review.id}
-                  id={review.id}
-                  title={review.title ?? "Untitled review"}
-                  subtitle={review.video_id ?? review.id}
-                  version={review.latest_version}
-                  active={review.id === selected?.id}
-                />
-              ))}
+              <h2 className="sr-only">
+                {searchTerm ? "Search results" : "Stored reviews"}
+              </h2>
+              {listItems.length > 0 ? (
+                listItems.map((review) => (
+                  <ReviewManagerListItem
+                    key={review.id}
+                    id={review.id}
+                    title={review.title ?? "Untitled review"}
+                    subtitle={review.video_id ?? review.id}
+                    version={review.latest_version}
+                    active={review.id === selected?.id}
+                    searchQuery={searchTerm || undefined}
+                  />
+                ))
+              ) : (
+                <p className="rounded-lg border border-dashed border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
+                  No reviews match your search. Try a different keyword or review
+                  ID.
+                </p>
+              )}
             </aside>
 
             {selected && latest ? (
@@ -113,6 +138,7 @@ export default async function ReviewManagePage({
                 </div>
               </section>
             )}
+            </div>
           </div>
         ) : (
           <section className="flex min-h-96 flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-border bg-card text-center">

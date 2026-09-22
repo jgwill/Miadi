@@ -11,6 +11,8 @@ type ReviewManagerListItemProps = {
   subtitle: string
   version: number
   active: boolean
+  /** Preserved in edit links so the active search stays applied after selecting. */
+  searchQuery?: string
 }
 
 export function ReviewManagerListItem({
@@ -19,7 +21,10 @@ export function ReviewManagerListItem({
   subtitle,
   version,
   active,
+  searchQuery,
 }: ReviewManagerListItemProps) {
+  const keepQuery = searchQuery ? `&q=${encodeURIComponent(searchQuery)}` : ""
+  const editHref = `/review/manage?selected=${id}${keepQuery}#editor`
   return (
     <div
       className={cn(
@@ -30,7 +35,7 @@ export function ReviewManagerListItem({
       )}
     >
       <Link
-        href={`/review/manage?selected=${id}#editor`}
+        href={editHref}
         aria-label={`Edit ${title}`}
         className={cn(
           "flex min-w-0 flex-1 flex-col justify-center px-4 py-3",
@@ -54,7 +59,7 @@ export function ReviewManagerListItem({
           <Eye className="size-5" aria-hidden="true" />
         </Link>
         <Link
-          href={`/review/manage?selected=${id}#editor`}
+          href={editHref}
           aria-label={`Edit ${title}`}
           className="flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground"
         >
