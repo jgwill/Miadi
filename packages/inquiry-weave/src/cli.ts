@@ -1008,15 +1008,27 @@ const TERMINAL_MOVED = {
   install: "sudo apt install miadi-terminal && miadi-terminal enable",
 }
 
+/** `terminal install|uninstall` asked for what this package no longer does. */
+class TerminalMovedError extends Error {}
+
 async function commandTerminal(context: CommandContext): Promise<number> {
   const action = stringFlag(context.flags, "subcommand") ?? "show"
-  emit(context, TERMINAL_MOVED, [
-    `the terminal handler is the ${TERMINAL_MOVED.package} apt package now`,
-    `  source:  ${TERMINAL_MOVED.source}`,
-    `  install: ${TERMINAL_MOVED.install}`,
-    `  miadi-terminal enable also removes the copy an earlier inquiry-weave wrote into your home`,
-  ])
-  return action === "show" ? 0 : 1
+  if (action === "show") {
+    emit(context, TERMINAL_MOVED, [
+      `the terminal handler is the ${TERMINAL_MOVED.package} apt package now`,
+      `  source:  ${TERMINAL_MOVED.source}`,
+      `  install: ${TERMINAL_MOVED.install}`,
+      `  miadi-terminal enable also removes the copy an earlier inquiry-weave wrote into your home`,
+    ])
+    return 0
+  }
+  if (action === "install" || action === "uninstall") {
+    // On stderr with exit 1, so a script that silences stdout still fails loudly.
+    throw new TerminalMovedError(
+      `terminal ${action} moved to the ${TERMINAL_MOVED.package} apt package: ${TERMINAL_MOVED.install}`,
+    )
+  }
+  throw new UsageError(`unknown terminal action '${action}' — only 'terminal show' remains`)
 }
 
 const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
@@ -1091,7 +1103,8 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
       error instanceof WeaveError ||
       error instanceof IssueCreationError ||
       error instanceof LineageError ||
-      error instanceof SkillInstallError
+      error instanceof SkillInstallError ||
+      error instanceof TerminalMovedError
     ) {
       stderr.write(`inquiry-weave: ${error.message}\n`)
       return 1

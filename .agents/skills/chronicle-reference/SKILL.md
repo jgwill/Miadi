@@ -6,7 +6,7 @@ metadata:
   author: Guillaume D. Isabelle
   package: "@miadi/inquiry-weave"
   role: reference-resolver
-  compatibility: Requires @miadi/inquiry-weave with the resolve command; terminal installation additionally targets Terminator.
+  compatibility: Requires @miadi/inquiry-weave with the resolve command; clickable references on a client come from the miadi-terminal apt package.
   kin:
     - inquiry-weave
     - inquiry-weave-audit
@@ -110,30 +110,20 @@ Reading and answering are different authorities. Never probe write access by sub
 
 ## Terminal surface
 
-Show what the package would install:
+A bare `miadi-chronicle:` reference is made clickable by the `miadi-terminal` apt package (jgwill/miadi-orchestration-kit `packages/miadi/deb/miadi-terminal`), not by this package. `inquiry-weave terminal show` prints the pointer; `terminal install` now fails on stderr.
 
 ```bash
-inquiry-weave terminal show
+sudo apt install miadi-terminal
+miadi-terminal enable        # per user: desktop, terminator, tmux
+miadi-terminal status        # what a click opens here
 ```
 
-Preview installation:
+The click resolves nothing on the client. It builds `<front>/api/chronicle/open?uri=<reference>` and the Miadi server redirects to the room (rispecs/miadi-chronicle-dsl/SPEC.md §4.1). Two doors, two jobs:
 
-```bash
-inquiry-weave terminal install --dry-run
-```
+- OSC 8, emitted by `inquiry-weave resolve`, lets a display label differ from its target and travels across supporting terminals;
+- the `terminator` and `tmux` integrations catch bare references printed by unaware tools such as grep, git logs, or raw agent output, and the `desktop` integration opens an OSC 8 link whose target is a `miadi-chronicle:` reference.
 
-Install the Terminator handler when bare `miadi-chronicle:` text must be Ctrl-clickable even in output that did not emit OSC 8:
-
-```bash
-inquiry-weave terminal install --enable
-```
-
-The regex handler and OSC 8 are complementary:
-
-- OSC 8 lets a display label differ from its target and travels across supporting terminals;
-- the Terminator regex handler catches bare references printed by unaware tools such as grep, git logs, or raw agent output.
-
-Both must resolve through the same `inquiry-weave resolve` contract.
+`inquiry-weave resolve` answers from the catalog on this disk; the open door answers from the server's. When they disagree about where a reference leads, the page the server opens is the one a reader sees.
 
 ## Output law
 

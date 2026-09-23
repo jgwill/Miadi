@@ -358,3 +358,20 @@ test("promote --dry-run --episode <existing> previews without persisting the rel
   assert.ok(!existsSync(join(roots.inquiryRoot, "ep140-z", ".weave.yaml")))
   assert.ok(!existsSync(join(episodeDir, "inquiry", "ep140-z")))
 })
+
+test("terminal says where the click went; install fails on stderr, an unknown action is usage", async () => {
+  const roots = await makeRoots()
+  try {
+    const show = await run(["terminal", "show"], { roots })
+    assert.equal(show.code, 0)
+    assert.match(show.stdout, /miadi-terminal apt package/)
+    const install = await run(["terminal", "install", "--enable"], { roots })
+    assert.equal(install.code, 1)
+    assert.equal(install.stdout, "")
+    assert.match(install.stderr, /terminal install moved to the miadi-terminal apt package/)
+    const unknown = await run(["terminal", "banana"], { roots })
+    assert.equal(unknown.code, 2)
+  } finally {
+    await roots.cleanup()
+  }
+})
