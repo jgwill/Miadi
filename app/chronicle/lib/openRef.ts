@@ -30,24 +30,57 @@ export function openRouteFor(
   entries: ChronicleEntryView[],
   diagramExists: (episodeName: string, diagram: string) => boolean,
 ): string | null {
-  const episodeAt = (segments: string[]) =>
-    resolveChronicleRef({ ...parsed, segments }, entries).target
-
-  if (isInventoryRef(parsed)) {
-    return episodeAt(inventoryEpisodeSegments(parsed)).route ?? null
+  // No segments names no episode. Resolving [] would match an undefined
+  // segment against the catalog, and a slugless entry would answer it.
+  const routeAt = (segments: string[]): string | null => {
+    if (segments.length === 0) return null
+    const target = resolveChronicleRef({ ...parsed, segments }, entries).target
+    return target.resolved && target.route ? target.route : null
   }
+
+  if (isInventoryRef(parsed)) return routeAt(inventoryEpisodeSegments(parsed))
+  // An explicit diagram whose episode does not resolve falls back to the whole
+  // path, as the article page falls back to a chip over it.
   if (isExplicitDiagramRef(parsed)) {
-    return episodeAt(diagramEpisodeSegments(parsed)).route ?? null
+    return routeAt(diagramEpisodeSegments(parsed)) ?? routeAt(parsed.segments)
   }
 
-  const direct = episodeAt(parsed.segments)
-  if (direct.resolved) return direct.route ?? null
+  const direct = routeAt(parsed.segments)
+  if (direct) return direct
 
   if (isDiagramCandidate(parsed)) {
-    const episode = episodeAt(diagramEpisodeSegments(parsed))
+    const segments = diagramEpisodeSegments(parsed)
+    const episode = resolveChronicleRef({ ...parsed, segments }, entries).target
     if (episode.resolved && episode.name && diagramExists(episode.name, diagramName(parsed))) {
       return episode.route ?? null
     }
   }
   return null
+}
+
+// RFC 3986 characters a fragment may carry as they are, `%` included so an
+// escape the author already wrote survives.
+const FRAGMENT_SAFE = /[A-Za-z0-9\-._~!$&'()*+,;=:@/?%]/
+
+/**
+ * `route` as a Location header value. A route's episode name is already
+ * encoded, but its fragment is the reference's own text, and a header value
+ * holding a character above U+00FF (syllabics, an emoji) or a control byte
+ * makes the Response constructor throw. Everything else in the fragment is
+ * percent-encoded as UTF-8; a lone surrogate, which has no encoding, is dropped.
+ */
+export function locationFor(route: string): string {
+  const hash = route.indexOf("#")
+  if (hash === -1) return route
+  let fragment = ""
+  for (const char of route.slice(hash + 1)) {
+    if (FRAGMENT_SAFE.test(char)) {
+      fragment += char
+      continue
+    }
+    try {
+      fragment += encodeURIComponent(char)
+    } catch {}
+  }
+  return `${route.slice(0, hash)}#${fragment}`
 }

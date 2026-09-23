@@ -20,7 +20,7 @@ import { getManifest } from "@/app/chronicle/lib/getManifest"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
 import { parseMiadiChronicleUri } from "@/app/chronicle/lib/dsl"
 import { episodeDiagramExists } from "@/app/chronicle/lib/diagram"
-import { openRouteFor } from "@/app/chronicle/lib/openRef"
+import { openRouteFor, locationFor } from "@/app/chronicle/lib/openRef"
 
 export const dynamic = "force-dynamic"
 
@@ -77,6 +77,6 @@ export async function GET(request: NextRequest) {
   }
   return new Response(null, {
     status: 302,
-    headers: { Location: route, "Cache-Control": "no-store" },
+    headers: { Location: locationFor(route), "Cache-Control": "no-store" },
   })
 }

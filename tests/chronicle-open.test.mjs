@@ -31,7 +31,7 @@ for (const file of readdirSync(outDir).filter((f) => f.endsWith(".js"))) {
 }
 
 const { parseMiadiChronicleUri } = await import(pathToFileURL(join(outDir, "dsl.js")).href)
-const { openRouteFor } = await import(pathToFileURL(join(outDir, "openRef.js")).href)
+const { openRouteFor, locationFor } = await import(pathToFileURL(join(outDir, "openRef.js")).href)
 
 const entry = (name, number, date) => ({
   name, number, date,
@@ -76,6 +76,26 @@ test("a diagram opens its episode's room, the bare form only when the diagram ex
   assert.equal(open("miadi-chronicle:311/diagrams/relational-factory"), ROOM_311)
   assert.equal(open("miadi-chronicle:311/relational-factory"), ROOM_311)
   assert.equal(open("miadi-chronicle:311/does-not-exist"), null)
+})
+
+test("an explicit diagram whose episode part names nothing falls back to the whole path", () => {
+  // The fixture entries carry no slug: resolving an empty segment list once
+  // matched `undefined` against them and opened an unrelated room.
+  assert.equal(open("miadi-chronicle:311?mc.show=diagram"), ROOM_311)
+  assert.equal(open("miadi-chronicle:999/diagrams/126"), ROOM_126)
+})
+
+test("the Location header carries any fragment: syllabics, emoji, a NUL, an escape already written", () => {
+  assert.equal(locationFor(ROOM_126), ROOM_126)
+  assert.equal(locationFor(`${ROOM_126}#scene=ᓀ`), `${ROOM_126}#scene=%E1%93%80`)
+  assert.equal(locationFor(`${ROOM_126}#scène 🌊`), `${ROOM_126}#sc%C3%A8ne%20%F0%9F%8C%8A`)
+  assert.equal(locationFor(`${ROOM_126}#a\u0000b`), `${ROOM_126}#a%00b`)
+  assert.equal(locationFor(`${ROOM_126}#a%20b`), `${ROOM_126}#a%20b`)
+  for (const fragment of ["scene=ᓀ", "🌊", "a\u0000b", "x\ud800y"]) {
+    const route = open(`miadi-chronicle:126#${fragment}`)
+    // The handler's own constructor: it threw a TypeError on these before.
+    assert.doesNotThrow(() => new Response(null, { status: 302, headers: { Location: locationFor(route) } }))
+  }
 })
 
 test("a reference that names no episode opens nothing", () => {
