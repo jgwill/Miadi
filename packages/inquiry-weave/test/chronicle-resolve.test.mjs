@@ -7,7 +7,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { mkdir, writeFile } from "node:fs/promises"
-import { join, dirname } from "node:path"
+import { join } from "node:path"
 
 import { runCli } from "../dist/cli.js"
 import {
@@ -523,84 +523,4 @@ test("a wheel-backed artifact adds a door and stays relational", async () => {
 
 test("every wheel-backed kind is declared, so none silently looks for a file", () => {
   assert.deepEqual([...WHEEL_ARTIFACT_KINDS], ["captures", "inquiry", "plans"])
-})
-
-// --- the installer ---------------------------------------------------------
-
-test("install writes both files, is idempotent, and --force overwrites", async () => {
-  const { installTerminalHandler, uninstallTerminalHandler, PLUGIN_CLASS } = await import(
-    "../dist/terminal-install.js"
-  )
-  const { mkdtemp, readFile, writeFile, mkdir } = await import("node:fs/promises")
-  const { tmpdir } = await import("node:os")
-  const home = await mkdtemp(join(tmpdir(), "iw-terminal-"))
-
-  const first = installTerminalHandler({
-    homeDir: home,
-    env: { MIADI_URL_BASE: "https://public.example", MW_API_URL: "http://wheel.example" },
-  })
-  assert.deepEqual(first.files.map((f) => f.state), ["written", "written", "written"])
-
-  // The OS mechanism, not a workaround: a systemd user environment drop-in is
-  // how a GUI process gets a variable a shell rc would never reach it with.
-  const dropin = await readFile(first.files[1].path, "utf8")
-  assert.ok(first.files[1].path.endsWith(".config/environment.d/50-miadi-chronicle.conf"))
-  assert.ok(dropin.includes("MIADI_URL_BASE=https://public.example"))
-  assert.ok(dropin.includes("MW_API_URL=http://wheel.example"))
-
-  // Running it twice is safe — the repair path must not need a clean machine.
-  assert.deepEqual(
-    installTerminalHandler({ homeDir: home, env: {} }).files.map((f) => f.state),
-    ["exists", "exists", "exists"],
-  )
-  assert.deepEqual(
-    installTerminalHandler({ homeDir: home, force: true, env: {} }).files.map((f) => f.state),
-    ["written", "written", "written"],
-  )
-
-  // The plugin's regex is triple-quoted: the pattern contains a double quote,
-  // and r"..." closed the string early — a SyntaxError that stopped Terminator
-  // from loading it at all.
-  const plugin = await readFile(first.files[0].path, "utf8")
-  assert.ok(plugin.includes("match = r'''"))
-  assert.ok(plugin.includes(`class ${PLUGIN_CLASS}(plugin.URLHandler)`))
-
-  // A GUI process inherits no environment, so the wrapper carries its own.
-  const wrapper = await readFile(first.files[2].path, "utf8")
-  for (const name of [
-    "MIADI_CHRONICLE_ROOT",
-    "MIADI_URL_BASE",
-    "MIADI_URL_BASE_INTERNAL",
-    "MW_API_URL",
-  ]) {
-    assert.ok(wrapper.includes(`export ${name}=`), `${name} must be baked in`)
-  }
-
-  // enabled_plugins is only touched on request, and always with a backup.
-  const configPath = join(home, ".config", "terminator", "config")
-  await mkdir(dirname(configPath), { recursive: true })
-  await writeFile(configPath, "[global_config]\n  enabled_plugins = APTURLHandler\n")
-  const enabled = installTerminalHandler({ homeDir: home, force: true, enable: true, env: {} })
-  assert.equal(enabled.configState, "enabled")
-  assert.ok(enabled.backupPath)
-  assert.ok((await readFile(configPath, "utf8")).includes(PLUGIN_CLASS))
-  assert.equal(
-    installTerminalHandler({ homeDir: home, force: true, enable: true, env: {} }).configState,
-    "already-enabled",
-  )
-
-  const removed = uninstallTerminalHandler({ homeDir: home })
-  assert.equal(removed.removed.length, 3)
-  assert.equal(removed.configState, "disabled")
-  assert.ok(!(await readFile(configPath, "utf8")).includes(PLUGIN_CLASS))
-})
-
-test("--dry-run writes nothing", async () => {
-  const { installTerminalHandler } = await import("../dist/terminal-install.js")
-  const { mkdtemp, access } = await import("node:fs/promises")
-  const { tmpdir } = await import("node:os")
-  const home = await mkdtemp(join(tmpdir(), "iw-terminal-dry-"))
-  const result = installTerminalHandler({ homeDir: home, dryRun: true, env: {} })
-  assert.deepEqual(result.files.map((f) => f.state), ["would-write", "would-write", "would-write"])
-  await assert.rejects(() => access(result.files[0].path))
 })

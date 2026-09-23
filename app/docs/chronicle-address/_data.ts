@@ -2,8 +2,9 @@
  * Ground for /docs/chronicle-address.
  *
  * Every row here is transcribed from the code that owns it — the resolver
- * (`packages/inquiry-weave/src/chronicle-{dsl,terminal,install}.ts`), its
- * README, and the HTTP route (`app/api/chronicle/resolve/route.ts`). Nothing
+ * (`packages/inquiry-weave/src/chronicle-{dsl,terminal}.ts`), its README, the
+ * HTTP routes (`app/api/chronicle/{resolve,open}/route.ts`) and the
+ * miadi-terminal apt package (jgwill/miadi-orchestration-kit). Nothing
  * is read at runtime: a docs page that fetched its own facts would go quiet
  * when the wheel is down, which is exactly when a reader needs them.
  *
@@ -147,20 +148,20 @@ export interface InstalledFile {
 
 export const TERMINAL_FILES: InstalledFile[] = [
   {
-    path: "~/.config/terminator/plugins/miadi_chronicle_url_handler.py",
-    is: "The URL handler. Terminator consults url_handler plugins only on the regex path.",
+    path: "/usr/bin/miadi-chronicle-open",
+    is: "Turns a reference into <front>/api/chronicle/open?uri=… — the server resolves it, the client never does.",
   },
   {
-    path: "~/bin/miadi-chronicle-open",
-    is: "The resolver wrapper a click runs.",
+    path: "/usr/share/applications/miadi-chronicle-open.desktop",
+    is: "desktop: the miadi-chronicle: scheme handler, reached by OSC 8 links in any terminal and by links in a page.",
   },
   {
-    path: "~/.config/environment.d/50-miadi-chronicle.conf",
-    is: "The systemd user environment — a GUI process inherits nothing from your shell.",
+    path: "/usr/share/miadi-terminal/terminator/miadi_chronicle_url_handler.py",
+    is: "terminator: the URL handler, linked into Terminator's plugin directory. Enabling adds it to enabled_plugins, after a backup.",
   },
   {
-    path: "enabled_plugins (Terminator config)",
-    is: "Written only with --enable, after a backup.",
+    path: "/usr/share/miadi-terminal/tmux/miadi-chronicle.conf",
+    is: "tmux: a click (a tap, on Termux) on a reference opens it. Enabling adds one source-file line to your tmux config.",
   },
 ]
 

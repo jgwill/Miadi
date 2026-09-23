@@ -1,6 +1,7 @@
 # miadi-chronicle — the terminal surface (v1.2)
 
 > Status: **implemented** (2026-08-16) · Companion to `SPEC.md` (v1.1)
+> The click (§3) re-built 2026-09-23 as the `miadi-terminal` apt package.
 > Tracking: `jgwill/Miadi#595` · Grounding: `foundations/resource-addressing-and-terminal-hypermedia/`
 > Branch: `feat/595-chronicle-terminal-surface`
 > Origin: William's question — "in Terminator, could these become clickable,
@@ -201,73 +202,84 @@ terminal calling one resolver ends that split.
 
 ---
 
-## 3. Artifact B — the click (optional, not on the critical path)
+## 3. Artifact B — the click: the `miadi-terminal` package
 
-> **Demoted 2026-08-16.** Two things retired this section from primacy.
-> William's requirement — *"it would need to work on all terminal"* — which a
-> Terminator-only plugin cannot meet. And the resolver's own answer: `open`
-> returns `file://` and `https://` URLs, both universally handled, so **no
-> custom-scheme handler registration is needed on the critical path at all.**
->
-> That is also what the freedesktop research recommends. `mimeapps.list` has
-> eight-level precedence with `$XDG_CURRENT_DESKTOP` interpolation, and
-> desktop-specific files can set defaults but cannot add or remove
-> associations — so any installer that writes it is silently overridable.
-> Scheme-handler registration is **best-effort, never a resolution guarantee.**
->
-> What remains below is a genuine convenience for one case OSC 8 cannot serve:
-> a bare `miadi-chronicle:` URI appearing in output that knows nothing about
-> miadi — a `git log`, a grep result, an agent's raw text. Build it if that
-> case bites. Nothing depends on it.
+> **Re-built 2026-09-23** (jgwill/Miadi#595). The 2026-08-16 build had
+> `inquiry-weave terminal install` write a Terminator plugin and a wrapper into
+> one home directory. The wrapper ran node and `inquiry-weave resolve` against
+> the chronicle root on disk, with the front, the node path and the bin path
+> baked in at install time. It worked on the one host that holds the catalog,
+> went stale when the front or node changed, and could not work on a client at
+> all. `inquiry-weave terminal` now prints where the click went.
 
-Two files, both near-verbatim clones of a **working precedent on this host**:
-`~/.config/terminator/plugins/qmd_url_handler.py` + `~/bin/qmd-open`, already
-in `enabled_plugins`, serving `qmd://` the same way.
-
-```python
-# ~/.config/terminator/plugins/miadi_chronicle_url_handler.py
-import os, subprocess
-import terminatorlib.plugin as plugin
-
-AVAILABLE = ['MiadiChronicleURLHandler']
-OPEN = os.path.expanduser('~/bin/miadi-chronicle-open')
-
-class MiadiChronicleURLHandler(plugin.URLHandler):
-    capabilities = ['url_handler']
-    handler_name = 'miadi_chronicle_uri'
-    match = r"\bmiadi-chronicle://[-A-Za-z0-9_$.+!*(),;:@&=?/~#%']+"
-    nameopen = 'Open chronicle episode'
-    namecopy = 'Copy miadi-chronicle:// URI'
-
-    def callback(self, url):
-        try:
-            r = subprocess.run([OPEN, url], capture_output=True, text=True, timeout=15)
-        except (OSError, subprocess.TimeoutExpired):
-            return url
-        return r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else url
-```
-
-Verified: that regex compiles under VTE's PCRE2
-(`Vte.Regex.new_for_match(..., FLAGS_PCRE2)`).
+**The client resolves nothing.** A click turns `miadi-chronicle:<ref>` into
+`<front>/api/chronicle/open?uri=<ref>` and hands that to the browser. The Miadi
+server resolves the reference and redirects to its room (`SPEC.md` §4.1). A
+client needs no catalog, no node, and no network call of its own, so the click
+is an ordinary desktop integration and installs like one:
 
 ```bash
-#!/usr/bin/env bash
-# ~/bin/miadi-chronicle-open — URI → something a window manager can open.
-set -euo pipefail
-[ $# -ge 1 ] || { echo "usage: $0 \"miadi-chronicle://…\"" >&2; exit 64; }
-open=$(inquiry-weave resolve "$1" --json | python3 -c \
-  'import json,sys; print(json.load(sys.stdin).get("open") or "")')
-[ -n "$open" ] || exit 66
-printf '%s\n' "$open"
+sudo apt install miadi-terminal
+miadi-terminal front https://<your Miadi>   # only when MIADI_URL_BASE is not already it
+miadi-terminal enable                       # per user: every integration present
 ```
 
-**Failure is always the identity.** An unresolvable URI returns itself, so the
-user sees a default-handler error rather than silent loss — the qmd precedent's
-rule, and SPEC §2's degradation rule wearing terminal clothes.
+Source: `jgwill/miadi-orchestration-kit` → `packages/miadi/deb/miadi-terminal`,
+beside `miadi` and `miadi-config`, published to `apt.sanctuaireagentique.com`.
 
-**Activation.** Add `MiadiChronicleURLHandler` to `enabled_plugins` in
-`~/.config/terminator/config`, restart Terminator, **Ctrl+click**. Plain click
-needs `link_single_click = True` (default `False`, `config.py:119`).
+### 3.1 One opener, one integration per place a click happens
+
+| integration | what a click is | installed file | per-user enable |
+| --- | --- | --- | --- |
+| (all) | — | `/usr/bin/miadi-chronicle-open` | — |
+| `desktop` | any application opening `miadi-chronicle:` — an OSC 8 link in any terminal, a link in a page, `xdg-open` | `/usr/share/applications/miadi-chronicle-open.desktop` | `xdg-mime default` for `x-scheme-handler/miadi-chronicle` |
+| `terminator` | Ctrl+click a bare reference | `/usr/share/miadi-terminal/terminator/miadi_chronicle_url_handler.py`, linked into `terminatorlib/plugins/` | adds `MiadiChronicleURLHandler` to `enabled_plugins`, with a backup |
+| `tmux` | click, or tap on Termux, a bare reference in a pane | `/usr/share/miadi-terminal/tmux/miadi-chronicle.conf` | one `source-file` line in the user's tmux config |
+
+`miadi-terminal status` says what a click opens here and which integrations
+are on. A user enables each, because Terminator and tmux read only that user's
+config; the package never writes into a home directory. `enable` also removes
+the files the 2026-08-16 installer left, recognised by the line naming its
+source, since the old `~/bin/miadi-chronicle-open` would shadow the new one.
+
+**The front** is `MIADI_CHRONICLE_OPEN_URL`, else `MIADI_URL_BASE`, each read
+through `miadi-config get` — the environment wins over `/etc/miadi/miadi.env`.
+Where `miadi-config` is absent (Termux), the opener reads the environment and
+then `$MIADI_ETC/miadi.env` itself, and `miadi-terminal front` writes there.
+
+**Failure is visible.** The Terminator plugin returns the reference itself when
+the opener fails, which reaches the desktop handler; the handler, having no
+terminal, reports through `notify-send`.
+
+### 3.2 tmux — why a click, and why MouseUp
+
+The 2026-08-07 notes found tmux 3.2a without hyperlink support. Clicking does
+not need it: tmux reports the line and column under the pointer
+(`mouse_line`, `mouse_x`), and the opener finds the reference covering that
+column, counting wide characters as two cells.
+
+The binding is `MouseUp1Pane`, which tmux leaves unbound in the root table, so
+a press still selects the pane and a drag still selects text. It acts only when
+the line holds a reference and no program in the pane has taken the mouse
+(`pane_in_mode`, `mouse_any_flag`); otherwise it forwards the event
+(`send-keys -M`), so vim and htop keep every click. A click beside the
+reference opens nothing.
+
+Measured with a real client on a pseudo-terminal
+(`packages/miadi/deb/tests/tmux-click.py`): tmux 3.2a, 3.4, 3.6a (Termux) and
+3.7c open the reference under the click. Before 3.6, `mouse_line` stops at the
+first wide character, so a reference that follows one on the same line is not
+found there. It needs `set -g mouse on`.
+
+### 3.3 Termux
+
+Termux cannot install the Ubuntu package: its files live under
+`/data/data/com.termux/files/usr`. `build.sh` builds a Termux variant from the
+same tree (`packages/miadi/deb/termux/`): the opener, `miadi-terminal` and the
+tmux integration, relocated under the prefix, with no Terminator and no
+desktop. `xdg-open` there is Termux's, which opens the Android browser. The
+apt repository serves one architecture (`amd64`), so the phone installs the
+file: `apt install ./miadi-terminal_<version>_all.deb`.
 
 ---
 
@@ -476,6 +488,7 @@ Named so they are not mistaken for oversights:
 - [x] `state-machine` resolution: the `diagrams/` convention, falling back to the census's `smdf_files`
 - [x] the fragment rule, refusal reason included, with §4.3a's rename policy declared
 - [x] 27 tests, each naming what breaks if it regresses
+- [x] the click (§3): `miadi-terminal` — desktop, Terminator and tmux, Termux included, resolved by `GET /api/chronicle/open`
 
 **Left, in order:**
 

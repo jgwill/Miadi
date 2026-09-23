@@ -29,7 +29,7 @@ export const DIAGRAM_TWO_CLICK_PATHS = `graph LR
 
     RGX["bare miadi-chronicle:311<br/>in a git log, a grep hit,<br/>an agent's raw text"] --> P2["open_url(prepare=true)"]
     P2 --> PLG["url_handler plugin"]
-    PLG --> W["~/bin/miadi-chronicle-open"]
+    PLG --> W["miadi-chronicle-open<br/>→ /api/chronicle/open"]
     W --> X
 
     classDef osc fill:#e0e7ff,stroke:#4f46e5,stroke-width:2px

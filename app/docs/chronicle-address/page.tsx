@@ -294,10 +294,11 @@ export default function ChronicleAddressPage() {
         <SpecRef path="packages/inquiry-weave/src/chronicle-terminal.ts:388" />
       </Section>
 
-      <Section id="terminal" eyebrow="In the terminal" title="Clickable references in Terminator">
+      <Section id="terminal" eyebrow="In the terminal" title="Clickable references: desktop, Terminator, tmux">
         <div className="overflow-x-auto rounded-lg border border-neutral-800 bg-neutral-900/60 p-4 mb-5">
-          <pre className="font-mono text-xs md:text-sm text-neutral-300 leading-relaxed">{`npm i -g @miadi/inquiry-weave
-inquiry-weave terminal install --enable`}</pre>
+          <pre className="font-mono text-xs md:text-sm text-neutral-300 leading-relaxed">{`sudo apt install miadi-terminal
+miadi-terminal front https://<your Miadi>   # when MIADI_URL_BASE is not already it
+miadi-terminal enable                       # per user: desktop, terminator, tmux`}</pre>
         </div>
         <div className="space-y-2 mb-5">
           {TERMINAL_FILES.map((f) => (
@@ -309,10 +310,10 @@ inquiry-weave terminal install --enable`}</pre>
         </div>
         <p className="text-base text-neutral-300 leading-relaxed mb-5">
           Restart Terminator, then <strong className="text-neutral-100">Ctrl+click</strong> a{" "}
-          <Code size="sm">miadi-chronicle:</Code> reference anywhere in its output; plain click needs{" "}
-          <Code size="sm">link_single_click = True</Code>. <Code size="sm">--force</Code> overwrites,{" "}
-          <Code size="sm">--dry-run</Code> previews, <Code size="sm">terminal uninstall</Code> reverses it,{" "}
-          <Code size="sm">terminal show</Code> prints the paths. Running install twice is safe.
+          <Code size="sm">miadi-chronicle:</Code> reference anywhere in its output. In tmux, a click on the
+          reference opens it, with <Code size="sm">set -g mouse on</Code>; on Termux that is a tap, from the
+          Termux build of the same package. <Code size="sm">miadi-terminal status</Code> says what a click
+          opens here, <Code size="sm">miadi-terminal disable</Code> reverses it. Running enable twice is safe.
         </p>
         <DiagramCard className="mb-5">
           <MermaidRenderer chart={DIAGRAM_TWO_CLICK_PATHS} title="Terminator's two click paths" />
@@ -331,18 +332,18 @@ inquiry-weave terminal install --enable`}</pre>
           </div>
           <div className="bg-neutral-900/50 border border-neutral-800 rounded-lg p-4">
             <div className="font-mono text-sm font-bold text-neutral-200 mb-2">
-              Why the environment drop-in
+              Why the server resolves
             </div>
             <p className="text-sm text-neutral-400 leading-relaxed">
-              A GUI process inherits nothing from your shell, so{" "}
-              <Code size="sm">MIADI_URL_BASE</Code>, <Code size="sm">MW_API_URL</Code> and{" "}
-              <Code size="sm">MIADI_CHRONICLE_ROOT</Code> are absent at click time and every click falls back
-              to localhost. <Code size="sm">environment.d</Code> is the OS&apos;s own answer, read at session
-              start. Test with <Code size="sm">env -i</Code> — that is the real click condition.
+              A click builds <Code size="sm">&lt;front&gt;/api/chronicle/open?uri=…</Code> and the browser
+              follows the server&apos;s redirect to the room. The client holds no catalog and runs no node, so
+              the same click works on a laptop, on a phone and on the host itself. The front is{" "}
+              <Code size="sm">MIADI_CHRONICLE_OPEN_URL</Code>, else <Code size="sm">MIADI_URL_BASE</Code>, read
+              through <Code size="sm">miadi-config</Code> at click time — nothing is baked in at install.
             </p>
           </div>
         </div>
-        <SpecRef path="packages/inquiry-weave/src/terminal-install.ts · README.md" />
+        <SpecRef path="jgwill/miadi-orchestration-kit packages/miadi/deb/miadi-terminal · SPEC-TERMINAL.md §3" />
       </Section>
 
       <Section id="browser" eyebrow="In the browser" title="The same reference, in prose and over HTTP">

@@ -28,14 +28,6 @@ import { createIssue, IssueCreationError } from "./issue.js"
 import { issueBodyFromArtefact } from "./issue-content.js"
 import { buildChronicleCatalog } from "./catalog.js"
 import { osc8, readWebBases, resolveForTerminal } from "./chronicle-terminal.js"
-import {
-  installTerminalHandler,
-  uninstallTerminalHandler,
-  TerminalInstallError,
-  PLUGIN_CLASS,
-  PLUGIN_FILENAME,
-  WRAPPER_FILENAME,
-} from "./terminal-install.js"
 import { buildStoryLibraryCatalog, resolveStoriesRoot } from "./story-library.js"
 import {
   indexStoriesByEpisode,
@@ -107,12 +99,9 @@ Commands:
   catalog  [--chronicle-root <dir>] [--series <name>] [--json]
   stories  [--stories-root <dir>] [--json]
   skill    show | install [--global] [--force] [--claude-symlink]
-  terminal install | show | uninstall
-           [--enable] [--force] [--dry-run] [--bin-path <p>] [--default-base <b>]
-           install the Terminator URL handler so a bare miadi-chronicle:311 in
-           ANY output is Ctrl-clickable. Writes the plugin and its wrapper from
-           this package, so the setup is reproducible on the next machine
-           instead of hand-placed. --enable also adds it to enabled_plugins.
+  terminal moved: the Terminator plugin and the desktop handler that make a
+           miadi-chronicle: reference clickable are the miadi-terminal apt
+           package (jgwill/miadi-orchestration-kit). Prints how to install it.
 
 Global flags:
   --inquiry-root <dir>    (default: $MIADI_INQUIRY_ROOT, $INQUIRY_ROOT)
@@ -1003,70 +992,31 @@ function resolveLines(
 }
 
 /**
- * `inquiry-weave terminal install|show|uninstall`
+ * `inquiry-weave terminal` — moved to the miadi-terminal apt package.
  *
- * The Terminator handler lives in this package rather than in a home
- * directory, because a setup that exists only as files somebody once wrote by
- * hand cannot be reproduced, reviewed, or upgraded.
+ * The click needs a plugin in the terminal emulator and a scheme handler on
+ * the desktop, and neither needs node or a chronicle catalog: the client
+ * builds `<MIADI_URL_BASE>/api/chronicle/open?uri=…` and the server resolves.
+ * So it is installed like any other desktop integration, by the system's
+ * package manager, not written into a home directory by this CLI. Contract:
+ * rispecs/miadi-chronicle-dsl/SPEC-TERMINAL.md §3.
  */
+const TERMINAL_MOVED = {
+  moved: true,
+  package: "miadi-terminal",
+  source: "jgwill/miadi-orchestration-kit packages/miadi/deb/miadi-terminal",
+  install: "sudo apt install miadi-terminal && miadi-terminal enable",
+}
+
 async function commandTerminal(context: CommandContext): Promise<number> {
   const action = stringFlag(context.flags, "subcommand") ?? "show"
-  const dryRun = context.flags.get("dry-run") === true
-
-  if (action === "show") {
-    const home = context.processEnv.HOME ?? ""
-    emit(
-      context,
-      {
-        pluginClass: PLUGIN_CLASS,
-        plugin: `${home}/.config/terminator/plugins/${PLUGIN_FILENAME}`,
-        wrapper: `${home}/bin/${WRAPPER_FILENAME}`,
-        install: "inquiry-weave terminal install --enable",
-      },
-      [
-        `plugin class: ${PLUGIN_CLASS}`,
-        `  plugin:  ${home}/.config/terminator/plugins/${PLUGIN_FILENAME}`,
-        `  wrapper: ${home}/bin/${WRAPPER_FILENAME}`,
-        `  install: inquiry-weave terminal install --enable`,
-        `  then restart Terminator; Ctrl+click a miadi-chronicle: reference`,
-      ],
-    )
-    return 0
-  }
-
-  if (action === "uninstall") {
-    const result = uninstallTerminalHandler({ dryRun })
-    emit(context, result, [
-      ...result.removed.map((p) => `${dryRun ? "would remove" : "removed"}: ${p}`),
-      `config: ${result.configState}`,
-    ])
-    return 0
-  }
-
-  if (action !== "install") {
-    throw new UsageError(`unknown terminal action '${action}' — use install, show or uninstall`)
-  }
-
-  const result = installTerminalHandler({
-    binPath: stringFlag(context.flags, "bin-path"),
-    defaultBase: stringFlag(context.flags, "default-base"),
-    force: context.flags.get("force") === true,
-    enable: context.flags.get("enable") === true,
-    dryRun,
-  })
-  const lines = result.files.map((f) => `${f.state}: ${f.path}`)
-  lines.push(`resolver: ${result.binPath}`)
-  lines.push(`config (${result.configPath}): ${result.configState}`)
-  if (result.backupPath) lines.push(`  backup: ${result.backupPath}`)
-  if (result.configState === "not-requested") {
-    lines.push(`  pass --enable to add ${PLUGIN_CLASS} to enabled_plugins`)
-  }
-  if (result.files.some((f) => f.state === "exists")) {
-    lines.push(`  some files already existed — pass --force to overwrite`)
-  }
-  lines.push(`restart Terminator, then Ctrl+click a miadi-chronicle: reference`)
-  emit(context, result, lines)
-  return 0
+  emit(context, TERMINAL_MOVED, [
+    `the terminal handler is the ${TERMINAL_MOVED.package} apt package now`,
+    `  source:  ${TERMINAL_MOVED.source}`,
+    `  install: ${TERMINAL_MOVED.install}`,
+    `  miadi-terminal enable also removes the copy an earlier inquiry-weave wrote into your home`,
+  ])
+  return action === "show" ? 0 : 1
 }
 
 const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
@@ -1141,8 +1091,7 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
       error instanceof WeaveError ||
       error instanceof IssueCreationError ||
       error instanceof LineageError ||
-      error instanceof SkillInstallError ||
-      error instanceof TerminalInstallError
+      error instanceof SkillInstallError
     ) {
       stderr.write(`inquiry-weave: ${error.message}\n`)
       return 1
