@@ -1018,7 +1018,8 @@ async function commandTerminal(context: CommandContext): Promise<number> {
       `the terminal handler is the ${TERMINAL_MOVED.package} apt package now`,
       `  source:  ${TERMINAL_MOVED.source}`,
       `  install: ${TERMINAL_MOVED.install}`,
-      `  miadi-terminal enable also removes the copy an earlier inquiry-weave wrote into your home`,
+      `  miadi-terminal enable moves aside the plugin and wrapper an earlier inquiry-weave wrote into your home`,
+      `  and leaves its ~/.config/environment.d/50-miadi-chronicle.conf, which miadi-terminal status names`,
     ])
     return 0
   }

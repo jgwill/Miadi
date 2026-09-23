@@ -259,13 +259,19 @@ terminal, reports through `notify-send`.
 ### 3.2 tmux — why a click, and why MouseUp
 
 The 2026-08-07 notes found tmux 3.2a without hyperlink support. Clicking does
-not need it: tmux reports the row and column under the pointer, the opener
-reads that row with `tmux capture-pane -J` — which joins a reference wrapped
-at the pane edge back into one line — and finds the reference covering the
-column, counting wide characters as two cells and format characters as none.
-Only the pane id and three numbers pass through the shell, never the pane's
-text, so a prompt starting with `~` or text with braces arrives unchanged. A
-double click opens once.
+not need it. At the click, tmux stores the clicked row in the pane option
+`@miadi_chronicle_click` and passes the opener only the pane id, row, column
+and width, never the pane's text, so a prompt starting with `~` or text with
+braces arrives unchanged. While the pane still shows that row, the opener
+reads it with `tmux capture-pane -J`, which joins a reference wrapped at the
+pane edge back into one line; once streaming output has moved the pane, it
+trusts only the stored row and refuses a reference that reaches the edge
+there, saying so in the status line. Rows are matched to the joined line by
+their text, never by counted width, because tmux versions disagree on width:
+3.4 and later (option `variation-selector-always-wide`, on by default) lay out
+a character followed by U+FE0F as two cells, 3.2a as one. Within a row, cells
+follow the running tmux: wide characters two, marks and format characters
+(U+200B) none. A double click opens once.
 
 The binding is `MouseUp1Pane`, which tmux leaves unbound in the root table, so
 a press still selects the pane and a drag still selects text. It acts only when
@@ -276,11 +282,12 @@ reference opens nothing.
 
 Measured with a real client on a pseudo-terminal
 (`packages/miadi/deb/tests/tmux-click.py`): tmux 3.2a, 3.4, 3.6a (Termux) and
-3.7c open the reference under the click. tmux decides whether to look from the
-row it reports (`mouse_line`), which it cuts at the first wide character
-before 3.6 and at a joined emoji (a ZWJ sequence) on 3.7c; a reference after
-one on the same row is not found. Neither is a click on the second row of a
-wrapped reference whose scheme is on the first. It needs `set -g mouse on`.
+3.7c open the reference under the click. tmux looks when the clicked row
+holds `miadi` or `chronicle`, so a scheme split by the pane edge is found from
+one of its rows; a row of a wrapped reference that holds neither opens
+nothing. It reads the row from `mouse_line`, which it cuts at the first wide
+character before 3.6 and at a joined emoji (a ZWJ sequence) on 3.7c; a
+reference after one on the same row is not found. It needs `set -g mouse on`.
 
 ### 3.3 Termux
 
