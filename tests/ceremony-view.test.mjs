@@ -21,7 +21,7 @@ execSync(`npx tsc lib/ceremony-view.ts --outDir ${outDir} --module es2022 --targ
   stdio: "inherit",
 })
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
-const { holdCeremonies, formatDuration, formatWhen, ceremonyTypeLabel, episodeNumber, ceremonyHeadline, contextFor, readListContext } = await import(
+const { holdCeremonies, formatDuration, formatWhen, ceremonyTypeLabel, episodeNumber, ceremonyHeadline, contextFor, readListContext, participantName } = await import(
   pathToFileURL(join(outDir, "ceremony-view.js")).href
 )
 
@@ -128,8 +128,16 @@ test("a list's context speaks about each ceremony it names, and tolerates absenc
   })
   assert.deepEqual(contextFor({ id: "c", type: "opening", direction: "east", timestamp: "" }, list), { episode: undefined, circle: undefined })
   assert.deepEqual(contextFor({ id: "c", type: "opening", direction: "east", timestamp: "" }, undefined), {})
-  assert.deepEqual(readListContext({ ceremonies: [] }), { episodes: {}, circles: {} })
-  assert.deepEqual(readListContext(null), { episodes: {}, circles: {} })
+  assert.deepEqual(readListContext({ ceremonies: [] }), { episodes: {}, circles: {}, people: {} })
+  assert.deepEqual(readListContext(null), { episodes: {}, circles: {}, people: {} })
+})
+
+test("a participant reads as a name, never as a wheel id", () => {
+  const list = readListContext({ context: { people: { "node:human:1789786084482:np9i46": { name: "Guillaume" } } } })
+  assert.equal(participantName("node:human:1789786084482:np9i46", list), "Guillaume")
+  assert.equal(participantName("node:human:1789710464906:v02y5m", list), "someone")
+  assert.equal(participantName("system:mia", undefined), "someone")
+  assert.equal(participantName("Elder Albert", list), "Elder Albert")
 })
 
 rmSync(outDir, { recursive: true, force: true })

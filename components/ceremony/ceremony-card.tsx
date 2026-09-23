@@ -16,6 +16,7 @@ import {
   ceremonyHeadline,
   ceremonyTypeLabel,
   episodeNumber,
+  participantName,
   type CeremonyContext,
   type CeremonyRecord,
 } from "@/lib/ceremony-view"
@@ -31,11 +32,11 @@ export interface CeremonyCardProps {
   closed?: boolean
   expanded?: boolean
   onToggle?: () => void
-  /** Map a participant id to a name. */
+  /** Map a participant id to a name (`participantName` with the list context). Never shows a bare wheel id. */
   nameOf?: (id: string) => string
 }
 
-export function CeremonyCard({ ceremony: c, context = {}, closed = false, expanded, onToggle, nameOf = (id) => id }: CeremonyCardProps) {
+export function CeremonyCard({ ceremony: c, context = {}, closed = false, expanded, onToggle, nameOf = (id) => participantName(id, undefined) }: CeremonyCardProps) {
   const [ownExpanded, setOwnExpanded] = useState(false)
   const open = expanded ?? ownExpanded
   const toggle = onToggle ?? (() => setOwnExpanded((v) => !v))

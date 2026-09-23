@@ -150,15 +150,28 @@ export function ceremonyHeadline(ceremony: CeremonyRecord, context: CeremonyCont
 
 /**
  * What a list response carries beside its ceremonies (`GET /api/ceremony/list`,
- * `GET /api/circles/[id]`): each bound episode's number and title, and each
- * circle's name, keyed by `episode_path` and `circle_id`.
+ * `GET /api/circles/[id]`): each bound episode's number and title, each
+ * circle's name, and each participant's name, keyed by `episode_path`,
+ * `circle_id` and person id.
  */
 export interface CeremonyListContext {
   episodes: Record<string, NonNullable<CeremonyContext["episode"]>>
   circles: Record<string, NonNullable<CeremonyContext["circle"]>>
+  people: Record<string, { name: string }>
 }
 
-export const EMPTY_LIST_CONTEXT: CeremonyListContext = { episodes: {}, circles: {} }
+export const EMPTY_LIST_CONTEXT: CeremonyListContext = { episodes: {}, circles: {}, people: {} }
+
+/**
+ * A participant as a person reads them: their name when the list knows it.
+ * A wheel id nobody could name reads as "someone", never as the id; a
+ * participant logged by hand as free text is already a name.
+ */
+export function participantName(id: string, list: CeremonyListContext | undefined): string {
+  const name = list?.people[id]?.name?.trim()
+  if (name) return name
+  return /^(node|system):/.test(id) ? "someone" : id
+}
 
 /** The part of a list context that speaks about one ceremony. */
 export function contextFor(ceremony: CeremonyRecord, list: CeremonyListContext | undefined): CeremonyContext {
@@ -175,5 +188,6 @@ export function readListContext(data: unknown): CeremonyListContext {
   return {
     episodes: c?.episodes && typeof c.episodes === "object" ? c.episodes : {},
     circles: c?.circles && typeof c.circles === "object" ? c.circles : {},
+    people: c?.people && typeof c.people === "object" ? c.people : {},
   }
 }

@@ -16,6 +16,7 @@ import { CeremonyNav } from "../page";
 import {
   contextFor,
   episodeNumber,
+  participantName,
   readListContext,
   EMPTY_LIST_CONTEXT,
   type CeremonyListContext,
@@ -340,6 +341,7 @@ function CeremoniesContent() {
               key={c.id}
               ceremony={c}
               context={contextFor(c, context)}
+              nameOf={(id) => participantName(id, context)}
               closed={closedIds.has(c.id)}
               expanded={expandedId === c.id}
               onToggle={() => setExpandedId(expandedId === c.id ? null : c.id)}
