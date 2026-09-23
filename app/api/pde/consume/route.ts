@@ -3,6 +3,7 @@ import { readTreeAuto, validateTree, walkTree, harvestArtifacts } from '@/lib/pd
 import { composeCeremonyPerspectives } from '@/lib/pde/ceremony-composer';
 import { persistConsumedTree, getConsumedTree } from '@/lib/pde/redis-schema';
 import { getFsDecomposition } from '@/lib/pde/fs-store';
+import { requireApiAccess } from '@/lib/api-access';
 
 /**
  * POST /api/pde/consume
@@ -39,6 +40,8 @@ import { getFsDecomposition } from '@/lib/pde/fs-store';
  */
 
 export async function POST(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   try {
     // Parse request body
     const body = await request.json();
@@ -136,6 +139,8 @@ export async function POST(request: NextRequest) {
  * Retrieve a previously consumed PDE tree from Redis.
  */
 export async function GET(request: NextRequest) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   try {
     const { searchParams } = new URL(request.url);
     const session_id = searchParams.get('session_id');

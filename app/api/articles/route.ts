@@ -9,6 +9,7 @@ import {
   readVersion,
   saveArticle,
 } from '@/app/articles/lib/articleStore';
+import { requireApiAccess } from '@/lib/api-access';
 
 /**
  * Article files surface.
@@ -22,6 +23,8 @@ import {
  */
 
 export async function GET(request: Request) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   try {
     const params = new URL(request.url).searchParams;
     const slug = params.get('slug');
@@ -59,6 +62,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   try {
     const { filename, content } = await request.json();
     if (!filename || !content) {
@@ -80,6 +85,8 @@ export async function POST(request: Request) {
 }
 
 export async function PUT(request: Request) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   try {
     const { slug, content } = await request.json();
     if (!isValidSlug(slug)) {

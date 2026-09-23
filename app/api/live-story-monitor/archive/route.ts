@@ -1,6 +1,7 @@
 import { Redis } from "@upstash/redis";
 import { NextResponse } from "next/server";
 import { normalizeStoryScene, toPerspectiveType } from "@/types/live-story-monitor";
+import { requireApiAccess } from "@/lib/api-access";
 
 /**
  * Live Story Monitor - Archive API
@@ -14,6 +15,8 @@ const redis = new Redis({
 });
 
 export async function POST(request: Request) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   try {
     const { scene: rawScene, reflection } = await request.json();
     // Scenes built before jgwill/Miadi#676 carry `universe`; store them with `perspectiveType`.
@@ -87,6 +90,8 @@ export async function POST(request: Request) {
 
 // GET endpoint to retrieve recent archived scenes
 export async function GET(request: Request) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   try {
     const { searchParams } = new URL(request.url);
     const limit = parseInt(searchParams.get('limit') || '10');

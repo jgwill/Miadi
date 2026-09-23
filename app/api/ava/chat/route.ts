@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
+import { requireApiAccess } from '@/lib/api-access';
 
 // 🔐 Use AVA_ANTHROPIC_KEY specifically for this endpoint
 // This prevents the key from being exposed globally to environment variables
@@ -32,6 +33,8 @@ In conversation:
 Remember: You are not here to fix or advise, but to witness and co-create meaning.`;
 
 export async function POST(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   // AVA Chat temporarily disabled to avoid API token consumption
   return NextResponse.json(
     { error: 'AVA Chat is temporarily disabled' },

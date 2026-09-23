@@ -1,6 +1,7 @@
 import { Redis } from "@upstash/redis";
 import { NextResponse } from "next/server";
 import type { PerspectiveType, WebhookEventType } from "@/types/live-story-monitor";
+import { requireApiAccess } from "@/lib/api-access";
 
 /**
  * Live Story Monitor - Stream API (Server-Sent Events)
@@ -22,7 +23,8 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 });
 
-export const runtime = 'edge';
+// Node, not edge: the access gate reads the identity store. #662
+export const runtime = 'nodejs';
 
 // Event type to emoji mapping
 const EVENT_EMOJIS: Record<string, string> = {
@@ -115,6 +117,8 @@ function parseRedisKey(key: string): {
 }
 
 export async function GET(request: Request) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   const encoder = new TextEncoder();
   let lastSentKeys = new Set<string>();
   

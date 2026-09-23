@@ -1,6 +1,7 @@
 import { Redis } from "@upstash/redis";
 import { NextResponse } from "next/server";
 import { toPerspectiveType } from "@/types/live-story-monitor";
+import { requireApiAccess } from "@/lib/api-access";
 
 /**
  * Live Story Monitor - Scene Generation API
@@ -64,6 +65,8 @@ const REFLECTIONS = {
 };
 
 export async function POST(request: Request) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   try {
     const body = await request.json();
     const { context = [], previousSceneId } = body;

@@ -2,8 +2,11 @@ import { NextRequest, NextResponse } from "next/server"
 import { SessionManager } from "@/lib/session-manager"
 import { trace } from "@/lib/tracer"
 import type { SessionSwitchPersonaRequest } from "@/types/agent-system"
+import { requireApiAccess } from "@/lib/api-access"
 
 export async function PUT(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true })
+  if (denied) return denied
   try {
     trace("api.session.switchPersona.req", { url: request.url })
     const body: SessionSwitchPersonaRequest = await request.json()

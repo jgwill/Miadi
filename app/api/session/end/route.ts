@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { SessionManager } from "@/lib/session-manager"
 import { trace } from "@/lib/tracer"
+import { requireApiAccess } from "@/lib/api-access"
 
 export async function DELETE(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true })
+  if (denied) return denied
   try {
     // Get session ID from query params or body
     const { searchParams } = new URL(request.url)

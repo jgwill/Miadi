@@ -2,8 +2,11 @@ import { NextRequest, NextResponse } from "next/server"
 import { SessionManager } from "@/lib/session-manager"
 import { trace } from "@/lib/tracer"
 import type { SessionSwitchModeRequest } from "@/types/agent-system"
+import { requireApiAccess } from "@/lib/api-access"
 
 export async function PUT(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true })
+  if (denied) return denied
   try {
     trace("api.session.switchMode.req", { url: request.url })
     const body: SessionSwitchModeRequest = await request.json()

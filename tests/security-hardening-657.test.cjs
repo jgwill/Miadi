@@ -144,6 +144,7 @@ test('public browser token does not resolve to a community identity', async () =
   const identity = load('lib/identity.ts', {
     '@/lib/api-tokens': tokens, '@/lib/api-gate': {}, '@/lib/wheel': noEffects,
     '@medicine-wheel/community-identity': {}, '@medicine-wheel/client': {},
+    '@/lib/community/permissions': {personGrantsOf: () => []},
   }, env);
   assert.equal(await identity.identityFromToken('fixture-public'), null);
   assert.equal((await identity.identityFromToken('fixture-private')).system, 'reader');
@@ -231,4 +232,107 @@ test('direct artifact responses enforce opaque-origin sandbox policy', async t =
   const csp = response.headers.get('content-security-policy');
   assert.match(csp, /sandbox/); assert.doesNotMatch(csp, /allow-same-origin/);
   assert.doesNotMatch(fs.readFileSync(path.join(root, 'app/v/viewer.tsx'), 'utf8'), /allow-same-origin/);
+});
+
+// #662: the routes found open on the public front on 2026-09-23. Each denied
+// request must stop at the gate: no body parsed, no backend called, and the
+// write tier asked for exactly where the handler changes something.
+function inertImports(file) {
+  const state = {loaded: false};
+  const touch = () => { if (state.loaded) throw new Error('Denied request reached a backend'); return inert; };
+  const inert = new Proxy(function () {}, {
+    get: (_t, key) => (key === 'then' || typeof key === 'symbol' ? undefined : inert),
+    apply: touch, construct: touch,
+  });
+  const builtins = new Set(['next/server', 'fs', 'path', 'node:fs', 'node:fs/promises', 'node:path', 'node:crypto']);
+  const stubs = {};
+  for (const [, name] of fs.readFileSync(path.join(root, file), 'utf8').matchAll(/from\s+['"]([^'"]+)['"]/g)) {
+    if (!builtins.has(name)) stubs[name] = inert;
+  }
+  return {stubs, state};
+}
+const W = true, R = false;
+for (const [file, method, write] of [
+  ['app/api/articles/route.ts', 'GET', R], ['app/api/articles/route.ts', 'POST', W], ['app/api/articles/route.ts', 'PUT', W],
+  ['app/api/articles/commit/route.ts', 'GET', R], ['app/api/articles/commit/route.ts', 'POST', W],
+  ['app/api/ava/chat/route.ts', 'POST', W],
+  ['app/api/ava/consultations/route.ts', 'GET', R], ['app/api/ava/consultations/route.ts', 'POST', W],
+  ['app/api/capabilities/resolve/route.ts', 'POST', R], ['app/api/cues/detect/route.ts', 'POST', R],
+  ['app/api/database-intelligence/health/route.ts', 'GET', R],
+  ['app/api/database-intelligence/three-ways-summary/route.ts', 'GET', R],
+  ['app/api/labels/applications/[owner]/[repo]/route.ts', 'GET', R],
+  ['app/api/labels/cross-repo/[label]/route.ts', 'GET', R],
+  ['app/api/labels/registry/[owner]/[repo]/route.ts', 'GET', R],
+  ['app/api/labels/renames/[owner]/[repo]/route.ts', 'GET', R],
+  ['app/api/labels/usage/[owner]/[repo]/route.ts', 'GET', R],
+  ['app/api/live-story-monitor/archive/route.ts', 'GET', R], ['app/api/live-story-monitor/archive/route.ts', 'POST', W],
+  ['app/api/live-story-monitor/scene/route.ts', 'POST', W], ['app/api/live-story-monitor/stream/route.ts', 'GET', R],
+  ['app/api/memory/spiral/route.ts', 'GET', R], ['app/api/memory/spiral/route.ts', 'POST', W], ['app/api/memory/spiral/route.ts', 'DELETE', W],
+  ['app/api/pde/consume/route.ts', 'GET', R], ['app/api/pde/consume/route.ts', 'POST', W],
+  ['app/api/pr/[owner]/[repo]/[number]/cycle-complete/route.ts', 'POST', W],
+  ['app/api/pr/[owner]/[repo]/[number]/feedback/route.ts', 'POST', W],
+  ['app/api/pr/[owner]/[repo]/[number]/item-complete/route.ts', 'POST', W],
+  ['app/api/pr/[owner]/[repo]/[number]/next-item/route.ts', 'GET', R],
+  ['app/api/session/end/route.ts', 'DELETE', W], ['app/api/session/restore/route.ts', 'POST', W],
+  ['app/api/session/switch-mode/route.ts', 'PUT', W], ['app/api/session/switch-persona/route.ts', 'PUT', W],
+  ['app/api/session/voice/route.ts', 'POST', W], ['app/api/session/walking/route.ts', 'POST', W],
+  ['app/api/storytelling/route.ts', 'GET', R], ['app/api/storytelling/route.ts', 'POST', W],
+]) {
+  test(`${method} ${file} is gated at the ${write ? 'write' : 'read'} tier before any effect`, async () => {
+    const {stubs, state} = inertImports(file);
+    const asked = [];
+    stubs['@/lib/api-access'] = {requireApiAccess: async (_request, options = {}) => {
+      asked.push(options.write === true);
+      return Response.json({error: 'Unauthorized'}, {status: 401});
+    }};
+    const route = load(file, stubs, {}, {setInterval, clearInterval, setTimeout, clearTimeout});
+    state.loaded = true;
+    const request = req(method);
+    request.json = () => { throw new Error('Denied body was parsed'); };
+    const params = {params: Promise.resolve({owner: 'o', repo: 'r', number: '1', label: 'l'})};
+    assert.equal((await route[method](request, params)).status, 401);
+    assert.deepEqual(asked, [write]);
+  });
+}
+
+// #662: the route policy matrix. A route file either calls one of the gates or
+// is named here with the reason it is public. A new ungated route fails this
+// test until someone decides which it is.
+const GATE = /requireApiAccess|requireMiadiAuth|requireIdentity|requireReader|identityOf\(|isWriterToken|isReaderToken|validateApiToken|isWriterRequest|isReaderRequest|apiTierOf|tierOfToken|personAccess|validateGitHubWebhook|isAuthorizedWriter|annotateAccess|mayWrite|validateNotionSignature/;
+const PUBLIC_ROUTES = {
+  'app/api/health/route.ts': 'liveness probe',
+  'app/api/identity/register/route.ts': 'registration by invitation code; community config opens or closes it',
+  'app/api/route.ts': 'VoIP.ms SMS misroute catch-all, forwards to smscallback',
+  'app/api/workflow/smscallback/route.ts': 'VoIP.ms SMS callback; the provider cannot sign requests',
+  'app/api/workflow/smswebhook/route.ts': 'VoIP.ms SMS webhook; the provider cannot sign requests',
+  'app/api/chronicle/episodes/[ref]/route.ts': 'public five-stage closing proof (#621)',
+  'app/api/chronicle/episodes/[ref]/files/route.ts': 'names and kinds of a vessel, never content',
+  'app/api/chronicle/resolve/route.ts': 'public chronicle URI resolution',
+  'app/chronicle/[episode]/audio/[file]/route.ts': 'published chronicle audio',
+  'app/chronicle/[episode]/book/[story]/route.ts': 'published chronicle book',
+  'app/chronicle/books/[story]/route.ts': 'published chronicle book',
+  'app/api/voice/agents/route.ts': 'voice reads are public by design (app/voice/[id]/voice-room.tsx)',
+  'app/api/voice/audio/[...key]/route.ts': 'voice reads are public by design',
+  'app/api/voice/messages/route.ts': 'voice reads are public by design',
+  'app/api/voice/messages/[id]/route.ts': 'voice reads are public by design',
+  'app/api/voice/messages/unlistened/route.ts': 'voice reads are public by design',
+  'app/api/voice/stream/route.ts': 'voice reads are public by design',
+  'app/v/asset/[...path]/route.ts': 'configured view roots, served under an opaque-origin sandbox (#652)',
+  'app/api/ncp/terminology/route.ts': 'static NCP vocabulary',
+  'app/api/github-narrative/narrative-templates/route.ts': 'static templates',
+  'app/api/spiral-agents/agents/capabilities/route.ts': 'static capability list',
+};
+test('every route is gated or named as a public exception', () => {
+  const routes = [];
+  const walk = dir => {
+    for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/^route\.(ts|js)$/.test(entry.name)) routes.push(path.relative(root, full));
+    }
+  };
+  walk(path.join(root, 'app'));
+  const ungated = routes.filter(file => !GATE.test(fs.readFileSync(path.join(root, file), 'utf8')) && !PUBLIC_ROUTES[file]);
+  assert.deepEqual(ungated, []);
+  for (const file of Object.keys(PUBLIC_ROUTES)) assert.ok(routes.includes(file), `stale public exception: ${file}`);
 });

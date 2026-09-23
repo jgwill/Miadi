@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { execFileSync } from 'child_process';
 import { articleExists, isValidSlug } from '@/app/articles/lib/articleStore';
+import { requireApiAccess } from '@/lib/api-access';
 
 /**
  * Commit ONE article file to git.
@@ -25,6 +26,8 @@ function git(args: string[]): string {
 }
 
 export async function GET(request: Request) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   try {
     const slug = new URL(request.url).searchParams.get('slug');
     if (!isValidSlug(slug)) {
@@ -40,6 +43,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   try {
     const { slug, message } = await request.json();
     if (!isValidSlug(slug)) {
