@@ -21,7 +21,7 @@ execSync(`npx tsc lib/ceremony-view.ts --outDir ${outDir} --module es2022 --targ
   stdio: "inherit",
 })
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
-const { holdCeremonies, formatDuration, formatWhen, ceremonyTypeLabel, episodeNumber, ceremonyHeadline } = await import(
+const { holdCeremonies, formatDuration, formatWhen, ceremonyTypeLabel, episodeNumber, ceremonyHeadline, contextFor, readListContext } = await import(
   pathToFileURL(join(outDir, "ceremony-view.js")).href
 )
 
@@ -118,6 +118,18 @@ test("a card leads with what the ceremony is about", () => {
   assert.equal(ceremonyHeadline({ ...base, circle_id: "k" }, { circle: { name: "Morning circle" } }).title, "Talking circle in Morning circle")
   assert.deepEqual(ceremonyHeadline(base), { title: "Talking circle", source: "type", episode: undefined })
   assert.equal(ceremonyHeadline({ ...base, episode_path: ep }).episode, "Episode 349")
+})
+
+test("a list's context speaks about each ceremony it names, and tolerates absence", () => {
+  const list = readListContext({ context: { episodes: { e: { number: 349, title: "T" } }, circles: { k: { name: "Morning council" } } } })
+  assert.deepEqual(contextFor({ id: "c", type: "opening", direction: "east", timestamp: "", episode_path: "e", circle_id: "k" }, list), {
+    episode: { number: 349, title: "T" },
+    circle: { name: "Morning council" },
+  })
+  assert.deepEqual(contextFor({ id: "c", type: "opening", direction: "east", timestamp: "" }, list), { episode: undefined, circle: undefined })
+  assert.deepEqual(contextFor({ id: "c", type: "opening", direction: "east", timestamp: "" }, undefined), {})
+  assert.deepEqual(readListContext({ ceremonies: [] }), { episodes: {}, circles: {} })
+  assert.deepEqual(readListContext(null), { episodes: {}, circles: {} })
 })
 
 rmSync(outDir, { recursive: true, force: true })

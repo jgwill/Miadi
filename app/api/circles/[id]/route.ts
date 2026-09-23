@@ -4,6 +4,7 @@ import { audit, invitations, may, requireIdentity, wheelFailure } from "@/lib/id
 import { wheel } from "@/lib/wheel";
 import { EPISODE_PATH } from "@/lib/episode-wheel";
 import { ceremonyReader } from "@/lib/ceremony-access";
+import { ceremonyContext } from "@/lib/ceremony-context";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
@@ -30,6 +31,7 @@ export async function GET(request: Request, context: RouteContext) {
     }));
     const facilitator = personFromNode(await wheel().nodes.get(circle.facilitator_id).catch(() => null));
     const invites = await invitations().listForCircle(id);
+    const seen = await visibleTo(gate.identity, ceremonies.items);
     const open = invites.filter((i) => invitationState(i) === "open");
     return NextResponse.json(
       {
@@ -47,7 +49,9 @@ export async function GET(request: Request, context: RouteContext) {
         },
         invitations: isFacilitator ? open : { open: open.length },
         // What the circle held is read by its people: a visitor (arrived by invitation) sees only what they took part in.
-        ceremonies: await visibleTo(gate.identity, ceremonies.items),
+        ceremonies: seen,
+        // Episode titles and circle names for the cards (lib/ceremony-context.ts).
+        context: await ceremonyContext(seen),
       },
       { headers: { "cache-control": "no-store" } },
     );

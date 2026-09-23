@@ -12,14 +12,14 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ErrorNote, Loading, PageShell } from "@/components/community/page-shell";
 import { api, type Ceremony } from "@/lib/community/client";
+import { TurnCard, type TurnRecord } from "@/components/ceremony/turn-card";
 
-type Turn = { id: string; title: string; prose?: string; description: string; timestamp: string; speaker?: string; speaker_name?: string; witnesses?: string[]; witness_names: string[] };
 type Entry = { id: string; participant: string; phase: string; entryType: string; content: string; timestamp: string; metadata?: { participant_name?: string } };
 type View = {
   ceremony: Ceremony;
   episode: { episode_path: string; episode_number?: number } | null;
   circle: { id: string; name: string; members: { person_id: string; role: string; name: string }[] } | null;
-  turns: Turn[];
+  turns: TurnRecord[];
   diary: Entry[];
   closing: { id: string; intentions: string[]; timestamp: string } | null;
   closed: boolean;
@@ -112,21 +112,11 @@ export default function CeremonyPage() {
           <ol className="space-y-3">
             {turns.map((t, i) => (
               <li key={t.id}>
-                <Card>
-                  <CardHeader className="pb-2">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <CardTitle className="text-base">{i + 1}. {t.speaker_name ?? t.title}</CardTitle>
-                      <span className="text-xs text-muted-foreground">{new Date(t.timestamp).toLocaleTimeString()}</span>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-2">
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed">{t.prose ?? t.description}</p>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                      <span>{t.witness_names.length === 0 ? "no witness yet" : `witnessed by ${t.witness_names.join(", ")}`}</span>
-                      {can.witness && !closed && me && t.speaker !== me.id && !(t.witnesses ?? []).includes(me.id) && <Button size="sm" variant="outline" onClick={() => witness(t.id)}>I witness this</Button>}
-                    </div>
-                  </CardContent>
-                </Card>
+                <TurnCard
+                  turn={t}
+                  index={i + 1}
+                  onWitness={can.witness && !closed && me && t.speaker !== me.id && !(t.witnesses ?? []).includes(me.id) ? () => witness(t.id) : undefined}
+                />
               </li>
             ))}
           </ol>

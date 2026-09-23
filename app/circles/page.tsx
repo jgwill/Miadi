@@ -1,14 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { ErrorNote, Loading, PageShell, SignInPrompt } from "@/components/community/page-shell";
 import { CircleOpenForm } from "@/components/community/circle-open-form";
 import { api, can, type Circle, type Me } from "@/lib/community/client";
-import { episodeWheelHref } from "@/lib/episode-wheel";
-import { episodeNumber } from "@/lib/ceremony-view";
+import { CircleCard } from "@/components/community/circle-card";
 
 export default function CirclesPage() {
   const [circles, setCircles] = useState<Circle[]>([]);
@@ -44,22 +41,7 @@ export default function CirclesPage() {
         <ul className="grid gap-4 sm:grid-cols-2">
           {circles.map((c) => (
             <li key={c.id}>
-              <Card className="h-full">
-                <CardHeader>
-                  <CardTitle className="text-base"><Link href={`/circles/${encodeURIComponent(c.id)}`} className="underline-offset-4 hover:underline">{c.name}</Link></CardTitle>
-                  <CardDescription>{c.intention}</CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <span>{c.members} member{c.members === 1 ? "" : "s"}{c.capacity ? ` of ${c.capacity}` : ""}</span>
-                  {c.direction && <Badge variant="outline">{c.direction}</Badge>}
-                  {c.episode_path && (
-                    <Link href={episodeWheelHref.room(c.episode_path)} className="underline-offset-4 hover:underline" title={c.episode_path}>
-                      for episode {episodeNumber(c.episode_path) ?? c.episode_path}
-                    </Link>
-                  )}
-                  {c.member && <Badge>you belong</Badge>}
-                </CardContent>
-              </Card>
+              <CircleCard circle={c} />
             </li>
           ))}
         </ul>
