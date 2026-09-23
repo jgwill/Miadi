@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useMemo } from "react"
+import React, { useState, useMemo, useRef, useEffect } from "react"
 import { MermaidRenderer } from "@/components/mermaid-renderer"
 import type { StoryLattice, LatticeNode, LatticeAnalysis } from "@/types/lattice"
 import { analyzeLattice, generateMermaidDag } from "@/lib/lattice"
@@ -30,7 +30,15 @@ const NODE_TYPE_LABELS: Record<string, string> = {
 // Node Detail Panel
 // ============================================================================
 
-function NodeDetail({ node, lattice }: { node: LatticeNode; lattice: StoryLattice }) {
+function NodeDetail({
+  node,
+  lattice,
+  onSelect,
+}: {
+  node: LatticeNode
+  lattice: StoryLattice
+  onSelect: (id: string) => void
+}) {
   const incomingEdges = lattice.edges.filter((e) => e.target === node.id)
   const outgoingEdges = lattice.edges.filter((e) => e.source === node.id)
 
@@ -84,8 +92,11 @@ function NodeDetail({ node, lattice }: { node: LatticeNode; lattice: StoryLattic
               {incomingEdges.map((e) => {
                 const src = lattice.nodes.find((n) => n.id === e.source)
                 return (
-                  <li key={e.id} className="text-gray-600 dark:text-gray-400">
-                    {src?.label ?? e.source} <span className="text-gray-400">({e.type})</span>
+                  <li key={e.id}>
+                    <button onClick={() => onSelect(e.source)} className="text-left text-gray-600 dark:text-gray-400 hover:underline">
+                      {src?.label ?? e.source}{" "}
+                      <span className="text-gray-400">({e.label ? `${e.label}, ${e.type}` : e.type})</span>
+                    </button>
                   </li>
                 )
               })}
@@ -99,8 +110,11 @@ function NodeDetail({ node, lattice }: { node: LatticeNode; lattice: StoryLattic
               {outgoingEdges.map((e) => {
                 const tgt = lattice.nodes.find((n) => n.id === e.target)
                 return (
-                  <li key={e.id} className="text-gray-600 dark:text-gray-400">
-                    {tgt?.label ?? e.target} <span className="text-gray-400">({e.type})</span>
+                  <li key={e.id}>
+                    <button onClick={() => onSelect(e.target)} className="text-left text-gray-600 dark:text-gray-400 hover:underline">
+                      {tgt?.label ?? e.target}{" "}
+                      <span className="text-gray-400">({e.label ? `${e.label}, ${e.type}` : e.type})</span>
+                    </button>
                   </li>
                 )
               })}
@@ -140,6 +154,67 @@ function AnalysisSummary({ analysis }: { analysis: LatticeAnalysis }) {
 }
 
 // ============================================================================
+// Structure — the analysis as named, selectable nodes
+// ============================================================================
+
+function StructurePanel({
+  analysis,
+  lattice,
+  selectedNodeId,
+  onSelect,
+}: {
+  analysis: LatticeAnalysis
+  lattice: StoryLattice
+  selectedNodeId: string | null
+  onSelect: (id: string) => void
+}) {
+  const labelOf = (id: string) => lattice.nodes.find((n) => n.id === id)?.label ?? id
+  const rows: [string, string[]][] = [
+    ["Entry", analysis.entry_points],
+    ["Bottlenecks", analysis.bottlenecks],
+    ["Branches", analysis.branches],
+    ["Exits", analysis.exit_points],
+    ["Longest path", analysis.longest_path],
+  ]
+
+  return (
+    <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700 space-y-2">
+      <h2 className="text-sm font-medium text-gray-500 dark:text-gray-400">Structure</h2>
+      {rows
+        .filter(([, ids]) => ids.length > 0)
+        .map(([name, ids]) => (
+          <div key={name} className="text-xs">
+            <span className="font-medium text-gray-500 dark:text-gray-400">{name}</span>
+            <div className="mt-1 flex flex-wrap items-center gap-1">
+              {ids.map((id, i) => (
+                <React.Fragment key={`${name}-${id}`}>
+                  {name === "Longest path" && i > 0 && <span className="text-gray-400">→</span>}
+                  <button
+                    onClick={() => onSelect(id)}
+                    className={`px-1.5 py-0.5 rounded ${
+                      id === selectedNodeId
+                        ? "bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300"
+                        : "bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600"
+                    }`}
+                  >
+                    {labelOf(id)}
+                  </button>
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+        ))}
+    </div>
+  )
+}
+
+/** Mermaid renders a flowchart node as `<g class="node" id="…-flowchart-<nodeId>-<n>">`. */
+function nodeIdFromSvg(el: Element): string | null {
+  const match = /flowchart-(.+)-\d+$/.exec(el.id)
+  return match ? match[1] : null
+}
+
+// ============================================================================
 // Main LatticeGraph Component
 // ============================================================================
 
@@ -153,6 +228,26 @@ export function LatticeGraph({ lattice }: LatticeGraphProps) {
   const mermaidChart = useMemo(() => generateMermaidDag(lattice), [lattice])
   const analysis = useMemo(() => analyzeLattice(lattice), [lattice])
   const selectedNode = lattice.nodes.find((n) => n.id === selectedNodeId) ?? null
+  const dagRef = useRef<HTMLDivElement>(null)
+
+  const selectNode = (id: string) => setSelectedNodeId(id)
+
+  // Clicking a node in the DAG selects it; React events bubble through the
+  // fullscreen dialog's portal, so this works there too.
+  const handleDagClick = (event: React.MouseEvent) => {
+    const g = (event.target as Element).closest("g.node")
+    const id = g ? nodeIdFromSvg(g) : null
+    if (id && lattice.nodes.some((n) => n.id === id)) setSelectedNodeId(id)
+  }
+
+  // Ring the selected node in the inline DAG.
+  useEffect(() => {
+    const root = dagRef.current
+    if (!root) return
+    root.querySelectorAll<SVGGElement>("g.node").forEach((g) => {
+      g.style.filter = nodeIdFromSvg(g) === selectedNodeId ? "drop-shadow(0 0 4px #ffd700) drop-shadow(0 0 2px #ffd700)" : ""
+    })
+  }, [selectedNodeId, mermaidChart])
 
   return (
     <div className="space-y-4">
@@ -170,7 +265,9 @@ export function LatticeGraph({ lattice }: LatticeGraphProps) {
       {/* DAG visualization */}
       <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
         <h2 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Narrative DAG</h2>
-        <MermaidRenderer chart={mermaidChart} />
+        <div ref={dagRef} onClick={handleDagClick} className="[&_g.node]:cursor-pointer">
+          <MermaidRenderer chart={mermaidChart} />
+        </div>
       </div>
 
       {/* Node list + detail */}
@@ -194,13 +291,14 @@ export function LatticeGraph({ lattice }: LatticeGraphProps) {
           ))}
         </div>
 
-        {/* Detail panel */}
-        <div className="md:col-span-2">
+        {/* Structure + detail panel, kept in view while the node list scrolls */}
+        <div className="md:col-span-2 space-y-4 md:sticky md:top-20 md:self-start">
+          <StructurePanel analysis={analysis} lattice={lattice} selectedNodeId={selectedNodeId} onSelect={selectNode} />
           {selectedNode ? (
-            <NodeDetail node={selectedNode} lattice={lattice} />
+            <NodeDetail node={selectedNode} lattice={lattice} onSelect={selectNode} />
           ) : (
             <div className="flex items-center justify-center h-32 bg-gray-50 dark:bg-gray-800 rounded-lg text-sm text-gray-400 dark:text-gray-500">
-              Select a node to view details
+              Select a node in the DAG or the list to view details
             </div>
           )}
         </div>
