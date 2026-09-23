@@ -1,13 +1,13 @@
 ---
 name: miadi-review
-description: Create, import, query, retrieve, list, version, delete, and download reviews from the Miadi Review service. Use when asked to review a YouTube URL, add a hand-written Markdown review, remove a review, search or inspect existing Miadi reviews, request a fresh version, or cache all reviews as Markdown.
+description: Create, import, search, query, retrieve, list, version, delete, and download reviews from the Miadi Review service. Use when asked to review a YouTube URL, add a hand-written Markdown review, remove a review, search or inspect existing Miadi reviews, request a fresh version, or cache all reviews as Markdown.
 argument-hint: "<action> [YouTube URL, Markdown file, or review ID]"
 user-invokable: true
 disable-model-invocation: false
 compatibility: Python 3 standard library, HTTPS access to the Miadi Review service, and MIADI_REVIEW_TOKEN for live API calls.
 metadata:
   author: Miadi
-  version: "1.3.0"
+  version: "1.4.0"
   service: https://miadi-review-service.vercel.app
 ---
 
@@ -22,6 +22,7 @@ Use one of these actions:
 - **Import hand-written Markdown**: `import-markdown`
 - **Create from a YouTube video**: `create`
 - **List existing reviews**: `list`
+- **Search reviews by keyword or ID, including review text**: `search`
 - **Query reviews by ID, title, channel, or video URL**: `query`
 - **Retrieve a review and its versions**: `get`
 - **Generate a new version of an existing review**: `add-version`
@@ -116,7 +117,14 @@ List reviews:
 python3 skills/miadi-review/scripts/miadi_review.py list --limit 20 --offset 0
 ```
 
-Query reviews by ID, title, channel, video ID, or video URL:
+Search on the server by keyword or partial/full review ID. It matches title, channel, video ID, and the latest review text. Each result carries `score` and `matched_on` (`id` or `keyword`):
+
+```bash
+python3 skills/miadi-review/scripts/miadi_review.py search 'structural tension' --limit 10
+```
+
+Query scans the review list on the client and matches metadata only (ID, title, channel, video ID, video URL). Use it when you have a full video URL:
+
 
 ```bash
 python3 skills/miadi-review/scripts/miadi_review.py query 'WebRTC'
@@ -221,7 +229,7 @@ Published reviews are public. To read one review, fetch it directly instead of r
 /review/feed.xml            RSS feed of reviews
 ```
 
-Use the client for listing, querying, creating, importing, versioning, deleting, and `download-all`.
+Use the client for listing, searching, querying, creating, importing, versioning, deleting, and `download-all`.
 
 ## Response protocol
 

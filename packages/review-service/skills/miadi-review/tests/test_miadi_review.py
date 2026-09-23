@@ -193,6 +193,31 @@ class MiadiReviewTests(unittest.TestCase):
         self.assertEqual(result["count"], 1)
         self.assertEqual(result["reviews"][0]["id"], "one")
 
+    def test_search_uses_server_search_endpoint(self):
+        with mock.patch.dict(
+            os.environ, {"MIADI_REVIEW_TOKEN": "test-token"}, clear=True
+        ), mock.patch.object(
+            miadi_review.urllib.request,
+            "urlopen",
+            return_value=FakeResponse(
+                {"query": "web rtc", "count": 1, "results": [{"id": "one"}]}
+            ),
+        ) as urlopen:
+            result = miadi_review.search_reviews(
+                miadi_review.DEFAULT_BASE_URL, " web rtc ", limit=5, timeout=10.0
+            )
+        self.assertEqual(result["results"][0]["id"], "one")
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.method, "GET")
+        self.assertEqual(
+            request.full_url,
+            f"{miadi_review.DEFAULT_BASE_URL}/api/reviews/search?q=web+rtc&limit=5",
+        )
+        with self.assertRaises(miadi_review.ClientError):
+            miadi_review.search_reviews(
+                miadi_review.DEFAULT_BASE_URL, "  ", limit=5, timeout=10.0
+            )
+
     def test_download_all_defaults_to_latest_markdown_and_manifest(self):
         def fake_request(base_url, method, path, **kwargs):
             if path.startswith("/api/reviews?"):

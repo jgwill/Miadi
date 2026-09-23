@@ -463,6 +463,24 @@ def query_reviews(
     return {"query": term, "count": len(matches), "reviews": matches}
 
 
+def search_reviews(
+    base_url: str,
+    term: str,
+    *,
+    limit: int,
+    timeout: float,
+) -> dict[str, Any]:
+    term = term.strip()
+    if not term:
+        raise ClientError("Search term must not be empty.")
+    if not 1 <= limit <= 100:
+        raise ClientError("Search requires --limit between 1 and 100.")
+    query = urllib.parse.urlencode({"q": term, "limit": limit})
+    return request_json(
+        base_url, "GET", f"/api/reviews/search?{query}", timeout=timeout
+    )
+
+
 def safe_cache_component(value: Any, label: str) -> str:
     if value is None:
         raise ClientError(f"API returned an unsafe {label}; refusing to write cache files.")
@@ -725,6 +743,13 @@ def build_parser() -> argparse.ArgumentParser:
     query_parser.add_argument("term", help="Case-insensitive search term.")
     query_parser.add_argument("--page-size", type=int, default=50)
 
+    search_parser = subparsers.add_parser(
+        "search",
+        help="Server-side search by keyword or review ID, including review text.",
+    )
+    search_parser.add_argument("term", help="Keyword or partial/full review UUID.")
+    search_parser.add_argument("--limit", type=int, default=20)
+
     get_parser = subparsers.add_parser("get", help="Retrieve a review.")
     get_parser.add_argument("id", help="Review ID.")
     get_parser.add_argument("--version", type=int)
@@ -838,6 +863,11 @@ def run(args: argparse.Namespace) -> Any:
             args.term,
             page_size=args.page_size,
             timeout=args.timeout,
+        )
+
+    if args.command == "search":
+        return search_reviews(
+            base_url, args.term, limit=args.limit, timeout=args.timeout
         )
 
     if args.command == "download-all":
