@@ -83,6 +83,12 @@ survey, brief obligations, and follow-up are all there.
 Wheel decoys, misrouted-write repair, and episode/artefact relation rules live
 in the `chronicle-medicine-wheel` skill (`skills/chronicle-medicine-wheel/`).
 
+## Foundations packets
+
+After committing a new or changed `foundations/<topic>/` packet, run
+`node packages/foundations/scripts/release.mjs` so `@miadi/foundations` carries
+it. Rule and CI path: `foundations/AGENTS.md` (jgwill/Miadi#547).
+
 ## EURY / QMD inquiry
 
 For knowledge beyond local files, load the system-wide `eury-qmd-inquiry`
