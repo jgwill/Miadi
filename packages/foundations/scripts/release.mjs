@@ -21,8 +21,9 @@
 // because npm alone speaks trusted publishing; prepublishOnly runs the workspace
 // guard first, and this package has no dependencies to rewrite.
 //
-// Locally the bump is committed with a pathspec (Ref: jgwill/Miadi#547). Pushing
-// stays with whoever ran it. In CI nothing is committed: the registry is the record.
+// Locally the bump is committed with a pathspec as soon as npm accepts the publish
+// (Ref: jgwill/Miadi#547). Pushing stays with whoever ran it. In CI nothing is
+// committed: the registry is the record.
 //
 // Ref: jgwill/Miadi#547
 import { execFileSync } from "node:child_process";
@@ -121,19 +122,9 @@ if (IN_CI) {
   execFileSync("pnpm", ["publish", "--access", "public", "--no-git-checks"], { cwd: PKG_DIR, stdio: "inherit" });
 }
 
-// A publish is accepted before it is visible. Wait for the registry to answer.
-let visible = false;
-for (let i = 0; i < 18 && !visible; i++) {
-  try {
-    visible = run("npm", ["view", `${NAME}@${next}`, "version"]) === next;
-  } catch {
-    // not yet
-  }
-  if (!visible) execFileSync("sleep", ["10"]);
-}
-if (!visible) fail(`${NAME}@${next} was accepted but is not visible after 3 minutes; check again before republishing`);
-say(`${NAME}@${next} is on the registry`);
-
+// The registry accepted the version, so the number is spent: record it now. A later
+// run that finds package.json dirty would refuse, and a republish of the same number
+// is refused with "409 previously staged" anyway.
 if (!IN_CI && next !== JSON.parse(git("show", "HEAD:packages/foundations/package.json")).version) {
   git(
     "commit", "-q",
@@ -143,3 +134,17 @@ if (!IN_CI && next !== JSON.parse(git("show", "HEAD:packages/foundations/package
   );
   say(`committed the bump as ${git("rev-parse", "--short", "HEAD")}; push it with the packet`);
 }
+
+// Accepted is not visible: the packument can lag the PUT by several minutes
+// (observed 2026-09-19 and 2026-09-23). Wait, and never republish to hurry it.
+let visible = false;
+for (let i = 0; i < 90 && !visible; i++) {
+  try {
+    visible = run("npm", ["view", `${NAME}@${next}`, "version"]) === next;
+  } catch {
+    // not yet
+  }
+  if (!visible) execFileSync("sleep", ["10"]);
+}
+if (visible) say(`${NAME}@${next} is on the registry`);
+else say(`${NAME}@${next} was accepted and is still staging after 15 minutes; check with \`npm view ${NAME}@${next}\`, do not republish`);
