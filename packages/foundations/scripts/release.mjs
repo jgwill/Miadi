@@ -70,7 +70,9 @@ if (dirty) fail(`commit these first, published content must be a commit:\n${dirt
 
 function published() {
   try {
-    return JSON.parse(run("npm", ["view", NAME, "version", "gitHead", "--json"]));
+    // With one field present (no gitHead) npm answers a bare string, not an object.
+    const answer = JSON.parse(run("npm", ["view", NAME, "version", "gitHead", "--json"]));
+    return typeof answer === "string" ? { version: answer } : answer;
   } catch (err) {
     if (/E404|404 Not Found/.test(String(err.stderr ?? err))) return null;
     throw err;
