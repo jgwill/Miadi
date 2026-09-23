@@ -406,6 +406,16 @@ export async function vesselPaths(gitRoot: string, episode: EpisodeIdentity): Pr
   } catch {
     // an unreadable weave file is reported by status, not by landing
   }
+  // A ceremony bound to the episode writes `ceremonies/<id>/notes.md` into the
+  // vessel (Miadi's lib/chronicle-vessel.ts, gmtermux's episodes/store.js) and
+  // leaves it for this door to land. Other files there stay hand-landed. #678
+  try {
+    for (const entry of await readdir(join(episode.dir, "ceremonies"), { withFileTypes: true })) {
+      if (entry.isDirectory()) paths.push(`${rel}/ceremonies/${entry.name}/notes.md`)
+    }
+  } catch {
+    // no ceremonies/ directory: nothing to add
+  }
   return paths.filter((path) => existsSync(join(gitRoot, path)))
 }
 

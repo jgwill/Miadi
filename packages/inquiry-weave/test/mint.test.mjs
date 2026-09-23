@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { createRequire } from "node:module"
 import { existsSync } from "node:fs"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
-import { join } from "node:path"
+import { join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 import {
   authorEpisodeLineage,
@@ -268,6 +268,29 @@ test("mint with register:false is born unregistered and says so; land recovers a
   assert.equal(again.landing.commit.state, "owed")
   assert.match(again.landing.commit.observed, /nothing to commit/)
   assert.equal(again.ok, true)
+})
+
+test("land carries the ceremony notes written into the vessel, and nothing else under ceremonies/", async (t) => {
+  const repos = await makeChronicleRepos()
+  const wheel = await makeWheel()
+  t.after(async () => {
+    await wheel.close()
+    await repos.cleanup()
+  })
+  const result = await mintEpisode(context(repos, wheel), { title: "held", goal: "g", references: REFS, number: 6 })
+  assert.equal(result.ok, true, JSON.stringify(result.closing))
+  const ceremony = join(result.identity.dir, "ceremonies", "2f2d3a09-21ca-441e-a766-b0b4955ed1ea")
+  await mkdir(ceremony, { recursive: true })
+  await writeFile(join(ceremony, "notes.md"), "# talking circle\n", "utf8")
+  await writeFile(join(ceremony, "draft.md"), "not landed by the door\n", "utf8")
+
+  const landed = await landEpisode(context(repos, wheel), "6")
+  assert.equal(landed.landing.commit.state, "committed")
+  const rel = `${relative(repos.gitRoot, result.identity.dir)}/ceremonies/2f2d3a09-21ca-441e-a766-b0b4955ed1ea`
+  assert.ok(landed.files.includes(`${rel}/notes.md`))
+  assert.equal(landed.files.includes(`${rel}/draft.md`), false)
+  assert.match(git(repos.gitRoot, "ls-files", "--", rel), /notes\.md/)
+  assert.doesNotMatch(git(repos.gitRoot, "ls-files", "--", rel), /draft\.md/)
 })
 
 test("lineage: manifest edge + wheel edge, landed; idempotent on repeat", async (t) => {
