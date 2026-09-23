@@ -30,6 +30,6 @@ Viewer frames and asset responses now sandbox active documents into an opaque or
 
 ## Rollout evidence
 
-Build and test from an isolated checkout. The targeted suite is `node --test tests/security-hardening-657.test.cjs`; it uses fixtures, not the live Chronicle store. Before public rollout, verify intended and denied access through local/direct, VPN and public proxies, then record the deployed commit and service configuration without secret values.
+Build and test from an isolated checkout. The targeted suite is `node --test tests/security-hardening-657.test.cjs`; it uses fixtures, not the live Chronicle store. Its route matrix fails when a route file neither calls a gate nor is named as a public exception with its reason. `node scripts/ops/miadi-doctor.mjs` checks the loaded configuration without printing values. Before public rollout, verify intended and denied access through local/direct, VPN and public proxies, then record the deployed commit and service configuration without secret values.
 
 Historical credential revocation is tracked in [#661](https://github.com/jgwill/Miadi/issues/661), and dependency upgrades in [#666](https://github.com/jgwill/Miadi/issues/666). Source containment and enabled GitHub scanners do not complete those tasks.

@@ -22,6 +22,20 @@ exclude:
   - rispecs
   - runtime
   - app
+  # Application source and host configuration stay out of the public site,
+  # like app/ and scripts/: workspace maps, view roots, MCP configs, webhook
+  # samples and logs describe this host, not the docs. jgwill/Miadi#665
+  - lib
+  - components
+  - hooks
+  - types
+  - styles
+  - config
+  - etc
+  - data
+  - docker
+  - samples
+  - webhook-replay-fixtures
   - mcp_server
   - llms/
   - scripts
