@@ -16,6 +16,7 @@ import { identityOf, requireIdentity, wheelFailure } from '@/lib/identity';
 import { canReadCeremony, ceremonyReader } from '@/lib/ceremony-access';
 import { writeCeremonyNote } from '@/lib/chronicle-vessel';
 import { EPISODE_PATH } from '@/lib/episode-wheel';
+import { ceremonyContext } from '@/lib/ceremony-context';
 
 export const runtime = 'nodejs';
 
@@ -78,6 +79,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       ceremonies,
       count: ceremonies.length,
+      context: await ceremonyContext(ceremonies),
       ...(privileged && page.total !== undefined ? { total: page.total } : {}),
       ...(privileged && page.matched !== undefined ? { matched: page.matched } : {}),
       truncated: page.truncated,

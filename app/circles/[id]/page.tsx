@@ -77,7 +77,7 @@ export default function CirclePage() {
   if (status === "anonymous") return <PageShell crumbs={crumbs} title="Circle"><SignInPrompt what="Entering a circle needs a person." /></PageShell>;
   if (status === "error" || !view) return <PageShell crumbs={crumbs} title="Circle"><ErrorNote message={error ?? "unknown"} /></PageShell>;
 
-  const { circle, members, me: mine, can, invitations, ceremonies } = view;
+  const { circle, members, me: mine, can, invitations, ceremonies, context } = view;
   const openCount = Array.isArray(invitations) ? invitations.length : invitations.open;
   const meId = me?.person.id ?? "";
   const episode = EPISODE_PATH.test(fromEpisode) ? fromEpisode : circle.episode_path ?? "";
@@ -111,7 +111,8 @@ export default function CirclePage() {
         <Card>
           <CardHeader><CardTitle>Ceremonies</CardTitle><CardDescription>Held in this circle, on the wheel.</CardDescription></CardHeader>
           <CardContent>
-            <CeremonyList ceremonies={ceremonies} showEpisode emptyText="None yet." />
+            {/* Inside the circle its own name says nothing; the episode titles do. */}
+            <CeremonyList ceremonies={ceremonies} context={context && { ...context, circles: {} }} showEpisode emptyText="None yet." />
           </CardContent>
         </Card>
       </div>

@@ -12,9 +12,6 @@
  * on a circle, 0.15.1). jgwill/medicine-wheel#141, jgwill/Miadi#647.
  */
 
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { load as loadYaml } from "js-yaml";
 import { circlesHeldIn, episodeNodeId } from "@medicine-wheel/client";
 import { circleFromNode, circlesOf, membersOf } from "@medicine-wheel/community-identity";
 import { resolveEpisode } from "@miadi/inquiry-weave";
@@ -23,6 +20,7 @@ import { identityOf, may, wheelFailure } from "@/lib/identity";
 import { ceremonyReader } from "@/lib/ceremony-access";
 import { wheel } from "@/lib/wheel";
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest";
+import { titleOf } from "@/lib/episode-title";
 import { EPISODE_PATH, type EpisodeWheelCircle, type EpisodeWheelView } from "@/lib/episode-wheel";
 import { errorResponse, noStore, refOf, type RefRouteContext } from "../../shared";
 
@@ -142,15 +140,5 @@ export async function GET(request: Request, context: RefRouteContext) {
     } satisfies EpisodeWheelView);
   } catch (err) {
     return wheelFailure(err, "episode wheel");
-  }
-}
-
-/** The manifest's title, for the pages that open a ceremony or a circle for the episode. Absent when unreadable. */
-async function titleOf(dir: string): Promise<string | undefined> {
-  try {
-    const doc = loadYaml(await readFile(join(dir, "episode.yaml"), "utf8")) as { title?: unknown } | null;
-    return typeof doc?.title === "string" && doc.title.trim() ? doc.title.trim() : undefined;
-  } catch {
-    return undefined;
   }
 }

@@ -1,5 +1,7 @@
 /** Browser-side helpers for the community pages: one fetch wrapper, shared types. */
 
+import type { CeremonyListContext } from "@/lib/ceremony-view";
+
 export type Role =
   | "participant"
   | "emerging_guide"
@@ -40,6 +42,8 @@ export interface CircleView {
   can: { invite: boolean; open_ceremony: boolean; manage: boolean; delete: boolean; leave: boolean };
   invitations: Invitation[] | { open: number };
   ceremonies: Ceremony[];
+  /** Episode titles and circle names for the ceremony cards. */
+  context?: CeremonyListContext;
 }
 /** What GET /api/identity/people/[id] answers the admin. */
 export interface PersonDetail { person: Person; tokens: Token[]; circles: { circle_id: string; name: string; role: string; since: string }[] }

@@ -5,11 +5,14 @@ import Link from "next/link"
 import { ChevronDown, ChevronRight, CircleDot, Flame, Hourglass, Sunrise, Sunset, Users, UsersRound, Wind, type LucideIcon } from "lucide-react"
 import { OJIBWE_NAMES, type DirectionName } from "@medicine-wheel/ontology-core"
 import {
+  ceremonyHeadline,
   ceremonyTypeLabel,
+  contextFor,
   episodeNumber,
   formatDuration,
   formatWhen,
   holdCeremonies,
+  type CeremonyListContext,
   type CeremonyRecord,
   type HeldCeremony,
 } from "@/lib/ceremony-view"
@@ -37,6 +40,8 @@ export interface CeremonyListProps {
   /** Hide the "N ceremonies · N open" line. */
   hideSummary?: boolean
   emptyText?: string
+  /** Episode titles and circle names from the list answer, so each row can say what its ceremony is about. */
+  context?: CeremonyListContext
 }
 
 /**
@@ -44,7 +49,7 @@ export interface CeremonyListProps {
  * `/ceremony/[id]`. Open ceremonies come first and are the only ones that
  * glow; a closed one says how long it was held. jgwill/Miadi#648.
  */
-export function CeremonyList({ ceremonies, tone = "auto", limit = 5, showEpisode = false, hideSummary = false, emptyText = "No ceremony has been held here yet." }: CeremonyListProps) {
+export function CeremonyList({ ceremonies, tone = "auto", limit = 5, showEpisode = false, hideSummary = false, emptyText = "No ceremony has been held here yet.", context }: CeremonyListProps) {
   const held = useMemo(() => holdCeremonies(ceremonies), [ceremonies])
   const [expanded, setExpanded] = useState(false)
   const listId = useId()
@@ -80,7 +85,7 @@ export function CeremonyList({ ceremonies, tone = "auto", limit = 5, showEpisode
           <ul className={styles.list} id={listId}>
             {visible.map((h) => (
               <li key={h.ceremony.id} className={styles.item}>
-                <CeremonyRow held={h} showEpisode={showEpisode} />
+                <CeremonyRow held={h} showEpisode={showEpisode} context={context} />
               </li>
             ))}
           </ul>
@@ -96,17 +101,21 @@ export function CeremonyList({ ceremonies, tone = "auto", limit = 5, showEpisode
   )
 }
 
-function CeremonyRow({ held, showEpisode }: { held: HeldCeremony; showEpisode: boolean }) {
+function CeremonyRow({ held, showEpisode, context }: { held: HeldCeremony; showEpisode: boolean; context?: CeremonyListContext }) {
   const { ceremony, open, durationMs } = held
   const Icon = TYPE_ICONS[ceremony.type] ?? CircleDot
   const typeLabel = ceremonyTypeLabel(ceremony.type)
-  const intention = ceremony.intentions?.find((s) => s.trim())?.trim()
-  const title = intention ?? typeLabel
+  const headline = ceremonyHeadline(ceremony, contextFor(ceremony, context))
+  const title = headline.title
+  // The type is its own meta item unless the title already says it.
+  const typeInMeta = headline.source !== "type" && headline.source !== "circle"
   const direction = DIRECTION_LABELS[ceremony.direction] ?? ceremony.direction
   const ojibwe = OJIBWE_NAMES[ceremony.direction as DirectionName]
   const when = formatWhen(ceremony.timestamp)
   const present = ceremony.participants?.length ?? 0
-  const ep = showEpisode ? episodeNumber(ceremony.episode_path) : undefined
+  const ep = showEpisode && ceremony.episode_path
+    ? (headline.source === "episode" ? `ep ${episodeNumber(ceremony.episode_path) ?? ""}`.trim() : headline.episode)
+    : undefined
 
   return (
     <Link href={`/ceremony/${encodeURIComponent(ceremony.id)}`} className={styles.row} data-direction={ceremony.direction} data-open={open}>
@@ -126,7 +135,7 @@ function CeremonyRow({ held, showEpisode }: { held: HeldCeremony; showEpisode: b
           )}
         </span>
         <span className={styles.meta}>
-          {intention && <span>{typeLabel}</span>}
+          {typeInMeta && <span>{typeLabel}</span>}
           <span className={styles.direction} title={ojibwe}>
             <span className={styles.directionDot} aria-hidden="true" />
             {direction}
@@ -149,7 +158,7 @@ function CeremonyRow({ held, showEpisode }: { held: HeldCeremony; showEpisode: b
               <span className={styles.srOnly}> present</span>
             </span>
           )}
-          {ep && <span>ep {ep}</span>}
+          {ep && <span className={styles.episode} title={headline.episode}>{ep}</span>}
         </span>
       </span>
       <ChevronRight className={styles.chevron} size={16} aria-hidden="true" />
