@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useRef, useEffect } from "react"
 import { MermaidRenderer } from "@/components/mermaid-renderer"
 import type { StoryLattice, LatticeNode, LatticeAnalysis } from "@/types/lattice"
-import { analyzeLattice, generateMermaidDag } from "@/lib/lattice"
+import { analyzeLattice, generateMermaidDag, suggestDagDirection } from "@/lib/lattice"
 
 // ============================================================================
 // Direction badge colors
@@ -225,8 +225,9 @@ interface LatticeGraphProps {
 export function LatticeGraph({ lattice }: LatticeGraphProps) {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
 
-  const mermaidChart = useMemo(() => generateMermaidDag(lattice), [lattice])
   const analysis = useMemo(() => analyzeLattice(lattice), [lattice])
+  const [direction, setDirection] = useState<"TD" | "LR">(() => suggestDagDirection(lattice, analysis.depth))
+  const mermaidChart = useMemo(() => generateMermaidDag(lattice, { direction }), [lattice, direction])
   const selectedNode = lattice.nodes.find((n) => n.id === selectedNodeId) ?? null
   const dagRef = useRef<HTMLDivElement>(null)
 
@@ -264,9 +265,28 @@ export function LatticeGraph({ lattice }: LatticeGraphProps) {
 
       {/* DAG visualization */}
       <div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
-        <h2 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Narrative DAG</h2>
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <h2 className="text-sm font-medium text-gray-500 dark:text-gray-400">Narrative DAG</h2>
+          <div className="flex rounded-md border border-gray-200 dark:border-gray-700 text-xs" role="group" aria-label="Layout direction">
+            {(["TD", "LR"] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setDirection(d)}
+                aria-pressed={direction === d}
+                className={`px-2 py-1 first:rounded-l-md last:rounded-r-md ${
+                  direction === d
+                    ? "bg-gray-200 text-gray-900 dark:bg-gray-700 dark:text-white"
+                    : "text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+                }`}
+              >
+                {d === "TD" ? "Top-down" : "Left-right"}
+              </button>
+            ))}
+          </div>
+        </div>
         <div ref={dagRef} onClick={handleDagClick} className="[&_g.node]:cursor-pointer">
-          <MermaidRenderer chart={mermaidChart} />
+          <MermaidRenderer chart={mermaidChart} title={lattice.title} maxHeight={720} />
         </div>
       </div>
 
