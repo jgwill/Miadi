@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useMemo, useRef, useEffect } from "react"
+import React, { useState, useMemo } from "react"
 import { MermaidRenderer } from "@/components/mermaid-renderer"
 import type { StoryLattice, LatticeNode, LatticeAnalysis } from "@/types/lattice"
 import { analyzeLattice, generateMermaidDag, suggestDagDirection } from "@/lib/lattice"
@@ -208,6 +208,11 @@ function StructurePanel({
   )
 }
 
+/** Escape a node id for a CSS attribute selector (CSS.escape is browser-only). */
+function cssEscape(id: string): string {
+  return typeof CSS !== "undefined" && CSS.escape ? CSS.escape(id) : id.replace(/["\\]/g, "\\$&")
+}
+
 /** Mermaid renders a flowchart node as `<g class="node" id="…-flowchart-<nodeId>-<n>">`. */
 function nodeIdFromSvg(el: Element): string | null {
   const match = /flowchart-(.+)-\d+$/.exec(el.id)
@@ -229,7 +234,6 @@ export function LatticeGraph({ lattice }: LatticeGraphProps) {
   const [direction, setDirection] = useState<"TD" | "LR">(() => suggestDagDirection(lattice, analysis.depth))
   const mermaidChart = useMemo(() => generateMermaidDag(lattice, { direction }), [lattice, direction])
   const selectedNode = lattice.nodes.find((n) => n.id === selectedNodeId) ?? null
-  const dagRef = useRef<HTMLDivElement>(null)
 
   const selectNode = (id: string) => setSelectedNodeId(id)
 
@@ -241,14 +245,11 @@ export function LatticeGraph({ lattice }: LatticeGraphProps) {
     if (id && lattice.nodes.some((n) => n.id === id)) setSelectedNodeId(id)
   }
 
-  // Ring the selected node in the inline DAG.
-  useEffect(() => {
-    const root = dagRef.current
-    if (!root) return
-    root.querySelectorAll<SVGGElement>("g.node").forEach((g) => {
-      g.style.filter = nodeIdFromSvg(g) === selectedNodeId ? "drop-shadow(0 0 4px #ffd700) drop-shadow(0 0 2px #ffd700)" : ""
-    })
-  }, [selectedNodeId, mermaidChart])
+  // Ring the selected node with a rule, not an inline style: it reaches the full
+  // screen copy of the diagram too, and survives a re-render on a layout switch.
+  const ringRule = selectedNodeId
+    ? `g.node[id*="-flowchart-${cssEscape(selectedNodeId)}-"] { filter: drop-shadow(0 0 4px #ffd700) drop-shadow(0 0 2px #ffd700); }`
+    : ""
 
   return (
     <div className="space-y-4">
@@ -285,7 +286,8 @@ export function LatticeGraph({ lattice }: LatticeGraphProps) {
             ))}
           </div>
         </div>
-        <div ref={dagRef} onClick={handleDagClick} className="[&_g.node]:cursor-pointer">
+        {ringRule && <style>{ringRule}</style>}
+        <div onClick={handleDagClick} className="[&_g.node]:cursor-pointer">
           <MermaidRenderer chart={mermaidChart} title={lattice.title} maxHeight={720} />
         </div>
       </div>

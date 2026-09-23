@@ -195,7 +195,12 @@ export function DiagramViewport({
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (inline && e.pointerType !== "mouse") return
-    if (e.pointerType === "mouse" && e.button !== 0) return
+    if (e.pointerType === "mouse") {
+      if (e.button !== 0) return
+      // A press here pans; it must not start a text selection. Clicks still arrive.
+      e.preventDefault()
+      e.currentTarget.focus({ preventScroll: true })
+    }
     swallowClick.current = false
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (pointers.current.size === 1) {
@@ -281,7 +286,7 @@ export function DiagramViewport({
         tabIndex={0}
         role="group"
         aria-label="Diagram. Drag to pan, Ctrl or Command with the wheel to zoom. Keys: plus and minus zoom, 0 fits, 1 shows actual size, arrows pan."
-        className={`relative overflow-hidden rounded-md outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-grab active:cursor-grabbing ${
+        className={`relative select-none overflow-hidden rounded-md outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-grab active:cursor-grabbing ${
           inline ? "" : "h-full touch-none"
         }`}
         style={inline ? { height: frameHeight } : undefined}
