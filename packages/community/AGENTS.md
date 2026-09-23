@@ -12,4 +12,8 @@ Direct implied package:
 ### `https://v0.app/jgwill/chat/miadi-review-service-kmrDXyESdD0` `https://miadi-review-service.vercel.app` jgwill/Miadi#630
 * downloaded and commited in `../review-services/app` and companion skill `../review-services/skills` to add, update download reviews.
 
+## probably related:
+
+### miadi-chronicle://345
+
 
