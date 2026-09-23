@@ -1,0 +1,39 @@
+meta:
+  packet: lattice
+  generated: 2026-09-23
+  method: deep-research-foundations, quick look (no parallel lanes)
+  verification_status: mixed   # all five DOIs resolved on Crossref 2026-09-23 with matching title, authors, year; content claims written from knowledge, not re-read
+  asked_in: jgwill/Miadi#679 point 17
+  example: example-679.lattice.json   # stored at Redis key lattices:miadi-679-endpoint-deprecation
+
+sources:
+  - id: birkhoff-1940
+    field: order-theory
+    title: "Lattice Theory (AMS Colloquium Publications 25)"
+    doi: 10.1090/coll/025
+    supports: "F1 — a lattice is a partial order in which every pair has a join and a meet"
+    verified: true
+  - id: davey-priestley-2002
+    field: order-theory
+    title: "Introduction to Lattices and Order (2nd edition)"
+    doi: 10.1017/CBO9780511809088
+    supports: "F1 — standard definitions of partial order, join, meet, bounded finite lattices"
+    verified: true
+  - id: wille-1982
+    field: formal-concept-analysis
+    title: "Restructuring Lattice Theory: An Approach Based on Hierarchies of Concepts (in Ordered Sets)"
+    doi: 10.1007/978-94-009-7798-3_15
+    supports: "F4 — origin of formal concepts computed from a context of objects and attributes"
+    verified: true
+  - id: ganter-wille-1999
+    field: formal-concept-analysis
+    title: "Formal Concept Analysis: Mathematical Foundations"
+    doi: 10.1007/978-3-642-59830-2
+    supports: "F4, O2 — the concept lattice of any formal context is a complete lattice"
+    verified: true
+  - id: riedl-young-2006
+    field: interactive-narrative
+    title: "From Linear Story Generation to Branching Story Graphs"
+    doi: 10.1109/MCG.2006.56
+    supports: "F1, O1 — the structure Miadi stores is a branching story graph"
+    verified: true

@@ -9,6 +9,7 @@ Storyweaver, and this index is the accurate list.
 
 | packet | grounds | date | verification |
 |---|---|---|---|
+| [`lattice/`](./lattice/) | jgwill/Miadi#679 point 17 — what "lattice" claims (order theory, Formal Concept Analysis) against the story graph `types/lattice.ts` stores, with the first rendered lattice as evidence | 2026-09-23 | mixed (5 sources, 5 Crossref-verified) |
 | [`universe-and-perspective-vocabulary/`](./universe-and-perspective-vocabulary/) | avadisabelle/coaia-narrative#56 — the three readings of an event as perspectives, "universe" kept for what a creator makes; inventory of 268 files, no renames | 2026-09-22 | mixed (77 sources, 72 verified) |
 | [`annotation-as-coordination/`](./annotation-as-coordination/) | the tide annotate surface — `packages/tide/src/annotate.ts`, `app/api/tide/annotate/*`, `components/tide/reply-annotator.tsx` — related to the gaia packet of the same name | 2026-09-12 | mixed (relation packet) |
 | [`movement-capture-and-networked-musical-expression/`](./movement-capture-and-networked-musical-expression/) | `@miadi/osc`, `@miadi/movement-conductor`, `@miadi/termux-motion` — OSC, interactive ML, inertial sensing, movement corpora | 2026-08-16 | live-web-verified |
