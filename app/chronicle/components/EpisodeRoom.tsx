@@ -2,13 +2,12 @@
 
 import { useMemo, useRef, useState } from "react"
 import Link from "next/link"
-import ReactMarkdown from "react-markdown"
-import remarkGfm from "remark-gfm"
 import type { ChronicleEntryView, EpisodeBooksView } from "../lib/types"
 import type { AudioTrackView, EpisodeRoom } from "../lib/episodeRoom"
 import type { AttentionItem } from "../lib/attention"
 import type { EpisodeCompositions } from "../lib/compositions"
-import { PALETTE, FONT_MONO, DIRECTIONS, THEMES } from "../lib/theme"
+import { PALETTE, FONT_MONO, DIRECTIONS, THEMES, PROSE_VARS } from "../lib/theme"
+import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { EpisodeAttention } from "./EpisodeAttention"
 import { EpisodeFiles } from "./EpisodeFiles"
 import { EpisodeWheel } from "@/components/ceremony/episode-wheel"
@@ -216,17 +215,21 @@ export function EpisodeRoomView({
             {!active && <div style={{ color: PALETTE.muted2, fontStyle: "italic" }}>No script or narration files in this episode folder yet.</div>}
             {active?.scriptMd && (
               <Section label="Episode script">
-                <Markdown>{active.scriptMd}</Markdown>
+                <Markdown title={entry.title} idPrefix={`${active.id}-script-`}>{active.scriptMd}</Markdown>
               </Section>
             )}
             {active?.narrationText && (
               <Section label="Narration · spoken transcript">
-                {active.narrationIsMarkdown ? <Markdown>{active.narrationText}</Markdown> : <PlainText>{active.narrationText}</PlainText>}
+                {active.narrationIsMarkdown ? (
+                  <Markdown title={entry.title} idPrefix={`${active.id}-narration-`}>{active.narrationText}</Markdown>
+                ) : (
+                  <PlainText>{active.narrationText}</PlainText>
+                )}
               </Section>
             )}
             {active?.revisionMd && (
               <Section label="Revision notes">
-                <Markdown>{active.revisionMd}</Markdown>
+                <Markdown title={entry.title} idPrefix={`${active.id}-revision-`}>{active.revisionMd}</Markdown>
               </Section>
             )}
           </div>
@@ -495,30 +498,12 @@ function PlainText({ children }: { children: string }) {
   )
 }
 
-function Markdown({ children }: { children: string }) {
+/** Scripts, chapters and notes read through the shared document reader, in
+ *  this surface's palette; the room header already carries the episode title. */
+function Markdown({ children, title, idPrefix }: { children: string; title: string; idPrefix: string }) {
   return (
-    <div style={{ maxWidth: 680, fontSize: 15.5, lineHeight: 1.75, color: PALETTE.textDim }}>
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        components={{
-          h1: (p) => <h1 style={{ fontSize: 24, fontWeight: 900, color: PALETTE.text, margin: "24px 0 14px" }} {...p} />,
-          h2: (p) => <h2 style={{ fontSize: 20, fontWeight: 800, color: PALETTE.text, margin: "22px 0 12px" }} {...p} />,
-          h3: (p) => <h3 style={{ fontSize: 17, fontWeight: 800, color: PALETTE.text, margin: "18px 0 10px" }} {...p} />,
-          p: (p) => <p style={{ margin: "0 0 14px" }} {...p} />,
-          a: (p) => <a style={{ color: PALETTE.accent }} {...p} />,
-          strong: (p) => <strong style={{ color: PALETTE.text }} {...p} />,
-          ul: (p) => <ul style={{ paddingLeft: 22, margin: "0 0 14px" }} {...p} />,
-          ol: (p) => <ol style={{ paddingLeft: 22, margin: "0 0 14px" }} {...p} />,
-          li: (p) => <li style={{ margin: "0 0 6px" }} {...p} />,
-          blockquote: (p) => (
-            <blockquote style={{ margin: "18px 0", padding: "12px 18px", borderLeft: `3px solid ${PALETTE.accent}`, background: PALETTE.cardAlt, borderRadius: "0 8px 8px 0", color: PALETTE.accentSoft, fontStyle: "italic" }} {...p} />
-          ),
-          code: (p) => <code style={{ fontFamily: FONT_MONO, fontSize: "0.88em", background: PALETTE.card, padding: "1px 5px", borderRadius: 4 }} {...p} />,
-          hr: () => <hr style={{ border: "none", borderTop: `1px solid ${PALETTE.borderSubtle}`, margin: "22px 0" }} />,
-        }}
-      >
-        {children}
-      </ReactMarkdown>
-    </div>
+    <MarkdownDocument pageTitle={title} idPrefix={idPrefix} style={PROSE_VARS}>
+      {children}
+    </MarkdownDocument>
   )
 }

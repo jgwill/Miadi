@@ -7,6 +7,8 @@
  * Ported from `Miadi Chronicle.dc.html`.
  */
 
+import type { CSSProperties } from "react"
+
 export const PALETTE = {
   bg: "#151515",
   panel: "#1c1c1c",
@@ -34,6 +36,34 @@ export const PALETTE = {
 
 export const FONT_SANS = "'Nunito', system-ui, -apple-system, sans-serif"
 export const FONT_MONO = "'JetBrains Mono', ui-monospace, monospace"
+
+/**
+ * The palette as typography variables, for `MarkdownDocument`
+ * (components/markdown). Set inline, they win over the plugin's light and
+ * dark defaults, so a script reads on this surface whatever the app theme is.
+ */
+export const PROSE_VARS = {
+  "--tw-prose-body": PALETTE.textDim,
+  "--tw-prose-headings": PALETTE.text,
+  "--tw-prose-lead": PALETTE.textDim3,
+  "--tw-prose-links": PALETTE.accent,
+  "--tw-prose-bold": PALETTE.text,
+  "--tw-prose-counters": PALETTE.muted,
+  "--tw-prose-bullets": PALETTE.muted2,
+  "--tw-prose-hr": PALETTE.borderSubtle,
+  "--tw-prose-quotes": PALETTE.accentSoft,
+  "--tw-prose-quote-borders": PALETTE.accent,
+  "--tw-prose-captions": PALETTE.muted,
+  "--tw-prose-kbd": PALETTE.text,
+  "--tw-prose-code": PALETTE.accentSoft,
+  "--tw-prose-pre-code": PALETTE.textStrong,
+  "--tw-prose-pre-bg": PALETTE.canvas,
+  "--tw-prose-th-borders": PALETTE.border,
+  "--tw-prose-td-borders": PALETTE.borderSubtle,
+  "--tw-prose-th-backgrounds": PALETTE.cardAlt,
+  "--md-code-bg": PALETTE.card,
+  "--md-font-mono": FONT_MONO,
+} as CSSProperties
 
 export type DirectionKey = "east" | "south" | "west" | "north"
 export type ArcKey =

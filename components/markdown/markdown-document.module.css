@@ -1,0 +1,151 @@
+/*
+ * MarkdownDocument typesetting on top of @tailwindcss/typography.
+ * Every colour reads a `--tw-prose-*` variable, so a surface restyles the whole
+ * document, header included, by setting those variables. `--md-*` variables
+ * are this component's own: mono font, inline-code ground, heading offset.
+ */
+
+.doc {
+  max-width: 46rem;
+  overflow-wrap: break-word;
+}
+
+.doc :is(h2, h3, h4) {
+  scroll-margin-top: var(--md-scroll-offset, 5rem);
+}
+
+/* A body h1 ranks under the header title, not over it. */
+.doc h1 {
+  font-size: 1.6em;
+  line-height: 1.25;
+}
+
+/* Inline code: a quiet ground instead of the plugin's printed backticks. */
+.doc :not(pre) > code {
+  font-family: var(--md-font-mono, ui-monospace, monospace);
+  font-size: 0.86em;
+  font-weight: 500;
+  background: var(--md-code-bg, rgb(127 127 127 / 0.14));
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+}
+.doc :not(pre) > code::before,
+.doc :not(pre) > code::after {
+  content: none;
+}
+
+.tableScroll {
+  overflow-x: auto;
+  margin: 1.6em 0;
+}
+.tableScroll > table {
+  margin: 0;
+}
+.doc .tableScroll th {
+  font-size: 0.78em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: bottom;
+}
+
+/* Section links appear beside a heading when it is hovered or focused. */
+.doc :global(.md-anchor) {
+  margin-inline-start: 0.45em;
+  color: var(--tw-prose-counters);
+  font-weight: 400;
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.doc :is(h2, h3, h4):hover :global(.md-anchor),
+.doc :global(.md-anchor):focus-visible {
+  opacity: 1;
+}
+
+/* ── the document header (remark-document-header.ts) ─────────────────── */
+
+.doc :global(.md-doc-header) {
+  margin: 0 0 2.2em;
+  padding-bottom: 1.6em;
+  border-bottom: 1px solid var(--tw-prose-hr);
+}
+/* A header that is only the metadata card needs no rule under it. */
+.doc :global(.md-doc-header:not(:has(> h1, > .md-doc-lede))) {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.doc :global(.md-doc-kicker) {
+  margin: 0 0 0.5em;
+  font-family: var(--md-font-mono, ui-monospace, monospace);
+  font-size: 0.74em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tw-prose-links);
+}
+
+.doc :global(.md-doc-header) h1 {
+  margin: 0;
+  font-size: 1.95em;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.doc :global(.md-doc-lede) {
+  margin-top: 0.9em;
+  font-size: 1.06em;
+  line-height: 1.7;
+  color: var(--tw-prose-lead);
+}
+.doc :global(.md-doc-lede) p {
+  margin: 0 0 0.75em;
+}
+.doc :global(.md-doc-lede) p:last-child {
+  margin-bottom: 0;
+}
+
+.doc :global(.md-doc-meta) {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.55em 1.4em;
+  margin: 1.3em 0 0;
+  padding: 1.05em 1.25em;
+  border: 1px solid var(--tw-prose-th-borders);
+  border-left: 3px solid var(--tw-prose-links);
+  border-radius: 10px;
+  background: var(--tw-prose-th-backgrounds);
+  font-size: 0.9em;
+  line-height: 1.6;
+}
+.doc :global(.md-doc-header > .md-doc-meta:first-child) {
+  margin-top: 0;
+}
+.doc :global(.md-doc-row) {
+  display: contents;
+}
+.doc :global(.md-doc-meta) dt {
+  margin: 0;
+  padding-top: 0.28em;
+  font-family: var(--md-font-mono, ui-monospace, monospace);
+  font-size: 0.74em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tw-prose-counters);
+}
+.doc :global(.md-doc-meta) dd {
+  margin: 0;
+  padding: 0;
+  color: var(--tw-prose-body);
+}
+
+@media (max-width: 560px) {
+  .doc :global(.md-doc-meta) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.1em;
+  }
+  .doc :global(.md-doc-meta) dd {
+    margin-bottom: 0.6em;
+  }
+}
