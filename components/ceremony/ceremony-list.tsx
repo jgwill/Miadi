@@ -105,7 +105,10 @@ function CeremonyRow({ held, showEpisode, context }: { held: HeldCeremony; showE
   const { ceremony, open, durationMs } = held
   const Icon = TYPE_ICONS[ceremony.type] ?? CircleDot
   const typeLabel = ceremonyTypeLabel(ceremony.type)
-  const headline = ceremonyHeadline(ceremony, contextFor(ceremony, context))
+  const around = contextFor(ceremony, context)
+  const headline = ceremonyHeadline(ceremony, around)
+  // The circle it was held in, unless the title already names it.
+  const circle = headline.source !== "circle" ? around.circle?.name : undefined
   const title = headline.title
   // The type is its own meta item unless the title already says it.
   const typeInMeta = headline.source !== "type" && headline.source !== "circle"
@@ -158,6 +161,7 @@ function CeremonyRow({ held, showEpisode, context }: { held: HeldCeremony; showE
               <span className={styles.srOnly}> present</span>
             </span>
           )}
+          {circle && <span className={styles.episode} title={`Held in ${circle}`}><span aria-hidden="true">⭕ </span>{circle}</span>}
           {ep && <span className={styles.episode} title={headline.episode}>{ep}</span>}
         </span>
       </span>

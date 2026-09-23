@@ -8,6 +8,14 @@ import {
   type DirectionName,
 } from "@medicine-wheel/ontology-core";
 import { DirectionPanel } from "@/components/ceremony/DirectionPanel";
+import { CeremonyList } from "@/components/ceremony/ceremony-list";
+import {
+  EMPTY_LIST_CONTEXT,
+  holdCeremonies,
+  readListContext,
+  type CeremonyListContext,
+  type CeremonyRecord,
+} from "@/lib/ceremony-view";
 
 function CeremonyNav({ active }: { active: string }) {
   const links = [
@@ -36,37 +44,58 @@ function CeremonyNav({ active }: { active: string }) {
 
 export { CeremonyNav };
 
-type LiveCeremony = { id: string; type: string; direction: DirectionName; intentions: string[]; timestamp: string; circle_id?: string; episode_path?: string };
-
-/** What is happening on the wheel now: the latest ceremonies, and the doors into a circle. */
+/** What is happening on the wheel now: the latest ceremonies, each saying what it is about, and the doors onward. */
 function LiveOnTheWheel() {
-  const [live, setLive] = useState<{ ceremonies: LiveCeremony[]; total?: number } | null>(null);
+  const [live, setLive] = useState<{ ceremonies: CeremonyRecord[]; context: CeremonyListContext; total?: number } | null>(null);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   useEffect(() => {
-    fetch("/api/ceremony/list?limit=6")
+    // A few more than are shown: closings fold into the ceremonies they close.
+    fetch("/api/ceremony/list?limit=12")
       .then((r) => r.json())
-      .then((d) => setLive({ ceremonies: Array.isArray(d?.ceremonies) ? d.ceremonies : [], total: d?.total }))
-      .catch(() => setLive({ ceremonies: [] }));
+      .then((d) => setLive({ ceremonies: Array.isArray(d?.ceremonies) ? d.ceremonies : [], context: readListContext(d), total: d?.total }))
+      .catch(() => setLive({ ceremonies: [], context: EMPTY_LIST_CONTEXT }));
     fetch("/api/identity/me", { credentials: "include" }).then((r) => setSignedIn(r.ok)).catch(() => setSignedIn(false));
   }, []);
+  const open = live ? holdCeremonies(live.ceremonies).filter((h) => h.open).length : 0;
+  const door = "inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs hover:bg-secondary transition-colors";
+
   return (
-    <section className="w-full max-w-2xl rounded-lg border p-4 space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-medium">Live on the wheel{live?.total !== undefined ? ` · ${live.total} ceremonies` : ""}</h2>
-        <span className="text-xs">
-          <Link href="/circles" className="underline">circles</Link> · <Link href="/me" className="underline">{signedIn ? "me" : "sign in"}</Link>
-        </span>
+    <section className="w-full max-w-2xl rounded-lg border bg-card/50 p-4 space-y-3" aria-labelledby="live-heading">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="live-heading" className="font-medium flex items-center gap-2">
+            <span aria-hidden="true">🔥</span> Live on the wheel
+          </h2>
+          <p className="text-xs text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-1.5">
+            {live?.total !== undefined && <span>{live.total} ceremonies</span>}
+            {live?.total !== undefined && open > 0 && <span aria-hidden="true">·</span>}
+            {open > 0 && (
+              <span className="inline-flex items-center gap-1 font-medium text-amber-700 dark:text-yellow-400">
+                <span className="w-1.5 h-1.5 rounded-full animate-pulse bg-current" aria-hidden="true" />
+                {open} open among the latest
+              </span>
+            )}
+            {live && live.total === undefined && open === 0 && <span>The latest held</span>}
+          </p>
+        </div>
+        <nav className="flex flex-wrap gap-1.5" aria-label="Onward">
+          <Link href="/ceremony/ceremonies" className={door}><span aria-hidden="true">📜</span> All ceremonies</Link>
+          <Link href="/circles" className={door}><span aria-hidden="true">⭕</span> Circles</Link>
+          <Link href="/me" className={door}><span aria-hidden="true">👤</span> {signedIn ? "Me" : "Sign in"}</Link>
+        </nav>
       </div>
-      <ul className="text-sm divide-y">
-        {(live?.ceremonies ?? []).map((c) => (
-          <li key={c.id} className="py-1.5 flex flex-wrap justify-between gap-2">
-            <Link href={`/ceremony/${encodeURIComponent(c.id)}`} className="underline capitalize">{c.type.replace("_", " ")} · {c.direction}</Link>
-            <span className="text-xs text-muted-foreground truncate max-w-[60%]">{c.intentions[0] ?? ""}</span>
-          </li>
-        ))}
-        {live && live.ceremonies.length === 0 && <li className="py-1.5 text-muted-foreground">The wheel is quiet, or unreachable.</li>}
-        {!live && <li className="py-1.5 text-muted-foreground">Asking the wheel…</li>}
-      </ul>
+      {!live ? (
+        <p className="text-sm text-muted-foreground">Asking the wheel…</p>
+      ) : (
+        <CeremonyList
+          ceremonies={live.ceremonies}
+          context={live.context}
+          limit={6}
+          showEpisode
+          hideSummary
+          emptyText={signedIn === false ? "Sign in to see the ceremonies of your circles." : "The wheel is quiet, or unreachable."}
+        />
+      )}
     </section>
   );
 }
