@@ -1,5 +1,5 @@
 import { Redis } from "@upstash/redis"
-import { formatLatticeKey } from "@/lib/lattice"
+import { formatLatticeKey, singularFallbackKey } from "@/lib/lattice"
 import { normalizeLatticeListPattern, stripLatticeListPrefix, buildLatticeKeyList } from "@/lib/lattice-listing"
 import { validateApiToken } from "@/lib/api-access"
 
@@ -111,7 +111,9 @@ export async function POST(request: Request) {
         const selected = keys.slice(0, limit)
         const items = await Promise.all(
           selected.map(async (key) => {
-            const value = await redis.get(formatLatticeKey(key))
+            // Same lookup as GET /api/lattice/{key}: canonical plural, then singular legacy storage.
+            let value = await redis.get(formatLatticeKey(key))
+            if (value === null) value = await redis.get(singularFallbackKey(key))
             return { key, value }
           }),
         )
