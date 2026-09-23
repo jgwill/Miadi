@@ -6,6 +6,11 @@ meta:
   asked_in: jgwill/Miadi#679 point 17
   example: example-679.lattice.json   # stored at Redis key lattices:miadi-679-endpoint-deprecation
 
+fields:
+  - Order theory / lattice theory
+  - Formal Concept Analysis
+  - Interactive narrative
+
 sources:
   - id: birkhoff-1940
     field: order-theory
