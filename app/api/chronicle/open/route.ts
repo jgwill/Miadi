@@ -1,0 +1,82 @@
+/**
+ * miadi-chronicle open door (v1).
+ *
+ * Contract: rispecs/miadi-chronicle-dsl/SPEC.md §4.1.
+ *
+ *   GET /api/chronicle/open?uri=<url-encoded miadi-chronicle URI>
+ *
+ * Answers with a redirect to the page the reference names, so anything that
+ * can open a URL can open a reference. The miadi-terminal apt package
+ * (jgwill/miadi-orchestration-kit) builds this URL from the Terminator plugin
+ * and from the desktop scheme handler, and resolves nothing on the client.
+ *
+ * The Location is relative, so the browser stays on whichever front it came
+ * through — public, tailnet or loopback. A reference that names nothing is a
+ * readable page in the browser that opened it, not a JSON error.
+ */
+
+import { NextRequest } from "next/server"
+import { getManifest } from "@/app/chronicle/lib/getManifest"
+import { enrichManifest } from "@/app/chronicle/lib/inference"
+import { parseMiadiChronicleUri } from "@/app/chronicle/lib/dsl"
+import { episodeDiagramExists } from "@/app/chronicle/lib/diagram"
+import { openRouteFor } from "@/app/chronicle/lib/openRef"
+
+export const dynamic = "force-dynamic"
+
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+}
+
+function page(status: number, title: string, message: string): Response {
+  const body = [
+    "<!doctype html>",
+    '<html lang="en"><head><meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${escapeHtml(title)}</title></head>`,
+    '<body style="font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem">',
+    `<h1 style="font-size: 1.4rem">${escapeHtml(title)}</h1>`,
+    `<p>${escapeHtml(message)}</p>`,
+    '<p><a href="/chronicle">Open the chronicle</a></p>',
+    "</body></html>",
+  ].join("\n")
+  return new Response(body, {
+    status,
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+  })
+}
+
+export async function GET(request: NextRequest) {
+  const uri = request.nextUrl.searchParams.get("uri")
+  if (!uri) {
+    return page(
+      400,
+      "No chronicle reference",
+      "This address opens a miadi-chronicle reference: /api/chronicle/open?uri=miadi-chronicle:126",
+    )
+  }
+  const parsed = parseMiadiChronicleUri(uri)
+  if (!parsed) {
+    return page(400, "Not a chronicle reference", `“${uri}” is not a miadi-chronicle reference.`)
+  }
+
+  // An unreadable chronicle root degrades to an empty catalog, which opens
+  // nothing: the reader sees "not found", never a 500.
+  let entries: ReturnType<typeof enrichManifest> = []
+  try {
+    entries = enrichManifest(await getManifest())
+  } catch {}
+
+  const route = openRouteFor(parsed, entries, episodeDiagramExists)
+  if (!route) {
+    return page(
+      404,
+      "Chronicle reference not found",
+      `${parsed.uri} does not name an episode in this chronicle.`,
+    )
+  }
+  return new Response(null, {
+    status: 302,
+    headers: { Location: route, "Cache-Control": "no-store" },
+  })
+}

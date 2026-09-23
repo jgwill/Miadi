@@ -215,6 +215,24 @@ When a segment matched several episodes, its ref additionally carries
   (a broken reference is data, not a server error).
 - No `uri` param → `400` with a usage document (self-describing endpoint).
 
+### 4.1 The open door
+
+`GET /api/chronicle/open?uri=<url-encoded miadi-chronicle URI>`
+
+Implemented at `app/api/chronicle/open/route.ts`, over `openRouteFor` in
+`app/chronicle/lib/openRef.ts`. It answers with a `302` to the page the
+reference names, so anything that can open a URL can open a reference: the
+`miadi-terminal` package (SPEC-TERMINAL §3) builds this URL and resolves
+nothing on the client.
+
+- An episode opens its room; a journey opens its target; the fragment travels.
+- An artifact reference (§7) opens its episode's room — the page its chip and
+  card link to. The bare diagram form is admitted by existence, as on the page.
+- The `Location` is relative, so the browser stays on the front it came
+  through: public, tailnet or loopback.
+- Unparseable or missing `uri` → `400`; nothing resolved → `404`. Both are a
+  short HTML page, because a browser is what reads them.
+
 ---
 
 ## 5. Module map
@@ -224,12 +242,13 @@ When a segment matched several episodes, its ref additionally carries
 | parser (pure, no deps) | `app/chronicle/lib/dsl.ts` |
 | resolver (catalog match) | `app/chronicle/lib/resolveRef.ts` |
 | HTTP resolution API | `app/api/chronicle/resolve/route.ts` |
+| open door (redirect) | `app/api/chronicle/open/route.ts` over `app/chronicle/lib/openRef.ts` |
 | chip/card renderer | `app/articles/components/ChronicleRef.tsx` |
 | articles wiring | `app/articles/[slug]/page.tsx` |
 | artifact-ref helpers (pure, no deps) | `app/chronicle/lib/inventoryRef.ts` |
 | inventory loader (server-only IO) | `app/chronicle/lib/inventory.ts` |
 | inventory renderer | `app/articles/components/ChronicleInventory.tsx` |
-| unit tests | `tests/chronicle-dsl.test.mjs` (compiles `dsl.ts` via `tsc`, no new deps) |
+| unit tests | `tests/chronicle-dsl.test.mjs`, `tests/chronicle-open.test.mjs` (compile the pure lib files via `tsc`, no new deps) |
 | demo / living doc | `app/articles/files/miadi-chronicle-dsl-the-chronicle-learns-an-address-202607220400.md` |
 
 ## 6. Embedding & memory hooks (forward-looking, not yet implemented)

@@ -1,0 +1,87 @@
+/**
+ * Unit tests for where a miadi-chronicle reference opens
+ * (app/chronicle/lib/openRef.ts, behind GET /api/chronicle/open).
+ * Contract: rispecs/miadi-chronicle-dsl/SPEC.md §4.1.
+ *
+ * Same pattern as tests/chronicle-dsl.test.mjs: compile the pure lib files
+ * with the repo's tsc into a temp dir and import the emitted ESM.
+ *
+ *   node tests/chronicle-open.test.mjs
+ */
+
+import { execSync } from "node:child_process"
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join, dirname } from "node:path"
+import { fileURLToPath, pathToFileURL } from "node:url"
+import assert from "node:assert/strict"
+
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..")
+const outDir = mkdtempSync(join(tmpdir(), "miadi-open-test-"))
+
+execSync(
+  `npx tsc app/chronicle/lib/openRef.ts --outDir ${outDir} --module es2022 --target es2022 --moduleResolution bundler --skipLibCheck`,
+  { cwd: repoRoot, stdio: "inherit" },
+)
+writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
+// tsc emits extensionless relative imports; Node ESM requires the .js suffix.
+for (const file of readdirSync(outDir).filter((f) => f.endsWith(".js"))) {
+  const path = join(outDir, file)
+  writeFileSync(path, readFileSync(path, "utf8").replace(/from "\.\/([A-Za-z]+)"/g, 'from "./$1.js"'))
+}
+
+const { parseMiadiChronicleUri } = await import(pathToFileURL(join(outDir, "dsl.js")).href)
+const { openRouteFor } = await import(pathToFileURL(join(outDir, "openRef.js")).href)
+
+const entry = (name, number, date) => ({
+  name, number, date,
+  nodeId: `chronicle:${name}`, numStr: String(number).padStart(3, "0"),
+  dateShort: date, title: name, structured: true, hasAudioHint: false,
+  direction: "east", theme: "chronicle", arc: "book-i", relations: [],
+})
+const ENTRIES = [
+  entry("2026-06-24-episode-092-relational-accountability-in-practice", 92, "2026-06-24"),
+  entry("2026-07-13-episode-126-mila-ai-indigenous-gathering", 126, "2026-07-13"),
+  entry("2026-08-05-episode-311-the-relational-software-factory", 311, "2026-08-05"),
+]
+const ROOM_126 = "/chronicle/2026-07-13-episode-126-mila-ai-indigenous-gathering"
+const ROOM_311 = "/chronicle/2026-08-05-episode-311-the-relational-software-factory"
+const DIAGRAMS = new Set(["2026-08-05-episode-311-the-relational-software-factory//relational-factory"])
+const diagramExists = (episode, name) => DIAGRAMS.has(`${episode}//${name}`)
+const open = (uri) => openRouteFor(parseMiadiChronicleUri(uri), ENTRIES, diagramExists)
+
+let passed = 0
+function test(name, fn) {
+  fn()
+  passed++
+  console.log(`  ✓ ${name}`)
+}
+
+console.log("miadi-chronicle open door")
+
+test("an episode opens its room, rootless or with //", () => {
+  assert.equal(open("miadi-chronicle:126"), ROOM_126)
+  assert.equal(open("miadi-chronicle://126"), ROOM_126)
+})
+
+test("a journey opens its target, and the fragment travels", () => {
+  assert.equal(open("miadi-chronicle:092/126#scene=river"), `${ROOM_126}#scene=river`)
+})
+
+test("the inventory reference opens its episode's room", () => {
+  assert.equal(open("miadi-chronicle:311/services-inventory"), ROOM_311)
+})
+
+test("a diagram opens its episode's room, the bare form only when the diagram exists", () => {
+  assert.equal(open("miadi-chronicle:311/diagrams/relational-factory"), ROOM_311)
+  assert.equal(open("miadi-chronicle:311/relational-factory"), ROOM_311)
+  assert.equal(open("miadi-chronicle:311/does-not-exist"), null)
+})
+
+test("a reference that names no episode opens nothing", () => {
+  assert.equal(open("miadi-chronicle:999"), null)
+  assert.equal(openRouteFor(parseMiadiChronicleUri("miadi-chronicle:126"), [], diagramExists), null)
+})
+
+rmSync(outDir, { recursive: true, force: true })
+console.log(`\n${passed} tests passed`)
