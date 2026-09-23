@@ -29,8 +29,8 @@ async function fetchLatticeContent(key: string): Promise<[unknown, string] | [nu
   return [null, null]
 }
 
-export async function generateMetadata({ params }: { params: { key: string } }): Promise<Metadata> {
-  const { key } = params
+export async function generateMetadata({ params }: { params: Promise<{ key: string }> }): Promise<Metadata> {
+  const { key } = await params
   try {
     const [content] = await fetchLatticeContent(key)
     const lattice = content ? parseStoryLattice(content) : null
@@ -41,8 +41,8 @@ export async function generateMetadata({ params }: { params: { key: string } }):
   }
 }
 
-export default async function LatticePage({ params }: { params: { key: string } }) {
-  const { key } = params
+export default async function LatticePage({ params }: { params: Promise<{ key: string }> }) {
+  const { key } = await params
 
   try {
     const [content, actualKey] = await fetchLatticeContent(key)
