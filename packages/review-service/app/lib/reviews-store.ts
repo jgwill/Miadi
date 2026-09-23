@@ -267,10 +267,31 @@ export async function importMarkdownVersion(input: {
   return { review, version }
 }
 
+/**
+ * Row-level update of the source video for a review, without creating a new
+ * version. Used when an operator only corrects a bad YouTube URL that an agent
+ * flagged. Both `video_url` (canonical short form) and `video_id` are set.
+ */
+export async function updateReviewVideo(
+  id: string,
+  videoUrl: string,
+  videoId: string,
+): Promise<void> {
+  await sql`
+    UPDATE reviews
+    SET video_url = ${videoUrl},
+        video_id = ${videoId},
+        updated_at = now()
+    WHERE id = ${id}
+  `
+}
+
 export async function storeEditedVersion(input: {
   review: ReviewRow
   markdown: string
   title: string
+  videoUrl?: string
+  videoId?: string
 }): Promise<ReviewVersionRow> {
   const latest = await getLatestVersion(input.review.id)
   const previousData = latest?.data ?? {
@@ -308,6 +329,8 @@ export async function storeEditedVersion(input: {
       UPDATE reviews
       SET latest_version = inserted.version,
           title = ${input.title},
+          video_url = COALESCE(${input.videoUrl ?? null}, reviews.video_url),
+          video_id = COALESCE(${input.videoId ?? null}, reviews.video_id),
           updated_at = now()
       FROM inserted
       WHERE reviews.id = inserted.review_id

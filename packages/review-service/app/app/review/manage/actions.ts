@@ -11,6 +11,7 @@ import {
   getReview,
   importMarkdownVersion,
   storeEditedVersion,
+  updateReviewVideo,
 } from "@/lib/reviews-store"
 import { extractFirstLineTitle, extractMarkdownTitle } from "@/lib/manual-import"
 import { parseVideoId, findVideoIdInText, shortUrl } from "@/lib/youtube"
@@ -109,21 +110,59 @@ export async function saveReviewEdit(formData: FormData) {
 
   const fullscreenQuery = fullscreen ? "&fullscreen=1" : ""
 
+  // Optional corrected YouTube URL. If provided it must parse to a video id;
+  // an unparseable value is a user error, not a silent no-op. Only treat it as
+  // a change when the canonical short form differs from what's stored.
+  const submittedUrl = String(formData.get("videoUrl") ?? "").trim()
+  let newVideoUrl: string | null = null
+  let newVideoId: string | null = null
+  if (submittedUrl) {
+    const parsedVideoId = parseVideoId(submittedUrl)
+    if (!parsedVideoId) {
+      redirect(
+        `/review/manage?selected=${id}&error=invalid-url${fullscreenQuery}#editor`,
+      )
+    }
+    const normalized = shortUrl(parsedVideoId)
+    if (normalized !== review.video_url || parsedVideoId !== review.video_id) {
+      newVideoUrl = normalized
+      newVideoId = parsedVideoId
+    }
+  }
+
   // Don't create an identical version. If neither the markdown nor the title
-  // differ from the current latest version, skip the insert and report that
-  // nothing changed.
+  // differ from the current latest version, skip the insert.
   const latest = await getLatestVersion(id)
-  if (
-    latest &&
+  const contentUnchanged =
+    !!latest &&
     latest.markdown.trim() === markdown.trim() &&
     (latest.title ?? "").trim() === title.trim()
-  ) {
+
+  // Content identical and no URL change -> truly nothing to do.
+  if (contentUnchanged && !newVideoUrl) {
     redirect(
-      `/review/manage?selected=${id}&unchanged=${latest.version}${fullscreenQuery}#editor`,
+      `/review/manage?selected=${id}&unchanged=${latest!.version}${fullscreenQuery}#editor`,
     )
   }
 
-  const version = await storeEditedVersion({ review, markdown, title })
+  // Content identical but the source URL was corrected -> update the row only,
+  // without spending a new version on a metadata-only fix.
+  if (contentUnchanged && newVideoUrl && newVideoId) {
+    await updateReviewVideo(id, newVideoUrl, newVideoId)
+    revalidatePath("/review/manage")
+    revalidatePath(`/review/${id}`)
+    redirect(
+      `/review/manage?selected=${id}&urlUpdated=1${fullscreenQuery}#editor`,
+    )
+  }
+
+  const version = await storeEditedVersion({
+    review,
+    markdown,
+    title,
+    videoUrl: newVideoUrl ?? undefined,
+    videoId: newVideoId ?? undefined,
+  })
 
   revalidatePath("/review/manage")
   revalidatePath(`/review/${id}`)

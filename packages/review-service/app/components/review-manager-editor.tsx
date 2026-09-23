@@ -16,6 +16,7 @@ type ReviewManagerEditorProps = {
   title: string
   version: number
   markdown: string
+  videoUrl?: string
   initialFullscreen?: boolean
 }
 
@@ -24,10 +25,12 @@ export function ReviewManagerEditor({
   title: initialTitle,
   version,
   markdown: initialMarkdown,
+  videoUrl: initialVideoUrl = "",
   initialFullscreen = false,
 }: ReviewManagerEditorProps) {
   const [markdown, setMarkdown] = useState(initialMarkdown)
   const [title, setTitle] = useState(initialTitle)
+  const [videoUrl, setVideoUrl] = useState(initialVideoUrl)
   const [fullscreen, setFullscreen] = useState(initialFullscreen)
 
   function setFullscreenAndUrl(nextFullscreen: boolean) {
@@ -104,6 +107,42 @@ export function ReviewManagerEditor({
           />
           <p className="text-xs leading-relaxed text-muted-foreground">
             Leave blank to use the first Markdown heading.
+          </p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <label
+            htmlFor="review-video-url"
+            className="font-mono text-xs uppercase tracking-widest text-muted-foreground"
+          >
+            YouTube URL
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <input
+              id="review-video-url"
+              name="videoUrl"
+              type="url"
+              inputMode="url"
+              value={videoUrl}
+              onChange={(event) => setVideoUrl(event.target.value)}
+              placeholder="https://youtu.be/…"
+              className="h-11 w-full min-w-0 flex-1 rounded-lg border border-border bg-card px-3 font-mono text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+            {videoUrl.trim() && (
+              <a
+                href={videoUrl.trim()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                <ExternalLink data-icon="inline-start" />
+                Open
+              </a>
+            )}
+          </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Fix the source video link if an agent flagged it as wrong. Leave blank
+            to keep the current URL. Saving a corrected URL updates the source
+            without creating a new version.
           </p>
         </div>
         <div data-color-mode="dark" className="overflow-hidden rounded-lg border border-border">

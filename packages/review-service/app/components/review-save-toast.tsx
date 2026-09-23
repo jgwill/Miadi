@@ -11,6 +11,7 @@ type ReviewSaveToastProps = {
   saved?: string
   unchanged?: string
   deleted?: string
+  urlUpdated?: string
   error?: string
 }
 
@@ -18,9 +19,12 @@ function resolveStatus({
   saved,
   unchanged,
   deleted,
+  urlUpdated,
   error,
 }: ReviewSaveToastProps): { tone: Tone; message: string } | null {
   if (saved) return { tone: "success", message: `Saved — now on version ${saved}` }
+  if (urlUpdated)
+    return { tone: "success", message: "Source video URL updated" }
   if (unchanged)
     return { tone: "info", message: `No changes — still on version ${unchanged}` }
   if (deleted)
@@ -30,6 +34,8 @@ function resolveStatus({
     }
   if (error === "missing-video")
     return { tone: "error", message: "No YouTube link found in the first lines" }
+  if (error === "invalid-url")
+    return { tone: "error", message: "That YouTube URL could not be parsed" }
   if (error === "generation-failed")
     return { tone: "error", message: "Could not auto-generate — try again" }
   if (error) return { tone: "error", message: "That action could not be completed" }
@@ -37,7 +43,7 @@ function resolveStatus({
 }
 
 // Keys the toast reacts to; everything else in the URL is preserved on cleanup.
-const STATUS_KEYS = ["saved", "unchanged", "deleted", "error"] as const
+const STATUS_KEYS = ["saved", "unchanged", "deleted", "urlUpdated", "error"] as const
 
 export function ReviewSaveToast(props: ReviewSaveToastProps) {
   const router = useRouter()
@@ -48,7 +54,7 @@ export function ReviewSaveToast(props: ReviewSaveToastProps) {
   // re-shows the toast even though the resolved message is identical.
   const status = resolveStatus(props)
   const signature = status
-    ? `${props.saved ?? ""}|${props.unchanged ?? ""}|${props.deleted ?? ""}|${props.error ?? ""}`
+    ? `${props.saved ?? ""}|${props.unchanged ?? ""}|${props.deleted ?? ""}|${props.urlUpdated ?? ""}|${props.error ?? ""}`
     : ""
 
   // Capture the status into local state so the toast survives the URL cleanup

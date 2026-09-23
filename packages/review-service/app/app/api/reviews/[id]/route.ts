@@ -35,6 +35,7 @@ export async function GET(
       id: review.id,
       title: review.title,
       video_id: review.video_id,
+      video_url: review.video_url,
       channel: review.channel,
       review_url: reviewPath(review.id),
       url: `${origin}${reviewPath(review.id)}`,

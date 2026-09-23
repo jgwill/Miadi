@@ -25,6 +25,7 @@ export default async function ReviewManagePage({
     saved?: string
     unchanged?: string
     deleted?: string
+    urlUpdated?: string
     error?: string
     fullscreen?: string
     q?: string
@@ -72,6 +73,7 @@ export default async function ReviewManagePage({
           saved={query.saved}
           unchanged={query.unchanged}
           deleted={query.deleted}
+          urlUpdated={query.urlUpdated}
           error={query.error}
         />
 
@@ -108,11 +110,12 @@ export default async function ReviewManagePage({
             {selected && latest ? (
               <ReviewManagerEditor
                 key={`${selected.id}-${latest.version}`}
-                id={selected.id}
-                title={latest.title ?? selected.title ?? "Untitled review"}
-                version={latest.version}
-                markdown={latest.markdown}
-                initialFullscreen={query.fullscreen === "1"}
+                  id={selected.id}
+                  title={latest.title ?? selected.title ?? "Untitled review"}
+                  version={latest.version}
+                  markdown={latest.markdown}
+                  videoUrl={selected.video_url ?? ""}
+                  initialFullscreen={query.fullscreen === "1"}
               />
             ) : (
               <section className="flex min-h-64 min-w-0 flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-card px-6 text-center">
