@@ -96,6 +96,7 @@ export default async function ReviewManagePage({
                     subtitle={review.video_id ?? review.id}
                     version={review.latest_version}
                     active={review.id === selected?.id}
+                    updatedAt={review.updated_at}
                     searchQuery={searchTerm || undefined}
                   />
                 ))
