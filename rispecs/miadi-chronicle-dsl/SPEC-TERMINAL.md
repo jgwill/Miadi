@@ -259,35 +259,30 @@ terminal, reports through `notify-send`.
 ### 3.2 tmux — why a click, and why MouseUp
 
 The 2026-08-07 notes found tmux 3.2a without hyperlink support. Clicking does
-not need it. At the click, tmux stores the clicked row in the pane option
-`@miadi_chronicle_click` and passes the opener only the pane id, row, column
-and width, never the pane's text, so a prompt starting with `~` or text with
-braces arrives unchanged. While the pane still shows that row, the opener
-reads it with `tmux capture-pane -J`, which joins a reference wrapped at the
-pane edge back into one line; once streaming output has moved the pane, it
-trusts only the stored row and refuses a reference that reaches the edge
-there, saying so in the status line. Rows are matched to the joined line by
-their text, never by counted width, because tmux versions disagree on width:
-3.4 and later (option `variation-selector-always-wide`, on by default) lay out
-a character followed by U+FE0F as two cells, 3.2a as one. Within a row, cells
-follow the running tmux: wide characters two, marks and format characters
-(U+200B) none. A double click opens once.
-
-The binding is `MouseUp1Pane`, which tmux leaves unbound in the root table, so
-a press still selects the pane and a drag still selects text. It acts only when
-the line holds a reference and no program in the pane has taken the mouse
-(`pane_in_mode`, `mouse_any_flag`); otherwise it forwards the event
-(`send-keys -M`), so vim and htop keep every click. A click beside the
-reference opens nothing.
+not need it. As the click lands, the binding captures the pane inside tmux
+into two paste buffers, as shown and with wrapped rows joined (`capture-pane
+-b`, `-J`), and passes the opener only the pane id, row and column, never the
+pane's text: a prompt starting with `~` or text with braces arrives unchanged,
+and output printed after the click (an agent streaming references) cannot
+change what it opens. The opener matches the shown rows to the joined lines by
+their text, never by counted width, because tmux versions disagree on width
+(3.4 and later lay out a character followed by U+FE0F as two cells, 3.2a as
+one); the joined line carries a reference that wrapped at the pane edge
+whole. Within a row, cells follow the running tmux: a tab runs to the next
+stop of 8 (3.7 keeps tabs in its captures), wide characters take two, marks
+and format characters none; other widths come from Python's Unicode tables,
+so a character newer than them can put a click one cell off. The scheme
+matches in any case. A double click opens once.
 
 Measured with a real client on a pseudo-terminal
 (`packages/miadi/deb/tests/tmux-click.py`): tmux 3.2a, 3.4, 3.6a (Termux) and
 3.7c open the reference under the click. tmux looks when the clicked row
 holds `miadi` or `chronicle`, so a scheme split by the pane edge is found from
 one of its rows; a row of a wrapped reference that holds neither opens
-nothing. It reads the row from `mouse_line`, which it cuts at the first wide
-character before 3.6 and at a joined emoji (a ZWJ sequence) on 3.7c; a
-reference after one on the same row is not found. It needs `set -g mouse on`.
+nothing. It checks the row it reports as `mouse_line`, which before 3.6
+(measured on 3.2a and 3.4) it cuts at the first wide character, so a
+reference after one on the same row is not found there. It needs
+`set -g mouse on`.
 
 ### 3.3 Termux
 
