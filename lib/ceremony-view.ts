@@ -15,6 +15,7 @@ export interface CeremonyRecord {
   timestamp: string
   episode_path?: string
   circle_id?: string
+  research_context?: string
   /** Set on a closing: the id of the ceremony it closes. */
   closes?: string
 }
@@ -108,4 +109,41 @@ export function ceremonyTypeLabel(type: string): string {
 /** The episode number in an episode directory name, e.g. "349". */
 export function episodeNumber(path: string | undefined): string | undefined {
   return path?.match(/-episode-(\d+)-/)?.[1]
+}
+
+/** What the list knows around a ceremony: its episode's title, its circle's name. */
+export interface CeremonyContext {
+  episode?: { number?: number; title?: string }
+  circle?: { name: string }
+}
+
+export interface CeremonyHeadline {
+  /** What the ceremony is about, in the words nearest to it. */
+  title: string
+  /** Where the title came from; `type` means nothing better was known. */
+  source: "intention" | "research_context" | "episode" | "circle" | "type"
+  /** "Episode 349 · Title", when the ceremony is bound to an episode. */
+  episode?: string
+}
+
+/**
+ * The line a ceremony card leads with. A ceremony's own intention says most;
+ * then its research context; then the episode it serves; then the circle it
+ * was held in; the type ("Talking circle") only when nothing else is known.
+ */
+export function ceremonyHeadline(ceremony: CeremonyRecord, context: CeremonyContext = {}): CeremonyHeadline {
+  const n = context.episode?.number ?? episodeNumber(ceremony.episode_path)
+  const epTitle = context.episode?.title?.trim()
+  const episode = ceremony.episode_path
+    ? [n !== undefined ? `Episode ${n}` : ceremony.episode_path, epTitle].filter(Boolean).join(" · ")
+    : undefined
+  const intention = ceremony.intentions?.map((s) => s.trim()).find(Boolean)
+  if (intention) return { title: intention, source: "intention", episode }
+  const research = ceremony.research_context?.trim()
+  if (research) return { title: research, source: "research_context", episode }
+  if (epTitle) return { title: epTitle, source: "episode", episode }
+  const circle = context.circle?.name.trim()
+  const type = ceremonyTypeLabel(ceremony.type)
+  if (circle) return { title: `${type} in ${circle}`, source: "circle", episode }
+  return { title: type, source: "type", episode }
 }

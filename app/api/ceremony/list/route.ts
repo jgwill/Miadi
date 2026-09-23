@@ -16,6 +16,9 @@ import { identityOf, requireIdentity, wheelFailure } from '@/lib/identity';
 import { canReadCeremony, ceremonyReader } from '@/lib/ceremony-access';
 import { writeCeremonyNote } from '@/lib/chronicle-vessel';
 import { EPISODE_PATH } from '@/lib/episode-wheel';
+import { circleFromNode } from '@medicine-wheel/community-identity';
+import { episodeTitle } from '@/lib/episode-title';
+import { episodeNumber } from '@/lib/ceremony-view';
 
 export const runtime = 'nodejs';
 
@@ -75,9 +78,12 @@ export async function GET(request: NextRequest) {
       await canRead(ceremony) ? ceremony : null));
     const ceremonies = visible.filter((ceremony): ceremony is NonNullable<typeof ceremony> => ceremony !== null);
     const privileged = Boolean(gate.identity.system) || gate.identity.person.role === 'admin';
+    const { episodes, circles } = await contextOf(ceremonies);
     return NextResponse.json({
       ceremonies,
       count: ceremonies.length,
+      episodes,
+      circles,
       ...(privileged && page.total !== undefined ? { total: page.total } : {}),
       ...(privileged && page.matched !== undefined ? { matched: page.matched } : {}),
       truncated: page.truncated,
@@ -88,6 +94,39 @@ export async function GET(request: NextRequest) {
   } catch (err) {
     return wheelFailure(err, 'ceremony list');
   }
+}
+
+/**
+ * What a ceremony card needs to say what the ceremony is about: the title of
+ * each episode the listed ceremonies are bound to, and the name of each circle
+ * they were held in. Only ceremonies this reader may read are asked about, so
+ * nothing is named that the reader could not already reach. Best-effort: a
+ * title or name that cannot be read is left out, never an error.
+ */
+async function contextOf(ceremonies: readonly { episode_path?: string; circle_id?: string }[]) {
+  const paths = [...new Set(ceremonies.map(c => c.episode_path).filter((p): p is string => !!p && EPISODE_PATH.test(p)))];
+  const circleIds = new Set(ceremonies.map(c => c.circle_id).filter((id): id is string => !!id));
+
+  const episodes: Record<string, { number?: number; title?: string }> = {};
+  await Promise.all(paths.map(async path => {
+    const n = episodeNumber(path);
+    const title = await episodeTitle(path);
+    episodes[path] = { ...(n ? { number: Number(n) } : {}), ...(title ? { title } : {}) };
+  }));
+
+  const circles: Record<string, { name: string }> = {};
+  if (circleIds.size > 0) {
+    try {
+      const nodes = await wheel().nodes.list({ type: 'circle', limit: 'all' });
+      for (const node of nodes.items) {
+        const circle = circleFromNode(node);
+        if (circle && circleIds.has(circle.id)) circles[circle.id] = { name: circle.name };
+      }
+    } catch {
+      // Names are a courtesy; the list stands without them.
+    }
+  }
+  return { episodes, circles };
 }
 
 // ── POST /api/ceremony/list ─────────────────────────────────────────────────

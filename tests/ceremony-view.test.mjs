@@ -21,7 +21,7 @@ execSync(`npx tsc lib/ceremony-view.ts --outDir ${outDir} --module es2022 --targ
   stdio: "inherit",
 })
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
-const { holdCeremonies, formatDuration, formatWhen, ceremonyTypeLabel, episodeNumber } = await import(
+const { holdCeremonies, formatDuration, formatWhen, ceremonyTypeLabel, episodeNumber, ceremonyHeadline } = await import(
   pathToFileURL(join(outDir, "ceremony-view.js")).href
 )
 
@@ -98,6 +98,26 @@ test("labels and episode numbers", () => {
   assert.equal(ceremonyTypeLabel("new_kind"), "New kind")
   assert.equal(episodeNumber("2026-09-17-episode-349-miadi-conducts-a-ceremony-its-circle-can-enter"), "349")
   assert.equal(episodeNumber(undefined), undefined)
+})
+
+test("a card leads with what the ceremony is about", () => {
+  const ep = "2026-09-17-episode-349-miadi-conducts-a-ceremony-its-circle-can-enter"
+  const base = { id: "c", type: "talking_circle", direction: "east", timestamp: "2026-09-23T09:02:10Z" }
+  const context = { episode: { title: "Miadi conducts a ceremony" }, circle: { name: "Morning circle" } }
+  assert.deepEqual(ceremonyHeadline({ ...base, intentions: ["  ", " Listen for the land "], episode_path: ep }, context), {
+    title: "Listen for the land",
+    source: "intention",
+    episode: "Episode 349 · Miadi conducts a ceremony",
+  })
+  assert.equal(ceremonyHeadline({ ...base, research_context: "Relational accountability" }).source, "research_context")
+  assert.deepEqual(ceremonyHeadline({ ...base, episode_path: ep }, context), {
+    title: "Miadi conducts a ceremony",
+    source: "episode",
+    episode: "Episode 349 · Miadi conducts a ceremony",
+  })
+  assert.equal(ceremonyHeadline({ ...base, circle_id: "k" }, { circle: { name: "Morning circle" } }).title, "Talking circle in Morning circle")
+  assert.deepEqual(ceremonyHeadline(base), { title: "Talking circle", source: "type", episode: undefined })
+  assert.equal(ceremonyHeadline({ ...base, episode_path: ep }).episode, "Episode 349")
 })
 
 rmSync(outDir, { recursive: true, force: true })

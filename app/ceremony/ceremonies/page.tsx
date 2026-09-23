@@ -13,12 +13,44 @@ import {
 } from "@medicine-wheel/ontology-core";
 import { toast } from "sonner";
 import { CeremonyNav } from "../page";
-import { episodeNumber } from "@/lib/ceremony-view";
+import { ChevronDown } from "lucide-react";
+import {
+  ceremonyHeadline,
+  ceremonyTypeLabel,
+  episodeNumber,
+  formatWhen,
+  type CeremonyContext,
+  type CeremonyRecord,
+} from "@/lib/ceremony-view";
 import { EPISODE_PATH, episodeWheelHref } from "@/lib/episode-wheel";
+
+/** A ceremony as the list API returns it: the log, with the wheel's bindings. */
+type ListedCeremony = CeremonyLog & Pick<CeremonyRecord, "episode_path" | "circle_id" | "closes">;
+
+/** Episode titles and circle names the list API returns beside the ceremonies. */
+type ListContext = {
+  episodes: Record<string, NonNullable<CeremonyContext["episode"]>>;
+  circles: Record<string, NonNullable<CeremonyContext["circle"]>>;
+};
+
+const EMPTY_CONTEXT: ListContext = { episodes: {}, circles: {} };
+
+/** Read a list response: the ceremonies, and the titles and names around them. */
+function parseList(data: unknown): { ceremonies: ListedCeremony[]; context: ListContext } {
+  const d = data as ({ ceremonies?: unknown } & Partial<ListContext>) | null;
+  return {
+    ceremonies: Array.isArray(d?.ceremonies) ? d.ceremonies : Array.isArray(data) ? data : [],
+    context: {
+      episodes: d?.episodes && typeof d.episodes === "object" ? d.episodes : {},
+      circles: d?.circles && typeof d.circles === "object" ? d.circles : {},
+    },
+  };
+}
 
 function CeremoniesContent() {
   const searchParams = useSearchParams();
-  const [ceremonies, setCeremonies] = useState<CeremonyLog[]>([]);
+  const [ceremonies, setCeremonies] = useState<ListedCeremony[]>([]);
+  const [context, setContext] = useState<ListContext>(EMPTY_CONTEXT);
   const [filterDir, setFilterDir] = useState<string>(
     searchParams.get("direction") || "all"
   );
@@ -40,11 +72,24 @@ function CeremoniesContent() {
     return params.toString();
   }, [filterDir, filterType, episodePath, circleId]);
 
+  // A closing names the ceremony it closes; those ceremonies read as closed.
+  const closedIds = useMemo(
+    () => new Set(ceremonies.map((c) => c.closes).filter((id): id is string => Boolean(id))),
+    [ceremonies]
+  );
+
   useEffect(() => {
     fetch(`/api/ceremony/list?${listQuery}`)
       .then((r) => r.json())
-      .then((data) => setCeremonies(Array.isArray(data?.ceremonies) ? data.ceremonies : Array.isArray(data) ? data : []))
-      .catch(() => setCeremonies([]));
+      .then((data) => {
+        const list = parseList(data);
+        setCeremonies(list.ceremonies);
+        setContext(list.context);
+      })
+      .catch(() => {
+        setCeremonies([]);
+        setContext(EMPTY_CONTEXT);
+      });
   }, [listQuery]);
 
   async function logCeremony(e: FormEvent<HTMLFormElement>) {
@@ -74,8 +119,9 @@ function CeremoniesContent() {
     if (res.ok) {
       toast.success("Ceremony logged");
       setShowForm(false);
-      const data = await fetch(`/api/ceremony/list?${listQuery}`).then((r) => r.json());
-      setCeremonies(Array.isArray(data?.ceremonies) ? data.ceremonies : Array.isArray(data) ? data : []);
+      const list = parseList(await fetch(`/api/ceremony/list?${listQuery}`).then((r) => r.json()));
+      setCeremonies(list.ceremonies);
+      setContext(list.context);
     } else {
       toast.error("Failed to log ceremony");
     }
@@ -301,110 +347,201 @@ function CeremoniesContent() {
             </div>
           )}
           {ceremonies.map((c) => (
-            <div
+            <CeremonyCard
               key={c.id}
-              className="border rounded-lg bg-card overflow-hidden cursor-pointer hover:border-ring/50 transition-colors"
-              style={{
-                borderTopColor: DIRECTION_COLORS[c.direction],
-                borderTopWidth: 3,
+              ceremony={c}
+              context={{
+                episode: c.episode_path ? context.episodes[c.episode_path] : undefined,
+                circle: c.circle_id ? context.circles[c.circle_id] : undefined,
               }}
-              onClick={() =>
-                setExpandedId(expandedId === c.id ? null : c.id)
-              }
-            >
-              <div className="p-4 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl">{CEREMONY_ICONS[c.type]}</span>
-                  <div>
-                    <div className="font-medium text-sm capitalize">
-                      {c.type.replace("_", " ")}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {c.direction} ·{" "}
-                      {new Date(c.timestamp).toLocaleString()}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  {c.participants.length > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-secondary text-xs">
-                      {c.participants.length} participant
-                      {c.participants.length !== 1 ? "s" : ""}
-                    </span>
-                  )}
-                  {c.medicines_used.length > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-secondary text-xs">
-                      🌿 {c.medicines_used.length}
-                    </span>
-                  )}
-                </div>
-              </div>
-              {expandedId === c.id && (
-                <div className="px-4 pb-4 space-y-3 border-t pt-3">
-                  <Link href={`/ceremony/${encodeURIComponent(c.id)}`} onClick={(e) => e.stopPropagation()} className="inline-block text-sm underline">
-                    Enter this ceremony →
-                  </Link>
-                  {c.intentions.length > 0 && (
-                    <div>
-                      <div className="text-xs font-medium text-muted-foreground uppercase mb-1">
-                        Intentions
-                      </div>
-                      {c.intentions.map((int, i) => (
-                        <p key={i} className="text-sm">
-                          {int}
-                        </p>
-                      ))}
-                    </div>
-                  )}
-                  {c.participants.length > 0 && (
-                    <div>
-                      <div className="text-xs font-medium text-muted-foreground uppercase mb-1">
-                        Participants
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        {c.participants.map((p) => (
-                          <span
-                            key={p}
-                            className="px-2 py-0.5 rounded bg-secondary text-xs"
-                          >
-                            {p}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {c.medicines_used.length > 0 && (
-                    <div>
-                      <div className="text-xs font-medium text-muted-foreground uppercase mb-1">
-                        Medicines
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        {c.medicines_used.map((m) => (
-                          <span
-                            key={m}
-                            className="px-2 py-0.5 rounded bg-secondary text-xs"
-                          >
-                            🌿 {m}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {c.research_context && (
-                    <div>
-                      <div className="text-xs font-medium text-muted-foreground uppercase mb-1">
-                        Research Context
-                      </div>
-                      <p className="text-sm">{c.research_context}</p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+              closed={closedIds.has(c.id)}
+              expanded={expandedId === c.id}
+              onToggle={() => setExpandedId(expandedId === c.id ? null : c.id)}
+            />
           ))}
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * One ceremony, leading with what it is about (its intention, else its
+ * research context, its episode, its circle) rather than only its type, and
+ * showing the episode and circle it belongs to as doors.
+ */
+function CeremonyCard({
+  ceremony: c,
+  context,
+  closed,
+  expanded,
+  onToggle,
+}: {
+  ceremony: ListedCeremony;
+  context: CeremonyContext;
+  closed: boolean;
+  expanded: boolean;
+  onToggle: () => void;
+}) {
+  const headline = ceremonyHeadline(c, context);
+  const typeLabel = ceremonyTypeLabel(c.type);
+  const when = formatWhen(c.timestamp);
+  const color = DIRECTION_COLORS[c.direction];
+  const detailsId = `ceremony-${c.id}-details`;
+  const more = c.intentions.filter((s) => s.trim()).length - (headline.source === "intention" ? 1 : 0);
+  const epNumber = context.episode?.number ?? episodeNumber(c.episode_path);
+  const episodeChip = headline.source === "episode" && epNumber !== undefined ? `Episode ${epNumber}` : headline.episode;
+  const hasChips = Boolean(c.episode_path || c.circle_id || c.participants.length || c.medicines_used.length);
+
+  return (
+    <article
+      className="border rounded-lg bg-card overflow-hidden hover:border-ring/50 transition-colors"
+      style={{ borderLeftColor: color, borderLeftWidth: 4 }}
+    >
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={expanded}
+        aria-controls={detailsId}
+        className="w-full text-left px-4 pt-4 pb-3 flex items-start gap-3"
+      >
+        <span className="text-2xl leading-none mt-0.5 shrink-0" aria-hidden="true">
+          {CEREMONY_ICONS[c.type]}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span
+            className={`block text-sm font-medium leading-snug line-clamp-2 ${headline.source === "type" ? "text-muted-foreground" : ""}`}
+            title={headline.title}
+          >
+            {headline.title}
+          </span>
+          <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+            {headline.source !== "type" && headline.source !== "circle" && (
+              <>
+                <span>{typeLabel}</span>
+                <span aria-hidden="true">·</span>
+              </>
+            )}
+            <span className="inline-flex items-center gap-1 capitalize">
+              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+              {c.direction}
+            </span>
+            <span aria-hidden="true">·</span>
+            <time dateTime={c.timestamp} title={when.full} suppressHydrationWarning>
+              {when.label}
+            </time>
+            {more > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>+{more} intention{more !== 1 ? "s" : ""}</span>
+              </>
+            )}
+          </span>
+        </span>
+        <span className="flex items-center gap-2 shrink-0">
+          {closed && (
+            <span className="px-2 py-0.5 rounded-full border text-[11px] text-muted-foreground">closed</span>
+          )}
+          <ChevronDown
+            size={16}
+            className={`text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`}
+            aria-hidden="true"
+          />
+        </span>
+      </button>
+
+      {hasChips && (
+        <div className="px-4 pb-3 pl-[3.25rem] flex flex-wrap gap-1.5 text-xs">
+          {c.episode_path && (
+            <Link
+              href={episodeWheelHref.room(c.episode_path)}
+              className="inline-flex items-center gap-1 max-w-full px-2 py-0.5 rounded-full bg-secondary hover:underline"
+              title={headline.episode}
+            >
+              <span aria-hidden="true">📖</span>
+              <span className="truncate">{episodeChip}</span>
+            </Link>
+          )}
+          {c.circle_id && (
+            <Link
+              href={episodeWheelHref.circle(c.circle_id)}
+              className="inline-flex items-center gap-1 max-w-full px-2 py-0.5 rounded-full bg-secondary hover:underline"
+            >
+              <span aria-hidden="true">⭕</span>
+              <span className="truncate">{context.circle?.name ?? "a circle"}</span>
+            </Link>
+          )}
+          {c.participants.length > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-secondary">
+              👥 {c.participants.length}
+              <span className="sr-only"> participant{c.participants.length !== 1 ? "s" : ""}</span>
+            </span>
+          )}
+          {c.medicines_used.length > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-secondary" title={c.medicines_used.join(", ")}>
+              🌿 {c.medicines_used.length}
+              <span className="sr-only"> medicine{c.medicines_used.length !== 1 ? "s" : ""}</span>
+            </span>
+          )}
+        </div>
+      )}
+
+      {expanded && (
+        <div id={detailsId} className="px-4 pb-4 space-y-3 border-t pt-3">
+          <Link href={`/ceremony/${encodeURIComponent(c.id)}`} className="inline-block text-sm underline">
+            Enter this ceremony →
+          </Link>
+          {c.intentions.length > 0 && (
+            <div>
+              <div className="text-xs font-medium text-muted-foreground uppercase mb-1">
+                Intentions
+              </div>
+              {c.intentions.map((int, i) => (
+                <p key={i} className="text-sm">
+                  {int}
+                </p>
+              ))}
+            </div>
+          )}
+          {c.participants.length > 0 && (
+            <div>
+              <div className="text-xs font-medium text-muted-foreground uppercase mb-1">
+                Participants
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {c.participants.map((p) => (
+                  <span key={p} className="px-2 py-0.5 rounded bg-secondary text-xs">
+                    {p}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+          {c.medicines_used.length > 0 && (
+            <div>
+              <div className="text-xs font-medium text-muted-foreground uppercase mb-1">
+                Medicines
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {c.medicines_used.map((m) => (
+                  <span key={m} className="px-2 py-0.5 rounded bg-secondary text-xs">
+                    🌿 {m}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+          {c.research_context && (
+            <div>
+              <div className="text-xs font-medium text-muted-foreground uppercase mb-1">
+                Research Context
+              </div>
+              <p className="text-sm">{c.research_context}</p>
+            </div>
+          )}
+        </div>
+      )}
+    </article>
   );
 }
 
