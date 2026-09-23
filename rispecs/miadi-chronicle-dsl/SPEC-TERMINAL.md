@@ -238,9 +238,14 @@ beside `miadi` and `miadi-config`, published to `apt.sanctuaireagentique.com`.
 
 `miadi-terminal status` says what a click opens here and which integrations
 are on. A user enables each, because Terminator and tmux read only that user's
-config; the package never writes into a home directory. `enable` also removes
-the files the 2026-08-16 installer left, recognised by the line naming its
-source, since the old `~/bin/miadi-chronicle-open` would shadow the new one.
+config; the package's maintainer scripts never write into a home directory.
+`enable` keeps a `.bak-miadi-terminal` of each config as it was before the
+first change, and moves the plugin and wrapper the 2026-08-16 installer left
+(recognised by the line naming their source) to
+`~/.local/share/miadi-terminal/legacy/`, since the old
+`~/bin/miadi-chronicle-open` would shadow the new one. That installer's
+environment drop-in stays: the session may read its values, and `status`
+names it.
 
 **The front** is `MIADI_CHRONICLE_OPEN_URL`, else `MIADI_URL_BASE`, each read
 through `miadi-config get` — the environment wins over `/etc/miadi/miadi.env`.
@@ -254,9 +259,13 @@ terminal, reports through `notify-send`.
 ### 3.2 tmux — why a click, and why MouseUp
 
 The 2026-08-07 notes found tmux 3.2a without hyperlink support. Clicking does
-not need it: tmux reports the line and column under the pointer
-(`mouse_line`, `mouse_x`), and the opener finds the reference covering that
-column, counting wide characters as two cells.
+not need it: tmux reports the row and column under the pointer, the opener
+reads that row with `tmux capture-pane -J` — which joins a reference wrapped
+at the pane edge back into one line — and finds the reference covering the
+column, counting wide characters as two cells and format characters as none.
+Only the pane id and three numbers pass through the shell, never the pane's
+text, so a prompt starting with `~` or text with braces arrives unchanged. A
+double click opens once.
 
 The binding is `MouseUp1Pane`, which tmux leaves unbound in the root table, so
 a press still selects the pane and a drag still selects text. It acts only when
@@ -267,9 +276,11 @@ reference opens nothing.
 
 Measured with a real client on a pseudo-terminal
 (`packages/miadi/deb/tests/tmux-click.py`): tmux 3.2a, 3.4, 3.6a (Termux) and
-3.7c open the reference under the click. Before 3.6, `mouse_line` stops at the
-first wide character, so a reference that follows one on the same line is not
-found there. It needs `set -g mouse on`.
+3.7c open the reference under the click. tmux decides whether to look from the
+row it reports (`mouse_line`), which it cuts at the first wide character
+before 3.6 and at a joined emoji (a ZWJ sequence) on 3.7c; a reference after
+one on the same row is not found. Neither is a click on the second row of a
+wrapped reference whose scheme is on the first. It needs `set -g mouse on`.
 
 ### 3.3 Termux
 
