@@ -7,7 +7,7 @@ disable-model-invocation: false
 compatibility: Python 3 standard library, HTTPS access to the Miadi Review service, and MIADI_REVIEW_TOKEN for live API calls.
 metadata:
   author: Miadi
-  version: "1.2.1"
+  version: "1.3.0"
   service: https://miadi-review-service.vercel.app
 ---
 
@@ -210,13 +210,26 @@ When complete, CLI output also includes navigation fields:
 
 Use `cd_command` to navigate directly to the export folder. The absolute file list is printed for both humans and downstream agents; these machine-specific absolute paths are not persisted inside `manifest.json`.
 
+## Read a review without a token
+
+Published reviews are public. To read one review, fetch it directly instead of running the authenticated client:
+
+```text
+/review/<id>/raw            Markdown as text/plain (?format=md for text/markdown)
+/review/<id>/json           review, selected version, and version list as JSON
+/review/<id>/raw?v=2        any of the above, pinned to one version
+/review/feed.xml            RSS feed of reviews
+```
+
+Use the client for listing, querying, creating, importing, versioning, deleting, and `download-all`.
+
 ## Response protocol
 
 1. Parse the JSON response.
 2. For creation/import, require `version >= 1` and `public_url_verified: true` before reporting success.
 3. Report `id`, `url`, and `version` only after those completion checks pass.
 4. For AI creation, report `reused` when present; if true, say clearly that no new review was generated.
-5. A record with version `0`, no versions, or a public `404` is incomplete—not a successful review.
+5. A record with version `0`, no versions, or a public `404` is incomplete—not a successful review. A failed AI generation deletes its new row, so a version-`0` record is either still generating or predates that rollback.
 6. AI creation retries once by default after a timeout or incomplete response; use `--attempts 1..3` to control this. Direct Markdown import is submitted once to avoid duplicate manual versions.
 7. On `401`, report that `MIADI_REVIEW_TOKEN` must be refreshed in the process environment or configured credential file; never ask the operator to paste it into chat.
 8. Preserve prior versions unless the user explicitly requests permanent deletion. For deletion, require exact review-ID confirmation and report `versions_deleted`.
