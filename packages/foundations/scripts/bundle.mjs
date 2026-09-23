@@ -1,5 +1,6 @@
 // Bundle the repo's foundations/ packets + the deep-research skills into the package.
-// Copies only text assets (*.md, *.yaml, *.yml), writes manifest.json. Idempotent.
+// Copies only text assets (*.md, *.yaml, *.yml, *.json), writes manifest.json. Idempotent.
+// JSON ships because a packet may carry the data its findings cite (lattice/example-679.lattice.json).
 // Best-effort for skills: a skill absent at build time is simply skipped, never fatal.
 import {
   readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync,
@@ -14,7 +15,7 @@ const REPO_FOUNDATIONS = join(PKG_ROOT, "..", "..", "foundations");
 const OUT_FOUNDATIONS = join(PKG_ROOT, "foundations");
 const OUT_SKILLS = join(PKG_ROOT, "skills");
 
-const TEXT_EXT = new Set([".md", ".yaml", ".yml"]);
+const TEXT_EXT = new Set([".md", ".yaml", ".yml", ".json"]);
 const DATE = process.env.FOUNDATIONS_BUNDLE_DATE || new Date().toISOString().slice(0, 10);
 
 function walkText(dir, base = dir, acc = []) {

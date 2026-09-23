@@ -46,7 +46,7 @@
   "scripts": {
     "bundle": "node scripts/bundle.mjs",
     "prepack": "node scripts/bundle.mjs",
-    "prepublishOnly": "node scripts/bundle.mjs",
+    "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && node scripts/bundle.mjs",
     "test": "node scripts/bundle.mjs && node --test test/*.test.mjs"
   },
   "publishConfig": {
