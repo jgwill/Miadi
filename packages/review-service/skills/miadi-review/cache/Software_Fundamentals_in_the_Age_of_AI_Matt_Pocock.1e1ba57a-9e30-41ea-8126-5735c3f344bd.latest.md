@@ -14,6 +14,8 @@
 ### Questions
 
 * How will our agents know and be capable to use the shared-vocabulary? How will it be enforced?
+* How will my work (William) with Mia in miadi-chronicle://339 will help advance the work on vocabulary? (My understanding is that we are creating an extension from which she revise and ensure editorial quality output)
+* Is this review and topic ontological?
 
 ### Shared Vocabulary
 

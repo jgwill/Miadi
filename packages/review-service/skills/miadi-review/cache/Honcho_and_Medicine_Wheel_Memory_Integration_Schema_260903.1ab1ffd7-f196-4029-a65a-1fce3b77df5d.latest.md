@@ -8,6 +8,10 @@
 
 Would lead to implementing inside the repo jgwill/medicine-wheel an integration to 'honcho' and if whatever is needed on the repo miadisabelle/mia-honcho as well
 
+## STATUS:
+
+* 2026-09-19: I worked on creating `@medicine-wheel/honcho` and it is being tested on host side Eury.
+
 ## Discussion
 
 ### 001

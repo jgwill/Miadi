@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-09-08T16:52:33.007856+00:00",
+  "generated_at": "2026-09-22T02:02:24.066781+00:00",
   "base_url": "https://miadi-review-service.vercel.app",
   "cache_dir": ".",
   "download_mode": "latest-only",
@@ -9,6 +9,66 @@
   "markdown_file_count": 16,
   "pending_review_count": 0,
   "reviews": [
+    {
+      "id": "09de3362-2418-4172-8250-fdcd913c0aa0",
+      "title": "[TEAM] Agentic Engineering Operating Level 260831 IndiDevDan",
+      "video_url": "https://www.youtube.com/watch?v=rPWCYB62wvI",
+      "url": "https://miadi-review-service.vercel.app/review/09de3362-2418-4172-8250-fdcd913c0aa0",
+      "latest_version": 9,
+      "created_at": "2026-08-31T17:40:46.932Z",
+      "updated_at": "2026-09-20T01:58:14.866Z",
+      "markdown_files": [
+        "TEAM_Agentic_Engineering_Operating_Level_260831_IndiDevDan.09de3362-2418-4172-8250-fdcd913c0aa0.latest.md"
+      ]
+    },
+    {
+      "id": "c6e4d35a-9412-401f-ac20-b3e5fa7090f9",
+      "title": "The Agent Control Plane: Verifiable Graph-Driven Workflows",
+      "video_url": "https://youtu.be/epg292lGCZ4?si=8BK2X_WTLKrxW4Hn",
+      "url": "https://miadi-review-service.vercel.app/review/c6e4d35a-9412-401f-ac20-b3e5fa7090f9",
+      "latest_version": 2,
+      "created_at": "2026-09-02T02:33:01.703Z",
+      "updated_at": "2026-09-20T01:54:09.862Z",
+      "markdown_files": [
+        "The_Agent_Control_Plane_Verifiable_Graph_Driven_Workflows.c6e4d35a-9412-401f-ac20-b3e5fa7090f9.latest.md"
+      ]
+    },
+    {
+      "id": "1e1ba57a-9e30-41ea-8126-5735c3f344bd",
+      "title": "Software Fundamentals in the Age of AI — Matt Pocock",
+      "video_url": "https://youtube.com/watch?v=v4F1gFy-hqg&si=K838HNaa5eB187aJ",
+      "url": "https://miadi-review-service.vercel.app/review/1e1ba57a-9e30-41ea-8126-5735c3f344bd",
+      "latest_version": 9,
+      "created_at": "2026-08-31T14:05:16.033Z",
+      "updated_at": "2026-09-20T01:52:30.855Z",
+      "markdown_files": [
+        "Software_Fundamentals_in_the_Age_of_AI_Matt_Pocock.1e1ba57a-9e30-41ea-8126-5735c3f344bd.latest.md"
+      ]
+    },
+    {
+      "id": "d4edc6bd-6990-4248-b415-0c11fa6c0160",
+      "title": "Pi to Pi: Two-Way Agent Orchestration with the Pi Coding Agent",
+      "video_url": "https://www.youtube.com/watch?v=PIdETjcXNIk",
+      "url": "https://miadi-review-service.vercel.app/review/d4edc6bd-6990-4248-b415-0c11fa6c0160",
+      "latest_version": 13,
+      "created_at": "2026-08-27T10:46:23.535Z",
+      "updated_at": "2026-09-20T01:49:58.127Z",
+      "markdown_files": [
+        "Pi_to_Pi_Two_Way_Agent_Orchestration_with_the_Pi_Coding_Agent.d4edc6bd-6990-4248-b415-0c11fa6c0160.latest.md"
+      ]
+    },
+    {
+      "id": "1ab1ffd7-f196-4029-a65a-1fce3b77df5d",
+      "title": "Honcho and Medicine-Wheel Memory Integration Schema 260903",
+      "video_url": "https://youtu.be/oXR0dO8cNc0",
+      "url": "https://miadi-review-service.vercel.app/review/1ab1ffd7-f196-4029-a65a-1fce3b77df5d",
+      "latest_version": 4,
+      "created_at": "2026-09-03T20:03:55.680Z",
+      "updated_at": "2026-09-20T01:42:14.297Z",
+      "markdown_files": [
+        "Honcho_and_Medicine_Wheel_Memory_Integration_Schema_260903.1ab1ffd7-f196-4029-a65a-1fce3b77df5d.latest.md"
+      ]
+    },
     {
       "id": "c3595a93-a377-4a22-8b9d-8ac3758f21fd",
       "title": "Local Apache Iceberg Lakehouse Implementation Using StarRocks and MinIO",
@@ -34,18 +94,6 @@
       ]
     },
     {
-      "id": "1ab1ffd7-f196-4029-a65a-1fce3b77df5d",
-      "title": "Honcho and Medicine-Wheel Memory Integration Schema 260903",
-      "video_url": "https://youtu.be/oXR0dO8cNc0",
-      "url": "https://miadi-review-service.vercel.app/review/1ab1ffd7-f196-4029-a65a-1fce3b77df5d",
-      "latest_version": 3,
-      "created_at": "2026-09-03T20:03:55.680Z",
-      "updated_at": "2026-09-08T02:59:48.068Z",
-      "markdown_files": [
-        "Honcho_and_Medicine_Wheel_Memory_Integration_Schema_260903.1ab1ffd7-f196-4029-a65a-1fce3b77df5d.latest.md"
-      ]
-    },
-    {
       "id": "12010459-4cd6-41cd-ac5a-1d7aa6a663f3",
       "title": "[CAREER] Engineering Practical AI Workflows and Overcoming Narrative Fearmongering",
       "video_url": "https://youtu.be/o-wv_szZ0V0?si=238tdtfhT5R3FZm2",
@@ -67,54 +115,6 @@
       "updated_at": "2026-09-04T20:46:00.442Z",
       "markdown_files": [
         "GPT_6_Astra_Autonomous_Computer_Use_and_Engineering_Review.54cdcc10-f0a8-4d40-bad6-851ec8b0dbe2.latest.md"
-      ]
-    },
-    {
-      "id": "d4edc6bd-6990-4248-b415-0c11fa6c0160",
-      "title": "Pi to Pi: Two-Way Agent Orchestration with the Pi Coding Agent",
-      "video_url": "https://www.youtube.com/watch?v=PIdETjcXNIk",
-      "url": "https://miadi-review-service.vercel.app/review/d4edc6bd-6990-4248-b415-0c11fa6c0160",
-      "latest_version": 12,
-      "created_at": "2026-08-27T10:46:23.535Z",
-      "updated_at": "2026-09-03T18:36:11.811Z",
-      "markdown_files": [
-        "Pi_to_Pi_Two_Way_Agent_Orchestration_with_the_Pi_Coding_Agent.d4edc6bd-6990-4248-b415-0c11fa6c0160.latest.md"
-      ]
-    },
-    {
-      "id": "1e1ba57a-9e30-41ea-8126-5735c3f344bd",
-      "title": "Software Fundamentals in the Age of AI — Matt Pocock",
-      "video_url": "https://youtube.com/watch?v=v4F1gFy-hqg&si=K838HNaa5eB187aJ",
-      "url": "https://miadi-review-service.vercel.app/review/1e1ba57a-9e30-41ea-8126-5735c3f344bd",
-      "latest_version": 7,
-      "created_at": "2026-08-31T14:05:16.033Z",
-      "updated_at": "2026-09-03T18:07:34.434Z",
-      "markdown_files": [
-        "Software_Fundamentals_in_the_Age_of_AI_Matt_Pocock.1e1ba57a-9e30-41ea-8126-5735c3f344bd.latest.md"
-      ]
-    },
-    {
-      "id": "c6e4d35a-9412-401f-ac20-b3e5fa7090f9",
-      "title": "Agentic engineering: Graphs, workflows, verifiable coding agent runtimes, and staying in control",
-      "video_url": "https://youtu.be/epg292lGCZ4?si=8BK2X_WTLKrxW4Hn",
-      "url": "https://miadi-review-service.vercel.app/review/c6e4d35a-9412-401f-ac20-b3e5fa7090f9",
-      "latest_version": 1,
-      "created_at": "2026-09-02T02:33:01.703Z",
-      "updated_at": "2026-09-02T02:33:41.476Z",
-      "markdown_files": [
-        "The_Agent_Control_Plane_Verifiable_Graph_Driven_Workflows.c6e4d35a-9412-401f-ac20-b3e5fa7090f9.latest.md"
-      ]
-    },
-    {
-      "id": "09de3362-2418-4172-8250-fdcd913c0aa0",
-      "title": "Agentic Engineering Operating Level 260831 IndiDevDan",
-      "video_url": "https://www.youtube.com/watch?v=rPWCYB62wvI",
-      "url": "https://miadi-review-service.vercel.app/review/09de3362-2418-4172-8250-fdcd913c0aa0",
-      "latest_version": 7,
-      "created_at": "2026-08-31T17:40:46.932Z",
-      "updated_at": "2026-09-02T00:51:52.022Z",
-      "markdown_files": [
-        "Agentic_Engineering_Operating_Level_260831_IndiDevDan.09de3362-2418-4172-8250-fdcd913c0aa0.latest.md"
       ]
     },
     {

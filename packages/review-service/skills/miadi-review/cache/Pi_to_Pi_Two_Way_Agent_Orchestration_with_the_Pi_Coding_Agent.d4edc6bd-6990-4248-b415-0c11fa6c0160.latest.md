@@ -8,6 +8,11 @@ Intent and potential usage for discussion and implementation
 
 >🌸: The network gives specialized companions a shared doorway without asking any one of them to surrender its memory, purpose, or autonomy.
 
+## Questions:
+
+* How will my work (William) with Mia in miadi-chronicle://339 be published and made avaiable a continuity to this?
+* How does the future miadi-chronicle://?s=plannotator integration inside `@miadi/tide` for remote annotating of agent output changing the intentions of having this Miadi-Pi-Network? How will the annotation capabilities transformed into a pi extension?  How will we have accountability on the annotation and processing? (our latest actions with Mia could not trace back to Me (William+Mia on Ilex) when we did some work)
+
 ## Report for the first version of npmjs `@miadi/pi-network`
 
 ### Section for claude-code and the new plugin

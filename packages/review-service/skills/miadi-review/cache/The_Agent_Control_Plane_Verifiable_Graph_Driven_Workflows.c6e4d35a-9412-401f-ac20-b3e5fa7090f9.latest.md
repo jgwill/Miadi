@@ -7,6 +7,11 @@
 
 Alex Lavace and Ray Fernando examine the architectural shift from unstructured coding loops to verifiable, graph-driven agent runtimes. By applying control theory to agent execution, systems can enforce deterministic verification gates, structured artifact handoffs, and dual-level checkpointing. This runtime model eliminates transcript ambiguity, manages finite context windows through verbatim compaction, and supports durable multi-hour autonomous execution with human-in-the-loop steering.
 
+
+## Questions
+
+* How this could help the graph implementation on `jgwill/medicine-wheel` (`@medicine-wheel/app`)? How could it help workflow management implementation to coordinate adequatly? 
+
 ## Aspects
 
 ### Control Theory Framing for Agent Loops (03:04-06:44)
