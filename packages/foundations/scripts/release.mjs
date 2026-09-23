@@ -9,10 +9,11 @@
 // The same script runs in .github/workflows/foundations-publish.yml.
 //
 // How it decides. The registry records the commit each version was packed from
-// (`gitHead`). When `git diff <gitHead> HEAD -- foundations packages/foundations`
-// is empty, the published package already carries HEAD's packets and nothing is
-// published. package.json is left out of that diff, because the version bump this
-// script commits would otherwise count as a change and publish forever.
+// (`gitHead`). When nothing that ships (SHIPPED below) changed between that commit
+// and HEAD, the published package already carries HEAD's packets and nothing is
+// published. pnpm records gitHead only from a committed tree (0.1.4 was published
+// with the bump uncommitted and has none), so the bump is committed before the
+// publish, and a version without gitHead falls back to the commit that set it.
 //
 // Version. The local version when it is ahead of the registry (a deliberate minor
 // bump), otherwise the published version's next patch.
@@ -21,9 +22,10 @@
 // because npm alone speaks trusted publishing; prepublishOnly runs the workspace
 // guard first, and this package has no dependencies to rewrite.
 //
-// Locally the bump is committed with a pathspec as soon as npm accepts the publish
-// (Ref: jgwill/Miadi#547). Pushing stays with whoever ran it. In CI nothing is
-// committed: the registry is the record.
+// Locally the bump is committed with a pathspec before the publish (Ref:
+// jgwill/Miadi#547). If the publish then fails, the next run finds the local
+// version ahead of the registry and publishes that number. Pushing stays with
+// whoever ran it. In CI nothing is committed: the registry is the record.
 //
 // Ref: jgwill/Miadi#547
 import { execFileSync } from "node:child_process";
@@ -35,6 +37,17 @@ const PKG_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PKG_JSON = join(PKG_DIR, "package.json");
 const NAME = "@miadi/foundations";
 const WATCHED = ["foundations", "packages/foundations"];
+// What the tarball is built from. Changes elsewhere (this script, tests, rispecs,
+// package.json's version) do not call for a publish.
+const SHIPPED = [
+  "foundations",
+  "packages/foundations/index.js",
+  "packages/foundations/index.d.ts",
+  "packages/foundations/cli.js",
+  "packages/foundations/README.md",
+  "packages/foundations/skills",
+  "packages/foundations/scripts/bundle.mjs",
+];
 const IN_CI = process.env.GITHUB_ACTIONS === "true";
 const DRY = process.argv.includes("--dry-run");
 const FORCE = process.argv.includes("--force");
@@ -67,26 +80,35 @@ function published() {
 const pub = published();
 const head = git("rev-parse", "HEAD");
 
-if (pub?.gitHead && !FORCE) {
-  let known = true;
-  try {
-    git("cat-file", "-e", `${pub.gitHead}^{commit}`);
-  } catch {
-    known = false;
-  }
-  if (known) {
-    const changed = git(
-      "diff", "--name-only", pub.gitHead, "HEAD", "--", ...WATCHED,
-      ":(exclude)packages/foundations/package.json",
-    );
-    if (!changed) {
-      say(`nothing to publish, ${NAME}@${pub.version} (${pub.gitHead.slice(0, 8)}) already carries HEAD's packets`);
-      process.exit(0);
+// The commit the published version was packed from: its gitHead, or else the
+// commit that set package.json to that version.
+function publishedCommit() {
+  if (!pub) return null;
+  if (pub.gitHead) {
+    try {
+      git("cat-file", "-e", `${pub.gitHead}^{commit}`);
+      return pub.gitHead;
+    } catch {
+      say(`published gitHead ${pub.gitHead.slice(0, 8)} is not in this clone`);
+      return null;
     }
-    say(`changed since ${pub.version}:\n  ${changed.split("\n").join("\n  ")}`);
-  } else {
-    say(`published gitHead ${pub.gitHead.slice(0, 8)} is not in this clone, publishing`);
   }
+  const escaped = pub.version.replace(/\./g, "\\.");
+  const setter = git("log", "-1", "--format=%H", `-G"version": "${escaped}"`, "--", "packages/foundations/package.json");
+  if (setter) say(`${pub.version} has no gitHead, using ${setter.slice(0, 8)}, the commit that set it`);
+  return setter || null;
+}
+
+const base = FORCE ? null : publishedCommit();
+if (base) {
+  const changed = git("diff", "--name-only", base, "HEAD", "--", ...SHIPPED);
+  if (!changed) {
+    say(`nothing to publish, ${NAME}@${pub.version} already carries HEAD's packets`);
+    process.exit(0);
+  }
+  say(`changed since ${pub.version}:\n  ${changed.split("\n").join("\n  ")}`);
+} else if (pub && !FORCE) {
+  say(`cannot tell what ${pub.version} was packed from, publishing`);
 }
 
 const pkg = JSON.parse(readFileSync(PKG_JSON, "utf8"));
@@ -115,16 +137,7 @@ if (next !== pkg.version) {
 say(`testing ${next}`);
 execFileSync("npm", ["test"], { cwd: PKG_DIR, stdio: "inherit" });
 
-say(`publishing ${NAME}@${next} from ${head.slice(0, 8)}`);
-if (IN_CI) {
-  execFileSync("npm", ["publish", "--access", "public"], { cwd: PKG_DIR, stdio: "inherit" });
-} else {
-  execFileSync("pnpm", ["publish", "--access", "public", "--no-git-checks"], { cwd: PKG_DIR, stdio: "inherit" });
-}
-
-// The registry accepted the version, so the number is spent: record it now. A later
-// run that finds package.json dirty would refuse, and a republish of the same number
-// is refused with "409 previously staged" anyway.
+// Commit the bump first: pnpm records gitHead only from a committed tree.
 if (!IN_CI && next !== JSON.parse(git("show", "HEAD:packages/foundations/package.json")).version) {
   git(
     "commit", "-q",
@@ -133,6 +146,13 @@ if (!IN_CI && next !== JSON.parse(git("show", "HEAD:packages/foundations/package
     "--", "packages/foundations/package.json",
   );
   say(`committed the bump as ${git("rev-parse", "--short", "HEAD")}; push it with the packet`);
+}
+
+say(`publishing ${NAME}@${next} from ${git("rev-parse", "--short", "HEAD")}`);
+if (IN_CI) {
+  execFileSync("npm", ["publish", "--access", "public"], { cwd: PKG_DIR, stdio: "inherit" });
+} else {
+  execFileSync("pnpm", ["publish", "--access", "public", "--no-git-checks"], { cwd: PKG_DIR, stdio: "inherit" });
 }
 
 // Accepted is not visible: the packument can lag the PUT by several minutes
