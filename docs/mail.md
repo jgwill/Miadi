@@ -24,7 +24,7 @@ with "Send the code by email" (a circle's invitation form, or the admin's
 
 | key | value | state |
 |---|---|---|
-| `MIADI_PUBLIC_URL` | the address invitees can reach | set 2026-09-24 to `https://heartily-optimum-bobcat.ngrok-free.app` |
+| `MIADI_PUBLIC_URL` | the address invitees can reach | `https://miadi.sanctuaireagentique.com` since 2026-09-24 (was the ngrok front) |
 | `MIADI_SMTP_URL` | the relay, with its credential | set 2026-09-24: `miadi@jgwill.com` app password on `smtp.gmail.com:465` |
 | `MIADI_MAIL_FROM` | `Miadi <miadi@sanctuaireagentique.com>` | set 2026-09-24 |
 
@@ -98,3 +98,14 @@ Record each step taken here, with the date.
   jgwill.com's SPF (directnic) lists only `transmail.net`; DMARC passes on
   DKIM alone. Adding `include:_spf.google.com` to jgwill.com's SPF would clear
   it for every jgwill.com user too. **Invitation mail works.**
+- 2026-09-24: Miadi gets its own public address. The Cloudflare Tunnel `gaia`
+  (`cloudflared` on gaia, id `3c1121d7-7e35-42d7-bca0-3fce52d27134`, remotely
+  managed) now routes `miadi.sanctuaireagentique.com → http://localhost:3335`;
+  its DNS record, a GitHub Pages alias no site claimed, now points at the
+  tunnel. The earlier experiment `chronicle.sanctuaireagentique.com → :3335`
+  was removed (route and DNS record) on Guillaume's word; `swarm → :3456`
+  unchanged. ngrok stays for repository webhooks. `MIADI_PUBLIC_URL` switched;
+  the third test invitation carried `https://miadi.sanctuaireagentique.com/register?code=…`,
+  which opens publicly, while protected routes still answer 401 without a token.
+- 2026-09-24: jgwill.com SPF at directnic being changed by Guillaume to
+  `v=spf1 include:_spf.google.com ~all` (Zoho no longer used).
