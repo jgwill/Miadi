@@ -38,6 +38,16 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from "node:pat
 import { homedir } from "node:os"
 import { randomBytes } from "node:crypto"
 import { TideError } from "./errors"
+import { isMarkAuthor, MARK_KINDS, resolveQuote } from "@miadi/annotate-core"
+import type {
+  AnnotateBlock,
+  AnnotateDocument,
+  DeliverOutcome,
+  MarkAuthor,
+  MarkKind,
+  QuoteSelector,
+  StoredMark,
+} from "@miadi/annotate-core"
 
 const pExecFile = promisify(execFile)
 
@@ -61,24 +71,14 @@ export const SOURCE_FILE = "source.json"
 export const ANNOTATE_TARGET_PATTERN = /^[A-Za-z0-9%][A-Za-z0-9._:%-]{0,119}$/
 export const ANNOTATE_HOSTS = ["claude", "codex", "pi", "omp", "copilot", "droid", "hermes", "opencode"] as const
 export type AnnotateHost = (typeof ANNOTATE_HOSTS)[number]
-export type MarkKind = "comment" | "looks_good" | "delete"
-export const MARK_KINDS: readonly MarkKind[] = ["comment", "looks_good", "delete"]
-/** A principal id: a login, an e-mail, a seat name. Never empty, never a control character. */
-export const AUTHOR_ID_PATTERN = /^[A-Za-z0-9@._:/+-]{1,120}$/
+// The vocabulary any annotated document shares lives in @miadi/annotate-core,
+// so a page without this Node adapter (a browser, gmtermux) speaks the same
+// types. The names this module always exported stay exported, as aliases.
+export { AUTHOR_ID_PATTERN, MARK_KINDS, isMarkAuthor } from "@miadi/annotate-core"
+export type { MarkAuthor, MarkKind, QuoteSelector } from "@miadi/annotate-core"
 
-export interface ReplyBlock {
-  index: number
-  kind: string
-  /** 0-based first line of the block in the document, as `--blocks` reports it. */
-  row: number
-  text: string
-}
-
-/** Who a mark is by. `id` is stable and filterable; `name` is what a reader sees. */
-export interface MarkAuthor {
-  id: string
-  name: string
-}
+/** One block of the reply. `row` is its 0-based first line in the document. */
+export type ReplyBlock = AnnotateBlock
 
 /** The pane identity tmux itself reports for a target. `pane_id` is stable for the pane's lifetime. */
 export interface PaneIdentity {
@@ -98,22 +98,22 @@ export interface SourceIdentity extends PaneIdentity {
   fetched_at: string
 }
 
-export interface FetchedReply {
+/** A reply fetched from a pane: core's document (`id` is the vessel's reply.md) plus where it came from. */
+export interface FetchedReply extends AnnotateDocument {
   target: string
   vessel: string
   doc: string
-  text: string
   blocks: ReplyBlock[]
   source: SourceIdentity
   /** The script's stderr, ANSI stripped — the `ok agent N`, `ok transcript host` lines. */
   log: string[]
-  /** True when an earlier vessel holding this same reply, already marked, was reopened instead of a fresh copy. */
-  reopened?: boolean
 }
 
+/** A mark as this adapter takes it: the author is required here; a host resolves it first. */
 export interface MarkInput {
   block?: number
-  quote?: string
+  /** Exact words, or core's selector with context that names one occurrence. */
+  quote?: string | QuoteSelector
   text: string
   kind?: MarkKind
   author: MarkAuthor
@@ -132,15 +132,10 @@ export interface MarkResult extends ReviewExport {
   author: MarkAuthor
 }
 
-export interface DeliverResult {
+export interface DeliverResult extends DeliverOutcome {
   target: string
   doc: string
   source: SourceIdentity
-  count: number
-  delivered: boolean
-  submitted: boolean
-  /** The pane guard's verdict when it refused: "COMPOSING", "BUSY mid-turn", "gone". */
-  held: string | null
   /** The exact terminal command that re-delivers this document later, to its source pane. */
   redeliver: string
   review: string
@@ -294,9 +289,32 @@ export function buildDeliverArgv(script: string, target: string, doc: string, su
  */
 export function buildMarkArgv(bin: string, doc: string, input: Pick<MarkInput, "block" | "quote" | "text" | "kind">): string[] {
   const kind = input.kind ?? "comment"
-  if (input.quote !== undefined) return [bin, "--annotate", doc, input.quote, input.text, kind]
+  if (input.quote !== undefined) return [bin, "--annotate", doc, quoteExact(input.quote), input.text, kind]
   if (input.block !== undefined) return [bin, "--annotate-block", doc, String(input.block), input.text]
   throw new TideError("a mark needs a block index or a quote")
+}
+
+function quoteExact(quote: string | QuoteSelector): string {
+  return typeof quote === "string" ? quote : quote.exact
+}
+
+/**
+ * plannotator-tui 0.6.0 anchors a quote on its FIRST occurrence
+ * (`source.find(quote)`). A quote whose context names a later occurrence would
+ * be marked on the wrong sentence, so it is refused with a way forward. A
+ * phrase that appears once, or whose context names the first occurrence,
+ * passes. Ref: jgwill/Miadi#683 (D3).
+ */
+export function assertQuoteAnchors(text: string, quote: string | QuoteSelector): void {
+  const selector: QuoteSelector = typeof quote === "string" ? { exact: quote } : quote
+  const r = resolveQuote(text, selector)
+  if ("missing" in r) throw new TideError("those words are not in the reply: select them again inside one block")
+  if ("ambiguous" in r) throw new TideError(`these words appear ${r.ambiguous} times in the reply; select a longer phrase`)
+  if (r.start !== text.indexOf(selector.exact)) {
+    throw new TideError(
+      `these words appear ${r.occurrences} times in the reply and only the first can be marked for now; select a longer phrase`,
+    )
+  }
 }
 
 /** Pure containment check; `assertVesselDoc` adds symlink resolution. */
@@ -459,16 +477,6 @@ export function stampAuthor(rec: StoreRecord, ids: Set<string>, author: MarkAuth
   return n
 }
 
-export function isMarkAuthor(v: unknown): v is MarkAuthor {
-  if (typeof v !== "object" || v === null) return false
-  const a = v as { id?: unknown; name?: unknown }
-  return (
-    typeof a.id === "string" && AUTHOR_ID_PATTERN.test(a.id) &&
-    typeof a.name === "string" && a.name.trim().length > 0 && a.name.length <= 80 &&
-    !/[\p{Cc}]/u.test(a.name)
-  )
-}
-
 // --------------------------------------------------------------- processes --
 
 interface RunResult {
@@ -586,10 +594,10 @@ export async function fetchReply(target: string, opts: { pick?: number; host?: A
   if (earlier) {
     await rm(webRoot, { recursive: true, force: true })
     const blocks = await listBlocks(earlier.doc, text)
-    return { target, vessel: earlier.vessel, doc: earlier.doc, text, blocks, source: earlier.source, log, reopened: true }
+    return { id: earlier.doc, target, vessel: earlier.vessel, doc: earlier.doc, text, blocks, source: earlier.source, log, reopened: true }
   }
   const blocks = await listBlocks(doc, text)
-  return { target, vessel, doc, text, blocks, source, log }
+  return { id: doc, target, vessel, doc, text, blocks, source, log }
 }
 
 export async function listBlocks(doc: string, text?: string): Promise<ReplyBlock[]> {
@@ -608,14 +616,7 @@ export async function exportReview(doc: string): Promise<ReviewExport> {
 }
 
 /** One mark as the store holds it. Marks made before attribution, or in the terminal TUI, answer null for their author. */
-export interface MarkRecord {
-  id: string
-  author: string | null
-  author_name: string | null
-  text: string
-  quote: string
-  created_at: string | null
-}
+export type MarkRecord = StoredMark
 
 /** The marks on a document with their authors, oldest first, so a reader can see whose each one is. */
 export async function listMarks(doc: string, storeRoot?: string): Promise<MarkRecord[]> {
@@ -650,6 +651,7 @@ export async function mark(doc: string, input: MarkInput): Promise<MarkResult> {
   if (input.quote === undefined && kind !== "comment") {
     throw new TideError("looks_good and delete marks need a quote — a block mark is always a comment")
   }
+  if (input.quote !== undefined) assertQuoteAnchors(await readFile(doc, "utf8"), input.quote)
   const bin = await resolvePlannotatorBin()
   const storeRoot = resolveStoreRoot()
   const before = await findStoreFile(doc, storeRoot)

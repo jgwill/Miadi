@@ -118,6 +118,9 @@ importers:
       '@medicine-wheel/ui-components':
         specifier: ^0.15.5
         version: 0.15.5(react@19.2.8)
+      '@miadi/annotate-core':
+        specifier: workspace:*
+        version: link:packages/annotate-core
       '@miadi/attention-ui':
         specifier: workspace:*
         version: link:packages/attention-ui
@@ -1099,6 +1102,9 @@ importers:
 
   packages/tide:
     dependencies:
+      '@miadi/annotate-core':
+        specifier: workspace:^
+        version: link:../annotate-core
       '@miadi/tide-contract':
         specifier: 0.3.0
         version: 0.3.0

@@ -60,6 +60,7 @@
     "@medicine-wheel/storage-provider": "^0.15.5",
     "@medicine-wheel/transformation-tracker": "^0.15.5",
     "@medicine-wheel/ui-components": "^0.15.5",
+    "@miadi/annotate-core": "workspace:*",
     "@miadi/attention-ui": "workspace:*",
     "@miadi/episode-ui": "workspace:*",
     "@miadi/episode-vessel": "workspace:*",

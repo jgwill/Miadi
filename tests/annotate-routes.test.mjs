@@ -123,6 +123,17 @@ test("mark: a malformed author is the same as none", async () => {
   assert.match((await res.json()).error, /author required/)
 })
 
+test("mark: a quote may be core's selector; a malformed one → 400 before anything runs (jgwill/Miadi#683)", async () => {
+  const { block: _b, ...base } = OUTSIDE_ROOT
+  const bad = await markRoute.POST(outside("/api/tide/annotate/mark", { token: WRITER, body: { ...base, quote: { exact: "", prefix: "x" } } }))
+  assert.equal(bad.status, 400)
+  assert.match((await bad.json()).error, /quote must be exact words/)
+  // A well-formed selector passes validation and stops at the document check, as a string quote does.
+  const ok = await markRoute.POST(outside("/api/tide/annotate/mark", { token: WRITER, body: { ...base, quote: { exact: "words", prefix: "the ", suffix: " here" } } }))
+  assert.equal(ok.status, 400)
+  assert.match((await ok.json()).error, /^doc /)
+})
+
 // ─── deliver ────────────────────────────────────────────────────────────────
 
 test("deliver: no token from outside → 401; reader token → 401", async () => {

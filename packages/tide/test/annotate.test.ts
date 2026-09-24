@@ -14,6 +14,7 @@ import { join } from "node:path"
 
 import {
   ANNOTATE_TARGET_PATTERN,
+  assertQuoteAnchors,
   buildDeliverArgv,
   buildFetchArgv,
   buildMarkArgv,
@@ -218,4 +219,32 @@ test("resolveVesselRoot: env override → XDG_STATE_HOME → ~/.local/state, sam
 
 test("stripAnsi: the script's coloured ok/warn prefixes come out plain", () => {
   assert.equal(stripAnsi("\x1b[0;32m ok\x1b[0m target %56"), " ok target %56")
+})
+
+// --- core's selector (jgwill/Miadi#683, D3) -----------------------------------
+// plannotator-tui 0.6.0 marks the FIRST occurrence of a quote. A quote whose
+// context names a later occurrence is refused rather than marked on the wrong
+// sentence; the argv carries only the exact words.
+
+const REPEATED = "Mark the review.\n\nThen close the review circle."
+
+test("buildMarkArgv: a selector passes only its exact words to --annotate", () => {
+  assert.deepEqual(
+    buildMarkArgv("/p", "/v/reply.md", { quote: { exact: "the review", prefix: "Then close " }, text: "n", kind: "comment" }),
+    ["/p", "--annotate", "/v/reply.md", "the review", "n", "comment"],
+  )
+})
+
+test("assertQuoteAnchors: a phrase found once, or whose context names the first occurrence, passes", () => {
+  assert.doesNotThrow(() => assertQuoteAnchors(REPEATED, "circle"))
+  assert.doesNotThrow(() => assertQuoteAnchors(REPEATED, { exact: "the review", prefix: "Mark ", suffix: "." }))
+})
+
+test("assertQuoteAnchors: a later occurrence, an ambiguous phrase and missing words are refused with a way forward", () => {
+  assert.throws(
+    () => assertQuoteAnchors(REPEATED, { exact: "the review", prefix: "Then close " }),
+    /appear 2 times .* only the first can be marked for now; select a longer phrase/,
+  )
+  assert.throws(() => assertQuoteAnchors(REPEATED, "the review"), /appear 2 times in the reply; select a longer phrase/)
+  assert.throws(() => assertQuoteAnchors(REPEATED, "not there"), /not in the reply/)
 })
