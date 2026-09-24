@@ -7,7 +7,7 @@ disable-model-invocation: false
 compatibility: Python 3 standard library, HTTPS access to the Miadi Review service, and MIADI_REVIEW_TOKEN for live API calls.
 metadata:
   author: Miadi
-  version: "1.6.0"
+  version: "1.6.1"
   service: https://miadi-review-service.vercel.app
 ---
 
@@ -229,7 +229,11 @@ Published reviews are public. To read one review, fetch it directly instead of r
 /review/feed.xml            RSS feed of reviews
 ```
 
-Use the client for listing, searching, querying, creating, importing, versioning, deleting, and `download-all`.
+Public `/review/index`, `/review/list`, and `/review/feed.xml` also enumerate reviews; do not assume the catalog is private because management/API listing requires authentication. Use the client for authenticated API listing, searching, querying, creating, importing, versioning, deleting, and `download-all`.
+
+### Dialogue adapted from a published review
+
+Read `/review/<id>/json` for the source video, selected version, model, and structured claims; fetch `/raw?v=N` when exact Markdown matters. A requested Mia–Ava dialogue is a **new adaptation**, not the review service's output, a verbatim video transcript, or words spoken by the video's participants. Preserve the review URL and selected version as provenance, distinguish the review's timestamped claims from footage independently checked, and label any later dialogue or Chronicle script accordingly. The service generates and stores reviews; it does not generate, store, or authenticate dialogues.
 
 ### Amend a published review before an episode
 
