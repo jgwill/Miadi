@@ -121,6 +121,9 @@ importers:
       '@miadi/annotate-core':
         specifier: workspace:*
         version: link:packages/annotate-core
+      '@miadi/annotate-ui':
+        specifier: workspace:*
+        version: link:packages/annotate-ui
       '@miadi/attention-ui':
         specifier: workspace:*
         version: link:packages/attention-ui
