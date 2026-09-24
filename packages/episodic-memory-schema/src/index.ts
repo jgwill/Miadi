@@ -53,3 +53,24 @@ export type {
   AttentionStore,
   ParsedAttentionStore,
 } from "./attention.js"
+
+/**
+ * The chronicle REVIEW contract — a Miadi review held by an episode, in the
+ * shape Episode 345 set (jgwill/Miadi#630).
+ */
+export {
+  REVIEW_SERVICE_BASE_URL,
+  REVIEW_REFERENCE_PREFIX,
+  REVIEW_NODE_PREFIX,
+  REVIEW_NODE_KIND,
+  REVIEW_ENTRY_KEYS,
+  isReviewId,
+  reviewNodeId,
+  reviewReference,
+  reviewPageUrl,
+  reviewJsonUrl,
+  parseReviewRef,
+  toEpisodeReviewEntry,
+  readEpisodeReviews,
+} from "./episode-review.js"
+export type { ReviewRef, EpisodeReviewEntry, ObservedEpisodeReview } from "./episode-review.js"

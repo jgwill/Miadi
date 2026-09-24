@@ -158,6 +158,12 @@ modifies source material.
 
 ---
 
+## Reviews held by an episode
+
+`parseReviewRef`, `readEpisodeReviews`, `reviewNodeId` and `EpisodeReviewEntry` type a Miadi
+review inside `episode.yaml` (`reviews:`), in the shape Episode 345 set on the wheel
+(`review:<uuid>`). Pure: no fs, no fetch. jgwill/Miadi#682.
+
 ## Versioning
 
 - v0.2.0 (current) — compatibility-first observation adapters for composition manifests, parsed episode YAML, and descriptor-light directory snapshots
