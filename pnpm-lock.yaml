@@ -545,6 +545,31 @@ importers:
         specifier: ^5.4.0
         version: 5.9.3
 
+  packages/annotate-ui:
+    dependencies:
+      '@miadi/annotate-core':
+        specifier: workspace:^
+        version: link:../annotate-core
+    devDependencies:
+      '@types/react':
+        specifier: ^19
+        version: 19.2.17
+      '@types/react-dom':
+        specifier: ^19
+        version: 19.2.3(@types/react@19.2.17)
+      jsdom:
+        specifier: ^29.1.1
+        version: 29.1.1
+      react:
+        specifier: ^19
+        version: 19.3.0
+      react-dom:
+        specifier: ^19
+        version: 19.3.0(react@19.3.0)
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
   packages/attention-core:
     devDependencies:
       jsdom:
