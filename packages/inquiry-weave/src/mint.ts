@@ -58,7 +58,7 @@ import {
   type PublicReview,
   type ReviewProjection,
 } from "./review.js"
-import { readEpisodeReviews, reviewReference, type EpisodeReviewEntry } from "@miadi/episodic-memory-schema"
+import { readEpisodeReviews, reviewNodeId, reviewReference, type EpisodeReviewEntry } from "@miadi/episodic-memory-schema"
 import {
   closingIsProven,
   MW_RECEIPT_BASENAME,
@@ -838,6 +838,53 @@ export async function weaveEpisodeInquiry(
 /** The relation written when the caller names none: the episode discusses the review. */
 export const DEFAULT_REVIEW_RELATION = "discusses"
 
+/** What a review's ceremony answers when no opener was given. One string, so a dry run can promise it. */
+export const NO_OPENER_REASON = "no ceremony opener was given (the app opens one for a signed-in person)"
+
+/**
+ * What a mint dry run would attach from its review. The review was read from
+ * the service (a bad or missing review refuses the dry run); nothing was
+ * written. `review` on a dry run stays null because nothing is attached.
+ */
+export interface ReviewAttachPreview {
+  id: string
+  url: string
+  title: string
+  /** The version the episode would record: the pinned one (`?v=N`), else the latest. */
+  version: number
+  latest_version: number
+  /** The relation the live call would write; a new episode holds no earlier edge. */
+  relation: string
+  node_id: string
+  edge_id: string
+  /**
+   * What the live call would report for the ceremony. `opener-runs` means the
+   * caller gave an opener whose outcome depends on who it acts for; the Miadi
+   * route replaces it with `opens` or `owed` because it knows the person.
+   */
+  ceremony: { expect: "opens" | "opener-runs" | "owed"; reason: string }
+}
+
+export function previewReviewAttach(
+  episodeName: string,
+  review: PublicReview,
+  options: { relation?: string; hold?: boolean },
+): ReviewAttachPreview {
+  return {
+    id: review.id,
+    url: review.url,
+    title: review.title,
+    version: review.version,
+    latest_version: review.latest_version,
+    relation: options.relation ?? DEFAULT_REVIEW_RELATION,
+    node_id: reviewNodeId(review.id),
+    edge_id: `${episodeNodeId(episodeName)}:${reviewNodeId(review.id)}`,
+    ceremony: options.hold
+      ? { expect: "opener-runs", reason: "the caller's opener runs after the episode is registered and the review is on the wheel" }
+      : { expect: "owed", reason: NO_OPENER_REASON },
+  }
+}
+
 /** What the app's hook answers about the ceremony that discusses the review. */
 export type ReviewHold =
   | { state: "opened" | "already-open"; ceremony: string; circle?: string; note?: { relative_path: string; written: boolean; reason?: string }; manifestError?: string }
@@ -967,7 +1014,7 @@ async function attachReview(
     // The ceremony names the review node as its subject; the wheel refuses a subject it does not hold.
     ceremony = { state: "owed", reason: `the review node is not on the wheel yet (${wheel.node.error ?? "pending"}); repeat the call to open the ceremony` }
   } else if (!input.hold) {
-    ceremony = { state: "owed", reason: "no ceremony opener was given (the app opens one for a signed-in person)" }
+    ceremony = { state: "owed", reason: NO_OPENER_REASON }
   } else {
     try {
       ceremony = await input.hold({ identity, review, entry: first.entry })
@@ -1202,8 +1249,10 @@ export interface MintEpisodeResult {
   files: string[]
   lineage: LineageEdgeReport[]
   inquiry: WeaveInquiryReport | null
-  /** Present when the episode was born from a review. */
+  /** Present when the episode was born from a review. Always null on a dry run: nothing is attached. */
   review: ReviewReport | null
+  /** Dry run with a review only: the review that was read and what the live call would attach. */
+  wouldAttachReview?: ReviewAttachPreview
   /** The fields the review supplied because the caller left them empty. */
   fromReview: string[]
   registration: RegistrationOutcome
@@ -1353,6 +1402,9 @@ export async function mintEpisode(context: EpisodeDoorContext, input: MintEpisod
         lineage,
         inquiry: null,
         review: null,
+        ...(review
+          ? { wouldAttachReview: previewReviewAttach(name, review, { relation: parseRelation(input.reviewRelation), hold: input.hold !== undefined }) }
+          : {}),
         fromReview,
         registration: {
           state: register ? "would-register" : "skipped",

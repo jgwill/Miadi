@@ -262,3 +262,24 @@ test("POST /api/chronicle/episodes {review} mints an episode born from the revie
   assert.equal(body.review.ceremony.state, "owed")
   assert.equal(body.ok, true)
 })
+
+test("POST /api/chronicle/episodes {review, dryRun}: review stays null, wouldAttachReview says what the live call would do (#682)", async () => {
+  const asWriter = await collection.POST(req("/api/chronicle/episodes", { method: "POST", body: { review: `${service.url}/review/${REVIEW}?v=2`, number: 360, reviewRelation: "informs", dryRun: true } }))
+  assert.equal(asWriter.status, 200)
+  const body = await asWriter.json()
+  assert.equal(body.ok, false)
+  assert.equal(body.review, null)
+  assert.equal(body.wouldAttachReview.version, 2)
+  assert.equal(body.wouldAttachReview.latest_version, 3)
+  assert.equal(body.wouldAttachReview.relation, "informs")
+  assert.equal(body.wouldAttachReview.node_id, `review:${REVIEW}`)
+  // The shared writer token is no person: the circle would be owed, and the reason says how to open it.
+  assert.equal(body.wouldAttachReview.ceremony.expect, "owed")
+  assert.match(body.wouldAttachReview.ceremony.reason, /opened by a person/)
+
+  const declined = await collection.POST(req("/api/chronicle/episodes", { method: "POST", body: { review: REVIEW, number: 361, ceremony: false, dryRun: true } }))
+  const quiet = await declined.json()
+  assert.equal(quiet.wouldAttachReview.ceremony.expect, "owed")
+  assert.match(quiet.wouldAttachReview.ceremony.reason, /no ceremony opener was given/)
+  assert.equal(git(repos.gitRoot, "status", "--porcelain", "--", "miadi-chronicle"), "")
+})

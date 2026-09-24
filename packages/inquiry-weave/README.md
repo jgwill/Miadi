@@ -220,6 +220,9 @@ the review's public JSON from `MIADI_REVIEW_BASE_URL` (default
 A `hold` hook given by the app opens the talking circle about the review before landing, so its
 note lands in the same commit. `mintEpisode({ review })` births an episode from a review.
 `listEpisodeReviews` reads both `reviews:` and `references: miadi-review:<uuid>`. jgwill/Miadi#682.
+A mint dry run with a review reads it (a bad or missing review refuses), answers `review: null`
+because nothing is attached, and adds `wouldAttachReview`: the version it would pin, the relation,
+the node and edge ids, and what the live call would report for the ceremony.
 
 ## Development
 

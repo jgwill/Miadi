@@ -1,6 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { parse } from "yaml"
 import {
@@ -8,6 +9,7 @@ import {
   EpisodeServiceError,
   listEpisodeReviews,
   mintEpisode,
+  NO_OPENER_REASON,
 } from "../dist/index.js"
 import { git, makeChronicleRepos, makeReviewService, makeWheel } from "./door-fixtures.mjs"
 
@@ -202,5 +204,56 @@ test("listing reads both declarations and says when a review moved past the vers
       [ID, "reviews", 2, 3, true],
       [OTHER, "references", undefined, 7, false],
     ],
+  )
+})
+
+test("a mint dry run reads the review and previews what it would attach, writing nothing (jgwill/Miadi#682)", async (t) => {
+  const { repos, wheel, service, ctx } = await setup(t)
+  let opened = false
+  const dry = await mintEpisode(ctx, {
+    title: "Explicit title",
+    goal: "g",
+    references: REFS,
+    number: 547,
+    review: `${service.url}/review/${OTHER}?v=3`,
+    reviewRelation: "informs",
+    dryRun: true,
+    hold: async () => {
+      opened = true
+      return { state: "opened", ceremony: "never" }
+    },
+  })
+  assert.equal(dry.dryRun, true)
+  assert.equal(dry.ok, false, "a dry run proves nothing")
+  assert.equal(dry.review, null, "nothing is attached on a dry run")
+  assert.deepEqual(dry.fromReview, [], "the caller named title, goal and references")
+  assert.deepEqual(dry.wouldAttachReview, {
+    id: OTHER,
+    url: `${service.url}/review/${OTHER}`,
+    title: "Loop to Graph",
+    version: 3,
+    latest_version: 7,
+    relation: "informs",
+    node_id: `review:${OTHER}`,
+    edge_id: `chronicle:${dry.identity.name}:review:${OTHER}`,
+    ceremony: { expect: "opener-runs", reason: "the caller's opener runs after the episode is registered and the review is on the wheel" },
+  })
+  assert.equal(opened, false, "the opener never runs on a dry run")
+  assert.equal(existsSync(dry.identity.dir), false)
+  assert.equal(git(repos.gitRoot, "status", "--porcelain", "--", "miadi-chronicle"), "")
+  assert.deepEqual(wheel.requests.filter((r) => r.method !== "GET"), [])
+  assert.ok(service.requests.every((r) => r.method === "GET"))
+
+  const noOpener = await mintEpisode(ctx, { title: "t", goal: "g", references: REFS, number: 548, review: OTHER, dryRun: true })
+  assert.deepEqual(noOpener.wouldAttachReview.ceremony, { expect: "owed", reason: NO_OPENER_REASON })
+  assert.equal(noOpener.wouldAttachReview.relation, "discusses")
+  assert.equal(noOpener.wouldAttachReview.version, 7, "no pin: the latest version")
+
+  const plain = await mintEpisode(ctx, { title: "t", goal: "g", references: REFS, number: 549, dryRun: true })
+  assert.equal("wouldAttachReview" in plain, false)
+
+  await assert.rejects(
+    () => mintEpisode(ctx, { title: "t", goal: "g", references: REFS, number: 550, review: "0b9c5e2a-1111-4222-8333-444455556666", dryRun: true }),
+    (error) => error instanceof EpisodeServiceError && error.code === "review_not_found",
   )
 })
