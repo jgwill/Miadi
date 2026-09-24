@@ -7,7 +7,7 @@ disable-model-invocation: false
 compatibility: Python 3 standard library, HTTPS access to the Miadi Review service, and MIADI_REVIEW_TOKEN for live API calls.
 metadata:
   author: Miadi
-  version: "1.5.0"
+  version: "1.6.0"
   service: https://miadi-review-service.vercel.app
 ---
 
@@ -231,6 +231,10 @@ Published reviews are public. To read one review, fetch it directly instead of r
 
 Use the client for listing, searching, querying, creating, importing, versioning, deleting, and `download-all`.
 
+### Amend a published review before an episode
+
+Read the selected public `/json` and `/raw` version first. Stage a minimal local Markdown diff against that version (for example, a one- or two-sentence `## Intent` naming a direction without claiming Miadi already has an evaluation system); preserve the rest of the review. `import-markdown --dry-run` checks the source URL and payload without publishing. Obtain approval of the exact amendment before importing once, then read back the new public version and its text. `add-version` regenerates with AI; it is not the tool for a surgical edit. If the review is still being shaped, defer episode creation even when an episode was requested; one or more review revisions may be needed before the version is ready to carry.
+
 ## A review inside the chronicle
 
 A review is also a reusable record in the Miadi chronicle, not only a page on this service. Since jgwill/Miadi#682 (2026-09-24) it has these names, and this skill's client writes none of them:
@@ -242,7 +246,7 @@ A review is also a reusable record in the Miadi chronicle, not only a page on th
 | `chronicle:<episode>` → `review:<uuid>` | one edge per episode; its relationship type says what that episode uses the review for |
 | `talking_circle` with `subject_id: review:<uuid>` | a ceremony held about the review, in a circle of people |
 
-**Put a review into an episode, or begin an episode from one.** That write belongs to Miadi's episode door, owned by the `chronicle-episode` skill, section S16: `POST /api/chronicle/episodes/<ref>/reviews {review, relation?}` or `POST /api/chronicle/episodes {review}`. The door records the review, relates it on the wheel, and opens a talking circle about it when a person is named. After you create or import a review for a user who named an episode, hand the new review's URL to that door as a second act and report both results. Never create the node or the edge by hand; Episodes 339 to 345 did, and the door now keeps those edges as they are.
+**Put an approved review version into an episode, or begin an episode from one.** That write belongs to Miadi's episode door, owned by the `chronicle-episode` skill: `POST /api/chronicle/episodes/<ref>/reviews {review, relation?}` or `POST /api/chronicle/episodes {review}`. After the review version is approved, published, and read back, hand its URL with `?v=N` to the episode door as a separate act and report both results. The door records the review and relates it on the wheel; a talking circle opens only when a person is authorized to hold it. A writer token alone may leave the ceremony `owed`—do not report it as opened without a read-back. Never create the node or the edge by hand; Episodes 339 to 345 did, and the door now keeps those edges as they are.
 
 **Find where a review is used** (read-only, no token; the wheel is `$MIADI_CHRONICLE_MW_URL`):
 
