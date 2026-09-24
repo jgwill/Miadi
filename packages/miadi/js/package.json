@@ -1,6 +1,6 @@
 {
   "name": "miadi",
-  "version": "3.1.4",
+  "version": "3.1.5",
   "description": "A software factory for producing relational movies",
   "main": "index.js",
   "files": [],
@@ -45,7 +45,7 @@
     "@miadi/plan-insight": "^0.3.4",
     "@miadi/rispecs-builder": "^0.1.0",
     "@miadi/termux-motion": "^0.2.1",
-    "@miadi/tide": "^0.4.0",
+    "@miadi/tide": "^0.5.0",
     "@miadi/tide-contract": "^0.3.0",
     "@miadi/transcription": "^0.3.1",
     "@miadi/voice": "^0.3.1",
