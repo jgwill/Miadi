@@ -17,7 +17,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { api, CIRCLE_TYPES, type CircleView, type Invitation, type Person } from "@/lib/community/client";
+import { DeliveryChoice, MintedInvitation } from "@/components/community/invitation-delivery";
+import { api, CIRCLE_TYPES, type CircleView, type Minted, type Person } from "@/lib/community/client";
 
 type Changed = () => void | Promise<void>;
 const circlePath = (id: string) => `/api/circles/${encodeURIComponent(id)}`;
@@ -128,12 +129,16 @@ export function CircleMembers({ view, meId, people, onChanged, idPrefix = "c" }:
   );
 }
 
-/** The open codes (facilitator view) with revoke, and a mint form with role, uses, expiry and who it is for. */
+/**
+ * The open codes (facilitator view) with revoke, and a mint form with role,
+ * uses, expiry, who it is for, and how it reaches them: by email (default) or
+ * a QR code scanned on this screen. A code lives 96 hours unless told otherwise.
+ */
 export function CircleInvitations({ view, onChanged, idPrefix = "c" }: { view: CircleView; onChanged: Changed; idPrefix?: string }) {
   const { circle, can, invitations } = view;
   const open = Array.isArray(invitations) ? invitations : null;
-  const [minted, setMinted] = useState<Invitation | null>(null);
-  const [form, setForm] = useState({ role: "member", max_uses: "1", days: "", intended_for: "" });
+  const [minted, setMinted] = useState<{ minted: Minted; qr: boolean } | null>(null);
+  const [form, setForm] = useState({ role: "member", max_uses: "1", hours: "96", intended_for: "", email: "", delivery: "email" });
   const [busy, setBusy] = useState(false);
 
   async function mint(e: React.FormEvent) {
@@ -141,37 +146,33 @@ export function CircleInvitations({ view, onChanged, idPrefix = "c" }: { view: C
     setBusy(true);
     const json: Record<string, unknown> = { role: form.role };
     if (form.max_uses && Number(form.max_uses) > 0) json.max_uses = Number(form.max_uses);
-    if (form.days && Number(form.days) > 0) json.expires_at = new Date(Date.now() + Number(form.days) * 86400000).toISOString();
+    if (form.hours && Number(form.hours) > 0) json.expires_at = new Date(Date.now() + Number(form.hours) * 3600000).toISOString();
     if (form.intended_for.trim()) json.intended_for = form.intended_for.trim();
-    const r = await api<{ invitation: Invitation }>(`${circlePath(circle.id)}/invite`, { method: "POST", json });
+    if (form.delivery === "email") json.send_to = form.email.trim();
+    const r = await api<Minted>(`${circlePath(circle.id)}/invite`, { method: "POST", json });
     setBusy(false);
     if (!r.ok) return toast.error(r.data.error ?? "Could not mint");
-    setMinted(r.data.invitation);
-    setForm({ ...form, intended_for: "" });
+    setMinted({ minted: r.data, qr: form.delivery === "qr" });
+    setForm({ ...form, intended_for: "", email: "" });
     await onChanged();
   }
   async function revoke(code: string) {
     const r = await api(`${circlePath(circle.id)}/invite?code=${encodeURIComponent(code)}`, { method: "DELETE" });
     if (!r.ok) return toast.error(r.data.error ?? "Could not revoke");
     toast.success(`${code} revoked`);
-    if (minted?.code === code) setMinted(null);
+    if (minted?.minted.invitation.code === code) setMinted(null);
     await onChanged();
   }
   const copy = (code: string) => navigator.clipboard?.writeText(code).then(() => toast.success("Copied"), () => undefined);
 
   return (
     <div className="space-y-3">
-      {minted && (
-        <p className="flex flex-wrap items-center gap-2 rounded-md border border-amber-400/70 bg-amber-50 p-3 text-sm dark:bg-amber-950/30">
-          <span>New code{minted.max_uses > 1 ? `, ${minted.max_uses} uses` : ", one use"}:</span> <code className="font-mono text-base tracking-widest">{minted.code}</code>
-          <Button size="sm" variant="secondary" onClick={() => copy(minted.code)}><Copy className="mr-1 h-3.5 w-3.5" aria-hidden="true" />Copy</Button>
-        </p>
-      )}
+      {minted && <MintedInvitation minted={minted.minted} showQr={minted.qr} />}
       {open ? (
         <ul className="divide-y text-sm">
           {open.map((i) => (
             <li key={i.code} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span><code className="font-mono tracking-wider">{i.code}</code> <Badge variant="secondary">{i.role}</Badge>{i.intended_for && <span className="text-xs text-muted-foreground"> for {i.intended_for}</span>}{i.expires_at && <span className="text-xs text-muted-foreground"> · until {new Date(i.expires_at).toLocaleDateString()}</span>}</span>
+              <span><code className="font-mono tracking-wider">{i.code}</code> <Badge variant="secondary">{i.role}</Badge>{(i.intended_for || i.intended_email) && <span className="text-xs text-muted-foreground"> for {[i.intended_for, i.intended_email].filter(Boolean).join(" · ")}</span>}{i.expires_at && <span className="text-xs text-muted-foreground"> · until {new Date(i.expires_at).toLocaleDateString()}</span>}</span>
               <span className="flex items-center gap-1 text-xs text-muted-foreground">{i.accepted_by.length}/{i.max_uses} used<Button variant="ghost" size="sm" onClick={() => copy(i.code)} aria-label={`Copy ${i.code}`}><Copy className="h-3.5 w-3.5" /></Button>{can.manage && <Button variant="ghost" size="sm" onClick={() => revoke(i.code)}>Revoke</Button>}</span>
             </li>
           ))}
@@ -181,14 +182,18 @@ export function CircleInvitations({ view, onChanged, idPrefix = "c" }: { view: C
         <p className="text-sm text-muted-foreground">{(invitations as { open: number }).open} open invitation{(invitations as { open: number }).open === 1 ? "" : "s"}.</p>
       )}
       {can.invite && (
-        <form onSubmit={mint} className="flex flex-wrap items-end gap-2">
-          <div className="space-y-1.5"><Label htmlFor={`${idPrefix}-inv-role`}>Seat as</Label>
-            <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v })}><SelectTrigger id={`${idPrefix}-inv-role`} className="w-36"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="member">Member</SelectItem>{can.manage && <SelectItem value="facilitator">Facilitator</SelectItem>}</SelectContent></Select>
+        <form onSubmit={mint} className="space-y-3">
+          <DeliveryChoice value={form.delivery} onChange={(v) => setForm({ ...form, delivery: v })} idPrefix={idPrefix} />
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="space-y-1.5"><Label htmlFor={`${idPrefix}-inv-role`}>Seat as</Label>
+              <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v })}><SelectTrigger id={`${idPrefix}-inv-role`} className="w-36"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="member">Member</SelectItem>{can.manage && <SelectItem value="facilitator">Facilitator</SelectItem>}</SelectContent></Select>
+            </div>
+            <div className="space-y-1.5"><Label htmlFor={`${idPrefix}-inv-uses`}>Uses</Label><Input id={`${idPrefix}-inv-uses`} type="number" min={1} className="w-20" value={form.max_uses} onChange={(e) => setForm({ ...form, max_uses: e.target.value })} /></div>
+            <div className="space-y-1.5"><Label htmlFor={`${idPrefix}-inv-hours`}>Expires in hours</Label><Input id={`${idPrefix}-inv-hours`} type="number" min={1} className="w-28" value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} placeholder="96" /></div>
+            <div className="space-y-1.5"><Label htmlFor={`${idPrefix}-inv-for`}>Name (optional)</Label><Input id={`${idPrefix}-inv-for`} value={form.intended_for} onChange={(e) => setForm({ ...form, intended_for: e.target.value })} className="w-44" /></div>
+            {form.delivery === "email" && <div className="space-y-1.5"><Label htmlFor={`${idPrefix}-inv-email`}>Email</Label><Input id={`${idPrefix}-inv-email`} type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-56" /></div>}
+            <Button type="submit" variant="secondary" disabled={busy}>{busy ? "Minting…" : form.delivery === "email" ? "Mint and send" : "Mint and show"}</Button>
           </div>
-          <div className="space-y-1.5"><Label htmlFor={`${idPrefix}-inv-uses`}>Uses</Label><Input id={`${idPrefix}-inv-uses`} type="number" min={1} className="w-20" value={form.max_uses} onChange={(e) => setForm({ ...form, max_uses: e.target.value })} /></div>
-          <div className="space-y-1.5"><Label htmlFor={`${idPrefix}-inv-days`}>Expires in days</Label><Input id={`${idPrefix}-inv-days`} type="number" min={1} className="w-28" value={form.days} onChange={(e) => setForm({ ...form, days: e.target.value })} placeholder="never" /></div>
-          <div className="space-y-1.5"><Label htmlFor={`${idPrefix}-inv-for`}>For (optional)</Label><Input id={`${idPrefix}-inv-for`} value={form.intended_for} onChange={(e) => setForm({ ...form, intended_for: e.target.value })} placeholder="a name or email" className="w-48" /></div>
-          <Button type="submit" variant="secondary" disabled={busy}>{busy ? "Minting…" : "Mint a code"}</Button>
         </form>
       )}
     </div>

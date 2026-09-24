@@ -17,7 +17,8 @@ import { AuditTable } from "@/components/admin/audit-table";
 import { ConfigPanel } from "@/components/admin/config-panel";
 import { AdminAnalytics } from "@/components/admin/analytics";
 import { PersonDetail } from "@/components/admin/person-detail";
-import { api, can, ROLE_GLYPH, ROLE_LABELS, ROLES, type Me, type Person, type Role, type Stats } from "@/lib/community/client";
+import { DeliveryChoice, MintedInvitation } from "@/components/community/invitation-delivery";
+import { api, can, ROLE_GLYPH, ROLE_LABELS, ROLES, type Circle, type Me, type Minted, type Person, type Role, type Stats } from "@/lib/community/client";
 
 function StatTile({ label, value, sub, icon: Icon }: { label: string; value: number; sub: string; icon: typeof Users }) {
   return (
@@ -40,7 +41,15 @@ export default function AdminPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [broughtIn, setBroughtIn] = useState<{ name: string; token: string } | null>(null);
   const [broughtInOpen, setBroughtInOpen] = useState(false);
-  const [newPerson, setNewPerson] = useState({ name: "", role: "participant", email: "" });
+  const [newPerson, setNewPerson] = useState({ name: "", role: "participant", email: "", circle_id: "", mode: "email" });
+  const [circles, setCircles] = useState<Circle[]>([]);
+  const [invited, setInvited] = useState<{ minted: Minted; qr: boolean } | null>(null);
+  const [bringing, setBringing] = useState(false);
+
+  const loadCircles = useCallback(async () => {
+    const r = await api<{ circles: Circle[] }>("/api/circles?all=1");
+    if (r.ok) setCircles(r.data.circles.filter((c) => c.active));
+  }, []);
 
   const loadStats = useCallback(async () => {
     const r = await api<Stats>("/api/identity/stats");
@@ -53,22 +62,40 @@ export default function AdminPage() {
     if (!m.ok) { setStatus("error"); setError(m.data.error ?? `HTTP ${m.status}`); return; }
     if (!can(m.data, "manage_people")) return setStatus("forbidden");
     setMe(m.data);
-    await loadStats();
+    await Promise.all([loadStats(), loadCircles()]);
     setStatus("ready");
-  }, [loadStats]);
+  }, [loadStats, loadCircles]);
 
   useEffect(() => { void load(); }, [load]);
 
-  const changed = useCallback(() => { setRefreshKey((k) => k + 1); void loadStats(); }, [loadStats]);
+  const changed = useCallback(() => { setRefreshKey((k) => k + 1); void loadStats(); void loadCircles(); }, [loadStats, loadCircles]);
 
   const openPerson = (p: Person) => setSelectedId(p.id);
+  /**
+   * Bring a person in: by default an invitation code for a circle, sent to
+   * their address or shown as a QR to scan; they register themselves and keep
+   * their own token. "Create now" makes the person directly and shows the
+   * admin a first token to hand over.
+   */
   async function bringIn(e: React.FormEvent) {
     e.preventDefault();
-    const r = await api<{ person: Person; token: string }>("/api/identity/people", { method: "POST", json: { name: newPerson.name, role: newPerson.role, ...(newPerson.email ? { email: newPerson.email } : {}) } });
-    if (!r.ok) return toast.error(r.data.error ?? "Could not create");
-    setBroughtIn({ name: r.data.person.name, token: r.data.token });
-    setBroughtInOpen(true);
-    setNewPerson({ name: "", role: "participant", email: "" });
+    setBringing(true);
+    const reset = { ...newPerson, name: "", email: "" };
+    if (newPerson.mode === "token") {
+      const r = await api<{ person: Person; token: string }>("/api/identity/people", { method: "POST", json: { name: newPerson.name, role: newPerson.role, ...(newPerson.email ? { email: newPerson.email } : {}) } });
+      setBringing(false);
+      if (!r.ok) return toast.error(r.data.error ?? "Could not create");
+      setBroughtIn({ name: r.data.person.name, token: r.data.token });
+      setBroughtInOpen(true);
+      setNewPerson(reset);
+      return changed();
+    }
+    if (!newPerson.circle_id) { setBringing(false); return toast.error("Choose the circle the code opens"); }
+    const r = await api<Minted>(`/api/circles/${encodeURIComponent(newPerson.circle_id)}/invite`, { method: "POST", json: { intended_for: newPerson.name, ...(newPerson.mode === "email" ? { send_to: newPerson.email } : {}) } });
+    setBringing(false);
+    if (!r.ok) return toast.error(r.data.error ?? "Could not invite");
+    setInvited({ minted: r.data, qr: newPerson.mode === "qr" });
+    setNewPerson(reset);
     changed();
   }
 
@@ -132,16 +159,24 @@ export default function AdminPage() {
             <div className="min-w-0"><UsersTable meId={me!.person.id} onPick={openPerson} refreshKey={refreshKey} /></div>
             <div className="space-y-4">
               <Card>
-                <CardHeader className="pb-2"><CardTitle className="text-base">Bring a person in</CardTitle><CardDescription>They get a first token, shown once.</CardDescription></CardHeader>
-                <CardContent>
+                <CardHeader className="pb-2"><CardTitle className="text-base">Bring a person in</CardTitle><CardDescription>{newPerson.mode === "token" ? "They get a first token, shown once." : "They get an invitation code for a circle, open 96 hours, and register themselves."}</CardDescription></CardHeader>
+                <CardContent className="space-y-3">
                   <form onSubmit={bringIn} className="space-y-3">
+                    <DeliveryChoice value={newPerson.mode} onChange={(v) => setNewPerson({ ...newPerson, mode: v })} idPrefix="adm" extra={[{ value: "token", label: "Create them now with a token" }]} />
                     <div className="space-y-1.5"><Label htmlFor="adm-name">Name</Label><Input id="adm-name" required value={newPerson.name} onChange={(e) => setNewPerson({ ...newPerson, name: e.target.value })} /></div>
-                    <div className="space-y-1.5"><Label htmlFor="adm-role">Role</Label>
-                      <Select value={newPerson.role} onValueChange={(v) => setNewPerson({ ...newPerson, role: v })}><SelectTrigger id="adm-role"><SelectValue /></SelectTrigger><SelectContent>{ROLES.map((r) => <SelectItem key={r} value={r}>{ROLE_GLYPH[r]} {ROLE_LABELS[r]}</SelectItem>)}</SelectContent></Select>
-                    </div>
-                    <div className="space-y-1.5"><Label htmlFor="adm-email">Email (optional)</Label><Input id="adm-email" type="email" value={newPerson.email} onChange={(e) => setNewPerson({ ...newPerson, email: e.target.value })} /></div>
-                    <Button type="submit" className="w-full">Bring in</Button>
+                    {newPerson.mode !== "qr" && <div className="space-y-1.5"><Label htmlFor="adm-email">{newPerson.mode === "email" ? "Email" : "Email (optional)"}</Label><Input id="adm-email" type="email" required={newPerson.mode === "email"} value={newPerson.email} onChange={(e) => setNewPerson({ ...newPerson, email: e.target.value })} /></div>}
+                    {newPerson.mode === "token" ? (
+                      <div className="space-y-1.5"><Label htmlFor="adm-role">Role</Label>
+                        <Select value={newPerson.role} onValueChange={(v) => setNewPerson({ ...newPerson, role: v })}><SelectTrigger id="adm-role"><SelectValue /></SelectTrigger><SelectContent>{ROLES.map((r) => <SelectItem key={r} value={r}>{ROLE_GLYPH[r]} {ROLE_LABELS[r]}</SelectItem>)}</SelectContent></Select>
+                      </div>
+                    ) : (
+                      <div className="space-y-1.5"><Label htmlFor="adm-circle">Circle the code opens</Label>
+                        <Select value={newPerson.circle_id} onValueChange={(v) => setNewPerson({ ...newPerson, circle_id: v })}><SelectTrigger id="adm-circle"><SelectValue placeholder={circles.length ? "Choose a circle" : "No active circle"} /></SelectTrigger><SelectContent>{circles.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select>
+                      </div>
+                    )}
+                    <Button type="submit" className="w-full" disabled={bringing}>{bringing ? "Working…" : newPerson.mode === "email" ? "Send the invitation" : newPerson.mode === "qr" ? "Show the QR code" : "Bring in"}</Button>
                   </form>
+                  {invited && <MintedInvitation minted={invited.minted} showQr={invited.qr} />}
                 </CardContent>
               </Card>
               <PersonDetail personId={selectedId} meId={me!.person.id} refreshKey={refreshKey} onChanged={changed} onClosed={() => setSelectedId(null)} />

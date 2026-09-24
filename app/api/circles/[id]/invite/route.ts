@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { circleFromNode, membersOf } from "@medicine-wheel/community-identity";
 import { audit, invitations, may, requireIdentity, wheelFailure } from "@/lib/identity";
+import { sendInvitationMail } from "@/lib/invitation-mail";
+import { isEmailAddress, publicUrl, type MailResult } from "@/lib/mail";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -25,19 +27,26 @@ async function inviter(request: Request, id: string) {
   return { gate, circle, facilitator };
 }
 
-/** Mint an invitation code for this circle. */
+/**
+ * Mint an invitation code for this circle. With `send_to`, the code and the
+ * link that fills it in go to that address; the answer says whether the mail
+ * left, and a failed mail never unmakes the code. Without `expires_at` the
+ * package's default lifetime applies (96 hours). `link` is what a QR carries.
+ */
 export async function POST(request: Request, context: RouteContext) {
   const { id } = await context.params;
-  let body: { role?: unknown; intended_for?: unknown; max_uses?: unknown; expires_at?: unknown } = {};
+  let body: { role?: unknown; intended_for?: unknown; send_to?: unknown; max_uses?: unknown; expires_at?: unknown } = {};
   try {
     body = (await request.json()) ?? {};
   } catch {
     /* no body is fine */
   }
+  const sendTo = typeof body.send_to === "string" && body.send_to.trim() ? body.send_to.trim() : undefined;
+  if (sendTo && !isEmailAddress(sendTo)) return NextResponse.json({ error: "send_to is not an address" }, { status: 400 });
   try {
     const s = await inviter(request, id);
     if ("response" in s) return s.response;
-    const { gate } = s;
+    const { gate, circle } = s;
     const me = gate.identity.person;
     // Only a facilitator or an admin seats a facilitator by code.
     const invitation = await invitations().create({
@@ -45,11 +54,15 @@ export async function POST(request: Request, context: RouteContext) {
       invited_by: me.id,
       role: body.role === "facilitator" && s.facilitator ? "facilitator" : "member",
       ...(typeof body.intended_for === "string" && body.intended_for.trim() ? { intended_for: body.intended_for.trim() } : {}),
+      ...(sendTo ? { intended_email: sendTo } : {}),
       ...(typeof body.max_uses === "number" && body.max_uses > 0 ? { max_uses: Math.floor(body.max_uses) } : {}),
       ...(typeof body.expires_at === "string" && !Number.isNaN(Date.parse(body.expires_at)) ? { expires_at: body.expires_at } : {}),
     });
-    await audit(gate.identity, "invitation.created", { type: "invitation", id: invitation.code }, { circle_id: id, role: invitation.role, intended_for: invitation.intended_for ?? null }, request);
-    return NextResponse.json({ invitation }, { status: 201, headers: { "cache-control": "no-store" } });
+    const link = publicUrl(request, `/register?code=${invitation.code}`);
+    let delivery: MailResult | null = null;
+    if (sendTo) delivery = await sendInvitationMail({ to: sendTo, invitation, link, circleName: circle.name, inviterName: me.name });
+    await audit(gate.identity, "invitation.created", { type: "invitation", id: invitation.code }, { circle_id: id, role: invitation.role, intended_for: invitation.intended_for ?? null, ...(delivery ? { emailed_to: delivery.to, sent: delivery.sent, ...(delivery.sent ? {} : { reason: delivery.reason }) } : {}) }, request);
+    return NextResponse.json({ invitation, link, delivery }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "circle invite");
   }

@@ -1,0 +1,67 @@
+# Outbound mail
+
+Miadi sends one kind of mail today: an invitation code, when someone mints it
+with "Send the code by email" (a circle's invitation form, or the admin's
+"Bring a person in"). Ref: jgwill/Miadi#318, jgwill/medicine-wheel#145.
+
+## How it works
+
+- `lib/mail.ts` sends over SMTP with nodemailer. The relay is one URL, so
+  switching provider changes configuration, not code.
+- `lib/invitation-mail.ts` writes the invitation: who invites, the circle, the
+  code, the link `MIADI_PUBLIC_URL/register?code=XXXX`, and when it closes.
+- `POST /api/circles/[id]/invite` with `send_to` mints the code, sends it, and
+  answers `delivery: { sent, to, reason? }`. A failed mail never unmakes the
+  code. The UI then shows the QR code and the link so the person still gets in.
+- The result is recorded on the `invitation.created` audit entry
+  (`emailed_to`, `sent`, `reason`).
+- A code lives 96 hours unless the minter sets another lifetime
+  (`DEFAULT_INVITATION_TTL_HOURS` in `@medicine-wheel/community-identity`).
+- Registration stays `invite_only` (`/srv/miadi/identity/config.json`), so
+  nobody registers without a code.
+
+## Configuration (`.env` at the repo root, gitignored)
+
+| key | value | state |
+|---|---|---|
+| `MIADI_PUBLIC_URL` | the address invitees can reach | set 2026-09-24 to `https://heartily-optimum-bobcat.ngrok-free.app` |
+| `MIADI_SMTP_URL` | the relay, with its credential | **not set**: no mail leaves, and the UI says so |
+| `MIADI_MAIL_FROM` | e.g. `Miadi <invitations@sanctuaireagentique.com>` | **not set** |
+
+`MIADI_SMTP_URL` forms:
+
+```
+Google Workspace  smtps://<user>%40<domain>:<app-password>@smtp.gmail.com:465
+Cloudflare        smtps://api_token:<token>@smtp.mx.cloudflare.net:465
+```
+
+After changing `.env`, restart: `scripts/ops/miadi-quick-restart.sh`.
+
+## Provider choice (open)
+
+| | Google Workspace SMTP | Cloudflare Email Service |
+|---|---|---|
+| cost | $0 on an existing Workspace user | Workers Paid, $5/month minimum, includes 3,000 emails/month, then $0.35 per 1,000 |
+| volume | 2,000 messages/day per user | 3,000/month, daily quota grows with reputation |
+| from | `@jgwill.com` now, `@sanctuaireagentique.com` once it is a Workspace alias domain (no extra cost) | `@sanctuaireagentique.com` (must be on Cloudflare DNS) |
+| needs | 2-Step Verification and an app password on the sending user | Workers Paid, the domain onboarded under Email Sending, a token with "Email Sending: Edit" |
+| status | stable | public beta since 2026-04-16 |
+
+The same $5 also moves Workers to the paid limits: Durable Objects, Workers
+Logpush, and Workers Logs at 20 million events/month with 7-day retention
+(free: 200,000/day, 3 days).
+
+## DNS state (measured 2026-09-23)
+
+- `sanctuaireagentique.com`: Cloudflare DNS, account `Mia@jgwill.com`. No MX,
+  SPF or DMARC. Email Routing unconfigured.
+- `jgwill.com`: DNS at directnic, mail on Google Workspace. SPF allows only
+  `transmail.net` (Zoho ZeptoMail). No Google DKIM key, no DMARC. Mail sent
+  as `@jgwill.com` through Gmail is likely to land in spam until those three
+  records exist.
+
+## Setup log
+
+Record each step taken here, with the date.
+
+- 2026-09-24: code shipped. `MIADI_PUBLIC_URL` set. No relay configured.

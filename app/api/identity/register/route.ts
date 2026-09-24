@@ -36,7 +36,9 @@ export async function POST(request: Request) {
     if (invitation && !circle) return NextResponse.json({ error: "The circle behind this code no longer exists" }, { status: 404 });
     if (invitation && circle && !circle.active) return NextResponse.json({ error: "That circle is inactive" }, { status: 409 });
 
-    const node = personNode({ name, role: config.default_role, api_access: config.default_api_access, ...(email ? { email } : {}) });
+    // An invitation sent to an address gives the newcomer that address unless they typed another.
+    const address = email ?? invitation?.intended_email;
+    const node = personNode({ name, role: config.default_role, api_access: config.default_api_access, ...(address ? { email: address } : {}) });
     const created = await wheel().nodes.create({ id: node.id, name: node.name, type: "human", metadata: node.metadata });
     const person = personFromNode(created) ?? personFromNode(node)!;
 
