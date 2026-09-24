@@ -26,7 +26,7 @@ with "Send the code by email" (a circle's invitation form, or the admin's
 |---|---|---|
 | `MIADI_PUBLIC_URL` | the address invitees can reach | set 2026-09-24 to `https://heartily-optimum-bobcat.ngrok-free.app` |
 | `MIADI_SMTP_URL` | the relay, with its credential | **not set**: no mail leaves, and the UI says so |
-| `MIADI_MAIL_FROM` | e.g. `Miadi <invitations@sanctuaireagentique.com>` | **not set** |
+| `MIADI_MAIL_FROM` | `Miadi <miadi@sanctuaireagentique.com>` | **not set** |
 
 `MIADI_SMTP_URL` forms:
 
@@ -79,3 +79,7 @@ Record each step taken here, with the date.
   record `2104bd02f41b51308db869b41ff59822`); exact match on
   `hazel.ns.cloudflare.com`, 1.1.1.1 and 8.8.8.8. Next: "Start authentication"
   in Workspace, then an app password and `MIADI_SMTP_URL` / `MIADI_MAIL_FROM`.
+- 2026-09-24: one sender for every kind of platform mail, not one per purpose:
+  `miadi@sanctuaireagentique.com`, display name `Miadi`, a reply-able mailbox.
+  Workspace user `miadi@jgwill.com` created for it (it takes a Workspace
+  license); the sanctuaireagentique address is its alias.
