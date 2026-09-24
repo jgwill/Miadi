@@ -1,0 +1,251 @@
+/**
+ * The annotator's behaviour as plain functions: one state, one reducer, and the
+ * questions every host asks of it. The DOM mount, the React host and any test
+ * drive the same transitions, so they cannot disagree about when a mark may be
+ * made or what a mark request carries.
+ */
+
+import type {
+  AnnotatorAction,
+  AnnotatorLabels,
+  AnnotatorState,
+  AnnotatorTheme,
+  MarkAuthor,
+  MarkRequest,
+} from "./types.js";
+
+/** How long a selection the phone just cleared can still be used, in milliseconds. */
+export const DEFAULT_GRACE_MS = 1500;
+
+export const EMPTY_AUTHOR: MarkAuthor = { id: "", name: "" };
+
+/** The cockpit's own look: dark, monospace, gold. Every text colour reads at 4.5:1 or better. */
+export const DEFAULT_THEME: AnnotatorTheme = {
+  surface: "#0e0e0e",
+  panel: "#0a0a0a",
+  selected: "#161308",
+  border: "#2a2a2a",
+  text: "#d0d0d0",
+  textStrong: "#f0f0f0",
+  muted: "#8a8a8a",
+  accent: "#d4a843",
+  onAccent: "#1c1c1c",
+  danger: "#f87171",
+  dangerSurface: "#2a1a1a",
+  success: "#9fd8ad",
+  successSurface: "#101d13",
+  mono: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
+};
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+export const DEFAULT_LABELS: AnnotatorLabels = {
+  title: "Annotate",
+  load: "load document",
+  reload: "↺ load again",
+  loading: "loading…",
+  blocks: (n) => plural(n, "block"),
+  pick: "select a block, or select words then",
+  block: (i) => `block #${i}`,
+  line: (n) => `line ${n}`,
+  quote: "quote:",
+  useSelection: "use selected words",
+  clearQuote: "clear quote",
+  selectionMissing: "select words inside the document above first, then tap “use selected words”",
+  signedAs: "marks are signed as",
+  by: "by",
+  authorIdPlaceholder: "id",
+  authorNamePlaceholder: "name",
+  authorNeeded: "needed to sign your marks",
+  notePlaceholder: "Your note on this block…  (⌘/Ctrl + Enter to mark)",
+  kinds: { comment: "comment", looks_good: "looks good", delete: "delete" },
+  kindTitle: "looks good and delete anchor on selected words; a block mark is always a comment",
+  mark: "mark",
+  marking: "marking…",
+  kindNeedsQuote: "that kind needs selected words",
+  marks: (n) => `MARKS · ${n}`,
+  refreshMarks: "refresh marks",
+  unsigned: "unsigned",
+  review: (n) => `REVIEW · ${plural(n, "mark")}`,
+  deliver: (n) => `deliver ${n}`,
+  delivering: "delivering…",
+  submitToggle: "submit after delivering",
+  delivered: (o) => `✓ ${plural(o.count, "mark")} delivered${o.submitted ? " and submitted" : ""}`,
+  held: (o) => `held: ${o.held}. Nothing was written; the marks are safe.`,
+  redeliver: "Deliver them later with:",
+  nothingToDeliver: "nothing to deliver",
+};
+
+export function resolveTheme(theme?: Partial<AnnotatorTheme>): AnnotatorTheme {
+  return { ...DEFAULT_THEME, ...(theme ?? {}) };
+}
+
+export function resolveLabels(labels?: Partial<AnnotatorLabels>): AnnotatorLabels {
+  return {
+    ...DEFAULT_LABELS,
+    ...(labels ?? {}),
+    kinds: { ...DEFAULT_LABELS.kinds, ...(labels?.kinds ?? {}) },
+  };
+}
+
+export function initialState(overrides: Partial<AnnotatorState> = {}): AnnotatorState {
+  return {
+    loading: false,
+    doc: null,
+    selected: null,
+    quote: null,
+    note: "",
+    kind: "comment",
+    typed: EMPTY_AUTHOR,
+    marks: [],
+    review: null,
+    marking: false,
+    submit: true,
+    delivering: false,
+    delivered: null,
+    notice: null,
+    errors: { load: null, mark: null, deliver: null },
+    ...overrides,
+  };
+}
+
+/** A new document starts a new review: selection, draft and results go; the author and the submit choice stay. */
+function freshDocument(s: AnnotatorState): AnnotatorState {
+  return {
+    ...s,
+    selected: null,
+    quote: null,
+    note: "",
+    kind: "comment",
+    marks: [],
+    review: null,
+    marking: false,
+    delivering: false,
+    delivered: null,
+    notice: null,
+    errors: { load: null, mark: null, deliver: null },
+  };
+}
+
+export function reduce(s: AnnotatorState, a: AnnotatorAction): AnnotatorState {
+  switch (a.type) {
+    case "load:start":
+      return { ...s, loading: true, errors: { ...s.errors, load: null } };
+    case "load:done":
+      return { ...freshDocument(s), loading: false, doc: a.doc, notice: a.notice ?? null };
+    case "load:unchanged":
+      return { ...s, loading: false };
+    case "load:error":
+      return { ...s, loading: false, errors: { ...s.errors, load: a.message } };
+    case "select":
+      return { ...s, selected: a.index, errors: { ...s.errors, mark: null } };
+    case "quote":
+      return { ...s, quote: a.quote, errors: { ...s.errors, mark: null } };
+    case "quote:clear":
+      return { ...s, quote: null };
+    case "quote:missing":
+      return { ...s, errors: { ...s.errors, mark: a.message } };
+    case "note":
+      return { ...s, note: a.text };
+    case "kind":
+      return { ...s, kind: a.kind };
+    case "typed":
+      return { ...s, typed: a.author };
+    case "mark:start":
+      return { ...s, marking: true, delivered: null, errors: { ...s.errors, mark: null } };
+    case "mark:done":
+      return { ...s, marking: false, review: a.outcome, note: "", quote: null, kind: "comment" };
+    case "mark:error":
+      return { ...s, marking: false, errors: { ...s.errors, mark: a.message } };
+    case "marks":
+      return { ...s, marks: a.marks };
+    case "submit":
+      return { ...s, submit: a.on };
+    case "deliver:start":
+      return { ...s, delivering: true, delivered: null, errors: { ...s.errors, deliver: null } };
+    case "deliver:done":
+      return { ...s, delivering: false, delivered: a.outcome };
+    case "deliver:error":
+      return { ...s, delivering: false, errors: { ...s.errors, deliver: a.message } };
+    case "notice":
+      return { ...s, notice: a.text };
+  }
+}
+
+export function typedReady(s: AnnotatorState): boolean {
+  return s.typed.id.trim().length > 0 && s.typed.name.trim().length > 0;
+}
+
+/** looks_good and delete anchor on selected words; a block mark is always a comment. */
+export function kindNeedsQuote(s: AnnotatorState): boolean {
+  return s.kind !== "comment" && !s.quote;
+}
+
+export function canMark(s: AnnotatorState): boolean {
+  return (
+    s.doc !== null &&
+    s.note.trim().length > 0 &&
+    (s.selected !== null || s.quote !== null) &&
+    !s.marking &&
+    !kindNeedsQuote(s)
+  );
+}
+
+/** Marks made here set `review`; marks other people made show in `marks`. */
+export function markCount(s: AnnotatorState): number {
+  return Math.max(s.review?.count ?? 0, s.marks.length);
+}
+
+/** Marks made here that have not been delivered yet. A new document must not wipe them unannounced. */
+export function hasUndelivered(s: AnnotatorState): boolean {
+  return (s.review?.count ?? 0) > 0 && !s.delivered?.delivered;
+}
+
+/**
+ * The request a mark sends. The author is left out when the person is signed
+ * in — the host takes it from the token and refuses a different one — and when
+ * the typed fields are incomplete, so a host that can vouch for the person
+ * (a trusted network identity) still can.
+ */
+export function markRequest(
+  s: AnnotatorState,
+  identity: { signedAs: MarkAuthor | null; typed?: MarkAuthor },
+): MarkRequest {
+  const typed = identity.typed ?? s.typed;
+  const author =
+    !identity.signedAs && typed.id.trim() && typed.name.trim()
+      ? { id: typed.id.trim(), name: typed.name.trim() }
+      : undefined;
+  const request: MarkRequest = s.quote
+    ? { quote: s.quote, text: s.note, kind: s.kind }
+    : { block: s.selected ?? 0, text: s.note };
+  if (author) request.author = author;
+  return request;
+}
+
+/** CSS custom properties for the root element; the stylesheet reads them. */
+export function themeVars(theme: AnnotatorTheme): Record<string, string> {
+  return {
+    "--annotate-surface": theme.surface,
+    "--annotate-panel": theme.panel,
+    "--annotate-selected": theme.selected,
+    "--annotate-border": theme.border,
+    "--annotate-text": theme.text,
+    "--annotate-text-strong": theme.textStrong,
+    "--annotate-muted": theme.muted,
+    "--annotate-accent": theme.accent,
+    "--annotate-on-accent": theme.onAccent,
+    "--annotate-danger": theme.danger,
+    "--annotate-danger-surface": theme.dangerSurface,
+    "--annotate-success": theme.success,
+    "--annotate-success-surface": theme.successSurface,
+    "--annotate-mono": theme.mono,
+  };
+}
+
+/** Marks longer than this show their quote truncated in the list. */
+export const MARK_QUOTE_PREVIEW = 80;
+
+export function previewQuote(quote: string): string {
+  return quote.length > MARK_QUOTE_PREVIEW ? `${quote.slice(0, MARK_QUOTE_PREVIEW)}…` : quote;
+}
