@@ -1,13 +1,13 @@
 ---
 name: miadi-review
-description: Create, import, search, query, retrieve, list, version, delete, and download reviews from the Miadi Review service. Use when asked to review a YouTube URL, add a hand-written Markdown review, remove a review, search or inspect existing Miadi reviews, request a fresh version, or cache all reviews as Markdown.
+description: Create, import, search, query, retrieve, list, version, delete, and download reviews from the Miadi Review service, and find where a review lives in the Miadi chronicle (the episodes that hold it, the talking circles held about it). Use when asked to review a YouTube URL, add a hand-written Markdown review, remove a review, search or inspect existing Miadi reviews, request a fresh version, cache all reviews as Markdown, or put a review into a chronicle episode (the chronicle-episode skill does that write).
 argument-hint: "<action> [YouTube URL, Markdown file, or review ID]"
 user-invokable: true
 disable-model-invocation: false
 compatibility: Python 3 standard library, HTTPS access to the Miadi Review service, and MIADI_REVIEW_TOKEN for live API calls.
 metadata:
   author: Miadi
-  version: "1.4.0"
+  version: "1.5.0"
   service: https://miadi-review-service.vercel.app
 ---
 
@@ -231,9 +231,30 @@ Published reviews are public. To read one review, fetch it directly instead of r
 
 Use the client for listing, searching, querying, creating, importing, versioning, deleting, and `download-all`.
 
-## Put a review in a chronicle episode
+## A review inside the chronicle
 
-A review joins an episode through Miadi's episode door, which records it in `episode.yaml`, relates it on the chronicle wheel, and opens a talking circle about it for a person: `POST /api/chronicle/episodes/<ref>/reviews {review}`, or `POST /api/chronicle/episodes {review}` to begin an episode from it. The `chronicle-episode` skill, section S16, owns that door. This skill's client does not write episodes.
+A review is also a reusable record in the Miadi chronicle, not only a page on this service. Since jgwill/Miadi#682 (2026-09-24) it has these names, and this skill's client writes none of them:
+
+| name | what it is |
+|---|---|
+| `miadi-review:<uuid>` | the portable reference an episode cites (`references:` or `reviews:` in `episode.yaml`) |
+| `review:<uuid>` | the review's one node on the chronicle wheel, `type: knowledge`, `metadata.kind: miadi_review`, with `public_url` and `latest_version` |
+| `chronicle:<episode>` → `review:<uuid>` | one edge per episode; its relationship type says what that episode uses the review for |
+| `talking_circle` with `subject_id: review:<uuid>` | a ceremony held about the review, in a circle of people |
+
+**Put a review into an episode, or begin an episode from one.** That write belongs to Miadi's episode door, owned by the `chronicle-episode` skill, section S16: `POST /api/chronicle/episodes/<ref>/reviews {review, relation?}` or `POST /api/chronicle/episodes {review}`. The door records the review, relates it on the wheel, and opens a talking circle about it when a person is named. After you create or import a review for a user who named an episode, hand the new review's URL to that door as a second act and report both results. Never create the node or the edge by hand; Episodes 339 to 345 did, and the door now keeps those edges as they are.
+
+**Find where a review is used** (read-only, no token; the wheel is `$MIADI_CHRONICLE_MW_URL`):
+
+```bash
+R=review:<uuid>
+curl -s "$MIADI_CHRONICLE_MW_URL/api/edges?limit=all" | jq --arg r "$R" '[.[] | select(.to_id == $r) | {episode: .from_id, relation: .relationship_type}]'
+curl -s "$MIADI_CHRONICLE_MW_URL/api/ceremonies?subject_id=$R&limit=all" | jq '[.ceremonies[] | {id, episode_path, circle_id}]'
+```
+
+Ask for `?limit=all`: a bare edge list stops at 100 rows and silently leaves most episodes out. Inside Miadi, `GET /api/chronicle/episodes/<ref>/reviews` lists one episode's reviews with their circles.
+
+**Versions.** An episode records the version it used. `add-version` publishes a newer one and leaves that record alone; the episode room then shows "vN published" next to the version it used. Say so when you add a version to a review that episodes hold.
 
 ## Response protocol
 
@@ -245,6 +266,7 @@ A review joins an episode through Miadi's episode door, which records it in `epi
 6. AI creation retries once by default after a timeout or incomplete response; use `--attempts 1..3` to control this. Direct Markdown import is submitted once to avoid duplicate manual versions.
 7. On `401`, report that `MIADI_REVIEW_TOKEN` must be refreshed in the process environment or configured credential file; never ask the operator to paste it into chat.
 8. Preserve prior versions unless the user explicitly requests permanent deletion. For deletion, require exact review-ID confirmation and report `versions_deleted`.
+9. After creation or import, also give the chronicle reference `miadi-review:<uuid>`, so the review can be cited in an episode.
 
 ## Safety boundary
 
@@ -254,4 +276,5 @@ A review joins an episode through Miadi's episode door, which records it in `epi
 - Do not expose the bearer token in logs, output, dry runs, cache files, or error messages.
 - Reject unsafe review IDs instead of allowing API data to escape the selected cache directory.
 - Treat deletion as destructive: require an explicit user request plus exact ID confirmation, and never broaden one requested ID into bulk deletion.
+- Before deleting, look up the episodes and circles that hold the review (the two reads in "A review inside the chronicle") and name them in the confirmation. Deleting the review leaves each of them pointing at a page that answers 404; the chronicle records are not removed with it.
 - Use `--dry-run` when verifying a path or extracted URL without network mutation.
