@@ -24,6 +24,13 @@
  *      for an edge that demonstrably exists in `GET /api/edges`. So the preflight
  *      must list and scan; asking for the edge by its own id always says absent,
  *      which would make every run re-POST.
+ *   3. A bare `GET /api/edges` answers the first 100 rows, and `POST /api/edges`
+ *      REPLACES the edge of a pair it already holds (`replaced: true`). A scan of
+ *      the first page missed every edge past row 100 and re-posted it, which
+ *      rewrote whatever relation someone had set there. Measured 2026-09-24:
+ *      322 edges on the chronicle wheel. So the scan asks for `?limit=all`, an
+ *      existing edge of another type for the same pair is reported and left
+ *      alone, and a replace the scan did not foresee is reported (jgwill/Miadi#682).
  */
 
 export type LineageEdgeState =
@@ -110,7 +117,7 @@ export async function projectLineageEdge(
 
   let listing: Response
   try {
-    listing = await fetchImpl(`${base}/api/edges`)
+    listing = await fetchImpl(`${base}/api/edges?limit=all`)
   } catch (error) {
     return {
       state: "pending",
@@ -138,13 +145,18 @@ export async function projectLineageEdge(
     }
   }
 
-  const present = existing.some(
-    (edge) =>
-      String(edge.from_id) === input.fromNodeId &&
-      String(edge.to_id) === input.toNodeId &&
-      String(edge.relationship_type) === input.relationshipType,
+  const pair = existing.find(
+    (edge) => String(edge.from_id) === input.fromNodeId && String(edge.to_id) === input.toNodeId,
   )
-  if (present) return { state: "already-present", edge_id }
+  if (pair && String(pair.relationship_type) === input.relationshipType) return { state: "already-present", edge_id }
+  if (pair) {
+    // One ordered pair is one edge: posting would replace the relation already there.
+    return {
+      state: "pending",
+      edge_id,
+      error: `the wheel already holds a '${String(pair.relationship_type)}' edge ${edge_id}; one pair is one edge, so '${input.relationshipType}' was not written over it`,
+    }
+  }
   if (options.dryRun) return { state: "skipped", edge_id }
 
   let response: Response
@@ -166,7 +178,18 @@ export async function projectLineageEdge(
       error: `medicine-wheel unreachable at ${base}: ${describeFailure(error)}`,
     }
   }
-  if (response.ok) return { state: "created", edge_id }
+  if (response.ok) {
+    let replaced = false
+    try {
+      replaced = ((await response.json()) as { replaced?: unknown } | null)?.replaced === true
+    } catch {
+      replaced = false
+    }
+    if (replaced) {
+      return { state: "pending", edge_id, error: `the wheel replaced an edge ${edge_id} the listing did not show; check it by hand` }
+    }
+    return { state: "created", edge_id }
+  }
 
   const detail = await readErrorBody(response)
   if (response.status === 409 || /already exists/i.test(detail)) {
