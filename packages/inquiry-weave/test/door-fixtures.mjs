@@ -101,7 +101,8 @@ export async function pushFromOtherHost(repos, episodeName, { manifest = "episod
 
 /**
  * A stub wheel: GET /api/nodes/<id> (404 then 200 once registered),
- * GET /api/nodes?kind=… (list), POST /api/nodes, GET/POST /api/edges,
+ * GET /api/nodes?kind=… (list), POST /api/nodes, PATCH /api/nodes/<id>
+ * (metadata merges, as the wheel does), GET/POST /api/edges,
  * POST /api/inquiry-weaves. Records every request.
  */
 export async function makeWheel({ nodes = [], edges = [], down = false } = {}) {
@@ -133,6 +134,14 @@ export async function makeWheel({ nodes = [], edges = [], down = false } = {}) {
         const id = decodeURIComponent(url.pathname.slice("/api/nodes/".length))
         const node = store.nodes.get(id)
         return node ? json(200, { node }) : json(404, { error: `Node not found: ${id}` })
+      }
+      if (request.method === "PATCH" && url.pathname.startsWith("/api/nodes/")) {
+        const id = decodeURIComponent(url.pathname.slice("/api/nodes/".length))
+        const node = store.nodes.get(id)
+        if (!node) return json(404, { error: `Node not found: ${id}` })
+        const merged = { ...node, ...parsed, metadata: { ...(node.metadata ?? {}), ...(parsed.metadata ?? {}) } }
+        store.nodes.set(id, merged)
+        return json(200, { node: merged })
       }
       if (request.method === "POST" && url.pathname === "/api/nodes") {
         store.nodes.set(parsed.id, parsed)
@@ -171,4 +180,47 @@ export function chronicleCard(name, extra = {}) {
     direction: "north",
     metadata: { contract: "miadi.artifact-ref.v1", kind: "chronicle_episode", parent_id: "chronicle:miadi-chronicle", ...extra },
   }
+}
+
+/**
+ * A stub review service: GET /review/<id>/json[?v=N] answers the public JSON
+ * shape (packages/review-service/app/lib/public-review.ts buildReviewJson).
+ */
+export async function makeReviewService(reviews = {}) {
+  const requests = []
+  const server = createServer((request, response) => {
+    const url = new URL(request.url, "http://stub")
+    requests.push({ method: request.method, path: url.pathname, query: Object.fromEntries(url.searchParams) })
+    const match = /^\/review\/([^/]+)\/json$/.exec(url.pathname)
+    const review = match ? reviews[match[1]] : undefined
+    if (!review) {
+      response.writeHead(404, { "content-type": "text/plain" })
+      return response.end("Review not found.")
+    }
+    const v = Number(url.searchParams.get("v")) || review.latest_version
+    response.writeHead(200, { "content-type": "application/json" })
+    response.end(
+      JSON.stringify({
+        id: match[1],
+        title: review.title,
+        video_id: "vid",
+        video_url: review.video_url ?? "https://youtu.be/vid",
+        channel: review.channel ?? "A Channel",
+        created_at: "2026-09-01T00:00:00Z",
+        updated_at: "2026-09-20T00:00:00Z",
+        latest_version: review.latest_version,
+        version: { version: v, model: "manual-edit", created_at: "2026-09-20T00:00:00Z", markdown: "# r", data: null },
+        versions: [{ version: v }],
+      }),
+    )
+  })
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      resolve({
+        url: `http://127.0.0.1:${server.address().port}`,
+        requests,
+        close: () => new Promise((done) => server.close(done)),
+      })
+    })
+  })
 }

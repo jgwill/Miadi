@@ -210,6 +210,17 @@ inquiry-weave lineage \
 Drop `--dry-run` to write both shores. The relation sentence must read
 truthfully from both episode rooms.
 
+## Reviews in an episode
+
+A Miadi review enters an episode through the episode door (library `attachEpisodeReview`,
+HTTP `POST /api/chronicle/episodes/{ref}/reviews`, MCP `chronicle_episode_review`). It reads
+the review's public JSON from `MIADI_REVIEW_BASE_URL` (default
+`https://miadi-review-service.vercel.app`), writes a `reviews:` entry in `episode.yaml`, puts the
+`review:<uuid>` node and the `chronicle:<episode>` → `review:<uuid>` edge on the wheel, and lands.
+A `hold` hook given by the app opens the talking circle about the review before landing, so its
+note lands in the same commit. `mintEpisode({ review })` births an episode from a review.
+`listEpisodeReviews` reads both `reviews:` and `references: miadi-review:<uuid>`. jgwill/Miadi#682.
+
 ## Development
 
 ```bash

@@ -48,6 +48,17 @@ import {
   type LandPathsResult,
 } from "./git-landing.js"
 import {
+  fetchPublicReview,
+  projectEpisodeReview,
+  requireReviewRef,
+  reviewBaseUrl,
+  ReviewError,
+  upsertEpisodeReview,
+  type PublicReview,
+  type ReviewProjection,
+} from "./review.js"
+import { readEpisodeReviews, reviewReference, type EpisodeReviewEntry } from "@miadi/episodic-memory-schema"
+import {
   closingIsProven,
   MW_RECEIPT_BASENAME,
   proveEpisodeClosing,
@@ -74,6 +85,9 @@ export type EpisodeServiceErrorCode =
   | "chronicle_integration_refused"
   | "manifest_missing"
   | "weave_error"
+  | "invalid_review"
+  | "review_not_found"
+  | "review_unreachable"
 
 export class EpisodeServiceError extends Error {
   constructor(
@@ -149,6 +163,8 @@ export interface EpisodeDoorContext {
   chronicleRoot: string
   inquiryRoot: string
   wheelUrl: string
+  /** The review service origin reviews are read from (`MIADI_REVIEW_BASE_URL`). */
+  reviewBaseUrl?: string
   /** Measured lazily from chronicleRoot when absent. */
   gitRoot?: string
   now?: () => Date
@@ -167,6 +183,7 @@ export function resolveDoorContext(
     chronicleRoot: weave.chronicleRoot,
     inquiryRoot: weave.inquiryRoot,
     wheelUrl: options.wheelUrl ?? chronicleWheelUrl(env),
+    reviewBaseUrl: options.reviewBaseUrl ?? reviewBaseUrl(env),
     gitRoot: options.gitRoot,
     now: options.now,
     fetchImpl: options.fetchImpl,
@@ -815,6 +832,253 @@ export async function weaveEpisodeInquiry(
   })
 }
 
+// ── Review (a Miadi review enters the episode) ──────────────────────────────
+
+/** The relation written when the caller names none: the episode discusses the review. */
+export const DEFAULT_REVIEW_RELATION = "discusses"
+
+/** What the app's hook answers about the ceremony that discusses the review. */
+export type ReviewHold =
+  | { state: "opened" | "already-open"; ceremony: string; circle?: string; note?: { relative_path: string; written: boolean; reason?: string } }
+  | { state: "owed" | "skipped"; reason: string }
+
+export interface AttachedReview {
+  identity: EpisodeIdentity
+  review: PublicReview
+  entry: EpisodeReviewEntry
+}
+
+export interface AttachReviewInput {
+  /** A review URL, its /json form, miadi-review:<uuid>, or the uuid. */
+  review: string
+  /** The intended contribution: completes "Episode <relation> Review" (Episode 345). */
+  relation?: string
+  obligations?: string[]
+  land?: boolean
+  dryRun?: boolean
+  /**
+   * Opens the ceremony that discusses the review. Runs after the manifest entry
+   * and the wheel edge exist and before landing, so the ceremony note lands in
+   * the same commit. The library holds no identity; the app does.
+   */
+  hold?: (attached: AttachedReview) => Promise<ReviewHold>
+}
+
+export interface ReviewReport {
+  review: PublicReview
+  entry: EpisodeReviewEntry
+  manifest: { created: boolean; filled: string[]; wrote: boolean }
+  wheel: ReviewProjection
+  ceremony: ReviewHold
+}
+
+export interface AttachReviewResult extends ReviewReport {
+  ok: boolean
+  dryRun: boolean
+  identity: EpisodeIdentity
+  landing?: LandEpisodeResult
+  closing: ClosingReport["closing"]
+  drift: string[]
+  owedActions: string[]
+}
+
+function asDoorError(error: unknown): never {
+  if (error instanceof ReviewError) {
+    const code = error.code === "review_manifest_conflict" ? "invalid_field" : error.code
+    throw new EpisodeServiceError(code, error.message)
+  }
+  throw error
+}
+
+function reviewObligations(review: PublicReview, given?: string[]): string[] {
+  const named = (given ?? []).map((line) => (typeof line === "string" ? line.trim() : "")).filter(Boolean)
+  if (named.length) return named
+  return [
+    `Keep review ${review.id} version ${review.version} as the version this episode used`,
+    "Return what the talking circle learns about the review to this episode",
+  ]
+}
+
+function parseRelation(raw: unknown): string | undefined {
+  if (raw === undefined || raw === null || raw === "") return undefined
+  const relation = typeof raw === "string" ? raw.trim() : ""
+  if (!/^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$/.test(relation) || relation.length > 80) {
+    throw new EpisodeServiceError("invalid_field", `relation '${String(raw)}' must be a kebab-case phrase completing "Episode <relation> Review", e.g. uses-to-ground-vocabulary`)
+  }
+  return relation
+}
+
+/** Manifest entry, wheel node and edge, then the hold. Runs inside the chronicle lock. */
+async function attachReview(
+  context: EpisodeDoorContext,
+  identity: EpisodeIdentity,
+  review: PublicReview,
+  input: Omit<AttachReviewInput, "review" | "land">,
+): Promise<ReviewReport> {
+  const manifestPath = join(identity.dir, "episode.yaml")
+  let previous: EpisodeReviewEntry | undefined
+  try {
+    previous = readEpisodeReviews(parse(await readFile(manifestPath, "utf8")), { base: context.reviewBaseUrl }).find(
+      (entry) => entry.id === review.id && entry.relation !== undefined,
+    )
+  } catch {
+    previous = undefined
+  }
+  const relation = parseRelation(input.relation) ?? previous?.relation ?? DEFAULT_REVIEW_RELATION
+  const first = await upsertEpisodeReview({
+    episodeYamlPath: manifestPath,
+    entry: {
+      id: review.id,
+      url: review.url,
+      title: review.title,
+      version: review.version,
+      relation,
+      added: nowOf(context).toISOString(),
+    },
+    dryRun: input.dryRun,
+  }).catch(asDoorError)
+
+  const wheel = await projectEpisodeReview(
+    context.wheelUrl,
+    { episodeNodeId: episodeNodeId(identity.path), review, relation: first.entry.relation ?? relation, obligations: reviewObligations(review, input.obligations) },
+    { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+  )
+
+  let ceremony: ReviewHold
+  let entry = first.entry
+  const filled = [...first.filled]
+  if (first.entry.ceremony) {
+    ceremony = { state: "already-open", ceremony: first.entry.ceremony, ...(first.entry.circle ? { circle: first.entry.circle } : {}) }
+  } else if (input.dryRun) {
+    ceremony = { state: "skipped", reason: "dry run" }
+  } else if (wheel.node.state === "pending") {
+    // The ceremony names the review node as its subject; the wheel refuses a subject it does not hold.
+    ceremony = { state: "owed", reason: `the review node is not on the wheel yet (${wheel.node.error ?? "pending"}); repeat the call to open the ceremony` }
+  } else if (!input.hold) {
+    ceremony = { state: "owed", reason: "no ceremony opener was given (the app opens one for a signed-in person)" }
+  } else {
+    try {
+      ceremony = await input.hold({ identity, review, entry: first.entry })
+    } catch (error) {
+      ceremony = { state: "owed", reason: error instanceof Error ? error.message : String(error) }
+    }
+    if (ceremony.state === "opened" || ceremony.state === "already-open") {
+      const second = await upsertEpisodeReview({
+        episodeYamlPath: manifestPath,
+        entry: { ...first.entry, ceremony: ceremony.ceremony, ...(ceremony.circle ? { circle: ceremony.circle } : {}) },
+      }).catch(asDoorError)
+      entry = second.entry
+      filled.push(...second.filled)
+    }
+  }
+  return {
+    review,
+    entry,
+    manifest: { created: first.created, filled, wrote: first.wrote || filled.length > first.filled.length },
+    wheel,
+    ceremony,
+  }
+}
+
+/**
+ * Add a Miadi review to an episode: read it from the review service, record it
+ * in `episode.yaml`, relate it on the wheel, let the app open the talking
+ * circle that discusses it, then land manifest and ceremony note together.
+ * Repeating the call adds nothing; it opens a ceremony still owed.
+ */
+export async function attachEpisodeReview(
+  context: EpisodeDoorContext,
+  ref: string,
+  input: AttachReviewInput,
+): Promise<AttachReviewResult> {
+  const base = context.reviewBaseUrl ?? reviewBaseUrl()
+  let reviewRef
+  try {
+    reviewRef = requireReviewRef(input.review, base)
+  } catch (error) {
+    asDoorError(error)
+  }
+  parseRelation(input.relation)
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) {
+    throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  }
+  const review = await fetchPublicReview(reviewRef, { fetchImpl: context.fetchImpl }).catch(asDoorError)
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    const report = await attachReview(context, identity, review, input)
+    let landing: LandEpisodeResult | undefined
+    if (input.land !== false) {
+      landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
+        subject: `ep${identity.number ?? "?"}: review ${review.title}`,
+        body: commitBody(
+          `Review added through POST /api/chronicle/episodes/{ref}/reviews.\n\nReview: ${review.url} (version ${report.entry.version ?? review.version})` +
+            (report.ceremony.state === "opened" ? `\nCeremony: ${report.ceremony.ceremony}` : ""),
+          [],
+        ),
+      })
+    }
+    const closing = await closingFor(context, identity.name)
+    return {
+      ok:
+        closingIsProven(closing) &&
+        report.wheel.node.state !== "pending" &&
+        report.wheel.edge.state !== "pending" &&
+        report.ceremony.state !== "owed",
+      dryRun: input.dryRun === true,
+      identity,
+      ...report,
+      landing,
+      closing: closing.closing,
+      drift: closing.drift,
+      owedActions: closing.owedActions,
+    }
+  })
+}
+
+export interface EpisodeReviewView extends EpisodeReviewEntry {
+  declared: "reviews" | "references"
+  /** The newest version the service holds, when it answered. */
+  latest_version?: number
+  /** True when the review moved on past the version this episode used. */
+  newer?: boolean
+  error?: string
+}
+
+/** The reviews an episode holds, each checked against the service's latest version. */
+export async function listEpisodeReviews(
+  context: EpisodeDoorContext,
+  ref: string,
+  options: { live?: boolean } = {},
+): Promise<{ identity: EpisodeIdentity; reviews: EpisodeReviewView[] }> {
+  const identity = await resolveDoorEpisode(context, ref)
+  const base = context.reviewBaseUrl ?? reviewBaseUrl()
+  let manifest: unknown = null
+  try {
+    manifest = parse(await readFile(join(identity.dir, "episode.yaml"), "utf8"))
+  } catch {
+    manifest = null
+  }
+  const observed = readEpisodeReviews(manifest, { base })
+  if (options.live === false) return { identity, reviews: observed }
+  const reviews = await Promise.all(
+    observed.map(async (entry): Promise<EpisodeReviewView> => {
+      try {
+        const latest = await fetchPublicReview({ id: entry.id, url: entry.url, base }, { fetchImpl: context.fetchImpl, timeoutMs: 8_000 })
+        return {
+          ...entry,
+          title: entry.title ?? latest.title,
+          latest_version: latest.latest_version,
+          newer: entry.version !== undefined && latest.latest_version > entry.version,
+        }
+      } catch (error) {
+        return { ...entry, error: error instanceof Error ? error.message : String(error) }
+      }
+    }),
+  )
+  return { identity, reviews }
+}
+
 // ── Register (redeem a receipt) ─────────────────────────────────────────────
 
 export interface RedeemRegistrationInput {
@@ -896,6 +1160,14 @@ export interface MintEpisodeInput {
   status?: string
   lineage?: LineageEdgeRequest[]
   inquiry?: { artefact: string; issue?: string }
+  /**
+   * A review the episode is born from. Title, goal and references default from
+   * it; after registration it enters the episode as `POST …/reviews` would.
+   */
+  review?: string
+  reviewRelation?: string
+  /** The app's ceremony opener for that review (see AttachReviewInput.hold). */
+  hold?: AttachReviewInput["hold"]
   register?: boolean
   land?: boolean
   dryRun?: boolean
@@ -910,6 +1182,10 @@ export interface MintEpisodeResult {
   files: string[]
   lineage: LineageEdgeReport[]
   inquiry: WeaveInquiryReport | null
+  /** Present when the episode was born from a review. */
+  review: ReviewReport | null
+  /** The fields the review supplied because the caller left them empty. */
+  fromReview: string[]
   registration: RegistrationOutcome
   landing: LandPathsResult | null
   integration: IntegrationResult
@@ -967,7 +1243,35 @@ function validateMintInput(input: MintEpisodeInput): {
   return { title, slug, goal, references, status, date: input.date, number, lineage }
 }
 
+/** The goal a review-born episode carries when the caller wrote none. Computed, and said to be. */
+export function reviewEpisodeGoal(review: PublicReview): string {
+  return `Hold the review "${review.title}" in the chronicle and gather a talking circle to discuss what it offers this work.`
+}
+
 export async function mintEpisode(context: EpisodeDoorContext, input: MintEpisodeInput): Promise<MintEpisodeResult> {
+  let review: PublicReview | undefined
+  const fromReview: string[] = []
+  if (typeof input.review === "string" && input.review.trim()) {
+    let reviewRef
+    try {
+      reviewRef = requireReviewRef(input.review, context.reviewBaseUrl ?? reviewBaseUrl())
+    } catch (error) {
+      asDoorError(error)
+    }
+    parseRelation(input.reviewRelation)
+    review = await fetchPublicReview(reviewRef, { fetchImpl: context.fetchImpl }).catch(asDoorError)
+    const given = (value: unknown) => typeof value === "string" && value.trim() !== ""
+    const references = Array.isArray(input.references) ? input.references.filter(given) : []
+    if (!given(input.title)) fromReview.push("title")
+    if (!given(input.goal)) fromReview.push("goal")
+    if (references.length === 0) fromReview.push("references")
+    input = {
+      ...input,
+      title: given(input.title) ? input.title : review.title,
+      goal: given(input.goal) ? input.goal : reviewEpisodeGoal(review),
+      references: references.length ? references : [reviewReference(review.id)],
+    }
+  }
   const vessel = validateMintInput(input)
   const dryRun = input.dryRun === true
   const register = input.register !== false
@@ -1028,6 +1332,8 @@ export async function mintEpisode(context: EpisodeDoorContext, input: MintEpisod
         files: [`${rel}/episode.yaml`, ...(register ? [`${rel}/${MW_RECEIPT_BASENAME}`] : [])],
         lineage,
         inquiry: null,
+        review: null,
+        fromReview,
         registration: {
           state: register ? "would-register" : "skipped",
           node_id: episodeNodeId(name),
@@ -1064,6 +1370,11 @@ export async function mintEpisode(context: EpisodeDoorContext, input: MintEpisod
       ? await registerAndReceipt(context, identity, { title: vessel.title, goal: vessel.goal, sourceIssue }, { dryRun: false })
       : { state: "skipped", node_id: episodeNodeId(name), url: context.wheelUrl, receiptWritten: false }
 
+    // After registration, so the episode→review edge starts from a node the wheel holds.
+    const reviewReport = review
+      ? await attachReview(context, identity, review, { relation: input.reviewRelation, hold: input.hold })
+      : null
+
     const files = await vesselPaths(gitRoot, identity)
     for (const edge of lineage) {
       // A reverse edge changed the target's manifest; that file lands in the same commit.
@@ -1094,6 +1405,8 @@ export async function mintEpisode(context: EpisodeDoorContext, input: MintEpisod
       files,
       lineage,
       inquiry,
+      review: reviewReport,
+      fromReview,
       registration,
       landing,
       integration,

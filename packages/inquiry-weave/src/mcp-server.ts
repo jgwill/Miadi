@@ -39,6 +39,7 @@ import {
   listChronicleAttention,
 } from "./attention.js";
 import {
+  attachEpisodeReview,
   authorEpisodeLineage,
   checkEpisodeNumber,
   episodeDoorStatus,
@@ -88,9 +89,12 @@ function episodeDoor(): EpisodeDoor {
   );
 }
 
-async function apiCall(method: "GET" | "POST", path: string, body?: unknown): Promise<unknown> {
+async function apiCall(method: "GET" | "POST", path: string, body?: unknown, options: { asPerson?: boolean } = {}): Promise<unknown> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  const token = process.env.MIADI_API_TOKEN_WRITER?.trim();
+  // A review's talking circle is opened by a person: when the agent holds the
+  // person's token, the review verbs send it so the circle opens (jgwill/Miadi#682).
+  const person = options.asPerson ? process.env.MIADI_PERSON_TOKEN?.trim() : undefined;
+  const token = person || process.env.MIADI_API_TOKEN_WRITER?.trim();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["content-type"] = "application/json";
   const res = await fetch(`${API_BASE}${path}`, {
@@ -277,11 +281,36 @@ const TOOLS = [
           properties: { artefact: { type: "string" }, issue: { type: "string" } },
           required: ["artefact"],
         },
+        review: {
+          type: "string",
+          description:
+            "A Miadi review the episode is born from (its URL, /json form, miadi-review:<uuid> or uuid). Title, goal and references default from it when empty; the review enters the episode as chronicle_episode_review does.",
+        },
+        reviewRelation: { type: "string", description: "What the episode uses the review for, kebab-case (default: discusses)." },
         register: { type: "boolean", default: true },
         land: { type: "boolean", default: true },
         dryRun: { type: "boolean", default: false },
       },
-      required: ["title", "goal", "references"],
+      required: [],
+      description: "title, goal and references are required unless review is given.",
+    },
+  },
+  {
+    name: "chronicle_episode_review",
+    description:
+      "Add a Miadi review to an episode: read it from the review service, record it under reviews: in episode.yaml, put the review node and the episode→review edge on the wheel, and land. Over HTTP with MIADI_PERSON_TOKEN set, the app also opens a talking circle about the review; otherwise the ceremony is reported owed. Repeating the call adds nothing.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        episode: { type: "string", description: "Episode number, epNNN, or folder name." },
+        review: { type: "string", description: "Review URL, its /json form, miadi-review:<uuid>, or the uuid." },
+        relation: { type: "string", description: "Kebab-case phrase completing 'Episode <relation> Review' (default: discusses)." },
+        obligations: { type: "array", items: { type: "string" } },
+        intention: { type: "string", description: "What the talking circle holds, in the person's words (HTTP only)." },
+        land: { type: "boolean", default: true },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["episode", "review"],
     },
   },
   {
@@ -415,12 +444,30 @@ async function callTool(name: string, args: Json): Promise<unknown> {
         inquiry: args.inquiry && typeof args.inquiry === "object"
           ? { artefact: String((args.inquiry as Json).artefact ?? ""), issue: typeof (args.inquiry as Json).issue === "string" ? String((args.inquiry as Json).issue) : undefined }
           : undefined,
+        review: typeof args.review === "string" ? args.review : undefined,
+        reviewRelation: typeof args.reviewRelation === "string" ? args.reviewRelation : undefined,
         register: args.register !== false,
         land: args.land !== false,
         dryRun: args.dryRun === true,
       };
-      if (door.mode === "http") return apiCall("POST", "/api/chronicle/episodes", input);
+      if (door.mode === "http") return apiCall("POST", "/api/chronicle/episodes", input, { asPerson: input.review !== undefined });
       return mintEpisode(door.context, input);
+    }
+    case "chronicle_episode_review": {
+      const door = episodeDoor();
+      const ref = episodeRefArg(args);
+      const input = {
+        review: typeof args.review === "string" ? args.review : "",
+        relation: typeof args.relation === "string" ? args.relation : undefined,
+        obligations: Array.isArray(args.obligations) ? args.obligations.map(String) : undefined,
+        land: args.land !== false,
+        dryRun: args.dryRun === true,
+      };
+      if (door.mode === "http") {
+        const intention = typeof args.intention === "string" ? args.intention : undefined;
+        return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/reviews`, { ...input, ...(intention ? { intention } : {}) }, { asPerson: true });
+      }
+      return attachEpisodeReview(door.context, ref, input);
     }
     case "chronicle_episode_status": {
       const door = episodeDoor();
