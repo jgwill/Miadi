@@ -287,9 +287,19 @@ export function buildDeliverArgv(script: string, target: string, doc: string, su
  * 0.6.0's `--annotate-block` takes no kind and ignores a fourth argument
  * (measured 2026-09-12). Callers wanting looks_good/delete pass a quote.
  */
-export function buildMarkArgv(bin: string, doc: string, input: Pick<MarkInput, "block" | "quote" | "text" | "kind">): string[] {
+export function buildMarkArgv(
+  bin: string,
+  doc: string,
+  input: Pick<MarkInput, "block" | "quote" | "text" | "kind">,
+  occurrence = 1,
+): string[] {
   const kind = input.kind ?? "comment"
-  if (input.quote !== undefined) return [bin, "--annotate", doc, quoteExact(input.quote), input.text, kind]
+  if (input.quote !== undefined) {
+    const argv = [bin, "--annotate", doc, quoteExact(input.quote), input.text, kind]
+    // plannotator-tui marks the first occurrence unless told otherwise.
+    if (occurrence > 1) argv.push("--occurrence", String(occurrence))
+    return argv
+  }
   if (input.block !== undefined) return [bin, "--annotate-block", doc, String(input.block), input.text]
   throw new TideError("a mark needs a block index or a quote")
 }
@@ -299,8 +309,8 @@ function quoteExact(quote: string | QuoteSelector): string {
 }
 
 /**
- * plannotator-tui 0.6.0 anchors a quote on its FIRST occurrence
- * (`source.find(quote)`). A quote whose context names a later occurrence would
+ * For a plannotator-tui without `--occurrence`, which anchors a quote on its
+ * FIRST occurrence (`source.find(quote)`). A quote whose context names a later occurrence would
  * be marked on the wrong sentence, so it is refused with a way forward. A
  * phrase that appears once, or whose context names the first occurrence,
  * passes. Ref: jgwill/Miadi#683 (D3).
@@ -315,6 +325,45 @@ export function assertQuoteAnchors(text: string, quote: string | QuoteSelector):
       `these words appear ${r.occurrences} times in the reply and only the first can be marked for now; select a longer phrase`,
     )
   }
+}
+
+/**
+ * Which occurrence of its exact words a quote names, counted as plannotator-tui
+ * counts them (1-based, non-overlapping, `str::match_indices`), for
+ * `--annotate … --occurrence N`. Missing words and a phrase whose context
+ * cannot pick one occurrence are refused with a way forward.
+ */
+export function quoteOccurrence(text: string, quote: string | QuoteSelector): number {
+  const selector: QuoteSelector = typeof quote === "string" ? { exact: quote } : quote
+  const r = resolveQuote(text, selector)
+  if ("missing" in r) throw new TideError("those words are not in the reply: select them again inside one block")
+  if ("ambiguous" in r) throw new TideError(`these words appear ${r.ambiguous} times in the reply; select a longer phrase`)
+  let n = 0
+  for (let at = text.indexOf(selector.exact); at !== -1; at = text.indexOf(selector.exact, at + selector.exact.length)) {
+    n++
+    if (at === r.start) return n
+    if (at > r.start) break
+  }
+  // The words overlap themselves ("haha" in "hahaha") and the match sits between two counted ones.
+  throw new TideError("these words overlap another occurrence of themselves; select a longer phrase")
+}
+
+/**
+ * Whether the installed plannotator-tui takes `--occurrence` (added in
+ * miadisabelle/mia-plannotator-tui#1). Its usage text says so. An older binary
+ * would ignore the flag and mark the first occurrence, so marks on a later one
+ * are refused there instead (`assertQuoteAnchors`).
+ */
+const occurrenceSupport = new Map<string, Promise<boolean>>()
+export function plannotatorTakesOccurrence(bin: string): Promise<boolean> {
+  let known = occurrenceSupport.get(bin)
+  if (!known) {
+    known = run([bin, "--usage-probe"], { timeoutMs: 10_000 })
+      .then(r => `${r.stdout}\n${r.stderr}`.includes("--occurrence"))
+      .catch(() => false)
+    occurrenceSupport.set(bin, known)
+  }
+  return known
 }
 
 /** Pure containment check; `assertVesselDoc` adds symlink resolution. */
@@ -651,13 +700,18 @@ export async function mark(doc: string, input: MarkInput): Promise<MarkResult> {
   if (input.quote === undefined && kind !== "comment") {
     throw new TideError("looks_good and delete marks need a quote — a block mark is always a comment")
   }
-  if (input.quote !== undefined) assertQuoteAnchors(await readFile(doc, "utf8"), input.quote)
   const bin = await resolvePlannotatorBin()
+  let occurrence = 1
+  if (input.quote !== undefined) {
+    const text = await readFile(doc, "utf8")
+    if (await plannotatorTakesOccurrence(bin)) occurrence = quoteOccurrence(text, input.quote)
+    else assertQuoteAnchors(text, input.quote)
+  }
   const storeRoot = resolveStoreRoot()
   const before = await findStoreFile(doc, storeRoot)
   const idsBefore = before ? recordIds(JSON.parse(await readFile(before, "utf8")) as StoreRecord) : new Set<string>()
 
-  const r = await run(buildMarkArgv(bin, doc, { ...input, kind }), { timeoutMs: 20_000 })
+  const r = await run(buildMarkArgv(bin, doc, { ...input, kind }, occurrence), { timeoutMs: 20_000 })
   if (r.code !== 0) throw exitError("plannotator-tui --annotate", r)
 
   const store = before ?? (await findStoreFile(doc, storeRoot))

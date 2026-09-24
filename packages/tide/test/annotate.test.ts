@@ -15,6 +15,8 @@ import { join } from "node:path"
 import {
   ANNOTATE_TARGET_PATTERN,
   assertQuoteAnchors,
+  plannotatorTakesOccurrence,
+  quoteOccurrence,
   buildDeliverArgv,
   buildFetchArgv,
   buildMarkArgv,
@@ -247,4 +249,39 @@ test("assertQuoteAnchors: a later occurrence, an ambiguous phrase and missing wo
   )
   assert.throws(() => assertQuoteAnchors(REPEATED, "the review"), /appear 2 times in the reply; select a longer phrase/)
   assert.throws(() => assertQuoteAnchors(REPEATED, "not there"), /not in the reply/)
+})
+
+// --- --occurrence (miadisabelle/mia-plannotator-tui#1) ---------------------------
+// With a plannotator-tui that takes --occurrence, a quote whose context names a
+// later occurrence is marked THERE: the argv carries which one.
+
+test("buildMarkArgv: a later occurrence adds --occurrence N; the first adds nothing", () => {
+  const input = { quote: "the review", text: "n", kind: "comment" as const }
+  assert.deepEqual(buildMarkArgv("/p", "/v/reply.md", input, 2), ["/p", "--annotate", "/v/reply.md", "the review", "n", "comment", "--occurrence", "2"])
+  assert.deepEqual(buildMarkArgv("/p", "/v/reply.md", input, 1), ["/p", "--annotate", "/v/reply.md", "the review", "n", "comment"])
+})
+
+test("quoteOccurrence: counts as plannotator does, and refuses what context cannot pick", () => {
+  assert.equal(quoteOccurrence(REPEATED, { exact: "the review", prefix: "Mark " }), 1)
+  assert.equal(quoteOccurrence(REPEATED, { exact: "the review", prefix: "Then close " }), 2)
+  assert.equal(quoteOccurrence(REPEATED, "circle"), 1)
+  assert.throws(() => quoteOccurrence(REPEATED, "the review"), /appear 2 times in the reply; select a longer phrase/)
+  assert.throws(() => quoteOccurrence(REPEATED, "absent"), /not in the reply/)
+  // "haha" at 2 overlaps the match at 0; plannotator's non-overlapping count never reaches it.
+  assert.throws(() => quoteOccurrence("hahaha", { exact: "haha", prefix: "ha" }), /overlap/)
+})
+
+test("plannotatorTakesOccurrence: read from the binary's usage text", async () => {
+  const { mkdtemp, writeFile, chmod } = await import("node:fs/promises")
+  const { tmpdir } = await import("node:os")
+  const dir = await mkdtemp(join(tmpdir(), "tide-occ-"))
+  const withFlag = join(dir, "new-plannotator")
+  const without = join(dir, "old-plannotator")
+  await writeFile(withFlag, "#!/bin/sh\necho 'usage: --annotate <f> <q> <t> [kind] [--occurrence N]' >&2\nexit 1\n")
+  await writeFile(without, "#!/bin/sh\necho 'usage: --annotate <f> <q> <t> [kind]' >&2\nexit 1\n")
+  await chmod(withFlag, 0o755)
+  await chmod(without, 0o755)
+  assert.equal(await plannotatorTakesOccurrence(withFlag), true)
+  assert.equal(await plannotatorTakesOccurrence(without), false)
+  assert.equal(await plannotatorTakesOccurrence(join(dir, "missing")), false)
 })
