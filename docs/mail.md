@@ -56,10 +56,10 @@ Logpush, and Workers Logs at 20 million events/month with 7-day retention
 - `sanctuaireagentique.com`: Cloudflare DNS, account `Mia@jgwill.com`, added to
   Google Workspace. MX, SPF and DKIM (`google`) point at Google,
   DMARC `p=none` (2026-09-24). Cloudflare Email Routing unconfigured.
-- `jgwill.com`: DNS at directnic, mail on Google Workspace. SPF allows only
-  `transmail.net` (Zoho ZeptoMail). No Google DKIM key, no DMARC. Mail sent
-  as `@jgwill.com` through Gmail is likely to land in spam until those three
-  records exist.
+- `jgwill.com`: DNS at directnic, mail on Google Workspace. SPF
+  `v=spf1 include:_spf.google.com ~all` (2026-09-24). No Google DKIM key and no
+  DMARC for jgwill.com itself; Miadi's mail does not need them, since it is
+  signed as sanctuaireagentique.com.
 
 ## Setup log
 
@@ -107,5 +107,8 @@ Record each step taken here, with the date.
   unchanged. ngrok stays for repository webhooks. `MIADI_PUBLIC_URL` switched;
   the third test invitation carried `https://miadi.sanctuaireagentique.com/register?code=…`,
   which opens publicly, while protected routes still answer 401 without a token.
-- 2026-09-24: jgwill.com SPF at directnic being changed by Guillaume to
-  `v=spf1 include:_spf.google.com ~all` (Zoho no longer used).
+- 2026-09-24: jgwill.com SPF at directnic changed by Guillaume to
+  `v=spf1 include:_spf.google.com ~all` (Zoho no longer used); the only SPF
+  record, seen on all four directnic nameservers, 1.1.1.1 and 8.8.8.8. Fourth
+  test invitation: `spf=pass`, `dkim=pass` (sanctuaireagentique.com),
+  `dmarc=pass`, inbox. **Mail setup complete.**
