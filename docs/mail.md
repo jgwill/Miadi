@@ -53,8 +53,9 @@ Logpush, and Workers Logs at 20 million events/month with 7-day retention
 
 ## DNS state (measured 2026-09-23)
 
-- `sanctuaireagentique.com`: Cloudflare DNS, account `Mia@jgwill.com`. No MX,
-  SPF or DMARC. Email Routing unconfigured.
+- `sanctuaireagentique.com`: Cloudflare DNS, account `Mia@jgwill.com`, added to
+  Google Workspace. MX and SPF point at Google (2026-09-24). No DKIM or DMARC
+  yet. Cloudflare Email Routing unconfigured.
 - `jgwill.com`: DNS at directnic, mail on Google Workspace. SPF allows only
   `transmail.net` (Zoho ZeptoMail). No Google DKIM key, no DMARC. Mail sent
   as `@jgwill.com` through Gmail is likely to land in spam until those three
@@ -65,3 +66,10 @@ Logpush, and Workers Logs at 20 million events/month with 7-day retention
 Record each step taken here, with the date.
 
 - 2026-09-24: code shipped. `MIADI_PUBLIC_URL` set. No relay configured.
+- 2026-09-24: `sanctuaireagentique.com` added to Google Workspace (Guillaume).
+  Cloudflare DNS records added through the API, both confirmed on
+  `hazel.ns.cloudflare.com` and 1.1.1.1:
+  - `MX 1 smtp.google.com` (record `ef13e91886569a8d65194e45564565d3`)
+  - `TXT "v=spf1 include:_spf.google.com ~all"` (record `81d494cca8a14740ddb3fa7c5971450d`)
+- Next: DKIM (`google._domainkey`, value generated in Workspace Admin), then
+  DMARC, then an app password and `MIADI_SMTP_URL` / `MIADI_MAIL_FROM`.
