@@ -51,7 +51,7 @@ The same $5 also moves Workers to the paid limits: Durable Objects, Workers
 Logpush, and Workers Logs at 20 million events/month with 7-day retention
 (free: 200,000/day, 3 days).
 
-## DNS state (measured 2026-09-23)
+## DNS state (measured 2026-09-23, updated 2026-09-24)
 
 - `sanctuaireagentique.com`: Cloudflare DNS, account `Mia@jgwill.com`, added to
   Google Workspace. MX, SPF and DKIM (`google`) point at Google,
@@ -90,3 +90,11 @@ Record each step taken here, with the date.
   not yet a "Send mail as" address in miadi's Gmail. SPF softfail and DKIM by
   `gappssmtp.com` follow from that rewrite, since jgwill.com's SPF and DKIM do
   not cover Google.
+- 2026-09-24: alias added as "Send mail as" in miadi's Gmail; DKIM
+  "Start authentication" clicked. Second invitation to ava@jgwill.com: inbox,
+  `From: Miadi <miadi@sanctuaireagentique.com>`, `dkim=pass
+  header.i=@sanctuaireagentique.com s=google`, `dmarc=pass`. SPF still
+  softfails because Gmail keeps the envelope sender `miadi@jgwill.com` and
+  jgwill.com's SPF (directnic) lists only `transmail.net`; DMARC passes on
+  DKIM alone. Adding `include:_spf.google.com` to jgwill.com's SPF would clear
+  it for every jgwill.com user too. **Invitation mail works.**
