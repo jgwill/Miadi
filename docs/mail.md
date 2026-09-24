@@ -112,3 +112,16 @@ Record each step taken here, with the date.
   record, seen on all four directnic nameservers, 1.1.1.1 and 8.8.8.8. Fourth
   test invitation: `spf=pass`, `dkim=pass` (sanctuaireagentique.com),
   `dmarc=pass`, inbox. **Mail setup complete.**
+- 2026-09-24: `MIADI_PUBLIC_URL` renamed to `MIADI_URL_BASE`, the name
+  `/etc/miadi/miadi.env` (miadi-config) already gives this host's public URL,
+  so one variable names it everywhere. gaia's `/etc/miadi/miadi.env` set to
+  the same value (it held the tailnet address).
+- 2026-09-24: the running server kept the ngrok address after the rename. The
+  service inherits the systemd user manager's environment, which wins over
+  `.env`, and that manager reads `~/.config/environment.d/50-miadi-chronicle.conf`,
+  written by `inquiry-weave terminal install` from the shell's values at install
+  time. Fixed by reinstalling it (`MIADI_URL_BASE=… inquiry-weave terminal
+  install --force`), `systemctl --user set-environment MIADI_URL_BASE=…` for the
+  live session, and a restart; a new invitation's link then read
+  `https://miadi.sanctuaireagentique.com/register?code=…`. After any change of
+  the public URL, check `/proc/<pid>/environ` of the :3335 process, not `.env`.
