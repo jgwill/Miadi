@@ -54,8 +54,8 @@ Logpush, and Workers Logs at 20 million events/month with 7-day retention
 ## DNS state (measured 2026-09-23)
 
 - `sanctuaireagentique.com`: Cloudflare DNS, account `Mia@jgwill.com`, added to
-  Google Workspace. MX and SPF point at Google (2026-09-24). No DKIM or DMARC
-  yet. Cloudflare Email Routing unconfigured.
+  Google Workspace. MX and SPF point at Google, DMARC `p=none`
+  (2026-09-24). No DKIM yet. Cloudflare Email Routing unconfigured.
 - `jgwill.com`: DNS at directnic, mail on Google Workspace. SPF allows only
   `transmail.net` (Zoho ZeptoMail). No Google DKIM key, no DMARC. Mail sent
   as `@jgwill.com` through Gmail is likely to land in spam until those three
@@ -71,5 +71,9 @@ Record each step taken here, with the date.
   `hazel.ns.cloudflare.com` and 1.1.1.1:
   - `MX 1 smtp.google.com` (record `ef13e91886569a8d65194e45564565d3`)
   - `TXT "v=spf1 include:_spf.google.com ~all"` (record `81d494cca8a14740ddb3fa7c5971450d`)
-- Next: DKIM (`google._domainkey`, value generated in Workspace Admin), then
-  DMARC, then an app password and `MIADI_SMTP_URL` / `MIADI_MAIL_FROM`.
+- 2026-09-24: Gmail activated for the domain; Workspace shows MX and SPF
+  Complete. `TXT _dmarc "v=DMARC1; p=none"` added (record
+  `45c604005a0408540287ccfaf75af558`), monitor-only.
+- Waiting: Google allows a DKIM key only 24 to 72 hours after Gmail is enabled
+  on a domain, so from 2026-09-25. Then `google._domainkey` (2048-bit) goes in,
+  followed by an app password and `MIADI_SMTP_URL` / `MIADI_MAIL_FROM`.
