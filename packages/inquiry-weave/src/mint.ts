@@ -48,6 +48,7 @@ import {
   type LandPathsResult,
 } from "./git-landing.js"
 import {
+  existingReviewRelation,
   fetchPublicReview,
   projectEpisodeReview,
   requireReviewRef,
@@ -839,7 +840,7 @@ export const DEFAULT_REVIEW_RELATION = "discusses"
 
 /** What the app's hook answers about the ceremony that discusses the review. */
 export type ReviewHold =
-  | { state: "opened" | "already-open"; ceremony: string; circle?: string; note?: { relative_path: string; written: boolean; reason?: string } }
+  | { state: "opened" | "already-open"; ceremony: string; circle?: string; note?: { relative_path: string; written: boolean; reason?: string }; manifestError?: string }
   | { state: "owed" | "skipped"; reason: string }
 
 export interface AttachedReview {
@@ -870,6 +871,8 @@ export interface ReviewReport {
   manifest: { created: boolean; filled: string[]; wrote: boolean }
   wheel: ReviewProjection
   ceremony: ReviewHold
+  /** Set when the caller's relation was not the one recorded, and why. */
+  relationNote?: string
 }
 
 export interface AttachReviewResult extends ReviewReport {
@@ -924,7 +927,16 @@ async function attachReview(
   } catch {
     previous = undefined
   }
-  const relation = parseRelation(input.relation) ?? previous?.relation ?? DEFAULT_REVIEW_RELATION
+  // One ordered pair is one edge on the wheel, and an edge someone made by hand
+  // (Episodes 339-345) is kept. Its relation is the one the manifest records;
+  // a relation the caller asked for that differs is reported, not written.
+  const onWheel = await existingReviewRelation(context.wheelUrl, episodeNodeId(identity.path), review.id, { fetchImpl: context.fetchImpl })
+  const asked = parseRelation(input.relation)
+  const relation = onWheel ?? previous?.relation ?? asked ?? DEFAULT_REVIEW_RELATION
+  const relationNote =
+    asked && asked !== relation
+      ? `asked for '${asked}', kept '${relation}': ${onWheel ? "the wheel already holds that edge" : "the episode already recorded that relation"}`
+      : undefined
   const first = await upsertEpisodeReview({
     episodeYamlPath: manifestPath,
     entry: {
@@ -963,12 +975,19 @@ async function attachReview(
       ceremony = { state: "owed", reason: error instanceof Error ? error.message : String(error) }
     }
     if (ceremony.state === "opened" || ceremony.state === "already-open") {
-      const second = await upsertEpisodeReview({
-        episodeYamlPath: manifestPath,
-        entry: { ...first.entry, ceremony: ceremony.ceremony, ...(ceremony.circle ? { circle: ceremony.circle } : {}) },
-      }).catch(asDoorError)
-      entry = second.entry
-      filled.push(...second.filled)
+      // The ceremony exists on the wheel now. A manifest that cannot take its id
+      // is reported beside it; the app's opener also finds it on the wheel by
+      // subject, so a repeat never opens a second one.
+      try {
+        const second = await upsertEpisodeReview({
+          episodeYamlPath: manifestPath,
+          entry: { ...first.entry, ceremony: ceremony.ceremony, ...(ceremony.circle ? { circle: ceremony.circle } : {}) },
+        })
+        entry = second.entry
+        filled.push(...second.filled)
+      } catch (error) {
+        ceremony = { ...ceremony, manifestError: error instanceof Error ? error.message : String(error) }
+      }
     }
   }
   return {
@@ -977,6 +996,7 @@ async function attachReview(
     manifest: { created: first.created, filled, wrote: first.wrote || filled.length > first.filled.length },
     wheel,
     ceremony,
+    ...(relationNote ? { relationNote } : {}),
   }
 }
 

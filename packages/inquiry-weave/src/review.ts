@@ -283,6 +283,23 @@ function edgesFrom(payload: unknown): Array<Record<string, unknown>> {
 }
 
 /**
+ * The relationship type of an episode→review edge already on the wheel, when
+ * one exists. Never throws: an unreadable wheel answers undefined.
+ */
+export async function existingReviewRelation(
+  mwUrl: string,
+  episodeNodeId: string,
+  reviewId: string,
+  options: { fetchImpl?: typeof fetch } = {},
+): Promise<string | undefined> {
+  const listing = await wheelJson(options.fetchImpl ?? fetch, `${mwUrl.replace(/\/+$/, "")}/api/edges?limit=all`)
+  if (!listing.ok) return undefined
+  const nodeId = reviewNodeId(reviewId)
+  const edge = edgesFrom(listing.body).find((e) => String(e.from_id) === episodeNodeId && String(e.to_id) === nodeId)
+  return typeof edge?.relationship_type === "string" && edge.relationship_type ? edge.relationship_type : undefined
+}
+
+/**
  * Put the review node and the episode→review edge on the wheel. Creates the
  * node when absent; when present, refreshes only `metadata.latest_version`
  * (the wheel merges metadata), so a hand-written name and description stay.
@@ -352,7 +369,9 @@ export async function projectEpisodeReview(
   }
 
   const edgesUrl = `${base}/api/edges`
-  const listing = await wheelJson(fetchImpl, edgesUrl)
+  // A bare list stops at the wheel's 100-row default, and POST replaces a pair
+  // it already holds: reading a page would overwrite an edge someone wrote by hand.
+  const listing = await wheelJson(fetchImpl, `${edgesUrl}?limit=all`)
   if (!listing.ok) {
     projection.edge.error = failure("GET", edgesUrl, listing)
     return projection
@@ -379,7 +398,9 @@ export async function projectEpisodeReview(
       obligations: input.obligations,
     }),
   })
-  if (posted.ok) projection.edge.state = "created"
+  if (posted.ok && (posted.body as { replaced?: unknown } | null)?.replaced === true) {
+    projection.edge = { id: edgeId, state: "pending", relationship_type: input.relation, error: "the wheel replaced an edge the listing did not show; check the edge by hand" }
+  } else if (posted.ok) projection.edge.state = "created"
   else if (posted.status === 409) projection.edge.state = "already-present"
   else projection.edge.error = failure("POST", edgesUrl, posted)
   return projection

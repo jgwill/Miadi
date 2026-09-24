@@ -147,10 +147,17 @@ export async function makeWheel({ nodes = [], edges = [], down = false } = {}) {
         store.nodes.set(parsed.id, parsed)
         return json(201, { success: true })
       }
-      if (request.method === "GET" && url.pathname === "/api/edges") return json(200, store.edges)
+      if (request.method === "GET" && url.pathname === "/api/edges") {
+        // The wheel pages a bare list at 100 rows (lib/api-paging.ts parseLimit).
+        const limit = url.searchParams.get("limit")
+        return json(200, limit === "all" ? store.edges : store.edges.slice(0, Number(limit) || 100))
+      }
       if (request.method === "POST" && url.pathname === "/api/edges") {
-        store.edges.push(parsed)
-        return json(201, { success: true })
+        // One ordered pair is one edge: the wheel replaces it and says so.
+        const at = store.edges.findIndex((edge) => edge.from_id === parsed.from_id && edge.to_id === parsed.to_id)
+        if (at >= 0) store.edges[at] = parsed
+        else store.edges.push(parsed)
+        return json(201, { success: true, replaced: at >= 0 })
       }
       if (request.method === "POST" && url.pathname === "/api/inquiry-weaves") {
         store.weaves.push(parsed)

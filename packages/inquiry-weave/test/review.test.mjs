@@ -109,17 +109,22 @@ test("the opener runs after the edge, its note lands in the same commit, and a r
   assert.equal((await manifestOf(ep.identity.dir)).reviews.length, 1)
 })
 
-test("a hand-made edge and node are kept; only latest_version is refreshed", async (t) => {
+test("a hand-made edge and node are kept, past the wheel's 100-row page; only latest_version is refreshed", async (t) => {
   const handNode = { id: `review:${ID}`, type: "knowledge", name: "Review — hand name", description: "hand description", metadata: { kind: "miadi_review", latest_version: 2 } }
-  const { wheel, ctx } = await setup(t, { wheelOptions: { nodes: [handNode] } })
+  // 150 unrelated edges first, so the hand-made one sits where a bare list never reaches (Episodes 339-345 sit at 131-137 on the live wheel).
+  const filler = Array.from({ length: 150 }, (_, i) => ({ from_id: `x:${i}`, to_id: `y:${i}`, relationship_type: "relates_to" }))
+  const { wheel, ctx } = await setup(t, { wheelOptions: { nodes: [handNode], edges: filler } })
   const ep = await mintEpisode(ctx, { title: "first", goal: "g", references: REFS, number: 1 })
   wheel.store.edges.push({ from_id: `chronicle:${ep.identity.name}`, to_id: `review:${ID}`, relationship_type: "demonstrates-manual-review-import" })
-  const result = await attachEpisodeReview(ctx, "1", { review: ID })
+  const result = await attachEpisodeReview(ctx, "1", { review: ID, relation: "discusses" })
+  assert.match(result.relationNote, /asked for 'discusses', kept 'demonstrates-manual-review-import'/)
+  assert.equal(result.entry.relation, "demonstrates-manual-review-import", "the manifest names the relation the hand-made edge carries")
   assert.equal(result.wheel.node.state, "refreshed")
   assert.equal(wheel.store.nodes.get(`review:${ID}`).name, "Review — hand name")
   assert.equal(wheel.store.nodes.get(`review:${ID}`).metadata.latest_version, 3)
   assert.deepEqual(result.wheel.edge, { id: `chronicle:${ep.identity.name}:review:${ID}`, state: "already-present", relationship_type: "demonstrates-manual-review-import" })
-  assert.equal(wheel.store.edges.length, 1)
+  assert.equal(wheel.store.edges.find((e) => e.to_id === `review:${ID}`).relationship_type, "demonstrates-manual-review-import")
+  assert.equal(wheel.store.edges.length, 151)
 })
 
 test("the ceremony waits for the review node: a wheel that is down leaves it owed and the opener uncalled", async (t) => {

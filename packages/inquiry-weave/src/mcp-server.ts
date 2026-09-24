@@ -91,10 +91,12 @@ function episodeDoor(): EpisodeDoor {
 
 async function apiCall(method: "GET" | "POST", path: string, body?: unknown, options: { asPerson?: boolean } = {}): Promise<unknown> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  // A review's talking circle is opened by a person: when the agent holds the
-  // person's token, the review verbs send it so the circle opens (jgwill/Miadi#682).
+  // A review's talking circle is opened by a person. The writer token passes the
+  // door's write gate; the person's token rides beside it in x-miadi-person-token
+  // so the app knows who opens the circle (jgwill/Miadi#682).
   const person = options.asPerson ? process.env.MIADI_PERSON_TOKEN?.trim() : undefined;
-  const token = person || process.env.MIADI_API_TOKEN_WRITER?.trim();
+  if (person) headers["x-miadi-person-token"] = person;
+  const token = process.env.MIADI_API_TOKEN_WRITER?.trim() || person;
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["content-type"] = "application/json";
   const res = await fetch(`${API_BASE}${path}`, {
@@ -298,7 +300,7 @@ const TOOLS = [
   {
     name: "chronicle_episode_review",
     description:
-      "Add a Miadi review to an episode: read it from the review service, record it under reviews: in episode.yaml, put the review node and the episode→review edge on the wheel, and land. Over HTTP with MIADI_PERSON_TOKEN set, the app also opens a talking circle about the review; otherwise the ceremony is reported owed. Repeating the call adds nothing.",
+      "Add a Miadi review to an episode: read it from the review service, record it under reviews: in episode.yaml, put the review node and the episode→review edge on the wheel, and land. Over HTTP with MIADI_PERSON_TOKEN set (sent in x-miadi-person-token beside the writer token), the app also opens a talking circle about the review as that person; otherwise the ceremony is reported owed. Repeating the call adds nothing.",
     inputSchema: {
       type: "object",
       properties: {
