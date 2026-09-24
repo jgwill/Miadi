@@ -9,7 +9,7 @@ with "Send the code by email" (a circle's invitation form, or the admin's
 - `lib/mail.ts` sends over SMTP with nodemailer. The relay is one URL, so
   switching provider changes configuration, not code.
 - `lib/invitation-mail.ts` writes the invitation: who invites, the circle, the
-  code, the link `MIADI_PUBLIC_URL/register?code=XXXX`, and when it closes.
+  code, the link `MIADI_URL_BASE/register?code=XXXX`, and when it closes.
 - `POST /api/circles/[id]/invite` with `send_to` mints the code, sends it, and
   answers `delivery: { sent, to, reason? }`. A failed mail never unmakes the
   code. The UI then shows the QR code and the link so the person still gets in.
@@ -24,7 +24,7 @@ with "Send the code by email" (a circle's invitation form, or the admin's
 
 | key | value | state |
 |---|---|---|
-| `MIADI_PUBLIC_URL` | the address invitees can reach | `https://miadi.sanctuaireagentique.com` since 2026-09-24 (was the ngrok front) |
+| `MIADI_URL_BASE` | the host's public URL, the base of every link that leaves it | `https://miadi.sanctuaireagentique.com` since 2026-09-24 (was the ngrok front); same name and value in `/etc/miadi/miadi.env` and `bash_env_common` |
 | `MIADI_SMTP_URL` | the relay, with its credential | set 2026-09-24: `miadi@jgwill.com` app password on `smtp.gmail.com:465` |
 | `MIADI_MAIL_FROM` | `Miadi <miadi@sanctuaireagentique.com>` | set 2026-09-24 |
 

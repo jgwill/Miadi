@@ -33,11 +33,12 @@ export const isEmailAddress = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.te
 
 /**
  * The address people outside this host reach Miadi at, for links that leave
- * it (an emailed invitation, a QR code). MIADI_PUBLIC_URL wins; otherwise the
- * host the request came in on, which is right only when that host is public.
+ * it (an emailed invitation, a QR code). MIADI_URL_BASE, the host's public URL
+ * in /etc/miadi/miadi.env, wins; otherwise the host the request came in on,
+ * which is right only when that host is public.
  */
 export function publicUrl(request: Request, path: string): string {
-  const configured = process.env.MIADI_PUBLIC_URL?.replace(/\/+$/, "");
+  const configured = process.env.MIADI_URL_BASE?.replace(/\/+$/, "");
   if (configured) return `${configured}${path}`;
   const host = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || request.headers.get("host") || new URL(request.url).host;
   const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || new URL(request.url).protocol.replace(":", "");
