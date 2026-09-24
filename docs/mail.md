@@ -25,8 +25,8 @@ with "Send the code by email" (a circle's invitation form, or the admin's
 | key | value | state |
 |---|---|---|
 | `MIADI_PUBLIC_URL` | the address invitees can reach | set 2026-09-24 to `https://heartily-optimum-bobcat.ngrok-free.app` |
-| `MIADI_SMTP_URL` | the relay, with its credential | **not set**: no mail leaves, and the UI says so |
-| `MIADI_MAIL_FROM` | `Miadi <miadi@sanctuaireagentique.com>` | **not set** |
+| `MIADI_SMTP_URL` | the relay, with its credential | set 2026-09-24: `miadi@jgwill.com` app password on `smtp.gmail.com:465` |
+| `MIADI_MAIL_FROM` | `Miadi <miadi@sanctuaireagentique.com>` | set 2026-09-24 |
 
 `MIADI_SMTP_URL` forms:
 
@@ -83,3 +83,10 @@ Record each step taken here, with the date.
   `miadi@sanctuaireagentique.com`, display name `Miadi`, a reply-able mailbox.
   Workspace user `miadi@jgwill.com` created for it (it takes a Workspace
   license); the sanctuaireagentique address is its alias.
+- 2026-09-24: `MIADI_SMTP_URL` and `MIADI_MAIL_FROM` set in `.env`; SMTP login
+  to `smtp.gmail.com:465` verified; 3335 restarted. First real invitation
+  reached ava@jgwill.com's inbox, but Gmail rewrote the sender to
+  `miadi@jgwill.com` (`X-Google-Original-From` kept the alias): the alias is
+  not yet a "Send mail as" address in miadi's Gmail. SPF softfail and DKIM by
+  `gappssmtp.com` follow from that rewrite, since jgwill.com's SPF and DKIM do
+  not cover Google.
