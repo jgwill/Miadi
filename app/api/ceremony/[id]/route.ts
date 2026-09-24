@@ -30,6 +30,12 @@ export async function GET(request: Request, context: RouteContext) {
       ceremony.circle_id ? wheel().edges.list({ limit: "all" }) : Promise.resolve(null),
     ]);
     const circleNode = ceremony.circle_id ? await wheel().nodes.get(ceremony.circle_id) : null;
+    // What the ceremony gathers around (`subject_id`, @medicine-wheel 0.15.5): a review's node carries its public page. #682
+    const subjectNode = ceremony.subject_id ? await wheel().nodes.get(ceremony.subject_id).catch(() => null) : null;
+    const subjectUrl = typeof subjectNode?.metadata?.public_url === "string" ? subjectNode.metadata.public_url : undefined;
+    const subject = ceremony.subject_id
+      ? { id: ceremony.subject_id, name: subjectNode?.name ?? ceremony.subject_id, kind: typeof subjectNode?.metadata?.kind === "string" ? subjectNode.metadata.kind : undefined, ...(subjectUrl ? { url: subjectUrl } : {}) }
+      : null;
     const circle = circleFromNode(circleNode);
     const memberships = circle && edges ? membersOf(circle.id, edges.items) : [];
     const ids = new Set<string>([...memberships.map((m) => m.person_id), ...ceremony.participants, ...beats.items.flatMap((b) => [b.speaker ?? "", ...(b.witnesses ?? [])])].filter(Boolean));
@@ -50,6 +56,7 @@ export async function GET(request: Request, context: RouteContext) {
       {
         ceremony,
         episode: episodeOf(ceremony),
+        subject,
         circle: circle ? { ...circle, members: memberships.map((m) => ({ ...m, name: names[m.person_id] ?? m.person_id })) } : null,
         turns: turns.map((t) => ({ ...t, speaker_name: t.speaker ? (names[t.speaker] ?? t.speaker) : undefined, witness_names: (t.witnesses ?? []).map((w) => names[w] ?? w) })),
         diary: diary.items,

@@ -18,6 +18,8 @@ type Entry = { id: string; participant: string; phase: string; entryType: string
 type View = {
   ceremony: Ceremony;
   episode: { episode_path: string; episode_number?: number } | null;
+  /** The node the ceremony gathers around, for a review its public page. #682 */
+  subject?: { id: string; name: string; kind?: string; url?: string } | null;
   circle: { id: string; name: string; members: { person_id: string; role: string; name: string }[] } | null;
   turns: TurnRecord[];
   diary: Entry[];
@@ -87,7 +89,7 @@ export default function CeremonyPage() {
   if (error) return <PageShell crumbs={crumbs} title="Ceremony"><ErrorNote message={error} /></PageShell>;
   if (!view) return <PageShell crumbs={crumbs} title="Ceremony"><Loading lines={5} /></PageShell>;
 
-  const { ceremony, episode, circle, turns, diary, closing, closed, me, can, names } = view;
+  const { ceremony, episode, subject, circle, turns, diary, closing, closed, me, can, names } = view;
   const name = (pid: string) => names[pid] ?? pid;
 
   return (
@@ -99,6 +101,7 @@ export default function CeremonyPage() {
         <span className="mt-1 block text-xs">
           opened {new Date(ceremony.timestamp).toLocaleString()}
           {episode && <> · <Link href={`/chronicle/${encodeURIComponent(episode.episode_path)}`} className="underline">episode {episode.episode_number ?? episode.episode_path}</Link></>}
+          {subject && <> · about {subject.url ? <a href={subject.url} target="_blank" rel="noreferrer" className="underline">{subject.name}</a> : subject.name}</>}
           {ceremony.participants.length > 0 && <> · present: {ceremony.participants.map(name).join(", ")}</>}
         </span>
       </>}

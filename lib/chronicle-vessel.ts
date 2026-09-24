@@ -27,13 +27,21 @@ export interface CeremonyNoteResult {
   reason?: string;
 }
 
-export function ceremonyNoteMarkdown(ceremony: CeremonyLog, extra: { openedBy?: string; circle?: string } = {}): string {
+export interface CeremonyNoteExtra {
+  openedBy?: string;
+  circle?: string;
+  /** What the ceremony gathers around (its `subject_id`), as a link. */
+  about?: { label: string; url: string };
+}
+
+export function ceremonyNoteMarkdown(ceremony: CeremonyLog, extra: CeremonyNoteExtra = {}): string {
   const lines = [
     `# Ceremony ${ceremony.id} — ${ceremony.type.replace("_", " ")}, ${ceremony.direction}`,
     "",
     ...(ceremony.episode_path ? [`**Episode:** miadi-chronicle://${ceremony.episode_number ?? ceremony.episode_path}`] : []),
     `**Opened:** ${ceremony.timestamp}${extra.openedBy ? ` by ${extra.openedBy}` : ""}${ceremony.source ? ` through ${ceremony.source}` : ""}`,
     ...(extra.circle ? [`**Circle:** ${extra.circle}${ceremony.circle_id ? ` (\`${ceremony.circle_id}\`)` : ""}`] : []),
+    ...(extra.about ? [`**About:** [${extra.about.label}](${extra.about.url})`] : []),
     ...(ceremony.participants.length ? [`**Participants:** ${ceremony.participants.join(", ")}`] : []),
     ...(ceremony.medicines_used.length ? [`**Medicines:** ${ceremony.medicines_used.join(", ")}`] : []),
     "",
@@ -53,7 +61,7 @@ export function ceremonyNoteMarkdown(ceremony: CeremonyLog, extra: { openedBy?: 
 export async function writeCeremonyNote(
   episodePath: string,
   ceremony: CeremonyLog,
-  extra: { openedBy?: string; circle?: string } = {},
+  extra: CeremonyNoteExtra = {},
 ): Promise<CeremonyNoteResult> {
   const relative_path = `ceremonies/${ceremony.id}/notes.md`;
   const root = chronicleRoot();

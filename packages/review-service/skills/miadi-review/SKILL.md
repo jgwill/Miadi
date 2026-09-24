@@ -231,6 +231,10 @@ Published reviews are public. To read one review, fetch it directly instead of r
 
 Use the client for listing, searching, querying, creating, importing, versioning, deleting, and `download-all`.
 
+## Put a review in a chronicle episode
+
+A review joins an episode through Miadi's episode door, which records it in `episode.yaml`, relates it on the chronicle wheel, and opens a talking circle about it for a person: `POST /api/chronicle/episodes/<ref>/reviews {review}`, or `POST /api/chronicle/episodes {review}` to begin an episode from it. The `chronicle-episode` skill, section S16, owns that door. This skill's client does not write episodes.
+
 ## Response protocol
 
 1. Parse the JSON response.

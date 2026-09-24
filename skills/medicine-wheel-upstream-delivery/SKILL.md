@@ -37,7 +37,11 @@ Commit with a pathspec (the tree carries the human's STC files):
 git commit -m "<pkg>: <what now exists> #N" -m "…" -m "Ref: jgwill/medicine-wheel#N" -m "Ref: jgwill/Miadi#M" -- <your files>
 ```
 
-**3. Release per `RELEASING.md`, capturing every log** (`pipeline-masks-the-exit`):
+**3. Release per `RELEASING.md`, capturing every log** (`pipeline-masks-the-exit`).
+Before 0.15.5 the MCP tests used the HTTP store whenever the shell exported `MW_API_URL`,
+and a release run wrote six test ceremonies to the chronicle wheel (2026-09-24,
+jgwill/medicine-wheel#146). `vitest.config.ts` now pins them to the local store. Check that
+line still exists before you run the suite:
 
 ```bash
 node scripts/bump-versions.mjs patch && node scripts/sync-versions.mjs

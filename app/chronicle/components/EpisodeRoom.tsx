@@ -11,6 +11,7 @@ import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { EpisodeAttention } from "./EpisodeAttention"
 import { EpisodeFiles } from "./EpisodeFiles"
 import { EpisodeWheel } from "@/components/ceremony/episode-wheel"
+import { EpisodeReviews } from "./EpisodeReviews"
 
 interface Panel {
   id: string
@@ -325,6 +326,12 @@ export function EpisodeRoomView({
                 </div>
               ))}
             </div>
+          </Card>
+
+          {/* The reviews this episode holds and the talking circle each opened.
+              jgwill/Miadi#682. */}
+          <Card title="Reviews">
+            <EpisodeReviews episode={room.name} />
           </Card>
 
           {/* issues */}

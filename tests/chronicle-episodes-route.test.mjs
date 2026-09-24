@@ -8,7 +8,7 @@
  * stub wheel from packages/inquiry-weave/test/door-fixtures.mjs. Nothing here
  * touches /srv/miadi/episodes or http://127.0.0.1:8040.
  *
- * Ref: jgwill/Miadi#621
+ * Ref: jgwill/Miadi#621, jgwill/Miadi#682 (reviews)
  */
 
 import { after, before, test } from "node:test"
@@ -16,7 +16,7 @@ import assert from "node:assert/strict"
 import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { registerRouteTestHooks, importRoute } from "./helpers/next-route-harness.mjs"
-import { git, makeChronicleRepos, makeWheel, pushFromOtherHost } from "../packages/inquiry-weave/test/door-fixtures.mjs"
+import { git, makeChronicleRepos, makeReviewService, makeWheel, pushFromOtherHost } from "../packages/inquiry-weave/test/door-fixtures.mjs"
 
 registerRouteTestHooks()
 
@@ -30,10 +30,15 @@ let land
 let lineage
 let inquiry
 let register
+let reviews
+let service
+const REVIEW = "1e1ba57a-9e30-41ea-8126-5735c3f344bd"
 
 before(async () => {
   repos = await makeChronicleRepos({ withHook: true })
   wheel = await makeWheel()
+  service = await makeReviewService({ [REVIEW]: { title: "Software Fundamentals in the Age of AI", latest_version: 3 } })
+  process.env.MIADI_REVIEW_BASE_URL = service.url
   process.env.MIADI_API_TOKEN_WRITER = WRITER
   delete process.env.MIADI_API_TOKEN_READER
   delete process.env.MIADI_GATE_TRUST_LOOPBACK_HOST
@@ -53,9 +58,11 @@ before(async () => {
   lineage = await importRoute("app/api/chronicle/episodes/[ref]/lineage/route.ts")
   inquiry = await importRoute("app/api/chronicle/episodes/[ref]/inquiry/route.ts")
   register = await importRoute("app/api/chronicle/episodes/[ref]/register/route.ts")
+  reviews = await importRoute("app/api/chronicle/episodes/[ref]/reviews/route.ts")
 })
 
 after(async () => {
+  await service?.close()
   await wheel?.close()
   await repos?.cleanup()
 })
@@ -216,4 +223,42 @@ test("POST {ref}/land and {ref}/register are idempotent recovery verbs", async (
 
   const denied = await register.POST(req("/api/chronicle/episodes/ep348/register", { method: "POST", body: {}, token: null }), ctx("ep348"))
   assert.equal(denied.status, 401)
+})
+
+test("POST {ref}/reviews: the review enters manifest and wheel and lands; the writer token leaves the circle owed to a person", async () => {
+  const refused = await reviews.POST(req("/api/chronicle/episodes/ep348/reviews", { method: "POST", body: { review: `https://evil.example/review/${REVIEW}` } }), ctx("ep348"))
+  assert.equal(refused.status, 422)
+  assert.equal((await refused.json()).error, "invalid_review")
+  const missing = await reviews.POST(req("/api/chronicle/episodes/ep348/reviews", { method: "POST", body: { review: "0b9c5e2a-1111-4222-8333-444455556666" } }), ctx("ep348"))
+  assert.equal(missing.status, 404)
+  const denied = await reviews.POST(req("/api/chronicle/episodes/ep348/reviews", { method: "POST", body: { review: REVIEW }, token: null }), ctx("ep348"))
+  assert.equal(denied.status, 401)
+
+  const added = await reviews.POST(req("/api/chronicle/episodes/ep348/reviews", { method: "POST", body: { review: `${service.url}/review/${REVIEW}`, relation: "uses-to-ground-vocabulary" } }), ctx("ep348"))
+  assert.equal(added.status, 201)
+  const body = await added.json()
+  assert.equal(body.entry.relation, "uses-to-ground-vocabulary")
+  assert.equal(body.entry.version, 3)
+  assert.equal(body.wheel.edge.state, "created")
+  assert.equal(body.ceremony.state, "owed")
+  assert.match(body.ceremony.reason, /opened by a person/)
+  assert.equal(body.landing.landing.commit.state, "committed")
+  assert.match(git(repos.gitRoot, "log", "-1", "--format=%s"), /^ep348: review Software Fundamentals/)
+  assert.ok(wheel.store.nodes.has(`review:${REVIEW}`))
+
+  const listed = await reviews.GET(req("/api/chronicle/episodes/ep348/reviews", { token: null }), ctx("ep348"))
+  assert.equal(listed.status, 200)
+  const list = await listed.json()
+  assert.deepEqual(list.reviews.map((r) => [r.id, r.version, r.latest_version, r.newer]), [[REVIEW, 3, 3, false]])
+})
+
+test("POST /api/chronicle/episodes {review} mints an episode born from the review", async () => {
+  const minted = await collection.POST(req("/api/chronicle/episodes", { method: "POST", body: { review: `miadi-review:${REVIEW}`, number: 351, date: "2026-09-24" } }))
+  assert.equal(minted.status, 201)
+  const body = await minted.json()
+  assert.equal(body.identity.name, "2026-09-24-episode-351-software-fundamentals-in-the-age-of-ai")
+  assert.deepEqual(body.fromReview, ["title", "goal", "references"])
+  assert.equal(body.review.entry.id, REVIEW)
+  assert.equal(body.review.ceremony.state, "owed")
+  assert.equal(body.ok, true)
 })

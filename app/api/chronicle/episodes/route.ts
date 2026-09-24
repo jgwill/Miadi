@@ -17,6 +17,7 @@ import {
   type LineageEdgeRequest,
 } from "@miadi/inquiry-weave";
 import { requireApiAccess } from "@/lib/api-access";
+import { openReviewCeremony, reviewPerson } from "@/lib/review-ceremony";
 import {
   capabilities,
   doorContext,
@@ -34,9 +35,13 @@ const USAGE = {
   "GET /api/chronicle/episodes": "this document; ?allocate=1 previews the next number; ?number=N checks one number",
   "POST /api/chronicle/episodes": {
     body: {
-      title: "required",
-      goal: "required",
-      references: ["required, ≥1; the first owner/repo#n becomes source_issue"],
+      title: "required unless review is given (then the review's title)",
+      goal: "required unless review is given (then a sentence naming the review, reported in fromReview)",
+      references: ["required, ≥1, unless review is given (then miadi-review:<uuid>); the first owner/repo#n becomes source_issue"],
+      review: "optional: a review URL, its /json form, miadi-review:<uuid> or the uuid — the episode is born from it and holds it as POST …/reviews would, talking circle included for a person",
+      reviewRelation: "optional kebab-case contribution, default discusses",
+      intention: "optional: what the review's talking circle holds, in the person's words",
+      circle_id: "optional: hold the review's talking circle in this circle",
       number: "optional; absent → allocated max+1 over disk ∪ origin/main ∪ wheel (never fills a hole)",
       date: "optional YYYY-MM-DD",
       status: "optional, default vessel",
@@ -53,6 +58,8 @@ const USAGE = {
   "POST /api/chronicle/episodes/{ref}/lineage": "{ field, to, relation, reverse?, land?, dryRun? }",
   "POST /api/chronicle/episodes/{ref}/inquiry": "{ artefact, issue?, land?, dryRun? }",
   "POST /api/chronicle/episodes/{ref}/register": "{ land?, dryRun? } — redeem a registration receipt",
+  "GET /api/chronicle/episodes/{ref}/reviews": "the reviews the episode holds, their ceremonies, and whether a review moved past the version used (public; ?live=0 skips the service)",
+  "POST /api/chronicle/episodes/{ref}/reviews": "{ review, relation?, obligations?, intention?, circle_id?, ceremony?, land?, dryRun? } — the review enters the episode and the wheel, and a person's talking circle about it opens (jgwill/Miadi#682)",
   "GET /api/chronicle/episodes/{ref}/wheel": "the episode on the medicine wheel: registered?, and for a signed-in reader its ceremonies, its circles, and where they may open a new one (jgwill/medicine-wheel#141)",
   auth: "every POST needs the writer token (Authorization: Bearer, x-miadi-token, or ?token=); GETs are public",
   ref: "an episode number, epNNN, or the directory name — never a path",
@@ -121,6 +128,9 @@ export async function POST(request: Request) {
         }
       : undefined;
 
+  const review = optionalString(body.review);
+  const person = review && optionalBoolean(body.ceremony, true) ? await reviewPerson(request) : null;
+
   try {
     const result = await mintEpisode(doorContext(), {
       title: typeof body.title === "string" ? body.title : "",
@@ -131,6 +141,20 @@ export async function POST(request: Request) {
       status: optionalString(body.status),
       lineage: lineageFromBody(body.lineage),
       inquiry,
+      review,
+      reviewRelation: optionalString(body.reviewRelation) ?? optionalString(body.relation),
+      hold:
+        review && optionalBoolean(body.ceremony, true)
+          ? ({ identity, review: held }) =>
+              openReviewCeremony(person, {
+                episodePath: identity.name,
+                episodeNumber: identity.number,
+                review: held,
+                intention: optionalString(body.intention),
+                circleId: optionalString(body.circle_id),
+                request,
+              })
+          : undefined,
       register: optionalBoolean(body.register, true),
       land: optionalBoolean(body.land, true),
       dryRun: optionalBoolean(body.dryRun, false),

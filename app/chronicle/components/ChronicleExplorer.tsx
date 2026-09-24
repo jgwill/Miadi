@@ -8,6 +8,7 @@ import { PALETTE, FONT_MONO, DIRECTIONS, THEMES, DIRECTION_ORDER, type Direction
 import { LineageWeb } from "./LineageWeb"
 import { Almanac } from "./Almanac"
 import { OperatorConsole } from "./OperatorConsole"
+import { BeginFromReview } from "./BeginFromReview"
 import { ChronicleAttention } from "./ChronicleAttention"
 
 type ViewKey = "lineage" | "almanac" | "console" | "attention"
@@ -118,6 +119,8 @@ export function ChronicleExplorer({
           </span>
         )}
       </p>
+
+      <BeginFromReview />
 
       {/* ---- controls: view tabs + search + direction chips ---- */}
       <div
