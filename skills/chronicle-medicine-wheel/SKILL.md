@@ -54,26 +54,6 @@ Episode nodes, ceremonies, and inquiry-weaves belong to **one** medicine wheel:
    then revert the file — and check what the rewrite silently dropped (a store
    rewrite there can drop an unrelated node on its way in).
 
-### A public door for cloud agents, open only on demand
-
-`https://excited-ostrich-superb.ngrok-free.app` is **not** a decoy and **not**
-stale. Guillaume opens it when a cloud agent (Copilot cloud, Claude Code cloud,
-others) needs the wheel from outside the tailnet, and closes it afterwards, so
-"offline" (an ngrok error or a 404) is its normal resting state.
-
-- It fronts one port at a time on gaia: `ngrok http --url
-  excited-ostrich-superb.ngrok-free.app 8040` exposes this chronicle wheel
-  (`scripts/ngrok-mw-chronicle.sh`), and the same command with `3339` exposes
-  the MCP server (`scripts/ngrok-mw.sh`). Both scripts are local to gaia.
-- Its names: `MW_API_URLX` and `MIADI_NGROK_MCP_API_URLX` in
-  `bash_env_common`, and `MIADI_NGROK_MCP_API_URLX` in `/etc/miadi/miadi.env`.
-  Never remove them as dead config.
-- Agents on gaia or the tailnet never write through it: the chronicle wheel is
-  still `$MIADI_CHRONICLE_MW_URL`. A cloud agent that finds it down asks
-  Guillaume to open it; it does not look for another wheel.
-- It is a separate ngrok address from Miadi's `heartily-optimum-bobcat` front,
-  which stays up for repository webhooks.
-
 ### Verify before claiming a registration landed
 
 ```bash
