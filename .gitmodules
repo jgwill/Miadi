@@ -12,3 +12,4 @@
 [submodule "runtime/plannotator-tui"]
 	path = runtime/plannotator-tui
 	url = https://github.com/miadisabelle/mia-plannotator-tui.git
+	update = none
