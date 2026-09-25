@@ -23,6 +23,8 @@ export {
   type EpisodeFilesOptions,
   type EpisodeFilesHandle,
   type EpisodeFilesService,
+  type EpisodeFileSelection,
+  type FileMode,
   type SaveOutcome,
 } from "./episode-files.js"
 export { httpEpisodeFiles, type HttpEpisodeFilesOptions } from "./http.js"

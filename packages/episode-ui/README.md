@@ -56,6 +56,33 @@ A page with no bundler: serve `dist/browser/episode-files.js`
 - Audio and video play inline; documents are a download.
 - Leaving a file or the page with unsaved changes asks first.
 
+## The open file as an address
+
+The workspace holds no URL, so a host that wants the open file in its address
+passes `open` and listens to `onSelectionChange`:
+
+```jsx
+<EpisodeFiles
+  files={files}
+  service={service}
+  open={{ path: "notes.md", mode: "source" }}   // from the address; null closes
+  onSelectionChange={(selection, { push }) => {
+    // selection: { path, mode? } or null. mode is "preview" | "source" for a text file.
+    // push is true when a person opened another file: add a history entry.
+    // Otherwise (a mode switch, a correction) replace the current one.
+  }}
+/>
+```
+
+- A requested path waits for `files` to arrive and for the right to read, then
+  opens and scrolls the viewer into view.
+- `open` is acted on only when its value changes, so re-rendering with the same
+  one does nothing, and a click the address has not caught up with is kept.
+- A path the episode does not hold says so. A mode that does not fit the file
+  is corrected, and the corrected selection is reported back.
+- An unsaved draft is never dropped by an address change: the person is asked,
+  and a refusal reports the file still shown so the host can restore its address.
+
 ## The conflict path
 
 A save carries the revision the file was read at. When someone else wrote in

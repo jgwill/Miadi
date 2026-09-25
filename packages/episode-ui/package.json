@@ -1,6 +1,6 @@
 {
   "name": "@miadi/episode-ui",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "The episode-vessel files workspace — browse, read, preview markdown, edit in CodeMirror with a full-screen mode and a conflict that never loses the draft — framework-free so a plain page and a React app mount the same one. Plus React components for a ceremony's notes and attachments and the episode shelf. No component holds a URL, a token or a chronicle root.",
   "license": "MIT",
   "publishConfig": {

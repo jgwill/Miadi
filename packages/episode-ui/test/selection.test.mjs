@@ -1,0 +1,196 @@
+/**
+ * The address contract, in a real browser against the no-bundler build: a host
+ * passes `open`, the workspace shows it, and every change a person makes comes
+ * back through `onSelectionChange` — with `push` only when they opened another file.
+ *
+ * Needs Playwright (the Miadi workspace root carries it) and a Chrome: the
+ * installed one first, Playwright's own second. Where neither starts, these
+ * tests are skipped with the reason; the rest of the suite still runs.
+ */
+import { test, after } from "node:test"
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import path from "node:path"
+import { fileURLToPath } from "node:url"
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+const bundle = readFileSync(path.join(here, "..", "dist", "browser", "episode-files.js"), "utf8")
+const css = readFileSync(path.join(here, "..", "src", "episode-ui.css"), "utf8")
+
+let browser = null
+let skip = false
+try {
+  const { chromium } = await import("@playwright/test")
+  browser = await chromium
+    .launch({ channel: "chrome", headless: true })
+    .catch(() => chromium.launch({ headless: true }))
+} catch (error) {
+  skip = `no browser to drive: ${String(error?.message ?? error).split("\n")[0]}`
+}
+
+const ORIGIN = "http://episode.test"
+const PAGE = `<!doctype html><html><head><style>${css}</style></head><body><div id="files"></div>
+<script type="module">
+  import { mountEpisodeFiles } from "${ORIGIN}/episode-files.js"
+  const text = { "notes.md": "# Notes\\n\\nhello", "data.json": "{\\"a\\": 1}" }
+  window.events = []
+  window.discard = true
+  window.mountWith = (open, capabilities) => {
+    window.handle = mountEpisodeFiles(document.getElementById("files"), {
+      files: [],
+      capabilities,
+      open,
+      confirmDiscard: () => window.discard,
+      onSelectionChange: (selection, change) => window.events.push({ selection, push: change.push }),
+      service: {
+        read: async (file) => ({
+          content: text[file.relativePath],
+          contentType: "text/plain",
+          size: 1,
+          revision: { sha256: "r1", modifiedAt: "t", bytes: 1 },
+        }),
+        save: async () => ({ ok: true }),
+        mediaUrl: (file) => "${ORIGIN}/media/" + file.relativePath,
+      },
+    })
+  }
+  window.ready = true
+</script></body></html>`
+
+const FILES = [
+  { relativePath: "notes.md", name: "notes.md", kind: "text", size: 20, modifiedAt: "t", previewable: true, editable: true, guidance: false },
+  { relativePath: "data.json", name: "data.json", kind: "text", size: 8, modifiedAt: "t", previewable: true, editable: true, guidance: false },
+  { relativePath: "take.m4a", name: "take.m4a", kind: "media", size: 900, modifiedAt: "t", previewable: false, editable: false, guidance: false },
+]
+
+let page
+
+after(async () => {
+  await browser?.close()
+})
+
+async function fresh(open, capabilities) {
+  page = await browser.newPage()
+  await page.route(`${ORIGIN}/**`, (route) => {
+    const url = route.request().url()
+    if (url.endsWith("/episode-files.js")) return route.fulfill({ contentType: "text/javascript", body: bundle })
+    if (url.includes("/media/")) return route.fulfill({ contentType: "audio/mp4", body: "" })
+    return route.fulfill({ contentType: "text/html", body: PAGE })
+  })
+  await page.goto(`${ORIGIN}/`)
+  await page.waitForFunction(() => window.ready === true)
+  await page.evaluate(([o, c]) => window.mountWith(o, c), [open, capabilities])
+}
+
+const events = () => page.evaluate(() => window.events.splice(0))
+const update = (next) => page.evaluate((n) => window.handle.update(n), next)
+const shown = () =>
+  page.evaluate(() => ({
+    viewer: !document.querySelector(".episode-files-viewer").hidden,
+    name: document.querySelector(".episode-files-name").textContent,
+    preview: !document.querySelector(".episode-files-preview").hidden,
+    editor: !document.querySelector(".episode-files-editor").hidden,
+    message: document.querySelector(".episode-files-message").hidden
+      ? ""
+      : document.querySelector(".episode-files-message").textContent,
+  }))
+
+test("a requested file waits for the list, then opens in the requested mode", { skip }, async () => {
+  await fresh({ path: "notes.md", mode: "source" })
+  assert.equal((await shown()).viewer, false, "nothing to open before the list arrives")
+  await update({ files: FILES, open: { path: "notes.md", mode: "source" } })
+  await page.waitForSelector(".episode-files-editor .cm-editor")
+  const now = await shown()
+  assert.deepEqual([now.viewer, now.name, now.editor, now.preview], [true, "notes.md", true, false])
+  assert.deepEqual(await events(), [{ selection: { path: "notes.md", mode: "source" }, push: false }])
+  await page.close()
+})
+
+test("a person's clicks come back: another file pushes, a mode switch replaces", { skip }, async () => {
+  await fresh({ path: "notes.md" })
+  await update({ files: FILES, open: { path: "notes.md" } })
+  await page.waitForSelector(".episode-files-preview:not([hidden])")
+  // No mode in the address: markdown opens in preview, and the host hears the mode to write.
+  const first = await events()
+  assert.deepEqual(first.at(-1), { selection: { path: "notes.md", mode: "preview" }, push: false })
+
+  await page.getByRole("button", { name: "Source" }).click()
+  assert.deepEqual(await events(), [{ selection: { path: "notes.md", mode: "source" }, push: false }])
+
+  await page.getByRole("button", { name: /data\.json/ }).click()
+  await page.waitForFunction(() => document.querySelector(".episode-files-name").textContent === "data.json")
+  assert.deepEqual(await events(), [{ selection: { path: "data.json", mode: "source" }, push: true }])
+
+  await page.getByRole("button", { name: /take\.m4a/ }).click()
+  assert.deepEqual(await events(), [{ selection: { path: "take.m4a" }, push: true }], "media carries no mode")
+  await page.close()
+})
+
+test("re-rendering with the same open is not a request, even when it lags a click", { skip }, async () => {
+  await fresh({ path: "notes.md", mode: "preview" })
+  await update({ files: FILES, open: { path: "notes.md", mode: "preview" } })
+  await page.waitForSelector(".episode-files-preview:not([hidden])")
+  await events()
+  await page.getByRole("button", { name: /data\.json/ }).click()
+  await events()
+  // The host re-renders before its address caught up: the old `open` again.
+  await update({ files: FILES, open: { path: "notes.md", mode: "preview" } })
+  await update({ files: FILES, open: { path: "notes.md", mode: "preview" } })
+  assert.equal((await shown()).name, "data.json", "a stale open undid the click")
+  assert.deepEqual(await events(), [])
+  await page.close()
+})
+
+test("Back to another file and back to no file", { skip }, async () => {
+  await fresh(null)
+  await update({ files: FILES, open: null })
+  assert.equal((await shown()).viewer, false)
+  await update({ open: { path: "data.json", mode: "source" } })
+  await page.waitForSelector(".episode-files-editor .cm-editor")
+  assert.equal((await shown()).name, "data.json")
+  await update({ open: { path: "notes.md", mode: "preview" } })
+  await page.waitForSelector(".episode-files-preview:not([hidden])")
+  assert.equal((await shown()).name, "notes.md")
+  await update({ open: { path: "notes.md", mode: "source" } })
+  assert.equal((await shown()).editor, true, "the mode follows the address")
+  await update({ open: null })
+  assert.equal((await shown()).viewer, false)
+  const all = await events()
+  assert.ok(all.every((event) => event.push === false), "a host-driven change never pushes")
+  assert.deepEqual(all.at(-1), { selection: null, push: false })
+  await page.close()
+})
+
+test("a draft is never dropped by the address: a refusal repeats what is shown", { skip }, async () => {
+  await fresh({ path: "data.json" })
+  await update({ files: FILES, open: { path: "data.json" } })
+  await page.waitForSelector(".episode-files-editor .cm-content")
+  await page.click(".episode-files-editor .cm-content")
+  await page.keyboard.type(" draft")
+  await events()
+  await page.evaluate(() => (window.discard = false))
+  await update({ open: { path: "notes.md", mode: "preview" } })
+  assert.equal((await shown()).name, "data.json")
+  assert.deepEqual(await events(), [{ selection: { path: "data.json", mode: "source" }, push: false }])
+  await update({ open: null })
+  assert.equal((await shown()).viewer, true, "closing asked first and was refused")
+  assert.deepEqual(await events(), [{ selection: { path: "data.json", mode: "source" }, push: false }])
+  await page.close()
+})
+
+test("a path not in the episode says so; an unreadable one waits for sign-in", { skip }, async () => {
+  await fresh({ path: "gone.md" })
+  await update({ files: FILES, open: { path: "gone.md" } })
+  assert.match((await shown()).message, /gone\.md is not in this episode/)
+  await update({ open: null })
+  assert.equal((await shown()).viewer, false, "the notice outlived its address")
+
+  await page.close()
+  await fresh({ path: "notes.md" }, { read: false, edit: false })
+  await update({ files: FILES, open: { path: "notes.md" } })
+  assert.equal((await shown()).viewer, false, "opened without the right to read")
+  await update({ capabilities: { read: true, edit: true } })
+  await page.waitForSelector(".episode-files-preview:not([hidden])")
+  assert.equal((await shown()).name, "notes.md")
+  await page.close()
+})

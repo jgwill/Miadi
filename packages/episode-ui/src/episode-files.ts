@@ -57,6 +57,15 @@ export interface EpisodeFilesService {
   mediaUrl(file: EpisodeFileView): string
 }
 
+/** Which file is open, and whether a text file shows its preview or its source. */
+export interface EpisodeFileSelection {
+  path: string
+  /** Set for a text file. Only markdown has a preview; every other text file is `source`. */
+  mode?: FileMode
+}
+
+export type FileMode = "preview" | "source"
+
 export interface EpisodeFilesOptions {
   files: EpisodeFileView[]
   service: EpisodeFilesService
@@ -67,6 +76,19 @@ export interface EpisodeFilesOptions {
   emptyLabel?: string
   /** Asked before a draft is dropped. Defaults to `window.confirm`. */
   confirmDiscard?: (message: string) => boolean
+  /**
+   * The file the host wants shown, usually read from its address. Omitted, the
+   * workspace keeps its own selection. `null` closes the viewer. A path that is
+   * not listed yet waits for the files to arrive. When it opens, the viewer is
+   * scrolled into view: this is how a reload or a shared link lands on a file.
+   */
+  open?: EpisodeFileSelection | null
+  /**
+   * Called when what is shown changes. `push` is true when a person opened a
+   * different file, so a host can add a history entry for it and replace the
+   * current one otherwise (a mode switch, a correction, a refused discard).
+   */
+  onSelectionChange?: (selection: EpisodeFileSelection | null, change: { push: boolean }) => void
 }
 
 export interface EpisodeFilesHandle {
@@ -137,8 +159,17 @@ const editorTheme = EditorView.theme(
   { dark: true },
 )
 
-type Mode = "preview" | "source"
 type SaveState = "idle" | "saving" | "saved" | "conflict" | "error"
+
+function keyOf(selection: EpisodeFileSelection | null): string {
+  return selection ? `${selection.path}\u0000${selection.mode ?? ""}` : ""
+}
+
+/** Only markdown has a preview. Every other text file, and any unnamed mode, falls to what fits. */
+function modeFor(file: EpisodeFileView, requested?: FileMode): FileMode {
+  if (extensionOf(file.name) !== "md") return "source"
+  return requested ?? "preview"
+}
 
 /** Mount the workspace into `root`. Returns a handle to feed new files or tear down. */
 export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOptions): EpisodeFilesHandle {
@@ -146,7 +177,13 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
   let current: EpisodeFileView | null = null
   let loaded: EpisodeTextView | null = null
   let view: EditorView | null = null
-  let mode: Mode = "source"
+  let mode: FileMode = "source"
+  // The selection last told to the host, so it hears each change once.
+  let reported = keyOf(null)
+  // The `open` value last acted on. A re-render that passes the same one is not a request.
+  let applied: string | undefined
+  // A requested file that cannot be opened yet: the list has not arrived, or reading is not allowed yet.
+  let waiting = false
   let saveState: SaveState = "idle"
   let query = ""
   let fullscreen = false
@@ -166,6 +203,16 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
   const dirty = () => Boolean(loaded && view && draft() !== loaded.content)
   const confirmDiscard = (message: string) =>
     options.confirmDiscard ? options.confirmDiscard(message) : window.confirm(message)
+  const canOpen = (file: EpisodeFileView) => capabilities().read && !(file.kind === "text" && !file.previewable)
+  const selection = (): EpisodeFileSelection | null =>
+    current ? (current.kind === "text" ? { path: current.relativePath, mode } : { path: current.relativePath }) : null
+  /** Tell the host what is shown. `force` repeats it when the host's address disagrees. */
+  const report = (push: boolean, force = false) => {
+    const next = selection()
+    if (!force && keyOf(next) === reported) return
+    reported = keyOf(next)
+    options.onSelectionChange?.(next, { push })
+  }
 
   // ---------- skeleton ----------
   const section = el("section", "episode-files")
@@ -258,7 +305,10 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
         el("span", "episode-files-path", file.relativePath),
         el("span", "episode-files-meta", meta.join(" · ")),
       )
-      open.addEventListener("click", () => void openFile(file))
+      open.addEventListener("click", () => {
+        const push = current?.relativePath !== file.relativePath
+        if (leave()) void openFile(file, { push })
+      })
       row.append(open)
       list.append(row)
     }
@@ -286,9 +336,10 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     message.hidden = !text
   }
 
-  function setMode(next: Mode) {
+  function setMode(next: FileMode) {
     const isMarkdown = Boolean(current && extensionOf(current.name) === "md" && loaded)
     mode = next === "preview" && isMarkdown ? "preview" : "source"
+    report(false)
     previewButton.hidden = !isMarkdown
     sourceButton.hidden = !isMarkdown
     previewButton.setAttribute("aria-pressed", String(mode === "preview"))
@@ -377,20 +428,35 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
   }
 
   // ---------- intent ----------
-  async function openFile(file: EpisodeFileView, force = false) {
-    if (!force && dirty() && !confirmDiscard("Discard unsaved changes to " + current?.relativePath + "?")) return
+  /** True when nothing unsaved is in the way, or the person agreed to drop it. */
+  function leave(): boolean {
+    return !dirty() || confirmDiscard("Discard unsaved changes to " + current?.relativePath + "?")
+  }
+
+  interface OpenHow {
+    /** A person opened a different file: the host may add a history entry. */
+    push: boolean
+    mode?: FileMode
+    /** Bring the viewer into view: the host asked for this file, so the page was not looking at it. */
+    reveal?: boolean
+  }
+
+  async function openFile(file: EpisodeFileView, how: OpenHow) {
     current = file
     loaded = null
     saveState = "idle"
+    mode = modeFor(file, how.mode)
     view?.destroy()
     view = null
     say("")
     viewer.hidden = false
+    tools.hidden = false
     name.textContent = file.relativePath
     preview.replaceChildren()
     media.replaceChildren()
     media.hidden = file.kind === "text"
     renderList()
+    report(how.push)
 
     if (file.kind !== "text") {
       preview.hidden = true
@@ -398,6 +464,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
       previewButton.hidden = sourceButton.hidden = true
       showMedia(file)
       renderStatus()
+      if (how.reveal) viewer.scrollIntoView({ block: "start" })
       return
     }
 
@@ -409,9 +476,9 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
       if (current !== file) return
       loaded = text
       makeEditor(file, text.content)
-      setMode(extensionOf(file.name) === "md" ? "preview" : "source")
+      setMode(mode)
       renderStatus()
-      if (window.matchMedia?.("(max-width: 760px)").matches) viewer.scrollIntoView({ block: "start" })
+      if (how.reveal || window.matchMedia?.("(max-width: 760px)").matches) viewer.scrollIntoView({ block: "start" })
     } catch (error) {
       if (current !== file) return
       status.textContent = ""
@@ -452,7 +519,85 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
   }
 
   function reload() {
-    if (current && confirmDiscard("Drop your draft and load what is on disk now?")) void openFile(current, true)
+    if (current && confirmDiscard("Drop your draft and load what is on disk now?"))
+      void openFile(current, { push: false, mode })
+  }
+
+  function close() {
+    current = null
+    loaded = null
+    saveState = "idle"
+    view?.destroy()
+    view = null
+    if (fullscreen) setFullscreen(false)
+    say("")
+    viewer.hidden = true
+    preview.replaceChildren()
+    media.replaceChildren()
+    renderList()
+    report(false)
+  }
+
+  /**
+   * Show what the host asked for in `open`. It acts only when `open` changes,
+   * so every re-render of a React host is not a new request, and a person's own
+   * click is never undone by an address that has not caught up yet.
+   */
+  function applyOpen() {
+    const wanted = options.open
+    if (wanted === undefined) return
+    if (keyOf(wanted) === applied && !waiting) return
+    applied = keyOf(wanted)
+    waiting = false
+
+    if (wanted === null) {
+      if (!current) {
+        // Only a "not in this episode" notice can be showing; it goes with its address.
+        say("")
+        viewer.hidden = true
+      } else if (leave()) close()
+      else report(false, true)
+      return
+    }
+    if (keyOf(wanted) === keyOf(selection())) return
+
+    if (current && wanted.path === current.relativePath) {
+      // Same file, another mode. A text file still opening takes it when it lands.
+      if (current.kind === "text") {
+        const next = modeFor(current, wanted.mode)
+        if (loaded) setMode(next)
+        else mode = next
+      }
+      report(false, keyOf(selection()) !== keyOf(wanted))
+      return
+    }
+
+    const file = options.files.find((candidate) => candidate.relativePath === wanted.path)
+    if (!file) {
+      if (options.files.length === 0) {
+        waiting = true
+        return
+      }
+      if (current) {
+        say(`${wanted.path} is not in this episode.`, "warning")
+      } else {
+        viewer.hidden = false
+        tools.hidden = true
+        name.textContent = wanted.path
+        say(`${wanted.path} is not in this episode.`, "warning")
+      }
+      return
+    }
+    if (!canOpen(file)) {
+      waiting = true
+      return
+    }
+    if (!leave()) {
+      report(false, true)
+      return
+    }
+    void openFile(file, { push: false, mode: wanted.mode, reveal: true })
+    report(false, keyOf(selection()) !== keyOf(wanted))
   }
 
   // ---------- events ----------
@@ -471,6 +616,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
   window.addEventListener("beforeunload", onBeforeUnload)
 
   renderShell()
+  applyOpen()
 
   return {
     update(next) {
@@ -478,6 +624,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
       if (current) current = options.files.find((file) => file.relativePath === current!.relativePath) ?? current
       renderShell()
       renderStatus()
+      applyOpen()
     },
     destroy() {
       window.removeEventListener("beforeunload", onBeforeUnload)

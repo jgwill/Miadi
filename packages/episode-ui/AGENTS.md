@@ -11,3 +11,5 @@ jgwill/Miadi#685.
 - Hosts: the Miadi web app (`app/chronicle`, React) and miadisabelle/gmtermux (the no-bundler
   build, `dist/browser/episode-files.js`).
 - The no-authority contract is asserted in `test/contract.test.mjs`.
+- jgwill/Miadi#687 — `open` / `onSelectionChange`: the Miadi room writes the open file and its
+  mode to `?file=&mode=`. `test/selection.test.mjs` drives it in Chrome.
