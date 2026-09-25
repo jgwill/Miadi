@@ -1,9 +1,13 @@
 # @miadi/episode-ui
 
-The episode-vessel experience: browse an episode's files, read one, preview its
-markdown, edit it in CodeMirror, go full screen with only Save and Back, and
-survive a conflict without losing the draft. Plus React components for a
-ceremony's working notes, its attachments, and the episode shelf.
+Browse, read and edit the files of a Miadi episode in the browser.
+
+In the Miadi stack, an episode is the folder a piece of work is filed under, and this package
+is how a person opens one: browse its files, read one, preview its markdown, edit it in
+CodeMirror, go full screen with only Save and Back, and survive a conflict without losing the
+draft. It also has React components for a ceremony's working notes, its attachments, and the
+episode shelf. It is the browser half of `@miadi/episode-vessel`, which holds the rules for
+the folder on the server side.
 
 ```bash
 npm i @miadi/episode-ui
@@ -14,7 +18,7 @@ npm i @miadi/episode-ui
 `mountEpisodeFiles` is framework-free, so a plain page and a React app mount the
 same implementation.
 
-React (Miadi `app/chronicle`):
+React:
 
 ```jsx
 import { EpisodeFiles, httpEpisodeFiles } from "@miadi/episode-ui"
@@ -24,7 +28,7 @@ const service = httpEpisodeFiles({ fileUrl: (file) => `/api/files/${file.relativ
 <EpisodeFiles files={files} capabilities={capabilities} service={service} />
 ```
 
-A page with no bundler (gmtermux): serve `dist/browser/episode-files.js`
+A page with no bundler: serve `dist/browser/episode-files.js`
 (CodeMirror, marked and DOMPurify inlined) and `src/episode-ui.css`.
 
 ```html
@@ -65,7 +69,7 @@ No component holds a URL or a token, knows a chronicle root, or decides what a
 person is allowed to do. The host passes a `service`; `httpEpisodeFiles` is the
 one module that fetches, and only from URLs the host gives it. The host resolves
 capabilities (`@miadi/episode-vessel/permissions`) and stays the authority; a
-capability here decides only what is offered. `test/contract.test.mjs` asserts it.
+capability here decides only what is offered. A test holds this contract.
 
 | export | what it is for |
 |---|---|
@@ -81,5 +85,3 @@ capability here decides only what is offered. `test/contract.test.mjs` asserts i
 One stylesheet of plain class names over CSS custom properties, set from an
 `EpisodeUITheme`. Touch targets are 44px because the first surface this runs on
 is a phone.
-
-Ref jgwill/Miadi#651, jgwill/Miadi#653.

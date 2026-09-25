@@ -2,6 +2,16 @@
 
 Types + JSON Schema for **episodic memory** — the durable session-to-session memory layer in the Miadi orchestration kit.
 
+In the Miadi stack, this is the shared record format. An episode is the unit everything is
+filed under, and this package defines its shapes: the authored `EpisodicMemory` a session
+leaves behind, and the read-only observations, manifests and catalogs other packages build
+from existing episode folders. It has no dependencies and touches no filesystem: callers read
+the files and hand it what they read.
+
+Most of the stack depends on it: `@miadi/inquiry-weave`, `passages`, `@miadi/capture`,
+`@miadi/episode-capture`, `@miadi/transcription`, `@miadi/plan-insight` and
+`@miadi/musical-composition-to-episode`.
+
 When a Storyweaver session closes, the Export Steward extracts an episodic-memory object and feeds it back to Miadi world memory. The next commission inherits what this one built.
 
 ---
@@ -35,7 +45,7 @@ EpisodicMemory
 
 ### Narrative layer is NCP-aligned
 
-The `narrative` layer mirrors the [Narrative Context Protocol](https://github.com/) two-layer model:
+The `narrative` layer mirrors the Narrative Context Protocol (NCP) two-layer model:
 
 - **Subtext** — authorial intent: perspectives, players, storypoints, storybeats, dynamics
 - **Storytelling** — surface presentation: overviews, moments
@@ -52,7 +62,7 @@ An NCP-consuming agent can read the narrative layer directly. Episodic-memory ad
 ## Install
 
 ```bash
-pnpm add @miadi/episodic-memory-schema
+npm i @miadi/episodic-memory-schema
 ```
 
 ## Usage
@@ -158,18 +168,25 @@ modifies source material.
 
 ---
 
-## Reviews held by an episode
+## Also in this package
 
-`parseReviewRef`, `readEpisodeReviews`, `reviewNodeId` and `EpisodeReviewEntry` type a Miadi
-review inside `episode.yaml` (`reviews:`), in the shape Episode 345 set on the wheel
-(`review:<uuid>`). Pure: no fs, no fetch. jgwill/Miadi#682.
+- **Chronicle and story-library manifests.** `observeChronicleManifest`,
+  `EpisodeManifestEntry`, `chronicleEpisodeNodeId`, `linkEpisodeCaptures`;
+  `observeStoryLibrary`, `StoryManifestEntry`, `indexStoriesByEpisode`, `linkStoryForms`. They
+  shape a snapshot of the chronicle, or of a library of stories made from episodes, that the
+  caller hands in.
+- **Episode captures.** `EpisodeCaptureRecord` and its parts: the descriptor of a recording
+  filed into an episode. `CaptureProvenance` is the provenance a capture carries.
+- **Attention items.** The `attention.json` store an episode keeps for questions waiting on a
+  person (`ATTENTION_FILE`, schema `chronicle.attention.v1`).
+- **Reviews held by an episode.** `parseReviewRef`, `readEpisodeReviews`, `reviewNodeId` and
+  `EpisodeReviewEntry` type a Miadi review inside `episode.yaml` (`reviews:`), with its
+  `review:<uuid>` node id. Pure: no fs, no fetch.
 
 ## Versioning
 
-- v0.2.0 (current) — compatibility-first observation adapters for composition manifests, parsed episode YAML, and descriptor-light directory snapshots
-- v0.1.1 — strict authored episodic-memory types and JSON Schema
-- The package release is `0.2.0`; the authored memory schema remains `episodic-memory.v1.0`
-- Schema version is encoded in the `schemaVersion` field, independently of the package version
+The package version and the authored memory schema version move independently. The schema is
+`episodic-memory.v1.0`, carried in the `schemaVersion` field.
 
 ---
 
@@ -182,7 +199,7 @@ review inside `episode.yaml` (`reviews:`), in the shape Episode 345 set on the w
 | W3C PROV-DM | Source / agent / activity attribution |
 | OAIS reference model + FAIR (Wilkinson 2016) | Archival packaging frame |
 | HAWK (Cheng et al. 2025, arXiv:2507.04067) | 10-predicate evaluation rubric; versioned chapter-state audit trail |
-| Storyweaver foundations (`foundations/narrative-studies-and-digital-storytelling/`) | Domain integration |
+| Storyweaver foundations (narrative studies and digital storytelling) | Domain integration |
 
 ## License
 
