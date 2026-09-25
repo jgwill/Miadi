@@ -25,7 +25,7 @@ Environment=TIDE_HERDR_BIN=/home/mia/.local/bin/herdr
 # The `tide` CLI the Node side shells out to. Without this, client.ts falls
 # through `which tide` to a hardcoded /home/jgi/anaconda3/bin/tide — a DIFFERENT
 # INSTALL from the one the daemon runs, so the portal and the daemon were reading
-# the same runtime at two versions. Same binary as hermes-navigator's ExecStart.
+# the same runtime at two versions. Same binary as tide-runtime.service's ExecStart.
 Environment=TIDE_BIN=/home/mia/.local/share/tide-runtime/venv/bin/tide
 
 [Install]

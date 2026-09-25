@@ -1,8 +1,11 @@
 [Unit]
-# The tide runtime's context daemon. Still named `hermes-navigator` for history —
-# the package was renamed to ironsilk / tide_runtime and the unit was not, which
-# is the whole reason this file needed rewriting.
-Description=Tide runtime context daemon (formerly Hermes Navigator)
+# The tide runtime's context daemon, installed as ~/.config/systemd/user/tide-runtime.service.
+# Until 2026-09-25 this unit was `hermes-navigator.service`, a name left over from
+# before the package became ironsilk / tide_runtime. `tide-runtime.service` is the
+# name ironsilk's own `tide service install` writes and the miadi-tide package ships
+# (jgwill/miadi-orchestration-kit#55), so all three now name one unit. Note that
+# `tide service install` would overwrite this tuned file with its own defaults.
+Description=Tide runtime context daemon
 Documentation=https://github.com/jgwill/Miadi/issues/265
 After=graphical-session.target
 
