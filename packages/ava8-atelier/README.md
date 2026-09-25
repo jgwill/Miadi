@@ -14,6 +14,11 @@ test, and on a capture device.
 npm install @miadi/ava8-atelier
 ```
 
+In the Miadi stack, the ava8 packages are the music layer of the studio: they write ABC
+notation, render and play scores, and check a rendered piece against what it claimed. They are
+groundwork for the musical composition side of Miadi's relational productions (film and
+performance), which is not built yet.
+
 ## The one idea
 
 **A register is left empty on purpose — the band a person sings in.**

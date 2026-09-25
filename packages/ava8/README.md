@@ -1,7 +1,13 @@
 # @miadi/ava8
 
-The Ava8 symphony, absorbed from `jgwill/Ava8@3cf080a` into four packages that can
-be taken separately, plus two later siblings that read back what the four write.
+The Ava8 symphony: four packages drawn from the Ava8 prototype that can be taken separately,
+plus two later siblings that read back what the four write, in one install with a CLI and a
+server.
+
+In the Miadi stack, the ava8 packages are the music layer of the studio: they write ABC
+notation, render and play scores, and check a rendered piece against what it claimed. They are
+groundwork for the musical composition side of Miadi's relational productions (film and
+performance), which is not built yet.
 
 **ESM only.** Every one of them is `"type": "module"` with a single `import`
 condition and no CommonJS build. `require('@miadi/ava8')` fails with
@@ -113,10 +119,6 @@ All six packages are built and green.
 | `@miadi/ava8-atelier` | **built** — zero dependencies; a test asserts no band is exported as a default |
 | `@miadi/ava8-measure` | **built** — zero dependencies beyond the atelier; a hand-written FFT, so nothing is trusted that cannot be audited in one sitting |
 | `@miadi/ava8` (this package) | **built** — every CLI verb as a spawned process, the server over real HTTP, the storage layer against a real filesystem, `example/node/compose.mjs` as a consumer, the vanilla example resolved against a planted hoisted `node_modules` as well as a nested one, `ava8 frames` read back off disk with the cursor required to cross the staff, and `ava8 verify` asserted to exit non-zero on a false claim **and** on no claim at all |
-
-The frozen API surface each package was built to is `rispecs/ABSORPTION-CONTRACT.md`;
-what this package did with it, and where it went beyond it, is
-`rispecs/ava8-umbrella.spec.md`. Both ship in the tarball.
 
 Three runnable consumers live in `example/` — a node script that composes a
 cosmology which is *not* Chaosophia, a framework-free browser page, and a React
@@ -649,57 +651,14 @@ the prototype's `melody:<name>` keys, refuses empty credentials at construction,
 imports `@upstash/redis` lazily — absent, it raises `MissingUpstashError` naming the
 specifier instead of a blanket 500.
 
-## Absorbed from
+## The family on npm
 
-Source prototype: `jgwill/Ava8@3cf080a` (branch `main`), plus the CLI exploration on
-`origin/codex/explore-creating-distributable-package-with-cli-2025-06-21-22-18-57`
-(`bin/chaosophia.js`, `SPECIFICATIONS.md`). The prototype is read only — nothing in
-these packages writes back to it.
-
-Rendering existed twice in the prototype and the two copies disagreed:
-`components/abc-notation-renderer.tsx` loaded abcjs from a jsdelivr `<Script>` pinned at
-`6.2.2`, `components/music-notation.tsx` dynamic-imported the npm module (declared
-`"abcjs": "latest"`). The absorption reconciles them into one renderer with a pluggable
-loader strategy.
-
-Four defects found in the prototype are closed on the way in: `noteToMidiNumber`
-throwing instead of returning `NaN`, the playback end-timer being cleared on stop, the
-iOS audio-unlock listeners no longer accumulating, and melody storage no longer
-answering a missing credential, a malformed melody and a network outage with the same
-HTTP 500.
-
-Moving the `jgwill/Ava8` app itself onto these packages, file by file:
-`rispecs/MIGRATION-from-Ava8-app.md`.
-
-## Documents
-
-Every one of these ships inside the published tarball.
-
-| Document | Holds |
-| --- | --- |
-| `rispecs/ABSORPTION-CONTRACT.md` | the four-package API surface and the testing bar |
-| `rispecs/ava8-umbrella.spec.md` | why this package exists: the distribution the prototype had no way to offer |
-| `rispecs/MIGRATION-from-Ava8-app.md` | prototype file → replacement import, one row per file |
-| `example/README.md` | how to run the three consumers |
-
-The sibling READMEs are on npm:
 [`@miadi/ava8-core`](https://www.npmjs.com/package/@miadi/ava8-core),
 [`@miadi/ava8-abcjs`](https://www.npmjs.com/package/@miadi/ava8-abcjs),
 [`@miadi/ava8-react`](https://www.npmjs.com/package/@miadi/ava8-react),
 [`@miadi/ava8-atelier`](https://www.npmjs.com/package/@miadi/ava8-atelier),
 [`@miadi/ava8-measure`](https://www.npmjs.com/package/@miadi/ava8-measure).
-
-## Build and test
-
-```bash
-npm run build   # tsc -p tsconfig.build.json, strict
-npm test        # build, then node --test test/*.test.mjs
-```
-
-Every CLI verb is exercised as a real child process, with assertions on exit codes and
-on the bytes that reach stdout and disk. The server is driven over real HTTP. The
-storage layer runs against a real filesystem. `example/node/compose.mjs` is run as a
-consumer and its output files are parsed back.
+`example/README.md` has the commands for the three runnable consumers.
 
 ## License
 

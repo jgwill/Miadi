@@ -15,6 +15,11 @@ bytes in, numbers out — so it runs in a browser, in a test, and on a capture d
 npm install @miadi/ava8-measure
 ```
 
+In the Miadi stack, the ava8 packages are the music layer of the studio: they write ABC
+notation, render and play scores, and check a rendered piece against what it claimed. They are
+groundwork for the musical composition side of Miadi's relational productions (film and
+performance), which is not built yet.
+
 ## The rule that defines it
 
 **Read the rendered artefact, never the source.** A generator's header states an intention.

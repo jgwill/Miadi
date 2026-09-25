@@ -31,8 +31,7 @@
   "files": [
     "dist",
     "example",
-    "README.md",
-    "rispecs"
+    "README.md"
   ],
   "repository": {
     "type": "git",

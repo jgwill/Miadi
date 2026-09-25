@@ -19,8 +19,7 @@
   },
   "files": [
     "dist",
-    "README.md",
-    "rispecs"
+    "README.md"
   ],
   "repository": {
     "type": "git",
