@@ -1,8 +1,10 @@
 # @miadi/termux-motion
 
-An Android phone in Termux takes the stage as the movement sender — the
-succession of `MotionSender`, the deprecated iOS app that carried the Miadi
-Episode 083 landbase practice (body-worn device → `/wek/inputs` → Wekinator).
+An Android phone in Termux as the movement sender: it reads the phone's sensors and sends
+them as the nine-channel frame (`/wek/inputs`) to Wekinator.
+
+In the Miadi stack, this is the studio's movement input. It replaces `MotionSender`, a
+deprecated iOS app, and feeds `@miadi/movement-conductor`.
 
 - **Sensors cast by role, never by hardcoded name**: linear acceleration
   (fallback: raw accelerometer, declared), calibrated gyroscope, orientation.
@@ -18,7 +20,7 @@ Episode 083 landbase practice (body-worn device → `/wek/inputs` → Wekinator)
 
 ```bash
 # Perform toward a Wekinator and keep the score as a TLID-named take:
-termux-motion-send --host gaia --port 6448 --fps 10 --record
+termux-motion-send --host my-host --port 6448 --fps 10 --record
 
 # Offline practice — score only:
 termux-motion-send --record --duration 60
@@ -30,6 +32,3 @@ termux-motion-send --list
 Environment defaults: `MIADI_MOVEMENT_OSC_HOST`, `MIADI_MOVEMENT_OSC_PORT`,
 `MIADI_MOVEMENT_FPS`. Requires the Termux:API app and `termux-api` package
 (`termux-sensor` on PATH).
-
-Specification of record: `rispecs/termux-motion.spec.md` in
-miadisabelle/gmtermux.

@@ -2,6 +2,10 @@
 
 Movement conducted into musical expression — one source, many listeners.
 
+In the Miadi stack, this package belongs to the studio. It turns a body's movement, read from
+a phone's sensors, into a stream a machine-learning instrument can play from, and records the
+same stream as a take that can perform again later.
+
 The phone's sensors are sections of an orchestra: each reports at its own
 cadence. The conductor holds the latest frame and, at each beat of the chosen
 tempo, gives it to every listener at once — the machine-listener (Wekinator,
@@ -9,11 +13,9 @@ tempo, gives it to every listener at once — the machine-listener (Wekinator,
 meters. **Recording and performing are one gesture heard by different
 listeners.**
 
-Carries forward Miadi Chronicle Episode 083 (landbase movement capture to
-Wekinator): the score format is line-per-packet JSONL with a summary sidecar,
-field-compatible with the Episode 083 captures — old and new scores are one
-corpus, and every capture in the chronicle can perform again through
-`ScoreReplaySource`.
+The score format is line-per-packet JSONL with a summary sidecar, compatible with earlier
+movement captures, so old and new scores are one corpus and every capture can perform again
+through `ScoreReplaySource`.
 
 ## The frame contract
 
@@ -27,9 +29,8 @@ corpus, and every capture in the chronicle can perform again through
 
 - `Conductor` — one `MovementSource` → many `MovementSink`s, with an optional
   tempo (fps) that holds each section's last note between beats.
-- Sources: `OscListenerSource` (the wire — what the Episode 083 listening host
-  was), `ScoreReplaySource` (the corpus as an instrument); the Android body
-  lives in `@miadi/termux-motion`.
+- Sources: `OscListenerSource` (the wire), `ScoreReplaySource` (the corpus as an
+  instrument); the Android sender lives in `@miadi/termux-motion`.
 - Sinks: `WekinatorSink`, `ScoreRecorder` (JSONL + `*.summary.json`),
   `LiveTap`.
 - `MovementCaptureDriver` — implements `@miadi/capture`'s `CaptureDriver`, so
@@ -75,8 +76,7 @@ which **1232 repeat the previous value**. The 395 new values are 23.8 Hz with a
 
 Onsets on the raw stream: **28 attacks spaced 120–133 ms** — regular, credible,
 entirely false. That is the staircase, not a body. Deduped: **15 attacks, 153 to
-1481 ms** — two bursts around a silence, which is a musical form, and which is
-his. So `analyze` dedupes before every measure except `rates`, which must see
+1481 ms** — two bursts around a silence, which is a musical form. So `analyze` dedupes before every measure except `rates`, which must see
 the raw stream because the held count is its subject, and reports that it did in
 `analysis.dedupe`.
 
@@ -109,6 +109,3 @@ from the JSONL field when reading a score, from `at` deltas when handed frames:
   measured, against a widely-repeated claim to the contrary. `unwrapHeading`
   stays mandatory for reading the heading as a **path**: on a synthetic turn
   the raw channel reports +331° where the body turned −29°.
-
-Specification of record: `rispecs/movement-conductor.spec.md` in
-miadisabelle/gmtermux.

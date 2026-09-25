@@ -2,6 +2,10 @@
 
 The runtime concerns a small Node service needs before it can do anything domain-specific — on a phone in Termux or on a server. Zero dependencies. Requireable from CJS and importable from ESM on Node ≥ 20.
 
+In the Miadi stack, this is the shared runtime under services such as `@miadi/capture-service`:
+atomic JSON files, host identity and certificates, formatting, and the checks before calling a
+peer on a private mesh.
+
 Nothing here knows about episodes, compositions, Android paths, or any particular deployment. That is the line the package must not cross: the moment it does, the next service cannot absorb it.
 
 ```js
@@ -45,8 +49,7 @@ The escaper covers `'`. Six copies of it existed and they disagreed on exactly t
 
 `peerRequest(ip, port, path, opts)` — HTTPS JSON to a peer. Certificate verification is waived because identity on the mesh comes from WireGuard keys, **which makes `isKnownPeerIp` mandatory first** and makes this unusable for any non-peer URL.
 
-## Provenance
+## Credit
 
-`./json` is a port of `web/lib/atomic-json.js` from `Gerico1007/gmtermux` branch `141-r2-integration` (authored by Gerico1007, 2026-07-16, issue #141), behaviour unchanged. `./tailnet` is the pure half of `web/lib/mesh-sync.js` from the same branch. `./host` and `./format` consolidate copies that had drifted across five gmtermux services; where they disagreed, the disagreements became options rather than a winner — the certificate's alternate names, the no-address fallback, and whether an identity change forces regeneration.
-
-Deliberately not absorbed: device-marker chrome, R2 transport, the workspace-suffix machinery, and the pending-drain — each carries one deployment's paths or one service's shape.
+`./json` and `./tailnet` are ported from work by Gerico1007. `NOTICE` states what has and has
+not been granted for those files.

@@ -1,8 +1,10 @@
 # @miadi/osc
 
-Open Sound Control 1.0 over UDP — the wire of the Miadi movement practice
-(Episode 083: body-worn device → `/wek/inputs` → Wekinator on destination port
-6448), extracted from a one-off capture script into the one implementation.
+Open Sound Control 1.0 over UDP, in both directions.
+
+In the Miadi stack, this is the wire of the studio's movement practice: a body-worn device
+sends `/wek/inputs` to Wekinator (destination port 6448), and `@miadi/movement-conductor` and
+`@miadi/termux-motion` speak through it.
 
 - **Strict encoding**: `f` / `i` / `d` / `s`, big-endian, four-byte padding.
   Numbers encode as `f` by default — the Wekinator dialect.
@@ -22,5 +24,4 @@ const sender = new OscSender({ host: "127.0.0.1", port: 6448 })
 await sender.send("/wek/inputs", [0, 0, 0, 0, 0, 0, 0, 0, 0])
 ```
 
-Zero runtime dependencies. Specification of record:
-`rispecs/osc-wire.spec.md` in miadisabelle/gmtermux.
+Zero runtime dependencies.
