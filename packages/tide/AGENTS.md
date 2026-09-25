@@ -79,3 +79,25 @@ Convention and the list of packages still to migrate: jgwill/Miadi#685.
   `runtime/plannotator-tui.miadi-pin`.
 - App side in this repo: routes `app/api/tide/annotate/*`, UI `components/tide/reply-annotator.tsx`
   in the `/tide` pane inspector, route tests `tests/annotate-routes.test.mjs`.
+- Route gates: `resolve` and `mark` are writer-tier (`requireMiadiAuth({ write: true })`, as
+  `/api/tide/peek`); `deliver` also needs the writer token or a tailnet identity, as
+  `/api/tide/steer`, and answers a pane-guard refusal as `held`, not an error. The route derives
+  `author` / `author_name` from the tailnet identity when there is one.
+
+### Operator cockpit in this repo
+- `GET /api/tide/health` is built on `describeTransport()` + `pingDaemon()`.
+- The cockpit routes (`steer`, `peek`, `detect`, `terminals`) are tmux-only; herdr reachability
+  from `/api/tide/*` is jgwill/Miadi#494.
+- `humanConsentSteerGate` exists so the voice portal's reply button can steer on an
+  authenticated person's presence (William's ruling, 2026-08-02).
+- Planned: a schema-first contract (`tide-api.schema.json` → generated types).
+
+### App wiring and tests
+- The web app resolves `@miadi/tide` as source through a `tsconfig.json` path alias
+  (`"@miadi/tide": ["./packages/tide/src/index.ts"]`, same as `@miadi/a2a-contracts`), not
+  through `node_modules`. It replaced the per-route `exec("/home/jgi/anaconda3/bin/tide …")`
+  calls. Switch to a built `dist/` when a build step is introduced.
+- `cd packages/tide && npm test` compiles `src` + `test` to a temp dir and runs `node --test`.
+  The suite proves socket selection and CLI fallback with a fake Unix-socket daemon and a fake
+  `tide` binary, herdr with an injected runner (`test/herdr.test.ts`), and annotate delivery
+  (`test/annotate-deliver.test.ts`). No live daemon or `tide` required.

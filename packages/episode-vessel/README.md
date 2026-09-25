@@ -1,11 +1,18 @@
 # @miadi/episode-vessel
 
-The file law of a chronicle episode folder, written once.
+Read and write the files of a Miadi episode folder, safely.
 
-What an episode folder contains, which of it may be read, which of it may be
-written, and how a write is guarded. No HTTP, no React, no service URL, no
-medicine-wheel client — so a phone process (`miadisabelle/gmtermux`), a Next.js
-route handler (`jgwill/Miadi`) and a test all open the same vessel the same way.
+In the Miadi stack, an episode is the folder a piece of work is filed under: the notes,
+recordings, reviews and ceremony records that belong to it. This package holds the rules for
+that folder: what it contains, what may be read, what may be written, and how a write is kept
+from overwriting someone else's. It has no HTTP, no React and no service URL, so a phone
+process, a Next.js route handler and a test open an episode the same way.
+
+Works with:
+
+- `@miadi/episode-ui`: the browser workspace for an episode's files, built on this package.
+- `@miadi/episode-capture`: writes the `captures/` part of the folder, which this package
+  lists but never edits.
 
 ```bash
 npm i @miadi/episode-vessel
@@ -14,14 +21,13 @@ npm i @miadi/episode-vessel
 ```js
 import { listEpisodeFiles, readEpisodeText, writeEpisodeText } from "@miadi/episode-vessel"
 
-// MIADI_CHRONICLE_ROOT, or pass { root }
+// Episodes live under MIADI_CHRONICLE_ROOT, or pass { root }
 const files = listEpisodeFiles("2026-09-17-episode-349-miadi-conducts-a-ceremony-its-circle-can-enter")
 const note = readEpisodeText(episode, "review-claude-1-260918.md")
 writeEpisodeText(episode, "review-claude-1-260918.md", edited, note.revision.sha256)
 ```
 
-CommonJS works too — `require()` of this ESM build is proven on node 24 on both
-gaia and the Android device.
+The build is ESM. `require()` of it works on Node 24.
 
 ## What it guarantees
 
@@ -76,8 +82,7 @@ held about something that is not there.
 
 A ceremony id is either form the wheel emits: a UUID
 (`603bfaa1-958d-42a1-bbdf-a25fc2cfdaae`) or a minted id
-(`ceremony:1789863312388:mgj2x`). Accepting only one made half the wheel's
-ceremonies unwritable, which is how this package found out.
+(`ceremony:1789863312388:mgj2x`). Both are accepted.
 
 ## Permissions
 
@@ -94,9 +99,8 @@ allowed.** A surface rendering an edit button for a role without `edit` is a
 bug; a route writing because the client claimed a capability is a
 vulnerability. Both checks exist and neither replaces the other.
 
-## Provenance
+## Configuration
 
-Lifted from `gmtermux:web/pixel/episodes/store.js`, the one place this law had
-been written and proven, and from `Miadi:lib/chronicle-vessel.ts`, which had
-copied half of it by hand. Ref jgwill/Miadi#651, and jgwill/Miadi#644 for the
-same measurement applied to captures.
+| variable | used for |
+|---|---|
+| `MIADI_CHRONICLE_ROOT` | the folder that holds the episode folders. Every verb that opens an episode also takes `{ root }`. With neither, it throws `EpisodePathError` (`NO_ROOT`). |
