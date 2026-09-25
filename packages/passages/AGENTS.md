@@ -18,7 +18,7 @@ Convention: jgwill/Miadi#685.
   `~/Documents/Twine`).
 - The chronicle→book edge and its four owners: `packages/CLAUDE.md` (jgwill/Miadi#592).
 - `js/package.json` gained a `files` list on 2026-09-25; before it, `test/` shipped.
-- Its dependency ranges (`@miadi/inquiry-weave ^0.12.1`, `@miadi/episodic-memory-schema
-  ^0.10.0`) do not reach the current releases (0.13.x, 0.11.x); raising them is a separate
-  change that needs its tests run against the new versions.
+- Its ranges were `@miadi/inquiry-weave ^0.12.1` and `@miadi/episodic-memory-schema ^0.10.0`
+  until 0.3.8 (2026-09-25), which raised them to ^0.13.3 and ^0.11.1 after 56 of 56 tests passed
+  against those versions.
 - `py/`, `publish.sh`, `llms.txt`, `output/`: development material, not in the npm tarball.
