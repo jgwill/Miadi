@@ -1,6 +1,6 @@
 {
   "name": "@miadi/hooks-artifact-composer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Subscribe to canonical hook events and compose living artifacts from them — pages that update because something happened, carrying the provenance of every event they were composed from. Stub: the contract and CLI intent; the wiring follows the gateway's StreamPublisher seam.",
   "type": "commonjs",
   "main": "./dist/index.js",

@@ -1,6 +1,6 @@
 {
   "name": "@miadi/ava8-measure",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Read a rendered artefact and hold it to a claim. Standard MIDI decoding with register, mode, drum-position and note-for-note measures; spectral share and f0 over PCM; and OSC movement analysis whose first act is always to drop held values. The family's other packages write; this one reads back and refuses. ESM only, zero dependencies, a hand-written FFT so nothing is trusted that cannot be audited in one sitting.",
   "publishConfig": {
     "access": "public"

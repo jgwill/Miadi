@@ -1,6 +1,6 @@
 {
   "name": "@miadi/ncp-story-studio",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Narrative Context Protocol story studio as consumable modules: canonical NCP types and a zero-dependency validator, a headless story-lattice layout with a React renderer, story-project storage providers (JSON files and Neon Postgres), the agent link protocol, and the terminology and example data behind the teaching surface.",
   "license": "MIT",
   "author": "Miadi",

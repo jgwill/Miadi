@@ -1,6 +1,6 @@
 {
   "name": "@miadi/ncp-wampum-bridge",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The crossing between the NCP story model and the Wampum belt model: project a narrative onto a belt, read a belt back, and get a crossing report naming everything that did not carry across. The only package that knows both engines.",
   "license": "MIT",
   "author": "Miadi",

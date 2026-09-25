@@ -54,7 +54,7 @@ const NAME = "@miadi/voice-mcp";
 // the package was 0.3.1 and the registry held 0.3.2, so every banner and every
 // MCP handshake announced a version that had not existed for weeks. A server
 // that misreports its own identity makes every downstream bug report wrong.
-const VERSION = "0.3.3";
+const VERSION = "0.4.3";
 
 // ── Shared schema fragments ─────────────────────────────────────────────────
 

@@ -1,6 +1,6 @@
 {
   "name": "@miadi/voice-client",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "HTTP access to the Miadi voice layer — the /api/voice envelope, the two-name token tier, and a dependency-free fetch client. Publishes voice from any process that is not the server.",
   "license": "MIT",
   "author": "Miadi",

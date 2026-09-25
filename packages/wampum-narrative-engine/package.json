@@ -1,6 +1,6 @@
 {
   "name": "@miadi/wampum-narrative-engine",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The belt as a narrative model: an authored W/P notation field, narrative anchors placed at (row, col) each holding several co-valid readings, a renewable commitment log, and an open registry of relational reading positions. A peer narrative engine — it holds no dependency on NCP or any other narrative schema.",
   "license": "MIT",
   "author": "Miadi",

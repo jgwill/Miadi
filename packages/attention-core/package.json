@@ -1,6 +1,6 @@
 {
   "name": "@miadi/attention-core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Chronicle ATTENTION without a framework: the item vocabulary, the panel's behaviour as plain functions, its visual specification, an HTML-string renderer for servers, and a vanilla DOM mount. @miadi/attention-ui is the React host over the same core. Nothing here fetches, holds a token, or knows a URL.",
   "license": "MIT",
   "publishConfig": {

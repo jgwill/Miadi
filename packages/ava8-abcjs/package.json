@@ -1,6 +1,6 @@
 {
   "name": "@miadi/ava8-abcjs",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "The abcjs binding for Ava8: one score renderer with a pluggable loader (module/global/cdn/inject), multi-tune tunebook rendering, standalone SVG export, synth playback with a playback cursor, master volume and a leak-free lifecycle, ABC->MIDI bytes, and iOS audio unlock. ESM only. Runs in a browser and, with jsdom, in bare node.",
   "publishConfig": {
     "access": "public"

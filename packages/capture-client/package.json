@@ -1,6 +1,6 @@
 {
   "name": "@miadi/capture-client",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "HTTP access to a capture service \u2014 the canonical /api/recordings envelope plus the pixel dialect gmtermux serves today, a dependency-free fetch client that normalizes both, and register() for POSTing capture records. Drives a recorder from any process that does not own the device.",
   "publishConfig": {
     "access": "public"

@@ -1,6 +1,6 @@
 {
   "name": "@miadi/musical-composition",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The studio artifact domain, founded \u2014 musical composition (key, capo, tempo, sections, chords, MIDI takes authored by acts like Songbird). A name claimed and a founding README; studio code arrives as the successor takes shape.",
   "type": "module",
   "main": "./dist/index.js",
