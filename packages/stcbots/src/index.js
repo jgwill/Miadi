@@ -25,5 +25,5 @@ module.exports = {
   TRIGGERS: ['mention', 'assignment', 'commit_message'],
 
   // Version info
-  version: '1.0.0',
+  version: '0.1.0',
 };

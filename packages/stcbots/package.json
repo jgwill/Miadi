@@ -1,17 +1,14 @@
 {
   "name": "@miadi/stcbots",
-  "version": "1.0.0",
-  "description": "STCBots — GitHub automation layer for Structural Tension Charts and ceremonial state tracking",
+  "version": "0.1.0",
+  "description": "Experimental stub: the four GitHub handles (@stcgoal, @stcissue, @stcmastery, @stckin) for contributing to a structural tension chart, as a shared vocabulary. No runtime.",
   "main": "src/index.js",
   "files": [
     "src",
-    "specs",
-    "README.md",
-    "HANDLERS.md"
+    "README.md"
   ],
   "scripts": {
-    "build": "node build.js",
-    "prepublishOnly": "npm run build"
+    "build": "node build.js"
   },
   "keywords": [
     "structural-tension-charts",

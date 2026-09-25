@@ -3,6 +3,12 @@
 Compile a repository's RISE specification corpus into deterministic Markdown
 that a person or agent can carry into implementation work.
 
+In the Miadi stack, specifications are among the criteria work is held to. RISE (Reverse
+Engineering, Intent, Specifications, Exportation) specifications describe what a piece of
+software is for in prose, kept in a `rispecs/` folder. This package compiles that folder into
+one file, or one file per subfolder, with every source's path kept visible, so an agent can
+load exactly the criteria it will be checked against.
+
 The package has one compiler and three entry points:
 
 - library: `buildRispecs()` and `inspectRispecs()`;
@@ -142,20 +148,3 @@ metadata. `buildRispecs()` also returns every output and writes
 
 The builder assembles prose-code; it does not invent, summarize, rank, or
 rewrite specifications. That boundary keeps the source corpus authoritative.
-
-## Development
-
-From the Miadi workspace:
-
-```bash
-pnpm install
-pnpm --filter @miadi/rispecs-builder build
-pnpm --filter @miadi/rispecs-builder type-check
-pnpm --filter @miadi/rispecs-builder test
-```
-
-Issue and RISE contracts: [jgwill/Miadi#627](https://github.com/jgwill/Miadi/issues/627)
-and `SPEC-LINKS.md`.
-
-🌸 One corpus can now become a whole horizon or a set of smaller paths, while
-every sentence remembers the source relation it came from.
