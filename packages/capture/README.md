@@ -1,27 +1,32 @@
 # @miadi/capture
 
-The capture core abstracted from gmtermux — a take lifecycle state machine
-over a pluggable capture driver, one TLID naming rule, and provenance that
-survives the process that captured it.
+Record a take from a device and keep its provenance: when it started, how long it ran, what
+recorded it, and whether it can ever be made again.
 
-A **capture** is any take a device makes in one unrepeatable instant — kinds:
-`audio | video | midi | other`. Captures include video ("I wanna be able to
-shoot video"); the lifecycle, the TLID rule, and the sidecar are the same for
-every kind, because none of them ever learned what a microphone is.
+In the Miadi stack, this is where the evidence of a working session begins: the audio, video or
+MIDI captured while the work happened. It owns the take lifecycle (start, pause, resume, stop),
+one naming rule, and a provenance sidecar that survives the process that recorded it. It does
+not know what a microphone is: a driver you supply owns the device.
 
-Extraction contract: `gmtermux/rispecs/composition-recorder-suite.spec.md`
-(the `recording` aspect) and `gmtermux/rispecs/recording.spec.md`. Vocabulary:
-`@miadi/episodic-memory-schema` (`CaptureProvenance`, `ArtifactOrigin`,
-`ArtifactReference`) — consumed, never re-declared.
+A **capture** is any take a device makes in one unrepeatable instant. Kinds:
+`audio | video | midi | other`. The lifecycle, the naming rule and the sidecar are the same for
+every kind.
+
+Works with:
+
+- `@miadi/episodic-memory-schema`: the vocabulary (`CaptureProvenance`, `ArtifactOrigin`,
+  `ArtifactReference`), consumed and never re-declared.
+- `@miadi/capture-client` and `@miadi/capture-service`: the HTTP envelope and the service that
+  puts this package behind it.
+- `@miadi/episode-capture`: files a finished take into an episode.
 
 ## What this package owns
 
 - **`Recorder`** — start / pause / resume / stop with lossless segment join.
-  Context freezes at `start()` (the Songbird rule); every failure leaves more
+  Context freezes at `start()`; every failure leaves more
   than nothing (graded degradation): a join that cannot happen retains its
   segments and the recorder stays paused.
-- **TLID** — `YYMMDDHHMMSS`, the take's local-instant name. Previously
-  implemented three times in gmtermux; this is the one copy.
+- **TLID** — `YYMMDDHHMMSS`, the take's local-instant name, in one place.
 - **`TakeStore`** — the flat take library plus a `<take>.take.json` provenance
   sidecar, closing the defect where provenance lived only in process memory
   and degraded to file mtime after a restart.

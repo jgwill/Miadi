@@ -1,6 +1,18 @@
 # @miadi/episode-capture
 
-The association ceremony for a capture: bind a take to a chronicle episode as a durable bundle.
+File a recorded take into a chronicle episode as a durable bundle.
+
+In the Miadi stack, this is where evidence joins the record. `@miadi/capture` keeps a take
+whole in its library and belongs it to nothing; this package copies it into an episode folder
+with its transcription and a descriptor, measuring every file as it lands. Registration with a
+registry happens later, by someone else, and the bundle is valid without it.
+
+Works with:
+
+- `@miadi/capture`: the take and its provenance.
+- `@miadi/transcription`: parses the transcription sidecar stored beside it.
+- `@miadi/episode-vessel`: lists the `captures/` folder of an episode but never edits it.
+- `@miadi/inquiry-weave`: walks the chronicle to find where a take was filed.
 
 ```
 captures/260825114010/
@@ -10,14 +22,6 @@ captures/260825114010/
   transcription_260825114010_FR.txt
   transcription_260825114010_EN.txt
 ```
-
-## Why this package exists
-
-`@miadi/capture` opens by stating what it will not do:
-
-> A take is durable before it belongs to anything… Association is owned elsewhere.
-
-Elsewhere had no address. The only implementation of the ceremony lived in gmtermux, which is why every capture bundle in the chronicle was written by the lineage the `@miadi/*` packages were meant to replace — 33 of them, against one `miadi.take.v1` record. This package is that address (jgwill/Miadi#644).
 
 ## Use
 
@@ -50,16 +54,16 @@ It is requireable as well as importable, so a phone, an HTTP service and a herme
 3. only then is `capture.json` written — a descriptor never names a file that is not already on disk;
 4. registration is a later call by someone else, and the descriptor reads `pending` until it happens.
 
-A phone in a forest with no signal writes a complete, valid bundle. This library has no network and no registry client.
+A phone with no signal writes a complete, valid bundle. This library has no network and no registry client.
 
 ## What it holds to
 
 - **Copied, never moved.** The take stays in its library, so `@miadi/capture`'s promise that deleting a take never reaches the copies an association made stays true.
-- **Every recorded path is relative to the episode.** Three episodes already carry `/data/data/com.termux/files/home/…` as provenance — true on one device, resolvable on no other host (jgwill/Miadi#622). An absolute or traversing filename is refused, and containment is checked against the resolved episode root.
+- **Every recorded path is relative to the episode.** An absolute path is true on one device and resolvable on no other host. An absolute or traversing filename is refused, and containment is checked against the resolved episode root.
 - **Re-storing updates, never duplicates.** `storedAt` is preserved and any registration already earned is carried forward. Re-binding the same take is a correction, not a second capture.
-- **An id the wheel minted is permanent** (`capture-vocabulary.spec.md` §6). `priorRecordId` returns what a re-registration must offer back rather than minting a second identity for the same bytes.
+- **An id the registry minted is permanent.** `priorRecordId` returns what a re-registration must offer back rather than minting a second identity for the same bytes.
 
-## What gmtermux does not have
+## Checking and undoing a bundle
 
 | | |
 |---|---|
@@ -67,11 +71,10 @@ A phone in a forest with no signal writes a complete, valid bundle. This library
 | `unbindBundle` | a take bound to the wrong episode is otherwise unrecoverable except by hand. Refuses a registered bundle unless forced. |
 | `unhashed` as a distinct verdict | a file whose digest was never recorded has not been verified; reporting it `ok` would be a claim nobody measured. |
 
-## Parity with the ancestor
+## Compatibility
 
-`test/gmtermux-parity.test.mjs` reproduces real bundles from the chronicle and asserts the descriptor matches key for key — including each transcript's sha256, which catches any change to newline policy, encoding or the filename rule. **8 real bundles reproduce exactly.**
-
-What did not come across from `web/pixel/episodes/captures.js`: HTTP status codes thrown out of a storage layer (`EpisodeCaptureError(…, 409)`), a global recordings directory, and `readFileSync` hashing that blocks the recorder's event loop on a phone.
+Bundles match the format the earlier Pixel Recorder wrote, key for key, including each
+transcript's sha256. A test reproduces real bundles to hold that.
 
 ## Scope
 

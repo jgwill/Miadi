@@ -1,11 +1,13 @@
 # `@miadi/transcription`
 
-Reads a composition's transcriptions **by form and intent**, so a decomposer can
-route each one to the treatment it actually calls for.
+Read the transcriptions of a recording by form and intent, so each one can be routed to the
+treatment it calls for.
 
-This is the `transcription` aspect of the composition-recorder suite, and the
-opportunistic partner of the `transcription-decomposer`. It carries the RISE
-specs it implements in [`rispecs/`](./rispecs).
+In the Miadi stack, this is the reading half of evidence capture. `@miadi/capture-service`
+turns a take's audio into words; this package reads those words back and says what they are:
+a request, a plan, a monologue, a dialogue, who it is addressed to, which episodes it relates
+to, and which words were probably misheard. A decomposer can then treat each one the way its
+form calls for.
 
 > **It reads. It never writes.** A composition belongs to the musician who
 > recorded it. Nothing here repairs, normalizes, or rewrites a manifest, a
@@ -14,7 +16,7 @@ specs it implements in [`rispecs/`](./rispecs).
 ## Install
 
 ```bash
-npm i @miadi/transcription@alpha
+npm i @miadi/transcription
 ```
 
 One runtime dependency — `@miadi/episodic-memory-schema`, which is itself dependency-free. Node built-ins otherwise, and it installs on Termux.
@@ -35,7 +37,7 @@ for (const reading of await readCaptureTranscriptions(captureDir)) {
 }
 ```
 
-**A legacy composition** — the five frozen gmtermux trees:
+**A legacy composition** — the older composition folders:
 
 ```ts
 import { readCompositionTexts, readTranscriptionEntry } from "@miadi/transcription"
@@ -99,7 +101,7 @@ absolute: absence means *infer*, never *invalid*.
 
 ### The advisory warns and never rewrites
 
-Per `transcription.spec.md`, recurring mishearings are resolved **by warning**.
+Recurring mishearings are resolved **by warning**.
 There is deliberately no `applyCorrections` export, and there never should be.
 
 Every table entry was verified against the corpus before being encoded, and two
@@ -142,14 +144,7 @@ receiver; that is direction, not turn-taking, so it routes `direct`.
 the Groq contract, the credential, the device. This package reads what that
 produced.
 
-The seam was not always there. `transcribeTake()` lived here until 0.2.0,
-extracted from the recorder monolith's `transcribeAudio` on 2026-07-24 — three
-weeks before `@miadi/capture-service` extracted the same contract from the same
-monolith, because this package was sitting unmerged on a branch and could not be
-found. Two packages then declared a type named `TranscriptionSidecar`. The
-producing half is gone from here; `capture-service` owns it alone.
-
-What remains is the reading half, which nothing else owns:
+The two halves:
 
 | Concern | Package |
 | --- | --- |
@@ -160,11 +155,4 @@ What remains is the reading half, which nothing else owns:
 `{ french, english }`, capture-service's `{ language, transcription,
 translation }`, and the forward-looking `{ spoken, spokenLang, english }`. It
 had to: capture-service writes the `french` key only when the language *is*
-French, so a Spanish take read through the ancestor keys alone came back with
-no words at all.
-
-## Tests
-
-```bash
-npm test
-```
+French, so a Spanish take read through the older keys alone would have no words.

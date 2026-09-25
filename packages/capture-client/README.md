@@ -1,16 +1,20 @@
 # @miadi/capture-client
 
-HTTP access to a capture service — the canonical `/api/recordings` envelope,
-the **pixel dialect** gmtermux's Pixel Recorder serves today, a
-dependency-free fetch client that normalizes both into one set of shapes,
-and `register()` to POST one capture record to a registry.
+Drive a recorder over HTTP from any process that does not own the device.
 
-Layering (the voice-stack pattern, capture-side):
+In the Miadi stack, this is the client side of evidence capture. A phone or a server owns the
+microphone or camera and runs a capture service; this package lets a web page, an MCP tool or
+a script start, pause and stop a take there, list takes, play them back, and register a
+finished take with a registry. It speaks the canonical `/api/recordings` envelope and the
+older **pixel dialect** (the Pixel Recorder's routes), normalizes both into one set of
+shapes, and has no dependencies.
+
+Layering:
 
 ```
 @miadi/capture            capability, in-process, owns the device
   ▲
-capture service           gmtermux Pixel Recorder today; hub routes later
+capture service           @miadi/capture-service, or the Pixel Recorder
   ▲
 @miadi/capture-client     THIS — envelope + fetch, browser-safe
   ▲
@@ -23,7 +27,7 @@ There is no default service and no default dialect. Constructing a client
 without a `dialect`, or without a `baseUrl` (explicit or from the
 environment), throws.
 
-| operation | canonical (hub) | pixel (gmtermux today) |
+| operation | canonical | pixel |
 |---|---|---|
 | status | `GET /api/recordings/status` | `GET /status` |
 | start / pause / resume / stop | `POST /api/recordings/<op>` | `POST /<op>` |

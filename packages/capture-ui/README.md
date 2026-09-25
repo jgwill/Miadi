@@ -1,17 +1,15 @@
 # @miadi/capture-ui
 
-Reusable recording UI for the capture domain — **the record button written
-once**, so every surface (forgewright, the studio app, the Miadi app) uses the
-same one and restyles it freely.
+The record button, recorder panel, take list and inbox for React, written once so every
+surface uses the same ones and restyles them.
 
-Headless-first over [`@miadi/capture-client`](../capture-client/): one
-lifecycle hook owns the state; minimally-styled components render over it with
-`capture-*` classnames and `data-*` attributes as styling hooks. Vocabulary
-follows the law in [`rispecs/capture-vocabulary.spec.md`](../../rispecs/capture-vocabulary.spec.md):
-a **capture** produces **takes**; a take carries 0, 1, or 2 **belongings**
-(`episode_path`, `composition` — a musical-composition slug); a take with
-neither lives in the **inbox**, whole and complete, awaiting the human's
-later choice.
+In the Miadi stack, this is the part of evidence capture a person touches. It is headless-first
+over `@miadi/capture-client`: one lifecycle hook owns the state, and minimally styled
+components render over it with `capture-*` class names and `data-*` attributes to style.
+
+A **capture** produces **takes**. A take carries 0, 1 or 2 **belongings** (`episode_path`,
+and `composition`, a musical-composition slug). A take with neither lives in the **inbox**,
+whole and complete, until a person chooses where it belongs.
 
 ## The two rules every component keeps
 
@@ -27,7 +25,7 @@ Client instance in, callbacks out — that is the whole contract.
 
 | Export | What it is |
 |---|---|
-| `useCaptureLifecycle` | The lifecycle as a hook: `idle → recording ⇄ paused → idle`, elapsed time, error surface, belonging carried per the timing ruling |
+| `useCaptureLifecycle` | The lifecycle as a hook: `idle → recording ⇄ paused → idle`, elapsed time, error surface, belonging frozen at start or declared at stop |
 | `RecordButton` | One `<button>`: Record when idle, Stop when rolling |
 | `RecorderPanel` | Minimal panel: state, elapsed, take in flight, pause/resume/stop, error alert |
 | `TakeList` | Renders takes: filename, kind badge (audio/video/midi/other), origin, duration, belonging or INBOX marker, transcription marker |
@@ -100,8 +98,7 @@ Demands a client with the lifecycle methods (`status/start/pause/resume/stop`
   in flight, `elapsedSeconds` (pauses excluded; holds after stop),
   `pending`, and `error` in the service's own words;
 - `start(belonging?)` — the belonging (if any) is **frozen before the first
-  await**, the Songbird rule, so mid-flight selection changes never attach to
-  the wrong take;
+  await**, so a selection changed mid-take never attaches to the wrong take;
 - `stop(belonging?)` — declared fields win over frozen ones, field-wise;
   nothing anywhere yields an **inbox take**. Returns a `StoppedTake`
   (also on `lastTake` and via `onStop`) carrying the effective belonging;
@@ -153,11 +150,3 @@ Nothing ships beyond structure. Every element carries a stable classname
 `capture-take`, `capture-inbox`, `capture-assign-picker`, …) and state rides
 on `data-capture-state`, `data-take-kind`, `data-inbox`, `data-belonging` —
 style them, or replace the classnames via `className` props.
-
-## Tests
-
-`npm test` — builds, then `node --test test/*.test.mjs` against `dist/` with
-jsdom + React 19, a mocked client, and no network anywhere: the same bench as
-`packages/ava8-react`. The belonging algebra (0/1/2, never xor), the timing
-ruling (freeze at start / declare at stop / defer to inbox), and the id law
-are asserted on the exact records that would travel.
