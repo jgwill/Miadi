@@ -1,6 +1,6 @@
 {
   "name": "@miadi/foundations",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Access every Miadi foundation packet (academic grounding for design/engineering decisions) plus the deep-research-foundations method that produces them. Bundles foundations/* at build time; zero runtime dependencies.",
   "keywords": [
     "miadi",
