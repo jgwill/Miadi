@@ -3,6 +3,18 @@
 Annotate a document by block or by exact words, sign each mark, see everyone's
 marks, and hand the review on. No framework, no dependencies.
 
+In the Miadi stack, this is where a person's judgment on agent work is recorded. A reviewer
+marks the parts of a reply or a document that matter, each mark says who made it, and the
+finished review can be handed back to the agent that wrote the text.
+
+Works with:
+
+- `@miadi/annotate-ui`: the React host over the same core. It renders the same markup, and a
+  parity test holds the two together.
+- `@miadi/tide`: fetches an agent's reply from a terminal pane and delivers the review back to it.
+
+Entry points:
+
 - `@miadi/annotate-core`: the vocabulary, the annotator's state model,
   `resolveQuote`, `resolveAuthor`, and `renderAnnotatorHtml`, an HTML-string
   renderer
@@ -12,9 +24,6 @@ marks, and hand the review on. No framework, no dependencies.
   the host names
 - `@miadi/annotate-core/styles.css`: the stylesheet. Colours come from the theme
   as CSS custom properties.
-
-`@miadi/annotate-ui` is the React host over the same core. It renders the same
-markup, and a parity test holds the two together.
 
 Nothing here holds a token or knows a URL of its own.
 
@@ -82,7 +91,5 @@ the window.
 
 `theme` takes colours and a monospace stack (`DEFAULT_THEME` is dark, with a gold
 accent). `labels` takes every visible string. Functions such as
-`deliver: (n) => ...` receive their counts. `test/contrast.test.mjs` checks that
-every text colour reads at 4.5:1 on every surface.
-
-Ref: jgwill/Miadi#683
+`deliver: (n) => ...` receive their counts. Every text colour of the default theme reads at
+4.5:1 on every surface, and a test holds it there.

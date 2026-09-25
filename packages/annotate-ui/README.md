@@ -1,8 +1,10 @@
 # @miadi/annotate-ui
 
-The React host of [`@miadi/annotate-core`](../annotate-core). You can mark a
-document by block or by exact words, sign the mark, see everyone's marks, and
-hand the review on.
+The React version of the Miadi annotator: mark a document by block or by exact words, sign
+the mark, see everyone's marks, and hand the review on.
+
+In the Miadi stack, this is where a person's judgment on agent work is recorded, inside a
+React page. It is a thin host over `@miadi/annotate-core`, which you install with it.
 
 Core owns the vocabulary, the behaviour and the markup. This package owns React
 state and events. A parity test checks that it renders exactly what core's
@@ -36,5 +38,3 @@ const transport = httpAnnotateTransport({
 
 It holds no URL or token. Everything the component reads or writes goes through
 the `transport`.
-
-Ref: jgwill/Miadi#683

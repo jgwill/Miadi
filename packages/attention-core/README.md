@@ -1,7 +1,18 @@
 # @miadi/attention-core
 
-Chronicle ATTENTION without a framework. One panel, three ways to put it on a
-page — and every one of them renders the same markup:
+A panel of questions that wait for a person's answer, without a framework.
+
+In the Miadi stack, an attention item is a question raised inside an episode (by an agent or a
+person) that the work cannot settle alone: a decision, a consent, a choice between two
+readings. This package shows those items and collects the answers. It is one of the places
+where a person's judgment enters the record.
+
+Works with:
+
+- `@miadi/attention-ui`: the React host over this core.
+- `@miadi/inquiry-weave`: reads an episode's attention items and records answers.
+
+One panel, three ways to put it on a page, and every one of them renders the same markup:
 
 | host | entry | what it gives |
 |---|---|---|
@@ -61,7 +72,3 @@ renders them beside the row, never inside its disclosure button.
 model, and its parity test renders both for the same input and compares every
 element, attribute, inline style and text node. A change to the panel is made
 here, once.
-
-Contract and first host: [jgwill/Miadi#631](https://github.com/jgwill/Miadi/issues/631).
-Quiet history and the public witness boundary:
-[jgwill/Miadi#635](https://github.com/jgwill/Miadi/issues/635).

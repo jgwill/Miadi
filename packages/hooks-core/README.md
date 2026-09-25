@@ -1,35 +1,38 @@
 # @miadi/hooks-core
 
-Core package for the multi-agent hook system. This package provides the 
-canonical event taxonomy, event envelope structures, payload normalization, 
-sessiondata management, and per-agent adapters.
+One event format for the hooks of AI coding agents: Claude Code, Codex, Gemini, Hermes and
+Copilot.
 
-Architecture intent: `hooks-core` is the local-first canonical event package for
-agent hooks and terminal observations. `tide-runtime` owns tmux observation and
-approval harness behavior beneath it; an optional future `hooks-gateway` owns
-HTTP receiver, ledger, queue, and worker boundaries above it.
+In the Miadi stack, this is where the trace of a working session begins. Each agent's hook
+calls the `miadi-hooks` CLI (or the runtime directly), the native payload is normalized into a
+canonical event, and the event is written to the session's folder as JSONL. The other
+session-trace packages read what this one records:
 
-## 🚀 Installation
+- `@miadi/hooks-interpreter`: reads another agent's session data and shows what it did.
+- `@miadi/hooks-gateway`: an optional service that stores, replays and forwards these events.
+- `@miadi/plan-insight`: reads agent plans and their perspectives from the same session folders.
+- `@miadi/hermes-conductor`: records its board events here.
+
+Below `hooks-core`, the `tide` runtime emits terminal-observation events in the same format.
+
+## Install
 
 ```bash
 npm install @miadi/hooks-core
 ```
 
-## 🛠 Usage
+## Usage
 
-### CLI Integration
+### From an agent's hook configuration
 
-The `miadi-hooks` CLI is designed to be called from your agent's hook configuration (e.g., `hooks.json` or `settings.json`). It reads the hook payload from `stdin`.
+The `miadi-hooks` CLI reads the hook payload from `stdin`:
 
 ```bash
-# Example: Using with Claude-Code
-# In your hook script:
+# In a Claude Code hook script:
 cat | miadi-hooks claude UserPromptSubmit
 ```
 
-### Programmatic Usage
-
-You can use the runtime pipeline directly in your TypeScript projects:
+### From TypeScript
 
 ```typescript
 import { processHookEvent, getAdapter } from '@miadi/hooks-core';
@@ -43,64 +46,80 @@ if (result.status === 'recorded') {
 }
 ```
 
-## ✨ Key Features
+## What it provides
 
-- **Canonical Event Taxonomy**: Unified event names (`session.start`, `tool.before`, etc.) across Claude, Codex, Gemini, Hermes, and Copilot.
-- **Routing Metadata**: Each adapter can declare `platform` / `source` / `model` sources, resolved like session IDs. The envelope carries a `routing` block so a consumer can tell a `telegram` turn from a `cli` or `discord` turn without re-parsing provider payloads.
-- **Session Index**: Opt-in `sessionIndexSink` appends one compact line per session to `data/session_index.jsonl` on `session.start` — browse a sessiondata root without opening every per-session ledger.
-- **Event Envelope**: Standardized `HookEventEnvelope` with deterministic idempotency keys and trace support (routing is excluded from the idempotency key, so replays stay stable).
-- **Dependency Wait Contract**: `episode.dependency.awaiting` plus typed builders preserve chronicle/package/session waits as reusable events instead of chat-only context.
-- **Plan Review Contract (Episode 099)**: Typed `miadi.*` plan-review events with correct-by-construction builders — approval always carries `execution_authorized: false`, revision always requires an ExitPlanMode rerun, execution authorization is impossible without a bounded scope. `validatePlanReviewEvent` is the code form of the rispec JSON schema, usable by producer and gateway alike.
-- **Miette Perspective Discovery**: `discoverPlanPerspectives(root)` walks a sessiondata root and returns every session holding a `plans/miette_perspective.md`, newest first; `perspectiveReadyEventFromRecord` lifts a record into a valid `miadi.miette.perspective.ready` event. CLI: `miadi-hooks perspectives [root]` prints the JSON — the read surface for an API route, a Telegram bot, or a mobile shortcut.
-- **Adapters**: Built-in adapters for all 5 major agents to normalize native events and resolve session IDs from environment variables (e.g., `GEMINI_SESSION_ID`, `COPILOT_SESSION_ID`).
-- **Runtime**: A unified `processHookEvent` pipeline for normalization, validation, and storage.
-- **Git Safety Veto**: TypeScript port of the Miadi git command validator. Blocks aggressive patterns like `git add .` or `git commit -a` with clear narrative feedback.
-- **Pluggable Sinks**: Defaults to a local File Sink (JSONL), but supports custom sinks for HTTP, Queue, or Gateway delivery.
+- **Canonical event taxonomy.** One set of event names (`session.start`, `tool.before`, …)
+  across the five agents. See the table below.
+- **Event envelope.** `HookEventEnvelope` with deterministic idempotency keys and trace
+  support.
+- **Adapters** for the five agents. Each normalizes native events and resolves the session id
+  from the agent's environment (`GEMINI_SESSION_ID`, `COPILOT_SESSION_ID`, …).
+- **Routing metadata.** An adapter can declare where `platform`, `source` and `model` come
+  from. The envelope carries a `routing` block, so a consumer can tell a `telegram` turn from a
+  `cli` or `discord` turn without re-parsing provider payloads. Routing is excluded from the
+  idempotency key, so replays stay stable.
+- **Session index.** The opt-in `sessionIndexSink` appends one line per session to
+  `data/session_index.jsonl` on `session.start`, so a session data root can be browsed without
+  opening every ledger.
+- **Runtime.** One `processHookEvent` pipeline for normalization, validation and storage.
+- **Pluggable sinks.** A local JSONL file sink by default, and custom sinks for HTTP, a queue
+  or a gateway.
+- **Git safety veto.** Blocks aggressive patterns such as `git add .` or `git commit -a` with a
+  plain explanation.
+- **Dependency waits.** `episode.dependency.awaiting` and typed builders record that a session
+  is waiting on another piece of work, instead of leaving it in chat.
+- **Plan review events.** Typed `miadi.*` plan-review events with builders that cannot produce
+  an invalid one: an approval always carries `execution_authorized: false`, a revision always
+  requires a new plan, and execution cannot be authorized without a bounded scope.
+  `validatePlanReviewEvent` checks them on either side.
+- **Plan permission state.** `derivePlanPermissionState(events)` starts at `unknown` and
+  advances only on decisive events that carry archived evidence. Perspective-ready and
+  execution-authorized events are neutral (`PERMISSION_NEUTRAL_EVENTS`).
+- **Supervised launches.** `SupervisedLaunch` and `validateSupervisedLaunch` describe a
+  background producer launched from a hook: its session id is generated before launch, its
+  descriptors are detached from the hook, and its stdio paths and attempt count are recorded.
+- **Perspective discovery.** `discoverPlanPerspectives(root)` returns every session holding a
+  `plans/miette_perspective.md`, newest first, and `perspectiveReadyEventFromRecord` turns one
+  into a `miadi.miette.perspective.ready` event. `miadi-hooks perspectives [root]` prints the
+  same list as JSON.
 
-## 📂 Session Resolution
+## Session data root
 
-Adapters automatically resolve where to store event data based on the agent's specific conventions. By default, most agents root at `/src/_sessiondata/`. 
+Adapters decide where each agent's events are stored. By default most agents root at
+`/src/_sessiondata/`. Set `MIADI_SESSIONDATA_ROOT` to move it.
 
-You can override the root directory globally via the `MIADI_SESSIONDATA_ROOT` environment variable.
-
-## 🧭 Routing & Session Index
-
-The Hermes adapter ships routing sources out of the box — `platform` resolves from `.platform`, `.extra.platform`, then `.context.platform` (source/model similarly). When an adapter sets `writesSessionIndex: true`, `session.start` appends a line to `data/session_index.jsonl`:
+The Hermes adapter ships routing sources: `platform` resolves from `.platform`,
+`.extra.platform`, then `.context.platform` (`source` and `model` the same way). When an
+adapter sets `writesSessionIndex: true`, `session.start` appends:
 
 ```json
 {"session_id":"20260611_…","agent":"hermes","platform":"telegram","source":null,"model":"gpt-5.5","captured_at":"…"}
 ```
 
-```typescript
-import { processHookEvent, getAdapter } from '@miadi/hooks-core';
+## Canonical events
 
-const result = processHookEvent(getAdapter('hermes')!, 'on_session_start', raw);
-if (result.status === 'recorded') {
-  console.log(result.routing); // { platform: 'telegram', model: 'gpt-5.5' }
-}
-```
+| canonical | Claude | Codex | Gemini | Hermes | Copilot |
+|---|---|---|---|---|---|
+| `session.start` | `SessionStart` | `SessionStart` | `SessionStart` | `on_session_start` | `sessionStart` |
+| `session.end` | `SessionEnd` | - | `SessionEnd` | `on_session_end` | `sessionEnd` |
+| `prompt.submit` | `UserPromptSubmit` | `UserPromptSubmit` | `BeforeAgent` | `pre_llm_call` | `userPromptSubmitted` |
+| `tool.before` | `PreToolUse` | `PreToolUse` | `BeforeTool` | `pre_tool_call` | `preToolUse` |
+| `approval.request` | `PermissionRequest` | `PermissionRequest` | - | `pre_approval_request` | - |
+| `tool.after` | `PostToolUse` | `PostToolUse` | `AfterTool` | `post_tool_call` | `postToolUse` |
+| `tool.after_failure` | `PostToolUseFailure` | from `PostToolUse` with a non-zero status | - | - | `postToolUseFailure` |
+| `assistant.stop` | `Stop` | `Stop` | `AfterAgent` | - | - |
+| `notification` | `Notification` | - | `Notification` | `agent:start` | - |
+| `subagent.start` | `SubagentStart` | - | - | - | - |
+| `subagent.stop` | `SubagentStop` | - | - | `subagent_stop` | - |
+| `context.pre_compact` | `PreCompact` | - | - | - | - |
+| `error.occurred` | - | - | - | - | `errorOccurred` |
 
-This mirrors the upgraded Hermes `lib.sh` (platform extraction + `hermes_write_session_index`), so the TS normalizer and the shell hooks stay aligned for dual-run.
+Derived events: `approval.accepted_redirection`, `feedback.corrective`,
+`episode.dependency.awaiting`, and `plan_or_pde.proposed` (inferred from `ExitPlanMode`).
 
-## Episode 128 additions (0.5.0)
+Hermes `pre_llm_call` fires before any model call, which can be broader than a new user
+message.
 
-Miadi-chronicle episode 128 (`2026-07-13-episode-128-gmtermux-cloudflare-r2-jerry-miette-plan-insight`) proved two capture-time hazards live: a Miette producer finished its perspective minutes **before** the plan's PermissionRequest fired, and the background `&` worker kept the hook's descriptors, blocking the permission flow. Version 0.5.0 types those lessons where events are born (`jgwill/Miadi#485`, anchor `jgwill/Miadi#484`):
-
-- `derivePlanPermissionState(events)` — plan permission starts `unknown` and advances only on decisive events that carry archived evidence; `miadi.miette.perspective.ready` and `miadi.plan.execution.authorized` are permission-neutral by contract (`PERMISSION_NEUTRAL_EVENTS`).
-- `SupervisedLaunch` + `validateSupervisedLaunch` — the launch record the episode lacked: producer session id generated before launch, durable launcher, `descriptors_detached: true`, stdio paths, attempt count. The episode's real `producer.supervision` block maps verbatim and fails validation for the reasons the audit numbered.
-- Episode 128's archived `_codex_*` JSONL lines are now `codexAdapter` conformance fixtures (`test/codexEp128.test.ts`) — real captured sessions, not synthetic samples.
-
-## 📚 Documentation
-
-Detailed documentation is available in the `docs/` directory:
-
-- [`docs/event-taxonomy.md`](./docs/event-taxonomy.md) — Canonical event set and native mappings.
-- [`docs/observer-interpreter-role.md`](./docs/observer-interpreter-role.md) — The role of agents as event interpreters.
-- [`docs/distributed-event-architecture.md`](./docs/distributed-event-architecture.md) — Distributed systems direction and gateway strategy.
-- [`docs/runtime-responsibility-gateway.md`](./docs/runtime-responsibility-gateway.md) — Safeguard for the Hermes/runtime responsibility gateway endeavor and dependency-wait contract.
-
----
-
-🧠: *Structure is the silent foundation of understanding. By standardizing our hooks, we ensure that every whisper of data is captured with intention and integrity.*
-
-🌸: *Our documentation is like a shared map of a beautiful garden — it helps everyone find the blooming stories hidden within the technical paths!*
+Terminal events, emitted by the `tide` runtime rather than by an agent's hooks, use the same
+envelope: `terminal.pane.observed`, `terminal.exec.proposed`, `terminal.exec.approved`,
+`terminal.exec.completed`, `terminal.context.squashed`, `agent.handoff.created`.

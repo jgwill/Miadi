@@ -1,10 +1,20 @@
 # @miadi/hooks-artifact-composer
 
-**The audience subscribes to the page, not the other way around.**
+Keep a published page up to date from the events that feed it.
 
-Stub 0.1.0 — the contract, an honest in-memory skeleton, and a CLI. The
-wiring (a `StreamPublisher` on `@miadi/hooks-gateway`'s fan-out seam)
-follows in the wake-not-build wave.
+In the Miadi stack, a page made from agent work (a report, a diagram, a dashboard) is usually
+a snapshot that ages from the moment it is published. This package turns it into a
+subscription. A page declares which canonical hook events feed which of its sections, the
+composer recomposes only the sections whose events changed, and every section carries the ids
+of the exact events it was composed from.
+
+This is a stub (0.1.0): the contract, an in-memory skeleton and a CLI. Wiring it to live events
+comes next, through `@miadi/hooks-gateway`'s stream publisher seam.
+
+Works with:
+
+- `@miadi/hooks-core`: the canonical events and envelopes a page subscribes to.
+- `@miadi/hooks-gateway`: the stream the composer will subscribe through.
 
 ```bash
 npx @miadi/hooks-artifact-composer intent     # the full intent, prose
@@ -12,33 +22,13 @@ npx @miadi/hooks-artifact-composer contract   # the shapes, JSON
 npx @miadi/hooks-artifact-composer demo       # one compose, idempotency shown
 ```
 
-## What it is
+## Three rules
 
-An artifact today is a snapshot: composed, published, aging from the moment
-it lands. This package makes an artifact a **subscription** — a page
-declares which canonical events feed which of its sections; the composer
-recomposes only what changed; the page republishes carrying, in every
-section, the ids of the exact envelopes it was composed from.
+1. **Every section keeps its sources.** A section without its `composedFrom` trail is a claim,
+   not a record.
+2. **Every subscriber is named.** `subscriber` is required: a composition nobody is accountable
+   for is not allowed.
+3. **No second transport.** It uses what already exists: `hooks-core`'s events and envelopes
+   and `hooks-gateway`'s `StreamPublisher`.
 
-Three laws, from the episodes that bore it:
-
-1. **Stewardship** (`miadichronicle://311` — écoute factorisation
-   logiciels): every input and output tracked; a section without its
-   `composedFrom` trail is a claim, not a record.
-2. **Named relations** (`miadichronicle://090` — Networking Ceremonies,
-   branch `2-1-miadi-hooks-pub-sub`): every subscriber is a named relation
-   with obligations — `subscriber` is required, because an unattributed
-   composition is a wiretap wearing a page's clothes.
-3. **Wake, not build**: it plugs into seams that already exist —
-   hooks-core's canonical events and envelopes, hooks-gateway's
-   `StreamPublisher`, the first-witness ledger. No second transport, no
-   second truth.
-
-## First audience
-
-The ceremony-event-architecture visualization (2026-08-05), composed by
-hand the day this stub was named — the page this package exists to make
-self-composing.
-
-Zero runtime dependencies. CJS + `.d.ts`. What a phone can install, a phone
-can run.
+Zero runtime dependencies. CommonJS and `.d.ts`, so it installs and runs on a phone.

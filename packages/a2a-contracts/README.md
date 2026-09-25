@@ -4,13 +4,16 @@ TypeScript contract types for the **16 standardized interfaces** of Miadi-A2A v2
 
 This package provides the core **contract layer**: every message is a typed envelope so v2 modules can be built independently and still interoperate with full type safety.
 
+In the Miadi stack, it belongs with the packages that steer agents at work. It defines the
+messages that pass between the parts of a multi-agent workflow (intake, planning, monitoring,
+memory, agent registration, resource access), so each part can be written separately and still
+agree with the others. It holds types only.
+
 ---
 
 ## Why
 
 Miadi-A2A v2 separates Workflow, Operator, Agent, and Resource layers (per HAWK §3.1). This architecture requires a shared contract surface that every component can compile against, moving away from untyped message patterns to a structured coordination plane.
-
-See `rispecs/a2a/06-hawk-inspired-next-gen.spec.md` for the architectural direction this package implements.
 
 ---
 
@@ -90,10 +93,8 @@ type I9Req = RequestOf<"I9">  // = I9_ReasoningRequest
 
 ## Lineage
 
-- Cheng, Y. et al. (2025). "HAWK: A Hierarchical Agent Workflow Framework for Multi-Agent Collaboration." arXiv:2507.04067. Registered in `foundations/source-ledger.yaml` as `mas.cheng-2025-hawk`.
-- Foundation packet: `foundations/hAWK/README.md` (architecture, CreAgentive evidence, translation boundaries, and cautions).
-- Companion package: `@miadi/episodic-memory-schema` (the durable per-session output).
-- Spec: `rispecs/a2a/06-hawk-inspired-next-gen.spec.md`.
+- Cheng, Y. et al. (2025). "HAWK: A Hierarchical Agent Workflow Framework for Multi-Agent Collaboration." arXiv:2507.04067.
+- Companion package: `@miadi/episodic-memory-schema`, the durable record a session produces.
 
 ## License
 

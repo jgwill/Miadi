@@ -1,34 +1,46 @@
 # @miadi/hermes-conductor
 
-**ep114** — Lightweight multi-agent coordinator for Hermes-agent.
+Coordinate several agents on one board: a plan, tasks, roles, file locks, and questions that
+wait for a person.
 
-`@miadi/hermes-conductor` sits on top of `@miadi/hooks-core` to provide a board-level state machine, typed role nodes (Conductor, Builder, Reviewer, Scout), A2A contract-driven task routing, and multiplexer-friendly terminal event streams.
+This is an early coordination kernel. It was written for the Hermes agent and has not yet run
+real work. What it holds are ideas that are implemented and tested: a board that survives a
+restart, roles written as plain functions, file locks between builders, and a steering request
+that waits for a person's decision before a task goes on. Treat it as a starting point for a
+conductor, not as a finished service.
 
----
+In the Miadi stack it belongs with the packages that steer agents. Where it meets the others:
+
+| package | relation |
+|---|---|
+| `@miadi/hooks-core` | receives the board's terminal events as hook session data |
+| `@miadi/tide` | reads and steers the agents in their terminal panes. Both drive tmux and herdr, and the board's multiplexer backends could hand their panes to tide |
+| `@miadi/attention-core` | a human steering request is the same idea as an attention item, a question that waits for a person, and could be answered through that panel |
+| `@miadi/a2a-contracts` | the board and task shapes follow its agent-to-agent interfaces |
+| `@miadi/tide-contract` | board events could be carried through the tide runtime |
 
 ## Goals
 
-- **Hermes-agent is the thinker, conductor is the orchestrator.** Hermes-agent remains the core reasoning agent; task routing, multi-agent coordination, and the board lifecycle live here.
-- **A2A contract-first.** All task and board payloads are strongly typed (`TaskContract`, `ConductorState`, `TerminalEventContract`). No ad-hoc JSON is exposed to agents in the terminal.
-- **Multiplexed terminal UX.** tmux and Herdr share one backend contract while retaining provider-scoped pane identities.
-- **hooks-core integration.** Terminal events are recorded into `@miadi/hooks-core` sessiondata JSONL files so any Miadi tool can consume them.
+- **Hermes-agent is the thinker, the conductor is the orchestrator.** Hermes-agent remains the
+  reasoning agent; task routing, multi-agent coordination and the board lifecycle live here.
+- **Typed contracts first.** Task and board payloads are typed (`TaskContract`,
+  `ConductorState`, `TerminalEventContract`). No ad-hoc JSON is exposed to agents in the
+  terminal.
+- **Multiplexed terminals.** tmux and herdr share one backend contract while keeping their own
+  pane identities.
+- **hooks-core integration.** Terminal events are recorded into `@miadi/hooks-core` session
+  data JSONL files, so any tool that reads hook events can consume them.
 
-### v0.1 readiness boundary
+### What it is not yet
 
-This release is a coordination **kernel**, ready to embed and evolve: an in-process board, atomic file-backed snapshots, durable human steering state, typed event correlation, and command-runner-injected tmux/Herdr launch adapters.
-
-It is not yet a hosted orchestration service. It does not launch reasoning agents by itself, provide a database/checkpointer, implement LangGraph, or expose full multiplexer event-subscription APIs. Those remain V2 integration work rather than hidden claims of v0.1.
-
----
+It is not a hosted orchestration service. It does not launch reasoning agents by itself,
+provide a database or checkpointer, implement LangGraph, or subscribe to multiplexer events.
+Those are future integration work.
 
 ## Installation
 
 ```bash
-# From npm:
 npm install @miadi/hermes-conductor
-
-# Inside the Miadi pnpm workspace during local development:
-pnpm add @miadi/hermes-conductor@workspace:*
 ```
 
 ---
@@ -169,25 +181,6 @@ CONDUCTOR_SESSION_ID=my-board hermes-conductor mux | bash
 | `CONDUCTOR_LOG_DIR`      | `$MIADI_CONDUCTOR_SESSION_ROOT/$CONDUCTOR_SESSION_ID` | per-pane event log directory |
 
 Session-root resolution precedence: `MIADI_CONDUCTOR_SESSION_ROOT` (if set and non-empty) → `CONDUCTOR_SESSION_ROOT` (if set and non-empty) → `MIADI_SESSIONDATA_ROOT` (shared, if set and non-empty) → default `/src/_sessiondata`.
-
----
-
-## Relation to other packages
-
-| Package | Relation |
-|---------|----------|
-| `@miadi/hooks-core` | Event sink: terminal events are recorded as hooks-core JSONL |
-| `@miadi/a2a-contracts` | Design vocabulary: board/task shapes are inspired by HAWK interfaces |
-| `@miadi/tide-contract` | Future: board events will be routable via tide runtime |
-| `Hermes-agent` | Consumer: Hermes-agent uses hermes-conductor as its coordination layer |
-
----
-
-## Issue references
-
-- `jgwill/Miadi#464` — ep114 hermes-agent-coordinator
-- `jgwill/Miadi#461` — a2a-contracts V2 + hooks-core surface
-- `jgwill/Miadi#463` — hooks-core 0.4.0 plan-review contracts
 
 ---
 

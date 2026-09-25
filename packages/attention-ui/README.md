@@ -1,9 +1,12 @@
 # @miadi/attention-ui
 
-The React host of [`@miadi/attention-core`](../attention-core). Core owns the
-item vocabulary, the panel's behaviour and its visual specification; this
-package owns React state and events, plus a `ReactNode` slot where a host
-renders its own navigation. It owns no transport.
+The React panel for questions that wait for a person's answer.
+
+In the Miadi stack, an attention item is a question raised inside an episode that the work
+cannot settle alone. This package shows those items in a React page and collects the answers.
+It is a host over `@miadi/attention-core`: core owns the item vocabulary, the panel's
+behaviour and its visual specification. This package owns React state and events, plus a
+`ReactNode` slot where a host renders its own navigation. It owns no transport.
 
 A page without React renders the same panel from core
 (`renderAttentionPanelHtml`, `mountAttentionPanel`); a parity test here holds
@@ -39,10 +42,9 @@ surface without presenting a form:
 decides whether it is `"answer"` or `"read-only"`; the package never inspects a
 hostname, token, filesystem root, or medicine-wheel address.
 
-The host supplies items and `onAnswer`; therefore a Next route, MCP-backed
-desktop UI, Forgewright view, or another agent-authored interface can reuse the
-same component without inheriting Miadi URLs, tokens, filesystem roots, or
-medicine-wheel configuration.
+The host supplies items and `onAnswer`, so a Next.js route, a desktop UI backed by MCP, or
+another agent-built interface can reuse the component without inheriting anyone's URLs,
+tokens or storage configuration.
 
 The stylesheet adds responsive row/action layout, visible keyboard focus,
 touch-sized controls, and long-identifier containment. Presentation remains
@@ -84,7 +86,3 @@ The panel preserves drafts while another item is reviewed, exposes each
 disclosure through `aria-controls`, announces inline validation and async
 results, identifies the durable attention ID, and leaves transport/error
 semantics to the host callback.
-
-Contract and first host: [jgwill/Miadi#631](https://github.com/jgwill/Miadi/issues/631).
-Quiet history and the public witness boundary:
-[jgwill/Miadi#635](https://github.com/jgwill/Miadi/issues/635).

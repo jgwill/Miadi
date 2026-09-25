@@ -22,8 +22,7 @@
   },
   "files": [
     "dist",
-    "README.md",
-    "SPEC.md"
+    "README.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
