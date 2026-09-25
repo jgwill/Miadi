@@ -73,7 +73,8 @@ Convention and the list of packages still to migrate: jgwill/Miadi#685.
   On gaia, `11-plannotator-annotate.sh --system` installs `/usr/local/bin/plannotator-tui`, which
   the service finds through its pinned PATH before this package's `~/.cargo/bin` fallback.
   Terminal runs now write `source.json` in this package's `SourceIdentity` schema (`"via": "tan"`),
-  and `findMarkedVessel` searching them too is the next step.
+  and since 0.5.2 `findMarkedVessel` searches them too, so a reply marked in `tan` reopens in the
+  cockpit with its marks (jgwill/Miadi#686).
 - `runtime/plannotator-tui`: the fork `miadisabelle/mia-plannotator-tui` as a submodule, pinned in
   `runtime/plannotator-tui.miadi-pin`.
 - App side in this repo: routes `app/api/tide/annotate/*`, UI `components/tide/reply-annotator.tsx`

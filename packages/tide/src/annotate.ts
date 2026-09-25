@@ -572,10 +572,14 @@ function assertTarget(target: string): void {
 // -------------------------------------------------------------------- verbs --
 
 /**
- * The newest earlier web vessel that holds this very reply from this very pane
- * and has marks on it. Fetching reopens it instead of keeping a fresh copy, so
+ * The newest earlier vessel that holds this very reply from this very pane and
+ * has marks on it. Fetching reopens it instead of keeping a fresh copy, so
  * marks another person made on the reply are there when it is fetched again
  * (Episode 339: William opens an agent in the cockpit and finds Mia's marks).
+ * Two layouts are searched: web runs at `<root>/web/<run>/<vessel>/` and
+ * terminal `tan` runs at `<root>/<stamp>-<target>/`, which the review script
+ * gives a `source.json` since jgwill/gaia#87. Their stamps are not comparable
+ * (UTC vs local time), so matches are ordered by `fetched_at`.
  * Null when the reply changed since, or nobody marked it.
  */
 export async function findMarkedVessel(
@@ -583,32 +587,34 @@ export async function findMarkedVessel(
   text: string,
   opts: { root?: string; storeRoot?: string; exclude?: string } = {},
 ): Promise<{ vessel: string; doc: string; source: SourceIdentity } | null> {
-  const webDir = join(opts.root ?? resolveVesselRoot(), WEB_VESSEL_SUBDIR)
+  const root = opts.root ?? resolveVesselRoot()
+  const webDir = join(root, WEB_VESSEL_SUBDIR)
   const dirs = async (dir: string) =>
-    (await readdir(dir, { withFileTypes: true })).filter(d => d.isDirectory()).map(d => d.name)
-  let runs: string[]
-  try {
-    // Run directories are stamped, so name order is time order.
-    runs = (await dirs(webDir)).sort().reverse().slice(0, 200)
-  } catch {
-    return null
-  }
-  for (const run of runs) {
+    (await readdir(dir, { withFileTypes: true }).catch(() => [])).filter(d => d.isDirectory()).map(d => d.name)
+  // Run directories are stamped, so within one layout name order is time order.
+  const newest = (names: string[]) => names.sort().reverse().slice(0, 200)
+  const vessels: string[] = []
+  for (const run of newest(await dirs(webDir))) {
     const runDir = join(webDir, run)
     if (runDir === opts.exclude) continue
-    for (const child of await dirs(runDir).catch(() => [] as string[])) {
-      const vessel = join(runDir, child)
-      const doc = join(vessel, "reply.md")
-      try {
-        const source = JSON.parse(await readFile(join(vessel, SOURCE_FILE), "utf8")) as SourceIdentity
-        if (source.pane_id !== paneId) continue
-        if ((await readFile(doc, "utf8")) !== text) continue
-        if ((await listMarks(doc, opts.storeRoot)).length > 0) return { vessel, doc, source }
-      } catch {
-        // not a complete web vessel — skip
-      }
+    for (const child of await dirs(runDir)) vessels.push(join(runDir, child))
+  }
+  for (const run of newest((await dirs(root)).filter(name => name !== WEB_VESSEL_SUBDIR))) vessels.push(join(root, run))
+  const matches: { vessel: string; doc: string; source: SourceIdentity }[] = []
+  for (const vessel of vessels) {
+    const doc = join(vessel, "reply.md")
+    try {
+      const source = JSON.parse(await readFile(join(vessel, SOURCE_FILE), "utf8")) as SourceIdentity
+      if (source.pane_id !== paneId) continue
+      if ((await readFile(doc, "utf8")) !== text) continue
+      matches.push({ vessel, doc, source })
+    } catch {
+      // not a complete vessel (a terminal run from before source.json) — skip
     }
   }
+  // Stable: vessels without fetched_at keep their name order.
+  matches.sort((a, b) => String(b.source.fetched_at ?? "").localeCompare(String(a.source.fetched_at ?? "")))
+  for (const m of matches) if ((await listMarks(m.doc, opts.storeRoot)).length > 0) return m
   return null
 }
 

@@ -67,3 +67,42 @@ test("findMarkedVessel: another pane, a changed reply, or no marks → null", as
   assert.equal(await findMarkedVessel("%7", "the agent answered since", { root, storeRoot: store }), null)
   assert.equal(await findMarkedVessel("%7", "the reply", { root: join(root, "missing"), storeRoot: store }), null)
 })
+
+// A reply marked in the terminal (`tan`) reopens in the cockpit too: terminal
+// runs sit at <root>/<stamp>-<target>/ with the source.json the review script
+// writes since jgwill/gaia#87 (Ref: jgwill/Miadi#686).
+function terminalVessel(root: string, run: string, paneId: string, text: string, fetchedAt?: string): string {
+  const dir = join(root, run)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, "reply.md"), text)
+  writeFileSync(join(dir, SOURCE_FILE), JSON.stringify({ target: paneId, pane_id: paneId, fetched_at: fetchedAt, via: "tan" }))
+  return join(dir, "reply.md")
+}
+
+test("findMarkedVessel: a terminal run marked in tan is found", async () => {
+  const root = mkdtempSync(join(tmpdir(), "tide-reopen-"))
+  const store = mkdtempSync(join(tmpdir(), "tide-store-"))
+  const doc = terminalVessel(root, "260924-225135-gaia-review", "%7", "the reply", "2026-09-25T02:51:36.436Z")
+  assert.equal(await findMarkedVessel("%7", "the reply", { root, storeRoot: store }), null)
+  marksOn(store, doc, [{ id: "t1", body: "from the terminal" }])
+  const found = await findMarkedVessel("%7", "the reply", { root, storeRoot: store })
+  assert.equal(found?.doc, doc)
+  assert.equal(found?.vessel, join(root, "260924-225135-gaia-review"))
+  assert.equal(await findMarkedVessel("%8", "the reply", { root, storeRoot: store }), null)
+})
+
+test("findMarkedVessel: across web and terminal runs the latest fetch wins, not the stamp", async () => {
+  const root = mkdtempSync(join(tmpdir(), "tide-reopen-"))
+  const store = mkdtempSync(join(tmpdir(), "tide-store-"))
+  // The web stamp is UTC, the terminal stamp local time: 22:51 local is after 01:00 UTC here.
+  const web = vessel(root, "20260925-010000-aaaaaa", "%7", "the reply")
+  writeFileSync(join(web, "..", SOURCE_FILE), JSON.stringify({ target: "%7", pane_id: "%7", fetched_at: "2026-09-25T01:00:00.000Z" }))
+  const tan = terminalVessel(root, "260924-225135-gaia-review", "%7", "the reply", "2026-09-25T02:51:36.436Z")
+  marksOn(store, web, [{ id: "w1", body: "web" }])
+  marksOn(store, tan, [{ id: "t1", body: "tan" }])
+  assert.equal((await findMarkedVessel("%7", "the reply", { root, storeRoot: store }))?.doc, tan)
+  // a terminal run from before source.json is skipped, not an error
+  mkdirSync(join(root, "260901-120000-old-run"))
+  writeFileSync(join(root, "260901-120000-old-run", "reply.md"), "the reply")
+  assert.equal((await findMarkedVessel("%7", "the reply", { root, storeRoot: store }))?.doc, tan)
+})
