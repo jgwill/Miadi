@@ -3,8 +3,8 @@
 Typed client boundary between Miadi and the **ironsilk `tide`** runtime. The single place the web app talks to `tide` — replacing the per-route
 `exec("/home/jgi/anaconda3/bin/tide …")` calls.
 
-Grounded in `foundations/terminal-workspace-orchestration/` (Decision C) and
-`rispecs/tide-runtime/05-ui-surface.spec.md` (daemon-socket transport).
+Grounding, specs, issues and episodes behind this package are listed in `AGENTS.md` in the
+source repository.
 
 ## Runtime dependency — install `tide`
 
@@ -18,8 +18,7 @@ pip install -U ironsilk      # provides the `tide` CLI (0.9.27+)
 tide --help                  # verify
 ```
 
-Source for the runtime lives at `/usr/local/src/ironsilk/runtime/` (editable:
-`pip install -e .`). `@miadi/tide` resolves the binary via `TIDE_BIN` →
+`@miadi/tide` resolves the binary via `TIDE_BIN` →
 `which tide` → legacy `/home/jgi/anaconda3/bin/tide`; set `TIDE_BIN` when `tide`
 is outside the server's `PATH`. The daemon socket is resolved separately via
 `TIDE_SOCKET` (see below).
@@ -74,12 +73,12 @@ one-call snapshot (`TideHerdrInventory`: workspaces + panes, tabs on request) be
 reads herdr scrollback through the stable peek verb. Pane-id segments are alphanumeric
 (`w2:pE` past `p9`). Binary resolution: `TIDE_HERDR_BIN` → `herdr` on `PATH`.
 
-> **Readiness: `live-verified`.** Smoked against a real herdr 0.7.4 instance (EP137
-> herdr-smoke lane, 2026-07-16) — inventory parsing, send-text/send-keys, pane run, read,
+> **Readiness: `live-verified`.** Smoked against a real herdr 0.7.4 instance
+> (2026-07-16) — inventory parsing, send-text/send-keys, pane run, read,
 > wait output (hit + timeout exit codes), agent-status, and label→id resolution — in
 > addition to the injected-runner tests in `test/herdr.test.ts`.
 
-#### Observer inventory + capability advertisement (EP152, live-verified)
+#### Observer inventory + capability advertisement (live-verified)
 
 ```ts
 import { getHerdrSnapshot, describeHerdrCapabilities } from "@miadi/tide"
@@ -101,14 +100,14 @@ const caps = await describeHerdrCapabilities()
 // reason } — safe for /api/tide/health.
 ```
 
-Live receipts (herdr 0.7.4, protocol 16, EP152 2026-07-18): 85 advertised socket
+Live receipts (herdr 0.7.4, protocol 16, 2026-07-18): 85 advertised socket
 methods, all seven derived flags true, snapshot of 7 workspaces / 22 tabs / 44
 panes / 21 agents. That smoke also showed pane ids go **alphanumeric** past `p9`
 (`w2:pE`, `w7:pA`) — herdr's own schema types `pane_id` as a plain string — so the
 client id pattern accepts the family agreed with `@miadi/tide-contract` 0.2.3:
 `w[0-9A-Za-z]+:p[0-9A-Za-z]+` (the dashed legacy form stays digits-only).
 
-#### Steer gate — ACTIVE_CONTROLLER + TTY + live target (EP152 wave-2)
+#### Steer gate — ACTIVE_CONTROLLER + TTY + live target
 
 Every steer **execution** (`sendKeys` tmux + herdr, `sendKeysViaHerdr`,
 `runInHerdrPane`) passes the 3-part gate ported from the Python runtime's
@@ -141,7 +140,7 @@ loudly in both directions (a herdr-shaped id on the tmux path and vice versa).
 
 `getTerminals` and `detect` are the read-only surface behind `GET /api/tide/terminals`
 and `GET /api/tide/detect` — the typed half of operator-terminal triage and manual
-domain assignment (jgwill/Miadi#382). The write-back half (assign a pane to a domain)
+domain assignment. The write-back half (assign a pane to a domain)
 is deferred to the runtime + a guarded route.
 
 ## Transport status
@@ -150,7 +149,7 @@ is deferred to the runtime + a guarded route.
 |---|---|
 | One-shot CLI (`tide … --format json`, `execFile` arg-arrays, no shell) | **implemented** |
 | Daemon + Unix-domain-socket transport (`miadi.tide.daemon.v2`) | **implemented** (`src/socket.ts`) |
-| herdr CLI transport (`src/herdr.ts`, `multiplexer: "herdr"`) | **live-verified** (herdr 0.7.4, EP137 smoke + runner-mocked tests) |
+| herdr CLI transport (`src/herdr.ts`, `multiplexer: "herdr"`) | **live-verified** (herdr 0.7.4, live smoke + runner-mocked tests) |
 | Schema-first contract (`tide-api.schema.json` → generated types) | planned |
 
 ### How transport selection works
@@ -184,34 +183,31 @@ Newline-delimited JSON over a Unix socket. Request
 `describeTransport()` + `pingDaemon()` back the shipped `GET /api/tide/health` route, so a
 Hermes/Ava/Miadi session can see *which transport is live and whether the daemon is answering*
 before it reads context or proposes a steer. The cockpit routes (`steer`, `peek`, `detect`,
-`terminals`) are still tmux-only — herdr reachability from `/api/tide/*` is tracked in
-jgwill/Miadi#494.
+`terminals`) are still tmux-only; herdr reachability from `/api/tide/*` is not wired yet.
 
 ### Annotate surface — `/api/tide/annotate/{resolve,mark,deliver}` (2026-09-12)
 
 The web leg of the plannotator review loop that `tan <pane>` runs in a terminal. Verbs:
 `fetchReply(pane, {pick, host})`, `listBlocks(doc)`, `mark(doc, {block | quote, text, kind})`,
 `exportReview(doc)`, `deliver(pane, doc, {submit})`. An adapter over
-`/opt/gaia/linux_migration/11-plannotator-tmux-review.sh` (jgwill/gaia#80) and a headless
+`/opt/gaia/linux_migration/11-plannotator-tmux-review.sh` and a headless
 `plannotator-tui` — no resolution or delivery logic of its own, so the two clients cannot drift.
 Marks land in plannotator's store keyed by the vessel document, so a review begun in the browser
 can be finished in the terminal TUI and the other way round. A block mark is always a comment;
 `looks_good` / `delete` need a quote (plannotator-tui 0.6.0). tmux only.
 
-Second pass (2026-09-12, Mia's marks, Episode 339): a vessel remembers the pane it was fetched
+A vessel remembers the pane it was fetched
 from (`source.json`) and `deliver` refuses any other pane, or a document with no source identity;
 every mark made here carries `author` (a stable principal id) and `author_name` — required in
 `mark()`, derived from a tailnet identity by the route when there is one — while marks made
 earlier or in the TUI stay unattributed. Gates: `resolve` and `mark` are writer-tier
 (`requireMiadiAuth({ write: true })`, as `/api/tide/peek`); `deliver` additionally needs the writer
 token or a tailnet identity, as `/api/tide/steer`, and answers a pane-guard refusal as `held`, not
-an error. Proven in `tests/annotate-routes.test.mjs` and `test/annotate-deliver.test.ts`.
+an error. Proven in `test/annotate-deliver.test.ts`.
 
 Resolution: `PLANNOTATOR_TMUX_REVIEW_SCRIPT` → the gaia path above; `PLANNOTATOR_TUI_BIN` →
 `which plannotator-tui` → `~/.cargo/bin/plannotator-tui` (the Next server's PATH lacks cargo's
 bin); `PLANNOTATOR_TMUX_REVIEW_DIR` is the script's own vessel root, web runs sit under `web/`.
-Grounding: `foundations/annotation-as-coordination/`. Routes: `app/api/tide/annotate/*`;
-UI: `components/tide/reply-annotator.tsx` in the `/tide` pane inspector.
 
 ## Tests
 

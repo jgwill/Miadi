@@ -9,3 +9,6 @@
 	path = runtime/swarmclaw
 	url = https://github.com/swarmclawai/swarmclaw.git
 	update = none
+[submodule "runtime/plannotator-tui"]
+	path = runtime/plannotator-tui
+	url = https://github.com/miadisabelle/mia-plannotator-tui.git

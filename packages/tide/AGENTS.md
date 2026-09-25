@@ -34,3 +34,47 @@ no lockfile change. Switch to a `workspace:*` dep + `dist/` build when the daemo
 
 Grounded in `foundations/terminal-workspace-orchestration/` (Decision C) and
 `foundations/terminal-workspace-orchestration/branch-1-operator-cockpit.plan.md`.
+
+## Relations — issues, repos, episodes, grounding
+
+`README.md` is published to npm with the package, so it describes behaviour and configuration
+only. Pointers into this repo's issues, episodes, grounding and other repos live here, where
+agents read them and npm does not ship them (`package.json` `files` is `["src"]`). When a README
+edit wants to cite an issue, an episode or another repo, put the pointer here instead.
+Convention and the list of packages still to migrate: jgwill/Miadi#685.
+
+### Grounding and specs
+- `foundations/terminal-workspace-orchestration/` (Decision C) and
+  `rispecs/tide-runtime/05-ui-surface.spec.md` (daemon-socket transport): the client boundary
+- `foundations/annotation-as-coordination/`: the annotate surface
+
+### Runtime source
+- `runtime/tide-runtime` in this repo (PyPI `ironsilk`, `tide` CLI); editable source on gaia at
+  `/usr/local/src/ironsilk/runtime/` (`pip install -e .`)
+
+### Issues
+- jgwill/Miadi#382: operator-terminal triage and manual domain assignment (`getTerminals`, `detect`);
+  the write-back half is deferred to the runtime and a guarded route
+- jgwill/Miadi#494: herdr reachability from `/api/tide/*` (the cockpit routes are still tmux-only)
+- jgwill/Miadi#683: the reply annotator (`@miadi/annotate-core`, `@miadi/annotate-ui`) and
+  `--annotate --occurrence`
+
+### Episodes and provenance
+- EP137 herdr-smoke lane (2026-07-16): the herdr transport's `live-verified` readiness, herdr 0.7.4
+- EP152 (2026-07-18): observer inventory and capability advertisement receipts (protocol 16,
+  85 socket methods, 7 workspaces / 22 tabs / 44 panes / 21 agents); steer gate wave-2
+- Episode 339 (2026-09-12), from Mia's marks: the annotate surface's second pass (vessel
+  `source.json`, pane-bound `deliver`, attributed marks)
+
+### The plannotator review loop (annotate surface)
+- jgwill/gaia `linux_migration/11-plannotator-tmux-review.sh` is the script `DEFAULT_REVIEW_SCRIPT`
+  runs (jgwill/gaia#80). `tan <pane>` (`/opt/binscripts/scripts/fn_tan.sh`) is its terminal client.
+- jgwill/gaia#87: one fork-built `plannotator-tui` for every user, shipped by the miadi packages.
+  On gaia, `11-plannotator-annotate.sh --system` installs `/usr/local/bin/plannotator-tui`, which
+  the service finds through its pinned PATH before this package's `~/.cargo/bin` fallback.
+  Terminal runs now write `source.json` in this package's `SourceIdentity` schema (`"via": "tan"`),
+  and `findMarkedVessel` searching them too is the next step.
+- `runtime/plannotator-tui`: the fork `miadisabelle/mia-plannotator-tui` as a submodule, pinned in
+  `runtime/plannotator-tui.miadi-pin`.
+- App side in this repo: routes `app/api/tide/annotate/*`, UI `components/tide/reply-annotator.tsx`
+  in the `/tide` pane inspector, route tests `tests/annotate-routes.test.mjs`.

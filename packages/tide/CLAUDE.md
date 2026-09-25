@@ -6,6 +6,8 @@ TypeScript client boundary between Miadi and the ironsilk `tide` runtime. The si
 
 Verb surface (`getContext`, `peek`, `steerProposal`, `send`, etc.) is the stable API. Transport selection (daemon socket vs CLI) is internal — callers don't choose. When you add a new verb, add it to `client.ts` and export from `index.ts`. Never add a direct `exec("tide …")` call outside this package.
 
+`README.md` ships to npm: keep it to behaviour and configuration. Issue, episode, grounding and cross-repo pointers go in `AGENTS.md` → "Relations" (jgwill/Miadi#685).
+
 ## Transport Logic
 
 | Transport | When used | Path |
