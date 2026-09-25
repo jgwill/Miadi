@@ -1,28 +1,26 @@
 # Passages
 
-Passages is the narrative formulation engine for the Miadi Chronicle. It transforms chronological events and branch-map data into interactive story formats (like Twine/Twee).
+Create chronicle episode folders, and turn an episode into an interactive story.
 
-## Overview
+In the Miadi stack, an episode is the folder a piece of work is filed under. Passages is how an
+episode is born (`mkepisode`) and how it later becomes a book someone can walk through: a Twine
+story whose every passage is read from the episode and stamped with the source it came from
+(`passages sketch`, `passages validate`). The chronicle stays the source of truth and is never
+written back.
 
-In the Miadi platform, a **Passage** is a structured unit of narrative that represents a specific branch, chapter, or moment in time. This package provides the tools and wrappers to manage these formulations across the distributed ecosystem.
+Works with:
 
-## Features
-
-- **Chronicle to Form**: Transforms raw Miadi Chronicle episodes into structured narrative units.
-- **Twine Integration**: Supports the promotion of episodes into interactive Twinery story worlds.
-- **Narrative Motion**: Applies the RISE framework and structural tension to ensure meaningful story progression.
+- `@miadi/inquiry-weave`: allocates episode directories, registers the episode with the
+  chronicle's medicine wheel, and relates inquiries to episodes.
+- `@miadi/episodic-memory-schema`: the episode manifest's shapes.
 
 ## Installation
 
-### Python
 ```bash
-pip install passages
+npm install -g passages
 ```
 
-### Node.js
-```bash
-npm install passages
-```
+A Python distribution exists as a placeholder and exposes none of the commands below.
 
 ## Usage
 
@@ -33,8 +31,7 @@ passages --help
 ### mkepisode — Chronicle episode vessel
 
 Creates a minimal Chronicle episode vessel (one directory + one `episode.yaml`
-carrying the goal and references) under the chronicle root. See
-`rispecs/mkepisode.spec.md` for the full contract.
+carrying the goal and references) under the chronicle root.
 
 ```bash
 mkepisode \
@@ -42,7 +39,7 @@ mkepisode \
   -t honcho-eval-adequate-memories \
   -g "Establish adequate memories for the honcho evaluation." \
   -r "https://example.test/reference-one" \
-  -r "jgwill/Miadi#133"
+  -r "owner/repo#133"
 ```
 
 #### `--adopt` — the one repair path
@@ -57,8 +54,7 @@ unreachable.
 **The medicine wheel is not one of those readers**, which is what makes this
 shape dangerous: `registerEpisodeNode` derives the card from the directory
 *name*, so a manifest-less vessel registers successfully and the wheel then
-reports it healthy. Two episodes in the live chronicle are in exactly that
-state. A green wheel is not evidence that a vessel has a manifest.
+reports it healthy. A green wheel is not evidence that a vessel has a manifest.
 
 `--adopt` writes the missing manifest **in place**, keeping the directory's own
 date, number and slug (read off its name) and touching nothing else in it:
@@ -66,9 +62,9 @@ date, number and slug (read off its name) and touching nothing else in it:
 ```bash
 mkepisode --adopt \
   -n 67 \
-  -t "Renaud meeting" \
-  -g "The relationship becomes provenance the chronicle can see." \
-  -r "provenance/nicolas-renaud-260619.md"
+  -t "planning meeting" \
+  -g "The meeting becomes provenance the chronicle can see." \
+  -r "provenance/meeting-notes.md"
 ```
 
 It refuses when an `episode.yaml` is already present — adoption only ever fills
@@ -103,7 +99,7 @@ episode that already has a manifest, and fails without writing when the number
 already resolves and `--adopt` was not given. A created directory is stamped with the
 local calendar date; an adopted one keeps its own.
 
-**Vessels visible at birth** (`jgwill/Miadi#490`): when a wheel url is set or
+**Vessels visible at birth**: when a wheel url is set or
 `--register` is given (`--register <url>` overrides the env; the env is read as
 `MIADI_CHRONICLE_MW_URL` first, then the legacy `MW_API_URL_OVERRIDE` /
 `MW_API_URL`; no other default url is assumed; `--no-register` always wins), mkepisode registers the episode card into
@@ -140,9 +136,6 @@ its source and the hash **the vessel already recorded** for it — copied, never
 computed. Units the vessel records no hash for are stamped `unstamped` with a
 reason, because the set of unverifiable passages is a finding a reader is owed.
 
-Full mapping table, the ep311 worked fixture, and the explicit list of what a
-machine cannot produce: `rispecs/episode-to-passages.contract.md`.
-
 ### validate — hold a book to its vessel
 
 ```bash
@@ -155,18 +148,15 @@ drift, on a stamped source that has left the vessel, or on a link with no passag
 behind it; `0` when clean. Unstamped passages are reported, never failed — a
 hand-authored passage is allowed to exist, it simply cannot be verified.
 
-This is the structural half of PARITY ALWAYS. It does not replace the browser
-walk: Harlowe *runtime* errors surface only when rendered, so `validate` also
+This is the structural half of keeping a book faithful to its episode. It does not replace
+walking the book in a browser: Harlowe *runtime* errors surface only when rendered, so `validate` also
 lists markup candidates for a human to check.
 
 ## Status
 
-The npm distribution ships the canonical `mkepisode` Chronicle vessel command,
-plus `passages sketch` and `passages validate` — the episode→book derivation
-named in `rispecs/episode-to-book.spec.md` §S3 and specified in
-`rispecs/episode-to-passages.contract.md`. Rendering `.twee` to a
-library-visible `.html` stays with the Twine repo's donor injector. The Python
-distribution remains a placeholder and exposes none of these.
+The npm distribution ships `mkepisode`, `passages sketch` and `passages validate`. Rendering
+`.twee` to an `.html` story is done by a separate renderer. The Python distribution remains a
+placeholder and exposes none of these.
 
 ## License
 

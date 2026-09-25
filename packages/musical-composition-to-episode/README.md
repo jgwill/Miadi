@@ -1,38 +1,37 @@
 # @miadi/musical-composition-to-episode
 
-The migration weaver. This package reads a **legacy gmtermux composition
-folder** and weaves its provenance into a **miadi-chronicle episode**:
+Carry older musical composition folders into the Miadi chronicle, and read the relation back.
+
+In the Miadi stack, this package relates two records that grew separately: the composition
+folders a studio kept (songs, takes, transcriptions, recorded on a phone) and the chronicle's
+episodes. It reads a **legacy composition folder** and weaves its provenance into an
+**episode**, without rewriting the composition, and it answers which compositions an episode
+records and which have not been woven yet.
+
+```bash
+musical-composition-to-episode weave <dir> --number N
+```
 
 ```bash
 musical-composition-to-episode weave <dir> --number N
 ```
 
 The word "composition" in this package's name refers to the legacy **source
-format** — the gmtermux `compositions*/` folder with its lazy
-`composition.json` manifest — not to the musical-composition studio domain.
+format** — a `compositions*/` folder with its lazy `composition.json` manifest — not to the musical-composition studio domain.
 The studio domain lives at `@miadi/musical-composition`; the device act of
 capturing lives at `@miadi/capture`. This package is neither: it is the
 instrument that carries the old world into the new one.
 
-## Transitional, strangler-era
+## Transitional
 
-This is migration tooling. It exists because years of gmtermux compositions
-predate the chronicle and must cross over without being rewritten. It is the
-instrument that will execute the 74-row migration map ruled in the episode 318
-vessel:
-
-```
-/srv/miadi/episodes/miadi-chronicle/2026-08-09-episode-318-a-folder-is-a-composition-the-capture-service-the-code-cannot-yet-hold/MIGRATION-MAP-compositions-to-chronicle-260809.md
-```
-
-When the corpus has crossed and the capture family owns new takes end-to-end,
-this package's work is done. It accretes no studio features and no capture
-features — a strangler-fig instrument, not a domain home.
+This is migration tooling. Years of compositions predate the chronicle and must cross over
+without being rewritten. When they have crossed and the capture family owns new takes end to
+end, this package's work is done. It takes on no studio features and no capture features.
 
 ## The three roles, separated
 
-Three roles were once entangled in `@miadi/composition`. They are now fully
-separate — otherwise, in the human's ruling, they "will always be confused":
+Three roles were once entangled in one package. They are now separate so they are not
+confused:
 
 | Role | Package |
 | --- | --- |
@@ -109,8 +108,7 @@ the same answer out of the same code. `linked` exits `1` when any recorded link
 names a place this host cannot reach — see below.
 
 The bin is named `musical-composition-to-episode`, whole. The bare word `composition`
-belongs to the studio domain's future and is over-broad by ruling
-(`rispecs/capture-vocabulary.spec.md` §3) — this CLI never claims it.
+belongs to the studio domain, and this CLI never claims it.
 
 ```ts
 import { readComposition, classifyComposition, weaveComposition } from "@miadi/musical-composition-to-episode"
@@ -121,7 +119,7 @@ const assessment = classifyComposition(source)
 const result = await weaveComposition({
   compositionDir: source.dir,
   number: 250,
-  issue: "miadisabelle/gmtermux#31",
+  issue: "owner/repo#31",
 })
 ```
 
@@ -143,18 +141,10 @@ it never has to be moved under the inquiry root.
 
 ### Why the studio has a name
 
-Before 0.2.0 a composition was addressed only by absolute path, and the
-projection recorded that path verbatim. Three episodes in the chronicle therefore
-carry
-
-```yaml
-source_composition:
-  path: /data/data/com.termux/files/home/compositions-nyro/ep097-ceremony-agent-skills
-```
-
-which is the Android device's own storage: true on exactly one machine, and that
-machine a phone. The work has since moved — captured on the device, dropped and
-committed into `<studio>/<agent>/<composition>/` under the score/take custody law.
+Before 0.2.0 a composition was addressed only by absolute path, and the projection recorded
+that path verbatim, for example a phone's own storage
+(`/data/data/com.termux/files/home/compositions-…`): true on exactly one machine. Compositions
+now live in a studio, `<studio>/<agent>/<composition>/`.
 
 So `source_composition` now carries `ref` and `studio_relative` beside `path`, and
 the reader resolves the portable form against whatever `$MIADI_STUDIO_DIR` says on
@@ -196,12 +186,3 @@ a hand-authored lineage always wins. Every other key is left exactly as found.
 
 `@miadi/episodic-memory-schema@^0.3.0` — 0.2.0 swept the songwriting layer into
 `unmappedFields` and labelled `.mid` and `.mp4` clips as audio.
-
-## Provenance
-
-This code was born as `@miadi/composition`, briefly carried the name
-`@miadi/musical-composition` (2026-08-09, same day), and settled here when the
-human ruled the three roles fully separate. The confession that named the
-entanglement — the founding wound — lives verbatim in the PROVENANCE section of
-`packages/musical-composition/README.md`, the studio domain home, where it was
-written.

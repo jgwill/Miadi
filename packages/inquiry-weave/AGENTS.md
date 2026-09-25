@@ -1,0 +1,30 @@
+# package `@miadi/inquiry-weave`
+
+## Relations — issues, repos, episodes, grounding
+
+`README.md` is published to npm with the package, so it describes behaviour and configuration
+only. Pointers into this repo's issues, episodes and other repos live here. Convention:
+jgwill/Miadi#685.
+
+- On gaia: `MIADI_CHRONICLE_ROOT=/srv/miadi/episodes/miadi-chronicle`,
+  `MIADI_INQUIRY_DIR=/a/src/IAIP/prototypes/artefacts` (the IAIP artefact shelf),
+  `MIADI_INQUIRY_GITHUB_REPO=miadisabelle/Etuaptmumk-RSM`, the chronicle wheel on ilex:8040.
+- jgwill/Miadi#631: the attention contract (`inquiry-weave-mcp` attention tools).
+- jgwill/Miadi#682: reviews in an episode (`attachEpisodeReview`, the episode door).
+- The chronicle→book edge and who owns which half: `packages/CLAUDE.md` (jgwill/Miadi#592).
+- Registration implements `rispecs/medicine-wheel-registration.spec.md` against the storage
+  contract in `jgwill/medicine-wheel:rispecs/inquiry-weave-registration.spec.md`.
+- Consumers: the Miadi web app (`app/chronicle`, transpiled), miadisabelle/gmtermux, `passages`,
+  `@miadi/musical-composition-to-episode`.
+- `rispecs/`: no longer shipped; the code cites it in comments only.
+
+### Development
+
+```bash
+pnpm --filter @miadi/inquiry-weave build
+pnpm --filter @miadi/inquiry-weave test
+```
+
+Tests use temporary roots and a fake `gh` executable. They make no network or
+real GitHub calls.
+

@@ -1,14 +1,22 @@
 # @miadi/inquiry-weave
 
-`inquiry-weave` keeps three identities in relation:
+Keep a question, its GitHub issue and the chronicle episode that carries it related to each
+other.
 
-- an inquiry artefact in the IAIP artefact shelf;
-- its GitHub issue;
-- the Chronicle episode that carries it.
+In the Miadi stack, work starts from a question. An inquiry artefact is a folder holding that
+question and what is being learned about it; a GitHub issue is where it is discussed; an
+episode is where the work around it is filed. `inquiry-weave` creates the issue with the `gh`
+CLI, records the relation on both sides, syncs the artefact into the episode, and registers the
+weave with the chronicle's medicine wheel. It also reads the chronicle as a catalog, answers
+attention items, writes lineage between episodes, and files reviews into episodes.
 
-It creates issues with the portable `gh` CLI, records both shores of the
-relation, syncs the artefact into the episode, and registers the weave. It does
-not depend on private host scripts or private cache folders.
+Works with:
+
+- `passages`: births episodes (`mkepisode`) and turns them into stories.
+- `@miadi/episodic-memory-schema`: the shapes of the catalog and manifests it builds.
+- `@miadi/attention-core` / `@miadi/attention-ui`: show the attention items it reads and answers.
+
+It does not depend on private host scripts or private cache folders.
 
 ## Install
 
@@ -24,9 +32,9 @@ scaffold for combined one-command inquiry flows.
 ## Environment
 
 ```bash
-export MIADI_CHRONICLE_ROOT=/srv/miadi/episodes/miadi-chronicle
-export MIADI_INQUIRY_DIR=/a/src/IAIP/prototypes/artefacts
-export MIADI_INQUIRY_GITHUB_REPO=miadisabelle/Etuaptmumk-RSM
+export MIADI_CHRONICLE_ROOT=/path/to/miadi-chronicle
+export MIADI_INQUIRY_DIR=/path/to/inquiry-artefacts
+export MIADI_INQUIRY_GITHUB_REPO=owner/repo
 export MIADI_CHRONICLE_MW_URL="${MIADI_CHRONICLE_MW_URL:-http://127.0.0.1:8040}"
 ```
 
@@ -115,7 +123,7 @@ mkepisode \
   -n 133 \
   -t "honcho eval adequate memories" \
   -g "Establish adequate memories for the honcho evaluation." \
-  -r "jgwill/Miadi#133"
+  -r "owner/repo#133"
 ```
 
 ## Weave an issue that already exists
@@ -124,7 +132,7 @@ mkepisode \
 inquiry-weave relate \
   --artefact "$MIADI_INQUIRY_DIR/ep133-honcho-eval" \
   --episode 133 \
-  --issue jgwill/Miadi#133
+  --issue owner/repo#133
 ```
 
 To weave the artefact and its already-recorded issue into a newly scaffolded
@@ -193,7 +201,7 @@ Set `MIADI_CHRONICLE_ROOT`. Set `MIADI_CHRONICLE_MW_URL` (the legacy
 `MW_API_URL_OVERRIDE` / `MW_API_URL` are read only if it is unset) to
 the one Chronicle wheel. With no wheel URL, an answer still lands in the
 authoritative file and the tool returns `pending`; it never falls back to a
-repo-local wheel. See [jgwill/Miadi#631](https://github.com/jgwill/Miadi/issues/631).
+repo-local wheel.
 
 ## Episode lineage
 
@@ -219,20 +227,4 @@ the review's public JSON from `MIADI_REVIEW_BASE_URL` (default
 `review:<uuid>` node and the `chronicle:<episode>` → `review:<uuid>` edge on the wheel, and lands.
 A `hold` hook given by the app opens the talking circle about the review before landing, so its
 note lands in the same commit. `mintEpisode({ review })` births an episode from a review.
-`listEpisodeReviews` reads both `reviews:` and `references: miadi-review:<uuid>`. jgwill/Miadi#682.
-
-## Development
-
-```bash
-pnpm --filter @miadi/inquiry-weave build
-pnpm --filter @miadi/inquiry-weave test
-```
-
-Tests use temporary roots and a fake `gh` executable. They make no network or
-real GitHub calls.
-
----
-
-🌸 `passages` opens the governed episode vessel. `inquiry-weave` ties the
-living inquiry, its issue, and that episode together without pretending they
-are the same thing.
+`listEpisodeReviews` reads both `reviews:` and `references: miadi-review:<uuid>`.
