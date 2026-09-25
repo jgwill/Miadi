@@ -30,7 +30,7 @@
     "@miadi/episodic-memory-schema": "^0.10.0",
     "@miadi/foundations": "^0.1.3",
     "@miadi/foundations-wampum-narrative-engine": "^0.1.0",
-    "@miadi/hermes-conductor": "^0.1.2",
+    "@miadi/hermes-conductor": "^0.2.0",
     "@miadi/hooks-artifact-composer": "^0.1.0",
     "@miadi/hooks-core": "^0.5.0",
     "@miadi/hooks-gateway": "^0.1.0",
