@@ -318,7 +318,7 @@ importers:
         version: 1.0.7(@types/node@22.20.1)(flowise-embed@3.1.6(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))(jiti@1.21.7)(lightningcss@1.32.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)(typescript@5.9.3)(yaml@2.9.0)
       framer-motion:
         specifier: latest
-        version: 13.4.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 13.4.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       fs:
         specifier: latest
         version: 0.0.1-security
@@ -385,7 +385,7 @@ importers:
         version: 10.1.0(@types/react@19.2.17)(react@19.2.8)(supports-color@8.1.1)
       react-resizable-panels:
         specifier: latest
-        version: 4.13.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 4.13.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react-syntax-highlighter:
         specifier: latest
         version: 16.1.1(react@19.2.8)
@@ -1134,8 +1134,8 @@ importers:
         specifier: workspace:^
         version: link:../annotate-core
       '@miadi/tide-contract':
-        specifier: 0.3.0
-        version: 0.3.0
+        specifier: 0.3.1
+        version: 0.3.1
 
   packages/tide-contract:
     devDependencies:
@@ -3096,8 +3096,8 @@ packages:
       '@miadi/ncp-story-studio': ^0.8.0
       '@miadi/wampum-narrative-engine': ^0.1.0
 
-  '@miadi/tide-contract@0.3.0':
-    resolution: {integrity: sha512-WtBfNaxrfXCKq+Do/XbsE8ZVbh8FL8MOJ0wpuMsMEBHz1dxXheRyz6vanN7fng7l7caZst3yBl1/Ym/uq3mITw==}
+  '@miadi/tide-contract@0.3.1':
+    resolution: {integrity: sha512-SxBZzdxGbrOOT7NOxWSRGmpz5nhSqGxuMRrnWYmW1MlakxicCmjD/9T/vlhzhWxqhpVGXhLauZS3A5C7iJpVMA==}
 
   '@miadi/transcription@0.3.1':
     resolution: {integrity: sha512-NCBF/tArVgLec3wFGapdrcjz4//sl88IKe7tC5IiujKNQPMKmOZF9t2kTEbkjmbCc6fpvgAFUwX8vDKVL+QltA==}
@@ -5959,8 +5959,8 @@ packages:
   fraction.js@5.3.4:
     resolution: {integrity: sha512-1X1NTtiJphryn/uLQz3whtY6jK3fTqoE3ohKs0tT+Ujr1W59oopxmoEh7Lu5p6vBaPbgoM0bzveAW4Qi5RyWDQ==}
 
-  framer-motion@13.4.1:
-    resolution: {integrity: sha512-6DsbU4hsNsokXkwSp3ezdMWMiv5yWzCcdjFgakkeUC6FVIK01Py8ToSzsXvBw8cYA5hff/oXFvZFU7ltbVyUYA==}
+  framer-motion@13.4.2:
+    resolution: {integrity: sha512-yrC5GJqlGbuZEz2DFaH+VUCrBwlA6mM5v/Sfazd83/IRpWdOdVqgZmsAZWoS30YTuA3PCbGNL2JIWyGVmeimsA==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
@@ -7049,8 +7049,8 @@ packages:
   minimist@1.2.8:
     resolution: {integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==}
 
-  motion-dom@13.4.1:
-    resolution: {integrity: sha512-qw6ILBFHrIPQd3k9Dd1fNlCLHTNzvMXW2zpeTlxn4wZXX02m0Dnsf8ycyvcjtAZtBiBnL4SfbyDIXWg+b1x/Ig==}
+  motion-dom@13.4.2:
+    resolution: {integrity: sha512-mY293Iyj4rOQo5sDxUwPYLOKiveLQrJoK1tKfG8V1H3MMGMfan3s2i7NBW18WnD39DD79ogyiL/1fmy22GLG5w==}
 
   motion-utils@13.3.0:
     resolution: {integrity: sha512-sgSschQp7EseHInIlR7hBbMuvet3RA0bs28KPZAXJcGKGdxHGvh1ogpYDilY3bOMtl73EqPNmp75sAKHYPU5sg==}
@@ -7768,8 +7768,8 @@ packages:
       '@types/react':
         optional: true
 
-  react-resizable-panels@4.13.2:
-    resolution: {integrity: sha512-iBcbYj/ki6Jdz5ZUH/6npl2nBd2s45c/Dd1VNghNDGDtIXjrFIDpZbCU8AlAKawtnyajiy02/xvUWWZZdVqauQ==}
+  react-resizable-panels@4.13.3:
+    resolution: {integrity: sha512-k41s4nP8IXiGjnso8TsZLzoRbuxBb6buTJUOrFWrYpmbV4PGH5GHYM2RvNWWBRIJ6e+Zxlf3m9Tubk8VoPU9Ww==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
@@ -11165,7 +11165,7 @@ snapshots:
       '@miadi/ncp-story-studio': 0.8.0(@neondatabase/serverless@1.0.2)(react@19.2.8)
       '@miadi/wampum-narrative-engine': 0.1.0
 
-  '@miadi/tide-contract@0.3.0': {}
+  '@miadi/tide-contract@0.3.1': {}
 
   '@miadi/transcription@0.3.1':
     dependencies:
@@ -14854,9 +14854,9 @@ snapshots:
 
   fraction.js@5.3.4: {}
 
-  framer-motion@13.4.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
+  framer-motion@13.4.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
     dependencies:
-      motion-dom: 13.4.1
+      motion-dom: 13.4.2
       motion-utils: 13.3.0
       tslib: 2.8.1
     optionalDependencies:
@@ -16348,7 +16348,7 @@ snapshots:
 
   minimist@1.2.8: {}
 
-  motion-dom@13.4.1:
+  motion-dom@13.4.2:
     dependencies:
       motion-utils: 13.3.0
 
@@ -17028,7 +17028,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.17
 
-  react-resizable-panels@4.13.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
+  react-resizable-panels@4.13.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
     dependencies:
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
