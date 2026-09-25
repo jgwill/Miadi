@@ -42,9 +42,7 @@
   "files": [
     "dist",
     "README.md",
-    "PROVENANCE.md",
-    "LICENSE",
-    "rispecs"
+    "LICENSE"
   ],
   "scripts": {
     "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",

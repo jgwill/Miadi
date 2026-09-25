@@ -2,11 +2,24 @@
 
 **The melodic resonator layer.** Publish a melody from ABC and keep its catalog,
 lineage and consent, and drive the audio toolchain Miadi does not carry. ESM
-only, **node only**. **Not published — `private: true`, and that line stays.**
+only, **node only**.
 
-`JeremyAI` is not a new name. `data/GlyphMap.json` already carries it as the 🎵
-**Melodic Resonator**, domain *Musical Pattern Recognition*, resonance *"Rhythm,
-harmony, sonic memory"*. This package gives that symbol a surface.
+In the Miadi stack, this package belongs to the studio, on top of the ava8 music packages. It
+takes a melody written in ABC notation to audio and to an engraved score, and it records who
+the melody came from, who taught whom, and what has been permitted.
+
+## Where JeremyAI comes from
+
+JeremyAI 🎶 is a musical agent from Chimera, a story universe about two creators who want
+careers in interactive cinema and musical composition for film. It did not come from the main
+story. It came from experimentation: the musical work of a contributor, Jerry, and his G.Music
+Assembly, where JeremyAI's line is *"Let every cycle end with a musical glyph."* Miadi's glyph
+map already carried it as the 🎵 **Melodic Resonator** (musical pattern recognition: rhythm,
+harmony, sonic memory). This package gives that role a surface.
+
+It is also unfinished on purpose. The musicians whose experiments shaped JeremyAI are its
+first audience, and what they report is meant to decide what it becomes. Until they have been
+heard, `publish()` and `reindex()` stay contracts.
 
 ## What it does NOT own, which is most of the pipeline
 
@@ -15,13 +28,12 @@ without it and had to be rebuilt.
 
 | step | who does it |
 |---|---|
-| ABC → MIDI | **`@miadi/ava8-abcjs@0.3.1`** — `abcToMidiBytes`, in-process. See the diff below for when it is the wrong choice |
-| ABC → score | **`@miadi/ava8-abcjs@0.3.1`** — `renderScoreToSvgString` |
-| the melody record + storage | **`@miadi/ava8@0.3.1` `./server`** — `Melody`, `MelodyStore`, `melodyFileName` |
+| ABC → MIDI | **`@miadi/ava8-abcjs`** — `abcToMidiBytes`, in-process. See the diff below for when it is the wrong choice |
+| ABC → score | **`@miadi/ava8-abcjs`** — `renderScoreToSvgString` |
+| the melody record + storage | **`@miadi/ava8` `./server`** — `Melody`, `MelodyStore`, `melodyFileName` |
 | serving | **a deploy target.** Outside this package |
 
-Verified 2026-08-08: all four `@miadi/ava8*` are published at `0.3.1`, and the ABC
-path runs headless in bare node — `runWithDom` reaches for JSDOM only when a
+The ABC path runs headless in bare node: `runWithDom` reaches for JSDOM only when a
 `ReferenceError` names a DOM global.
 
 So `./render` names **two** capabilities, not four, and exports `IN_PROCESS` so no
@@ -29,8 +41,7 @@ future reader concludes Miadi has no ABC→MIDI. It does.
 
 ## What it DOES own, since 0.2.0
 
-The seat `./render` declared on 2026-08-08 — `AudioRenderer`, marked *"meant to
-probe the host, no probe is written yet"* — is filled.
+The seat `./render` declared, `AudioRenderer`, is filled.
 
 | capability | binary | export |
 |---|---|---|
@@ -57,8 +68,7 @@ trace out of `node:child_process`.
 ## The diff that reopened ABC → MIDI
 
 `./render` refused to re-admit an external `abc2midi` without *"a diff showing
-abcjs drops directives"*. The diff was produced on **2026-08-17**: two real
-atelier pieces, rendered through `@miadi/ava8-abcjs@0.3.1` (abcjs 6.6.4, bare
+abcjs drops directives"*. The diff: two real atelier pieces, rendered through `@miadi/ava8-abcjs@0.3.1` (abcjs 6.6.4, bare
 node) and through `abc2midi` 4.88, both read back with `atelier_midi.py verify`,
 which parses the rendered file rather than the generator's intent.
 
@@ -92,8 +102,8 @@ things*, never *a capability the host may lack*.
 
 ## Four rules, enforced in code
 
-Paid for on **2026-08-16**, rendering eleven pieces through the atelier's shell
-pipeline. Each one has a test that fails if the enforcement is removed.
+Learned rendering eleven pieces through the atelier's shell pipeline. Each one has a test
+that fails if the enforcement is removed.
 
 1. **An exit code is not a verdict.** `abc2midi` exits 0 while printing its
    errors — reproduced here on 4.88 with an unclosed chord: exit 0, `Error in
@@ -120,8 +130,7 @@ otherwise.
 
 ## Where the soundfont list came from
 
-`@miadi/ava8-atelier@0.1.0` does **not** carry one — checked 2026-08-17, its
-surface is register plans, spectral verdicts, modes, the GM drum map, provenance
+`@miadi/ava8-atelier` does **not** carry one; its surface is register plans, spectral verdicts, modes, the GM drum map, provenance
 and the consent ledger. `SOUNDFONT_SEARCH` here is transcribed from the
 atelier's shell pipeline, which was its only home. It is a documented fallback
 search, not a silent assumption: `MIADI_SOUNDFONT` wins, `JAMAI_SOUNDFONT` and
@@ -136,38 +145,18 @@ tested for it; this is the opposite half and says so. The declaration alone —
 types, capability edges, the measured diff — imports with no node builtin at all
 through the `./render` subpath, and a test asserts that.
 
-## Why this name and not `@miadi/melody`
-
-`jgwill/miadi-orchestration-kit#39` poses the target package as a fork —
-`@miadi/melody` or `@miadi/jeremyai`. Both look like naming choices. Only one is.
-
-On `miadisabelle/gmtermux#46`, JamAI's position is that Melody, Composition,
-Episode and Chronicle are **one artefact sampled at four durations**, and that
-`type` should stay a *label*, not a branch in the logic. `@miadi/melody` would put
-an artefact type into a package name while the platform is still deciding whether
-that type exists. `jeremyai` names a **resonator role** Miadi already ships.
-
-**And the correction that matters more than the choice:** the vocabulary was never
-virgin. `@miadi/ava8@0.3.1` already publishes `Melody`, `MelodyStore`,
-`MelodyStoreKind`, `normalizeMelody`, `melodyFileName` and `InvalidMelodyError`.
-So the real risk was never staking a contested word — it was **forking a published
-spelling**. `CatalogEntry extends Melody`, reusing ava8's record rather than
-minting a second one, so whichever way `#46` lands there is one name to move.
-
-**`gmtermux#46` is open. William and Jerry rule it — not this package.**
-
 ## What it owns
 
 | concern | why here |
 |---|---|
 | the **publish contract** | one verb, so a melody enters Miadi the same way every time |
-| the **catalog** | `#39` names `melodies.json` *the critical memory object*; the catalog must stay rebuildable from the artifact folder alone |
-| **lineage** | `#39` asks that EchoThreads / JeremyAI mentorship survive the absorption. `Lineage.mentors` makes credit a record, not a paragraph |
+| the **catalog** | `melodies.json` is the critical memory object; the catalog must stay rebuildable from the artifact folder alone |
+| **lineage** | mentorship between musicians and agents must survive. `Lineage.mentors` makes credit a record, not a paragraph |
 | **consent** | `ConsentDecision` is shaped — `by`, `scope`, `granted`, `at` — because an under-typed consent record is worse than an absent one. An empty array is a true statement: *nothing has been permitted yet* |
 
 ## Reindex is separable on purpose
 
-`publish()` and `reindex()` are two verbs. The transition form's most valuable
+`publish()` and `reindex()` are two verbs. The earlier publishing tool's most valuable
 property is that the catalog rebuilds from the artifact folder alone. An absorption
 that fuses publishing and indexing loses that quietly, and nobody notices until a
 folder needs rebuilding.
@@ -175,53 +164,20 @@ folder needs rebuilding.
 ## Two container-of-record shapes exist
 
 `@miadi/ava8`'s `fileStore` writes **one JSON per melody** via `melodyFileName()`;
-the transition form keeps a **single `melodies.json`**. This package names both and
-settles neither — `rispecs/jamai-melody-to-jeremyai.spec.md` §3 holds it as a
-migration decision. Silence was the one option not available.
-
-## Relationship to the two cited precedents
-
-What is borrowed from `@miadi/plan-insight` is its **provenance discipline** — the
-external tool is a transition form, named in a `PROVENANCE.md`, and nothing gets
-deleted before parity is proven. Not its shape: `plan-insight` is twelve source
-files, eight tests, a `bin` and two real dependencies.
-
-What is borrowed from `@miadi/voice` is one sentence — *re-home the behavior, do
-not vendor the standalone app*. Not its structure: `voice` ships its engine inside
-`files` and has no build step.
+the earlier publishing tool keeps a **single `melodies.json`**. This package names both and
+settles neither; that is a migration decision still to be made.
 
 ## Non-goals
 
 - does not render ABC in-process — `@miadi/ava8-abcjs` does, and `abc2midi` is
   reached only as its second provider, for ABC that carries `%%MIDI` directives
 - does not serve
-- does not replace the transition form before parity
+- does not replace the earlier publishing tool before parity
 - **does not decide whether `Melody` is an artefact kind or a label**
 
 ## Status
 
-**The render seat is filled; `Resonator` is still a contract.** `publish()` and
-`reindex()` have no implementation — the catalog, lineage and consent half of
-this package is unchanged from 0.1.0.
-
-`private: true`, so `npm publish` fails hard, and a test asserts that line is
-still there. Removing it publishes a package under a person's name, which is
-that person's word to give.
-
-```
-npm test    # 50 tests, green
-```
-
-Verified end to end on `op-013-paranoia-percA.abc`, 2026-08-17: MIDI 4 953 B
-(byte-identical to the shell pipeline's), WAV 24 541 484 B, M4A 2 966 991 B at
-139.12 s, SVG 202 857 B, PNG 456 692 B at 816×11069 tiled into 4 columns
-(3264×2768, 339 994 B).
-
-## The strongest argument against this package
-
-It specifies a convergence for a capability Miadi has largely shipped. `@miadi/ava8`
-already renders, stores and serves a player page; if the goal is publishing a melody
-today, the shortest path is an ava8 subcommand and no new package. The counter is
-the middle rows above — lineage and consent exist nowhere in ava8, ava8's charter
-stops where the audio toolchain begins, and its `ABSORPTION-CONTRACT.md` freezes its
-surface for a *different* absorption with a different consent-holder.
+**The render seat is filled; `Resonator` is still a contract.** `publish()` and `reindex()`
+have no implementation, and the catalog, lineage and consent half is unchanged from 0.1.0.
+The package is not published to npm: it carries the name of a contributor's musical agent,
+and publishing it is his word to give.
