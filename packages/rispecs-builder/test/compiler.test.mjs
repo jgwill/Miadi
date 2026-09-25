@@ -80,7 +80,10 @@ test("all mode writes full and per-subfolder projections with provenance", async
     const manifest = JSON.parse(
       await readFile(join(cwd, ".miadi", "rispecs", "manifest.json"), "utf8"),
     );
-    assert.equal(manifest.builder, "@miadi/rispecs-builder@0.1.0");
+    const packageJson = JSON.parse(
+      await readFile(new URL("../package.json", import.meta.url), "utf8"),
+    );
+    assert.equal(manifest.builder, `${packageJson.name}@${packageJson.version}`);
     assert.equal(manifest.sourceCount, 3);
     assert.equal(manifest.outputs[0].path, "full/all.md");
   } finally {
