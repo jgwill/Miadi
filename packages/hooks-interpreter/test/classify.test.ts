@@ -208,7 +208,15 @@ test("REGRESSION, real session 20260815_183136_0830ca2e: greeting is not a redir
     0,
     "0.1.0 counted this greeting as a human redirection; 0.2.0 must not"
   );
-  assert.equal(projection.corrections_disputed.length, 1, "it is reported, with its reason");
+  // The live session wrote the greeting a second time after this test was written
+  // (its ledger was last touched 2026-08-15 21:49, the test at 19:41). Both copies
+  // are the greeting, and both must be excluded, so the test holds that rather
+  // than a count the live data has since outgrown.
+  assert.ok(projection.corrections_disputed.length >= 1, "it is reported, with its reason");
+  assert.ok(
+    projection.corrections_disputed.every((d) => /same limit/.test(d.text ?? "")),
+    "every excluded record is the greeting"
+  );
   assert.ok(projection.mission, "the record is still the mission");
   assert.match(projection.mission?.text ?? "", /same limit/);
   assert.equal(projection.classification.corrections.floor, null, "nothing counted, so no floor");
