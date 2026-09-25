@@ -13,13 +13,20 @@
  *
  * A `document` (`.html`, `.pdf`) is offered as a download, not a preview: the
  * route serves it with `nosniff` and `Content-Disposition: attachment`.
+ *
+ * The open file is the room's address: `?file=<path>&mode=preview|source`.
+ * A reload, a bookmark or a shared link lands on that file in that mode, and
+ * Back returns to the file opened before. Every other parameter (`token`,
+ * `attention`) is kept (jgwill/Miadi#687).
  */
 
 import { useEffect, useMemo, useState } from "react"
+import { useSearchParams } from "next/navigation"
 import {
   EpisodeFiles as EpisodeFilesWorkspace,
   httpEpisodeFiles,
   type EpisodeCapabilitiesView,
+  type EpisodeFileSelection,
   type EpisodeFileView,
   type EpisodeUITheme,
 } from "@miadi/episode-ui"
@@ -58,12 +65,38 @@ function credentialHeaders(): Record<string, string> {
   return headers
 }
 
+/**
+ * Write what is shown into the address without a navigation: the page is not
+ * fetched again, and Next's `useSearchParams` follows the change.
+ */
+function writeAddress(selection: EpisodeFileSelection | null, { push }: { push: boolean }) {
+  const url = new URL(window.location.href)
+  if (selection) url.searchParams.set("file", selection.path)
+  else url.searchParams.delete("file")
+  if (selection?.mode) url.searchParams.set("mode", selection.mode)
+  else url.searchParams.delete("mode")
+  if (url.href === window.location.href) return
+  if (push) window.history.pushState(null, "", url)
+  else window.history.replaceState(null, "", url)
+}
+
 export function EpisodeFiles({ episode }: { episode: string }) {
   const base = `/api/chronicle/episodes/${encodeURIComponent(episode)}/files`
 
   const [files, setFiles] = useState<EpisodeFileView[]>([])
   const [capabilities, setCapabilities] = useState<EpisodeCapabilitiesView>(NOTHING)
   const [error, setError] = useState<string>("")
+
+  const params = useSearchParams()
+  const filePath = params.get("file")
+  const modeParam = params.get("mode")
+  const open = useMemo<EpisodeFileSelection | null>(
+    () =>
+      filePath
+        ? { path: filePath, mode: modeParam === "preview" || modeParam === "source" ? modeParam : undefined }
+        : null,
+    [filePath, modeParam],
+  )
 
   useEffect(() => {
     let live = true
@@ -98,6 +131,8 @@ export function EpisodeFiles({ episode }: { episode: string }) {
       service={service}
       theme={THEME}
       title="Ledger & documents"
+      open={open}
+      onSelectionChange={writeAddress}
     />
   )
 }
