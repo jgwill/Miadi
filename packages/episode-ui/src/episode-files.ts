@@ -85,8 +85,9 @@ export interface EpisodeFilesOptions {
   open?: EpisodeFileSelection | null
   /**
    * Called when what is shown changes. `push` is true when a person opened a
-   * different file, so a host can add a history entry for it and replace the
-   * current one otherwise (a mode switch, a correction, a refused discard).
+   * different file, or refused to drop a draft for the file the host asked for:
+   * the host adds a history entry, so the entry it moved to (Back, Forward) is
+   * kept. Otherwise (a mode switch, a corrected mode) it replaces the current one.
    */
   onSelectionChange?: (selection: EpisodeFileSelection | null, change: { push: boolean }) => void
 }
@@ -337,6 +338,12 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
   }
 
   function setMode(next: FileMode) {
+    if (current?.kind === "text" && !loaded) {
+      // Still opening: keep what was asked, the read applies it when it lands.
+      mode = modeFor(current, next)
+      report(false)
+      return
+    }
     const isMarkdown = Boolean(current && extensionOf(current.name) === "md" && loaded)
     mode = next === "preview" && isMarkdown ? "preview" : "source"
     report(false)
@@ -470,6 +477,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
 
     status.textContent = "Opening…"
     saveButton.hidden = reloadButton.hidden = true
+    previewButton.hidden = sourceButton.hidden = true
     preview.hidden = editorHost.hidden = true
     try {
       const text = await options.service.read(file)
@@ -493,8 +501,12 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     say("")
     renderStatus()
     const content = draft()
+    const file = current
     try {
-      const outcome = await options.service.save(current, content, loaded.revision.sha256)
+      const outcome = await options.service.save(file, content, loaded.revision.sha256)
+      // The person opened another file meanwhile: this outcome is not about what is shown.
+      // Compared by path: a host's update() may hand in a fresh object for the same file.
+      if (current?.relativePath !== file.relativePath) return
       if (outcome.ok) {
         loaded = outcome.loaded ?? { ...loaded, content }
         saveState = "saved"
@@ -512,6 +524,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
         say(outcome.message ?? "It could not be saved.", "warning")
       }
     } catch (error) {
+      if (current?.relativePath !== file.relativePath) return
       saveState = "error"
       say(error instanceof Error ? error.message : "It could not be saved.", "warning")
     }
@@ -538,6 +551,16 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     report(false)
   }
 
+  /** Say why a requested file is not shown, over the open file or in an empty viewer. */
+  function cannotOpen(path: string, text: string) {
+    if (!current) {
+      viewer.hidden = false
+      tools.hidden = true
+      name.textContent = path
+    }
+    say(text, "warning")
+  }
+
   /**
    * Show what the host asked for in `open`. It acts only when `open` changes,
    * so every re-render of a React host is not a new request, and a person's own
@@ -552,22 +575,18 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
 
     if (wanted === null) {
       if (!current) {
-        // Only a "not in this episode" notice can be showing; it goes with its address.
+        // Only a notice about the requested file can be showing; it goes with its address.
         say("")
         viewer.hidden = true
       } else if (leave()) close()
-      else report(false, true)
+      else report(true, true)
       return
     }
     if (keyOf(wanted) === keyOf(selection())) return
 
     if (current && wanted.path === current.relativePath) {
-      // Same file, another mode. A text file still opening takes it when it lands.
-      if (current.kind === "text") {
-        const next = modeFor(current, wanted.mode)
-        if (loaded) setMode(next)
-        else mode = next
-      }
+      // Same file, another mode.
+      if (current.kind === "text") setMode(modeFor(current, wanted.mode))
       report(false, keyOf(selection()) !== keyOf(wanted))
       return
     }
@@ -578,22 +597,19 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
         waiting = true
         return
       }
-      if (current) {
-        say(`${wanted.path} is not in this episode.`, "warning")
-      } else {
-        viewer.hidden = false
-        tools.hidden = true
-        name.textContent = wanted.path
-        say(`${wanted.path} is not in this episode.`, "warning")
-      }
+      cannotOpen(wanted.path, `${wanted.path} is not in this episode.`)
       return
     }
-    if (!canOpen(file)) {
+    if (!capabilities().read) {
       waiting = true
       return
     }
+    if (!canOpen(file)) {
+      cannotOpen(wanted.path, `${wanted.path} is too large to open here.`)
+      return
+    }
     if (!leave()) {
-      report(false, true)
+      report(true, true)
       return
     }
     void openFile(file, { push: false, mode: wanted.mode, reveal: true })

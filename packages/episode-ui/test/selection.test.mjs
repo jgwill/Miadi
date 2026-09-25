@@ -32,9 +32,11 @@ const ORIGIN = "http://episode.test"
 const PAGE = `<!doctype html><html><head><style>${css}</style></head><body><div id="files"></div>
 <script type="module">
   import { mountEpisodeFiles } from "${ORIGIN}/episode-files.js"
-  const text = { "notes.md": "# Notes\\n\\nhello", "data.json": "{\\"a\\": 1}" }
+  const text = { "notes.md": "# Notes\\n\\nhello", "other.md": "# Other", "data.json": "{\\"a\\": 1}" }
   window.events = []
   window.discard = true
+  window.readDelay = 0
+  window.saveGate = null
   window.mountWith = (open, capabilities) => {
     window.handle = mountEpisodeFiles(document.getElementById("files"), {
       files: [],
@@ -43,13 +45,19 @@ const PAGE = `<!doctype html><html><head><style>${css}</style></head><body><div 
       confirmDiscard: () => window.discard,
       onSelectionChange: (selection, change) => window.events.push({ selection, push: change.push }),
       service: {
-        read: async (file) => ({
-          content: text[file.relativePath],
-          contentType: "text/plain",
-          size: 1,
-          revision: { sha256: "r1", modifiedAt: "t", bytes: 1 },
-        }),
-        save: async () => ({ ok: true }),
+        read: async (file) => {
+          await new Promise((resolve) => setTimeout(resolve, window.readDelay))
+          return {
+            content: text[file.relativePath],
+            contentType: "text/plain",
+            size: 1,
+            revision: { sha256: "r1", modifiedAt: "t", bytes: 1 },
+          }
+        },
+        save: async (file, content) => {
+          if (window.saveGate) await window.saveGate
+          return { ok: true, loaded: { content, contentType: "text/plain", size: 1, revision: { sha256: "r2", modifiedAt: "t", bytes: 1 } } }
+        },
         mediaUrl: (file) => "${ORIGIN}/media/" + file.relativePath,
       },
     })
@@ -61,6 +69,8 @@ const FILES = [
   { relativePath: "notes.md", name: "notes.md", kind: "text", size: 20, modifiedAt: "t", previewable: true, editable: true, guidance: false },
   { relativePath: "data.json", name: "data.json", kind: "text", size: 8, modifiedAt: "t", previewable: true, editable: true, guidance: false },
   { relativePath: "take.m4a", name: "take.m4a", kind: "media", size: 900, modifiedAt: "t", previewable: false, editable: false, guidance: false },
+  { relativePath: "other.md", name: "other.md", kind: "text", size: 7, modifiedAt: "t", previewable: true, editable: true, guidance: false },
+  { relativePath: "huge.log", name: "huge.log", kind: "text", size: 9e9, modifiedAt: "t", previewable: false, editable: false, guidance: false },
 ]
 
 let page
@@ -161,7 +171,7 @@ test("Back to another file and back to no file", { skip }, async () => {
   await page.close()
 })
 
-test("a draft is never dropped by the address: a refusal repeats what is shown", { skip }, async () => {
+test("a draft is never dropped by the address: a refusal pushes what is shown", { skip }, async () => {
   await fresh({ path: "data.json" })
   await update({ files: FILES, open: { path: "data.json" } })
   await page.waitForSelector(".episode-files-editor .cm-content")
@@ -169,21 +179,24 @@ test("a draft is never dropped by the address: a refusal repeats what is shown",
   await page.keyboard.type(" draft")
   await events()
   await page.evaluate(() => (window.discard = false))
+  // Back moved the address to notes.md. Refused, the file shown gets a new entry so notes.md's is kept.
   await update({ open: { path: "notes.md", mode: "preview" } })
   assert.equal((await shown()).name, "data.json")
-  assert.deepEqual(await events(), [{ selection: { path: "data.json", mode: "source" }, push: false }])
+  assert.deepEqual(await events(), [{ selection: { path: "data.json", mode: "source" }, push: true }])
   await update({ open: null })
   assert.equal((await shown()).viewer, true, "closing asked first and was refused")
-  assert.deepEqual(await events(), [{ selection: { path: "data.json", mode: "source" }, push: false }])
+  assert.deepEqual(await events(), [{ selection: { path: "data.json", mode: "source" }, push: true }])
   await page.close()
 })
 
-test("a path not in the episode says so; an unreadable one waits for sign-in", { skip }, async () => {
+test("a path not in the episode or too large says so; an unreadable one waits for sign-in", { skip }, async () => {
   await fresh({ path: "gone.md" })
   await update({ files: FILES, open: { path: "gone.md" } })
   assert.match((await shown()).message, /gone\.md is not in this episode/)
   await update({ open: null })
   assert.equal((await shown()).viewer, false, "the notice outlived its address")
+  await update({ open: { path: "huge.log" } })
+  assert.match((await shown()).message, /huge\.log is too large to open here/)
 
   await page.close()
   await fresh({ path: "notes.md" }, { read: false, edit: false })
@@ -192,5 +205,44 @@ test("a path not in the episode says so; an unreadable one waits for sign-in", {
   await update({ capabilities: { read: true, edit: true } })
   await page.waitForSelector(".episode-files-preview:not([hidden])")
   assert.equal((await shown()).name, "notes.md")
+  await page.close()
+})
+
+test("Preview pressed while a markdown file is still opening is kept", { skip }, async () => {
+  await fresh({ path: "notes.md", mode: "source" })
+  await update({ files: FILES, open: { path: "notes.md", mode: "source" } })
+  await page.waitForSelector(".episode-files-editor .cm-editor")
+  await page.evaluate(() => (window.readDelay = 600))
+  await page.getByRole("button", { name: /other\.md/ }).click()
+  const hidden = await page.evaluate(() =>
+    [...document.querySelectorAll(".episode-files-mode")].map((node) => node.hidden),
+  )
+  assert.deepEqual(hidden, [true, true], "notes.md's mode buttons stayed up while other.md opens")
+  // Whatever still reaches the buttons (a script, a stale focus) asks for a mode mid-read.
+  await page.evaluate(() => document.querySelector(".episode-files-mode").click())
+  await page.waitForSelector(".episode-files-preview:not([hidden])", { timeout: 3000 })
+  assert.equal((await shown()).name, "other.md")
+  const told = (await events()).filter((event) => event.selection?.path === "other.md")
+  assert.deepEqual(told, [{ selection: { path: "other.md", mode: "preview" }, push: true }], "the address heard source")
+  await page.close()
+})
+
+test("a save that lands after the person moved on stays with its own file", { skip }, async () => {
+  await fresh({ path: "data.json" })
+  await update({ files: FILES, open: { path: "data.json" } })
+  await page.waitForSelector(".episode-files-editor .cm-content")
+  await page.click(".episode-files-editor .cm-content")
+  await page.keyboard.type(" draft")
+  await page.evaluate(() => {
+    window.saveGate = new Promise((resolve) => (window.releaseSave = resolve))
+  })
+  await page.getByRole("button", { name: /^Save/ }).click()
+  await page.getByRole("button", { name: /notes\.md/ }).click()
+  await page.waitForSelector(".episode-files-preview:not([hidden])")
+  await page.evaluate(() => window.releaseSave())
+  await page.waitForTimeout(100)
+  await page.getByRole("button", { name: "Source" }).click()
+  const status = await page.evaluate(() => document.querySelector(".episode-files-status").textContent)
+  assert.equal(status, "Up to date", "the other file's save result was written into this one")
   await page.close()
 })

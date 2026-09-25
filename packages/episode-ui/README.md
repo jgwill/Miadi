@@ -68,8 +68,8 @@ passes `open` and listens to `onSelectionChange`:
   open={{ path: "notes.md", mode: "source" }}   // from the address; null closes
   onSelectionChange={(selection, { push }) => {
     // selection: { path, mode? } or null. mode is "preview" | "source" for a text file.
-    // push is true when a person opened another file: add a history entry.
-    // Otherwise (a mode switch, a correction) replace the current one.
+    // push is true when a person opened another file, or kept a draft instead of
+    // following the address: add a history entry. Otherwise replace the current one.
   }}
 />
 ```
@@ -78,10 +78,12 @@ passes `open` and listens to `onSelectionChange`:
   opens and scrolls the viewer into view.
 - `open` is acted on only when its value changes, so re-rendering with the same
   one does nothing, and a click the address has not caught up with is kept.
-- A path the episode does not hold says so. A mode that does not fit the file
-  is corrected, and the corrected selection is reported back.
-- An unsaved draft is never dropped by an address change: the person is asked,
-  and a refusal reports the file still shown so the host can restore its address.
+- A path the episode does not hold, or a file too large to open, says so. A
+  mode that does not fit the file is corrected, and the corrected selection is
+  reported back.
+- An unsaved draft is never dropped by an address change: the person is asked.
+  A refusal reports the file still shown with `push`, so the entry Back or
+  Forward moved to is kept rather than overwritten.
 
 ## The conflict path
 
