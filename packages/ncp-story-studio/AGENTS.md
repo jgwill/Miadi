@@ -55,3 +55,15 @@ Prototype
 ### `mia-ncp-studio-enhancements-260820-rispecs-45cdd676-ba35-47bb-ab1e-cc52997eeff1-app-overview-perplexity.md`
 
 
+
+## Relations — issues, repos, episodes, grounding
+
+`README.md` is published to npm with the package, so it describes behaviour and configuration
+only. Pointers into this repo's issues, episodes and other repos live here (see also *Issue
+Boundaries* above). Convention: jgwill/Miadi#685.
+
+- `PHASES.md` (phase plan, sources of truth, what is deliberately not built) and `rispecs/`
+  stopped shipping on 2026-09-25; read them here. `STATUS.md`, `llms.txt`, `output/` and the two
+  research reports in this folder were never in `files`.
+- On gaia the app's JSON story store is `/srv/miadi/ncp-story-projects`.
+- Inside the workspace: `pnpm -w add @miadi/ncp-story-studio@workspace:* --filter <consumer>`.

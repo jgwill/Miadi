@@ -4,14 +4,16 @@ The crossing between two narrative engines: project an NCP narrative onto a
 Wampum belt, read a belt back, and get a report naming everything that did not
 carry across.
 
+In the Miadi stack, the Narrative Context Protocol (`@miadi/ncp-story-studio`) and the wampum
+belt (`@miadi/wampum-narrative-engine`) are two peer narrative models. This package moves a
+story between them and says plainly what was lost or still has to be authored by a person.
+
 ```bash
 npm install @miadi/ncp-wampum-bridge
 ```
 
-Both engines are **peer dependencies** — the host supplies
-[`@miadi/ncp-story-studio`](https://github.com/jgwill/Miadi/tree/main/packages/ncp-story-studio)
-and [`@miadi/wampum-narrative-engine`](https://github.com/jgwill/Miadi/tree/main/packages/wampum-narrative-engine),
-so nobody ends up holding two copies of a model.
+Both engines are **peer dependencies** — the host supplies `@miadi/ncp-story-studio` and
+`@miadi/wampum-narrative-engine`, so nobody ends up holding two copies of a model.
 
 ## Why this package exists separately
 
@@ -117,7 +119,5 @@ drawing instead of silently showing less than the story.
 - `beltLayoutWithReport(narrative, belt, options?) → BeltLayoutResult`
 - `notesOfKind(report, kind)`, `needsAuthoring(report)`
 - `DEFAULT_COLUMNS` (18)
-
-Specs: `rispecs/wampum-narrative-engine/ncp-wampum-schema-bridge.spec.md`.
 
 MIT © Miadi

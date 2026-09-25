@@ -63,9 +63,7 @@
   "files": [
     "dist",
     "assets",
-    "rispecs",
     "README.md",
-    "PHASES.md",
     "LICENSE"
   ],
   "repository": {

@@ -5,14 +5,16 @@ zero-dependency validator, a reader that accepts the NCP dialects that actually 
 story-lattice layout with a React renderer, story-project storage over JSON files or Neon Postgres,
 the agent link protocol, and the canonical terminology as data.
 
-Phase plan, sources of truth, and what is deliberately not built yet: [`PHASES.md`](./PHASES.md).
+In the Miadi stack, this is one of two narrative models. The Narrative Context Protocol (NCP)
+describes a story the way Dramatica does: throughlines, players, storypoints and storybeats.
+Miadi's story studio opens NCP story projects, draws them as a line of beats, and lets agents
+read and link into them. The other model is `@miadi/wampum-narrative-engine`, a peer rather than
+a view of this one, and `@miadi/ncp-wampum-bridge` carries a story between the two.
 
 ## Install
 
 ```bash
-pnpm add @miadi/ncp-story-studio
-# in this workspace
-pnpm -w add @miadi/ncp-story-studio@workspace:* --filter <consumer>
+npm i @miadi/ncp-story-studio
 ```
 
 `react` and `@neondatabase/serverless` are optional peer dependencies: they are needed only by
@@ -147,7 +149,7 @@ Cards clamp their summary and illustration to three lines, so the canvas is 480p
 import { JsonStoryStore } from '@miadi/ncp-story-studio/store/json'
 import { NeonStoryStore } from '@miadi/ncp-story-studio/store/neon'
 
-const store = new JsonStoryStore({ root: '/srv/miadi/ncp-story-projects' })
+const store = new JsonStoryStore({ root: './ncp-story-projects' })
 await store.init()
 const project = await store.get('catalyst-of-change')
 await store.save({ ...project, document }, { expected_updated_at: project.updated_at })

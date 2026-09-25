@@ -4,6 +4,12 @@ The belt as a narrative model: an authored `W`/`P` notation field, narrative
 anchors placed at `(row, col)` each holding several co-valid readings, a
 renewable commitment log, and an open registry of relational reading positions.
 
+In the Miadi stack, this is one of two narrative models. A linear story model such as the
+Narrative Context Protocol (`@miadi/ncp-story-studio`) tells a story as a sequence of beats. A
+wampum belt holds a narrative as positions on a field, each read differently from different
+relational positions, bound by a commitment that has to be renewed. This package gives that
+structure to software without carrying any community's content.
+
 ```bash
 npm install @miadi/wampum-narrative-engine
 ```
@@ -13,9 +19,8 @@ npm install @miadi/wampum-narrative-engine
 A **peer** narrative engine, not a view of another one. It has no dependencies,
 and it imports no other narrative schema — deliberately. The moment this package
 knows what a `Storyform` is, the belt has been absorbed into the model it was
-meant to stand beside. Crossing between the two is the entire job of
-[`@miadi/ncp-wampum-bridge`](https://github.com/jgwill/Miadi/tree/main/packages/ncp-wampum-bridge), which is the only package
-that knows both.
+meant to stand beside. Crossing between the two is the entire job of `@miadi/ncp-wampum-bridge`, which is the only
+package that knows both.
 
 ## What it holds that a linear story model does not
 
@@ -54,8 +59,8 @@ public teachings and are **not** templates for fiction. This package ships the
 structure — a field, positions on it, readings, a renewable bond — and no
 community's content. Build the loom; let the keepers weave.
 
-Grounding: `foundations/wampum-narrative-engine/`, specs in
-`rispecs/wampum-narrative-engine/`.
+The research behind it, and the cultural protocol that governs its use, ship as
+`@miadi/foundations-wampum-narrative-engine`.
 
 ## API
 
