@@ -92,6 +92,28 @@ for (const file of loadedEnvFiles.map((f) => path.join(repo, f.path))) {
   report(mode & 0o007 ? "FAIL" : "PASS", `mode ${path.relative(repo, file)}`, `${mode.toString(8)}${mode & 0o007 ? ": readable by other accounts, chmod o=" : ""}`);
 }
 
+// The review loop's annotator, resolved as @miadi/tide resolves it for the service:
+// PLANNOTATOR_TUI_BIN, else plannotator-tui on the unit's PATH, else ~/.cargo/bin.
+// Without --occurrence, marks on a repeated phrase are refused (jgwill/gaia#87).
+let servicePath = process.env.PATH ?? "";
+try {
+  // The env was cleared above; systemctl --user needs XDG_RUNTIME_DIR to find the user manager.
+  const unitEnv = execFileSync("systemctl", ["--user", "show", "miadi-server", "-p", "Environment", "--value"],
+    { encoding: "utf8", env: { PATH: process.env.PATH, XDG_RUNTIME_DIR: `/run/user/${process.getuid()}` } });
+  servicePath = unitEnv.split(/\s+/).find((e) => e.startsWith("PATH="))?.slice(5) || servicePath;
+} catch {}
+const executable = (p) => { try { fs.accessSync(p, fs.constants.X_OK); return fs.statSync(p).isFile(); } catch { return false; } };
+const annotator = value("PLANNOTATOR_TUI_BIN")
+  || servicePath.split(":").filter(Boolean).map((d) => path.join(d, "plannotator-tui")).find(executable)
+  || path.join(os.homedir(), ".cargo/bin/plannotator-tui");
+if (!executable(annotator)) report("WARN", "review annotator", `${annotator} not found: /api/tide/annotate cannot mark`);
+else {
+  const run = (arg) => { try { return execFileSync(annotator, [arg], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 10000 }); } catch (e) { return `${e.stdout ?? ""}${e.stderr ?? ""}`; } };
+  const version = run("--version").trim() || "version unknown";
+  const occurrence = run("--usage-probe").includes("--occurrence");
+  report(occurrence ? "PASS" : "WARN", "review annotator", `${annotator} (${version})${occurrence ? ", takes --occurrence" : ": no --occurrence, a repeated phrase cannot be marked"}`);
+}
+
 const width = Math.max(...results.map((r) => r.check.length));
 for (const r of results) console.log(`${r.level.padEnd(4)}  ${r.check.padEnd(width)}  ${r.detail}`);
 const fails = results.filter((r) => r.level === "FAIL").length;
