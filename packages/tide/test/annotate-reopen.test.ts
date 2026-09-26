@@ -11,7 +11,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import { findMarkedVessel, listMarks, SOURCE_FILE, WEB_VESSEL_SUBDIR } from "../src/annotate"
+import { findMarkedVessel, listMarks, resolveStoreRoot, SOURCE_FILE, WEB_VESSEL_SUBDIR } from "../src/annotate"
 
 function vessel(root: string, run: string, paneId: string, text: string): string {
   const dir = join(root, WEB_VESSEL_SUBDIR, run, "260921-000000-pane")
@@ -105,4 +105,20 @@ test("findMarkedVessel: across web and terminal runs the latest fetch wins, not 
   mkdirSync(join(root, "260901-120000-old-run"))
   writeFileSync(join(root, "260901-120000-old-run", "reply.md"), "the reply")
   assert.equal((await findMarkedVessel("%7", "the reply", { root, storeRoot: store }))?.doc, tan)
+})
+
+// The marks tide reads are where plannotator-tui wrote them: the binary's own
+// data-dir order (plannotator-tui-schema data_dir), so a host that shares
+// annotations through PLANNOTATOR_DATA_DIR shows them in the cockpit too.
+test("resolveStoreRoot: the binary's data-dir order, PLANNOTATOR_STORE_DIR over all", () => {
+  const tail = join("clients", "plannotator-tui", "annotations")
+  const none = () => false
+  assert.equal(resolveStoreRoot({ PLANNOTATOR_STORE_DIR: "/s" }, "/h", none), "/s")
+  assert.equal(resolveStoreRoot({ PLANNOTATOR_DATA_DIR: "/shared/plannotator" }, "/h", none), join("/shared/plannotator", tail))
+  assert.equal(resolveStoreRoot({ PLANNOTATOR_DATA_DIR: "~/p" }, "/h", none), join("/h/p", tail))
+  assert.equal(resolveStoreRoot({ PLANNOTATOR_DATA_DIR: "~" }, "/h", none), join("/h", tail))
+  assert.equal(resolveStoreRoot({ XDG_DATA_HOME: "/x" }, "/h", p => p === "/h/.plannotator"), join("/h/.plannotator", tail))
+  assert.equal(resolveStoreRoot({ XDG_DATA_HOME: "/x" }, "/h", none), join("/x/plannotator", tail))
+  assert.equal(resolveStoreRoot({ XDG_DATA_HOME: "relative" }, "/h", none), join("/h/.plannotator", tail))
+  assert.equal(resolveStoreRoot({}, "/h", none), join("/h/.plannotator", tail))
 })

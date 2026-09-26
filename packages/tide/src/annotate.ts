@@ -36,6 +36,7 @@ import { promisify } from "node:util"
 import { mkdir, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises"
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path"
 import { homedir } from "node:os"
+import { existsSync } from "node:fs"
 import { randomBytes } from "node:crypto"
 import { TideError } from "./errors"
 import { isMarkAuthor, MARK_KINDS, resolveQuote } from "@miadi/annotate-core"
@@ -154,11 +155,34 @@ export function resolveVesselRoot(env: NodeJS.ProcessEnv = process.env, home: st
   return join(xdg || join(home, ".local", "state"), "plannotator-tmux-review")
 }
 
-/** plannotator-tui's record root: `$PLANNOTATOR_STORE_DIR` → `~/.plannotator/clients/plannotator-tui/annotations`. */
-export function resolveStoreRoot(env: NodeJS.ProcessEnv = process.env, home: string = homedir()): string {
+/** plannotator-tui's data dir, in the binary's own order (plannotator-tui-schema `data_dir`). */
+export const DATA_DIR_ENV = "PLANNOTATOR_DATA_DIR"
+
+/**
+ * plannotator-tui's record root: `$PLANNOTATOR_STORE_DIR` (tide's override), else
+ * `<data dir>/clients/plannotator-tui/annotations`, where the data dir is found as
+ * the binary finds it: `$PLANNOTATOR_DATA_DIR` (a leading `~` is home) → an existing
+ * `~/.plannotator` → an absolute `$XDG_DATA_HOME/plannotator` → `~/.plannotator`.
+ * A host that shares annotations sets PLANNOTATOR_DATA_DIR, and the marks the
+ * binary writes there are the ones read here (jgwill/gaia#87).
+ */
+export function resolveStoreRoot(
+  env: NodeJS.ProcessEnv = process.env,
+  home: string = homedir(),
+  exists: (p: string) => boolean = existsSync,
+): string {
   const fromEnv = env[STORE_ROOT_ENV]?.trim()
   if (fromEnv) return fromEnv
-  return join(home, ".plannotator", "clients", "plannotator-tui", "annotations")
+  const dataDir = (): string => {
+    const set = env[DATA_DIR_ENV]?.trim()
+    if (set) return set === "~" ? home : set.startsWith("~/") ? join(home, set.slice(2)) : set
+    const dot = join(home, ".plannotator")
+    if (exists(dot)) return dot
+    const xdg = env.XDG_DATA_HOME?.trim()
+    if (xdg && isAbsolute(xdg)) return join(xdg, "plannotator")
+    return dot
+  }
+  return join(dataDir(), "clients", "plannotator-tui", "annotations")
 }
 
 function resolveTmuxBin(env: NodeJS.ProcessEnv = process.env): string {
