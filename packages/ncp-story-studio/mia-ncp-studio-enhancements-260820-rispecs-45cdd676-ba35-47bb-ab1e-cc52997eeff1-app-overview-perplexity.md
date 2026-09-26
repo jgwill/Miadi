@@ -1,3 +1,7 @@
+> **Dated 2026-08-20, before the studio existed.** Kept as research input for Phase 4 (S7); it is
+> not in the package's `files` and nothing consumes it. Four of its assumptions are out of date:
+> see `PHASES.md` → *Phase 4* for what is true now. Ref: jgwill/Miadi#679.
+
 <img src="https://r2cdn.perplexity.ai/pplx-full-logo-primary-dark%402x.png" style="height:64px;margin-right:32px"/>
 
 ## App overview

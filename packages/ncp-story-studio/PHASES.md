@@ -233,6 +233,20 @@ Goal: one NCP type surface everyone can produce compatible data against, and a v
 **S7** — goals, candidate trajectories, state versions, budgets, termination authority. The
 spec needs revision before it is built; it is not Phase 1 material.
 
+Its source is `mia-ncp-studio-enhancements-260820-…-perplexity.md` in this folder, written on
+2026-08-20 before the studio existed. Four of its assumptions are out of date (drawn in the
+`rispecs/next-phases/` brief, 2026-09-20):
+
+| it assumes | what is true now |
+|---|---|
+| one "NCP AI agent" does everything | the persona registry is open; Planner, Writer and Critic are personas, not new infrastructure |
+| generation produces one flat sequence | beats are numbered per series, so a candidate is a series proposal |
+| validation returns pass or a score | validation already returns evidence in three groups, and that is the evaluator |
+| new state storage is needed | projects already version by `updated_at` with conditional writes |
+
+Open before S7 is revised: are rejected candidates kept; who ends a run, an Ending agent or a
+person; and is the budget counted in turns, tokens or money (Decision 7 in the brief).
+
 ## Phase 5 — three universes
 
 **S8** — Engineer / Ceremony / Story validators returning evidence rather than a score.
