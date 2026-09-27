@@ -89,7 +89,7 @@ Set for `reaction` (lib/github-reactions-store.ts runs it for each reaction it h
 - `WEBHOOK_REACTION_CONTENT` (`+1 -1 laugh hooray confused heart rocket eyes`), `WEBHOOK_REACTION_EMOJI`
 - `WEBHOOK_REACTION_USER`, `WEBHOOK_REACTION_SUBJECT` (`issue` or `comment`), `WEBHOOK_REACTION_ID`, `WEBHOOK_REACTION_URL`
 
-Read what is stored with `scripts/miadi-react` (`scan`, `show`, `events`, `watch`, `poll`).
+Read what is stored with `scripts/miadi-react` (`scan`, `show`, `events`, `watch`, `poll`). Agents learn it from the skill jgwill/miadi-orchestration-kit → skills/miadi-react (jgwill/miadi-orchestration-kit#57), which also holds the open choices for delegating a reaction to a tmux lane.
 
 ### GIT_USER
 Specifies the user account for git operations (clone, pull, push, etc.).

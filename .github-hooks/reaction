@@ -12,6 +12,8 @@
 # stdin carries the same envelope as other hooks, with the record under .reaction.
 #
 # Delegating a reaction to an agent lane in tmux is the next step (jgwill/Miadi#688).
+# The open choices (which reaction, which lane, whose reactions count) are in
+# the skill jgwill/miadi-orchestration-kit → skills/miadi-react (jgwill/miadi-orchestration-kit#57).
 
 cat > /dev/null
 

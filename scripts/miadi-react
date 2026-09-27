@@ -15,6 +15,9 @@
 # Add --json to any command for the raw API answer.
 # A thread can also be a GitHub URL: https://github.com/owner/repo/issues/N
 #
+# Agents learn this tool, and the open choices for handing a reaction to a
+# tmux lane, from the skill jgwill/miadi-orchestration-kit → skills/miadi-react (jgwill/miadi-orchestration-kit#57).
+#
 # Ref: jgwill/Miadi#688
 
 set -uo pipefail

@@ -18,6 +18,9 @@
  *
  * Run the tests: node --experimental-strip-types --test lib/github-reactions.test.ts
  *
+ * How agents use it, and the open choices for delegation to a tmux lane:
+ * jgwill/miadi-orchestration-kit → skills/miadi-react (jgwill/miadi-orchestration-kit#57).
+ *
  * Ref: jgwill/Miadi#688
  */
 
