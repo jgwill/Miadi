@@ -62,6 +62,11 @@ export const ARTIFACT_SEGMENTS = {
   recordings: "captures", // deprecated alias on the wheel; same records
   inquiry: "inquiry",
   plans: "plans",
+  // What the wheel holds for the episode (SPEC §9.3, jgwill/Miadi#680): the
+  // ceremonies bound to it and the circles gathered for it. No numbered form
+  // (`349/ceremony/2`): the order changes whenever a ceremony is added.
+  ceremonies: "ceremonies",
+  circles: "circles",
 } as const
 
 export type ArtifactKind = (typeof ARTIFACT_SEGMENTS)[keyof typeof ARTIFACT_SEGMENTS]
@@ -78,7 +83,7 @@ const SHOW_TO_KIND: Record<string, ArtifactKind> = {
 }
 
 /** Kinds served by the medicine wheel rather than by the vessel on disk. */
-export const WHEEL_ARTIFACT_KINDS = ["captures", "inquiry", "plans"] as const
+export const WHEEL_ARTIFACT_KINDS = ["captures", "inquiry", "plans", "ceremonies", "circles"] as const
 
 /** The wheel node id for an episode. The observed format, not the expected one:
  *  `chronicle:2026-08-05-episode-311-coute-…-factory`. */
@@ -453,4 +458,64 @@ export function resolveChronicleUri(
   const parsed = parseMiadiChronicleUri(uri)
   if (!parsed) return null
   return { parsed, resolution: resolveChronicleRef(parsed, entries) }
+}
+
+// ── Wheel references: ceremonies and circles (SPEC §9, jgwill/Miadi#680) ──
+//
+// `miadi-ceremony:<id>` and `miadi-circle:<id>` carry the wheel id exactly as
+// the wheel stores it. Rootless is canonical because a circle id cannot live
+// behind `//`: new URL("miadi-circle://circle:1790153219791:zv10r2") throws,
+// reading `circle` as a host and the rest as a port. `//` is accepted on
+// input and normalized away. Same grammar as the web surface's
+// app/chronicle/lib/dsl.ts.
+
+export type WheelRefKind = "ceremony" | "circle"
+
+// [1]=kind [2]=id [3]=query [4]=fragment
+const WHEEL_URI_RE =
+  /^miadi-(ceremony|circle):(?:\/\/)?([A-Za-z0-9._~-]+(?::[A-Za-z0-9._~-]+)*)\/?(?:\?([^#]*))?(?:#(.*))?$/i
+
+export interface ParsedWheelRef {
+  uri: string
+  /** Rootless, id verbatim: what a caller should persist or cite. */
+  canonical: string
+  kind: WheelRefKind
+  id: string
+  query: Record<string, string>
+  options: Record<string, string>
+  fragment?: string
+}
+
+export function isWheelRefUri(href: string | undefined): boolean {
+  return typeof href === "string" && /^miadi-(ceremony|circle):/i.test(href)
+}
+
+export function canonicalWheelRef(kind: WheelRefKind, id: string): string {
+  return `miadi-${kind}:${id}`
+}
+
+/** Parse one ceremony or circle URI. Returns null on anything malformed — never throws. */
+export function parseWheelRefUri(uri: string): ParsedWheelRef | null {
+  const m = WHEEL_URI_RE.exec(uri.trim())
+  if (!m || !m[2]) return null
+  const query: Record<string, string> = {}
+  const options: Record<string, string> = {}
+  for (const pair of (m[3] ?? "").split("&")) {
+    if (!pair) continue
+    const eq = pair.indexOf("=")
+    const key = safeDecode(eq === -1 ? pair : pair.slice(0, eq))
+    const value = eq === -1 ? "" : safeDecode(pair.slice(eq + 1))
+    if (key.startsWith(OPTION_PREFIX)) options[key.slice(OPTION_PREFIX.length)] = value
+    else query[key] = value
+  }
+  const kind = m[1].toLowerCase() as WheelRefKind
+  return {
+    uri: uri.trim(),
+    canonical: canonicalWheelRef(kind, m[2]),
+    kind,
+    id: m[2],
+    query,
+    options,
+    fragment: m[4] || undefined,
+  }
 }

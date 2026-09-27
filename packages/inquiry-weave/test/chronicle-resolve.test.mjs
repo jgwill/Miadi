@@ -4,7 +4,7 @@
  * The rules under test are the ones the foundations packet earned, so each
  * case names what would break if it regressed rather than restating the code.
  */
-import { test } from "node:test"
+import { after, test } from "node:test"
 import assert from "node:assert/strict"
 import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
@@ -93,6 +93,8 @@ test("every reserved artifact segment is recognised and stripped", () => {
     "recordings",
     "inquiry",
     "plans",
+    "ceremonies",
+    "circles",
   ])
   const inv = parseMiadiChronicleUri("miadi-chronicle:311/services-inventory")
   assert.equal(inv.artifact, "inventory")
@@ -522,5 +524,64 @@ test("a wheel-backed artifact adds a door and stays relational", async () => {
 })
 
 test("every wheel-backed kind is declared, so none silently looks for a file", () => {
-  assert.deepEqual([...WHEEL_ARTIFACT_KINDS], ["captures", "inquiry", "plans"])
+  assert.deepEqual([...WHEEL_ARTIFACT_KINDS], ["captures", "inquiry", "plans", "ceremonies", "circles"])
+})
+
+// --- ceremonies and circles (SPEC §9, jgwill/Miadi#680) ------------------------
+
+import { parseWheelRefUri, isWheelRefUri } from "../dist/chronicle-dsl.js"
+
+test("a ceremony or circle reference carries the wheel id verbatim, rootless", () => {
+  const circle = parseWheelRefUri("miadi-circle://circle:1790153219791:zv10r2?mc.show=card")
+  assert.equal(circle.kind, "circle")
+  assert.equal(circle.id, "circle:1790153219791:zv10r2")
+  assert.equal(circle.canonical, "miadi-circle:circle:1790153219791:zv10r2")
+  assert.equal(parseWheelRefUri("miadi-ceremony:ceremony:ep326:ilex-mobile-successor:001").id, "ceremony:ep326:ilex-mobile-successor:001")
+  assert.equal(parseWheelRefUri("miadi-ceremony:a b"), null)
+  assert.equal(isWheelRefUri("miadi-chronicle:349"), false)
+})
+
+test("the episode lists are wheel-backed artifacts with a wheel door", () => {
+  assert.equal(parseMiadiChronicleUri("miadi-chronicle:349/ceremonies").artifact, "ceremonies")
+  assert.deepEqual(parseMiadiChronicleUri("miadi-chronicle:349/circles").episodeSegments, ["349"])
+  assert.ok(WHEEL_ARTIFACT_KINDS.includes("ceremonies") && WHEEL_ARTIFACT_KINDS.includes("circles"))
+  assert.equal(
+    wheelArtifactUrl("ceremonies", "2026-09-17-episode-349-x", "http://wheel"),
+    "http://wheel/api/ceremonies?episode_path=2026-09-17-episode-349-x",
+  )
+})
+
+test("resolve prints a ceremony's page on every front and the wheel's record, nothing more", async () => {
+  const roots = await makeRoots()
+  after(() => roots.cleanup())
+  const { code, stdout } = await run(
+    ["resolve", "miadi-ceremony:c63c657a-be40-443a-b20f-bcbdf9da9d30", "--json"],
+    { roots, env: { MIADI_URL_BASE: "https://public.example", MIADI_CHRONICLE_MW_URL: "http://wheel.example" } },
+  )
+  assert.equal(code, 0)
+  const result = JSON.parse(stdout)
+  assert.equal(result.kind, "ceremony")
+  assert.deepEqual(
+    result.destinations.map((d) => d.url),
+    [
+      "http://127.0.0.1:3335/ceremony/c63c657a-be40-443a-b20f-bcbdf9da9d30",
+      "https://public.example/ceremony/c63c657a-be40-443a-b20f-bcbdf9da9d30",
+      "http://wheel.example/api/ceremonies/c63c657a-be40-443a-b20f-bcbdf9da9d30",
+    ],
+  )
+  assert.equal(result.shareable, "https://public.example/ceremony/c63c657a-be40-443a-b20f-bcbdf9da9d30")
+})
+
+test("resolve opens a circle's page with its id encoded", async () => {
+  const roots = await makeRoots()
+  after(() => roots.cleanup())
+  const { code, stdout } = await run(["resolve", "miadi-circle://circle:1:ab", "--raw"], {
+    roots,
+    env: { MIADI_CHRONICLE_MW_URL: "http://wheel.example" },
+  })
+  assert.equal(code, 0)
+  assert.match(stdout, /circle \[circle·local\] \[wheel·record\] <miadi-circle:circle:1:ab>/)
+  assert.match(stdout, /http:\/\/127\.0\.0\.1:3335\/circles\/circle%3A1%3Aab/)
+  assert.match(stdout, /http:\/\/wheel\.example\/api\/nodes\/circle%3A1%3Aab/)
+  assert.match(stdout, /canonical: miadi-circle:circle:1:ab/)
 })

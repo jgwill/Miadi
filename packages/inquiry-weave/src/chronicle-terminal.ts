@@ -27,6 +27,7 @@ import { join } from "node:path"
 import { resolveMwUrl } from "./env.js"
 import {
   parseMiadiChronicleUri,
+  parseWheelRefUri,
   wheelNodeId,
   WHEEL_ARTIFACT_KINDS,
   resolveChronicleRef,
@@ -36,6 +37,7 @@ import {
   type FragmentVerdict,
   type ParsedChronicleUri,
   type ResolvableEpisode,
+  type WheelRefKind,
 } from "./chronicle-dsl.js"
 
 // ---------------------------------------------------------------------------
@@ -417,6 +419,12 @@ export function wheelArtifactUrl(
       return `${base}/api/inquiry-weaves?${key}`
     case "plans":
       return `${base}/api/plan-perspectives?${key}`
+    case "ceremonies":
+      return `${base}/api/ceremonies?${key}`
+    case "circles":
+      // Circles are nodes; the episode each was opened for is on its
+      // metadata.episode_path, and the nodes door has no filter for it.
+      return `${base}/api/nodes?type=circle`
     default:
       return null
   }
@@ -673,5 +681,81 @@ export async function resolveForTerminal(
     modality: destinations.modality,
     fragmentWarning: verdict && !verdict.durable ? verdict : undefined,
     wheel,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Ceremonies and circles (SPEC §9, jgwill/Miadi#680)
+// ---------------------------------------------------------------------------
+
+export interface WheelRefResolveResult {
+  ok: boolean
+  uri: string
+  canonical: string
+  kind: WheelRefKind
+  id: string
+  /** The page on each front, then the wheel's record. */
+  destinations: Destination[]
+  open: string | null
+  shareable: string | null
+  /** Present only with --verify: whether the wheel holds this id. */
+  wheel?: { checked: boolean; exists: boolean; url: string; status?: number; error?: string }
+}
+
+/**
+ * Where a ceremony or circle reference opens. Its page asks the reader to
+ * sign in or take their seat, so the doors are URLs only: nothing the record
+ * says is read or printed here. `--verify` asks the wheel whether the id
+ * exists and reports the status, not the record.
+ */
+export async function resolveWheelRefForTerminal(
+  uri: string,
+  options: { bases?: WebBases; prefer?: BaseKind; wheelUrl?: string; verify?: boolean } = {},
+): Promise<WheelRefResolveResult | null> {
+  const parsed = parseWheelRefUri(uri)
+  if (!parsed) return null
+  const bases = options.bases ?? readWebBases()
+  const route = `${parsed.kind === "ceremony" ? "/ceremony/" : "/circles/"}${encodeURIComponent(parsed.id)}`
+  const doors: Destination[] = []
+  const LABEL: Record<BaseKind, string> = { local: "local", internal: "tailnet", public: "public" }
+  for (const kind of ["local", "internal", "public"] as BaseKind[]) {
+    const base = bases[kind]
+    if (base) doors.push({ kind: "room", base: kind, label: `${parsed.kind}·${LABEL[kind]}`, url: `${base.replace(/\/$/, "")}${route}` })
+  }
+  const wheel = options.wheelUrl ?? wheelUrl()
+  const recordUrl = wheel
+    ? `${wheel.replace(/\/$/, "")}${parsed.kind === "ceremony" ? "/api/ceremonies/" : "/api/nodes/"}${encodeURIComponent(parsed.id)}`
+    : null
+  if (recordUrl) doors.push({ kind: "wheel-api", label: "wheel·record", url: recordUrl })
+  if (options.prefer) {
+    const wanted = (d: Destination) => d.base === options.prefer
+    doors.sort((a, b) => Number(wanted(b)) - Number(wanted(a)))
+  }
+
+  let verdict: WheelRefResolveResult["wheel"]
+  if (options.verify && recordUrl) {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 8000)
+    try {
+      const response = await fetch(recordUrl, { signal: controller.signal })
+      verdict = { checked: true, exists: response.ok, url: recordUrl, status: response.status }
+    } catch (error) {
+      // Unreachable is not absent. A wheel that cannot be asked has not said no.
+      verdict = { checked: true, exists: false, url: recordUrl, error: (error as Error).message }
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  return {
+    ok: true,
+    uri: parsed.uri,
+    canonical: parsed.canonical,
+    kind: parsed.kind,
+    id: parsed.id,
+    destinations: doors,
+    open: doors[0]?.url ?? null,
+    shareable: doors.find((d) => d.base === "public")?.url ?? doors.find((d) => d.base === "internal")?.url ?? null,
+    ...(verdict ? { wheel: verdict } : {}),
   }
 }

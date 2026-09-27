@@ -27,7 +27,8 @@ import {
 import { createIssue, IssueCreationError } from "./issue.js"
 import { issueBodyFromArtefact } from "./issue-content.js"
 import { buildChronicleCatalog } from "./catalog.js"
-import { osc8, readWebBases, resolveForTerminal } from "./chronicle-terminal.js"
+import { osc8, readWebBases, resolveForTerminal, resolveWheelRefForTerminal } from "./chronicle-terminal.js"
+import { isWheelRefUri } from "./chronicle-dsl.js"
 import { buildStoryLibraryCatalog, resolveStoriesRoot } from "./story-library.js"
 import {
   indexStoriesByEpisode,
@@ -87,7 +88,7 @@ Commands:
                           ALSO projected onto the medicine wheel as an edge —
                           including when episode.yaml already carried it, which
                           is the case that most needs the wheel checked
-  resolve  <miadi-chronicle:...> [--base local|internal|public] [--local]
+  resolve  <miadi-chronicle:...|miadi-ceremony:<id>|miadi-circle:<id>> [--base local|internal|public] [--local]
            [--verify] [--web-url <url>] [--raw] [--json]
            one reference -> every door it opens: the room on each front that
            answers (local / tailnet / public) and the bytes on this host.
@@ -864,6 +865,7 @@ async function commandResolve(context: CommandContext): Promise<number> {
   if (uri === undefined) {
     throw new UsageError("resolve needs a URI: inquiry-weave resolve <miadi-chronicle:...>")
   }
+  if (isWheelRefUri(uri)) return commandResolveWheelRef(context, uri)
   const chronicleRoot = context.env.chronicleRoot
   const manifest = await readRoot("chronicle root", chronicleRoot, "--chronicle-root", () =>
     buildChronicleCatalog(chronicleRoot, { now: context.now }),
@@ -889,6 +891,42 @@ async function commandResolve(context: CommandContext): Promise<number> {
     )
   }
   emit(context, result, resolveLines(result, context.flags.get("raw") === true))
+  return 0
+}
+
+/**
+ * `inquiry-weave resolve miadi-ceremony:<id>` or `miadi-circle:<id>` (SPEC §9,
+ * jgwill/Miadi#680): the page on each front and the wheel's record. The page
+ * asks the reader to sign in or take their seat, so only URLs are printed.
+ */
+async function commandResolveWheelRef(context: CommandContext, uri: string): Promise<number> {
+  const bases = readWebBases(context.processEnv)
+  const override = stringFlag(context.flags, "web-url")
+  if (override !== undefined) bases.local = override
+  const result = await resolveWheelRefForTerminal(uri, {
+    bases,
+    prefer: stringFlag(context.flags, "base") as "local" | "internal" | "public" | undefined,
+    wheelUrl: context.env.mwUrl,
+    verify: context.flags.get("verify") === true,
+  })
+  if (!result) {
+    throw new UsageError(`not a ceremony or circle reference: ${uri} — expected miadi-ceremony:<id> or miadi-circle:<id>`)
+  }
+  const raw = context.flags.get("raw") === true
+  const doors = raw
+    ? result.destinations.map((d) => `[${d.label}]`)
+    : result.destinations.map((d) => osc8(d.url, `[${d.label}]`))
+  const lines = [`${result.kind} ${doors.join(" ")} <${result.canonical}>`, `  ${result.kind} ${result.id}`]
+  if (result.wheel) {
+    lines.push(
+      result.wheel.exists
+        ? `  wheel: holds ${result.id}`
+        : `  wheel: does NOT hold ${result.id} (${result.wheel.error ?? `HTTP ${result.wheel.status}`})`,
+    )
+  }
+  for (const door of result.destinations) lines.push(`  ${door.label.padEnd(16)} ${door.url}`)
+  if (result.uri !== result.canonical) lines.push(`  canonical: ${result.canonical}   ('//' accepted, normalized away)`)
+  emit(context, result, lines)
   return 0
 }
 
