@@ -585,3 +585,35 @@ test("resolve opens a circle's page with its id encoded", async () => {
   assert.match(stdout, /http:\/\/wheel\.example\/api\/nodes\/circle%3A1%3Aab/)
   assert.match(stdout, /canonical: miadi-circle:circle:1:ab/)
 })
+
+import { createServer } from "node:http"
+import { resolveWheelRefForTerminal } from "../dist/chronicle-terminal.js"
+
+test("--verify: a circle id must name a circle node, and a ceremony prefix names its one ceremony", async () => {
+  const FULL = "c63c657a-be40-443a-b20f-bcbdf9da9d30"
+  const server = createServer((req, res) => {
+    const url = decodeURIComponent(req.url)
+    const send = (status, body) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(body)) }
+    if (url === "/api/nodes/node:human:1:a") return send(200, { id: "node:human:1:a", type: "human" })
+    if (url === "/api/nodes/circle:1:b") return send(200, { id: "circle:1:b", type: "circle" })
+    if (url === `/api/ceremonies/${FULL}`) return send(200, { id: FULL })
+    if (url === "/api/ceremonies?limit=all") return send(200, { ceremonies: [{ id: FULL }, { id: "b8f931ce-0000-4000-8000-000000000001" }, { id: "b8f931ce-0000-4000-8000-000000000002" }] })
+    send(404, { error: "not found" })
+  })
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve))
+  after(() => server.close())
+  const wheelUrl = `http://127.0.0.1:${server.address().port}`
+  const verify = (uri) => resolveWheelRefForTerminal(uri, { bases: {}, wheelUrl, verify: true }).then((r) => r.wheel)
+
+  const person = await verify("miadi-circle:node:human:1:a")
+  assert.equal(person.exists, false)
+  assert.match(person.error, /not a circle: human node/)
+  assert.equal((await verify("miadi-circle:circle:1:b")).exists, true)
+  const prefix = await verify("miadi-ceremony:c63c657a")
+  assert.equal(prefix.exists, true)
+  assert.equal(prefix.names, FULL)
+  const ambiguous = await verify("miadi-ceremony:b8f931ce")
+  assert.equal(ambiguous.exists, false)
+  assert.match(ambiguous.error, /ambiguous: 2 ceremonies/)
+  assert.equal((await verify("miadi-ceremony:ffffffff")).exists, false)
+})

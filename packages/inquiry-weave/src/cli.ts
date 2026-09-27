@@ -920,7 +920,7 @@ async function commandResolveWheelRef(context: CommandContext, uri: string): Pro
   if (result.wheel) {
     lines.push(
       result.wheel.exists
-        ? `  wheel: holds ${result.id}`
+        ? `  wheel: holds ${result.wheel.names ?? result.id}`
         : `  wheel: does NOT hold ${result.id} (${result.wheel.error ?? `HTTP ${result.wheel.status}`})`,
     )
   }

@@ -688,6 +688,52 @@ export async function resolveForTerminal(
 // Ceremonies and circles (SPEC §9, jgwill/Miadi#680)
 // ---------------------------------------------------------------------------
 
+const HEX_PREFIX_RE = /^[0-9a-f][0-9a-f-]{7,34}$/i
+
+async function getJson(url: string): Promise<{ status: number; body: unknown }> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 8000)
+  try {
+    const response = await fetch(url, { signal: controller.signal })
+    return { status: response.status, body: response.ok ? await response.json() : null }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/**
+ * Does the wheel hold what this reference names? A circle id must name a
+ * `circle` node, not any node (a person's id answers 200 on the same door),
+ * and a ceremony written by the start of its UUID names the one ceremony that
+ * starts with it (jgwill/Miadi#680 review, F9). Unreachable is not absent.
+ */
+async function verifyWheelRef(
+  kind: WheelRefKind,
+  id: string,
+  recordUrl: string,
+  wheel: string,
+): Promise<NonNullable<WheelRefResolveResult["wheel"]>> {
+  try {
+    const record = await getJson(recordUrl)
+    if (kind === "circle") {
+      const node = record.body as { type?: string; node?: { type?: string } } | null
+      const type = node?.node?.type ?? node?.type
+      return { checked: true, exists: record.status === 200 && type === "circle", url: recordUrl, status: record.status, ...(record.status === 200 && type !== "circle" ? { error: `not a circle: ${type ?? "unknown"} node` } : {}) }
+    }
+    if (record.status === 200 || !HEX_PREFIX_RE.test(id)) {
+      return { checked: true, exists: record.status === 200, url: recordUrl, status: record.status }
+    }
+    const listUrl = `${wheel}/api/ceremonies?limit=all`
+    const list = await getJson(listUrl)
+    const items = ((list.body as { ceremonies?: { id: string }[] } | null)?.ceremonies ?? []).map((c) => c.id)
+    const hits = items.filter((c) => c.toLowerCase().startsWith(id.toLowerCase()))
+    if (hits.length === 1) return { checked: true, exists: true, url: `${wheel}/api/ceremonies/${encodeURIComponent(hits[0])}`, status: 200, names: hits[0] }
+    return { checked: true, exists: false, url: listUrl, status: list.status, ...(hits.length > 1 ? { error: `ambiguous: ${hits.length} ceremonies start with ${id}` } : {}) }
+  } catch (error) {
+    return { checked: true, exists: false, url: recordUrl, error: (error as Error).message }
+  }
+}
+
 export interface WheelRefResolveResult {
   ok: boolean
   uri: string
@@ -698,8 +744,8 @@ export interface WheelRefResolveResult {
   destinations: Destination[]
   open: string | null
   shareable: string | null
-  /** Present only with --verify: whether the wheel holds this id. */
-  wheel?: { checked: boolean; exists: boolean; url: string; status?: number; error?: string }
+  /** Present only with --verify: whether the wheel holds this id, and the whole id a prefix names. */
+  wheel?: { checked: boolean; exists: boolean; url: string; status?: number; error?: string; names?: string }
 }
 
 /**
@@ -733,18 +779,8 @@ export async function resolveWheelRefForTerminal(
   }
 
   let verdict: WheelRefResolveResult["wheel"]
-  if (options.verify && recordUrl) {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 8000)
-    try {
-      const response = await fetch(recordUrl, { signal: controller.signal })
-      verdict = { checked: true, exists: response.ok, url: recordUrl, status: response.status }
-    } catch (error) {
-      // Unreachable is not absent. A wheel that cannot be asked has not said no.
-      verdict = { checked: true, exists: false, url: recordUrl, error: (error as Error).message }
-    } finally {
-      clearTimeout(timer)
-    }
+  if (options.verify && recordUrl && wheel) {
+    verdict = await verifyWheelRef(parsed.kind, parsed.id, recordUrl, wheel.replace(/\/$/, ""))
   }
 
   return {
