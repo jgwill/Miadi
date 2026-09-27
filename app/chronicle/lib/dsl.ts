@@ -41,8 +41,13 @@ const URI_RE =
 // DIRECTIVE_RE → [1]=uri  [2]=opts. Directives are single-line (SPEC §3):
 // letting the option tail cross newlines made an unclosed `{{` swallow every
 // following paragraph up to the next `}}` in the document.
+//
+// The option tail is ONE quantifier, trimmed by parseOptionTail. Three
+// overlapping whitespace quantifiers around it made an unclosed
+// `{{ … |` followed by a long run of spaces cubic: 2,000 spaces took 5.3 s
+// on the thread that serves every page (jgwill/Miadi#680 review, F2).
 const DIRECTIVE_RE =
-  /\{\{[ \t]*(miadi-chronicle:(?:\/\/)?[^|}\s]+)[ \t]*(?:\|[ \t]*([^}\n]*?))?[ \t]*\}\}/gi
+  /\{\{[ \t]*(miadi-chronicle:(?:\/\/)?[^|}\s]+)[ \t]*(?:\|([^}\n]*))?\}\}/gi
 
 export interface ParsedChronicleUri {
   /** The full original URI. */
@@ -140,6 +145,15 @@ export function findDirectives(text: string): DirectiveMatch[] {
 // makes String.split return code parts at odd indices.
 const CODE_SPAN_RE = /(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`)/g
 
+/**
+ * encodeURIComponent leaves `(` `)` `'` `!` `*` as they are; inside a markdown
+ * link destination an unbalanced `)` ends the link early, so `label="a)b"`
+ * rendered a chip "a" and a stray "b)" (jgwill/Miadi#680 review, F4).
+ */
+function encodeQueryPart(value: string): string {
+  return encodeURIComponent(value).replace(/[()'!*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
+}
+
 function rewriteDirective(raw: string, uriGroup: string, optsGroup?: string): string {
   const parsed = parseMiadiChronicleUri(uriGroup)
   if (!parsed) return raw
@@ -148,12 +162,12 @@ function rewriteDirective(raw: string, uriGroup: string, optsGroup?: string): st
 
   const params: string[] = []
   for (const [k, v] of Object.entries(parsed.query)) {
-    params.push(`${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+    params.push(`${encodeQueryPart(k)}=${encodeQueryPart(v)}`)
   }
   // label rides along as mc.label even though it is also the link text, so
   // API consumers resolving the folded URI see the same display intent.
   for (const [k, v] of Object.entries({ ...parsed.options, ...options })) {
-    params.push(`${OPTION_PREFIX}${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+    params.push(`${OPTION_PREFIX}${encodeQueryPart(k)}=${encodeQueryPart(v)}`)
   }
 
   const queryPart = params.length ? `?${params.join("&")}` : ""
@@ -220,7 +234,7 @@ const WHEEL_URI_RE =
 // [1]=`miadi-` when the canonical scheme is written [2]=kind [3]=id or short
 // form [4]=opts. Single-line, like DIRECTIVE_RE.
 const WHEEL_DIRECTIVE_RE =
-  /\{\{[ \t]*(miadi-)?(ceremony|circle):(?:\/\/)?([A-Za-z0-9._~:-]+?)\/?[ \t]*(?:\|[ \t]*([^}\n]*?))?[ \t]*\}\}/gi
+  /\{\{[ \t]*(miadi-)?(ceremony|circle):(?:\/\/)?([A-Za-z0-9._~:-]+)\/?[ \t]*(?:\|([^}\n]*))?\}\}/gi
 
 /** A UUID or the start of one: only hex digits and hyphens. */
 const HEX_ID_RE = /^[0-9a-f][0-9a-f-]*$/i
@@ -291,7 +305,7 @@ function rewriteWheelDirective(raw: string, canonical: string | undefined, kindG
   if (!parseWheelRefUri(canonicalWheelRef(kind, id))) return raw
   const options = parseOptionTail(optsGroup)
   const params = Object.entries(options).map(
-    ([k, v]) => `${OPTION_PREFIX}${encodeURIComponent(k)}=${encodeURIComponent(v)}`,
+    ([k, v]) => `${OPTION_PREFIX}${encodeQueryPart(k)}=${encodeQueryPart(v)}`,
   )
   const queryPart = params.length ? `?${params.join("&")}` : ""
   const safeLabel = (options.label || kind).replace(/([\\\[\]])/g, "\\$1")
@@ -299,22 +313,33 @@ function rewriteWheelDirective(raw: string, canonical: string | undefined, kindG
 }
 
 /**
- * Collect wheel references (directives, inline links, autolinks, and
- * reference definitions) so a page can load what they name before it renders.
- * A hint, like extractChronicleUris: rendering reads the AST href.
+ * Collect wheel references so a page can load what they name before it
+ * renders. Every href the markdown parser can hand the link override contains
+ * the scheme and the id as text, so the whole text is scanned rather than
+ * link syntax: a title after the destination, a definition inside a
+ * blockquote or a destination on the next line all count (jgwill/Miadi#680
+ * review, F3). Directives are expanded first so short forms are found. A hint
+ * that errs wide: an extra id loads a view no link asks for.
  */
 export function extractWheelRefs(markdown: string): ParsedWheelRef[] {
   const found = new Map<string, ParsedWheelRef>()
-  const add = (uri: string) => {
-    const parsed = parseWheelRefUri(uri)
+  for (const m of transformDirectives(markdown).matchAll(/miadi-(?:ceremony|circle):(?:\/\/)?[A-Za-z0-9._~:-]+/gi)) {
+    // Sentence punctuation after a bare mention is not part of an id.
+    const parsed = parseWheelRefUri(m[0].replace(/[.:~_-]+$/, ""))
     if (parsed) found.set(canonicalWheelRef(parsed.kind, parsed.id), parsed)
   }
-  const text = transformDirectives(markdown)
-  for (const m of text.matchAll(/\]\((miadi-(?:ceremony|circle):[^)\s]+)\)/gi)) add(m[1])
-  for (const m of text.matchAll(/<(miadi-(?:ceremony|circle):[^>\s]+)>/gi)) add(m[1])
-  for (const m of text.matchAll(/^[ \t]*\[[^\]\n]+\]:[ \t]*<?(miadi-(?:ceremony|circle):[^>\s]+)>?/gim)) add(m[1])
   return [...found.values()]
 }
+
+// What a save must never rewrite: fenced blocks (opened at a line start and
+// closed by the same fence, so a ```` fence can hold a ``` example; anchoring
+// to the line start keeps a long run of backticks linear), HTML comments,
+// inline code, and lines
+// indented as code. An indented list continuation is skipped too, which only
+// leaves a prefix as written (jgwill/Miadi#680 review, F5).
+// An unclosed fence or comment runs to the end of the text, `(?![\s\S])`,
+// since under the `m` flag `$` would end it at its own line.
+const PROTECTED_RE = /^ {0,3}(`{3,}|~{3,})[^`~\n]*\n[\s\S]*?(?:\n {0,3}\1[`~]*[^\S\n]*(?=\n|$)|(?![\s\S]))|<!--[\s\S]*?(?:-->|(?![\s\S]))|`[^`\n]+`|^(?: {4}|\t)[^\n]*/gm
 
 /**
  * Complete ceremony UUID prefixes to full ids: what the article editor does
@@ -334,15 +359,16 @@ export function expandCeremonyPrefixes(
     expanded++
     return lead + full
   }
-  const text = markdown
-    .split(CODE_SPAN_RE)
-    .map((part, i) =>
-      i % 2 === 1
-        ? part
-        : part
-            .replace(/(\{\{[ \t]*(?:miadi-)?ceremony:(?:\/\/)?)([0-9a-f][0-9a-f-]{7,34})(?=[ \t]*(?:\||\/?[ \t]*\}\}))/gi, swap)
-            .replace(/((?:\]\(|<|\]:[ \t]*<?)miadi-ceremony:(?:\/\/)?)([0-9a-f][0-9a-f-]{7,34})(?=[?#/)>\s]|$)/gi, swap),
-    )
-    .join("")
+  const rewrite = (part: string) =>
+    part
+      .replace(/(\{\{[ \t]*(?:miadi-)?ceremony:(?:\/\/)?)([0-9a-f][0-9a-f-]{7,34})(?=\/?[ \t]*(?:\||\}\}))/gi, swap)
+      .replace(/((?:\]\(|<|\]:[ \t]*<?)miadi-ceremony:(?:\/\/)?)([0-9a-f][0-9a-f-]{7,34})(?=[?#/)>\s]|$)/gi, swap)
+  let text = ""
+  let at = 0
+  for (const m of markdown.matchAll(PROTECTED_RE)) {
+    text += rewrite(markdown.slice(at, m.index)) + m[0]
+    at = m.index! + m[0].length
+  }
+  text += rewrite(markdown.slice(at))
   return { text, expanded }
 }

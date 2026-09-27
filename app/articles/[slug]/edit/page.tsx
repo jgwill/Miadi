@@ -67,16 +67,19 @@ export default function EditArticlePage({ params }: { params: Promise<{ slug: st
    * stale content is still on disk.
    */
   async function doSave(): Promise<string> {
+    const sent = content;
     const res = await fetch('/api/articles', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ slug, content }),
+      body: JSON.stringify({ slug, content: sent }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'save failed');
-    // The route completes ceremony id prefixes to whole ids; show what was kept.
-    const kept = typeof data.content === 'string' ? data.content : content;
-    setContent(kept);
+    // The route completes ceremony id prefixes to whole ids. What was kept
+    // becomes the textarea only if nothing was typed while the save ran;
+    // otherwise the typing stays, shown as unsaved (jgwill/Miadi#680 review, F1).
+    const kept = typeof data.content === 'string' ? data.content : sent;
+    setContent((current) => (current === sent ? kept : current));
     setBaseline(kept);
     setVersions(data.versions || []);
     const completed = data.expanded ? ` · ${data.expanded} ceremony id${data.expanded === 1 ? '' : 's'} completed` : '';

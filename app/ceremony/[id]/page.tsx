@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -37,6 +37,7 @@ const ENTRY_TYPES = ["intention", "observation", "hypothesis", "data", "synthesi
 export default function CeremonyPage() {
   const params = useParams<{ id: string }>();
   const id = decodeURIComponent(params.id);
+  const router = useRouter();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [said, setSaid] = useState("");
@@ -47,9 +48,12 @@ export default function CeremonyPage() {
   const load = useCallback(async () => {
     const r = await api<View>(`/api/ceremony/${encodeURIComponent(id)}`);
     if (!r.ok) return setError(r.data.error ?? `HTTP ${r.status}`);
+    // A reference may name the ceremony by the start of its id; the page, and
+    // every write it makes, goes on under the whole id (jgwill/Miadi#680).
+    if (r.data.ceremony.id !== id) return router.replace(`/ceremony/${encodeURIComponent(r.data.ceremony.id)}`);
     setView(r.data);
     setError(null);
-  }, [id]);
+  }, [id, router]);
 
   useEffect(() => { void load(); }, [load]);
 

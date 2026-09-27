@@ -4,6 +4,7 @@ import { circleFromNode, hasPermission, membersOf, personFromNode } from "@medic
 import { requireIdentity, wheelFailure } from "@/lib/identity";
 import { canReadCeremony } from "@/lib/ceremony-access";
 import { wheel } from "@/lib/wheel";
+import { matchCeremonyId, MIN_ID_PREFIX, UUID_LENGTH } from "@/app/chronicle/lib/wheelRefView";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
@@ -18,15 +19,24 @@ export async function GET(request: Request, context: RouteContext) {
   if (gate.response) return gate.response;
   const { id } = await context.params;
   try {
-    const ceremony = await wheel().ceremonies.get(id);
+    let ceremony = await wheel().ceremonies.get(id);
+    // A reference may name a ceremony by the start of its UUID (SPEC §9.2):
+    // the one ceremony it names answers, under its whole id. The read rule
+    // below applies to it exactly as to a whole id.
+    if (!ceremony && /^[0-9a-f][0-9a-f-]*$/i.test(id) && id.length >= MIN_ID_PREFIX && id.length < UUID_LENGTH) {
+      const all = (await wheel().ceremonies.list({ limit: "all" })).items;
+      const match = matchCeremonyId(id, all.map((c) => c.id));
+      ceremony = match.id ? (all.find((c) => c.id === match.id) ?? null) : null;
+    }
     if (!ceremony) return NextResponse.json({ error: `No ceremony ${id}` }, { status: 404 });
+    const cid = ceremony.id;
     if (!(await canReadCeremony(gate.identity, ceremony))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
     const [beats, diary, closings, edges] = await Promise.all([
-      wheel().beats.list({ ceremony: id, limit: "all" }),
-      wheel().diary.list({ ceremony_id: id, limit: "all" }),
-      wheel().ceremonies.list({ closes: id, limit: "all" }),
+      wheel().beats.list({ ceremony: cid, limit: "all" }),
+      wheel().diary.list({ ceremony_id: cid, limit: "all" }),
+      wheel().ceremonies.list({ closes: cid, limit: "all" }),
       ceremony.circle_id ? wheel().edges.list({ limit: "all" }) : Promise.resolve(null),
     ]);
     const circleNode = ceremony.circle_id ? await wheel().nodes.get(ceremony.circle_id) : null;

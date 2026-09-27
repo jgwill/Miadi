@@ -193,7 +193,7 @@ test("unclosed directive stays literal — no prose swallowing", () => {
 test("label metacharacters are escaped — no link forgery", () => {
   const out = transformDirectives('{{ miadi-chronicle://126 | label="x](https://evil.com)" }}')
   assert.ok(out.startsWith("[x\\](https://evil.com)]("))
-  assert.ok(out.includes("](miadi-chronicle://126?mc.label=x%5D(https%3A%2F%2Fevil.com)"))
+  assert.ok(out.includes("](miadi-chronicle://126?mc.label=x%5D%28https%3A%2F%2Fevil.com%29)"), out)
 })
 
 test("extractChronicleUris also catches autolinks", () => {
@@ -455,6 +455,44 @@ test("saving completes a ceremony prefix to its whole id, outside code only", ()
   assert.ok(text.includes("[a](miadi-ceremony:b8f931ce-f572-4f51-a4d2-8cbd77f024b4)"), text)
   assert.ok(text.includes("{{ ceremony:cede9d8f }}"), "an ambiguous prefix is kept as written")
   assert.ok(text.includes("`{{ ceremony:b8f931ce }}`"), "code stays literal")
+})
+
+// ── jgwill/Miadi#680 review findings ──
+
+test("F2: an unclosed directive over a long run of spaces stays linear", () => {
+  for (const text of ["{{ circle:abc |" + " ".repeat(20000), "{{ miadi-chronicle:349 |" + "\t".repeat(20000), "`".repeat(5000)]) {
+    const t = performance.now()
+    transformDirectives(text)
+    extractWheelRefs(text)
+    expandCeremonyPrefixes(text, () => null)
+    assert.ok(performance.now() - t < 250, `took ${(performance.now() - t).toFixed(0)} ms`)
+  }
+})
+
+test("F3: the reference scan finds titles, quoted definitions, next-line destinations", () => {
+  const ids = extractWheelRefs('[x](miadi-circle:circle:1:a "title")\n\n> [r]: miadi-ceremony:ceremony:1:b\n\n[y](\nmiadi-circle:circle:2:c\n). See miadi-circle:circle:3:d.').map((r) => r.id)
+  assert.deepEqual(ids.sort(), ["ceremony:1:b", "circle:1:a", "circle:2:c", "circle:3:d"])
+})
+
+test("F4: a label's parentheses cannot close the link early", () => {
+  assert.equal(transformDirectives('{{ circle:1:a | label="a)b" }}'), "[a)b](miadi-circle:circle:1:a?mc.label=a%29b)")
+  assert.equal(transformDirectives('{{ miadi-chronicle:349 | label="x (y)" }}'), "[x (y)](miadi-chronicle://349?mc.label=x%20%28y%29)")
+})
+
+test("F5: saving leaves indented code, nested fences and HTML comments as written", () => {
+  const ids = [UUID]
+  const doc = "{{ ceremony:cede9d8f }}\n\n    {{ ceremony:cede9d8f }}\n\n````\n```\n{{ ceremony:cede9d8f }}\n```\n````\n<!-- {{ ceremony:cede9d8f }} -->\n"
+  const { text, expanded } = expandCeremonyPrefixes(doc, (p) => matchCeremonyId(p, ids).id ?? null)
+  assert.equal(expanded, 1)
+  assert.equal(text.split(UUID).length - 1, 1)
+  assert.ok(text.startsWith(`{{ ceremony:${UUID} }}`))
+})
+
+test("F6: an explicit diagram or another mc.show keeps its shape over a list", () => {
+  assert.equal(wheelListKind(parseMiadiChronicleUri("miadi-chronicle:311/diagrams/circles")), null)
+  assert.equal(wheelListKind(parseMiadiChronicleUri("miadi-chronicle:311/circles?mc.show=diagram")), null)
+  assert.equal(wheelListKind(parseMiadiChronicleUri("miadi-chronicle:311/ceremonies?mc.show=inventory")), null)
+  assert.equal(wheelListKind(parseMiadiChronicleUri("miadi-chronicle:311/ceremonies?mc.show=card")), "ceremonies")
 })
 
 rmSync(outDir, { recursive: true, force: true })

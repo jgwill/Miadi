@@ -14,7 +14,9 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getManifest } from "@/app/chronicle/lib/getManifest"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
-import { parseMiadiChronicleUri } from "@/app/chronicle/lib/dsl"
+import { canonicalWheelRef, parseMiadiChronicleUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
+import { wheelListKind, wheelListEpisodeSegments } from "@/app/chronicle/lib/wheelListRef"
+import { openRouteForWheelRef } from "@/app/chronicle/lib/openRef"
 import { resolveChronicleRef } from "@/app/chronicle/lib/resolveRef"
 import { isInventoryRef, inventoryEpisodeSegments, INVENTORY_ARTIFACT_SEGMENT } from "@/app/chronicle/lib/inventoryRef"
 import {
@@ -42,6 +44,22 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "missing uri parameter", ...USAGE }, { status: 400 })
   }
 
+  // A ceremony or circle (SPEC §9): its kind, id and page, and nothing the
+  // wheel holds about it. This door is public; the page asks for a seat.
+  const wheelRef = parseWheelRefUri(uri)
+  if (wheelRef) {
+    return NextResponse.json({
+      ok: true,
+      uri: wheelRef.uri,
+      wheelRef: {
+        kind: wheelRef.kind,
+        id: wheelRef.id,
+        canonical: canonicalWheelRef(wheelRef.kind, wheelRef.id),
+        route: openRouteForWheelRef(wheelRef),
+      },
+    })
+  }
+
   const parsed = parseMiadiChronicleUri(uri)
   if (!parsed) {
     return NextResponse.json(
@@ -61,8 +79,13 @@ export async function GET(request: NextRequest) {
   // and for `inquiry-weave resolve`. Without this the most common artifact
   // reference resolved to nothing over HTTP while the page resolved it fine —
   // the same contract answering two different ways depending on the door.
+  const listKind = wheelListKind(parsed)
   const resolution = resolveChronicleRef(
-    isInventoryRef(parsed) ? { ...parsed, segments: inventoryEpisodeSegments(parsed) } : parsed,
+    isInventoryRef(parsed)
+      ? { ...parsed, segments: inventoryEpisodeSegments(parsed) }
+      : listKind
+        ? { ...parsed, segments: wheelListEpisodeSegments(parsed) }
+        : parsed,
     entries,
   )
 
@@ -70,7 +93,11 @@ export async function GET(request: NextRequest) {
   // point any existing tool (set_project_file, a canvas ?doc=) at it. The
   // bare diagram form is admitted by existence, never by guessing.
   let artifact: { kind: string; name: string; path: string | null; exists: boolean } | null = null
-  if (isInventoryRef(parsed)) {
+  if (listKind) {
+    // An episode list (SPEC §9.3) lives on the wheel and is read per reader on
+    // the page; this public door names it and lists nothing.
+    if (resolution.target.resolved) artifact = { kind: listKind, name: listKind, path: null, exists: true }
+  } else if (isInventoryRef(parsed)) {
     const ep = resolution.target
     if (ep.resolved && ep.name) {
       const inv = await loadEpisodeInventory(ep.name)

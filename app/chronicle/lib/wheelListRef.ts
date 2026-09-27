@@ -17,11 +17,25 @@ export type WheelListKind = "ceremonies" | "circles"
 
 const WHEEL_LIST_SEGMENTS: readonly WheelListKind[] = ["ceremonies", "circles"]
 
-/** The list this URI asks for, or null when it names something else. */
+/** diagramRef.ts's DIAGRAMS_SEGMENT, repeated so this file stays dependency-free. */
+const DIAGRAMS_SEGMENT = "diagrams"
+/** `mc.show=` values that only choose how a list looks. */
+const PRESENTATION = new Set(["chip", "card"])
+
+/**
+ * The list this URI asks for, or null when it names something else. An
+ * explicit artifact form wins: `…/diagrams/circles` names a diagram, and an
+ * `mc.show=` naming another shape (inventory, diagram) keeps that shape
+ * (jgwill/Miadi#680 review, F6).
+ */
 export function wheelListKind(parsed: ParsedChronicleUri): WheelListKind | null {
-  const last = parsed.segments[parsed.segments.length - 1]
   if (parsed.segments.length < 2) return null
-  return (WHEEL_LIST_SEGMENTS as readonly string[]).includes(last) ? (last as WheelListKind) : null
+  const last = parsed.segments[parsed.segments.length - 1]
+  if (!(WHEEL_LIST_SEGMENTS as readonly string[]).includes(last)) return null
+  if (parsed.segments[parsed.segments.length - 2] === DIAGRAMS_SEGMENT) return null
+  const show = parsed.options.show
+  if (show && show !== last && !PRESENTATION.has(show)) return null
+  return last as WheelListKind
 }
 
 /** The segments that address the EPISODE: the reserved tail stripped. */
