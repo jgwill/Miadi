@@ -149,3 +149,22 @@
     margin-bottom: 0.6em;
   }
 }
+
+/*
+ * Chronicle, ceremony and circle references take the document's own colours,
+ * so they read on whatever ground a surface gives the document; their
+ * direction stays in the border. Their components carry article-page text
+ * colours: blue-700 measured 2.3:1 on the room's #242424 card and 2.5:1 on
+ * its #1c1c1c panel, where the inherited prose body reads 11:1. The doubled
+ * class outranks Tailwind's `dark:` variants. jgwill/Miadi#680.
+ */
+.doc.doc [data-miadi-uri],
+.doc.doc [data-miadi-uri] * {
+  color: inherit;
+}
+.doc.doc [data-miadi-uri] {
+  background-color: transparent;
+}
+.doc.doc a[data-miadi-uri]:hover {
+  background-color: rgb(127 127 127 / 0.18);
+}

@@ -14,7 +14,7 @@ gave it. The proposal is jgwill/Miadi#680 and the contract is
 `rispecs/miadi-chronicle-dsl/SPEC.md` §9.
 
 A ceremony, as a chip:
-{{ miadi-ceremony:c63c657a-be40-443a-b20f-bcbdf9da9d30 | label="the circle of episode 349" }}
+{{ miadi-ceremony:c63c657a-be40-443a-b20f-bcbdf9da9d30 | label="a ceremony of episode 349" }}
 
 The same ceremony, as a card:
 
