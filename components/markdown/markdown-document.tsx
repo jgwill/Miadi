@@ -37,6 +37,8 @@ export interface MarkdownDocumentProps {
   style?: CSSProperties
   /** Element overrides, merged over the defaults. */
   components?: Components
+  /** Which link targets survive; react-markdown's default strips unknown schemes. */
+  urlTransform?: Options["urlTransform"]
 }
 
 const DEFAULT_COMPONENTS: Components = {
@@ -62,6 +64,7 @@ export function MarkdownDocument({
   className,
   style,
   components,
+  urlTransform,
 }: MarkdownDocumentProps) {
   const remarkPlugins: NonNullable<Options["remarkPlugins"]> = [remarkGfm, remarkFrontmatter]
   if (header) remarkPlugins.push([remarkDocumentHeader, { pageTitle }])
@@ -70,6 +73,7 @@ export function MarkdownDocument({
     <div className={cn("prose dark:prose-invert", styles.doc, className)} style={style}>
       <ReactMarkdown
         remarkPlugins={remarkPlugins}
+        urlTransform={urlTransform}
         rehypePlugins={[
           [rehypeSlug, { prefix: idPrefix }],
           [

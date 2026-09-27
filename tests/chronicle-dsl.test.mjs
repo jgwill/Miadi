@@ -20,7 +20,7 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..")
 const outDir = mkdtempSync(join(tmpdir(), "miadi-dsl-test-"))
 
 execSync(
-  `npx tsc app/chronicle/lib/dsl.ts app/chronicle/lib/resolveRef.ts app/chronicle/lib/inventoryRef.ts app/chronicle/lib/diagramRef.ts --outDir ${outDir} --module es2022 --target es2022 --moduleResolution bundler --skipLibCheck`,
+  `npx tsc app/chronicle/lib/dsl.ts app/chronicle/lib/resolveRef.ts app/chronicle/lib/inventoryRef.ts app/chronicle/lib/diagramRef.ts app/chronicle/lib/wheelListRef.ts app/chronicle/lib/wheelRefView.ts --outDir ${outDir} --module es2022 --target es2022 --moduleResolution bundler --skipLibCheck`,
   { cwd: repoRoot, stdio: "inherit" },
 )
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
@@ -39,6 +39,11 @@ const { isInventoryRef, inventoryEpisodeSegments, INVENTORY_ARTIFACT_SEGMENT } =
 )
 const { isExplicitDiagramRef, isDiagramCandidate, diagramEpisodeSegments, diagramName } = await import(
   pathToFileURL(join(outDir, "diagramRef.js")).href,
+)
+const { parseWheelRefUri, isWheelRefUri, expandWheelShortForm, extractWheelRefs, canonicalWheelRef, expandCeremonyPrefixes } = dsl
+const { wheelListKind, wheelListEpisodeSegments } = await import(pathToFileURL(join(outDir, "wheelListRef.js")).href)
+const { matchCeremonyId, hiddenView, ceremonyViewOf, circleViewOf } = await import(
+  pathToFileURL(join(outDir, "wheelRefView.js")).href,
 )
 
 /** Fixture mirroring the real catalog's shape — including duplicate numbers. */
@@ -341,6 +346,115 @@ test("diagram name sheds its .smdf.json suffix; single segments are no candidate
   const parsed = parseMiadiChronicleUri("miadi-chronicle://311/diagrams/x.smdf.json")
   assert.equal(diagramName(parsed), "x")
   assert.equal(isDiagramCandidate(parseMiadiChronicleUri("miadi-chronicle://311")), false)
+})
+
+// ── Wheel references: ceremonies and circles (SPEC §9, jgwill/Miadi#680) ──
+
+const UUID = "cede9d8f-8161-4a12-b7f3-d3a1c78b7c2b"
+const CIRCLE = "circle:1790153219791:zv10r2"
+
+test("wheel URIs carry the wheel id verbatim, rootless or with //", () => {
+  assert.deepEqual(
+    [parseWheelRefUri(`miadi-ceremony:${UUID}`).id, parseWheelRefUri(`miadi-ceremony://${UUID}/`).id],
+    [UUID, UUID],
+  )
+  const circle = parseWheelRefUri(`miadi-circle:${CIRCLE}?mc.show=card&mc.label=The%20circle#x`)
+  assert.equal(circle.kind, "circle")
+  assert.equal(circle.id, CIRCLE)
+  assert.deepEqual(circle.options, { show: "card", label: "The circle" })
+  assert.equal(circle.fragment, "x")
+  assert.equal(parseWheelRefUri("miadi-ceremony:ceremony:ep326:ilex-mobile-successor:001").id, "ceremony:ep326:ilex-mobile-successor:001")
+  assert.equal(parseWheelRefUri("MIADI-CIRCLE:circle:1:2").kind, "circle")
+})
+
+test("malformed wheel URIs return null, and only the two schemes count", () => {
+  for (const bad of ["miadi-ceremony:", "miadi-ceremony:a b", "miadi-circle:x::y", "miadi-chronicle:349"]) {
+    assert.equal(parseWheelRefUri(bad), null, bad)
+  }
+  assert.equal(isWheelRefUri("miadi-circle:x"), true)
+  assert.equal(isWheelRefUri("miadi-chronicle:349"), false)
+})
+
+test("short forms expand by syntax alone", () => {
+  assert.equal(expandWheelShortForm("circle", "1790153219791:zv10r2"), CIRCLE)
+  assert.equal(expandWheelShortForm("ceremony", "cede9d8f"), "cede9d8f")
+  assert.equal(expandWheelShortForm("ceremony", UUID), UUID)
+  assert.equal(expandWheelShortForm("ceremony", "1790000000000:ab12c"), "ceremony:1790000000000:ab12c")
+})
+
+test("directives fold into canonical links; code spans stay literal", () => {
+  const out = transformDirectives(
+    `{{ circle:1790153219791:zv10r2 }} {{ ceremony:cede9d8f | show=card, label="the [Asterion] circle" }} {{ miadi-ceremony:${UUID} }} \`{{ circle:inert:1 }}\``,
+  )
+  assert.ok(out.includes(`[circle](miadi-circle:${CIRCLE})`), out)
+  assert.ok(out.includes("[the \\[Asterion\\] circle](miadi-ceremony:cede9d8f?mc.show=card&mc.label=the%20%5BAsterion%5D%20circle)"), out)
+  assert.ok(out.includes(`[ceremony](miadi-ceremony:${UUID})`), out)
+  assert.ok(out.includes("`{{ circle:inert:1 }}`"), out)
+})
+
+test("extractWheelRefs finds directives, inline links, autolinks and definitions", () => {
+  const refs = extractWheelRefs(
+    `{{ circle:1790153219791:zv10r2 }} [a](miadi-ceremony:cede9d8f) <miadi-ceremony://${UUID}/> [b][r]\n\n[r]: miadi-circle:circle:1:2\n`,
+  )
+  assert.deepEqual(
+    refs.map((r) => canonicalWheelRef(r.kind, r.id)).sort(),
+    [`miadi-ceremony:${UUID}`, "miadi-ceremony:cede9d8f", "miadi-circle:circle:1:2", `miadi-circle:${CIRCLE}`].sort(),
+  )
+})
+
+test("episode lists: a reserved last segment, never the only one", () => {
+  const ceremonies = parseMiadiChronicleUri("miadi-chronicle:349/ceremonies")
+  assert.equal(wheelListKind(ceremonies), "ceremonies")
+  assert.deepEqual(wheelListEpisodeSegments(ceremonies), ["349"])
+  assert.equal(wheelListKind(parseMiadiChronicleUri("miadi-chronicle://349/circles")), "circles")
+  assert.equal(wheelListKind(parseMiadiChronicleUri("miadi-chronicle:ceremonies")), null)
+  assert.equal(wheelListKind(parseMiadiChronicleUri("miadi-chronicle:349")), null)
+})
+
+test("a ceremony prefix names one ceremony for everyone, or nothing", () => {
+  const ids = [UUID, "cede9d8f-0000-4000-8000-000000000000", "b8f931ce-f572-4f51-a4d2-8cbd77f024b4", "ceremony:1790:ab"]
+  assert.deepEqual(matchCeremonyId("ceremony:1790:ab", ids), { id: "ceremony:1790:ab" })
+  assert.deepEqual(matchCeremonyId("b8f931ce", ids), { id: "b8f931ce-f572-4f51-a4d2-8cbd77f024b4" })
+  assert.deepEqual(matchCeremonyId("cede9d8f", ids), { ambiguous: true })
+  assert.deepEqual(matchCeremonyId("cede9d8f-8161", ids), { id: UUID })
+  assert.deepEqual(matchCeremonyId("b8f931c", ids), {}, "shorter than 8 names nothing")
+  assert.deepEqual(matchCeremonyId("ffffffff", ids), {})
+})
+
+test("a hidden view carries nothing the record says", () => {
+  const view = hiddenView("ceremony", UUID)
+  assert.deepEqual(Object.keys(view).sort(), ["id", "kind", "readable", "route"])
+  assert.equal(view.route, `/ceremony/${UUID}`)
+  assert.deepEqual(Object.keys(hiddenView("ceremony", "cede9d8f", true)).sort(), ["ambiguous", "id", "kind", "readable", "route"])
+  assert.equal(hiddenView("circle", CIRCLE).route, `/circles/${encodeURIComponent(CIRCLE)}`)
+})
+
+test("readable views link the ceremony, its episode and its circle", () => {
+  const view = ceremonyViewOf(
+    { id: UUID, type: "talking_circle", direction: "east", intentions: ["x"] },
+    { closed: true, episode: { path: "2026-06-21-episode-074-x", number: 74 }, circle: { id: CIRCLE, name: "Episode 74 circle" } },
+  )
+  assert.equal(view.route, `/ceremony/${UUID}`)
+  assert.equal(view.episode.route, "/chronicle/2026-06-21-episode-074-x")
+  assert.equal(view.circle.route, `/circles/${encodeURIComponent(CIRCLE)}`)
+  assert.equal(view.closed, true)
+  const circle = circleViewOf({ id: CIRCLE, name: "c", active: true }, { openHref: "/circles/x?episode_path=y" })
+  assert.equal(circle.openHref, "/circles/x?episode_path=y")
+  assert.equal("intention" in circleViewOf({ id: CIRCLE, name: "c", active: false }), false)
+})
+
+test("saving completes a ceremony prefix to its whole id, outside code only", () => {
+  const ids = [UUID, "b8f931ce-f572-4f51-a4d2-8cbd77f024b4", "cede9d8f-0000-4000-8000-000000000000"]
+  const resolve = (p) => matchCeremonyId(p, ids).id ?? null
+  const { text, expanded } = expandCeremonyPrefixes(
+    "{{ ceremony:b8f931ce | show=card }} [a](miadi-ceremony:b8f931ce-f572) {{ ceremony:cede9d8f }} `{{ ceremony:b8f931ce }}` {{ miadi-ceremony:" + UUID + " }}",
+    resolve,
+  )
+  assert.equal(expanded, 2)
+  assert.ok(text.startsWith("{{ ceremony:b8f931ce-f572-4f51-a4d2-8cbd77f024b4 | show=card }}"), text)
+  assert.ok(text.includes("[a](miadi-ceremony:b8f931ce-f572-4f51-a4d2-8cbd77f024b4)"), text)
+  assert.ok(text.includes("{{ ceremony:cede9d8f }}"), "an ambiguous prefix is kept as written")
+  assert.ok(text.includes("`{{ ceremony:b8f931ce }}`"), "code stays literal")
 })
 
 rmSync(outDir, { recursive: true, force: true })

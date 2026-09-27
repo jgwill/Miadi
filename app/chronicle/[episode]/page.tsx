@@ -1,17 +1,61 @@
+import type { ReactNode } from "react"
 import { notFound } from "next/navigation"
+import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { getManifest } from "../lib/getManifest"
 import { enrichManifest, enrichEntry } from "../lib/inference"
-import { getEpisodeRoom, getVoicedEpisodes } from "../lib/episodeRoom"
+import { getEpisodeRoom, getVoicedEpisodes, type EpisodeRoom } from "../lib/episodeRoom"
+import { hasReferences, prepareReferences } from "../lib/references"
 import { readEpisodeAttention } from "../lib/attention"
 import { readEpisodeCompositions } from "../lib/compositions"
 import { EpisodeRoomView } from "../components/EpisodeRoom"
-import { PALETTE, FONT_SANS } from "../lib/theme"
+import { PALETTE, FONT_SANS, PROSE_VARS } from "../lib/theme"
 import type { ChronicleEntryView } from "../lib/types"
 import type { EpisodeManifestEntry } from "@miadi/episodic-memory-schema"
 
 export const dynamic = "force-dynamic"
 
 const ISSUE_RE = /^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)#(\d+)$/
+
+/**
+ * Scripts, chapters, narration and revision notes that hold chronicle,
+ * ceremony or circle references are rendered here, on the server, where the
+ * reader's identity and the wheel are (app/chronicle/lib/references.tsx,
+ * jgwill/Miadi#680). The room shows them as they come; texts without a
+ * reference stay with the room's own reader. Keyed `<panel>:<part>`, the
+ * same heading-id prefixes the room uses.
+ */
+async function referencedDocuments(room: EpisodeRoom, title?: string): Promise<Record<string, ReactNode>> {
+  const texts: { key: string; idPrefix: string; md: string }[] = []
+  const add = (panel: string, part: "script" | "narration" | "revision", md?: string) => {
+    if (md && hasReferences(md)) texts.push({ key: `${panel}:${part}`, idPrefix: `${panel}-${part}-`, md })
+  }
+  add("script", "script", room.scriptMd)
+  if (room.narrationIsMarkdown) add("narration", "narration", room.narrationText)
+  for (const s of room.segments) {
+    add(s.id, "script", s.scriptMd)
+    if (s.narrationIsMarkdown) add(s.id, "narration", s.narrationText)
+    add(s.id, "revision", s.revisionMd)
+  }
+  add("revision", "revision", room.revisionMd)
+  if (texts.length === 0) return {}
+
+  const references = await prepareReferences(texts.map((t) => t.md), { episodePath: room.name, externalLinksInNewTab: true })
+  return Object.fromEntries(
+    texts.map((t) => [
+      t.key,
+      <MarkdownDocument
+        key={t.key}
+        pageTitle={title}
+        idPrefix={t.idPrefix}
+        style={PROSE_VARS}
+        urlTransform={references.urlTransform}
+        components={{ a: references.a }}
+      >
+        {references.transform(t.md)}
+      </MarkdownDocument>,
+    ]),
+  )
+}
 
 function issueLinks(refs: string[]) {
   return refs.map((ref) => {
@@ -67,6 +111,8 @@ export default async function EpisodeRoomPage({
     entry = enrichEntry(synthetic, new Map(), new Map(), new Map())
   }
 
+  const documents = await referencedDocuments(room, entry.title)
+
   return (
     <main style={{ background: PALETTE.bg, color: PALETTE.text, fontFamily: FONT_SANS, minHeight: "100vh" }}>
       <EpisodeRoomView
@@ -77,6 +123,7 @@ export default async function EpisodeRoomPage({
         attentionError={attention?.parseError}
         focusAttentionId={focusAttentionId}
         compositions={compositions}
+        documents={documents}
       />
     </main>
   )

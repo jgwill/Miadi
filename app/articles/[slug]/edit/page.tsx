@@ -74,9 +74,13 @@ export default function EditArticlePage({ params }: { params: Promise<{ slug: st
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'save failed');
-    setBaseline(content);
+    // The route completes ceremony id prefixes to whole ids; show what was kept.
+    const kept = typeof data.content === 'string' ? data.content : content;
+    setContent(kept);
+    setBaseline(kept);
     setVersions(data.versions || []);
-    return data.snapshot ? `Saved — previous kept as version ${data.snapshot}` : 'Saved — no change to snapshot';
+    const completed = data.expanded ? ` · ${data.expanded} ceremony id${data.expanded === 1 ? '' : 's'} completed` : '';
+    return (data.snapshot ? `Saved — previous kept as version ${data.snapshot}` : 'Saved — no change to snapshot') + completed;
   }
 
   async function doCommit(): Promise<string> {

@@ -176,7 +176,9 @@ export function transformDirectives(markdown: string): string {
   return markdown
     .split(CODE_SPAN_RE)
     .map((part, i) =>
-      i % 2 === 1 ? part : part.replace(DIRECTIVE_RE, rewriteDirective),
+      i % 2 === 1
+        ? part
+        : part.replace(DIRECTIVE_RE, rewriteDirective).replace(WHEEL_DIRECTIVE_RE, rewriteWheelDirective),
     )
     .join("")
 }
@@ -196,4 +198,151 @@ export function extractChronicleUris(markdown: string): string[] {
   const AUTOLINK_RE = /<(miadi-chronicle:(?:\/\/)?[^>\s]+)>/gi
   for (const m of markdown.matchAll(AUTOLINK_RE)) uris.add(m[1])
   return [...uris]
+}
+
+// ── Wheel references: ceremonies and circles (SPEC §9, jgwill/Miadi#680) ──
+//
+// `miadi-ceremony:<id>` and `miadi-circle:<id>` carry the wheel id exactly as
+// the wheel stores it: a UUID, `ceremony:<timestamp>:<random>`,
+// `ceremony:ep<N>:<slug>:<n>`, or `circle:<timestamp>:<random>`. The rootless
+// form is canonical because a circle id cannot live behind `//` at all:
+// new URL("miadi-circle://circle:1790153219791:zv10r2") throws, since the
+// parser reads `circle` as a host and the rest as a port. `//` is accepted on
+// input and never emitted.
+
+export type WheelRefKind = "ceremony" | "circle"
+
+// [1]=kind [2]=id [3]=query [4]=fragment. An id is `:`-joined segments of
+// unreserved characters; a trailing slash is tolerated and normalized away.
+const WHEEL_URI_RE =
+  /^miadi-(ceremony|circle):(?:\/\/)?([A-Za-z0-9._~-]+(?::[A-Za-z0-9._~-]+)*)\/?(?:\?([^#]*))?(?:#(.*))?$/i
+
+// [1]=`miadi-` when the canonical scheme is written [2]=kind [3]=id or short
+// form [4]=opts. Single-line, like DIRECTIVE_RE.
+const WHEEL_DIRECTIVE_RE =
+  /\{\{[ \t]*(miadi-)?(ceremony|circle):(?:\/\/)?([A-Za-z0-9._~:-]+?)\/?[ \t]*(?:\|[ \t]*([^}\n]*?))?[ \t]*\}\}/gi
+
+/** A UUID or the start of one: only hex digits and hyphens. */
+const HEX_ID_RE = /^[0-9a-f][0-9a-f-]*$/i
+
+export interface ParsedWheelRef {
+  /** The full original URI. */
+  uri: string
+  kind: WheelRefKind
+  /** The wheel id as written (a full id, or a UUID prefix the resolver matches). */
+  id: string
+  /** Query params minus the mc.* rendering options. */
+  query: Record<string, string>
+  /** mc.* rendering options, prefix stripped (show, label). */
+  options: Record<string, string>
+  fragment?: string
+}
+
+export function isWheelRefUri(href: string | undefined): boolean {
+  return typeof href === "string" && /^miadi-(ceremony|circle):/i.test(href)
+}
+
+/** The canonical URI for a wheel id: rootless, id verbatim. */
+export function canonicalWheelRef(kind: WheelRefKind, id: string): string {
+  return `miadi-${kind}:${id}`
+}
+
+/** Parse one wheel URI. Returns null on anything malformed — never throws. */
+export function parseWheelRefUri(uri: string): ParsedWheelRef | null {
+  const m = WHEEL_URI_RE.exec(uri.trim())
+  if (!m || !m[2]) return null
+  const query: Record<string, string> = {}
+  const options: Record<string, string> = {}
+  if (m[3]) {
+    for (const pair of m[3].split("&")) {
+      if (!pair) continue
+      const eq = pair.indexOf("=")
+      const key = safeDecode(eq === -1 ? pair : pair.slice(0, eq))
+      const value = eq === -1 ? "" : safeDecode(pair.slice(eq + 1))
+      if (key.startsWith(OPTION_PREFIX)) options[key.slice(OPTION_PREFIX.length)] = value
+      else query[key] = value
+    }
+  }
+  return {
+    uri: uri.trim(),
+    kind: m[1].toLowerCase() as WheelRefKind,
+    id: m[2],
+    query,
+    options,
+    fragment: m[4] || undefined,
+  }
+}
+
+/**
+ * The wheel id a directive short form names, decided by syntax alone:
+ *   circle:<rest>    → `circle:<rest>` (a circle's wheel id is the short form)
+ *   ceremony:<hex>   → `<hex>` (a UUID, or a UUID prefix)
+ *   ceremony:<rest>  → `ceremony:<rest>` (the wheel id itself)
+ * Matching a prefix to a full id needs the wheel, so the resolver does it.
+ */
+export function expandWheelShortForm(kind: WheelRefKind, rest: string): string {
+  if (kind === "circle") return `circle:${rest}`
+  return HEX_ID_RE.test(rest) ? rest : `ceremony:${rest}`
+}
+
+function rewriteWheelDirective(raw: string, canonical: string | undefined, kindGroup: string, rest: string, optsGroup?: string): string {
+  const kind = kindGroup.toLowerCase() as WheelRefKind
+  const id = canonical ? rest : expandWheelShortForm(kind, rest)
+  if (!parseWheelRefUri(canonicalWheelRef(kind, id))) return raw
+  const options = parseOptionTail(optsGroup)
+  const params = Object.entries(options).map(
+    ([k, v]) => `${OPTION_PREFIX}${encodeURIComponent(k)}=${encodeURIComponent(v)}`,
+  )
+  const queryPart = params.length ? `?${params.join("&")}` : ""
+  const safeLabel = (options.label || kind).replace(/([\\\[\]])/g, "\\$1")
+  return `[${safeLabel}](${canonicalWheelRef(kind, id)}${queryPart})`
+}
+
+/**
+ * Collect wheel references (directives, inline links, autolinks, and
+ * reference definitions) so a page can load what they name before it renders.
+ * A hint, like extractChronicleUris: rendering reads the AST href.
+ */
+export function extractWheelRefs(markdown: string): ParsedWheelRef[] {
+  const found = new Map<string, ParsedWheelRef>()
+  const add = (uri: string) => {
+    const parsed = parseWheelRefUri(uri)
+    if (parsed) found.set(canonicalWheelRef(parsed.kind, parsed.id), parsed)
+  }
+  const text = transformDirectives(markdown)
+  for (const m of text.matchAll(/\]\((miadi-(?:ceremony|circle):[^)\s]+)\)/gi)) add(m[1])
+  for (const m of text.matchAll(/<(miadi-(?:ceremony|circle):[^>\s]+)>/gi)) add(m[1])
+  for (const m of text.matchAll(/^[ \t]*\[[^\]\n]+\]:[ \t]*<?(miadi-(?:ceremony|circle):[^>\s]+)>?/gim)) add(m[1])
+  return [...found.values()]
+}
+
+/**
+ * Complete ceremony UUID prefixes to full ids: what the article editor does
+ * on save (SPEC §9.2). A prefix that names one ceremony today can match two
+ * tomorrow, so the kept text carries the whole id. `resolve` answers a prefix
+ * with the one id it names, or null. Only ceremony references outside code
+ * are touched; a full UUID never matches (8 to 35 characters only).
+ */
+export function expandCeremonyPrefixes(
+  markdown: string,
+  resolve: (prefix: string) => string | null,
+): { text: string; expanded: number } {
+  let expanded = 0
+  const swap = (whole: string, lead: string, prefix: string) => {
+    const full = resolve(prefix)
+    if (!full || full === prefix) return whole
+    expanded++
+    return lead + full
+  }
+  const text = markdown
+    .split(CODE_SPAN_RE)
+    .map((part, i) =>
+      i % 2 === 1
+        ? part
+        : part
+            .replace(/(\{\{[ \t]*(?:miadi-)?ceremony:(?:\/\/)?)([0-9a-f][0-9a-f-]{7,34})(?=[ \t]*(?:\||\/?[ \t]*\}\}))/gi, swap)
+            .replace(/((?:\]\(|<|\]:[ \t]*<?)miadi-ceremony:(?:\/\/)?)([0-9a-f][0-9a-f-]{7,34})(?=[?#/)>\s]|$)/gi, swap),
+    )
+    .join("")
+  return { text, expanded }
 }

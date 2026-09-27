@@ -1,6 +1,7 @@
 # miadi-chronicle:// URI Scheme & Inline DSL — v1 Contract
 
 > Status: **implemented v1** (2026-07-22) · Surface: `app/articles` → `app/chronicle`
+> v1.3 (2026-09-27): ceremonies and circles, §9 (jgwill/Miadi#680)
 > Origin: miadi-dsl remote-control session; derived from the episodic-memory
 > Chronicle direction (jgwill/Miadi#506 catalog work).
 
@@ -244,12 +245,17 @@ nothing on the client.
 | HTTP resolution API | `app/api/chronicle/resolve/route.ts` |
 | open door (redirect) | `app/api/chronicle/open/route.ts` over `app/chronicle/lib/openRef.ts` |
 | chip/card renderer | `app/articles/components/ChronicleRef.tsx` |
+| reference layer (server, per reader) | `app/chronicle/lib/references.tsx`, used by the two surfaces below |
 | articles wiring | `app/articles/[slug]/page.tsx` |
+| episode room wiring (scripts, chapters) | `app/chronicle/[episode]/page.tsx` → `EpisodeRoom.tsx` `documents` |
+| ceremony/circle views (pure) | `app/chronicle/lib/wheelRefView.ts`, `app/chronicle/lib/wheelListRef.ts` |
+| ceremony/circle renderer | `app/articles/components/WheelRef.tsx` |
 | artifact-ref helpers (pure, no deps) | `app/chronicle/lib/inventoryRef.ts` |
 | inventory loader (server-only IO) | `app/chronicle/lib/inventory.ts` |
 | inventory renderer | `app/articles/components/ChronicleInventory.tsx` |
 | unit tests | `tests/chronicle-dsl.test.mjs`, `tests/chronicle-open.test.mjs` (compile the pure lib files via `tsc`, no new deps) |
-| demo / living doc | `app/articles/files/miadi-chronicle-dsl-the-chronicle-learns-an-address-202607220400.md` |
+| demo / living doc | `app/articles/files/miadi-chronicle-dsl-the-chronicle-learns-an-address-202607220400.md`, `app/articles/files/ceremonies-and-circles-get-an-address-202609270900.md` (§9) |
+| privacy check (live) | `tests/wheel-refs-privacy.test.mjs` |
 
 ## 6. Embedding & memory hooks (forward-looking, not yet implemented)
 
@@ -344,3 +350,102 @@ episode's first one is created. Helpers: `diagramRef.ts` (pure),
   modalities the way §7.2 does.
 - Cross-store addressing (other chronicle roots) would extend the authority
   slot (`miadi-chronicle://root@…/`) — reserved, unimplemented.
+
+---
+
+## 9. Ceremonies and circles (v1.3)
+
+> jgwill/Miadi#680. Grounding: `foundations/resource-addressing-and-terminal-hypermedia/`.
+
+An article, an episode script or a chapter can name a ceremony or a circle.
+Each reader sees what their seat in that circle allows.
+
+### 9.1 Two schemes
+
+```text
+miadi-ceremony:<ceremony id>     miadi-ceremony:cede9d8f-8161-4a12-b7f3-d3a1c78b7c2b
+miadi-circle:<circle id>         miadi-circle:circle:1790153219791:zv10r2
+```
+
+- The id is the wheel's, verbatim: a UUID, `ceremony:<timestamp>:<random>`,
+  `ceremony:ep<N>:<slug>:<n>`, or `circle:<timestamp>:<random>`. An id is
+  `:`-joined segments of unreserved characters.
+- Rootless is canonical. `new URL("miadi-circle://circle:1790153219791:zv10r2")`
+  throws, because `//` makes `circle` a host and the rest a port. `//` is
+  accepted on input and never emitted.
+- Query, `mc.*` options and fragment follow §1: `mc.show=card`, `mc.label=…`.
+- Link form, autolink form (`<miadi-circle:…>`) and reference-style links all
+  render.
+
+### 9.2 Directives and short forms
+
+The canonical directive is `{{ miadi-ceremony:<id> | opts }}`. Inside `{{ }}`
+the `miadi-` may be dropped, and the rewrite is decided by syntax alone:
+
+| written | canonical |
+| --- | --- |
+| `{{ circle:<rest> }}` | `miadi-circle:circle:<rest>` (a circle's short form is its wheel id) |
+| `{{ ceremony:<hex> }}` | `miadi-ceremony:<hex>` (a UUID, or a UUID prefix) |
+| `{{ ceremony:<rest> }}` | `miadi-ceremony:ceremony:<rest>` (the wheel id itself) |
+
+- A UUID prefix of 8 to 35 characters names the one ceremony whose id starts
+  with it. Matching runs over every id on the wheel, never over what the reader
+  may read, so a prefix names the same ceremony for everyone. Two matches render
+  an "ambiguous" chip, never a guess.
+- The article editor completes a prefix to the whole id on save
+  (`PUT /api/articles`), because a prefix unique today can match two ceremonies
+  later. Agents write whole ids only.
+- Short forms exist only inside `{{ }}`, so `circle:` and `ceremony:` are never
+  claimed as URI schemes in ordinary links.
+
+### 9.3 Episode lists
+
+```text
+miadi-chronicle:349/ceremonies   the ceremonies bound to episode 349
+miadi-chronicle:349/circles      the circles gathered for it
+```
+
+Reserved last segments, never the only segment, resolved like §7. They list
+what `GET /api/chronicle/episodes/<ref>/wheel` would return for this reader:
+ceremonies whose `episode_path` is the episode (closings fold into the ceremony
+they close), and circles opened for the episode or holding its ceremonies. There
+is no numbered form (`349/ceremony/2`): the order changes whenever a ceremony is
+added, so a position is not a name.
+
+### 9.4 Rendering per reader
+
+References resolve on the server, as the person viewing the page: the
+`miadi_identity` cookie, `identityFromToken`, then `lib/ceremony-access.ts`
+(admin, participant, or member or facilitator of the ceremony's circle). The
+page never renders what the wheel's system access returns. Both surfaces are
+`force-dynamic`, so one reader's render is never served to another.
+
+| the reader | a ceremony shows | a circle shows |
+| --- | --- | --- |
+| admitted | chip: type and label or first intention; card: type, direction, open or closed, intentions, links to the ceremony, its episode and its circle | chip: name; card: type, direction, active, intention, a link to the circle, and "Open a ceremony here" when the reader may hold one there |
+| not admitted, not signed in, or the id names nothing | one dashed chip, "a ceremony · sign in or take your seat to see it", linking to the page | the same chip for a circle |
+
+- A circle is admitted to an admin, its members and facilitator, and to anyone
+  signed in when it is public and active, the rule of the episode wheel door.
+- "Open a ceremony here" follows the seat rule of
+  `POST /api/circles/<id>/ceremonies` and links to
+  `/circles/<id>?episode_path=<episode>`, the page's own form bound to the
+  episode (the room's episode, else the circle's). The reference never writes.
+- No counts of turns, witnesses or members (the circle's
+  `hide_engagement_metrics`). No turn text: turns are read on the ceremony's page.
+- The hidden chip is the same for "not readable" and "not found", so a page
+  does not reveal which ids exist. An authored `label=` still shows, so a label
+  is written in the episode's words, never the intention or anyone's name.
+- An unreachable wheel leaves every reference hidden.
+
+### 9.5 Other doors
+
+- `GET /api/chronicle/open?uri=miadi-ceremony:<id>` redirects to
+  `/ceremony/<id>` (a circle to `/circles/<id>`) with no wheel lookup; the page
+  decides what the reader sees. An episode list opens its episode's room.
+- `inquiry-weave resolve miadi-ceremony:<id>` prints the page on each front and
+  the wheel's record URL; `--verify` reports whether the wheel holds the id. It
+  prints URLs only, never the record.
+- The ceremony door's `notes.md` writes its circle line as
+  `<miadi-circle:<id>>` (`lib/chronicle-vessel.ts`).
+

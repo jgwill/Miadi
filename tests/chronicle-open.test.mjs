@@ -30,8 +30,8 @@ for (const file of readdirSync(outDir).filter((f) => f.endsWith(".js"))) {
   writeFileSync(path, readFileSync(path, "utf8").replace(/from "\.\/([A-Za-z]+)"/g, 'from "./$1.js"'))
 }
 
-const { parseMiadiChronicleUri } = await import(pathToFileURL(join(outDir, "dsl.js")).href)
-const { openRouteFor, locationFor } = await import(pathToFileURL(join(outDir, "openRef.js")).href)
+const { parseMiadiChronicleUri, parseWheelRefUri } = await import(pathToFileURL(join(outDir, "dsl.js")).href)
+const { openRouteFor, openRouteForWheelRef, locationFor } = await import(pathToFileURL(join(outDir, "openRef.js")).href)
 
 const entry = (name, number, date) => ({
   name, number, date,
@@ -101,6 +101,19 @@ test("the Location header carries any fragment: syllabics, emoji, a NUL, an esca
 test("a reference that names no episode opens nothing", () => {
   assert.equal(open("miadi-chronicle:999"), null)
   assert.equal(openRouteFor(parseMiadiChronicleUri("miadi-chronicle:126"), [], diagramExists), null)
+})
+
+test("an episode list opens its episode's room", () => {
+  assert.equal(open("miadi-chronicle:126/ceremonies"), ROOM_126)
+  assert.equal(open("miadi-chronicle://311/circles"), ROOM_311)
+  assert.equal(open("miadi-chronicle:999/ceremonies"), null)
+})
+
+test("a ceremony or circle opens its own page, the id as written", () => {
+  const ceremony = parseWheelRefUri("miadi-ceremony:c63c657a-be40-443a-b20f-bcbdf9da9d30?mc.show=card")
+  assert.equal(openRouteForWheelRef(ceremony), "/ceremony/c63c657a-be40-443a-b20f-bcbdf9da9d30")
+  const circle = parseWheelRefUri("miadi-circle://circle:1789710466736:2b6wpp")
+  assert.equal(openRouteForWheelRef(circle), "/circles/circle%3A1789710466736%3A2b6wpp")
 })
 
 rmSync(outDir, { recursive: true, force: true })

@@ -18,9 +18,9 @@
 import { NextRequest } from "next/server"
 import { getManifest } from "@/app/chronicle/lib/getManifest"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
-import { parseMiadiChronicleUri } from "@/app/chronicle/lib/dsl"
+import { parseMiadiChronicleUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
 import { episodeDiagramExists } from "@/app/chronicle/lib/diagram"
-import { openRouteFor, locationFor } from "@/app/chronicle/lib/openRef"
+import { openRouteFor, openRouteForWheelRef, locationFor } from "@/app/chronicle/lib/openRef"
 
 export const dynamic = "force-dynamic"
 
@@ -54,6 +54,14 @@ export async function GET(request: NextRequest) {
       "No chronicle reference",
       "This address opens a miadi-chronicle reference: /api/chronicle/open?uri=miadi-chronicle:126",
     )
+  }
+  // A ceremony or circle opens its own page (SPEC §9); the page asks for a seat.
+  const wheelRef = parseWheelRefUri(uri)
+  if (wheelRef) {
+    return new Response(null, {
+      status: 302,
+      headers: { Location: openRouteForWheelRef(wheelRef), "Cache-Control": "no-store" },
+    })
   }
   const parsed = parseMiadiChronicleUri(uri)
   if (!parsed) {

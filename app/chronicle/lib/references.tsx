@@ -1,0 +1,336 @@
+/**
+ * One reference layer for every markdown surface that renders chronicle text:
+ * articles (app/articles/[slug]/page.tsx) and the episode room's scripts and
+ * chapters (app/chronicle/[episode]/page.tsx). Contract:
+ * rispecs/miadi-chronicle-dsl/SPEC.md §2–3, §7 and §9 (jgwill/Miadi#680).
+ *
+ * Server-only. prepareReferences reads every text once, loads what the
+ * references name, and returns what a renderer needs:
+ *   - transform: the `{{ … }}` directive pre-pass (dsl.ts)
+ *   - urlTransform: react-markdown's default strips unknown schemes, which
+ *     would blank every href, so the three schemes are let through
+ *   - a: the link override, resolving each href synchronously from what was
+ *     loaded, so every link form (inline, autolink, reference-style) renders
+ *
+ * Ceremonies and circles are read as the person viewing the page: the
+ * identity cookie, then lib/ceremony-access.ts, the same rule as
+ * GET /api/ceremony/<id>. A reader the circle does not admit, and a reader
+ * who is not signed in, get the hidden chip; nothing the record says reaches
+ * the page. Never read the wheel here with the server's own access and
+ * render the result: that would publish a private circle's intention to
+ * anyone holding the link. Both pages are force-dynamic, so one reader's
+ * render is never served to another.
+ */
+
+import { cookies } from "next/headers"
+import { defaultUrlTransform, type Components } from "react-markdown"
+import { closingOf, episodeOf } from "@medicine-wheel/client"
+import { circleFromNode, circlesOf, type Circle } from "@medicine-wheel/community-identity"
+import { IDENTITY_COOKIE, identityFromToken, may, type Identity } from "@/lib/identity"
+import { ceremonyReader } from "@/lib/ceremony-access"
+import { wheel } from "@/lib/wheel"
+import { ChronicleRef } from "@/app/articles/components/ChronicleRef"
+import { ChronicleInventory } from "@/app/articles/components/ChronicleInventory"
+import { ChronicleDiagram } from "@/app/articles/components/ChronicleDiagram"
+import { WheelList, WheelRef } from "@/app/articles/components/WheelRef"
+import { getManifest } from "./getManifest"
+import { enrichManifest } from "./inference"
+import {
+  canonicalWheelRef,
+  extractChronicleUris,
+  extractWheelRefs,
+  isMiadiChronicleUri,
+  isWheelRefUri,
+  parseMiadiChronicleUri,
+  parseWheelRefUri,
+  transformDirectives,
+  type ParsedChronicleUri,
+  type ParsedWheelRef,
+} from "./dsl"
+import { resolveChronicleRef } from "./resolveRef"
+import { isInventoryRef, inventoryEpisodeSegments } from "./inventoryRef"
+import { loadEpisodeInventory, type EpisodeInventory } from "./inventory"
+import { isExplicitDiagramRef, isDiagramCandidate, diagramEpisodeSegments, diagramName } from "./diagramRef"
+import { loadEpisodeDiagram, episodeDiagramExists, type EpisodeDiagram } from "./diagram"
+import { wheelListKind, wheelListEpisodeSegments, type WheelListKind } from "./wheelListRef"
+import { ceremonyViewOf, circleViewOf, hiddenView, matchCeremonyId, wheelRoute, type WheelRefView } from "./wheelRefView"
+import type { ChronicleEntryView } from "./types"
+
+export interface ReferenceOptions {
+  /** The episode a room renders: a circle card's "Open a ceremony here" binds to it. */
+  episodePath?: string
+  /** Open http(s) links in a new tab, as MarkdownDocument's own default does. */
+  externalLinksInNewTab?: boolean
+}
+
+export interface PreparedReferences {
+  transform(markdown: string): string
+  urlTransform(url: string): string
+  a: NonNullable<Components["a"]>
+}
+
+/** True when a text holds anything this layer renders. */
+export function hasReferences(markdown: string): boolean {
+  return /miadi-(?:chronicle|ceremony|circle):|\{\{[ \t]*(?:ceremony|circle):/i.test(markdown)
+}
+
+export function referenceUrlTransform(url: string): string {
+  return isMiadiChronicleUri(url) || isWheelRefUri(url) ? url : defaultUrlTransform(url)
+}
+
+/** The person viewing the page, from the identity cookie. Null when signed out or unresolvable. */
+async function viewerIdentity(): Promise<Identity | null> {
+  try {
+    const raw = (await cookies()).get(IDENTITY_COOKIE)?.value
+    if (!raw) return null
+    let token = raw
+    try {
+      token = decodeURIComponent(raw)
+    } catch {
+      // Already decoded, or not encoded at all.
+    }
+    return await identityFromToken(token)
+  } catch {
+    return null
+  }
+}
+
+const listKey = (episode: string, kind: WheelListKind) => `${episode}//${kind}`
+
+export async function prepareReferences(texts: string[], options: ReferenceOptions = {}): Promise<PreparedReferences> {
+  const joined = texts.map(transformDirectives).join("\n\n")
+
+  let entries: ChronicleEntryView[] = []
+  if (/miadi-chronicle:/i.test(joined)) {
+    try {
+      entries = enrichManifest(await getManifest())
+    } catch {
+      // Missing/unreadable chronicle root (a host without the vessel): an
+      // empty catalog degrades every reference to an unresolved chip.
+    }
+  }
+
+  // Inventory, diagram and list references need async loading; the `a`
+  // override is synchronous, so everything is gathered here, keyed by the
+  // EPISODE each URI resolves to. References the text-level scan misses
+  // degrade to a chip, never an error.
+  const resolveWith = (segments: (p: ParsedChronicleUri) => string[]) => (parsed: ParsedChronicleUri) =>
+    resolveChronicleRef({ ...parsed, segments: segments(parsed) }, entries)
+  const resolveForInventory = resolveWith(inventoryEpisodeSegments)
+  const resolveForDiagram = resolveWith(diagramEpisodeSegments)
+  const resolveForList = resolveWith(wheelListEpisodeSegments)
+  // A bare `<episode>/<name>` is a diagram when its tail is NOT an episode but
+  // the episode before it holds diagrams/<name>.smdf.json — existence decides,
+  // nothing is guessed (SPEC §7, the bare-form fallback).
+  const detectDiagram = (parsed: ParsedChronicleUri): boolean => {
+    if (isInventoryRef(parsed) || wheelListKind(parsed)) return false
+    if (isExplicitDiagramRef(parsed)) return true
+    if (!isDiagramCandidate(parsed)) return false
+    if (resolveChronicleRef(parsed, entries).target.resolved) return false
+    const episode = resolveForDiagram(parsed).target
+    return !!(episode.resolved && episode.name && episodeDiagramExists(episode.name, diagramName(parsed)))
+  }
+  const diagramKeyFor = (parsed: ParsedChronicleUri): string | null => {
+    if (isInventoryRef(parsed) || wheelListKind(parsed)) return null
+    if (!isExplicitDiagramRef(parsed) && !isDiagramCandidate(parsed)) return null
+    if (!isExplicitDiagramRef(parsed) && resolveChronicleRef(parsed, entries).target.resolved) return null
+    const ep = resolveForDiagram(parsed).target
+    return ep.resolved && ep.name ? `${ep.name}//${diagramName(parsed)}` : null
+  }
+
+  const inventories = new Map<string, EpisodeInventory>()
+  const diagrams = new Map<string, EpisodeDiagram>()
+  const listRequests = new Map<string, { episode: string; kind: WheelListKind }>()
+  for (const uri of extractChronicleUris(joined)) {
+    const parsed = parseMiadiChronicleUri(uri)
+    if (!parsed) continue
+    const listKind = wheelListKind(parsed)
+    if (listKind) {
+      const target = resolveForList(parsed).target
+      if (target.resolved && target.name) listRequests.set(listKey(target.name, listKind), { episode: target.name, kind: listKind })
+    } else if (isInventoryRef(parsed)) {
+      const target = resolveForInventory(parsed).target
+      if (target.resolved && target.name && !inventories.has(target.name)) {
+        inventories.set(target.name, await loadEpisodeInventory(target.name))
+      }
+    } else if (detectDiagram(parsed)) {
+      const target = resolveForDiagram(parsed).target
+      // Keyed by episode+name, NOT the raw URI: the directive form folds
+      // mc.* options into the rendered href, so the override sees a
+      // different uri string than the pre-transform scan did.
+      if (target.resolved && target.name) {
+        const key = `${target.name}//${diagramName(parsed)}`
+        if (!diagrams.has(key)) diagrams.set(key, loadEpisodeDiagram(target.name, diagramName(parsed)))
+      }
+    }
+  }
+
+  const wheelRefs = extractWheelRefs(joined)
+  const wheelViews = new Map<string, WheelRefView>()
+  const lists = new Map<string, WheelRefView[]>()
+  let signedIn = false
+  if (wheelRefs.length > 0 || listRequests.size > 0) {
+    const viewer = await viewerIdentity()
+    signedIn = viewer !== null
+    if (viewer) {
+      try {
+        await loadWheelViews(viewer, wheelRefs, [...listRequests.values()], options, wheelViews, lists)
+      } catch {
+        // An unreachable wheel has not said yes: every reference stays hidden.
+        wheelViews.clear()
+        lists.clear()
+      }
+    }
+  }
+
+  const a: NonNullable<Components["a"]> = ({ node: _node, ...props }) => {
+    const { href, children } = props
+    if (isWheelRefUri(href)) {
+      const parsed = parseWheelRefUri(href!)
+      if (parsed) return <WheelRef parsed={parsed} view={wheelViews.get(canonicalWheelRef(parsed.kind, parsed.id))} />
+    }
+    if (isMiadiChronicleUri(href)) {
+      const parsed = parseMiadiChronicleUri(href!)
+      if (parsed) {
+        const listKind = wheelListKind(parsed)
+        if (listKind) {
+          const target = resolveForList(parsed).target
+          const episodeLabel =
+            target.number !== undefined ? `ep ${String(target.number).padStart(3, "0")}` : (target.name ?? parsed.episodePath)
+          return (
+            <WheelList
+              uri={parsed.uri}
+              kind={listKind}
+              episodeLabel={episodeLabel}
+              resolved={target.resolved}
+              views={target.name ? (lists.get(listKey(target.name, listKind)) ?? []) : []}
+              signedIn={signedIn}
+            />
+          )
+        }
+        if (isInventoryRef(parsed)) {
+          const resolution = resolveForInventory(parsed)
+          return (
+            <ChronicleInventory
+              parsed={parsed}
+              resolution={resolution}
+              inventory={resolution.target.name ? inventories.get(resolution.target.name) : undefined}
+            />
+          )
+        }
+        const diagramKey = diagramKeyFor(parsed)
+        if (diagramKey && diagrams.has(diagramKey)) {
+          return <ChronicleDiagram parsed={parsed} resolution={resolveForDiagram(parsed)} diagram={diagrams.get(diagramKey)} />
+        }
+        return (
+          <ChronicleRef parsed={parsed} resolution={resolveChronicleRef(parsed, entries)}>
+            {children}
+          </ChronicleRef>
+        )
+      }
+    }
+    if (options.externalLinksInNewTab && href && /^https?:\/\//.test(href)) {
+      return <a {...props} target="_blank" rel="noreferrer" />
+    }
+    // Spread, don't rebuild: `[t](url "title")` titles and GFM footnote
+    // back-ref attributes must survive the override.
+    return <a {...props} />
+  }
+
+  return { transform: transformDirectives, urlTransform: referenceUrlTransform, a }
+}
+
+/**
+ * Build a view for every wheel reference and list, as this reader may see it.
+ * Three reads, whatever the number of references: the ceremonies, the circle
+ * nodes, and the edges that seat people.
+ */
+async function loadWheelViews(
+  viewer: Identity,
+  refs: ParsedWheelRef[],
+  listRequests: { episode: string; kind: WheelListKind }[],
+  options: ReferenceOptions,
+  views: Map<string, WheelRefView>,
+  lists: Map<string, WheelRefView[]>,
+): Promise<void> {
+  const [ceremonyPage, circleNodes, edges] = await Promise.all([
+    wheel().ceremonies.list({ limit: "all" }),
+    wheel().nodes.list({ type: "circle", limit: "all" }),
+    wheel().edges.list({ limit: "all" }),
+  ])
+  const ceremonies = ceremonyPage.items
+  const byId = new Map(ceremonies.map((c) => [c.id, c]))
+  const ids = ceremonies.map((c) => c.id)
+  const closed = new Set(ceremonies.map(closingOf).filter((id): id is string => id !== null))
+  const circles = new Map<string, Circle>(
+    circleNodes.items.map(circleFromNode).filter((c): c is Circle => c !== null).map((c) => [c.id, c]),
+  )
+  const canRead = ceremonyReader(viewer)
+
+  const me = viewer.person.id
+  const privileged = Boolean(viewer.system) || viewer.person.role === "admin"
+  const seats = new Map(circlesOf(me, edges.items).map((m) => [m.circle_id, m.role]))
+  const facilitates = await may(viewer, "facilitate_ceremony")
+
+  // The same standing as GET /api/chronicle/episodes/<ref>/wheel: a private
+  // or inactive circle is named to its members and admins only.
+  const circleReadable = (c: Circle) => privileged || seats.has(c.id) || c.facilitator_id === me || (c.is_public && c.active)
+  // The same seat rule as POST /api/circles/<id>/ceremonies. A shared token
+  // is not a person and opens no ceremony.
+  const mayOpen = (c: Circle) =>
+    c.active &&
+    !viewer.system &&
+    (viewer.person.role === "admin" || c.facilitator_id === me || seats.get(c.id) === "facilitator" || (seats.has(c.id) && facilitates))
+
+  const circleView = (c: Circle) => {
+    const episode = options.episodePath ?? c.episode_path
+    const openHref = mayOpen(c)
+      ? `${wheelRoute("circle", c.id)}${episode ? `?episode_path=${encodeURIComponent(episode)}` : ""}`
+      : undefined
+    return circleViewOf(c, { openHref })
+  }
+  const ceremonyView = (record: (typeof ceremonies)[number]) => {
+    const episode = episodeOf(record)
+    const circle = record.circle_id ? circles.get(record.circle_id) : undefined
+    return ceremonyViewOf(record, {
+      closed: closed.has(record.id),
+      episode: episode ? { path: episode.episode_path, number: episode.episode_number } : undefined,
+      circle: circle ? { id: circle.id, name: circle.name } : undefined,
+    })
+  }
+
+  for (const ref of refs) {
+    const key = canonicalWheelRef(ref.kind, ref.id)
+    if (ref.kind === "circle") {
+      const c = circles.get(ref.id)
+      views.set(key, c && circleReadable(c) ? circleView(c) : hiddenView("circle", ref.id))
+      continue
+    }
+    const match = matchCeremonyId(ref.id, ids)
+    const record = match.id ? byId.get(match.id) : undefined
+    views.set(key, record && (await canRead(record)) ? ceremonyView(record) : hiddenView("ceremony", ref.id, match.ambiguous))
+  }
+
+  for (const request of listRequests) {
+    const bound = ceremonies.filter((c) => episodeOf(c)?.episode_path === request.episode)
+    const readable = (await Promise.all(bound.map(async (c) => ((await canRead(c)) ? c : null)))).filter(
+      (c): c is NonNullable<typeof c> => c !== null,
+    )
+    if (request.kind === "ceremonies") {
+      lists.set(
+        listKey(request.episode, "ceremonies"),
+        readable
+          .filter((c) => closingOf(c) === null)
+          .sort((x, y) => Date.parse(x.timestamp) - Date.parse(y.timestamp))
+          .map(ceremonyView),
+      )
+    } else {
+      const held = new Set(readable.map((c) => c.circle_id).filter((id): id is string => Boolean(id)))
+      const gathered = [...circles.values()].filter((c) => (c.episode_path === request.episode || held.has(c.id)) && circleReadable(c))
+      lists.set(
+        listKey(request.episode, "circles"),
+        gathered.sort((x, y) => x.name.localeCompare(y.name)).map(circleView),
+      )
+    }
+  }
+}

@@ -10,6 +10,9 @@ import {
   saveArticle,
 } from '@/app/articles/lib/articleStore';
 import { requireApiAccess } from '@/lib/api-access';
+import { expandCeremonyPrefixes } from '@/app/chronicle/lib/dsl';
+import { matchCeremonyId } from '@/app/chronicle/lib/wheelRefView';
+import { wheel } from '@/lib/wheel';
 
 /**
  * Article files surface.
@@ -21,6 +24,22 @@ import { requireApiAccess } from '@/lib/api-access';
  * Persistence and the version-snapshot rule live in
  * `app/articles/lib/articleStore.ts`; this route only shapes HTTP.
  */
+
+/**
+ * A ceremony written by the start of its id is kept with its whole id
+ * (rispecs/miadi-chronicle-dsl/SPEC.md §9.2, jgwill/Miadi#680): a prefix
+ * that names one ceremony today can match two later. When the wheel cannot
+ * be asked, the text is kept as written.
+ */
+async function completeCeremonyIds(content: string): Promise<{ text: string; expanded: number }> {
+  if (!/ceremony:/i.test(content)) return { text: content, expanded: 0 };
+  try {
+    const ids = (await wheel().ceremonies.list({ limit: 'all' })).items.map((c) => c.id);
+    return expandCeremonyPrefixes(content, (prefix) => matchCeremonyId(prefix, ids).id ?? null);
+  } catch {
+    return { text: content, expanded: 0 };
+  }
+}
 
 export async function GET(request: Request) {
   const denied = await requireApiAccess(request);
@@ -75,8 +94,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'filename must end with .md' }, { status: 400 });
     }
 
+    const completed = await completeCeremonyIds(content);
     fs.mkdirSync(ARTICLES_DIR, { recursive: true });
-    fs.writeFileSync(path.join(ARTICLES_DIR, safeName), content, 'utf-8');
+    fs.writeFileSync(path.join(ARTICLES_DIR, safeName), completed.text, 'utf-8');
 
     return NextResponse.json({ ok: true, filename: safeName });
   } catch (err) {
@@ -96,8 +116,15 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'content required', message: 'empty save refused' }, { status: 400 });
     }
 
-    const result = saveArticle(slug, content);
-    return NextResponse.json({ ok: true, ...result, versions: listVersions(slug) });
+    const completed = await completeCeremonyIds(content);
+    const result = saveArticle(slug, completed.text);
+    return NextResponse.json({
+      ok: true,
+      ...result,
+      versions: listVersions(slug),
+      // The editor shows what was kept when ids were completed.
+      ...(completed.expanded > 0 ? { content: completed.text, expanded: completed.expanded } : {}),
+    });
   } catch (err) {
     return NextResponse.json({ error: 'save failed', message: String(err) }, { status: 500 });
   }

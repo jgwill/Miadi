@@ -40,7 +40,8 @@ export function ceremonyNoteMarkdown(ceremony: CeremonyLog, extra: CeremonyNoteE
     "",
     ...(ceremony.episode_path ? [`**Episode:** miadi-chronicle://${ceremony.episode_number ?? ceremony.episode_path}`] : []),
     `**Opened:** ${ceremony.timestamp}${extra.openedBy ? ` by ${extra.openedBy}` : ""}${ceremony.source ? ` through ${ceremony.source}` : ""}`,
-    ...(extra.circle ? [`**Circle:** ${extra.circle}${ceremony.circle_id ? ` (\`${ceremony.circle_id}\`)` : ""}`] : []),
+    // The circle as a reference any chronicle surface resolves for its reader (jgwill/Miadi#680).
+    ...(extra.circle ? [`**Circle:** ${extra.circle}${ceremony.circle_id ? ` (<miadi-circle:${ceremony.circle_id}>)` : ""}`] : []),
     ...(extra.about ? [`**About:** [${extra.about.label}](${extra.about.url})`] : []),
     ...(ceremony.participants.length ? [`**Participants:** ${ceremony.participants.join(", ")}`] : []),
     ...(ceremony.medicines_used.length ? [`**Medicines:** ${ceremony.medicines_used.join(", ")}`] : []),

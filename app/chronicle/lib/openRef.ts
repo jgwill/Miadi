@@ -8,13 +8,15 @@
  * client machine needs no catalog.
  *
  * An artifact reference opens its episode's room, the page its chip and card
- * link to. The bare diagram form is admitted by existence only, exactly as on
+ * link to, and so does an episode list (`<N>/ceremonies`, `<N>/circles`). A
+ * ceremony or circle reference opens its own page, which asks the reader to
+ * sign in or take their seat as the chip does (SPEC §9). The bare diagram form is admitted by existence only, exactly as on
  * the article page (SPEC §7) — a tail that is neither an episode nor an
  * existing diagram opens nothing.
  */
 
 import type { ChronicleEntryView } from "./types"
-import type { ParsedChronicleUri } from "./dsl"
+import type { ParsedChronicleUri, ParsedWheelRef } from "./dsl"
 import { resolveChronicleRef } from "./resolveRef"
 import { isInventoryRef, inventoryEpisodeSegments } from "./inventoryRef"
 import {
@@ -23,6 +25,17 @@ import {
   diagramEpisodeSegments,
   diagramName,
 } from "./diagramRef"
+import { wheelListKind, wheelListEpisodeSegments } from "./wheelListRef"
+import { wheelRoute } from "./wheelRefView"
+
+/**
+ * The page a ceremony or circle reference opens: the id as written, with no
+ * wheel lookup, so the door says nothing about which ids exist. The page
+ * itself decides what this reader sees.
+ */
+export function openRouteForWheelRef(parsed: ParsedWheelRef): string {
+  return wheelRoute(parsed.kind, parsed.id)
+}
 
 /** The app route a reference opens, or null when it names no episode. */
 export function openRouteFor(
@@ -39,6 +52,7 @@ export function openRouteFor(
   }
 
   if (isInventoryRef(parsed)) return routeAt(inventoryEpisodeSegments(parsed))
+  if (wheelListKind(parsed)) return routeAt(wheelListEpisodeSegments(parsed))
   // An explicit diagram whose episode does not resolve falls back to the whole
   // path, as the article page falls back to a chip over it.
   if (isExplicitDiagramRef(parsed)) {

@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useRef, useState } from "react"
+import { useMemo, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import type { ChronicleEntryView, EpisodeBooksView } from "../lib/types"
 import type { AudioTrackView, EpisodeRoom } from "../lib/episodeRoom"
@@ -30,6 +30,7 @@ export function EpisodeRoomView({
   attentionError,
   focusAttentionId,
   compositions,
+  documents = {},
 }: {
   entry: ChronicleEntryView
   room: EpisodeRoom
@@ -38,6 +39,8 @@ export function EpisodeRoomView({
   attentionError?: string
   focusAttentionId?: string
   compositions?: EpisodeCompositions | null
+  /** Documents the server rendered because they hold references, keyed `<panel>:<part>`. */
+  documents?: Record<string, ReactNode>
 }) {
   const dm = DIRECTIONS[entry.direction]
   const tm = THEMES[entry.theme] ?? THEMES.chronicle
@@ -216,13 +219,13 @@ export function EpisodeRoomView({
             {!active && <div style={{ color: PALETTE.muted2, fontStyle: "italic" }}>No script or narration files in this episode folder yet.</div>}
             {active?.scriptMd && (
               <Section label="Episode script">
-                <Markdown title={entry.title} idPrefix={`${active.id}-script-`}>{active.scriptMd}</Markdown>
+                {documents[`${active.id}:script`] ?? <Markdown title={entry.title} idPrefix={`${active.id}-script-`}>{active.scriptMd}</Markdown>}
               </Section>
             )}
             {active?.narrationText && (
               <Section label="Narration · spoken transcript">
                 {active.narrationIsMarkdown ? (
-                  <Markdown title={entry.title} idPrefix={`${active.id}-narration-`}>{active.narrationText}</Markdown>
+                  (documents[`${active.id}:narration`] ?? <Markdown title={entry.title} idPrefix={`${active.id}-narration-`}>{active.narrationText}</Markdown>)
                 ) : (
                   <PlainText>{active.narrationText}</PlainText>
                 )}
@@ -230,7 +233,7 @@ export function EpisodeRoomView({
             )}
             {active?.revisionMd && (
               <Section label="Revision notes">
-                <Markdown title={entry.title} idPrefix={`${active.id}-revision-`}>{active.revisionMd}</Markdown>
+                {documents[`${active.id}:revision`] ?? <Markdown title={entry.title} idPrefix={`${active.id}-revision-`}>{active.revisionMd}</Markdown>}
               </Section>
             )}
           </div>
