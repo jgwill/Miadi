@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ErrorNote, Loading, PageShell } from "@/components/community/page-shell";
 import { api, type Ceremony } from "@/lib/community/client";
 import { TurnCard, type TurnRecord } from "@/components/ceremony/turn-card";
+import { MemoryAsk } from "@/components/ceremony/memory-ask";
 
 type Entry = { id: string; participant: string; phase: string; entryType: string; content: string; timestamp: string; metadata?: { participant_name?: string } };
 type View = {
@@ -132,6 +133,8 @@ export default function CeremonyPage() {
           </form>
         )}
       </section>
+
+      {me && <MemoryAsk ceremonyId={ceremony.id} inCircle={!!circle} />}
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>

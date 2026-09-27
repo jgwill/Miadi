@@ -12,6 +12,7 @@
  */
 
 import { createMedicineWheelClient, MedicineWheelClientError, wheelUrlFromEnv, type MedicineWheelClient } from '@medicine-wheel/client';
+import { createHonchoClient, honchoFromEnv, type HonchoClient } from '@medicine-wheel/honcho';
 
 let client: MedicineWheelClient | null = null;
 let clientUrl: string | null = null;
@@ -25,6 +26,26 @@ export function wheel(): MedicineWheelClient {
     clientUrl = url;
   }
   return client;
+}
+
+let memoryClient: HonchoClient | null = null;
+let memoryKey: string | null = null;
+
+/**
+ * The wheel's memory: the Honcho workspace the chronicle wheel projects every
+ * ceremony, turn and diary entry into (`HONCHO_URL`, `HONCHO_WORKSPACE_ID`,
+ * default `medicine-wheel`). Null when no URL is configured. jgwill/Miadi#690
+ */
+export function memory(): HonchoClient | null {
+  const config = honchoFromEnv();
+  if (!config) return null;
+  const key = `${config.baseUrl}|${config.workspace}|${config.apiKey ?? ''}`;
+  if (!memoryClient || memoryKey !== key) {
+    // The dialectic reasons for seconds; a question over many circles can take tens.
+    memoryClient = createHonchoClient({ ...config, timeoutMs: 90_000 });
+    memoryKey = key;
+  }
+  return memoryClient;
 }
 
 export { MedicineWheelClientError };
