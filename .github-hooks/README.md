@@ -17,6 +17,7 @@ Local hook system for GitHub webhook events, analogous to `.git/hooks`.
 ├── pull_request              # Triggered on PR events
 ├── pull_request_review       # Triggered on PR review events
 ├── sub_issues                # Triggered on sub-issue events
+├── reaction                  # Triggered per new reaction (polled, GitHub sends no event; jgwill/Miadi#688)
 ├── release                   # Triggered on release events
 ├── newsessionuuid            # Triggered on new session events
 ├── ping                      # Triggered on ping events
@@ -81,6 +82,14 @@ Set when label events occur:
 - `WEBHOOK_LABEL_DESCRIPTION` - Label description
 - `WEBHOOK_LABEL_COLOR` - Label color (hex)
 - `WEBHOOK_LABEL_PREVIOUS_NAME` - Previous name if label was renamed
+
+### Reaction Variables
+Set for `reaction` (lib/github-reactions-store.ts runs it for each reaction it had not seen):
+- `WEBHOOK_ISSUE_NUMBER`, `WEBHOOK_COMMENT_ID` (empty on the issue body)
+- `WEBHOOK_REACTION_CONTENT` (`+1 -1 laugh hooray confused heart rocket eyes`), `WEBHOOK_REACTION_EMOJI`
+- `WEBHOOK_REACTION_USER`, `WEBHOOK_REACTION_SUBJECT` (`issue` or `comment`), `WEBHOOK_REACTION_ID`, `WEBHOOK_REACTION_URL`
+
+Read what is stored with `scripts/miadi-react` (`scan`, `show`, `events`, `watch`, `poll`).
 
 ### GIT_USER
 Specifies the user account for git operations (clone, pull, push, etc.).

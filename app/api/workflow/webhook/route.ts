@@ -6,6 +6,7 @@ import { Redis } from "@upstash/redis"
 import { GitHubWebhookETL } from "@/lib/github-webhook-etl"
 import { GitHubWebhookHooks } from "@/lib/github-webhook-hooks"
 import { STCBotDetector, claimCommitDelivery } from "@/lib/stc-bot-detector"
+import { scanThread, watchThread } from "@/lib/github-reactions-store"
 import { trace } from "@/lib/tracer"
 
 // Initialize Redis client using environment variables
@@ -448,6 +449,22 @@ export async function POST(request: Request) {
       });
     }
     // --- END: STC Bot Detection and Routing ---
+
+    // --- START: Reaction capture ---
+    // GitHub sends no event for a reaction (jgwill/Miadi#688). Every issue or
+    // comment event marks its thread as active, which puts it on the poll list,
+    // and reads its reactions now. New ones run .github-hooks/reaction.
+    const reactionIssue = body.issue?.number
+    const reactionRepo = body.repository?.full_name
+    if ((eventType === "issues" || eventType === "issue_comment") && reactionIssue && reactionRepo
+      && !(eventType === "issues" && body.action === "deleted")) {
+      const [owner, repo] = String(reactionRepo).split("/")
+      const thread = { owner, repo, issue: Number(reactionIssue) }
+      watchThread(thread)
+        .then(() => scanThread(thread))
+        .catch(error => trace("reactions.scan.error", { repository: reactionRepo, issue: reactionIssue, error: String(error) }))
+    }
+    // --- END: Reaction capture ---
 
     // Execute local hooks (non-blocking)
     GitHubWebhookHooks.executeHooks(
