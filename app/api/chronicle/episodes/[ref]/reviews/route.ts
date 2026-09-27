@@ -54,6 +54,7 @@ export async function POST(request: Request, context: RefRouteContext) {
       obligations: Array.isArray(body.obligations) ? body.obligations.map(String) : undefined,
       land: optionalBoolean(body.land, true),
       dryRun: optionalBoolean(body.dryRun, false),
+      ceremony,
       hold: ceremony
         ? ({ identity, review: held }) =>
             openReviewCeremony(person, {

@@ -17,7 +17,7 @@ import {
   type LineageEdgeRequest,
 } from "@miadi/inquiry-weave";
 import { requireApiAccess } from "@/lib/api-access";
-import { openReviewCeremony, reviewPerson } from "@/lib/review-ceremony";
+import { openReviewCeremony, PERSON_REQUIRED, reviewPerson } from "@/lib/review-ceremony";
 import {
   capabilities,
   doorContext,
@@ -49,7 +49,7 @@ const USAGE = {
       inquiry: { artefact: "<directory name on the server's inquiry shelf>", issue: "owner/repo#n (optional)" },
       register: "default true",
       land: "default true (commit + push, path-limited to the vessel files)",
-      dryRun: "default false",
+      dryRun: "default false. A dry run writes nothing and answers ok:false by construction (nothing is proven). With review, it reads the review (a bad or missing one refuses) and answers review:null (nothing attached) plus wouldAttachReview: the version it would pin, the relation, the node and edge ids, and whether the talking circle would open or be owed",
     },
     note: "a POST without `number` twice mints two episodes; when a retry is possible, GET ?allocate=1 first and POST with the number",
   },
@@ -143,6 +143,7 @@ export async function POST(request: Request) {
       inquiry,
       review,
       reviewRelation: optionalString(body.reviewRelation) ?? optionalString(body.relation),
+      ceremony: optionalBoolean(body.ceremony, true),
       hold:
         review && optionalBoolean(body.ceremony, true)
           ? ({ identity, review: held }) =>
@@ -159,6 +160,12 @@ export async function POST(request: Request) {
       land: optionalBoolean(body.land, true),
       dryRun: optionalBoolean(body.dryRun, false),
     });
+    // The library cannot know who the opener acts for; this route does. #682
+    if (result.wouldAttachReview?.ceremony.expect === "opener-runs") {
+      result.wouldAttachReview.ceremony = person && !person.person.id.startsWith("system:")
+        ? { expect: "opens", reason: `as ${person.person.name}, in a circle opened for this episode or a new review circle; seat rules are checked when it opens` }
+        : { expect: "owed", reason: PERSON_REQUIRED };
+    }
     return noStore(result, result.dryRun ? 200 : 201);
   } catch (error) {
     return errorResponse(error);

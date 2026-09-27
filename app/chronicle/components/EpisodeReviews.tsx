@@ -49,6 +49,7 @@ export function EpisodeReviews({ episode }: { episode: string }) {
   const [url, setUrl] = useState("")
   const [relation, setRelation] = useState("")
   const [intention, setIntention] = useState("")
+  const [withCircle, setWithCircle] = useState(true)
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<{ ok: boolean; text: string; ceremony?: string } | null>(null)
 
@@ -81,7 +82,7 @@ export function EpisodeReviews({ episode }: { episode: string }) {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ review: url.trim(), ...(relation.trim() ? { relation: relation.trim() } : {}), ...(intention.trim() ? { intention: intention.trim() } : {}) }),
+        body: JSON.stringify({ review: url.trim(), ...(relation.trim() ? { relation: relation.trim() } : {}), ...(withCircle && intention.trim() ? { intention: intention.trim() } : {}), ...(withCircle ? {} : { ceremony: false }) }),
       })
       const body = (await r.json().catch(() => ({}))) as { ceremony?: Hold; review?: { title: string }; message?: string; error?: string }
       if (!r.ok) {
@@ -92,7 +93,7 @@ export function EpisodeReviews({ episode }: { episode: string }) {
         if (hold && (hold.state === "opened" || hold.state === "already-open")) {
           setOutcome({ ok: true, text: `${title} is in the episode. ${hold.state === "opened" ? "A talking circle is open." : "Its talking circle was already open."}`, ceremony: hold.ceremony })
         } else {
-          setOutcome({ ok: true, text: `${title} is in the episode. The talking circle is owed: ${hold && "reason" in hold ? hold.reason : "no reason given"}` })
+          setOutcome({ ok: true, text: hold?.state === "skipped" ? `${title} is in the episode, with no talking circle.` : `${title} is in the episode. The talking circle is owed: ${hold && "reason" in hold ? hold.reason : "no reason given"}` })
         }
         setUrl("")
         setRelation("")
@@ -153,17 +154,23 @@ export function EpisodeReviews({ episode }: { episode: string }) {
             What this episode uses it for (optional, kebab-case)
             <input value={relation} onChange={(e) => setRelation(e.target.value)} placeholder="discusses" style={input} />
           </label>
-          <label style={{ fontSize: 11.5, color: PALETTE.muted }}>
-            What the talking circle holds (optional)
-            <input value={intention} onChange={(e) => setIntention(e.target.value)} placeholder="Discuss the review …" style={input} />
+          <label style={{ fontSize: 12, color: PALETTE.textDim, display: "flex", gap: 7, alignItems: "center" }}>
+            <input id="review-with-circle" type="checkbox" checked={withCircle} onChange={(e) => setWithCircle(e.target.checked)} />
+            Open a talking circle about it
           </label>
+          {withCircle && (
+            <label style={{ fontSize: 11.5, color: PALETTE.muted }}>
+              What the talking circle holds (optional)
+              <input value={intention} onChange={(e) => setIntention(e.target.value)} placeholder="Discuss the review …" style={input} />
+            </label>
+          )}
           <div style={{ display: "flex", gap: 8 }}>
             <button
               type="submit"
               disabled={busy}
               style={{ padding: "6px 12px", borderRadius: 7, fontSize: 12, fontWeight: 800, cursor: busy ? "wait" : "pointer", background: PALETTE.accent, color: PALETTE.bg, border: "none", fontFamily: "inherit" }}
             >
-              {busy ? "Adding…" : "Add and open a talking circle"}
+              {busy ? "Adding…" : withCircle ? "Add and open a talking circle" : "Add the review"}
             </button>
             <button type="button" onClick={() => setOpen(false)} style={{ padding: "6px 10px", borderRadius: 7, fontSize: 12, background: "transparent", color: PALETTE.muted, border: `1px solid ${PALETTE.border}`, fontFamily: "inherit", cursor: "pointer" }}>
               Cancel

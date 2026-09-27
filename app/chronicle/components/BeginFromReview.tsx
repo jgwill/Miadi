@@ -37,6 +37,7 @@ export function BeginFromReview() {
   const [open, setOpen] = useState(false)
   const [review, setReview] = useState("")
   const [title, setTitle] = useState("")
+  const [withCircle, setWithCircle] = useState(true)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ ok: boolean; text: string; room?: string; ceremony?: string } | null>(null)
 
@@ -58,7 +59,7 @@ export function BeginFromReview() {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ review: review.trim(), ...(title.trim() ? { title: title.trim() } : {}) }),
+        body: JSON.stringify({ review: review.trim(), ...(title.trim() ? { title: title.trim() } : {}), ...(withCircle ? {} : { ceremony: false }) }),
       })
       const body = (await r.json().catch(() => ({}))) as Minted
       if (!r.ok || !body.identity) {
@@ -69,7 +70,9 @@ export function BeginFromReview() {
       const circle =
         hold && (hold.state === "opened" || hold.state === "already-open")
           ? "A talking circle about the review is open."
-          : `The talking circle is owed: ${hold && "reason" in hold ? hold.reason : "no reason given"}`
+          : hold?.state === "skipped"
+            ? "No talking circle was opened, as asked."
+            : `The talking circle is owed: ${hold && "reason" in hold ? hold.reason : "no reason given"}`
       setResult({
         ok: true,
         text: `Episode ${body.identity.number ?? ""} is born from the review. ${circle}`,
@@ -99,6 +102,10 @@ export function BeginFromReview() {
         <form onSubmit={begin} style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
           <input aria-label="Review URL" required value={review} onChange={(e) => setReview(e.target.value)} placeholder="Review URL — https://miadi-review-service.vercel.app/review/…" style={field} />
           <input aria-label="Episode title (optional)" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title (default: the review's)" style={{ ...field, flex: "0 1 240px" }} />
+          <label style={{ fontSize: 12.5, color: PALETTE.textDim, display: "flex", gap: 6, alignItems: "center" }}>
+            <input id="begin-with-circle" type="checkbox" checked={withCircle} onChange={(e) => setWithCircle(e.target.checked)} />
+            Open a talking circle
+          </label>
           <button
             type="submit"
             disabled={busy}

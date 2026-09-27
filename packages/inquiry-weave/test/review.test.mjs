@@ -1,6 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { parse } from "yaml"
 import {
@@ -8,6 +9,8 @@ import {
   EpisodeServiceError,
   listEpisodeReviews,
   mintEpisode,
+  NO_OPENER_REASON,
+  DECLINED_REASON,
 } from "../dist/index.js"
 import { git, makeChronicleRepos, makeReviewService, makeWheel } from "./door-fixtures.mjs"
 
@@ -203,4 +206,76 @@ test("listing reads both declarations and says when a review moved past the vers
       [OTHER, "references", undefined, 7, false],
     ],
   )
+})
+
+test("a mint dry run reads the review and previews what it would attach, writing nothing (jgwill/Miadi#682)", async (t) => {
+  const { repos, wheel, service, ctx } = await setup(t)
+  let opened = false
+  const dry = await mintEpisode(ctx, {
+    title: "Explicit title",
+    goal: "g",
+    references: REFS,
+    number: 547,
+    review: `${service.url}/review/${OTHER}?v=3`,
+    reviewRelation: "informs",
+    dryRun: true,
+    hold: async () => {
+      opened = true
+      return { state: "opened", ceremony: "never" }
+    },
+  })
+  assert.equal(dry.dryRun, true)
+  assert.equal(dry.ok, false, "a dry run proves nothing")
+  assert.equal(dry.review, null, "nothing is attached on a dry run")
+  assert.deepEqual(dry.fromReview, [], "the caller named title, goal and references")
+  assert.deepEqual(dry.wouldAttachReview, {
+    id: OTHER,
+    url: `${service.url}/review/${OTHER}`,
+    title: "Loop to Graph",
+    version: 3,
+    latest_version: 7,
+    relation: "informs",
+    node_id: `review:${OTHER}`,
+    edge_id: `chronicle:${dry.identity.name}:review:${OTHER}`,
+    ceremony: { expect: "opener-runs", reason: "the caller's opener runs after the episode is registered and the review is on the wheel" },
+  })
+  assert.equal(opened, false, "the opener never runs on a dry run")
+  assert.equal(existsSync(dry.identity.dir), false)
+  assert.equal(git(repos.gitRoot, "status", "--porcelain", "--", "miadi-chronicle"), "")
+  assert.deepEqual(wheel.requests.filter((r) => r.method !== "GET"), [])
+  assert.ok(service.requests.every((r) => r.method === "GET"))
+
+  const noOpener = await mintEpisode(ctx, { title: "t", goal: "g", references: REFS, number: 548, review: OTHER, dryRun: true })
+  assert.deepEqual(noOpener.wouldAttachReview.ceremony, { expect: "owed", reason: NO_OPENER_REASON })
+  assert.equal(noOpener.wouldAttachReview.relation, "discusses")
+  assert.equal(noOpener.wouldAttachReview.version, 7, "no pin: the latest version")
+
+  const plain = await mintEpisode(ctx, { title: "t", goal: "g", references: REFS, number: 549, dryRun: true })
+  assert.equal("wouldAttachReview" in plain, false)
+
+  await assert.rejects(
+    () => mintEpisode(ctx, { title: "t", goal: "g", references: REFS, number: 550, review: "0b9c5e2a-1111-4222-8333-444455556666", dryRun: true }),
+    (error) => error instanceof EpisodeServiceError && error.code === "review_not_found",
+  )
+})
+
+test("ceremony:false is a choice: attach and mint report the ceremony skipped, never call the opener, and owe nothing (#682)", async (t) => {
+  const { ctx } = await setup(t)
+  await mintEpisode(ctx, { title: "first", goal: "g", references: REFS, number: 1 })
+  let called = false
+  const hold = async () => {
+    called = true
+    return { state: "opened", ceremony: "never" }
+  }
+  const attached = await attachEpisodeReview(ctx, "1", { review: ID, ceremony: false, hold })
+  assert.deepEqual(attached.ceremony, { state: "skipped", reason: DECLINED_REASON })
+  assert.equal(attached.ok, true)
+  const born = await mintEpisode(ctx, { title: "", goal: "", references: [], number: 2, review: OTHER, ceremony: false, hold })
+  assert.deepEqual(born.review.ceremony, { state: "skipped", reason: DECLINED_REASON })
+  const preview = await mintEpisode(ctx, { title: "t", goal: "g", references: REFS, number: 3, review: OTHER, ceremony: false, hold, dryRun: true })
+  assert.deepEqual(preview.wouldAttachReview.ceremony, { expect: "skipped", reason: DECLINED_REASON })
+  assert.equal(called, false)
+  // Without the choice, a missing opener is still owed: a circle was expected.
+  const owed = await attachEpisodeReview(ctx, "2", { review: ID })
+  assert.deepEqual(owed.ceremony, { state: "owed", reason: NO_OPENER_REASON })
 })
