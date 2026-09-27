@@ -161,6 +161,43 @@ test("the typed author is remembered, and a mark sends it; a signed page never s
   assert.equal("author" in t2.calls.find((c) => c[0] === "mark")[1], false);
 });
 
+test("signed in, entering another name sends it with entered, and the mark waits until both fields are filled", async () => {
+  const root = page();
+  const { mountAnnotator } = await import("../dist/dom.js");
+  const t = transport();
+  const ctl = mountAnnotator(root, { transport: t, signedAs: { id: "p1", name: "William" } });
+  await ctl.load();
+  await settle();
+  root.querySelector('[data-annotate-block="0"]').click();
+  const note = root.querySelector('[data-annotate-field="note"]');
+  note.value = "for the podcast";
+  note.dispatchEvent(new window.Event("input", { bubbles: true }));
+
+  root.querySelector('[data-annotate-action="enter-name"]').click();
+  assert.equal(root.querySelector(".annotate-author .annotate-hint").textContent, "entered by William");
+  assert.equal(root.querySelector('[data-annotate-action="mark"]').disabled, true, "an unfinished name blocks the mark");
+  for (const [field, value] of [["author-id", "ava"], ["author-name", "Ava"]]) {
+    const input = root.querySelector(`[data-annotate-field="${field}"]`);
+    input.value = value;
+    input.dispatchEvent(new window.Event("input", { bubbles: true }));
+  }
+  assert.equal(root.querySelector('[data-annotate-action="mark"]').disabled, false);
+  assert.equal(root.querySelector(".annotate-author .annotate-hint").textContent, "entered by William", "the signer stays named");
+  root.querySelector('[data-annotate-action="mark"]').click();
+  await settle();
+  await settle();
+  assert.deepEqual(t.calls.find((c) => c[0] === "mark")[1], {
+    block: 0,
+    text: "for the podcast",
+    author: { id: "ava", name: "Ava" },
+    entered: true,
+  });
+
+  root.querySelector('[data-annotate-action="sign-as"]').click();
+  assert.equal(root.querySelector(".annotate-signed span").textContent, "William");
+  assert.equal(root.querySelector('[data-annotate-field="author-id"]'), null);
+});
+
 test("use selected words turns the captured selection into a quote mark", async () => {
   const root = page();
   const { mountAnnotator } = await import("../dist/dom.js");

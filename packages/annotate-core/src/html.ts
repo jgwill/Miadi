@@ -19,6 +19,7 @@ import {
   themeVars,
   typedReady,
 } from "./model.js";
+import { attributionNote } from "./author.js";
 import { MARK_KINDS } from "./types.js";
 import type { AnnotatorLabels, AnnotatorState, AnnotatorTheme, MarkAuthor } from "./types.js";
 
@@ -121,11 +122,13 @@ export function renderAnnotatorHtml(input: AnnotatorHtmlInput): string {
     if (s.quote) target += button("clear-quote", "annotate-btn annotate-btn-small", L.clearQuote);
     let composer = el("div", { class: "annotate-row" }, target);
 
-    if (input.signedAs) {
+    if (input.signedAs && !s.entering) {
       composer += el(
         "div",
         { class: "annotate-signed" },
-        escapeHtml(`${L.signedAs} `) + el("span", {}, escapeHtml(input.signedAs.name)),
+        escapeHtml(`${L.signedAs} `) +
+          el("span", {}, escapeHtml(input.signedAs.name)) +
+          button("enter-name", "annotate-btn annotate-btn-small", L.enterName),
       );
     } else {
       let author = el("span", { class: "annotate-by" }, escapeHtml(L.by));
@@ -146,7 +149,12 @@ export function renderAnnotatorHtml(input: AnnotatorHtmlInput): string {
         "aria-label": L.authorNamePlaceholder,
         autocomplete: "off",
       })}>`;
-      if (!typedReady(s)) author += el("span", { class: "annotate-hint" }, escapeHtml(L.authorNeeded));
+      if (input.signedAs) {
+        author += el("span", { class: "annotate-hint" }, escapeHtml(L.enteredBy(input.signedAs.name)));
+        author += button("sign-as", "annotate-btn annotate-btn-small", L.signAs(input.signedAs.name));
+      } else if (!typedReady(s)) {
+        author += el("span", { class: "annotate-hint" }, escapeHtml(L.authorNeeded));
+      }
       composer += el("div", { class: "annotate-row annotate-author" }, author);
     }
 
@@ -189,6 +197,8 @@ export function renderAnnotatorHtml(input: AnnotatorHtmlInput): string {
         { class: `annotate-mark-author${m.author_name ? "" : " is-unsigned"}` },
         escapeHtml(m.author_name ?? L.unsigned),
       );
+      const note = attributionNote(m, L);
+      if (note) row += el("span", { class: "annotate-mark-by" }, escapeHtml(` (${note})`));
       row += escapeHtml(` · ${m.text}`);
       if (m.quote) row += el("span", { class: "annotate-mark-quote" }, escapeHtml(` — “${previewQuote(m.quote)}”`));
       marks += el("div", { class: "annotate-mark" }, row);

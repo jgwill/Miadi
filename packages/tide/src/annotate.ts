@@ -39,10 +39,11 @@ import { homedir } from "node:os"
 import { existsSync } from "node:fs"
 import { randomBytes } from "node:crypto"
 import { TideError } from "./errors"
-import { isMarkAuthor, MARK_KINDS, resolveQuote } from "@miadi/annotate-core"
+import { AUTHOR_BASES, isMarkAuthor, MARK_KINDS, resolveQuote } from "@miadi/annotate-core"
 import type {
   AnnotateBlock,
   AnnotateDocument,
+  AuthorBasis,
   DeliverOutcome,
   MarkAuthor,
   MarkKind,
@@ -118,6 +119,10 @@ export interface MarkInput {
   text: string
   kind?: MarkKind
   author: MarkAuthor
+  /** How the author was known, from `resolveAuthor`. Recorded on the mark as `author_basis`. */
+  basis?: AuthorBasis
+  /** Whose request carried the mark, from `resolveAuthor`. Recorded as `author_by` / `author_by_name`. */
+  by?: MarkAuthor | null
 }
 
 export interface ReviewExport {
@@ -131,6 +136,8 @@ export interface MarkResult extends ReviewExport {
   /** How many new records received the author. 1 on the normal path. */
   stamped: number
   author: MarkAuthor
+  basis?: AuthorBasis
+  by?: MarkAuthor | null
 }
 
 export interface DeliverResult extends DeliverOutcome {
@@ -521,7 +528,16 @@ interface StoreAnnotation {
   id?: unknown
   author?: unknown
   author_name?: unknown
+  author_basis?: unknown
+  author_by?: unknown
+  author_by_name?: unknown
   [k: string]: unknown
+}
+
+/** How an author was known and whose request carried the mark; plannotator-tui keeps unknown fields on rewrite. */
+export interface MarkAttribution {
+  basis?: AuthorBasis
+  by?: MarkAuthor | null
 }
 interface StoreRecord {
   path?: unknown
@@ -536,15 +552,22 @@ export function recordIds(rec: StoreRecord): Set<string> {
 /**
  * Write the author onto exactly the records in `ids` that have none. Returns how
  * many were stamped. A record that already carries an author is left alone —
- * the rule is no assignment after the fact, in either direction.
+ * the rule is no assignment after the fact, in either direction. With an
+ * attribution, the record also says how the author was known (`author_basis`)
+ * and whose request carried it (`author_by`, `author_by_name`).
  */
-export function stampAuthor(rec: StoreRecord, ids: Set<string>, author: MarkAuthor): number {
+export function stampAuthor(rec: StoreRecord, ids: Set<string>, author: MarkAuthor, attribution: MarkAttribution = {}): number {
   let n = 0
   for (const a of rec.annotations ?? []) {
     if (typeof a.id !== "string" || !ids.has(a.id)) continue
     if (a.author !== null && a.author !== undefined) continue
     a.author = author.id
     a.author_name = author.name
+    if (attribution.basis) {
+      a.author_basis = attribution.basis
+      a.author_by = attribution.by ? attribution.by.id : null
+      a.author_by_name = attribution.by ? attribution.by.name : null
+    }
     n++
   }
   return n
@@ -708,6 +731,9 @@ export async function listMarks(doc: string, storeRoot?: string): Promise<MarkRe
       id: text(a.id),
       author: typeof a.author === "string" && a.author ? a.author : null,
       author_name: typeof a.author_name === "string" && a.author_name ? a.author_name : null,
+      author_basis: (AUTHOR_BASES as readonly unknown[]).includes(a.author_basis) ? (a.author_basis as AuthorBasis) : null,
+      author_by: typeof a.author_by === "string" && a.author_by ? a.author_by : null,
+      author_by_name: typeof a.author_by_name === "string" && a.author_by_name ? a.author_by_name : null,
       text: text(a.body),
       quote: text((a.anchor as { originalText?: unknown } | undefined)?.originalText),
       created_at: typeof a.created_at === "string" ? a.created_at : null,
@@ -748,10 +774,11 @@ export async function mark(doc: string, input: MarkInput): Promise<MarkResult> {
   if (!store) throw new TideError("the mark was written but its record was not found in the plannotator store; author not stamped")
   const rec = JSON.parse(await readFile(store, "utf8")) as StoreRecord
   const fresh = new Set([...recordIds(rec)].filter(id => !idsBefore.has(id)))
-  const stamped = stampAuthor(rec, fresh, input.author)
+  const attribution: MarkAttribution = input.basis ? { basis: input.basis, by: input.by ?? null } : {}
+  const stamped = stampAuthor(rec, fresh, input.author, attribution)
   if (stamped > 0) await writeFile(store, JSON.stringify(rec, null, 2) + "\n", "utf8")
   const exported = await exportReview(doc)
-  return { ...exported, stamped, author: input.author }
+  return { ...exported, stamped, author: input.author, ...attribution }
 }
 
 /**

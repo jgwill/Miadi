@@ -82,10 +82,19 @@ the window.
 
 - `resolveQuote(text, selector)` returns the one range the selector names, or
   `{ ambiguous: n }`, or `{ missing: true }`. It never guesses.
-- `resolveAuthor({ signed, asserted, typed })` applies one precedence: a signed
-  token, then an identity the host vouches for, then a valid typed author. A
-  signed request whose body names someone else comes back with `refused`.
-  Evidence (tokens, headers) stays with the host.
+- `resolveAuthor({ signed, asserted, typed, entered })` applies one precedence:
+  a signed token, then an identity the host vouches for, then a valid typed
+  author. A signed request whose body names someone else comes back with
+  `refused`, unless it says `entered: true`: then the typed name is kept and the
+  signer is recorded as the one who carried it. Evidence (tokens, headers) stays
+  with the host.
+- The decision carries `basis` (`signed`, `asserted` or `typed`: how the author
+  was known) and `by` (whose request carried the mark, or `null`), kept apart
+  the way a commit keeps its author apart from its committer. A host stores them
+  on the mark as `author_basis`, `author_by` and `author_by_name`; the
+  annotator shows a typed name as "Ava (entered by William)" or "X (not
+  verified)". Signed in, a person reaches the typed fields with "enter another
+  name", and the mark waits until both fields are filled.
 
 ## Theme and labels
 

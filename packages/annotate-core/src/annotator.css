@@ -229,6 +229,7 @@ select.annotate-btn {
 }
 
 .annotate-mark-author.is-unsigned,
+.annotate-mark-by,
 .annotate-mark-quote {
   color: var(--annotate-muted);
 }

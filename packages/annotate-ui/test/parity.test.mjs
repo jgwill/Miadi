@@ -70,6 +70,20 @@ const cases = {
     state: initialState({ doc, marks, review, notice: "new reply from the agent — mark it below" }),
     signedAs: { id: "p", name: "William" },
   },
+  "signed in, entering another name": {
+    state: initialState({ doc, selected: 0, note: "n", entering: true, typed: { id: "ava", name: "Ava" } }),
+    signedAs: { id: "p", name: "William" },
+  },
+  "marks with signed, entered and unverified authors": {
+    state: initialState({
+      doc,
+      marks: [
+        { id: "a", author: "mia", author_name: "Mia", author_basis: "signed", author_by: "mia", author_by_name: "Mia", text: "keep", quote: "", created_at: null },
+        { id: "b", author: "ava", author_name: "Ava", author_basis: "typed", author_by: "p", author_by_name: "William", text: "for the podcast", quote: "It has", created_at: null },
+        { id: "c", author: "x", author_name: "X", author_basis: "typed", author_by: null, author_by_name: null, text: "typed <here>", quote: "", created_at: null },
+      ],
+    }),
+  },
   "deliverable: delivered": {
     state: initialState({ doc, review, delivered: { delivered: true, submitted: true, count: 1, held: null } }),
     transport: deliverer,

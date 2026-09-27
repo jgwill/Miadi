@@ -23,6 +23,7 @@ import type { CSSProperties, KeyboardEvent, ReactNode, Ref } from "react";
 import {
   EMPTY_AUTHOR,
   MARK_KINDS,
+  attributionNote,
   canMark,
   initialState,
   kindNeedsQuote,
@@ -287,10 +288,18 @@ export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, re
                 </button>
               ) : null}
             </div>
-            {signedAs ? (
+            {signedAs && !s.entering ? (
               <div className="annotate-signed">
                 {`${L.signedAs} `}
                 <span>{signedAs.name}</span>
+                <button
+                  type="button"
+                  className="annotate-btn annotate-btn-small"
+                  data-annotate-action="enter-name"
+                  onClick={() => dispatch({ type: "entering", on: true })}
+                >
+                  {L.enterName}
+                </button>
               </div>
             ) : (
               <div className="annotate-row annotate-author">
@@ -314,7 +323,21 @@ export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, re
                   autoComplete="off"
                   onChange={(event) => setTyped({ ...latest.current.typed, name: event.target.value })}
                 />
-                {!typedReady(s) ? <span className="annotate-hint">{L.authorNeeded}</span> : null}
+                {signedAs ? (
+                  <>
+                    <span className="annotate-hint">{L.enteredBy(signedAs.name)}</span>
+                    <button
+                      type="button"
+                      className="annotate-btn annotate-btn-small"
+                      data-annotate-action="sign-as"
+                      onClick={() => dispatch({ type: "entering", on: false })}
+                    >
+                      {L.signAs(signedAs.name)}
+                    </button>
+                  </>
+                ) : !typedReady(s) ? (
+                  <span className="annotate-hint">{L.authorNeeded}</span>
+                ) : null}
               </div>
             )}
             <textarea
@@ -378,15 +401,19 @@ export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, re
                 {L.refreshMarks}
               </button>
             </div>
-            {s.marks.map((m) => (
-              <div key={m.id} className="annotate-mark">
-                <span className={`annotate-mark-author${m.author_name ? "" : " is-unsigned"}`}>
-                  {m.author_name ?? L.unsigned}
-                </span>
-                {` · ${m.text}`}
-                {m.quote ? <span className="annotate-mark-quote">{` — “${previewQuote(m.quote)}”`}</span> : null}
-              </div>
-            ))}
+            {s.marks.map((m) => {
+              const note = attributionNote(m, L);
+              return (
+                <div key={m.id} className="annotate-mark">
+                  <span className={`annotate-mark-author${m.author_name ? "" : " is-unsigned"}`}>
+                    {m.author_name ?? L.unsigned}
+                  </span>
+                  {note ? <span className="annotate-mark-by">{` (${note})`}</span> : null}
+                  {` · ${m.text}`}
+                  {m.quote ? <span className="annotate-mark-quote">{` — “${previewQuote(m.quote)}”`}</span> : null}
+                </div>
+              );
+            })}
           </div>
 
           {s.review && s.review.count > 0 ? (

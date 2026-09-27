@@ -13,6 +13,15 @@ export interface MarkAuthor {
   name: string;
 }
 
+/**
+ * How the author named on a mark was known. `signed`: a verified token belongs
+ * to the author. `asserted`: the host vouched for the author, such as a trusted
+ * network identity. `typed`: the name was entered by hand, and the mark's `by`
+ * says whose request carried it when anyone could be named.
+ */
+export type AuthorBasis = "signed" | "asserted" | "typed";
+export const AUTHOR_BASES: readonly AuthorBasis[] = ["signed", "asserted", "typed"];
+
 /** One block of the document as the host split it. `row` is its 0-based first line. */
 export interface AnnotateBlock {
   index: number;
@@ -50,6 +59,12 @@ export interface MarkRequest {
   kind?: MarkKind;
   /** Left out when the person is signed in: the host takes the author from the token. */
   author?: MarkAuthor;
+  /**
+   * Signed in, the person entered `author` on purpose to name someone else.
+   * The host records the name as typed, carried by the signer, instead of
+   * refusing it.
+   */
+  entered?: boolean;
 }
 
 /** One mark as the host's store holds it. Marks made before attribution answer null. */
@@ -57,6 +72,11 @@ export interface StoredMark {
   id: string;
   author: string | null;
   author_name: string | null;
+  /** How `author` was known. Absent or null on marks made before the basis was recorded. */
+  author_basis?: AuthorBasis | null;
+  /** Whose request carried the mark: the signer, else the identity the host vouched for. Null when nobody could be named. */
+  author_by?: string | null;
+  author_by_name?: string | null;
   text: string;
   quote: string;
   created_at: string | null;
@@ -104,8 +124,10 @@ export interface AnnotatorState {
   quote: QuoteSelector | null;
   note: string;
   kind: MarkKind;
-  /** The author typed into the form, used only when nobody is signed in. */
+  /** The author typed into the form: used when nobody is signed in, or when a signed-in person enters another name. */
   typed: MarkAuthor;
+  /** Signed in, the person chose to enter another author's name for their marks. */
+  entering: boolean;
   marks: StoredMark[];
   /** The review as the last mark made here left it. */
   review: MarkOutcome | null;
@@ -132,6 +154,7 @@ export type AnnotatorAction =
   | { type: "note"; text: string }
   | { type: "kind"; kind: MarkKind }
   | { type: "typed"; author: MarkAuthor }
+  | { type: "entering"; on: boolean }
   | { type: "mark:start" }
   | { type: "mark:done"; outcome: MarkOutcome }
   | { type: "mark:error"; message: string }
@@ -182,6 +205,14 @@ export interface AnnotatorLabels {
   clearQuote: string;
   selectionMissing: string;
   signedAs: string;
+  /** Signed in: the button that opens the author fields to enter another name. */
+  enterName: string;
+  /** Entering another name: the button that returns to the signer's own name. */
+  signAs: (name: string) => string;
+  /** Beside a typed author: whose request carried it. */
+  enteredBy: (name: string) => string;
+  /** Beside a typed author nobody vouched for. */
+  unverified: string;
   by: string;
   authorIdPlaceholder: string;
   authorNamePlaceholder: string;

@@ -57,6 +57,21 @@ test("stampAuthor: only the named ids, only when unattributed", () => {
   assert.deepEqual([...recordIds(rec)].sort(), ["a", "b", "c"])
 })
 
+test("stampAuthor: an attribution records how the author was known and whose request carried it", () => {
+  type Rec = { id: string; author: string | null; author_basis?: string; author_by?: string | null; author_by_name?: string | null }
+  const rec: { annotations: Rec[] } = { annotations: [{ id: "a", author: null }, { id: "b", author: null }, { id: "c", author: null }] }
+  const william = { id: "p1", name: "William" }
+  stampAuthor(rec, new Set(["a"]), { id: "ava", name: "Ava" }, { basis: "typed", by: william })
+  stampAuthor(rec, new Set(["b"]), { id: "x", name: "X" }, { basis: "typed", by: null })
+  stampAuthor(rec, new Set(["c"]), { id: "mia", name: "Mia" })
+  assert.deepEqual(
+    [rec.annotations[0].author_basis, rec.annotations[0].author_by, rec.annotations[0].author_by_name],
+    ["typed", "p1", "William"],
+  )
+  assert.deepEqual([rec.annotations[1].author_basis, rec.annotations[1].author_by], ["typed", null])
+  assert.equal("author_basis" in rec.annotations[2], false, "no attribution given, none written")
+})
+
 test("isMarkAuthor: a stable id and a readable name; nothing else passes", () => {
   assert.equal(isMarkAuthor({ id: "mia@ilex", name: "Mia" }), true)
   assert.equal(isMarkAuthor({ id: "william", name: "William G." }), true)

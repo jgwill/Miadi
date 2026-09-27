@@ -53,6 +53,10 @@ export const DEFAULT_LABELS: AnnotatorLabels = {
   clearQuote: "clear quote",
   selectionMissing: "select words inside the document above first, then tap “use selected words”",
   signedAs: "marks are signed as",
+  enterName: "enter another name",
+  signAs: (name) => `sign as ${name}`,
+  enteredBy: (name) => `entered by ${name}`,
+  unverified: "not verified",
   by: "by",
   authorIdPlaceholder: "id",
   authorNamePlaceholder: "name",
@@ -97,6 +101,7 @@ export function initialState(overrides: Partial<AnnotatorState> = {}): Annotator
     note: "",
     kind: "comment",
     typed: EMPTY_AUTHOR,
+    entering: false,
     marks: [],
     review: null,
     marking: false,
@@ -151,6 +156,8 @@ export function reduce(s: AnnotatorState, a: AnnotatorAction): AnnotatorState {
       return { ...s, kind: a.kind };
     case "typed":
       return { ...s, typed: a.author };
+    case "entering":
+      return { ...s, entering: a.on };
     case "mark:start":
       return { ...s, marking: true, delivered: null, errors: { ...s.errors, mark: null } };
     case "mark:done":
@@ -187,7 +194,10 @@ export function canMark(s: AnnotatorState): boolean {
     s.note.trim().length > 0 &&
     (s.selected !== null || s.quote !== null) &&
     !s.marking &&
-    !kindNeedsQuote(s)
+    !kindNeedsQuote(s) &&
+    // A person who chose to enter another name must finish it; otherwise the
+    // mark would silently go out under their own signature.
+    (!s.entering || typedReady(s))
   );
 }
 
@@ -205,21 +215,25 @@ export function hasUndelivered(s: AnnotatorState): boolean {
  * The request a mark sends. The author is left out when the person is signed
  * in — the host takes it from the token and refuses a different one — and when
  * the typed fields are incomplete, so a host that can vouch for the person
- * (a trusted network identity) still can.
+ * (a trusted network identity) still can. A signed-in person who chose to
+ * enter another name sends it with `entered: true`: the host keeps the name as
+ * typed and records the signer as the one who carried it.
  */
 export function markRequest(
   s: AnnotatorState,
   identity: { signedAs: MarkAuthor | null; typed?: MarkAuthor },
 ): MarkRequest {
   const typed = identity.typed ?? s.typed;
+  const entering = identity.signedAs !== null && s.entering;
   const author =
-    !identity.signedAs && typed.id.trim() && typed.name.trim()
+    (!identity.signedAs || entering) && typed.id.trim() && typed.name.trim()
       ? { id: typed.id.trim(), name: typed.name.trim() }
       : undefined;
   const request: MarkRequest = s.quote
     ? { quote: s.quote, text: s.note, kind: s.kind }
     : { block: s.selected ?? 0, text: s.note };
   if (author) request.author = author;
+  if (author && entering) request.entered = true;
   return request;
 }
 

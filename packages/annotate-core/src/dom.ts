@@ -366,6 +366,14 @@ export function mountAnnotator(root: HTMLElement, initial: AnnotatorMountOptions
           dispatch({ type: "quote:clear" });
           render();
           return;
+        case "enter-name":
+          dispatch({ type: "entering", on: true });
+          render();
+          return;
+        case "sign-as":
+          dispatch({ type: "entering", on: false });
+          render();
+          return;
         case "mark":
           void mark();
           return;
@@ -411,6 +419,10 @@ export function mountAnnotator(root: HTMLElement, initial: AnnotatorMountOptions
       const author = name === "author-id" ? { ...state.typed, id: field.value } : { ...state.typed, name: field.value };
       dispatch({ type: "typed", author });
       memory?.save(author);
+      // Entering another name while signed in: the mark waits for both fields,
+      // and the row's hint names the signer, so there is no "needed" hint to manage.
+      patchMarkButton();
+      if (options.signedAs) return;
       // Show or drop the "needed" hint without replacing the field being typed in.
       const row = field.closest(".annotate-author");
       const hint = row?.querySelector(".annotate-hint");

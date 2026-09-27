@@ -22,16 +22,24 @@ import { isQuoteSelector, resolveAuthor, type QuoteSelector } from "@miadi/annot
  *                                                                      request carries a
  *                                                                      person's token or a
  *                                                                      tailnet identity
+ *   entered true — `author` names someone else on purpose              optional
  *
  * Every mark made here is attributed (Mia's rule, Episode 339): a stable
  * principal id and a readable name land on the record as `author` /
  * `author_name`. A person's token wins over everything: the mark carries that
- * person's id and name, and a body author naming anyone else is refused (409).
- * Otherwise a tailnet identity (the person tailscaled named) wins over the
- * body, so a body cannot claim to be someone else once the request is already
- * a named person. Marks made in the terminal TUI stay unattributed; nothing
- * here assigns them after the fact. The precedence is `resolveAuthor` from
- * @miadi/annotate-core, the same rule every host of the annotator applies.
+ * person's id and name, and a body author naming anyone else is refused (409)
+ * unless the body says `entered: true`. Otherwise a tailnet identity (the
+ * person tailscaled named) wins over the body, so a body cannot claim to be
+ * someone else once the request is already a named person — again unless it
+ * says the name was entered. Marks made in the terminal TUI stay unattributed;
+ * nothing here assigns them after the fact. The precedence is `resolveAuthor`
+ * from @miadi/annotate-core, the same rule every host of the annotator applies.
+ *
+ * The record also says how its author was known — `author_basis` is `signed`,
+ * `asserted` or `typed` — and whose request carried it (`author_by`,
+ * `author_by_name`): the token's person, else the tailnet identity, else
+ * nobody. A name entered under a token therefore stays accountable to that
+ * token (Episode 352).
  *
  * Gate: `annotateAccess` (lib/tide-annotate-access.ts). A person's token needs
  * `tide_annotate`; anything else passes the writer tier as /api/tide/peek does,
@@ -73,7 +81,7 @@ export async function POST(req: NextRequest) {
   const access = await annotateAccess(req)
   if (access.response) return access.response
 
-  let body: { doc?: unknown; text?: unknown; block?: unknown; quote?: unknown; kind?: unknown; author?: unknown }
+  let body: { doc?: unknown; text?: unknown; block?: unknown; quote?: unknown; kind?: unknown; author?: unknown; entered?: unknown }
   try {
     body = await req.json()
   } catch {
@@ -81,7 +89,12 @@ export async function POST(req: NextRequest) {
   }
   const { doc, text, block, quote, kind } = body
   const signed: MarkAuthor | null = access.person ? { id: access.person.person.id, name: access.person.person.name } : null
-  const decision = resolveAuthor({ signed, asserted: principalFromRequest(req), typed: body.author })
+  const decision = resolveAuthor({
+    signed,
+    asserted: principalFromRequest(req),
+    typed: body.author,
+    entered: body.entered === true,
+  })
   if (decision.refused) return NextResponse.json({ error: decision.refused }, { status: 409 })
   const author = decision.author
 
@@ -122,6 +135,8 @@ export async function POST(req: NextRequest) {
       quote: cleanedQuote,
       kind: kind as MarkKind | undefined,
       author,
+      basis: decision.basis,
+      by: decision.by,
     })
     return NextResponse.json(data)
   } catch (err) {

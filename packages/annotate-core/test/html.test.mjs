@@ -43,6 +43,19 @@ test("signed in, the author fields give way to the name; otherwise they ask for 
   assert.equal(typed.querySelector(".annotate-author .annotate-hint").textContent, "needed to sign your marks");
 });
 
+test("signed in, another name can be entered: the fields return with the signer named and a way back", () => {
+  const william = { id: "p", name: "William" };
+  const offered = parse(renderAnnotatorHtml({ state: initialState({ doc }), signedAs: william }));
+  assert.equal(offered.querySelector('.annotate-signed [data-annotate-action="enter-name"]').textContent, "enter another name");
+  const entering = parse(
+    renderAnnotatorHtml({ state: initialState({ doc, entering: true, typed: { id: "ava", name: "Ava" } }), signedAs: william }),
+  );
+  assert.equal(entering.querySelector(".annotate-signed"), null);
+  assert.equal(entering.querySelector('[data-annotate-field="author-name"]').value, "Ava");
+  assert.equal(entering.querySelector(".annotate-author .annotate-hint").textContent, "entered by William");
+  assert.equal(entering.querySelector('[data-annotate-action="sign-as"]').textContent, "sign as William");
+});
+
 test("the mark button follows canMark, and the kind hint shows when a kind needs words", () => {
   const blocked = parse(renderAnnotatorHtml({ state: initialState({ doc, selected: 0, note: "n", kind: "delete" }) }));
   assert.equal(blocked.querySelector('[data-annotate-action="mark"]').disabled, true);
@@ -62,6 +75,19 @@ test("marks show whose they are, unsigned ones included, with long quotes cut", 
   assert.equal(rows[0].textContent, `Mia · tighten — “${"q".repeat(80)}…”`);
   assert.equal(rows[1].textContent, "unsigned · old");
   assert.ok(rows[1].querySelector(".is-unsigned"));
+});
+
+test("a typed author says who entered it, or that nobody vouched; a signed one says nothing more", () => {
+  const marks = [
+    { id: "1", author: "ava", author_name: "Ava", author_basis: "typed", author_by: "p", author_by_name: "William", text: "a", quote: "", created_at: null },
+    { id: "2", author: "x", author_name: "X", author_basis: "typed", author_by: null, author_by_name: null, text: "b", quote: "", created_at: null },
+    { id: "3", author: "mia", author_name: "Mia", author_basis: "signed", author_by: "mia", author_by_name: "Mia", text: "c", quote: "", created_at: null },
+  ];
+  const rows = parse(renderAnnotatorHtml({ state: initialState({ doc, marks }) })).querySelectorAll(".annotate-mark");
+  assert.equal(rows[0].textContent, "Ava (entered by William) · a");
+  assert.equal(rows[0].querySelector(".annotate-mark-by").textContent, " (entered by William)");
+  assert.equal(rows[1].textContent, "X (not verified) · b");
+  assert.equal(rows[2].textContent, "Mia · c");
 });
 
 test("the deliver bar renders only when the host can deliver, with held and redeliver", () => {
