@@ -16,4 +16,10 @@ Direct implied package:
 
 ### miadi-chronicle://345
 
+## Skills that are being used by kherixdisabelle
 
+* They could guide to post such as `https://www.facebook.com/Guillaumecoder/posts/1079275201514395` that could help give an idea where this will go...
+
+### `/home/mia/.agents/skills/miadi/social-media/miadi-facebook-page-publishing`
+
+### `/home/mia/.agents/skills/miadi/social-media/miadi-facebook-page-stewardship`
