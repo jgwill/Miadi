@@ -25,6 +25,7 @@ import {
   toggleChartActionStep,
   telescopeChartActionStep,
 } from '@/lib/stc/chart-manager';
+import { recordIssueEvent } from '@/lib/stc/issue-charts';
 
 /**
  * GET /api/stc/charts - List charts or get specific chart
@@ -97,6 +98,24 @@ export async function POST(request: NextRequest) {
     }
 
     switch (action) {
+      // One chart per GitHub issue, written through coaia-narrative/writer
+      // (lib/stc/issue-charts.ts). Replaces the one-line-per-event observation
+      // the issue bot used to append to the workspace chart. #679
+      case 'issue-event': {
+        if (!body.payload || typeof body.payload !== 'object') {
+          return NextResponse.json({ error: 'Missing required field: payload (the webhook body)' }, { status: 400 });
+        }
+        const result = await recordIssueEvent(repository, body.payload, {
+          action: typeof body.eventAction === 'string' && body.eventAction ? body.eventAction : undefined,
+          subject: typeof body.subject === 'string' && body.subject ? body.subject : null,
+          actor: typeof body.actor === 'string' && body.actor ? body.actor : null,
+        });
+        if (!result.success) {
+          return NextResponse.json({ success: false, error: result.error }, { status: result.status });
+        }
+        return NextResponse.json(result);
+      }
+
       case 'initialize': {
         const opts = body.options || {};
         const result = initializeWorkspaceChart(repository, {

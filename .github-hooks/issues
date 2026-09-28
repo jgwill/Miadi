@@ -4,6 +4,11 @@
 
 PAYLOAD=$(cat)
 
+# Every write to the Miadi API needs the writer token, even from this machine, since
+# jgwill/Miadi#657 (2026-09-20). This hook inherits it from the server's environment.
+# Without it each chart call below answered 401 and, being silent, lost every write.
+MIADI_AUTH_HEADER="Authorization: Bearer ${MIADI_API_TOKEN_WRITER:-}"
+
 # Extract issue information
 ISSUE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.number // 0')
 ISSUE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.title // "No title"')
@@ -86,6 +91,28 @@ STC_HANDLER="$SCRIPT_DIR/stc"
 # Check if workspace is configured for this repo
 WORKSPACE_CHECK=$(curl -s "http://localhost:3335/api/stc/workspaces?repository=${WEBHOOK_REPOSITORY}" 2>/dev/null)
 WORKSPACE_EXISTS=$(echo "$WORKSPACE_CHECK" | jq -r '.exists // false')
+
+# THE RECORD — every issue action lands on that issue's own chart, whether or not
+# it wakes a seat below. Recording and steering are separate decisions: a closed
+# issue resolves its chart without anyone being asked to look at it, and a new
+# issue gets its chart even when the steering allowlist says no seat is needed.
+# One chart per issue, written through coaia-narrative's own writer into
+# <workspace>/.coaia/<owner>-<repo>.issues.coaia-narrative.jsonl
+# (lib/stc/issue-charts.ts). jgwill/Miadi#679
+if [ "$WORKSPACE_EXISTS" = "true" ]; then
+  ISSUE_EVENT_BODY=$(jq -n \
+    --arg repo "$WEBHOOK_REPOSITORY" \
+    --arg act "$WEBHOOK_ACTION" \
+    --arg subj "${WEBHOOK_LABEL_NAME:-}" \
+    --argjson payload "$PAYLOAD" \
+    '{action: "issue-event", repository: $repo, eventAction: $act, subject: (if $subj == "" then null else $subj end), payload: $payload}' 2>/dev/null)
+  if [ -n "$ISSUE_EVENT_BODY" ]; then
+    ISSUE_EVENT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/stc/charts -H "$MIADI_AUTH_HEADER" \
+      -H "Content-Type: application/json" --data-binary "$ISSUE_EVENT_BODY" 2>/dev/null)
+    echo "📈 Issue chart: $(echo "$ISSUE_EVENT_RESPONSE" | jq -c '{chartId, created, changes, error}' 2>/dev/null || echo "$ISSUE_EVENT_RESPONSE" | head -c 200)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issues.chart_recorded\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"action\":\"$WEBHOOK_ACTION\",\"result\":$(echo "$ISSUE_EVENT_RESPONSE" | jq -c '{chartId, created, changes, error}' 2>/dev/null || echo null)}}" >> "$LOG_FILE"
+  fi
+fi
 
 # A session record is not a request. Repos like miadisabelle/chronicle-sessions
 # file one issue per agent session; twenty-plus exist, and three arrived within

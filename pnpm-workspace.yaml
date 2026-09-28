@@ -28,6 +28,7 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - mia-co
   - '@medicine-wheel/*'
+  - coaia-narrative
   - '@miadi/*'
 
 # Dependabot remediation (2026-09-20): lift vulnerable transitive versions to

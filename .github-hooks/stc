@@ -7,6 +7,11 @@
 BOT_NAME=${1:-"unknown"}
 PAYLOAD=$(cat)
 
+# Every write to the Miadi API needs the writer token, even from this machine, since
+# jgwill/Miadi#657 (2026-09-20). This hook inherits it from the server's environment.
+# Without it each chart call below answered 401 and, being silent, lost every write.
+MIADI_AUTH_HEADER="Authorization: Bearer ${MIADI_API_TOKEN_WRITER:-}"
+
 WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
 LOG_FILE="/a/src/logs.miadi.log"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -369,7 +374,7 @@ if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
   WORKSPACE_AUTO_SYNC=$(echo "$WORKSPACE_INFO" | jq -r ".workspace.bots.${BOT_NAME}.autoSync // false")
   
   # Initialize chart if it doesn't exist
-  CHART_INIT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/stc/charts \
+  CHART_INIT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/stc/charts -H "$MIADI_AUTH_HEADER" \
     -H "Content-Type: application/json" \
     -d "{\"action\": \"initialize\", \"repository\": \"$REPO_FULL_NAME\"$CHART_NAME_JSON}" 2>/dev/null)
   
@@ -388,9 +393,32 @@ if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
       echo "   ℹ️  Skipping opened observation (issue has milestone — milestoned event will write it)" | tee -a "$WEBHOOK_OUTPUT_FILE"
     fi
 
+    # The issue bot no longer appends a line to the workspace chart. An issue event is
+    # recorded on that issue's own chart by .github-hooks/issues, through
+    # coaia-narrative's writer; a comment that reaches this bot is recorded the same
+    # way here, by its author and never by its text. The other bots are unchanged.
+    # jgwill/Miadi#679
+    if [ "$BOT_NAME" = "stcissue" ]; then
+      SKIP_OBSERVATION=true
+      case "$EVENT_TYPE" in
+        issue_comment.*)
+          ISSUE_EVENT_BODY=$(jq -n --arg repo "$REPO_FULL_NAME" --argjson payload "$PAYLOAD" \
+            '{action: "issue-event", repository: $repo, eventAction: "created", payload: $payload}' 2>/dev/null)
+          if [ -n "$ISSUE_EVENT_BODY" ]; then
+            ISSUE_EVENT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/stc/charts -H "$MIADI_AUTH_HEADER" \
+              -H "Content-Type: application/json" --data-binary "$ISSUE_EVENT_BODY" 2>/dev/null)
+            echo "   ✓ Comment recorded on the issue's chart: $(echo "$ISSUE_EVENT_RESPONSE" | jq -c '{chartId, changes, error}' 2>/dev/null)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+          fi
+          ;;
+        *)
+          echo "   ⓘ Issue event recorded on its own chart by the issues hook" | tee -a "$WEBHOOK_OUTPUT_FILE"
+          ;;
+      esac
+    fi
+
     if [ "$SKIP_OBSERVATION" = "false" ]; then
       OBSERVATION="@${BOT_NAME} triggered: ${STC_SUBJECT_LABEL} - ${ISSUE_TITLE} (${EVENT_TYPE})"
-      curl -s -X POST http://localhost:3335/api/stc/charts \
+      curl -s -X POST http://localhost:3335/api/stc/charts -H "$MIADI_AUTH_HEADER" \
         -H "Content-Type: application/json" \
         -d "{\"action\": \"add-observation\", \"repository\": \"$REPO_FULL_NAME\", \"observation\": \"$(echo "$OBSERVATION" | sed 's/"/\\"/g')\"$CHART_NAME_JSON}" >/dev/null 2>&1
       
@@ -412,7 +440,7 @@ if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
       # lib/stc-bot-detector.ts excludes on, and without it the platform steers
       # itself in a loop. Do not remove it.
       COMMIT_MSG="[coaia] @${BOT_NAME} ${STC_SUBJECT_LABEL} - ${EVENT_TYPE}"
-      COMMIT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/stc/charts \
+      COMMIT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/stc/charts -H "$MIADI_AUTH_HEADER" \
         -H "Content-Type: application/json" \
         -d "{\"action\": \"commit\", \"repository\": \"$REPO_FULL_NAME\", \"message\": \"$(echo "$COMMIT_MSG" | sed 's/"/\\"/g')\"$CHART_NAME_JSON}" 2>/dev/null)
       

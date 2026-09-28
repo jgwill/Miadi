@@ -1,0 +1,83 @@
+/**
+ * One chart per GitHub issue, written through coaia-narrative's own writer.
+ *
+ * Until 2026-09-28 every issue event became one line appended to the current
+ * reality of a single chart per repository (addChartObservation, by hand), so a
+ * repository's chart read as a webhook log: 653 lines in jgwill-Miadi.jsonl, and
+ * not a chart anything could project. Now each issue is its own chart, found again
+ * by the issue it records, with its task list as action steps; closing resolves it.
+ * The mapping belongs to the package (coaia-narrative/writer), so every service
+ * that records issues records them the same way.
+ *
+ * The charts go to a file of their own beside the workspace's legacy chart:
+ *   <workspace>/.coaia/<owner>-<repo>.issues.coaia-narrative.jsonl
+ * so a repository's issue charts can be read, checked and projected without the
+ * log-shaped chart the other bots still write to. Only this module writes it.
+ *
+ * Ref: jgwill/Miadi#679 (point 14), miadisabelle/asterion#9
+ */
+
+import path from 'path';
+import fs from 'fs';
+import {
+  KnowledgeGraphManager,
+  githubIssueEventFromPayload,
+  recordGithubIssueEvent,
+  type GithubIssueEventResult,
+} from 'coaia-narrative/writer';
+import { resolveWorkspace } from './workspace-resolver';
+
+export const ISSUE_CHARTS_SUFFIX = '.issues.coaia-narrative.jsonl';
+
+export function issueChartsPath(workspacePath: string, repository: string): string {
+  return path.join(workspacePath, '.coaia', `${repository.replace('/', '-')}${ISSUE_CHARTS_SUFFIX}`);
+}
+
+// Webhook deliveries for one repository can arrive together (opened and milestoned
+// fire at once). Each write loads and saves the whole file, so writes to one file
+// run one after another in this process.
+const queues = new Map<string, Promise<unknown>>();
+function serialised<T>(key: string, work: () => Promise<T>): Promise<T> {
+  const previous = queues.get(key) ?? Promise.resolve();
+  const next = previous.catch(() => undefined).then(work);
+  queues.set(key, next);
+  void next.finally(() => { if (queues.get(key) === next) queues.delete(key); });
+  return next;
+}
+
+export type IssueEventOutcome =
+  | ({ success: true; chartPath: string } & GithubIssueEventResult)
+  | { success: false; error: string; status: number };
+
+/**
+ * Record one GitHub issue event for a repository with an STC workspace.
+ * payload: the webhook body, in GitHub's shape or Miadi's ETL shape.
+ * action/subject/actor override what the payload carries (hooks pass them from their env).
+ */
+export async function recordIssueEvent(
+  repository: string,
+  payload: unknown,
+  overrides: { action?: string; subject?: string | null; actor?: string | null } = {}
+): Promise<IssueEventOutcome> {
+  const resolved = resolveWorkspace(repository);
+  if (!resolved || !resolved.exists) {
+    return { success: false, error: `No STC workspace for ${repository}`, status: 404 };
+  }
+  const event = githubIssueEventFromPayload(payload, overrides.action);
+  if (!event) {
+    return { success: false, error: 'Not an issue event (or a pull request)', status: 422 };
+  }
+  if (event.repository.toLowerCase() !== repository.toLowerCase()) {
+    return { success: false, error: `The payload is about ${event.repository}, not ${repository}`, status: 422 };
+  }
+  if (overrides.subject) event.subject = overrides.subject;
+  if (overrides.actor) event.actor = overrides.actor;
+
+  const chartPath = issueChartsPath(resolved.workspace.localPath, repository);
+  fs.mkdirSync(path.dirname(chartPath), { recursive: true });
+  return serialised(chartPath, async () => {
+    const manager = new KnowledgeGraphManager(chartPath);
+    const result = await recordGithubIssueEvent(manager, event);
+    return { success: true as const, chartPath, ...result };
+  });
+}
