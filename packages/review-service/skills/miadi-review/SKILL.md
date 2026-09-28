@@ -7,7 +7,7 @@ disable-model-invocation: false
 compatibility: Python 3 standard library, HTTPS access to the Miadi Review service, and MIADI_REVIEW_TOKEN for live API calls.
 metadata:
   author: Miadi
-  version: "1.6.1"
+  version: "1.7.0"
   service: https://miadi-review-service.vercel.app
 ---
 
@@ -263,6 +263,15 @@ curl -s "$MIADI_CHRONICLE_MW_URL/api/ceremonies?subject_id=$R&limit=all" | jq '[
 Ask for `?limit=all`: a bare edge list stops at 100 rows and silently leaves most episodes out. Inside Miadi, `GET /api/chronicle/episodes/<ref>/reviews` lists one episode's reviews with their circles.
 
 **Versions.** An episode records the version it used. `add-version` publishes a newer one and leaves that record alone; the episode room then shows "vN published" next to the version it used. Say so when you add a version to a review that episodes hold.
+
+## Phase 2: enrich a review
+
+Once a review is published, two companion skills in this folder enrich it. Each group of changes becomes its own version:
+
+- `../miadi-review-academic-fields/`: corrects the generated text, adds `## Academic Fields` after Summary (at most 55 words per field), and ends the review with `## Sources`.
+- `../miadi-review-internal-usage/`: adds `## Related Review` (at most 55 words), `## Internal Usage` tied to named teams and real packages, and `## Definitions`.
+
+Run them in that order (jgwill/Miadi#692).
 
 ## Response protocol
 

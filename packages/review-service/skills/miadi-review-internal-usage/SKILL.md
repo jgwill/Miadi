@@ -1,0 +1,74 @@
+---
+name: miadi-review-internal-usage
+description: Phase 2 of a Miadi review, part two. Relate a review to the other Miadi reviews (Related Review, at most 55 words), propose where its ideas could serve Miadi's own teams and packages (Internal Usage), and define terms whose meaning in the video differs from their meaning in Miadi (Definitions). Use when asked how a video could enhance our systems, which review relates to which, where an idea could be applied internally, or to clarify what a term means for us.
+argument-hint: "<review ID or public review URL>"
+user-invokable: true
+disable-model-invocation: false
+metadata:
+  author: Miadi
+  version: "0.1.0"
+  issue: jgwill/Miadi#692
+  companion: miadi-review-academic-fields
+---
+
+# Miadi Review — Internal Usage
+
+The purpose is to find out what a reviewed video could change in how Miadi is built, and for whom. The output is three sections at the end of the review, just before `## Sources`. Use `miadi-review` for reading and importing, and `miadi-review-academic-fields` for everything above them.
+
+Worked example: `b02ec47d` v5 and `80f50d5b` v4, 2026-09-28. They are two videos about the same tool, and each links to the other.
+
+## 1. Related Review
+
+**Finding candidates**
+- Run `search` on the review's subject, tools, author and key terms.
+- The service gives every keyword match the same score (0.5), so it cannot rank them. Rank them yourself, by comparing the reviews pair by pair: their core aspect, their aspects, their results.
+- **The same tool or subject beats the same channel.** Two videos about the same tool, one inside an agent harness and one over data, relate more strongly than two videos from one author.
+
+**Writing it**
+```markdown
+## Related Review
+
+**[<Title>](https://miadi-review-service.vercel.app/review/<uuid>)** — <Channel>
+
+<Why they relate: what each video does with the shared idea, and what they show together.>
+```
+- **At most 55 words**, counting the link line. Count them with a script.
+- When the relation goes both ways, publish the mirror section on the other review as well.
+
+## 2. Internal Usage
+
+Every proposal must name a **real team** and a **real package or practice**. Check both before writing.
+
+**Teams**
+- Read `jgwill/miadi-orchestration-kit` → `teams/README.md`, **the issue its first commit cites**, and the team's own proposal pages.
+- A README can generalize something the issue contradicts. On 2026-09-28 the README suggested every team makes packages, while issue #59 says the witness team builds nothing.
+
+**Packages**
+- Confirm the package exists and does what you claim. Check its `package.json` description and the source (for example, `@miadi/hooks-core` names `tool.before` and `context.pre_compact` in `src/events.ts`).
+- If no team owns the package, say so.
+
+**Look for what already decides**
+- Before proposing a model or classifier, look for an existing record, lookup or rule that already decides the case. T1's restore relaunches only what a binding line names. That is a lookup, so a classifier adds nothing there except in the one case the record cannot cover.
+- Proposing a model where a record already decides is the most common overreach.
+
+**Writing it**
+- Open with: *"A proposal, not something Miadi does today."*
+- Write one bullet per team or package: `**<Team or package>.** <what the video's idea would do there, and its limit>`.
+- Include at least one application to the review service itself when one exists. For example, pairwise comparison of reviews could propose Related Review links for a person to confirm.
+
+## 3. Definitions
+
+Add a definition wherever a term means one thing in the video and another in Miadi, or wherever the review could be read as claiming more than it does.
+
+- **Team.** In the videos: agents handing one ticket down a pipeline. In Miadi: a standing team with a human lead and an agent lead, one desired outcome at one level. Building teams make packages and practices; the witness team builds nothing and hears their work for William first (`miadi-orchestration-kit#59`).
+- **System 1.** A metaphor for fast judgement, not a claim of determinism.
+- **Internal Usage.** It proposes; it does not report.
+
+Reuse existing definitions word for word when they still hold. Change them only when the source they cite has changed.
+
+## Before and after publishing
+
+- **Grounding pass.** Re-read every sentence that names a team, package, issue or number, and point each one to where you read it. Remove anything you cannot point to.
+- **When the human asks you not to please them,** list your own earlier errors first. For example: "fits exactly" was an overstatement; the definition left out the witness team.
+- **Publishing.** Relations are one version. Use the publish discipline in `miadi-review-academic-fields`: dry run, one import, read-back.
+- **Report.** Give the Related links both ways, each proposal with its team and package, and what could not be checked (for example, the chronicle wheel is reachable only over the tunnel on ilex).
