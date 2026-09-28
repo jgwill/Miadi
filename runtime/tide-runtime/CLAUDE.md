@@ -26,6 +26,9 @@ Naming is in flux — use the table below as the source of truth. `tide` is the 
 - `session_store.py` — Named persistent session resumption
 - `approval_queue.py` — Proposed terminal actions gating
 - `zellij_bridge.py` — Zellij event ingestion bridge
+- `pane_agents.py` — which agent runs, or ran, in each tmux pane (jgwill/Miadi#691)
+- `launchers.py` — the shell aliases that launch claude, inferred from an agent's argv
+- `agent_restore.py` — `tide agents restore`: bring agents back after a tmux restore
 
 ## Build & Install
 
@@ -35,6 +38,9 @@ pip install -e .          # Dev install
 make test                 # Run tests
 python bump.py            # Version bump
 ```
+
+Publishing to PyPI on gaia: build as yourself, upload as jgi. mia's PyPI token is refused for
+`ironsilk` (403). The commands and the checks are in `RELEASE.md`, "Publishing from gaia".
 
 ## Pitfalls
 
