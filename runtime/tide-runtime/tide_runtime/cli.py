@@ -572,6 +572,73 @@ def _focus_desktop_windows(
 
 
 @main.group()
+def agents() -> None:
+    """Agents in tmux panes: which one each pane holds, and bringing them back after a restore."""
+
+
+@agents.command("list")
+@click.option("--json", "as_json", is_flag=True, default=False, help="One JSON object per pane.")
+def agents_list(as_json: bool) -> None:
+    """Show which agent runs, or ran, in each pane of the running tmux server."""
+    from tide_runtime.agent_restore import current_panes, tmux_server
+    from tide_runtime.pane_agents import PaneAgentResolver
+
+    try:
+        socket_path, started = tmux_server()
+        panes = current_panes()
+    except Exception as error:
+        raise click.ClickException(f"no tmux server to read: {error}")
+    resolver = PaneAgentResolver(socket_path, started)
+    for (session, window, pane), now in sorted(panes.items()):
+        agent = resolver.agent_for(now.pane_pid, session, window, pane)
+        if as_json:
+            click.echo(json.dumps({"session": session, "window": window, "pane": pane,
+                                   "pane_id": now.pane_id, "command": now.command, "agent": agent}))
+        elif agent:
+            click.echo(f"{session}:{window}.{pane}  {agent['state']:<8} {agent['session_id'][:8]}  "
+                       f"{agent.get('name') or '-'}")
+
+
+@agents.command("restore")
+@click.option("--dry-run", is_flag=True, default=False, help="Print the plan and touch nothing.")
+@click.option("--force", is_flag=True, default=False,
+              help="Run even when tmux did not just start, or this server was already restored.")
+@click.option("--pace", type=float, default=10.0, show_default=True,
+              help="Seconds between two relaunches.")
+@click.option("--memory-floor-gb", type=float, default=16.0, show_default=True,
+              help="Below this much available memory, type the command instead of running it.")
+@click.option("--max-server-age", type=float, default=600.0, show_default=True,
+              help="Only restore a tmux server that started less than this many seconds ago.")
+@click.pass_context
+def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
+                   memory_floor_gb: float, max_server_age: float) -> None:
+    """Bring back the agents of tide's last snapshot from before this tmux server started.
+
+    Agents that were running are relaunched with their launch alias and --resume, one at a
+    time; agents that had exited get their resume command typed without Enter. Called by the
+    tmux-resurrect post-restore hook (jgwill/gaia#89, jgwill/Miadi#691).
+    """
+    from tide_runtime.agent_restore import restore
+    from tide_runtime.launchers import load_launchers
+
+    config = ctx.obj["config"]
+    try:
+        restore(
+            get_config_dir(),
+            config.context_log_path.parent / "snapshots.sqlite3",
+            load_launchers,
+            dry_run=dry_run,
+            force=force,
+            max_server_age=max_server_age,
+            pace=pace,
+            memory_floor=int(memory_floor_gb * 1024**3),
+            echo=click.echo,
+        )
+    except Exception as error:
+        raise click.ClickException(str(error))
+
+
+@main.group()
 def operator() -> None:
     """Operator-facing prototype commands."""
 

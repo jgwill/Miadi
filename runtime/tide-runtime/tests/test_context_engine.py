@@ -334,13 +334,15 @@ class _FakeCompleted:
 
 def test_get_pane_info_reads_session_and_window_names(engine: ContextEngine) -> None:
     with patch("tide_runtime.context_engine.subprocess.run") as run:
-        run.return_value = _FakeCompleted("4321|/a/src/Miadi-18|1|ironsilk|cockpit\n")
+        run.return_value = _FakeCompleted("4321|/a/src/Miadi-18|1|2|0|ironsilk|cockpit\n")
         info = engine._get_pane_info("%22")
 
     assert info == {
         "pid": 4321,
         "cwd": "/a/src/Miadi-18",
         "is_active": True,
+        "window_index": 2,
+        "pane_index": 0,
         "session_name": "ironsilk",
         "window_name": "cockpit",
     }
@@ -349,6 +351,7 @@ def test_get_pane_info_reads_session_and_window_names(engine: ContextEngine) -> 
     assert run.call_count == 1
     fmt = run.call_args[0][0][-1]
     assert "#{session_name}" in fmt and "#{window_name}" in fmt
+    assert "#{window_index}" in fmt and "#{pane_index}" in fmt
 
 
 def test_get_pane_info_keeps_a_window_name_containing_the_separator(
@@ -356,12 +359,13 @@ def test_get_pane_info_keeps_a_window_name_containing_the_separator(
 ) -> None:
     """Window names are user-set and may contain '|' — maxsplit keeps it whole."""
     with patch("tide_runtime.context_engine.subprocess.run") as run:
-        run.return_value = _FakeCompleted("7|/tmp|0|miadi|build | watch\n")
+        run.return_value = _FakeCompleted("7|/tmp|0|1|3|miadi|build | watch\n")
         info = engine._get_pane_info("%23")
 
     assert info is not None
     assert info["session_name"] == "miadi"
     assert info["window_name"] == "build | watch"
+    assert (info["window_index"], info["pane_index"]) == (1, 3)
 
 
 def test_get_pane_info_degrades_when_names_are_absent(engine: ContextEngine) -> None:

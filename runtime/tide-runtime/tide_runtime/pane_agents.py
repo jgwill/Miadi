@@ -1,0 +1,225 @@
+# Ref: jgwill/Miadi#691
+"""Which agent runs, or ran, in each tmux pane.
+
+Two sources, in this order:
+
+1. The pane's process tree. Claude Code keeps ``~/.claude/sessions/<pid>.json`` for each
+   running process: session id, name, status. The pane's own process or its nearest
+   descendant with such a file is the running agent. The file is internal to Claude Code
+   (seen in 2.1.283), so every field is read defensively.
+2. The binding lines the capture hooks write (jgwill/binscripts#158):
+   ``<sessiondata>/data/terminal_bindings.jsonl``, one line per session start, end and
+   rename, with the tmux ``session:window.pane``. The last line for a pane on this tmux
+   server since it started says what the pane held when no agent runs in it any more:
+   ``session.end`` means the agent exited, anything else means it was lost.
+
+The result is a plain dict so it travels in snapshots unchanged:
+``{kind, state, session_id, name, argv, launch_alias, cwd, ...}`` with ``state`` one of
+``running``, ``exited`` or ``lost``.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+import json
+import os
+from pathlib import Path
+
+CLAUDE_SESSIONS_DIR = Path.home() / ".claude" / "sessions"
+_BINDINGS_TAIL_BYTES = 4 * 1024 * 1024
+_MAX_DEPTH = 6
+
+
+def sessiondata_root() -> Path:
+    """The capture root, resolved in the same order as the hooks' ``lib.sh``."""
+    for name in ("CLAUDE_SESSIONDATA_ROOT", "MIADI_SESSION_DIR", "MIADI_SESSIONDATA_ROOT", "SESSION_DATA_ROOT"):
+        value = os.environ.get(name)
+        if value:
+            return Path(value)
+    return Path("/src/_sessiondata")
+
+
+def bindings_path() -> Path:
+    return sessiondata_root() / "data" / "terminal_bindings.jsonl"
+
+
+def process_children(proc: Path = Path("/proc")) -> dict[int, list[int]]:
+    """Map each pid to its children, read once from ``/proc``."""
+    children: dict[int, list[int]] = {}
+    try:
+        entries = list(proc.iterdir())
+    except OSError:
+        return children
+    for entry in entries:
+        if not entry.name.isdigit():
+            continue
+        try:
+            stat = (entry / "stat").read_text()
+            # The command name may hold spaces and parentheses; the fields after its
+            # closing parenthesis are "state ppid ...".
+            ppid = int(stat[stat.rindex(")") + 2:].split()[1])
+        except (OSError, ValueError, IndexError):
+            continue
+        children.setdefault(ppid, []).append(int(entry.name))
+    return children
+
+
+def find_agent_pid(
+    pane_pid: int,
+    children: dict[int, list[int]],
+    sessions_dir: Path = CLAUDE_SESSIONS_DIR,
+) -> int | None:
+    """The pane's own process, or its nearest descendant, that Claude Code registered."""
+    if pane_pid <= 0:
+        return None
+    if (sessions_dir / f"{pane_pid}.json").is_file():
+        return pane_pid
+    frontier = [pane_pid]
+    for _ in range(_MAX_DEPTH):
+        following: list[int] = []
+        for pid in frontier:
+            for child in sorted(children.get(pid, [])):
+                if (sessions_dir / f"{child}.json").is_file():
+                    return child
+                following.append(child)
+        if not following:
+            return None
+        frontier = following
+    return None
+
+
+def _read_json(path: Path) -> dict | None:
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _cmdline(pid: int, proc: Path) -> list[str]:
+    try:
+        raw = (proc / str(pid) / "cmdline").read_bytes()
+    except OSError:
+        return []
+    return [part.decode(errors="replace") for part in raw.split(b"\0") if part]
+
+
+def _environ_value(pid: int, name: str, proc: Path) -> str:
+    try:
+        raw = (proc / str(pid) / "environ").read_bytes()
+    except OSError:
+        return ""
+    prefix = name.encode() + b"="
+    for part in raw.split(b"\0"):
+        if part.startswith(prefix):
+            return part[len(prefix):].decode(errors="replace")
+    return ""
+
+
+def running_agent(pid: int, sessions_dir: Path = CLAUDE_SESSIONS_DIR, proc: Path = Path("/proc")) -> dict | None:
+    """The running agent registered under ``pid``, or None."""
+    data = _read_json(sessions_dir / f"{pid}.json")
+    if not data or not data.get("sessionId"):
+        return None
+    return {
+        "kind": "claude",
+        "state": "running",
+        "session_id": str(data["sessionId"]),
+        "name": str(data.get("name") or ""),
+        "name_source": str(data.get("nameSource") or ""),
+        "status": str(data.get("status") or ""),
+        "updated_at": data.get("updatedAt") or data.get("statusUpdatedAt"),
+        "pid": pid,
+        "cwd": str(data.get("cwd") or ""),
+        "argv": _cmdline(pid, proc),
+        "launch_alias": _environ_value(pid, "MIADI_LAUNCH_ALIAS", proc),
+    }
+
+
+def _epoch(timestamp: str) -> float | None:
+    try:
+        return datetime.fromisoformat(timestamp.replace("Z", "+00:00")).timestamp()
+    except (AttributeError, ValueError):
+        return None
+
+
+def load_bindings(path: Path, socket_path: str, since_epoch: float) -> dict[tuple[str, int, int], dict]:
+    """The last binding line per ``(session, window, pane)`` on one tmux server since it started."""
+    latest: dict[tuple[str, int, int], dict] = {}
+    try:
+        size = path.stat().st_size
+        with path.open("rb") as handle:
+            if size > _BINDINGS_TAIL_BYTES:
+                handle.seek(size - _BINDINGS_TAIL_BYTES)
+                handle.readline()
+            raw = handle.read()
+    except OSError:
+        return latest
+    for line in raw.decode(errors="replace").splitlines():
+        try:
+            record = json.loads(line)
+        except ValueError:
+            continue
+        tmux = record.get("tmux") if isinstance(record, dict) else None
+        if not isinstance(tmux, dict):
+            continue
+        if socket_path and tmux.get("socket") != socket_path:
+            continue
+        at = _epoch(str(record.get("at") or ""))
+        if at is None or at < since_epoch:
+            continue
+        try:
+            key = (str(tmux["session"]), int(tmux["window"]), int(tmux["pane"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+        latest[key] = record
+    return latest
+
+
+def agent_from_binding(record: dict) -> dict:
+    """What a pane held, from its last binding line, when no agent runs in it any more."""
+    name = record.get("name")
+    if isinstance(name, dict):
+        name = name.get("name")
+    return {
+        "kind": str(record.get("agent") or "claude"),
+        "state": "exited" if record.get("event") == "session.end" else "lost",
+        "session_id": str(record.get("session_id") or ""),
+        "name": str(name or ""),
+        "argv": list(record.get("argv") or []),
+        "launch_alias": str(record.get("launch_alias") or ""),
+        "cwd": str(record.get("cwd") or ""),
+        "at": str(record.get("at") or ""),
+        "reason": str(record.get("source") or ""),
+    }
+
+
+class PaneAgentResolver:
+    """Resolve the agent of each pane for one collection. Build it once per snapshot."""
+
+    def __init__(
+        self,
+        socket_path: str = "",
+        server_start: float = 0.0,
+        *,
+        sessions_dir: Path = CLAUDE_SESSIONS_DIR,
+        bindings: Path | None = None,
+        proc: Path = Path("/proc"),
+    ) -> None:
+        self._sessions_dir = sessions_dir
+        self._proc = proc
+        self._children = process_children(proc)
+        self._bindings = load_bindings(bindings or bindings_path(), socket_path, server_start)
+
+    def agent_for(self, pane_pid: int, session: str, window: int | None, pane: int | None) -> dict | None:
+        pid = find_agent_pid(pane_pid, self._children, self._sessions_dir)
+        if pid is not None:
+            agent = running_agent(pid, self._sessions_dir, self._proc)
+            if agent:
+                return agent
+        if window is None or pane is None:
+            return None
+        record = self._bindings.get((session, window, pane))
+        if record and record.get("session_id"):
+            return agent_from_binding(record)
+        return None

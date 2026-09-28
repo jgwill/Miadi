@@ -1,0 +1,111 @@
+# Ref: jgwill/Miadi#691
+"""After tmux restored its panes: relaunch running agents, type the command for exited ones."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from pathlib import Path
+
+from tide_runtime.agent_restore import PaneNow, claim, execute, plan, snapshot_before
+from tide_runtime.launchers import Launcher
+
+LAUNCHERS = [Launcher("claudeyolo", ("claude",), ("--dangerously-skip-permissions",))]
+
+
+def _terminal(session: str, window: int, pane: int, state: str, sid: str, updated: float = 0.0) -> dict:
+    return {"session_name": session, "window_index": window, "pane_index": pane, "cwd": f"/work/{session}",
+            "agent": {"kind": "claude", "state": state, "session_id": sid, "name": sid,
+                      "argv": ["claude", "--dangerously-skip-permissions"], "updated_at": updated,
+                      "cwd": f"/work/{session}"}}
+
+
+def _pane(session: str, window: int, pane: int, command: str = "bash") -> PaneNow:
+    return PaneNow(session, window, pane, f"%{window}{pane}", command, f"/work/{session}")
+
+
+def test_plan_types_exited_agents_first_then_relaunches_the_most_recent_first() -> None:
+    snapshot = {"terminals": [
+        _terminal("a", 0, 0, "running", "older", updated=1790500000000),
+        _terminal("b", 0, 0, "exited", "done"),
+        _terminal("c", 0, 0, "running", "newer", updated=1790600000000),
+        {"session_name": "d", "window_index": 0, "pane_index": 0, "agent": None},
+    ]}
+    panes = {(p.session, p.window, p.pane): p for p in [_pane("a", 0, 0), _pane("b", 0, 0), _pane("c", 0, 0)]}
+    steps = plan(snapshot, panes, LAUNCHERS)
+    assert [(s.action, s.session_id) for s in steps] == [
+        ("type", "done"), ("relaunch", "newer"), ("relaunch", "older")]
+    assert steps[1].command == "claudeyolo --resume newer"
+    assert steps[1].pane_id == "%00"
+
+
+def test_plan_recreates_missing_panes_and_leaves_busy_ones_alone() -> None:
+    snapshot = {"terminals": [
+        _terminal("gone", 0, 0, "running", "s1"),
+        _terminal("here", 1, 0, "running", "s2"),
+        _terminal("busy", 0, 0, "running", "s3"),
+    ]}
+    panes = {(p.session, p.window, p.pane): p for p in [_pane("here", 0, 0), _pane("busy", 0, 0, "nvim")]}
+    by_sid = {s.session_id: s for s in plan(snapshot, panes, LAUNCHERS)}
+    assert by_sid["s1"].create == "session"
+    assert by_sid["s2"].create == "window"
+    assert by_sid["s3"].action == "skip" and "nvim" in by_sid["s3"].reason
+
+
+def test_old_snapshots_without_indexes_or_agents_plan_nothing() -> None:
+    snapshot = {"terminals": [{"session_name": "a", "tmux_pane": "%1", "cwd": "/a"}]}
+    assert plan(snapshot, {}, LAUNCHERS) == []
+
+
+def test_execute_paces_relaunches_and_types_past_the_memory_floor() -> None:
+    snapshot = {"terminals": [
+        _terminal("a", 0, 0, "running", "first", updated=3),
+        _terminal("b", 0, 0, "running", "second", updated=2),
+        _terminal("c", 0, 0, "exited", "third"),
+    ]}
+    panes = {(p.session, p.window, p.pane): p for p in [_pane("a", 0, 0), _pane("b", 0, 0), _pane("c", 0, 0)]}
+    steps = plan(snapshot, panes, LAUNCHERS)
+    sent: list[tuple[str, str, bool]] = []
+    slept: list[float] = []
+    memory = iter([32 * 1024**3, 8 * 1024**3])
+    execute(steps, pace=10, memory_floor=16 * 1024**3, settle=2,
+            available=lambda: next(memory), send=lambda p, c, e: sent.append((p, c, e)),
+            create=lambda step: "%new", current_command=lambda pane: "bash", sleep=slept.append)
+    assert sent == [("%00", "claudeyolo --resume third", False),
+                    ("%00", "claudeyolo --resume first", True),
+                    ("%00", "claudeyolo --resume second", False)]
+    assert [s.done for s in steps] == ["typed", "relaunched", "typed: memory floor"]
+    assert slept == [2, 10]
+
+
+def test_execute_leaves_a_pane_that_started_something_since_the_plan() -> None:
+    steps = plan({"terminals": [_terminal("a", 0, 0, "running", "s1")]}, {("a", 0, 0): _pane("a", 0, 0)}, LAUNCHERS)
+    sent: list = []
+    execute(steps, settle=0, available=lambda: 64 * 1024**3, send=lambda p, c, e: sent.append(c),
+            current_command=lambda pane: "claude", sleep=lambda s: None)
+    assert sent == []
+    assert steps[0].done == "skipped: the pane runs claude"
+
+
+def test_only_one_restore_runs_per_tmux_server_start(tmp_path: Path) -> None:
+    marker = tmp_path / "restore" / "agents-1790600000.done"
+    assert claim(marker) is True
+    assert claim(marker) is False
+
+
+def test_snapshot_before_skips_the_empty_snapshots_taken_while_tmux_was_down(tmp_path: Path) -> None:
+    index = tmp_path / "snapshots.sqlite3"
+    conn = sqlite3.connect(index)
+    conn.execute("CREATE TABLE context_snapshots (snapshot_id TEXT PRIMARY KEY, timestamp TEXT NOT NULL,"
+                 " timestamp_epoch REAL NOT NULL, payload TEXT NOT NULL)")
+    rows = [(1000.0, [{"session_name": "a"}]), (2000.0, [{"session_name": "b"}]),
+            (2200.0, []), (2400.0, []), (3000.0, [{"session_name": "c"}])]
+    for n, (epoch, terminals) in enumerate(rows):
+        conn.execute("INSERT INTO context_snapshots VALUES (?, ?, ?, ?)",
+                     (f"s{n}", str(epoch), epoch, json.dumps({"timestamp": str(epoch), "terminals": terminals})))
+    conn.commit()
+    conn.close()
+    # tmux restarted at 2500: the daemon recorded two empty snapshots after the reboot.
+    assert snapshot_before(index, 2500.0)["timestamp"] == "2000.0"
+    assert snapshot_before(index, 2500.0, max_age=400) is None
+    assert snapshot_before(tmp_path / "missing.sqlite3", 2500.0) is None

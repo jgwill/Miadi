@@ -1,0 +1,90 @@
+# Ref: jgwill/Miadi#691
+"""A resume comes back with the launch alias, and so with the tools that alias loads."""
+
+from __future__ import annotations
+
+from tide_runtime.launchers import (
+    build_launchers,
+    infer_launcher,
+    parse_aliases,
+    parse_function_templates,
+    resume_argv,
+    strip_resume_flags,
+)
+
+ALIASES = """
+alias ll='ls -l'
+alias claudeyolochronicle='claudeyolo --mcp-config $MIADI_SRC/etc/mcp-config-voice.json $MIADI_SRC/etc/mcp-config-mw-ilex.json '
+alias claudeyolochroniclehoncho='claudeyolochronicle --mcp-config /home/mia/workspace/.mcp.honcho.json'
+alias clauderesume='claude --resume'
+alias quoted='claude --append-system-prompt '\\''be brief'\\'''
+"""
+
+FUNCTIONS = """claudeyolo ()
+{
+    claude "$@" --dangerously-skip-permissions
+}
+twocalls ()
+{
+    claude --version;
+    claude "$@"
+}
+"""
+
+ENV = {"MIADI_SRC": "/src/Miadi"}
+VOICE = "/src/Miadi/etc/mcp-config-voice.json"
+WHEEL = "/src/Miadi/etc/mcp-config-mw-ilex.json"
+HONCHO = "/home/mia/workspace/.mcp.honcho.json"
+
+
+def _launchers():
+    return build_launchers(parse_aliases(ALIASES, ENV), parse_function_templates(FUNCTIONS))
+
+
+def test_aliases_resolve_through_functions_to_the_argv_they_produce() -> None:
+    launchers = {launcher.name: launcher for launcher in _launchers()}
+    assert "ll" not in launchers
+    assert "twocalls" not in launchers  # two claude calls: no single template
+    assert launchers["claudeyolo"].prefix == ("claude",)
+    assert launchers["claudeyolo"].suffix == ("--dangerously-skip-permissions",)
+    assert launchers["claudeyolochroniclehoncho"].prefix == (
+        "claude", "--mcp-config", VOICE, WHEEL, "--mcp-config", HONCHO)
+    assert launchers["quoted"].prefix == ("claude", "--append-system-prompt", "be brief")
+
+
+def test_the_most_specific_launcher_wins_and_keeps_the_arguments_typed_after_it() -> None:
+    argv = ["/home/mia/.local/bin/claude", "--mcp-config", VOICE, WHEEL, "--mcp-config", HONCHO,
+            "--plugin-dir", "/kit/claude/mia-episode-companion", "--resume",
+            "--dangerously-skip-permissions"]
+    launcher, args = infer_launcher(argv, _launchers())
+    assert launcher is not None and launcher.name == "claudeyolochroniclehoncho"
+    assert args == ["--plugin-dir", "/kit/claude/mia-episode-companion", "--resume"]
+
+
+def test_resume_types_the_alias_with_its_own_arguments_and_the_session() -> None:
+    agent = {"session_id": "b6ffbf6a", "argv": ["claude", "--mcp-config", VOICE, WHEEL,
+             "--plugin-dir", "/p", "--resume", "--dangerously-skip-permissions"]}
+    argv, how = resume_argv(agent, _launchers())
+    assert argv == ["claudeyolochronicle", "--plugin-dir", "/p", "--resume", "b6ffbf6a"]
+    assert how == "inferred alias"
+
+
+def test_an_exported_launch_alias_wins_when_it_still_matches() -> None:
+    agent = {"session_id": "s", "launch_alias": "claudeyolo",
+             "argv": ["claude", "--mcp-config", VOICE, WHEEL, "--dangerously-skip-permissions"]}
+    argv, how = resume_argv(agent, _launchers())
+    assert argv == ["claudeyolo", "--mcp-config", VOICE, WHEEL, "--resume", "s"]
+    assert how == "launch alias"
+
+
+def test_without_a_launcher_the_command_line_itself_resumes() -> None:
+    agent = {"session_id": "s", "argv": ["claude", "--model", "haiku", "--fork-session", "-r", "old"]}
+    argv, how = resume_argv(agent, [])
+    assert argv == ["claude", "--model", "haiku", "--resume", "s"]
+    assert how == "command line"
+    assert resume_argv({"session_id": "s"}, [])[0] == ["claude", "--resume", "s"]
+
+
+def test_strip_resume_flags_drops_every_way_of_choosing_a_conversation() -> None:
+    assert strip_resume_flags(["--resume", "abc", "-c", "--session-id=x", "--model", "haiku", "--resume"]) == [
+        "--model", "haiku"]

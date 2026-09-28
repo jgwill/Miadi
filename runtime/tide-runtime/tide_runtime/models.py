@@ -94,6 +94,14 @@ class TerminalContext:
     # Default "" (never None) so every consumer tests one falsy shape.
     session_name: str
     window_name: str
+    # The address a restore can find again: tmux renumbers pane ids (%N) every time its
+    # server starts, and tmux-resurrect restores session names with window and pane
+    # indexes. None in snapshots written before these fields existed. jgwill/Miadi#691.
+    window_index: int | None
+    pane_index: int | None
+    # The agent that runs, or ran, in this pane: kind, state (running, exited, lost),
+    # session_id, name, argv, launch_alias. None for a pane with no agent.
+    agent: dict | None
     domain_id: str | None
     domain_confidence: int
     recent_commands: list[str] = field(default_factory=list)
@@ -117,12 +125,18 @@ class TerminalContext:
         # domain_id to a session name.
         session_name: str = "",
         window_name: str = "",
+        window_index: int | None = None,
+        pane_index: int | None = None,
+        agent: dict | None = None,
     ) -> None:
         self.pid = pid
         self.cwd = cwd
         self.tmux_pane = tmux_pane
         self.session_name = session_name
         self.window_name = window_name
+        self.window_index = window_index
+        self.pane_index = pane_index
+        self.agent = agent
         self.domain_id = domain_id
         self.domain_confidence = domain_confidence
         self.recent_commands = recent_commands or []
@@ -187,6 +201,9 @@ class ContextSnapshot:
                     "tmux_pane": t.tmux_pane,
                     "session_name": t.session_name,
                     "window_name": t.window_name,
+                    "window_index": t.window_index,
+                    "pane_index": t.pane_index,
+                    "agent": t.agent,
                     "pid": t.pid,
                     "cwd": t.cwd,
                     "domain_id": t.domain_id,

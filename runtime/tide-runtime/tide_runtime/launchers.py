@@ -1,0 +1,223 @@
+# Ref: jgwill/Miadi#691
+"""The shell aliases and functions that launch claude, and which one launched an agent.
+
+An agent's command line keeps the flags its launch alias expanded to (its MCP configs,
+its plugin folders) and loses the alias name. A restore types the alias back with the
+arguments that followed it, so the agent returns with the tools its alias loads.
+
+The alias comes from ``MIADI_LAUNCH_ALIAS`` when the launcher exported it. Otherwise it is
+inferred: each alias and simple function is expanded to the argv it produces, and the one
+that brackets the agent's argv most specifically wins. With no match, argv itself is used.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+import re
+import shlex
+import subprocess
+
+AGENT = "claude"
+_MARK = "__TIDE_LAUNCHERS_SPLIT__"
+_ALIAS_LINE = re.compile(r"^alias ([^=\s]+)='(.*)'$")
+_FUNCTION_HEADER = re.compile(r"^(\S+) \(\)\s*$")
+_VARIABLE = re.compile(r"\$(\w+)|\$\{(\w+)\}")
+_ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+
+# Flags that choose which conversation to open. A resume replaces them with its own.
+_DROP_FLAGS = {"--continue", "-c", "--fork-session"}
+_FLAGS_WITH_VALUE = {"--resume", "-r", "--session-id"}
+
+
+@dataclass(frozen=True)
+class Launcher:
+    name: str
+    prefix: tuple[str, ...]  # argv before the arguments typed after the launcher
+    suffix: tuple[str, ...]  # argv after them
+
+
+def read_shell_definitions(timeout: float = 20.0) -> tuple[str, str, dict[str, str]]:
+    """``alias`` and ``declare -f`` output of an interactive bash, and its environment."""
+    script = f"alias; echo {_MARK}; declare -f; echo {_MARK}; env"
+    try:
+        result = subprocess.run(
+            ["bash", "-ic", script],
+            capture_output=True,
+            timeout=timeout,
+            stdin=subprocess.DEVNULL,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return "", "", {}
+    parts = result.stdout.decode(errors="replace").split(_MARK)
+    if len(parts) < 3:
+        return "", "", {}
+    env: dict[str, str] = {}
+    for line in parts[2].splitlines():
+        key, sep, value = line.partition("=")
+        if sep and key.isidentifier():
+            env[key] = value
+    return parts[0], parts[1], env
+
+
+def parse_aliases(text: str, env: dict[str, str] | None = None) -> dict[str, list[str]]:
+    """Alias name to its words, with ``$VAR`` expanded from ``env``."""
+    env = env or {}
+    aliases: dict[str, list[str]] = {}
+    for line in text.splitlines():
+        match = _ALIAS_LINE.match(line.strip())
+        if not match:
+            continue
+        value = match.group(2).replace("'\\''", "'")
+        value = _VARIABLE.sub(lambda m: env.get(m.group(1) or m.group(2), m.group(0)), value)
+        try:
+            words = shlex.split(value)
+        except ValueError:
+            continue
+        while words and _ASSIGNMENT.match(words[0]):
+            words = words[1:]
+        if words:
+            aliases[match.group(1)] = words
+    return aliases
+
+
+def parse_function_templates(text: str) -> dict[str, tuple[list[str], list[str]]]:
+    """Functions whose body runs claude once with ``"$@"``: name to (prefix, suffix)."""
+    templates: dict[str, tuple[list[str], list[str]]] = {}
+    name: str | None = None
+    body: list[str] = []
+    for line in text.splitlines():
+        header = _FUNCTION_HEADER.match(line)
+        if header:
+            name, body = header.group(1), []
+            continue
+        if name is None:
+            continue
+        if line == "}":
+            template = _function_template(body)
+            if template:
+                templates[name] = template
+            name = None
+            continue
+        body.append(line.strip())
+    return templates
+
+
+def _function_template(body: list[str]) -> tuple[list[str], list[str]] | None:
+    calls = []
+    for line in body:
+        try:
+            words = shlex.split(line.rstrip(";"))
+        except ValueError:
+            continue
+        if words and words[0] == "command":
+            words = words[1:]
+        if words and words[0] == AGENT:
+            calls.append(words)
+    if len(calls) != 1 or calls[0].count("$@") != 1:
+        return None
+    words = calls[0]
+    at = words.index("$@")
+    return words[:at], words[at + 1:]
+
+
+def build_launchers(aliases: dict[str, list[str]], functions: dict[str, tuple[list[str], list[str]]]) -> list[Launcher]:
+    """Every alias and simple function that ends in claude, with the argv it produces."""
+
+    def resolve(name: str, depth: int = 0) -> tuple[list[str], list[str]] | None:
+        if depth > 10:
+            return None
+        if name in functions:
+            prefix, suffix = functions[name]
+            return list(prefix), list(suffix)
+        words = aliases.get(name)
+        if not words:
+            return None
+        head, rest = words[0], words[1:]
+        if head == AGENT:
+            return [AGENT, *rest], []
+        inner = resolve(head, depth + 1)
+        if inner is None:
+            return None
+        return [*inner[0], *rest], inner[1]
+
+    launchers = []
+    for name in sorted(set(aliases) | set(functions)):
+        resolved = resolve(name)
+        if resolved and resolved[0] and resolved[0][0] == AGENT:
+            launchers.append(Launcher(name, tuple(resolved[0]), tuple(resolved[1])))
+    return launchers
+
+
+def load_launchers(timeout: float = 20.0) -> list[Launcher]:
+    aliases_text, functions_text, env = read_shell_definitions(timeout)
+    return build_launchers(parse_aliases(aliases_text, env), parse_function_templates(functions_text))
+
+
+def _normalized(argv: list[str]) -> list[str]:
+    if argv and Path(argv[0]).name == AGENT:
+        return [AGENT, *argv[1:]]
+    return list(argv)
+
+
+def bracket(argv: list[str], launcher: Launcher) -> list[str] | None:
+    """The arguments typed after ``launcher`` when it produced ``argv``, or None."""
+    argv = _normalized(argv)
+    head, tail = len(launcher.prefix), len(launcher.suffix)
+    if len(argv) < head + tail or tuple(argv[:head]) != launcher.prefix:
+        return None
+    if tail and tuple(argv[len(argv) - tail:]) != launcher.suffix:
+        return None
+    return argv[head:len(argv) - tail]
+
+
+def infer_launcher(argv: list[str], launchers: list[Launcher]) -> tuple[Launcher | None, list[str]]:
+    """The most specific launcher that brackets ``argv``, and the arguments given to it."""
+    best: tuple[int, Launcher, list[str]] | None = None
+    for launcher in launchers:
+        args = bracket(argv, launcher)
+        if args is None:
+            continue
+        score = len(launcher.prefix) + len(launcher.suffix)
+        if best is None or score > best[0]:
+            best = (score, launcher, args)
+    if best is None:
+        return None, _normalized(argv)[1:]
+    return best[1], best[2]
+
+
+def strip_resume_flags(args: list[str]) -> list[str]:
+    """Drop the flags that pick a conversation, so the resume can pick its own."""
+    kept: list[str] = []
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        if arg in _DROP_FLAGS or arg.startswith(("--resume=", "--session-id=")):
+            index += 1
+            continue
+        if arg in _FLAGS_WITH_VALUE:
+            has_value = index + 1 < len(args) and not args[index + 1].startswith("-")
+            index += 2 if has_value else 1
+            continue
+        kept.append(arg)
+        index += 1
+    return kept
+
+
+def resume_argv(agent: dict, launchers: list[Launcher]) -> tuple[list[str], str]:
+    """The command that resumes ``agent`` with its tools, and how it was chosen."""
+    session_id = str(agent.get("session_id") or "")
+    argv = [str(a) for a in agent.get("argv") or []]
+    alias = str(agent.get("launch_alias") or "")
+    if alias:
+        named = next((launcher for launcher in launchers if launcher.name == alias), None)
+        args = bracket(argv, named) if named else None
+        if args is not None:
+            return [alias, *strip_resume_flags(args), "--resume", session_id], "launch alias"
+    launcher, args = infer_launcher(argv, launchers)
+    if launcher is not None:
+        return [launcher.name, *strip_resume_flags(args), "--resume", session_id], "inferred alias"
+    if not argv:
+        return [AGENT, "--resume", session_id], "no command line"
+    normalized = _normalized(argv)
+    return [normalized[0], *strip_resume_flags(normalized[1:]), "--resume", session_id], "command line"

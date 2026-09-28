@@ -48,6 +48,37 @@ _CONTRACT_VERSION = DAEMON_CONTRACT_VERSION
 _MAX_REQUEST_BYTES = 64 * 1024  # 64 KiB
 
 
+def _is_tide_daemon_process(pid: int) -> bool:
+    """True when ``pid`` is a process, not a thread, and its command line runs a tide daemon.
+
+    A pid file left by a daemon that died with the machine can name a pid that belongs,
+    after the reboot, to another program or to a thread of one. On 2026-09-28 pid 2216 was
+    a thread of smcraft-bridge: ``os.kill(pid, 0)`` accepts thread ids, the owner was the
+    same user, and the daemon refused every start for four and a half hours
+    (jgwill/Miadi#691). Without /proc there is nothing to check, and the answer stays True,
+    which keeps the previous refuse-to-start behaviour.
+    """
+    status = Path(f"/proc/{pid}/status")
+    try:
+        lines = status.read_text().splitlines()
+    except OSError:
+        return True
+    for line in lines:
+        if line.startswith("Tgid:"):
+            try:
+                if int(line.split()[1]) != pid:
+                    return False
+            except (IndexError, ValueError):
+                pass
+            break
+    try:
+        raw = Path(f"/proc/{pid}/cmdline").read_bytes()
+    except OSError:
+        return True
+    words = [Path(part.decode(errors="replace")).name for part in raw.split(b"\0") if part]
+    return "daemon" in words and any("tide" in word or "ironsilk" in word for word in words)
+
+
 def _make_response(request_id: str | None, ok: bool, data: object = None, error: dict | None = None) -> dict:
     resp: dict = {
         "contract_version": _CONTRACT_VERSION,
@@ -107,6 +138,11 @@ class NavigatorDaemon:
         # Check if the process is live and belongs to us
         try:
             os.kill(existing_pid, 0)
+            # Alive is not enough: after a reboot the pid can be another program's, or a
+            # thread of one. Only a running tide daemon blocks the start.
+            if not _is_tide_daemon_process(existing_pid):
+                self._cleanup_stale(pid_file)
+                return
             # Process exists — is it owned by the same user?
             try:
                 proc_stat = Path(f"/proc/{existing_pid}/status")

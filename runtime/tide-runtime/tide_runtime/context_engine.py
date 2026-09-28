@@ -21,6 +21,7 @@ from pathlib import Path
 
 from tide_runtime.desktop_observer import DesktopObserver
 from tide_runtime.models import ContextSnapshot, TerminalContext, WindowEvent
+from tide_runtime.pane_agents import PaneAgentResolver
 from tide_runtime.paths import get_config_dir
 from tide_runtime.domain_detector import DomainDetector
 
@@ -106,6 +107,9 @@ def _dict_to_snapshot(raw: dict) -> "ContextSnapshot":
             # Snapshots written before these fields existed simply lack them.
             session_name=t.get("session_name", ""),
             window_name=t.get("window_name", ""),
+            window_index=t.get("window_index"),
+            pane_index=t.get("pane_index"),
+            agent=t.get("agent"),
             domain_id=t.get("domain_id"),
             domain_confidence=t.get("domain_confidence", 0),
             recent_commands=t.get("recent_commands", []),
@@ -160,6 +164,7 @@ class ContextEngine:
         self._store_path.mkdir(parents=True, exist_ok=True)
         self._desktop_observer = desktop_observer or DesktopObserver()
         self._latest_snapshot: ContextSnapshot | None = None
+        self._agent_resolver: PaneAgentResolver | None = None
 
     @property
     def _index_path(self) -> Path:
@@ -191,22 +196,26 @@ class ContextEngine:
         to render a bare "%42" and leave the operator guessing which of several
         identical rows to open.
 
-        `maxsplit=4` matters: a window name is user-set and may itself contain
+        `maxsplit=6` matters: a window name is user-set and may itself contain
         "|", and it is the LAST field, so capping the split lets it keep any
         separator it carries instead of losing everything after the first one.
+
+        The window and pane indexes ride the same round-trip. They are the address a
+        restore finds again, because tmux renumbers pane ids every time its server
+        starts (jgwill/Miadi#691).
         """
         try:
             result = subprocess.run(
                 [
                     "tmux", "display-message", "-p", "-t", pane_id,
                     "#{pane_pid}|#{pane_current_path}|#{pane_active}"
-                    "|#{session_name}|#{window_name}",
+                    "|#{window_index}|#{pane_index}|#{session_name}|#{window_name}",
                 ],
                 capture_output=True,
                 text=True,
                 timeout=1,
             )
-            parts = result.stdout.strip().split("|", 4)
+            parts = result.stdout.strip().split("|", 6)
             if len(parts) < 3:
                 return None
             pid_str, cwd, active = parts[0], parts[1], parts[2]
@@ -217,8 +226,10 @@ class ContextEngine:
                 # A tmux too old to know these formats, or a truncated reply,
                 # degrades to "" rather than failing the whole pane — a pane
                 # without a title is still a pane worth showing.
-                "session_name": parts[3] if len(parts) > 3 else "",
-                "window_name": parts[4] if len(parts) > 4 else "",
+                "window_index": int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else None,
+                "pane_index": int(parts[4]) if len(parts) > 4 and parts[4].isdigit() else None,
+                "session_name": parts[5] if len(parts) > 5 else "",
+                "window_name": parts[6] if len(parts) > 6 else "",
             }
         except (subprocess.TimeoutExpired, FileNotFoundError, OSError, ValueError):
             return None
@@ -229,18 +240,45 @@ class ContextEngine:
         if not info:
             return None
         match = self._detector.detect(cwd=info["cwd"], tmux_pane=pane_id)
+        agent = None
+        resolver = self._agent_resolver
+        if resolver is not None:
+            try:
+                agent = resolver.agent_for(
+                    info["pid"], info.get("session_name", ""),
+                    info.get("window_index"), info.get("pane_index"),
+                )
+            except Exception:  # an agent that cannot be read never costs the pane
+                agent = None
         return TerminalContext(
             pid=info["pid"],
             cwd=info["cwd"],
             tmux_pane=pane_id,
             session_name=info.get("session_name", ""),
             window_name=info.get("window_name", ""),
+            window_index=info.get("window_index"),
+            pane_index=info.get("pane_index"),
+            agent=agent,
             domain_id=match.domain_id if match else None,
             domain_confidence=match.confidence if match else 0,
             recent_commands=self.get_recent_commands(pane_id),
             is_active=info["is_active"],
             captured_at=captured_at,
         )
+
+    def _build_agent_resolver(self) -> PaneAgentResolver | None:
+        """One resolver per collection: the process tree and the binding lines, read once."""
+        try:
+            result = subprocess.run(
+                ["tmux", "display-message", "-p", "#{socket_path}|#{start_time}"],
+                capture_output=True,
+                text=True,
+                timeout=2,
+            )
+            socket_path, _, start = result.stdout.strip().partition("|")
+            return PaneAgentResolver(socket_path, float(start or 0))
+        except Exception:
+            return None
 
     def collect_terminal_snapshot(self) -> list[TerminalContext]:
         """Collect current state of all tmux panes (parallel per-pane)."""
@@ -265,6 +303,7 @@ class ContextEngine:
 
         captured_at = datetime.now(timezone.utc).isoformat()
         terminals: list[TerminalContext] = []
+        self._agent_resolver = self._build_agent_resolver()
 
         with ThreadPoolExecutor(max_workers=min(len(pane_ids), 64)) as pool:
             futures = {pool.submit(self._collect_pane, pid, captured_at): pid for pid in pane_ids}
