@@ -23,3 +23,8 @@ Direct implied package:
 ### `/home/mia/.agents/skills/miadi/social-media/miadi-facebook-page-publishing`
 
 ### `/home/mia/.agents/skills/miadi/social-media/miadi-facebook-page-stewardship`
+
+## changes
+* first version of two new skills that could help the actual review Service2 evolve they would have to be put into the test and revised obviously
+
+
