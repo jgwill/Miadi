@@ -190,7 +190,9 @@ def plan(snapshot: dict, panes: dict[Address, PaneNow], launchers: list[Launcher
             updated_at=_updated_epoch(agent),
         )
         now = panes.get((step.session, step.window, step.pane))
-        if now is None:
+        if not argv:
+            step.action, step.reason = "skip", how
+        elif now is None:
             step.create = "window" if step.session in sessions_now else "session"
         elif now.command not in SHELLS:
             step.action, step.reason = "skip", f"the pane runs {now.command}"
@@ -321,6 +323,6 @@ def restore(
         line = json.dumps({"at": datetime.now(timezone.utc).isoformat(), **asdict(step)})
         with log_path.open("a") as handle:
             handle.write(line + "\n")
-        echo(f"{step.done:<22} {step.session}:{step.window}.{step.pane}  {step.command}")
+        echo(f"{step.done:<22} {step.session}:{step.window}.{step.pane}  {step.command or step.reason}")
 
     return execute(steps, pace=pace, memory_floor=memory_floor, record=record)

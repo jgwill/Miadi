@@ -595,8 +595,8 @@ def agents_list(as_json: bool) -> None:
             click.echo(json.dumps({"session": session, "window": window, "pane": pane,
                                    "pane_id": now.pane_id, "command": now.command, "agent": agent}))
         elif agent:
-            click.echo(f"{session}:{window}.{pane}  {agent['state']:<8} {agent['session_id'][:8]}  "
-                       f"{agent.get('name') or '-'}")
+            click.echo(f"{session}:{window}.{pane}  {agent.get('kind') or 'claude':<7} {agent['state']:<8} "
+                       f"{agent['session_id'][:8]}  {agent.get('name') or '-'}")
 
 
 @agents.command("restore")

@@ -109,3 +109,13 @@ def test_snapshot_before_skips_the_empty_snapshots_taken_while_tmux_was_down(tmp
     assert snapshot_before(index, 2500.0)["timestamp"] == "2000.0"
     assert snapshot_before(index, 2500.0, max_age=400) is None
     assert snapshot_before(tmp_path / "missing.sqlite3", 2500.0) is None
+
+
+def test_plan_resumes_other_kinds_by_their_rule_and_skips_a_kind_without_one() -> None:
+    pi = _terminal("pi", 0, 0, "running", "p1")
+    pi["agent"].update(kind="pi", argv=["node", "/bin/pi", "--session-dir", "/s", "hello"])
+    codex = _terminal("gone", 0, 0, "running", "c1")
+    codex["agent"].update(kind="codex", argv=["codex"])
+    steps = {s.session_id: s for s in plan({"terminals": [pi, codex]}, {("pi", 0, 0): _pane("pi", 0, 0)}, LAUNCHERS)}
+    assert (steps["p1"].action, steps["p1"].command) == ("relaunch", "pi --session-dir /s --session p1")
+    assert (steps["c1"].action, steps["c1"].reason, steps["c1"].create) == ("skip", "no resume rule for codex", "")

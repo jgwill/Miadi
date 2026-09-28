@@ -10,8 +10,10 @@ from tide_runtime.pane_agents import (
     PaneAgentResolver,
     agent_from_binding,
     find_agent_pid,
+    in_pane,
     load_bindings,
     process_children,
+    runs_program,
     running_agent,
 )
 
@@ -70,9 +72,10 @@ def test_a_pane_without_a_registered_descendant_has_no_running_agent(tmp_path: P
 
 
 def _binding(event: str, at: str, session: str = "work", window: int = 0, pane: int = 1,
-             socket: str = "/tmp/tmux-1007/default", sid: str = "s1") -> str:
+             socket: str = "/tmp/tmux-1007/default", sid: str = "s1", agent: str = "claude",
+             pid: int | None = None) -> str:
     return json.dumps({"at": at, "event": event, "source": "prompt_input_exit" if event == "session.end" else "startup",
-                       "agent": "claude", "session_id": sid, "argv": ["claude", "--model", "haiku"],
+                       "agent": agent, "session_id": sid, "pid": pid, "argv": ["claude", "--model", "haiku"],
                        "launch_alias": "", "cwd": "/a/src", "name": {"name": "named-session"},
                        "tmux": {"session": session, "window": window, "pane": pane, "pane_id": "%3", "socket": socket}})
 
@@ -113,3 +116,42 @@ def test_resolver_prefers_the_running_process_over_the_binding(tmp_path: Path) -
     assert resolver.agent_for(100, "work", 0, 1)["session_id"] == "live"
     assert resolver.agent_for(999, "work", 0, 1)["session_id"] == "old"
     assert resolver.agent_for(999, "work", 0, 2) is None
+
+
+def test_an_agent_claude_does_not_register_runs_while_the_pid_on_its_line_runs_it_in_the_pane(tmp_path: Path) -> None:
+    hermes = ["/venv/bin/python3", "/venv/bin/hermes", "chat"]
+    proc = _fake_proc(tmp_path / "proc", {
+        100: (1, "bash", ["bash"], {}),
+        200: (100, "hermes", hermes, {}),
+        300: (1, "bash", ["bash"], {}),
+        400: (300, "vim", ["vim"], {}),
+        500: (1, "node", ["node", "/bin/pi"], {}),
+    })
+    bindings = tmp_path / "terminal_bindings.jsonl"
+    bindings.write_text("\n".join([
+        _binding("session.start", "2026-09-28T13:00:00Z", pane=1, sid="h1", agent="hermes", pid=200),
+        _binding("session.start", "2026-09-28T13:00:00Z", pane=2, sid="h2", agent="hermes", pid=400),
+        _binding("session.end", "2026-09-28T13:00:00Z", pane=3, sid="h3", agent="hermes", pid=200),
+        _binding("session.start", "2026-09-28T13:00:00Z", pane=4, sid="p1", agent="pi", pid=500),
+    ]) + "\n")
+    resolver = PaneAgentResolver("/tmp/tmux-1007/default", 0.0, sessions_dir=tmp_path / "sessions",
+                                 bindings=bindings, proc=proc)
+    running = resolver.agent_for(100, "work", 0, 1)
+    assert (running["kind"], running["state"], running["pid"]) == ("hermes", "running", 200)
+    assert running["updated_at"] == 1790600400.0
+    assert resolver.agent_for(300, "work", 0, 2)["state"] == "lost"  # pid 400 runs vim now
+    assert resolver.agent_for(100, "work", 0, 3)["state"] == "exited"  # the line says it ended
+    assert resolver.agent_for(100, "work", 0, 4)["state"] == "lost"  # pid 500 is not in this pane
+
+
+def test_a_program_counts_by_its_name_or_as_the_script_an_interpreter_runs(tmp_path: Path) -> None:
+    proc = _fake_proc(tmp_path / "proc", {
+        10: (1, "pi", ["pi"], {}),
+        11: (1, "python3", ["/venv/bin/python3", "-u", "/venv/bin/hermes", "chat"], {}),
+        12: (1, "python3", ["/venv/bin/python3", "-m", "hermes_cli.main", "gateway"], {}),
+    })
+    assert runs_program(10, "pi", proc)
+    assert runs_program(11, "hermes", proc)
+    assert not runs_program(12, "hermes", proc)
+    assert not runs_program(13, "hermes", proc)
+    assert in_pane(11, 1, process_children(proc)) and not in_pane(1, 11, process_children(proc))

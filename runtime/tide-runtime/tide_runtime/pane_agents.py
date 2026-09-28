@@ -10,8 +10,10 @@ Two sources, in this order:
 2. The binding lines the capture hooks write (jgwill/binscripts#158):
    ``<sessiondata>/data/terminal_bindings.jsonl``, one line per session start, end and
    rename, with the tmux ``session:window.pane``. The last line for a pane on this tmux
-   server since it started says what the pane held when no agent runs in it any more:
-   ``session.end`` means the agent exited, anything else means it was lost.
+   server since it started says what the pane holds when Claude Code does not register it.
+   Its ``pid`` still running the agent's program in the pane means the agent is running:
+   this is how agents other than claude (hermes, pi) are seen. Otherwise ``session.end``
+   means the agent exited, and anything else means it was lost.
 
 The result is a plain dict so it travels in snapshots unchanged:
 ``{kind, state, session_id, name, argv, launch_alias, cwd, ...}`` with ``state`` one of
@@ -86,6 +88,37 @@ def find_agent_pid(
             return None
         frontier = following
     return None
+
+
+def in_pane(pid: int, pane_pid: int, children: dict[int, list[int]]) -> bool:
+    """Whether ``pid`` is the pane's own process or a descendant, as deep as agents are looked for."""
+    frontier = [pane_pid]
+    for _ in range(_MAX_DEPTH + 1):
+        if pid in frontier:
+            return True
+        frontier = [child for parent in frontier for child in children.get(parent, [])]
+        if not frontier:
+            return False
+    return False
+
+
+def runs_program(pid: int, program: str, proc: Path = Path("/proc")) -> bool:
+    """Whether ``pid`` runs ``program``: by its process name, or as the program an interpreter
+    runs (``python3 .../bin/hermes``). A pid reused by another program does not."""
+    try:
+        stat = (proc / str(pid) / "stat").read_text()
+    except OSError:
+        return False
+    if stat[stat.find("(") + 1:stat.rfind(")")] == program:
+        return True
+    for index, arg in enumerate(_cmdline(pid, proc)[:4]):
+        if index and arg.startswith("-"):
+            continue
+        if Path(arg).name == program:
+            return True
+        if index:
+            break
+    return False
 
 
 def _read_json(path: Path) -> dict | None:
@@ -220,6 +253,11 @@ class PaneAgentResolver:
         if window is None or pane is None:
             return None
         record = self._bindings.get((session, window, pane))
-        if record and record.get("session_id"):
-            return agent_from_binding(record)
-        return None
+        if not record or not record.get("session_id"):
+            return None
+        agent = agent_from_binding(record)
+        pid = record.get("pid")
+        if (agent["state"] == "lost" and isinstance(pid, int) and pane_pid > 0
+                and in_pane(pid, pane_pid, self._children) and runs_program(pid, agent["kind"], self._proc)):
+            agent.update(state="running", pid=pid, updated_at=_epoch(agent["at"]))
+        return agent

@@ -1,5 +1,6 @@
 # Ref: jgwill/Miadi#691
-"""The shell aliases and functions that launch claude, and which one launched an agent.
+"""The shell aliases and functions that launch claude, which one launched an agent, and the
+command that resumes an agent of each kind.
 
 An agent's command line keeps the flags its launch alias expanded to (its MCP configs,
 its plugin folders) and loses the alias name. A restore types the alias back with the
@@ -8,6 +9,9 @@ arguments that followed it, so the agent returns with the tools its alias loads.
 The alias comes from ``MIADI_LAUNCH_ALIAS`` when the launcher exported it. Otherwise it is
 inferred: each alias and simple function is expanded to the argv it produces, and the one
 that brackets the agent's argv most specifically wins. With no match, argv itself is used.
+
+Other agents resume through a rule of their kind (``RESUME_RULES``). A kind with no rule
+resumes with nothing, and the restore skips it.
 """
 
 from __future__ import annotations
@@ -204,10 +208,104 @@ def strip_resume_flags(args: list[str]) -> list[str]:
     return kept
 
 
+@dataclass(frozen=True)
+class ResumeRule:
+    """How an agent other than claude resumes one session from its command line.
+
+    The flags that load the agent's model and tools are kept. The flags that choose a
+    conversation or run a single prompt are dropped, and so are positional words, because a
+    restore must not send an old prompt again. Only the commands in ``commands`` are kept as
+    positional words: when ``commands`` is set, a process whose first word is another command
+    (``hermes gateway run``) is not a session this rule resumes.
+    """
+
+    program: str  # what a person types
+    session_flag: str  # the flag that names the session to open
+    values: frozenset[str] = frozenset()  # kept, with the value that follows
+    drop: frozenset[str] = frozenset()  # dropped, alone
+    drop_values: frozenset[str] = frozenset()  # dropped, with the value that follows
+    optional_values: frozenset[str] = frozenset()  # dropped, with a value when one follows
+    commands: frozenset[str] | None = None
+
+    def resume(self, argv: list[str], session_id: str) -> list[str] | None:
+        """The command that opens ``session_id`` again, or None when ``argv`` is not one."""
+        # The program is argv[0] or, under an interpreter, a later word (python3 .../bin/hermes).
+        start = next((i for i, arg in enumerate(argv) if Path(arg).name == self.program), None)
+        if start is None or not session_id:
+            return None
+        args, kept, index, command_seen = argv[start + 1:], [], 0, False
+        while index < len(args):
+            arg = args[index]
+            if arg == "--":  # the rest are messages
+                break
+            name = arg.partition("=")[0] if arg.startswith("--") else arg
+            followed = index + 1 < len(args) and not args[index + 1].startswith("-")
+            if name in self.drop or (name != arg and name in self.drop_values | self.optional_values):
+                index += 1
+            elif name in self.drop_values:
+                index += 2
+            elif name in self.optional_values:
+                index += 2 if followed else 1
+            elif name in self.values and name == arg:
+                kept.extend(args[index:index + 2])
+                index += 2
+            elif arg.startswith("-"):
+                kept.append(arg)
+                index += 1
+            else:
+                if self.commands is not None and not command_seen:
+                    if arg not in self.commands:
+                        return None
+                    kept.append(arg)
+                    command_seen = True
+                index += 1
+        return [self.program, *kept, self.session_flag, session_id]
+
+
+# Read from each agent's --help on gaia, 2026-09-28: hermes (hermes-agent d6269da7f), pi 0.87.1.
+RESUME_RULES: dict[str, ResumeRule] = {
+    "hermes": ResumeRule(
+        program="hermes",
+        session_flag="--resume",
+        values=frozenset({"-m", "--model", "--provider", "-t", "--toolsets", "-s", "--skills",
+                          "-p", "--profile", "--max-turns", "--source"}),
+        drop=frozenset({"-Q", "--quiet"}),
+        drop_values=frozenset({"-r", "--resume", "-q", "--query", "-z", "--oneshot", "--image"}),
+        optional_values=frozenset({"-c", "--continue"}),
+        commands=frozenset({"chat"}),
+    ),
+    "pi": ResumeRule(
+        program="pi",
+        session_flag="--session",
+        values=frozenset({"--provider", "--model", "--system-prompt", "--append-system-prompt",
+                          "--session-dir", "--models", "-t", "--tools", "-xt", "--exclude-tools",
+                          "--thinking", "-e", "--extension", "--skill", "--prompt-template", "--theme",
+                          "--use-theme", "--tui-mode"}),
+        drop=frozenset({"-p", "--print", "-c", "--continue", "-r", "--resume", "--no-session"}),
+        # --api-key: the binding line holds it redacted. --name: a later /name must survive.
+        drop_values=frozenset({"--session", "--session-id", "--fork", "--mode", "--export",
+                               "-n", "--name", "--api-key"}),
+        optional_values=frozenset({"--list-models"}),
+    ),
+}
+
+
 def resume_argv(agent: dict, launchers: list[Launcher]) -> tuple[list[str], str]:
-    """The command that resumes ``agent`` with its tools, and how it was chosen."""
+    """The command that resumes ``agent`` with its tools, and how it was chosen.
+
+    An empty command means tide cannot resume this agent. The second value says why.
+    """
     session_id = str(agent.get("session_id") or "")
     argv = [str(a) for a in agent.get("argv") or []]
+    kind = str(agent.get("kind") or AGENT)
+    if kind != AGENT:
+        rule = RESUME_RULES.get(kind)
+        if rule is None:
+            return [], f"no resume rule for {kind}"
+        command = rule.resume(argv, session_id)
+        if command is None:
+            return [], f"not a {kind} session the {kind} rule resumes"
+        return command, f"{kind} rule"
     alias = str(agent.get("launch_alias") or "")
     if alias:
         named = next((launcher for launcher in launchers if launcher.name == alias), None)

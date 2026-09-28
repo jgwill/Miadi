@@ -88,3 +88,41 @@ def test_without_a_launcher_the_command_line_itself_resumes() -> None:
 def test_strip_resume_flags_drops_every_way_of_choosing_a_conversation() -> None:
     assert strip_resume_flags(["--resume", "abc", "-c", "--session-id=x", "--model", "haiku", "--resume"]) == [
         "--model", "haiku"]
+
+
+HERMES = ["/home/mia/.hermes/hermes-agent/venv/bin/python3", "/home/mia/.hermes/hermes-agent/venv/bin/hermes"]
+PI = ["/home/mia/.nvm/versions/node/v24.18.0/bin/node", "/home/mia/.nvm/versions/node/v24.18.0/bin/pi"]
+
+
+def test_hermes_resumes_by_id_keeping_its_model_and_dropping_the_one_shot_prompt() -> None:
+    agent = {"kind": "hermes", "session_id": "20260928_191702_8433df",
+             "argv": [*HERMES, "-p", "laskmi", "chat", "-Q", "-q", "Reply with ok.", "-m", "gpt-6-astra",
+                      "--yolo", "--resume", "20260927_063347_f9c040", "--continue"]}
+    argv, how = resume_argv(agent, _launchers())
+    assert argv == ["hermes", "-p", "laskmi", "chat", "-m", "gpt-6-astra", "--yolo",
+                    "--resume", "20260928_191702_8433df"]
+    assert how == "hermes rule"
+    agent["argv"] = [*HERMES, "--resume", "20260927_063347_f9c040"]
+    assert resume_argv(agent, [])[0] == ["hermes", "--resume", "20260928_191702_8433df"]
+
+
+def test_a_hermes_gateway_is_not_a_session_to_resume() -> None:
+    for argv in ([*HERMES, "gateway", "run"], [HERMES[0], "-m", "hermes_cli.main", "gateway", "run"]):
+        command, how = resume_argv({"kind": "hermes", "session_id": "cron_1", "argv": argv}, [])
+        assert command == []
+        assert how == "not a hermes session the hermes rule resumes"
+
+
+def test_pi_opens_its_session_again_with_its_flags_and_without_old_messages() -> None:
+    agent = {"kind": "pi", "session_id": "01a0ea4d-b392-738e-b3b6-c78d3a4f385b",
+             "argv": [*PI, "--session-dir", "/s", "--session-id", "old", "--model=gpt-5", "-e", "/x/ext.ts",
+                      "--name", "a6", "--no-context-files", "-p", "fix the bug", "--", "and this"]}
+    argv, how = resume_argv(agent, _launchers())
+    assert argv == ["pi", "--session-dir", "/s", "--model=gpt-5", "-e", "/x/ext.ts", "--no-context-files",
+                    "--session", "01a0ea4d-b392-738e-b3b6-c78d3a4f385b"]
+    assert how == "pi rule"
+
+
+def test_a_kind_without_a_rule_resumes_with_nothing() -> None:
+    command, how = resume_argv({"kind": "codex", "session_id": "s", "argv": ["codex", "resume", "s"]}, [])
+    assert command == [] and how == "no resume rule for codex"
