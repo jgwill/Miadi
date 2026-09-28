@@ -154,3 +154,32 @@ test("MCP episode tools name both variables when neither is set", async (t) => {
   assert.match(reply.result.content[0].text, /MIADI_CHRONICLE_ROOT/)
   assert.match(reply.result.content[0].text, /MIADI_INQUIRY_API_BASE/)
 })
+
+import { makeEpisode, makeRoots } from "./fixtures.mjs"
+
+test("chronicle_resolve answers an episode, a ceremony and a circle as `resolve --json` does (jgwill/Miadi#680)", async (t) => {
+  const roots = await makeRoots()
+  await makeEpisode(roots.chronicleRoot, "2026-09-17-episode-349-miadi-conducts-a-ceremony")
+  const mcp = await startMcp({ MIADI_CHRONICLE_ROOT: roots.chronicleRoot, MIADI_URL_BASE: "https://public.example", MIADI_CHRONICLE_MW_URL: "http://wheel.example" })
+  t.after(async () => {
+    await mcp.close()
+    await roots.cleanup()
+  })
+  const names = (await mcp.list()).result.tools.map((tool) => tool.name)
+  assert.ok(names.includes("chronicle_resolve"))
+
+  const episode = (await mcp.call("chronicle_resolve", { uri: "miadi-chronicle:349/ceremonies" })).body
+  assert.equal(episode.resolution.target.name, "2026-09-17-episode-349-miadi-conducts-a-ceremony")
+  assert.equal(episode.parsed.artifact, "ceremonies")
+  assert.ok(episode.destinations.some((d) => d.url === "http://wheel.example/api/ceremonies?episode_path=2026-09-17-episode-349-miadi-conducts-a-ceremony"))
+
+  const ceremony = (await mcp.call("chronicle_resolve", { uri: "miadi-ceremony://c63c657a-be40-443a-b20f-bcbdf9da9d30", base: "public" })).body
+  assert.equal(ceremony.canonical, "miadi-ceremony:c63c657a-be40-443a-b20f-bcbdf9da9d30")
+  assert.equal(ceremony.open, "https://public.example/ceremony/c63c657a-be40-443a-b20f-bcbdf9da9d30")
+
+  const circle = (await mcp.call("chronicle_resolve", { uri: "miadi-circle:circle:1:ab" })).body
+  assert.ok(circle.destinations.some((d) => d.url === "http://wheel.example/api/nodes/circle%3A1%3Aab"))
+
+  const refused = await mcp.call("chronicle_resolve", { uri: "miadi-ceremony:a b" })
+  assert.equal(refused.result.isError, true)
+})

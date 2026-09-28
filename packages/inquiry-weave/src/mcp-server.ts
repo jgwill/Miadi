@@ -33,6 +33,9 @@ import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { mwUrlFromEnv } from "./env.js";
+import { buildChronicleCatalog } from "./catalog.js";
+import { isWheelRefUri } from "./chronicle-dsl.js";
+import { readWebBases, resolveForTerminal, resolveWheelRefForTerminal, type BaseKind } from "./chronicle-terminal.js";
 import {
   answerChronicleAttention,
   getChronicleAttention,
@@ -202,6 +205,20 @@ const TOOLS = [
       type: "object",
       properties: { issueId: { type: "number" } },
       required: ["issueId"],
+    },
+  },
+  {
+    name: "chronicle_resolve",
+    description:
+      "Resolve one reference to every door it opens, the answer `inquiry-weave resolve --json` gives. miadi-chronicle:<episode>[/artifact] names an episode or what it holds (services-inventory, state-machine, captures, inquiry, plans, ceremonies, circles). miadi-ceremony:<id> and miadi-circle:<id> answer with their page on each front and the wheel's record URL, never the record: the page shows a ceremony only to the people its circle admits. verify asks the wheel whether it holds the reference (a circle id must name a circle; a ceremony UUID prefix reports the whole id it names).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        uri: { type: "string", description: "miadi-chronicle:…, miadi-ceremony:<id> or miadi-circle:<id>; // is accepted." },
+        verify: { type: "boolean", default: false },
+        base: { type: "string", enum: ["local", "internal", "public"], description: "Which front's door leads." },
+      },
+      required: ["uri"],
     },
   },
   {
@@ -401,6 +418,26 @@ async function callTool(name: string, args: Json): Promise<unknown> {
       return apiGet(`/api/inquiry/${Number(args.issueId)}`);
     case "inquiry_weave_kin":
       return weaveKin(Number(args.issueId));
+    case "chronicle_resolve": {
+      // jgwill/Miadi#680: one resolver for the terminal, the MCP and the app.
+      const uri = typeof args.uri === "string" ? args.uri.trim() : "";
+      if (!uri) throw new Error("uri is required: miadi-chronicle:…, miadi-ceremony:<id> or miadi-circle:<id>");
+      const prefer: BaseKind | undefined = args.base === "local" || args.base === "internal" || args.base === "public" ? args.base : undefined;
+      const options = { bases: readWebBases(process.env), prefer, wheelUrl: chronicleWheelUrl() || undefined, verify: args.verify === true };
+      if (isWheelRefUri(uri)) {
+        const result = await resolveWheelRefForTerminal(uri, options);
+        if (!result) throw new Error(`not a ceremony or circle reference: ${uri} — expected miadi-ceremony:<id> or miadi-circle:<id>`);
+        return result;
+      }
+      if (CHRONICLE_ROOT && existsSync(CHRONICLE_ROOT)) {
+        const manifest = await buildChronicleCatalog(CHRONICLE_ROOT);
+        const result = await resolveForTerminal(uri, manifest.episodes, CHRONICLE_ROOT, options);
+        if (!result) throw new Error(`not a chronicle reference: ${uri} — expected miadi-chronicle:<episode-path>`);
+        return result;
+      }
+      if (API_BASE) return apiCall("GET", `/api/chronicle/resolve?uri=${encodeURIComponent(uri)}`);
+      throw new Error("neither MIADI_CHRONICLE_ROOT (a chronicle on this host) nor MIADI_INQUIRY_API_BASE (the app's /api/chronicle/resolve door) is set — a chronicle reference needs one of them.");
+    }
     case "chronicle_attention_list": {
       const state = args.state === "answered" || args.state === "all" ? args.state : "open";
       const episode = typeof args.episode === "string" && args.episode.trim()
