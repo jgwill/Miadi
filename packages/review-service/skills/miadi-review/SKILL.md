@@ -1,6 +1,16 @@
 ---
 name: miadi-review
-description: Create, import, search, query, retrieve, list, version, delete, and download reviews from the Miadi Review service, and find where a review lives in the Miadi chronicle (the episodes that hold it, the talking circles held about it). Use when asked to review a YouTube URL, add a hand-written Markdown review, remove a review, search or inspect existing Miadi reviews, request a fresh version, cache all reviews as Markdown, or put a review into a chronicle episode (the chronicle-episode skill does that write).
+description: >
+  Step 1 of 3 in the Miadi review process — the service itself. Create, import, search,
+  query, retrieve, list, version, delete, and download reviews from the Miadi Review
+  service, and find where a review lives in the Miadi chronicle (the episodes that hold
+  it, the talking circles held about it). Use when asked to review a YouTube URL, add a
+  hand-written Markdown review, remove a review, search or inspect existing Miadi
+  reviews, request a fresh version, cache all reviews as Markdown, or put a review into
+  a chronicle episode (the chronicle-episode skill does that write). Once a review
+  exists, enriching it is steps 2 and 3: miadi-review-academic-fields, then
+  miadi-review-internal-usage. This skill stays the client for reading and publishing in
+  every step.
 argument-hint: "<action> [YouTube URL, Markdown file, or review ID]"
 user-invokable: true
 disable-model-invocation: false
@@ -14,6 +24,16 @@ metadata:
 # Miadi Review
 
 Operate the authenticated Miadi Review API through the bundled client. Keep the token in the environment; never write it into this skill, a command argument, a report, or source control.
+
+## Where this skill fits
+
+| Step | Skill | Does | Adds to the review |
+|---|---|---|---|
+| 1 | `miadi-review` | create, import, read, version, delete; the client every step uses | the review itself |
+| 2 | `miadi-review-academic-fields` | correct the generated text, ground it in research | Academic Fields, Sources |
+| 3 | `miadi-review-internal-usage` | relate it to other reviews and to our teams and packages | Related Review, Internal Usage, Definitions |
+
+Steps 2 and 3 exist because the point of a review is to learn what a video could change in how Miadi is built, and for whom, and the service's generated text is too weak on its own to support that. **You are in step 1.**
 
 ## Decide the action
 

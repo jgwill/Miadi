@@ -1,6 +1,15 @@
 ---
 name: miadi-review-internal-usage
-description: Phase 2 of a Miadi review, part two. Relate a review to the other Miadi reviews (Related Review, at most 55 words), propose where its ideas could serve Miadi's own teams and packages (Internal Usage), and define terms whose meaning in the video differs from their meaning in Miadi (Definitions). Use when asked how a video could enhance our systems, which review relates to which, where an idea could be applied internally, or to clarify what a term means for us.
+description: >
+  Step 3 of 3 in the Miadi review process. Exists because the purpose of reviewing a
+  video is to learn what it could change in how Miadi is built, and for whom. Takes a
+  review already published by miadi-review (step 1) and grounded by
+  miadi-review-academic-fields (step 2). Adds Related Review (at most 55 words),
+  Internal Usage proposals tied to named teams and real packages, and Definitions where
+  a term means something different in Miadi, before Sources. Use when asked how a video
+  could enhance our systems, which review relates to which, where an idea could apply
+  internally, or what a term means for us. Not for creating or fact-checking reviews
+  (steps 1 and 2).
 argument-hint: "<review ID or public review URL>"
 user-invokable: true
 disable-model-invocation: false
@@ -16,6 +25,16 @@ metadata:
 The purpose is to find out what a reviewed video could change in how Miadi is built, and for whom. The output is three sections at the end of the review, just before `## Sources`. Use `miadi-review` for reading and importing, and `miadi-review-academic-fields` for everything above them.
 
 Worked example: `b02ec47d` v5 and `80f50d5b` v4, 2026-09-28. They are two videos about the same tool, and each links to the other.
+
+## Where this skill fits
+
+| Step | Skill | Does | Adds to the review |
+|---|---|---|---|
+| 1 | `miadi-review` | create, import, read, version, delete; the client every step uses | the review itself |
+| 2 | `miadi-review-academic-fields` | correct the generated text, ground it in research | Academic Fields, Sources |
+| 3 | `miadi-review-internal-usage` | relate it to other reviews and to our teams and packages | Related Review, Internal Usage, Definitions |
+
+Steps 2 and 3 exist because the point of a review is to learn what a video could change in how Miadi is built, and for whom, and the service's generated text is too weak on its own to support that. **You are in step 3.**
 
 ## 1. Related Review
 
