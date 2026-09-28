@@ -399,20 +399,20 @@ if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
     # way here, by its author and never by its text. The other bots are unchanged.
     # jgwill/Miadi#679
     if [ "$BOT_NAME" = "stcissue" ]; then
-      SKIP_OBSERVATION=true
       case "$EVENT_TYPE" in
-        issue_comment.*)
-          ISSUE_EVENT_BODY=$(jq -n --arg repo "$REPO_FULL_NAME" --argjson payload "$PAYLOAD" \
-            '{action: "issue-event", repository: $repo, eventAction: "created", payload: $payload}' 2>/dev/null)
-          if [ -n "$ISSUE_EVENT_BODY" ]; then
-            ISSUE_EVENT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/stc/charts -H "$MIADI_AUTH_HEADER" \
-              -H "Content-Type: application/json" --data-binary "$ISSUE_EVENT_BODY" 2>/dev/null)
-            echo "   ✓ Comment recorded on the issue's chart: $(echo "$ISSUE_EVENT_RESPONSE" | jq -c '{chartId, changes, error}' 2>/dev/null)" | tee -a "$WEBHOOK_OUTPUT_FILE"
-          fi
-          ;;
-        *)
+        issues.*)
+          SKIP_OBSERVATION=true
           echo "   ⓘ Issue event recorded on its own chart by the issues hook" | tee -a "$WEBHOOK_OUTPUT_FILE"
           ;;
+        issue_comment.*)
+          SKIP_OBSERVATION=true
+          ( RESPONSE=$(printf '%s' "$PAYLOAD" \
+              | jq -c --arg repo "$REPO_FULL_NAME" '{action: "issue-event", repository: $repo, eventAction: "created", payload: .}' 2>/dev/null \
+              | curl -s -m 60 -X POST http://localhost:3335/api/stc/charts -H "$MIADI_AUTH_HEADER" \
+                  -H "Content-Type: application/json" --data-binary @- 2>/dev/null)
+            echo "   ✓ Comment on the issue's chart: $(printf '%s' "$RESPONSE" | jq -c '{chartId, changes, error}' 2>/dev/null || echo 'no answer')" >> "$WEBHOOK_OUTPUT_FILE" ) &
+          ;;
+        # Anything else that mentions the bot (a commit, a pull request) keeps the line it always wrote.
       esac
     fi
 

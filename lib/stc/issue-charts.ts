@@ -41,7 +41,8 @@ function serialised<T>(key: string, work: () => Promise<T>): Promise<T> {
   const previous = queues.get(key) ?? Promise.resolve();
   const next = previous.catch(() => undefined).then(work);
   queues.set(key, next);
-  void next.finally(() => { if (queues.get(key) === next) queues.delete(key); });
+  const forget = () => { if (queues.get(key) === next) queues.delete(key); };
+  next.then(forget, forget);
   return next;
 }
 
