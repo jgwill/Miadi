@@ -37,7 +37,9 @@ D4 and D5 in that page.
   `coaia-narrative` and to this page
 - Episode 060 of the chronicle carries its own chart for this work,
   `chart_1790628203493`, visible on asterion.jgwill.com
-- `.coaia/jgwill-Miadi.jsonl` is intended to become a registered project in
-  Asterion, which is what allows this page to be retired
+- `.coaia/jgwill-Miadi.jsonl` is **not** published to Asterion (William,
+  2026-09-28): it holds the titles of this private repository's issues, one
+  webhook line each, and Asterion's sites are public. This page retires once
+  the webhook writes one chart per issue into a file fit to publish.
 
 🌸: A page nobody should extend still deserves a note saying where its work went.
