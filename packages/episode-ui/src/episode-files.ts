@@ -90,6 +90,12 @@ export interface EpisodeFilesOptions {
    * kept. Otherwise (a mode switch, a corrected mode) it replaces the current one.
    */
   onSelectionChange?: (selection: EpisodeFileSelection | null, change: { push: boolean }) => void
+  /**
+   * The address of a file in this episode, for a link in a markdown preview
+   * that points at it. Omitted, the link keeps what the file wrote; a plain
+   * click still opens the file here, a new tab does not.
+   */
+  fileHref?: (selection: EpisodeFileSelection) => string
 }
 
 export interface EpisodeFilesHandle {
@@ -170,6 +176,31 @@ function keyOf(selection: EpisodeFileSelection | null): string {
 function modeFor(file: EpisodeFileView, requested?: FileMode): FileMode {
   if (extensionOf(file.name) !== "md") return "source"
   return requested ?? "preview"
+}
+
+/**
+ * The episode path a link in `fromPath` points at, resolved from that file's
+ * folder the way the file's author wrote it. `null` when the link leaves the
+ * episode: a scheme, a root or protocol-relative path, a bare fragment, or a
+ * climb above the episode root.
+ */
+export function episodeLinkTarget(fromPath: string, href: string): string | null {
+  if (!href || href.startsWith("#") || href.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(href)) return null
+  const bare = href.split(/[?#]/, 1)[0] ?? ""
+  let decoded = bare
+  try {
+    decoded = decodeURIComponent(bare)
+  } catch {
+    // A stray % stays as written.
+  }
+  const parts = fromPath.split("/").slice(0, -1)
+  for (const segment of decoded.split("/")) {
+    if (segment === "" || segment === ".") continue
+    if (segment !== "..") parts.push(segment)
+    else if (parts.length) parts.pop()
+    else return null
+  }
+  return parts.length ? parts.join("/") : null
 }
 
 /** Mount the workspace into `root`. Returns a handle to feed new files or tear down. */
@@ -356,8 +387,38 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     if (mode === "preview" && loaded) {
       const html = marked.parse(draft() || loaded.content, { async: false }) as string
       preview.innerHTML = DOMPurify.sanitize(html)
+      linkPreview()
     }
     if (mode === "source") view?.focus()
+  }
+
+  /** A link to another file of the episode points at that file's address here. */
+  function linkPreview() {
+    if (!current) return
+    for (const anchor of preview.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+      const target = episodeLinkTarget(current.relativePath, anchor.getAttribute("href") ?? "")
+      if (!target) continue
+      anchor.dataset.episodePath = target
+      const file = options.files.find((candidate) => candidate.relativePath === target)
+      if (file && options.fileHref) {
+        anchor.href = options.fileHref(
+          file.kind === "text" ? { path: target, mode: modeFor(file, "preview") } : { path: target },
+        )
+      }
+    }
+  }
+
+  function followLink(event: MouseEvent) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const anchor = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[data-episode-path]") : null
+    const target = anchor?.dataset.episodePath
+    if (!target) return
+    event.preventDefault()
+    const file = options.files.find((candidate) => candidate.relativePath === target)
+    if (!file) return say(`${target} is not in this episode.`, "warning")
+    if (!canOpen(file)) return say(`${target} is too large to open here.`, "warning")
+    if (file === current || !leave()) return
+    void openFile(file, { push: true, mode: "preview", reveal: true })
   }
 
   function setFullscreen(open: boolean) {
@@ -628,6 +689,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     if (dirty()) event.preventDefault()
   }
   filter.addEventListener("input", onFilter)
+  preview.addEventListener("click", followLink)
   document.addEventListener("keydown", onKey)
   window.addEventListener("beforeunload", onBeforeUnload)
 

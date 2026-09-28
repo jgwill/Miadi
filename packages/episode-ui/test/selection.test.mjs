@@ -32,7 +32,13 @@ const ORIGIN = "http://episode.test"
 const PAGE = `<!doctype html><html><head><style>${css}</style></head><body><div id="files"></div>
 <script type="module">
   import { mountEpisodeFiles } from "${ORIGIN}/episode-files.js"
-  const text = { "notes.md": "# Notes\\n\\nhello", "other.md": "# Other", "data.json": "{\\"a\\": 1}" }
+  const text = {
+    "notes.md": "# Notes\\n\\nhello",
+    "other.md": "# Other",
+    "data.json": "{\\"a\\": 1}",
+    "rive-sud/refresh.md": "- [Chambly](field-report.md#chambly) visited\\n- [lost](gone.md)\\n- [away](https://example.org/x.md)",
+    "rive-sud/field-report.md": "# Field report\\n\\n[up](../notes.md)",
+  }
   window.events = []
   window.discard = true
   window.readDelay = 0
@@ -44,6 +50,7 @@ const PAGE = `<!doctype html><html><head><style>${css}</style></head><body><div 
       open,
       confirmDiscard: () => window.discard,
       onSelectionChange: (selection, change) => window.events.push({ selection, push: change.push }),
+      fileHref: (selection) => "?file=" + encodeURIComponent(selection.path) + (selection.mode ? "&mode=" + selection.mode : ""),
       service: {
         read: async (file) => {
           await new Promise((resolve) => setTimeout(resolve, window.readDelay))
@@ -71,6 +78,8 @@ const FILES = [
   { relativePath: "take.m4a", name: "take.m4a", kind: "media", size: 900, modifiedAt: "t", previewable: false, editable: false, guidance: false },
   { relativePath: "other.md", name: "other.md", kind: "text", size: 7, modifiedAt: "t", previewable: true, editable: true, guidance: false },
   { relativePath: "huge.log", name: "huge.log", kind: "text", size: 9e9, modifiedAt: "t", previewable: false, editable: false, guidance: false },
+  { relativePath: "rive-sud/refresh.md", name: "refresh.md", kind: "text", size: 90, modifiedAt: "t", previewable: true, editable: true, guidance: false },
+  { relativePath: "rive-sud/field-report.md", name: "field-report.md", kind: "text", size: 30, modifiedAt: "t", previewable: true, editable: true, guidance: false },
 ]
 
 let page
@@ -244,5 +253,33 @@ test("a save that lands after the person moved on stays with its own file", { sk
   await page.getByRole("button", { name: "Source" }).click()
   const status = await page.evaluate(() => document.querySelector(".episode-files-status").textContent)
   assert.equal(status, "Up to date", "the other file's save result was written into this one")
+  await page.close()
+})
+
+test("a link in a preview opens the file it names, from that file's folder", { skip }, async () => {
+  await fresh({ path: "rive-sud/refresh.md" })
+  await update({ files: FILES, open: { path: "rive-sud/refresh.md" } })
+  await page.waitForSelector(".episode-files-preview:not([hidden]) a")
+  await events()
+  const hrefs = await page.evaluate(() =>
+    [...document.querySelectorAll(".episode-files-preview a")].map((a) => a.getAttribute("href")),
+  )
+  assert.deepEqual(hrefs, ["?file=rive-sud%2Ffield-report.md&mode=preview", "gone.md", "https://example.org/x.md"])
+
+  await page.getByRole("link", { name: "Chambly" }).click()
+  await page.waitForFunction(() => document.querySelector(".episode-files-name").textContent === "rive-sud/field-report.md")
+  assert.equal((await shown()).preview, true)
+  assert.deepEqual(await events(), [{ selection: { path: "rive-sud/field-report.md", mode: "preview" }, push: true }])
+  assert.equal(page.url(), `${ORIGIN}/`, "the page did not navigate")
+
+  await page.getByRole("link", { name: "up" }).click()
+  await page.waitForFunction(() => document.querySelector(".episode-files-name").textContent === "notes.md")
+  assert.deepEqual(await events(), [{ selection: { path: "notes.md", mode: "preview" }, push: true }])
+
+  await update({ open: { path: "rive-sud/refresh.md", mode: "preview" } })
+  await page.waitForSelector(".episode-files-preview:not([hidden]) a")
+  await page.getByRole("link", { name: "lost" }).click()
+  assert.match((await shown()).message, /rive-sud\/gone\.md is not in this episode/)
+  assert.equal((await shown()).name, "rive-sud/refresh.md")
   await page.close()
 })

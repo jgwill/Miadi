@@ -10,6 +10,7 @@ import {
   DEFAULT_THEME,
   EpisodeFiles,
   EpisodeShelfFilter,
+  episodeLinkTarget,
   formatBytes,
   httpEpisodeFiles,
   iconFor,
@@ -151,5 +152,16 @@ test("the http service reads and saves, and a 409 keeps the conflict", async () 
     assert.equal(service.mediaUrl(file), "/files/notes.md")
   } finally {
     globalThis.fetch = original
+  }
+})
+
+test("a link resolves from its file's folder and stays inside the episode", () => {
+  const from = "rive-sud/refresh-2026-09-28.md"
+  assert.equal(episodeLinkTarget(from, "field-report-2026-09-26.md"), "rive-sud/field-report-2026-09-26.md")
+  assert.equal(episodeLinkTarget(from, "./field-report.md#chambly"), "rive-sud/field-report.md")
+  assert.equal(episodeLinkTarget(from, "../montreal/notes%20v2.md?x=1"), "montreal/notes v2.md")
+  assert.equal(episodeLinkTarget("README.md", "rive-sud/README.md"), "rive-sud/README.md")
+  for (const outside of ["../../etc/passwd", "../..", "#top", "/chronicle/x.md", "//host/x.md", "https://a.b/x.md", "mailto:a@b.c", ""]) {
+    assert.equal(episodeLinkTarget(from, outside), null, outside)
   }
 })

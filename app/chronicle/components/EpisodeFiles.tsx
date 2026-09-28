@@ -80,6 +80,15 @@ function writeAddress(selection: EpisodeFileSelection | null, { push }: { push: 
   else window.history.replaceState(null, "", url)
 }
 
+/** The address of another file of this room, for a link inside a markdown preview. */
+function fileAddress(selection: EpisodeFileSelection): string {
+  const url = new URL(window.location.href)
+  url.searchParams.set("file", selection.path)
+  if (selection.mode) url.searchParams.set("mode", selection.mode)
+  else url.searchParams.delete("mode")
+  return url.pathname + url.search
+}
+
 export function EpisodeFiles({ episode }: { episode: string }) {
   const base = `/api/chronicle/episodes/${encodeURIComponent(episode)}/files`
 
@@ -133,6 +142,7 @@ export function EpisodeFiles({ episode }: { episode: string }) {
       title="Ledger & documents"
       open={open}
       onSelectionChange={writeAddress}
+      fileHref={fileAddress}
     />
   )
 }

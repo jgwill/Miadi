@@ -19,6 +19,7 @@
  */
 
 export {
+  episodeLinkTarget,
   mountEpisodeFiles,
   type EpisodeFilesOptions,
   type EpisodeFilesHandle,

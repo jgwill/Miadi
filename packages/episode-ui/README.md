@@ -84,6 +84,12 @@ passes `open` and listens to `onSelectionChange`:
 - An unsaved draft is never dropped by an address change: the person is asked.
   A refusal reports the file still shown with `push`, so the entry Back or
   Forward moved to is kept rather than overwritten.
+- A relative link in a markdown preview is read from that file's folder. A plain
+  click on a link to another file of the episode opens it here in preview, with
+  `push`. Pass `fileHref={(selection) => url}` and those links also carry the
+  file's address, so a new tab or a copied link lands on the same file. A link
+  that leaves the episode (a scheme, a root path, a climb above the root) is
+  left as written. `episodeLinkTarget(fromPath, href)` is the same resolution.
 
 ## The conflict path
 
