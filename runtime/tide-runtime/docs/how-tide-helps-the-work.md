@@ -36,7 +36,7 @@ It is one runtime with four parts, in two languages.
 | answer an agent | `tide operator send <pane> --message "…" --run` | `sendKeys(pane, text)` | the reply box |
 | review a long reply before answering | `tan <pane>` | `fetchReply`, `mark`, `deliver` | the annotator under the scrollback |
 | find the agent that needs a person | `tide studio` (presence rail, `g`) | `getHerdrSnapshot()` | herdr panes by workspace |
-| know which agent was in which pane | `tide agents list` | `getContext()`: each terminal's `agent` (the contract types do not name it yet) | (not yet shown) |
+| know which agent was in which pane | `tide agents list` | `getContext()`: each terminal's `agent` (`TidePaneAgent`, contract 0.3.2) | (not yet shown) |
 | come back after a reboot | `tide agents restore` (run by the tmux hook) | — | — |
 | check the install | `tide doctor --release-target <version>` | `pingDaemon()`, `describeTransport()` | `/api/tide/health` |
 
@@ -80,7 +80,7 @@ the command without Enter for the ones that had exited. Try it without touching 
 |---|---|---|
 | `ironsilk` | 0.9.35 on PyPI (0.9.36 in the repo) | `pip install -U ironsilk`; on gaia see `RELEASE.md` |
 | `@miadi/tide` | 0.6.0 | `npm i @miadi/tide` |
-| `@miadi/tide-contract` | 0.3.1 | `npm i @miadi/tide-contract` |
+| `@miadi/tide-contract` | 0.3.1 (0.3.2 in the repo: pane agents) | `npm i @miadi/tide-contract` |
 
 `tide agents` needs ironsilk 0.9.35 or later. The per-kind resume for hermes and pi is 0.9.36.
 

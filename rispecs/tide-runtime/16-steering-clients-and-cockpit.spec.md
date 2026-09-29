@@ -157,8 +157,9 @@ with its marks in `tan` at the desk.
 
 ## Open
 
-- **Contract lags the runtime:** ironsilk 0.9.35 adds `agent` (spec 15) and `window_index`,
-  `pane_index` to each terminal in snapshots. `TerminalContext` in the contract does not
-  declare them, so the cockpit does not show which agent a pane holds.
+- **Pane agents in the contract:** ironsilk 0.9.35 adds `agent` (spec 15), `window_index` and
+  `pane_index` to each terminal. `@miadi/tide-contract` 0.3.2 declares them (the 0.3.1 schema
+  rejected every terminal of such a snapshot); it is committed and awaits publishing. The
+  cockpit does not show a pane's agent yet.
 - The types are hand-written; generating them from the schema is planned.
 - Pane lifecycle (create, close) stays outside the client until closure receipts exist.

@@ -22,6 +22,43 @@ export type Multiplexer = "tmux" | "herdr"
  */
 export type TideAgentStatus = "idle" | "working" | "blocked" | "done" | "unknown"
 
+/**
+ * State of the agent in a pane. `running`: its process is in the pane now.
+ * `exited`: its last binding line since the tmux server started is `session.end`.
+ * `lost`: any other last line, with no live process.
+ */
+export type TidePaneAgentState = "running" | "exited" | "lost"
+
+/**
+ * The agent that runs, or ran, in one tmux pane (ironsilk 0.9.35+). Running claude
+ * agents come from `~/.claude/sessions/<pid>.json`, the others from the binding
+ * lines under `<sessiondata>/data/terminal_bindings.jsonl`, so the optional
+ * fields differ by source.
+ */
+export interface TidePaneAgent {
+  /** Agent program: claude, hermes, pi, … */
+  kind: string
+  state: TidePaneAgentState
+  session_id: string
+  /** Session name (`/rename`); empty when unnamed. */
+  name?: string
+  name_source?: string
+  /** Claude Code's own status for a running session. */
+  status?: string
+  /** Last activity: epoch milliseconds from Claude Code, epoch seconds from a binding line, or null. */
+  updated_at?: number | string | null
+  pid?: number
+  cwd?: string
+  argv?: string[]
+  /** Shell alias the agent was launched with (`MIADI_LAUNCH_ALIAS`); empty when unknown. */
+  launch_alias?: string
+  /** Timestamp of the binding line this record came from. */
+  at?: string
+  /** Source of the binding line. */
+  reason?: string
+  [key: string]: unknown
+}
+
 export interface TerminalContext {
   multiplexer?: Multiplexer
   /** Pane id in the owning multiplexer: tmux (e.g. "%56") or herdr (e.g. "w1:p2" as of herdr 0.7; legacy "1-2" accepted). Field name is historical. */
@@ -35,6 +72,16 @@ export interface TerminalContext {
   session_name?: string
   /** Name of the owning tmux window (`#{window_name}`). Optional for the same reason as `session_name`. */
   window_name?: string
+  /**
+   * tmux window index (`#{window_index}`). With `session_name` and `pane_index` it
+   * addresses a pane across tmux server restarts, which renumber pane ids.
+   * Optional: producers before ironsilk 0.9.35 omit it.
+   */
+  window_index?: number | null
+  /** tmux pane index (`#{pane_index}`). Optional for the same reason as `window_index`. */
+  pane_index?: number | null
+  /** The agent in this pane, or null for a pane with no agent. Optional: producers before ironsilk 0.9.35 omit it. */
+  agent?: TidePaneAgent | null
   pid: number
   cwd: string
   domain_id: string | null

@@ -382,8 +382,8 @@ viewable mockup lives at `14-presence-first-studio-mockup.html`.
 
 ## Known Gaps / Future Work
 
-- `@miadi/tide-contract` does not declare `TerminalContext.agent`, `window_index`, `pane_index`
-  (runtime 0.9.35+). The cockpit cannot show which agent a pane holds until it does.
+- `@miadi/tide-contract` 0.3.2 declares `TerminalContext.agent`, `window_index`, `pane_index`
+  (runtime 0.9.35+); committed, awaiting publish. The cockpit does not show a pane's agent yet.
 
 - Desktop overlay implementation not started.
 - Telegram bridge implementation not started.

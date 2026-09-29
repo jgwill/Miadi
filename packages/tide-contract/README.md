@@ -30,11 +30,15 @@ import schema from "@miadi/tide-contract/schema/tide-api.schema.json" with { typ
 
 | area | types |
 |---|---|
-| live context | `ContextSnapshot`, `TerminalContext`, `WindowEvent`, `TideHealthResult` |
+| live context | `ContextSnapshot`, `TerminalContext`, `TidePaneAgent`, `TidePaneAgentState`, `WindowEvent`, `TideHealthResult` |
 | terminals and detection | `TideTerminalsResult`, `TideTerminalTarget`, `TideDetectResult`, `TideDetectMatch` |
 | reading and steering a pane | `TidePeekResult`, `TideSteerResult`, `TideSendResult`, `TideSendKeysResult` |
 | herdr | `TideHerdrPaneInfo`, `TideHerdrInventory`, `TideHerdrWorkspaceInfo`, `TideHerdrTabInfo`, `TideHerdrWaitOutputResult`, `TideHerdrAgentStatusEvent` |
 | agent lanes in an episode | `EpisodeLane`, `EpisodeLaneTopology`, `TideLaneCheckpoint`, `TideResumeLink`, `TideAudioManifestLink`, `TidePendingApproval`, `ObserverControllerPosture` |
+
+A terminal carries its `window_index`, `pane_index` and `agent` from ironsilk 0.9.35 on: the
+agent that runs, or ran, in the pane (`running`, `exited` or `lost`), or `null`. All three are
+optional, so snapshots from older runtimes stay valid.
 
 Results that differ by multiplexer are unions discriminated by `multiplexer` (`"tmux"` or
 `"herdr"`; absent means `"tmux"`). A peek is `{ target, resolved, content }` on tmux and

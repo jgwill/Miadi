@@ -132,6 +132,32 @@
         "created_at": { "type": "string" }
       }
     },
+    "paneAgentState": {
+      "type": "string",
+      "enum": ["running", "exited", "lost"],
+      "description": "running: the agent's process is in the pane now. exited: its last binding line since the tmux server started is session.end. lost: any other last line, with no live process."
+    },
+    "paneAgent": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "The agent that runs, or ran, in one tmux pane (ironsilk 0.9.35+, tide_runtime/pane_agents.py). Running claude agents are read from ~/.claude/sessions/<pid>.json, the others from the binding lines under <sessiondata>/data/terminal_bindings.jsonl, so the optional fields differ by source.",
+      "required": ["kind", "state", "session_id"],
+      "properties": {
+        "kind": { "type": "string", "description": "Agent program: claude, hermes, pi, …" },
+        "state": { "$ref": "#/$defs/paneAgentState" },
+        "session_id": { "type": "string" },
+        "name": { "type": "string", "description": "Session name (/rename); empty when unnamed." },
+        "name_source": { "type": "string" },
+        "status": { "type": "string", "description": "Claude Code's own status for a running session." },
+        "updated_at": { "type": ["number", "string", "null"], "description": "Last activity: epoch milliseconds from Claude Code, epoch seconds from a binding line, or null." },
+        "pid": { "type": "integer" },
+        "cwd": { "type": "string" },
+        "argv": { "type": "array", "items": { "type": "string" } },
+        "launch_alias": { "type": "string", "description": "Shell alias the agent was launched with (MIADI_LAUNCH_ALIAS); empty when unknown." },
+        "at": { "type": "string", "description": "Timestamp of the binding line this record came from." },
+        "reason": { "type": "string", "description": "Source of the binding line." }
+      }
+    },
     "terminalContext": {
       "type": "object",
       "additionalProperties": false,
@@ -150,6 +176,9 @@
         "tmux_pane": { "type": "string", "pattern": "^(%?[0-9]+|[0-9]+-[0-9]+|w[0-9A-Za-z]+:p[0-9A-Za-z]+)$", "description": "Pane id in the owning multiplexer: tmux (e.g., '%56') or herdr (e.g., 'w1:p2' as of herdr 0.7; legacy '1-2' accepted). Field name is historical." },
         "session_name": { "type": "string", "description": "Name of the owning tmux session (#{session_name}) — the human-readable half of a pane's identity, which the pane id alone does not carry. OPTIONAL: a producer older than this field omits it, and a consumer must fall back to the pane id rather than render an empty title." },
         "window_name": { "type": "string", "description": "Name of the owning tmux window (#{window_name}). Optional for the same reason as session_name." },
+        "window_index": { "type": ["integer", "null"], "description": "tmux window index (#{window_index}). With session_name and pane_index it addresses a pane across tmux server restarts, which renumber pane ids. Optional: producers before ironsilk 0.9.35 omit it." },
+        "pane_index": { "type": ["integer", "null"], "description": "tmux pane index (#{pane_index}). Optional for the same reason as window_index." },
+        "agent": { "oneOf": [{ "$ref": "#/$defs/paneAgent" }, { "type": "null" }], "description": "The agent in this pane, or null for a pane with no agent. Optional: producers before ironsilk 0.9.35 omit it." },
         "pid": { "type": "integer" },
         "cwd": { "type": "string" },
         "domain_id": { "type": ["string", "null"] },
