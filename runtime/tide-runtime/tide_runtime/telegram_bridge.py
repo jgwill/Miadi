@@ -252,7 +252,7 @@ class TelegramBridge:
         Start the Telegram bot polling loop.
 
         Token is read from the HERMES_TELEGRAM_TOKEN environment variable.
-        Never store the token in ~/.hermes/config.yml or in the repository.
+        Never store the token in ~/.miadi/navigator/config.yml or in the repository.
         """
         _require_telegram()
         token = os.environ.get("HERMES_TELEGRAM_TOKEN", "").strip()
@@ -268,7 +268,7 @@ class TelegramBridge:
         if not self._allowlist:
             print(
                 "Warning: telegram.allowlist is empty — all users will be denied.\n"
-                "Add allowed Telegram user IDs to ~/.hermes/config.yml under\n"
+                "Add allowed Telegram user IDs to ~/.miadi/navigator/config.yml under\n"
                 "  telegram:\n"
                 "    allowlist: [\"<your-user-id>\"]\n",
                 file=sys.stderr,
