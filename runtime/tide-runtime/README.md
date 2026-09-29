@@ -15,7 +15,6 @@
 | --- | --- | --- |
 | `runtime/tide-runtime` | Current contract | repository path/package layout |
 | `ironsilk` | Current release name | PyPI distribution name |
-| `hermes-navigator` | Retired release name | PyPI distribution name up to 0.9.2 |
 | `tide` CLI | Current contract | canonical console entry point |
 | `tide_runtime` | Migration debt | Python import/module path |
 | `MIADI_HOME` | Current contract | preferred state-root env var |
@@ -438,8 +437,9 @@ There is not yet a floating desktop window. The working surfaces are:
 - Miadi's `/tide` page — the web cockpit, on `@miadi/tide`: panes grouped by
   domain, peek, steer, and annotating an agent's last reply from a phone or a desk
 - `tide context`, `tide focus <domain> --desktop`, `tide session ...` — the CLI views
-- `app/docs/miadi-agent/navigator` in Miadi — the May 2026 design mock of the
-  overlay, approval queue and Telegram continuity. It is not a running surface.
+- `app/docs/miadi-agent/navigator` in Miadi — a design mock of the overlay,
+  approval queue and Telegram continuity (first commit c83c2a91, 2026-04-29).
+  It is not a running surface.
 
 The desktop overlay is specified in
 `rispecs/tide-runtime/05-ui-surface.spec.md`, but implementation remains the
@@ -502,8 +502,8 @@ runtime/tide-runtime/
 │   ├── models.py             # data models
 │   ├── config.py, paths.py   # config and the MIADI_HOME state root
 │   ├── domain_detector.py    # R1 — domain detection
-│   ├── context_engine.py     # R2 — always-on context (tmux + desktop windows + agents)
-│   ├── sqlite_async.py       # bounded snapshot store (7 days)
+│   ├── context_engine.py     # R2 — context (tmux, desktop windows, agents); snapshot index kept 7 days
+│   ├── sqlite_async.py       # async SQLite helpers
 │   ├── focus.py, desktop_focus.py, desktop_observer.py  # R4 — terminal and window focus
 │   ├── approval_queue.py     # R5 — action approval
 │   ├── session_store.py, tmux_session.py  # R7 — named sessions

@@ -2,7 +2,7 @@
 <!-- Ref: jgwill/Miadi#265; jgwill/Miadi#401; PR: jgwill/Miadi#267 -->
 
 **Version:** 1.2
-**Last Updated:** 2026-09-29 (naming, state root, specs 15-16)
+**Last Updated:** 2026-09-29 (naming, state root, specs 15-16; sources cited inline)
 **Status:** Draft / completion contract
 **Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)
 **PR:** [jgwill/Miadi#267](https://github.com/jgwill/Miadi/pull/267)
@@ -15,19 +15,19 @@
 
 `Tide Runtime` is the current runtime/spec label for this surface. Earlier Hermes-derived naming is migration history only.
 The repository runtime path is `runtime/tide-runtime/`. The package is
-published on PyPI under the transitional `ironsilk` codename
-(https://pypi.org/project/ironsilk/). Up to 0.9.2 it was published as
-`hermes-navigator`; the rename landed in jgwill/Miadi#359. The PyPI project
-named `tide-runtime` is unrelated to this package. `tide` is the canonical
-product CLI. No `hnavig` console entry point is preserved.
+published on PyPI as `ironsilk` (https://pypi.org/project/ironsilk/). Its
+command is `tide` and its import path is `tide_runtime` (`pyproject.toml`).
+The naming decision is tracked in jgwill/Miadi#359 (open). Commit b05050b9
+(2026-05-26) changed the distribution name in `pyproject.toml` from
+`hermes-navigator` 0.9.1 to `ironsilk` 0.9.4.
 
 | Identifier | Classification | Decision Surface |
 | --- | --- | --- |
 | `runtime/tide-runtime` | Current contract | repository path/package layout |
 | `ironsilk` | Current release name | PyPI distribution name |
-| `hermes-navigator` | Retired release name | PyPI distribution name up to 0.9.2 |
+| `hermes-navigator` | Previous name | distribution name in `pyproject.toml` before b05050b9 |
 | `tide` CLI | Current contract | canonical console entry point |
-| `hnavig` CLI | Removed | replaced by `tide` |
+| `hnavig` CLI | Removed | `pyproject.toml` declares only `tide` |
 | `runtime/hermes-navigator` | Migrated legacy name | historical repository path |
 | `tide_runtime` | Migration debt | Python import path; the durable product name will replace it |
 | `MIADI_HOME` | Current contract | state-root override |
@@ -47,8 +47,8 @@ repo/path/config inside a domain. Historical `universe` terminology is reserved
 for narrative-domain frameworks outside this Tide Runtime surface and must not be
 used for Tide Runtime organization, flags, examples, or new JSON contracts.
 
-The state root was settled on 2026-06-05 (jgwill/Miadi#401): `MIADI_HOME` when set, else
-`~/.miadi/navigator`. `HNAVIG_HOME`, `HERMES_HOME` and `~/.hermes` are no longer read.
+The state root is `MIADI_HOME` when set, else `~/.miadi/navigator` (`tide_runtime/paths.py`,
+added in commit dbdfa462, 2026-06-05, jgwill/Miadi#401). `paths.py` reads no other variable.
 
 ---
 

@@ -23,8 +23,9 @@ that reaches a pane was consented to.
 
 The Python runtime (`ironsilk`, `tide` CLI and daemon) observes tmux and herdr panes and can
 send to them. Three TypeScript pieces bring that to the web: a shared contract, a client, and
-Miadi's cockpit page with its API routes. They were built between 2026-06 (jgwill/Miadi#377
-epic) and 2026-09 (#683, #686) and had no RISE spec: the package rispec files were generic
+Miadi's cockpit page with its API routes. `packages/tide` was first committed on 2026-05-29
+(5eb033a8) and `packages/tide-contract` on 2026-05-30 (a49d8d35); the latest changes are
+#683 and #686 (2026-09-24 to 26). They had no RISE spec: the package rispec files were generic
 placeholders.
 
 ## Desired Outcome
@@ -111,9 +112,9 @@ Applied by `@miadi/tide` to every executing send, and by `tide operator send --r
 | `steer` | POST | writer token, an admin's own token, or a named person over the tailnet (`isTrustedTailnetRequest`); then `humanConsentSteerGate` |
 | `annotate/resolve`, `annotate/marks`, `annotate/mark` | POST, GET, POST | `annotateAccess`: a person's token needs `tide_annotate`, anything else passes the writer tier; a mark records its author |
 | `annotate/deliver` | POST | a person needs `tide_deliver` to paste and also `tide_submit` to press Enter (/admin → Additional permissions); otherwise the writer gate or a tailnet identity |
-- **Behavior:** The access check runs before the body is read. A delivery to a pane where a
-  person is typing answers 200 with `held` and a `redeliver` hint. Deliveries are appended to the
-  review vessel's `deliveries.jsonl`.
+- **Behavior:** `steer` checks access before it reads the body. A delivery to a pane where a
+  person is typing answers 200 with `held` and a `redeliver` hint. A person's delivery is written
+  to the review vessel's `deliveries.jsonl` (route headers).
 
 ### TideCockpit (`app/tide/page.tsx`, `/tide`)
 - **Behavior:** Loads context and terminals through `/api/tide/*`, groups panes by domain, and
@@ -153,7 +154,7 @@ with its marks in `tan` at the desk.
 - `cd packages/tide && npm test`, `cd packages/tide-contract && npm test` (schema drift test).
 - Cockpit logic outside React is tested in `tests/tide-pane-identity.test.mjs` and
   `tests/sheet-gesture.test.mjs`.
-- Walkthroughs on prod 3335 are the proof for the phone sheet and annotate flows (#381, #683).
+- Route access for annotate is covered by `tests/annotate-routes.test.mjs` (resolve route header).
 
 ## Open
 

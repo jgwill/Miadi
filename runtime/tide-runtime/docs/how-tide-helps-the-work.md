@@ -1,7 +1,7 @@
 # How tide helps the work
 <!-- Ref: jgwill/Miadi#265; jgwill/Miadi#691 -->
 
-On gaia, dozens of agents work at once, each in its own tmux or herdr pane. tide is how a
+On gaia, many agents work at once, each in its own tmux or herdr pane. tide is how a
 person, or another program, knows what each of them is doing, answers the one that is waiting,
 and gets all of them back after a reboot, without opening every terminal.
 
@@ -16,7 +16,7 @@ It is one runtime with four parts, in two languages.
 
 ```
  tmux / herdr panes ──► tide daemon (ironsilk) ──► ~/.miadi/navigator/
-                         │  snapshot every 60 s        context/latest.json
+                         │  snapshot each interval     context/latest.json
                          │  unix socket, contract       context/snapshots.sqlite3
                          │  miadi.tide.daemon.v2
                          ▼
@@ -36,7 +36,7 @@ It is one runtime with four parts, in two languages.
 | answer an agent | `tide operator send <pane> --message "…" --run` | `sendKeys(pane, text)` | the reply box |
 | review a long reply before answering | `tan <pane>` | `fetchReply`, `mark`, `deliver` | the annotator under the scrollback |
 | find the agent that needs a person | `tide studio` (presence rail, `g`) | `getHerdrSnapshot()` | herdr panes by workspace |
-| know which agent was in which pane | `tide agents list` | `getContext()`: each terminal's `agent` (`TidePaneAgent`, contract 0.3.2) | (not yet shown) |
+| know which agent was in which pane | `tide agents list` | `getContext()`: each terminal's `agent` (`TidePaneAgent`) | (not yet shown) |
 | come back after a reboot | `tide agents restore` (run by the tmux hook) | — | — |
 | check the install | `tide doctor --release-target <version>` | `pingDaemon()`, `describeTransport()` | `/api/tide/health` |
 
@@ -60,12 +60,15 @@ The daemon answers newline-delimited JSON on `~/.miadi/navigator/daemon.sock`:
 `{contract_version: "miadi.tide.daemon.v2", request_id, action, payload}` in,
 `{…, ok: true, data}` or `{…, ok: false, error: {code, message, retryable}}` out.
 `@miadi/tide-contract` holds the schema (`schema/tide-api.schema.json`) and hand-written types
-that a test compares with it. When the Python answer changes shape, the schema changes first,
-and the TypeScript client fails to compile or its test fails before the cockpit breaks.
+that a test compares with it. The test checks the types against the schema, not against the
+runtime. The schema has to be changed with the runtime: ironsilk 0.9.35 added `agent`,
+`window_index` and `pane_index` to each terminal (commit ffdcfa90), the 0.3.1 schema rejected
+them, and `@miadi/tide-contract` 0.3.2 declares them (commit 83dec8c8).
 
 ## After a reboot
 
-tmux saves every 15 minutes with the visible screens (jgwill/gaia#89). Every Claude session
+tmux saves every 15 minutes with the visible screens (jgwill/gaia#89, as the
+`session-continuity` skill describes). Every Claude session
 writes a binding line (session id, pane, command line, name, team) to
 `/src/_sessiondata/data/terminal_bindings.jsonl`. The daemon records the agent in each pane with
 every snapshot. When tmux restores, its hook runs `tide agents restore`, which relaunches the
@@ -74,15 +77,16 @@ the command without Enter for the ones that had exited. Try it without touching 
 `tide agents restore --dry-run --force`. The full practice is the
 `miadi-session-observability:session-continuity` skill in jgwill/miadi-orchestration-kit.
 
-## Versions to have
+## Minimum versions
 
-| piece | version | how to get it |
+| for | needs | added in |
 |---|---|---|
-| `ironsilk` | 0.9.35 on PyPI (0.9.36 in the repo) | `pip install -U ironsilk`; on gaia see `RELEASE.md` |
-| `@miadi/tide` | 0.6.0 | `npm i @miadi/tide` |
-| `@miadi/tide-contract` | 0.3.1 (0.3.2 in the repo: pane agents) | `npm i @miadi/tide-contract` |
+| `tide agents list`, `tide agents restore` | `ironsilk` 0.9.35 | commit ffdcfa90, tag v0.9.35 |
+| hermes and pi resumed by their own flag | `ironsilk` 0.9.36 | commit c0f5a943 |
+| `TerminalContext.agent` in TypeScript | `@miadi/tide-contract` 0.3.2 | commit 83dec8c8 |
 
-`tide agents` needs ironsilk 0.9.35 or later. The per-kind resume for hermes and pi is 0.9.36.
+Install with `pip install -U ironsilk` and `npm i @miadi/tide @miadi/tide-contract`. On gaia,
+publishing is described in `RELEASE.md`.
 
 ## Where to read more
 

@@ -2,7 +2,7 @@
 <!-- Ref: jgwill/Miadi#691; jgwill/gaia#89; jgwill/binscripts#158; jgwill/miadi-orchestration-kit#56 -->
 
 **Version:** 1.0
-**Status:** Implemented in ironsilk 0.9.35 (PyPI) and 0.9.36 (repository, per-kind resume)
+**Status:** Implemented: ffdcfa90 (in tag v0.9.35), per-kind resume c0f5a943 (0.9.36)
 **Parent:** `rispecs/tide-runtime/00-tide-runtime-master.spec.md`
 **Companions:** `02-context-engine.spec.md` (snapshots), `06-daemon-lifecycle.spec.md` (pid check),
 `03-session-store.spec.md` (named sessions)
@@ -19,10 +19,9 @@ was: the same pane, the same folder, the same session, the same tools. William's
 
 ## Current Reality (reverse-engineered, 2026-09-28)
 
-gaia crashed on 2026-09-27 19:31 and booted nine times the next day. tmux came back with 67
-empty shells from a save 30 hours old. 29 agents had been running, and nothing recorded which
-agent conversation had run in which pane. The recovery was a list of candidates built by hand
-from transcripts and folders.
+As the `session-continuity` skill records it: gaia crashed on Sunday 2026-09-27 at 19:31:47
+and booted nine times on Monday. tmux came back with 67 empty shells from a save 30 hours old.
+29 agents had been running, and nothing said which agent conversation had run in which pane.
 
 ## Desired Outcome
 
@@ -32,7 +31,7 @@ what was done.
 
 ## Structure
 
-Four parts, each owned by one repository, each useful alone.
+Four parts, each owned by one repository.
 
 | part | keeps | owner |
 |---|---|---|
@@ -55,8 +54,8 @@ Names the agent that runs, or ran, in one tmux pane.
   recorded pid is still in the pane and still runs the agent's program is `running`: this is how
   `hermes` and `pi` are seen.
 - **Data:** `{kind, state, session_id, name, argv, launch_alias, cwd, pid?, updated_at}` with
-  `state` in `running | exited | lost`. Stored as `TerminalContext.agent`, `null` when the pane
-  holds no agent.
+  `state` in `running | exited | lost`. Stored as the terminal's `agent` in each snapshot
+  (`models.py`), `null` when the pane holds no agent.
 - **Constraint:** Panes are addressed by `session:window.pane`, never by `%N`, because tmux
   renumbers pane ids at every server start.
 
@@ -98,17 +97,17 @@ Recovers the command a person typed, so a resume keeps the same tools and MCP co
 ### DaemonPidCheck
 - **Behavior:** A pid file names a live daemon only when `/proc/<pid>/status` has `Tgid` equal
   to the pid and its command line is the tide daemon. A stale pid can be a thread id that
-  `kill(pid, 0)` accepts. The user unit's `ExecStartPre` clears a stale pid file, and the unit
-  starts at boot (`loginctl enable-linger`).
+  `kill(pid, 0)` accepts (`daemon.py`; ffdcfa90). On gaia the user unit has an `ExecStartPre`
+  that clears a stale pid file, and mia has `Linger=yes` (checked 2026-09-29).
 
 ## Creative Advancement Scenarios
 
 **Creative Advancement Scenario**: Reboot during a working day
 **Desired Outcome**: Every agent is back in its pane.
-**Current Reality**: 20 agents run across 8 tmux sessions; the host reboots.
+**Current Reality**: Agents run across several tmux sessions; the host reboots.
 **Natural Progression**: The first tmux command restores the last save. Its post-restore hook
 runs `tide agents restore`, which reads the snapshot from before the server started and
-relaunches the 20 agents, 10 s apart.
+relaunches them 10 s apart.
 **Resolution**: Each pane shows its conversation resumed. `tide agents list` says `running` for
 each, and the restore log lists every step.
 
@@ -124,9 +123,9 @@ are listed for the person to decide on.
 
 - `runtime/tide-runtime/tests/`: pane agents, launchers and restore planning are unit-tested;
   the suite passes (342 tests on 2026-09-29).
-- Proved live on a private tmux server (`tmux -L <name> -f /dev/null`): an agent launched with an
-  alias that adds tools, a snapshot, a save, a kill and a restart resumed the same session with
-  the same MCP configs. Never test against the live tmux server.
+- The commit messages of ffdcfa90 and c0f5a943 record the end-to-end checks on a private tmux
+  server: a claude agent launched with an alias that adds tools, and hermes and pi, each came back
+  in its pane on the same session. Never test against the live tmux server.
 
 ## Open
 

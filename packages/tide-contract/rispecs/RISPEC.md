@@ -16,8 +16,8 @@ agent status, episode lanes. Results that differ by multiplexer are discriminate
 
 **Pane agents:** from 0.3.2, `TerminalContext` declares the `agent`, `window_index` and
 `pane_index` that ironsilk 0.9.35+ sends (`rispecs/tide-runtime/15-agent-continuity.spec.md`).
-Before 0.3.2 the schema's `additionalProperties: false` rejected every terminal of a 0.9.35
-snapshot.
+The 0.3.1 schema's `additionalProperties: false` rejected all 52 terminals of gaia's live
+snapshot on 2026-09-29 (commit 83dec8c8).
 
 **Specification:** `rispecs/tide-runtime/16-steering-clients-and-cockpit.spec.md`.
 **Authority:** `package.json`, `schema/`, `src/`, `test/` and the published version remain truth.

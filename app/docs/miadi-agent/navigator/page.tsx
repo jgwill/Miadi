@@ -252,7 +252,7 @@ export default function NavigatorPage() {
         {/* Main content */}
         <main className="px-4 py-6 md:px-8 md:py-10 lg:px-14 lg:py-12 max-w-4xl">
           <div className="mb-6 rounded-md border border-amber-400/40 bg-amber-400/5 px-4 py-3 text-xs leading-5 text-neutral-300">
-            Design mock from May 2026, drawn before the runtime shipped. The runtime is{" "}
+            Design mock, first committed 2026-04-29. The runtime is{" "}
             <code className="text-amber-300">ironsilk</code> on PyPI with the{" "}
             <code className="text-amber-300">tide</code> CLI, and the working cockpits are{" "}
             <Link href="/tide" className="text-amber-300 underline">/tide</Link> and{" "}

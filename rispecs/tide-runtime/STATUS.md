@@ -21,13 +21,13 @@
 ## Naming And Taxonomy Status
 
 `Tide Runtime` is the runtime/spec label. The package is published on PyPI as
-`ironsilk` (https://pypi.org/project/ironsilk/); up to 0.9.2 it was published as
-`hermes-navigator` (renamed in jgwill/Miadi#359). The PyPI project named
-`tide-runtime` is unrelated to this package. `tide` is the only console entry point.
+`ironsilk` (https://pypi.org/project/ironsilk/), its command is `tide`, its import path is
+`tide_runtime`; the naming decision is tracked in jgwill/Miadi#359 (open). The master spec
+cites the commit that set the current distribution name.
 
 Tide Runtime organization is `domain -> workspace/project -> session -> pane`.
 `Universe` is not a Tide Runtime organizing term. The state root is `MIADI_HOME`, else
-`~/.miadi/navigator` (settled 2026-06-05, jgwill/Miadi#401); `scripts/migrate-state`
+`~/.miadi/navigator` (`tide_runtime/paths.py`, commit dbdfa462); `scripts/migrate-state`
 prints a non-destructive plan for an old `~/.miadi/navigator`. The import path `tide_runtime` is
 migration debt until the durable product name is chosen. The Zellij ingest path
 (`~/.miadi/navigator/zellij-events.ndjson`) is the one remaining `~/.miadi/navigator` use in code.
@@ -111,17 +111,17 @@ Copilot session and should be treated as new context for the next one.
 | Skill Manifest | R8 | `skills/navigator.skill.yml`, `04-skill-contract.spec.md` | Written; versioning/audit policy needs code follow-up |
 | Example Config | — | `examples/domains.yml` | Written; relation fields + isolated demo config now exercised |
 | Operator Awareness | #300 | `terminal_inventory.py`, `terminal_registry.py`, `terminal_checkpoint.py`, `operator_report.py` | Implemented: terminals, peek, attach, registry, drift, checkpoint |
-| Steer Proposal + Guarded Send | #300 / #559 | `terminal_steer.py`, `terminal_send.py` | Implemented; `--run` passes the steer gate (live target, controller lease, TTY) |
-| herdr Client | #486 | `herdr.py` | Implemented read + `send_line` / `read_pane` |
+| Steer Proposal + Guarded Send | #300 | `terminal_steer.py`, `terminal_send.py` | Implemented; `--run` passes the steer gate (live target, controller lease, TTY) |
+| herdr Client | #265 | `herdr.py` | Implemented read + `send_line` / `read_pane` |
 | Tide Studio | #407 / R14 | `tui/` | Explorer, presence rail, focus pane, controller-gated steer card |
-| Zellij Bridge | R11 | `zellij_bridge.py`, `runtime/tide-runtime-plugin/` | Ingest bridge delivered; KDL layout outstanding |
+| Zellij Bridge | R11 | `zellij_bridge.py`, `runtime/tide-runtime-plugin/` | Bridge and ingest script present; see spec 11 status |
 | Snapshot Store | R2 | `context_engine.py` (`snapshots.sqlite3`) | Keeps 7 days (`TIDE_INDEX_KEEP_DAYS`), at least 200 rows; was 4.2 GiB on 2026-07-30 |
 | Pane Agents | R15 / #691 | `pane_agents.py`, `context_engine.py` | Implemented: `agent` per terminal in every snapshot |
-| Launchers + Resume Rules | R15 / #691 | `launchers.py` | Implemented: aliases, claude/hermes `--resume`, pi `--session` (0.9.36) |
+| Launchers + Resume Rules | R15 / #691 | `launchers.py` | Implemented: aliases; claude and hermes `--resume`, pi `--session` (c0f5a943) |
 | Agent Restore | R15 / #691 | `agent_restore.py`, `tide agents restore` | Implemented; called by the tmux post-restore hook (jgwill/gaia#89) |
 | TypeScript Client + Contract | R16 | `packages/tide/`, `packages/tide-contract/` | `@miadi/tide` 0.6.0, `@miadi/tide-contract` 0.3.1 |
-| Web Cockpit | R16 / #381 | `app/tide/`, `app/api/tide/*` | Live on 3335: domains, peek, steer, annotate, phone sheet |
-| Tests | — | `runtime/tide-runtime/tests/` | **342 tests pass (2026-09-29)**; earlier: **200 tests** covering ECF, follow-up hardening, isolated state roots, workspace-snapshot/context demo path, desktop-window context fusion, user-service helpers, release gate, domain detection, and named session CLI |
+| Web Cockpit | R16 / #381 | `app/tide/`, `app/api/tide/*` | Served on 3335: domains, peek, steer, annotate, phone sheet |
+| Tests | — | `runtime/tide-runtime/tests/` | **342 tests pass (run 2026-09-29)**; earlier: **200 tests** covering ECF, follow-up hardening, isolated state roots, workspace-snapshot/context demo path, desktop-window context fusion, user-service helpers, release gate, domain detection, and named session CLI |
 | Release Gate | #326 | `tide_runtime/release_gate.py`, `tide doctor` | Implemented package/tmux/daemon/service/context/CLI smoke report |
 
 ---
@@ -351,33 +351,38 @@ viewable mockup lives at `14-presence-first-studio-mockup.html`.
 
 ## Addendum — cockpit, steer gate, annotate, agent continuity (2026-07-25 to 2026-09-29)
 
-- **Steer funnel secured.** `/api/tide/steer` requires the writer tier in every environment
-  (#559); `@miadi/tide` applies the steer gate to every executing send, and an authenticated
-  person reaches it as `humanConsentSteerGate` (William's ruling, 2026-08-02). A named person
-  on the tailnet is a writer on the steer and annotate-deliver routes.
-- **Honest health.** The cockpit stopped reporting green over a daemon dead since June, and a
-  terminals call killed at 8 s is no longer shown as "gone".
-- **Snapshot store bounded.** A list of open terminals kept forever had reached 4.2 GiB; the
-  store now keeps 7 days, at least 200 rows (2026-07-30).
-- **Cockpit (#381).** Pane session/window titles, find across unknown-domain panes, the open pane
-  in the URL, a phone bottom sheet that drags, multi-line steer messages flattened instead of
-  refused, and a peek cut off by a server restart asks again.
-- **Annotate (jgwill/gaia#80, #683, #686).** The cockpit fetches an agent's last reply, marks it
-  with `@miadi/annotate-ui`, and delivers the review to the same pane. Marks live in
-  `plannotator-tui`'s store, so the terminal (`tan`) and the browser see the same marks.
-  Per-person permissions `tide_annotate`, `tide_deliver`, `tide_submit` (#647).
-- **Agent continuity (#691, ironsilk 0.9.35 and 0.9.36).** The daemon starts after every reboot
-  (linger, stale-pid check by `Tgid`), records the agent in each pane, and
-  `tide agents restore` brings agents back after a tmux restore. Spec 15.
-- **Publishing.** From gaia, build as mia and upload as jgi (`RELEASE.md`). 0.9.36 is in the
-  repository and gaia's service venv; PyPI has 0.9.35.
+Each line names the commits it was read from.
+
+- **Steer funnel.** `/api/tide/steer` requires the writer tier in every environment (route
+  header, Ref #559). An authenticated person reaches the send as `humanConsentSteerGate`
+  (6b907b96, 2026-08-02). A named person on the tailnet is admitted as a writer by the steer
+  and annotate-deliver routes (`isTrustedTailnetRequest` in both).
+- **Health.** The cockpit stopped reporting green over a dead daemon (dca857ad), and a
+  terminals call killed at 8 s is no longer shown as gone (78b52c1f).
+- **Snapshot index bounded.** It had reached 4.2 GiB (ea3a2971); `context_engine.py` now keeps
+  7 days (`TIDE_INDEX_KEEP_DAYS`) and at least 200 rows.
+- **Cockpit (#381).** Pane session/window titles (da933dea), find across unknown-domain panes
+  (a335a179), the open pane in the URL (81a73e4e), a phone sheet that drags (0db099c7),
+  multi-line steer messages flattened (82104407), a peek cut off by a server restart asked
+  again (43439463).
+- **Annotate.** The cockpit annotates an agent's last reply and delivers the review to its pane
+  (2171cb93, jgwill/gaia#80); `@miadi/tide` 0.5.0 uses `@miadi/annotate-core` (f9face9e, #683);
+  marks are read where `plannotator-tui` wrote them (2c53b3a4, #686). Per-person permissions
+  `tide_annotate`, `tide_deliver`, `tide_submit` (`lib/tide-annotate-access.ts`; db7dafcb,
+  182d0411, #647).
+- **Agent continuity (#691).** ffdcfa90 (in tag v0.9.35): the daemon's pid check accepts only a
+  process whose `Tgid` is its pid, each terminal carries its agent, and `tide agents
+  list/restore` exist. c0f5a943 (0.9.36): per-kind resume for hermes and pi. Spec 15.
+- **Publishing.** From gaia, build as mia and upload as jgi (`RELEASE.md`, 60a817cc).
 
 ### Recommendations status (2026-09-29)
 
-- 1 (user service): done, running with linger.
-- 6 (daemon hardening): versioned envelope, structured errors and single-instance pid check done;
-  socket permission check open.
-- 7 (audit): `audit.py` logs mode transitions, proposal lifecycle and daemon events.
+- 1 (user service): `tide-runtime.service` is active on gaia and `Linger=yes` for mia (checked
+  2026-09-29).
+- 6 (daemon hardening): `daemon.py` has the `miadi.tide.daemon.v2` envelope, `unknown_action`
+  errors, the stale-pid check, and sets the socket to 0600 and its folder to 0700.
+- 7 (audit): `cli.py` and `daemon.py` call `audit.py` for mode transitions, `approval_queue.py`
+  for the proposal lifecycle, `daemon.py` for daemon events.
 - 11 (tmux only): superseded by herdr in the client and the Studio.
 
 ## Known Gaps / Future Work

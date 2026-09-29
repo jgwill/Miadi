@@ -10,17 +10,17 @@ const PARTS = [
     name: "ironsilk",
     kind: "Python · PyPI",
     where: "runtime/tide-runtime",
-    what: "The tide daemon and the tide CLI. Snapshots every pane every 60 s, knows the agent in each one, sends only through the steer gate.",
+    what: "The tide daemon and the tide CLI. Snapshots every pane at each interval, knows the agent in each one, sends only through the steer gate.",
   },
   {
     name: "@miadi/tide-contract",
-    kind: "TypeScript · npm 0.3.1",
+    kind: "TypeScript · npm",
     where: "packages/tide-contract",
     what: "One JSON Schema and its types: what the runtime answers. A change in shape shows up here first.",
   },
   {
     name: "@miadi/tide",
-    kind: "TypeScript · npm 0.6.0",
+    kind: "TypeScript · npm",
     where: "packages/tide",
     what: "The client: daemon socket first, tide CLI as fallback, tmux and herdr for sends, plannotator for reviews.",
   },
@@ -96,7 +96,7 @@ export default function TideDocsPage() {
             Tide Cockpit
           </h1>
           <p className="mt-4 text-sm leading-6 text-neutral-300">
-            Dozens of agents work at once on gaia, each in its own tmux or herdr pane. Tide is how
+            Many agents work at once on gaia, each in its own tmux or herdr pane. Tide is how
             a person knows what each of them is doing, answers the one that is waiting, reviews a
             long reply before answering, and gets every agent back after a reboot, without opening
             each terminal.
@@ -130,8 +130,7 @@ export default function TideDocsPage() {
             ))}
           </div>
           <p className="text-sm leading-6 text-neutral-400">
-            Install the runtime with <C>pip install -U ironsilk</C>. The PyPI project named{" "}
-            <C>tide-runtime</C> is not ours. Before 0.9.4 ours was published as <C>hermes-navigator</C>.
+            Install the runtime with <C>pip install -U ironsilk</C>. Its command is <C>tide</C>.
           </p>
         </section>
 
