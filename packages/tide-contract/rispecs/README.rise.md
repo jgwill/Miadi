@@ -1,5 +1,7 @@
 # RISE README: @miadi/tide-contract
 
-Tide contract for schemas and contracts for Tide runtime flows.
+The shared schema between the `tide` runtime (PyPI `ironsilk`) and its TypeScript callers: one
+JSON Schema and the types that follow it.
 
-Read `./RISPEC.md`, check `../package.json`, and use the narrowest package needed. Indexed from root `llms.txt` and `llms-full.txt`.
+Read `./RISPEC.md`, then `../README.md`. The full specification is
+`rispecs/tide-runtime/16-steering-clients-and-cockpit.spec.md` at the Miadi root.

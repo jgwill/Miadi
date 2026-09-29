@@ -151,8 +151,8 @@ materialization while preserving the data shape in the spec.
 Context snapshots are serialized as **NDJSON** (Newline-Delimited JSON):
 
 ```
-~/.hermes/context/log.ndjson    # append-only rolling log
-~/.hermes/context/latest.json   # overwritten each cycle (last snapshot)
+~/.miadi/navigator/context/log.ndjson    # append-only rolling log
+~/.miadi/navigator/context/latest.json   # overwritten each cycle (last snapshot)
 ```
 
 **Rotation policy:** Log rotated when it exceeds 10 MB or 1000 entries. Rotated files: `log.ndjson.1`, `log.ndjson.2` (keep last 3).
@@ -234,8 +234,8 @@ Phase 1 implements `TerminalCollector` only. The engine:
 
 1. Polls tmux panes every 5 seconds
 2. Calls `DomainDetector.detect()` for each pane
-3. Writes `ContextSnapshot` to `~/.hermes/context/latest.json`
-4. Appends to `~/.hermes/context/log.ndjson`
+3. Writes `ContextSnapshot` to `~/.miadi/navigator/context/latest.json`
+4. Appends to `~/.miadi/navigator/context/log.ndjson`
 5. Responds to `get_context()` queries from CLI or daemon socket
 
 EditorCollector and BrowserCollector are not implemented in Phase 1. Their APIs are defined to avoid interface-breaking changes in Phase 2.
@@ -246,7 +246,7 @@ EditorCollector and BrowserCollector are not implemented in Phase 1. Their APIs 
 
 ### Scenario A — Instant Domain Summary
 
-William runs `tide context`. The engine reads `~/.hermes/context/latest.json` (written 3 seconds ago by the daemon). Output: "miadi: 14 terminals, last cwd: `~/src/Miadi/runtime/tide-runtime/`, aureon: 5 terminals, 3 unknown." Context reconstruction: 0 seconds.
+William runs `tide context`. The engine reads `~/.miadi/navigator/context/latest.json` (written 3 seconds ago by the daemon). Output: "miadi: 14 terminals, last cwd: `~/src/Miadi/runtime/tide-runtime/`, aureon: 5 terminals, 3 unknown." Context reconstruction: 0 seconds.
 
 ### Scenario B — Historical Lookup
 

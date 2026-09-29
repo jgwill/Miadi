@@ -1,5 +1,7 @@
 # RISE README: @miadi/tide
 
-Tide for runtime for tide-like semantic flow and state transitions.
+The TypeScript client for the `tide` runtime (PyPI `ironsilk`): read and steer the agents
+working in tmux and herdr panes, behind a steer gate, and annotate an agent's last reply.
 
-Read `./RISPEC.md`, check `../package.json`, and use the narrowest package needed. Indexed from root `llms.txt` and `llms-full.txt`.
+Read `./RISPEC.md`, then `../README.md` for behaviour. The full specification is
+`rispecs/tide-runtime/16-steering-clients-and-cockpit.spec.md` at the Miadi root.

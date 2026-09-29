@@ -30,8 +30,8 @@ A rispec is not a task list. It holds structural tension between current reality
 |--------|--------|
 | `miadi-code/miadi-agent/` | Miadi-Agent runtime specs + contracts |
 | `hermes-agent-runtime/` | Hermes runtime boundary sketch |
-| `hermes-navigator/` | Hermes Navigator v1 |
-| `tide-runtime/` | tide-runtime spec surface |
+| `hermes-navigator/` | symlink to `tide-runtime/` (the name before jgwill/Miadi#401) |
+| `tide-runtime/` | the `ironsilk` runtime (`tide` CLI), its TypeScript client and the `/tide` cockpit |
 | `pde/` | Prompt Decomposition (PDE) specs |
 | `editor-operator-surface/` | ACP-backed operator editor |
 | `mcp-server/` | MCP server specs |

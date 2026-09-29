@@ -1,5 +1,10 @@
 # IronSilk QMD Coverage Pass for Tide Runtime #326
 
+> **History note (2026-09-29):** this records the 0.7.0 surface as it shipped under the
+> `hnavig` CLI and the `hermes-navigator` PyPI name. Both were replaced: the CLI is `tide`
+> and the package is `ironsilk` (jgwill/Miadi#359, jgwill/Miadi#401). Every `hnavig <verb>`
+> below is `tide <verb>` today.
+
 Refs: jgwill/Miadi#326, jgwill/Miadi#300, jgwill/Miadi#294, jgwill/Miadi#250.
 
 Codename IronSilk names the Tide Runtime operator lineage that lets a

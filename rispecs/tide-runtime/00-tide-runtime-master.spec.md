@@ -1,7 +1,8 @@
 # Tide Runtime v1 — Master RISE Spec
 <!-- Ref: jgwill/Miadi#265; jgwill/Miadi#401; PR: jgwill/Miadi#267 -->
 
-**Version:** 1.1
+**Version:** 1.2
+**Last Updated:** 2026-09-29 (naming, state root, specs 15-16)
 **Status:** Draft / completion contract
 **Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)
 **PR:** [jgwill/Miadi#267](https://github.com/jgwill/Miadi/pull/267)
@@ -13,25 +14,27 @@
 ## Naming And State-Root Notice
 
 `Tide Runtime` is the current runtime/spec label for this surface. Earlier Hermes-derived naming is migration history only.
-The repository runtime path is now `runtime/tide-runtime/`. The package is
-currently published under the transitional `ironsilk` codename, and `tide` is
-the canonical product CLI for this pass. No `hnavig` console entry point is
-preserved for theoretical backward compatibility.
-
-Remaining legacy names are deliberate migration debt, not product language:
+The repository runtime path is `runtime/tide-runtime/`. The package is
+published on PyPI under the transitional `ironsilk` codename
+(https://pypi.org/project/ironsilk/). Up to 0.9.2 it was published as
+`hermes-navigator`; the rename landed in jgwill/Miadi#359. The PyPI project
+named `tide-runtime` is unrelated to this package. `tide` is the canonical
+product CLI. No `hnavig` console entry point is preserved.
 
 | Identifier | Classification | Decision Surface |
 | --- | --- | --- |
 | `runtime/tide-runtime` | Current contract | repository path/package layout |
 | `ironsilk` | Current release name | PyPI distribution name |
+| `hermes-navigator` | Retired release name | PyPI distribution name up to 0.9.2 |
 | `tide` CLI | Current contract | canonical console entry point |
-| `hnavig` CLI | Delete/rename now | replaced by `tide`; do not publish as alias |
+| `hnavig` CLI | Removed | replaced by `tide` |
 | `runtime/hermes-navigator` | Migrated legacy name | historical repository path |
-| `hermes_navigator` | Migration debt | Python import/module migration |
-| `HNAVIG_HOME` / `HERMES_HOME` | Migration debt | state-root env vars; likely Miadi-owned replacement |
-| `~/.hermes` | Migration debt | state root; likely `.miadi`, but not silently chosen |
+| `tide_runtime` | Migration debt | Python import path; the durable product name will replace it |
+| `MIADI_HOME` | Current contract | state-root override |
+| `~/.miadi/navigator` | Current contract | default state root |
 | `.miadi/tide.yaml` | Current contract | workspace/project config filename |
-| `hermes-navigator.service` | Migration debt | user-service unit name |
+| `tide-runtime.service` | Current contract | systemd user unit name |
+| `@miadi/tide`, `@miadi/tide-contract` | Current contract | TypeScript client and shared schema (spec 16) |
 
 The organizing taxonomy is now:
 
@@ -44,10 +47,8 @@ repo/path/config inside a domain. Historical `universe` terminology is reserved
 for narrative-domain frameworks outside this Tide Runtime surface and must not be
 used for Tide Runtime organization, flags, examples, or new JSON contracts.
 
-The state root is also unsettled. `~/.hermes` remains a current implementation
-default only until a product-owned state root is chosen. The likely direction is
-Miadi ownership (`~/.miadi` or equivalent), but this spec does not silently
-choose it.
+The state root was settled on 2026-06-05 (jgwill/Miadi#401): `MIADI_HOME` when set, else
+`~/.miadi/navigator`. `HNAVIG_HOME`, `HERMES_HOME` and `~/.hermes` are no longer read.
 
 ---
 
@@ -369,6 +370,14 @@ William asks Hermes: "close all Aureon test terminals". Hermes proposes: `kill t
 | Threat Model | `rispecs/tide-runtime/08-threat-model.spec.md` | Safety review input |
 | Telegram Bridge | `rispecs/tide-runtime/09-telegram-bridge.spec.md` | R6b walking continuity |
 | Domain Relational Graph | `rispecs/tide-runtime/10-domain-relational-graph.spec.md` | R10 learning/parity relation layer |
+| ECF Prototype | `rispecs/tide-runtime/11-ecf-prototype.spec.md` | desktop windows and workspaces |
+| Zellij Augmentation | `rispecs/tide-runtime/11-zellij-augmentation.spec.md` | Zellij plugin and ingest bridge |
+| Tmux Focus Tracking | `rispecs/tide-runtime/12-tmux-focus-tracking.spec.md` | focus history per pane |
+| TmuxAI Observe/Act | `rispecs/tide-runtime/13-tmuxai-observe-act-harness.spec.md` | observe/act harness informed by TmuxAI |
+| Presence-First Studio | `rispecs/tide-runtime/14-presence-first-studio.spec.md` | `tide studio` presence rail and steering |
+| Agent Continuity | `rispecs/tide-runtime/15-agent-continuity.spec.md` | the agent in each pane, restored after a tmux restore |
+| Steering Clients And Cockpit | `rispecs/tide-runtime/16-steering-clients-and-cockpit.spec.md` | `@miadi/tide`, `@miadi/tide-contract`, `/tide`, `/api/tide/*` |
+| Foundations | `foundations/terminal-workspace-orchestration/`, `foundations/tide-runtime-tmuxai/`, `foundations/ai-native-terminal-multiplexer-integration-layer/` | academic grounding for the multiplexing and workspace model |
 
 ---
 

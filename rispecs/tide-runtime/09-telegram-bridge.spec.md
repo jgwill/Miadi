@@ -53,7 +53,7 @@ See sections below.
 ```text
 Telegram network
   -> local telegram_bridge.py
-  -> ~/.hermes/daemon.sock
+  -> ~/.miadi/navigator/daemon.sock
   -> SessionStore / ContextEngine / ApprovalQueue
 ```
 
@@ -73,7 +73,7 @@ Use `python-telegram-bot` because it is already represented as an optional
 ```yaml
 telegram:
   enabled: false
-  token_env_file: "~/.hermes/secrets/telegram.env"
+  token_env_file: "~/.miadi/navigator/secrets/telegram.env"
   allowed_user_ids:
     - 123456789
   default_channel: "telegram"

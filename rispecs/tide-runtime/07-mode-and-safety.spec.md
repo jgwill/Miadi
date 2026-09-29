@@ -27,7 +27,7 @@ R5 (approval queue). It complements the security threat model in
 ### R - Reverse-engineer Current Reality
 
 - The implementation has `NavigatorMode.OBSERVER` and
-  `NavigatorMode.ACTIVE_CONTROLLER` persisted in `~/.hermes/config.yml`.
+  `NavigatorMode.ACTIVE_CONTROLLER` persisted in `~/.miadi/navigator/config.yml`.
 - `focus.activate` and proposal execution are intended to require approval.
 - The imported survey and OpenDev-style terminal-agent research highlight three
   persistent risks: finite context, destructive command execution, and capability
@@ -73,7 +73,7 @@ upgrade, but the daemon returns `requires_human_mode_enable`.
 
 ### Persistence Rules
 
-- Mode is persisted in `~/.hermes/config.yml`.
+- Mode is persisted in `~/.miadi/navigator/config.yml`.
 - On daemon startup, the default policy is **downgrade to observer** unless
   `persist_controller_across_restart: true` is explicitly set.
 - Controller mode has an optional TTL. Recommended v1 default: 30 minutes.
@@ -153,7 +153,7 @@ explicit approval.
 All mode changes and proposal lifecycle events append to:
 
 ```text
-~/.hermes/audit/actions.ndjson
+~/.miadi/navigator/audit/actions.ndjson
 ```
 
 Example:
