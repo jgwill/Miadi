@@ -14,7 +14,7 @@
 **Agent Continuity:** [jgwill/Miadi#691](https://github.com/jgwill/Miadi/issues/691)
 **PR:** [jgwill/Miadi#267](https://github.com/jgwill/Miadi/pull/267)
 **Branch:** `main`
-**Last Updated:** 2026-09-29 — ironsilk 0.9.36 in the repo (0.9.35 on PyPI), `@miadi/tide` 0.6.0, `@miadi/tide-contract` 0.3.1
+**Last Updated:** 2026-09-29 — published and read back from the registries that day: `ironsilk` 0.9.36 (PyPI, tag v0.9.36), `@miadi/tide-contract` 0.3.2 and `@miadi/tide` 0.6.1 (npm)
 
 ---
 
@@ -119,7 +119,7 @@ Copilot session and should be treated as new context for the next one.
 | Pane Agents | R15 / #691 | `pane_agents.py`, `context_engine.py` | Implemented: `agent` per terminal in every snapshot |
 | Launchers + Resume Rules | R15 / #691 | `launchers.py` | Implemented: aliases; claude and hermes `--resume`, pi `--session` (c0f5a943) |
 | Agent Restore | R15 / #691 | `agent_restore.py`, `tide agents restore` | Implemented; called by the tmux post-restore hook (jgwill/gaia#89) |
-| TypeScript Client + Contract | R16 | `packages/tide/`, `packages/tide-contract/` | `@miadi/tide` 0.6.0, `@miadi/tide-contract` 0.3.1 |
+| TypeScript Client + Contract | R16 | `packages/tide/`, `packages/tide-contract/` | `@miadi/tide` 0.6.1, `@miadi/tide-contract` 0.3.2 |
 | Web Cockpit | R16 / #381 | `app/tide/`, `app/api/tide/*` | Served on 3335: domains, peek, steer, annotate, phone sheet |
 | Tests | — | `runtime/tide-runtime/tests/` | **342 tests pass (run 2026-09-29)**; earlier: **200 tests** covering ECF, follow-up hardening, isolated state roots, workspace-snapshot/context demo path, desktop-window context fusion, user-service helpers, release gate, domain detection, and named session CLI |
 | Release Gate | #326 | `tide_runtime/release_gate.py`, `tide doctor` | Implemented package/tmux/daemon/service/context/CLI smoke report |
@@ -388,7 +388,7 @@ Each line names the commits it was read from.
 ## Known Gaps / Future Work
 
 - `@miadi/tide-contract` 0.3.2 declares `TerminalContext.agent`, `window_index`, `pane_index`
-  (runtime 0.9.35+); committed, awaiting publish. The cockpit does not show a pane's agent yet.
+  (runtime 0.9.35+), published 2026-09-29. The cockpit does not show a pane's agent yet.
 
 - Desktop overlay implementation not started.
 - Telegram bridge implementation not started.

@@ -2,7 +2,7 @@
 <!-- Ref: jgwill/Miadi#377; jgwill/Miadi#378; jgwill/Miadi#381; jgwill/Miadi#486; jgwill/Miadi#559; jgwill/Miadi#647; jgwill/Miadi#683; jgwill/Miadi#686 -->
 
 **Version:** 1.0
-**Status:** Implemented. `@miadi/tide` 0.6.0, `@miadi/tide-contract` 0.3.1, Miadi `/tide` on port 3335
+**Status:** Implemented. `@miadi/tide` 0.6.1, `@miadi/tide-contract` 0.3.2 (npm, 2026-09-29), Miadi `/tide` on port 3335
 **Parent:** `rispecs/tide-runtime/00-tide-runtime-master.spec.md`
 **Companions:** `06-daemon-lifecycle.spec.md` (socket envelope), `07-mode-and-safety.spec.md` (posture),
 `14-presence-first-studio.spec.md` (the terminal cockpit), `15-agent-continuity.spec.md`
@@ -159,8 +159,8 @@ with its marks in `tan` at the desk.
 ## Open
 
 - **Pane agents in the contract:** ironsilk 0.9.35 adds `agent` (spec 15), `window_index` and
-  `pane_index` to each terminal. `@miadi/tide-contract` 0.3.2 declares them (the 0.3.1 schema
-  rejected every terminal of such a snapshot); it is committed and awaits publishing. The
-  cockpit does not show a pane's agent yet.
+  `pane_index` to each terminal (ffdcfa90). `@miadi/tide-contract` 0.3.2 declares them; the
+  0.3.1 schema rejected all 52 terminals of gaia's live snapshot (83dec8c8). 0.3.2 and
+  `@miadi/tide` 0.6.1 are published. The cockpit does not show a pane's agent yet.
 - The types are hand-written; generating them from the schema is planned.
 - Pane lifecycle (create, close) stays outside the client until closure receipts exist.

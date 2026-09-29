@@ -129,7 +129,7 @@ are listed for the person to decide on.
 
 ## Open
 
-- `@miadi/tide-contract` 0.3.2 describes `TerminalContext.agent` (committed, not yet
-  published). The cockpit does not show which agent a pane holds yet (spec 16, Open).
+- `@miadi/tide-contract` 0.3.2 (npm, 2026-09-29) describes `TerminalContext.agent`. The cockpit
+  does not show which agent a pane holds yet (spec 16, Open).
 - A restore that finds sessions created after the last tmux save does not create them; that
   decision stays with the person.
