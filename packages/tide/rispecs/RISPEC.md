@@ -5,7 +5,7 @@ RISE = Reverse-engineer, Intent-extract, Specify, Export.
 **Desired outcome:** any Miadi surface sees what every agent on the machine is doing and
 answers the one that waits, and no keystroke reaches a pane without consent.
 
-**Current reality:** 0.6.0. Reads context over the daemon socket (`miadi.tide.daemon.v2`) with
+**Current reality:** 0.6.1, pinning `@miadi/tide-contract` 0.3.2. Reads context over the daemon socket (`miadi.tide.daemon.v2`) with
 the `tide` CLI as fallback; sends through tmux `send-keys` or the herdr CLI with argument
 arrays, never a shell; drives `plannotator-tui` for reply annotation. Types come from
 `@miadi/tide-contract`.

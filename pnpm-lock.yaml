@@ -1140,8 +1140,8 @@ importers:
         specifier: workspace:^
         version: link:../annotate-core
       '@miadi/tide-contract':
-        specifier: 0.3.1
-        version: 0.3.1
+        specifier: 0.3.2
+        version: 0.3.2
 
   packages/tide-contract:
     devDependencies:
@@ -3102,8 +3102,8 @@ packages:
       '@miadi/ncp-story-studio': ^0.8.0
       '@miadi/wampum-narrative-engine': ^0.1.0
 
-  '@miadi/tide-contract@0.3.1':
-    resolution: {integrity: sha512-SxBZzdxGbrOOT7NOxWSRGmpz5nhSqGxuMRrnWYmW1MlakxicCmjD/9T/vlhzhWxqhpVGXhLauZS3A5C7iJpVMA==}
+  '@miadi/tide-contract@0.3.2':
+    resolution: {integrity: sha512-8imqvdsldWn5voOkanfOYuaQtJdDdJzuE6clNhmT6kKtfo1M9uQ6MY1aD9DJj4njSnt2zOZ6p+Tso/HMwnuVRg==}
 
   '@miadi/transcription@0.3.1':
     resolution: {integrity: sha512-NCBF/tArVgLec3wFGapdrcjz4//sl88IKe7tC5IiujKNQPMKmOZF9t2kTEbkjmbCc6fpvgAFUwX8vDKVL+QltA==}
@@ -11196,7 +11196,7 @@ snapshots:
       '@miadi/ncp-story-studio': 0.8.0(@neondatabase/serverless@1.0.2)(react@19.2.8)
       '@miadi/wampum-narrative-engine': 0.1.0
 
-  '@miadi/tide-contract@0.3.1': {}
+  '@miadi/tide-contract@0.3.2': {}
 
   '@miadi/transcription@0.3.1':
     dependencies:
