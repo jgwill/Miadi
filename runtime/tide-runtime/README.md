@@ -1,16 +1,9 @@
 # ironsilk — Domain/Workspace Context Management
 <!-- Ref: jgwill/Miadi#265; jgwill/Miadi#401 -->
 
-> **Naming note** — `ironsilk` is the PyPI codename for this package during the
-> active refactoring phase of the platform: https://pypi.org/project/ironsilk/.
-> Before 0.9.4 the same package was published as `hermes-navigator`
-> (https://pypi.org/project/hermes-navigator/, last release 0.9.2, renamed in
-> jgwill/Miadi#359). `tide-runtime` is only the repository path
-> (`runtime/tide-runtime`) and the spec label. The PyPI project named
-> `tide-runtime` belongs to someone else and is not this package.
-> `tide` is the canonical CLI entry point. The Python import path
-> (`tide_runtime`) is unchanged until a deliberate import migration is planned.
-> Once the product name is confirmed, `ironsilk` will transition to the canonical name.
+> **Naming note** — This package is published on PyPI as `ironsilk`
+> (https://pypi.org/project/ironsilk/). Its command is `tide`, and its Python
+> import path is `tide_runtime`. The naming decision is tracked in jgwill/Miadi#359.
 >
 > **State-root note** — `~/.miadi/navigator` is the canonical default runtime
 > state root. `MIADI_HOME` is the preferred override. Workspace/project config
