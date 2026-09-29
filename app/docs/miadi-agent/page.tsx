@@ -115,8 +115,8 @@ const OWNERSHIP = [
 ]
 
 const NAV_ITEMS = [
-  { href: "/docs/miadi-agent/navigator", label: "Hermes Navigator", badge: "UI", desc: "Domain context surface — 8-section interactive docs" },
-  { href: "/docs/miadi-agent/tide", label: "Tide Cockpit", badge: "Live", desc: "Operator room for tide context, terminal inventory, peek, and reviewed steering" },
+  { href: "/docs/miadi-agent/tide", label: "Tide Cockpit", badge: "Live", desc: "ironsilk runtime, contract, client and /tide — read, answer and review agents in their panes, restore them after a reboot" },
+  { href: "/docs/miadi-agent/navigator", label: "Tide Navigator (design mock)", badge: "Mock", desc: "May 2026 design of the overlay, sessions, approvals and Telegram — not a running surface" },
   { href: "/docs/miadi-agent/terminal-ios", label: "Terminal iOS Compatibility", badge: "Mobile", desc: "xterm.js iOS fixes — keyboard, viewport, paste, renderer fallback" },
   { href: "/docs/miadi-agent/storyweaver", label: "Storyweaver Portal", badge: "Kit", desc: "13 agents · 9 skills · RISE pipeline — narrative orchestration kit" },
 ]

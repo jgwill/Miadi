@@ -34,7 +34,7 @@ const DIAGRAM_SESSION_HANDLE = `
 sequenceDiagram
   autonumber
   participant L as Laptop pane
-  participant H as Hermes daemon<br/>(~/.hermes/hermes.sock)
+  participant H as tide daemon<br/>(~/.miadi/navigator/daemon.sock)
   participant S as Named session<br/>"miadi-spec-sprint"
   participant P as Phone (Telegram + ttyd)
   L->>H: tide session new -s miadi-spec-sprint
@@ -57,7 +57,7 @@ sequenceDiagram
   participant U as User (phone)
   participant TG as Telegram bot<br/>@hermes_nav_bot
   participant D as Hermes daemon
-  participant DB as ~/.hermes/sessions.db
+  participant DB as ~/.miadi/navigator/sessions.db
   participant TY as ttyd auth proxy
   participant TM as tmux session
   U->>TG: /attach miadi-spec-sprint
@@ -251,6 +251,14 @@ export default function NavigatorPage() {
 
         {/* Main content */}
         <main className="px-4 py-6 md:px-8 md:py-10 lg:px-14 lg:py-12 max-w-4xl">
+          <div className="mb-6 rounded-md border border-amber-400/40 bg-amber-400/5 px-4 py-3 text-xs leading-5 text-neutral-300">
+            Design mock from May 2026, drawn before the runtime shipped. The runtime is{" "}
+            <code className="text-amber-300">ironsilk</code> on PyPI with the{" "}
+            <code className="text-amber-300">tide</code> CLI, and the working cockpits are{" "}
+            <Link href="/tide" className="text-amber-300 underline">/tide</Link> and{" "}
+            <code className="text-amber-300">tide studio</code>. What exists today is on the{" "}
+            <Link href="/docs/miadi-agent/tide" className="text-amber-300 underline">Tide Cockpit</Link> page.
+          </div>
           {section === "overview"    && <OverviewSection selectedD={selectedD} setSelectedD={setSelectedD} />}
           {section === "discreet"    && <DiscreetSection selectedD={selectedD} peeking={peeking} setPeeking={setPeeking} />}
           {section === "domain-map"  && <DomainMapSection selectedD={selectedD} setSelectedD={setSelectedD} />}
@@ -540,7 +548,7 @@ function SessionsSection({ onResume }: { onResume: (s: Session) => void }) {
         $ tide session <span className="text-amber-400">attach</span> miadi-spec-sprint   <span className="text-neutral-600">← reach it from anywhere</span>{"\n"}
         $ tide session attach miadi-spec-sprint <span className="text-sky-400">--ro</span>   <span className="text-neutral-600">← read-only mirror (hand to phone)</span>
       </pre>
-      <DemoBox label="sessions · sqlite at ~/.hermes/sessions.db · tmux server at ~/.hermes/hermes.sock" flush>
+      <DemoBox label="sessions · sqlite at ~/.miadi/navigator/sessions.db · tmux server at ~/.miadi/navigator/daemon.sock" flush>
         <SessionsPanel onResume={onResume} />
       </DemoBox>
 
