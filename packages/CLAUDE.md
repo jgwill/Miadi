@@ -16,6 +16,7 @@ Packages are shared contracts, not app utilities. Breaking a type or export here
 | `a2a-contracts` | npm | TypeScript types for A2A v2 (16 interfaces, HAWK-based) |
 | `episodic-memory-schema` | npm | Episodic memory schema + types |
 | `inquiry-weave` | npm | Relate/sync IAIP inquiry artefacts ↔ GitHub issues ↔ chronicle episodes |
+| `chronicle-tui` | npm | `miadi-chronicle`: browse, filter, search, read and open chronicle episodes from a terminal (Ink host of inquiry-weave + episode-vessel) |
 | `passages` | npm | Narrative formulations + mkepisode chronicle episode vessels |
 | `composition` | npm | Read gmtermux composition folders, weave them into chronicle episodes |
 | `ava8` | npm | Umbrella re-export of the Ava8 packages, `ava8` CLI, standalone symphony server |

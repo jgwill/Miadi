@@ -1,0 +1,204 @@
+/**
+ * The browser's pure half: what a row is, how a query filters rows, how a file
+ * becomes screen lines with its references marked. No I/O and no Ink, so it
+ * is tested on its own and a host other than the terminal can reuse it.
+ */
+
+import stringWidth from "string-width"
+import type { EpisodeManifestEntry } from "@miadi/episodic-memory-schema"
+import { findTextReferences, readEpisode, type EpisodeReadings, type TextReference } from "@miadi/inquiry-weave"
+
+export interface EpisodeRow {
+  name: string
+  number?: number
+  date?: string
+  title: string
+  slug?: string
+  type?: string
+  status?: string
+  /** An `episode.yaml` was read. Folders without one are listed, not hidden. */
+  structured: boolean
+  readings: EpisodeReadings
+}
+
+export function toRow(entry: EpisodeManifestEntry): EpisodeRow {
+  return {
+    name: entry.name,
+    number: entry.number,
+    date: entry.date,
+    title: entry.title ?? entry.slug ?? entry.name,
+    slug: entry.slug,
+    type: entry.type,
+    status: entry.status,
+    structured: Boolean(entry.structured),
+    readings: readEpisode(entry),
+  }
+}
+
+/** Newest first; folders without a number last, by name. */
+export function sortRows(rows: readonly EpisodeRow[]): EpisodeRow[] {
+  return [...rows].sort((a, b) => {
+    if (a.number !== undefined && b.number !== undefined && a.number !== b.number) return b.number - a.number
+    if (a.number === undefined && b.number !== undefined) return 1
+    if (b.number === undefined && a.number !== undefined) return -1
+    return a.name < b.name ? 1 : a.name > b.name ? -1 : 0
+  })
+}
+
+/**
+ * Every word of the query must appear in the row: its number, date, title,
+ * folder name, type, status or one of its readings. Case does not matter.
+ */
+export function filterRows(rows: readonly EpisodeRow[], query: string): EpisodeRow[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return [...rows]
+  return rows.filter((row) => {
+    const haystack = [
+      row.number === undefined ? "" : String(row.number),
+      row.date,
+      row.title,
+      row.name,
+      row.type,
+      row.status,
+      row.readings.theme,
+      row.readings.direction,
+      row.readings.arc,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase()
+    return words.every((word) => haystack.includes(word))
+  })
+}
+
+/** The rows a list of `height` lines shows so that `selected` stays in view. */
+export function windowOf<T>(items: readonly T[], selected: number, height: number): { start: number; items: T[] } {
+  const size = Math.max(1, height)
+  const start = Math.min(Math.max(0, selected - Math.floor(size / 2)), Math.max(0, items.length - size))
+  return { start, items: items.slice(start, start + size) }
+}
+
+export function clamp(value: number, count: number): number {
+  return count <= 0 ? 0 : Math.min(Math.max(0, value), count - 1)
+}
+
+// ---------------------------------------------------------------------------
+// A file as screen lines
+// ---------------------------------------------------------------------------
+
+export type SegmentStyle = "text" | "heading" | "code" | "quote" | "ref"
+
+export interface Segment {
+  text: string
+  style: SegmentStyle
+  /** For `ref` segments: which reference of the file this chip is. */
+  ref?: number
+}
+
+export interface ScreenLine {
+  segments: Segment[]
+  /** 1-based line of the source file this screen line comes from. */
+  source: number
+}
+
+export interface FileView {
+  lines: ScreenLine[]
+  refs: TextReference[]
+}
+
+const shortId = (id: string) => (id.length > 22 ? `${id.slice(0, 20)}…` : id)
+
+/** The words a chip shows: the author's label, or what the reference names. */
+export function chipText(ref: TextReference): string {
+  if (ref.kind === "chronicle") return `↗ ${ref.label ?? ref.uri.replace(/^miadi-chronicle:(\/\/)?/i, "ep ")}`
+  const id = ref.uri.replace(/^miadi-(ceremony|circle):/i, "")
+  const mark = ref.kind === "ceremony" ? "◆" : "○"
+  return `${mark} ${ref.label ?? `${ref.kind} ${shortId(id)}`}`
+}
+
+function lineSegments(line: string, refs: TextReference[], lineStart: number, style: SegmentStyle): Segment[] {
+  const segments: Segment[] = []
+  let at = 0
+  refs.forEach((ref, index) => {
+    if (ref.start < lineStart || ref.end > lineStart + line.length) return
+    const from = ref.start - lineStart
+    if (from > at) segments.push({ text: line.slice(at, from), style })
+    segments.push({ text: chipText(ref), style: "ref", ref: index })
+    at = ref.end - lineStart
+  })
+  if (at < line.length || segments.length === 0) segments.push({ text: line.slice(at), style })
+  return segments
+}
+
+/** Cut segments into screen lines no wider than `width` columns, breaking at spaces where it can. */
+export function wrapSegments(segments: Segment[], width: number): Segment[][] {
+  const limit = Math.max(8, width)
+  const lines: Segment[][] = [[]]
+  let used = 0
+  const push = (segment: Segment) => {
+    const last = lines[lines.length - 1]!
+    const prev = last[last.length - 1]
+    if (prev && prev.style === segment.style && prev.ref === segment.ref) prev.text += segment.text
+    else last.push({ ...segment })
+    used += stringWidth(segment.text)
+  }
+  const newline = () => {
+    lines.push([])
+    used = 0
+  }
+  for (const segment of segments) {
+    if (segment.style === "ref") {
+      // A chip is never split.
+      if (used > 0 && used + stringWidth(segment.text) > limit) newline()
+      push(segment)
+      continue
+    }
+    for (const word of segment.text.split(/(?<= )/)) {
+      let rest = word
+      while (rest) {
+        const room = limit - used
+        const w = stringWidth(rest)
+        if (w <= room) {
+          push({ ...segment, text: rest })
+          rest = ""
+        } else if (used > 0 && w <= limit) {
+          newline()
+        } else {
+          // A word longer than a whole line is cut where the line ends.
+          let cut = 0
+          while (cut < rest.length && stringWidth(rest.slice(0, cut + 1)) <= room) cut++
+          push({ ...segment, text: rest.slice(0, Math.max(1, cut)) })
+          rest = rest.slice(Math.max(1, cut))
+          if (rest) newline()
+        }
+      }
+    }
+  }
+  return lines
+}
+
+/** A text file as wrapped screen lines, with every reference found and marked. */
+export function fileView(content: string, width: number): FileView {
+  const refs = findTextReferences(content)
+  const lines: ScreenLine[] = []
+  let offset = 0
+  let fence = false
+  content.split("\n").forEach((raw, index) => {
+    const line = raw.replace(/\r$/, "")
+    const fenceLine = /^\s*(```|~~~)/.test(line)
+    const style: SegmentStyle =
+      fence || fenceLine ? "code" : /^#{1,6}\s/.test(line) ? "heading" : /^\s*>/.test(line) ? "quote" : "text"
+    if (fenceLine) fence = !fence
+    for (const segments of wrapSegments(lineSegments(line, refs, offset, style), width)) {
+      lines.push({ segments, source: index + 1 })
+    }
+    offset += raw.length + 1
+  })
+  return { lines, refs }
+}
+
+/** The first screen line that shows source line `line`. */
+export function screenLineOf(view: FileView, line: number): number {
+  const found = view.lines.findIndex((screen) => screen.source >= line)
+  return found === -1 ? 0 : found
+}
