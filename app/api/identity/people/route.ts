@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { circlesOf, isRole, NewPersonSchema, permissionsFor, personFromNode, personNode, publicCredential, ROLE_LABELS } from "@medicine-wheel/community-identity";
 import { personGrantsOf } from "@/lib/community/permissions";
-import { audit, communityConfig, credentials, personByEmail, requireIdentity, wheelFailure } from "@/lib/identity";
+import { audit, communityConfig, credentials, personByEmail, requireIdentity, seatHolderNodes, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -24,10 +24,10 @@ export async function GET(request: Request) {
   const offset = Math.max(parseInt(searchParams.get("offset") ?? "0", 10) || 0, 0);
   if (role && !isRole(role)) return NextResponse.json({ error: "Unknown role" }, { status: 400 });
   try {
-    const [page, edges] = await Promise.all([wheel().nodes.list({ type: "human", limit: "all" }), admin ? wheel().edges.list({ limit: "all" }) : Promise.resolve(null)]);
-    let people = page.items.map(personFromNode).filter((p): p is NonNullable<typeof p> => p !== null);
+    const [holders, edges] = await Promise.all([seatHolderNodes(), admin ? wheel().edges.list({ limit: "all" }) : Promise.resolve(null)]);
+    let people = holders.map(personFromNode).filter((p): p is NonNullable<typeof p> => p !== null);
     // Additional permissions live on each node (lib/community/permissions.ts); the admin's menu shows them.
-    const grantsById = new Map(page.items.map((n) => [n.id, personGrantsOf(n.metadata)]));
+    const grantsById = new Map(holders.map((n) => [n.id, personGrantsOf(n.metadata)]));
     const config = admin ? await communityConfig().get() : null;
     if (search) people = people.filter((p) => p.name.toLowerCase().includes(search) || (p.email ?? "").toLowerCase().includes(search));
     if (role) people = people.filter((p) => p.role === role);
@@ -85,7 +85,8 @@ export async function POST(request: Request) {
     }
     const config = await communityConfig().get();
     const node = personNode({ ...parsed.data, api_access: parsed.data.api_access ?? config.default_api_access });
-    const created = await wheel().nodes.create({ id: node.id, name: node.name, type: "human", ...(node.direction ? { direction: node.direction } : {}), metadata: node.metadata });
+    // `agent: true` brings in a seat held by software: an `agent` node (jgwill/medicine-wheel#152).
+    const created = await wheel().nodes.create({ id: node.id, name: node.name, type: node.type, ...(node.direction ? { direction: node.direction } : {}), metadata: node.metadata });
     const person = personFromNode(created) ?? personFromNode(node)!;
     const issued = await credentials().issue(person.id, "first token");
     await audit(gate.identity, "person.created", { type: "person", id: person.id }, { name: person.name, role: person.role }, request);

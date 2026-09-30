@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { circleFromNode, personFromNode, ROLES, type Role } from "@medicine-wheel/community-identity";
-import { auditLog, credentials, requireIdentity, wheelFailure } from "@/lib/identity";
+import { auditLog, credentials, requireIdentity, seatHolderNodes, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -23,12 +23,12 @@ export async function GET(request: Request) {
     const weekAgo = new Date(now - 7 * DAY).toISOString();
     const monthAgo = now - 30 * DAY;
     const [humans, circleNodes, ceremonies, beats] = await Promise.all([
-      wheel().nodes.list({ type: "human", limit: "all" }),
+      seatHolderNodes(),
       wheel().nodes.list({ type: "circle", limit: "all" }),
       wheel().ceremonies.list({ limit: "all" }),
       wheel().beats.list({ limit: "all" }),
     ]);
-    const people = humans.items.map(personFromNode).filter((p): p is NonNullable<typeof p> => p !== null);
+    const people = humans.map(personFromNode).filter((p): p is NonNullable<typeof p> => p !== null);
     const byRole: Record<string, { total: number; active: number }> = {};
     for (const r of ROLES) byRole[r] = { total: 0, active: 0 };
     await Promise.all(

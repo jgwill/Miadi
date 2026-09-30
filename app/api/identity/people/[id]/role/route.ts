@@ -20,8 +20,8 @@ export async function POST(request: Request, context: RouteContext) {
   if (!isRole(role)) return NextResponse.json({ error: "Unknown role" }, { status: 400 });
   try {
     const node = await wheel().nodes.get(id);
-    if (!node || node.type !== "human") return NextResponse.json({ error: `No person ${id}` }, { status: 404 });
     const before = personFromNode(node);
+    if (!node || !before) return NextResponse.json({ error: `No person ${id}` }, { status: 404 });
     const patched = await wheel().nodes.patch(id, { metadata: roleGrant(role, node.metadata) });
     const person = personFromNode(patched);
     await audit(gate.identity, "person.role_changed", { type: "person", id }, { name: person?.name, from: before?.role, to: role }, request);

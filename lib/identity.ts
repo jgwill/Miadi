@@ -113,6 +113,8 @@ function systemIdentity(kind: "writer" | "reader"): Identity {
       id: `system:${kind}`,
       name: kind === "writer" ? "Miadi (writer token)" : "Miadi (reader token)",
       role: kind === "writer" ? "admin" : "participant",
+      // A legacy token is held by software, never by a person (jgwill/medicine-wheel#152).
+      being: "agent",
       status: "active",
       api_access: false,
       created_at: now,
@@ -286,6 +288,19 @@ export function withoutIdentityCookie<T extends NextResponse>(response: T): T {
 }
 
 /**
+ * Every node that can hold a seat: a person (`human`) or an agent (`agent`,
+ * @medicine-wheel 0.17.0, jgwill/medicine-wheel#152). Only people are human on
+ * the wheel; an agent holding a seat is recorded as what it is.
+ */
+export async function seatHolderNodes() {
+  const [humans, agents] = await Promise.all([
+    wheel().nodes.list({ type: "human", limit: "all" }),
+    wheel().nodes.list({ type: "agent", limit: "all" }),
+  ]);
+  return [...humans.items, ...agents.items];
+}
+
+/**
  * The person who holds this address, compared without case, or null. One
  * address is one person: an invitation mailed to someone already on the wheel
  * created a second Ava until this was checked (jgwill/Miadi#705).
@@ -293,7 +308,7 @@ export function withoutIdentityCookie<T extends NextResponse>(response: T): T {
 export async function personByEmail(address: string, exceptId?: string): Promise<Person | null> {
   const wanted = address.trim().toLowerCase();
   if (!wanted) return null;
-  const nodes = (await wheel().nodes.list({ type: "human", limit: "all" })).items;
+  const nodes = await seatHolderNodes();
   for (const node of nodes) {
     const person = personFromNode(node);
     if (person && person.id !== exceptId && person.email?.trim().toLowerCase() === wanted) return person;

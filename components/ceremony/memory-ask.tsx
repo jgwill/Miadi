@@ -26,6 +26,8 @@ export interface MemorySource {
   id: string;
   kind: string;
   speaker: string;
+  /** Whose words: a person, an agent holding a seat, or the wheel's own record (jgwill/medicine-wheel#152). */
+  speaker_kind?: "person" | "agent" | "wheel" | null;
   content: string;
   created_at: string | null;
   /** `wheel` when the wheel matched its own records, else the memory provider that returned it. */
@@ -128,6 +130,9 @@ export function MemoryAsk({ ceremonyId, inCircle, subject }: MemoryAskProps) {
                 {result.mode === "matched" && (
                   <p className="text-sm text-muted-foreground">The memory did not answer{result.note ? ` (${result.note})` : ""}. Here are the words recorded on the wheel that are closest to your question.</p>
                 )}
+                {result.sources.length > 0 && result.sources.every((s) => s.speaker_kind === "agent" || s.speaker_kind === "wheel") && (
+                  <p className="text-xs text-muted-foreground">Every source of this answer is what an agent said or the wheel recorded; no person's words are among them.</p>
+                )}
                 <p className="text-xs text-muted-foreground">
                   Reached {result.reached} {result.reached === 1 ? "ceremony" : "ceremonies"} ({reachLabel}).
                   {result.sources.length > 0 ? " Closest words:" : " Nothing said there is close to your question."}
@@ -137,7 +142,7 @@ export function MemoryAsk({ ceremonyId, inCircle, subject }: MemoryAskProps) {
                     {result.sources.map((s) => (
                       <li key={s.id} className="rounded-md border p-3 text-sm">
                         <p className="mb-1 text-xs text-muted-foreground">
-                          {s.speaker} · {s.kind === "beat" ? "turn" : s.kind}
+                          {s.speaker}{s.speaker_kind === "agent" && <span title="Software holds this seat"> · agent</span>} · {s.kind === "beat" ? "turn" : s.kind}
                           {s.created_at && <> · <WhenLabel iso={s.created_at} /></>}
                           {s.ceremony && s.ceremony.id !== ceremonyId && <> · <Link href={`/ceremony/${encodeURIComponent(s.ceremony.id)}`} className="underline">{s.ceremony.title}</Link></>}
                         </p>

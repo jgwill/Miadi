@@ -68,6 +68,7 @@ export async function POST(request: Request, context: RouteContext) {
             id: `${s.provider}:${s.wheel_id}`,
             kind: s.wheel_kind,
             speaker: s.speaker_name ?? s.speaker ?? "",
+            speaker_kind: s.speaker_kind ?? null,
             content: s.excerpt,
             created_at: s.at ?? null,
             provider: s.provider,

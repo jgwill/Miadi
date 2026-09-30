@@ -33,7 +33,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   const gate = await requireIdentity(request, { permission: "manage_people" });
   if (gate.response) return gate.response;
   const { id } = await context.params;
-  let body: { status?: unknown; name?: unknown; email?: unknown; api_access?: unknown; role?: unknown; grants?: unknown } = {};
+  let body: { status?: unknown; name?: unknown; email?: unknown; api_access?: unknown; role?: unknown; grants?: unknown; agent?: unknown } = {};
   try {
     body = (await request.json()) ?? {};
   } catch {
@@ -43,6 +43,9 @@ export async function PATCH(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "status must be active or deactivated" }, { status: 400 });
   }
   if (body.role !== undefined && !isRole(body.role)) return NextResponse.json({ error: "Unknown role" }, { status: 400 });
+  if (body.agent !== undefined && typeof body.agent !== "boolean") {
+    return NextResponse.json({ error: "agent must be true or false" }, { status: 400 });
+  }
   if (body.api_access !== undefined && typeof body.api_access !== "boolean") {
     return NextResponse.json({ error: "api_access must be true or false" }, { status: 400 });
   }
@@ -73,7 +76,10 @@ export async function PATCH(request: Request, context: RouteContext) {
       else metadata.email = body.email.trim();
     }
     const name = typeof body.name === "string" && body.name.trim() ? body.name.trim().slice(0, 120) : undefined;
-    const patched = await wheel().nodes.patch(id, { ...(name ? { name } : {}), metadata });
+    // What holds the seat: an agent is an `agent` node, a person a `human` one (jgwill/medicine-wheel#152).
+    // The id stays as minted; only the type says what the node is.
+    const being = typeof body.agent === "boolean" ? (body.agent ? "agent" : "human") : undefined;
+    const patched = await wheel().nodes.patch(id, { ...(name ? { name } : {}), ...(being ? { type: being } : {}), metadata });
     const person = personFromNode(patched)!;
     if (body.status === "deactivated" && before.status !== "deactivated") {
       for (const t of await credentials().list(id)) if (!t.revoked_at) await credentials().revoke(t.id, id);
@@ -84,6 +90,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     if (typeof body.api_access === "boolean" && before.api_access !== body.api_access) {
       await audit(gate.identity, body.api_access ? "person.api_access_enabled" : "person.api_access_disabled", { type: "person", id }, { name: person.name }, request);
     }
+    if (being && before.being !== being) await audit(gate.identity, "person.updated", { type: "person", id }, { name: person.name, being_from: before.being, being_to: being }, request);
     if (isRole(body.role) && before.role !== body.role) await audit(gate.identity, "person.role_changed", { type: "person", id }, { name: person.name, from: before.role, to: body.role }, request);
     if (name || typeof body.email === "string") await audit(gate.identity, "person.updated", { type: "person", id }, { name: person.name, email: person.email ?? null }, request);
     const added = grantsAfter.filter((g) => !grantsBefore.includes(g));

@@ -58,6 +58,12 @@ export function UsersTable({ meId, onPick, refreshKey }: { meId: string; onPick:
     toast.success(active ? `${p.name} reactivated` : `${p.name} deactivated; their tokens are revoked`);
     await load();
   }
+  async function setAgent(p: Person, agent: boolean) {
+    const r = await api(`/api/identity/people/${encodeURIComponent(p.id)}`, { method: "PATCH", json: { agent } });
+    if (!r.ok) return toast.error(r.data.error ?? "Could not change what holds the seat");
+    toast.success(agent ? `${p.name}'s seat is held by an agent` : `${p.name}'s seat is held by a person`);
+    await load();
+  }
   async function setApiAccess(p: Person, enabled: boolean) {
     const r = await api(`/api/identity/people/${encodeURIComponent(p.id)}`, { method: "PATCH", json: { api_access: enabled } });
     if (!r.ok) return toast.error(r.data.error ?? "Could not change API access");
@@ -107,6 +113,7 @@ export function UsersTable({ meId, onPick, refreshKey }: { meId: string; onPick:
               <TableRow key={p.id} className={p.status === "deactivated" ? "opacity-60" : ""}>
                 <TableCell>
                   <button type="button" onClick={() => onPick(p)} className="text-left font-medium underline-offset-4 hover:underline">{p.name}</button>
+                  {p.being === "agent" && <Badge variant="outline" className="ml-1.5 align-middle text-xs" title="Software holds this seat">🤖 Agent</Badge>}
                   {p.email && <div className="text-xs text-muted-foreground">{p.email}</div>}
                 </TableCell>
                 <TableCell><Badge variant="secondary">{ROLE_GLYPH[p.role]} {ROLE_LABELS[p.role]}</Badge></TableCell>
@@ -127,6 +134,14 @@ export function UsersTable({ meId, onPick, refreshKey }: { meId: string; onPick:
                         <DropdownMenuSubTrigger>Change role</DropdownMenuSubTrigger>
                         <DropdownMenuSubContent>{ROLES.map((r) => <DropdownMenuItem key={r} disabled={r === p.role} onSelect={() => changeRole(p, r)}>{ROLE_GLYPH[r]} {ROLE_LABELS[r]}</DropdownMenuItem>)}</DropdownMenuSubContent>
                       </DropdownMenuSub>
+                      <DropdownMenuCheckboxItem
+                        checked={p.being === "agent"}
+                        title="Software holds this seat. Its words are marked as an agent's in memory answers; its role still says what it may do."
+                        onSelect={(e) => e.preventDefault()}
+                        onCheckedChange={(v) => setAgent(p, v === true)}
+                      >
+                        Held by an agent
+                      </DropdownMenuCheckboxItem>
                       <DropdownMenuSeparator />
                       {p.api_access ? (
                         <DropdownMenuItem onSelect={() => setApiAccess(p, false)}>Disable API access</DropdownMenuItem>
