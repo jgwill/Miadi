@@ -28,3 +28,11 @@ Direct implied package:
 * first version of two new skills that could help the actual review Service2 evolve they would have to be put into the test and revised obviously
 
 
+## Related: the wheel's memory (`../honcho/AGENTS.md`)
+
+Every circle this folder opens (a Page post proposal, a talking circle about a review) sends its
+turns and witnesses into Honcho through the chronicle wheel (jgwill/medicine-wheel#140). The
+planned `@miadi/honcho` is how the community asks that memory what it has said and decided, at a
+reach limited to the asker's seats: this ceremony, this circle, every circle they sit in, and
+later every circle held about one review (`subject_id`, jgwill/medicine-wheel#146). The live
+version is the "Ask the circle's memory" panel on `/ceremony/[id]` (jgwill/Miadi#690).
