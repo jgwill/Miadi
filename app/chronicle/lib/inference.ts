@@ -116,6 +116,8 @@ function resolveRelation(
     label: RELATION_LABELS[rel.kind] ?? rel.kind.replace(/-/g, " "),
     targetValue: rel.target.value,
   }
+  const text = typeof rel.metadata?.relation === "string" ? rel.metadata.relation.trim() : ""
+  if (text) view.text = text
 
   // 1) A path hint — metadata `path` (carried alongside an episode number) or a
   // path-kind target — resolves to the catalogued folder it names. The hint may

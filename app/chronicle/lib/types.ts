@@ -19,6 +19,8 @@ export interface ChronicleRelationView {
   targetName?: string
   /** Target episode title when resolvable. */
   targetTitle?: string
+  /** Why the two episodes are related, as `episode.yaml` records it (`relation:`). jgwill/Miadi#702. */
+  text?: string
 }
 
 /** One published book form of an episode, as the surface links it. */

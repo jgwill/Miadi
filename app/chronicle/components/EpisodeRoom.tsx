@@ -12,6 +12,7 @@ import { EpisodeAttention } from "./EpisodeAttention"
 import { EpisodeFiles } from "./EpisodeFiles"
 import { EpisodeWheel } from "@/components/ceremony/episode-wheel"
 import { EpisodeReviews } from "./EpisodeReviews"
+import { EpisodeLineage, type LineageCatalogEntry } from "./EpisodeLineage"
 
 interface Panel {
   id: string
@@ -31,6 +32,7 @@ export function EpisodeRoomView({
   focusAttentionId,
   compositions,
   documents = {},
+  catalog = [],
 }: {
   entry: ChronicleEntryView
   room: EpisodeRoom
@@ -41,6 +43,8 @@ export function EpisodeRoomView({
   compositions?: EpisodeCompositions | null
   /** Documents the server rendered because they hold references, keyed `<panel>:<part>`. */
   documents?: Record<string, ReactNode>
+  /** Every catalogued episode, for choosing the other end of a new relation (jgwill/Miadi#702). */
+  catalog?: LineageCatalogEntry[]
 }) {
   const dm = DIRECTIONS[entry.direction]
   const tm = THEMES[entry.theme] ?? THEMES.chronicle
@@ -313,22 +317,7 @@ export function EpisodeRoomView({
 
           {/* lineage */}
           <Card title="Lineage">
-            {entry.relations.length === 0 && <div style={{ fontSize: 12.5, color: PALETTE.muted2, fontStyle: "italic" }}>No recorded lineage edges.</div>}
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {entry.relations.map((r, i) => (
-                <div key={i} style={{ display: "flex", alignItems: "center", gap: 9 }}>
-                  <span style={{ width: 9, height: 9, borderRadius: 2, background: PALETTE.accent, flex: "none" }} />
-                  <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.muted2, minWidth: 84 }}>{r.label}</span>
-                  {r.targetName ? (
-                    <Link href={`/chronicle/${encodeURIComponent(r.targetName)}`} style={{ fontSize: 12.5, color: PALETTE.textDim }}>
-                      {r.targetTitle ?? r.targetName}
-                    </Link>
-                  ) : (
-                    <span style={{ fontSize: 12.5, color: PALETTE.muted }}>episode {r.targetValue}</span>
-                  )}
-                </div>
-              ))}
-            </div>
+            <EpisodeLineage episode={room.name} relations={entry.relations} catalog={catalog} />
           </Card>
 
           {/* The reviews this episode holds and the talking circle each opened.

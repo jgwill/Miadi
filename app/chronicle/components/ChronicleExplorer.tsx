@@ -367,7 +367,7 @@ function Inspector({ entry }: { entry: ChronicleEntryView }) {
         )}
         <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
           {entry.relations.map((r, i) => (
-            <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
+            <div key={i} title={r.text} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
               <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.muted2, minWidth: 92 }}>{r.label}</span>
               {r.targetName ? (
                 <Link href={`/chronicle/${encodeURIComponent(r.targetName)}`} style={{ color: PALETTE.textDim }}>

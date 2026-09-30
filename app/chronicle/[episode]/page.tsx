@@ -124,6 +124,7 @@ export default async function EpisodeRoomPage({
         focusAttentionId={focusAttentionId}
         compositions={compositions}
         documents={documents}
+        catalog={enriched.map((e) => ({ name: e.name, number: e.number, title: e.title, date: e.date }))}
       />
     </main>
   )

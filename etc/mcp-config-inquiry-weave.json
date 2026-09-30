@@ -1,0 +1,18 @@
+{
+  "//": "inquiry-weave-mcp: the chronicle's episode verbs for agents — mint, review, status, land, and chronicle_episode_lineage, which relates one episode to another with the words saying why (jgwill/Miadi#702). MIADI_EPISODE_DOOR=http sends every episode write through the app at MIADI_API_URL, the same door the episode page uses, even on a host that holds the chronicle. MIADI_CHRONICLE_ROOT stays for the ATTENTION and kin tools, which read it. Not medicine-wheel-miadi-chronicle: that server writes the wheel alone and leaves episode.yaml behind.",
+  "//token": "MIADI_API_TOKEN_WRITER passes the door's write gate. MIADI_PERSON_TOKEN, when set, names the person who opens a review's talking circle. Never paste a literal token into this file.",
+  "mcpServers": {
+    "inquiry-weave": {
+      "command": "node",
+      "args": ["${MIADI_SRC}/packages/inquiry-weave/dist/mcp-server.js"],
+      "env": {
+        "MIADI_EPISODE_DOOR": "http",
+        "MIADI_INQUIRY_API_BASE": "${MIADI_API_URL}",
+        "MIADI_API_TOKEN_WRITER": "${MIADI_API_TOKEN_WRITER}",
+        "MIADI_PERSON_TOKEN": "${MIADI_PERSON_TOKEN:-}",
+        "MIADI_CHRONICLE_ROOT": "${MIADI_CHRONICLE_ROOT}",
+        "MIADI_CHRONICLE_MW_URL": "${MIADI_CHRONICLE_MW_URL}"
+      }
+    }
+  }
+}
