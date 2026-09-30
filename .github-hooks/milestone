@@ -36,6 +36,11 @@ if [ -f "$SCRIPT_DIR/handlers/root_decompose_helpers.sh" ]; then
     source "$SCRIPT_DIR/handlers/root_decompose_helpers.sh"
 fi
 
+# Source the chain that follows a root decomposition (C10 guard, C3 memory resolve)
+if [ -f "$SCRIPT_DIR/handlers/milestone_chain_helpers.sh" ]; then
+    source "$SCRIPT_DIR/handlers/milestone_chain_helpers.sh"
+fi
+
 # Source engine binary resolver — resolves nvm-managed bins for PATH-restricted
 # webhook server contexts and exports MIA_CODE_*_BIN for miaco to consume.
 if [ -f "$SCRIPT_DIR/handlers/resolve_engine_bin.sh" ]; then
@@ -216,8 +221,14 @@ ${DESCRIPTION_TRUNCATED}"
                     -p "$MILESTONE_PROMPT" 2>&1)
                 MIACO_EXIT=$?
 
-                # Materialization check: success if miaco exited 0 OR the PDE dir was created.
-                if [ "$MIACO_EXIT" -eq 0 ] || check_pde_materialized "$WORKSPACE_PATH" "$OWNED_UUID"; then
+                # Materialization check: success if miaco exited 0 OR the PDE dir was created,
+                # and (C10) the record holds something. An empty decomposition also exits 0,
+                # and a root with nothing in it gives the chain nothing to walk.
+                if { [ "$MIACO_EXIT" -eq 0 ] || check_pde_materialized "$WORKSPACE_PATH" "$OWNED_UUID"; } \
+                   && ! pde_has_content "$WORKSPACE_PATH" "$OWNED_UUID"; then
+                    echo "   ❌ Root PDE $OWNED_UUID is empty: no direction items and no actions (miaco $("$MIACO_BIN" --version 2>/dev/null), exit $MIACO_EXIT). Not calling reset-root; the root stays synthetic ($ROOT_PDE_ID)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+                    echo "   📄 miaco output: $MIACO_OUTPUT" >> "$WEBHOOK_OUTPUT_FILE"
+                elif [ "$MIACO_EXIT" -eq 0 ] || check_pde_materialized "$WORKSPACE_PATH" "$OWNED_UUID"; then
                     RESET_RESPONSE=$(curl -sX POST "${MIADI_API}/api/pde/milestone-chain" \
                         -H "Content-Type: application/json" \
                         -H "$MIADI_AUTH_HEADER" \
@@ -225,6 +236,10 @@ ${DESCRIPTION_TRUNCATED}"
                     RESET_OK=$(echo "$RESET_RESPONSE" | jq -r '.success // false' 2>/dev/null)
                     if [ "$RESET_OK" = "true" ]; then
                         echo "   ✅ Root PDE: $OWNED_UUID" | tee -a "$WEBHOOK_OUTPUT_FILE"
+                        # C3: ask the wheel's memory about the root's open items, scoped to
+                        # the episodes the milestone's description names.
+                        milestone_memory_step "$MIACO_BIN" "$WORKSPACE_PATH" "$OWNED_UUID" \
+                            "$MILESTONE_DESCRIPTION" "$WEBHOOK_OUTPUT_FILE"
                     else
                         echo "   ⚠️  reset-root call returned non-success for UUID $OWNED_UUID" | tee -a "$WEBHOOK_OUTPUT_FILE"
                         echo "   📄 response: $RESET_RESPONSE" >> "$WEBHOOK_OUTPUT_FILE"
