@@ -103,6 +103,7 @@ skill; `AGENTS.md` → *Knowledge Inquiry* carries the contract-level rule.
 | `skills/chronicle-medicine-wheel` | writing episode nodes, weaving inquiries, any medicine-wheel work |
 | `skills/git-recovery` | staged/stashed work seems lost |
 | `skills/medicine-wheel-upstream-delivery` | Miadi work needs a change in a consumed `@medicine-wheel/*` package: issue upstream first, publish, bump, deploy 3335, upgrade ilex (`mw-fw-upgrade.sh`) |
+| `skills/chronicle-episode-kit-plugin` | publishing `@miadi/inquiry-weave`, `@miadi/voice-mcp` or `@medicine-wheel/mcp`, editing the kit plugin's `.mcp.json`, moving `MWCV`, or an agent lacks the chronicle's MCP tools |
 
 ## Current practical reading order
 
