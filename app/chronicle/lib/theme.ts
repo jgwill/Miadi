@@ -8,6 +8,7 @@
  */
 
 import type { CSSProperties } from "react"
+import type { ArcKey, DirectionKey } from "@miadi/inquiry-weave/readings"
 
 export const PALETTE = {
   bg: "#151515",
@@ -65,11 +66,7 @@ export const PROSE_VARS = {
   "--md-font-mono": FONT_MONO,
 } as CSSProperties
 
-export type DirectionKey = "east" | "south" | "west" | "north"
-export type ArcKey =
-  | "Book I · The Threshold"
-  | "Book II · The Orchard"
-  | "Book III · The Council"
+export type { ArcKey, DirectionKey }
 
 export interface DirectionMeta {
   key: DirectionKey
@@ -121,13 +118,11 @@ export interface ArcMeta {
   key: ArcKey
   label: string
   color: string
-  /** Inclusive episode-number ceiling for this arc (undefined = open-ended). */
-  maxNumber?: number
 }
 
 export const ARCS: ArcMeta[] = [
-  { key: "Book I · The Threshold", label: "Book I · The Threshold", color: "#d4a843", maxNumber: 27 },
-  { key: "Book II · The Orchard", label: "Book II · The Orchard", color: "#e8913a", maxNumber: 103 },
+  { key: "Book I · The Threshold", label: "Book I · The Threshold", color: "#d4a843" },
+  { key: "Book II · The Orchard", label: "Book II · The Orchard", color: "#e8913a" },
   { key: "Book III · The Council", label: "Book III · The Council", color: "#E8E8E8" },
 ]
 

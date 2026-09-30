@@ -2,70 +2,17 @@
  * View-layer inference for the Chronicle surface (jgwill/Miadi#506).
  *
  * The real catalog (`buildChronicleCatalog`) carries no direction/theme/book —
- * those are *readings* of an episode, not facts on disk. The prototype
- * (`chronicle-manifest.json`) inferred them by keyword; this module ports that
- * inference to the view layer, exactly as the design intends. Pure and
- * deterministic — safe to run server-side and hand the result to clients.
+ * those are *readings* of an episode, not facts on disk. The keyword rules
+ * live in `@miadi/inquiry-weave/readings` (jgwill/Miadi#706), so the terminal
+ * browser reads an episode the same way. This module builds the view model
+ * around them. Pure and deterministic — safe to run server-side and hand the
+ * result to clients.
  */
 
 import type { EpisodeManifestEntry, ChronicleManifest } from "@miadi/episodic-memory-schema"
-import type { ArcKey, DirectionKey } from "./theme"
-import { ARCS } from "./theme"
+import { inferArc, inferDirection, inferTheme } from "@miadi/inquiry-weave/readings"
 import { selectBookForms } from "./storyShelf"
 import type { ChronicleEntryView, ChronicleRelationView } from "./types"
-
-function haystack(entry: EpisodeManifestEntry): string {
-  return [entry.name, entry.slug, entry.title, entry.type, entry.status]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase()
-}
-
-const THEME_KEYWORDS: Array<[string, string[]]> = [
-  ["ceremony", ["ceremony", "ceremonial", "medicine-wheel", "medicine wheel", "fire-keeper", "sacred", "relational", "council-table", "wheel"]],
-  ["orchestration", ["orchestrat", "conductor", "herd", "dispatch", "coordination", "delegation", "multi-agent", "pane", "tmux", "consolidat"]],
-  ["runtime", ["runtime", "hermes", "tide", "socket", "boundary", "launch", "server", "a2a", "gateway"]],
-  ["agents", ["agent", "skill", "copilot", "claude", "ava", "navigator", "operator", "witness"]],
-  ["inquiry", ["inquiry", "pde", "decompos", "question", "qmd", "tension", "structural", "glossary"]],
-  ["memory", ["memory", "episodic", "continuity", "ledger", "redis", "data-layer", "data layer", "persistence"]],
-  ["portal", ["portal", "house", "threshold", "tushell", "lantern", "tree"]],
-]
-
-export function inferTheme(entry: EpisodeManifestEntry): string {
-  const h = haystack(entry)
-  for (const [theme, kws] of THEME_KEYWORDS) {
-    if (kws.some((k) => h.includes(k))) return theme
-  }
-  return "chronicle"
-}
-
-const DIRECTION_KEYWORDS: Array<[DirectionKey, string[]]> = [
-  ["east", ["portal", "threshold", "vision", "outline", "glossary", "plan", "foundation", "begin", "prelude", "lantern", "seed"]],
-  ["south", ["orchestrat", "runtime", "build", "agent", "delegation", "pipeline", "integration", "evolution", "growth", "gateway", "dispatch"]],
-  ["west", ["reflection", "review", "witness", "narration", "revision", "retrospect", "editor", "closure", "note", "triage", "media"]],
-  ["north", ["wisdom", "council", "memory", "ledger", "accountab", "security", "governance", "snapshot", "chronicle-data", "witness-layer"]],
-]
-
-export function inferDirection(entry: EpisodeManifestEntry): DirectionKey {
-  const h = haystack(entry)
-  for (const [dir, kws] of DIRECTION_KEYWORDS) {
-    if (kws.some((k) => h.includes(k))) return dir
-  }
-  // Fall back to a rotation so episodes still flow through all four directions,
-  // matching the almanac's "the work turns the wheel" narrative.
-  const order: DirectionKey[] = ["east", "south", "west", "north"]
-  const n = entry.number ?? 0
-  return order[n % 4]
-}
-
-export function inferArc(entry: EpisodeManifestEntry): ArcKey {
-  const n = entry.number
-  if (n === undefined) return "Book II · The Orchard"
-  for (const arc of ARCS) {
-    if (arc.maxNumber === undefined || n <= arc.maxNumber) return arc.key
-  }
-  return ARCS[ARCS.length - 1].key
-}
 
 const RELATION_LABELS: Record<string, string> = {
   "continues-from": "continues from",
