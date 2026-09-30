@@ -47,7 +47,10 @@ export interface ChronicleAction {
   id: string
   /** The key as the key bar shows it. */
   key: string
+  /** A word or two for the key bar. */
   label: string
+  /** What the help overlay says it does, when the label is not enough. */
+  description?: string
   matches: (input: string, key: Key) => boolean
   available: (context: ActionContext) => boolean
   effect: "read" | "write"
@@ -65,6 +68,7 @@ export const doorsAction: ChronicleAction = {
   id: "doors",
   key: "o",
   label: "doors",
+  description: "the room, the wheel and the vessel for what is in focus, as links",
   effect: "read",
   matches: (input) => input === "o",
   available: (context) => Boolean(context.episode || context.reference),
@@ -79,6 +83,7 @@ export const qrAction: ChronicleAction = {
   id: "qr",
   key: "r",
   label: "QR",
+  description: "the door a phone can open, as a QR code",
   effect: "read",
   matches: (input) => input === "r",
   available: (context) => Boolean(context.episode || context.reference),
@@ -93,7 +98,8 @@ export const qrAction: ChronicleAction = {
 export const proofAction: ChronicleAction = {
   id: "proof",
   key: "p",
-  label: "five-stage proof",
+  label: "proof",
+  description: "the five-stage proof: created, committed, pushed, registered, receipt (git and the wheel)",
   effect: "read",
   matches: (input) => input === "p",
   available: (context) => Boolean(context.episode) && context.view !== "file",
@@ -111,7 +117,8 @@ export const proofAction: ChronicleAction = {
 export const followAction: ChronicleAction = {
   id: "follow",
   key: "Enter",
-  label: "follow reference",
+  label: "follow",
+  description: "follow the selected reference: an episode opens, a ceremony or circle shows its doors",
   effect: "read",
   matches: (_input, key) => key.return,
   available: (context) => context.view === "file" && Boolean(context.reference),

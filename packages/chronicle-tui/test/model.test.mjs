@@ -77,3 +77,15 @@ test("a chip names what it points to", () => {
   assert.equal(chipText({ kind: "ceremony", uri: "miadi-ceremony:cede9d8f-8161-4a12-b7f3-d3a1c78b7c2b" }), "◆ ceremony cede9d8f-8161-4a12-b…")
   assert.equal(chipText({ kind: "chronicle", uri: "miadi-chronicle:126", label: "Mila" }), "↗ Mila")
 })
+
+test("an age fits in four columns and a date reads without locale data", async () => {
+  const { ageOf, formatDate } = await import("../dist/index.js")
+  const now = new Date(2026, 8, 30)
+  assert.equal(ageOf("2026-09-30", now), "0d")
+  assert.equal(ageOf("2026-09-17", now), "13d")
+  assert.equal(ageOf("2026-08-19", now), "6w")
+  assert.equal(ageOf("2026-05-04", now), "4mo")
+  assert.equal(ageOf("2024-01-01", now), "2y")
+  assert.equal(ageOf(undefined, now), "")
+  assert.equal(formatDate("2026-09-27"), "Sep 27, 2026")
+})

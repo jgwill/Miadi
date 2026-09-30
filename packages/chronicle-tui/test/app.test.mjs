@@ -49,7 +49,7 @@ test("the browser lists episodes, filters them, opens a vessel and follows a ref
     app.stdin.write("/")
     await tick()
     app.stdin.write("349")
-    await until(frame, (f) => f.includes("1 shown"))
+    await until(frame, (f) => f.includes("full text · 1"))
     app.stdin.write("\r")
     await tick()
     app.stdin.write("\r")
@@ -58,7 +58,7 @@ test("the browser lists episodes, filters them, opens a vessel and follows a ref
     app.stdin.write("\r")
     await until(frame, (f) => f.includes("↗ ep 349"))
     app.stdin.write("\t")
-    await until(frame, (f) => f.includes("follow reference"))
+    await until(frame, (f) => f.includes("⏎ follow"))
     app.stdin.write("\u001b")
     await until(frame, (f) => f.includes("Enter to browse") || f.includes("files"))
   } finally {

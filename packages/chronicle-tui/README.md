@@ -29,6 +29,13 @@ On Termux, install with `--ignore-scripts`. Node 22 or later.
 | `p` | the five-stage proof (git and the wheel, on demand) |
 | `?` | all keys · `q` quits |
 
+Under 90 columns (a phone, a narrow split) one pane shows at a time: the list
+gives its whole width to titles, the selected episode's full title and reading
+sit under it, and Enter opens the episode as a card with its goal and files.
+Wider, the list and the episode sit side by side. The list shows how long ago
+each episode was (`3d`, `5w`, `4mo`) instead of the full date, which the
+episode card spells out.
+
 No Ctrl chord is taken, so tmux (`C-b`) and herdr (`prefix+…`) keep theirs.
 tmux drops OSC 8 links unless `hyperlinks` is in `terminal-features`
 (`set -as terminal-features ',*:hyperlinks'`), so every door also prints its

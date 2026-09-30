@@ -13,8 +13,10 @@ import type { SearchResult } from "@miadi/episode-vessel"
 import { DEFAULT_ACTIONS, actionFor, type ActionContext, type ChronicleAction, type Overlay, type View } from "./actions.js"
 import { loadChronicle, loadDetail, loadText, openUrl, qrLines, search, type Chronicle, type EpisodeDetail } from "./data.js"
 import {
+  ageOf,
   clamp,
   fileView,
+  formatDate,
   filterRows,
   screenLineOf,
   windowOf,
@@ -332,74 +334,122 @@ export function App({ root, query: initialQuery = "", search: initialSearch, epi
   if (!chronicle) return <Text>Reading the chronicle at {root}…</Text>
 
   const withManifest = chronicle.rows.filter((row) => row.structured).length
-  const leftWidth = Math.max(30, Math.floor(columns * 0.45))
-  const rightWidth = Math.max(20, columns - leftWidth - 2)
+  // Under 90 columns (a phone, a split pane) one pane shows at a time and the
+  // list gives its whole width to titles. Wider, the list and the episode sit
+  // side by side.
+  const compact = columns < 90
+  const leftWidth = compact ? columns : Math.min(64, Math.max(36, Math.floor(columns * 0.4)))
+  const rightWidth = compact ? columns : Math.max(20, columns - leftWidth - 1)
   const available = actions.filter((action) => action.available(context!))
+  const numberWidth = String(Math.max(0, ...chronicle.rows.map((row) => row.number ?? 0))).length
+  const showAge = columns >= 44
+  const ageWidth = Math.max(2, ...chronicle.rows.map((row) => ageOf(row.date).length))
+
+  const rowLine = (row: EpisodeRow, selected: boolean, marked: boolean) => (
+    <Text key={row.name} wrap="truncate-end" inverse={selected} bold={marked}>
+      <Text color="yellow">{String(row.number ?? "·").padStart(numberWidth)}</Text>{" "}
+      <Text color={DIRECTION_COLOR[row.readings.direction]}>{DIRECTION_MARK[row.readings.direction]}</Text>{" "}
+      {showAge ? <Text color="gray">{ageOf(row.date).padStart(ageWidth)} </Text> : null}
+      {row.structured ? row.title : <Text italic color="gray">{row.slug ?? row.name}</Text>}
+    </Text>
+  )
 
   const selectedRow = clamp(listSel, filtered.length)
-  const listWindow = windowOf(filtered, selectedRow, bodyHeight)
+  const selected = filtered[selectedRow]
+  // A compact list ends with the selected episode's whole title, which the
+  // rows above can only show cut.
+  const peekLines = compact && selected ? 3 : 0
+  const listWindow = windowOf(filtered, selectedRow, bodyHeight - peekLines)
   const listPane = (
     <Box flexDirection="column" width={leftWidth}>
       {listWindow.items.map((row, index) => {
-        const selected = listWindow.start + index === selectedRow
-        return (
-          <Text key={row.name} wrap="truncate-end" inverse={selected && view === "list"} bold={selected && view === "files"}>
-            <Text color="yellow">{selected && view === "files" ? "›" : " "}{String(row.number ?? "—").padStart(4)}</Text>{" "}
-            <Text color="gray">{row.date ?? "          "}</Text>{" "}
-            <Text color={DIRECTION_COLOR[row.readings.direction]}>{DIRECTION_MARK[row.readings.direction]}</Text>{" "}
-            {row.structured ? row.title : <Text italic color="gray">{row.name} · no manifest</Text>}
-          </Text>
-        )
+        const isSelected = listWindow.start + index === selectedRow
+        return rowLine(row, isSelected && view === "list", isSelected && view === "files")
       })}
       {filtered.length === 0 ? <Text color="gray">No episode matches “{query}”.</Text> : null}
+      {peekLines && selected ? (
+        <Box flexDirection="column" marginTop={Math.max(0, bodyHeight - peekLines - listWindow.items.length)}>
+          <Box height={2} overflow="hidden">
+            <Text bold wrap="wrap">{selected.title}</Text>
+          </Box>
+          <Text color="gray" wrap="truncate-end">
+            <Text color="green">{selected.readings.direction} · {selected.readings.theme}</Text> · {formatDate(selected.date)}
+            {selected.status ? ` · ${selected.status}` : ""}
+          </Text>
+        </Box>
+      ) : null}
     </Box>
   )
 
-  const hitWindow = hits ? windowOf(hits.hits, hitSel, bodyHeight - 1) : null
+  const hitRows = compact ? 2 : 1
+  const hitWindow = hits ? windowOf(hits.hits, hitSel, Math.max(1, Math.floor((bodyHeight - 1) / hitRows))) : null
   const hitsPane = (
     <Box flexDirection="column" width={leftWidth}>
       {searching ? <Text color="gray">Searching…</Text> : null}
       {hits ? (
         <Text color="gray" wrap="truncate-end">
-          “{hits.query}”: {hits.hits.length}
-          {hits.truncated ? "+" : ""} hits in {new Set(hits.hits.map((h) => h.episodePath)).size} episodes · {hits.engine}
+          “{hits.query}” {hits.hits.length}
+          {hits.truncated ? "+" : ""} hits · {new Set(hits.hits.map((h) => h.episodePath)).size} episodes · {hits.engine}
         </Text>
       ) : null}
       {hitWindow?.items.map((item, index) => {
         const number = rowByName(item.episodePath)?.number
-        return (
-          <Text key={`${item.episodePath}/${item.file}:${item.line}`} wrap="truncate-end" inverse={hitWindow.start + index === hitSel}>
-            <Text color="yellow">{String(number ?? "—").padStart(4)}</Text> <Text color="blue">{item.file}:{item.line}</Text> {item.text.trim()}
+        const isSelected = hitWindow.start + index === hitSel
+        const where = (
+          <>
+            <Text color="yellow">{String(number ?? "·").padStart(numberWidth)}</Text> <Text color="blue">{item.file}:{item.line}</Text>
+          </>
+        )
+        return compact ? (
+          <Box key={`${item.episodePath}/${item.file}:${item.line}`} flexDirection="column">
+            <Text wrap="truncate-middle" inverse={isSelected}>{where}</Text>
+            <Text wrap="truncate-end" color={isSelected ? undefined : "gray"}>  {item.text.trim()}</Text>
+          </Box>
+        ) : (
+          <Text key={`${item.episodePath}/${item.file}:${item.line}`} wrap="truncate-end" inverse={isSelected}>
+            {where} {item.text.trim()}
           </Text>
         )
       })}
     </Box>
   )
 
-  const fileWindow = windowOf(files, clamp(fileSel, files.length), Math.max(3, bodyHeight - 7))
+  const goal = detail?.summary?.goal?.replace(/^\s*(["'])([\s\S]*)\1\s*$/, "$2").replace(/\s+/g, " ").trim()
+  // The goal gets the lines the file list does not need, and never all of them.
+  const goalLines = goal ? Math.min(Math.ceil(goal.length / Math.max(20, rightWidth - 2)), compact ? 6 : 8) : 0
+  const fileWindow = windowOf(files, clamp(fileSel, files.length), Math.max(3, bodyHeight - 5 - goalLines))
   const detailPane = (
-    <Box flexDirection="column" width={rightWidth} paddingLeft={1}>
+    <Box flexDirection="column" width={rightWidth} paddingLeft={compact ? 0 : 1}>
       {currentRow ? (
         <>
-          <Text bold wrap="wrap">{currentRow.title}</Text>
+          <Text bold wrap="wrap">
+            <Text color="yellow">{currentRow.number ?? "·"}</Text> {currentRow.title}
+          </Text>
           <Text color="gray" wrap="truncate-end">
-            {[currentRow.number, currentRow.date, currentRow.status, currentRow.type].filter(Boolean).join(" · ")}
+            {[formatDate(currentRow.date), currentRow.status, currentRow.type].filter(Boolean).join(" · ")}
+            {currentRow.structured ? "" : " · no episode.yaml"}
           </Text>
           <Text color="green" wrap="truncate-end">
             reading: {currentRow.readings.direction} · {currentRow.readings.theme} · {currentRow.readings.arc}
           </Text>
-          {detail?.summary?.goal ? <Text wrap="wrap">{detail.summary.goal.replace(/^\s*(["'])([\s\S]*)\1\s*$/, "$2")}</Text> : null}
+          {goal ? (
+            <Box height={goalLines} overflow="hidden">
+              <Text wrap="wrap">{goal}</Text>
+            </Box>
+          ) : null}
           {detail?.error ? <Text color="red">{detail.error}</Text> : null}
-          <Text color="gray">
+          <Text color="gray" wrap="truncate-end">
+            {"── "}
             {files.length} file{files.length === 1 ? "" : "s"}
-            {view === "files" ? "" : " · Enter to browse"}
+            {view === "files" ? "" : " · Enter"}
+            {" ──"}
           </Text>
           {fileWindow.items.map((file, index) => {
-            const selected = view === "files" && fileWindow.start + index === clamp(fileSel, files.length)
+            const isSelected = view === "files" && fileWindow.start + index === clamp(fileSel, files.length)
             return (
-              <Text key={file.relativePath} wrap="truncate-end" inverse={selected} color={file.kind === "text" ? "blue" : "gray"}>
+              <Text key={file.relativePath} wrap="truncate-start" inverse={isSelected} color={file.kind === "text" ? "blue" : "gray"}>
                 {file.relativePath}
-                {file.kind === "text" ? "" : ` (${file.kind})`}
+                {file.kind === "text" ? "" : ` · ${file.kind}`}
               </Text>
             )
           })}
@@ -422,22 +472,29 @@ export function App({ root, query: initialQuery = "", search: initialSearch, epi
     if (!overlay) return null
     if (overlay.type === "doors") {
       return (
-        <Box flexDirection="column" borderStyle="round" borderColor="yellow" paddingX={1}>
+        <Box flexDirection="column" borderStyle="round" borderColor="yellow" paddingLeft={1} paddingRight={1} flexGrow={1}>
           <Text bold wrap="truncate-end">Doors · {overlay.doors.title}</Text>
           {overlay.doors.note ? <Text color="gray" wrap="wrap">{overlay.doors.note}</Text> : null}
-          {overlay.doors.doors.map((door, index) => (
-            <Text key={`${door.label}-${index}`} wrap="truncate-end" inverse={index === overlay.selected}>
-              <Text color="yellow">{door.label.padEnd(16)}</Text> {osc8(door.url, door.url)}
-            </Text>
-          ))}
-          <Text color="gray">↑↓ choose · Enter opens · r QR · Esc back</Text>
+          {overlay.doors.doors.map((door, index) =>
+            compact ? (
+              <Box key={`${door.label}-${index}`} flexDirection="column">
+                <Text inverse={index === overlay.selected} color="yellow">{door.label}</Text>
+                <Text wrap="truncate-end">  {osc8(door.url, door.url)}</Text>
+              </Box>
+            ) : (
+              <Text key={`${door.label}-${index}`} wrap="truncate-end" inverse={index === overlay.selected}>
+                <Text color="yellow">{door.label.padEnd(16)}</Text> {osc8(door.url, door.url)}
+              </Text>
+            ),
+          )}
+          <Text color="gray">↑↓ · Enter opens · r QR · Esc</Text>
         </Box>
       )
     }
     if (overlay.type === "qr") {
       return (
-        <Box flexDirection="column" borderStyle="round" borderColor="yellow" paddingX={1}>
-          <Text bold wrap="truncate-end">QR · {overlay.door.label} · {overlay.title}</Text>
+        <Box flexDirection="column" borderStyle="round" borderColor="yellow" paddingLeft={1} paddingRight={1}>
+          <Text bold wrap="truncate-end">QR · {overlay.door.label}</Text>
           {qrLines(overlay.door.url, overlay.invert).map((line, index) => (
             <Text key={index}>{line}</Text>
           ))}
@@ -447,41 +504,45 @@ export function App({ root, query: initialQuery = "", search: initialSearch, epi
               This address opens only on this machine. Set MIADI_URL_BASE_INTERNAL (tailnet) or MIADI_URL_BASE (public) for a room a phone can open.
             </Text>
           ) : null}
-          <Text color="gray">i inverts for a light terminal · Esc back</Text>
+          <Text color="gray">i inverts · Esc</Text>
         </Box>
       )
     }
     if (overlay.type === "proof") {
       return (
-        <Box flexDirection="column" borderStyle="round" borderColor="yellow" paddingX={1}>
-          <Text bold>Five-stage proof · {overlay.episode}</Text>
+        <Box flexDirection="column" borderStyle="round" borderColor="yellow" paddingLeft={1} paddingRight={1} flexGrow={1}>
+          <Text bold wrap="truncate-end">Proof · {rowByName(overlay.episode)?.number ?? overlay.episode}</Text>
           {!overlay.status && !overlay.error ? <Text color="gray">Asking git and the wheel…</Text> : null}
           {overlay.error ? <Text color="red" wrap="wrap">{overlay.error}</Text> : null}
           {overlay.status?.closing.map((stage) => (
-            <Text key={stage.stage} wrap="truncate-end">
-              <Text color={stage.state === "proven" ? "green" : stage.state === "owed" ? "yellow" : "red"}>
-                {stage.state.padEnd(7)}
-              </Text>{" "}
-              {stage.stage.padEnd(17)} <Text color="gray">{stage.observed}</Text>
-            </Text>
+            <Box key={stage.stage} flexDirection="column">
+              <Text wrap="truncate-end">
+                <Text color={stage.state === "proven" ? "green" : stage.state === "owed" ? "yellow" : "red"}>
+                  {stage.state === "proven" ? "✓" : stage.state === "owed" ? "…" : "✗"} {stage.stage}
+                </Text>
+                {compact ? null : <Text color="gray">  {stage.observed}</Text>}
+              </Text>
+              {compact ? <Text color="gray" wrap="truncate-end">  {stage.observed}</Text> : null}
+            </Box>
           ))}
           {overlay.status?.drift.map((line) => (
             <Text key={line} color="yellow" wrap="wrap">
               drift: {line}
             </Text>
           ))}
-          <Text color="gray">Esc back</Text>
+          <Text color="gray">Esc</Text>
         </Box>
       )
     }
     return (
-      <Box flexDirection="column" borderStyle="round" borderColor="yellow" paddingX={1}>
+      <Box flexDirection="column" borderStyle="round" borderColor="yellow" paddingLeft={1} paddingRight={1} flexGrow={1}>
         <Text bold>Keys</Text>
-        <Text>/ filter · Tab title | full text (in a file: next reference) · ↑↓ j k move · PgUp PgDn · g G ends</Text>
-        <Text>Enter or l open · Esc h or ← back · ? this help · q quit</Text>
+        <Text wrap="wrap"><Text color="yellow">/</Text> filter · <Text color="yellow">Tab</Text> title or full text (in a file: next reference)</Text>
+        <Text wrap="wrap"><Text color="yellow">↑↓ j k</Text> move · <Text color="yellow">PgUp PgDn g G</Text> jump</Text>
+        <Text wrap="wrap"><Text color="yellow">Enter l →</Text> open · <Text color="yellow">Esc h ←</Text> back · <Text color="yellow">q</Text> quit</Text>
         {actions.map((action) => (
-          <Text key={action.id}>
-            <Text color="yellow">{action.key.padEnd(6)}</Text> {action.label}
+          <Text key={action.id} wrap="wrap">
+            <Text color="yellow">{action.key}</Text> {action.description ?? action.label}
             {action.effect === "write" ? <Text color="red"> (writes)</Text> : null}
           </Text>
         ))}
@@ -492,42 +553,49 @@ export function App({ root, query: initialQuery = "", search: initialSearch, epi
 
   const where =
     view === "file" && open
-      ? `${rowByName(open.name)?.number ?? ""} · ${open.path} · line ${open.view.lines[open.scroll]?.source ?? 1}`
-      : `${chronicle.rows.length} episodes · ${withManifest} with episode.yaml`
+      ? `${rowByName(open.name)?.number ?? ""} · ${open.path} · l.${open.view.lines[open.scroll]?.source ?? 1}`
+      : compact
+        ? `${chronicle.rows.length} episodes`
+        : `${chronicle.root} · ${chronicle.rows.length} episodes · ${withManifest} with episode.yaml`
+
+  const body = (() => {
+    if (overlayBody) return overlayBody
+    if (view === "file") return fileBody
+    if (compact) return view === "hits" ? hitsPane : view === "files" ? detailPane : listPane
+    return (
+      <>
+        {view === "hits" ? hitsPane : listPane}
+        {detailPane}
+      </>
+    )
+  })()
 
   return (
     <Box flexDirection="column" height={rows}>
       <Text wrap="truncate-end">
-        <Text bold color="yellow">miadi-chronicle</Text> <Text color="gray">{chronicle.root} · {where}</Text>
+        <Text bold color="yellow">miadi-chronicle</Text> <Text color="gray">{where}</Text>
       </Text>
       <Text wrap="truncate-end">
         <Text color={inputMode ? "yellow" : "gray"}>/ </Text>
         {query}
         {inputMode ? <Text inverse> </Text> : null}{" "}
-        <Text color="gray">[</Text>
         <Text color={searchMode === "title" ? "yellow" : "gray"}>title</Text>
-        <Text color="gray"> | </Text>
-        <Text color={searchMode === "full" ? "yellow" : "gray"}>full text</Text>
-        <Text color="gray">]</Text>
-        {view === "list" ? <Text color="gray"> {filtered.length} shown</Text> : null}
+        <Text color="gray">{compact ? "|" : " | "}</Text>
+        <Text color={searchMode === "full" ? "yellow" : "gray"}>{compact ? "full" : "full text"}</Text>
+        {view === "list" ? <Text color="gray"> · {filtered.length}</Text> : null}
       </Text>
       <Box flexGrow={1} flexDirection="row" height={bodyHeight}>
-        {overlayBody ?? (view === "file" ? fileBody : (
-          <>
-            {view === "hits" ? hitsPane : listPane}
-            {detailPane}
-          </>
-        ))}
+        {body}
       </Box>
       <Text color="gray" wrap="truncate-end">{status}</Text>
       <Text wrap="truncate-end">
         {available.map((action) => (
           <Text key={action.id}>
-            <Text color="yellow">{action.key}</Text> {action.label}
+            <Text color="yellow">{action.key === "Enter" ? "⏎" : action.key}</Text> {action.label}
             {"  "}
           </Text>
         ))}
-        <Text color="gray">/ filter  Tab mode  Enter open  Esc back  ? keys  q quit</Text>
+        <Text color="gray">{compact ? "/ Tab ? q" : "/ filter  Tab mode  ⏎ open  Esc back  ? keys  q quit"}</Text>
       </Text>
     </Box>
   )

@@ -114,7 +114,9 @@ export async function episodeDoors(chronicle: Chronicle, name: string, file?: st
     if (door.kind === "vessel") return { ...door, url: `${door.url}/${file.split("/").map(encodeURIComponent).join("/")}` }
     return door
   })
-  return { title: file ? `${name}/${file}` : name, doors }
+  const row = chronicle.rows.find((candidate) => candidate.name === name)
+  const label = row?.number !== undefined ? `ep ${row.number}` : name
+  return { title: file ? `${label} · ${file}` : `${label} · ${row?.title ?? name}`, doors }
 }
 
 /**

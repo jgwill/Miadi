@@ -78,6 +78,36 @@ export function windowOf<T>(items: readonly T[], selected: number, height: numbe
   return { start, items: items.slice(start, start + size) }
 }
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+function dayNumber(date: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(date)
+  return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86_400_000 : null
+}
+
+/**
+ * How long ago a date was, in at most four columns: `0d`…`13d`, `2w`…`9w`,
+ * `2mo`…`23mo`, `2y`. A list shows this instead of the full date, which costs
+ * eleven columns a phone does not have.
+ */
+export function ageOf(date: string | undefined, now: Date = new Date()): string {
+  const then = date ? dayNumber(date) : null
+  if (then === null) return ""
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000
+  const days = Math.max(0, Math.round(today - then))
+  if (days < 14) return `${days}d`
+  if (days < 70) return `${Math.floor(days / 7)}w`
+  if (days < 730) return `${Math.floor(days / 30)}mo`
+  return `${Math.floor(days / 365)}y`
+}
+
+/** `2026-09-27` as `Sep 27, 2026`, without relying on the host's locale data. */
+export function formatDate(date: string | undefined): string {
+  const m = date ? /^(\d{4})-(\d{2})-(\d{2})/.exec(date) : null
+  if (!m) return date ?? ""
+  return `${MONTHS[Number(m[2]) - 1] ?? m[2]} ${Number(m[3])}, ${m[1]}`
+}
+
 export function clamp(value: number, count: number): number {
   return count <= 0 ? 0 : Math.min(Math.max(0, value), count - 1)
 }

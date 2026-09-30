@@ -28,8 +28,10 @@ export {
   type EpisodeDetail,
 } from "./data.js"
 export {
+  ageOf,
   chipText,
   clamp,
+  formatDate,
   fileView,
   filterRows,
   screenLineOf,
