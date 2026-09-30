@@ -62,6 +62,7 @@ export async function GET(request: Request, context: RouteContext) {
     const isMember = me ? memberships.some((m) => m.person_id === me.id) || ceremony.participants.includes(me.id) : false;
     const isFacilitator = me ? memberships.some((m) => m.person_id === me.id && m.role === "facilitator") || circle?.facilitator_id === me.id || me.role === "admin" : false;
     const turns = [...beats.items].sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
+    const seats = new Set([...memberships.filter((m) => m.role === "facilitator").map((m) => m.person_id), ...(circle?.facilitator_id ? [circle.facilitator_id] : [])]);
     // Through may(), as the write routes check it: the role, the community's
     // role grants, and this person's own grants. jgwill/Miadi#698
     const [speaks, witnesses, facilitates, asks] = me
@@ -73,7 +74,8 @@ export async function GET(request: Request, context: RouteContext) {
         episode: episodeOf(ceremony),
         subject,
         circle: circle ? { ...circle, members: memberships.map((m) => ({ ...m, name: names[m.person_id] ?? m.person_id })) } : null,
-        turns: turns.map((t) => ({ ...t, speaker_name: t.speaker ? (names[t.speaker] ?? t.speaker) : undefined, witness_names: (t.witnesses ?? []).map((w) => names[w] ?? w) })),
+        // `facilitator_witnessed`: a facilitator of the circle witnessed this turn. For a Page post turn that is the approval of that exact version (jgwill/Miadi#642).
+        turns: turns.map((t) => ({ ...t, speaker_name: t.speaker ? (names[t.speaker] ?? t.speaker) : undefined, witness_names: (t.witnesses ?? []).map((w) => names[w] ?? w), facilitator_witnessed: (t.witnesses ?? []).some((w) => seats.has(w)) })),
         diary: diary.items,
         closing: closings.items[0] ?? null,
         closed: closings.items.length > 0,

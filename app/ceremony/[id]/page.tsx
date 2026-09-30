@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ErrorNote, Loading, PageShell } from "@/components/community/page-shell";
 import { api, type Ceremony } from "@/lib/community/client";
 import { TurnCard, type TurnRecord } from "@/components/ceremony/turn-card";
+import { parsePagePost } from "@/lib/page-post";
 import { MemoryAsk } from "@/components/ceremony/memory-ask";
 
 type Entry = { id: string; participant: string; phase: string; entryType: string; content: string; timestamp: string; metadata?: { participant_name?: string } };
@@ -96,6 +97,25 @@ export default function CeremonyPage() {
 
   const { ceremony, episode, subject, circle, turns, diary, closing, closed, me, can, names } = view;
   const name = (pid: string) => names[pid] ?? pid;
+  // A Page post's approval is the facilitator's witness on that exact version; its receipt names the permalink (#642).
+  const seats = new Set([...(circle?.members ?? []).filter((m) => m.role === "facilitator").map((m) => m.person_id)]);
+  const permalinks = new Map<string, string>();
+  for (const t of turns) {
+    const post = parsePagePost(t.prose ?? t.description);
+    if (post?.kind === "published") permalinks.set(post.version ?? "", post.permalink);
+  }
+  const pagePostStatus = (t: TurnRecord) => {
+    const post = parsePagePost(t.prose ?? t.description);
+    if (post?.kind !== "proposal") return undefined;
+    return { approvedBy: (t.witnesses ?? []).filter((w) => seats.has(w)).map(name), permalink: permalinks.get(post.version ?? "") };
+  };
+  const revise = (t: TurnRecord) => {
+    const post = parsePagePost(t.prose ?? t.description);
+    setSaid(`Revision for ${post?.kind === "proposal" && post.version ? post.version : "this post"}: `);
+    const box = document.getElementById("said") as HTMLTextAreaElement | null;
+    box?.scrollIntoView({ behavior: "smooth", block: "center" });
+    box?.focus();
+  };
 
   return (
     <PageShell
@@ -124,6 +144,9 @@ export default function CeremonyPage() {
                   turn={t}
                   index={i + 1}
                   onWitness={can.witness && !closed && me && t.speaker !== me.id && !(t.witnesses ?? []).includes(me.id) ? () => witness(t.id) : undefined}
+                  pagePost={pagePostStatus(t)}
+                  approves={!!me && seats.has(me.id)}
+                  onRevise={can.speak && !closed ? () => revise(t) : undefined}
                 />
               </li>
             ))}
