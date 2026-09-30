@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { circleFromNode, circlesOf, personFromNode, ROLE_LABELS } from "@medicine-wheel/community-identity";
-import { audit, cookieToken, effectivePermissions, presentedIdentityToken, requireIdentity, wheelFailure, withIdentityCookie } from "@/lib/identity";
+import { audit, cookieToken, effectivePermissions, personByEmail, presentedIdentityToken, requireIdentity, wheelFailure, withIdentityCookie } from "@/lib/identity";
 import { MedicineWheelClientError, wheel } from "@/lib/wheel";
 import { tierOfIdentity } from "@/lib/api-access";
 
@@ -78,6 +78,7 @@ export async function PATCH(request: Request) {
   try {
     const node = await wheel().nodes.get(me.id);
     if (!node) return NextResponse.json({ error: "You are not on the wheel anymore" }, { status: 404 });
+    if (email && (await personByEmail(email, me.id))) return NextResponse.json({ error: `${email} already belongs to another person on the wheel` }, { status: 409 });
     const metadata = { ...node.metadata };
     if (email === null) delete metadata.email;
     else if (email) metadata.email = email;

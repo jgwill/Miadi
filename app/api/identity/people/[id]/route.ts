@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { apiAccessPatch, circleFromNode, circlesOf, deactivatePatch, isRole, permissionsFor, personFromNode, publicCredential, reactivatePatch, roleGrant, ROLE_LABELS } from "@medicine-wheel/community-identity";
 import { isGrantable, personGrantsOf } from "@/lib/community/permissions";
-import { audit, auditLog, communityConfig, credentials, requireIdentity, wheelFailure } from "@/lib/identity";
+import { audit, auditLog, communityConfig, credentials, personByEmail, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -65,6 +65,9 @@ export async function PATCH(request: Request, context: RouteContext) {
     const grantsBefore = personGrantsOf(node.metadata);
     const grantsAfter = Array.isArray(body.grants) ? [...new Set(body.grants as string[])].sort() : grantsBefore;
     if (Array.isArray(body.grants)) metadata.grants = grantsAfter;
+    if (typeof body.email === "string" && body.email.trim() && (await personByEmail(body.email, id))) {
+      return NextResponse.json({ error: `${body.email.trim()} already belongs to another person on the wheel` }, { status: 409 });
+    }
     if (typeof body.email === "string") {
       if (body.email.trim() === "") delete metadata.email;
       else metadata.email = body.email.trim();

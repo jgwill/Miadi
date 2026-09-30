@@ -285,6 +285,22 @@ export function withoutIdentityCookie<T extends NextResponse>(response: T): T {
   return response;
 }
 
+/**
+ * The person who holds this address, compared without case, or null. One
+ * address is one person: an invitation mailed to someone already on the wheel
+ * created a second Ava until this was checked (jgwill/Miadi#705).
+ */
+export async function personByEmail(address: string, exceptId?: string): Promise<Person | null> {
+  const wanted = address.trim().toLowerCase();
+  if (!wanted) return null;
+  const nodes = (await wheel().nodes.list({ type: "human", limit: "all" })).items;
+  for (const node of nodes) {
+    const person = personFromNode(node);
+    if (person && person.id !== exceptId && person.email?.trim().toLowerCase() === wanted) return person;
+  }
+  return null;
+}
+
 /** Map a wheel error into a response; rethrow anything else. */
 export function wheelFailure(err: unknown, where: string): NextResponse {
   if (err instanceof MedicineWheelClientError) {

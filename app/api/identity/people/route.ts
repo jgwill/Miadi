@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { circlesOf, isRole, NewPersonSchema, permissionsFor, personFromNode, personNode, publicCredential, ROLE_LABELS } from "@medicine-wheel/community-identity";
 import { personGrantsOf } from "@/lib/community/permissions";
-import { audit, communityConfig, credentials, requireIdentity, wheelFailure } from "@/lib/identity";
+import { audit, communityConfig, credentials, personByEmail, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -80,6 +80,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid person", issues: parsed.error.issues }, { status: 400 });
   }
   try {
+    if (parsed.data.email && (await personByEmail(parsed.data.email))) {
+      return NextResponse.json({ error: `${parsed.data.email} already belongs to a person on the wheel`, existing_person: true }, { status: 409 });
+    }
     const config = await communityConfig().get();
     const node = personNode({ ...parsed.data, api_access: parsed.data.api_access ?? config.default_api_access });
     const created = await wheel().nodes.create({ id: node.id, name: node.name, type: "human", ...(node.direction ? { direction: node.direction } : {}), metadata: node.metadata });

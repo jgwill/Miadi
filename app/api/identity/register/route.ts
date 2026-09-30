@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { circleFromNode, membershipEdge, personFromNode, personNode, publicCredential } from "@medicine-wheel/community-identity";
-import { audit, communityConfig, credentials, invitations, withIdentityCookie, wheelFailure } from "@/lib/identity";
+import { audit, communityConfig, credentials, invitations, personByEmail, withIdentityCookie, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -38,6 +38,13 @@ export async function POST(request: Request) {
 
     // An invitation sent to an address gives the newcomer that address unless they typed another.
     const address = email ?? invitation?.intended_email;
+    // One address, one person: someone already on the wheel signs in and accepts instead (jgwill/Miadi#705).
+    if (address && (await personByEmail(address))) {
+      return NextResponse.json(
+        { error: `${address} already has a place on the wheel. Sign in with your token to take your seat.`, existing_person: true },
+        { status: 409, headers: { "cache-control": "no-store" } },
+      );
+    }
     const node = personNode({ name, role: config.default_role, api_access: config.default_api_access, ...(address ? { email: address } : {}) });
     const created = await wheel().nodes.create({ id: node.id, name: node.name, type: "human", metadata: node.metadata });
     const person = personFromNode(created) ?? personFromNode(node)!;
