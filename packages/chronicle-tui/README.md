@@ -27,6 +27,8 @@ On Termux, install with `--ignore-scripts`. Node 22 or later.
 | `o` | the doors of the reference, file or episode in focus: room (local, tailnet, public), wheel, vessel. Enter opens one |
 | `r` | the phone door as a QR code (`i` inverts it for a light terminal) |
 | `p` | the five-stage proof (git and the wheel, on demand) |
+| `a` | the episode's attention items. With the writer token, Enter on an open one answers it |
+| `v` | hold a Miadi review in the episode (writer token) |
 | `?` | all keys · `q` quits |
 
 Under 90 columns (a phone, a narrow split) one pane shows at a time: the list
@@ -40,6 +42,37 @@ No Ctrl chord is taken, so tmux (`C-b`) and herdr (`prefix+…`) keep theirs.
 tmux drops OSC 8 links unless `hyperlinks` is in `terminal-features`
 (`set -as terminal-features ',*:hyperlinks'`), so every door also prints its
 full address.
+
+## Acting through the Miadi app
+
+Reading needs no one. Anything that depends on who is reading, and every
+write, goes through the Miadi app's own routes, with its own gate.
+
+```bash
+miadi-chronicle --env ~/.env.miadi-writer        # a file holding MIADI_API_TOKEN_WRITER
+miadi-chronicle --url https://miadi.tail3b11eb.ts.net
+```
+
+- **The token** is `MIADI_API_TOKEN_WRITER`, sent as `Authorization: Bearer`.
+  `--env <file>` loads `KEY=value` lines first (`export`, quotes and `#`
+  comments are understood, nothing is expanded), so the file can also set
+  `MIADI_CHRONICLE_ROOT`.
+- **The app** is `--url`, else the first of `MIADI_WEB_URL` (or
+  `127.0.0.1:3335`), `MIADI_URL_BASE_INTERNAL`, `MIADI_URL_BASE` whose
+  `/api/health` answers.
+- **The header** names who the app says is reading (`GET /api/identity/me`),
+  or says `read-only`.
+- **A ceremony or circle reference** opens as a card for a reader the app lets
+  in (`GET /api/ceremony/{id}`, `GET /api/circles/{id}`): its kind, direction,
+  intention, episode or facilitator, and what your seat may do. Never its
+  turns. Anyone else, or a refusal, gets its doors.
+- **Attention** (`a`) lists the episode's items through the app, or from the
+  vessel on disk when no app answers. Answering posts to
+  `POST /api/chronicle/attention`.
+- **A review** (`v`) posts to `POST /api/chronicle/episodes/{ref}/reviews`.
+
+Write actions declare `effect: "write"` and are offered only when the app
+accepted the token.
 
 ## Where each read comes from
 

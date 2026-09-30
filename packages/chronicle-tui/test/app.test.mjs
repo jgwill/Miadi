@@ -77,5 +77,9 @@ test("the key bar shows only the actions that apply, drawn from the registry", (
     actionFor(DEFAULT_ACTIONS, "", { return: true }, { ...context, view: "file", reference: { kind: "chronicle", uri: "miadi-chronicle:1" } })?.id,
     "follow",
   )
-  assert.ok(DEFAULT_ACTIONS.every((action) => action.effect === "read"))
+  // A write is offered only to a reader whose token the app accepts.
+  const writes = DEFAULT_ACTIONS.filter((action) => action.effect === "write")
+  assert.deepEqual(writes.map((action) => action.id), ["review"])
+  assert.equal(actionFor(DEFAULT_ACTIONS, "v", key, context), undefined)
+  assert.equal(actionFor(DEFAULT_ACTIONS, "v", key, { ...context, api: { signed: true } })?.id, "review")
 })

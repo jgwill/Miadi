@@ -15,6 +15,19 @@
 import type { Key } from "ink"
 import type { Destination, EpisodeStatus, TextReference } from "@miadi/inquiry-weave"
 import type { VesselHit } from "@miadi/episode-vessel"
+import { listChronicleAttention } from "@miadi/inquiry-weave"
+import {
+  ApiError,
+  addReview,
+  ceremonyCard,
+  circleCard,
+  listAttention,
+  type AttentionItem,
+  type CeremonyCard,
+  type CircleCard,
+  type MiadiApi,
+  type Reader,
+} from "./api.js"
 import { episodeDoors, episodeOfReference, phoneDoor, proof, referenceDoors, type Chronicle, type Doors } from "./data.js"
 import type { EpisodeRow } from "./model.js"
 
@@ -25,6 +38,22 @@ export type Overlay =
   | { type: "qr"; title: string; door: Destination; invert: boolean }
   | { type: "proof"; episode: string; status?: EpisodeStatus; error?: string }
   | { type: "help" }
+  | { type: "attention"; episode: string; items: AttentionItem[]; canAnswer: boolean; selected: number; source: "app" | "disk" }
+  | { type: "card"; card: CeremonyCard | CircleCard; doors: Doors }
+  | {
+      type: "input"
+      title: string
+      hint?: string
+      value: string
+      busy?: boolean
+      error?: string
+      /** Sends the value; resolves to the line the status bar shows. */
+      submit: (value: string) => Promise<string>
+      /** Where Esc returns to (default: close). */
+      back?: Overlay
+      /** What to show once it has been sent (default: close). */
+      after?: () => void | Promise<void>
+    }
 
 export interface ActionContext {
   view: View
@@ -41,6 +70,10 @@ export interface ActionContext {
   status: (message: string) => void
   /** Select an episode in the list and open its files. */
   jumpTo: (name: string) => void
+  /** The Miadi app, when one answers (P2). Writes go through it. */
+  api?: MiadiApi | null
+  /** Who the token says is reading, when a token is set. */
+  reader?: Reader | null
 }
 
 export interface ChronicleAction {
@@ -130,11 +163,70 @@ export const followAction: ChronicleAction = {
       return context.status(`${ref.uri} names no single episode here.`)
     }
     const doors = await referenceDoors(context.chronicle, ref)
+    // A known reader sees what their seat allows; anyone else, the doors.
+    if (context.api?.signed) {
+      const id = ref.uri.replace(/^miadi-(ceremony|circle):/i, "")
+      try {
+        const card = ref.kind === "ceremony" ? await ceremonyCard(context.api, id) : await circleCard(context.api, id)
+        return context.show({ type: "card", card, doors })
+      } catch (error) {
+        if (!(error instanceof ApiError)) throw error
+        context.status(error.status === 404 ? `The wheel holds no ${ref.kind} ${id}.` : `Your seat does not open this ${ref.kind} (HTTP ${error.status}).`)
+      }
+    }
     context.show({ type: "doors", doors, selected: 0 })
   },
 }
 
-export const DEFAULT_ACTIONS: readonly ChronicleAction[] = [followAction, doorsAction, qrAction, proofAction]
+/** The episode's attention items: through the app when it answers, else from the vessel on disk. */
+export async function attentionOverlay(context: ActionContext, episode: string): Promise<Overlay> {
+  if (context.api) {
+    const { items, canAnswer } = await listAttention(context.api, episode)
+    return { type: "attention", episode, items, canAnswer: canAnswer && context.api.signed, selected: 0, source: "app" }
+  }
+  const items = (await listChronicleAttention(context.chronicle.root, { episode, state: "all" })) as unknown as AttentionItem[]
+  return { type: "attention", episode, items, canAnswer: false, selected: 0, source: "disk" }
+}
+
+export const attentionAction: ChronicleAction = {
+  id: "attention",
+  key: "a",
+  label: "attention",
+  description: "the episode's attention items: what needs a person. With the writer token, Enter answers an open one",
+  effect: "read",
+  matches: (input) => input === "a",
+  available: (context) => Boolean(context.episode),
+  run: async (context) => {
+    const overlay = await attentionOverlay(context, context.episode!.name)
+    if (overlay.type === "attention" && overlay.items.length === 0) return context.status(`Nothing asks for attention in ${context.episode!.number ?? context.episode!.name}.`)
+    context.show(overlay)
+  },
+}
+
+export const reviewAction: ChronicleAction = {
+  id: "review",
+  key: "v",
+  label: "review",
+  description: "hold a Miadi review in this episode: paste its URL or miadi-review:<uuid>. The app adds it to the episode and the wheel",
+  effect: "write",
+  matches: (input) => input === "v",
+  available: (context) => Boolean(context.episode && context.api?.signed) && context.view !== "file",
+  run: (context) => {
+    const episode = context.episode!
+    context.show({
+      type: "input",
+      title: `Hold a review in ${episode.number ?? episode.name}`,
+      hint: "A review URL, its /json form, miadi-review:<uuid> or the uuid. Enter sends, Esc cancels.",
+      value: "",
+      submit: async (value) => {
+        const result = await addReview(context.api!, episode.name, value.trim())
+        return `Review held in ${episode.number ?? episode.name}${result.review?.title ? `: ${result.review.title}` : ""}.`
+      },
+    })
+  },
+}
+
+export const DEFAULT_ACTIONS: readonly ChronicleAction[] = [followAction, doorsAction, qrAction, proofAction, attentionAction, reviewAction]
 
 /** The first action this key press triggers here, if any. */
 export function actionFor(

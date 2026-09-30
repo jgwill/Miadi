@@ -1,7 +1,26 @@
 export { App, type AppProps } from "./App.js"
 export {
+  ApiError,
+  MiadiApi,
+  TOKEN_ENV,
+  addReview,
+  answerAttention,
+  ceremonyCard,
+  circleCard,
+  connectApi,
+  listAttention,
+  loadEnvFile,
+  type AttentionItem,
+  type CeremonyCard,
+  type CircleCard,
+  type Reader,
+} from "./api.js"
+export {
   DEFAULT_ACTIONS,
   actionFor,
+  attentionAction,
+  attentionOverlay,
+  reviewAction,
   doorsAction,
   followAction,
   proofAction,

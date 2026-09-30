@@ -141,7 +141,8 @@ const shortId = (id: string) => (id.length > 22 ? `${id.slice(0, 20)}…` : id)
 /** The words a chip shows: the author's label, or what the reference names. */
 export function chipText(ref: TextReference): string {
   if (ref.kind === "chronicle") return `↗ ${ref.label ?? ref.uri.replace(/^miadi-chronicle:(\/\/)?/i, "ep ")}`
-  const id = ref.uri.replace(/^miadi-(ceremony|circle):/i, "")
+  // A circle's id already begins with `circle:`; the chip says it once.
+  const id = ref.uri.replace(/^miadi-(ceremony|circle):/i, "").replace(/^(ceremony|circle):/i, "")
   const mark = ref.kind === "ceremony" ? "◆" : "○"
   return `${mark} ${ref.label ?? `${ref.kind} ${shortId(id)}`}`
 }

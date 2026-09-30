@@ -10,7 +10,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react"
 import { Box, Text, useApp, useInput, useStdout, type Key } from "ink"
 import { osc8 } from "@miadi/inquiry-weave"
 import type { SearchResult } from "@miadi/episode-vessel"
-import { DEFAULT_ACTIONS, actionFor, type ActionContext, type ChronicleAction, type Overlay, type View } from "./actions.js"
+import { DEFAULT_ACTIONS, actionFor, attentionOverlay, type ActionContext, type ChronicleAction, type Overlay, type View } from "./actions.js"
+import { TOKEN_ENV, answerAttention, connectApi, type MiadiApi, type Reader } from "./api.js"
 import { loadChronicle, loadDetail, loadText, openUrl, qrLines, search, type Chronicle, type EpisodeDetail } from "./data.js"
 import {
   ageOf,
@@ -33,8 +34,10 @@ export interface AppProps {
   search?: string
   /** Start on this episode (number, epNNN or folder name). */
   episode?: string
-  /** Operations beyond the built-in reading ones (phase 2 and on). */
+  /** Operations beyond the built-in ones. */
   actions?: readonly ChronicleAction[]
+  /** The Miadi app to act through. Default: the first of the known bases that answers. */
+  url?: string
 }
 
 interface OpenFile {
@@ -82,7 +85,7 @@ function matchRow(rows: readonly EpisodeRow[], ref: string): number {
   return rows.findIndex((row) => row.name.toLowerCase().includes(text))
 }
 
-export function App({ root, query: initialQuery = "", search: initialSearch, episode, actions: extra = [] }: AppProps) {
+export function App({ root, query: initialQuery = "", search: initialSearch, episode, actions: extra = [], url }: AppProps) {
   const { exit } = useApp()
   const { stdout } = useStdout()
   const columns = stdout?.columns ?? 100
@@ -102,6 +105,8 @@ export function App({ root, query: initialQuery = "", search: initialSearch, epi
   const [open, setOpen] = useState<OpenFile | null>(null)
   const [overlay, setOverlay] = useState<Overlay | null>(null)
   const [status, setStatus] = useState("")
+  const [api, setApi] = useState<MiadiApi | null>(null)
+  const [reader, setReader] = useState<Reader | null>(null)
   const details = useRef(new Map<string, EpisodeDetail>())
   const searchTurn = useRef(0)
 
@@ -123,6 +128,27 @@ export function App({ root, query: initialQuery = "", search: initialSearch, epi
       (error: Error) => setLoadError(error.message),
     )
   }, [root, episode])
+
+  // The app is found once. Reading the chronicle never waits for it.
+  useEffect(() => {
+    let live = true
+    connectApi(url)
+      .then(async (found) => {
+        if (!live) return
+        setApi(found)
+        if (!found?.signed) return
+        try {
+          const me = await found.me()
+          if (live) setReader(me)
+        } catch (error) {
+          if (live) setStatus(`${TOKEN_ENV} was refused by ${found.base}: ${(error as Error).message}`)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [url])
 
   const filtered = useMemo(
     () => (chronicle ? (searchMode === "title" ? filterRows(chronicle.rows, query) : chronicle.rows) : []),
@@ -205,6 +231,8 @@ export function App({ root, query: initialQuery = "", search: initialSearch, epi
           setOpen(null)
           setView("files")
         },
+        api,
+        reader,
       }
     : null
 
@@ -256,8 +284,59 @@ export function App({ root, query: initialQuery = "", search: initialSearch, epi
       return
     }
 
+    if (overlay?.type === "input") {
+      if (overlay.busy) return
+      if (key.escape) return setOverlay(overlay.back ?? null)
+      if (key.return) {
+        const value = overlay.value
+        if (!value.trim()) return setOverlay({ ...overlay, error: "Nothing to send yet." })
+        setOverlay({ ...overlay, busy: true, error: undefined })
+        overlay.submit(value).then(
+          async (message) => {
+            setStatus(message)
+            setOverlay(null)
+            await overlay.after?.()
+          },
+          (error: Error) => setOverlay({ ...overlay, busy: false, error: error.message }),
+        )
+        return
+      }
+      if (key.backspace || key.delete) return setOverlay({ ...overlay, value: overlay.value.slice(0, -1), error: undefined })
+      const text = input.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").replace(/\r?\n/g, " ")
+      if (text && !key.ctrl && !key.meta) setOverlay({ ...overlay, value: overlay.value + text, error: undefined })
+      return
+    }
+
     if (overlay) {
       if (key.escape || input === "q" || input === "h" || key.backspace) return setOverlay(null)
+      if (overlay.type === "attention") {
+        const count = overlay.items.length
+        if (key.downArrow || input === "j") return setOverlay({ ...overlay, selected: clamp(overlay.selected + 1, count) })
+        if (key.upArrow || input === "k") return setOverlay({ ...overlay, selected: clamp(overlay.selected - 1, count) })
+        const item = overlay.items[overlay.selected]
+        if (item && key.return) {
+          if (item.state !== "open") return setStatus(`Already answered${item.answered_at ? ` on ${item.answered_at.slice(0, 10)}` : ""}.`)
+          if (!overlay.canAnswer || !api) return setStatus(`Answering needs the Miadi app and ${TOKEN_ENV} (or --env <file>).`)
+          const back = overlay
+          return setOverlay({
+            type: "input",
+            title: `Answer · ${item.id}`,
+            back,
+            hint: item.question,
+            value: "",
+            submit: async (value) => {
+              await answerAttention(api, back.episode, item.id, value.trim())
+              return `Answered ${item.id} in ${rowByName(back.episode)?.number ?? back.episode}.`
+            },
+            after: async () => {
+              const fresh = await attentionOverlay(context, back.episode)
+              setOverlay(fresh.type === "attention" ? { ...fresh, selected: back.selected } : fresh)
+            },
+          })
+        }
+        return
+      }
+      if (overlay.type === "card" && input === "o") return setOverlay({ type: "doors", doors: overlay.doors, selected: 0 })
       if (overlay.type === "doors") {
         const count = overlay.doors.doors.length
         if (key.downArrow || input === "j") return setOverlay({ ...overlay, selected: clamp(overlay.selected + 1, count) })
@@ -508,6 +587,82 @@ export function App({ root, query: initialQuery = "", search: initialSearch, epi
         </Box>
       )
     }
+    if (overlay.type === "input") {
+      return (
+        <Box flexDirection="column" borderStyle="round" borderColor="cyan" paddingLeft={1} paddingRight={1} flexGrow={1}>
+          <Text bold wrap="truncate-end">{overlay.title}</Text>
+          {overlay.hint ? <Text color="gray" wrap="wrap">{overlay.hint}</Text> : null}
+          <Text wrap="wrap">
+            <Text color="cyan">› </Text>
+            {overlay.value}
+            {overlay.busy ? null : <Text inverse> </Text>}
+          </Text>
+          {overlay.busy ? <Text color="gray">Sending…</Text> : null}
+          {overlay.error ? <Text color="red" wrap="wrap">{overlay.error}</Text> : null}
+          <Text color="gray">Enter sends · Esc cancels</Text>
+        </Box>
+      )
+    }
+    if (overlay.type === "attention") {
+      const itemWindow = windowOf(overlay.items, overlay.selected, Math.max(2, Math.floor((bodyHeight - 4) / 3)))
+      return (
+        <Box flexDirection="column" borderStyle="round" borderColor="yellow" paddingLeft={1} paddingRight={1} flexGrow={1}>
+          <Text bold wrap="truncate-end">
+            Attention · {rowByName(overlay.episode)?.number ?? overlay.episode}{" "}
+            <Text color="gray">
+              {overlay.items.filter((item) => item.state === "open").length} open · {overlay.source === "app" ? "from the app" : "from disk"}
+            </Text>
+          </Text>
+          {itemWindow.items.map((item, index) => {
+            const selected = itemWindow.start + index === overlay.selected
+            return (
+              <Box key={item.id} flexDirection="column">
+                <Text wrap="truncate-end" inverse={selected}>
+                  <Text color={item.state === "open" ? "yellow" : "green"}>{item.state === "open" ? "?" : "✓"}</Text> {item.id}
+                </Text>
+                <Box height={compact ? 2 : 1} overflow="hidden">
+                  <Text wrap="wrap" color={selected ? undefined : "gray"}>  {item.state === "open" ? item.question : item.answer ?? item.question}</Text>
+                </Box>
+              </Box>
+            )
+          })}
+          <Text color="gray" wrap="truncate-end">
+            ↑↓ · {overlay.canAnswer ? "Enter answers an open item" : `answering needs ${TOKEN_ENV}`} · Esc
+          </Text>
+        </Box>
+      )
+    }
+    if (overlay.type === "card") {
+      const card = overlay.card
+      return (
+        <Box flexDirection="column" borderStyle="round" borderColor="magenta" paddingLeft={1} paddingRight={1} flexGrow={1}>
+          {card.kind === "ceremony" ? (
+            <>
+              <Text bold wrap="truncate-end">
+                ◆ {card.type ?? "ceremony"} · {card.direction ?? "no direction"} · {card.closed ? "closed" : "open"}
+              </Text>
+              {card.intentions.map((line, index) => (
+                <Text key={index} wrap="wrap">{line}</Text>
+              ))}
+              {card.episode ? <Text color="cyan" wrap="truncate-end">↗ {rowByName(card.episode)?.number ?? ""} {rowByName(card.episode)?.title ?? card.episode}</Text> : null}
+              {card.circle ? <Text color="gray" wrap="truncate-end">○ held in {card.circle}</Text> : <Text color="gray">held in no circle</Text>}
+            </>
+          ) : (
+            <>
+              <Text bold wrap="truncate-end">
+                ○ {card.name} · {card.direction ?? "no direction"} · {card.active ? "active" : "inactive"}
+              </Text>
+              {card.intention ? <Text wrap="wrap">{card.intention}</Text> : null}
+              <Text color="gray" wrap="truncate-end">
+                {[card.type, card.facilitator ? `facilitated by ${card.facilitator}` : "", `${card.ceremonies} ceremon${card.ceremonies === 1 ? "y" : "ies"}`].filter(Boolean).join(" · ")}
+              </Text>
+            </>
+          )}
+          <Text color="green" wrap="truncate-end">your seat: {card.can.length ? card.can.join(", ") : "read"}</Text>
+          <Text color="gray" wrap="truncate-end">o doors · Esc</Text>
+        </Box>
+      )
+    }
     if (overlay.type === "proof") {
       return (
         <Box flexDirection="column" borderStyle="round" borderColor="yellow" paddingLeft={1} paddingRight={1} flexGrow={1}>
@@ -574,6 +729,12 @@ export function App({ root, query: initialQuery = "", search: initialSearch, epi
     <Box flexDirection="column" height={rows}>
       <Text wrap="truncate-end">
         <Text bold color="yellow">miadi-chronicle</Text> <Text color="gray">{where}</Text>
+        {api ? (
+          <Text color={reader ? "green" : "gray"}>
+            {" · "}
+            {reader ? `as ${reader.name}` : "read-only"}
+          </Text>
+        ) : null}
       </Text>
       <Text wrap="truncate-end">
         <Text color={inputMode ? "yellow" : "gray"}>/ </Text>
