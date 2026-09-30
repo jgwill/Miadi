@@ -41,6 +41,25 @@ pnpm --filter @miadi/<package> build
 pnpm --filter @miadi/<package> test
 ```
 
+## Host and client install (apt)
+
+Hosts and clients install from `https://apt.sanctuaireagentique.com` (`stable main`, `amd64`). The packages are built in `jgwill/miadi-orchestration-kit` under `packages/miadi/deb`, not in this repository.
+
+```bash
+curl -fsSL https://apt.sanctuaireagentique.com/sanctuaire-agentique.gpg \
+  | sudo tee /usr/share/keyrings/sanctuaire-agentique.gpg >/dev/null
+echo "deb [signed-by=/usr/share/keyrings/sanctuaire-agentique.gpg] https://apt.sanctuaireagentique.com stable main" \
+  | sudo tee /etc/apt/sources.list.d/sanctuaire-agentique.list
+sudo apt update
+sudo apt install miadi            # a host: the MIADI_* settings (miadi-config) and what joins as a dependency
+sudo apt install miadi-terminal   # a client: clickable chronicle, ceremony and circle references
+```
+
+- `miadi-config`: `/etc/miadi/miadi.env` and `miadi-config get|set|check|settings`.
+- `miadi-terminal`: after `miadi-terminal enable`, a click on `miadi-chronicle:126`, `miadi-circle:<id>`, `miadi-ceremony:<id>` or a bare `circle:1790787727155:2slscw` opens the page through `<front>/api/chronicle/open?uri=…`.
+- Confirm a package with `apt-cache policy <package>` before recommending it. On 2026-09-30, `miadi-tide` is built in the kit but not yet in the repository.
+- Full guide: `https://docs.miadi-orchestration-kit.jgwill.com/packages/miadi/deb/README.md`. Expanded here in [`llms-full.txt`](./llms-full.txt).
+
 ## Package families
 
 - Hooks: event envelopes, sessiondata interpretation, gateway ingress, plan insight.

@@ -448,4 +448,8 @@ page never renders what the wheel's system access returns. Both surfaces are
   prints URLs only, never the record.
 - The ceremony door's `notes.md` writes its circle line as
   `<miadi-circle:<id>>` (`lib/chronicle-vessel.ts`).
+- A click in a terminal (Terminator, tmux, an OSC 8 link) opens a ceremony or
+  circle through the door above, from its scheme or from the bare wheel id an
+  agent prints, `circle:1790787727155:2slscw` (`SPEC-TERMINAL.md` §3,
+  `miadi-terminal` 0.1.4).
 

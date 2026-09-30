@@ -56,6 +56,75 @@ pnpm --filter @miadi/<package> test
 
 Do not assume npm can consume internal `workspace:*` dependency declarations from an unpublished package. Published packages should have registry-resolved dependencies.
 
+## Host and client install (apt)
+
+A Miadi host (the server, its settings, its runtime) and a Miadi client (a machine that reads chronicle references) install from the apt repository `https://apt.sanctuaireagentique.com`, suite `stable`, component `main`, architecture `amd64`. The packages are authored in `jgwill/miadi-orchestration-kit` under `packages/miadi/deb`, which holds their README, build script and tests. They are not npm packages and do not appear in `packages/llms.txt`.
+
+```bash
+curl -fsSL https://apt.sanctuaireagentique.com/sanctuaire-agentique.gpg \
+  | sudo tee /usr/share/keyrings/sanctuaire-agentique.gpg >/dev/null
+echo "deb [signed-by=/usr/share/keyrings/sanctuaire-agentique.gpg] https://apt.sanctuaireagentique.com stable main" \
+  | sudo tee /etc/apt/sources.list.d/sanctuaire-agentique.list
+sudo apt update
+sudo apt install miadi            # a host: the MIADI_* settings (miadi-config) and what joins as a dependency
+sudo apt install miadi-terminal   # a client: clickable chronicle, ceremony and circle references
+```
+
+| package | gives the machine |
+|---|---|
+| `miadi` | the umbrella for a host; each part joins as a dependency |
+| `miadi-config` | `/etc/miadi/miadi.env` (plain `KEY=VALUE`, kept on upgrade), `/usr/share/miadi/env.sh` (defaults), `/etc/profile.d/miadi.sh` (loads them into login shells), and `miadi-config` |
+| `miadi-terminal` | clickable references on a client: desktop scheme handler, Terminator plugin, tmux binding; a Termux build installs from the file |
+| `miadi-tide` | the review loop (`tan`, `plannotator-tui`) and the tide runtime; on 2026-09-30 built in the kit but not yet published (jgwill/miadi-orchestration-kit#55) |
+
+Confirm what the repository serves with `apt-cache policy <package>` before recommending a package or a version.
+
+### miadi-config
+
+A value in the environment wins over `/etc/miadi/miadi.env`, which wins over the defaults in `env.sh`. The file holds no secrets.
+
+```bash
+miadi-config                          # every setting, its value and its source
+miadi-config get MIADI_URL_BASE       # one resolved value, for scripts
+sudo miadi-config set MIADI_SRC /a/src/Miadi
+miadi-config check                    # what this host is missing
+miadi-config settings                 # what each setting does
+```
+
+### miadi-terminal
+
+The client resolves nothing. `/usr/bin/miadi-chronicle-open` turns a reference into `<front>/api/chronicle/open?uri=<reference>` and the Miadi server redirects to the page. The front is `MIADI_CHRONICLE_OPEN_URL`, else `MIADI_URL_BASE`, read through `miadi-config`.
+
+```bash
+sudo apt install miadi-terminal
+miadi-terminal front https://<your Miadi>   # only when MIADI_URL_BASE is not already it
+miadi-terminal enable                       # once per user: desktop, terminator, tmux
+miadi-terminal status                       # what a click does here, per integration
+miadi-chronicle-open circle:1790787727155:2slscw   # print the URL a click would open
+```
+
+- `desktop`: `miadi-chronicle:`, `miadi-ceremony:` and `miadi-circle:` open from any application (an OSC 8 link, a link in a page, `xdg-open`). A user enabled before 0.1.4 runs `miadi-terminal enable desktop` again for the two newer schemes.
+- `terminator`: Ctrl+click a bare reference. Restart Terminator after an upgrade.
+- `tmux`: click, or tap on Termux, a bare reference in a pane. Needs `set -g mouse on`. Reload a running server with `tmux source-file` after an upgrade.
+- `enable` writes only that user's configs and keeps a `.bak-miadi-terminal` of each.
+
+## Chronicle, ceremony and circle references
+
+Contract: `rispecs/miadi-chronicle-dsl/SPEC.md` (§9 for ceremonies and circles) and `SPEC-TERMINAL.md` (the terminal click).
+
+```text
+miadi-chronicle:126                         an episode
+miadi-chronicle:311/services-inventory      an artifact of an episode
+miadi-circle:circle:1790787727155:2slscw    a circle (the id is the wheel's, verbatim)
+miadi-ceremony:<uuid>                        a ceremony
+circle:1790787727155:2slscw                 a bare circle id; a terminal click gives it its scheme
+ceremony:ep<N>:<slug>:<n>                   a bare ceremony id
+```
+
+- Rootless is canonical. `//` after the scheme is accepted on input and never emitted.
+- In articles and episode scripts and chapters, a link, an autolink `<miadi-circle:…>` or a directive `{{ circle:1790787727155:2slscw | show=card }}` renders what the reader's seat allows.
+- `GET /api/chronicle/open?uri=<reference>` redirects to the page. `inquiry-weave resolve <reference>` prints it from a terminal.
+
 ## Package family guide
 
 ### Hooks
@@ -140,3 +209,4 @@ RISE files describe behavior and intent. Package metadata, README examples, type
 - Include CLI bins only when package metadata confirms them.
 - Include public subpaths only when package metadata confirms them.
 - Never let a directory name become an invented install command.
+- Keep the apt section matching `packages/miadi/deb/README.md` in `jgwill/miadi-orchestration-kit` and the published index.

@@ -1,7 +1,8 @@
 # miadi-chronicle — the terminal surface (v1.2)
 
 > Status: **implemented** (2026-08-16) · Companion to `SPEC.md` (v1.1)
-> The click (§3) re-built 2026-09-23 as the `miadi-terminal` apt package.
+> The click (§3) re-built 2026-09-23 as the `miadi-terminal` apt package; it
+> opens ceremony and circle references too since 0.1.4 (2026-09-30).
 > Tracking: `jgwill/Miadi#595` · Grounding: `foundations/resource-addressing-and-terminal-hypermedia/`
 > Branch: `feat/595-chronicle-terminal-surface`
 > Origin: William's question — "in Terminator, could these become clickable,
@@ -224,6 +225,17 @@ miadi-terminal front https://<your Miadi>   # only when MIADI_URL_BASE is not al
 miadi-terminal enable                       # per user: every integration present
 ```
 
+**Ceremonies and circles** (`SPEC.md` §9; `miadi-terminal` 0.1.4,
+jgwill/miadi-orchestration-kit#65). The same click opens `miadi-ceremony:<id>`
+and `miadi-circle:<id>`, and the bare wheel id an agent prints:
+`circle:1790787727155:2slscw`, `ceremony:<timestamp>:<random>`,
+`ceremony:ep<N>:<slug>:<n>`. The opener gives a bare id its scheme
+(`circle:X` becomes `miadi-circle:circle:X`) before it builds the open door, so
+the server resolves it as it resolves any wheel reference. A bare id counts
+only in the form the wheel mints, a timestamp or `ep<N>` after its kind, so the
+word `circle:` in running text stays text. The Terminator plugin's pattern and
+the opener's are the same string.
+
 Source: `jgwill/miadi-orchestration-kit` → `packages/miadi/deb/miadi-terminal`,
 beside `miadi` and `miadi-config`, published to `apt.sanctuaireagentique.com`.
 
@@ -232,7 +244,7 @@ beside `miadi` and `miadi-config`, published to `apt.sanctuaireagentique.com`.
 | integration | what a click is | installed file | per-user enable |
 | --- | --- | --- | --- |
 | (all) | — | `/usr/bin/miadi-chronicle-open` | — |
-| `desktop` | any application opening `miadi-chronicle:` — an OSC 8 link in any terminal, a link in a page, `xdg-open` | `/usr/share/applications/miadi-chronicle-open.desktop` | `xdg-mime default` for `x-scheme-handler/miadi-chronicle` |
+| `desktop` | any application opening `miadi-chronicle:`, `miadi-ceremony:` or `miadi-circle:` — an OSC 8 link in any terminal, a link in a page, `xdg-open` | `/usr/share/applications/miadi-chronicle-open.desktop` | `xdg-mime default` for `x-scheme-handler/miadi-chronicle`, `…/miadi-ceremony`, `…/miadi-circle` (a user enabled before 0.1.4 runs `miadi-terminal enable desktop` again) |
 | `terminator` | Ctrl+click a bare reference | `/usr/share/miadi-terminal/terminator/miadi_chronicle_url_handler.py`, linked into `terminatorlib/plugins/` | adds `MiadiChronicleURLHandler` to `enabled_plugins`, with a backup |
 | `tmux` | click, or tap on Termux, a bare reference in a pane | `/usr/share/miadi-terminal/tmux/miadi-chronicle.conf` | one `source-file` line in the user's tmux config |
 
@@ -277,8 +289,8 @@ matches in any case. A double click opens once.
 Measured with a real client on a pseudo-terminal
 (`packages/miadi/deb/tests/tmux-click.py`): tmux 3.2a, 3.4, 3.6a (Termux) and
 3.7c open the reference under the click. tmux looks when the clicked row
-holds `miadi` or `chronicle`, so a scheme split by the pane edge is found from
-one of its rows; a row of a wrapped reference that holds neither opens
+holds `miadi` or `chronicle`, or `circle:` or `ceremony:` for a bare wheel id,
+so a scheme split by the pane edge is found from one of its rows; a row of a wrapped reference that holds neither opens
 nothing. It checks the row it reports as `mouse_line`, which before 3.6
 (measured on 3.2a and 3.4) it cuts at the first wide character, so a
 reference after one on the same row is not found there. It needs
@@ -502,6 +514,7 @@ Named so they are not mistaken for oversights:
 - [x] the fragment rule, refusal reason included, with §4.3a's rename policy declared
 - [x] 27 tests, each naming what breaks if it regresses
 - [x] the click (§3): `miadi-terminal` — desktop, Terminator and tmux, Termux included, resolved by `GET /api/chronicle/open`
+- [x] ceremony and circle references, bare wheel ids included, open through the same click (`miadi-terminal` 0.1.4, jgwill/miadi-orchestration-kit#65)
 
 **Left, in order:**
 
