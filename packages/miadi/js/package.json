@@ -1,6 +1,6 @@
 {
   "name": "miadi",
-  "version": "3.1.8",
+  "version": "3.1.9",
   "description": "A software factory for producing relational movies",
   "main": "index.js",
   "files": [],
@@ -26,6 +26,7 @@
     "@miadi/capture-client": "^0.2.0",
     "@miadi/capture-service": "^0.3.0",
     "@miadi/capture-ui": "^0.1.0",
+    "@miadi/chronicle-tui": "^0.2.0",
     "@miadi/episode-capture": "^0.1.1",
     "@miadi/episodic-memory-schema": "^0.11.1",
     "@miadi/foundations": "^0.1.3",
@@ -35,23 +36,23 @@
     "@miadi/hooks-core": "^0.5.0",
     "@miadi/hooks-gateway": "^0.1.0",
     "@miadi/hooks-interpreter": "^0.2.0",
-    "@miadi/inquiry-weave": "^0.14.1",
+    "@miadi/inquiry-weave": "^0.15.0",
     "@miadi/mcp": "^1.4.13",
     "@miadi/movement-conductor": "^0.3.1",
     "@miadi/musical-composition": "^0.1.0",
-    "@miadi/musical-composition-to-episode": "^0.3.2",
+    "@miadi/musical-composition-to-episode": "^0.3.6",
     "@miadi/node-service-kit": "^0.1.1",
     "@miadi/osc": "^0.1.1",
     "@miadi/plan-insight": "^0.3.4",
     "@miadi/rispecs-builder": "^0.1.0",
     "@miadi/termux-motion": "^0.2.1",
-    "@miadi/tide": "^0.5.0",
+    "@miadi/tide": "^0.6.1",
     "@miadi/tide-contract": "^0.3.0",
     "@miadi/transcription": "^0.3.1",
     "@miadi/voice": "^0.3.1",
     "@miadi/voice-client": "^0.2.2",
     "@miadi/voice-mcp": "^0.4.0",
     "@miadi/webweave": "^0.1.0",
-    "passages": "^0.3.5"
+    "passages": "^0.3.10"
   }
 }

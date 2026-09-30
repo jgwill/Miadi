@@ -25,12 +25,14 @@ npm i -g miadi
 | **Voice** — spoken output, tied to episodes | `@miadi/voice`, `@miadi/voice-client`, `@miadi/voice-mcp` |
 | **Question and relation** — link inquiries, issues and episodes; turn episodes into stories | `@miadi/inquiry-weave`, `passages`, `@miadi/musical-composition-to-episode` |
 | **Criteria and grounding** — specifications, goals and research the work is held to | `@miadi/rispecs-builder`, `@miadi/foundations`, `@miadi/stcbots` |
+| **Reading the chronicle** — browse, search and open episodes from a terminal (`miadi-chronicle`) | `@miadi/chronicle-tui` |
 | **Episode record** — the episode folder and the format everything is filed under | `@miadi/episodic-memory-schema`, `@miadi/episode-vessel`, `@miadi/episode-ui` |
 | **Narrative models** — two peer story models and the bridge between them | `@miadi/ncp-story-studio`, `@miadi/wampum-narrative-engine`, `@miadi/ncp-wampum-bridge`, `@miadi/foundations-wampum-narrative-engine` |
 | **Studio** — music notation, playback, movement and sound | `@miadi/ava8`, `@miadi/ava8-core`, `@miadi/ava8-abcjs`, `@miadi/ava8-react`, `@miadi/ava8-atelier`, `@miadi/ava8-measure`, `@miadi/musical-composition`, `@miadi/movement-conductor`, `@miadi/osc`, `@miadi/termux-motion` |
 | **Service runtime** — shared primitives for small Node services | `@miadi/node-service-kit` |
 
-`npm i -g miadi` installs most of these. It does not install the annotator, the episode vessel
-and its UI, the narrative models or `@miadi/stcbots`: add those to an application directly.
+`npm i -g miadi` installs most of these. It does not install the annotator, the episode UI,
+the narrative models or `@miadi/stcbots`: add those to an application directly. The episode
+vessel arrives with the terminal browser, which reads through it.
 
 Each package's README says what it does, where it sits, and what it works with.
