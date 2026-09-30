@@ -35,6 +35,7 @@ import crypto from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
 import { EpisodeConflictError, EpisodePathError, type FileRevision } from "./errors.js"
+import { loadVesselIgnore } from "./ignore.js"
 import {
   assertRelativeFile,
   resolveEpisodeDir,
@@ -108,11 +109,17 @@ export interface ListFilesOptions extends VesselOptions {
    */
   include?: (relativePath: string, kind: FileKind) => boolean
   maxFiles?: number
+  /**
+   * Honour `.miadiignore` at the chronicle root and in the vessel (default
+   * true). An ignored folder is not walked at all.
+   */
+  respectIgnore?: boolean
 }
 
 export function listEpisodeFiles(episodePath: string, options: ListFilesOptions = {}): EpisodeFile[] {
-  const { dir } = resolveEpisodeDir(episodePath, options)
+  const { root, dir } = resolveEpisodeDir(episodePath, options)
   const include = typeof options.include === "function" ? options.include : () => true
+  const ignored = options.respectIgnore === false ? () => false : loadVesselIgnore(root, dir)
   const cap = options.maxFiles ?? MAX_FILES
   const files: EpisodeFile[] = []
 
@@ -125,15 +132,15 @@ export function listEpisodeFiles(episodePath: string, options: ListFilesOptions 
       if (files.length >= cap || entry.name.startsWith(".")) continue
       const absolute = path.join(current, entry.name)
       if (entry.isSymbolicLink()) continue
+      const relativePath = path.relative(dir, absolute).split(path.sep).join("/")
       if (entry.isDirectory()) {
-        walk(absolute, depth + 1)
+        if (!ignored(`${relativePath}/`)) walk(absolute, depth + 1)
         continue
       }
       if (!entry.isFile() || entry.name === "episode.yaml") continue
       const kind = fileKind(entry.name)
       if (!kind) continue
-      const relativePath = path.relative(dir, absolute).split(path.sep).join("/")
-      if (!include(relativePath, kind)) continue
+      if (ignored(relativePath) || !include(relativePath, kind)) continue
       const stat = fs.statSync(absolute)
       files.push({
         relativePath,

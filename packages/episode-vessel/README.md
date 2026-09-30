@@ -99,6 +99,26 @@ allowed.** A surface rendering an edit button for a role without `edit` is a
 bug; a route writing because the client claimed a capability is a
 vulnerability. Both checks exist and neither replaces the other.
 
+## Search and `.miadiignore`
+
+`searchVessels(query, { root, limit, engine, episodes })` finds literal text,
+case-insensitive, across every vessel's text files (the same extensions and
+512 KiB cap as `listEpisodeFiles`). It uses `rg` when it is on PATH and a Node
+walk otherwise. Both walk in the same order, so a capped result is the same
+first N hits from either one.
+
+```ts
+const { hits, truncated, engine } = await searchVessels("talking circle", { root })
+// hits: [{ episodePath, file, line, text }]
+```
+
+A `.miadiignore` at the chronicle root, and optionally one inside a vessel,
+hides paths from `listEpisodeFiles` and `searchVessels`. Same syntax as
+`.gitignore`. The root file is matched against `<episode>/<path>`, a vessel's
+own file against the path inside it. An ignored file still opens when it is
+asked for by name. `listEpisodeFiles(ep, { respectIgnore: false })` shows
+everything.
+
 ## Configuration
 
 | variable | used for |

@@ -79,4 +79,21 @@ export {
   type EpisodeSummary,
 } from "./manifest.js"
 
+export {
+  MIADI_IGNORE_FILE,
+  loadVesselIgnore,
+  type VesselIgnore,
+} from "./ignore.js"
+
+export {
+  MAX_SEARCH_HITS,
+  MAX_HIT_LINE_CHARS,
+  hasRipgrep,
+  searchVessels,
+  type SearchEngine,
+  type SearchOptions,
+  type SearchResult,
+  type VesselHit,
+} from "./search.js"
+
 export type { EpisodeCapabilities } from "./permissions.js"

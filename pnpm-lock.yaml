@@ -881,6 +881,10 @@ importers:
         version: 5.9.3
 
   packages/episode-vessel:
+    dependencies:
+      ignore:
+        specifier: ^7.0.10
+        version: 7.0.10
     devDependencies:
       typescript:
         specifier: ^5.4.0
@@ -6212,6 +6216,10 @@ packages:
 
   ignore@5.3.2:
     resolution: {integrity: sha512-hsBTNUqQTDwkWtcdYI2i06Y/nUBEsNEDJKjWdigLvegy8kDuJAS8uRlpkkcQpyEXL0Z/pjDy5HBmMjRCJ2gq+g==}
+    engines: {node: '>= 4'}
+
+  ignore@7.0.10:
+    resolution: {integrity: sha512-HpbUakT7xp5miBUywCHf36ZEuAJNklBJDDsGpUIjMzOSmM8ELSfA9Sa/QDPeNeqeoN31u+UTCkL4klCOVvRm4Q==}
     engines: {node: '>= 4'}
 
   immer@11.1.15:
@@ -15160,6 +15168,8 @@ snapshots:
   ignore-by-default@1.0.1: {}
 
   ignore@5.3.2: {}
+
+  ignore@7.0.10: {}
 
   immer@11.1.15: {}
 
