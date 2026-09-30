@@ -49,6 +49,7 @@ fi
 # Bare milestone event has .milestone at top level, NOT .issue.milestone
 MILESTONE_NUMBER=$(echo "$PAYLOAD" | jq -r '.milestone.number // 0')
 MILESTONE_TITLE=$(echo "$PAYLOAD" | jq -r '.milestone.title // ""')
+MILESTONE_DESCRIPTION=$(echo "$PAYLOAD" | jq -r '.milestone.description // ""')
 MILESTONE_STATE=$(echo "$PAYLOAD" | jq -r '.milestone.state // ""')
 MILESTONE_DUE=$(echo "$PAYLOAD" | jq -r '.milestone.due_on // ""')
 GH_MILESTONE_CREATED_AT=$(echo "$PAYLOAD" | jq -r '.milestone.created_at // ""')
@@ -169,7 +170,19 @@ case "$ACTION" in
         else
             MIACO_BIN=$(resolve_miaco_bin "$WORKSPACE_PATH" 2>/dev/null) || MIACO_BIN=""
             if [ -x "$MIACO_BIN" ]; then
+                # The description is the milestone's content. Without it the decomposition
+                # sees a title only and marks every direction as implicit (July, M#1 of
+                # Etuaptmumk-RSM). Truncated at 12 KB to stay well under the argv limit.
+                DESCRIPTION_TRUNCATED=$(printf '%s' "$MILESTONE_DESCRIPTION" | head -c 12288)
+                if [ ${#MILESTONE_DESCRIPTION} -gt ${#DESCRIPTION_TRUNCATED} ]; then
+                    DESCRIPTION_TRUNCATED="${DESCRIPTION_TRUNCATED}…(truncated)"
+                fi
                 MILESTONE_PROMPT="Milestone: ${MILESTONE_TITLE} (${REPO_FULL_NAME}#milestone-${MILESTONE_NUMBER}). Due: ${MILESTONE_DUE:-unset}. State: ${MILESTONE_STATE}."
+                if [ -n "$DESCRIPTION_TRUNCATED" ]; then
+                    MILESTONE_PROMPT="${MILESTONE_PROMPT}
+
+${DESCRIPTION_TRUNCATED}"
+                fi
                 METADATA_JSON=$(jq -n \
                   --arg repo "$REPO_FULL_NAME" \
                   --argjson ms "$MILESTONE_NUMBER" \
@@ -183,8 +196,16 @@ case "$ACTION" in
                 echo "   🧠 Triggering root PDE decomposition for milestone #$MILESTONE_NUMBER..." | tee -a "$WEBHOOK_OUTPUT_FILE"
                 echo "   📍 miaco: $MIACO_BIN | workspace: $WORKSPACE_PATH | owned UUID: $OWNED_UUID" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
-                # FOREGROUND — root UUID must be in Redis before first issue webhook arrives.
+                # BACKGROUND, like the issues hook runs milestone_issue_handler. The server
+                # kills this hook at 120 s (lib/github-webhook-timeouts.ts), and a title-only
+                # decomposition already took 74 s in July; with the description it can take
+                # longer, and a killed hook never calls reset-root. Running in the foreground
+                # never kept an issue webhook waiting anyway: each webhook runs its own hook,
+                # so an issue added before reset-root finds a synthetic root either way and
+                # milestone_issue_handler skips it. Output goes to the log file only, so the
+                # server's pipes close when this script exits.
                 # Pass --uuid so miaco uses our caller-owned UUID (no UUID scraping needed).
+                (
                 MIACO_OUTPUT=$(cd "$WORKSPACE_PATH" && "$MIACO_BIN" decompose run \
                     --uuid "$OWNED_UUID" \
                     --engine claude \
@@ -212,6 +233,8 @@ case "$ACTION" in
                     echo "   ⚠️  miaco exited $MIACO_EXIT and no PDE dir found — root stays synthetic ($ROOT_PDE_ID)" | tee -a "$WEBHOOK_OUTPUT_FILE"
                     echo "   📄 miaco output: $MIACO_OUTPUT" >> "$WEBHOOK_OUTPUT_FILE"
                 fi
+                ) </dev/null >/dev/null 2>&1 &
+                echo "   ⏳ Root decomposition running in the background; '✅ Root PDE: $OWNED_UUID' marks it done. Add issues to the milestone after that line." | tee -a "$WEBHOOK_OUTPUT_FILE"
             else
                 echo "   ⚠️  miaco not found — root decomposition deferred for M#$MILESTONE_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
             fi
