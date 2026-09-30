@@ -318,6 +318,14 @@ test("lineage: manifest edge + wheel edge, landed; idempotent on repeat", async 
   assert.equal(repeat.edges[0].wheel.state, "already-present")
   assert.equal(repeat.landing.landing.commit.state, "owed")
 
+  // An edge on the wheel without words receives the manifest's sentence, never a caller's new one (jgwill/Miadi#702).
+  const onWheel = wheel.store.edges.find((e) => e.from_id.endsWith(b.identity.path) && e.to_id.endsWith(a.identity.path))
+  delete onWheel.description
+  const reworded = await authorEpisodeLineage(ctx, "ep2", { field: "continues_from", to: "1", relation: "different words, same pair" })
+  assert.equal(reworded.edges[0].manifest.alreadyPresent, true)
+  assert.equal(reworded.edges[0].wheel.described, true)
+  assert.equal(onWheel.description ?? wheel.store.edges.find((e) => e.from_id === onWheel.from_id && e.to_id === onWheel.to_id).description, "the second continues the first")
+
   await assert.rejects(
     () => authorEpisodeLineage(ctx, "ep2", { field: "sideways", to: "1", relation: "x" }),
     (error) => error instanceof EpisodeServiceError && error.code === "invalid_field",

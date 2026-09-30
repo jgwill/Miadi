@@ -643,7 +643,8 @@ async function authorEdges(
           fromNodeId: episodeNodeId(pair.a.path),
           toNodeId: episodeNodeId(pair.b.path),
           relationshipType: pair.field,
-          description: pair.relation,
+          // The sentence the manifest holds: the caller's when appended, the existing one when already present.
+          description: manifest.entry.relation,
         },
         { dryRun: options.dryRun, fetchImpl: context.fetchImpl },
       )

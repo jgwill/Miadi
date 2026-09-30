@@ -132,7 +132,7 @@ export async function appendLineageEdge(
     throw new LineageError(`episode.yaml ${input.episodeYamlPath} is not a mapping`)
   }
 
-  const entry = buildEntry(input.target, relation)
+  let entry = buildEntry(input.target, relation)
   const entryNode = buildEntryNode(input.target, relation)
   let lineageCreated = false
   let fieldCreated = false
@@ -157,8 +157,13 @@ export async function appendLineageEdge(
         `lineage.${input.field} in ${input.episodeYamlPath} is not a list — refusing to overwrite`,
       )
     } else {
-      alreadyPresent = fieldNode.items.some((item) => targetMatchesItem(item, input.target))
+      const existing = fieldNode.items.find((item) => targetMatchesItem(item, input.target))
+      alreadyPresent = existing !== undefined
       if (!alreadyPresent) doc.addIn(["lineage", input.field], entryNode)
+      // The manifest keeps the sentence it already holds; report that one, so the
+      // wheel is given the words the manifest carries, never the caller's new ones.
+      const kept = isMap(existing) ? existing.get("relation") : undefined
+      if (typeof kept === "string" && kept.trim()) entry = { ...entry, relation: kept.trim() }
     }
   }
 
