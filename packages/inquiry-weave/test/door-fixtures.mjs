@@ -102,7 +102,7 @@ export async function pushFromOtherHost(repos, episodeName, { manifest = "episod
 /**
  * A stub wheel: GET /api/nodes/<id> (404 then 200 once registered),
  * GET /api/nodes?kind=… (list), POST /api/nodes, PATCH /api/nodes/<id>
- * (metadata merges, as the wheel does), GET/POST /api/edges,
+ * (metadata merges, as the wheel does), GET/POST/PATCH /api/edges,
  * POST /api/inquiry-weaves. Records every request.
  */
 export async function makeWheel({ nodes = [], edges = [], down = false } = {}) {
@@ -158,6 +158,12 @@ export async function makeWheel({ nodes = [], edges = [], down = false } = {}) {
         if (at >= 0) store.edges[at] = parsed
         else store.edges.push(parsed)
         return json(201, { success: true, replaced: at >= 0 })
+      }
+      if (request.method === "PATCH" && url.pathname === "/api/edges") {
+        const at = store.edges.findIndex((edge) => edge.from_id === url.searchParams.get("from") && edge.to_id === url.searchParams.get("to"))
+        if (at < 0) return json(404, { error: "No relation exists" })
+        store.edges[at] = { ...store.edges[at], ...parsed }
+        return json(200, { success: true, edge: store.edges[at] })
       }
       if (request.method === "POST" && url.pathname === "/api/inquiry-weaves") {
         store.weaves.push(parsed)

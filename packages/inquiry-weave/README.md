@@ -218,6 +218,14 @@ inquiry-weave lineage \
 Drop `--dry-run` to write both shores. The relation sentence must read
 truthfully from both episode rooms.
 
+The same edge is authored by `POST /api/chronicle/episodes/{ref}/lineage`, by
+the MCP tool `chronicle_episode_lineage`, and from the Lineage card of an
+episode page. The sentence is written to `episode.yaml` and to the wheel edge's
+`description`. An edge the wheel already holds without words receives them on
+the next authoring. `MIADI_EPISODE_DOOR=http` sends the MCP's episode tools
+through the app at `MIADI_INQUIRY_API_BASE` even on a host that holds the
+chronicle.
+
 ## Reviews in an episode
 
 A Miadi review enters an episode through the episode door (library `attachEpisodeReview`,

@@ -20,6 +20,10 @@
  *                            file-first and reports pending.
  *   MIADI_API_TOKEN_WRITER   optional — presented to the app when the episode
  *                            tools forward over HTTP (see below).
+ *   MIADI_EPISODE_DOOR       optional — `http` sends the episode tools through
+ *                            the app's door even when MIADI_CHRONICLE_ROOT is on
+ *                            this host, so every write takes the app's one path;
+ *                            the ATTENTION and kin tools still read the root.
  *
  * The episode tools (chronicle_episode_*) speak to the library when
  * MIADI_CHRONICLE_ROOT names a chronicle on this host, and otherwise forward to
@@ -83,6 +87,10 @@ type EpisodeDoor = { mode: "library"; context: EpisodeDoorContext } | { mode: "h
 
 /** Library when the chronicle is on this host; the HTTP door otherwise. */
 function episodeDoor(): EpisodeDoor {
+  if (process.env.MIADI_EPISODE_DOOR === "http") {
+    if (API_BASE) return { mode: "http" };
+    throw new Error("MIADI_EPISODE_DOOR=http needs MIADI_INQUIRY_API_BASE (the app's /api/chronicle/episodes door).");
+  }
   if (CHRONICLE_ROOT && existsSync(CHRONICLE_ROOT)) {
     return { mode: "library", context: resolveDoorContext({ chronicleRoot: CHRONICLE_ROOT }) };
   }
@@ -361,14 +369,14 @@ const TOOLS = [
   {
     name: "chronicle_episode_lineage",
     description:
-      "Author one episode→episode lineage edge (manifest + wheel edge) on an existing episode, then land it.",
+      "Author one episode→episode lineage edge (manifest + wheel edge) on an existing episode, then land it. `relation` is the text a person reads: why this episode continues from or relates to the other, in plain words. An edge the wheel already holds without text receives it.",
     inputSchema: {
       type: "object",
       properties: {
         episode: { type: "string" },
         field: { type: "string", enum: ["continues_from", "relates_to"] },
         to: { type: "string" },
-        relation: { type: "string" },
+        relation: { type: "string", description: "Why the two episodes are related, in plain words. Required and shown on the episode page." },
         reverse: { type: "string", description: "When given, also author the reverse relates_to edge with this prose." },
         land: { type: "boolean", default: true },
         dryRun: { type: "boolean", default: false },

@@ -31,6 +31,10 @@
  *      322 edges on the chronicle wheel. So the scan asks for `?limit=all`, an
  *      existing edge of another type for the same pair is reported and left
  *      alone, and a replace the scan did not foresee is reported (jgwill/Miadi#682).
+ *
+ * An edge the wheel already holds without words receives the description by
+ * PATCH, so relations woven before the wheel kept descriptions read like the
+ * manifest once they are authored again (jgwill/medicine-wheel#150, jgwill/Miadi#702).
  */
 
 export type LineageEdgeState =
@@ -55,6 +59,10 @@ export interface LineageEdgeOutcome {
   edge_id: string
   /** Present when the projection did not land, so the caller can say why. */
   error?: string
+  /** True when an edge already on the wheel received its description in this run. */
+  described?: boolean
+  /** Why an existing edge could not receive its description; the edge itself stands. */
+  note?: string
 }
 
 export interface ProjectLineageEdgeOptions {
@@ -81,6 +89,7 @@ interface StoredEdge {
   from_id?: unknown
   to_id?: unknown
   relationship_type?: unknown
+  description?: unknown
 }
 
 /** `/api/edges` answers a bare array today; tolerate an enveloped shape too. */
@@ -93,6 +102,28 @@ function edgesFrom(payload: unknown): StoredEdge[] {
     }
   }
   return []
+}
+
+/** Give an existing edge the words it was woven with. Never throws. */
+async function describeEdge(
+  fetchImpl: typeof fetch,
+  base: string,
+  input: LineageEdgeInput,
+  description: string,
+): Promise<{ described: true } | { note: string }> {
+  const query = `from=${encodeURIComponent(input.fromNodeId)}&to=${encodeURIComponent(input.toNodeId)}`
+  try {
+    const response = await fetchImpl(`${base}/api/edges?${query}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ description }),
+    })
+    if (response.ok) return { described: true }
+    const detail = await readErrorBody(response)
+    return { note: `PATCH ${base}/api/edges: HTTP ${response.status}${detail ? ` — ${detail}` : ""}` }
+  } catch (error) {
+    return { note: `medicine-wheel unreachable at ${base}: ${describeFailure(error)}` }
+  }
 }
 
 export function lineageEdgeId(input: LineageEdgeInput): string {
@@ -148,7 +179,13 @@ export async function projectLineageEdge(
   const pair = existing.find(
     (edge) => String(edge.from_id) === input.fromNodeId && String(edge.to_id) === input.toNodeId,
   )
-  if (pair && String(pair.relationship_type) === input.relationshipType) return { state: "already-present", edge_id }
+  if (pair && String(pair.relationship_type) === input.relationshipType) {
+    const words = input.description.trim()
+    if (!words || (typeof pair.description === "string" && pair.description.trim()) || options.dryRun) {
+      return { state: "already-present", edge_id }
+    }
+    return { state: "already-present", edge_id, ...(await describeEdge(fetchImpl, base, input, words)) }
+  }
   if (pair) {
     // One ordered pair is one edge: posting would replace the relation already there.
     return {
