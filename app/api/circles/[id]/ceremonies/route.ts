@@ -22,7 +22,7 @@ export async function POST(request: Request, context: RouteContext) {
   if (gate.response) return gate.response;
   const { id } = await context.params;
   const me = gate.identity.person;
-  let body: { type?: unknown; direction?: unknown; intention?: unknown; intentions?: unknown; medicines_used?: unknown; episode_path?: unknown } = {};
+  let body: { type?: unknown; direction?: unknown; intention?: unknown; intentions?: unknown; medicines_used?: unknown; episode_path?: unknown; subject_id?: unknown } = {};
   try {
     body = (await request.json()) ?? {};
   } catch {
@@ -40,6 +40,10 @@ export async function POST(request: Request, context: RouteContext) {
   if (intentions.length === 0) return NextResponse.json({ error: "An intention is required to open a ceremony" }, { status: 400 });
   const episodePath = typeof body.episode_path === "string" && body.episode_path.trim() ? body.episode_path.trim() : undefined;
   if (episodePath && !EPISODE_PATH.test(episodePath)) return NextResponse.json({ error: "Invalid episode_path" }, { status: 400 });
+  // What the ceremony is held about: a review (review:<uuid>), a PDE (pde:<root uuid>). The wheel refuses a
+  // subject whose node it does not hold. Asking memory about that subject then reaches this circle too. jgwill/Miadi#690
+  const subjectId = typeof body.subject_id === "string" && body.subject_id.trim() ? body.subject_id.trim() : undefined;
+  if (body.subject_id !== undefined && body.subject_id !== null && !subjectId) return NextResponse.json({ error: "subject_id must be a node id" }, { status: 400 });
   try {
     const circle = circleFromNode(await wheel().nodes.get(id));
     if (!circle) return NextResponse.json({ error: `No circle ${id}` }, { status: 404 });
@@ -59,10 +63,11 @@ export async function POST(request: Request, context: RouteContext) {
       circle_id: id,
       source: `miadi:/api/circles/${id}/ceremonies`,
       ...(episodePath ? { episode_path: episodePath } : {}),
+      ...(subjectId ? { subject_id: subjectId } : {}),
       relations_honored: [me.id],
     });
     const note = episodePath ? await writeCeremonyNote(episodePath, created, { openedBy: me.name, circle: circle.name }) : null;
-    await audit(gate.identity, "ceremony.opened", { type: "ceremony", id: created.id }, { type: created.type, direction: created.direction, circle_id: id, ...(episodePath ? { episode_path: episodePath } : {}) }, request);
+    await audit(gate.identity, "ceremony.opened", { type: "ceremony", id: created.id }, { type: created.type, direction: created.direction, circle_id: id, ...(episodePath ? { episode_path: episodePath } : {}), ...(subjectId ? { subject_id: subjectId } : {}) }, request);
     return NextResponse.json({ ceremony: created, ...(note ? { note } : {}) }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "circle ceremony");

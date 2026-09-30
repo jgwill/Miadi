@@ -20,7 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/community/client";
 import { WhenLabel } from "./ceremony-parts";
 
-export type MemoryScope = "ceremony" | "circle" | "mine";
+export type MemoryScope = "ceremony" | "circle" | "subject" | "mine";
 
 export interface MemorySource {
   id: string;
@@ -28,12 +28,15 @@ export interface MemorySource {
   speaker: string;
   content: string;
   created_at: string | null;
+  /** `wheel` when the wheel matched its own records, else the memory provider that returned it. */
+  provider?: string;
   ceremony: { id: string; title: string; timestamp: string } | null;
 }
 
 export interface MemoryAnswer {
-  mode: "dialectic" | "search" | "empty";
+  mode: "dialectic" | "search" | "matched" | "empty";
   answer: string | null;
+  note?: string | null;
   scope: MemoryScope;
   reached: number;
   sources: MemorySource[];
@@ -43,11 +46,14 @@ export interface MemoryAskProps {
   ceremonyId: string;
   /** Whether the ceremony is held in a circle; without one, "this circle" is not offered. */
   inCircle: boolean;
+  /** What the ceremony is held about (a review, a PDE); with one, "everything held about it" is offered. */
+  subject?: { id: string; name: string } | null;
 }
 
 const REACH: { value: MemoryScope; label: string; hint: string }[] = [
   { value: "ceremony", label: "This ceremony", hint: "only what was said here" },
   { value: "circle", label: "This circle", hint: "every ceremony held in this circle" },
+  { value: "subject", label: "About this subject", hint: "every ceremony you can open that was held about the same subject" },
   { value: "mine", label: "All my circles", hint: "every circle you sit in" },
 ];
 
@@ -56,7 +62,7 @@ function said(content: string): string {
   return content.replace(/^\[[a-z]+\]\s[^\n]*\n/, "").trim();
 }
 
-export function MemoryAsk({ ceremonyId, inCircle }: MemoryAskProps) {
+export function MemoryAsk({ ceremonyId, inCircle, subject }: MemoryAskProps) {
   const [question, setQuestion] = useState("");
   const [scope, setScope] = useState<MemoryScope>("ceremony");
   const [busy, setBusy] = useState(false);
@@ -73,7 +79,8 @@ export function MemoryAsk({ ceremonyId, inCircle }: MemoryAskProps) {
     setResult(r.data);
   }
 
-  const reachLabel = REACH.find((r) => r.value === result?.scope)?.label.toLowerCase();
+  const reachLabel = result?.scope === "subject" && subject ? `everything held about ${subject.name}` : REACH.find((r) => r.value === result?.scope)?.label.toLowerCase();
+  const offered = REACH.filter((r) => r.value !== "subject" || subject);
 
   return (
     <Card>
@@ -84,12 +91,13 @@ export function MemoryAsk({ ceremonyId, inCircle }: MemoryAskProps) {
       <CardContent className="space-y-4">
         <form onSubmit={ask} className="space-y-3">
           <RadioGroup value={scope} onValueChange={(v) => setScope(v as MemoryScope)} className="flex flex-wrap gap-x-5 gap-y-2" aria-label="How far the answer may reach">
-            {REACH.map((r) => {
+            {offered.map((r) => {
               const disabled = r.value === "circle" && !inCircle;
+              const label = r.value === "subject" && subject ? `About ${subject.name}` : r.label;
               return (
                 <div key={r.value} className="flex items-center gap-2">
                   <RadioGroupItem id={`reach-${r.value}`} value={r.value} disabled={disabled} />
-                  <Label htmlFor={`reach-${r.value}`} className={disabled ? "text-muted-foreground" : undefined} title={r.hint}>{r.label}</Label>
+                  <Label htmlFor={`reach-${r.value}`} className={disabled ? "text-muted-foreground" : undefined} title={r.hint}>{label}</Label>
                 </div>
               );
             })}
@@ -116,6 +124,9 @@ export function MemoryAsk({ ceremonyId, inCircle }: MemoryAskProps) {
                 )}
                 {result.mode === "search" && (
                   <p className="text-sm text-muted-foreground">The memory cannot yet keep its reasoning within {reachLabel}, so it was not asked to reason. Here is what was said closest to your question.</p>
+                )}
+                {result.mode === "matched" && (
+                  <p className="text-sm text-muted-foreground">The memory did not answer{result.note ? ` (${result.note})` : ""}. Here are the words recorded on the wheel that are closest to your question.</p>
                 )}
                 <p className="text-xs text-muted-foreground">
                   Reached {result.reached} {result.reached === 1 ? "ceremony" : "ceremonies"} ({reachLabel}).

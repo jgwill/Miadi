@@ -138,7 +138,7 @@ export default function CeremonyPage() {
         )}
       </section>
 
-      {can.ask && <MemoryAsk ceremonyId={ceremony.id} inCircle={!!circle} />}
+      {can.ask && <MemoryAsk ceremonyId={ceremony.id} inCircle={!!circle} subject={subject ? { id: subject.id, name: subject.name } : null} />}
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>

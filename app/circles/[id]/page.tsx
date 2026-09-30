@@ -24,7 +24,10 @@ export default function CirclePage() {
   const router = useRouter();
   const id = decodeURIComponent(params.id);
   // Arriving from an episode (its panel, or "New circle") names it, so the ceremony form opens bound to it.
-  const fromEpisode = useSearchParams().get("episode_path")?.trim() ?? "";
+  const search = useSearchParams();
+  const fromEpisode = search.get("episode_path")?.trim() ?? "";
+  // `?subject=<node id>` opens the next ceremony about that node: a review, a PDE (pde:<root uuid>). jgwill/Miadi#690
+  const subjectId = search.get("subject")?.trim() ?? "";
   const [view, setView] = useState<CircleView | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [people, setPeople] = useState<Person[] | undefined>(undefined);
@@ -135,7 +138,7 @@ export default function CirclePage() {
         <Card>
           <CardHeader><CardTitle>Open a ceremony</CardTitle><CardDescription>{episode ? <>A talking circle by default, bound to <Link href={episodeWheelHref.room(episode)} className="underline underline-offset-4">episode {episodeNumber(episode) ?? episode}</Link>. Clear the field to leave it free.</> : "A talking circle by default. Name an episode to bind it into the chronicle, or leave it free."}</CardDescription></CardHeader>
           <CardContent>
-            <CeremonyOpenForm key={episode} circleId={id} episodePath={episode} idPrefix="cp-open" onOpened={(ceremonyId) => router.push(`/ceremony/${encodeURIComponent(ceremonyId)}`)} />
+            <CeremonyOpenForm key={`${episode}|${subjectId}`} circleId={id} episodePath={episode} subject={subjectId ? { id: subjectId } : null} idPrefix="cp-open" onOpened={(ceremonyId) => router.push(`/ceremony/${encodeURIComponent(ceremonyId)}`)} />
           </CardContent>
         </Card>
       )}

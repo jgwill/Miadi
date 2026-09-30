@@ -1,25 +1,26 @@
 import { NextResponse } from "next/server";
-import { HonchoClientError, WHEEL_PEER, askWithin, honchoIdFor, sessionIdForCeremony } from "@medicine-wheel/honcho";
-import { personFromNode } from "@medicine-wheel/community-identity";
 import { requireIdentity, wheelFailure } from "@/lib/identity";
 import { ceremonyReader } from "@/lib/ceremony-access";
 import { ceremonyHeadline } from "@/lib/ceremony-view";
-import { memory, wheel } from "@/lib/wheel";
+import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
 
-const SCOPES = ["ceremony", "circle", "mine"] as const;
+const SCOPES = ["ceremony", "circle", "subject", "mine"] as const;
 type Scope = (typeof SCOPES)[number];
 const MAX_QUESTION = 2000;
 
 /**
  * Ask the wheel's memory a question from inside a ceremony. The answer reaches
- * this ceremony, this circle, or every circle the asker sits in, and nothing
- * else: the ceremonies are chosen here by the same read rule as the ceremony
- * page (`lib/ceremony-access.ts`), and `askWithin` confines Honcho to their
- * sessions. On a Honcho that cannot confine its reasoning, the answer is the
- * closest turns only (`mode: "search"`). jgwill/Miadi#690
+ * this ceremony, its circle, every ceremony held about the same subject (a
+ * review, a PDE), or every circle the asker sits in, and nothing else.
+ *
+ * Miadi decides which ceremonies the asker may reach, by the same read rule as
+ * the ceremony page (`lib/ceremony-access.ts`), and hands the wheel that list
+ * as the scope. The wheel asks its memory provider within it and answers with
+ * wheel records (jgwill/medicine-wheel#149). Miadi holds no provider address.
+ * jgwill/Miadi#690
  *
  * Asking is the permission `ask_memory`, given one person at a time from /admin
  * (admins hold it through their role). jgwill/Miadi#698
@@ -33,8 +34,6 @@ export async function POST(request: Request, context: RouteContext) {
   if (!question) return NextResponse.json({ error: "Ask a question" }, { status: 400 });
   if (question.length > MAX_QUESTION) return NextResponse.json({ error: `A question holds at most ${MAX_QUESTION} characters` }, { status: 400 });
   const scope: Scope = SCOPES.includes(body?.scope) ? body.scope : "ceremony";
-  const honcho = memory();
-  if (!honcho) return NextResponse.json({ error: "The wheel's memory is not configured on this server (HONCHO_URL)" }, { status: 503 });
 
   try {
     const ceremony = await wheel().ceremonies.get(id);
@@ -45,54 +44,40 @@ export async function POST(request: Request, context: RouteContext) {
     let reach = [ceremony];
     if (scope === "circle") {
       if (!ceremony.circle_id) return NextResponse.json({ error: "This ceremony is held in no circle" }, { status: 400 });
-      const held = await wheel().ceremonies.list({ circle_id: ceremony.circle_id, limit: "all" });
-      reach = await keep(held.items, canRead);
+      reach = await keep((await wheel().ceremonies.list({ circle_id: ceremony.circle_id, limit: "all" })).items, canRead);
+    } else if (scope === "subject") {
+      if (!ceremony.subject_id) return NextResponse.json({ error: "This ceremony is held about no subject" }, { status: 400 });
+      reach = await keep((await wheel().ceremonies.list({ subject_id: ceremony.subject_id, limit: "all" })).items, canRead);
     } else if (scope === "mine") {
-      const all = await wheel().ceremonies.list({ limit: "all" });
-      reach = await keep(all.items, ceremonyReader(gate.identity, { seatOnly: true }));
+      reach = await keep((await wheel().ceremonies.list({ limit: "all" })).items, ceremonyReader(gate.identity, { seatOnly: true }));
     }
+    const held = new Map(reach.map((c) => [c.id, c]));
 
-    const bySession = new Map(reach.map((c) => [sessionIdForCeremony(c), c]));
-    const [out, humans] = await Promise.all([
-      askWithin(honcho, { query: question, sessions: [...bySession.keys()], limit: 8 }),
-      wheel().nodes.list({ type: "human", limit: "all" }),
-    ]);
-    const speakers = new Map<string, string>([[WHEEL_PEER, "the wheel"]]);
-    const people = new Map<string, string>();
-    for (const node of humans.items) {
-      const person = personFromNode(node);
-      if (!person) continue;
-      speakers.set(honchoIdFor(person.id), person.name);
-      people.set(person.id, person.name);
-    }
-    // A ceremony record names its participants by wheel id; a reader wants their names.
-    const named = (text: string) => text.replace(/node:human:[0-9]+:[a-z0-9]+/g, (id) => people.get(id) ?? id);
+    const out = await wheel().memory.ask({ question, scope: { ceremonies: [...held.keys()] }, reasoning_level: "low", limit: 8 });
 
     return NextResponse.json(
       {
         mode: out.mode,
-        answer: out.answer ? named(out.answer) : null,
+        answer: out.answer ?? null,
+        note: out.note ?? null,
         scope,
         reached: reach.length,
-        sources: out.messages.map((m) => {
-          const held = bySession.get(m.session_id);
+        sources: out.sources.map((s) => {
+          const ceremonyOf = s.ceremony_id ? held.get(s.ceremony_id) : undefined;
           return {
-            id: m.id,
-            kind: typeof m.metadata?.wheel_kind === "string" ? m.metadata.wheel_kind : "message",
-            speaker: speakers.get(m.peer_id) ?? m.peer_id,
-            content: named(m.content),
-            created_at: typeof m.created_at === "string" ? m.created_at : null,
-            ceremony: held ? { id: held.id, title: ceremonyHeadline(held).title, timestamp: held.timestamp } : null,
+            id: `${s.provider}:${s.wheel_id}`,
+            kind: s.wheel_kind,
+            speaker: s.speaker_name ?? s.speaker ?? "",
+            content: s.excerpt,
+            created_at: s.at ?? null,
+            provider: s.provider,
+            ceremony: ceremonyOf ? { id: ceremonyOf.id, title: ceremonyHeadline(ceremonyOf).title, timestamp: ceremonyOf.timestamp } : null,
           };
         }),
       },
       { headers: { "cache-control": "no-store" } },
     );
   } catch (err) {
-    if (err instanceof HonchoClientError) {
-      console.error(`[ceremony memory] ${err.message}`);
-      return NextResponse.json({ error: "The wheel's memory did not answer", store: "honcho" }, { status: 502 });
-    }
     return wheelFailure(err, "ceremony memory");
   }
 }

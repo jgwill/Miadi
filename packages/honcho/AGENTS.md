@@ -2,22 +2,26 @@
 
 Miadi's side of the wheel's memory: turning a person's seats into what they may ask, asking,
 and showing the answer with the words it rests on. It is **not** a Honcho client and not a
-fork of Honcho. The client, the projection into Honcho and the confinement of an answer live
-upstream in `@medicine-wheel/honcho`. This file records what the package will hold, where its
-code lives today, and every relation it has. Convention for package `AGENTS.md` files:
-jgwill/Miadi#685.
+fork of Honcho. Since 2026-09-30 (jgwill/medicine-wheel#149) every memory question goes
+through the wheel: Miadi names the ceremonies a person may reach, the wheel asks its memory
+provider within them (`@medicine-wheel/memory`, `/api/memory`, Honcho behind it) and answers
+with wheel records. Miadi holds no provider address. This file records what the package will
+hold, where its code lives today, and every relation it has. Convention for package
+`AGENTS.md` files: jgwill/Miadi#685.
 
 State on 2026-09-30: no `package.json` here yet, `@miadi/honcho` is not on npm (registry 404).
 The code it will carry is live in the Miadi app (see *Seeds*).
 
 ## What the package will own
 
-1. **Reach to allowlist.** From an identity, a ceremony and a reach (`ceremony`, `circle`,
-   `mine`), the list of ceremonies whose Honcho sessions an answer may draw on. "Mine" counts
-   a seat only (participant, circle member, facilitator), never the admin override.
-2. **The answer's read-model.** `MemoryAnswer` and `MemorySource`: the Honcho messages behind
-   an answer mapped to speaker names (`honchoIdFor(person.id)` to the person's name) and to
-   the ceremony each came from (session id to ceremony headline).
+1. **Reach to scope.** From an identity, a ceremony and a reach (`ceremony`, `circle`,
+   `subject`, `mine`), the list of ceremonies the person may read, handed to the wheel as
+   `{ ceremonies }`. "Mine" counts a seat only (participant, circle member, facilitator),
+   never the admin override. The wheel keeps the answer inside that list (its D8); deciding
+   the list is Miadi's.
+2. **The answer's read-model for Miadi's pages.** The wheel already returns sources as wheel
+   records with speaker names (`@medicine-wheel/memory` `MemorySource`). Miadi adds the
+   ceremony headline and link for each.
 3. **The surface.** The React panel that asks at a chosen reach and shows the answer, the
    closest words, and links to other ceremonies. React stays a peer dependency behind a
    `./react` subpath, as `@miadi/ava8-react` and `@miadi/annotate-ui` do, so a server route
@@ -29,7 +33,8 @@ The code it will carry is live in the Miadi app (see *Seeds*).
 
 | Not here | Where it lives |
 |---|---|
-| A Honcho HTTP client, `@honcho-ai/sdk`, or a Honcho env reader | `@medicine-wheel/honcho` (`createHonchoClient`, `honchoFromEnv`) |
+| A Honcho HTTP client, `@honcho-ai/sdk`, a Honcho env reader, or any provider address | The wheel server (`/api/memory`, jgwill/medicine-wheel#149). Miadi asks `wheel().memory.ask(...)` from `@medicine-wheel/client` |
+| Turning a scope into ceremonies, the text match, the fallback when a provider is down | `@medicine-wheel/memory` (`resolveReach`, `matchRecords`, `createMemory`) |
 | Writing to Honcho (projecting beats, ceremonies, diary entries) | The chronicle wheel's river, jgwill/medicine-wheel#140. Miadi writes to the wheel and the wheel projects |
 | Deciding whether a server can confine its reasoning | `askWithin` and `supportsSessionFilters` in `@medicine-wheel/honcho` (jgwill/medicine-wheel#148) |
 | A dialectic call with `session_id` alone, or with no allowlist | Nowhere. On Honcho before 3.0.12 it answers from every circle (see *Why the allowlist*) |
@@ -46,8 +51,8 @@ instead of adding it here.
 When a second Miadi surface needs the same reach-to-allowlist and answer mapping. Until then
 the seeds stay in the app. Candidate second surfaces are listed under *Next surfaces*.
 
-Creating it: `package.json` named `@miadi/honcho`, dependency `@medicine-wheel/honcho`
-(`^0.15.8` or later), `react` as a peer. Load the `miadi-package-truth` skill
+Creating it: `package.json` named `@miadi/honcho`, dependencies `@medicine-wheel/client` and
+`@medicine-wheel/memory` (`^0.16.0` or later), `react` as a peer. It needs no Honcho package. Load the `miadi-package-truth` skill
 (`skills/miadi-package-truth/`) before writing the manifest, publish with `pnpm publish` per
 `packages/CLAUDE.md`, and move the app's imports onto the package in the same change.
 
@@ -55,15 +60,18 @@ The README must open by saying this package is Miadi's use of the wheel's memory
 Honcho client. A design note from 2026-07 (branch `mia/honcho-provider-superseded`, see
 *History*) warned that a bare `@miadi/honcho` reads as "our fork of Honcho".
 
-## Seeds in the app today (jgwill/Miadi `293d87d2`)
+## Seeds in the app today
 
 | Seed | Becomes |
 |---|---|
-| `app/api/ceremony/[id]/memory/route.ts` | reach to allowlist, and the answer mapping. The route keeps only the HTTP gate |
-| `lib/ceremony-access.ts` (`ceremonyReader(identity, { seatOnly })`) | the seat rule the allowlist is built from |
-| `components/ceremony/memory-ask.tsx` (`MemoryAsk`, `MemoryAnswer`, `MemorySource`, `MemoryScope`) | the `./react` panel and the read-model types |
-| `lib/wheel.ts` (`memory()`) | stays in the app: it resolves `HONCHO_URL` for this server process |
-| `.mia/circle-memory-260927/ask.mjs` | the package's browser walkthrough |
+| `app/api/ceremony/[id]/memory/route.ts` | reach to scope, and the ceremony mapping. The route keeps the HTTP gate (`ask_memory`, jgwill/Miadi#698) |
+| `lib/ceremony-access.ts` (`ceremonyReader(identity, { seatOnly })`) | the seat rule the scope is built from |
+| `components/ceremony/memory-ask.tsx` (`MemoryAsk`) | the `./react` panel |
+| `.mia/circle-memory-260927/ask.mjs`, `.mia/circle-memory-260930/fresh-circle.mjs` | the package's walkthroughs: an existing circle, and a circle opened the same minute |
+
+`lib/wheel.ts` no longer builds a Honcho client, and `HONCHO_URL` left Miadi's env on
+2026-09-30. `@medicine-wheel/honcho` stays a dev dependency only for the fresh-circle probe's
+cleanup.
 
 ## Why the allowlist
 
@@ -85,16 +93,19 @@ Live verification on the prod build of 3335 (2026-09-27): "this ceremony" on the
 answers its one intention, and "all my circles" for an admin person reached 20 ceremonies with
 0 sources outside them.
 
+The wheel MCP's `honcho_recall` carried the same leak for agents (the PDE Memory Loop page's
+F1). Fixed in `@medicine-wheel/mcp` 4.15.9, and superseded by `memory_ask` in 4.16.0.
+
 ## Next surfaces
 
 | Surface | Reads | Status |
 |---|---|---|
-| Circle page `/circles/[id]` | `askWithin` over the circle's ceremonies | not built |
-| A person's own page | `peers.representation` of their `honchoIdFor(person.id)`, scoped to their seats | not built |
+| Circle page `/circles/[id]` | `wheel().memory.ask` over the circle's ceremonies | not built |
+| A person's own page | `wheel().memory.about({ person, scope: { participant: person } })` | not built |
 | Chronicle episode `/chronicle/[episode]` | diary entries land in the episode's session | not built |
-| Everything said about one subject (a review, a Page post) | ceremonies with that `subject_id` (`wheel().ceremonies.list({ subject_id })`, `@medicine-wheel/client` 0.15.5+), kept to the asker's seats | not built. The reach the community surfaces need (see *Community*) |
+| Everything said about one subject (a review, a PDE, a Page post) | ceremonies with that `subject_id`, kept to what the asker may read | built 2026-09-30: the `subject` reach on `/ceremony/[id]`. A circle ceremony is opened about a node with `/circles/<id>?subject=<node id>` (`subject_id` on `POST /api/circles/[id]/ceremonies`) |
 | Confirm or reject a conclusion | `memory_projection` knowledge nodes (`status: inferred / confirmed / rejected`, `sourceEventIds`) | the write-back job (on circle close) does not exist yet. Build it in the wheel first, then the confirm surface here |
-| Agent recall before `app/api/agent/execute` | `askWithin` over the agent session's allowed ceremonies. The exchange goes to the wheel as a beat, never straight to Honcho | not built. The July design (jgwill/Miadi#502) wrote to Honcho directly and is discarded |
+| Agent recall before `app/api/agent/execute` | `wheel().memory.ask` over the agent session's allowed ceremonies. The exchange goes to the wheel as a beat, never straight to Honcho | not built. The July design (jgwill/Miadi#502) wrote to Honcho directly and is discarded |
 
 ## Known limits that shape answers
 
@@ -119,6 +130,8 @@ answers its one intention, and "all my circles" for an admin person reached 20 c
 
 ### Issues
 - jgwill/Miadi#690: the talking circle asks its memory at three reaches (shipped; the seeds above)
+- jgwill/medicine-wheel#149: every memory question goes through the wheel: `@medicine-wheel/memory`, `/api/memory`, `memory_*` MCP tools, client `memory.*` (0.15.9, 0.16.0)
+- jgwill/Miadi#698: asking is the permission `ask_memory`, proven on a circle opened the same minute
 - jgwill/medicine-wheel#148: `askWithin`, `supportsSessionFilters`, typed `filters` (closed, 0.15.7 and 0.15.8)
 - jgwill/medicine-wheel#140: the river, every stored record projects to Honcho on write
 - jgwill/medicine-wheel#142: what Honcho derives from a talking circle, measured round by round
@@ -153,14 +166,15 @@ The allowlist rule is what makes that safe to offer: a community member's questi
 draws on a circle they do not sit in.
 
 ### Repos and paths
-- `jgwill/medicine-wheel`, checkout `/workspace/repos/jgwill/medicine-wheel`: `src/honcho/` (the package), `lib/honcho-projection.ts` (the river), `mcp/src/tools/honcho.ts` (`honcho_status`, `honcho_project`, `honcho_recall`, `honcho_project_back`). The package was born on branch `claude/medicine-wheel-mia-honcho-tsko1s`, merged into `main`.
+- `jgwill/medicine-wheel`, checkout `/workspace/repos/jgwill/medicine-wheel`: `src/memory/` (the contract), `src/honcho/` (the Honcho provider), `lib/memory.ts` and `app/api/memory/` (the server), `lib/honcho-projection.ts` (the river), `mcp/src/tools/memory.ts` (`memory_status`, `memory_ask`, `memory_search`, `memory_about`, `memory_conclude`, `memory_resend`) and `mcp/src/tools/honcho.ts` (the `honcho_*` tools, kept one release). The package was born on branch `claude/medicine-wheel-mia-honcho-tsko1s`, merged into `main`.
 - `miadisabelle/mia-honcho` (fork of `plastic-labs/honcho`), branch `deploy/eury-8133`: `deploy/eury.md` (ports, env, exposure), `TAILNET.md` (the `honcho.tail3b11eb.ts.net` sidecar, the `/mcp` door), `scripts/honcho-functions.sh` (`hchat -p <peer> -s <session> "…"`, the fastest way to probe scoping by hand). We carry upstream as is. A change we make there that the community could use goes upstream as a PR that stands alone. One that serves only us stays on `deploy/eury-8133`.
 - `jgwill/Miadi` branch `mia/honcho-provider-superseded` (`1dd392d5`): the July `@miadi/honcho-provider` design, marked superseded. Its `app/docs/memory/honcho-provider-package.md` keeps the recall design, the filter findings (bare operators, `$`-prefixed ones return 0 rows), and the renumber-strands-registration finding. `main` no longer carries that file (`21fe98ee`, jgwill/Miadi#655).
 
 ### Hosts and services
 - eury: Honcho (`api`, `deriver`, `database`, `redis`, `mcp-v3`, `tailscale`), compose in `/workspace/repos/miadisabelle/mia-honcho`, API on `127.0.0.1:8133`, tailnet `https://honcho.tail3b11eb.ts.net`. The tmux seat `miadi-honcho-mw-eury` holds the agent that runs its deploys. The 2026-09-27 brief is `~/.cache/miadi-briefs/honcho-3.0.12-redeploy-260927.md` on eury.
-- ilex: the chronicle medicine wheel, `http://127.0.0.1:8040` from gaia through the ssh tunnel. `/api/health` reports `honcho.enabled`, `url`, `workspace`, `pending`. Upgraded with `~/scripts/mw-fw-upgrade.sh` (last: `0.15.8 @ 925ba77`).
-- gaia: Miadi on `:3335`, env `HONCHO_URL=https://honcho.tail3b11eb.ts.net`, `HONCHO_WORKSPACE_ID=medicine-wheel` (documented in `.env.example`), `HONCHO_API_KEY` unset while Honcho's auth is off.
+- ilex: the chronicle medicine wheel, `http://127.0.0.1:8040` from gaia through the ssh tunnel. `/api/health` reports `honcho.enabled`, `url`, `workspace`, `pending`. `/api/memory` names its providers. Upgraded with `~/scripts/mw-fw-upgrade.sh` (last: `0.16.0 @ 62a5634`).
+- gaia: Miadi on `:3335` asks the wheel at `MIADI_CHRONICLE_MW_URL` and holds no Honcho address.
+- The miaco seat (tmux `miadi-miaco-enhancements-260930`, `/a/src/mia-code`) builds the PDE resolve pass on the same routes: a PDE is `pde:<root uuid>`, its ceremonies carry that `subject_id`, and a Miadi circle held about it (`?subject=pde:<root uuid>`) falls inside the PDE's scope.
 
 ### Episodes
 - `2026-08-25-episode-339-relation-to-mia-on-mobile-devops`: its talking circle (Honcho session `2e72f4cd-794f-49ff-83c7-fcfcde805568`) is the circle the measurements and the walkthrough use.

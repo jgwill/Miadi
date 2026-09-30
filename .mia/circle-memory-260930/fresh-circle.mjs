@@ -15,7 +15,7 @@
 // Env: MIADI_CHRONICLE_MW_URL (the wheel, for cleanup) and HONCHO_URL / HONCHO_WORKSPACE_ID are read from .env when unset.
 import { readFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
-import { createHonchoClient, honchoIdFor, sessionIdForCeremony } from "@medicine-wheel/honcho";
+import { honchoIdFor, sessionIdForCeremony } from "@medicine-wheel/honcho";
 
 const dotenv = Object.fromEntries(
   readFileSync(new URL("../../.env", import.meta.url), "utf8")
@@ -28,11 +28,11 @@ const env = (k, d) => process.env[k] ?? dotenv[k] ?? d;
 const BASE = env("BASE", "http://127.0.0.1:3335").replace(/\/+$/, "");
 const ADMIN = process.env.ADMIN_TOKEN;
 const WHEEL = env("MIADI_CHRONICLE_MW_URL", "http://127.0.0.1:8040").replace(/\/+$/, "");
-const HONCHO = env("HONCHO_URL");
+// Miadi asks the wheel and holds no Honcho address; only this probe's cleanup talks to Honcho directly.
+const HONCHO = env("HONCHO_URL", "https://honcho.tail3b11eb.ts.net");
 const WORKSPACE = env("HONCHO_WORKSPACE_ID", "medicine-wheel");
 const SHOTS = process.env.SHOTS ?? ".";
 if (!ADMIN) throw new Error("ADMIN_TOKEN required (an admin person's token)");
-if (!HONCHO) throw new Error("HONCHO_URL required");
 
 const stamp = Date.now().toString(36);
 // A fact that exists nowhere else, so an answer containing it can only have come from this ceremony.
@@ -57,7 +57,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const PROBE_NAME = "Memory probe";
 const made = { person: null, circle: null, ceremony: null, diary: [] };
-const honcho = createHonchoClient({ baseUrl: HONCHO, workspace: WORKSPACE });
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 
 async function panelVisible(token, label) {

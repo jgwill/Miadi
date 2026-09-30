@@ -26,6 +26,8 @@ export interface CeremonyOpenFormProps {
   episodeLocked?: boolean
   /** How the fixed episode reads, e.g. "Episode 303 · State diagrams…". */
   episodeLabel?: string
+  /** The node the ceremony is held about (a review, a PDE), shown and sent as `subject_id`. */
+  subject?: { id: string; name?: string } | null
   idPrefix?: string
   onOpened: (ceremonyId: string) => void
 }
@@ -36,7 +38,7 @@ export interface CeremonyOpenFormProps {
  * episode or left free. One form for the circle page and `/ceremony/new`.
  * jgwill/medicine-wheel#141, jgwill/Miadi#647.
  */
-export function CeremonyOpenForm({ hosts = [], circleId, defaultCircleId, freestanding = false, episodePath = "", episodeLocked = false, episodeLabel, idPrefix = "co", onOpened }: CeremonyOpenFormProps) {
+export function CeremonyOpenForm({ hosts = [], circleId, defaultCircleId, freestanding = false, episodePath = "", episodeLocked = false, episodeLabel, subject = null, idPrefix = "co", onOpened }: CeremonyOpenFormProps) {
   // Chosen first: the circle named by the caller, else one opened for the episode or one the reader sits in,
   // else "no circle" for a writer. Never an arbitrary circle an admin merely may enter.
   const firstChoice =
@@ -61,7 +63,7 @@ export function CeremonyOpenForm({ hosts = [], circleId, defaultCircleId, freest
           })
         : await api<{ ceremony: { id: string } }>(`/api/circles/${encodeURIComponent(where)}/ceremonies`, {
             method: "POST",
-            json: { intention: form.intention, direction: form.direction, type: form.type, ...(episode ? { episode_path: episode } : {}) },
+            json: { intention: form.intention, direction: form.direction, type: form.type, ...(episode ? { episode_path: episode } : {}), ...(subject ? { subject_id: subject.id } : {}) },
           })
     setBusy(false)
     if (!r.ok) return toast.error(r.data.error ?? "Could not open the ceremony")
@@ -77,6 +79,11 @@ export function CeremonyOpenForm({ hosts = [], circleId, defaultCircleId, freest
       {episodeLocked && episodePath && (
         <p className="text-sm text-muted-foreground">
           Bound to <span className="font-medium text-foreground">{episodeLabel ?? episodePath}</span>
+        </p>
+      )}
+      {subject && (
+        <p className="text-sm text-muted-foreground">
+          About <span className="font-mono text-xs">{subject.name ?? subject.id}</span>. Asking the memory about it will reach this ceremony too.
         </p>
       )}
       <div className="space-y-1.5">
