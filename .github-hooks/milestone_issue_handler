@@ -11,6 +11,12 @@
 # NOT this handler. This handler owns PDE priming and chain lifecycle.
 
 PAYLOAD=$(cat)
+
+# Every write to the Miadi API needs the writer token, even from this machine, since
+# jgwill/Miadi#657 (2026-09-20). This hook inherits it from the server's environment.
+# Without it each milestone-chain and chart write below answered 401 and, being silent,
+# left the chain unregistered while miaco still decomposed.
+MIADI_AUTH_HEADER="Authorization: Bearer ${MIADI_API_TOKEN_WRITER:-}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Source shared miaco binary resolver (HF2)
@@ -67,6 +73,7 @@ if [ "$WEBHOOK_ACTION" = "demilestoned" ]; then
     echo "🔓 Detaching issue #$ISSUE_NUMBER from milestone #$OLD_MS_NUMBER ($OLD_MS_TITLE)..." | tee -a "$WEBHOOK_OUTPUT_FILE"
     DETACH_RESPONSE=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
       -H "Content-Type: application/json" \
+      -H "$MIADI_AUTH_HEADER" \
       -d "{
         \"action\": \"detach-child\",
         \"repository\": \"$REPO_FULL_NAME\",
@@ -167,6 +174,7 @@ ROOT_PDE_ID="milestone-root-${REPO_OWNER}-${REPO_NAME}-${MILESTONE_NUMBER}"
 echo "🔗 Registering milestone chain..." | tee -a "$WEBHOOK_OUTPUT_FILE"
 CHAIN_RESPONSE=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
   -H "Content-Type: application/json" \
+  -H "$MIADI_AUTH_HEADER" \
   -d "{
     \"action\": \"get-or-create\",
     \"repository\": \"$REPO_FULL_NAME\",
@@ -197,6 +205,7 @@ fi
 echo "📊 Initializing milestone subchart..." | tee -a "$WEBHOOK_OUTPUT_FILE"
 CHART_INIT=$(curl -s -X POST "${MIADI_API}/api/stc/charts" \
   -H "Content-Type: application/json" \
+  -H "$MIADI_AUTH_HEADER" \
   -d "{
     \"action\": \"initialize\",
     \"repository\": \"$REPO_FULL_NAME\",
@@ -220,6 +229,7 @@ CHILD_PDE_ID="milestone-child-${REPO_OWNER}-${REPO_NAME}-${MILESTONE_NUMBER}-iss
 echo "🌱 Attaching issue #$ISSUE_NUMBER to milestone chain..." | tee -a "$WEBHOOK_OUTPUT_FILE"
 ATTACH_RESPONSE=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
   -H "Content-Type: application/json" \
+  -H "$MIADI_AUTH_HEADER" \
   -d "{
     \"action\": \"attach-child\",
     \"repository\": \"$REPO_FULL_NAME\",
@@ -428,6 +438,7 @@ Structural tension: current_reality vs desired_state"
         # Resolve synthetic child ID → real miaco UUID
         RESOLVE_RESPONSE=$(curl -sX POST "${MIADI_API}/api/pde/milestone-chain" \
             -H "Content-Type: application/json" \
+            -H "$MIADI_AUTH_HEADER" \
             -d "{\"action\":\"resolve-child\",\"repository\":\"$REPO_FULL_NAME\",\"milestoneNumber\":$MILESTONE_NUMBER,\"oldChildPdeId\":\"$CHILD_PDE_ID\",\"newChildPdeId\":\"$CHILD_UUID\"}")
         RESOLVED=$(echo "$RESOLVE_RESPONSE" | jq -r '.resolved // false')
         echo "   ✅ Child PDE resolved: $CHILD_UUID (resolved=$RESOLVED)" | tee -a "$WEBHOOK_OUTPUT_FILE"

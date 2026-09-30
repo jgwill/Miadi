@@ -12,6 +12,12 @@
 
 PAYLOAD=$(cat)
 
+# Every write to the Miadi API needs the writer token, even from this machine, since
+# jgwill/Miadi#657 (2026-09-20). This hook inherits it from the server's environment.
+# Without it each milestone-chain and chart write below answered 401 and, being silent,
+# left the chain unregistered while miaco still decomposed.
+MIADI_AUTH_HEADER="Authorization: Bearer ${MIADI_API_TOKEN_WRITER:-}"
+
 WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
 MIADI_API="http://localhost:3335"
 LOG_FILE="/a/src/logs.miadi.log"
@@ -111,6 +117,7 @@ case "$ACTION" in
     echo "🔗 Registering milestone chain (created)..." | tee -a "$WEBHOOK_OUTPUT_FILE"
     CHAIN_RESPONSE=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
       -H "Content-Type: application/json" \
+      -H "$MIADI_AUTH_HEADER" \
       -d "{
         \"action\": \"get-or-create\",
         \"repository\": \"$REPO_FULL_NAME\",
@@ -131,6 +138,7 @@ case "$ACTION" in
     echo "📊 Initializing milestone subchart..." | tee -a "$WEBHOOK_OUTPUT_FILE"
     CHART_INIT=$(curl -s -X POST "${MIADI_API}/api/stc/charts" \
       -H "Content-Type: application/json" \
+      -H "$MIADI_AUTH_HEADER" \
       -d "{
         \"action\": \"initialize\",
         \"repository\": \"$REPO_FULL_NAME\",
@@ -191,6 +199,7 @@ case "$ACTION" in
                 if [ "$MIACO_EXIT" -eq 0 ] || check_pde_materialized "$WORKSPACE_PATH" "$OWNED_UUID"; then
                     RESET_RESPONSE=$(curl -sX POST "${MIADI_API}/api/pde/milestone-chain" \
                         -H "Content-Type: application/json" \
+                        -H "$MIADI_AUTH_HEADER" \
                         -d "{\"action\":\"reset-root\",\"repository\":\"$REPO_FULL_NAME\",\"milestoneNumber\":$MILESTONE_NUMBER,\"rootPdeId\":\"$OWNED_UUID\"}")
                     RESET_OK=$(echo "$RESET_RESPONSE" | jq -r '.success // false' 2>/dev/null)
                     if [ "$RESET_OK" = "true" ]; then
@@ -215,6 +224,7 @@ case "$ACTION" in
     echo "🔒 Closing milestone chain..." | tee -a "$WEBHOOK_OUTPUT_FILE"
     STATUS_RESPONSE=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
       -H "Content-Type: application/json" \
+      -H "$MIADI_AUTH_HEADER" \
       -d "{
         \"action\": \"update-status\",
         \"repository\": \"$REPO_FULL_NAME\",
@@ -232,6 +242,7 @@ case "$ACTION" in
       CHAIN_DATA=$(curl -s "${MIADI_API}/api/pde/milestone-chain?repo=${REPO_FULL_NAME}&milestone=${MILESTONE_NUMBER}")
       CHILDREN_DATA=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
         -H 'Content-Type: application/json' \
+        -H "$MIADI_AUTH_HEADER" \
         -d "{\"action\":\"list-children\",\"repository\":\"$REPO_FULL_NAME\",\"milestoneNumber\":$MILESTONE_NUMBER}")
 
       SUMMARY_DIR="/src/Miadi/.pde/milestone-close-summaries"
@@ -283,6 +294,7 @@ CEREMONY_EOF
         echo "🌳 Triggering PDE tree consume for root: $CHAIN_ROOT_PDE" | tee -a "$WEBHOOK_OUTPUT_FILE"
         CONSUME_RESPONSE=$(curl -sS -X POST "${MIADI_API}/api/pde/consume" \
           -H "Content-Type: application/json" \
+          -H "$MIADI_AUTH_HEADER" \
           -d "{\"pde_id\": \"$CHAIN_ROOT_PDE\"}" 2>&1 || echo '{"success":false,"error":"curl failed"}')
         CONSUME_SUCCESS=$(echo "$CONSUME_RESPONSE" | jq -r '.success // false' 2>/dev/null)
         if [ "$CONSUME_SUCCESS" = "true" ]; then
@@ -303,6 +315,7 @@ CEREMONY_EOF
     echo "🗃️  Archiving milestone chain (milestone deleted)..." | tee -a "$WEBHOOK_OUTPUT_FILE"
     STATUS_RESPONSE=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
       -H "Content-Type: application/json" \
+      -H "$MIADI_AUTH_HEADER" \
       -d "{
         \"action\": \"update-status\",
         \"repository\": \"$REPO_FULL_NAME\",
