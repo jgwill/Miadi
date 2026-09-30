@@ -30,6 +30,23 @@ type Hold =
 
 const api = (episode: string) => `/api/chronicle/episodes/${encodeURIComponent(episode)}/reviews`
 
+/**
+ * The wheel names the edge "Episode <relation> Review" and accepts only a
+ * kebab-case phrase of at most 80 characters. A person writes a sentence, so
+ * the form turns it into that phrase instead of sending it to be refused.
+ */
+function toRelation(text: string): string {
+  const words = text
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^[^a-z]+|-+$/g, "")
+  if (words.length <= 80) return words
+  const cut = words.slice(0, 80)
+  return cut.includes("-") ? cut.slice(0, cut.lastIndexOf("-")) : cut
+}
+
 const input: React.CSSProperties = {
   width: "100%",
   padding: "7px 10px",
@@ -51,6 +68,7 @@ export function EpisodeReviews({ episode }: { episode: string }) {
   const [intention, setIntention] = useState("")
   const [withCircle, setWithCircle] = useState(true)
   const [busy, setBusy] = useState(false)
+  const phrase = toRelation(relation)
   const [outcome, setOutcome] = useState<{ ok: boolean; text: string; ceremony?: string } | null>(null)
 
   const load = useCallback(async () => {
@@ -82,7 +100,7 @@ export function EpisodeReviews({ episode }: { episode: string }) {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ review: url.trim(), ...(relation.trim() ? { relation: relation.trim() } : {}), ...(withCircle && intention.trim() ? { intention: intention.trim() } : {}), ...(withCircle ? {} : { ceremony: false }) }),
+        body: JSON.stringify({ review: url.trim(), ...(phrase ? { relation: phrase } : {}), ...(withCircle && intention.trim() ? { intention: intention.trim() } : {}), ...(withCircle ? {} : { ceremony: false }) }),
       })
       const body = (await r.json().catch(() => ({}))) as { ceremony?: Hold; review?: { title: string }; message?: string; error?: string }
       if (!r.ok) {
@@ -151,8 +169,11 @@ export function EpisodeReviews({ episode }: { episode: string }) {
             <input required value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://miadi-review-service.vercel.app/review/…" style={input} />
           </label>
           <label style={{ fontSize: 11.5, color: PALETTE.muted }}>
-            What this episode uses it for (optional, kebab-case)
+            What this episode uses it for (optional)
             <input value={relation} onChange={(e) => setRelation(e.target.value)} placeholder="discusses" style={input} />
+            {phrase && phrase !== relation.trim() && (
+              <span style={{ display: "block", marginTop: 3, fontFamily: FONT_MONO, fontSize: 10.5 }}>recorded as: {phrase}</span>
+            )}
           </label>
           <label style={{ fontSize: 12, color: PALETTE.textDim, display: "flex", gap: 7, alignItems: "center" }}>
             <input id="review-with-circle" type="checkbox" checked={withCircle} onChange={(e) => setWithCircle(e.target.checked)} />
