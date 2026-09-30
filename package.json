@@ -137,7 +137,7 @@
     "lucide-react": "^0.454.0",
     "mcp-handler": "^1.0.5",
     "mermaid": "latest",
-    "mia-co": "^0.18.2",
+    "mia-co": "^0.20.3",
     "next": "^16.3.5",
     "next-themes": "latest",
     "node-pty": "^1.1.0",

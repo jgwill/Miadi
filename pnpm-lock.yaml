@@ -350,8 +350,8 @@ importers:
         specifier: latest
         version: 12.0.0
       mia-co:
-        specifier: ^0.18.2
-        version: 0.18.2(@cfworker/json-schema@4.1.1)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.222.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1)
+        specifier: ^0.20.3
+        version: 0.20.3(@cfworker/json-schema@4.1.1)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.222.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1)
       next:
         specifier: ^16.3.5
         version: 16.3.5(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(@types/node@22.20.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -1305,6 +1305,10 @@ packages:
 
   '@asamuzakjp/nwsapi@2.3.9':
     resolution: {integrity: sha512-n8GuYSrI9bF7FFZ/SjhwevlHc8xaVlb/7HmHelnc/PZXBD2ZR49NnN9sMMuDdEGPeeRQ5d0hqlSlEpgCX3Wl0Q==}
+
+  '@avadisabelle/ava-pde@0.67.0':
+    resolution: {integrity: sha512-tD4bArGUzXdCKes4jrvlfPNVEfba5UgOmnqJBJUvoYsOoNHeI21fwOYTFi6x3zS1lk23w3KVi/Af/U5Uo5yXlQ==}
+    engines: {node: '>=20.0.0'}
 
   '@aws-sdk/client-polly@3.1128.0':
     resolution: {integrity: sha512-77mc5sIIidogCbiU/oJ52bKAW0o7f4qfu6xzgDH+l6hf5W1X4IdZ46i9edB8uM1bIUNBr9ENLMly96YQxjIz6g==}
@@ -4264,10 +4268,6 @@ packages:
   '@sinonjs/fake-timers@10.3.0':
     resolution: {integrity: sha512-V4BG07kuYSUkTCSBHG8G8TNhM+F19jXFWnQtzj+we8DrkpSBCee9Z3Ms8yiGer/dlmhe35/Xdgyo3/0rQKg7YA==}
 
-  '@smithy/core@3.33.2':
-    resolution: {integrity: sha512-CUGXpnPkVdjUCbix+83sWLW9VFgQOm44MDOx/ihITJMAnOZKvL8YYIc7DR9pP/tZ8CIRvMiON/TucvygqbHO3w==}
-    engines: {node: '>=18.0.0'}
-
   '@smithy/core@3.33.3':
     resolution: {integrity: sha512-CsOeKq/9kA3y6VJHt+/+VTCtBaxJ4OTFpgrjIUhPpDIKxBci1k2bJaQASF2h/ELWrulGp+t97DZ0mevfAD8idg==}
     engines: {node: '>=18.0.0'}
@@ -4286,10 +4286,6 @@ packages:
 
   '@smithy/signature-v4@5.7.2':
     resolution: {integrity: sha512-P7Ki6px6OOrxVtx8K7nLmyx4SlXUW/uTKDdMG44UHefmPGSRMBKe2v+TM59WdLcpUIrBrnuCsIqiM2MbsZjmhw==}
-    engines: {node: '>=18.0.0'}
-
-  '@smithy/types@4.17.2':
-    resolution: {integrity: sha512-FOKpVZob9MPTn2znRzGrnsMHv7BOsKVw3XiP/cOyYLDVZ9qKp4nifIiSCuUU/fIj5Vu0UOAxCFr+qRAtG0NUkA==}
     engines: {node: '>=18.0.0'}
 
   '@smithy/types@4.18.0':
@@ -7054,8 +7050,8 @@ packages:
     resolution: {integrity: sha512-iclAHeNqNm68zFtnZ0e+1L2yUIdvzNoauKU4WBA3VvH/vPFieF7qfRlwUZU+DA9P9bPXIS90ulxoUoCH23sV2w==}
     engines: {node: '>= 0.6'}
 
-  mia-co@0.18.2:
-    resolution: {integrity: sha512-NnFcW/3vNfBlWtbgpKEb6BbbIrtP9njbwg7NidXZUng4hgm+EJ0dWP9rSB/DmSV1i9QVcfyGoeQPoz27eFE+1g==}
+  mia-co@0.20.3:
+    resolution: {integrity: sha512-s/S3Coqw829F+2/Wy9weqBavAJPzK61c4MNIW/7vfPe5Aw265C3MTlbEDElut7iRybQJeHE97VK2fg7dQRZz3A==}
     hasBin: true
 
   micromark-core-commonmark@2.0.3:
@@ -9160,6 +9156,8 @@ snapshots:
   '@asamuzakjp/generational-cache@1.0.1': {}
 
   '@asamuzakjp/nwsapi@2.3.9': {}
+
+  '@avadisabelle/ava-pde@0.67.0': {}
 
   '@aws-sdk/client-polly@3.1128.0':
     dependencies:
@@ -12513,11 +12511,6 @@ snapshots:
     dependencies:
       '@sinonjs/commons': 3.0.1
 
-  '@smithy/core@3.33.2':
-    dependencies:
-      '@smithy/types': 4.17.2
-      tslib: 2.8.1
-
   '@smithy/core@3.33.3':
     dependencies:
       '@smithy/types': 4.18.0
@@ -12531,8 +12524,8 @@ snapshots:
 
   '@smithy/fetch-http-handler@5.7.2':
     dependencies:
-      '@smithy/core': 3.33.2
-      '@smithy/types': 4.17.2
+      '@smithy/core': 3.33.3
+      '@smithy/types': 4.18.0
       tslib: 2.8.1
 
   '@smithy/node-http-handler@4.12.1':
@@ -12545,10 +12538,6 @@ snapshots:
     dependencies:
       '@smithy/core': 3.33.3
       '@smithy/types': 4.18.0
-      tslib: 2.8.1
-
-  '@smithy/types@4.17.2':
-    dependencies:
       tslib: 2.8.1
 
   '@smithy/types@4.18.0':
@@ -16400,8 +16389,9 @@ snapshots:
 
   methods@1.1.2: {}
 
-  mia-co@0.18.2(@cfworker/json-schema@4.1.1)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.222.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1):
+  mia-co@0.20.3(@cfworker/json-schema@4.1.1)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.222.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1):
     dependencies:
+      '@avadisabelle/ava-pde': 0.67.0
       '@miadi/musical-composition-to-episode': 0.3.1
       '@miadi/transcription': 0.3.1
       chalk: 5.6.2
