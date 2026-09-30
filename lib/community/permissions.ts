@@ -35,6 +35,7 @@ export const PERMISSION_CATALOG: readonly PermissionEntry[] = [
   { id: "tide_annotate", source: "miadi", label: "Annotate agent replies", description: "Fetch an agent's last reply in the Tide cockpit and mark it. Each mark carries this person's name, taken from their own token. Delivering the review and pressing Enter are not included." },
   { id: "tide_deliver", source: "miadi", label: "Deliver marks to agents", description: "Paste the marks on a fetched reply at the prompt of the agent that wrote it, through the pane guard. The agent does not start until Enter is pressed." },
   { id: "tide_submit", source: "miadi", label: "Press Enter after delivering", description: "Start the agent on the marks just delivered. Needs \"Deliver marks to agents\" as well." },
+  { id: "ask_memory", source: "miadi", label: "Ask the circle's memory", description: "Ask the wheel's memory a question from a ceremony they can open. The answer draws only on ceremonies this person may read, or on the circles they sit in when they ask across all of them. Admins hold it through their role; nobody else does until given it." },
   { id: "create_beats", source: "community", label: "Speak in circles", description: "Speak turns and write diary entries in a ceremony they are seated in." },
   { id: "join_circles", source: "community", label: "Join circles", description: "Join a circle they are invited to." },
   { id: "witness", source: "community", label: "Witness turns", description: "Witness another participant's turn." },

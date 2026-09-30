@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { closingOf, episodeOf } from "@medicine-wheel/client";
-import { circleFromNode, hasPermission, membersOf, personFromNode } from "@medicine-wheel/community-identity";
-import { requireIdentity, wheelFailure } from "@/lib/identity";
+import { circleFromNode, membersOf, personFromNode } from "@medicine-wheel/community-identity";
+import { may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { canReadCeremony } from "@/lib/ceremony-access";
 import { wheel } from "@/lib/wheel";
 import { matchCeremonyId, MIN_ID_PREFIX, UUID_LENGTH } from "@/app/chronicle/lib/wheelRefView";
@@ -62,6 +62,11 @@ export async function GET(request: Request, context: RouteContext) {
     const isMember = me ? memberships.some((m) => m.person_id === me.id) || ceremony.participants.includes(me.id) : false;
     const isFacilitator = me ? memberships.some((m) => m.person_id === me.id && m.role === "facilitator") || circle?.facilitator_id === me.id || me.role === "admin" : false;
     const turns = [...beats.items].sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
+    // Through may(), as the write routes check it: the role, the community's
+    // role grants, and this person's own grants. jgwill/Miadi#698
+    const [speaks, witnesses, facilitates, asks] = me
+      ? await Promise.all(["create_beats", "witness", "facilitate_ceremony", "ask_memory"].map((p) => may(who!, p)))
+      : [false, false, false, false];
     return NextResponse.json(
       {
         ceremony,
@@ -78,10 +83,12 @@ export async function GET(request: Request, context: RouteContext) {
         // the same two facts the write routes enforce. A button the route would
         // refuse is a broken promise, not an affordance.
         can: {
-          speak: (isMember || isFacilitator) && !!me && hasPermission(me.role, "create_beats"),
-          witness: (isMember || isFacilitator) && !!me && hasPermission(me.role, "witness"),
-          diary: (isMember || isFacilitator) && !!me && hasPermission(me.role, "create_beats"),
-          close: isFacilitator && !!me && hasPermission(me.role, "facilitate_ceremony") && closings.items.length === 0,
+          speak: (isMember || isFacilitator) && speaks,
+          witness: (isMember || isFacilitator) && witnesses,
+          diary: (isMember || isFacilitator) && speaks,
+          close: isFacilitator && facilitates && closings.items.length === 0,
+          // Reading the ceremony already passed its read rule above; the memory route checks both again.
+          ask: asks,
         },
       },
       { headers: { "cache-control": "no-store" } },

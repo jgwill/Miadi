@@ -20,9 +20,12 @@ const MAX_QUESTION = 2000;
  * page (`lib/ceremony-access.ts`), and `askWithin` confines Honcho to their
  * sessions. On a Honcho that cannot confine its reasoning, the answer is the
  * closest turns only (`mode: "search"`). jgwill/Miadi#690
+ *
+ * Asking is the permission `ask_memory`, given one person at a time from /admin
+ * (admins hold it through their role). jgwill/Miadi#698
  */
 export async function POST(request: Request, context: RouteContext) {
-  const gate = await requireIdentity(request);
+  const gate = await requireIdentity(request, { permission: "ask_memory" });
   if (gate.response) return gate.response;
   const { id } = await context.params;
   const body = await request.json().catch(() => null);
@@ -55,15 +58,20 @@ export async function POST(request: Request, context: RouteContext) {
       wheel().nodes.list({ type: "human", limit: "all" }),
     ]);
     const speakers = new Map<string, string>([[WHEEL_PEER, "the wheel"]]);
+    const people = new Map<string, string>();
     for (const node of humans.items) {
       const person = personFromNode(node);
-      if (person) speakers.set(honchoIdFor(person.id), person.name);
+      if (!person) continue;
+      speakers.set(honchoIdFor(person.id), person.name);
+      people.set(person.id, person.name);
     }
+    // A ceremony record names its participants by wheel id; a reader wants their names.
+    const named = (text: string) => text.replace(/node:human:[0-9]+:[a-z0-9]+/g, (id) => people.get(id) ?? id);
 
     return NextResponse.json(
       {
         mode: out.mode,
-        answer: out.answer ?? null,
+        answer: out.answer ? named(out.answer) : null,
         scope,
         reached: reach.length,
         sources: out.messages.map((m) => {
@@ -72,7 +80,7 @@ export async function POST(request: Request, context: RouteContext) {
             id: m.id,
             kind: typeof m.metadata?.wheel_kind === "string" ? m.metadata.wheel_kind : "message",
             speaker: speakers.get(m.peer_id) ?? m.peer_id,
-            content: m.content,
+            content: named(m.content),
             created_at: typeof m.created_at === "string" ? m.created_at : null,
             ceremony: held ? { id: held.id, title: ceremonyHeadline(held).title, timestamp: held.timestamp } : null,
           };

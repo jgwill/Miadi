@@ -28,7 +28,7 @@ type View = {
   closed: boolean;
   names: Record<string, string>;
   me: { id: string; name: string; role: string; member: boolean; facilitator: boolean } | null;
-  can: { speak: boolean; witness: boolean; diary: boolean; close: boolean };
+  can: { speak: boolean; witness: boolean; diary: boolean; close: boolean; ask: boolean };
 };
 
 const PHASES = [["miigwechiwendam", "Miigwechiwendam · sacred space"], ["nindokendaan", "Nindokendaan · gathering"], ["ningwaab", "Ningwaab · integration"], ["nindoodam", "Nindoodam · creative expression"], ["migwech", "Migwech · closing"]];
@@ -138,7 +138,7 @@ export default function CeremonyPage() {
         )}
       </section>
 
-      {me && <MemoryAsk ceremonyId={ceremony.id} inCircle={!!circle} />}
+      {can.ask && <MemoryAsk ceremonyId={ceremony.id} inCircle={!!circle} />}
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
