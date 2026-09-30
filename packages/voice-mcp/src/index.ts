@@ -22,6 +22,8 @@
  * Specifications: see `SPEC-LINKS.md` beside this package.
  */
 
+import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -54,7 +56,7 @@ const NAME = "@miadi/voice-mcp";
 // the package was 0.3.1 and the registry held 0.3.2, so every banner and every
 // MCP handshake announced a version that had not existed for weeks. A server
 // that misreports its own identity makes every downstream bug report wrong.
-const VERSION = "0.4.3";
+const VERSION = "0.4.4";
 
 // ── Shared schema fragments ─────────────────────────────────────────────────
 
@@ -393,11 +395,20 @@ export async function main(): Promise<void> {
   await server.connect(new StdioServerTransport());
 }
 
-const invokedDirectly =
-  typeof process !== "undefined" &&
-  Array.isArray(process.argv) &&
-  process.argv[1] !== undefined &&
-  /voice-mcp[\\/](?:dist|src)[\\/]index\.(?:js|ts)$/.test(process.argv[1]);
+// Started as a program, not imported. npx and a global install run the bin
+// through a symlink (node_modules/.bin/miadi-voice-mcp), so compare real paths:
+// a pattern on argv[1] alone never matched there and the server never started.
+function invokedAsEntry(): boolean {
+  const entry = typeof process !== "undefined" && Array.isArray(process.argv) ? process.argv[1] : undefined;
+  if (entry === undefined) return false;
+  try {
+    return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return /voice-mcp[\\/](?:dist|src)[\\/]index\.(?:js|ts)$/.test(entry);
+  }
+}
+
+const invokedDirectly = invokedAsEntry();
 
 if (invokedDirectly) {
   main().catch((e) => {
