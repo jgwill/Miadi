@@ -75,7 +75,7 @@ sudo apt install miadi-terminal   # a client: clickable chronicle, ceremony and 
 | `miadi` | the umbrella for a host; each part joins as a dependency |
 | `miadi-config` | `/etc/miadi/miadi.env` (plain `KEY=VALUE`, kept on upgrade), `/usr/share/miadi/env.sh` (defaults), `/etc/profile.d/miadi.sh` (loads them into login shells), and `miadi-config` |
 | `miadi-terminal` | clickable references on a client: desktop scheme handler, Terminator plugin, tmux binding; a Termux build installs from the file |
-| `miadi-tide` | the review loop (`tan`, `plannotator-tui`) and the tide runtime; on 2026-09-30 built in the kit but not yet published (jgwill/miadi-orchestration-kit#55) |
+| `miadi-tide` | the review loop (`tan`, `plannotator-tui`) and the tide runtime (`tide`, and `tide-runtime.service`, a per-user systemd unit each user enables); needs Python 3.11+ with `venv`, so on Ubuntu 22.04 add the deadsnakes PPA before `apt install miadi` |
 
 Confirm what the repository serves with `apt-cache policy <package>` before recommending a package or a version.
 
