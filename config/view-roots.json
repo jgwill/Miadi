@@ -54,6 +54,10 @@
     {
       "path": "/home/mia/Documents/Twine",
       "why": "The Twine story workspace — Stories/, Mietta-miaco/, episode drafts and promoted books, read as pages. Requested 2026-09-06. It is a directory inside a home, not the home itself: /home/mia is not admitted, and this directory holds no CLAUDE.local.md and no .env."
+    },
+    {
+      "path": "/home/mia/workspace/scratchpads",
+      "why": "Dated SCRATCHPAD-*.md working notes, read as pages. Requested 2026-10-01. Its parent /home/mia/workspace carries CLAUDE.local.md and is NOT admitted, only this subdirectory. Checked before adding: no CLAUDE.local.md, the one PASSWORD line (SCRATCHPAD-260804.md) is already masked, and .hch/issue_55.env sits under a dot segment the viewer refuses."
     }
   ],
   "notes": {
