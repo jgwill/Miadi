@@ -82,6 +82,8 @@ approval of that exact version.
 1. Done 2026-09-30: circle created, Kherix seated.
 2. Done 2026-09-30: the post turn shows as the post, with approve and revise
    actions, and the read gives `facilitator_witnessed` (99cd01e7).
+   Done 2026-10-01: a ceremony bound to an episode lists the episode's reviews,
+   each with a link to its own talking circle (ab8006d1).
 3. Kherix revises the stewardship skill to this lane and retires the file lane
    (jgwill/dotagents#41). It brings the one live draft (episode 548 v2) into the
    circle as the first post ceremony.
