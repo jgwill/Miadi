@@ -1,17 +1,17 @@
-import { publicReaderToken } from "@/lib/api-tokens";
-
 /**
- * Client-side authentication utilities for API requests
+ * Client-side authentication utilities for API requests.
+ *
+ * A page reads as the person signed in at /me: the browser sends the
+ * `miadi_identity` cookie with every same-origin fetch, and the route decides
+ * what that person's role may read. An operator who pasted a token into a
+ * page's token box still sends it as a Bearer header. There is no token built
+ * into the page any more (jgwill/Miadi#712): it was served to every visitor.
  */
 
-// Get authentication token for client-side requests
+// The token a person stored in this browser, or "" when there is none.
 function getAuthToken(): string {
-  // Try to get from environment first (for server-side rendering)
-  if (typeof window === 'undefined') {
-    return publicReaderToken();
-  }
-  
-  // For client-side, check localStorage first, then fallback to env
+  if (typeof window === 'undefined') return '';
+
   const stored = localStorage.getItem('miadi_api_token');
   if (stored) {
     return stored;
@@ -26,19 +26,18 @@ function getAuthToken(): string {
     return legacy;
   }
 
-  return publicReaderToken();
+  return '';
 }
 
-// Authenticated fetch wrapper
+// Authenticated fetch wrapper: the stored token when there is one, the cookie always.
 export async function authenticatedFetch(url: string, options: RequestInit = {}): Promise<Response> {
   const token = getAuthToken();
-  
-  const headers = {
-    ...options.headers,
-    'Authorization': `Bearer ${token}`,
-  };
-  
+  const headers = token
+    ? { ...options.headers, 'Authorization': `Bearer ${token}` }
+    : options.headers;
+
   return fetch(url, {
+    credentials: 'same-origin',
     ...options,
     headers,
   });
@@ -58,7 +57,7 @@ export function clearAuthToken(): void {
   }
 }
 
-// Check if we have a valid token
+// Check if we have a stored token
 export function hasAuthToken(): boolean {
   return getAuthToken().length > 0;
 }

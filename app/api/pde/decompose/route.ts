@@ -21,8 +21,10 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
+// A write: the writer token or a person whose role writes. The reader tier
+// once stored and overwrote decompositions here (jgwill/Miadi#712).
 async function validateToken(request: Request): Promise<boolean> {
-  return validateApiToken(request)
+  return validateApiToken(request, true)
 }
 
 function formatTimestamp(): string {

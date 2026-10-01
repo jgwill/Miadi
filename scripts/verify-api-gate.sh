@@ -10,8 +10,9 @@
 # Reads MIADI_API_TOKEN_READER / MIADI_API_TOKEN_WRITER from .env when not exported.
 #
 # 2026-08-03: the portal's eight token names collapsed to two (lib/api-tokens.ts).
-# The browser mirror NEXT_PUBLIC_MIADI_API_TOKEN_READER is a THIRD, distinct
-# value that must never open a gated route — section 12 is what proves it.
+# 2026-10-01: the browser mirror NEXT_PUBLIC_MIADI_API_TOKEN_READER is gone
+# (jgwill/Miadi#712). It was served to every visitor and opened the reader
+# tier. Section 12 proves it stays unset.
 
 set -uo pipefail
 
@@ -141,14 +142,12 @@ check 401 "public PUT /api/stc/steering (reader token)"   -X PUT  -H 'Content-Ty
       -H "Authorization: Bearer $TOKEN" -d '{}' "$PUBLIC/api/stc/steering"
 
 echo
-echo "12. The browser-shipped token must NOT open a gated route"
-DOCTOK="$(envval NEXT_PUBLIC_MIADI_API_TOKEN_READER)"
-if [ -n "$DOCTOK" ]; then
-  check 401 "public /api/tide/herdr (NEXT_PUBLIC reader)" -H "Authorization: Bearer $DOCTOK" "$PUBLIC/api/tide/herdr"
+echo "12. No reader token is shipped to browsers (jgwill/Miadi#712)"
+if [ -n "$(envval NEXT_PUBLIC_MIADI_API_TOKEN_READER)" ]; then
+  printf '  \033[31mFAIL\033[0m  %-52s set in .env\n' "NEXT_PUBLIC_MIADI_API_TOKEN_READER must be unset"; FAIL=$((FAIL+1))
 else
-  printf '  \033[33mSKIP\033[0m  %-52s NEXT_PUBLIC reader unset\n' "browser token must not pass"
+  printf '  \033[32mPASS\033[0m  %-52s unset\n' "no browser-shipped reader token"; PASS=$((PASS+1))
 fi
-
 echo
 echo "13. SYMLINK ESCAPE — an allowlist compared against an unresolved path is decoration"
 echo "   Proven 2026-07-29 against the first containment: a link inside a permitted"
@@ -198,8 +197,7 @@ echo "15. NO SECRET IN THE CLIENT BUNDLE — the leak that made sections 1-14 de
 echo "   2026-07-29: the writer token was byte-identical to the NEXT_PUBLIC token,"
 echo "   so Next inlined the WRITER token into 5 public chunks. Anyone could fetch it"
 echo "   and POST /api/tide/steer returned 200 with it. The gate was never the problem."
-# MIADI_API_TOKEN_READER is server-side only and must not appear either; the
-# NEXT_PUBLIC mirror is the one value that is allowed in the bundle.
+# MIADI_API_TOKEN_READER is server-side only and must not appear either.
 for VAR in MIADI_API_TOKEN_WRITER MIADI_API_TOKEN_READER GITHUB_WEBHOOK_SECRET; do
   VAL="$(envval "$VAR")"
   if [ -z "$VAL" ] || [ ${#VAL} -lt 12 ]; then
@@ -213,21 +211,10 @@ for VAR in MIADI_API_TOKEN_WRITER MIADI_API_TOKEN_READER GITHUB_WEBHOOK_SECRET; 
     printf '  \033[32mPASS\033[0m  %-52s 0 chunks\n' "$VAR absent from client bundle"; PASS=$((PASS+1))
   fi
 done
-# And the separation itself: a writer must never equal a token shipped to browsers.
-if [ "$(envval MIADI_API_TOKEN_WRITER)" = "$(envval NEXT_PUBLIC_MIADI_API_TOKEN_READER)" ]; then
-  printf '  \033[31mFAIL\033[0m  %-52s identical\n' "writer must differ from NEXT_PUBLIC token"; FAIL=$((FAIL+1))
-else
-  printf '  \033[32mPASS\033[0m  %-52s distinct\n' "writer differs from NEXT_PUBLIC token"; PASS=$((PASS+1))
-fi
 if [ "$(envval MIADI_API_TOKEN_WRITER)" = "$(envval MIADI_API_TOKEN_READER)" ]; then
   printf '  \033[31mFAIL\033[0m  %-52s identical\n' "writer must differ from the reader"; FAIL=$((FAIL+1))
 else
   printf '  \033[32mPASS\033[0m  %-52s distinct\n' "writer differs from the reader"; PASS=$((PASS+1))
-fi
-if [ "$(envval MIADI_API_TOKEN_READER)" = "$(envval NEXT_PUBLIC_MIADI_API_TOKEN_READER)" ]; then
-  printf '  \033[31mFAIL\033[0m  %-52s identical\n' "server reader must differ from browser token"; FAIL=$((FAIL+1))
-else
-  printf '  \033[32mPASS\033[0m  %-52s distinct\n' "server reader differs from browser token"; PASS=$((PASS+1))
 fi
 
 echo

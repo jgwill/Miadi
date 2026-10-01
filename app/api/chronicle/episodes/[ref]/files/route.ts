@@ -8,6 +8,7 @@
 import { listEpisodeFiles, readEpisodeSummary } from "@miadi/episode-vessel";
 import {
   callerCapabilities,
+  isOutsideTheRoom,
   noStore,
   resolveEpisodeName,
   vesselError,
@@ -32,8 +33,7 @@ export async function GET(request: Request, context: FilesRouteContext) {
     // not consume the listing cap here.
     const files = listEpisodeFiles(episode, {
       ...options,
-      include: (relativePath) =>
-        !relativePath.startsWith("captures/") && !relativePath.startsWith("ceremonies/"),
+      include: (relativePath) => !isOutsideTheRoom(relativePath),
     });
 
     return noStore({

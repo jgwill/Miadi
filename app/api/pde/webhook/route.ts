@@ -6,7 +6,7 @@
  * Environment variables:
  *   PDE_ROOT_KEY                — Redis key prefix (default: "pde:decompositions")
  *   PDE_GITHUB_TRIGGER_SESSION  — If "true", triggers .github-hooks/pde-received hook
- *   MIADI_API_TOKEN_READER      — Bearer token for authentication (writer also accepted)
+ *   MIADI_API_TOKEN_WRITER      — Bearer token for authentication (a write needs the writer tier)
  *   EH_PDE_TTL                  — Redis TTL in seconds (default: 2592000 = 30 days)
  */
 
@@ -32,8 +32,10 @@ interface PdeWebhookPayload {
   sentAt: string
 }
 
+// A write: the writer token or a person whose role writes. The reader tier
+// once stored and overwrote decompositions here (jgwill/Miadi#712).
 async function validateToken(request: Request): Promise<boolean> {
-  return validateApiToken(request)
+  return validateApiToken(request, true)
 }
 
 export async function POST(request: NextRequest) {

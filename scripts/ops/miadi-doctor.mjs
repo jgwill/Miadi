@@ -34,7 +34,8 @@ const credential = (name, { required = false } = {}) => {
 };
 credential("MIADI_API_TOKEN_WRITER", { required: true });
 credential("MIADI_API_TOKEN_READER");
-credential("NEXT_PUBLIC_MIADI_API_TOKEN_READER");
+// No reader token is shipped to browsers any more: it opened the reader tier to every visitor (jgwill/Miadi#712).
+if (value("NEXT_PUBLIC_MIADI_API_TOKEN_READER")) report("FAIL", "NEXT_PUBLIC_MIADI_API_TOKEN_READER", "set: Next publishes it in the browser bundle; remove it");
 for (const name of ["MCP_AUTH_TOKEN", "TERMINAL_AUTH_TOKEN", "TMUX_TERMINAL_AUTH_TOKEN"]) if (value(name)) credential(name);
 
 if (!value("GITHUB_WEBHOOK_SECRET")) report("FAIL", "GITHUB_WEBHOOK_SECRET", "not set: every GitHub delivery is refused");

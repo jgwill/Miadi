@@ -1,6 +1,7 @@
 import { Redis } from "@upstash/redis"
 import { smartGet, RedisDataType } from "@/lib/redis-smart"
 import { validateApiToken } from "@/lib/api-access"
+import { isSecretKey } from "@/lib/scan-allowlist"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -175,6 +176,13 @@ export async function GET(request: Request) {
             status: 400,
             headers: { "Content-Type": "application/json" },
           },
+        )
+      }
+
+      if (isSecretKey(key) && !(await validateToken(request, true))) {
+        return new Response(
+          JSON.stringify({ error: "Forbidden", message: "This key holds a credential; only the writer tier reads it." }),
+          { status: 403, headers: { "Content-Type": "application/json" } },
         )
       }
 

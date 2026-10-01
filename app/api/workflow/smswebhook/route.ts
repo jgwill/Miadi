@@ -3,6 +3,7 @@
 
 import { Redis } from "@upstash/redis"
 import { trace } from "@/lib/tracer"
+import { smsIntakeDenied, urlWithoutSecret } from "@/lib/sms-intake"
 import { SMSCallbackETL, AgentFriendlySMSEvent } from "../smscallback/route"
 
 // Initialize Redis client using environment variables
@@ -13,15 +14,18 @@ const redis = new Redis({
 
 // POST endpoint to handle SMS/MMS webhooks with JSON payloads
 export async function POST(request: Request) {
+  // Only the configured provider may deliver (jgwill/Miadi#712).
+  const denied = smsIntakeDenied(request)
+  if (denied) return denied
+
   try {
-    const url = new URL(request.url)
+    const url = new URL(urlWithoutSecret(request))
     const contentType = request.headers.get('content-type') || ''
 
     trace("sms.webhook.received", { 
       method: request.method,
-      url: request.url,
+      url: url.toString(),
       contentType,
-      headers: Object.fromEntries(request.headers),
       userAgent: request.headers.get('user-agent'),
       timestamp: new Date().toISOString()
     })
@@ -63,11 +67,10 @@ export async function POST(request: Request) {
     await redis.set(eventId, {
       type: 'sms_webhook_received',
       payload: {
-        headers: Object.fromEntries(request.headers),
         body: jsonPayload,
         rawBody,
         contentType,
-        url: request.url
+        url: url.toString()
       },
       timestamp: new Date().toISOString(),
     }, { ex: smsTTL })
@@ -260,7 +263,7 @@ export async function POST(request: Request) {
 // Also handle GET requests for debugging
 export async function GET(request: Request) {
   trace("sms.webhook.get.request", {
-    url: request.url,
+    url: urlWithoutSecret(request),
     method: request.method,
     userAgent: request.headers.get('user-agent')
   })

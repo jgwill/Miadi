@@ -5,6 +5,7 @@
 // A per-connection seen-set (seeded from the current ledger) + lastBroadcastId
 // dedupe guarantees one emit per id even if the poll sees the same append twice.
 import { getLedger, PERSONA_IDS, posNum } from "@miadi/voice";
+import { requireApiAccess } from "@/lib/api-access";
 import type { VoiceMessage } from "@miadi/voice";
 
 export const runtime = "nodejs";
@@ -20,6 +21,8 @@ function sse(event: string, data: unknown): string {
 }
 
 export async function GET(req: Request) {
+  const denied = await requireApiAccess(req); // the live ledger feed (jgwill/Miadi#712)
+  if (denied) return denied;
   const ledger = getLedger();
   const encoder = new TextEncoder();
 

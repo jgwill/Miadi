@@ -44,7 +44,8 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.json({
-    source_repo: TERMINOLOGY.source_repo,
+    // owner/repo, not the path it was generated from on this host (jgwill/Miadi#712)
+    source_repo: TERMINOLOGY.source_repo.split("/").slice(-2).join("/"),
     synced_at: TERMINOLOGY.synced_at,
     sections: TERMINOLOGY.sections.map((section) => ({
       slug: section.slug,

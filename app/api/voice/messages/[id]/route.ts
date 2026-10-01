@@ -4,18 +4,20 @@
 // render it. /voice/[id] is opened from a phone, often on cellular, and the
 // ledger is 67 entries and only grows; the two newest carry 2–3KB of text each.
 //
-// Deliberately UNGATED, matching its sibling app/api/voice/messages/route.ts:
-// voice reads stay open so William can listen while walking (the reasoning is
-// recorded in the 2026-07-29 gate commit — closing them breaks the loop this
-// seat reports through). Nothing here is disclosed that GET /api/voice/messages
-// does not already publish.
+// Gated like its sibling app/api/voice/messages/route.ts since jgwill/Miadi#712:
+// the ledger was readable by every visitor of the public front. Listening while
+// walking keeps working for a phone signed in at /me as an admin, or on the
+// tailnet.
 import { NextResponse } from "next/server";
+import { requireApiAccess } from "@/lib/api-access";
 import { getLedger } from "@miadi/voice";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const denied = await requireApiAccess(req);
+  if (denied) return denied;
   const { id } = await ctx.params;
   const manifest = await getLedger().read();
   const message = manifest.messages.find((m) => m.id === id);

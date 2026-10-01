@@ -15,16 +15,17 @@
  *   MIADI_API_TOKEN_WRITER  — read and write
  *   MIADI_API_TOKEN_READER  — read only
  *
- * plus one browser-visible token for client components:
- *
- *   NEXT_PUBLIC_MIADI_API_TOKEN_READER
- *
  * A writer token satisfies every read. A reader token never satisfies a write.
  *
- * THE BROWSER TOKEN IS A DIFFERENT VALUE, deliberately. Next inlines any
- * NEXT_PUBLIC_* variable into public JavaScript chunks, so whatever it holds is
- * published. It opens the reader-tier routes (memory, docs, cluster) and it
- * must never open the gated steering surface — see isReaderToken below.
+ * THERE IS NO BROWSER TOKEN. There used to be a third,
+ * NEXT_PUBLIC_MIADI_API_TOKEN_READER, for client components. Next inlines any
+ * NEXT_PUBLIC_* variable into public JavaScript chunks, so it was served to
+ * every visitor, and the reader-tier routes it opened then answered strangers:
+ * every PDE decomposition, any Redis key by name, the session hook. Measured on
+ * the public front 2026-10-01 (jgwill/Miadi#712). A page now reads as the
+ * person signed in at /me, through the `miadi_identity` cookie, and what that
+ * person's role may read is decided in /admin → Config. The name is not
+ * accepted here even if someone sets it again.
  *
  * FAIL CLOSED. When a tier has no token configured, no presented token can
  * match it — an unset variable never becomes an open door.
@@ -32,7 +33,6 @@
 
 const WRITER_ENV = "MIADI_API_TOKEN_WRITER";
 const READER_ENV = "MIADI_API_TOKEN_READER";
-const PUBLIC_READER_ENV = "NEXT_PUBLIC_MIADI_API_TOKEN_READER";
 
 function configured(name: string): string | null {
   const value = process.env[name];
@@ -58,24 +58,12 @@ export function isWriterToken(token: string | null | undefined): boolean {
   return writer !== null && token === writer;
 }
 
-/**
- * True for anything allowed to read: writer, server reader, or the browser
- * mirror.
- *
- * The browser mirror is included HERE and nowhere else. `lib/api-gate.ts` asks
- * for `readerToken()` / `writerToken()` directly and never consults this
- * function, which is what keeps the token Next inlines into public chunks from
- * opening the gated steering surface — the exact separation that the
- * 2026-07-29 finding was about, restated as code instead of as a paragraph
- * about which legacy name to leave out of a list.
- */
+/** True for anything allowed to read: the writer token or the server reader token. */
 export function isReaderToken(token: string | null | undefined): boolean {
   if (!token) return false;
   if (isWriterToken(token)) return true;
   const reader = readerToken();
-  if (reader !== null && token === reader) return true;
-  const publicReader = configured(PUBLIC_READER_ENV);
-  return publicReader !== null && token === publicReader;
+  return reader !== null && token === reader;
 }
 
 /** Extract a Bearer token from a request, or null when absent/malformed. */
@@ -95,24 +83,7 @@ export function validateToken(request: Request, requireWriter = false): boolean 
   return requireWriter ? isWriterToken(token) : isReaderToken(token);
 }
 
-/**
- * Token for browser code: the public mirror of the reader tier.
- *
- * Static member access on purpose. Next inlines `process.env.NEXT_PUBLIC_*`
- * into browser chunks only when the name is written out literally; the dynamic
- * `process.env[name]` lookup `configured()` uses stays undefined in the browser,
- * and every client fetch then carried an empty Bearer and got 401 (found
- * 2026-09-05 on /pde/workbench).
- */
-export function publicReaderToken(): string {
-  const value = process.env.NEXT_PUBLIC_MIADI_API_TOKEN_READER;
-  if (!value) return "";
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : "";
-}
-
 export const TOKEN_ENV_NAMES = {
   writer: WRITER_ENV,
   reader: READER_ENV,
-  publicReader: PUBLIC_READER_ENV,
 } as const;

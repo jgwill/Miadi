@@ -35,7 +35,7 @@ import {
 } from "@medicine-wheel/community-identity";
 import { MedicineWheelClientError } from "@medicine-wheel/client";
 import { requireMiadiAuth } from "@/lib/api-gate";
-import { bearerToken, isReaderToken, isWriterToken, readerToken } from "@/lib/api-tokens";
+import { bearerToken, isWriterToken, readerToken } from "@/lib/api-tokens";
 import { wheel } from "@/lib/wheel";
 import { personGrantsOf } from "@/lib/community/permissions";
 
@@ -153,8 +153,6 @@ export async function identityFromToken(token: string): Promise<Identity | null>
   if (isWriterToken(token)) return systemIdentity("writer");
   const privateReader = readerToken();
   if (privateReader && token === privateReader) return systemIdentity("reader");
-  // A value shipped in a browser bundle is not a community identity. #657
-  if (isReaderToken(token)) return null;
   const record = await credentials().verify(token);
   if (!record) return null;
   let node: Awaited<ReturnType<ReturnType<typeof wheel>["nodes"]["get"]>>;

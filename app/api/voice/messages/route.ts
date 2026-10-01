@@ -10,6 +10,7 @@
 // meets it only in the room projection (`app/chronicle/lib/episodeRoom.ts`),
 // which is the one place the spec lets the two corpora meet (spec:527-545).
 import { NextResponse } from "next/server";
+import { requireApiAccess } from "@/lib/api-access";
 import { getLedger } from "@miadi/voice";
 import {
   EPISODE_FOLDER_PATTERN,
@@ -23,10 +24,16 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  const manifest = await getLedger().read();
-
+  // The whole ledger is the operator's: agents' messages with host paths and
+  // pane names (jgwill/Miadi#712). One episode's projection stays public, as
+  // public as the chronicle room that plays it.
   const raw = new URL(req.url).searchParams.get("episode");
-  if (raw === null) return NextResponse.json(manifest);
+  if (raw === null) {
+    const denied = await requireApiAccess(req);
+    if (denied) return denied;
+    return NextResponse.json(await getLedger().read());
+  }
+  const manifest = await getLedger().read();
 
   const episode = episodeFolderOf(raw.trim());
   if (!EPISODE_FOLDER_PATTERN.test(episode)) {

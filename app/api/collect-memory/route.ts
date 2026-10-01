@@ -1,7 +1,8 @@
 import { Redis } from "@upstash/redis"
 import { smartGet } from "@/lib/redis-smart"
 import { trace } from "@/lib/tracer"
-import { validateApiToken } from "@/lib/api-access"
+import { isWriterRequest, validateApiToken } from "@/lib/api-access"
+import { isSecretKey } from "@/lib/scan-allowlist"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -40,7 +41,9 @@ export async function POST(request: Request) {
       )
     }
 
-    const selected = keys.slice(0, limit)
+    // Credential-holding keys are left out unless the caller writes (jgwill/Miadi#712).
+    const writer = await isWriterRequest(request)
+    const selected = keys.slice(0, limit).filter((key) => writer || !isSecretKey(key))
     const items = await Promise.all(
       selected.map(async (key) => {
         // A hash, list, set or sorted set answers GET with WRONGTYPE and failed the

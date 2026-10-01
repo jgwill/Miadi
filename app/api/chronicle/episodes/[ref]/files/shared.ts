@@ -44,6 +44,20 @@ export function vesselOptions() {
 }
 
 /**
+ * Folders the room does not show: a ceremony's notes (circle, intention,
+ * participants) and capture bundles (recordings). The listing leaves them out,
+ * and a direct read refuses them to anyone who cannot write here, because the
+ * room's public door must not open further than the room (jgwill/Miadi#712,
+ * jgwill/Miadi#680).
+ */
+const OUTSIDE_THE_ROOM = ["captures/", "ceremonies/"];
+
+export function isOutsideTheRoom(relativePath: string): boolean {
+  const normalized = relativePath.replace(/\\/g, "/").replace(/^\.\//, "");
+  return OUTSIDE_THE_ROOM.some((prefix) => normalized.startsWith(prefix));
+}
+
+/**
  * A folder name, a number, or `epNNN` → the episode's folder name.
  * Null when nothing on the shelf answers to it.
  */
