@@ -17,6 +17,7 @@ import {
   listChronicleAttention,
 } from "@miadi/inquiry-weave";
 import { mayWrite, requireApiAccess } from "@/lib/api-access";
+import { communityEpisodes, requestIsSignedIn } from "@/lib/chronicle-audience";
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest";
 
 export const dynamic = "force-dynamic";
@@ -92,18 +93,23 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  // An episode for the community keeps its Attention from a visitor (jgwill/Miadi#712).
+  const hidden = (await requestIsSignedIn(request)) ? new Set<string>() : communityEpisodes();
   try {
     if (episode && id) {
       const item = await getChronicleAttention(chronicleRoot(), episode, id, {
         includeContext: true,
       });
+      if (hidden.has(item.episode)) return noStore({ error: "item_not_found", message: "No such Attention item" }, 404);
       return noStore({ capabilities, item });
     }
-    const items = await listChronicleAttention(chronicleRoot(), {
-      episode,
-      state: stateParam as "open" | "answered" | "all",
-      includeContext: params.get("context") === "1",
-    });
+    const items = (
+      await listChronicleAttention(chronicleRoot(), {
+        episode,
+        state: stateParam as "open" | "answered" | "all",
+        includeContext: params.get("context") === "1",
+      })
+    ).filter((item) => !hidden.has(item.episode));
     return noStore({ capabilities, count: items.length, items });
   } catch (error) {
     return errorResponse(error);

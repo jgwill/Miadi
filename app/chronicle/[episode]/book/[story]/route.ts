@@ -26,15 +26,17 @@
 import fs from "node:fs/promises"
 import { getManifest } from "../../../lib/getManifest"
 import { findStoryBySlug, statStoryFile } from "../../../lib/storyShelf"
+import { episodeHiddenFromRequest } from "@/lib/chronicle-audience"
 
 export const dynamic = "force-dynamic"
 
 export async function GET(
-  _req: Request,
+  req: Request,
   ctx: { params: Promise<{ episode: string; story: string }> },
 ) {
   const { episode: rawEpisode, story: rawStory } = await ctx.params
   const episode = decodeURIComponent(rawEpisode)
+  if (await episodeHiddenFromRequest(req, episode)) return new Response("Not found", { status: 404 }) // #712
   const story = decodeURIComponent(rawStory)
 
   // (1) An id is an id. Nothing that looks like a path is entertained.

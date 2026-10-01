@@ -12,7 +12,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server"
-import { getManifest } from "@/app/chronicle/lib/getManifest"
+import { getVisibleManifestFor } from "@/lib/chronicle-audience"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
 import { canonicalWheelRef, parseMiadiChronicleUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
 import { wheelListKind, wheelListEpisodeSegments } from "@/app/chronicle/lib/wheelListRef"
@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
   // still parses, resolution reports resolved:false — data, not a 500.
   let entries: ReturnType<typeof enrichManifest> = []
   try {
-    entries = enrichManifest(await getManifest())
+    entries = enrichManifest(await getVisibleManifestFor(request)) // a visitor resolves only public episodes (#712)
   } catch {}
   // An artifact reference resolves its EPISODE, not the reserved segment: the
   // segment is stripped before matching, exactly as it is for the browser page

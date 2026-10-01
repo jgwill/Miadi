@@ -6,6 +6,7 @@
  */
 
 import { listEpisodeFiles, readEpisodeSummary } from "@miadi/episode-vessel";
+import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
 import {
   callerCapabilities,
   isOutsideTheRoom,
@@ -24,6 +25,10 @@ export async function GET(request: Request, context: FilesRouteContext) {
     const { ref } = await context.params;
     const episode = resolveEpisodeName(ref);
     if (!episode) {
+      return noStore({ error: "episode_not_found", message: `No episode answers to ${ref}` }, 404);
+    }
+    // An episode for the community is not on a visitor's shelf (jgwill/Miadi#712).
+    if (await episodeHiddenFromRequest(request, episode)) {
       return noStore({ error: "episode_not_found", message: `No episode answers to ${ref}` }, 404);
     }
 

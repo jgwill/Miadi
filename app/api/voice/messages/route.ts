@@ -11,6 +11,7 @@
 // which is the one place the spec lets the two corpora meet (spec:527-545).
 import { NextResponse } from "next/server";
 import { requireApiAccess } from "@/lib/api-access";
+import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
 import { getLedger } from "@miadi/voice";
 import {
   EPISODE_FOLDER_PATTERN,
@@ -41,6 +42,11 @@ export async function GET(req: Request) {
       { error: "episode must be a chronicle folder name (YYYY-MM-DD-episode-NNN-slug)" },
       { status: 400 },
     );
+  }
+
+  // An episode for the community keeps its voices from a visitor (#712).
+  if (await episodeHiddenFromRequest(req, episode)) {
+    return NextResponse.json({ error: "episode not found" }, { status: 404 });
   }
 
   const bound = filterByEpisode(manifest.messages, episode);

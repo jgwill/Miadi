@@ -1,7 +1,12 @@
 import type { ReactNode } from "react"
 import { notFound } from "next/navigation"
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
-import { getManifest } from "../lib/getManifest"
+import { accessDoor } from "@/components/community/access-door"
+import { readEpisodeAudience } from "@miadi/episode-vessel"
+import { episodeHiddenFromReader, getVisibleManifest } from "@/lib/chronicle-audience"
+import { currentMayWrite } from "@/lib/session"
+import { AudienceToggle } from "../components/AudienceToggle"
+import { chronicleRoot } from "../lib/getManifest"
 import { enrichManifest, enrichEntry } from "../lib/inference"
 import { getEpisodeRoom, getVoicedEpisodes, type EpisodeRoom } from "../lib/episodeRoom"
 import { hasReferences, prepareReferences } from "../lib/references"
@@ -79,6 +84,12 @@ export default async function EpisodeRoomPage({
   const focusParam = (await searchParams)?.attention
   const focusAttentionId = Array.isArray(focusParam) ? focusParam[0] : focusParam
 
+  // An episode marked for the community asks a visitor to sign in (jgwill/Miadi#712).
+  if (await episodeHiddenFromReader(episode)) {
+    const door = await accessDoor("signed-in", "This episode is shared with the community; it is not public yet.")
+    if (door) return door
+  }
+
   const room = await getEpisodeRoom(episode)
   if (!room) notFound()
 
@@ -88,7 +99,7 @@ export default async function EpisodeRoomPage({
   // Where this episode came from: the studio compositions it records.
   const compositions = await readEpisodeCompositions(episode)
 
-  const manifest = await getManifest()
+  const manifest = await getVisibleManifest()
   const enriched = enrichManifest(manifest, await getVoicedEpisodes())
   let entry: ChronicleEntryView | undefined = enriched.find((e) => e.name === episode)
 
@@ -112,9 +123,11 @@ export default async function EpisodeRoomPage({
   }
 
   const documents = await referencedDocuments(room, entry.title)
+  const admin = await currentMayWrite()
 
   return (
     <main style={{ background: PALETTE.bg, color: PALETTE.text, fontFamily: FONT_SANS, minHeight: "100vh" }}>
+      {admin ? <AudienceToggle episode={episode} audience={readEpisodeAudience(episode, { root: chronicleRoot() })} /> : null}
       <EpisodeRoomView
         entry={entry}
         room={room}

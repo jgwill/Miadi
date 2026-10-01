@@ -19,6 +19,7 @@ import {
   writeEpisodeText,
 } from "@miadi/episode-vessel";
 import { mayWrite } from "@/lib/api-access";
+import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
 import {
   callerCapabilities,
   isOutsideTheRoom,
@@ -77,6 +78,10 @@ export async function GET(request: Request, context: FilesRouteContext) {
     if ("error" in located) return located.error;
     const { episode, file } = located;
     const options = vesselOptions();
+    // An episode for the community is not on a visitor's shelf (jgwill/Miadi#712).
+    if (await episodeHiddenFromRequest(request, episode)) {
+      return noStore({ error: "episode_not_found", message: `No episode answers to ${episode}` }, 404);
+    }
 
     const resolved = resolveEpisodeFile(episode, file, options);
     // Judge the resolved location, not the spelling: `a/../ceremonies/x` is

@@ -10,6 +10,7 @@
 import fs from "node:fs/promises"
 import path from "node:path"
 import { resolveAudioPath } from "../../../lib/episodeRoom"
+import { episodeHiddenFromRequest } from "@/lib/chronicle-audience"
 
 export const dynamic = "force-dynamic"
 
@@ -23,6 +24,7 @@ export async function GET(
   ctx: { params: Promise<{ episode: string; file: string }> },
 ) {
   const { episode, file } = await ctx.params
+  if (await episodeHiddenFromRequest(req, decodeURIComponent(episode))) return new Response("Not found", { status: 404 }) // #712
   const abs = resolveAudioPath(decodeURIComponent(episode), decodeURIComponent(file))
   if (!abs) return new Response("Not found", { status: 404 })
 

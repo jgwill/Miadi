@@ -16,7 +16,7 @@
  */
 
 import { NextRequest } from "next/server"
-import { getManifest } from "@/app/chronicle/lib/getManifest"
+import { getVisibleManifestFor } from "@/lib/chronicle-audience"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
 import { parseMiadiChronicleUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
 import { episodeDiagramExists } from "@/app/chronicle/lib/diagram"
@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
   // nothing: the reader sees "not found", never a 500.
   let entries: ReturnType<typeof enrichManifest> = []
   try {
-    entries = enrichManifest(await getManifest())
+    entries = enrichManifest(await getVisibleManifestFor(request)) // a visitor resolves only public episodes (#712)
   } catch {}
 
   const route = openRouteFor(parsed, entries, episodeDiagramExists)
