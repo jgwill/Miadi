@@ -16,6 +16,7 @@ import { api, type Ceremony } from "@/lib/community/client";
 import { TurnCard, type TurnRecord } from "@/components/ceremony/turn-card";
 import { parsePagePost } from "@/lib/page-post";
 import { MemoryAsk } from "@/components/ceremony/memory-ask";
+import { EpisodeReviews } from "@/components/ceremony/episode-reviews";
 
 type Entry = { id: string; participant: string; phase: string; entryType: string; content: string; timestamp: string; metadata?: { participant_name?: string } };
 type View = {
@@ -165,6 +166,8 @@ export default function CeremonyPage() {
           </form>
         )}
       </section>
+
+      {episode && <EpisodeReviews episodePath={episode.episode_path} episodeNumber={episode.episode_number} ceremonyId={ceremony.id} />}
 
       {can.ask && <MemoryAsk ceremonyId={ceremony.id} inCircle={!!circle} subject={subject ? { id: subject.id, name: subject.name } : null} />}
 
