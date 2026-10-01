@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ErrorNote, Loading, PageShell } from "@/components/community/page-shell";
+import { ErrorNote, Loading, PageShell, SignInPrompt } from "@/components/community/page-shell";
 import { ReturnLink } from "@/components/community/return-link";
 import { api, type Ceremony } from "@/lib/community/client";
 import { TurnCard, type TurnRecord } from "@/components/ceremony/turn-card";
@@ -42,6 +42,8 @@ export default function CeremonyPage() {
   const router = useRouter();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A signed-out visitor who opened a ceremony's link is asked to sign in and brought back here (jgwill/Miadi#709).
+  const [anonymous, setAnonymous] = useState(false);
   const [said, setSaid] = useState("");
   const [entry, setEntry] = useState({ phase: "nindokendaan", entryType: "reflection", content: "" });
   const [learnings, setLearnings] = useState("");
@@ -49,6 +51,7 @@ export default function CeremonyPage() {
 
   const load = useCallback(async () => {
     const r = await api<View>(`/api/ceremony/${encodeURIComponent(id)}`);
+    if (r.status === 401) return setAnonymous(true);
     if (!r.ok) return setError(r.data.error ?? `HTTP ${r.status}`);
     // A reference may name the ceremony by the start of its id; the page, and
     // every write it makes, goes on under the whole id (jgwill/Miadi#680).
@@ -93,6 +96,7 @@ export default function CeremonyPage() {
   }
 
   const crumbs = [{ label: "Home", href: "/" }, { label: "Ceremonies", href: "/ceremony/ceremonies" }, ...(view?.circle ? [{ label: view.circle.name, href: `/circles/${encodeURIComponent(view.circle.id)}` }] : []), { label: view ? view.ceremony.type.replace("_", " ") : "Ceremony" }];
+  if (anonymous) return <PageShell crumbs={crumbs} title="Ceremony"><SignInPrompt what="A ceremony is open to the people on the wheel." /></PageShell>;
   if (error) return <PageShell crumbs={crumbs} title="Ceremony"><ErrorNote message={error} /></PageShell>;
   if (!view) return <PageShell crumbs={crumbs} title="Ceremony"><Loading lines={5} /></PageShell>;
 
