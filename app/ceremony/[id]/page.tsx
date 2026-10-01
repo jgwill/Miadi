@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ErrorNote, Loading, PageShell } from "@/components/community/page-shell";
+import { ReturnLink } from "@/components/community/return-link";
 import { api, type Ceremony } from "@/lib/community/client";
 import { TurnCard, type TurnRecord } from "@/components/ceremony/turn-card";
 import { parsePagePost } from "@/lib/page-post";
@@ -132,7 +133,7 @@ export default function CeremonyPage() {
       </>}
       actions={<Badge variant={closed ? "secondary" : "default"}>{closed ? "closed" : "open"}</Badge>}
     >
-      {!me && <p className="text-sm text-muted-foreground"><Link href="/me" className="underline">Sign in</Link> to take part.</p>}
+      {!me && <p className="text-sm text-muted-foreground"><ReturnLink className="underline">Sign in</ReturnLink> to take part.</p>}
 
       <section aria-labelledby="turns-heading" className="space-y-3">
         <h2 id="turns-heading" className="text-lg font-medium">Turns</h2>

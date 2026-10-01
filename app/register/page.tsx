@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { PageShell } from "@/components/community/page-shell";
 import { TokenDialog } from "@/components/community/token-dialog";
 import { api, type Me, type PublicInvitation } from "@/lib/community/client";
+import { returnPathFrom } from "@/lib/community/return-path";
 
 const CODE_LENGTH = 8;
 const CLOSED: Record<Exclude<PublicInvitation["state"], "open">, string> = {
@@ -31,6 +32,8 @@ export default function RegisterPage() {
   const [existing, setExisting] = useState(false);
   const [newcomer, setNewcomer] = useState(false);
   const [tokenInput, setTokenInput] = useState("");
+  // Where the person came from: once they are in, it is the first way on (jgwill/Miadi#709).
+  const [next, setNext] = useState<string | null>(null);
 
   useEffect(() => {
     void api<Me>("/api/identity/me").then((r) => setMe(r.ok && !r.data.system ? r.data.person : null), () => setMe(null));
@@ -40,6 +43,7 @@ export default function RegisterPage() {
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get("code")?.trim().toUpperCase();
     if (code) setForm((f) => ({ ...f, code }));
+    setNext(returnPathFrom(window.location.search));
   }, []);
 
   // Once a whole code is there, show what it opens before anyone types a name.
@@ -119,7 +123,8 @@ export default function RegisterPage() {
           <CardContent className="space-y-4">
             {done.token && <TokenDialog open={tokenOpen} onOpenChange={setTokenOpen} title="Your token" description="Keep it to sign in on another browser or device." secret={done.token} />}
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => router.push("/me")}>Go to my profile</Button>
+              {next && <Button asChild><a href={next}>Continue where you were</a></Button>}
+              <Button variant={next ? "outline" : "default"} onClick={() => router.push("/me")}>Go to my profile</Button>
               <Button asChild variant="outline"><Link href="/circles">See the circles</Link></Button>
             </div>
           </CardContent>

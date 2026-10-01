@@ -6,6 +6,7 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbP
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { ReturnLink } from "@/components/community/return-link";
 
 export interface Crumb { label: string; href?: string }
 
@@ -59,8 +60,8 @@ export function SignInPrompt({ what }: { what: string }) {
       <AlertTitle>Sign in first</AlertTitle>
       <AlertDescription className="flex flex-wrap items-center gap-3">
         <span>{what}</span>
-        <Button asChild size="sm"><Link href="/me">Sign in</Link></Button>
-        <Button asChild size="sm" variant="outline"><Link href="/register">Register with a code</Link></Button>
+        <Button asChild size="sm"><ReturnLink>Sign in</ReturnLink></Button>
+        <Button asChild size="sm" variant="outline"><ReturnLink door="register">Register with a code</ReturnLink></Button>
       </AlertDescription>
     </Alert>
   );

@@ -12,6 +12,7 @@ import { Separator } from "@/components/ui/separator";
 import { ErrorNote, Loading, PageShell } from "@/components/community/page-shell";
 import { TokenDialog } from "@/components/community/token-dialog";
 import { api, can, type Me, type Token } from "@/lib/community/client";
+import { registerHref, returnPathFrom } from "@/lib/community/return-path";
 
 export default function MePage() {
   const [me, setMe] = useState<Me | null>(null);
@@ -22,6 +23,10 @@ export default function MePage() {
   const [issuing, setIssuing] = useState(false);
   const [profile, setProfile] = useState({ name: "", email: "" });
   const [busy, setBusy] = useState(false);
+  // Where the person was asked to sign in from: they go back there once they are in (jgwill/Miadi#709).
+  const [next, setNext] = useState<string | null>(null);
+
+  useEffect(() => { setNext(returnPathFrom(window.location.search)); }, []);
 
   const load = useCallback(async () => {
     const r = await api<Me>("/api/identity/me");
@@ -54,8 +59,9 @@ export default function MePage() {
     if (!r.ok) return toast.error(r.data.error ?? "Sign-in refused");
     setTokenInput("");
     toast.success("Signed in");
-    await load();
     window.dispatchEvent(new Event("miadi:identity"));
+    if (next) return window.location.assign(next);
+    await load();
   }
 
   async function signOut() {
@@ -107,7 +113,7 @@ export default function MePage() {
           </Card>
           <Card>
             <CardHeader><CardTitle>New here?</CardTitle><CardDescription>Someone in a circle gives you an invitation code. It makes you a person on the wheel and seats you in their circle.</CardDescription></CardHeader>
-            <CardContent><Button asChild variant="outline"><Link href="/register">Register with a code</Link></Button></CardContent>
+            <CardContent><Button asChild variant="outline"><Link href={registerHref(next)}>Register with a code</Link></Button></CardContent>
           </Card>
         </div>
       </PageShell>
@@ -121,6 +127,12 @@ export default function MePage() {
       description={<>{m.role_label}{m.system ? ", signed in with the shared token" : ""}. What you may do: {m.permissions.includes("*") ? "everything" : m.permissions.map((x) => x.replace(/_/g, " ")).join(", ")}.</>}
       actions={<>{can(m, "manage_people") && <Button asChild variant="outline"><Link href="/admin">Admin</Link></Button>}<Button variant="ghost" onClick={signOut}>Sign out</Button></>}
     >
+      {next && (
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm" role="status">
+          <span>You are signed in. You came here from <code className="font-mono text-xs">{next}</code>.</span>
+          <Button asChild size="sm"><a href={next}>Continue there</a></Button>
+        </div>
+      )}
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader><CardTitle>Profile</CardTitle><CardDescription>Your name is how the circle sees you. Your role is granted by an admin.</CardDescription></CardHeader>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ReturnLink } from "@/components/community/return-link";
 import {
   DIRECTIONS,
   DIRECTION_COLORS,
@@ -81,7 +82,11 @@ function LiveOnTheWheel() {
         <nav className="flex flex-wrap gap-1.5" aria-label="Onward">
           <Link href="/ceremony/ceremonies" className={door}><span aria-hidden="true">📜</span> All ceremonies</Link>
           <Link href="/circles" className={door}><span aria-hidden="true">⭕</span> Circles</Link>
-          <Link href="/me" className={door}><span aria-hidden="true">👤</span> {signedIn ? "Me" : "Sign in"}</Link>
+          {signedIn ? (
+            <Link href="/me" className={door}><span aria-hidden="true">👤</span> Me</Link>
+          ) : (
+            <ReturnLink className={door}><span aria-hidden="true">👤</span> Sign in</ReturnLink>
+          )}
         </nav>
       </div>
       {!live ? (

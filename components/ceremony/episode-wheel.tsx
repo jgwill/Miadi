@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
+import { ReturnLink } from "@/components/community/return-link"
 import { ArrowRight, Check, CircleDashed, LockKeyhole, Plus, UsersRound } from "lucide-react"
 import { CeremonyList } from "./ceremony-list"
 import { episodeWheelHref, type EpisodeWheelView } from "@/lib/episode-wheel"
@@ -121,9 +122,9 @@ function Body({ view, tone, registering, onRegister }: { view: EpisodeWheelView;
           <div>
             The ceremonies and circles of this episode are open to the people on the wheel.
             <div>
-              <a href="/me" className={styles.primary}>
+              <ReturnLink className={styles.primary}>
                 Sign in to see them
-              </a>
+              </ReturnLink>
             </div>
           </div>
         </div>

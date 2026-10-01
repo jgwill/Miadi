@@ -8,6 +8,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { api, can, initials, type Me } from "@/lib/community/client";
 import { cn } from "@/lib/utils";
+import { ReturnLink } from "@/components/community/return-link";
 
 /**
  * Who is here, in the bar. Anonymous: a sign-in door and a register door.
@@ -54,8 +55,8 @@ export function IdentityChip() {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuLabel>Not signed in</DropdownMenuLabel>
-          <DropdownMenuItem asChild><Link href="/me"><LogIn className="mr-2 h-4 w-4" aria-hidden="true" />Sign in with a token</Link></DropdownMenuItem>
-          <DropdownMenuItem asChild><Link href="/register"><UserPlus className="mr-2 h-4 w-4" aria-hidden="true" />Register with a code</Link></DropdownMenuItem>
+          <DropdownMenuItem asChild><ReturnLink><LogIn className="mr-2 h-4 w-4" aria-hidden="true" />Sign in with a token</ReturnLink></DropdownMenuItem>
+          <DropdownMenuItem asChild><ReturnLink door="register"><UserPlus className="mr-2 h-4 w-4" aria-hidden="true" />Register with a code</ReturnLink></DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild><Link href="/circles"><Users className="mr-2 h-4 w-4" aria-hidden="true" />Circles</Link></DropdownMenuItem>
         </DropdownMenuContent>
