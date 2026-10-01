@@ -25,7 +25,7 @@ import {
   toggleChartActionStep,
   telescopeChartActionStep,
 } from '@/lib/stc/chart-manager';
-import { recordIssueEvent } from '@/lib/stc/issue-charts';
+import { recordIssueEvent, recordSubIssueEvent } from '@/lib/stc/issue-charts';
 
 /**
  * GET /api/stc/charts - List charts or get specific chart
@@ -110,6 +110,22 @@ export async function POST(request: NextRequest) {
           subject: typeof body.subject === 'string' && body.subject ? body.subject : null,
           actor: typeof body.actor === 'string' && body.actor ? body.actor : null,
         });
+        if (!result.success) {
+          return NextResponse.json({ success: false, error: result.error }, { status: result.status });
+        }
+        return NextResponse.json(result);
+      }
+
+      // A GitHub sub-issue link: the sub-issue's chart telescoped under its parent's.
+      case 'sub-issue-event': {
+        if (!body.payload || typeof body.payload !== 'object') {
+          return NextResponse.json({ error: 'Missing required field: payload (the webhook body)' }, { status: 400 });
+        }
+        const result = await recordSubIssueEvent(
+          repository,
+          body.payload,
+          typeof body.eventAction === 'string' && body.eventAction ? body.eventAction : undefined
+        );
         if (!result.success) {
           return NextResponse.json({ success: false, error: result.error }, { status: result.status });
         }

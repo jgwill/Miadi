@@ -22,8 +22,11 @@ import fs from 'fs';
 import {
   KnowledgeGraphManager,
   githubIssueEventFromPayload,
+  githubSubIssueEventFromPayload,
   recordGithubIssueEvent,
+  recordGithubSubIssueEvent,
   type GithubIssueEventResult,
+  type GithubSubIssueEventResult,
 } from 'coaia-narrative/writer';
 import { resolveWorkspace } from './workspace-resolver';
 
@@ -73,12 +76,51 @@ export async function recordIssueEvent(
   }
   if (overrides.subject) event.subject = overrides.subject;
   if (overrides.actor) event.actor = overrides.actor;
+  // A comment's words go into the chart only when the repository is public: the
+  // thread is already readable by anyone there, and a chart file can travel further
+  // (Asterion projects registered files to public sites). Private threads keep
+  // who and when, never what. GitHub says `private`, Miadi's ETL says `isPrivate`.
+  const repo = (payload as any)?.repository;
+  const isPublic = repo?.private === false || repo?.isPrivate === false;
 
   const chartPath = issueChartsPath(resolved.workspace.localPath, repository);
   fs.mkdirSync(path.dirname(chartPath), { recursive: true });
   return serialised(chartPath, async () => {
     const manager = new KnowledgeGraphManager(chartPath);
-    const result = await recordGithubIssueEvent(manager, event);
+    const result = await recordGithubIssueEvent(manager, event, { commentText: isPublic ? 'include' : 'author-only' });
+    return { success: true as const, chartPath, ...result };
+  });
+}
+
+export type SubIssueEventOutcome =
+  | ({ success: true; chartPath: string } & GithubSubIssueEventResult)
+  | { success: false; error: string; status: number };
+
+/**
+ * Record a GitHub sub-issue link for the repository the event was delivered to:
+ * the sub-issue's chart is telescoped under its parent's chart in that repository's
+ * issue charts file. GitHub sends each link twice (sub_issue_* to the parent's
+ * repository, parent_issue_* to the child's); only the sub_issue_* half is recorded.
+ */
+export async function recordSubIssueEvent(
+  repository: string,
+  payload: unknown,
+  action?: string
+): Promise<SubIssueEventOutcome> {
+  const resolved = resolveWorkspace(repository);
+  if (!resolved || !resolved.exists) {
+    return { success: false, error: `No STC workspace for ${repository}`, status: 404 };
+  }
+  const event = githubSubIssueEventFromPayload(payload, action);
+  if (!event) return { success: false, error: 'Not a sub-issue event', status: 422 };
+  if (!event.action.startsWith('sub_issue_')) {
+    return { success: false, error: 'The parent_issue_* half of a link is recorded from its sub_issue_* half', status: 202 };
+  }
+  const chartPath = issueChartsPath(resolved.workspace.localPath, repository);
+  fs.mkdirSync(path.dirname(chartPath), { recursive: true });
+  return serialised(chartPath, async () => {
+    const manager = new KnowledgeGraphManager(chartPath);
+    const result = await recordGithubSubIssueEvent(manager, event);
     return { success: true as const, chartPath, ...result };
   });
 }

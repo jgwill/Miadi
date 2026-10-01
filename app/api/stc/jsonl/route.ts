@@ -1,3 +1,4 @@
+import { ISSUE_CHARTS_SUFFIX } from '@/lib/stc/issue-charts';
 import { requireApiAccess } from "@/lib/api-access"
 /**
  * Raw JSONL Content API for STC Charts
@@ -71,6 +72,13 @@ export async function PUT(request: NextRequest) {
 
     if (typeof repository !== 'string' || !repository || typeof file !== 'string' || !file || typeof content !== 'string' || !content) {
       return NextResponse.json({ error: 'Missing repository, file, or content' }, { status: 400 });
+    }
+
+    // The issue charts file has one writer, coaia-narrative's (lib/stc/issue-charts.ts),
+    // which serialises its writes. A whole-file save from a browser's copy would undo
+    // webhook writes made since that copy was read.
+    if (file.endsWith(ISSUE_CHARTS_SUFFIX)) {
+      return NextResponse.json({ error: `${file} is written only by the issue webhook; edit the issue on GitHub` }, { status: 409 });
     }
 
     const resolved = resolveWorkspace(repository);

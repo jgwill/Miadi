@@ -23,6 +23,7 @@
  *   { action: "retry-child-decomposition", repository: string, milestoneNumber: number, childPdeId: string, workdir?: string, prompt?: string }
  */
 
+import { createGithubActions } from "@miadi/github-actions"
 import { NextRequest, NextResponse } from "next/server"
 import { requireApiAccess } from "@/lib/api-access"
 import { Redis } from "@upstash/redis"
@@ -341,20 +342,12 @@ export async function POST(request: NextRequest) {
         try {
           const ghToken = process.env.GITHUB_TOKEN
           if (!ghToken) throw new Error("GITHUB_TOKEN not configured")
-
-          const ghRes = await fetch(
-            `https://api.github.com/repos/${repository}/milestones/${milestoneNumber}`,
-            {
-              headers: {
-                Authorization: `Bearer ${ghToken}`,
-                Accept: "application/vnd.github+json",
-              },
-            }
-          )
-          if (!ghRes.ok) throw new Error(`GitHub API ${ghRes.status}: ${ghRes.statusText}`)
-
-          const ghData = await ghRes.json()
-          ghCreatedAt = ghData.created_at ?? null
+          const [ghOwner, ghRepo] = String(repository).split("/")
+          const milestone = await createGithubActions({
+            token: ghToken,
+            fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+          }).getMilestone({ owner: ghOwner, repo: ghRepo }, Number(milestoneNumber))
+          ghCreatedAt = milestone.created_at ?? null
         } catch (err) {
           trace("api.milestone-chain.backfill-gh-created-at.github-error", {
             repository,

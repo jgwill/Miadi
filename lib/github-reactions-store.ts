@@ -18,6 +18,7 @@
  */
 
 import { Redis } from "@upstash/redis"
+import { createGithubActions, type GithubActions } from "@miadi/github-actions"
 import { trace } from "@/lib/tracer"
 import { GitHubWebhookHooks } from "@/lib/github-webhook-hooks"
 import type { AgentFriendlyGitHubEvent } from "@/lib/github-webhook-etl"
@@ -44,7 +45,6 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-const GITHUB_API = "https://api.github.com"
 const MAX_PAGES = 10
 
 function githubToken(): string {
@@ -53,30 +53,14 @@ function githubToken(): string {
   return token
 }
 
-async function githubFetch(url: string, token: string): Promise<Response> {
-  const response = await fetch(url, {
-    headers: {
-      Accept: "application/vnd.github+json",
-      Authorization: `Bearer ${token}`,
-      "X-GitHub-Api-Version": "2022-11-28",
-    },
-    cache: "no-store",
+// Every GitHub call goes through @miadi/github-actions. Reactions change by the
+// minute, so nothing here may come from Next's fetch cache.
+function github(): GithubActions {
+  return createGithubActions({
+    token: githubToken(),
+    maxPages: MAX_PAGES,
+    fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
   })
-  if (!response.ok) throw new Error(`GitHub ${response.status} for ${url.replace(GITHUB_API, "")}`)
-  return response
-}
-
-/** Every page of a list endpoint, following the `Link: rel="next"` header. */
-async function githubList(path: string, token: string): Promise<any[]> {
-  const items: any[] = []
-  let url: string | null = `${GITHUB_API}${path}${path.includes("?") ? "&" : "?"}per_page=100`
-  for (let page = 0; url && page < MAX_PAGES; page++) {
-    const response = await githubFetch(url, token)
-    items.push(...((await response.json()) as any[]))
-    const next = response.headers.get("link")?.match(/<([^>]+)>;\s*rel="next"/)
-    url = next ? next[1] : null
-  }
-  return items
 }
 
 export interface FetchedThread {
@@ -87,22 +71,22 @@ export interface FetchedThread {
 
 /** The complete set of reactions on an issue (or PR) body and its comments. */
 export async function fetchThreadReactions(t: ThreadRef): Promise<FetchedThread> {
-  const token = githubToken()
-  const base = `/repos/${t.owner}/${t.repo}/issues`
-  const issue = await (await githubFetch(`${GITHUB_API}${base}/${t.issue}`, token)).json()
+  const gh = github()
+  const ref = { owner: t.owner, repo: t.repo, number: Number(t.issue) }
+  const issue: any = await gh.getIssue(ref)
   const records: ReactionRecord[] = []
 
   if ((issue.reactions?.total_count ?? 0) > 0) {
-    for (const raw of await githubList(`${base}/${t.issue}/reactions`, token)) {
-      records.push(toReactionRecord(raw, t, "issue", null, issue.html_url))
+    for (const raw of await gh.listIssueReactions(ref)) {
+      records.push(toReactionRecord(raw as any, t, "issue", null, issue.html_url))
     }
   }
 
   if ((issue.comments ?? 0) > 0) {
-    for (const comment of await githubList(`${base}/${t.issue}/comments`, token)) {
+    for (const comment of (await gh.listComments(ref)) as any[]) {
       if ((comment.reactions?.total_count ?? 0) === 0) continue
-      for (const raw of await githubList(`${base}/comments/${comment.id}/reactions`, token)) {
-        records.push(toReactionRecord(raw, t, "comment", comment.id, comment.html_url))
+      for (const raw of await gh.listCommentReactions({ owner: t.owner, repo: t.repo }, comment.id)) {
+        records.push(toReactionRecord(raw as any, t, "comment", comment.id, comment.html_url))
       }
     }
   }

@@ -406,11 +406,7 @@ if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
           ;;
         issue_comment.*)
           SKIP_OBSERVATION=true
-          ( RESPONSE=$(printf '%s' "$PAYLOAD" \
-              | jq -c --arg repo "$REPO_FULL_NAME" '{action: "issue-event", repository: $repo, eventAction: "created", payload: .}' 2>/dev/null \
-              | curl -s -m 60 -X POST http://localhost:3335/api/stc/charts -H "$MIADI_AUTH_HEADER" \
-                  -H "Content-Type: application/json" --data-binary @- 2>/dev/null)
-            echo "   ✓ Comment on the issue's chart: $(printf '%s' "$RESPONSE" | jq -c '{chartId, changes, error}' 2>/dev/null || echo 'no answer')" >> "$WEBHOOK_OUTPUT_FILE" ) &
+          echo "   ⓘ Comment recorded on the issue's chart by the issue_comment hook" | tee -a "$WEBHOOK_OUTPUT_FILE"
           ;;
         # Anything else that mentions the bot (a commit, a pull request) keeps the line it always wrote.
       esac
