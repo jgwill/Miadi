@@ -1,4 +1,5 @@
-import { getArticleBySlug, getArticleSlugs } from '../lib/parseArticles';
+import { getArticleBySlug, getArticleSlugs, isDraft } from '../lib/parseArticles';
+import { currentMayWrite } from '@/lib/session';
 import { notFound } from 'next/navigation';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -17,6 +18,9 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
   const { slug } = await params;
   const article = getArticleBySlug(slug);
   if (!article) notFound();
+  // A draft is not on the public shelf (jgwill/Miadi#712).
+  const mayWrite = await currentMayWrite();
+  if (isDraft(article) && !mayWrite) notFound();
 
   const references = await prepareReferences([article.content]);
   const content = references.transform(article.content);
@@ -35,12 +39,14 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
         <Link href="/articles" className="text-sm text-muted-foreground hover:underline">
           ← Back to Articles
         </Link>
-        <Link
-          href={`/articles/${slug}/edit`}
-          className="text-sm px-3 py-1.5 rounded-lg border hover:bg-muted transition-colors"
-        >
-          ✏️ Edit
-        </Link>
+        {mayWrite ? (
+          <Link
+            href={`/articles/${slug}/edit`}
+            className="text-sm px-3 py-1.5 rounded-lg border hover:bg-muted transition-colors"
+          >
+            ✏️ Edit
+          </Link>
+        ) : null}
       </div>
 
       <div className={`border-l-4 ${dirClass} pl-6 mb-8`}>

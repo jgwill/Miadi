@@ -26,6 +26,10 @@
  *
  * Range requests are honoured for audio, video and PDF, because a narration
  * track that cannot be seeked is a player with a dead scrubber.
+ *
+ * WHO. A reader of the viewer, or a request under `/v/asset/_k/<key>/`, the
+ * prefix the viewer frames a page at so its own requests carry a key
+ * (app/v/viewer-access.ts, jgwill/Miadi#712).
  */
 
 import fsSync from "node:fs"
@@ -35,6 +39,7 @@ import { Readable } from "node:stream"
 import { isPathContained, resolveDirectoryIndex } from "../../file-loader"
 import { ASSET_CONTENT_TYPES, isSeekable } from "../../asset-types"
 import { rewriteFileLinksInHtml } from "../../rewrite-file-links"
+import { KEY_SEGMENT, verifyViewAssetKey, viewerAccessDenied } from "../../viewer-access"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -82,7 +87,17 @@ function streamOf(filePath: string, start?: number, end?: number): ReadableStrea
 }
 
 export async function GET(request: Request, ctx: { params: Promise<{ path: string[] }> }) {
-  const { path: segments } = await ctx.params
+  let { path: segments } = await ctx.params
+
+  // A framed page's own requests carry the viewer's key in the path; anything
+  // else needs a reader of the viewer (app/v/viewer-access.ts, jgwill/Miadi#712).
+  if (segments[0] === KEY_SEGMENT && segments.length > 2) {
+    if (!verifyViewAssetKey(segments[1]!)) return refuse("This viewer key has expired; reopen the page in /v.", 403)
+    segments = segments.slice(2)
+  } else {
+    const denied = await viewerAccessDenied(request)
+    if (denied) return denied
+  }
 
   // Next has already decoded these. Refuse "." and ".." and every dotfile in one
   // rule, before any filesystem call.

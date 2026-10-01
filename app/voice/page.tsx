@@ -3,6 +3,8 @@
 // portal. Never exposes tokens or secrets.
 import { sanitizePwd } from "@miadi/voice";
 
+import { accessDoor } from "@/components/community/access-door";
+
 import VoicePortal from "./components/VoicePortal";
 
 export const runtime = "nodejs";
@@ -12,7 +14,11 @@ export const metadata = {
   title: "Miadi Voice — Listening Portal",
 };
 
-export default function VoicePage() {
+export default async function VoicePage() {
+  // The ledger is agents speaking to the operator: admins only (jgwill/Miadi#712).
+  const door = await accessDoor("admin", "The listening portal is for the people who run this host.");
+  if (door) return door;
+
   const config = {
     host: process.env.ASSEMBLY_VOICE_HOST || "",
     user: process.env.ASSEMBLY_VOICE_SSH_USER || "",

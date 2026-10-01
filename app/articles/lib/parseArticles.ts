@@ -11,6 +11,8 @@ export interface ArticleMeta {
   tags: string[];
   direction: string;
   id?: string;
+  /** `draft` keeps an article off the public shelf; anything else is published. */
+  status?: string;
 }
 
 export interface Article extends ArticleMeta {
@@ -42,8 +44,14 @@ export function getArticleBySlug(slug: string): Article | null {
     tags: data.tags || [],
     direction: data.direction || 'east',
     id: data.id,
+    status: data.status,
     content,
   };
+}
+
+/** True when only the people who may write articles should see it. */
+export function isDraft(article: Pick<ArticleMeta, 'status'>): boolean {
+  return article.status === 'draft';
 }
 
 export function getAllArticles(): Article[] {

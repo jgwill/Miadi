@@ -143,7 +143,8 @@ test('public browser token does not resolve to a community identity', async () =
   const tokens = load('lib/api-tokens.ts', {}, env);
   const identity = load('lib/identity.ts', {
     '@/lib/api-tokens': tokens, '@/lib/api-gate': {}, '@/lib/wheel': noEffects,
-    '@medicine-wheel/community-identity': {}, '@medicine-wheel/client': {},
+    // #712: the browser token is no longer special, only unknown: a person lookup that finds no one.
+    '@medicine-wheel/community-identity': {JsonlCredentialStore: class { async verify() { return null; } }}, '@medicine-wheel/client': {},
     '@/lib/community/permissions': {personGrantsOf: () => []},
   }, env);
   assert.equal(await identity.identityFromToken('fixture-public'), null);
@@ -226,7 +227,8 @@ test('direct artifact responses enforce opaque-origin sandbox policy', async t =
   const file = path.join(dir, 'index.html'); fs.writeFileSync(file, '<p>fixture</p>');
   const loader = load('app/v/file-loader.ts', {}, {MIADI_VIEW_ROOTS: dir});
   const types = load('app/v/asset-types.ts');
-  const route = load('app/v/asset/[...path]/route.ts', {'../../file-loader': loader, '../../asset-types': types, '../../rewrite-file-links': {rewriteFileLinksInHtml: html => html}});
+  const admitted = {KEY_SEGMENT: '_k', verifyViewAssetKey: () => false, viewerAccessDenied: async () => null};
+  const route = load('app/v/asset/[...path]/route.ts', {'../../file-loader': loader, '../../asset-types': types, '../../rewrite-file-links': {rewriteFileLinksInHtml: html => html}, '../../viewer-access': admitted});
   const response = await route.GET(req(), {params: Promise.resolve({path: file.split('/').filter(Boolean)})});
   assert.equal(response.status, 200);
   const csp = response.headers.get('content-security-policy');
@@ -298,26 +300,17 @@ for (const [file, method, write] of [
 // #662: the route policy matrix. A route file either calls one of the gates or
 // is named here with the reason it is public. A new ungated route fails this
 // test until someone decides which it is.
-const GATE = /requireApiAccess|requireMiadiAuth|requireIdentity|requireReader|identityOf\(|isWriterToken|isReaderToken|validateApiToken|isWriterRequest|isReaderRequest|apiTierOf|tierOfToken|personAccess|validateGitHubWebhook|isAuthorizedWriter|annotateAccess|mayWrite|validateNotionSignature/;
+const GATE = /requireApiAccess|requireMiadiAuth|requireIdentity|requireReader|identityOf\(|isWriterToken|isReaderToken|validateApiToken|isWriterRequest|isReaderRequest|apiTierOf|tierOfToken|personAccess|validateGitHubWebhook|isAuthorizedWriter|annotateAccess|mayWrite|validateNotionSignature|smsIntakeDenied|viewerAccessDenied/;
 const PUBLIC_ROUTES = {
   'app/api/health/route.ts': 'liveness probe',
   'app/api/identity/register/route.ts': 'registration by invitation code; community config opens or closes it',
-  'app/api/route.ts': 'VoIP.ms SMS misroute catch-all, forwards to smscallback',
-  'app/api/workflow/smscallback/route.ts': 'VoIP.ms SMS callback; the provider cannot sign requests',
-  'app/api/workflow/smswebhook/route.ts': 'VoIP.ms SMS webhook; the provider cannot sign requests',
   'app/api/chronicle/episodes/[ref]/route.ts': 'public five-stage closing proof (#621)',
   'app/api/chronicle/episodes/[ref]/files/route.ts': 'names and kinds of a vessel, never content',
   'app/api/chronicle/resolve/route.ts': 'public chronicle URI resolution',
   'app/chronicle/[episode]/audio/[file]/route.ts': 'published chronicle audio',
   'app/chronicle/[episode]/book/[story]/route.ts': 'published chronicle book',
   'app/chronicle/books/[story]/route.ts': 'published chronicle book',
-  'app/api/voice/agents/route.ts': 'voice reads are public by design (app/voice/[id]/voice-room.tsx)',
-  'app/api/voice/audio/[...key]/route.ts': 'voice reads are public by design',
-  'app/api/voice/messages/route.ts': 'voice reads are public by design',
-  'app/api/voice/messages/[id]/route.ts': 'voice reads are public by design',
-  'app/api/voice/messages/unlistened/route.ts': 'voice reads are public by design',
-  'app/api/voice/stream/route.ts': 'voice reads are public by design',
-  'app/v/asset/[...path]/route.ts': 'configured view roots, served under an opaque-origin sandbox (#652)',
+  'app/api/voice/agents/route.ts': 'persona names and glyphs, no ledger content (#712)',
   'app/api/ncp/terminology/route.ts': 'static NCP vocabulary',
   'app/api/github-narrative/narrative-templates/route.ts': 'static templates',
   'app/api/spiral-agents/agents/capabilities/route.ts': 'static capability list',
@@ -335,4 +328,57 @@ test('every route is gated or named as a public exception', () => {
   const ungated = routes.filter(file => !GATE.test(fs.readFileSync(path.join(root, file), 'utf8')) && !PUBLIC_ROUTES[file]);
   assert.deepEqual(ungated, []);
   for (const file of Object.keys(PUBLIC_ROUTES)) assert.ok(routes.includes(file), `stale public exception: ${file}`);
+});
+
+// #712: what a visitor of the public front could reach on 2026-10-01.
+test('a browser-shipped token is no reader, even if the variable is set again', () => {
+  const tokens = load('lib/api-tokens.ts', {}, {NEXT_PUBLIC_MIADI_API_TOKEN_READER: 'fixture-public', MIADI_API_TOKEN_READER: 'fixture-private', MIADI_API_TOKEN_WRITER: 'fixture-writer'});
+  assert.equal(tokens.isReaderToken('fixture-public'), false);
+  assert.equal(tokens.isReaderToken('fixture-private'), true);
+  assert.equal(tokens.isReaderToken('fixture-writer'), true);
+  assert.equal(tokens.isWriterToken('fixture-private'), false);
+});
+test('the SMS intake admits the provider only, and fails closed', () => {
+  const smsReq = (url, headers = {}) => new Request(url, {method: 'POST', headers});
+  const closed = load('lib/sms-intake.ts', {}, {});
+  assert.equal(closed.smsIntakeDenied(smsReq('https://fixture.invalid/api/workflow/smswebhook')).status, 403);
+  const secret = 's'.repeat(43);
+  const open = load('lib/sms-intake.ts', {}, {MIADI_SMS_WEBHOOK_SECRET: secret, MIADI_SMS_SOURCE_IPS: '203.0.113.7'});
+  assert.equal(open.smsIntakeDenied(smsReq('https://fixture.invalid/x?secret=' + secret)), null);
+  assert.equal(open.smsIntakeDenied(smsReq('https://fixture.invalid/x?secret=wrong')).status, 403);
+  assert.equal(open.smsIntakeDenied(smsReq('https://fixture.invalid/x', {'x-forwarded-for': '203.0.113.7'})), null);
+  // A client cannot claim the provider's address ahead of the proxy's own hop.
+  assert.equal(open.smsIntakeDenied(smsReq('https://fixture.invalid/x', {'x-forwarded-for': '203.0.113.7, 198.51.100.9'})).status, 403);
+  assert.equal(open.smsIntakeDenied(smsReq('https://fixture.invalid/x', {'cf-connecting-ip': '198.51.100.9', 'x-forwarded-for': '203.0.113.7'})).status, 403);
+  assert.equal(open.urlWithoutSecret(smsReq('https://fixture.invalid/x?secret=' + secret + '&from=1')), 'https://fixture.invalid/x?from=1');
+});
+test('the viewer refuses a visitor and serves a framed page under its key', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'miadi-viewer-key-'));
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+  const file = path.join(dir, 'style.css'); fs.writeFileSync(file, 'p{}');
+  const access = load('app/v/viewer-access.ts', {
+    '@/lib/api-access': refusal, '@/lib/identity': {identityOf: async () => null, may: async () => false},
+    '@/lib/api-tokens': {writerToken: () => 'fixture-writer'},
+  });
+  const key = access.mintViewAssetKey();
+  assert.equal(access.verifyViewAssetKey(key), true);
+  assert.equal(access.verifyViewAssetKey(key.replace(/.$/, c => (c === 'A' ? 'B' : 'A'))), false);
+  assert.equal(access.verifyViewAssetKey(access.mintViewAssetKey(Date.now() - 7 * 3600 * 1000)), false);
+  const loader = load('app/v/file-loader.ts', {}, {MIADI_VIEW_ROOTS: dir});
+  const types = load('app/v/asset-types.ts');
+  const route = load('app/v/asset/[...path]/route.ts', {'../../file-loader': loader, '../../asset-types': types, '../../rewrite-file-links': {rewriteFileLinksInHtml: html => html}, '../../viewer-access': access});
+  const segments = file.split('/').filter(Boolean);
+  assert.equal((await route.GET(req(), {params: Promise.resolve({path: segments})})).status, 401);
+  assert.equal((await route.GET(req(), {params: Promise.resolve({path: ['_k', key, ...segments]})})).status, 200);
+  assert.equal((await route.GET(req(), {params: Promise.resolve({path: ['_k', '1.forged', ...segments]})})).status, 403);
+});
+test('the episode reader keeps ceremony notes and captures out of the room', () => {
+  const shared = fs.readFileSync(path.join(root, 'app/api/chronicle/episodes/[ref]/files/shared.ts'), 'utf8');
+  const start = shared.indexOf('const OUTSIDE_THE_ROOM');
+  const rule = shared.slice(start, shared.indexOf('\n}\n', start) + 3).replace('export function', 'function');
+  const code = ts.transpileModule(rule, {compilerOptions: {target: ts.ScriptTarget.ES2022}}).outputText;
+  const isOutsideTheRoom = new Function(code + '; return isOutsideTheRoom')();
+  for (const inside of ['ceremonies/x/notes.md', 'captures/1/a.m4a', './ceremonies/n.md']) assert.equal(isOutsideTheRoom(inside), true, inside);
+  for (const room of ['episode.yaml', 'script.md', 'audio/ceremonies.mp3']) assert.equal(isOutsideTheRoom(room), false, room);
+  assert.match(fs.readFileSync(path.join(root, 'app/api/chronicle/episodes/[ref]/files/[...path]/route.ts'), 'utf8'), /isOutsideTheRoom\(inside\) && !\(await mayWrite\(request\)\)/);
 });

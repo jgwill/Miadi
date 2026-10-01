@@ -73,6 +73,7 @@ export function isSeekable(contentType: string): boolean {
 }
 
 /** The /v/asset URL for an absolute file path. */
-export function assetHref(filePath: string): string {
-  return "/v/asset/" + filePath.split("/").filter(Boolean).map(encodeURIComponent).join("/")
+export function assetHref(filePath: string, key?: string | null): string {
+  const prefix = key ? `/v/asset/_k/${encodeURIComponent(key)}/` : "/v/asset/"
+  return prefix + filePath.split("/").filter(Boolean).map(encodeURIComponent).join("/")
 }

@@ -2,6 +2,7 @@ import path from "node:path"
 import { MarkdownContent } from "@/app/components/markdown-content"
 import { assetHref } from "./asset-types"
 import { loadViewFile } from "./file-loader"
+import { mintViewAssetKey } from "./viewer-access"
 
 export async function ViewFilePage({ requestedPath }: { requestedPath?: string }) {
   const file = await loadViewFile(requestedPath)
@@ -58,7 +59,7 @@ export async function ViewFilePage({ requestedPath }: { requestedPath?: string }
         // own directory as a base, and the page runs as authored.
         <iframe
           title={path.basename(file.filePath)}
-          src={assetHref(file.filePath)}
+          src={assetHref(file.filePath, mintViewAssetKey())}
           className="h-[calc(100vh-58px)] w-full border-0 bg-white"
           allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write"
           sandbox="allow-downloads allow-scripts"

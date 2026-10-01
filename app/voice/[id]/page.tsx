@@ -28,6 +28,7 @@
  * a live selection. This room reads /api/tide/terminals and /api/tide/peek only.
  */
 import type { Metadata } from "next";
+import { accessDoor } from "@/components/community/access-door";
 import { VoiceRoom } from "./voice-room";
 
 export const dynamic = "force-dynamic";
@@ -47,6 +48,10 @@ export default async function VoiceMessagePage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  // Replying to an agent pane is the operator's: admins only (jgwill/Miadi#712).
+  const door = await accessDoor("admin", "A voice message's room is for the people who run this host.");
+  if (door) return door;
+
   const { id } = await params;
   return <VoiceRoom id={id} />;
 }

@@ -4,7 +4,8 @@ import { notFound } from "next/navigation"
 import { validateNcpDocument } from "@miadi/ncp-story-studio/schema"
 import { CredentialPanel } from "../../components/credential-panel"
 import { StudioClient } from "../../components/studio-client"
-import { credential } from "../../lib/auth"
+import { NcpReadDoor } from "../../components/read-door"
+import { canRead, credential } from "../../lib/auth"
 import { isProjectId, resolveStore } from "../../lib/store"
 
 export const dynamic = "force-dynamic"
@@ -16,6 +17,7 @@ interface PageProps {
 export default async function StudioPage({ params }: PageProps) {
   const { projectId } = await params
   if (!isProjectId(projectId)) notFound()
+  if (!(await canRead())) return <NcpReadDoor />
   const resolved = await resolveStore()
   const project = await resolved.store.get(projectId)
   if (!project) notFound()

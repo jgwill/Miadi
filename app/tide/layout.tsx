@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { AccessDoor } from "@/components/community/access-door"
 import { TideAnnotateConfigProvider } from "@/components/tide/annotate-config"
 import { readTideAnnotateGraceMs, TIDE_ANNOTATE_GRACE_ENV } from "@/lib/tide-annotate-config"
 
@@ -7,5 +8,10 @@ export const dynamic = "force-dynamic"
 
 export default function TideLayout({ children }: { children: ReactNode }) {
   const graceMs = readTideAnnotateGraceMs(process.env[TIDE_ANNOTATE_GRACE_ENV])
-  return <TideAnnotateConfigProvider graceMs={graceMs}>{children}</TideAnnotateConfigProvider>
+  // The cockpit steers live agent panes: admins only (jgwill/Miadi#712).
+  return (
+    <AccessDoor need="admin" what="The tide cockpit is for the people who run this host.">
+      <TideAnnotateConfigProvider graceMs={graceMs}>{children}</TideAnnotateConfigProvider>
+    </AccessDoor>
+  )
 }

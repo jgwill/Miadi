@@ -112,7 +112,8 @@ async function buildStore(): Promise<ResolvedStore> {
     return {
       store,
       writable: true,
-      description: `Neon Postgres — ${store.location}`,
+      // The kind, not the host: this line is printed on /ncp (jgwill/Miadi#712).
+      description: "Neon Postgres",
       configuredBy: "NCP_DATABASE_URL",
     }
   }
@@ -124,7 +125,7 @@ async function buildStore(): Promise<ResolvedStore> {
     return {
       store,
       writable: true,
-      description: `JSON files — ${store.location}`,
+      description: "JSON files",
       configuredBy: "NCP_STORY_ROOT",
     }
   }

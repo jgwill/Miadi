@@ -3,7 +3,8 @@ import { storyCompleteness, validateNcpDocument } from "@miadi/ncp-story-studio/
 import { CredentialPanel } from "./components/credential-panel"
 import { NewProjectPanel } from "./components/new-project-panel"
 import { Chip } from "./components/ui"
-import { credential } from "./lib/auth"
+import { NcpReadDoor } from "./components/read-door"
+import { canRead, credential } from "./lib/auth"
 import { bundledStoryCount, resolveStore } from "./lib/store"
 
 export const dynamic = "force-dynamic"
@@ -18,6 +19,8 @@ function percent(value: number): string {
 }
 
 export default async function NcpIndexPage() {
+  if (!(await canRead())) return <NcpReadDoor />
+
   const resolved = await resolveStore()
   const summaries = await resolved.store.list()
   const bundled = bundledStoryCount()
