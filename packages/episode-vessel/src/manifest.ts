@@ -10,8 +10,9 @@
 import fs from "node:fs"
 import path from "node:path"
 import { parseEpisodeFolder, resolveChronicleRoot, resolveEpisodeDir, assertEpisodePath, type VesselOptions } from "./paths.js"
+import { audienceOf, type EpisodeAudience } from "./audience.js"
 
-const MANIFEST_KEYS = new Set(["episode", "title", "slug", "date", "series", "status", "type", "goal"])
+const MANIFEST_KEYS = new Set(["episode", "title", "slug", "date", "series", "status", "type", "goal", "audience"])
 
 export interface EpisodeManifest {
   episode?: number | string
@@ -22,6 +23,7 @@ export interface EpisodeManifest {
   status?: string
   type?: string
   goal?: string
+  audience?: string
 }
 
 function unquoteYamlScalar(value: string): string {
@@ -81,6 +83,8 @@ export interface EpisodeSummary {
   status: string
   type: string
   series?: string
+  /** Who the episode is for (`./audience.ts`); `public` unless the manifest says `community`. */
+  audience: EpisodeAudience
   hasManifest: boolean
 }
 
@@ -106,6 +110,7 @@ export function readEpisodeSummary(episodePath: string, options: VesselOptions =
     type: manifest.type || "chronicle-episode",
     date: manifest.date || folder.date,
     ...(manifest.series ? { series: manifest.series } : {}),
+    audience: audienceOf(manifest.audience),
     hasManifest: Boolean(manifestSource),
   }
 }

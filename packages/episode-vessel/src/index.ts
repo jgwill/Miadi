@@ -72,6 +72,15 @@ export {
 } from "./ceremony.js"
 
 export {
+  EPISODE_AUDIENCES,
+  audienceOf,
+  isEpisodeAudience,
+  readEpisodeAudience,
+  writeEpisodeAudience,
+  type EpisodeAudience,
+} from "./audience.js"
+
+export {
   parseEpisodeManifest,
   readEpisodeSummary,
   listEpisodes,
