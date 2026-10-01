@@ -5,6 +5,7 @@ import { MermaidRenderer } from "@/components/mermaid-renderer"
 import { Code, DiagramCard, Pill, Section, SpecRef } from "../../mighty-eagle/_components/ui"
 import { DIAGRAM_MINO_STEERING_DAY } from "./_diagrams"
 import { ASTERION, MACHINE_ID, OPEN_GATES, STATES, VERIFIED_ON, WHEEL_STATUS } from "./_data"
+import { accessDoor } from "@/components/community/access-door"
 
 export const metadata: Metadata = {
   title: "The Steering Day, as a Machine — Docs",
@@ -37,7 +38,7 @@ function WheelShell({ children }: { children: React.ReactNode }) {
   )
 }
 
-export default function MinoWheelPage() {
+function MinoWheelPage() {
   return (
     <WheelShell>
       <header className="mb-8">
@@ -160,4 +161,12 @@ export default function MinoWheelPage() {
       </Section>
     </WheelShell>
   )
+}
+
+// Gated where it renders, not only in a layout: a server page renders even
+// when its layout withholds it (jgwill/Miadi#712).
+export default async function MinoWheelPageDoor() {
+  const door = await accessDoor("signed-in", "The mino ritual is the steering seat's practice, written for the people who work on this platform.")
+  if (door) return door
+  return <MinoWheelPage />
 }

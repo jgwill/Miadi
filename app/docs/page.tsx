@@ -325,8 +325,9 @@ export default function DocsIndexPage() {
                   <span className="font-mono text-sm font-bold text-neutral-200">{c.name}</span>
                 </div>
                 <p className="text-sm text-neutral-400 leading-relaxed">{c.selfDefinition}</p>
+                {/* The file's name, not its host path: this page is public (jgwill/Miadi#712). */}
                 <div className="font-mono text-[11px] text-neutral-600 border-t border-neutral-800 mt-3 pt-2 break-all">
-                  {c.home}
+                  {c.home.split("/").pop()}
                 </div>
               </div>
             ))}
@@ -382,7 +383,7 @@ export default function DocsIndexPage() {
             </table>
           </div>
 
-          <div className="font-mono text-xs text-neutral-600">transcribed from {TRANSCRIBED_FROM}</div>
+          <div className="font-mono text-xs text-neutral-600">transcribed from {TRANSCRIBED_FROM.split("/").pop()}</div>
         </section>
       </div>
     </main>

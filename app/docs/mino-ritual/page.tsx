@@ -5,6 +5,7 @@ import { MermaidRenderer } from "@/components/mermaid-renderer"
 import { Code, DiagramCard, IssuePill, Pill, Section, SpecRef } from "../mighty-eagle/_components/ui"
 import { DIAGRAM_RITUAL_CIRCLE } from "./_diagrams"
 import { MOVEMENTS, RITUAL_ISSUE_REFS, RITUAL_STATUS, SEATS } from "./_data"
+import { accessDoor } from "@/components/community/access-door"
 
 export const metadata: Metadata = {
   title: "The Mino Session Ritual — Docs",
@@ -33,7 +34,7 @@ function RitualShell({ children }: { children: React.ReactNode }) {
   )
 }
 
-export default function MinoRitualPage() {
+function MinoRitualPage() {
   return (
     <RitualShell>
       <header className="mb-8">
@@ -214,4 +215,12 @@ curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:3335/<new-route>`}
       </Section>
     </RitualShell>
   )
+}
+
+// Gated where it renders, not only in a layout: a server page renders even
+// when its layout withholds it (jgwill/Miadi#712).
+export default async function MinoRitualPageDoor() {
+  const door = await accessDoor("signed-in", "The mino ritual is the steering seat's practice, written for the people who work on this platform.")
+  if (door) return door
+  return <MinoRitualPage />
 }

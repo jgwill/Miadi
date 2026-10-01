@@ -1,5 +1,6 @@
 import Link from "next/link"
-export default function ApiUsage() {
+import { accessDoor } from "@/components/community/access-door"
+function ApiUsage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-between p-4 sm:p-6 md:p-8">
       <div className="max-w-2xl w-full bg-white dark:bg-gray-800 p-4 sm:p-6 md:p-8 rounded-lg shadow-md">
@@ -273,4 +274,12 @@ export default function ApiUsage() {
       </div>
     </main>
   )
+}
+
+// Gated where it renders, not only in a layout: a server page renders even
+// when its layout withholds it (jgwill/Miadi#712).
+export default async function ApiUsageDoor() {
+  const door = await accessDoor("signed-in", "The API usage guides are for the people who hold a token.")
+  if (door) return door
+  return <ApiUsage />
 }

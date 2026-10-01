@@ -10,13 +10,14 @@ import {
   ILEX_USAGE,
   RECEIPTS,
 } from "./_data"
+import { accessDoor } from "@/components/community/access-door"
 
 export const metadata = {
   title: "Delegation — MightyEagle Docs",
   description: "How herd-mates call each other and route work — receipts, retry, correlation, herdr landing strips.",
 }
 
-export default function DelegationPage() {
+function DelegationPage() {
   return (
     <PageShell crumb="delegation">
       <header className="mb-8">
@@ -210,4 +211,12 @@ export default function DelegationPage() {
       </footer>
     </PageShell>
   )
+}
+
+// Gated where it renders, not only in a layout: a server page renders even
+// when its layout withholds it (jgwill/Miadi#712).
+export default async function DelegationPageDoor() {
+  const door = await accessDoor("admin", "The MightyEagle delegation page is a runbook for the people who run this host.")
+  if (door) return door
+  return <DelegationPage />
 }

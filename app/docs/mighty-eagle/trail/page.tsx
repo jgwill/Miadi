@@ -4,13 +4,14 @@ import { IssueTrail } from "../_components/issue-trail"
 import { DIAGRAM_SHAPE_SHIFT } from "./_diagrams"
 import { SHAPE_SHIFT, TRAIL_ENTRIES, TRAIL_ISSUE_REFS } from "./_data"
 import { EP141_COMMITS, PIN } from "../_lib/phase-data"
+import { accessDoor } from "@/components/community/access-door"
 
 export const metadata = {
   title: "Issue Trail — MightyEagle Docs",
   description: "The commits and issues of the MightyEagle phase, and the shape the platform now holds.",
 }
 
-export default function TrailPage() {
+function TrailPage() {
   return (
     <PageShell crumb="trail">
       <header className="mb-8">
@@ -121,4 +122,12 @@ export default function TrailPage() {
       </footer>
     </PageShell>
   )
+}
+
+// Gated where it renders, not only in a layout: a server page renders even
+// when its layout withholds it (jgwill/Miadi#712).
+export default async function TrailPageDoor() {
+  const door = await accessDoor("signed-in", "The MightyEagle documentation is for the people who work on this platform.")
+  if (door) return door
+  return <TrailPage />
 }

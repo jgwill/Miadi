@@ -6,6 +6,7 @@ import { TERMINOLOGY } from "@miadi/ncp-story-studio/terminology"
 import { FIXTURES } from "@miadi/ncp-story-studio/fixtures/catalog"
 import studioManifest from "@miadi/ncp-story-studio/package.json"
 import { Code, IssuePill, Pill, Section } from "../mighty-eagle/_components/ui"
+import { canRead } from "@/app/ncp/lib/auth"
 import { resolveStore } from "@/app/ncp/lib/store"
 import {
   CAPABILITIES,
@@ -114,7 +115,12 @@ const FAMILY_LABEL: Record<string, string> = {
 
 export default async function StoryStudioDocsPage() {
   const version = installedVersion()
-  const { kind, writable, stories } = await readLiveStories()
+  const live = await readLiveStories()
+  const { kind, writable } = live
+  // A visitor sees the studio's own stories and the protocol examples; the
+  // projects people bring are for those who may read the store (jgwill/Miadi#712).
+  const reader = await canRead()
+  const stories = reader ? live.stories : live.stories.filter((story) => story.family !== "yours")
   const terminologyTerms = TERMINOLOGY.sections.reduce((total, section) => total + section.entries.length, 0)
   const bundled = FIXTURES.length
   const toc = [

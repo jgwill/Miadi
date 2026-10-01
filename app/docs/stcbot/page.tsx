@@ -12,6 +12,7 @@ import {
   SURFACES,
   VERIFIED_ON,
 } from "./_data"
+import { accessDoor } from "@/components/community/access-door"
 
 export const metadata: Metadata = {
   title: "STC Steering — Miadi Docs",
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
     "How a GitHub mention becomes keystrokes in a seat's pane, what the seat owes back, and which of those obligations are reachable today.",
 }
 
-export default function StcBotDocsPage() {
+function StcBotDocsPage() {
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-100">
       <div className="max-w-4xl mx-auto px-5 py-12 md:py-16">
@@ -200,4 +201,12 @@ export default function StcBotDocsPage() {
       </div>
     </div>
   )
+}
+
+// Gated where it renders, not only in a layout: a server page renders even
+// when its layout withholds it (jgwill/Miadi#712).
+export default async function StcBotDocsPageDoor() {
+  const door = await accessDoor("admin", "The STC bot page describes how text reaches a live agent; it is for the people who run this host.")
+  if (door) return door
+  return <StcBotDocsPage />
 }

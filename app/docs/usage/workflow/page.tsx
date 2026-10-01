@@ -1,4 +1,5 @@
-export default function WorkflowApiUsage() {
+import { accessDoor } from "@/components/community/access-door"
+function WorkflowApiUsage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-between p-4 sm:p-6 md:p-8">
       <div className="max-w-4xl w-full bg-white dark:bg-gray-800 p-4 sm:p-6 md:p-8 rounded-lg shadow-md">
@@ -392,4 +393,12 @@ Enhanced Menu Options:
       </div>
     </main>
   )
+}
+
+// Gated where it renders, not only in a layout: a server page renders even
+// when its layout withholds it (jgwill/Miadi#712).
+export default async function WorkflowApiUsageDoor() {
+  const door = await accessDoor("signed-in", "The API usage guides are for the people who hold a token.")
+  if (door) return door
+  return <WorkflowApiUsage />
 }

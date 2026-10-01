@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { accessDoor } from "@/components/community/access-door"
 
 interface APIDoc {
   title: string
@@ -82,7 +83,7 @@ const sections: { heading: string; items: APIDoc[] }[] = [
   },
 ]
 
-export default function APIsPage() {
+function APIsPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-10 space-y-10">
       <header className="space-y-2">
@@ -132,4 +133,12 @@ export default function APIsPage() {
       ))}
     </div>
   )
+}
+
+// Gated where it renders, not only in a layout: a server page renders even
+// when its layout withholds it (jgwill/Miadi#712).
+export default async function APIsPageDoor() {
+  const door = await accessDoor("signed-in", "The API documentation is for the people who hold a token.")
+  if (door) return door
+  return <APIsPage />
 }

@@ -25,8 +25,7 @@ export default function TerminalDemoPage() {
   const [commandHistory, setCommandHistory] = useState<string[]>([])
   const [isSecurePage, setIsSecurePage] = useState(false)
   const [urlPresets, setUrlPresets] = useState([
-    { label: "Local", value: "ws://localhost:3001", note: "browser on Gaia" },
-    { label: "Gaia Tailnet", value: "ws://gaia.tail3b11eb.ts.net:3001", note: "Tailnet devices" },
+    { label: "Local", value: "ws://localhost:3001", note: "browser on the terminal server's machine" },
   ])
 
   useEffect(() => {
@@ -34,11 +33,9 @@ export default function TerminalDemoPage() {
     const securePage = window.location.protocol === "https:"
     const presets = securePage && host ? [
       { label: "Secure page", value: `wss://${host}/terminal-ws`, note: "Tailscale Serve" },
-      { label: "Local", value: "ws://localhost:3001", note: "browser on Gaia" },
-      { label: "Gaia Tailnet", value: "ws://gaia.tail3b11eb.ts.net:3001", note: "raw Tailnet" },
+      { label: "Local", value: "ws://localhost:3001", note: "browser on the terminal server's machine" },
     ] : [
-      { label: "Local", value: "ws://localhost:3001", note: "browser on Gaia" },
-      { label: "Gaia Tailnet", value: "ws://gaia.tail3b11eb.ts.net:3001", note: "Tailnet devices" },
+      { label: "Local", value: "ws://localhost:3001", note: "browser on the terminal server's machine" },
     ]
 
     if (!securePage && host && host !== "localhost" && host !== "127.0.0.1") {
@@ -276,7 +273,7 @@ export default function TerminalDemoPage() {
             </p>
           ) : (
             <p className="mt-2 text-xs text-neutral-500">
-              Local works on Gaia. Tailnet works from devices that can reach gaia.tail3b11eb.ts.net.
+              Local works on the machine running the terminal server. From another device, use that machine's address.
             </p>
           )}
         </section>

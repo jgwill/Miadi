@@ -40,7 +40,7 @@ const WHEEL_ITEMS: NavItem[] = [
   { href: "/c", label: "Memory", color: "var(--mw-node-spirit)", Icon: Search }, // Spirit — remembering
   { href: "/pde", label: "Agents", color: "var(--mw-node-future)", Icon: Bot }, // Future — orchestration
   { href: "/articles", label: "Articles", color: "var(--mw-node-knowledge)", Icon: BookOpen }, // Knowledge
-  { href: "/docs/mighty-eagle", label: "Docs", color: "var(--mw-north)", Icon: Bird }, // North — wisdom
+  { href: "/docs", label: "Docs", color: "var(--mw-north)", Icon: Bird }, // North — wisdom
 ]
 
 /* Voice is a destination with no word in the bar's menu — the room is entered,
@@ -80,7 +80,7 @@ export const CLUSTER_ITEMS: NavItem[] = pick([
   "/chronicle",
   "/voice",
   "/ncp",
-  "/docs/mighty-eagle",
+  "/docs",
 ])
 
 /* The words in the bar, shown from xl. 2026-09-19: Chronicle, Memory and Docs

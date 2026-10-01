@@ -13,13 +13,14 @@ import {
   VERIFICATION_ITEMS,
 } from "./_data"
 import { PIN } from "../_lib/phase-data"
+import { accessDoor } from "@/components/community/access-door"
 
 export const metadata = {
   title: "Topology — MightyEagle Docs",
   description: "Installing, verifying, standing down, and re-arming a MightyEagle-class hermes-agent daemon.",
 }
 
-export default function TopologyPage() {
+function TopologyPage() {
   return (
     <PageShell crumb="topology">
       <header className="mb-8">
@@ -170,4 +171,12 @@ export default function TopologyPage() {
       </footer>
     </PageShell>
   )
+}
+
+// Gated where it renders, not only in a layout: a server page renders even
+// when its layout withholds it (jgwill/Miadi#712).
+export default async function TopologyPageDoor() {
+  const door = await accessDoor("admin", "The MightyEagle topology is a runbook for the people who run this host.")
+  if (door) return door
+  return <TopologyPage />
 }

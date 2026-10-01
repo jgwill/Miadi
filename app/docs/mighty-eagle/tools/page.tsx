@@ -12,13 +12,14 @@ import {
   TOOLS,
   TOOLS_ISSUE_REFS,
 } from "./_data"
+import { accessDoor } from "@/components/community/access-door"
 
 export const metadata = {
   title: "Tool Surface — MightyEagle Docs",
   description: "The hermes plugin that gives the daemon its Miadi hands — eight tools across two capability tiers.",
 }
 
-export default function ToolsPage() {
+function ToolsPage() {
   return (
     <PageShell crumb="tools">
       <header className="mb-8">
@@ -193,4 +194,12 @@ export default function ToolsPage() {
       </footer>
     </PageShell>
   )
+}
+
+// Gated where it renders, not only in a layout: a server page renders even
+// when its layout withholds it (jgwill/Miadi#712).
+export default async function ToolsPageDoor() {
+  const door = await accessDoor("signed-in", "The MightyEagle documentation is for the people who work on this platform.")
+  if (door) return door
+  return <ToolsPage />
 }

@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { accessDoor } from "@/components/community/access-door"
 
 export const metadata = {
   title: "Tide Cockpit — Miadi-Agent",
@@ -76,7 +77,7 @@ function C({ children }: { children: React.ReactNode }) {
   return <code className="text-amber-300 break-words">{children}</code>
 }
 
-export default function TideDocsPage() {
+function TideDocsPage() {
   return (
     <main className="min-h-screen bg-neutral-950 text-neutral-100">
       <div className="mx-auto max-w-3xl px-4 py-8 md:px-6 md:py-12">
@@ -221,4 +222,12 @@ export default function TideDocsPage() {
       </div>
     </main>
   )
+}
+
+// Gated where it renders, not only in a layout: a server page renders even
+// when its layout withholds it (jgwill/Miadi#712).
+export default async function TideDocsPageDoor() {
+  const door = await accessDoor("signed-in", "The tide documentation is for the people who work on this platform.")
+  if (door) return door
+  return <TideDocsPage />
 }
