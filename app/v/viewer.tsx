@@ -31,6 +31,15 @@ export async function ViewFilePage({ requestedPath }: { requestedPath?: string }
         >
           View
         </button>
+        {file.kind === "html" || file.kind === "markdown" ? (
+          // /e checks who may edit; this only offers the door (jgwill/Miadi#710).
+          <a
+            href={`/e?p=${encodeURIComponent(file.filePath)}`}
+            className="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
+          >
+            Edit
+          </a>
+        ) : null}
       </form>
 
       {file.kind === "empty" ? (

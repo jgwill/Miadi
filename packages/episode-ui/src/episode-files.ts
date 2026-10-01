@@ -96,6 +96,20 @@ export interface EpisodeFilesOptions {
    * click still opens the file here, a new tab does not.
    */
   fileHref?: (selection: EpisodeFileSelection) => string
+  /**
+   * `"workspace"` (the default) lists the files beside the viewer. `"single"`
+   * shows only the viewer, at full width, for a host that opens one file it
+   * names itself and has no folder to browse. Pass that one file in `files`
+   * and in `open`.
+   */
+  layout?: "workspace" | "single"
+  /**
+   * The address of a file a markdown preview links to that `files` does not
+   * hold, given its path resolved the same way (`episodeLinkTarget`). When it
+   * returns a URL, the link goes there as an ordinary link. Omitted, or when it
+   * returns null, a click on such a link says the file is not here.
+   */
+  outsideFileHref?: (path: string) => string | null
 }
 
 export interface EpisodeFilesHandle {
@@ -291,6 +305,10 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     Object.entries(themeVars(options.theme ?? DEFAULT_THEME)).forEach(([key, value]) =>
       section.style.setProperty(key, value),
     )
+    const single = options.layout === "single"
+    section.classList.toggle("is-single", single)
+    head.hidden = single
+    list.hidden = single
     title.textContent = options.title ?? "Files in this episode"
     const total = options.files.length
     count.textContent = `${total} ${total === 1 ? "file" : "files"}`
@@ -302,7 +320,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
   function renderList() {
     const needle = query.trim().toLowerCase()
     const shown = options.files.filter((file) => !needle || file.relativePath.toLowerCase().includes(needle))
-    filter.hidden = options.files.length <= 6
+    filter.hidden = options.files.length <= 6 || options.layout === "single"
     list.replaceChildren()
     if (options.files.length === 0 || shown.length === 0) {
       list.append(
@@ -404,6 +422,12 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
         anchor.href = options.fileHref(
           file.kind === "text" ? { path: target, mode: modeFor(file, "preview") } : { path: target },
         )
+      } else if (!file) {
+        const outside = options.outsideFileHref?.(target)
+        if (outside) {
+          anchor.href = outside
+          delete anchor.dataset.episodePath
+        }
       }
     }
   }

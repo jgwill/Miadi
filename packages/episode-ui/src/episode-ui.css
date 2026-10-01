@@ -289,6 +289,11 @@
   grid-template-columns: 1fr;
 }
 
+/* layout: "single" — the host opened one file; the viewer takes the width. */
+.episode-files.is-single .episode-files-body {
+  grid-template-columns: 1fr;
+}
+
 /* The workspace sits in a phone page and in a narrow room column alike, so
    it stacks by its own width, not the viewport's. */
 .episode-files {

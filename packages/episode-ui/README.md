@@ -91,6 +91,14 @@ passes `open` and listens to `onSelectionChange`:
   that leaves the episode (a scheme, a root path, a climb above the root) is
   left as written. `episodeLinkTarget(fromPath, href)` is the same resolution.
 
+## One file, no folder
+
+A host that opens a single file it names itself, such as Miadi's `/e` editor, passes
+that file in `files` and in `open` with `layout: "single"`: the list, filter and
+count are hidden and the viewer takes the width. `outsideFileHref(path)` gives a
+link in the preview to a file the workspace does not hold an address of its own;
+without it, such a link says the file is not here.
+
 ## The conflict path
 
 A save carries the revision the file was read at. When someone else wrote in

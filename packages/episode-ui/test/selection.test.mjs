@@ -283,3 +283,44 @@ test("a link in a preview opens the file it names, from that file's folder", { s
   assert.equal((await shown()).name, "rive-sud/refresh.md")
   await page.close()
 })
+
+test("layout single shows only the viewer for the one file the host opened", { skip }, async () => {
+  await fresh({ path: "notes.md" })
+  await update({ files: [FILES[0]], open: { path: "notes.md" }, layout: "single" })
+  await page.waitForSelector(".episode-files-preview:not([hidden])")
+  const layout = await page.evaluate(() => {
+    const visible = (selector) => {
+      const node = document.querySelector(selector)
+      return Boolean(node) && getComputedStyle(node).display !== "none"
+    }
+    return {
+      single: document.querySelector(".episode-files").classList.contains("is-single"),
+      list: visible(".episode-files-list"),
+      head: visible(".episode-files-head"),
+      filter: visible(".episode-files-filter"),
+      viewer: visible(".episode-files-viewer"),
+    }
+  })
+  assert.deepEqual(layout, { single: true, list: false, head: false, filter: false, viewer: true })
+  // Back to the default: the list returns beside the viewer.
+  await update({ layout: "workspace" })
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".episode-files-list")).display !== "none"), true)
+  await page.close()
+})
+
+test("outsideFileHref sends a link to a file the workspace does not hold to the host's address", { skip }, async () => {
+  await fresh({ path: "rive-sud/refresh.md" })
+  // A function cannot cross page.evaluate's argument boundary, so it is set in the page.
+  await page.evaluate(() => window.handle.update({ outsideFileHref: (target) => "/elsewhere?p=" + encodeURIComponent(target) }))
+  await update({ files: FILES, open: { path: "rive-sud/refresh.md", mode: "preview" } })
+  await page.waitForSelector(".episode-files-preview:not([hidden]) a")
+  const links = await page.evaluate(() =>
+    [...document.querySelectorAll(".episode-files-preview a")].map((a) => [a.getAttribute("href"), a.dataset.episodePath ?? null]),
+  )
+  assert.deepEqual(links, [
+    ["?file=rive-sud%2Ffield-report.md&mode=preview", "rive-sud/field-report.md"],
+    ["/elsewhere?p=rive-sud%2Fgone.md", null],
+    ["https://example.org/x.md", null],
+  ])
+  await page.close()
+})
