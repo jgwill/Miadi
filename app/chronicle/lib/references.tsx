@@ -4,6 +4,13 @@
  * chapters (app/chronicle/[episode]/page.tsx). Contract:
  * rispecs/miadi-chronicle-dsl/SPEC.md §2–3, §7 and §9 (jgwill/Miadi#680).
  *
+ * Foundations (SPEC §10, jgwill/Miadi#713): `miadi-foundation:<slug>` opens
+ * the packet's page under /foundations; `miadi-chronicle:<ep>/foundations`
+ * lists what an episode holds, and `<ep>/foundations/<topic>` names a packet
+ * it wrote itself. Chips and cards are drawn by @miadi/reference-ui, the
+ * package other hosts render with; this file keeps what only the app can do,
+ * reading the catalog and the wheel as the person viewing the page.
+ *
  * Server-only. prepareReferences reads every text once, loads what the
  * references name, and returns what a renderer needs:
  *   - transform: the `{{ … }}` directive pre-pass (dsl.ts)
@@ -23,13 +30,21 @@
  */
 
 import { cookies } from "next/headers"
+import Link from "next/link"
 import { defaultUrlTransform, type Components } from "react-markdown"
+import {
+  episodeFoundationView,
+  episodeReferenceView,
+  foundationReferenceView,
+  type ReferenceView,
+} from "@miadi/reference-ui"
+import { Reference, type LinkLike } from "@miadi/reference-ui/react"
+import { foundationInfoOf } from "@/lib/foundations"
 import { closingOf, episodeOf } from "@medicine-wheel/client"
 import { circleFromNode, circlesOf, type Circle } from "@medicine-wheel/community-identity"
 import { IDENTITY_COOKIE, identityFromToken, may, type Identity } from "@/lib/identity"
 import { ceremonyReader } from "@/lib/ceremony-access"
 import { wheel } from "@/lib/wheel"
-import { ChronicleRef } from "@/app/articles/components/ChronicleRef"
 import { ChronicleInventory } from "@/app/articles/components/ChronicleInventory"
 import { ChronicleDiagram } from "@/app/articles/components/ChronicleDiagram"
 import { WheelList, WheelRef } from "@/app/articles/components/WheelRef"
@@ -39,14 +54,17 @@ import {
   canonicalWheelRef,
   extractChronicleUris,
   extractWheelRefs,
+  isFoundationUri,
   isMiadiChronicleUri,
   isWheelRefUri,
+  parseFoundationUri,
   parseMiadiChronicleUri,
   parseWheelRefUri,
   transformDirectives,
   type ParsedChronicleUri,
   type ParsedWheelRef,
 } from "./dsl"
+import { episodeHeldFoundations, episodeOwnFoundation, type EpisodeOwnFoundation } from "./episodeFoundations"
 import { resolveChronicleRef } from "./resolveRef"
 import { isInventoryRef, inventoryEpisodeSegments } from "./inventoryRef"
 import { loadEpisodeInventory, type EpisodeInventory } from "./inventory"
@@ -71,11 +89,11 @@ export interface PreparedReferences {
 
 /** True when a text holds anything this layer renders. */
 export function hasReferences(markdown: string): boolean {
-  return /miadi-(?:chronicle|ceremony|circle):|\{\{[ \t]*(?:ceremony|circle):/i.test(markdown)
+  return /miadi-(?:chronicle|ceremony|circle|foundation):|\{\{[ \t]*(?:ceremony|circle|foundation):/i.test(markdown)
 }
 
 export function referenceUrlTransform(url: string): string {
-  return isMiadiChronicleUri(url) || isWheelRefUri(url) ? url : defaultUrlTransform(url)
+  return isMiadiChronicleUri(url) || isWheelRefUri(url) || isFoundationUri(url) ? url : defaultUrlTransform(url)
 }
 
 /** The person viewing the page, from the identity cookie. Null when signed out or unresolvable. */
@@ -96,6 +114,12 @@ async function viewerIdentity(): Promise<Identity | null> {
 }
 
 const listKey = (episode: string, kind: WheelListKind) => `${episode}//${kind}`
+
+// Next's Link keeps client navigation inside the app; the package takes any link element.
+const AppLink = Link as unknown as LinkLike
+
+/** `<ep>/foundations` and `<ep>/foundations/<topic>` resolve their EPISODE. */
+const isEpisodeFoundations = (parsed: ParsedChronicleUri) => parsed.artifact === "foundations"
 
 export async function prepareReferences(texts: string[], options: ReferenceOptions = {}): Promise<PreparedReferences> {
   const joined = texts.map(transformDirectives).join("\n\n")
@@ -141,9 +165,39 @@ export async function prepareReferences(texts: string[], options: ReferenceOptio
   const inventories = new Map<string, EpisodeInventory>()
   const diagrams = new Map<string, EpisodeDiagram>()
   const listRequests = new Map<string, { episode: string; kind: WheelListKind }>()
+  const ownFoundations = new Map<string, EpisodeOwnFoundation>()
+  const heldFoundations = new Map<string, ReferenceView[]>()
+  const resolveForFoundations = (parsed: ParsedChronicleUri) =>
+    resolveChronicleRef({ ...parsed, segments: parsed.episodeSegments }, entries)
   for (const uri of extractChronicleUris(joined)) {
     const parsed = parseMiadiChronicleUri(uri)
     if (!parsed) continue
+    if (isEpisodeFoundations(parsed)) {
+      const target = resolveForFoundations(parsed).target
+      if (!target.resolved || !target.name) continue
+      if (parsed.artifactName) {
+        ownFoundations.set(`${target.name}//${parsed.artifactName}`, episodeOwnFoundation(target.name, parsed.artifactName))
+      } else if (!heldFoundations.has(target.name)) {
+        const episodeResolution = resolveForFoundations(parsed)
+        const held = await episodeHeldFoundations(target.name)
+        heldFoundations.set(
+          target.name,
+          held.map((f) =>
+            f.source === "episode"
+              ? episodeFoundationView(
+                  { ...parsed, uri: `miadi-chronicle:${target.number ?? target.name}/foundations/${f.slug}`, artifactName: f.slug, options: {} },
+                  episodeResolution,
+                  episodeOwnFoundation(target.name!, f.slug),
+                )
+              : foundationReferenceView(
+                  { uri: `miadi-foundation:${f.slug}`, canonical: `miadi-foundation:${f.slug}`, slug: f.slug, query: {}, options: {} },
+                  foundationInfoOf({ slug: f.slug }),
+                ),
+          ),
+        )
+      }
+      continue
+    }
     const listKind = wheelListKind(parsed)
     if (listKind) {
       const target = resolveForList(parsed).target
@@ -185,12 +239,47 @@ export async function prepareReferences(texts: string[], options: ReferenceOptio
 
   const a: NonNullable<Components["a"]> = ({ node: _node, ...props }) => {
     const { href, children } = props
+    if (isFoundationUri(href)) {
+      const parsed = parseFoundationUri(href!)
+      if (parsed) {
+        return (
+          <Reference view={foundationReferenceView(parsed, foundationInfoOf(parsed))} LinkComponent={AppLink}>
+            {children}
+          </Reference>
+        )
+      }
+    }
     if (isWheelRefUri(href)) {
       const parsed = parseWheelRefUri(href!)
       if (parsed) return <WheelRef parsed={parsed} view={wheelViews.get(canonicalWheelRef(parsed.kind, parsed.id))} />
     }
     if (isMiadiChronicleUri(href)) {
       const parsed = parseMiadiChronicleUri(href!)
+      if (parsed && isEpisodeFoundations(parsed)) {
+        const resolution = resolveForFoundations(parsed)
+        const name = resolution.target.name
+        if (parsed.artifactName) {
+          const own = name ? ownFoundations.get(`${name}//${parsed.artifactName}`) : undefined
+          return (
+            <Reference view={episodeFoundationView(parsed, resolution, own ?? { exists: false })} LinkComponent={AppLink}>
+              {children}
+            </Reference>
+          )
+        }
+        const held = name ? heldFoundations.get(name) : undefined
+        if (!held) {
+          return <Reference view={episodeReferenceView(parsed, resolution)} LinkComponent={AppLink}>{children}</Reference>
+        }
+        return (
+          <span className="mr-ref-list not-prose" data-miadi-uri={parsed.uri}>
+            {held.length === 0 ? (
+              <span className="mr-ref mr-ref--chip mr-ref--unresolved not-prose">◇ no foundations held</span>
+            ) : (
+              held.map((view) => <Reference key={view.uri + view.fallback} view={view} LinkComponent={AppLink} />)
+            )}
+          </span>
+        )
+      }
       if (parsed) {
         const listKind = wheelListKind(parsed)
         if (listKind) {
@@ -223,9 +312,9 @@ export async function prepareReferences(texts: string[], options: ReferenceOptio
           return <ChronicleDiagram parsed={parsed} resolution={resolveForDiagram(parsed)} diagram={diagrams.get(diagramKey)} />
         }
         return (
-          <ChronicleRef parsed={parsed} resolution={resolveChronicleRef(parsed, entries)}>
+          <Reference view={episodeReferenceView(parsed, resolveChronicleRef(parsed, entries))} LinkComponent={AppLink}>
             {children}
-          </ChronicleRef>
+          </Reference>
         )
       }
     }

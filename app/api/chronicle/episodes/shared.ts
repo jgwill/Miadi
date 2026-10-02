@@ -60,6 +60,9 @@ const STATUS_BY_CODE: Record<EpisodeServiceError["code"], number> = {
   invalid_review: 422,
   review_not_found: 404,
   review_unreachable: 502,
+  invalid_foundation: 422,
+  foundation_not_found: 404,
+  foundation_unreachable: 502,
 };
 
 export function errorResponse(error: unknown) {

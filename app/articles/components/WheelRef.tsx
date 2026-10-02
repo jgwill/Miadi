@@ -197,7 +197,7 @@ export function WheelList({ uri, kind, episodeLabel, resolved, views, signedIn }
         views.map((view) => (
           <span key={view.id} className="mt-1 block">
             <WheelRef
-              parsed={{ uri: `miadi-${view.kind}:${view.id}`, kind: view.kind, id: view.id, query: {}, options: {} }}
+              parsed={{ uri: `miadi-${view.kind}:${view.id}`, canonical: `miadi-${view.kind}:${view.id}`, kind: view.kind, id: view.id, query: {}, options: {} }}
               view={view}
             />
           </span>

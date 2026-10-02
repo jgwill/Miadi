@@ -45,7 +45,11 @@ const nextConfig = {
   transpilePackages: [
     '@miadi/inquiry-weave',
     '@miadi/episodic-memory-schema',
+    '@miadi/reference-ui',
   ],
+  // Read at runtime from node_modules, never bundled: the package finds its
+  // packets beside its own module file (import.meta.url), jgwill/Miadi#713.
+  serverExternalPackages: ['@miadi/foundations'],
 
 }
 

@@ -10,14 +10,17 @@
  */
 
 import { execSync } from "node:child_process"
-import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs"
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, dirname } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import assert from "node:assert/strict"
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..")
-const outDir = mkdtempSync(join(tmpdir(), "miadi-dsl-test-"))
+// Inside the repo, so the emitted dsl.js resolves @miadi/inquiry-weave/references
+// from node_modules (jgwill/Miadi#713: dsl.ts re-exports the package).
+mkdirSync(join(repoRoot, "node_modules/.cache"), { recursive: true })
+const outDir = mkdtempSync(join(repoRoot, "node_modules/.cache/miadi-dsl-test-"))
 
 execSync(
   `npx tsc app/chronicle/lib/dsl.ts app/chronicle/lib/resolveRef.ts app/chronicle/lib/inventoryRef.ts app/chronicle/lib/diagramRef.ts app/chronicle/lib/wheelListRef.ts app/chronicle/lib/wheelRefView.ts --outDir ${outDir} --module es2022 --target es2022 --moduleResolution bundler --skipLibCheck`,
@@ -110,7 +113,7 @@ test("a trailing slash is tolerated and normalized away", () => {
   // from the rendered link too — one canonical form reaches the resolver.
   assert.equal(
     transformDirectives("{{ miadi-chronicle://103/ }}"),
-    "[103](miadi-chronicle://103)",
+    "[103](miadi-chronicle:103)",
   )
 })
 
@@ -138,12 +141,12 @@ test("findDirectives extracts uri and options", () => {
 
 test("transformDirectives folds options into mc.* link", () => {
   const out = transformDirectives('{{ miadi-chronicle://126 | show=card, label="Mila gathering" }}')
-  assert.equal(out, "[Mila gathering](miadi-chronicle://126?mc.show=card&mc.label=Mila%20gathering)")
+  assert.equal(out, "[Mila gathering](miadi-chronicle:126?mc.show=card&mc.label=Mila%20gathering)")
 })
 
 test("transformDirectives preserves query and fragment", () => {
   const out = transformDirectives("{{ miadi-chronicle://092/126?view=wheel#scene=river | show=chip }}")
-  assert.equal(out, "[092/126](miadi-chronicle://092/126?view=wheel&mc.show=chip#scene=river)")
+  assert.equal(out, "[092/126](miadi-chronicle:092/126?view=wheel&mc.show=chip#scene=river)")
 })
 
 test("transformDirectives leaves invalid directives literal", () => {
@@ -172,7 +175,7 @@ test("malformed percent-escapes decode as literals, never throw", () => {
   assert.deepEqual(p.query, { x: "%zz", y: "%" })
   // directive path must not throw either
   const out = transformDirectives("{{ miadi-chronicle://126?x=% }}")
-  assert.ok(out.includes("](miadi-chronicle://126?x=%25)"))
+  assert.ok(out.includes("](miadi-chronicle:126?x=%25)"))
 })
 
 test("scheme matches case-insensitively (RFC 3986)", () => {
@@ -187,13 +190,13 @@ test("unclosed directive stays literal — no prose swallowing", () => {
   const out = transformDirectives(src)
   assert.ok(out.includes("Innocent paragraph."))
   assert.ok(out.startsWith("A {{ miadi-chronicle://126 | show=card"))
-  assert.ok(out.includes("[092](miadi-chronicle://092?mc.show=card) tail"))
+  assert.ok(out.includes("[092](miadi-chronicle:092?mc.show=card) tail"))
 })
 
 test("label metacharacters are escaped — no link forgery", () => {
   const out = transformDirectives('{{ miadi-chronicle://126 | label="x](https://evil.com)" }}')
   assert.ok(out.startsWith("[x\\](https://evil.com)]("))
-  assert.ok(out.includes("](miadi-chronicle://126?mc.label=x%5D%28https%3A%2F%2Fevil.com%29)"), out)
+  assert.ok(out.includes("](miadi-chronicle:126?mc.label=x%5D%28https%3A%2F%2Fevil.com%29)"), out)
 })
 
 test("extractChronicleUris also catches autolinks", () => {
@@ -213,7 +216,7 @@ test("directives inside code fences and inline code stay literal", () => {
     "~~~",
   ].join("\n")
   const out = transformDirectives(src)
-  assert.match(out, /^prose \[126\]\(miadi-chronicle:\/\/126\) more/)
+  assert.match(out, /^prose \[126\]\(miadi-chronicle:126\) more/)
   assert.ok(out.includes("```\n{{ miadi-chronicle://092 | show=card }}\n```"))
   assert.ok(out.includes("`{{ miadi-chronicle://024 }}`"))
   assert.ok(out.includes("~~~\n{{ miadi-chronicle://011 }}\n~~~"))
@@ -476,7 +479,7 @@ test("F3: the reference scan finds titles, quoted definitions, next-line destina
 
 test("F4: a label's parentheses cannot close the link early", () => {
   assert.equal(transformDirectives('{{ circle:1:a | label="a)b" }}'), "[a)b](miadi-circle:circle:1:a?mc.label=a%29b)")
-  assert.equal(transformDirectives('{{ miadi-chronicle:349 | label="x (y)" }}'), "[x (y)](miadi-chronicle://349?mc.label=x%20%28y%29)")
+  assert.equal(transformDirectives('{{ miadi-chronicle:349 | label="x (y)" }}'), "[x (y)](miadi-chronicle:349?mc.label=x%20%28y%29)")
 })
 
 test("F5: saving leaves indented code, nested fences and HTML comments as written", () => {

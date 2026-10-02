@@ -14,7 +14,9 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getVisibleManifestFor } from "@/lib/chronicle-audience"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
-import { canonicalWheelRef, parseMiadiChronicleUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
+import { canonicalWheelRef, parseFoundationUri, parseMiadiChronicleUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
+import { foundationInfoOf } from "@/lib/foundations"
+import { episodeOwnFoundation } from "@/app/chronicle/lib/episodeFoundations"
 import { wheelListKind, wheelListEpisodeSegments } from "@/app/chronicle/lib/wheelListRef"
 import { openRouteForWheelRef } from "@/app/chronicle/lib/openRef"
 import { resolveChronicleRef } from "@/app/chronicle/lib/resolveRef"
@@ -31,7 +33,7 @@ import { loadEpisodeInventory } from "@/app/chronicle/lib/inventory"
 export const dynamic = "force-dynamic"
 
 const USAGE = {
-  usage: "GET /api/chronicle/resolve?uri=<url-encoded miadi-chronicle URI>",
+  usage: "GET /api/chronicle/resolve?uri=<url-encoded miadi-chronicle:, miadi-foundation:, miadi-ceremony: or miadi-circle: URI>",
   example:
     "/api/chronicle/resolve?uri=" +
     encodeURIComponent("miadi-chronicle://092/126?mood=soft#scene=river"),
@@ -60,6 +62,18 @@ export async function GET(request: NextRequest) {
     })
   }
 
+  // A foundation packet (SPEC §10, jgwill/Miadi#713): public grounding, so the
+  // door answers what the packet is and where its page lives, for any reader.
+  const foundation = parseFoundationUri(uri)
+  if (foundation) {
+    return NextResponse.json({
+      ok: true,
+      uri: foundation.uri,
+      canonical: foundation.canonical,
+      foundation: foundationInfoOf(foundation),
+    })
+  }
+
   const parsed = parseMiadiChronicleUri(uri)
   if (!parsed) {
     return NextResponse.json(
@@ -80,12 +94,15 @@ export async function GET(request: NextRequest) {
   // reference resolved to nothing over HTTP while the page resolved it fine —
   // the same contract answering two different ways depending on the door.
   const listKind = wheelListKind(parsed)
+  const foundations = parsed.artifact === "foundations"
   const resolution = resolveChronicleRef(
     isInventoryRef(parsed)
       ? { ...parsed, segments: inventoryEpisodeSegments(parsed) }
       : listKind
         ? { ...parsed, segments: wheelListEpisodeSegments(parsed) }
-        : parsed,
+        : foundations
+          ? { ...parsed, segments: parsed.episodeSegments }
+          : parsed,
     entries,
   )
 
@@ -93,7 +110,19 @@ export async function GET(request: NextRequest) {
   // point any existing tool (set_project_file, a canvas ?doc=) at it. The
   // bare diagram form is admitted by existence, never by guessing.
   let artifact: { kind: string; name: string; path: string | null; exists: boolean } | null = null
-  if (listKind) {
+  let episodeFoundation: ReturnType<typeof episodeOwnFoundation> | undefined
+  if (foundations) {
+    const ep = resolution.target
+    if (ep.resolved && ep.name) {
+      if (parsed.artifactName) {
+        episodeFoundation = episodeOwnFoundation(ep.name, parsed.artifactName)
+        artifact = { kind: "foundation", name: parsed.artifactName, path: null, exists: episodeFoundation.exists }
+      } else {
+        // The list is the episode's manifest; GET /api/chronicle/episodes/{ref}/foundations reads it.
+        artifact = { kind: "foundations", name: "foundations", path: null, exists: true }
+      }
+    }
+  } else if (listKind) {
     // An episode list (SPEC §9.3) lives on the wheel and is read per reader on
     // the page; this public door names it and lists nothing.
     if (resolution.target.resolved) artifact = { kind: listKind, name: listKind, path: null, exists: true }
@@ -136,5 +165,6 @@ export async function GET(request: NextRequest) {
     },
     resolution,
     artifact,
+    ...(episodeFoundation ? { episodeFoundation } : {}),
   })
 }

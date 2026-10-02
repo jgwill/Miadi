@@ -2,6 +2,8 @@ import type React from "react"
 import type { Metadata } from "next"
 import { Inter } from "next/font/google"
 import "./globals.css"
+// Chips and cards for miadi-chronicle: / miadi-foundation: references, on every page that renders them (jgwill/Miadi#713).
+import "@miadi/reference-ui/styles.css"
 import { Redis } from "@upstash/redis"
 import { SiteChrome } from "@/components/site-chrome"
 

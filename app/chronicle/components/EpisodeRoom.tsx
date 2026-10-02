@@ -12,6 +12,7 @@ import { EpisodeAttention } from "./EpisodeAttention"
 import { EpisodeFiles } from "./EpisodeFiles"
 import { EpisodeWheel } from "@/components/ceremony/episode-wheel"
 import { EpisodeReviews } from "./EpisodeReviews"
+import { EpisodeFoundations } from "./EpisodeFoundations"
 import { EpisodeLineage, type LineageCatalogEntry } from "./EpisodeLineage"
 
 interface Panel {
@@ -324,6 +325,12 @@ export function EpisodeRoomView({
               jgwill/Miadi#682. */}
           <Card title="Reviews">
             <EpisodeReviews episode={room.name} />
+          </Card>
+
+          {/* The foundation packets this episode stands on, distributed or its
+              own (foundations/<topic>/). jgwill/Miadi#713. */}
+          <Card title="Foundations">
+            <EpisodeFoundations episode={room.name} />
           </Card>
 
           {/* issues */}
