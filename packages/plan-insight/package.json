@@ -1,6 +1,6 @@
 {
   "name": "@miadi/plan-insight",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "description": "Capability-injected plan interpretation and relational carriage for existing Miette perspective files.",
   "license": "MIT",
   "author": "Miadi",
