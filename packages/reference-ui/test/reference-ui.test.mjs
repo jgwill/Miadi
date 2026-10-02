@@ -239,3 +239,12 @@ test("the system dark preference applies only where a host opts in, and a light 
   assert.match(media, /^@media \(prefers-color-scheme: dark\) \{\s*:where\(\.mr-auto-dark:not\(\.light\)/)
   assert.ok(css.indexOf("@media (prefers-color-scheme: dark) {") < css.indexOf(".light .mr-ref,"), "the light region rule comes after, at higher specificity")
 })
+
+test("a missing front renders unresolved chips and never throws (reported on #713)", async () => {
+  for (const origin of [undefined, "", "  "]) {
+    const resolver = createRemoteResolver({ origin })
+    assert.equal(await resolver("miadi-chronicle:550"), null)
+    const prepared = await prepareReferenceViews("[x](miadi-chronicle:550)", resolver)
+    assert.equal(lookupView(prepared.views, "miadi-chronicle:550").kind, "unresolved")
+  }
+})

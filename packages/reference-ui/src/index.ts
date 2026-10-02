@@ -358,13 +358,17 @@ export type ReferenceResolver = (uri: string) => Promise<ResolveAnswer | null>
  * unresolved chip: a broken reference is data, never a page error.
  */
 export function createRemoteResolver(options: {
-  origin: string
+  /** The front to ask. Missing or empty: every reference renders unresolved, nothing throws. */
+  origin: string | undefined
   fetch?: typeof fetch
   timeoutMs?: number
   /** Extra fetch options, e.g. `{ next: { revalidate: 300 } }` on Next.js. */
   init?: RequestInit & Record<string, unknown>
 }): ReferenceResolver {
-  const origin = options.origin.replace(/\/+$/, "")
+  // `process.env.MIADI_PUBLIC_URL` unset on a deployment must cost chips,
+  // not the page (reported by the review service on jgwill/Miadi#713).
+  if (!options.origin?.trim()) return async () => null
+  const origin = options.origin.trim().replace(/\/+$/, "")
   const doFetch = options.fetch ?? fetch
   return async (uri) => {
     const controller = new AbortController()

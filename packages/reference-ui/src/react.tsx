@@ -8,7 +8,7 @@
  * client navigation; the default is a plain `<a>`.
  */
 
-import type { ComponentType, ReactNode } from "react"
+import type { AnchorHTMLAttributes, ComponentType, ReactNode } from "react"
 import {
   referenceClasses,
   referenceKey,
@@ -96,7 +96,9 @@ export function createReferenceLink(
   views: ReadonlyMap<string, ReferenceView> | Readonly<Record<string, ReferenceView>>,
   options: { LinkComponent?: LinkLike; externalLinksInNewTab?: boolean } = {},
 ) {
-  return function ReferenceLink(props: { href?: string; children?: ReactNode; node?: unknown; [key: string]: unknown }) {
+  // Typed as an anchor's own props, so it fits react-markdown's `components.a`
+  // (an index signature did not, reported on jgwill/Miadi#713).
+  return function ReferenceLink(props: AnchorHTMLAttributes<HTMLAnchorElement> & { node?: unknown; children?: ReactNode }) {
     const { node: _node, ...rest } = props
     const view = lookupView(views, props.href)
     if (view) return <Reference view={view} LinkComponent={options.LinkComponent}>{props.children}</Reference>

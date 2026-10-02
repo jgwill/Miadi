@@ -1,6 +1,6 @@
 {
   "name": "@miadi/reference-ui",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Render Miadi references — miadi-chronicle:<episode>, miadi-foundation:<slug>, miadi-ceremony:<id>, miadi-circle:<id> — as chips and cards in any host. A view model and an HTML renderer with no framework, React components on ./react, and a resolver client for a Miadi front's public /api/chronicle/resolve. It holds no URL or token: the host passes the resolver.",
   "license": "MIT",
   "publishConfig": {
