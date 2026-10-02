@@ -7,6 +7,12 @@ import { cn } from "@/lib/utils"
 
 type Tone = "success" | "info" | "error"
 
+export const REVIEW_TOAST_EVENT = "review-toast"
+
+export function showReviewToast(tone: Tone, message: string) {
+  window.dispatchEvent(new CustomEvent(REVIEW_TOAST_EVENT, { detail: { tone, message } }))
+}
+
 type ReviewSaveToastProps = {
   saved?: string
   unchanged?: string
@@ -63,14 +69,39 @@ export function ReviewSaveToast(props: ReviewSaveToastProps) {
   const [shown, setShown] = useState<{ tone: Tone; message: string } | null>(null)
   const [leaving, setLeaving] = useState(false)
   const lastSignature = useRef<string | null>(null)
+  // Timers live in a ref so re-renders (URL cleanup, router refresh) can never
+  // cancel the auto-hide and leave the toast stuck on screen.
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+
+  function clearTimers() {
+    timers.current.forEach(clearTimeout)
+    timers.current = []
+  }
+
+  function present(next: { tone: Tone; message: string }) {
+    clearTimers()
+    setShown(next)
+    setLeaving(false)
+    timers.current.push(
+      setTimeout(() => setLeaving(true), 1400),
+      setTimeout(() => setShown(null), 1800),
+    )
+  }
+
+  function dismiss() {
+    clearTimers()
+    setLeaving(true)
+    timers.current.push(setTimeout(() => setShown(null), 300))
+  }
+
+  useEffect(() => clearTimers, [])
 
   useEffect(() => {
     if (!signature || !status) return
     if (lastSignature.current === signature) return
     lastSignature.current = signature
 
-    setShown(status)
-    setLeaving(false)
+    present(status)
 
     // Strip the status params from the URL so a refresh won't replay the toast
     // and it reads as a transient confirmation rather than persistent state.
@@ -86,14 +117,19 @@ export function ReviewSaveToast(props: ReviewSaveToastProps) {
       const query = next.toString()
       router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signature])
 
-    const fadeTimer = setTimeout(() => setLeaving(true), 2200)
-    const hideTimer = setTimeout(() => setShown(null), 2600)
-    return () => {
-      clearTimeout(fadeTimer)
-      clearTimeout(hideTimer)
+  // In-place saves (no navigation) announce themselves via this event.
+  useEffect(() => {
+    function onToast(event: Event) {
+      const detail = (event as CustomEvent<{ tone: Tone; message: string }>).detail
+      if (detail) present(detail)
     }
-  }, [signature, status, pathname, router, searchParams])
+    window.addEventListener(REVIEW_TOAST_EVENT, onToast)
+    return () => window.removeEventListener(REVIEW_TOAST_EVENT, onToast)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   if (!shown) return null
 
@@ -118,10 +154,7 @@ export function ReviewSaveToast(props: ReviewSaveToastProps) {
       <span className="whitespace-nowrap">{shown.message}</span>
       <button
         type="button"
-        onClick={() => {
-          setLeaving(true)
-          setTimeout(() => setShown(null), 400)
-        }}
+        onClick={dismiss}
         aria-label="Dismiss"
         className="pointer-events-auto flex size-5 items-center justify-center rounded-full opacity-60 transition hover:opacity-100"
       >

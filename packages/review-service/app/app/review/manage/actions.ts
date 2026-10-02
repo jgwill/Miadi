@@ -171,6 +171,86 @@ export async function saveReviewEdit(formData: FormData) {
   )
 }
 
+export type InlineSaveResult = {
+  tone: "success" | "info" | "error"
+  message: string
+  version?: number
+}
+
+// Same rules as saveReviewEdit, but returns a result instead of redirecting so
+// the editor stays mounted (cursor, scroll, and unsaved UI state preserved).
+export async function saveReviewEditInline(formData: FormData): Promise<InlineSaveResult> {
+  await requirePortalAuthorization()
+
+  const id = String(formData.get("id") ?? "")
+  const markdown = String(formData.get("markdown") ?? "")
+  if (!UUID_PATTERN.test(id) || !markdown.trim()) {
+    return { tone: "error", message: "Nothing to save" }
+  }
+
+  const review = await getReview(id)
+  if (!review) return { tone: "error", message: "Review not found" }
+
+  const submittedTitle = String(formData.get("title") ?? "").trim()
+  const title =
+    submittedTitle ||
+    extractMarkdownTitle(markdown) ||
+    review.title ||
+    "Untitled review"
+
+  const submittedUrl = String(formData.get("videoUrl") ?? "").trim()
+  let newVideoUrl: string | null = null
+  let newVideoId: string | null = null
+  if (submittedUrl) {
+    const parsedVideoId = parseVideoId(submittedUrl)
+    if (!parsedVideoId) {
+      return { tone: "error", message: "That YouTube URL could not be parsed" }
+    }
+    const normalized = shortUrl(parsedVideoId)
+    if (normalized !== review.video_url || parsedVideoId !== review.video_id) {
+      newVideoUrl = normalized
+      newVideoId = parsedVideoId
+    }
+  }
+
+  const latest = await getLatestVersion(id)
+  const contentUnchanged =
+    !!latest &&
+    latest.markdown.trim() === markdown.trim() &&
+    (latest.title ?? "").trim() === title.trim()
+
+  if (contentUnchanged && !newVideoUrl) {
+    return {
+      tone: "info",
+      message: `No changes — still on version ${latest!.version}`,
+      version: latest!.version,
+    }
+  }
+
+  if (contentUnchanged && newVideoUrl && newVideoId) {
+    await updateReviewVideo(id, newVideoUrl, newVideoId)
+    revalidatePath("/review/manage")
+    revalidatePath(`/review/${id}`)
+    return { tone: "success", message: "Source video URL updated", version: latest!.version }
+  }
+
+  const version = await storeEditedVersion({
+    review,
+    markdown,
+    title,
+    videoUrl: newVideoUrl ?? undefined,
+    videoId: newVideoId ?? undefined,
+  })
+
+  revalidatePath("/review/manage")
+  revalidatePath(`/review/${id}`)
+  return {
+    tone: "success",
+    message: `Saved — now on version ${version.version}`,
+    version: version.version,
+  }
+}
+
 export async function deleteManagedReview(formData: FormData) {
   await requirePortalAuthorization()
 

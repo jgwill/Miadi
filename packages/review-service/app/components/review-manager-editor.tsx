@@ -2,12 +2,13 @@
 
 import dynamic from "next/dynamic"
 import Link from "next/link"
-import { ExternalLink, Save, Trash2 } from "lucide-react"
-import { useState } from "react"
+import { ExternalLink, Loader2, Save, Trash2 } from "lucide-react"
+import { useRef, useState, useTransition, type FormEvent } from "react"
 import "@uiw/react-md-editor/markdown-editor.css"
 import { getExtraCommands } from "@uiw/react-md-editor/commands"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { deleteManagedReview, saveReviewEdit } from "@/app/review/manage/actions"
+import { deleteManagedReview, saveReviewEditInline } from "@/app/review/manage/actions"
+import { showReviewToast } from "@/components/review-save-toast"
 
 const MDEditor = dynamic(() => import("@uiw/react-md-editor"), { ssr: false })
 
@@ -32,6 +33,30 @@ export function ReviewManagerEditor({
   const [title, setTitle] = useState(initialTitle)
   const [videoUrl, setVideoUrl] = useState(initialVideoUrl)
   const [fullscreen, setFullscreen] = useState(initialFullscreen)
+  const [isSaving, startSaving] = useTransition()
+  const formRef = useRef<HTMLFormElement>(null)
+
+  function save() {
+    if (isSaving || !markdown.trim() || !formRef.current) return
+    const formData = new FormData(formRef.current)
+    formData.set("markdown", markdown)
+    startSaving(async () => {
+      try {
+        const result = await saveReviewEditInline(formData)
+        showReviewToast(result.tone, result.message)
+      } catch {
+        showReviewToast("error", "Save failed — check your connection")
+      }
+    })
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    save()
+  }
+
+  // Keeps focus (and the caret) in the Markdown textarea when a save button is tapped.
+  const keepFocus = (event: { preventDefault: () => void }) => event.preventDefault()
 
   function setFullscreenAndUrl(nextFullscreen: boolean) {
     setFullscreen(nextFullscreen)
@@ -86,7 +111,12 @@ export function ReviewManagerEditor({
         </div>
       </header>
 
-      <form id="review-edit-form" action={saveReviewEdit} className="flex flex-col gap-4">
+      <form
+        id="review-edit-form"
+        ref={formRef}
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-4"
+      >
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="fullscreen" value={fullscreen ? "1" : "0"} />
         <textarea className="sr-only" name="markdown" value={markdown} readOnly />
@@ -192,13 +222,18 @@ export function ReviewManagerEditor({
                   <button
                     type="submit"
                     form="review-edit-form"
-                    disabled={!markdown.trim()}
+                    disabled={!markdown.trim() || isSaving}
                     aria-label="Save new version"
-                    title="Save new version"
+                    title="Save new version (Ctrl/Cmd+S)"
                     className="inline-flex items-center gap-1.5 px-2 font-sans text-xs font-medium disabled:opacity-50"
+                    onMouseDown={keepFocus}
                     onClick={(event) => event.stopPropagation()}
                   >
-                    <Save aria-hidden="true" className="size-3.5" />
+                    {isSaving ? (
+                      <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+                    ) : (
+                      <Save aria-hidden="true" className="size-3.5" />
+                    )}
                     Save new version
                   </button>
                 ),
@@ -209,16 +244,31 @@ export function ReviewManagerEditor({
             textareaProps={{
               "aria-label": "Review Markdown",
               spellCheck: true,
+              onKeyDown: (event) => {
+                if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+                  event.preventDefault()
+                  save()
+                }
+              },
             }}
           />
         </div>
-        <div className="flex items-center justify-between gap-4">
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            Saving creates a new version. The current version remains unchanged.
+        <div className="sticky bottom-0 z-10 -mx-1 flex items-center justify-between gap-4 border-t border-border bg-background/95 px-1 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+          <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+            Saving creates a new version.
           </p>
-          <Button type="submit" disabled={!markdown.trim()}>
-            <Save data-icon="inline-start" />
-            Save new version
+          <Button
+            type="submit"
+            className="min-h-11 shrink-0"
+            disabled={!markdown.trim() || isSaving}
+            onMouseDown={keepFocus}
+          >
+            {isSaving ? (
+              <Loader2 data-icon="inline-start" className="animate-spin" />
+            ) : (
+              <Save data-icon="inline-start" />
+            )}
+            {isSaving ? "Saving…" : "Save new version"}
           </Button>
         </div>
       </form>

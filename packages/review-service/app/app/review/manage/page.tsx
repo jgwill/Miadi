@@ -82,7 +82,7 @@ export default async function ReviewManagePage({
         {reviews.length > 0 ? (
           <div className="flex flex-col gap-6">
             <ReviewManagerSearch query={searchTerm} resultCount={listItems.length} />
-            <div className="flex flex-col gap-6 lg:flex-row">
+            <div className="flex flex-col-reverse gap-6 lg:flex-row">
             <aside className="flex w-full shrink-0 flex-col gap-2 lg:w-72">
               <h2 className="sr-only">
                 {searchTerm ? "Search results" : "Stored reviews"}
@@ -110,7 +110,7 @@ export default async function ReviewManagePage({
 
             {selected && latest ? (
               <ReviewManagerEditor
-                key={`${selected.id}-${latest.version}`}
+                key={selected.id}
                   id={selected.id}
                   title={latest.title ?? selected.title ?? "Untitled review"}
                   version={latest.version}
