@@ -27,7 +27,8 @@ import {
 import { createIssue, IssueCreationError } from "./issue.js"
 import { issueBodyFromArtefact } from "./issue-content.js"
 import { buildChronicleCatalog } from "./catalog.js"
-import { osc8, readWebBases, resolveForTerminal, resolveWheelRefForTerminal } from "./chronicle-terminal.js"
+import { osc8, readWebBases, resolveForTerminal, resolveFoundationRefForTerminal, resolveWheelRefForTerminal } from "./chronicle-terminal.js"
+import { isFoundationUri } from "./foundation-dsl.js"
 import { isWheelRefUri } from "./chronicle-dsl.js"
 import { buildStoryLibraryCatalog, resolveStoriesRoot } from "./story-library.js"
 import {
@@ -866,6 +867,7 @@ async function commandResolve(context: CommandContext): Promise<number> {
     throw new UsageError("resolve needs a URI: inquiry-weave resolve <miadi-chronicle:...>")
   }
   if (isWheelRefUri(uri)) return commandResolveWheelRef(context, uri)
+  if (isFoundationUri(uri)) return commandResolveFoundationRef(context, uri)
   const chronicleRoot = context.env.chronicleRoot
   const manifest = await readRoot("chronicle root", chronicleRoot, "--chronicle-root", () =>
     buildChronicleCatalog(chronicleRoot, { now: context.now }),
@@ -925,6 +927,30 @@ async function commandResolveWheelRef(context: CommandContext, uri: string): Pro
     )
   }
   for (const door of result.destinations) lines.push(`  ${door.label.padEnd(16)} ${door.url}`)
+  if (result.uri !== result.canonical) lines.push(`  canonical: ${result.canonical}   ('//' accepted, normalized away)`)
+  emit(context, result, lines)
+  return 0
+}
+
+/**
+ * `inquiry-weave resolve miadi-foundation:<slug>[/<file>]` (SPEC §10,
+ * jgwill/Miadi#713): the packet's page on each front, and its file when
+ * MIADI_FOUNDATIONS_ROOT holds it.
+ */
+async function commandResolveFoundationRef(context: CommandContext, uri: string): Promise<number> {
+  const bases = readWebBases(context.processEnv)
+  const override = stringFlag(context.flags, "web-url")
+  if (override !== undefined) bases.local = override
+  const result = await resolveFoundationRefForTerminal(uri, {
+    bases,
+    prefer: stringFlag(context.flags, "base") as "local" | "internal" | "public" | undefined,
+    foundationsRoot: context.processEnv.MIADI_FOUNDATIONS_ROOT || undefined,
+  })
+  if (!result) throw new UsageError(`not a foundation reference: ${uri} — expected miadi-foundation:<slug>[/<file>]`)
+  const raw = context.flags.get("raw") === true
+  const doors = raw ? result.destinations.map((d) => `[${d.label}]`) : result.destinations.map((d) => osc8(d.url, `[${d.label}]`))
+  const lines = [`foundation ${doors.join(" ")} <${result.canonical}>`, `  foundation ${result.slug}${result.file ? ` · ${result.file}` : ""}`]
+  for (const door of result.destinations) lines.push(`  ${door.label.padEnd(18)} ${door.url}`)
   if (result.uri !== result.canonical) lines.push(`  canonical: ${result.canonical}   ('//' accepted, normalized away)`)
   emit(context, result, lines)
   return 0

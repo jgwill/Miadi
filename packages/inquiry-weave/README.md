@@ -239,3 +239,24 @@ note lands in the same commit. `mintEpisode({ review })` births an episode from 
 A mint dry run with a review reads it (a bad or missing review refuses), answers `review: null`
 because nothing is attached, and adds `wouldAttachReview`: the version it would pin, the relation,
 the node and edge ids, and what the live call would report for the ceremony.
+
+## Foundations in an episode
+
+`miadi-foundation:<slug>[/<file>][#place]` names a foundation packet from `@miadi/foundations`;
+`miadi-chronicle:<episode>/foundations/<topic>` names a packet an episode wrote under
+`foundations/<topic>/`. `inquiry-weave resolve miadi-foundation:<slug>` prints its page on each
+front, and its file when `MIADI_FOUNDATIONS_ROOT` holds it.
+
+A packet enters an episode through `attachEpisodeFoundation` (HTTP
+`POST /api/chronicle/episodes/{ref}/foundations`, MCP `chronicle_episode_foundation`). It writes a
+`foundations:` entry in `episode.yaml` with the version read, puts a `foundation:<slug>` knowledge
+node and the `chronicle:<episode>` → node edge on the wheel (relation `grounded-by` unless given),
+and lands. `source: "episode"` holds the episode's own packet, which must already exist. The
+packet lookup is the caller's (`foundationLookup` on the door context); without one the door reads
+`MIADI_FOUNDATIONS_ROOT`, else `GET <MIADI_WEB_URL>/api/foundations/<slug>`.
+
+## The address layer alone
+
+`@miadi/inquiry-weave/references` exports the parsers, the text scanner and the markdown
+directive pass (`transformDirectives`, `linkBareReferences`) with no fs, fetch or React, for a
+browser bundle or another host's renderer. `@miadi/reference-ui` draws what it parses.

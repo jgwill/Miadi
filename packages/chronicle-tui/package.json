@@ -1,6 +1,6 @@
 {
   "name": "@miadi/chronicle-tui",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Browse the Miadi Chronicle from a terminal: list and filter every episode, search their text, read a vessel's files with their chronicle, ceremony and circle references as chips, and open the room, the wheel or the vessel as clickable links or a QR code. Every operation is an action in one registry, so writes join the same list later.",
   "license": "MIT",
   "publishConfig": {

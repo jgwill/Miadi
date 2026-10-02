@@ -149,6 +149,8 @@ export function chipText(ref: TextReference): string {
 
 function rawChipText(ref: TextReference): string {
   if (ref.kind === "chronicle") return `↗ ${ref.label ?? ref.uri.replace(/^miadi-chronicle:(\/\/)?/i, "ep ")}`
+  // A foundation packet (SPEC §10): the slug, and the file when one is named.
+  if (ref.kind === "foundation") return `◇ ${ref.label ?? ref.uri.replace(/^miadi-foundation:(\/\/)?/i, "").replace(/[?#].*$/, "")}`
   // A circle's id already begins with `circle:`; the chip says it once.
   const id = ref.uri.replace(/^miadi-(ceremony|circle):/i, "").replace(/^(ceremony|circle):/i, "")
   const mark = ref.kind === "ceremony" ? "◆" : "○"

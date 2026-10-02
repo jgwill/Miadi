@@ -38,7 +38,9 @@ import {
   type ParsedChronicleUri,
   type ResolvableEpisode,
   type WheelRefKind,
+  EPISODE_FOUNDATION_SEGMENT,
 } from "./chronicle-dsl.js"
+import { foundationRoute, parseFoundationUri } from "./foundation-dsl.js"
 
 // ---------------------------------------------------------------------------
 // OSC 8
@@ -360,10 +362,18 @@ async function findStateMachine(episodeDir: string): Promise<ArtifactTarget | nu
 export async function resolveArtifactTarget(
   kind: ArtifactKind,
   episodeDir: string,
+  name?: string,
 ): Promise<ArtifactTarget | null> {
   // Wheel-backed kinds have no file in the vessel; they are answered by the
   // relational layer and are attached as doors instead.
   if ((WHEEL_ARTIFACT_KINDS as readonly string[]).includes(kind)) return null
+  if (kind === "foundations") {
+    // `550/foundations` is the directory; `550/foundations/<topic>` the packet,
+    // read from its README when it has one (SPEC §10).
+    const dir = name ? join(episodeDir, EPISODE_FOUNDATION_SEGMENT, name) : join(episodeDir, EPISODE_FOUNDATION_SEGMENT)
+    if (name && (await exists(join(dir, "README.md")))) return { kind, path: join(dir, "README.md") }
+    return (await exists(dir)) ? { kind, path: dir } : null
+  }
   if (kind === "inventory") {
     const path = join(episodeDir, "services-inventory.json")
     return (await exists(path)) ? { kind, path } : null
@@ -495,7 +505,7 @@ export async function buildDestinations(
 
   const episodeDir = join(chronicleRoot, name)
   const artifact = parsed.artifact
-    ? await resolveArtifactTarget(parsed.artifact, episodeDir)
+    ? await resolveArtifactTarget(parsed.artifact, episodeDir, parsed.artifactName)
     : null
 
   // The local answer — always, whatever any web surface is doing.
@@ -520,7 +530,12 @@ export async function buildDestinations(
     parsed.artifact && !artifact && !wheelBacked ? "standalone" : "relational"
 
   const bases = options.bases ?? readWebBases()
-  const route = resolution.target.route
+  // An episode's own packet opens in the room on its README, the same `?file=`
+  // door the room gives any vessel file.
+  const route =
+    parsed.artifact === "foundations" && parsed.artifactName && resolution.target.route
+      ? withQuery(resolution.target.route, `file=${encodeURIComponent(`${EPISODE_FOUNDATION_SEGMENT}/${parsed.artifactName}/README.md`)}`)
+      : resolution.target.route
   const ROOM_LABEL: Record<BaseKind, string> = {
     local: "room·local",
     internal: "room·tailnet",
@@ -594,6 +609,14 @@ export async function buildDestinations(
     },
     artifact,
   }
+}
+
+/** Put a query before the fragment of a route. */
+function withQuery(route: string, query: string): string {
+  const hash = route.indexOf("#")
+  const head = hash === -1 ? route : route.slice(0, hash)
+  const tail = hash === -1 ? "" : route.slice(hash)
+  return `${head}${head.includes("?") ? "&" : "?"}${query}${tail}`
 }
 
 // ---------------------------------------------------------------------------
@@ -793,5 +816,78 @@ export async function resolveWheelRefForTerminal(
     open: doors[0]?.url ?? null,
     shareable: doors.find((d) => d.base === "public")?.url ?? doors.find((d) => d.base === "internal")?.url ?? null,
     ...(verdict ? { wheel: verdict } : {}),
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Foundations (SPEC §10, jgwill/Miadi#713)
+// ---------------------------------------------------------------------------
+
+/**
+ * Where this host keeps foundation packets as files, when it does: a repo's
+ * `foundations/` or an installed `@miadi/foundations/foundations`. Read from
+ * the environment, never probed.
+ */
+export function readFoundationsRoot(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  return env.MIADI_FOUNDATIONS_ROOT || undefined
+}
+
+export interface FoundationRefResolveResult {
+  ok: boolean
+  uri: string
+  canonical: string
+  slug: string
+  file?: string
+  /** The packet's page on each front, then the file on this host when there is one. */
+  destinations: Destination[]
+  open: string | null
+  shareable: string | null
+  /** Bytes on this host, when a foundations root is configured and holds the file. */
+  path: string | null
+}
+
+/**
+ * Where a foundation reference opens. A packet is public grounding, so every
+ * front is offered; the file door appears only when this host has the packet
+ * on disk. The name never carries a front: the front is the reader's.
+ */
+export async function resolveFoundationRefForTerminal(
+  uri: string,
+  options: { bases?: WebBases; prefer?: BaseKind | "local-file"; foundationsRoot?: string } = {},
+): Promise<FoundationRefResolveResult | null> {
+  const parsed = parseFoundationUri(uri)
+  if (!parsed) return null
+  const bases = options.bases ?? readWebBases()
+  const route = foundationRoute(parsed)
+  const LABEL: Record<BaseKind, string> = { local: "local", internal: "tailnet", public: "public" }
+  const doors: Destination[] = []
+  for (const kind of ["local", "internal", "public"] as BaseKind[]) {
+    const base = bases[kind]
+    if (base) doors.push({ kind: "room", base: kind, label: `foundation·${LABEL[kind]}`, url: `${base.replace(/\/$/, "")}${route}` })
+  }
+  let path: string | null = null
+  const root = options.foundationsRoot ?? readFoundationsRoot()
+  if (root) {
+    const candidate = join(root, parsed.slug, ...(parsed.file ? parsed.file.split("/") : ["README.md"]))
+    if (await exists(candidate)) {
+      path = candidate
+      doors.push({ kind: "readme", label: parsed.file ? "file·packet" : "file·readme", url: fileUrl(candidate) })
+    }
+  }
+  const prefer = options.prefer
+  if (prefer) {
+    const wanted = (d: Destination) => (prefer === "local-file" ? d.kind === "readme" : d.base === prefer)
+    doors.sort((a, b) => Number(wanted(b)) - Number(wanted(a)))
+  }
+  return {
+    ok: true,
+    uri: parsed.uri,
+    canonical: parsed.canonical,
+    slug: parsed.slug,
+    ...(parsed.file ? { file: parsed.file } : {}),
+    destinations: doors,
+    open: doors[0]?.url ?? null,
+    shareable: doors.find((d) => d.base === "public")?.url ?? doors.find((d) => d.base === "internal")?.url ?? null,
+    path,
   }
 }

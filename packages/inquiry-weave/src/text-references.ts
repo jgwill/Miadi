@@ -34,8 +34,9 @@ import {
   parseWheelRefUri,
   type WheelRefKind,
 } from "./chronicle-dsl.js"
+import { parseFoundationUri } from "./foundation-dsl.js"
 
-export type TextReferenceKind = "chronicle" | WheelRefKind
+export type TextReferenceKind = "chronicle" | WheelRefKind | "foundation"
 export type TextReferenceForm = "directive" | "link" | "autolink" | "bare"
 
 export interface TextReference {
@@ -47,7 +48,7 @@ export interface TextReference {
   raw: string
   kind: TextReferenceKind
   form: TextReferenceForm
-  /** The reference to resolve: a `miadi-chronicle:` URI as written, or a canonical `miadi-ceremony:` / `miadi-circle:` URI. */
+  /** The reference to resolve: a `miadi-chronicle:` or `miadi-foundation:` URI as written, or a canonical `miadi-ceremony:` / `miadi-circle:` URI. */
   uri: string
   /** The words the author gave it (link text or `label=`), if any. */
   label?: string
@@ -55,7 +56,7 @@ export interface TextReference {
   options: Record<string, string>
 }
 
-const SCHEMES = "miadi-(?:chronicle|ceremony|circle)"
+const SCHEMES = "miadi-(?:chronicle|ceremony|circle|foundation)"
 /** A link label: escaped characters, plain characters, or one level of nested brackets. */
 const LABEL = "(?:\\\\.|[^\\[\\]\\\\\\n]|\\[[^\\[\\]\\n]{0,200}\\]){0,500}"
 
@@ -64,6 +65,8 @@ const LABEL = "(?:\\\\.|[^\\[\\]\\\\\\n]|\\[[^\\[\\]\\n]{0,200}\\]){0,500}"
 const CHRONICLE_DIRECTIVE_RE = /\{\{[ \t]*(miadi-chronicle:(?:\/\/)?[^|}\s]{1,512})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
 const WHEEL_DIRECTIVE_RE =
   /\{\{[ \t]*(miadi-)?(ceremony|circle):(?:\/\/)?([A-Za-z0-9._~:-]{1,512})\/?[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
+// `{{ miadi-foundation:<slug> }}` or the short form `{{ foundation:<slug> }}` (SPEC §10).
+const FOUNDATION_DIRECTIVE_RE = /\{\{[ \t]*(?:miadi-)?foundation:([^|}\s]{1,512})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
 /** Any brace span, closed or running to the end of its line: never a bare reference inside. */
 const BRACES_RE = /\{\{[^}\n]{0,1024}(?:\}\}|$)/gm
 const LINK_RE = new RegExp(
@@ -78,6 +81,7 @@ const AUTOLINK_RE = new RegExp(`<(${SCHEMES}:[^>\\s]{1,512})>`, "gi")
 // `/`; a ceremony or circle id ends before one (`…:zv10r2/notes.md`).
 const BARE_CHRONICLE_RE = /(?<![\w/?=&%.~+:@-])miadi-chronicle:(?:\/\/)?[A-Za-z0-9._~:/?=&%#+-]{1,512}/gi
 const BARE_WHEEL_RE = /(?<![\w/?=&%.~+:@-])miadi-(?:ceremony|circle):(?:\/\/)?[A-Za-z0-9._~:?=&%#+-]{1,512}/gi
+const BARE_FOUNDATION_RE = /(?<![\w/?=&%.~+:@-])miadi-foundation:(?:\/\/)?[A-Za-z0-9._~/?=&%#+-]{1,512}/gi
 const HEX_ID_RE = /^[0-9a-f][0-9a-f-]*$/i
 const OPTION_RE = /([A-Za-z0-9._~-]{1,64})\s*=\s*(?:"([^"\n]{0,500})"|([A-Za-z0-9._~/-]{1,500}))/g
 const TRAILING = new Set(".,;:!?)]'\"~_-")
@@ -118,6 +122,11 @@ function fromUri(uri: string, form: TextReferenceForm, label?: string): Candidat
   if (wheel) {
     const authored = label ?? wheel.options.label
     return { kind: wheel.kind, form, uri: wheel.canonical, options: wheel.options, ...(authored ? { label: authored } : {}) }
+  }
+  const foundation = parseFoundationUri(uri)
+  if (foundation) {
+    const authored = label ?? foundation.options.label
+    return { kind: "foundation", form, uri: foundation.uri, options: foundation.options, ...(authored ? { label: authored } : {}) }
   }
   return null
 }
@@ -200,6 +209,11 @@ export function findTextReferences(text: string): TextReference[] {
     const found = fromUri(canonicalWheelRef(kind, id), "directive", options.label)
     add(m.index!, m[0], found && { ...found, options: { ...found.options, ...options } })
   }
+  for (const m of text.matchAll(FOUNDATION_DIRECTIVE_RE)) {
+    const options = parseOptionTail(m[2])
+    const found = fromUri(`miadi-foundation:${m[1]!}`, "directive", options.label)
+    add(m.index!, m[0], found && { ...found, options: { ...found.options, ...options } })
+  }
   // A {{ … }} the passes above did not accept is literal text, as the app shows it.
   for (const m of text.matchAll(BRACES_RE)) if (free(m.index!, m.index! + m[0].length)) taken.push([m.index!, m.index! + m[0].length])
 
@@ -220,7 +234,7 @@ export function findTextReferences(text: string): TextReference[] {
   }
 
   for (const m of text.matchAll(AUTOLINK_RE)) add(m.index!, m[0], fromUri(m[1]!, "autolink"))
-  for (const pattern of [BARE_CHRONICLE_RE, BARE_WHEEL_RE]) {
+  for (const pattern of [BARE_CHRONICLE_RE, BARE_WHEEL_RE, BARE_FOUNDATION_RE]) {
     for (const m of text.matchAll(pattern)) {
       const raw = trimTrailing(m[0])
       add(m.index!, raw, fromUri(raw, "bare"))

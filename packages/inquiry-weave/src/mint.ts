@@ -60,6 +60,28 @@ import {
 } from "./review.js"
 import { readEpisodeReviews, reviewNodeId, reviewReference, type EpisodeReviewEntry } from "@miadi/episodic-memory-schema"
 import {
+  DEFAULT_FOUNDATION_RELATION,
+  episodeFoundationPath,
+  foundationNodeId,
+  readEpisodeFoundations,
+  type EpisodeFoundationEntry,
+  type FoundationSource,
+  type ObservedEpisodeFoundation,
+} from "@miadi/episodic-memory-schema"
+import {
+  existingFoundationRelation,
+  FoundationError,
+  foundationLookupFromDir,
+  foundationLookupFromFront,
+  projectEpisodeFoundation,
+  readEpisodePacket,
+  requireFoundationSlug,
+  upsertEpisodeFoundation,
+  type FoundationLookup,
+  type FoundationPacket,
+  type FoundationProjection,
+} from "./foundation.js"
+import {
   closingIsProven,
   MW_RECEIPT_BASENAME,
   proveEpisodeClosing,
@@ -89,6 +111,9 @@ export type EpisodeServiceErrorCode =
   | "invalid_review"
   | "review_not_found"
   | "review_unreachable"
+  | "invalid_foundation"
+  | "foundation_not_found"
+  | "foundation_unreachable"
 
 export class EpisodeServiceError extends Error {
   constructor(
@@ -170,6 +195,9 @@ export interface EpisodeDoorContext {
   gitRoot?: string
   now?: () => Date
   fetchImpl?: typeof fetch
+  /** Answers a distributed foundation packet by slug. Defaults to
+   *  `MIADI_FOUNDATIONS_ROOT` on disk, else the app's `/api/foundations`. */
+  foundationLookup?: FoundationLookup
 }
 
 export function resolveDoorContext(
@@ -1154,6 +1182,174 @@ export async function listEpisodeReviews(
     }),
   )
   return { identity, reviews }
+}
+
+// ── Foundations (SPEC §10, jgwill/Miadi#713) ────────────────────────────────
+
+export interface AttachFoundationInput {
+  /** A packet slug or `miadi-foundation:<slug>`; for source `episode`, the topic under `foundations/`. */
+  foundation: string
+  /** `package` (default): a distributed packet. `episode`: one the episode wrote itself. */
+  source?: FoundationSource
+  /** Completes "Episode <relation> Foundation" (default: grounded-by). */
+  relation?: string
+  land?: boolean
+  dryRun?: boolean
+}
+
+export interface AttachFoundationResult {
+  ok: boolean
+  dryRun: boolean
+  identity: EpisodeIdentity
+  packet: FoundationPacket
+  entry: EpisodeFoundationEntry
+  manifest: { created: boolean; filled: string[]; wrote: boolean }
+  wheel: FoundationProjection
+  /** Set when the caller's relation was not the one recorded, and why. */
+  relationNote?: string
+  landing?: LandEpisodeResult
+  closing: ClosingReport["closing"]
+  drift: string[]
+  owedActions: string[]
+}
+
+function defaultFoundationLookup(context: EpisodeDoorContext, env: NodeJS.ProcessEnv = process.env): FoundationLookup {
+  if (context.foundationLookup) return context.foundationLookup
+  if (env.MIADI_FOUNDATIONS_ROOT) return foundationLookupFromDir(env.MIADI_FOUNDATIONS_ROOT)
+  return foundationLookupFromFront(env.MIADI_WEB_URL || "http://127.0.0.1:3335", { fetchImpl: context.fetchImpl })
+}
+
+function asFoundationDoorError(error: unknown): never {
+  if (error instanceof FoundationError) {
+    const code = error.code === "foundation_manifest_conflict" ? "invalid_field" : error.code
+    throw new EpisodeServiceError(code, error.message)
+  }
+  throw error
+}
+
+function parseFoundationRelation(raw: unknown): string | undefined {
+  if (raw === undefined || raw === null || raw === "") return undefined
+  const relation = typeof raw === "string" ? raw.trim() : ""
+  if (!/^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$/.test(relation) || relation.length > 80) {
+    throw new EpisodeServiceError("invalid_field", `relation '${String(raw)}' must be a kebab-case phrase completing "Episode <relation> Foundation", e.g. grounded-by`)
+  }
+  return relation
+}
+
+/**
+ * Hold a foundation packet in an episode: record it under `foundations:` in
+ * `episode.yaml` with the version read, put the packet node and the
+ * episode→foundation edge on the wheel, then land. Repeating the call adds
+ * nothing. An episode's own packet must already sit under `foundations/<topic>/`.
+ */
+export async function attachEpisodeFoundation(
+  context: EpisodeDoorContext,
+  ref: string,
+  input: AttachFoundationInput,
+): Promise<AttachFoundationResult> {
+  const source: FoundationSource = input.source === "episode" ? "episode" : "package"
+  let slug: string
+  try {
+    slug = requireFoundationSlug(input.foundation)
+  } catch (error) {
+    asFoundationDoorError(error)
+  }
+  const asked = parseFoundationRelation(input.relation)
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) {
+    throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  }
+  let packet: FoundationPacket
+  if (source === "episode") {
+    packet = await readEpisodePacket(identity.dir, slug).catch(asFoundationDoorError)
+  } else {
+    const found = await defaultFoundationLookup(context)(slug).catch((error: unknown) => {
+      throw new EpisodeServiceError("foundation_unreachable", `foundation lookup failed: ${error instanceof Error ? error.message : String(error)}`)
+    })
+    if (!found) throw new EpisodeServiceError("foundation_not_found", `no foundation packet named '${slug}'`)
+    packet = found
+  }
+
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    const manifestPath = join(identity.dir, "episode.yaml")
+    const nodeEpisode = episodeNodeId(identity.path)
+    const nodeId = foundationNodeId(slug, source === "episode" ? identity.name : undefined)
+    let previous: EpisodeFoundationEntry | undefined
+    try {
+      previous = readEpisodeFoundations(parse(await readFile(manifestPath, "utf8"))).find(
+        (entry) => entry.slug === slug && entry.source === source && entry.relation !== undefined,
+      )
+    } catch {
+      previous = undefined
+    }
+    // One ordered pair is one edge on the wheel; a hand-made edge keeps its relation.
+    const onWheel = await existingFoundationRelation(context.wheelUrl, nodeEpisode, nodeId, { fetchImpl: context.fetchImpl })
+    const relation = onWheel ?? previous?.relation ?? asked ?? DEFAULT_FOUNDATION_RELATION
+    const relationNote =
+      asked && asked !== relation
+        ? `asked for '${asked}', kept '${relation}': ${onWheel ? "the wheel already holds that edge" : "the episode already recorded that relation"}`
+        : undefined
+    const upserted = await upsertEpisodeFoundation({
+      episodeYamlPath: manifestPath,
+      entry: {
+        slug,
+        source,
+        ...(source === "package" && packet.version ? { version: packet.version } : {}),
+        title: packet.title,
+        ...(source === "episode" ? { path: episodeFoundationPath(slug) } : {}),
+        relation,
+        added: nowOf(context).toISOString(),
+      },
+      dryRun: input.dryRun,
+    }).catch(asFoundationDoorError)
+    const wheel = await projectEpisodeFoundation(
+      context.wheelUrl,
+      { episodeNodeId: nodeEpisode, episodeFolder: identity.name, packet, source, relation: upserted.entry.relation ?? relation },
+      { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+    )
+    let landing: LandEpisodeResult | undefined
+    if (input.land !== false) {
+      landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
+        subject: `ep${identity.number ?? "?"}: foundation ${packet.title}`,
+        body: commitBody(
+          `Foundation held through POST /api/chronicle/episodes/{ref}/foundations.\n\nFoundation: ` +
+            (source === "episode" ? `${episodeFoundationPath(slug)} (the episode's own packet)` : `miadi-foundation:${slug}${packet.version ? ` (@miadi/foundations ${packet.version})` : ""}`),
+          [],
+        ),
+      })
+    }
+    const closing = await closingFor(context, identity.name)
+    return {
+      ok: closingIsProven(closing) && wheel.node.state !== "pending" && wheel.edge.state !== "pending",
+      dryRun: input.dryRun === true,
+      identity,
+      packet,
+      entry: upserted.entry,
+      manifest: { created: upserted.created, filled: upserted.filled, wrote: upserted.wrote },
+      wheel,
+      ...(relationNote ? { relationNote } : {}),
+      landing,
+      closing: closing.closing,
+      drift: closing.drift,
+      owedActions: closing.owedActions,
+    }
+  })
+}
+
+/** The foundations an episode holds, as its manifest records them. */
+export async function listEpisodeFoundations(
+  context: EpisodeDoorContext,
+  ref: string,
+): Promise<{ identity: EpisodeIdentity; foundations: ObservedEpisodeFoundation[] }> {
+  const identity = await resolveDoorEpisode(context, ref)
+  let manifest: unknown = null
+  try {
+    manifest = parse(await readFile(join(identity.dir, "episode.yaml"), "utf8"))
+  } catch {
+    manifest = null
+  }
+  return { identity, foundations: readEpisodeFoundations(manifest) }
 }
 
 // ── Register (redeem a receipt) ─────────────────────────────────────────────

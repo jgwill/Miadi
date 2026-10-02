@@ -39,13 +39,15 @@ import { createInterface } from "node:readline";
 import { mwUrlFromEnv } from "./env.js";
 import { buildChronicleCatalog } from "./catalog.js";
 import { isWheelRefUri } from "./chronicle-dsl.js";
-import { readWebBases, resolveForTerminal, resolveWheelRefForTerminal, type BaseKind } from "./chronicle-terminal.js";
+import { isFoundationUri } from "./foundation-dsl.js";
+import { readWebBases, resolveForTerminal, resolveFoundationRefForTerminal, resolveWheelRefForTerminal, type BaseKind } from "./chronicle-terminal.js";
 import {
   answerChronicleAttention,
   getChronicleAttention,
   listChronicleAttention,
 } from "./attention.js";
 import {
+  attachEpisodeFoundation,
   attachEpisodeReview,
   authorEpisodeLineage,
   checkEpisodeNumber,
@@ -218,11 +220,11 @@ const TOOLS = [
   {
     name: "chronicle_resolve",
     description:
-      "Resolve one reference to every door it opens, the answer `inquiry-weave resolve --json` gives. miadi-chronicle:<episode>[/artifact] names an episode or what it holds (services-inventory, state-machine, captures, inquiry, plans, ceremonies, circles). miadi-ceremony:<id> and miadi-circle:<id> answer with their page on each front and the wheel's record URL, never the record: the page shows a ceremony only to the people its circle admits. verify asks the wheel whether it holds the reference (a circle id must name a circle; a ceremony UUID prefix reports the whole id it names).",
+      "Resolve one reference to every door it opens, the answer `inquiry-weave resolve --json` gives. miadi-chronicle:<episode>[/artifact] names an episode or what it holds (services-inventory, state-machine, captures, inquiry, plans, ceremonies, circles, foundations, foundations/<topic>). miadi-foundation:<slug>[/<file>] names a distributed foundation packet and answers with its page on each front, plus the file when MIADI_FOUNDATIONS_ROOT holds it. miadi-ceremony:<id> and miadi-circle:<id> answer with their page on each front and the wheel's record URL, never the record: the page shows a ceremony only to the people its circle admits. verify asks the wheel whether it holds the reference (a circle id must name a circle; a ceremony UUID prefix reports the whole id it names).",
     inputSchema: {
       type: "object",
       properties: {
-        uri: { type: "string", description: "miadi-chronicle:…, miadi-ceremony:<id> or miadi-circle:<id>; // is accepted." },
+        uri: { type: "string", description: "miadi-chronicle:…, miadi-foundation:<slug>, miadi-ceremony:<id> or miadi-circle:<id>; // is accepted." },
         verify: { type: "boolean", default: false },
         base: { type: "string", enum: ["local", "internal", "public"], description: "Which front's door leads." },
       },
@@ -343,6 +345,23 @@ const TOOLS = [
     },
   },
   {
+    name: "chronicle_episode_foundation",
+    description:
+      "Hold a foundation packet in an episode: record it under foundations: in episode.yaml with the @miadi/foundations version read, put the foundation node (knowledge) and the episode→foundation edge on the wheel, and land. source package (default) names a distributed packet (slug or miadi-foundation:<slug>); source episode names a packet the episode already wrote under foundations/<topic>/. Repeating the call adds nothing.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        episode: { type: "string", description: "Episode number, epNNN, or folder name." },
+        foundation: { type: "string", description: "Packet slug or miadi-foundation:<slug>; for source episode, the topic under foundations/." },
+        source: { type: "string", enum: ["package", "episode"], default: "package" },
+        relation: { type: "string", description: "Kebab-case phrase completing 'Episode <relation> Foundation' (default: grounded-by)." },
+        land: { type: "boolean", default: true },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["episode", "foundation"],
+    },
+  },
+  {
     name: "chronicle_episode_status",
     description:
       "The five-stage closing proof for one episode — created, committed, pushed, registered, receipt-verified — each with its probe and what it said, plus drift shapes and owed actions.",
@@ -432,6 +451,11 @@ async function callTool(name: string, args: Json): Promise<unknown> {
       if (!uri) throw new Error("uri is required: miadi-chronicle:…, miadi-ceremony:<id> or miadi-circle:<id>");
       const prefer: BaseKind | undefined = args.base === "local" || args.base === "internal" || args.base === "public" ? args.base : undefined;
       const options = { bases: readWebBases(process.env), prefer, wheelUrl: chronicleWheelUrl() || undefined, verify: args.verify === true };
+      if (isFoundationUri(uri)) {
+        const result = await resolveFoundationRefForTerminal(uri, { bases: options.bases, prefer });
+        if (!result) throw new Error(`not a foundation reference: ${uri} — expected miadi-foundation:<slug>[/<file>]`);
+        return result;
+      }
       if (isWheelRefUri(uri)) {
         const result = await resolveWheelRefForTerminal(uri, options);
         if (!result) throw new Error(`not a ceremony or circle reference: ${uri} — expected miadi-ceremony:<id> or miadi-circle:<id>`);
@@ -519,6 +543,19 @@ async function callTool(name: string, args: Json): Promise<unknown> {
         return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/reviews`, { ...input, ...(intention ? { intention } : {}) }, { asPerson: true });
       }
       return attachEpisodeReview(door.context, ref, input);
+    }
+    case "chronicle_episode_foundation": {
+      const door = episodeDoor();
+      const ref = episodeRefArg(args);
+      const input = {
+        foundation: typeof args.foundation === "string" ? args.foundation : "",
+        source: args.source === "episode" ? ("episode" as const) : ("package" as const),
+        relation: typeof args.relation === "string" ? args.relation : undefined,
+        land: args.land !== false,
+        dryRun: args.dryRun === true,
+      };
+      if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/foundations`, input);
+      return attachEpisodeFoundation(door.context, ref, input);
     }
     case "chronicle_episode_status": {
       const door = episodeDoor();

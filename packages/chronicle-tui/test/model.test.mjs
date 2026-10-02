@@ -89,3 +89,12 @@ test("an age fits in four columns and a date reads without locale data", async (
   assert.equal(ageOf(undefined, now), "")
   assert.equal(formatDate("2026-09-27"), "Sep 27, 2026")
 })
+
+test("a foundation reference is a chip naming its packet, and its file when one is named (jgwill/Miadi#713)", () => {
+  assert.equal(chipText({ kind: "foundation", uri: "miadi-foundation://lattice" }), "◇ lattice")
+  assert.equal(chipText({ kind: "foundation", uri: "miadi-foundation:lattice/synthesis.md?mc.show=card#x" }), "◇ lattice/synthesis.md")
+  assert.equal(chipText({ kind: "foundation", uri: "miadi-foundation:lattice", label: "Lattice" }), "◇ Lattice")
+  const view = fileView("Grounded in miadi-foundation:lattice and {{ foundation:hAWK }}.", 80)
+  assert.deepEqual(view.refs.map((r) => r.kind), ["foundation", "foundation"])
+  assert.match(view.lines[0].segments.map((s) => s.text).join(""), /◇ lattice[\s\S]*◇ hAWK/)
+})

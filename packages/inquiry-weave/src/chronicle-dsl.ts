@@ -71,7 +71,15 @@ export const ARTIFACT_SEGMENTS = {
   // (`349/ceremony/2`): the order changes whenever a ceremony is added.
   ceremonies: "ceremonies",
   circles: "circles",
+  // The foundation packets an episode holds (SPEC §10, jgwill/Miadi#713):
+  // `550/foundations` is the list; `550/foundations/<topic>` names the small
+  // packet the episode wrote itself under `foundations/<topic>/`. A packet
+  // shared by many episodes has its own scheme, `miadi-foundation:<slug>`.
+  foundations: "foundations",
 } as const
+
+/** The reserved segment that, second to last, names one of an episode's own packets. */
+export const EPISODE_FOUNDATION_SEGMENT = "foundations"
 
 export type ArtifactKind = (typeof ARTIFACT_SEGMENTS)[keyof typeof ARTIFACT_SEGMENTS]
 
@@ -108,6 +116,8 @@ export interface ParsedChronicleUri {
   episodeSegments: string[]
   /** Which artifact this reference names, or null for a plain episode ref. */
   artifact: ArtifactKind | null
+  /** The one artifact of its kind the reference names: `550/foundations/<topic>` → "<topic>". */
+  artifactName?: string
   /** Query params minus the mc.* rendering options. */
   query: Record<string, string>
   /** mc.* rendering options, prefix stripped (show, label, highlight, as, …). */
@@ -143,6 +153,7 @@ function safeDecode(s: string): string {
  * than becoming a reference to no machine in particular.
  */
 function artifactOf(segments: string[], options: Record<string, string>): ArtifactKind | null {
+  if (namedFoundation(segments)) return "foundations"
   const last = segments[segments.length - 1]
   if (segments.length > 1 && last !== undefined && last in ARTIFACT_SEGMENTS) {
     return ARTIFACT_SEGMENTS[last as keyof typeof ARTIFACT_SEGMENTS]
@@ -151,8 +162,24 @@ function artifactOf(segments: string[], options: Record<string, string>): Artifa
   return (show !== undefined && SHOW_TO_KIND[show]) || null
 }
 
+/** `<episode…>/foundations/<topic>`: the topic, or undefined. Checked before the
+ *  last-segment rule, so a topic that happens to spell a reserved word
+ *  (`550/foundations/plans`) still names a packet. */
+function namedFoundation(segments: string[]): string | undefined {
+  const topic = segments[segments.length - 1]
+  // A topic is a directory name: `..` or a dotfile names no packet.
+  return segments.length >= 3 &&
+    segments[segments.length - 2] === EPISODE_FOUNDATION_SEGMENT &&
+    topic !== undefined &&
+    /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(topic) &&
+    !topic.includes("..")
+    ? topic
+    : undefined
+}
+
 /** Strip a trailing reserved segment; what remains addresses an episode. */
 function episodeSegmentsOf(segments: string[]): string[] {
+  if (namedFoundation(segments)) return segments.slice(0, -2)
   const last = segments[segments.length - 1]
   if (segments.length > 1 && last !== undefined && last in ARTIFACT_SEGMENTS) {
     return segments.slice(0, -1)
@@ -206,6 +233,7 @@ export function parseMiadiChronicleUri(uri: string): ParsedChronicleUri | null {
     segments,
     episodeSegments: episodeSegmentsOf(segments),
     artifact: artifactOf(segments, options),
+    ...(namedFoundation(segments) ? { artifactName: namedFoundation(segments) } : {}),
     query,
     options,
     fragment,

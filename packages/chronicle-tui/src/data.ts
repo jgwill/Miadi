@@ -24,6 +24,7 @@ import {
   resolveChronicleRef,
   resolveDoorContext,
   resolveForTerminal,
+  resolveFoundationRefForTerminal,
   resolveWheelRefForTerminal,
   parseMiadiChronicleUri,
   type Destination,
@@ -184,6 +185,12 @@ export async function episodeDoors(chronicle: Chronicle, name: string, file?: st
 export async function referenceDoors(chronicle: Chronicle, ref: TextReference, rows: readonly EpisodeRow[]): Promise<Doors> {
   if (ref.kind === "chronicle") {
     const result = await resolveForTerminal(ref.uri, resolvable(rows), chronicle.root, { bases: readWebBases() })
+    return { title: ref.uri, doors: result?.destinations ?? [] }
+  }
+  // A foundation packet is public grounding: its page on each front, and its
+  // file when MIADI_FOUNDATIONS_ROOT holds it (jgwill/Miadi#713).
+  if (ref.kind === "foundation") {
+    const result = await resolveFoundationRefForTerminal(ref.uri, { bases: readWebBases() })
     return { title: ref.uri, doors: result?.destinations ?? [] }
   }
   const result = await resolveWheelRefForTerminal(ref.uri, { bases: readWebBases() })

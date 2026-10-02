@@ -1,0 +1,132 @@
+import { test } from "node:test"
+import assert from "node:assert/strict"
+import { readFile } from "node:fs/promises"
+import { createElement } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
+import { parseMiadiChronicleUri, parseFoundationUri, resolveChronicleRef } from "@miadi/inquiry-weave/references"
+import {
+  createRemoteResolver,
+  episodeReferenceView,
+  foundationReferenceView,
+  prepareReferenceViews,
+  referenceUrlTransform,
+  renderReferenceHtml,
+  viewFromAnswer,
+} from "../dist/index.js"
+import { Reference, createReferenceLink, lookupView } from "../dist/react.js"
+
+const ENTRIES = [
+  { name: "2026-10-01-episode-550-the-screenwalk-as-a-media-type", number: 550, title: "The Screenwalk as a Media Type", date: "2026-10-01", direction: "west" },
+  { name: "2026-07-13-episode-126-mila", number: 126, title: "Mila", date: "2026-07-13", direction: "east" },
+]
+const SLUG = "resource-addressing-and-terminal-hypermedia"
+
+const episode = (uri, base) => {
+  const parsed = parseMiadiChronicleUri(uri)
+  return episodeReferenceView(parsed, resolveChronicleRef(parsed, ENTRIES), { base })
+}
+
+test("an episode chip and card carry the badge, the direction and the room", () => {
+  const chip = episode("miadi-chronicle://550", "https://front.example/")
+  assert.equal(chip.kind, "episode")
+  assert.equal(chip.href, "https://front.example/chronicle/2026-10-01-episode-550-the-screenwalk-as-a-media-type")
+  assert.equal(chip.badge, "ep 550")
+  assert.equal(
+    renderReferenceHtml(chip),
+    '<a class="mr-ref mr-ref--chip mr-ref--episode mr-dir-west not-prose" href="https://front.example/chronicle/2026-10-01-episode-550-the-screenwalk-as-a-media-type" title="The Screenwalk as a Media Type (2026-10-01)" data-miadi-uri="miadi-chronicle://550" data-miadi-resolved="true"><span class="mr-ref__badge">⟐ ep 550</span> <span class="mr-ref__label">550</span></a>',
+  )
+  const card = episode("miadi-chronicle:126/550?mc.show=card&mc.label=Walk")
+  assert.match(renderReferenceHtml(card), /mr-ref--card[\s\S]*⟐ ep 550 · west[\s\S]*mr-ref__title">Walk<[\s\S]*The Screenwalk as a Media Type · 2026-10-01 · via ep 126/)
+  const missing = episode("miadi-chronicle:9999")
+  assert.equal(missing.kind, "unresolved")
+  assert.match(renderReferenceHtml(missing), /data-miadi-resolved="false"[\s\S]*\(unresolved\)/)
+})
+
+test("every text a reference shows is escaped", () => {
+  const parsed = parseFoundationUri(`miadi-foundation:${SLUG}?mc.label=${encodeURIComponent('<img src=x onerror=alert(1)>"')}`)
+  const html = renderReferenceHtml(foundationReferenceView(parsed, { slug: SLUG, exists: true, title: "A & B" }))
+  assert.doesNotMatch(html, /<img/)
+  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;&quot;/)
+  assert.match(html, /title="A &amp; B"/)
+})
+
+test("a foundation chip opens its page; a card shows version and fields; an unknown packet is unresolved", () => {
+  const parsed = parseFoundationUri(`miadi-foundation:${SLUG}/synthesis.md?mc.show=card#the-through-line`)
+  const view = foundationReferenceView(parsed, { slug: SLUG, exists: true, title: "Resource Addressing", version: "0.1.6", fields: ["hypertext"] }, { base: "https://front.example" })
+  assert.equal(view.href, `https://front.example/foundations/${SLUG}/synthesis.md#the-through-line`)
+  assert.match(renderReferenceHtml(view), /◇ foundation<\/span><span class="mr-ref__title">Resource Addressing<\/span><span class="mr-ref__meta">synthesis\.md · hypertext · v0\.1\.6/)
+  assert.equal(foundationReferenceView(parsed, { slug: SLUG, exists: false }).kind, "unresolved")
+})
+
+test("the React components render the HTML renderer's markup, element for element", () => {
+  const views = [
+    episode("miadi-chronicle:550"),
+    episode("miadi-chronicle:550?mc.show=card&mc.highlight=true"),
+    episode("miadi-chronicle:9999"),
+    foundationReferenceView(parseFoundationUri(`miadi-foundation:${SLUG}`), { slug: SLUG, exists: true, title: "R & A" }),
+    viewFromAnswer("miadi-ceremony:abc12345", { ok: true, wheelRef: { kind: "ceremony", id: "abc12345", route: "/ceremony/abc12345" } }),
+  ]
+  for (const view of views) {
+    assert.equal(renderToStaticMarkup(createElement(Reference, { view })), renderReferenceHtml(view), view.uri)
+    assert.equal(renderToStaticMarkup(createElement(Reference, { view }, "the walk")), renderReferenceHtml(view, "the walk"), view.uri)
+  }
+})
+
+test("the link override renders references and leaves every other link as it was", () => {
+  const view = episode("miadi-chronicle:550")
+  const A = createReferenceLink(new Map([["miadi-chronicle:550?mc.label=a%20b", view]]), { externalLinksInNewTab: true })
+  assert.match(renderToStaticMarkup(createElement(A, { href: "miadi-chronicle:550?mc.label=a b" }, "x")), /mr-ref--episode/, "a re-encoded href still finds its view")
+  assert.equal(renderToStaticMarkup(createElement(A, { href: "https://x.example", title: "t" }, "x")), '<a href="https://x.example" title="t" target="_blank" rel="noreferrer">x</a>')
+  assert.equal(lookupView(new Map(), undefined), undefined)
+  const transform = referenceUrlTransform(() => "")
+  assert.equal(transform("miadi-foundation:x"), "miadi-foundation:x")
+  assert.equal(transform("javascript:alert(1)"), "")
+})
+
+test("prepareReferenceViews folds directives, links bare mentions, and asks the front once per href", async () => {
+  const asked = []
+  const fetch = async (url) => {
+    asked.push(url)
+    const uri = new URL(url).searchParams.get("uri")
+    if (uri.startsWith("miadi-foundation:")) {
+      return new Response(JSON.stringify({ ok: true, foundation: { slug: "lattice", exists: true, title: "Lattice", route: "/foundations/lattice" } }))
+    }
+    const parsed = parseMiadiChronicleUri(uri)
+    return new Response(JSON.stringify({ ok: true, resolution: resolveChronicleRef(parsed, ENTRIES) }))
+  }
+  const resolver = createRemoteResolver({ origin: "https://front.example/", fetch })
+  const md = "See miadi-chronicle://550 and {{ foundation:lattice | show=card }} and [again](miadi-chronicle://550). `miadi-chronicle:126`"
+  const prepared = await prepareReferenceViews(md, resolver, { base: "https://front.example", linkBare: true })
+  assert.equal(
+    prepared.markdown,
+    "See [miadi-chronicle://550](miadi-chronicle://550) and [lattice](miadi-foundation:lattice?mc.show=card) and [again](miadi-chronicle://550). `miadi-chronicle:126`",
+  )
+  assert.deepEqual([...prepared.views.keys()].sort(), ["miadi-chronicle://550", "miadi-foundation:lattice?mc.show=card"])
+  assert.equal(asked.length, 2)
+  assert.ok(asked.every((u) => u.startsWith("https://front.example/api/chronicle/resolve?uri=")))
+  assert.equal(prepared.views.get("miadi-foundation:lattice?mc.show=card").href, "https://front.example/foundations/lattice")
+
+  const down = createRemoteResolver({ origin: "https://front.example", fetch: async () => { throw new Error("offline") } })
+  const offline = await prepareReferenceViews("[x](miadi-chronicle:550)", down)
+  assert.equal(offline.views.get("miadi-chronicle:550").kind, "unresolved", "a front that cannot be asked is an unresolved chip, never an error")
+})
+
+// Contrast floor (WCAG 1.4.3, 4.5:1) for every accent against every surface it sits on.
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+const lum = (h) => { const [r, g, b] = hex(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
+
+test("every colour the stylesheet uses for text holds 4.5:1 on every surface it sits on", async () => {
+  const css = await readFile(new URL("../src/reference-ui.css", import.meta.url), "utf8")
+  const block = (selector) => Object.fromEntries([...css.split(selector)[1].split("}")[0].matchAll(/--mr-([a-z-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2]]))
+  const light = block(".mr-ref {")
+  const dark = block('[data-theme="dark"] .mr-ref {')
+  for (const [theme, set, page] of [["light", light, "#ffffff"], ["dark", dark, "#111827"]]) {
+    for (const ink of ["east", "south", "west", "north", "foundation", "wheel", "muted"]) {
+      for (const [surface, colour] of [["page", page], ["card", set["card-bg"]], ["hover", set["hover-bg"]]]) {
+        assert.ok(ratio(set[ink], colour) >= 4.5, `${theme} ${ink} on ${surface}: ${ratio(set[ink], colour).toFixed(2)}`)
+      }
+    }
+    assert.ok(ratio(set.title, set["card-bg"]) >= 4.5, `${theme} title`)
+  }
+})

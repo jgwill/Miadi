@@ -244,7 +244,7 @@ export interface ProjectEpisodeReviewInput {
   obligations: string[]
 }
 
-async function wheelJson(
+export async function wheelJson(
   fetchImpl: typeof fetch,
   url: string,
   init?: RequestInit,
@@ -263,7 +263,7 @@ async function wheelJson(
   }
 }
 
-function failure(method: string, url: string, answer: { status: number; body: unknown; error?: string }): string {
+export function failure(method: string, url: string, answer: { status: number; body: unknown; error?: string }): string {
   if (answer.error) return `medicine-wheel unreachable at ${url}: ${answer.error}`
   const detail = answer.body && typeof answer.body === "object" && typeof (answer.body as { error?: unknown }).error === "string"
     ? ` — ${(answer.body as { error: string }).error}`
@@ -271,7 +271,7 @@ function failure(method: string, url: string, answer: { status: number; body: un
   return `${method} ${url}: HTTP ${answer.status}${detail}`
 }
 
-function edgesFrom(payload: unknown): Array<Record<string, unknown>> {
+export function edgesFrom(payload: unknown): Array<Record<string, unknown>> {
   if (Array.isArray(payload)) return payload as Array<Record<string, unknown>>
   if (payload && typeof payload === "object") {
     for (const key of ["edges", "data", "items"]) {

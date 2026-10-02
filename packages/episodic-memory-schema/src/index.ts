@@ -74,3 +74,23 @@ export {
   readEpisodeReviews,
 } from "./episode-review.js"
 export type { ReviewRef, EpisodeReviewEntry, ObservedEpisodeReview } from "./episode-review.js"
+
+/**
+ * A foundation packet held by an episode — the `foundations:` list in
+ * `episode.yaml`, and the wheel node kind it projects to (jgwill/Miadi#713).
+ */
+export {
+  FOUNDATION_REFERENCE_PREFIX,
+  FOUNDATION_NODE_PREFIX,
+  FOUNDATION_NODE_KIND,
+  FOUNDATION_ENTRY_KEYS,
+  EPISODE_FOUNDATIONS_DIR,
+  DEFAULT_FOUNDATION_RELATION,
+  isFoundationSlug,
+  foundationNodeId,
+  foundationSlugOf,
+  episodeFoundationPath,
+  toEpisodeFoundationEntry,
+  readEpisodeFoundations,
+} from "./episode-foundation.js"
+export type { FoundationSource, EpisodeFoundationEntry, ObservedEpisodeFoundation } from "./episode-foundation.js"

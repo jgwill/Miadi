@@ -95,6 +95,7 @@ test("every reserved artifact segment is recognised and stripped", () => {
     "plans",
     "ceremonies",
     "circles",
+    "foundations",
   ])
   const inv = parseMiadiChronicleUri("miadi-chronicle:311/services-inventory")
   assert.equal(inv.artifact, "inventory")

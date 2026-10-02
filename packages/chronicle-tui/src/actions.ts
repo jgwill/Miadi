@@ -173,7 +173,7 @@ export const followAction: ChronicleAction = {
   id: "follow",
   key: "Enter",
   label: "follow",
-  description: "follow the selected reference: an episode opens; a ceremony or circle shows what your seat allows, or its pages",
+  description: "follow the selected reference: an episode opens; a foundation shows its doors; a ceremony or circle shows what your seat allows, or its pages",
   effect: "read",
   matches: (_input, key) => key.return,
   available: (context) => context.view === "file" && Boolean(context.reference),
@@ -186,6 +186,7 @@ export const followAction: ChronicleAction = {
     }
     const show = whenStill(context)
     const doors = await referenceDoors(context.chronicle, ref, context.rows)
+    if (ref.kind === "foundation") return show({ type: "doors", doors, selected: 0 })
     // A card is what a person's seat allows; the writer token is no seat.
     if (context.api?.asPerson && context.api.accepted !== false) {
       const id = ref.uri.replace(/^miadi-(ceremony|circle):/i, "")

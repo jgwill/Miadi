@@ -1,0 +1,83 @@
+# @miadi/reference-ui
+
+Part of the Miadi stack: `@miadi/inquiry-weave/references` parses and scans Miadi
+addresses, and this package renders them. A Miadi address is a name for a thing in
+the chronicle or its grounding:
+
+| address | names |
+| --- | --- |
+| `miadi-chronicle:550` | an episode (`550`, `ep550`, or a folder name) |
+| `miadi-chronicle:550/foundations/<topic>` | a foundation packet an episode wrote itself |
+| `miadi-foundation:<slug>[/<file>][#place]` | a distributed foundation packet, or one file in it |
+| `miadi-ceremony:<id>`, `miadi-circle:<id>` | a ceremony or circle; its page asks the reader for a seat |
+
+`//` after the scheme is accepted on input and dropped on output. Rendering options
+travel in `mc.*` query parameters (`mc.show=card`, `mc.label=…`, `mc.highlight=true`),
+or in a directive: `{{ miadi-chronicle:550 | show=card, label="The walk" }}`,
+`{{ foundation:lattice }}`.
+
+The package holds no URL and no token. The host decides who resolves a reference.
+
+## Install
+
+```bash
+npm i @miadi/reference-ui
+```
+
+```ts
+import "@miadi/reference-ui/styles.css"
+```
+
+## Render markdown with React
+
+```tsx
+import ReactMarkdown, { defaultUrlTransform } from "react-markdown"
+import { createRemoteResolver, prepareReferenceViews, referenceUrlTransform } from "@miadi/reference-ui"
+import { createReferenceLink } from "@miadi/reference-ui/react"
+
+const origin = process.env.MIADI_PUBLIC_URL! // e.g. the Miadi front that serves /api/chronicle/resolve
+
+export async function Body({ markdown }: { markdown: string }) {
+  const resolver = createRemoteResolver({ origin, init: { next: { revalidate: 300 } } })
+  const { markdown: text, views } = await prepareReferenceViews(markdown, resolver, { base: origin, linkBare: true })
+  return (
+    <ReactMarkdown urlTransform={referenceUrlTransform(defaultUrlTransform)} components={{ a: createReferenceLink(views) }}>
+      {text}
+    </ReactMarkdown>
+  )
+}
+```
+
+`prepareReferenceViews` folds directives into links, links bare mentions when
+`linkBare` is set, and resolves each reference once. `createReferenceLink` renders
+a reference link as a chip or card and leaves every other link as it was. Pass
+`LinkComponent` (for example Next's `Link`) to keep client navigation.
+
+A front that cannot be reached, or a reference that names nothing, renders as an
+unresolved chip. It never raises an error on the page.
+
+## Render without React
+
+```ts
+import { renderReferenceHtml, viewFromAnswer } from "@miadi/reference-ui"
+
+const view = viewFromAnswer(uri, await resolver(uri), { base: origin })
+if (view) element.innerHTML = renderReferenceHtml(view)
+```
+
+Every text is escaped. The React components produce the same markup.
+
+## Resolve on your own server
+
+A resolver is `(uri) => Promise<ResolveAnswer | null>`. `createRemoteResolver`
+calls `GET <origin>/api/chronicle/resolve?uri=…`. A host that holds its own catalog
+builds views directly with `episodeReferenceView`, `foundationReferenceView`,
+`episodeFoundationView` and `wheelReferenceView`.
+
+## Styling
+
+Class names start with `mr-ref`. Colours are custom properties on `.mr-ref`
+(`--mr-east`, `--mr-south`, `--mr-west`, `--mr-north`, `--mr-foundation`, `--mr-wheel`,
+`--mr-muted`, `--mr-card-bg`, `--mr-hover-bg`, `--mr-title`). Dark values apply under a
+`.dark` ancestor or `[data-theme="dark"]`. Every ink measures at least 4.5:1 against
+the page, the card and the hover surface in both themes.
