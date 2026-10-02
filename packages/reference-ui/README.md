@@ -79,5 +79,15 @@ builds views directly with `episodeReferenceView`, `foundationReferenceView`,
 Class names start with `mr-ref`. Colours are custom properties on `.mr-ref`
 (`--mr-east`, `--mr-south`, `--mr-west`, `--mr-north`, `--mr-foundation`, `--mr-wheel`,
 `--mr-muted`, `--mr-card-bg`, `--mr-hover-bg`, `--mr-title`). Dark values apply under a
-`.dark` ancestor or `[data-theme="dark"]`. Every ink measures at least 4.5:1 against
-the page, the card and the hover surface in both themes.
+`.dark` ancestor or `[data-theme="dark"]`. A host that darkens by system preference
+(`@media (prefers-color-scheme: dark)` on `:root:not(.light)`) adds the class
+`mr-auto-dark` to `<html>` and gets dark inks with the system; a `.light` root or region
+keeps light ones. Every ink measures at least 4.5:1 against the page, the card and the
+hover surface in both themes.
+
+## Passing views to a client component
+
+`prepareReferenceViews` returns a `Map`. To cross into a client component, pass
+`Object.fromEntries(views)`; `lookupView` and `createReferenceLink` accept either form.
+Keys come from `referenceKey`, so look a view up with `lookupView(views, href)`, never
+with `views[href]`.

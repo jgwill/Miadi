@@ -5,10 +5,12 @@
  * Tailwind's 700 shades (800 for east: yellow-700 measured 4.47:1 on the hover
  * surface), dark values its 300 shades. test/reference-ui.test.mjs holds every
  * ink at 4.5:1 or better on the page, the card and the hover surface. Dark
- * applies under a `.dark` ancestor or `[data-theme="dark"]`, and under a dark
- * system preference unless the root says `.light` or `data-theme="light"` —
- * the switch shadcn-style hosts use (`:root:not(.light)`). A host's explicit
- * light choice always wins.
+ * applies under a `.dark` ancestor or `[data-theme="dark"]`. A host that
+ * darkens by system preference (`@media (prefers-color-scheme: dark)` with
+ * `:root:not(.light)`, as shadcn-style hosts do) opts in with the class
+ * `mr-auto-dark` on `<html>`: following the preference unasked put dark inks
+ * on every light-only page whose reader's system is dark (jgwill/Miadi#713,
+ * V2). A `.light` region always keeps light inks.
  */
 
 .mr-ref {
@@ -40,7 +42,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not(.light):not([data-theme="light"]) .mr-ref {
+  :where(.mr-auto-dark:not(.light):not([data-theme="light"])) .mr-ref {
     --mr-east: #fde047;
     --mr-south: #fca5a5;
     --mr-west: #93c5fd;

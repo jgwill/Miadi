@@ -311,3 +311,25 @@ test("prototype names and named diagrams are not artifacts (F14)", () => {
   assert.equal(parseMiadiChronicleUri("miadi-chronicle:550?mc.show=toString").artifact, null)
   assert.equal(parseMiadiChronicleUri("miadi-chronicle:550/diagrams/foundations").artifact, null)
 })
+
+test("verification: a mention inside any link text stays as written; destinations keep options and lose escapes (#713 V3, V4, V7)", () => {
+  const { linkBareReferences } = references
+  for (const text of [
+    "[see [x] miadi-chronicle:1](https://example.com)",
+    "[see miadi-chronicle:1][ref]\n\n[ref]: https://a.example",
+    "[about miadi-chronicle:1][]",
+    "[see miadi-chronicle:1](https://en.wikipedia.org/wiki/A_(b)_(c))",
+  ]) {
+    assert.equal(linkBareReferences(text), text, text)
+  }
+  const refs = findTextReferences("[x](miadi-chronicle:29\\_a) [y](miadi-ceremony:cede9d8f?mc.label=G#seat) [z](miadi-chronicle:1?mc.label=a&amp;b)")
+  assert.deepEqual(refs.map((r) => r.href), ["miadi-chronicle:29_a", "miadi-ceremony:cede9d8f?mc.label=G#seat", "miadi-chronicle:1?mc.label=a&b"])
+  assert.equal(refs[1].uri, "miadi-ceremony:cede9d8f", "a wheel uri stays canonical for the terminal")
+})
+
+test("verification: interleaved kinds on one long line stay linear (#713 V8)", () => {
+  const line = Array.from({ length: 64000 }, (_, i) => (i % 2 ? "`c`" : "miadi-foundation:a")).join(" ")
+  const t = Date.now()
+  assert.equal(findTextReferences(line).length, 32000)
+  assert.ok(Date.now() - t < 3000, `${Date.now() - t} ms`)
+})

@@ -72,7 +72,9 @@ export function errorResponse(error: unknown) {
     return noStore(body, STATUS_BY_CODE[error.code] ?? 409);
   }
   if (error instanceof AmbiguousEpisodeError) {
-    return noStore({ error: "episode_ambiguous", message: error.message, candidates: error.candidates }, 409);
+    // No folder names: a candidate may be a community episode, and these doors
+    // answer visitors (#713 verification, V5). The folder name resolves uniquely.
+    return noStore({ error: "episode_ambiguous", message: "Several episodes answer to that reference; name the episode by its folder name" }, 409);
   }
   if (error instanceof EpisodeResolutionError) {
     // The same words a hidden episode gets, and no server path: a visitor

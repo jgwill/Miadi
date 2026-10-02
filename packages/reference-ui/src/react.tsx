@@ -82,7 +82,9 @@ export function lookupView(
 ): ReferenceView | undefined {
   if (!href) return undefined
   const key = referenceKey(href)
-  return views instanceof Map ? views.get(key) : (views as Record<string, ReferenceView>)[key]
+  if (views instanceof Map) return views.get(key)
+  // Own keys only: `constructor` or `__proto__` read from a plain object is not a view (#713, V1).
+  return Object.hasOwn(views, key) ? (views as Record<string, ReferenceView>)[key] : undefined
 }
 
 /**

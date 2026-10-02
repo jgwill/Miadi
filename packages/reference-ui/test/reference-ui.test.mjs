@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { parseMiadiChronicleUri, parseFoundationUri, resolveChronicleRef } from "@miadi/inquiry-weave/references"
+import { findTextReferences, parseMiadiChronicleUri, parseFoundationUri, resolveChronicleRef } from "@miadi/inquiry-weave/references"
 import {
   createRemoteResolver,
   episodeReferenceView,
@@ -148,12 +148,18 @@ test("a malformed answer is an unresolved chip, never a thrown page (#713 review
 test("every spelling of one reference finds its view (#713 review F6)", () => {
   const same = [
     ["miadi-ceremony://abc", "miadi-ceremony:abc"],
-    ["miadi-foundation:a#b\\_c", "miadi-foundation:a#b_c"],
-    ["miadi-chronicle:1?mc.label=a&amp;b", "miadi-chronicle:1?mc.label=a&b"],
     ["miadi-chronicle://550?mc.label=a%20b", "miadi-chronicle:550?mc.label=a b"],
     ["miadi-foundation:a?mc.show=card&mc.label=x", "miadi-foundation:a?mc.label=x&mc.show=card"],
   ]
   for (const [source, handed] of same) assert.equal(referenceKey(source), referenceKey(handed), source)
+  // Escapes and character references are processed where the destination is read (the scanner's href).
+  for (const [markdown, handed] of [
+    ["[x](miadi-foundation:a#b\\_c)", "miadi-foundation:a#b_c"],
+    ["[x](miadi-chronicle:1?mc.label=a&amp;b)", "miadi-chronicle:1?mc.label=a&b"],
+  ]) {
+    const [ref] = findTextReferences(markdown)
+    assert.equal(referenceKey(ref.href), referenceKey(handed), markdown)
+  }
   assert.notEqual(referenceKey("miadi-chronicle:550"), referenceKey("miadi-chronicle:551"))
 })
 
@@ -195,4 +201,41 @@ test("every colour the stylesheet uses for text holds 4.5:1 on every surface it 
     }
     assert.ok(ratio(set.title, set["card-bg"]) >= 4.5, `${theme} title`)
   }
+})
+
+test("a plain-object view record answers only its own keys (#713 V1)", () => {
+  const record = Object.fromEntries([[referenceKey("miadi-chronicle:550"), episode("miadi-chronicle:550")]])
+  for (const href of ["constructor", "toString", "__proto__", "hasOwnProperty"]) assert.equal(lookupView(record, href), undefined, href)
+  const A = createReferenceLink(record)
+  assert.equal(renderToStaticMarkup(createElement(A, { href: "constructor" }, "the docs")), '<a href="constructor">the docs</a>')
+  assert.match(renderToStaticMarkup(createElement(A, { href: "miadi-chronicle:550" }, "x")), /mr-ref--episode/)
+})
+
+test("a wheel reference with options or a fragment finds its view, and different references never share a key (#713 V3, V6)", async () => {
+  const resolver = async (uri) => ({ ok: true, wheelRef: { kind: "ceremony", id: "cede9d8f", route: "/ceremony/cede9d8f" }, asked: uri })
+  const md = "[x](miadi-ceremony:cede9d8f?mc.label=Gathering) {{ ceremony:cede9d8f | show=card }} [y](miadi-circle:circle:1:a#seat)"
+  const prepared = await prepareReferenceViews(md, resolver)
+  const view = lookupView(prepared.views, "miadi-ceremony:cede9d8f?mc.label=Gathering")
+  assert.equal(view?.kind, "wheel")
+  assert.equal(view.label, "Gathering")
+  assert.ok(lookupView(prepared.views, "miadi-ceremony:cede9d8f?mc.show=card"))
+  assert.ok(lookupView(prepared.views, "miadi-circle:circle:1:a#seat"))
+  assert.notEqual(referenceKey("miadi-chronicle:550?mc.label=a%26mc.show%3Dcard"), referenceKey("miadi-chronicle:550?mc.label=a&mc.show=card"))
+  assert.notEqual(referenceKey("miadi-foundation:p/s.md?q=1#h|i"), referenceKey("miadi-foundation:p/s.md?q=1|h#i"))
+})
+
+test("an episode's own packet opens its README only when it has one (#713 V9)", () => {
+  const parsed = parseMiadiChronicleUri("miadi-chronicle:550/foundations/screenwalk")
+  const resolution = resolveChronicleRef({ ...parsed, segments: parsed.episodeSegments }, ENTRIES)
+  const withReadme = viewFromAnswer(parsed.uri, { ok: true, resolution, episodeFoundation: { slug: "screenwalk", exists: true } })
+  assert.match(withReadme.href, /\?file=foundations%2Fscreenwalk%2FREADME\.md$/)
+  const without = viewFromAnswer(parsed.uri, { ok: true, resolution, episodeFoundation: { slug: "screenwalk", exists: true, hasReadme: false } })
+  assert.equal(without.href, "/chronicle/2026-10-01-episode-550-the-screenwalk-as-a-media-type")
+})
+
+test("the system dark preference applies only where a host opts in, and a light region keeps light inks (#713 V2)", async () => {
+  const css = await readFile(new URL("../src/reference-ui.css", import.meta.url), "utf8")
+  const media = css.slice(css.indexOf("@media (prefers-color-scheme: dark) {"))
+  assert.match(media, /^@media \(prefers-color-scheme: dark\) \{\s*:where\(\.mr-auto-dark:not\(\.light\)/)
+  assert.ok(css.indexOf("@media (prefers-color-scheme: dark) {") < css.indexOf(".light .mr-ref,"), "the light region rule comes after, at higher specificity")
 })

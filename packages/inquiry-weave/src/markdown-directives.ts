@@ -277,12 +277,27 @@ export function linkBareReferences(markdown: string): string {
   const bare = findTextReferences(markdown).filter((ref) => ref.form === "bare")
   if (bare.length === 0) return markdown
   const shields = new RangeSet()
-  for (const re of SHIELDS) for (const m of markdown.matchAll(re)) shields.add(m.index!, m.index! + m[0].length)
+  for (const re of SHIELDS) shields.addSorted([...markdown.matchAll(re)].map((m) => [m.index!, m.index! + m[0].length] as [number, number]))
+  // Brackets still open on the mention's line: a mention inside any link
+  // text — nested, reference-style, or before a destination the shields do
+  // not reach — is left as written. Counted in one forward walk (#713, V4).
+  let walked = 0
+  let depth = 0
+  const openBefore = (position: number): number => {
+    for (; walked < position; walked++) {
+      const c = markdown[walked]
+      if (c === "\n") depth = 0
+      else if (c === "\\") walked++
+      else if (c === "[") depth++
+      else if (c === "]" && depth > 0) depth--
+    }
+    return depth
+  }
   let out = ""
   let at = 0
   for (const ref of bare) {
     const before = ref.start === 0 ? " " : markdown[ref.start - 1]!
-    if (!OPENERS.has(before) || !shields.free(ref.start, ref.end)) continue
+    if (openBefore(ref.start) > 0 || !OPENERS.has(before) || !shields.free(ref.start, ref.end)) continue
     out += markdown.slice(at, ref.start) + `[${ref.raw.replace(/([\\[\]])/g, "\\$1")}](${ref.raw})`
     at = ref.end
   }

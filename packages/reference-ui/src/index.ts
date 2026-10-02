@@ -215,7 +215,7 @@ export function foundationReferenceView(
 export function episodeFoundationView(
   parsed: ParsedChronicleUri,
   resolution: ChronicleResolution,
-  info: { title?: string; exists: boolean },
+  info: { title?: string; exists: boolean; hasReadme?: boolean },
   options: { base?: string } = {},
 ): FoundationReferenceView | UnresolvedReferenceView {
   const topic = parsed.artifactName ?? ""
@@ -227,8 +227,9 @@ export function episodeFoundationView(
   return {
     kind: "foundation",
     ...base(parsed.uri, parsed.options, title ?? topic),
-    // The room's own `?file=` door, its query placed before any fragment.
-    href: withQuery(episode.href, `file=${encodeURIComponent(`foundations/${topic}/README.md`)}`),
+    // The room's own `?file=` door, its query placed before any fragment, and
+    // only when the packet has a README to open (#713, V9).
+    href: info.hasReadme === false ? episode.href : withQuery(episode.href, `file=${encodeURIComponent(`foundations/${topic}/README.md`)}`),
     slug: topic,
     ...(title ? { title } : {}),
     fields: [],
@@ -343,7 +344,7 @@ export interface ResolveAnswer {
   resolution?: ChronicleResolution
   foundation?: FoundationInfo
   /** For `<ep>/foundations/<topic>`: the episode's own packet. */
-  episodeFoundation?: { slug: string; title?: string; exists: boolean }
+  episodeFoundation?: { slug: string; title?: string; exists: boolean; hasReadme?: boolean }
   wheelRef?: { kind: "ceremony" | "circle"; id: string; route: string }
 }
 
@@ -428,14 +429,12 @@ export function viewFromAnswer(uri: string, answer: ResolveAnswer | null, option
     return episodeFoundationView(
       chronicle,
       resolution,
-      { exists: own.exists === true, ...(typeof own.title === "string" ? { title: own.title } : {}) },
+      { exists: own.exists === true, hasReadme: own.hasReadme !== false, ...(typeof own.title === "string" ? { title: own.title } : {}) },
       options,
     )
   }
   return episodeReferenceView(chronicle, resolution, options)
 }
-
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }
 
 function safeDecode(s: string): string {
   try {
@@ -446,37 +445,28 @@ function safeDecode(s: string): string {
 }
 
 /**
- * One key for every spelling of the same reference: the form written in the
- * markdown source and the href a markdown parser hands the link component
- * (backslash escapes and character references processed, destinations
- * percent-encoded, `//` dropped, a wheel id in canonical form) all map to it.
- * `prepareReferenceViews` keys its views by it and `lookupView` asks by it,
- * so a view is never missed for a spelling (jgwill/Miadi#713 review, F6).
+ * One key for every spelling of the same reference: the destination the
+ * scanner reports (`TextReference.href`, escapes already processed) and the
+ * href a markdown parser hands the link component (percent-encoded, `//`
+ * kept or dropped) map to it. The parts are kept apart as a JSON tuple, so
+ * two different references never share a key: joining them with `|` or `&`
+ * let `mc.label=a%26mc.show%3Dcard` collide with `mc.label=a&mc.show=card`
+ * (jgwill/Miadi#713, V6).
  */
 export function referenceKey(href: string): string {
-  const text = href
-    .trim()
-    .replace(/\\([!-/:-@[-`{-~])/g, "$1")
-    .replace(/&(#x[0-9a-f]{1,6}|#[0-9]{1,7}|[a-z]{2,6});/gi, (whole, name: string) => {
-      if (name[0] === "#") {
-        const code = name[1] === "x" || name[1] === "X" ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10)
-        return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole
-      }
-      return ENTITIES[name.toLowerCase()] ?? whole
-    })
-  const params = (query: Record<string, string>, options: Record<string, string>) =>
-    [...Object.entries(query).map(([k, v]) => `${k}=${v}`), ...Object.entries(options).map(([k, v]) => `mc.${k}=${v}`)].sort().join("&")
+  const text = href.trim()
+  const pairs = (query: Record<string, string>) => Object.entries(query).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
   const foundation = parseFoundationUri(text)
   if (foundation) {
-    return `foundation|${foundation.slug}|${foundation.file ?? ""}|${params(foundation.query, foundation.options)}|${safeDecode(foundation.fragment ?? "")}`
+    return JSON.stringify(["foundation", foundation.slug, foundation.file ?? "", pairs(foundation.query), pairs(foundation.options), safeDecode(foundation.fragment ?? "")])
   }
   const wheel = parseWheelRefUri(text)
-  if (wheel) return `${wheel.kind}|${wheel.id}|${params(wheel.query, wheel.options)}|${safeDecode(wheel.fragment ?? "")}`
+  if (wheel) return JSON.stringify([wheel.kind, wheel.id, pairs(wheel.query), pairs(wheel.options), safeDecode(wheel.fragment ?? "")])
   const chronicle = parseMiadiChronicleUri(text)
   if (chronicle) {
-    return `chronicle|${chronicle.episodePath}|${params(chronicle.query, chronicle.options)}|${safeDecode(chronicle.fragment ?? "")}`
+    return JSON.stringify(["chronicle", chronicle.episodePath, pairs(chronicle.query), pairs(chronicle.options), safeDecode(chronicle.fragment ?? "")])
   }
-  return safeDecode(text)
+  return JSON.stringify(["other", safeDecode(text)])
 }
 
 export interface PreparedReferenceViews {
@@ -503,11 +493,14 @@ export async function prepareReferenceViews(
 ): Promise<PreparedReferenceViews> {
   let text = transformDirectives(markdown)
   if (options.linkBare) text = linkBareReferences(text)
+  // Keyed and resolved by the destination as written: a wheel reference's
+  // `uri` is canonical and drops its options and fragment (#713, V3).
   const byKey = new Map<string, string>()
   for (const ref of findTextReferences(text)) {
-    if (ref.form === "bare") continue
-    const key = referenceKey(ref.uri)
-    if (!byKey.has(key)) byKey.set(key, ref.uri)
+    if (ref.form === "bare" || ref.form === "directive") continue
+    const href = ref.href ?? ref.uri
+    const key = referenceKey(href)
+    if (!byKey.has(key)) byKey.set(key, href)
   }
   const views = new Map<string, ReferenceView>()
   const limit = options.maxReferences ?? DEFAULT_MAX_REFERENCES

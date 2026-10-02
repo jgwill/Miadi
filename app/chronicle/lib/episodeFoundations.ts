@@ -20,25 +20,30 @@ export interface EpisodeOwnFoundation {
   slug: string
   title?: string
   exists: boolean
+  /** Whether `foundations/<topic>/README.md` is there for the room's `?file=` door to open. */
+  hasReadme: boolean
 }
 
 /** An episode's own packet: `foundations/<topic>/` in its vessel, titled by its README. */
 export function episodeOwnFoundation(episodeFolder: string, topic: string): EpisodeOwnFoundation {
-  if (!isFoundationSlug(topic)) return { slug: topic, exists: false }
+  const none = { slug: topic, exists: false, hasReadme: false }
+  if (!isFoundationSlug(topic)) return none
   const dir = resolveWithinRoot(episodeFolder, path.join("foundations", topic))
-  if (!dir) return { slug: topic, exists: false }
+  if (!dir) return none
   try {
-    if (!statSync(dir).isDirectory()) return { slug: topic, exists: false }
+    if (!statSync(dir).isDirectory()) return none
   } catch {
-    return { slug: topic, exists: false }
+    return none
   }
   let title: string | undefined
+  let hasReadme = false
   try {
     title = headingOf(readFileSync(path.join(dir, "README.md"), "utf8"))
+    hasReadme = true
   } catch {
     title = undefined
   }
-  return { slug: topic, exists: true, ...(title ? { title } : {}) }
+  return { slug: topic, exists: true, hasReadme, ...(title ? { title } : {}) }
 }
 
 /** The packets the episode's manifest holds. Empty when it holds none or cannot be read. */

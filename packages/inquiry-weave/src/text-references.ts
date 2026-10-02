@@ -54,6 +54,14 @@ export interface TextReference {
   label?: string
   /** Rendering options (`show`, `label`, …) from a directive tail or `mc.*` params. */
   options: Record<string, string>
+  /**
+   * The destination exactly as a markdown parser hands it to a link renderer:
+   * backslash escapes and character references processed, `//`, query and
+   * fragment kept. Set for the link, autolink and bare forms; a directive has
+   * no destination until it is folded. A renderer keys what it prepared by
+   * this, never by `uri`, which is canonical for a wheel reference.
+   */
+  href?: string
 }
 
 const SCHEMES = "miadi-(?:chronicle|ceremony|circle|foundation)"
@@ -110,6 +118,27 @@ const unescapeLabel = (label: string) => label.replace(/\\([\\[\]])/g, "$1")
 const normalizeLabel = (label: string) => label.trim().replace(/\s+/g, " ").toLowerCase()
 
 type Candidate = Omit<TextReference, "start" | "end" | "raw">
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }
+
+/**
+ * A link destination as CommonMark reads it: `\_` is `_`, `&amp;` is `&`.
+ * Parsing the destination as written made `[x](miadi-chronicle:29\_a)` no
+ * reference at all while the page linked `29_a` (jgwill/Miadi#713, V7).
+ */
+export function markdownDestination(raw: string): string {
+  return raw
+    .replace(/\\([!-/:-@[-`{-~])/g, "$1")
+    .replace(/&(#x[0-9a-f]{1,6}|#[0-9]{1,7}|[a-z]{2,6});/gi, (whole, name: string) => {
+      if (name[0] === "#") {
+        const code = name[1] === "x" || name[1] === "X" ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10)
+        return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole
+      }
+      return ENTITIES[name.toLowerCase()] ?? whole
+    })
+}
+
+const withHref = (candidate: Candidate | null, href: string): Candidate | null => (candidate ? { ...candidate, href } : null)
 
 /** Parse one href or bare mention into a reference, or null. */
 function fromUri(uri: string, form: TextReferenceForm, label?: string): Candidate | null {
@@ -212,6 +241,39 @@ export class RangeSet {
     return i < 0 || this.ends[i]! <= start
   }
 
+  /**
+   * Merge ranges already sorted by start and disjoint among themselves, in one
+   * walk. A scan adds what one pass accepted this way: splicing them in one at
+   * a time was quadratic again once two kinds interleaved on a long line
+   * (jgwill/Miadi#713, V8).
+   */
+  addSorted(ranges: Range[]): void {
+    if (ranges.length === 0) return
+    const starts: number[] = []
+    const ends: number[] = []
+    let i = 0
+    let j = 0
+    const push = (s: number, e: number) => {
+      const last = ends.length - 1
+      if (last >= 0 && s < ends[last]!) ends[last] = Math.max(ends[last]!, e)
+      else {
+        starts.push(s)
+        ends.push(e)
+      }
+    }
+    while (i < this.starts.length || j < ranges.length) {
+      if (j >= ranges.length || (i < this.starts.length && this.starts[i]! <= ranges[j]![0])) {
+        push(this.starts[i]!, this.ends[i]!)
+        i++
+      } else {
+        push(ranges[j]![0], ranges[j]![1])
+        j++
+      }
+    }
+    this.starts = starts
+    this.ends = ends
+  }
+
   add(start: number, end: number): void {
     // First range ending after `start`; first range starting at or after `end`.
     let lo = 0
@@ -230,16 +292,35 @@ export class RangeSet {
   }
 }
 
+/** Sort ranges by start and merge the ones that overlap. */
+function mergeSorted(ranges: Range[]): Range[] {
+  const sorted = [...ranges].sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  const merged: Range[] = []
+  for (const [s, e] of sorted) {
+    const last = merged[merged.length - 1]
+    if (last && s < last[1]) last[1] = Math.max(last[1], e)
+    else merged.push([s, e])
+  }
+  return merged
+}
+
 export function findTextReferences(text: string): TextReference[] {
   const out: TextReference[] = []
   const taken = new RangeSet()
-  for (const [s, e] of protectedRanges(text)) taken.add(s, e)
-  const free = (start: number, end: number) => taken.free(start, end)
+  taken.addSorted(mergeSorted(protectedRanges(text)))
+  // One pass at a time: a regex's matches never overlap one another, so each
+  // is checked against what earlier passes took, and the pass is merged in
+  // once at its end (linear on a long line, jgwill/Miadi#713 V8).
+  let accepted: Range[] = []
   const add = (start: number, raw: string, candidate: Candidate | null) => {
     const end = start + raw.length
-    if (!candidate || !free(start, end)) return
-    taken.add(start, end)
+    if (!candidate || !taken.free(start, end)) return
+    accepted.push([start, end])
     out.push({ start, end, raw, ...candidate })
+  }
+  const close = () => {
+    taken.addSorted(accepted)
+    accepted = []
   }
 
   for (const m of text.matchAll(CHRONICLE_DIRECTIVE_RE)) {
@@ -247,6 +328,7 @@ export function findTextReferences(text: string): TextReference[] {
     const found = fromUri(m[1]!, "directive", options.label)
     add(m.index!, m[0], found && { ...found, options: { ...found.options, ...options } })
   }
+  close()
   for (const m of text.matchAll(WHEEL_DIRECTIVE_RE)) {
     const kind = m[2]!.toLowerCase() as WheelRefKind
     const id = m[1] ? m[3]! : expandWheelShortForm(kind, m[3]!)
@@ -254,40 +336,51 @@ export function findTextReferences(text: string): TextReference[] {
     const found = fromUri(canonicalWheelRef(kind, id), "directive", options.label)
     add(m.index!, m[0], found && { ...found, options: { ...found.options, ...options } })
   }
+  close()
   for (const m of text.matchAll(FOUNDATION_DIRECTIVE_RE)) {
     const options = parseOptionTail(m[2])
     const found = fromUri(`miadi-foundation:${m[1]!}`, "directive", options.label)
     add(m.index!, m[0], found && { ...found, options: { ...found.options, ...options } })
   }
+  close()
   // A {{ … }} the passes above did not accept is literal text, as the app shows it.
-  for (const m of text.matchAll(BRACES_RE)) if (free(m.index!, m.index! + m[0].length)) taken.add(m.index!, m.index! + m[0].length)
+  for (const m of text.matchAll(BRACES_RE)) if (taken.free(m.index!, m.index! + m[0].length)) accepted.push([m.index!, m.index! + m[0].length])
+  close()
 
-  for (const m of text.matchAll(LINK_RE)) add(m.index!, m[0], fromUri(m[2]!, "link", unescapeLabel(m[1]!) || undefined))
+  for (const m of text.matchAll(LINK_RE)) {
+    const href = markdownDestination(m[2]!)
+    add(m.index!, m[0], withHref(fromUri(href, "link", unescapeLabel(m[1]!) || undefined), href))
+  }
+  close()
 
   const definitions = new Map<string, string>()
   const definitionSpans: Range[] = []
   for (const m of text.matchAll(DEFINITION_RE)) {
     const key = normalizeLabel(m[1]!)
-    if (!definitions.has(key)) definitions.set(key, m[2]!)
+    if (!definitions.has(key)) definitions.set(key, markdownDestination(m[2]!))
     definitionSpans.push([m.index!, m.index! + m[0].length])
   }
   if (definitions.size > 0) {
     for (const m of text.matchAll(REFERENCE_LINK_RE)) {
       const label = m[1]!
       const key = normalizeLabel(m[2] ? m[2] : label)
-      const uri = definitions.get(key)
-      if (uri) add(m.index!, m[0], fromUri(uri, "link", unescapeLabel(label) || undefined))
+      const href = definitions.get(key)
+      if (href) add(m.index!, m[0], withHref(fromUri(href, "link", unescapeLabel(label) || undefined), href))
     }
+    close()
   }
-
   // A definition's URI is the definition, never a bare mention beside it (#713 review, F2).
-  for (const [s, e] of definitionSpans) if (free(s, e)) taken.add(s, e)
-  for (const m of text.matchAll(AUTOLINK_RE)) add(m.index!, m[0], fromUri(m[1]!, "autolink"))
+  for (const [s, e] of definitionSpans) if (taken.free(s, e)) accepted.push([s, e])
+  close()
+
+  for (const m of text.matchAll(AUTOLINK_RE)) add(m.index!, m[0], withHref(fromUri(m[1]!, "autolink"), m[1]!))
+  close()
   for (const pattern of [BARE_CHRONICLE_RE, BARE_WHEEL_RE, BARE_FOUNDATION_RE]) {
     for (const m of text.matchAll(pattern)) {
       const raw = trimTrailing(m[0])
-      add(m.index!, raw, fromUri(raw, "bare"))
+      add(m.index!, raw, withHref(fromUri(raw, "bare"), raw))
     }
+    close()
   }
   return out.sort((left, right) => left.start - right.start)
 }

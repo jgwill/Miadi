@@ -115,6 +115,8 @@ test("an episode's foundations open its room; a topic opens the packet's README 
   assert.equal(open("miadi-chronicle:126/foundations/screenwalk"), `${ROOM_126}?file=foundations%2Fscreenwalk%2FREADME.md`)
   assert.equal(open("miadi-chronicle:126/foundations/ceremonies"), `${ROOM_126}?file=foundations%2Fceremonies%2FREADME.md`)
   assert.equal(open("miadi-chronicle:999/foundations"), null)
+  // A packet folder without a README opens the room itself (#713, V9).
+  assert.equal(openRouteFor(parseMiadiChronicleUri("miadi-chronicle:126/foundations/bare"), ENTRIES, diagramExists, () => false), ROOM_126)
 })
 
 test("an episode list opens its episode's room", () => {

@@ -21,6 +21,7 @@ import { enrichManifest } from "@/app/chronicle/lib/inference"
 import { foundationRoute, parseFoundationUri, parseMiadiChronicleUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
 import { episodeDiagramExists } from "@/app/chronicle/lib/diagram"
 import { openRouteFor, openRouteForWheelRef, locationFor } from "@/app/chronicle/lib/openRef"
+import { episodeOwnFoundation } from "@/app/chronicle/lib/episodeFoundations"
 
 export const dynamic = "force-dynamic"
 
@@ -83,7 +84,7 @@ export async function GET(request: NextRequest) {
     entries = enrichManifest(await getVisibleManifestFor(request)) // a visitor resolves only public episodes (#712)
   } catch {}
 
-  const route = openRouteFor(parsed, entries, episodeDiagramExists)
+  const route = openRouteFor(parsed, entries, episodeDiagramExists, (episode, topic) => episodeOwnFoundation(episode, topic).hasReadme)
   if (!route) {
     return page(
       404,

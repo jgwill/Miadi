@@ -42,6 +42,8 @@ export function openRouteFor(
   parsed: ParsedChronicleUri,
   entries: ChronicleEntryView[],
   diagramExists: (episodeName: string, diagram: string) => boolean,
+  /** Whether an episode's own packet has a README to open; without it the room opens on itself (#713, V9). */
+  packetReadmeExists: (episodeName: string, topic: string) => boolean = () => true,
 ): string | null {
   // No segments names no episode. Resolving [] would match an undefined
   // segment against the catalog, and a slugless entry would answer it.
@@ -57,6 +59,8 @@ export function openRouteFor(
   if (parsed.artifact === "foundations" && !isExplicitDiagramRef(parsed)) {
     const room = routeAt(parsed.episodeSegments)
     if (!room || !parsed.artifactName) return room
+    const episodeName = resolveChronicleRef({ ...parsed, segments: parsed.episodeSegments }, entries).target.name
+    if (!episodeName || !packetReadmeExists(episodeName, parsed.artifactName)) return room
     const hash = room.indexOf("#")
     const head = hash === -1 ? room : room.slice(0, hash)
     const file = `file=${encodeURIComponent(`foundations/${parsed.artifactName}/README.md`)}`
