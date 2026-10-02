@@ -780,6 +780,30 @@ export function recentlyDispatched(
   return null;
 }
 
+/** Webhook steers this process has let through and not yet finished recording.
+ *
+ *  `recentlyDispatched` reads the ledger, and the ledger line is written only
+ *  after `sendToTmux` returns. Deliveries that arrive together all read the
+ *  ledger before any of them has written to it. jgwill/Miadi#714 had four
+ *  assignees, so GitHub sent four `issues.assigned` events. All four were
+ *  dispatched between 14:13:54.988Z and 14:13:55.295Z on 2026-10-02. The
+ *  `opened` event one second later was coalesced, because by then the lines
+ *  existed.
+ *
+ *  The reservation is checked and set in one synchronous step, so the first
+ *  delivery takes it and the ones still in flight are refused. It is released
+ *  when nothing was sent, so a later delivery can still reach the seat. */
+const inflightSteers = new Map<string, number>();
+
+function reserveSteer(key: string, nowMs: number): boolean {
+  for (const [k, t] of inflightSteers) {
+    if (!(nowMs - t < DEBOUNCE_MS)) inflightSteers.delete(k);
+  }
+  if (inflightSteers.has(key)) return false;
+  inflightSteers.set(key, nowMs);
+  return true;
+}
+
 export function readDispatches(limit = 50): DispatchRecord[] {
   try {
     const lines = fs.readFileSync(LOG_PATH, 'utf-8').trim().split('\n').filter(Boolean);
@@ -926,6 +950,7 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
   // The typed identity this dispatch is known by — the same string that ends the
   // triage key. `562` for an issue (unchanged), `pr-7`, `commit-2b3091e`.
   const debounceDiscriminator = subjectDiscriminator(vars.subjectKind, vars.subjectId, '');
+  const steerKey = `${bot}|${vars.repository}|${debounceDiscriminator}`;
   const dryRun = input.dryRun ?? config.defaults.dryRun;
   const { sendText, warnings: prepWarnings } = prepareForTmux(rendered, target);
   warnings.push(...prepWarnings);
@@ -959,16 +984,21 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
     result.error = `tmux session "${target.session}" is not running — nothing was sent`;
   } else if (
     source === 'webhook' &&
-    recentlyDispatched(bot, vars.repository, debounceDiscriminator, Date.parse(timestamp))
+    (recentlyDispatched(bot, vars.repository, debounceDiscriminator, Date.parse(timestamp)) ||
+      (DEBOUNCE_MS > 0 &&
+        !!parseRepository(vars.repository) &&
+        !reserveSteer(steerKey, Date.parse(timestamp)))
   ) {
     // Refused, not failed. The seat already holds this one; waking it again
     // would overwrite an answer it has not finished giving.
     const prior = recentlyDispatched(bot, vars.repository, debounceDiscriminator, Date.parse(timestamp));
     result.error =
       `coalesced — @${bot} was already steered on ${vars.repository} ${vars.subject} ` +
-      `${debounceDiscriminator || '(no subject)'} at ${prior?.timestamp} (within ${DEBOUNCE_MS}ms). ` +
-      `Same triage key; nothing was sent.`;
+      `${debounceDiscriminator || '(no subject)'} ` +
+      (prior ? `at ${prior.timestamp}` : 'by a dispatch still in flight') +
+      ` (within ${DEBOUNCE_MS}ms). Same triage key; nothing was sent.`;
   } else if (unresolvedTarget) {
+    inflightSteers.delete(steerKey);
     result.error = unresolvedTarget;
     result.success = false;
     result.dispatched = false;
@@ -981,6 +1011,7 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
       result.dispatched = true;
       result.success = true;
     } catch (error) {
+      inflightSteers.delete(steerKey);
       result.error = `tmux dispatch failed: ${error instanceof Error ? error.message : String(error)}`;
     }
   }
