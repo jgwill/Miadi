@@ -987,7 +987,7 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
     (recentlyDispatched(bot, vars.repository, debounceDiscriminator, Date.parse(timestamp)) ||
       (DEBOUNCE_MS > 0 &&
         !!parseRepository(vars.repository) &&
-        !reserveSteer(steerKey, Date.parse(timestamp)))
+        !reserveSteer(steerKey, Date.parse(timestamp))))
   ) {
     // Refused, not failed. The seat already holds this one; waking it again
     // would overwrite an answer it has not finished giving.
