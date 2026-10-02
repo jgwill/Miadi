@@ -41,8 +41,12 @@ export const OPTION_PREFIX = "mc."
 // reads it as an empty final segment and people type it by reflex; refusing it
 // degraded the reference to raw `{{ }}` braces with nothing explaining why
 // (earned 2026-08-15, episode 103 on the film-media article).
+//
+// The query and fragment refuse control characters (C0, DEL, C1): a reference
+// is printed into terminals, and an escape byte carried through a fragment
+// planted its own hyperlink in a door (jgwill/Miadi#706 security review, F3).
 const URI_RE =
-  /^miadi-chronicle:(?:\/\/)?([A-Za-z0-9._~-]+(?:\/[A-Za-z0-9._~-]+)*)\/?(?:\?([^#]*))?(?:#(.*))?$/i
+  /^miadi-chronicle:(?:\/\/)?([A-Za-z0-9._~-]+(?:\/[A-Za-z0-9._~-]+)*)\/?(?:\?([^#\u0000-\u001f\u007f-\u009f]*))?(?:#([^\u0000-\u001f\u007f-\u009f]*))?$/i
 
 /**
  * Reserved artifact segments — the registry SPEC §7.1 named itself after.
@@ -416,7 +420,8 @@ function toRef(
 ): ResolvedEpisodeRef {
   if (!match) return { segment, resolved: false }
   const { entry, matchedBy, alternates } = match
-  const fragmentPart = fragment ? `#${fragment}` : ""
+  // Encoded, so nothing in a fragment can end the URL or the line it is printed on.
+  const fragmentPart = fragment ? `#${encodeURI(fragment)}` : ""
   return {
     segment,
     resolved: true,
@@ -473,7 +478,7 @@ export type WheelRefKind = "ceremony" | "circle"
 
 // [1]=kind [2]=id [3]=query [4]=fragment
 const WHEEL_URI_RE =
-  /^miadi-(ceremony|circle):(?:\/\/)?([A-Za-z0-9._~-]+(?::[A-Za-z0-9._~-]+)*)\/?(?:\?([^#]*))?(?:#(.*))?$/i
+  /^miadi-(ceremony|circle):(?:\/\/)?([A-Za-z0-9._~-]+(?::[A-Za-z0-9._~-]+)*)\/?(?:\?([^#\u0000-\u001f\u007f-\u009f]*))?(?:#([^\u0000-\u001f\u007f-\u009f]*))?$/i
 
 export interface ParsedWheelRef {
   uri: string

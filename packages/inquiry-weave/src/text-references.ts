@@ -9,14 +9,22 @@
  *
  * - directive: `{{ miadi-chronicle:126 | label="Mila" }}`, `{{ ceremony:cede9d8f }}`,
  *   `{{ circle:1790153219791:zv10r2 }}`, `{{ miadi-circle:… }}`
- * - link: `[text](miadi-chronicle:126)`
+ * - link: `[text](miadi-chronicle:126)`, with an optional `<…>` destination or
+ *   title, and the reference forms `[text][label]`, `[label][]`, `[label]`
+ *   resolved against `[label]: miadi-…` definitions
  * - autolink: `<miadi-ceremony:…>`
  * - bare: `**Episode:** miadi-chronicle://349`, as ceremony notes are written
  *
- * Code spans and fenced blocks are skipped, and every candidate must parse
- * with `parseMiadiChronicleUri` or `parseWheelRefUri`, so nothing malformed
- * becomes a chip. Short wheel forms expand by syntax alone, as the app does:
- * a ceremony UUID prefix stays a prefix, for the wheel to match or refuse.
+ * Fenced code (of any fence length), inline code (of any backtick count),
+ * indented code after a blank line and HTML comments are skipped, as a
+ * markdown renderer would show them literally. Every candidate must parse with
+ * `parseMiadiChronicleUri` or `parseWheelRefUri`, so nothing malformed becomes
+ * a chip, and a `{{ … }}` that is not a valid directive stays literal text.
+ *
+ * Every pattern is bounded (labels, tokens and option tails have a maximum
+ * length), so a hostile line costs linear time: the review of 0.15.0 found
+ * three patterns that took a minute on one 100 KB line.
+ *
  * Pure, no I/O.
  */
 
@@ -47,22 +55,37 @@ export interface TextReference {
   options: Record<string, string>
 }
 
-// Directives are single-line, and their option tail is one quantifier (the
-// app's review found a cubic backtrack with three: jgwill/Miadi#680, F2).
-const CHRONICLE_DIRECTIVE_RE = /\{\{[ \t]*(miadi-chronicle:(?:\/\/)?[^|}\s]+)[ \t]*(?:\|([^}\n]*))?\}\}/gi
+const SCHEMES = "miadi-(?:chronicle|ceremony|circle)"
+/** A link label: escaped characters, plain characters, or one level of nested brackets. */
+const LABEL = "(?:\\\\.|[^\\[\\]\\\\\\n]|\\[[^\\[\\]\\n]{0,200}\\]){0,500}"
+
+// Directives are single-line, with bounded URI and option tail (the app's
+// review found a cubic backtrack with an unbounded tail: jgwill/Miadi#680, F2).
+const CHRONICLE_DIRECTIVE_RE = /\{\{[ \t]*(miadi-chronicle:(?:\/\/)?[^|}\s]{1,512})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
 const WHEEL_DIRECTIVE_RE =
-  /\{\{[ \t]*(miadi-)?(ceremony|circle):(?:\/\/)?([A-Za-z0-9._~:-]+)\/?[ \t]*(?:\|([^}\n]*))?\}\}/gi
-const LINK_RE = /\[((?:\\.|[^\]\\\n])*)\]\((miadi-(?:chronicle|ceremony|circle):[^)\s]+)\)/gi
-const AUTOLINK_RE = /<(miadi-(?:chronicle|ceremony|circle):[^>\s]+)>/gi
-const BARE_RE = /miadi-(?:chronicle|ceremony|circle):(?:\/\/)?[A-Za-z0-9._~:/?=&%#+-]+/gi
-const CODE_RE = /```[\s\S]*?(?:```|$(?![\s\S]))|~~~[\s\S]*?(?:~~~|$(?![\s\S]))|`[^`\n]+`/g
+  /\{\{[ \t]*(miadi-)?(ceremony|circle):(?:\/\/)?([A-Za-z0-9._~:-]{1,512})\/?[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
+/** Any brace span, closed or running to the end of its line: never a bare reference inside. */
+const BRACES_RE = /\{\{[^}\n]{0,1024}(?:\}\}|$)/gm
+const LINK_RE = new RegExp(
+  `(?<![!\\\\])\\[(${LABEL})\\]\\(\\s*<?(${SCHEMES}:[^\\s<>)]{1,512})>?(?:\\s+(?:"[^"\\n]{0,500}"|'[^'\\n]{0,500}'))?\\s*\\)`,
+  "gi",
+)
+const DEFINITION_RE = new RegExp(`^ {0,3}\\[([^\\[\\]\\n]{1,500})\\]:[ \\t]*<?(${SCHEMES}:[^\\s<>]{1,512})>?`, "gim")
+const REFERENCE_LINK_RE = new RegExp(`(?<![!\\\\\\]])\\[(${LABEL})\\](?:\\[([^\\[\\]\\n]{0,500})\\])?(?![(:\\[])`, "g")
+const AUTOLINK_RE = new RegExp(`<(${SCHEMES}:[^>\\s]{1,512})>`, "gi")
+// A bare reference starts where no URL, word or path continues into it
+// (`https://x/?r=miadi-chronicle:1` is not one). A chronicle path may carry
+// `/`; a ceremony or circle id ends before one (`…:zv10r2/notes.md`).
+const BARE_CHRONICLE_RE = /(?<![\w/?=&%.~+:@-])miadi-chronicle:(?:\/\/)?[A-Za-z0-9._~:/?=&%#+-]{1,512}/gi
+const BARE_WHEEL_RE = /(?<![\w/?=&%.~+:@-])miadi-(?:ceremony|circle):(?:\/\/)?[A-Za-z0-9._~:?=&%#+-]{1,512}/gi
 const HEX_ID_RE = /^[0-9a-f][0-9a-f-]*$/i
-const OPTION_RE = /([A-Za-z0-9._~-]+)\s*=\s*(?:"([^"\n]*)"|([A-Za-z0-9._~/-]+))/g
+const OPTION_RE = /([A-Za-z0-9._~-]{1,64})\s*=\s*(?:"([^"\n]{0,500})"|([A-Za-z0-9._~/-]{1,500}))/g
+const TRAILING = new Set(".,;:!?)]'\"~_-")
 
 function parseOptionTail(tail: string | undefined): Record<string, string> {
   const options: Record<string, string> = {}
   if (!tail) return options
-  for (const m of tail.matchAll(OPTION_RE)) options[m[1]] = m[2] !== undefined ? m[2] : m[3]
+  for (const m of tail.matchAll(OPTION_RE)) options[m[1]!] = m[2] !== undefined ? m[2] : m[3]!
   return options
 }
 
@@ -71,6 +94,16 @@ export function expandWheelShortForm(kind: WheelRefKind, rest: string): string {
   if (kind === "circle") return `circle:${rest}`
   return HEX_ID_RE.test(rest) ? rest : `ceremony:${rest}`
 }
+
+/** Sentence punctuation after a bare mention is not part of it (a loop: linear on any input). */
+function trimTrailing(token: string): string {
+  let end = token.length
+  while (end > 0 && TRAILING.has(token[end - 1]!)) end--
+  return token.slice(0, end)
+}
+
+const unescapeLabel = (label: string) => label.replace(/\\([\\[\]])/g, "$1")
+const normalizeLabel = (label: string) => label.trim().replace(/\s+/g, " ").toLowerCase()
 
 type Candidate = Omit<TextReference, "start" | "end" | "raw">
 
@@ -89,48 +122,109 @@ function fromUri(uri: string, form: TextReferenceForm, label?: string): Candidat
   return null
 }
 
-function scan(text: string, offset: number, out: TextReference[]): void {
-  const taken: Array<[number, number]> = []
+type Range = [number, number]
+
+/**
+ * Where nothing is a reference: fenced blocks (closed by a fence at least as
+ * long, or running to the end), HTML comments, inline code of any backtick
+ * count, and indented code that follows a blank line outside a list.
+ */
+function protectedRanges(text: string): Range[] {
+  const ranges: Range[] = []
+  const lines = text.split("\n")
+  let offset = 0
+  let fence: { char: string; length: number } | null = null
+  let fenceStart = 0
+  let prevBlank = true
+  let inIndented = false
+  let lastNonBlankIsListItem = false
+  for (const line of lines) {
+    const lineStart = offset
+    const lineEnd = offset + line.length
+    offset = lineEnd + 1
+    if (fence) {
+      const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line)
+      if (close && close[1]![0] === fence.char && close[1]!.length >= fence.length) {
+        ranges.push([fenceStart, lineEnd])
+        fence = null
+      }
+      continue
+    }
+    const open = /^ {0,3}(`{3,}|~{3,})/.exec(line)
+    if (open && !(open[1]![0] === "`" && line.slice(open[0].length).includes("`"))) {
+      fence = { char: open[1]![0]!, length: open[1]!.length }
+      fenceStart = lineStart
+      inIndented = false
+      prevBlank = false
+      continue
+    }
+    const blank = /^[ \t]*$/.test(line)
+    const indented = /^(?: {4}|\t)/.test(line) && !blank
+    if (indented && (inIndented || (prevBlank && !lastNonBlankIsListItem))) {
+      ranges.push([lineStart, lineEnd])
+      inIndented = true
+    } else if (!blank) {
+      inIndented = false
+      lastNonBlankIsListItem = /^\s*(?:[-*+]|\d{1,9}[.)])\s/.test(line) || (lastNonBlankIsListItem && /^\s/.test(line))
+    }
+    prevBlank = blank
+  }
+  if (fence) ranges.push([fenceStart, text.length])
+
+  for (const m of text.matchAll(/<!--[\s\S]*?(?:-->|$(?![\s\S]))/g)) ranges.push([m.index!, m.index! + m[0].length])
+  // Inline code: a run of n backticks closed by a run of exactly n, on one line.
+  for (const m of text.matchAll(/(?<!`)(`{1,8})(?!`)[^\n]{0,2000}?(?<!`)\1(?!`)/g)) ranges.push([m.index!, m.index! + m[0].length])
+  return ranges
+}
+
+export function findTextReferences(text: string): TextReference[] {
+  const out: TextReference[] = []
+  const taken: Range[] = protectedRanges(text)
   const free = (start: number, end: number) => taken.every(([s, e]) => end <= s || start >= e)
   const add = (start: number, raw: string, candidate: Candidate | null) => {
     const end = start + raw.length
     if (!candidate || !free(start, end)) return
     taken.push([start, end])
-    out.push({ start: offset + start, end: offset + end, raw, ...candidate })
+    out.push({ start, end, raw, ...candidate })
   }
 
   for (const m of text.matchAll(CHRONICLE_DIRECTIVE_RE)) {
     const options = parseOptionTail(m[2])
-    const found = fromUri(m[1], "directive", options.label)
+    const found = fromUri(m[1]!, "directive", options.label)
     add(m.index!, m[0], found && { ...found, options: { ...found.options, ...options } })
   }
   for (const m of text.matchAll(WHEEL_DIRECTIVE_RE)) {
-    const kind = m[2].toLowerCase() as WheelRefKind
-    const id = m[1] ? m[3] : expandWheelShortForm(kind, m[3])
+    const kind = m[2]!.toLowerCase() as WheelRefKind
+    const id = m[1] ? m[3]! : expandWheelShortForm(kind, m[3]!)
     const options = parseOptionTail(m[4])
     const found = fromUri(canonicalWheelRef(kind, id), "directive", options.label)
     add(m.index!, m[0], found && { ...found, options: { ...found.options, ...options } })
   }
-  for (const m of text.matchAll(LINK_RE)) {
-    const label = m[1].replace(/\\([\\[\]])/g, "$1")
-    add(m.index!, m[0], fromUri(m[2], "link", label || undefined))
-  }
-  for (const m of text.matchAll(AUTOLINK_RE)) add(m.index!, m[0], fromUri(m[1], "autolink"))
-  for (const m of text.matchAll(BARE_RE)) {
-    // Sentence punctuation after a bare mention is not part of it.
-    const raw = m[0].replace(/[.,;:!?)\]'"~_-]+$/, "")
-    add(m.index!, raw, fromUri(raw, "bare"))
-  }
-}
+  // A {{ … }} the passes above did not accept is literal text, as the app shows it.
+  for (const m of text.matchAll(BRACES_RE)) if (free(m.index!, m.index! + m[0].length)) taken.push([m.index!, m.index! + m[0].length])
 
-/** Every reference in `text`, in reading order. Code spans and fences are skipped. */
-export function findTextReferences(text: string): TextReference[] {
-  const out: TextReference[] = []
-  let at = 0
-  for (const m of text.matchAll(CODE_RE)) {
-    scan(text.slice(at, m.index!), at, out)
-    at = m.index! + m[0].length
+  for (const m of text.matchAll(LINK_RE)) add(m.index!, m[0], fromUri(m[2]!, "link", unescapeLabel(m[1]!) || undefined))
+
+  const definitions = new Map<string, string>()
+  for (const m of text.matchAll(DEFINITION_RE)) {
+    const key = normalizeLabel(m[1]!)
+    if (!definitions.has(key)) definitions.set(key, m[2]!)
   }
-  scan(text.slice(at), at, out)
+  if (definitions.size > 0) {
+    for (const m of text.matchAll(REFERENCE_LINK_RE)) {
+      const label = m[1]!
+      const key = normalizeLabel(m[2] ? m[2] : label)
+      const uri = definitions.get(key)
+      if (uri) add(m.index!, m[0], fromUri(uri, "link", unescapeLabel(label) || undefined))
+    }
+  }
+
+  for (const m of text.matchAll(AUTOLINK_RE)) add(m.index!, m[0], fromUri(m[1]!, "autolink"))
+  for (const pattern of [BARE_CHRONICLE_RE, BARE_WHEEL_RE]) {
+    for (const m of text.matchAll(pattern)) {
+      const raw = trimTrailing(m[0])
+      add(m.index!, raw, fromUri(raw, "bare"))
+    }
+  }
   return out.sort((left, right) => left.start - right.start)
 }
