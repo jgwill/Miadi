@@ -1,10 +1,23 @@
 import path from "node:path"
 import { MarkdownContent } from "@/app/components/markdown-content"
 import { assetHref } from "./asset-types"
+import { accessDoor } from "@/components/community/access-door"
+import { isPublicChronicleFile } from "@/lib/chronicle-audience"
 import { loadViewFile } from "./file-loader"
-import { mintViewAssetKey } from "./viewer-access"
+import { mintViewAssetKey, VIEW_PERMISSION } from "./viewer-access"
 
 export async function ViewFilePage({ requestedPath }: { requestedPath?: string }) {
+  // The roots hold this private checkout and home scratchpads, so the viewer is
+  // for admins and editors; a file a public episode room already shows stays
+  // public. Only someone who passed the gate gets the asset key, which opens
+  // every root for six hours (jgwill/Miadi#712).
+  const publicFile = Boolean(requestedPath) && isPublicChronicleFile(requestedPath!)
+  if (!publicFile) {
+    const door = await accessDoor({ permission: VIEW_PERMISSION }, "The file viewer reads this host's working folders.")
+    if (door) return door
+  }
+  const assetKey = publicFile ? null : mintViewAssetKey()
+
   const file = await loadViewFile(requestedPath)
 
   return (
@@ -59,7 +72,7 @@ export async function ViewFilePage({ requestedPath }: { requestedPath?: string }
         // own directory as a base, and the page runs as authored.
         <iframe
           title={path.basename(file.filePath)}
-          src={assetHref(file.filePath, mintViewAssetKey())}
+          src={assetHref(file.filePath, assetKey)}
           className="h-[calc(100vh-58px)] w-full border-0 bg-white"
           allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write"
           sandbox="allow-downloads allow-scripts"

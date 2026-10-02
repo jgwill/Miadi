@@ -43,19 +43,8 @@ export function vesselOptions() {
   return { root: chronicleRoot() };
 }
 
-/**
- * Folders the room does not show: a ceremony's notes (circle, intention,
- * participants) and capture bundles (recordings). The listing leaves them out,
- * and a direct read refuses them to anyone who cannot write here, because the
- * room's public door must not open further than the room (jgwill/Miadi#712,
- * jgwill/Miadi#680).
- */
-const OUTSIDE_THE_ROOM = ["captures/", "ceremonies/"];
-
-export function isOutsideTheRoom(relativePath: string): boolean {
-  const normalized = relativePath.replace(/\\/g, "/").replace(/^\.\//, "");
-  return OUTSIDE_THE_ROOM.some((prefix) => normalized.startsWith(prefix));
-}
+// The room rule lives in lib/chronicle-room.ts, shared with /v (jgwill/Miadi#712).
+export { isOutsideTheRoom } from "@/lib/chronicle-room";
 
 /**
  * A folder name, a number, or `epNNN` → the episode's folder name.

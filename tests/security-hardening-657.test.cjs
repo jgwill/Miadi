@@ -356,9 +356,12 @@ test('the viewer refuses a visitor and serves a framed page under its key', asyn
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'miadi-viewer-key-'));
   t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
   const file = path.join(dir, 'style.css'); fs.writeFileSync(file, 'p{}');
+  // The fixture root stands in for a public episode room for one file only.
+  const publicFile = path.join(dir, 'public.png'); fs.writeFileSync(publicFile, 'png');
   const access = load('app/v/viewer-access.ts', {
     '@/lib/api-access': refusal, '@/lib/identity': {identityOf: async () => null, may: async () => false},
     '@/lib/api-tokens': {writerToken: () => 'fixture-writer'},
+    '@/lib/chronicle-audience': {isPublicChronicleFile: file => file === publicFile},
   });
   const key = access.mintViewAssetKey();
   assert.equal(access.verifyViewAssetKey(key), true);
@@ -371,13 +374,11 @@ test('the viewer refuses a visitor and serves a framed page under its key', asyn
   assert.equal((await route.GET(req(), {params: Promise.resolve({path: segments})})).status, 401);
   assert.equal((await route.GET(req(), {params: Promise.resolve({path: ['_k', key, ...segments]})})).status, 200);
   assert.equal((await route.GET(req(), {params: Promise.resolve({path: ['_k', '1.forged', ...segments]})})).status, 403);
+  // A file a public episode room shows is served to a visitor, with no key (a page post's image).
+  assert.equal((await route.GET(req(), {params: Promise.resolve({path: publicFile.split('/').filter(Boolean)})})).status, 200);
 });
 test('the episode reader keeps ceremony notes and captures out of the room', () => {
-  const shared = fs.readFileSync(path.join(root, 'app/api/chronicle/episodes/[ref]/files/shared.ts'), 'utf8');
-  const start = shared.indexOf('const OUTSIDE_THE_ROOM');
-  const rule = shared.slice(start, shared.indexOf('\n}\n', start) + 3).replace('export function', 'function');
-  const code = ts.transpileModule(rule, {compilerOptions: {target: ts.ScriptTarget.ES2022}}).outputText;
-  const isOutsideTheRoom = new Function(code + '; return isOutsideTheRoom')();
+  const {isOutsideTheRoom} = load('lib/chronicle-room.ts');
   for (const inside of ['ceremonies/x/notes.md', 'captures/1/a.m4a', './ceremonies/n.md']) assert.equal(isOutsideTheRoom(inside), true, inside);
   for (const room of ['episode.yaml', 'script.md', 'audio/ceremonies.mp3']) assert.equal(isOutsideTheRoom(room), false, room);
   assert.match(fs.readFileSync(path.join(root, 'app/api/chronicle/episodes/[ref]/files/[...path]/route.ts'), 'utf8'), /isOutsideTheRoom\(inside\) && !\(await mayWrite\(request\)\)/);

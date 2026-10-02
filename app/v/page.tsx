@@ -1,6 +1,4 @@
-import { accessDoor } from "@/components/community/access-door"
 import { ViewFilePage } from "./viewer"
-import { VIEW_PERMISSION } from "./viewer-access"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -15,10 +13,6 @@ function firstParam(value: string | string[] | undefined) {
 }
 
 export default async function ViewPage({ searchParams }: { searchParams: ViewSearchParams }) {
-  // The roots hold this private checkout and home scratchpads (jgwill/Miadi#712).
-  const door = await accessDoor({ permission: VIEW_PERMISSION }, "The file viewer reads this host's working folders.")
-  if (door) return door
-
   const params = await searchParams
   const requestedPath = firstParam(params.p) ?? firstParam(params.path)
 

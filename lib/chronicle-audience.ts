@@ -12,9 +12,12 @@
  * the same set.
  */
 
+import fs from "node:fs"
+import path from "node:path"
 import { cache } from "react"
 import type { ChronicleManifest } from "@miadi/episodic-memory-schema"
-import { listEpisodes, readEpisodeAudience } from "@miadi/episode-vessel"
+import { listEpisodes, parseEpisodeFolder, readEpisodeAudience } from "@miadi/episode-vessel"
+import { isOutsideTheRoom } from "@/lib/chronicle-room"
 import { chronicleRoot, getManifest } from "@/app/chronicle/lib/getManifest"
 import { identityOf } from "@/lib/identity"
 import { currentIdentity } from "@/lib/session"
@@ -91,4 +94,31 @@ export async function getVisibleManifest(): Promise<ChronicleManifest> {
 /** The catalog this route's caller may see. */
 export async function getVisibleManifestFor(request: Request): Promise<ChronicleManifest> {
   return visibleTo(await getManifest(), await requestIsSignedIn(request))
+}
+
+/**
+ * True for a file a visitor may read through /v because a public episode room
+ * already shows it: inside the chronicle root (symlinks followed), in an
+ * episode folder whose audience is public, outside `ceremonies/` and
+ * `captures/`, with no dot segment. Page posts, scripts and their images are
+ * linked from public pages through /v/asset; closing /v to visitors broke
+ * them (jgwill/Miadi#712).
+ */
+export function isPublicChronicleFile(filePath: string): boolean {
+  let root: string
+  let real: string
+  try {
+    root = fs.realpathSync(chronicleRoot())
+    real = fs.realpathSync(filePath)
+  } catch {
+    return false
+  }
+  const relative = path.relative(root, real)
+  if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) return false
+  const segments = relative.split(path.sep)
+  if (segments.length < 2 || segments.some((segment) => segment.startsWith("."))) return false
+  const [folder, ...inside] = segments
+  if (!parseEpisodeFolder(folder!)) return false
+  if (isOutsideTheRoom(inside.join("/"))) return false
+  return readEpisodeAudience(folder!, { root }) === "public"
 }

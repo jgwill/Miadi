@@ -4,7 +4,8 @@
  * WHY THIS EXISTS. /v served every file under its roots to anyone, and its
  * roots include this private checkout and home scratchpads (jgwill/Miadi#712).
  * The viewer is now for admins and for people holding `miadi_edit_file` (who
- * may already open the same files in /e).
+ * may already open the same files in /e), except for the files a public
+ * episode room already shows, which stay public (`isPublicChronicleFile`).
  *
  * WHY A KEY IN THE PATH. An HTML page under /v runs in a sandboxed frame with
  * an opaque origin (#657), so its stylesheet, modules and audio requests carry
@@ -17,6 +18,7 @@
 
 import crypto from "node:crypto"
 import { requireApiAccess } from "@/lib/api-access"
+import { isPublicChronicleFile } from "@/lib/chronicle-audience"
 import { identityOf, may } from "@/lib/identity"
 import { writerToken } from "@/lib/api-tokens"
 
@@ -54,11 +56,13 @@ export function verifyViewAssetKey(key: string, now = Date.now()): boolean {
 }
 
 /**
- * Null when this request may read through the viewer: anything the read tier
- * admits (loopback, the tailnet, the server tokens, a person whose role reads
- * the API, an admin), or a person holding `miadi_edit_file`.
+ * Null when this request may read through the viewer: a file a public episode
+ * room already shows, or anything the read tier admits (loopback, the tailnet,
+ * the server tokens, a person whose role reads the API, an admin), or a person
+ * holding `miadi_edit_file`.
  */
-export async function viewerAccessDenied(request: Request): Promise<Response | null> {
+export async function viewerAccessDenied(request: Request, filePath?: string): Promise<Response | null> {
+  if (filePath && isPublicChronicleFile(filePath)) return null
   const denied = await requireApiAccess(request)
   if (!denied) return null
   const identity = await identityOf(request).catch(() => null)

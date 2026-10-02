@@ -90,13 +90,12 @@ export async function GET(request: Request, ctx: { params: Promise<{ path: strin
   let { path: segments } = await ctx.params
 
   // A framed page's own requests carry the viewer's key in the path; anything
-  // else needs a reader of the viewer (app/v/viewer-access.ts, jgwill/Miadi#712).
-  if (segments[0] === KEY_SEGMENT && segments.length > 2) {
+  // else needs a reader of the viewer, unless a public episode room already
+  // shows the file (app/v/viewer-access.ts, jgwill/Miadi#712).
+  const keyed = segments[0] === KEY_SEGMENT && segments.length > 2
+  if (keyed) {
     if (!verifyViewAssetKey(segments[1]!)) return refuse("This viewer key has expired; reopen the page in /v.", 403)
     segments = segments.slice(2)
-  } else {
-    const denied = await viewerAccessDenied(request)
-    if (denied) return denied
   }
 
   // Next has already decoded these. Refuse "." and ".." and every dotfile in one
@@ -106,6 +105,11 @@ export async function GET(request: Request, ctx: { params: Promise<{ path: strin
   }
 
   const requested = path.resolve(`/${segments.join("/")}`)
+
+  if (!keyed) {
+    const denied = await viewerAccessDenied(request, requested)
+    if (denied) return denied
+  }
 
   if (!(await isPathContained(requested))) {
     return refuse("The requested path is outside the directories this viewer may read.", 403)
