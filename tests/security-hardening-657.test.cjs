@@ -363,10 +363,12 @@ test('the viewer refuses a visitor and serves a framed page under its key', asyn
     '@/lib/api-tokens': {writerToken: () => 'fixture-writer'},
     '@/lib/chronicle-audience': {isPublicChronicleFile: file => file === publicFile},
   });
-  const key = access.mintViewAssetKey();
-  assert.equal(access.verifyViewAssetKey(key), true);
-  assert.equal(access.verifyViewAssetKey(key.replace(/.$/, c => (c === 'A' ? 'B' : 'A'))), false);
-  assert.equal(access.verifyViewAssetKey(access.mintViewAssetKey(Date.now() - 7 * 3600 * 1000)), false);
+  const key = access.mintViewAssetKey(dir);
+  assert.equal(access.verifyViewAssetKey(key, file), true);
+  assert.equal(access.verifyViewAssetKey(key, path.join(dir, 'deeper', 'a.css')), true);
+  assert.equal(access.verifyViewAssetKey(key, path.join(path.dirname(dir), 'other', 'a.css')), false, 'a key opens its own directory only');
+  assert.equal(access.verifyViewAssetKey(key.replace(/.$/, c => (c === 'A' ? 'B' : 'A')), file), false);
+  assert.equal(access.verifyViewAssetKey(access.mintViewAssetKey(dir, Date.now() - 7 * 3600 * 1000), file), false);
   const loader = load('app/v/file-loader.ts', {}, {MIADI_VIEW_ROOTS: dir});
   const types = load('app/v/asset-types.ts');
   const route = load('app/v/asset/[...path]/route.ts', {'../../file-loader': loader, '../../asset-types': types, '../../rewrite-file-links': {rewriteFileLinksInHtml: html => html}, '../../viewer-access': access});
@@ -382,4 +384,21 @@ test('the episode reader keeps ceremony notes and captures out of the room', () 
   for (const inside of ['ceremonies/x/notes.md', 'captures/1/a.m4a', './ceremonies/n.md']) assert.equal(isOutsideTheRoom(inside), true, inside);
   for (const room of ['episode.yaml', 'script.md', 'audio/ceremonies.mp3']) assert.equal(isOutsideTheRoom(room), false, room);
   assert.match(fs.readFileSync(path.join(root, 'app/api/chronicle/episodes/[ref]/files/[...path]/route.ts'), 'utf8'), /isOutsideTheRoom\(inside\) && !\(await mayWrite\(request\)\)/);
+});
+test('a visitor cannot open a community episode under another spelling of its folder', () => {
+  const folder = '2026-10-01-episode-999-ava-gesture-ceremony';
+  const vessel = {
+    parseEpisodeFolder: name => (/^\d{4}-\d{2}-\d{2}-episode-(\d+)-[a-z0-9-]+$/.test(name) ? {number: Number(name.split('-')[4])} : null),
+    readEpisodeAudience: name => (name === folder ? 'community' : 'public'),
+    listEpisodes: () => [],
+  };
+  const audience = load('lib/chronicle-audience.ts', {
+    react: {cache: fn => fn}, '@miadi/episode-vessel': vessel, '@/lib/chronicle-room': {isOutsideTheRoom: () => false},
+    '@/app/chronicle/lib/getManifest': {chronicleRoot: () => '/fixture', getManifest: async () => ({episodes: []})},
+    '@/lib/identity': {identityOf: async () => null}, '@/lib/session': {currentIdentity: async () => null},
+  });
+  assert.equal(audience.hiddenFrom(false, folder), true);
+  for (const spelling of [`${folder}/.`, `./${folder}`, `${folder}/`, '999']) assert.equal(audience.hiddenFrom(false, spelling), true, spelling);
+  assert.equal(audience.hiddenFrom(false, '2026-06-08-episode-040-portal-knowledge-branch-map'), false);
+  assert.equal(audience.hiddenFrom(true, `${folder}/.`), false, 'a signed-in reader sees community episodes');
 });

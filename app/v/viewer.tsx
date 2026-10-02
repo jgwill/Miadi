@@ -10,15 +10,15 @@ export async function ViewFilePage({ requestedPath }: { requestedPath?: string }
   // The roots hold this private checkout and home scratchpads, so the viewer is
   // for admins and editors; a file a public episode room already shows stays
   // public. Only someone who passed the gate gets the asset key, which opens
-  // every root for six hours (jgwill/Miadi#712).
+  // the framed page's directory for six hours (jgwill/Miadi#712).
   const publicFile = Boolean(requestedPath) && isPublicChronicleFile(requestedPath!)
   if (!publicFile) {
     const door = await accessDoor({ permission: VIEW_PERMISSION }, "The file viewer reads this host's working folders.")
     if (door) return door
   }
-  const assetKey = publicFile ? null : mintViewAssetKey()
-
   const file = await loadViewFile(requestedPath)
+  // Scoped to the framed page's directory (app/v/viewer-access.ts).
+  const assetKey = publicFile || !("filePath" in file) ? null : mintViewAssetKey(path.dirname(file.filePath))
 
   return (
     <main className="min-h-screen bg-white text-gray-950 dark:bg-gray-950 dark:text-gray-50">

@@ -15,10 +15,11 @@
 
 import fs from "node:fs/promises"
 import { findStoryBySlug, getStoryLibrary, statStoryFile } from "../../lib/storyShelf"
+import { hiddenEpisodeNumbers, requestIsSignedIn } from "@/lib/chronicle-audience"
 
 export const dynamic = "force-dynamic"
 
-export async function GET(_req: Request, ctx: { params: Promise<{ story: string }> }) {
+export async function GET(req: Request, ctx: { params: Promise<{ story: string }> }) {
   const { story: rawStory } = await ctx.params
   const story = decodeURIComponent(rawStory)
 
@@ -29,6 +30,10 @@ export async function GET(_req: Request, ctx: { params: Promise<{ story: string 
   const library = await getStoryLibrary()
   const match = findStoryBySlug(library?.stories, story)
   if (!match || match.kind !== "html") return new Response("Not found", { status: 404 })
+  // A community episode's book is not on a visitor's shelf (jgwill/Miadi#712).
+  if (match.episodeNumber !== undefined && hiddenEpisodeNumbers(await requestIsSignedIn(req)).has(match.episodeNumber)) {
+    return new Response("Not found", { status: 404 })
+  }
 
   const resolved = await statStoryFile(match.name)
   if (!resolved) return new Response("Not found", { status: 404 })

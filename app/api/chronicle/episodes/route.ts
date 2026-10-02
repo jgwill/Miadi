@@ -78,6 +78,12 @@ export async function GET(request: Request) {
       wheel: context.wheelUrl,
     },
   };
+  // Number checks and allocation name every folder, community ones included:
+  // minting aids for people who read the API (jgwill/Miadi#712).
+  if (params.get("number") !== null || params.get("allocate") === "1") {
+    const denied = await requireApiAccess(request);
+    if (denied) return denied;
+  }
   try {
     const numberParam = params.get("number");
     if (numberParam !== null) {

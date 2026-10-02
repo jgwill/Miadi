@@ -12,11 +12,15 @@
  * no cookie, and a cookie gate alone would leave every such page unstyled and
  * silent, for admins too. The viewer frames the page at
  * `/v/asset/_k/<key>/<path>`; every relative reference inside it resolves under
- * the same prefix and carries the key. The key is an expiry signed with a value
- * derived from the writer token, minted only for someone who passed the gate.
+ * the same prefix and carries the key. The key is an expiry and the framed
+ * page's directory, signed with a value derived from the writer token, minted
+ * only for someone who passed the gate. It opens that directory and below,
+ * never another root: the framed page runs scripts and can read its own
+ * address (jgwill/Miadi#712, review 2).
  */
 
 import crypto from "node:crypto"
+import path from "node:path"
 import { requireApiAccess } from "@/lib/api-access"
 import { isPublicChronicleFile } from "@/lib/chronicle-audience"
 import { identityOf, may } from "@/lib/identity"
@@ -32,27 +36,34 @@ function keyMaterial(): Buffer | null {
   return crypto.createHmac("sha256", writer).update("miadi:/v/asset key").digest()
 }
 
-function sign(expiry: string, material: Buffer): string {
-  return crypto.createHmac("sha256", material).update(expiry).digest("base64url")
+function sign(expiry: string, scope: string, material: Buffer): string {
+  return crypto.createHmac("sha256", material).update(`${expiry}\n${scope}`).digest("base64url")
 }
 
-/** A key valid for six hours, or null when no writer token is configured. */
-export function mintViewAssetKey(now = Date.now()): string | null {
+/**
+ * A key valid for six hours over `scopeDir` and everything below it, or null
+ * when no writer token is configured.
+ */
+export function mintViewAssetKey(scopeDir: string, now = Date.now()): string | null {
   const material = keyMaterial()
   if (!material) return null
   const expiry = String(Math.floor(now / 1000) + KEY_TTL_SECONDS)
-  return `${expiry}.${sign(expiry, material)}`
+  return `${expiry}.${sign(expiry, path.resolve(scopeDir), material)}`
 }
 
-export function verifyViewAssetKey(key: string, now = Date.now()): boolean {
+/** True when `key` is unexpired and was minted for a directory that holds `requestedPath`. */
+export function verifyViewAssetKey(key: string, requestedPath: string, now = Date.now()): boolean {
   const material = keyMaterial()
   if (!material) return false
   const [expiry, signature] = key.split(".")
   if (!expiry || !signature || !/^\d+$/.test(expiry)) return false
   if (Number(expiry) * 1000 < now) return false
-  const expected = Buffer.from(sign(expiry, material))
   const presented = Buffer.from(signature)
-  return expected.length === presented.length && crypto.timingSafeEqual(expected, presented)
+  for (let dir = path.dirname(path.resolve(requestedPath)); ; dir = path.dirname(dir)) {
+    const expected = Buffer.from(sign(expiry, dir, material))
+    if (expected.length === presented.length && crypto.timingSafeEqual(expected, presented)) return true
+    if (dir === path.dirname(dir)) return false
+  }
 }
 
 /**

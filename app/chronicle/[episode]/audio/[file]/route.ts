@@ -43,7 +43,9 @@ export async function GET(
   const baseHeaders: Record<string, string> = {
     "Content-Type": type,
     "Accept-Ranges": "bytes",
-    "Cache-Control": "public, max-age=3600",
+    // private: an episode can become community-only, and a shared cache would
+    // keep serving its audio to visitors (jgwill/Miadi#712).
+    "Cache-Control": "private, max-age=3600",
   }
 
   const readSlice = async (start: number, end: number): Promise<Uint8Array> => {

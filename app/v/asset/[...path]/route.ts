@@ -93,10 +93,8 @@ export async function GET(request: Request, ctx: { params: Promise<{ path: strin
   // else needs a reader of the viewer, unless a public episode room already
   // shows the file (app/v/viewer-access.ts, jgwill/Miadi#712).
   const keyed = segments[0] === KEY_SEGMENT && segments.length > 2
-  if (keyed) {
-    if (!verifyViewAssetKey(segments[1]!)) return refuse("This viewer key has expired; reopen the page in /v.", 403)
-    segments = segments.slice(2)
-  }
+  const key = keyed ? segments[1]! : null
+  if (keyed) segments = segments.slice(2)
 
   // Next has already decoded these. Refuse "." and ".." and every dotfile in one
   // rule, before any filesystem call.
@@ -106,6 +104,9 @@ export async function GET(request: Request, ctx: { params: Promise<{ path: strin
 
   const requested = path.resolve(`/${segments.join("/")}`)
 
+  if (key !== null && !verifyViewAssetKey(key, requested)) {
+    return refuse("This viewer key has expired or does not cover this file; reopen the page in /v.", 403)
+  }
   if (!keyed) {
     const denied = await viewerAccessDenied(request, requested)
     if (denied) return denied

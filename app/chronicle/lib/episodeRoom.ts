@@ -99,8 +99,11 @@ export function resolveWithinRoot(episode: string, rel = ""): string | null {
   const target = path.resolve(root, episode, rel)
   const prefix = root.endsWith(path.sep) ? root : root + path.sep
   if (target !== root && !target.startsWith(prefix)) return null
-  // Never allow the episode segment itself to traverse upward.
+  // Never allow the episode segment itself to traverse upward, and take only a
+  // bare folder name: `<folder>/.` resolved to the same room under another
+  // spelling (jgwill/Miadi#712).
   if (episode.includes("..") || rel.includes("..")) return null
+  if (episode.includes("/") || episode.includes("\\") || episode.startsWith(".")) return null
   return target
 }
 

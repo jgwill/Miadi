@@ -11,7 +11,7 @@
 
 import type { Metadata } from "next"
 import Link from "next/link"
-import { getManifest } from "../lib/getManifest"
+import { getVisibleManifest, hiddenEpisodeNumbers, readerIsSignedIn } from "@/lib/chronicle-audience"
 import {
   episodeBookHref,
   getStoryLibrary,
@@ -46,8 +46,12 @@ interface ShelfGroup {
 
 export default async function StoryShelfPage() {
   const library = await getStoryLibrary()
-  const manifest = await getManifest()
-  const stories = library?.stories ?? []
+  // A visitor's shelf leaves out books of community episodes (jgwill/Miadi#712).
+  const manifest = await getVisibleManifest()
+  const hiddenNumbers = hiddenEpisodeNumbers(await readerIsSignedIn())
+  const stories = (library?.stories ?? []).filter(
+    (story) => story.episodeNumber === undefined || !hiddenNumbers.has(story.episodeNumber),
+  )
 
   // Episode lookup by number. Numbers collide across folders; the catalog's own
   // order decides, exactly as lineage resolution does.

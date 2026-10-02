@@ -43,14 +43,34 @@ export async function requestIsSignedIn(request: Request): Promise<boolean> {
   return Boolean(await identityOf(request).catch(() => null))
 }
 
-/** True when this episode is for the community and the reader is a visitor. */
+/**
+ * True when this episode is for the community and the reader is a visitor.
+ * Anything that is not exactly an episode folder name counts as hidden for a
+ * visitor: `<folder>/.` and `./<folder>` resolve to the same directory on disk
+ * but not in the manifest reader, and opened a community room (#712, review 2).
+ */
 export function hiddenFrom(signedIn: boolean, folder: string): boolean {
   if (signedIn) return false
+  if (!parseEpisodeFolder(folder)) return true
   try {
     return readEpisodeAudience(folder, { root: chronicleRoot() }) === "community"
   } catch {
     return false
   }
+}
+
+/**
+ * Episode numbers a visitor does not see. Books are keyed by number and numbers
+ * collide, so a number shared with a public episode is hidden too: fail closed.
+ */
+export function hiddenEpisodeNumbers(signedIn: boolean): Set<number> {
+  if (signedIn) return new Set()
+  const numbers = new Set<number>()
+  for (const folder of communityEpisodes()) {
+    const parsed = parseEpisodeFolder(folder)
+    if (parsed) numbers.add(parsed.number)
+  }
+  return numbers
 }
 
 /** For a page: is this episode hidden from whoever is reading? */

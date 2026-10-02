@@ -22,6 +22,7 @@ import { wheel } from "@/lib/wheel";
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest";
 import { titleOf } from "@/lib/episode-title";
 import { EPISODE_PATH, type EpisodeWheelCircle, type EpisodeWheelView } from "@/lib/episode-wheel";
+import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
 import { errorResponse, noStore, refOf, type RefRouteContext } from "../../shared";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +44,10 @@ export async function GET(request: Request, context: RefRouteContext) {
     episodeDir = identity.dir;
   } catch (error) {
     return errorResponse(error);
+  }
+  // A community episode is not named to a visitor (jgwill/Miadi#712).
+  if (await episodeHiddenFromRequest(request, episodePath)) {
+    return noStore({ error: "episode_not_found", message: "No episode answers to that reference" }, 404);
   }
   const node_id = episodeNodeId(episodePath);
   const title = await titleOf(episodeDir);

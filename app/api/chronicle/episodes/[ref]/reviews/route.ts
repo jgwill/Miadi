@@ -13,6 +13,7 @@
 
 import { attachEpisodeReview, listEpisodeReviews } from "@miadi/inquiry-weave";
 import { requireApiAccess } from "@/lib/api-access";
+import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
 import { openReviewCeremony, reviewPerson } from "@/lib/review-ceremony";
 import {
   doorContext,
@@ -32,6 +33,10 @@ export async function GET(request: Request, context: RefRouteContext) {
   try {
     const live = new URL(request.url).searchParams.get("live") !== "0";
     const { identity, reviews } = await listEpisodeReviews(doorContext(), await refOf(context), { live });
+    // A community episode is not named to a visitor (jgwill/Miadi#712).
+    if (await episodeHiddenFromRequest(request, identity.name)) {
+      return noStore({ error: "episode_not_found", message: "No episode answers to that reference" }, 404);
+    }
     return noStore({ episode: { path: identity.name, number: identity.number }, reviews, count: reviews.length });
   } catch (error) {
     return errorResponse(error);
