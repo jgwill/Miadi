@@ -2,8 +2,9 @@
 
 This file is the one instruction file for agents working in `jgwill/Miadi`
 (canonical checkout `/a/src/Miadi`, a symlink to `/a/src/Miadi-18`). Claude
-Code loads it through the `cc-plugin-agents-md` plugin because the repo root
-has no `CLAUDE.md`. Do not create one. Provider-specific files such as
+Code loads it through the `cc-plugin-agents-md` plugin, which
+`/etc/claude-code/managed-settings.json` sets to load AGENTS.md beside
+CLAUDE.md. Do not create a `CLAUDE.md` here. Provider-specific files such as
 `GEMINI.md` and `.github/copilot-instructions.md` may add detail, but they must
 not weaken these rules.
 
