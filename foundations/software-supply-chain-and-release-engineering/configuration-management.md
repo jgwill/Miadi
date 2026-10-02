@@ -45,7 +45,7 @@ anti-pattern:
 
 Deploy logic and service config are configuration items: version them with the artifact,
 scope them to the product, and protect the lockfile's integrity. `scripts/ops/README.md`
-and `scripts/ops/CLAUDE.md` make the contract legible to humans and agents.
+and `scripts/ops/AGENTS.md` make the contract legible to humans and agents.
 
 ## Lines worth carrying into voice chronicle
 

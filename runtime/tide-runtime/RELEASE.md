@@ -68,7 +68,7 @@ above answers first.
 Then commit `pyproject.toml` and `tide_runtime/__init__.py` by path as `v<version>` with
 `Ref: jgwill/Miadi#<issue>`, tag `v<version>`, and push the commit and the tag. The Miadi worktree
 usually holds other seats' uncommitted work: never `git add .` or a bare `git commit`
-(`/a/src/Miadi/CLAUDE.md`, Git discipline).
+(`/a/src/Miadi/AGENTS.md`, Git Discipline).
 
 gaia's tide service runs from its own venv. Install the published version there and restart it:
 

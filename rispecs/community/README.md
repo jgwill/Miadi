@@ -51,7 +51,7 @@ The community layer is a **consumer** of Miadi's core systems:
 ## Reference
 
 - See [`KINSHIP.md`](./KINSHIP.md) for full source lineage.
-- See [`/a/src/Miadi/CLAUDE.md`](/a/src/Miadi/CLAUDE.md) for agent instructions.
+- See [`/a/src/Miadi/AGENTS.md`](/a/src/Miadi/AGENTS.md) for agent instructions.
 - Kinship protocol: [`/a/src/llms/llms-kinship-hub-system.md`](/a/src/llms/llms-kinship-hub-system.md)
 
 ---
