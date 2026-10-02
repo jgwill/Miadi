@@ -77,14 +77,17 @@ import {
   MotionToggle,
   rememberChrome,
   SaveState,
+  savedLabel,
   ShortcutsPanel,
+  Switch,
   ToolbarDisclosure,
+  useMounted,
   ViewTabs,
   type Shortcut,
   type TabItem,
 } from "./studio-chrome"
 import { saveStory } from "../lib/actions"
-import { CHROME_COOKIES, DEFAULT_CHROME, type ChromeState } from "../lib/chrome"
+import { CHROME_COOKIES, DEFAULT_CHROME, readChrome, type ChromeState } from "../lib/chrome"
 
 const VIEWS = [
   "overview",
@@ -132,6 +135,14 @@ const PHONE_GRAPH = { centerY: 250, height: 470 }
  * gives its height to the line (the scrubber and a tap on a ring do its work).
  */
 const SHORT_GRAPH = { centerY: 70, height: 190 }
+
+/**
+ * A desk's line. With cards, the tone panels end 6px past the package's 480px
+ * canvas, which used to sit below the fold and now sits on screen. Compact,
+ * the package's defaults put the marks 250px down an otherwise empty canvas.
+ */
+const DESK_CARDS = { height: 500 }
+const DESK_COMPACT = { centerY: 120, height: 260 }
 
 /** How long the view and beat must hold before the address bar is rewritten. */
 const URL_SETTLE_MS = 400
@@ -245,6 +256,9 @@ export function StudioClient({
   const [keysOn, setKeysOn] = useState(true)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const chatToggle = useRef<HTMLButtonElement>(null)
+  const shortcutsToggle = useRef<HTMLButtonElement>(null)
+  const [shortcutsAnchored, setShortcutsAnchored] = useState(false)
+  const mounted = useMounted()
 
   const narrative = primaryNarrative(current)
   const narrativeId = narrative?.id
@@ -426,7 +440,7 @@ export function StudioClient({
         setConflict(false)
         setMessage({
           kind: result.note ? "warn" : "ok",
-          text: result.note ?? `Saved at ${result.data.updatedAt.slice(11, 19)}.`,
+          text: result.note ?? `Saved at ${new Date(result.data.updatedAt).toLocaleTimeString()}.`,
         })
         return
       }
@@ -493,6 +507,21 @@ export function StudioClient({
     rememberChrome(CHROME_COOKIES.motion, next ? null : "off")
   }
 
+  // Back to a studio page replays what the server sent the first time, chrome
+  // included; the cookies hold what the reader has chosen since.
+  useEffect(() => {
+    const jar = new Map(
+      document.cookie.split("; ").map((pair) => {
+        const at = pair.indexOf("=")
+        return [pair.slice(0, at), decodeURIComponent(pair.slice(at + 1))] as const
+      }),
+    )
+    const chosen = readChrome((name) => jar.get(name))
+    setFocus(chosen.focus)
+    setChatOpen(chosen.chatOpen)
+    setMotionChosen(chosen.motion)
+  }, [])
+
   useEffect(() => {
     const sync = () => setFullscreen(document.fullscreenElement !== null)
     setCanFullscreen(document.fullscreenEnabled === true)
@@ -518,6 +547,11 @@ export function StudioClient({
     }
   }, [])
   const closeShortcuts = useCallback(() => setShortcutsOpen(false), [])
+  /** Under its button when the button is drawn; at the screen's corner when "?" opened it without one. */
+  const openShortcuts = useCallback((open: boolean) => {
+    setShortcutsAnchored(shortcutsToggle.current?.offsetParent != null)
+    setShortcutsOpen(open)
+  }, [])
 
   // An answer that arrives while the chat is out of sight marks its button
   // until the chat is seen again.
@@ -530,9 +564,9 @@ export function StudioClient({
 
   // The keyboard reads the latest of everything through one ref, so the
   // listener is added once rather than on every keystroke's render.
-  const keyboard = useRef({ editable, dirty, pending, save, keysOn, desk, sheet, toggleFocus, toggleChat, toggleMotion, changeView })
+  const keyboard = useRef({ editable, dirty, pending, save, keysOn, desk, sheet, toggleFocus, toggleChat, toggleMotion, changeView, openShortcuts })
   useEffect(() => {
-    keyboard.current = { editable, dirty, pending, save, keysOn, desk, sheet, toggleFocus, toggleChat, toggleMotion, changeView }
+    keyboard.current = { editable, dirty, pending, save, keysOn, desk, sheet, toggleFocus, toggleChat, toggleMotion, changeView, openShortcuts }
   })
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -554,7 +588,7 @@ export function StudioClient({
       // "?" opens the list even with the keys off: it is where they are turned back on.
       if (event.key === "?") {
         event.preventDefault()
-        setShortcutsOpen(true)
+        now.openShortcuts(true)
         return
       }
       if (!now.keysOn) return
@@ -594,6 +628,15 @@ export function StudioClient({
   const alongTheLine = view === "graph" || view === "storybeats"
   const inMore = !PRIMARY.includes(view)
   const canvasView = view === "graph" || view === "belt"
+  const shortcutsPanel = (
+    <ShortcutsPanel
+      shortcuts={SHORTCUTS}
+      enabled={keysOn}
+      onEnabledChange={changeKeys}
+      onClose={closeShortcuts}
+      anchored={shortcutsAnchored}
+    />
+  )
 
   // What the belt says about itself, drawn once and shown in two places: under
   // the field on a phone, and in the toolbar's panel at a desk.
@@ -601,21 +644,28 @@ export function StudioClient({
   const unwovenNote = belt
     ? `Nobody has woven this field. Position here is sequence wrapped at ${belt.projected.notation.columns}, which puts every beat somewhere to be looked at and claims nothing about what the places mean. A weave is authored, never worked out from a story.`
     : ""
-  const crossingNotes = belt ? (
-    <div>
-      <p className="mb-2 font-mono text-[10px] uppercase tracking-widest text-slate-500">
-        what did not carry across ({belt.crossing.notes.length})
-      </p>
+  // The phone's list keeps its tones; the desk panel reads at 4.5:1 or more on its slate-900.
+  const crossingList = (readable: boolean) =>
+    belt ? (
       <ul className="flex flex-col gap-2.5">
         {belt.crossing.notes.map((note: CrossingNote) => (
           <li key={`${note.kind}-${note.subject}`}>
-            <span className="font-mono text-[10px] uppercase tracking-widest text-slate-600">
+            <span className={`font-mono text-[10px] uppercase tracking-widest ${readable ? "text-slate-400" : "text-slate-600"}`}>
               {note.kind.replace(/_/g, " ")}
             </span>
-            <span className="block text-[11px] leading-relaxed text-slate-500">{note.message}</span>
+            <span className={`block text-[11px] leading-relaxed ${readable ? "text-slate-300" : "text-slate-500"}`}>
+              {note.message}
+            </span>
           </li>
         ))}
       </ul>
+    ) : null
+  const crossingNotes = belt ? (
+    <div>
+      <p className="mb-2 font-mono text-[10px] uppercase tracking-widest text-slate-400">
+        what did not carry across ({belt.crossing.notes.length})
+      </p>
+      {crossingList(true)}
     </div>
   ) : null
 
@@ -726,16 +776,21 @@ export function StudioClient({
                   onClick={toggleFullscreen}
                 />
               ) : null}
-              <ChromeButton
-                icon={Keyboard}
-                label="Keyboard shortcuts"
-                aria-haspopup="dialog"
-                aria-expanded={shortcutsOpen}
-                title="Keyboard shortcuts (?)"
-                data-ncp-shortcuts-toggle=""
-                onClick={() => setShortcutsOpen((open) => !open)}
-                className="hidden xl:flex"
-              />
+              {/* Not in focus mode: its 32px is what lets all ten views fit at
+                  1280, and "?" opens the list without it. */}
+              <div className={focus ? "hidden" : "relative hidden xl:block"}>
+                <ChromeButton
+                  ref={shortcutsToggle}
+                  icon={Keyboard}
+                  label="Keyboard shortcuts"
+                  aria-haspopup="dialog"
+                  aria-expanded={shortcutsOpen}
+                  title="Keyboard shortcuts (?)"
+                  data-ncp-shortcuts-toggle=""
+                  onClick={() => openShortcuts(!shortcutsOpen)}
+                />
+                {shortcutsOpen && shortcutsAnchored ? shortcutsPanel : null}
+              </div>
               {/* One chat button, two jobs: the column on a wide screen, the
                   sheet on a tablet, where the round floating button used to sit
                   over the canvas's last beat. */}
@@ -774,11 +829,11 @@ export function StudioClient({
                 aria-hidden="true"
                 className={`h-2 w-2 shrink-0 rounded-full ${dirty ? "bg-amber-400" : "bg-emerald-500/70"}`}
               />
-              <span className="truncate">
+              <span suppressHydrationWarning className="truncate">
                 <span className="hidden sm:inline">
                   {beats.length} beats · structure {Math.round(completeness.overall * 100)}% ·{" "}
                 </span>
-                {dirty ? "unsaved changes" : `saved ${stamp.slice(5, 16).replace("T", " ")}`}
+                {dirty ? "unsaved changes" : `saved ${savedLabel(stamp, mounted)}`}
               </span>
             </p>
             <div className="flex shrink-0 items-center gap-2">
@@ -998,7 +1053,7 @@ export function StudioClient({
                     focusedBeatId={focusedBeatId}
                     centerBeatId={lineBeat?.id ?? null}
                     cards={(showCards || coarse) && !short}
-                    options={short ? SHORT_GRAPH : coarse ? PHONE_GRAPH : undefined}
+                    options={short ? SHORT_GRAPH : coarse ? PHONE_GRAPH : showCards ? DESK_CARDS : DESK_COMPACT}
                     snap={coarse}
                     onCenteredBeatChange={setPosition}
                     onBeatClick={(beatId) => {
@@ -1092,7 +1147,7 @@ export function StudioClient({
                     {belt.projected.notation.rows} × {belt.projected.notation.columns}
                   </span>
                   <ToolbarDisclosure
-                    label={unwoven ? "Unwoven: what that means" : "About the belt"}
+                    label={unwoven ? "Unwoven: what that means" : `Notes ${belt.crossing.notes.length}: what did not carry across`}
                     trigger={
                       <>
                         {unwoven ? "unwoven" : `notes ${belt.crossing.notes.length}`}
@@ -1107,7 +1162,7 @@ export function StudioClient({
                         {belt.projected.notation.columns} field.{" "}
                         {coarse ? "Tap a beat to read it." : "Drag to pan, arrow keys scroll, click a beat to open it."}
                       </p>
-                      {unwoven ? <p className="text-slate-400">{unwovenNote}</p> : null}
+                      {unwoven ? <p className="text-slate-300">{unwovenNote}</p> : null}
                       {crossingNotes}
                     </div>
                   </ToolbarDisclosure>
@@ -1141,7 +1196,7 @@ export function StudioClient({
                 <summary className="min-h-9 cursor-pointer px-3 py-2 font-mono text-[11px] uppercase tracking-widest text-slate-400">
                   what did not carry across ({belt.crossing.notes.length})
                 </summary>
-                <div className="border-t border-slate-800 px-3 py-3">{crossingNotes}</div>
+                <div className="border-t border-slate-800 px-3 py-3">{crossingList(false)}</div>
               </details>
 
               <ToneLegend />
@@ -1226,9 +1281,7 @@ export function StudioClient({
         </div>
       </aside>
 
-      {shortcutsOpen ? (
-        <ShortcutsPanel shortcuts={SHORTCUTS} enabled={keysOn} onEnabledChange={changeKeys} onClose={closeShortcuts} />
-      ) : null}
+      {shortcutsOpen && !shortcutsAnchored ? shortcutsPanel : null}
 
       {/* A phone's views live under the thumb. Three are direct; "more" opens
           the rest with what each holds, and names the one you are on. */}
@@ -1309,22 +1362,19 @@ export function StudioClient({
               <CredentialPanel tier={tier} signedInAs={signedInAs} />
             </div>
             {/* The rings turn on the phone's graph and belt too. */}
-            <label className="mt-3 flex min-h-11 cursor-pointer items-center justify-between gap-3 border-t border-slate-800 pt-3 text-sm text-slate-300">
+            <Switch
+              checked={motion}
+              disabled={reducedMotion}
+              onChange={toggleMotion}
+              className="mt-3 min-h-11 border-t border-slate-800 pt-3 text-sm text-slate-300"
+            >
               <span>
                 Ring animation
                 {reducedMotion ? (
-                  <span className="block text-[11px] text-slate-500">Your system asks for reduced motion</span>
+                  <span className="block text-[11px] text-slate-400">Your system asks for reduced motion</span>
                 ) : null}
               </span>
-              <input
-                type="checkbox"
-                role="switch"
-                checked={motion}
-                disabled={reducedMotion}
-                onChange={toggleMotion}
-                className="h-5 w-5 accent-indigo-500"
-              />
-            </label>
+            </Switch>
           </div>
         </StudioSheet>
       ) : null}

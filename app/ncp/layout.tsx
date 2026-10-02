@@ -55,6 +55,7 @@ nav[aria-label="Primary"] {
 @media (min-width: 768px) and (min-height: 501px) {
   body:has([data-ncp-focus="on"]) nav[aria-label="Primary"] { display: none; }
   [data-ncp-focus="on"] .ncp-chat-column { height: 100vh; height: 100dvh; }
+  [data-ncp-focus="on"] [data-ncp-chat-head] { min-height: 45px; display: flex; flex-direction: column; justify-content: center; }
 }
 [data-ncp-motion="off"] [data-ncp-ring] { animation-play-state: paused; }
 [data-ncp-motion="off"] .animate-bounce { animation: none; }

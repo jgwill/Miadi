@@ -140,7 +140,7 @@ export function AgentPanel({ conversation, onOpenElement, onClose, tier, motion 
 
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b border-slate-800 px-3 py-2 [@media(min-width:768px)_and_(min-height:501px)]:py-1">
+      <div data-ncp-chat-head="" className="border-b border-slate-800 px-3 py-2 [@media(min-width:768px)_and_(min-height:501px)]:py-1">
         <div className="flex items-center justify-between gap-2">
           <p className="font-mono text-xs uppercase tracking-widest text-slate-500">Reading positions</p>
           <span className="flex items-center gap-3">

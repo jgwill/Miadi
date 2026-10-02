@@ -38,7 +38,7 @@ function TabLabel({ item }: { item: TabItem }) {
   return (
     <>
       {item.label}
-      {item.count !== undefined ? <span className="ml-1.5 font-mono text-[10px] text-slate-600">{item.count}</span> : null}
+      {item.count !== undefined ? <span className="ml-1.5 font-mono text-[10px] text-slate-400">{item.count}</span> : null}
       {item.alert ? <span className="ml-1 font-mono text-xs text-rose-400">{item.alert}</span> : null}
     </>
   )
@@ -64,6 +64,9 @@ export function ViewTabs({
 }) {
   const row = useRef<HTMLElement>(null)
   const ruler = useRef<HTMLDivElement>(null)
+  // A view chosen from the menu leaves the menu, and the item that held focus
+  // goes with it: focus moves to the view's tab once the row has redrawn.
+  const focusActive = useRef(false)
   // `null` until measured: the server and the first paint show every tab in a
   // clipped row, as the studio always did.
   const [shown, setShown] = useState<string[] | null>(null)
@@ -102,6 +105,16 @@ export function ViewTabs({
     return () => observer.disconnect()
   }, [fit])
 
+  // The tab may only exist after the row is measured again with the new view
+  // in it, a render or two later; the request waits for it.
+  useEffect(() => {
+    if (!focusActive.current) return
+    const tab = row.current?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (!tab) return
+    focusActive.current = false
+    tab.focus()
+  })
+
   const visible = shown === null ? items : items.filter((item) => shown.includes(item.id))
   const hidden = shown === null ? [] : items.filter((item) => !shown.includes(item.id))
 
@@ -117,14 +130,22 @@ export function ViewTabs({
             className={`${TAB_CLASS} ${
               item.id === active
                 ? "border-indigo-500 font-medium text-white"
-                : "border-transparent text-slate-500 hover:text-slate-200"
+                : "border-transparent text-slate-400 hover:text-slate-100"
             }`}
           >
             <TabLabel item={item} />
           </button>
         ))}
       </div>
-      {hidden.length > 0 ? <MoreViews items={hidden} onSelect={onSelect} /> : null}
+      {hidden.length > 0 ? (
+        <MoreViews
+          items={hidden}
+          onSelect={(id) => {
+            focusActive.current = true
+            onSelect(id)
+          }}
+        />
+      ) : null}
       {/* The ruler: every tab and the "more" button at their own width, never seen. */}
       <div aria-hidden="true" className="pointer-events-none invisible absolute left-0 top-0 h-0 overflow-hidden">
         <div ref={ruler} className="flex w-max">
@@ -192,7 +213,7 @@ function MoreViews({ items, onSelect }: { items: readonly TabItem[]; onSelect: (
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((value) => !value)}
-        className={`${TAB_CLASS} gap-1 border-transparent ${open ? "text-slate-200" : "text-slate-500 hover:text-slate-200"}`}
+        className={`${TAB_CLASS} gap-1 border-transparent ${open ? "text-slate-100" : "text-slate-400 hover:text-slate-100"}`}
       >
         more
         <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
@@ -223,7 +244,7 @@ function MoreViews({ items, onSelect }: { items: readonly TabItem[]; onSelect: (
               {item.alert ? (
                 <span className="font-mono text-xs text-rose-400">{item.alert}</span>
               ) : item.count !== undefined ? (
-                <span className="font-mono text-xs text-slate-500">{item.count}</span>
+                <span className="font-mono text-xs text-slate-400">{item.count}</span>
               ) : null}
             </button>
           ))}
@@ -234,9 +255,40 @@ function MoreViews({ items, onSelect }: { items: readonly TabItem[]; onSelect: (
 }
 
 /**
+ * When the story was saved, in this reader's own clock once the page is in the
+ * browser: the time when it was today, the day otherwise. The server has no
+ * idea of the reader's zone, so its render (and the first one here) uses UTC
+ * and the mounted one corrects it.
+ */
+export function savedLabel(stamp: string, local: boolean): string {
+  if (!local) return stamp.slice(0, 10) === new Date().toISOString().slice(0, 10) ? stamp.slice(11, 16) : stamp.slice(5, 10)
+  const when = new Date(stamp)
+  if (Number.isNaN(when.getTime())) return stamp.slice(5, 16).replace("T", " ")
+  const pad = (value: number) => String(value).padStart(2, "0")
+  return when.toDateString() === new Date().toDateString()
+    ? `${pad(when.getHours())}:${pad(when.getMinutes())}`
+    : `${pad(when.getMonth() + 1)}-${pad(when.getDate())}`
+}
+
+/** The full save time for a title, in the reader's clock once mounted. */
+export function savedTitle(stamp: string, local: boolean): string {
+  const when = new Date(stamp)
+  return local && !Number.isNaN(when.getTime()) ? when.toLocaleString() : `${stamp.slice(0, 16).replace("T", " ")} UTC`
+}
+
+/** True once the component is in the browser, for what only the browser knows. */
+export function useMounted(): boolean {
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+  return mounted
+}
+
+/**
  * Where the work stands, in a dot and two words. The beat count is the
  * storybeats tab's own number and the structure is on the overview, so both
- * sit in the title with the full time of the save.
+ * sit in the title with the full time of the save. The time shows where the row
+ * has room; a save's message shows at every width, since a refused save that
+ * only turned a dot red would say nothing.
  */
 export function SaveState({
   dirty,
@@ -251,22 +303,66 @@ export function SaveState({
   detail: string
   message: { kind: "ok" | "warn" | "error"; text: string } | null
 }) {
-  const savedToday = stamp.slice(0, 10) === new Date().toISOString().slice(0, 10)
-  const text = dirty ? "unsaved" : `saved ${savedToday ? stamp.slice(11, 16) : stamp.slice(5, 10)}`
+  const local = useMounted()
+  const text = dirty ? "unsaved" : `saved ${savedLabel(stamp, local)}`
   const tone = message?.kind === "error" ? "bg-rose-500" : dirty ? "bg-amber-400" : "bg-emerald-500/70"
   const messageTone =
     message?.kind === "ok" ? "text-emerald-400" : message?.kind === "warn" ? "text-amber-400" : "text-rose-400"
   return (
     <span
-      className="flex min-w-0 items-center gap-2 font-mono text-xs text-slate-500"
-      title={`${detail} · saved ${stamp.slice(0, 16).replace("T", " ")}${message ? `\n${message.text}` : ""}`}
+      className="flex min-w-0 items-center gap-2 font-mono text-xs text-slate-400"
+      title={`${detail} · saved ${savedTitle(stamp, local)}${message ? `\n${message.text}` : ""}`}
     >
       <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${tone}`} />
-      {/* The day may differ between the server and this browser near midnight. */}
-      <span suppressHydrationWarning className="sr-only xl:not-sr-only xl:max-w-[16rem] xl:truncate">
-        {message ? <span className={messageTone}>{message.text}</span> : text}
-      </span>
+      {message ? (
+        // The live region in the studio announces it; this is for eyes.
+        <span aria-hidden="true" className={`max-w-[10rem] truncate xl:max-w-[16rem] ${messageTone}`}>
+          {message.text}
+        </span>
+      ) : (
+        // "Today" is decided by the clock, which can cross midnight between the server's render and this one.
+        <span suppressHydrationWarning className="sr-only xl:not-sr-only xl:whitespace-nowrap">
+          {text}
+        </span>
+      )}
     </span>
+  )
+}
+
+/** The studio's on/off control, drawn as a track and a knob. */
+export function Switch({
+  checked,
+  onChange,
+  disabled = false,
+  label,
+  children,
+  className = "",
+}: {
+  checked: boolean
+  onChange: (checked: boolean) => void
+  disabled?: boolean
+  /** The switch's name, when the visible text beside it is not enough. */
+  label?: string
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <label className={`flex cursor-pointer items-center justify-between gap-3 ${disabled ? "cursor-not-allowed opacity-60" : ""} ${className}`}>
+      {children}
+      <input
+        type="checkbox"
+        role="switch"
+        aria-label={label}
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+        className="peer sr-only"
+      />
+      <span
+        aria-hidden="true"
+        className="relative h-5 w-9 shrink-0 rounded-full bg-slate-800 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-slate-400 after:transition-transform after:content-[''] peer-checked:bg-indigo-600 peer-checked:after:translate-x-4 peer-checked:after:bg-white peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400"
+      />
+    </label>
   )
 }
 
@@ -427,20 +523,29 @@ export interface Shortcut {
   does: string
 }
 
-/** The single-key shortcuts, and the switch that turns them off. */
+/**
+ * The single-key shortcuts, and the switch that turns them off. Opened from
+ * its button it hangs under that button; opened by "?" where the button is not
+ * drawn, it sits at the top right of the screen. Closing gives focus back to
+ * whatever had it.
+ */
 export function ShortcutsPanel({
   shortcuts,
   enabled,
   onEnabledChange,
   onClose,
+  anchored,
 }: {
   shortcuts: readonly Shortcut[]
   enabled: boolean
   onEnabledChange: (enabled: boolean) => void
   onClose: () => void
+  /** Drawn inside a positioned wrapper around its button, rather than fixed. */
+  anchored: boolean
 }) {
   const panel = useRef<HTMLDivElement>(null)
   useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     panel.current?.focus()
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose()
@@ -456,6 +561,10 @@ export function ShortcutsPanel({
     return () => {
       document.removeEventListener("keydown", onKey)
       document.removeEventListener("pointerdown", onPointer)
+      // Only when focus was still in the panel: a click elsewhere has put it
+      // where the reader wanted it.
+      const inside = panel.current?.contains(document.activeElement) || document.activeElement === document.body
+      if (inside && opener?.isConnected) opener.focus()
     }
   }, [onClose])
 
@@ -465,32 +574,25 @@ export function ShortcutsPanel({
       role="dialog"
       aria-label="Keyboard shortcuts"
       tabIndex={-1}
-      className="fixed right-4 top-14 z-50 w-72 rounded-lg border border-slate-800 bg-slate-900 p-3 text-sm text-slate-300 shadow-xl shadow-black/40 outline-none"
+      className={`${anchored ? "absolute right-0 top-full mt-1" : "fixed right-4 top-14"} z-50 w-72 rounded-lg border border-slate-800 bg-slate-900 p-3 text-sm text-slate-300 shadow-xl shadow-black/40 outline-none`}
     >
-      <p className="mb-2 font-mono text-[10px] uppercase tracking-widest text-slate-500">Keyboard shortcuts</p>
+      <p className="mb-2 font-mono text-[10px] uppercase tracking-widest text-slate-400">Keyboard shortcuts</p>
       <ul className="space-y-1">
         <li className="flex justify-between gap-3">
           <span>Save</span>
           <kbd className="font-mono text-xs text-slate-400">Ctrl S</kbd>
         </li>
         {shortcuts.map((shortcut) => (
-          <li key={shortcut.keys} className={`flex justify-between gap-3 ${enabled ? "" : "opacity-50"}`}>
+          <li key={shortcut.keys} className={`flex justify-between gap-3 ${enabled ? "" : "opacity-60"}`}>
             <span>{shortcut.does}</span>
             <kbd className="font-mono text-xs text-slate-400">{shortcut.keys}</kbd>
           </li>
         ))}
       </ul>
-      <label className="mt-3 flex cursor-pointer items-center justify-between gap-3 border-t border-slate-800 pt-3 text-xs text-slate-400">
+      <Switch checked={enabled} onChange={onEnabledChange} className="mt-3 border-t border-slate-800 pt-3 text-xs text-slate-300">
         single-key shortcuts
-        <input
-          type="checkbox"
-          role="switch"
-          checked={enabled}
-          onChange={(event) => onEnabledChange(event.target.checked)}
-          className="h-4 w-4 accent-indigo-500"
-        />
-      </label>
-      <p className="mt-2 text-[11px] leading-snug text-slate-500">
+      </Switch>
+      <p className="mt-2 text-[11px] leading-snug text-slate-400">
         Keys do nothing while you type in a field. <kbd className="font-mono">?</kbd> opens this list either way.
       </p>
     </div>
