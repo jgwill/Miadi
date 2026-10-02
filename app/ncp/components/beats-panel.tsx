@@ -43,6 +43,8 @@ interface Props {
   onAdd: () => void
   onRemove: (beatId: string) => void
   onMove: (beatId: string, direction: -1 | 1) => void
+  /** The studio's motion switch: off, a jump to a beat lands instead of gliding. */
+  motion?: boolean
 }
 
 type Layout = "cards" | "outline"
@@ -183,8 +185,12 @@ export function BeatsPanel({
   onAdd,
   onRemove,
   onMove,
+  motion = true,
 }: Props) {
   const beats = useMemo(() => orderedBeats(narrative), [narrative])
+  // Read by the jump to a focused beat without making the switch itself a reason to jump.
+  const motionRef = useRef(motion)
+  motionRef.current = motion
   const [editingId, setEditingId] = useState<string | null>(null)
   const [query, setQuery] = useState("")
   const [appreciation, setAppreciation] = useState<string | null>(null)
@@ -264,7 +270,7 @@ export function BeatsPanel({
     const rapid = now - lastFocusAt.current < RAPID_MS
     lastFocusAt.current = now
     window.clearTimeout(scrollTimer.current)
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const reduced = !motionRef.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const go = (behavior: ScrollBehavior) => {
       const element = container.current?.querySelector(`[data-beat-id="${CSS.escape(focusedBeatId)}"]`)
       if (!element) return

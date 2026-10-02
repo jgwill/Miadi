@@ -21,6 +21,12 @@ export const viewport: Viewport = {
 //
 // The studio draws its own clear button in the beat search; the browser's
 // native one beside it made two.
+//
+// The studio's chrome switches, as attributes on its root (studio-client.tsx):
+// focus mode hides the portal bar at desk sizes only, so a phone given the
+// same cookie keeps its bar; the chat column is the screen less that 57px bar,
+// or all of it in focus mode; motion off pauses the rings where they stand,
+// rather than snapping them back, and stills the chat's dots and the sheets.
 const ROOM_CSS = `
 #main-content { overflow-x: clip; overflow-y: visible; }
 nav[aria-label="Primary"] {
@@ -45,6 +51,14 @@ nav[aria-label="Primary"] {
   color: hsl(var(--foreground));
 }
 #main-content input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.ncp-chat-column { position: sticky; top: 0; height: calc(100vh - 57px); height: calc(100dvh - 57px); }
+@media (min-width: 768px) and (min-height: 501px) {
+  body:has([data-ncp-focus="on"]) nav[aria-label="Primary"] { display: none; }
+  [data-ncp-focus="on"] .ncp-chat-column { height: 100vh; height: 100dvh; }
+}
+[data-ncp-motion="off"] [data-ncp-ring] { animation-play-state: paused; }
+[data-ncp-motion="off"] .animate-bounce { animation: none; }
+body:has([data-ncp-motion="off"]) .ncp-sheet, body:has([data-ncp-motion="off"]) .ncp-scrim { animation: none; }
 `
 
 export default function NcpLayout({ children }: { children: React.ReactNode }) {

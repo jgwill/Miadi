@@ -1,20 +1,29 @@
 "use client"
 
+import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type MouseEvent } from "react"
 import {
+  ArrowLeft,
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  Expand,
   Eye,
   GitCommitHorizontal,
   Grid3x3,
+  Info,
+  Keyboard,
   LayoutGrid,
   Library,
   ListOrdered,
+  Lock,
+  Maximize2,
   MessagesSquare,
+  Minimize2,
   Scale,
   ShieldCheck,
+  Shrink,
   Target,
   Users,
   type LucideIcon,
@@ -62,7 +71,20 @@ import { StudioSheet, StudioSheetStyles } from "./studio-sheet"
 import { TerminologyPanel } from "./terminology-panel"
 import { ValidationPanel } from "./validation-panel"
 import { useMedia } from "./use-media"
+import {
+  CanvasToolbar,
+  ChromeButton,
+  MotionToggle,
+  rememberChrome,
+  SaveState,
+  ShortcutsPanel,
+  ToolbarDisclosure,
+  ViewTabs,
+  type Shortcut,
+  type TabItem,
+} from "./studio-chrome"
 import { saveStory } from "../lib/actions"
+import { CHROME_COOKIES, DEFAULT_CHROME, type ChromeState } from "../lib/chrome"
 
 const VIEWS = [
   "overview",
@@ -114,6 +136,21 @@ const SHORT_GRAPH = { centerY: 70, height: 190 }
 /** How long the view and beat must hold before the address bar is rewritten. */
 const URL_SETTLE_MS = 400
 
+/** How long "Saved at …" stands before the row returns to the save time. */
+const SAVED_NOTE_MS = 4000
+
+/** Where this browser keeps whether single-key shortcuts are on. */
+const KEYS_KEY = "ncp.studio.keys"
+
+/** The single keys, listed in the shortcuts panel; the views take 1–9 and 0 in tab order. */
+const SHORTCUTS: readonly Shortcut[] = [
+  { keys: "f", does: "Focus mode" },
+  { keys: "c", does: "Show or hide the chat" },
+  { keys: "m", does: "Start or stop the rings" },
+  { keys: "1 … 0", does: "Open a view, in tab order" },
+  { keys: "?", does: "This list" },
+]
+
 // Which chrome a screen gets is decided by width AND height. A phone turned
 // sideways is 844 wide and 390 tall: by width alone it got the tablet's tab
 // bar and ninety pixels of story. The desk chrome is written out in full as
@@ -133,6 +170,8 @@ interface Props {
   storeLabel: string
   initialValidation: ValidationResult
   readNotes: string[]
+  /** Focus mode, the chat column and the rings as this browser last left them. */
+  initialChrome?: ChromeState
 }
 
 /** Two beats belong to the same series when they answer to the same perspectives. */
@@ -159,6 +198,7 @@ export function StudioClient({
   storeLabel,
   initialValidation,
   readNotes,
+  initialChrome = DEFAULT_CHROME,
 }: Props) {
   const router = useRouter()
   const params = useSearchParams()
@@ -188,6 +228,23 @@ export function StudioClient({
   // A phone held sideways: 340px of height under the browser's own bars.
   const short = useMedia("(max-height: 500px)")
   const wide = useMedia("(min-width: 1024px)")
+  // The desk chrome's own test, the one the class strings spell out.
+  const desk = useMedia("(min-width: 768px) and (min-height: 501px)")
+  const reducedMotion = useMedia("(prefers-reduced-motion: reduce)")
+
+  // The chrome a desk author arranges around the work. Each is remembered in a
+  // cookie the page reads, so the server draws the same layout (lib/chrome.ts).
+  const [focus, setFocus] = useState(initialChrome.focus)
+  const [chatOpen, setChatOpen] = useState(initialChrome.chatOpen)
+  const [motionChosen, setMotionChosen] = useState(initialChrome.motion)
+  // The system's reduced-motion setting already stills the rings in the
+  // package; the switch shows that rather than claiming they turn.
+  const motion = motionChosen && !reducedMotion
+  const [fullscreen, setFullscreen] = useState(false)
+  const [canFullscreen, setCanFullscreen] = useState(false)
+  const [keysOn, setKeysOn] = useState(true)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const chatToggle = useRef<HTMLButtonElement>(null)
 
   const narrative = primaryNarrative(current)
   const narrativeId = narrative?.id
@@ -379,6 +436,151 @@ export function StudioClient({
     })
   }
 
+  // "Saved at …" is news, not state: the row goes back to the save time. A
+  // warning or an error stands until the next save says otherwise.
+  useEffect(() => {
+    if (message?.kind !== "ok") return
+    const timer = window.setTimeout(() => setMessage(null), SAVED_NOTE_MS)
+    return () => window.clearTimeout(timer)
+  }, [message])
+
+  // Leaving with unsaved edits asks first. A reload or a closed tab comes
+  // through here; the studio's own back links ask through `guardLeave`, since a
+  // client navigation never fires beforeunload.
+  useEffect(() => {
+    if (!dirty) return
+    const onLeave = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ""
+    }
+    window.addEventListener("beforeunload", onLeave)
+    return () => window.removeEventListener("beforeunload", onLeave)
+  }, [dirty])
+
+  const guardLeave = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (dirty && !window.confirm("Leave this story without saving your changes?")) event.preventDefault()
+  }
+
+  const toggleFocus = () => {
+    const next = !focus
+    setFocus(next)
+    rememberChrome(CHROME_COOKIES.focus, next ? "on" : null)
+    if (!next && document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+  }
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+    else void document.documentElement.requestFullscreen().catch(() => {})
+  }
+
+  /** The column on a wide screen; the sheet where the chat has no column. */
+  const toggleChat = () => {
+    if (!wide) {
+      setSheet((current) => (current === "ask" ? null : "ask"))
+      return
+    }
+    const next = !chatOpen
+    setChatOpen(next)
+    rememberChrome(CHROME_COOKIES.chat, next ? null : "closed")
+    // A column closed from inside itself would leave focus nowhere.
+    if (!next && document.getElementById("ncp-chat")?.contains(document.activeElement)) chatToggle.current?.focus()
+  }
+
+  const toggleMotion = () => {
+    if (reducedMotion) return
+    const next = !motionChosen
+    setMotionChosen(next)
+    rememberChrome(CHROME_COOKIES.motion, next ? null : "off")
+  }
+
+  useEffect(() => {
+    const sync = () => setFullscreen(document.fullscreenElement !== null)
+    setCanFullscreen(document.fullscreenEnabled === true)
+    document.addEventListener("fullscreenchange", sync)
+    return () => document.removeEventListener("fullscreenchange", sync)
+  }, [])
+
+  useEffect(() => {
+    try {
+      setKeysOn(window.localStorage.getItem(KEYS_KEY) !== "off")
+    } catch {
+      // Storage refused: the keys stay on.
+    }
+  }, [])
+
+  const changeKeys = useCallback((enabled: boolean) => {
+    setKeysOn(enabled)
+    try {
+      if (enabled) window.localStorage.removeItem(KEYS_KEY)
+      else window.localStorage.setItem(KEYS_KEY, "off")
+    } catch {
+      // Storage refused: the choice holds until the page is left.
+    }
+  }, [])
+  const closeShortcuts = useCallback(() => setShortcutsOpen(false), [])
+
+  // An answer that arrives while the chat is out of sight marks its button
+  // until the chat is seen again.
+  const chatVisible = wide ? chatOpen : sheet === "ask"
+  const [seenTurns, setSeenTurns] = useState(conversation.turns.length)
+  useEffect(() => {
+    if (chatVisible) setSeenTurns(conversation.turns.length)
+  }, [chatVisible, conversation.turns.length])
+  const unread = !chatVisible && conversation.turns.slice(seenTurns).some((turn) => turn.role === "agent")
+
+  // The keyboard reads the latest of everything through one ref, so the
+  // listener is added once rather than on every keystroke's render.
+  const keyboard = useRef({ editable, dirty, pending, save, keysOn, desk, sheet, toggleFocus, toggleChat, toggleMotion, changeView })
+  useEffect(() => {
+    keyboard.current = { editable, dirty, pending, save, keysOn, desk, sheet, toggleFocus, toggleChat, toggleMotion, changeView }
+  })
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const now = keyboard.current
+      // Ctrl/Cmd+S saves from anywhere, a text field included, and never
+      // opens the browser's "save page" over a story that can be saved.
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key ?? "").toLowerCase() === "s") {
+        if (!now.editable) return
+        event.preventDefault()
+        if (now.dirty && !now.pending) now.save()
+        return
+      }
+      if (!now.desk || now.sheet !== null || event.defaultPrevented) return
+      if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return
+      const target = event.target as HTMLElement | null
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return
+      // A menu or a panel open under the keys owns them.
+      if (document.querySelector('[role="menu"], [role="dialog"]:not([hidden])')) return
+      // "?" opens the list even with the keys off: it is where they are turned back on.
+      if (event.key === "?") {
+        event.preventDefault()
+        setShortcutsOpen(true)
+        return
+      }
+      if (!now.keysOn) return
+      const digit = "1234567890".indexOf(event.key)
+      if (digit >= 0 && digit < VIEWS.length) now.changeView(VIEWS[digit])
+      else if (event.key === "f") now.toggleFocus()
+      else if (event.key === "c") now.toggleChat()
+      else if (event.key === "m") now.toggleMotion()
+      else return
+      event.preventDefault()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
+
+  const tabItems = useMemo<TabItem[]>(
+    () =>
+      VIEWS.map((candidate) => ({
+        id: candidate,
+        label: candidate,
+        count: counts[candidate],
+        alert: candidate === "validation" && !validation.valid ? validation.errors.length : undefined,
+      })),
+    [counts, validation],
+  )
+
   if (!narrative || !narrativeId) {
     return <p className="p-6 text-sm text-slate-400">This story has no narrative to show.</p>
   }
@@ -391,59 +593,180 @@ export function StudioClient({
   const lineBeat = beats[lineIndex]
   const alongTheLine = view === "graph" || view === "storybeats"
   const inMore = !PRIMARY.includes(view)
+  const canvasView = view === "graph" || view === "belt"
+
+  // What the belt says about itself, drawn once and shown in two places: under
+  // the field on a phone, and in the toolbar's panel at a desk.
+  const unwoven = belt !== null && needsAuthoring(belt.crossing)
+  const unwovenNote = belt
+    ? `Nobody has woven this field. Position here is sequence wrapped at ${belt.projected.notation.columns}, which puts every beat somewhere to be looked at and claims nothing about what the places mean. A weave is authored, never worked out from a story.`
+    : ""
+  const crossingNotes = belt ? (
+    <div>
+      <p className="mb-2 font-mono text-[10px] uppercase tracking-widest text-slate-500">
+        what did not carry across ({belt.crossing.notes.length})
+      </p>
+      <ul className="flex flex-col gap-2.5">
+        {belt.crossing.notes.map((note: CrossingNote) => (
+          <li key={`${note.kind}-${note.subject}`}>
+            <span className="font-mono text-[10px] uppercase tracking-widest text-slate-600">
+              {note.kind.replace(/_/g, " ")}
+            </span>
+            <span className="block text-[11px] leading-relaxed text-slate-500">{note.message}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ) : null
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-0 lg:flex-row">
+    // No width cap here: the graph and the belt take whatever the screen has,
+    // and the reading views keep their own (see the view body below).
+    <div
+      data-ncp-studio=""
+      data-ncp-focus={focus ? "on" : "off"}
+      data-ncp-motion={motion ? "on" : "off"}
+      className="flex flex-col gap-0 lg:flex-row"
+    >
       <div className="min-w-0 flex-1">
-        {/* Every view is reachable without dragging: the bar wraps rather than
-            scrolling sideways, which hid `terminology` behind a drag. On a
-            phone the same views live in the bottom bar instead. */}
-        {/* One row that scrolls sideways; the fade at its right edge says there
-            is more when a tablet cannot show all nine. */}
-        <div className="relative hidden [@media(min-width:768px)_and_(min-height:501px)]:block">
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-slate-950 to-transparent lg:hidden"
-        />
-        <nav className="relative flex overflow-x-auto border-b border-slate-800 px-4 pr-10 [scrollbar-width:none] sm:px-6 sm:pr-10 lg:pr-6">
-          {VIEWS.map((candidate) => (
-            <button
-              key={candidate}
-              type="button"
-              onClick={() => changeView(candidate)}
-              aria-pressed={view === candidate}
-              className={`shrink-0 border-b-2 px-2.5 py-2 text-[13px] transition-colors sm:px-3 sm:text-sm ${
-                view === candidate
-                  ? "border-indigo-500 font-medium text-white"
-                  : "border-transparent text-slate-500 hover:text-slate-200"
-              }`}
+        {/* The title, on one line inside the work's own column, so the chat
+            column beside it starts right under the portal bar. A phone keeps
+            the page's header instead; focus mode hides both. */}
+        <div
+          className={
+            focus
+              ? "hidden"
+              : "hidden min-h-10 items-center justify-between gap-3 border-b border-slate-800 px-4 py-1 sm:px-6 [@media(min-width:768px)_and_(min-height:501px)]:flex"
+          }
+        >
+          <div className="flex min-w-0 items-baseline gap-2">
+            <Link
+              href="/ncp"
+              onClick={guardLeave}
+              className="shrink-0 font-mono text-xs text-slate-500 underline-offset-4 hover:text-slate-300 hover:underline"
             >
-              {candidate}
-              {counts[candidate] !== undefined ? (
-                <span className="ml-1.5 font-mono text-[10px] text-slate-600">{counts[candidate]}</span>
-              ) : null}
-              {candidate === "validation" && !validation.valid ? (
-                <span className="ml-1 font-mono text-xs text-rose-400">{validation.errors.length}</span>
-              ) : null}
-            </button>
-          ))}
-        </nav>
+              ← story projects
+            </Link>
+            <span aria-hidden="true" className="text-slate-700">
+              /
+            </span>
+            <h1 className="min-w-0 truncate text-base font-bold text-white">{current.title}</h1>
+          </div>
+          <div className="flex min-h-8 shrink-0 items-center gap-3">
+            <CredentialPanel tier={tier} signedInAs={signedInAs} />
+            <p className="hidden font-mono text-xs text-slate-500 xl:block">{storeLabel}</p>
+          </div>
         </div>
 
-        {/* The bar stays while the story scrolls: what state the work is in,
-            the save, and — along the line — the scrubber. A save that lived at
-            the top of a 30,000px list was a save nobody reached. */}
+        {/* The bar stays while the story scrolls: the views, what state the
+            work is in, the save, and — along the line — the scrubber. A save
+            that lived at the top of a 30,000px list was a save nobody reached. */}
         <div
           data-ncp-sticky=""
-          className={`sticky top-0 z-20 border-b border-slate-800 bg-slate-950/90 px-4 py-2 backdrop-blur-md supports-[backdrop-filter]:bg-slate-950/75 sm:px-6 ${
+          className={`sticky top-0 z-20 border-b border-slate-800 bg-slate-950/90 px-4 py-2 backdrop-blur-md supports-[backdrop-filter]:bg-slate-950/75 sm:px-6 [@media(min-width:768px)_and_(min-height:501px)]:py-0 ${
             editable || alongTheLine || message || conflict ? "" : "hidden [@media(min-width:768px)_and_(min-height:501px)]:block"
           }`}
         >
+          {/* The desk's one row: the views, as many as fit and the rest under
+              "more", then the save and the chrome. On a phone the views live
+              in the bottom bar and this row is not drawn. */}
+          <div className="hidden h-11 items-stretch gap-2 [@media(min-width:768px)_and_(min-height:501px)]:flex">
+            {focus ? (
+              <>
+                <Link
+                  href="/ncp"
+                  onClick={guardLeave}
+                  aria-label="Back to story projects"
+                  title="Back to story projects"
+                  className="-ml-2 flex w-8 shrink-0 items-center justify-center rounded text-slate-400 hover:text-slate-100"
+                >
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <h1 className="sr-only">{current.title}</h1>
+              </>
+            ) : null}
+            <ViewTabs items={tabItems} active={view} onSelect={(id) => changeView(id as View)} />
+            <div className="flex shrink-0 items-center gap-1.5">
+              <SaveState
+                dirty={dirty}
+                stamp={stamp}
+                detail={`${beats.length} beats · structure ${Math.round(completeness.overall * 100)}%`}
+                message={message}
+              />
+              {editable ? (
+                <StudioButton
+                  variant="primary"
+                  onClick={() => save()}
+                  disabled={!dirty || pending}
+                  title="Save (Ctrl+S)"
+                  className="ml-1 h-8 !py-0"
+                >
+                  {pending ? "Saving…" : "Save"}
+                </StudioButton>
+              ) : (
+                <span className="flex items-center gap-1.5 font-mono text-xs text-slate-500" title={storeLabel}>
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="sr-only xl:not-sr-only">read-only</span>
+                </span>
+              )}
+              <span aria-hidden="true" className="mx-1 h-5 w-px bg-slate-800" />
+              <ChromeButton
+                icon={focus ? Minimize2 : Maximize2}
+                label="Focus mode"
+                pressed={focus}
+                title={focus ? "Leave focus mode (f)" : "Focus mode: hide the site's bar and the title (f)"}
+                onClick={toggleFocus}
+              />
+              {focus && canFullscreen ? (
+                <ChromeButton
+                  icon={fullscreen ? Shrink : Expand}
+                  label="Full screen"
+                  pressed={fullscreen}
+                  title={fullscreen ? "Leave full screen (Esc)" : "Full screen"}
+                  onClick={toggleFullscreen}
+                />
+              ) : null}
+              <ChromeButton
+                icon={Keyboard}
+                label="Keyboard shortcuts"
+                aria-haspopup="dialog"
+                aria-expanded={shortcutsOpen}
+                title="Keyboard shortcuts (?)"
+                data-ncp-shortcuts-toggle=""
+                onClick={() => setShortcutsOpen((open) => !open)}
+                className="hidden xl:flex"
+              />
+              {/* One chat button, two jobs: the column on a wide screen, the
+                  sheet on a tablet, where the round floating button used to sit
+                  over the canvas's last beat. */}
+              <ChromeButton
+                ref={chatToggle}
+                icon={MessagesSquare}
+                label={unread ? "Reading positions, new answer" : "Reading positions"}
+                pressed={chatOpen}
+                aria-controls="ncp-chat"
+                title={chatOpen ? "Hide the chat (c)" : "Show the chat (c)"}
+                onClick={toggleChat}
+                badge={unread}
+                className="hidden lg:flex"
+              />
+              <ChromeButton
+                icon={MessagesSquare}
+                label="Open the reading positions"
+                aria-haspopup="dialog"
+                title="Ask the reading positions (c)"
+                onClick={() => setSheet("ask")}
+                badge={unread}
+                className="flex lg:hidden"
+              />
+            </div>
+          </div>
+
           {/* On a phone the sentence repeated the header and the bottom bar;
               for an author it stays, as the dot and the save. */}
           <div
             className={`items-center justify-between gap-3 ${
-              editable ? "flex" : "hidden [@media(min-width:768px)_and_(min-height:501px)]:flex"
+              editable ? "flex [@media(min-width:768px)_and_(min-height:501px)]:hidden" : "hidden"
             }`}
           >
             <p className="flex min-w-0 items-center gap-2 font-mono text-xs text-slate-500">
@@ -499,7 +822,7 @@ export function StudioClient({
             </p>
           ) : null}
           {conflict ? (
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-2 flex flex-wrap gap-2 [@media(min-width:768px)_and_(min-height:501px)]:mt-0 [@media(min-width:768px)_and_(min-height:501px)]:pb-2">
               <StudioButton onClick={() => router.refresh()}>Reload theirs</StudioButton>
               <StudioButton
                 onClick={() => save(true)}
@@ -516,12 +839,18 @@ export function StudioClient({
               onScrub={goToBeat}
               label={`Move along the ${beats.length} beats`}
               height={coarse ? 30 : 22}
-              className={editable ? "mt-2" : "[@media(min-width:768px)_and_(min-height:501px)]:mt-2"}
+              className={`${editable ? "mt-2" : ""} [@media(min-width:768px)_and_(min-height:501px)]:mb-2 [@media(min-width:768px)_and_(min-height:501px)]:mt-0`}
             />
           ) : null}
         </div>
 
-        <div className="bg-slate-950 p-4 pb-28 text-slate-200 sm:p-6 sm:pb-28 [@media(min-width:768px)_and_(min-height:501px)]:pb-6">
+        {/* The reading views keep the width the studio always had; the graph
+            and the belt take the screen, with the canvas close under the row. */}
+        <div
+          className={`bg-slate-950 p-4 pb-28 text-slate-200 sm:p-6 sm:pb-28 [@media(min-width:768px)_and_(min-height:501px)]:pb-6 ${
+            canvasView ? "[@media(min-width:768px)_and_(min-height:501px)]:pt-3" : "mx-auto w-full max-w-7xl"
+          }`}
+        >
           {view === "overview" ? (
             <div className="mx-auto max-w-4xl space-y-6 sm:space-y-8">
               <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 sm:p-8">
@@ -624,50 +953,61 @@ export function StudioClient({
 
           {view === "graph" ? (
             <div className="flex flex-col gap-4">
-              {/* On touch the stepper takes this row instead: prev, the beat, next
-                  is the instruction, and it keeps the line and its tones on one
-                  screen at 740px. */}
-              <div className={`flex-wrap items-center justify-between gap-3 ${coarse ? "hidden" : "flex"}`}>
-                <p className="font-mono text-[11px] text-slate-500 sm:text-xs">
-                  {coarse
-                    ? "Swipe along the line · tap a card to read it"
-                    : `${beats.length} beats along one line — drag to pan, click a beat to open it`}
-                </p>
-                {/* Compact is for seeing the shape of a long story at a desk; on
-                    a phone it was one ring and half of another. */}
-                <span className="hidden overflow-hidden rounded border border-slate-800 [@media(min-width:768px)_and_(min-height:501px)]:flex">
-                  {(["cards", "compact"] as const).map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      onClick={() => setDensity(option)}
-                      aria-pressed={showCards === (option === "cards")}
-                      className={`min-h-9 px-3 py-1 font-mono text-xs transition-colors ${
-                        showCards === (option === "cards")
-                          ? "bg-indigo-500/20 text-indigo-300"
-                          : "text-slate-500 hover:text-slate-300"
-                      }`}
-                    >
-                      {option}
-                    </button>
-                  ))}
-                </span>
-              </div>
-              <div className="-mx-4 overflow-hidden border-y border-slate-800 bg-slate-950 sm:mx-0 sm:rounded-xl sm:border">
-                <StoryGraph
-                  narrative={narrative}
-                  focusedBeatId={focusedBeatId}
-                  centerBeatId={lineBeat?.id ?? null}
-                  cards={(showCards || coarse) && !short}
-                  options={short ? SHORT_GRAPH : coarse ? PHONE_GRAPH : undefined}
-                  snap={coarse}
-                  onCenteredBeatChange={setPosition}
-                  onBeatClick={(beatId) => {
-                    goToBeat(beatId)
-                    changeView("storybeats")
-                  }}
-                  className="text-slate-400"
-                />
+              {/* A narrow window with a mouse keeps the sentence; on touch the
+                  stepper takes this row, and a desk reads it from the canvas's
+                  own toolbar. */}
+              <p
+                className={`font-mono text-[11px] text-slate-500 sm:text-xs ${coarse ? "hidden" : "block"} [@media(min-width:768px)_and_(min-height:501px)]:hidden`}
+              >
+                {beats.length} beats along one line — drag to pan, click a beat to open it
+              </p>
+              <div className="relative">
+                <CanvasToolbar label="Line controls">
+                  {/* Compact is for seeing the shape of a long story at a desk;
+                      on touch the line keeps its cards. */}
+                  {!coarse ? (
+                    <span className="flex overflow-hidden rounded border border-slate-800">
+                      {(["cards", "compact"] as const).map((option) => (
+                        <button
+                          key={option}
+                          type="button"
+                          onClick={() => setDensity(option)}
+                          aria-pressed={showCards === (option === "cards")}
+                          className={`h-7 px-2.5 font-mono text-xs transition-colors ${
+                            showCards === (option === "cards")
+                              ? "bg-indigo-500/20 text-indigo-300"
+                              : "text-slate-500 hover:text-slate-300"
+                          }`}
+                        >
+                          {option}
+                        </button>
+                      ))}
+                    </span>
+                  ) : null}
+                  <ToolbarDisclosure label="About the line" trigger={<Info className="h-4 w-4" aria-hidden="true" />} className="text-slate-400">
+                    <p className="text-xs leading-relaxed text-slate-300">
+                      {beats.length} beats along one line.{" "}
+                      {coarse ? "Swipe along it, tap a card to read the beat." : "Drag to pan, click a beat to open it."}
+                    </p>
+                  </ToolbarDisclosure>
+                  <MotionToggle motion={motion} reduced={reducedMotion} onToggle={toggleMotion} />
+                </CanvasToolbar>
+                <div className="-mx-4 overflow-hidden border-y border-slate-800 bg-slate-950 sm:mx-0 sm:rounded-xl sm:border">
+                  <StoryGraph
+                    narrative={narrative}
+                    focusedBeatId={focusedBeatId}
+                    centerBeatId={lineBeat?.id ?? null}
+                    cards={(showCards || coarse) && !short}
+                    options={short ? SHORT_GRAPH : coarse ? PHONE_GRAPH : undefined}
+                    snap={coarse}
+                    onCenteredBeatChange={setPosition}
+                    onBeatClick={(beatId) => {
+                      goToBeat(beatId)
+                      changeView("storybeats")
+                    }}
+                    className="text-slate-400"
+                  />
+                </div>
               </div>
 
               {/* One beat at a time, with targets a thumb can hit, and a way
@@ -729,58 +1069,79 @@ export function StudioClient({
               search resolves the whole column to its topmost beat. */}
           {view === "belt" && belt ? (
             <div className="flex flex-col gap-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-3">
+              {/* A phone reads the field's size and state above it; a desk
+                  reads them from the toolbar in the canvas's empty corner. */}
+              <div className="flex flex-wrap items-baseline justify-between gap-3 [@media(min-width:768px)_and_(min-height:501px)]:hidden">
                 <p className="font-mono text-[11px] text-slate-500 sm:text-xs">
                   {belt.projected.anchors.length} anchors on a {belt.projected.notation.rows} × {belt.projected.notation.columns} field
                   {coarse ? " — tap a beat to read it" : " — drag to pan, click a beat to open it"}
                 </p>
-                {needsAuthoring(belt.crossing) ? (
+                {unwoven ? (
                   <span className="rounded border border-amber-500/40 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-amber-400">
                     unwoven
                   </span>
                 ) : null}
               </div>
 
-              <div className="-mx-4 overflow-hidden border-y border-slate-800 bg-slate-950 sm:mx-0 sm:rounded-xl sm:border">
-                <StoryGraph
-                  narrative={narrative}
-                  layout={belt.layout}
-                  focusedBeatId={focusedBeatId}
-                  cards={false}
-                  spine={false}
-                  windowed={false}
-                  regionLabel={`Belt: ${belt.projected.anchors.length} anchors on a ${belt.projected.notation.rows} by ${belt.projected.notation.columns} field. Drag to pan, arrow keys to scroll.`}
-                  onBeatClick={(beatId) => {
-                    goToBeat(beatId)
-                    changeView("storybeats")
-                  }}
-                  className="text-slate-400"
-                />
+              <div className="relative">
+                <CanvasToolbar label="Belt controls">
+                  <span
+                    className="px-1.5 font-mono text-xs text-slate-400"
+                    title={`${belt.projected.anchors.length} anchors on a ${belt.projected.notation.rows} × ${belt.projected.notation.columns} field`}
+                  >
+                    {belt.projected.notation.rows} × {belt.projected.notation.columns}
+                  </span>
+                  <ToolbarDisclosure
+                    label={unwoven ? "Unwoven: what that means" : "About the belt"}
+                    trigger={
+                      <>
+                        {unwoven ? "unwoven" : `notes ${belt.crossing.notes.length}`}
+                        <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                      </>
+                    }
+                    className={unwoven ? "border border-amber-500/40 text-amber-400" : "text-slate-400"}
+                  >
+                    <div className="space-y-3 text-xs leading-relaxed">
+                      <p className="text-slate-300">
+                        {belt.projected.anchors.length} anchors on a {belt.projected.notation.rows} ×{" "}
+                        {belt.projected.notation.columns} field.{" "}
+                        {coarse ? "Tap a beat to read it." : "Drag to pan, arrow keys scroll, click a beat to open it."}
+                      </p>
+                      {unwoven ? <p className="text-slate-400">{unwovenNote}</p> : null}
+                      {crossingNotes}
+                    </div>
+                  </ToolbarDisclosure>
+                  <MotionToggle motion={motion} reduced={reducedMotion} onToggle={toggleMotion} />
+                </CanvasToolbar>
+                <div className="-mx-4 overflow-hidden border-y border-slate-800 bg-slate-950 sm:mx-0 sm:rounded-xl sm:border">
+                  <StoryGraph
+                    narrative={narrative}
+                    layout={belt.layout}
+                    focusedBeatId={focusedBeatId}
+                    cards={false}
+                    spine={false}
+                    windowed={false}
+                    regionLabel={`Belt: ${belt.projected.anchors.length} anchors on a ${belt.projected.notation.rows} by ${belt.projected.notation.columns} field. Drag to pan, arrow keys to scroll.`}
+                    onBeatClick={(beatId) => {
+                      goToBeat(beatId)
+                      changeView("storybeats")
+                    }}
+                    className="text-slate-400"
+                  />
+                </div>
               </div>
 
-              {needsAuthoring(belt.crossing) ? (
-                <p className="text-[11px] leading-relaxed text-slate-500">
-                  Nobody has woven this field. Position here is sequence wrapped at{" "}
-                  {belt.projected.notation.columns}, which puts every beat somewhere to be looked at and
-                  claims nothing about what the places mean. A weave is authored, never worked out from
-                  a story.
+              {unwoven ? (
+                <p className="text-[11px] leading-relaxed text-slate-500 [@media(min-width:768px)_and_(min-height:501px)]:hidden">
+                  {unwovenNote}
                 </p>
               ) : null}
 
-              <details className="rounded border border-slate-800 bg-slate-900/50">
+              <details className="rounded border border-slate-800 bg-slate-900/50 [@media(min-width:768px)_and_(min-height:501px)]:hidden">
                 <summary className="min-h-9 cursor-pointer px-3 py-2 font-mono text-[11px] uppercase tracking-widest text-slate-400">
                   what did not carry across ({belt.crossing.notes.length})
                 </summary>
-                <ul className="flex flex-col gap-2.5 border-t border-slate-800 px-3 py-3">
-                  {belt.crossing.notes.map((note: CrossingNote) => (
-                    <li key={`${note.kind}-${note.subject}`}>
-                      <span className="font-mono text-[10px] uppercase tracking-widest text-slate-600">
-                        {note.kind.replace(/_/g, " ")}
-                      </span>
-                      <span className="block text-[11px] leading-relaxed text-slate-500">{note.message}</span>
-                    </li>
-                  ))}
-                </ul>
+                <div className="border-t border-slate-800 px-3 py-3">{crossingNotes}</div>
               </details>
 
               <ToneLegend />
@@ -798,6 +1159,7 @@ export function StudioClient({
               onAdd={addBeat}
               onRemove={(beatId) => setCurrent((story) => removeStorybeat(story, narrativeId, beatId))}
               onMove={moveBeat}
+              motion={motion}
             />
           ) : null}
 
@@ -848,24 +1210,25 @@ export function StudioClient({
         </div>
       </div>
 
-      {/* A wide screen keeps the chat as a column beside the work. Narrower
-          screens open it as a sheet, from the bottom bar on a phone and from
-          the round button on a tablet. */}
-      <aside className="hidden bg-slate-950 lg:block lg:w-96 lg:border-l lg:border-slate-800">
-        <div className="sticky top-0 h-[calc(100dvh-3.5rem)]">
-          <AgentPanel conversation={conversation} onOpenElement={openElement} tier={tier} />
+      {/* A wide screen keeps the chat as a column beside the work, closable
+          from the studio row. Narrower screens open it as a sheet, from the
+          bottom bar on a phone and from the studio row on a tablet. Closed is
+          hidden, not unmounted, so the transcript keeps its place. Its height
+          is the screen less the portal bar, or the whole screen in focus mode
+          (layout.tsx), so the ask box is on screen without scrolling. */}
+      <aside
+        id="ncp-chat"
+        aria-label="Reading positions"
+        className={chatOpen ? "hidden bg-slate-950 lg:block lg:w-96 lg:shrink-0 lg:border-l lg:border-slate-800" : "hidden"}
+      >
+        <div className="ncp-chat-column">
+          <AgentPanel conversation={conversation} onOpenElement={openElement} tier={tier} motion={motion} />
         </div>
       </aside>
 
-      <button
-        type="button"
-        onClick={() => setSheet("ask")}
-        className="fixed bottom-6 right-6 z-30 hidden items-center gap-2 rounded-full border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-slate-200 shadow-lg shadow-indigo-900/20 [@media(min-width:768px)_and_(min-height:501px)]:flex lg:!hidden"
-        aria-label="Open the reading positions"
-      >
-        <MessagesSquare className="h-4 w-4 text-indigo-300" aria-hidden="true" />
-        ask
-      </button>
+      {shortcutsOpen ? (
+        <ShortcutsPanel shortcuts={SHORTCUTS} enabled={keysOn} onEnabledChange={changeKeys} onClose={closeShortcuts} />
+      ) : null}
 
       {/* A phone's views live under the thumb. Three are direct; "more" opens
           the rest with what each holds, and names the one you are on. */}
@@ -945,6 +1308,23 @@ export function StudioClient({
               <p className="min-w-0 font-mono text-[11px] text-slate-500">{storeLabel}</p>
               <CredentialPanel tier={tier} signedInAs={signedInAs} />
             </div>
+            {/* The rings turn on the phone's graph and belt too. */}
+            <label className="mt-3 flex min-h-11 cursor-pointer items-center justify-between gap-3 border-t border-slate-800 pt-3 text-sm text-slate-300">
+              <span>
+                Ring animation
+                {reducedMotion ? (
+                  <span className="block text-[11px] text-slate-500">Your system asks for reduced motion</span>
+                ) : null}
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={motion}
+                disabled={reducedMotion}
+                onChange={toggleMotion}
+                className="h-5 w-5 accent-indigo-500"
+              />
+            </label>
           </div>
         </StudioSheet>
       ) : null}
@@ -955,6 +1335,7 @@ export function StudioClient({
             conversation={conversation}
             onOpenElement={openElement}
             tier={tier}
+            motion={motion}
             onClose={() => setSheet(null)}
           />
         </StudioSheet>

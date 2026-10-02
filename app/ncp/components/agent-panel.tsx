@@ -121,9 +121,11 @@ interface Props {
   tier: "writer" | "reader" | null
   /** Shown as a Done button in the header, for when the panel is a sheet. */
   onClose?: () => void
+  /** The studio's motion switch: off, a new turn jumps into view instead of gliding. */
+  motion?: boolean
 }
 
-export function AgentPanel({ conversation, onOpenElement, onClose, tier }: Props) {
+export function AgentPanel({ conversation, onOpenElement, onClose, tier, motion = true }: Props) {
   const { turns, draft, error, dryRun, setDryRun, roster, busy, send } = conversation
   const message = useSyncExternalStore(draft.subscribe, draft.get, draft.get)
   const canAsk = tier !== null
@@ -131,17 +133,19 @@ export function AgentPanel({ conversation, onOpenElement, onClose, tier }: Props
 
   // A new turn scrolls the transcript, so an answer is not written below the fold.
   useEffect(() => {
-    transcript.current?.scrollTo({ top: transcript.current.scrollHeight, behavior: "smooth" })
+    transcript.current?.scrollTo({ top: transcript.current.scrollHeight, behavior: motion ? "smooth" : "auto" })
+    // Not on a change of the switch itself: that is no reason to scroll.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turns, busy])
 
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b border-slate-800 px-3 py-2">
+      <div className="border-b border-slate-800 px-3 py-2 [@media(min-width:768px)_and_(min-height:501px)]:py-1">
         <div className="flex items-center justify-between gap-2">
           <p className="font-mono text-xs uppercase tracking-widest text-slate-500">Reading positions</p>
           <span className="flex items-center gap-3">
             {tier === "writer" ? (
-              <label className="flex min-h-10 cursor-pointer items-center gap-2 font-mono text-xs text-slate-500">
+              <label className="flex min-h-10 cursor-pointer items-center gap-2 font-mono text-xs text-slate-500 [@media(min-width:768px)_and_(min-height:501px)]:min-h-8">
                 <input
                   type="checkbox"
                   role="switch"
@@ -250,7 +254,7 @@ export function AgentPanel({ conversation, onOpenElement, onClose, tier }: Props
           <CredentialPanel tier={tier} startOpen />
         </div>
       ) : (
-      <div className="border-t border-slate-800 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="border-t border-slate-800 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] [@media(min-width:768px)_and_(min-height:501px)]:flex [@media(min-width:768px)_and_(min-height:501px)]:items-end [@media(min-width:768px)_and_(min-height:501px)]:gap-2">
         <textarea
           rows={2}
           value={message}
@@ -262,13 +266,13 @@ export function AgentPanel({ conversation, onOpenElement, onClose, tier }: Props
             }
           }}
           placeholder="What does the first signpost do to the relationship?"
-          className="w-full resize-none rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-base text-slate-200 outline-none focus:border-indigo-500 sm:text-sm"
+          className="block w-full min-w-0 resize-none rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-base text-slate-200 outline-none focus:border-indigo-500 sm:text-sm"
         />
         <button
           type="button"
           onClick={send}
           disabled={busy || message.trim().length === 0}
-          className="mt-2 min-h-10 w-full rounded bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-40"
+          className="mt-2 min-h-10 w-full rounded bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-40 [@media(min-width:768px)_and_(min-height:501px)]:mt-0 [@media(min-width:768px)_and_(min-height:501px)]:w-auto [@media(min-width:768px)_and_(min-height:501px)]:shrink-0 [@media(min-width:768px)_and_(min-height:501px)]:whitespace-nowrap"
         >
           {busy ? "Reading…" : dryRun && tier === "writer" ? "Show the prompt" : "Ask"}
         </button>

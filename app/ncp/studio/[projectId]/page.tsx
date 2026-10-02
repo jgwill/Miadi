@@ -1,11 +1,13 @@
 import Link from "next/link"
 import { Lock } from "lucide-react"
+import { cookies } from "next/headers"
 import { notFound } from "next/navigation"
 import { validateNcpDocument } from "@miadi/ncp-story-studio/schema"
 import { CredentialPanel } from "../../components/credential-panel"
 import { StudioClient } from "../../components/studio-client"
 import { NcpReadDoor } from "../../components/read-door"
 import { canRead, credential } from "../../lib/auth"
+import { readChrome } from "../../lib/chrome"
 import { isProjectId, resolveStore } from "../../lib/store"
 
 export const dynamic = "force-dynamic"
@@ -32,13 +34,17 @@ export default async function StudioPage({ params }: PageProps) {
       : writer
         ? "writable"
         : "read-only — no writer credential in this browser"
+  const jar = await cookies()
+  const chrome = readChrome((name) => jar.get(name)?.value)
   const readNotes = Array.isArray(project.meta?.read_notes)
     ? (project.meta?.read_notes as string[])
     : []
 
   return (
     <main className="min-h-screen bg-slate-950 text-slate-200">
-      <div className="border-b border-slate-800 bg-slate-950">
+      {/* The phone's header. At desk sizes the studio draws the title on one
+          line inside its own column, beside the chat (studio-client.tsx). */}
+      <div className="border-b border-slate-800 bg-slate-950 [@media(min-width:768px)_and_(min-height:501px)]:hidden">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 sm:px-6 sm:py-3">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:block">
             {/* A phone gets a thumb-sized back arrow beside the title; a wider
@@ -83,6 +89,7 @@ export default async function StudioPage({ params }: PageProps) {
         storeLabel={`${resolved.store.kind} · ${storeState}`}
         initialValidation={validation}
         readNotes={readNotes}
+        initialChrome={chrome}
       />
     </main>
   )
