@@ -135,6 +135,17 @@ if printf '%s' "$ISSUE_BODY_RAW" | grep -q '^## Session[[:space:]]*$' \
   IS_SESSION_RECORD=true
 fi
 
+# A seat's own issue does not steer that seat. Every issue event in a workspace
+# repository reaches @stcissue below, so on 2026-10-02 jgwill/Miadi#715, which the
+# seat had just opened about its own triage, came straight back to it as a new
+# mention. A seat signs what it posts with `<!-- miadi-seat:<bot> -->` (the steering
+# postamble in config/stc-steering.json says so). Like the session-record check
+# above, this matches a machine-written marker and changes no routing policy.
+IS_SEAT_AUTHORED=false
+if printf '%s' "$ISSUE_BODY_RAW" | grep -q '<!-- miadi-seat:stcissue -->'; then
+  IS_SEAT_AUTHORED=true
+fi
+
 # An action is not automatically a request.
 #
 # Every issues action that was not already special-cased above fell through to
@@ -168,6 +179,9 @@ if [ "$ACTION_STEERS" != "true" ]; then
 elif [ "$IS_SESSION_RECORD" = "true" ]; then
   echo "📄 Auto-filed session record — not steering a seat (shape match)" | tee -a "$WEBHOOK_OUTPUT_FILE"
   echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issues.session_record_skipped\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"action\":\"$WEBHOOK_ACTION\"}}" >> "$LOG_FILE"
+elif [ "$IS_SEAT_AUTHORED" = "true" ]; then
+  echo "🌿 Issue signed by the stcissue seat itself — not steering it back" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issues.seat_authored_skipped\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"action\":\"$WEBHOOK_ACTION\"}}" >> "$LOG_FILE"
 elif [ "$WORKSPACE_EXISTS" = "true" ] && [ -x "$STC_HANDLER" ]; then
   echo "🔧 STC Workspace found - invoking STC processing..." | tee -a "$WEBHOOK_OUTPUT_FILE"
   
