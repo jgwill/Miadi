@@ -1,10 +1,51 @@
 # package `@miadi/episodic-memory-schema`
 
+Types and JSON Schema for episodic memory — one session = one episode, fed back to Miadi world memory at session close by the Export Steward.
+
+## How to Work Here
+
+Episodic memory is the session-to-session continuity layer. When a Storyweaver session ends, the Export Steward extracts an episode object from this schema and writes it to world memory. The next session inherits what the previous one built. Keep the schema stable — downstream serialization depends on it.
+
+## Memory Type Framing
+
+| Memory Type | Storyweaver Analogue |
+|-------------|----------------------|
+| Episodic (events) | **This schema** — one session record |
+| Semantic (facts) | Story Bible |
+| Procedural (how-to) | Skills + agent rules |
+
+## The chronicle→book edge
+
+**This package owns the DECLARATION of that edge, and only the declaration.**
+`StoryManifestEntry`, `StoryLibraryManifest`, `observeStoryLibrary`, `indexStoriesByEpisode`,
+`linkStoryForms` and `EpisodeManifestEntry.stories` all live here, filesystem-free: they shape
+a snapshot they are handed and never read a directory.
+
+The other three halves live elsewhere and no new package is created for any of them —
+`@miadi/inquiry-weave` enumerates the shelf (`buildStoryLibraryCatalog`, and the
+`inquiry-weave stories` / `catalog` subcommands) and never authors a story; `packages/passages`
+derives a book from a vessel as a read-only projection of the chronicle; `app/chronicle`
+renders and serves and scrapes nothing. See `packages/CLAUDE.md` (jgwill/Miadi#592).
+
+## Key Decisions
+
+- `schema/` holds the JSON Schema — source of truth for validation
+- `src/` holds TypeScript types (currently hand-written, future: generate from schema)
+- `examples/` — reference episode objects for testing and documentation
+- Schema changes must be backward-compatible or versioned
+
+## Pitfalls
+
+| Mistake | Fix |
+|---------|-----|
+| Editing TypeScript types without updating JSON Schema | Schema is source of truth — types follow schema |
+| Breaking required fields | Check all consumers before removing required props |
+
 ## Relations — issues, repos, episodes, grounding
 
 `README.md` is published to npm with the package, so it describes behaviour and configuration
 only. Pointers into this repo's issues, episodes and other repos live here. Convention:
-jgwill/Miadi#685. How to work in this package: `CLAUDE.md`.
+jgwill/Miadi#685.
 
 - The declaration half of the chronicle→book edge: `packages/CLAUDE.md` (jgwill/Miadi#592).
 - Reviews in an episode: jgwill/Miadi#682; the `review:<uuid>` shape was set on the wheel in

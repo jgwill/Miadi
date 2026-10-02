@@ -1,39 +1,48 @@
 # package `@miadi/tide`
 
-* codename 'Ironsilk'
+TypeScript client boundary between Miadi and the ironsilk `tide` runtime. The single place the web app talks to `tide` — replaces per-route `exec("tide …")` calls.
 
-## see `/usr/local/src/ironsilk` for the source code of codename branch
+## How to Work Here
 
-## Status (2026-05-29) — Branch 1 operator-cockpit skeleton landed
+Verb surface (`getContext`, `peek`, `steerProposal`, `send`, etc.) is the stable API. Transport selection (daemon socket vs CLI) is internal — callers don't choose. When you add a new verb, add it to `client.ts` and export from `index.ts`. Never add a direct `exec("tide …")` call outside this package.
 
-`@miadi/tide` is now a real (private, source-entry) client boundary, not just a pointer.
-It is the **single place** Miadi talks to the `tide` runtime. The three `app/api/tide/*`
-routes import its typed verbs instead of each `exec()`-ing a hardcoded binary path.
+## Transport Logic
 
-- `src/types.ts` — `ContextSnapshot`, `TerminalContext` (confidence is **0–100 int**), result shapes.
-- `src/client.ts` — `resolveTideBin` (`TIDE_BIN` → `which tide` → legacy path), `runTideJson`
-  (`execFile` arg-arrays, no shell), verbs `getContext` / `peek` / `steerProposal` / `send`,
-  diagnostics `pingDaemon` / `describeTransport`, `TideError`.
-- `src/socket.ts` — daemon Unix-socket transport (`miadi.tide.daemon.v2`): `resolveSocketPath`,
-  `isSocketAvailable`, `daemonRequest`, `TideDaemonError`.
-- `src/index.ts` — re-exports.
-- `test/socket-transport.test.ts` — selection + fallback proof (fake daemon + fake bin); `npm test`.
+| Transport | When used | Path |
+|-----------|-----------|------|
+| Daemon (Unix socket) | Socket available | `socket.ts` → `daemonRequest()` |
+| CLI (execFile) | Socket unavailable / operator verbs | `client.ts` → `pExecFile(tideBin, args)` |
+| herdr CLI (execFile) | `multiplexer: "herdr"` on `sendKeys`/`peek`, or the `*Herdr` verb family | `herdr.ts` → `runHerdr(args)` — live-verified on herdr 0.7.4 |
 
-**Transport (2026-05-29 update):** `getContext()` now prefers the daemon socket and falls back to
-the CLI (`auto`); `socket`/`cli` modes available. `peek`/`steerProposal`/`send` stay CLI (the daemon
-exposes `get_context`/`ping`/`detect`, not the operator mutation verbs). Verb signatures are the
-stable surface; only the transport underneath changes. Next: `tide-api.schema.json` + a `/api/tide/health`
-surface from `describeTransport`/`pingDaemon`.
+- `TIDE_BIN` env var → `which tide` → `LEGACY_TIDE_BIN` fallback (`/home/jgi/anaconda3/bin/tide`)
+- `TIDE_HERDR_BIN` env var → `herdr` on PATH (herdr transport binary)
+- `TIDE_SOCKET` env var for socket path override
+- Socket default mirrors runtime state root: `${MIADI_HOME || ~/.miadi/navigator}/daemon.sock`
+- Operator verbs (`peek`, `steerProposal`, `send`) are CLI-only — daemon does not expose them
+- The `*Herdr` functions (`listHerdrPanes`, `readHerdrPane`, `runInHerdrPane`, `renameHerdrPane`, `waitForHerdrOutput`, `waitForHerdrAgentStatus`, `resolveHerdrPaneId`, …) are part of the stable surface: herdr pane ids are session-scoped (`w1:p2`), so pass `paneLabel` (set via `renameHerdrPane`) and every action re-resolves label → current id
+- `getContext()` runs in `auto` mode by default (daemon socket first, CLI fallback). `socket` and `cli` modes are also available. The daemon protocol is `miadi.tide.daemon.v2`.
 
-**State root:** `TIDE_SOCKET` overrides the daemon socket path. Otherwise socket resolution mirrors
-the runtime: `${MIADI_HOME || ~/.miadi/navigator}/daemon.sock`.
+## Key Files
 
-**App wiring:** consumed via the `tsconfig.json` path alias `@miadi/tide` →
-`./packages/tide/src/index.ts` (same pattern as `@miadi/a2a-contracts`) — no `pnpm install`,
-no lockfile change. Switch to a `workspace:*` dep + `dist/` build when the daemon transport lands.
+- `src/client.ts` — Verb implementations, transport switching, `resolveTideBin`, diagnostics `pingDaemon` / `describeTransport`
+- `src/herdr.ts` — herdr CLI transport (`multiplexer: "herdr"`): steer, read, run, rename, wait, inventory, label→id resolution
+- `src/annotate.ts` — the web leg of the plannotator review loop: `fetchReply`, `mark` (attributed), `exportReview`, `deliver` (bound to the source pane); an adapter over the gaia review script and a headless `plannotator-tui`, never a second resolver
+- `src/socket.ts` — Daemon socket connection (`daemonRequest`, `isSocketAvailable`)
+- `src/errors.ts` — `TideError`
+- `src/types.ts` — `ContextSnapshot`, `TerminalContext` (confidence is a 0–100 integer), `TideTerminalsResult`, etc.
+- `src/index.ts` — Public exports
 
-Grounded in `foundations/terminal-workspace-orchestration/` (Decision C) and
-`foundations/terminal-workspace-orchestration/branch-1-operator-cockpit.plan.md`.
+## Key Decisions
+
+- `LEGACY_TIDE_BIN` is a last-resort shim for Gaia's hardcoded path — set `TIDE_BIN` instead
+- `execFile` with argument arrays (no shell interpolation) — security requirement, never `exec(string)`
+
+## Pitfalls
+
+| Mistake | Fix |
+|---------|-----|
+| `exec("tide " + args)` in app routes | Import from `@miadi/tide` and call typed verb |
+| Choosing transport in caller code | Caller uses verbs; transport is internal to this package |
 
 ## Relations — issues, repos, episodes, grounding
 
@@ -44,13 +53,12 @@ edit wants to cite an issue, an episode or another repo, put the pointer here in
 Convention and the list of packages still to migrate: jgwill/Miadi#685.
 
 ### Grounding and specs
-- `foundations/terminal-workspace-orchestration/` (Decision C) and
+- `foundations/terminal-workspace-orchestration/` (Decision C, and `branch-1-operator-cockpit.plan.md` there, the plan this package landed from on 2026-05-29) and
   `rispecs/tide-runtime/05-ui-surface.spec.md` (daemon-socket transport): the client boundary
 - `foundations/annotation-as-coordination/`: the annotate surface
 
 ### Runtime source
-- `runtime/tide-runtime` in this repo (PyPI `ironsilk`, `tide` CLI); editable source on gaia at
-  `/usr/local/src/ironsilk/runtime/` (`pip install -e .`)
+- Codename IronSilk. `runtime/tide-runtime` in this repo (PyPI `ironsilk`, `tide` CLI).
 
 ### Issues
 - jgwill/Miadi#382: operator-terminal triage and manual domain assignment (`getTerminals`, `detect`);
