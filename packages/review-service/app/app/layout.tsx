@@ -45,7 +45,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${plexSans.variable} ${plexMono.variable} bg-background`}
+      className={`${plexSans.variable} ${plexMono.variable} bg-background mr-auto-dark`}
     >
       <body className="font-sans antialiased">
         {children}

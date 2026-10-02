@@ -1,12 +1,35 @@
 import { notFound, redirect } from "next/navigation"
 import type { Metadata } from "next"
-import ReactMarkdown from "react-markdown"
+import ReactMarkdown, { defaultUrlTransform } from "react-markdown"
 import remarkGfm from "remark-gfm"
+import {
+  createRemoteResolver,
+  prepareReferenceViews,
+  referenceUrlTransform,
+  type ReferenceResolver,
+} from "@miadi/reference-ui"
+import { lookupView, Reference } from "@miadi/reference-ui/react"
+import "@miadi/reference-ui/styles.css"
 import { getReview, getVersions } from "@/lib/reviews-store"
 import { CopyMarkdownButton } from "@/components/copy-markdown-button"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
+
+// Miadi references (miadi-chronicle:550, miadi-foundation:<slug>, {{ … }})
+// resolve against the Miadi front's public /api/chronicle/resolve. That
+// endpoint sends no CORS header, so resolution happens here on the server.
+// Without MIADI_PUBLIC_URL every reference renders as an unresolved chip.
+const MIADI_PUBLIC_URL = process.env.MIADI_PUBLIC_URL?.trim() || undefined
+
+const referenceResolver: ReferenceResolver = MIADI_PUBLIC_URL
+  ? createRemoteResolver({
+      origin: MIADI_PUBLIC_URL,
+      init: { next: { revalidate: 300 } },
+    })
+  : async () => null
+
+const urlTransform = referenceUrlTransform(defaultUrlTransform)
 
 // UUID guard: without a full valid id you cannot reach a review.
 const UUID_RE =
@@ -118,7 +141,7 @@ const READER_CSS = `
 .miadi-doc ul { margin: 0 0 1.25rem; padding-left: 1.2rem; }
 .miadi-doc li { margin: 0 0 0.6rem; }
 .miadi-doc strong { color: #111111; }
-.miadi-doc a { color: #1d4e74; word-break: break-word; }
+.miadi-doc a:not(.mr-ref) { color: #1d4e74; word-break: break-word; }
 .miadi-doc blockquote {
   border-left: 3px solid #1d4e74;
   margin: 0 0 1.25rem;
@@ -164,7 +187,7 @@ const READER_CSS = `
   .miadi-versions a.active { background: #2b6ea0; color: #ffffff; border-color: #2b6ea0; }
   .miadi-doc h1, .miadi-doc h3, .miadi-doc strong { color: #f5f5f2; }
   .miadi-doc h2 { color: #6bb6e8; border-bottom-color: #2a2e35; }
-  .miadi-doc a { color: #6bb6e8; }
+  .miadi-doc a:not(.mr-ref) { color: #6bb6e8; }
   .miadi-doc blockquote { border-left-color: #2b6ea0; color: #9a9a94; }
   .miadi-doc code, .miadi-doc pre { background: #191c22; }
   .miadi-footer { border-top-color: #2a2e35; color: #9a9a94; }
@@ -242,6 +265,14 @@ export default async function ReviewPage({
   const current =
     versions.find((ver) => ver.version === requested) ?? versions[0]
 
+  // Only the shown version is rendered, so only its references are resolved.
+  // The copy button and /raw keep the markdown as authored.
+  const { markdown: body, views } = await prepareReferenceViews(
+    current.markdown,
+    referenceResolver,
+    { base: MIADI_PUBLIC_URL, linkBare: true },
+  )
+
   return (
     <div className="miadi-reader">
       <style dangerouslySetInnerHTML={{ __html: READER_CSS }} />
@@ -292,8 +323,21 @@ export default async function ReviewPage({
         ) : null}
 
         <article className="miadi-doc">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>
-            {current.markdown}
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            urlTransform={urlTransform}
+            components={{
+              a: ({ node: _node, ...props }) => {
+                const view = lookupView(views, props.href)
+                return view ? (
+                  <Reference view={view}>{props.children}</Reference>
+                ) : (
+                  <a {...props} />
+                )
+              },
+            }}
+          >
+            {body}
           </ReactMarkdown>
         </article>
 
