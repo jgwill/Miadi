@@ -11,7 +11,7 @@ jgwill/Miadi#685.
   `MIADI_INQUIRY_GITHUB_REPO=miadisabelle/Etuaptmumk-RSM`, the chronicle wheel on ilex:8040.
 - jgwill/Miadi#631: the attention contract (`inquiry-weave-mcp` attention tools).
 - jgwill/Miadi#682: reviews in an episode (`attachEpisodeReview`, the episode door).
-- The chronicle→book edge and who owns which half: `packages/CLAUDE.md` (jgwill/Miadi#592).
+- The chronicle→book edge and who owns which half: `packages/AGENTS.md` (jgwill/Miadi#592).
 - Registration implements `rispecs/medicine-wheel-registration.spec.md` against the storage
   contract in `jgwill/medicine-wheel:rispecs/inquiry-weave-registration.spec.md`.
 - Consumers: the Miadi web app (`app/chronicle`, transpiled), miadisabelle/gmtermux, `passages`,

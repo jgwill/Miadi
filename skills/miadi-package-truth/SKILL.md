@@ -49,6 +49,6 @@ exact blocker before asking for review.
 
 Publish with `pnpm publish`, never `npm publish`. Only pnpm rewrites
 `workspace:` specifiers. Publish a sibling before the packages that depend on
-it. Guards and details: `packages/CLAUDE.md` → *Publishing*.
+it. Guards and details: `packages/AGENTS.md` → *Publishing*.
 
 Ref: jgwill/Miadi#467

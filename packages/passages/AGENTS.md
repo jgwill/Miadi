@@ -16,7 +16,7 @@ Convention: jgwill/Miadi#685.
 - `validate` is the structural half of PARITY ALWAYS; rendering `.twee` to library-visible
   `.html` stays with the Twine repo's donor injector (`miadi-chronicle-to-twine` skill,
   `~/Documents/Twine`).
-- The chronicle→book edge and its four owners: `packages/CLAUDE.md` (jgwill/Miadi#592).
+- The chronicle→book edge and its four owners: `packages/AGENTS.md` (jgwill/Miadi#592).
 - `js/package.json` gained a `files` list on 2026-09-25; before it, `test/` shipped.
 - Its ranges were `@miadi/inquiry-weave ^0.12.1` and `@miadi/episodic-memory-schema ^0.10.0`
   until 0.3.8 (2026-09-25), which raised them to ^0.13.3 and ^0.11.1 after 56 of 56 tests passed

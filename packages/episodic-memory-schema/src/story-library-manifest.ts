@@ -10,7 +10,7 @@
  * and validates what it is handed so the app and forgewright never fork the
  * read-side.
  *
- * OWNERSHIP (jgwill/Miadi#592, packages/CLAUDE.md): this module is the *declaration*
+ * OWNERSHIP (jgwill/Miadi#592, packages/AGENTS.md): this module is the *declaration*
  * of the chronicle→book edge. `@miadi/inquiry-weave` owns its *enumeration* and never
  * authors a story; `packages/passages` owns the *derivation* of a book from a vessel,
  * as a read-only projection of the chronicle; `app/chronicle` renders and serves.

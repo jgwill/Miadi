@@ -25,7 +25,7 @@ The other three halves live elsewhere and no new package is created for any of t
 `@miadi/inquiry-weave` enumerates the shelf (`buildStoryLibraryCatalog`, and the
 `inquiry-weave stories` / `catalog` subcommands) and never authors a story; `packages/passages`
 derives a book from a vessel as a read-only projection of the chronicle; `app/chronicle`
-renders and serves and scrapes nothing. See `packages/CLAUDE.md` (jgwill/Miadi#592).
+renders and serves and scrapes nothing. See `packages/AGENTS.md` (jgwill/Miadi#592).
 
 ## Key Decisions
 
@@ -47,7 +47,7 @@ renders and serves and scrapes nothing. See `packages/CLAUDE.md` (jgwill/Miadi#5
 only. Pointers into this repo's issues, episodes and other repos live here. Convention:
 jgwill/Miadi#685.
 
-- The declaration half of the chronicle→book edge: `packages/CLAUDE.md` (jgwill/Miadi#592).
+- The declaration half of the chronicle→book edge: `packages/AGENTS.md` (jgwill/Miadi#592).
 - Reviews in an episode: jgwill/Miadi#682; the `review:<uuid>` shape was set on the wheel in
   Episode 345.
 - Storyweaver grounding: `foundations/narrative-studies-and-digital-storytelling/`.

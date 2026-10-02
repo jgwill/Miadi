@@ -7,7 +7,7 @@
  * `@miadi/episodic-memory-schema`). The default root is the author's Twine
  * library; `MIADI_STORIES_ROOT` overrides it. Read-only and non-destructive.
  *
- * OWNERSHIP (jgwill/Miadi#592, packages/CLAUDE.md): this module is the *enumeration*
+ * OWNERSHIP (jgwill/Miadi#592, packages/AGENTS.md): this module is the *enumeration*
  * half of the chronicle→book edge, reachable from a terminal as `inquiry-weave stories`.
  * The *declaration* (`StoryManifestEntry`, `linkStoryForms`) belongs to
  * `@miadi/episodic-memory-schema`; the *derivation* of a book from a vessel belongs to

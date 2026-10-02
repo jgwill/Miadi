@@ -78,7 +78,7 @@ changing anything in this directory.
    `node scripts/ops/verify-published-deps.mjs` after any publish round to
    confirm the registry copy is clean. Paid for on 2026-08-14:
    `@miadi/voice-mcp@0.3.3` went out with raw `workspace:*` and broke
-   `npm i -g` for four packages. Rule and history: `packages/CLAUDE.md` →
+   `npm i -g` for four packages. Rule and history: `packages/AGENTS.md` →
    *Publishing*.
 
 ## Ports and identity

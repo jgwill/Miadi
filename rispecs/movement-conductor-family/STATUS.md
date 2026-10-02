@@ -57,7 +57,7 @@ recorder post-close drop counter, CLI `--duration`/`--delay` validation,
 SIGTERM-race false death + 2 s hold, second-SIGINT costs named, `run()` fails
 with a sentence. **Still open from the review:** replay full-file
 materialization vs the streaming claim (doc-qualified only), backpressure
-comment (added), `packages/CLAUDE.md` index drift.
+comment (added), `packages/CLAUDE.md` index drift (resolved 2026-10-02: `packages/AGENTS.md` generates its index from the manifests, jgwill/Miadi#719).
 
 Prototype surface: **Landbase Movement Studio**, `miadisabelle/gmtermux`, on a
 branch, running on ilex from a worktree.

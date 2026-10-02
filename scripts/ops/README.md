@@ -34,7 +34,7 @@ node scripts/ops/verify-published-deps.mjs
 `pnpm publish` rewrites `workspace:*` into the sibling's real version; `npm publish`
 ships the literal string and every consumer dies on `EUNSUPPORTEDPROTOCOL`. The guard
 makes that mistake impossible by hand; the verifier catches one already on the registry.
-Full rule and history: `packages/CLAUDE.md` → *Publishing*.
+Full rule and history: `packages/AGENTS.md` → *Publishing*.
 
 ## The daily refresh
 

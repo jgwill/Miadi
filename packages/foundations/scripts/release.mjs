@@ -18,7 +18,7 @@
 // Version. The local version when it is ahead of the registry (a deliberate minor
 // bump), otherwise the published version's next patch.
 //
-// Client. pnpm locally, as packages/CLAUDE.md requires. npm in GitHub Actions,
+// Client. pnpm locally, as packages/AGENTS.md requires. npm in GitHub Actions,
 // because npm alone speaks trusted publishing; prepublishOnly runs the workspace
 // guard first, and this package has no dependencies to rewrite.
 //

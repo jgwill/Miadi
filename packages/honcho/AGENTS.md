@@ -54,7 +54,7 @@ the seeds stay in the app. Candidate second surfaces are listed under *Next surf
 Creating it: `package.json` named `@miadi/honcho`, dependencies `@medicine-wheel/client` and
 `@medicine-wheel/memory` (`^0.16.0` or later), `react` as a peer. It needs no Honcho package. Load the `miadi-package-truth` skill
 (`skills/miadi-package-truth/`) before writing the manifest, publish with `pnpm publish` per
-`packages/CLAUDE.md`, and move the app's imports onto the package in the same change.
+`packages/AGENTS.md`, and move the app's imports onto the package in the same change.
 
 The README must open by saying this package is Miadi's use of the wheel's memory and not a
 Honcho client. A design note from 2026-07 (branch `mia/honcho-provider-superseded`, see

@@ -116,6 +116,6 @@ jgwill/medicine-wheel's people see that the release reached the wheel.
 
 ## What this does not cover
 
-- Publishing `@miadi/*` from `packages/`: `miadi-package-truth` and `packages/CLAUDE.md`.
+- Publishing `@miadi/*` from `packages/`: `miadi-package-truth` and `packages/AGENTS.md`.
 - The chronicle wheel's data, decoys, misrouted writes: `chronicle-medicine-wheel`.
 - Force-push: only on the human's word, and never after ilex has pulled.
