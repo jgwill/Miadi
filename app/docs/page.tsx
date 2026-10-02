@@ -170,7 +170,7 @@ const SURFACES: DocsSurface[] = [
   {
     href: "/docs/usage",
     label: "Usage",
-    desc: "Workflows, the workflow dashboard, and provider usage guides.",
+    desc: "Workflows and provider usage guides.",
     accent: "neutral",
     group: "chronicle",
   },

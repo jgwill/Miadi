@@ -250,8 +250,9 @@ function electPrimary(tracks: AudioTrackView[]): void {
 }
 
 // One reader-tier client for the room's ledger half, created lazily so pages
-// that never reach a room pay nothing. GET /api/voice/messages is ungated by
-// design, like every other voice read.
+// that never reach a room pay nothing. It reads with the server's own token:
+// the whole ledger is gated since jgwill/Miadi#712; one episode's projection
+// (?episode=) is as public as its room.
 let voiceReader: VoiceApiClient | null = null
 function voiceClient(): VoiceApiClient {
   if (!voiceReader) voiceReader = createVoiceClient({ timeoutMs: LEDGER_TIMEOUT_MS })

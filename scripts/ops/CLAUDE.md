@@ -56,8 +56,8 @@ changing anything in this directory.
 
    The tokens are `MIADI_API_TOKEN_READER` and `MIADI_API_TOKEN_WRITER` in `.env`
    (names, not values, in `.env.example`), resolved through `lib/api-tokens.ts` —
-   the only two the portal reads, plus `NEXT_PUBLIC_MIADI_API_TOKEN_READER`,
-   which is shipped to browsers and must never open a gated route. Loopback callers need none — the
+   the only two the portal reads. No token is shipped to browsers any more
+   (jgwill/Miadi#712): a page reads as the person signed in at /me. Loopback callers need none — the
    Cockpit page, `.github-hooks/*` and `scripts/stc-triage-key.sh` all reach the
    portal over localhost and must keep working. **If a legitimate local caller
    starts getting 401, that is as serious as a bypass.**

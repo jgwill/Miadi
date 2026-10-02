@@ -1,5 +1,7 @@
+import { headers } from "next/headers"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { SignInPrompt } from "@/components/community/page-shell"
+import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { may } from "@/lib/identity"
 import { currentIdentity, currentTier } from "@/lib/session"
 
@@ -35,8 +37,26 @@ function NotForYou({ title, message }: { title: string; message: string }) {
   )
 }
 
+/**
+ * True on the trusted tailnet service with an allowlisted login, the same
+ * trust `requireApiAccess` gives reads (lib/api-gate.ts). The pages behind the
+ * door only read; their writes still ask for a writer credential.
+ */
+async function trustedTailnetReader(): Promise<boolean> {
+  try {
+    const incoming = await headers()
+    const host = incoming.get("host") ?? "localhost"
+    return isTrustedTailnetRequest(new Request(`https://${host}/`, { headers: new Headers(incoming) }))
+  } catch {
+    return false
+  }
+}
+
 /** Null when the signed-in person may see the page, otherwise the door to render instead. */
 export async function accessDoor(need: PageNeed, what: string): Promise<React.ReactElement | null> {
+  // The phone on the tailnet opened /voice and /tide through the API's tailnet
+  // trust while the page asked it to sign in (jgwill/Miadi#712, review 2).
+  if (await trustedTailnetReader()) return null
   const who = await currentIdentity()
   if (!who) {
     return (

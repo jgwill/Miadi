@@ -203,12 +203,17 @@ export default async function StoryStudioDocsPage() {
             <li key={story.id} className="rounded-lg border border-neutral-800 bg-neutral-900/60 p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <Link
-                    href={`/ncp/studio/${story.id}`}
-                    className="font-medium text-neutral-100 hover:text-emerald-400 underline-offset-4 hover:underline"
-                  >
-                    {story.title}
-                  </Link>
+                  {reader ? (
+                    <Link
+                      href={`/ncp/studio/${story.id}`}
+                      className="font-medium text-neutral-100 hover:text-emerald-400 underline-offset-4 hover:underline"
+                    >
+                      {story.title}
+                    </Link>
+                  ) : (
+                    // The studio asks who is reading; a visitor gets the title, not a door (#712).
+                    <span className="font-medium text-neutral-100">{story.title}</span>
+                  )}
                   <p className="mt-1 font-mono text-xs text-neutral-500">
                     {story.id}
                     {story.genre ? ` · ${story.genre}` : ""} · {FAMILY_LABEL[story.family] ?? story.family}
@@ -336,7 +341,8 @@ export default async function StoryStudioDocsPage() {
 
       <Section id="writing" eyebrow="what it costs" title="How writing is gated">
         <p className="text-neutral-300 leading-relaxed mb-3">
-          Reading is open to anyone who can reach the page. Writing — and asking a model for a real
+          Reading needs someone the studio recognises: a person signed in at <Code>/me</Code> whose
+          role reads, or a browser enabled with a token (jgwill/Miadi#712). Writing — and asking a model for a real
           answer — needs a credential that reaches the write tier, because this port is publicly
           reachable and both spend something that is not the visitor's. Ordinarily there is nothing to
           enter: <strong>a person signed in at <Code>/me</Code> is recognised as they are</strong>. An

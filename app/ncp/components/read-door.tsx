@@ -1,4 +1,6 @@
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { SignInPrompt } from "@/components/community/page-shell"
+import { currentIdentity } from "@/lib/session"
 import { CredentialPanel } from "./credential-panel"
 
 /**
@@ -9,11 +11,22 @@ import { CredentialPanel } from "./credential-panel"
  * either door the studio already knows: sign in at /me, or enable this browser
  * with a token.
  */
-export function NcpReadDoor() {
+export async function NcpReadDoor() {
+  const who = await currentIdentity()
   return (
     <main className="min-h-screen bg-slate-950 text-slate-200">
       <div className="mx-auto flex max-w-md flex-col justify-center gap-4 px-4 py-16">
-        <SignInPrompt what="The story projects are for the people who may read the studio's store." />
+        {who ? (
+          <Alert role="status">
+            <AlertTitle>The studio's store is not open to your role</AlertTitle>
+            <AlertDescription>
+              {who.person.name} is signed in as {who.person.role}. An admin can turn on reading for this role in
+              /admin → Config ("Reads the API"), or you can enable this browser with a token below.
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <SignInPrompt what="The story projects are for the people who may read the studio's store." />
+        )}
         <CredentialPanel tier={null} startOpen />
       </div>
     </main>

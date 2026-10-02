@@ -8,7 +8,7 @@ Agent execution and GitHub webhook checks apply in development as well as produc
 
 Opted-in loopback and Tailscale trust admits operational reads only. Writes require an explicit writer credential or an application identity accepted by the route's permission policy. Community ceremony detail, list and diary access requires a private integration identity, administrator, participant, or circle member/facilitator. A public browser reader token is not a community identity. Network admission still does not implement complete application identity mapping or revocation.
 
-Keep portal writer, private reader and public browser values distinct. `NEXT_PUBLIC_*` values are published to browsers. Do not place private credentials there or in URLs. Verified proxy header ownership and direct-port isolation remain requirements for any network trust configuration.
+Keep the portal writer and reader values distinct. No reader token is shipped to browsers (jgwill/Miadi#712); pages read through the signed-in person's cookie. `NEXT_PUBLIC_*` values are published to browsers. Do not place private credentials there or in URLs. Verified proxy header ownership and direct-port isolation remain requirements for any network trust configuration.
 
 `scripts/launch-prod.sh` binds `127.0.0.1` unless `MIADI_BIND_HOST` is explicitly set. Other startup paths and container port mappings must be checked separately. An ngrok tunnel or VPN address alone does not authorize a caller.
 

@@ -69,8 +69,9 @@ check 401 "public POST /api/voice/publish (reader token)" -X POST \
       -d '{"text":"gate probe — must not publish"}' "$PUBLIC/api/voice/publish"
 
 echo
-echo "5. Surfaces that must stay OPEN — voice reads for the walk, webhooks for GitHub"
-check 200 "public /api/voice/messages (read stays open)" "$PUBLIC/api/voice/messages"
+echo "5. The voice ledger is closed to strangers; one episode's projection stays as public as its room (#712)"
+check 401 "public /api/voice/messages (ledger, no token)" "$PUBLIC/api/voice/messages"
+check 200 "public /api/voice/messages (reader token)" -H "Authorization: Bearer $TOKEN" "$PUBLIC/api/voice/messages"
 
 echo
 echo "6. The agent execute gate that predates this work must still hold"

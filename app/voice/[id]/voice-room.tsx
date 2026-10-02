@@ -123,7 +123,7 @@ export function VoiceRoom({ id }: { id: string }) {
   const [sendError, setSendError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   // The persona directory, so the room shows the right glyph and name. GET
-  // /api/voice/agents is ungated by design, like every other voice read.
+  // /api/voice/agents is public: names and glyphs, no ledger content (#712).
   const [personas, setPersonas] = useState<Record<string, { name?: string; symbol?: string }>>({});
   const boxRef = useRef<HTMLTextAreaElement | null>(null);
 

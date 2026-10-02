@@ -4,18 +4,19 @@ import { NextResponse } from "next/server";
 import { getAudioStore, assertSafeKey, getLedger } from "@miadi/voice";
 import { episodeOf } from "@miadi/voice-client";
 import { requireApiAccess } from "@/lib/api-access";
-import { communityEpisodes } from "@/lib/chronicle-audience";
+import { communityEpisodes, requestIsSignedIn } from "@/lib/chronicle-audience";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * True when a message bound to a public chronicle episode carries this audio:
- * the room plays it to anyone. An episode for the community does not (#712).
+ * True when a message bound to an episode this caller may enter carries this
+ * audio: a public episode's room plays it to anyone, a community episode's to
+ * people signed in, as the room itself does (#712).
  */
-async function belongsToAPublicEpisode(key: string): Promise<boolean> {
+async function belongsToAnEpisodeFor(key: string, signedIn: boolean): Promise<boolean> {
   const { messages } = await getLedger().read();
-  const hidden = communityEpisodes();
+  const hidden = signedIn ? new Set<string>() : communityEpisodes();
   return messages.some((m) => {
     if (m.audio_file !== key) return false;
     const episode = episodeOf(m).episode;
@@ -38,7 +39,7 @@ export async function GET(
   // A reader of the ledger hears everything; anyone else hears what an episode
   // room plays (jgwill/Miadi#712).
   const denied = await requireApiAccess(req);
-  if (denied && !(await belongsToAPublicEpisode(key))) return denied;
+  if (denied && !(await belongsToAnEpisodeFor(key, await requestIsSignedIn(req)))) return denied;
 
   const found = await getAudioStore().fetch(key);
   if (!found) {
