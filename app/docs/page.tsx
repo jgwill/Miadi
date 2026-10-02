@@ -89,24 +89,10 @@ const SURFACES: DocsSurface[] = [
 
   // — Act II — film-media as knowledge practice —
   {
-    href: "/docs/narrative-performance",
-    label: "Narrative Performance",
-    desc: "Narrative performance surfaces and instrumentation.",
-    accent: "neutral",
-    group: "film",
-  },
-  {
     href: "/docs/webweave",
     label: "Webweave",
     desc: "The terminal↔Simplenote bridge. Simplenote publishes no API, so the Python package drives real Chrome and treats a note as if there were one; @miadi/webweave is the typed boundary in front of it, wrapping the one verb that is proven.",
     accent: "emerald",
-    group: "film",
-  },
-  {
-    href: "/docs/assembly-signal",
-    label: "Assembly Signal",
-    desc: "The assembly signal portal.",
-    accent: "neutral",
     group: "film",
   },
   {

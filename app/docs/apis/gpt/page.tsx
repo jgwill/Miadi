@@ -274,9 +274,6 @@ export default function GPTSpecsPage() {
         <Link href="/docs/apis" className="hover:underline">
           ← All API Docs
         </Link>
-        <Link href="/docs/apis/swagger-ui" className="hover:underline">
-          Swagger UI
-        </Link>
         <a
           href="https://github.com/jgwill/Miadi"
           target="_blank"

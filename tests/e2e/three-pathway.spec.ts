@@ -303,16 +303,5 @@ test.describe('Three-Pathway Agent System', () => {
       const pageContent = await page.content();
       expect(pageContent).toContain('api');
     });
-
-    test('should load Swagger UI page', async ({ page }) => {
-      await page.goto(`${BASE_URL}/docs/apis/swagger-ui`);
-      
-      // Wait for page to load
-      await page.waitForTimeout(2000);
-      
-      // Check if page loaded (may have issues without network access)
-      const pageContent = await page.content();
-      expect(pageContent.length).toBeGreaterThan(100);
-    });
   });
 });

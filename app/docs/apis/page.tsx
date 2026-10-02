@@ -25,19 +25,6 @@ const sections: { heading: string; items: APIDoc[] }[] = [
     ],
   },
   {
-    heading: "Interactive API Explorer",
-    items: [
-      {
-        title: "📖 Swagger UI",
-        description:
-          "Interactive API explorer for the core EdgeHub / Miadi platform endpoints. Try requests directly from your browser.",
-        href: "/docs/apis/swagger-ui",
-        badge: "live",
-        badgeColor: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200",
-      },
-    ],
-  },
-  {
     heading: "OpenAPI Specs (download)",
     items: [
       {
