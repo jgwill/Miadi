@@ -115,6 +115,24 @@ A `404` or `405` from `/api/reviews/import` means the APP has not deployed direc
 
 Use `create`—not `import-markdown`—when the user wants the service to generate a review from a YouTube video or transcript.
 
+## When the hosted service runs out of time: run it on this host
+
+The hosted service on Vercel stops every request after **60 seconds**. Generating a review of a long video, such as an hour-long screenwalk, takes minutes, so `create` and `add-version` time out there. They leave either nothing or a `version 0` record titled "Untitled review". Don't pay for a bigger plan, and don't give up on the review. Run the same app on the host where its code lives:
+
+```bash
+packages/review-service/scripts/review-local.sh create 'https://youtu.be/<id>'
+packages/review-service/scripts/review-local.sh add-version <review-id>
+```
+
+The script does three things:
+- It starts `packages/review-service/app` on `127.0.0.1:3399` with the app's own `.env.local`, which carries the same database, the same Gemini key and the same service token as the hosted one.
+- It runs this skill's client against it with a 900-second timeout.
+- It stops the server it started.
+
+A review made this way is written to the same database, so the hosted site serves it at its usual address. Any client command passes through, and `MIADI_REVIEW_LOCAL_PORT`, `MIADI_REVIEW_LOCAL_TIMEOUT` and `MIADI_REVIEW_LOCAL_KEEP=1` adjust it. It needs `app/.env.local` (`vercel env pull` writes it) and `app/node_modules`. Verified 2026-10-02: the app starts and serves a read in about 18 seconds, and stops cleanly.
+
+Before generating, `query <video id>` first. The video may already have a complete review from an earlier attempt that outlived its timeout. A `version 0` record beside it is an orphan of a failed attempt. Name it, and delete it only on the person's word.
+
 ## Other actions
 
 Create from a video:
