@@ -7,6 +7,7 @@
 import stringWidth from "string-width"
 import type { EpisodeManifestEntry } from "@miadi/episodic-memory-schema"
 import { findTextReferences, readEpisode, type EpisodeReadings, type TextReference } from "@miadi/inquiry-weave"
+import { clean, cleanLine } from "./text.js"
 
 export interface EpisodeRow {
   name: string
@@ -19,19 +20,22 @@ export interface EpisodeRow {
   /** An `episode.yaml` was read. Folders without one are listed, not hidden. */
   structured: boolean
   readings: EpisodeReadings
+  /** Who the episode is for (`audience:` in episode.yaml): a visitor never sees a `community` one. */
+  audience: "public" | "community"
 }
 
-export function toRow(entry: EpisodeManifestEntry): EpisodeRow {
+export function toRow(entry: EpisodeManifestEntry, audience: "public" | "community" = "public"): EpisodeRow {
   return {
     name: entry.name,
     number: entry.number,
     date: entry.date,
-    title: entry.title ?? entry.slug ?? entry.name,
-    slug: entry.slug,
-    type: entry.type,
-    status: entry.status,
+    title: cleanLine(entry.title ?? entry.slug ?? entry.name),
+    slug: entry.slug === undefined ? undefined : cleanLine(entry.slug),
+    type: entry.type === undefined ? undefined : cleanLine(entry.type),
+    status: entry.status === undefined ? undefined : cleanLine(entry.status),
     structured: Boolean(entry.structured),
     readings: readEpisode(entry),
+    audience,
   }
 }
 
@@ -140,6 +144,10 @@ const shortId = (id: string) => (id.length > 22 ? `${id.slice(0, 20)}…` : id)
 
 /** The words a chip shows: the author's label, or what the reference names. */
 export function chipText(ref: TextReference): string {
+  return cleanLine(rawChipText(ref))
+}
+
+function rawChipText(ref: TextReference): string {
   if (ref.kind === "chronicle") return `↗ ${ref.label ?? ref.uri.replace(/^miadi-chronicle:(\/\/)?/i, "ep ")}`
   // A circle's id already begins with `circle:`; the chip says it once.
   const id = ref.uri.replace(/^miadi-(ceremony|circle):/i, "").replace(/^(ceremony|circle):/i, "")
@@ -153,25 +161,33 @@ function lineSegments(line: string, refs: TextReference[], lineStart: number, st
   refs.forEach((ref, index) => {
     if (ref.start < lineStart || ref.end > lineStart + line.length) return
     const from = ref.start - lineStart
-    if (from > at) segments.push({ text: line.slice(at, from), style })
+    if (from > at) segments.push({ text: clean(line.slice(at, from)), style })
     segments.push({ text: chipText(ref), style: "ref", ref: index })
     at = ref.end - lineStart
   })
-  if (at < line.length || segments.length === 0) segments.push({ text: line.slice(at), style })
+  if (at < line.length || segments.length === 0) segments.push({ text: clean(line.slice(at)), style })
   return segments
 }
 
-/** Cut segments into screen lines no wider than `width` columns, breaking at spaces where it can. */
+const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" })
+
+/**
+ * Cut segments into screen lines no wider than `width` columns, breaking at
+ * spaces where it can. Each word is measured once and a word longer than a
+ * line is cut by grapheme, so the cost is linear in the text and an emoji or
+ * a combining mark is never split (0.3.0 measured the whole remaining line for
+ * every piece: 13 s for one 500 KB line).
+ */
 export function wrapSegments(segments: Segment[], width: number): Segment[][] {
   const limit = Math.max(8, width)
   const lines: Segment[][] = [[]]
   let used = 0
-  const push = (segment: Segment) => {
+  const append = (text: string, segment: Segment, w: number) => {
     const last = lines[lines.length - 1]!
     const prev = last[last.length - 1]
-    if (prev && prev.style === segment.style && prev.ref === segment.ref) prev.text += segment.text
-    else last.push({ ...segment })
-    used += stringWidth(segment.text)
+    if (prev && prev.style === segment.style && prev.ref === segment.ref) prev.text += text
+    else last.push({ ...segment, text })
+    used += w
   }
   const newline = () => {
     lines.push([])
@@ -180,28 +196,26 @@ export function wrapSegments(segments: Segment[], width: number): Segment[][] {
   for (const segment of segments) {
     if (segment.style === "ref") {
       // A chip is never split.
-      if (used > 0 && used + stringWidth(segment.text) > limit) newline()
-      push(segment)
+      const w = stringWidth(segment.text)
+      if (used > 0 && used + w > limit) newline()
+      append(segment.text, segment, w)
       continue
     }
     for (const word of segment.text.split(/(?<= )/)) {
-      let rest = word
-      while (rest) {
-        const room = limit - used
-        const w = stringWidth(rest)
-        if (w <= room) {
-          push({ ...segment, text: rest })
-          rest = ""
-        } else if (used > 0 && w <= limit) {
-          newline()
-        } else {
-          // A word longer than a whole line is cut where the line ends.
-          let cut = 0
-          while (cut < rest.length && stringWidth(rest.slice(0, cut + 1)) <= room) cut++
-          push({ ...segment, text: rest.slice(0, Math.max(1, cut)) })
-          rest = rest.slice(Math.max(1, cut))
-          if (rest) newline()
-        }
+      const w = stringWidth(word)
+      if (used + w <= limit) {
+        append(word, segment, w)
+        continue
+      }
+      if (w <= limit) {
+        newline()
+        append(word, segment, w)
+        continue
+      }
+      for (const { segment: grapheme } of graphemeSegmenter.segment(word)) {
+        const gw = stringWidth(grapheme)
+        if (used > 0 && used + gw > limit) newline()
+        append(grapheme, segment, gw)
       }
     }
   }
@@ -221,7 +235,9 @@ export function fileView(content: string, width: number): FileView {
       fence || fenceLine ? "code" : /^#{1,6}\s/.test(line) ? "heading" : /^\s*>/.test(line) ? "quote" : "text"
     if (fenceLine) fence = !fence
     for (const segments of wrapSegments(lineSegments(line, refs, offset, style), width)) {
-      lines.push({ segments, source: index + 1 })
+      // An empty line still takes a row, or paragraphs run together.
+      const empty = segments.every((segment) => segment.text.length === 0)
+      lines.push({ segments: empty ? [{ text: " ", style }] : segments, source: index + 1 })
     }
     offset += raw.length + 1
   })

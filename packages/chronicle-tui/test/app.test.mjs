@@ -81,5 +81,9 @@ test("the key bar shows only the actions that apply, drawn from the registry", (
   const writes = DEFAULT_ACTIONS.filter((action) => action.effect === "write")
   assert.deepEqual(writes.map((action) => action.id), ["review"])
   assert.equal(actionFor(DEFAULT_ACTIONS, "v", key, context), undefined)
-  assert.equal(actionFor(DEFAULT_ACTIONS, "v", key, { ...context, api: { signed: true } })?.id, "review")
+  assert.equal(actionFor(DEFAULT_ACTIONS, "v", key, { ...context, api: { signed: true } }), undefined)
+  assert.equal(actionFor(DEFAULT_ACTIONS, "v", key, { ...context, mayAnswer: true })?.id, "review")
+  // No Ctrl or Meta chord is an action: tmux and herdr keep theirs.
+  assert.equal(actionFor(DEFAULT_ACTIONS, "o", { ...key, ctrl: true }, context), undefined)
+  assert.equal(actionFor(DEFAULT_ACTIONS, "a", { ...key, meta: true }, context), undefined)
 })

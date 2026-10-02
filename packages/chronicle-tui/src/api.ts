@@ -1,38 +1,57 @@
 /**
- * The browser as a known reader of the Miadi app (phase P2, jgwill/Miadi#706).
+ * The browser as a known reader of the Miadi app (jgwill/Miadi#706).
  *
  * Reads that need no one (the catalog, files, search) stay on the local
  * checkout. Anything that depends on who is reading, and every write, goes
- * through the app's own routes with the writer token, so the app keeps the
- * one gate it already has (`lib/api-access.ts`, `lib/identity.ts`).
+ * through the app's own routes, so the app keeps the one gate it already has
+ * (`lib/api-access.ts`, `lib/identity.ts`, `lib/ceremony-access.ts`).
  *
- * - the token: `MIADI_API_TOKEN_WRITER`, sent as `Authorization: Bearer`
- * - the app: `--url`, else the first of MIADI_WEB_URL (or 127.0.0.1:3335),
- *   MIADI_URL_BASE_INTERNAL, MIADI_URL_BASE whose /api/health answers
- * - `--env <file>` loads either or both from a file before anything is read
+ * Two tokens, each for what it is:
+ * - `MIADI_PERSON_TOKEN` is a person. It is the bearer of every read, so a
+ *   ceremony or circle shows what that person's seat allows and nothing more.
+ * - `MIADI_API_TOKEN_WRITER` passes the write gate. It is the bearer of writes,
+ *   with the person named beside it in `x-miadi-person-token`, the way the app
+ *   expects an agent acting for someone (`lib/review-ceremony.ts`).
+ * Either alone works for what it can do. A token is only ever sent to the app
+ * chosen at start, and never over plain http to a host that is not this one.
  */
 
 import fs from "node:fs"
 import { readWebBases } from "@miadi/inquiry-weave"
 
 export const TOKEN_ENV = "MIADI_API_TOKEN_WRITER"
+export const PERSON_TOKEN_ENV = "MIADI_PERSON_TOKEN"
+export const PERSON_TOKEN_HEADER = "x-miadi-person-token"
+
+/** What `--env` may set. Anything else in the file (PATH included) is left alone. */
+export const ENV_FILE_KEYS = [
+  TOKEN_ENV,
+  PERSON_TOKEN_ENV,
+  "MIADI_CHRONICLE_ROOT",
+  "MIADI_WEB_URL",
+  "MIADI_URL_BASE_INTERNAL",
+  "MIADI_URL_BASE",
+  "MIADI_CHRONICLE_MW_URL",
+] as const
 
 /**
- * Load `KEY=value` lines into the environment: `export` prefixes, quotes and
- * `#` comments are understood, nothing is expanded. A key given by the file
- * wins over one already set, since the file was named on purpose.
+ * Load the allowed `KEY=value` lines of a file into the environment: `export`
+ * prefixes, quotes and `#` comments are understood, nothing is expanded. A key
+ * the file sets wins over one already set, since the file was named on purpose.
+ * Returns the keys it set.
  */
 export function loadEnvFile(path: string, env: NodeJS.ProcessEnv = process.env): string[] {
+  const allowed = new Set<string>(ENV_FILE_KEYS)
   const loaded: string[] = []
   for (const raw of fs.readFileSync(path, "utf8").split(/\r?\n/)) {
     const line = raw.trim()
     if (!line || line.startsWith("#")) continue
     const m = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(line)
-    if (!m) continue
+    if (!m || !allowed.has(m[1]!)) continue
     let value = m[2]!
-    const quoted = /^(["'])([\s\S]*)\1$/.exec(value)
+    const quoted = /^(["'])(.*?)\1(?:\s+#.*)?$/.exec(value)
     if (quoted) value = quoted[2]!
-    else value = value.replace(/\s+#.*$/, "")
+    else value = value.replace(/\s+#.*$/, "").trim()
     env[m[1]!] = value
     loaded.push(m[1]!)
   }
@@ -58,14 +77,53 @@ export class ApiError extends Error {
   }
 }
 
+/** A token may travel to https, or to plain http on this machine only. */
+export function mayCarryToken(base: string): boolean {
+  try {
+    const url = new URL(base)
+    if (url.protocol === "https:") return true
+    return url.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)
+  } catch {
+    return false
+  }
+}
+
+export interface Tokens {
+  writer?: string
+  person?: string
+}
+
 export class MiadiApi {
+  /** Set once the app has answered who is reading; false when it refused the token. */
+  accepted: boolean | undefined
+
   constructor(
     readonly base: string,
-    private readonly token?: string,
+    private readonly tokens: Tokens = {},
   ) {}
 
+  /** A token is set (whether or not the app accepted it yet). */
   get signed(): boolean {
-    return Boolean(this.token)
+    return Boolean(this.tokens.writer || this.tokens.person)
+  }
+
+  /** A person is named, so seats apply. */
+  get asPerson(): boolean {
+    return Boolean(this.tokens.person)
+  }
+
+  /** Writes are offered: a token is set and the app did not refuse it. */
+  get mayWrite(): boolean {
+    return this.signed && this.accepted !== false
+  }
+
+  private headers(write: boolean): Record<string, string> {
+    const { writer, person } = this.tokens
+    const bearer = write ? (writer ?? person) : (person ?? writer)
+    const headers: Record<string, string> = {}
+    if (bearer) headers.authorization = `Bearer ${bearer}`
+    if (write && writer && person) headers[PERSON_TOKEN_HEADER] = person
+    return headers
   }
 
   private async call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
@@ -78,7 +136,7 @@ export class MiadiApi {
         headers: {
           accept: "application/json",
           ...(body === undefined ? {} : { "content-type": "application/json" }),
-          ...(this.token ? { authorization: `Bearer ${this.token}` } : {}),
+          ...this.headers(method === "POST"),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
       })
@@ -107,20 +165,38 @@ export class MiadiApi {
     return this.call<T>("POST", path, body)
   }
 
+  /** Who the app says is reading. Marks the client refused on 401 or 403. */
   async me(): Promise<Reader | null> {
-    if (!this.token) return null
-    const me = await this.get<{
-      person?: { id: string; name: string; role?: string }
-      api_tier?: string
-      circles?: Array<{ id: string; name: string }>
-    }>("/api/identity/me")
-    if (!me.person) return null
-    return {
-      id: me.person.id,
-      name: me.person.name,
-      role: me.person.role,
-      tier: me.api_tier,
-      circles: (me.circles ?? []).map((circle) => ({ id: circle.id, name: circle.name })),
+    if (!this.signed) return null
+    try {
+      const me = await this.get<{
+        person?: { id: string; name: string; role?: string }
+        api_tier?: string
+        circles?: Array<{ id: string; name: string }>
+      }>("/api/identity/me")
+      this.accepted = Boolean(me.person)
+      if (!me.person) return null
+      return {
+        id: me.person.id,
+        name: me.person.name,
+        role: me.person.role,
+        tier: me.api_tier,
+        circles: (me.circles ?? []).map((circle) => ({ id: circle.id, name: circle.name })),
+      }
+    } catch (error) {
+      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) this.accepted = false
+      throw error
+    }
+  }
+
+  /** Would the app record a write from this client? The web room asks the attention door the same. */
+  async mayAnswer(): Promise<boolean> {
+    if (!this.mayWrite) return false
+    try {
+      const body = await this.call<{ capabilities?: { answer?: boolean } }>("GET", "/api/chronicle/attention?capabilities=1")
+      return body?.capabilities?.answer === true
+    } catch {
+      return false
     }
   }
 }
@@ -138,40 +214,48 @@ async function answers(base: string): Promise<boolean> {
   }
 }
 
-/** The app this browser talks to, or null when none answers. */
-export async function connectApi(url?: string, env: NodeJS.ProcessEnv = process.env): Promise<MiadiApi | null> {
-  const token = env[TOKEN_ENV]?.trim() || undefined
-  if (url) return new MiadiApi(url.replace(/\/+$/, ""), token)
-  const bases = readWebBases(env)
-  for (const base of [bases.local, bases.internal, bases.public]) {
-    if (base && (await answers(base.replace(/\/+$/, "")))) return new MiadiApi(base.replace(/\/+$/, ""), token)
+export interface Connection {
+  api: MiadiApi | null
+  /** Why a token was not attached, when one was set. */
+  warning?: string
+}
+
+/**
+ * The app this browser talks to. `--url` wins; otherwise the local app, then
+ * the tailnet one (`MIADI_URL_BASE_INTERNAL`). The public front is used only
+ * when named with `--url`, so a token never goes there by accident. Probes
+ * carry no token.
+ */
+export async function connectApi(url?: string, env: NodeJS.ProcessEnv = process.env): Promise<Connection> {
+  const tokens: Tokens = {
+    writer: env[TOKEN_ENV]?.trim() || undefined,
+    person: env[PERSON_TOKEN_ENV]?.trim() || undefined,
   }
-  return null
+  const make = (base: string): Connection => {
+    const clean = base.replace(/\/+$/, "")
+    if ((tokens.writer || tokens.person) && !mayCarryToken(clean)) {
+      return { api: new MiadiApi(clean), warning: `${clean} is plain http on another host: the token stays home and the app is read-only.` }
+    }
+    return { api: new MiadiApi(clean, tokens) }
+  }
+  if (url) return make(url)
+  const bases = readWebBases(env)
+  for (const base of [bases.local, bases.internal]) {
+    if (base && (await answers(base.replace(/\/+$/, "")))) return make(base)
+  }
+  return { api: null }
 }
 
 // ---------------------------------------------------------------------------
-// The routes P2 uses, typed as the app answers them (checked 2026-09-30)
+// The routes the browser uses, typed as the app answers them (checked 2026-10-01)
 // ---------------------------------------------------------------------------
 
-export interface AttentionItem {
-  id: string
-  question: string
-  unlocks?: string
-  asked?: string
-  state: "open" | "answered" | string
-  answer: string | null
-  answered_at: string | null
-  episode?: string
-}
-
-export async function listAttention(api: MiadiApi, episode: string): Promise<{ items: AttentionItem[]; canAnswer: boolean }> {
-  const result = await api.get<{ capabilities?: { answer?: boolean }; items?: AttentionItem[] }>(
-    `/api/chronicle/attention?episode=${encodeURIComponent(episode)}&state=all`,
-  )
-  return { items: result.items ?? [], canAnswer: Boolean(result.capabilities?.answer) }
-}
-
-export function answerAttention(api: MiadiApi, episode: string, id: string, answer: string): Promise<{ ok: boolean }> {
+export function answerAttention(
+  api: MiadiApi,
+  episode: string,
+  id: string,
+  answer: string,
+): Promise<{ ok: boolean; result?: { synchronized?: boolean } }> {
   return api.post("/api/chronicle/attention", { episode, id, answer, expectedState: "open" })
 }
 
@@ -205,9 +289,9 @@ const trueKeys = (can: unknown): string[] =>
   can && typeof can === "object" ? Object.entries(can as Record<string, unknown>).filter(([, v]) => v === true).map(([k]) => k) : []
 
 /**
- * What a ceremony shows a reader the app lets in: its kind, direction,
- * intention, episode, circle and whether it is closed. Never its turns: those
- * are people's words, read in the circle (jgwill/Miadi#680, D3).
+ * What a ceremony shows a seated reader: its kind, direction, intention,
+ * episode, circle and whether it is closed. Never its turns: those are
+ * people's words, read in the circle (jgwill/Miadi#680, D3).
  */
 export async function ceremonyCard(api: MiadiApi, id: string): Promise<CeremonyCard> {
   const view = await api.get<{
@@ -218,14 +302,13 @@ export async function ceremonyCard(api: MiadiApi, id: string): Promise<CeremonyC
     can?: unknown
   }>(`/api/ceremony/${encodeURIComponent(id)}`)
   const intentions = view.ceremony.intentions
-  const episode = view.episode?.episode_path
   return {
     kind: "ceremony",
     id: view.ceremony.id,
     type: view.ceremony.type,
     direction: view.ceremony.direction,
     intentions: (Array.isArray(intentions) ? intentions : intentions ? [intentions] : []).map((line) => line.replace(/\s+/g, " ").trim()),
-    episode,
+    episode: view.episode?.episode_path,
     circle: view.circle?.name,
     closed: Boolean(view.closed),
     can: trueKeys(view.can),
@@ -252,6 +335,10 @@ export async function circleCard(api: MiadiApi, id: string): Promise<CircleCard>
   }
 }
 
-export function addReview(api: MiadiApi, episode: string, review: string): Promise<{ ok?: boolean; review?: { title?: string; id?: string } }> {
+export function addReview(
+  api: MiadiApi,
+  episode: string,
+  review: string,
+): Promise<{ ok?: boolean; review?: { title?: string; id?: string }; ceremony?: { state?: string } }> {
   return api.post(`/api/chronicle/episodes/${encodeURIComponent(episode)}/reviews`, { review })
 }
