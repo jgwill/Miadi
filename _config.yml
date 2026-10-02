@@ -83,3 +83,8 @@ exclude:
   - STCI6_GENERATE.sh
   - release.sh
   - ngrokserve.sh
+  # Directories with code examples that trigger Liquid syntax errors
+  - packages/review-service/prompts
+  - packages/ava8/rispecs
+  - foundations/resource-addressing-and-terminal-hypermedia
+  - docs/examples
