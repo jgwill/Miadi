@@ -88,6 +88,8 @@ export {
   type EpisodeSummary,
 } from "./manifest.js"
 
+export { OUTSIDE_THE_ROOM, isOutsideTheRoom } from "./room.js"
+
 export {
   MIADI_IGNORE_FILE,
   loadVesselIgnore,

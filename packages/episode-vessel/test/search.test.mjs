@@ -111,3 +111,91 @@ test("a vessel without any .miadiignore hides nothing", () => {
   assert.equal(ignored("a.md"), false)
   assert.equal(ignored("_sessiondata/"), false)
 })
+
+// ── jgwill/Miadi#706 review fixes ─────────────────────────────────────────────
+
+import { isOutsideTheRoom, OUTSIDE_THE_ROOM } from "../dist/index.js"
+
+function makeOddRoot() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "episode-vessel-odd-"))
+  write(root, `${EP_A}/episode.yaml`, "episode: 349\n")
+  write(root, `${EP_A}/nul.md`, "needle before nul\n\0\nneedle after nul\n")
+  write(root, `${EP_A}/latin1.txt`, Buffer.from("café needle\n", "latin1"))
+  write(root, `${EP_A}/bom.md`, "﻿needle at the start\n")
+  write(root, `${EP_A}/.mw-attention.json`, '{"needle": true}\n')
+  write(root, `${EP_A}/greek.md`, "ΟΔΟΣ\nοδος\n")
+  write(root, `${EP_A}/Ａ.md`, "needle wide\n")
+  write(root, `${EP_A}/😀.md`, "needle emoji\n")
+  write(root, `${EP_B}/episode.yaml`, "episode: 352\n")
+  write(root, `${EP_B}/status.md`, "needle in the newer one\n")
+  return root
+}
+
+test("rg and Node agree on NUL bytes, Latin-1, a BOM, dot-files, Greek sigma and byte order", { skip: !hasRipgrep() }, async () => {
+  const root = makeOddRoot()
+  for (const query of ["needle", "σ", "Σ"]) {
+    const rg = await searchVessels(query, { root, engine: "rg" })
+    const node = await searchVessels(query, { root, engine: "node" })
+    assert.deepEqual(rg.hits, node.hits, query)
+  }
+  const hits = (await searchVessels("needle", { root, engine: "node" })).hits
+  assert.ok(!hits.some((hit) => hit.file.startsWith(".")), "a dot-file is never a hit")
+  assert.equal(hits.find((hit) => hit.file === "bom.md").text, "needle at the start")
+  assert.equal((await searchVessels("σ", { root, engine: "node" })).hits.length, 2)
+  const first = await searchVessels("needle", { root, engine: "rg", limit: 1, episodes: [EP_A] })
+  const firstNode = await searchVessels("needle", { root, engine: "node", limit: 1, episodes: [EP_A] })
+  assert.deepEqual(first.hits, firstNode.hits)
+})
+
+test("newest-first puts the latest vessel's hits first, in both engines", { skip: !hasRipgrep() }, async () => {
+  const root = makeOddRoot()
+  const rg = await searchVessels("needle", { root, engine: "rg", order: "newest-first", limit: 1 })
+  const node = await searchVessels("needle", { root, engine: "node", order: "newest-first", limit: 1 })
+  assert.deepEqual(rg.hits, node.hits)
+  assert.equal(rg.hits[0].episodePath, EP_B)
+})
+
+test("a bad limit is the default, a query is its first line, include refuses paths", async () => {
+  const root = makeRoot()
+  assert.equal((await searchVessels("talking circle", { root, engine: "node", limit: Number.NaN })).truncated, false)
+  assert.equal((await searchVessels("talking circle\nanything", { root, engine: "node" })).hits.length, EXPECTED.length)
+  const kept = await searchVessels("talking circle", { root, engine: "node", include: (file) => !isOutsideTheRoom(file) })
+  assert.ok(!kept.hits.some((hit) => hit.file.startsWith("captures/") || hit.file.startsWith("ceremonies/")))
+  assert.deepEqual([...OUTSIDE_THE_ROOM], ["captures/", "ceremonies/"])
+})
+
+test("an unreadable file makes the result partial instead of failing it", { skip: process.getuid?.() === 0 }, async () => {
+  const root = makeRoot()
+  const locked = path.join(root, EP_A, "locked.md")
+  fs.writeFileSync(locked, "talking circle locked\n")
+  fs.chmodSync(locked, 0o000)
+  try {
+    const node = await searchVessels("talking circle", { root, engine: "node" })
+    assert.equal(node.partial, true)
+    if (hasRipgrep()) {
+      const rg = await searchVessels("talking circle", { root, engine: "rg" })
+      assert.equal(rg.partial, true)
+      assert.deepEqual(rg.hits, node.hits)
+    }
+  } finally {
+    fs.chmodSync(locked, 0o644)
+  }
+})
+
+test("an aborted search stops with an AbortError", async () => {
+  const root = makeRoot()
+  const controller = new AbortController()
+  controller.abort()
+  await assert.rejects(searchVessels("talking circle", { root, signal: controller.signal }), (error) => error.name === "AbortError")
+})
+
+test("no .miadiignore hides the manifest, the top-level README or a guidance document", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "episode-vessel-never-hidden-"))
+  write(root, `${EP_A}/episode.yaml`, "episode: 349\n")
+  write(root, `${EP_A}/README.md`, "# room\n")
+  write(root, `${EP_A}/AGENTS.md`, "guidance\n")
+  write(root, `${EP_A}/notes.md`, "x\n")
+  write(root, `${EP_A}/.miadiignore`, "*\n")
+  const listed = listEpisodeFiles(EP_A, { root }).map((file) => file.relativePath).sort()
+  assert.deepEqual(listed, ["AGENTS.md", "README.md"])
+})

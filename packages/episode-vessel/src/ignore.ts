@@ -19,6 +19,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import ignore from "ignore"
+import { GUIDANCE_DOCUMENTS } from "./files.js"
 
 export const MIADI_IGNORE_FILE = ".miadiignore"
 
@@ -46,6 +47,20 @@ export function loadVesselIgnore(root: string, dir: string): VesselIgnore {
   const atRoot = rootRules === null ? null : ignore().add(rootRules)
   const inVessel = vesselRules === null ? null : ignore().add(vesselRules)
   return (relativePath) =>
-    (atRoot !== null && atRoot.ignores(`${episode}/${relativePath}`)) ||
-    (inVessel !== null && inVessel.ignores(relativePath))
+    !neverHidden(relativePath) &&
+    ((atRoot !== null && atRoot.ignores(`${episode}/${relativePath}`)) ||
+      (inVessel !== null && inVessel.ignores(relativePath)))
+}
+
+/**
+ * What no `.miadiignore` hides: the manifest, the vessel's top-level README and
+ * any guidance document. Hiding a file that exists is the worse error
+ * (files.ts), and a vessel's own rule could otherwise empty its listing
+ * (jgwill/Miadi#706 library review, F8).
+ */
+function neverHidden(relativePath: string): boolean {
+  if (relativePath.endsWith("/")) return false
+  if (relativePath === "episode.yaml" || /^README\.md$/i.test(relativePath)) return true
+  const basename = relativePath.slice(relativePath.lastIndexOf("/") + 1)
+  return GUIDANCE_DOCUMENTS.has(basename)
 }
