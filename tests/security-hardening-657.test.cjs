@@ -388,7 +388,8 @@ test('the episode reader keeps ceremony notes and captures out of the room', () 
 test('a visitor cannot open a community episode under another spelling of its folder', () => {
   const folder = '2026-10-01-episode-999-ava-gesture-ceremony';
   const vessel = {
-    parseEpisodeFolder: name => (/^\d{4}-\d{2}-\d{2}-episode-(\d+)-[a-z0-9-]+$/.test(name) ? {number: Number(name.split('-')[4])} : null),
+    // The vessel's own pattern: its slug takes anything, `/.` included.
+    parseEpisodeFolder: name => { const m = /^(\d{4}-\d{2}-\d{2})-episode-(\d+)-(.+)$/i.exec(name); return m ? {number: Number(m[2])} : null; },
     readEpisodeAudience: name => (name === folder ? 'community' : 'public'),
     listEpisodes: () => [],
   };

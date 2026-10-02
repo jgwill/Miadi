@@ -51,7 +51,8 @@ export async function requestIsSignedIn(request: Request): Promise<boolean> {
  */
 export function hiddenFrom(signedIn: boolean, folder: string): boolean {
   if (signedIn) return false
-  if (!parseEpisodeFolder(folder)) return true
+  // parseEpisodeFolder takes any slug, `/.` included, so the bare-name test is ours.
+  if (!parseEpisodeFolder(folder) || /[\\/]/.test(folder) || folder.startsWith(".")) return true
   try {
     return readEpisodeAudience(folder, { root: chronicleRoot() }) === "community"
   } catch {
