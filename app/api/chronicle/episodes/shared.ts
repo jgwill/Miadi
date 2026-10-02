@@ -75,7 +75,9 @@ export function errorResponse(error: unknown) {
     return noStore({ error: "episode_ambiguous", message: error.message, candidates: error.candidates }, 409);
   }
   if (error instanceof EpisodeResolutionError) {
-    return noStore({ error: "episode_not_found", message: error.message }, 404);
+    // The same words a hidden episode gets, and no server path: a visitor
+    // cannot tell a community episode from a missing one (#713 review, F7).
+    return noStore({ error: "episode_not_found", message: "No episode answers to that reference" }, 404);
   }
   if (error instanceof LineageError) {
     return noStore({ error: "manifest_missing", message: error.message }, 409);

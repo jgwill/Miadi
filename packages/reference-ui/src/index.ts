@@ -105,7 +105,26 @@ export function referenceUrlTransform(fallback: (url: string) => string): (url: 
   return (url) => (isReferenceUri(url) ? url : fallback(url))
 }
 
-const absolute = (route: string, base?: string) => (base && route.startsWith("/") ? `${base.replace(/\/+$/, "")}${route}` : route)
+/**
+ * The href a view may carry: a path on this host (`/x`, never `//x`), made
+ * absolute on `base` when one is given, or an http(s) URL on `base`'s own
+ * origin. Anything else — `javascript:`, `//evil.example`, another origin —
+ * is refused, and the view renders unresolved. A resolver's answer is data
+ * from the network, and the HTML renderer cannot rely on React's own
+ * `javascript:` guard (jgwill/Miadi#713 review, F1).
+ */
+export function safeHref(route: unknown, base?: string): string | null {
+  if (typeof route !== "string" || /[\u0000-\u001f\u007f\s\\]/.test(route)) return null
+  if (/^\/(?!\/)/.test(route)) return base ? `${base.replace(/\/+$/, "")}${route}` : route
+  if (!base) return null
+  try {
+    const url = new URL(route)
+    const origin = new URL(base).origin
+    return (url.protocol === "https:" || url.protocol === "http:") && url.origin === origin ? url.href : null
+  } catch {
+    return null
+  }
+}
 const showOf = (options: Record<string, string>): ReferenceShow => (options.show === "card" ? "card" : "chip")
 const pad = (n: number) => String(n).padStart(3, "0")
 
@@ -133,21 +152,25 @@ export function episodeReferenceView(
   resolution: ChronicleResolution,
   options: { base?: string } = {},
 ): EpisodeReferenceView | UnresolvedReferenceView {
-  const { target, waypoints } = resolution
-  if (!target.resolved || !target.route || !target.name) {
+  const target = resolution?.target
+  const waypoints = Array.isArray(resolution?.waypoints) ? resolution.waypoints : []
+  const href = target?.resolved === true && typeof target.name === "string" ? safeHref(target.route, options.base) : null
+  if (!target || !href) {
     return unresolvedView(parsed.uri, "chronicle", `Unresolved chronicle reference: ${parsed.uri}`, parsed.options, parsed.episodePath)
   }
+  const title = typeof target.title === "string" ? target.title : undefined
   return {
     kind: "episode",
-    ...base(parsed.uri, parsed.options, parsed.episodePath),
-    href: absolute(target.route, options.base),
-    badge: target.number !== undefined ? `ep ${pad(target.number)}` : target.name,
-    name: target.name,
-    ...(target.title ? { title: target.title } : {}),
-    ...(target.date ? { date: target.date } : {}),
-    ...(target.direction ? { direction: target.direction } : {}),
-    ...(target.theme ? { theme: target.theme } : {}),
-    via: waypoints.map((w) => (w.number !== undefined ? `ep ${w.number}` : w.segment)),
+    // A bare mention or a link with no words of its own shows the title.
+    ...base(parsed.uri, parsed.options, title ?? parsed.episodePath),
+    href,
+    badge: typeof target.number === "number" ? `ep ${pad(target.number)}` : target.name!,
+    name: target.name!,
+    ...(title ? { title } : {}),
+    ...(typeof target.date === "string" ? { date: target.date } : {}),
+    ...(typeof target.direction === "string" ? { direction: target.direction } : {}),
+    ...(typeof target.theme === "string" ? { theme: target.theme } : {}),
+    via: waypoints.map((w) => (typeof w?.number === "number" ? `ep ${w.number}` : String(w?.segment ?? ""))),
   }
 }
 
@@ -168,18 +191,20 @@ export function foundationReferenceView(
   options: { base?: string } = {},
 ): FoundationReferenceView | UnresolvedReferenceView {
   const fallback = parsed.file ? `${parsed.slug}/${parsed.file}` : parsed.slug
-  if (!info || !info.exists) {
+  const href = info && info.exists === true ? safeHref(info.route ?? foundationRoute(parsed), options.base) : null
+  if (!info || !href) {
     return unresolvedView(parsed.uri, "foundation", `Unresolved foundation reference: ${parsed.uri}`, parsed.options, fallback)
   }
+  const title = typeof info.title === "string" ? info.title : undefined
   return {
     kind: "foundation",
-    ...base(parsed.uri, parsed.options, info.title && !parsed.file ? info.title : fallback),
-    href: absolute(info.route ?? foundationRoute(parsed), options.base),
+    ...base(parsed.uri, parsed.options, title && !parsed.file ? title : fallback),
+    href,
     slug: parsed.slug,
     ...(parsed.file ? { file: parsed.file } : {}),
-    ...(info.title ? { title: info.title } : {}),
-    ...(info.version ? { version: info.version } : {}),
-    fields: info.fields ?? [],
+    ...(title ? { title } : {}),
+    ...(typeof info.version === "string" ? { version: info.version } : {}),
+    fields: Array.isArray(info.fields) ? info.fields.filter((f): f is string => typeof f === "string") : [],
   }
 }
 
@@ -198,26 +223,37 @@ export function episodeFoundationView(
   if (episode.kind !== "episode" || !info.exists || !topic) {
     return unresolvedView(parsed.uri, "chronicle", `Unresolved episode foundation: ${parsed.uri}`, parsed.options, topic || parsed.episodePath)
   }
-  const room = resolution.target.route!.split("#")[0]!
+  const title = typeof info.title === "string" ? info.title : undefined
   return {
     kind: "foundation",
-    ...base(parsed.uri, parsed.options, info.title ?? topic),
-    href: absolute(`${room}?file=${encodeURIComponent(`foundations/${topic}/README.md`)}`, options.base),
+    ...base(parsed.uri, parsed.options, title ?? topic),
+    // The room's own `?file=` door, its query placed before any fragment.
+    href: withQuery(episode.href, `file=${encodeURIComponent(`foundations/${topic}/README.md`)}`),
     slug: topic,
-    ...(info.title ? { title: info.title } : {}),
+    ...(title ? { title } : {}),
     fields: [],
     episode: episode.badge,
   }
 }
 
-export function wheelReferenceView(parsed: ParsedWheelRef, route: string, options: { base?: string } = {}): WheelReferenceView {
+export function wheelReferenceView(parsed: ParsedWheelRef, route: string, options: { base?: string } = {}): WheelReferenceView | UnresolvedReferenceView {
+  const href = safeHref(route, options.base)
+  if (!href) return unresolvedView(parsed.uri, parsed.kind, `Unresolved ${parsed.kind} reference: ${parsed.uri}`, parsed.options, parsed.kind)
   return {
     kind: "wheel",
     wheel: parsed.kind,
     id: parsed.id,
-    href: absolute(route, options.base),
+    href,
     ...base(parsed.uri, parsed.options, parsed.kind),
   }
+}
+
+/** Put a query before the fragment of an href. */
+export function withQuery(href: string, query: string): string {
+  const hash = href.indexOf("#")
+  const head = hash === -1 ? href : href.slice(0, hash)
+  const tail = hash === -1 ? "" : href.slice(hash)
+  return `${head}${head.includes("?") ? "&" : "?"}${query}${tail}`
 }
 
 // ── HTML ─────────────────────────────────────────────────────────────────────
@@ -252,7 +288,9 @@ export interface ReferenceParts {
  * (`[text](uri)`), which outranks the fallback but not an explicit `mc.label`.
  */
 export function referenceParts(view: ReferenceView, text?: string): ReferenceParts {
-  const label = view.label || text || view.fallback
+  // A bare mention linked to itself has no words of its own (#713 review, F10).
+  const words = text && !isReferenceUri(text.trim()) ? text : undefined
+  const label = view.label || words || view.fallback
   switch (view.kind) {
     case "unresolved":
       return { badge: view.scheme === "foundation" ? "◇" : "⟐", label, note: "(unresolved)", tooltip: view.reason }
@@ -271,7 +309,9 @@ export function referenceParts(view: ReferenceView, text?: string): ReferencePar
     }
     case "foundation": {
       const kind = view.episode ? `foundation · ${view.episode}` : "foundation"
-      const meta = [view.file ?? "", view.fields.slice(0, 3).join(" · "), view.version ? `v${view.version}` : ""].filter(Boolean).join(" · ")
+      // A package number reads `v0.1.6`; a source commit reads `at a9cf5d29b4c9`.
+      const version = view.version ? (/^\d+\.\d+/.test(view.version) ? `v${view.version}` : `at ${view.version}`) : ""
+      const meta = [view.file ?? "", view.fields.slice(0, 3).join(" · "), version].filter(Boolean).join(" · ")
       return view.show === "card"
         ? { badge: `◇ ${kind}`, label, title: view.label || view.title || label, meta, tooltip: view.title ?? view.slug }
         : { badge: `◇ ${kind}`, label, tooltip: `${view.title ?? view.slug}${view.file ? ` · ${view.file}` : ""}` }
@@ -329,13 +369,17 @@ export function createRemoteResolver(options: {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 8_000)
     try {
+      // A Headers instance or a tuple list survives the merge (#713 review, F11).
+      const headers = new Headers(options.init?.headers)
+      headers.set("accept", "application/json")
       const response = await doFetch(`${origin}/api/chronicle/resolve?uri=${encodeURIComponent(uri)}`, {
         ...options.init,
         signal: controller.signal,
-        headers: { accept: "application/json", ...(options.init?.headers as Record<string, string> | undefined) },
+        headers,
       })
       if (!response.ok) return null
-      return (await response.json()) as ResolveAnswer
+      const body: unknown = await response.json()
+      return body && typeof body === "object" ? (body as ResolveAnswer) : null
     } catch {
       return null
     } finally {
@@ -344,71 +388,151 @@ export function createRemoteResolver(options: {
   }
 }
 
-/** The view a resolver's answer makes for one URI. `base` makes relative routes absolute. */
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
+
+/** A resolution as far as this package reads it, or undefined (#713 review, F5). */
+function resolutionOf(value: unknown): ChronicleResolution | undefined {
+  if (!isObject(value) || !isObject(value.target) || typeof value.target.resolved !== "boolean") return undefined
+  return {
+    resolved: value.resolved === true,
+    target: value.target as unknown as ChronicleResolution["target"],
+    waypoints: Array.isArray(value.waypoints) ? (value.waypoints.filter(isObject) as unknown as ChronicleResolution["waypoints"]) : [],
+  }
+}
+
+/**
+ * The view a resolver's answer makes for one URI. The answer is data from the
+ * network: a field of the wrong shape makes the reference unresolved, never a
+ * thrown page. `base` makes relative routes absolute.
+ */
 export function viewFromAnswer(uri: string, answer: ResolveAnswer | null, options: { base?: string } = {}): ReferenceView | null {
+  const a: Record<string, unknown> = isObject(answer) ? answer : {}
   const foundation = parseFoundationUri(uri)
-  if (foundation) return foundationReferenceView(foundation, answer?.foundation ?? null, options)
+  if (foundation) {
+    const info = isObject(a.foundation) && a.foundation.slug === foundation.slug ? (a.foundation as unknown as FoundationInfo) : null
+    return foundationReferenceView(foundation, info, options)
+  }
   const wheel = parseWheelRefUri(uri)
   if (wheel) {
-    return answer?.wheelRef?.route
-      ? wheelReferenceView(wheel, answer.wheelRef.route, options)
+    const route = isObject(a.wheelRef) ? a.wheelRef.route : undefined
+    return typeof route === "string"
+      ? wheelReferenceView(wheel, route, options)
       : unresolvedView(uri, wheel.kind, `Unresolved ${wheel.kind} reference: ${uri}`, wheel.options, wheel.kind)
   }
   const chronicle = parseMiadiChronicleUri(uri)
   if (!chronicle) return null
-  if (!answer?.resolution) return unresolvedView(uri, "chronicle", `Unresolved chronicle reference: ${uri}`, chronicle.options, chronicle.episodePath)
+  const resolution = resolutionOf(a.resolution)
+  if (!resolution) return unresolvedView(uri, "chronicle", `Unresolved chronicle reference: ${uri}`, chronicle.options, chronicle.episodePath)
   if (chronicle.artifact === "foundations" && chronicle.artifactName) {
-    return episodeFoundationView(chronicle, answer.resolution, answer.episodeFoundation ?? { exists: false }, options)
+    const own = isObject(a.episodeFoundation) ? a.episodeFoundation : {}
+    return episodeFoundationView(
+      chronicle,
+      resolution,
+      { exists: own.exists === true, ...(typeof own.title === "string" ? { title: own.title } : {}) },
+      options,
+    )
   }
-  return episodeReferenceView(chronicle, answer.resolution, options)
+  return episodeReferenceView(chronicle, resolution, options)
+}
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }
+
+function safeDecode(s: string): string {
+  try {
+    return decodeURIComponent(s)
+  } catch {
+    return s
+  }
+}
+
+/**
+ * One key for every spelling of the same reference: the form written in the
+ * markdown source and the href a markdown parser hands the link component
+ * (backslash escapes and character references processed, destinations
+ * percent-encoded, `//` dropped, a wheel id in canonical form) all map to it.
+ * `prepareReferenceViews` keys its views by it and `lookupView` asks by it,
+ * so a view is never missed for a spelling (jgwill/Miadi#713 review, F6).
+ */
+export function referenceKey(href: string): string {
+  const text = href
+    .trim()
+    .replace(/\\([!-/:-@[-`{-~])/g, "$1")
+    .replace(/&(#x[0-9a-f]{1,6}|#[0-9]{1,7}|[a-z]{2,6});/gi, (whole, name: string) => {
+      if (name[0] === "#") {
+        const code = name[1] === "x" || name[1] === "X" ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10)
+        return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole
+      }
+      return ENTITIES[name.toLowerCase()] ?? whole
+    })
+  const params = (query: Record<string, string>, options: Record<string, string>) =>
+    [...Object.entries(query).map(([k, v]) => `${k}=${v}`), ...Object.entries(options).map(([k, v]) => `mc.${k}=${v}`)].sort().join("&")
+  const foundation = parseFoundationUri(text)
+  if (foundation) {
+    return `foundation|${foundation.slug}|${foundation.file ?? ""}|${params(foundation.query, foundation.options)}|${safeDecode(foundation.fragment ?? "")}`
+  }
+  const wheel = parseWheelRefUri(text)
+  if (wheel) return `${wheel.kind}|${wheel.id}|${params(wheel.query, wheel.options)}|${safeDecode(wheel.fragment ?? "")}`
+  const chronicle = parseMiadiChronicleUri(text)
+  if (chronicle) {
+    return `chronicle|${chronicle.episodePath}|${params(chronicle.query, chronicle.options)}|${safeDecode(chronicle.fragment ?? "")}`
+  }
+  return safeDecode(text)
 }
 
 export interface PreparedReferenceViews {
   /** The markdown to render: directives folded, bare mentions linked when asked. */
   markdown: string
-  /** One view per link href the markdown holds. */
+  /** One view per reference, keyed by `referenceKey`. Ask it with `lookupView`. */
   views: Map<string, ReferenceView>
 }
 
+/** References past this many on one page render unresolved, so one text cannot make a server ask a front without bound. */
+export const DEFAULT_MAX_REFERENCES = 100
+
 /**
  * Prepare a markdown text for rendering: fold `{{ … }}` directives into
- * links, optionally link bare mentions, then resolve every reference href
- * once (at most `concurrency` at a time) and build its view. A renderer then
- * looks each link's href up in `views`, synchronously.
+ * links, optionally link bare mentions, then resolve every distinct reference
+ * once (at most `concurrency` at a time, at most `maxReferences` in all) and
+ * build its view. A renderer then finds each link's view with `lookupView`,
+ * synchronously.
  */
 export async function prepareReferenceViews(
   markdown: string,
   resolver: ReferenceResolver,
-  options: { base?: string; linkBare?: boolean; concurrency?: number } = {},
+  options: { base?: string; linkBare?: boolean; concurrency?: number; maxReferences?: number } = {},
 ): Promise<PreparedReferenceViews> {
   let text = transformDirectives(markdown)
   if (options.linkBare) text = linkBareReferences(text)
-  const uris = [...new Set(findTextReferences(text).filter((r) => r.form !== "bare").map((r) => hrefOf(text, r)))]
+  const byKey = new Map<string, string>()
+  for (const ref of findTextReferences(text)) {
+    if (ref.form === "bare") continue
+    const key = referenceKey(ref.uri)
+    if (!byKey.has(key)) byKey.set(key, ref.uri)
+  }
   const views = new Map<string, ReferenceView>()
+  const limit = options.maxReferences ?? DEFAULT_MAX_REFERENCES
+  const entries = [...byKey.entries()]
+  for (const [key, uri] of entries.slice(limit)) {
+    const view = viewFromAnswer(uri, null, { base: options.base })
+    if (view) views.set(key, { ...view, ...(view.kind === "unresolved" ? { reason: `Not resolved: more than ${limit} references on this page` } : {}) })
+  }
+  const asked = entries.slice(0, limit)
   let next = 0
   const worker = async () => {
-    while (next < uris.length) {
-      const uri = uris[next++]!
-      const view = viewFromAnswer(uri, await resolver(uri), { base: options.base })
-      if (view) views.set(uri, view)
+    while (next < asked.length) {
+      const [key, uri] = asked[next++]!
+      let answer: ResolveAnswer | null = null
+      try {
+        answer = await resolver(uri)
+      } catch {
+        answer = null
+      }
+      const view = viewFromAnswer(uri, answer, { base: options.base })
+      if (view) views.set(key, view)
     }
   }
-  await Promise.all(Array.from({ length: Math.min(options.concurrency ?? 6, uris.length) }, worker))
+  await Promise.all(Array.from({ length: Math.min(options.concurrency ?? 6, asked.length) }, worker))
   return { markdown: text, views }
-}
-
-/**
- * The href a markdown parser will hand the link renderer for a reference: the
- * destination as written, which for a wheel reference the scanner reports in
- * canonical form. Taken from the raw source so the lookup key matches.
- */
-function hrefOf(text: string, ref: { raw: string; uri: string; form: string }): string {
-  if (ref.form === "link") {
-    const m = /\]\(\s*<?([^\s<>)]+)>?/.exec(ref.raw)
-    if (m) return m[1]!
-  }
-  if (ref.form === "autolink") return ref.raw.slice(1, -1)
-  return ref.uri
 }
 
 export { transformDirectives, linkBareReferences, isMiadiChronicleUri, isFoundationUri, isWheelRefUri }

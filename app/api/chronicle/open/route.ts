@@ -18,7 +18,7 @@
 import { NextRequest } from "next/server"
 import { getVisibleManifestFor } from "@/lib/chronicle-audience"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
-import { parseMiadiChronicleUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
+import { foundationRoute, parseFoundationUri, parseMiadiChronicleUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
 import { episodeDiagramExists } from "@/app/chronicle/lib/diagram"
 import { openRouteFor, openRouteForWheelRef, locationFor } from "@/app/chronicle/lib/openRef"
 
@@ -61,6 +61,14 @@ export async function GET(request: NextRequest) {
     return new Response(null, {
       status: 302,
       headers: { Location: openRouteForWheelRef(wheelRef), "Cache-Control": "no-store" },
+    })
+  }
+  // A foundation packet opens its page (SPEC §10); the page says when there is no such packet.
+  const foundation = parseFoundationUri(uri)
+  if (foundation) {
+    return new Response(null, {
+      status: 302,
+      headers: { Location: foundationRoute(foundation), "Cache-Control": "no-store" },
     })
   }
   const parsed = parseMiadiChronicleUri(uri)

@@ -5,9 +5,10 @@
  * Tailwind's 700 shades (800 for east: yellow-700 measured 4.47:1 on the hover
  * surface), dark values its 300 shades. test/reference-ui.test.mjs holds every
  * ink at 4.5:1 or better on the page, the card and the hover surface. Dark
- * applies under a `.dark` ancestor or `[data-theme="dark"]`, the two switches
- * hosts use. Nothing reads prefers-color-scheme, so a host's own toggle is
- * never overruled.
+ * applies under a `.dark` ancestor or `[data-theme="dark"]`, and under a dark
+ * system preference unless the root says `.light` or `data-theme="light"` —
+ * the switch shadcn-style hosts use (`:root:not(.light)`). A host's explicit
+ * light choice always wins.
  */
 
 .mr-ref {
@@ -26,6 +27,52 @@
 
 .dark .mr-ref,
 [data-theme="dark"] .mr-ref {
+  --mr-east: #fde047;
+  --mr-south: #fca5a5;
+  --mr-west: #93c5fd;
+  --mr-north: #e5e7eb;
+  --mr-foundation: #c4b5fd;
+  --mr-wheel: #5eead4;
+  --mr-muted: #9ca3af;
+  --mr-card-bg: #111827;
+  --mr-hover-bg: #1f2937;
+  --mr-title: #f3f4f6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not([data-theme="light"]) .mr-ref {
+    --mr-east: #fde047;
+    --mr-south: #fca5a5;
+    --mr-west: #93c5fd;
+    --mr-north: #e5e7eb;
+    --mr-foundation: #c4b5fd;
+    --mr-wheel: #5eead4;
+    --mr-muted: #9ca3af;
+    --mr-card-bg: #111827;
+    --mr-hover-bg: #1f2937;
+    --mr-title: #f3f4f6;
+  }
+}
+
+/* A light region inside a dark page keeps light inks. */
+.light .mr-ref,
+[data-theme="light"] .mr-ref {
+  --mr-east: #854d0e;
+  --mr-south: #b91c1c;
+  --mr-west: #1d4ed8;
+  --mr-north: #374151;
+  --mr-foundation: #6d28d9;
+  --mr-wheel: #0f766e;
+  --mr-muted: #4b5563;
+  --mr-card-bg: #f9fafb;
+  --mr-hover-bg: #f3f4f6;
+  --mr-title: #111827;
+}
+
+/* …and a dark region inside a light page (an always-dark room) keeps dark inks. */
+.light .dark .mr-ref,
+.light [data-theme="dark"] .mr-ref,
+[data-theme="light"] [data-theme="dark"] .mr-ref {
   --mr-east: #fde047;
   --mr-south: #fca5a5;
   --mr-west: #93c5fd;

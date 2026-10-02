@@ -11,6 +11,7 @@
 import type { ComponentType, ReactNode } from "react"
 import {
   referenceClasses,
+  referenceKey,
   referenceParts,
   type ReferenceView,
 } from "./index.js"
@@ -70,22 +71,18 @@ export function Reference({ view, children, LinkComponent }: ReferenceProps) {
   )
 }
 
-function safeDecode(s: string): string {
-  try {
-    return decodeURI(s)
-  } catch {
-    return s
-  }
-}
-
-/** Find the view for an href as a markdown parser hands it over (it may re-encode the destination). */
-export function lookupView(views: ReadonlyMap<string, ReferenceView>, href: string | undefined): ReferenceView | undefined {
+/**
+ * Find the view for an href as a markdown parser hands it over. `views` is
+ * what `prepareReferenceViews` returned, or the same entries as a plain
+ * object after crossing from a server component to a client one.
+ */
+export function lookupView(
+  views: ReadonlyMap<string, ReferenceView> | Readonly<Record<string, ReferenceView>>,
+  href: string | undefined,
+): ReferenceView | undefined {
   if (!href) return undefined
-  const exact = views.get(href)
-  if (exact) return exact
-  const decoded = safeDecode(href)
-  for (const [key, view] of views) if (safeDecode(key) === decoded) return view
-  return undefined
+  const key = referenceKey(href)
+  return views instanceof Map ? views.get(key) : (views as Record<string, ReferenceView>)[key]
 }
 
 /**
@@ -94,7 +91,7 @@ export function lookupView(views: ReadonlyMap<string, ReferenceView>, href: stri
  * plain anchor it was, its attributes intact.
  */
 export function createReferenceLink(
-  views: ReadonlyMap<string, ReferenceView>,
+  views: ReadonlyMap<string, ReferenceView> | Readonly<Record<string, ReferenceView>>,
   options: { LinkComponent?: LinkLike; externalLinksInNewTab?: boolean } = {},
 ) {
   return function ReferenceLink(props: { href?: string; children?: ReactNode; node?: unknown; [key: string]: unknown }) {

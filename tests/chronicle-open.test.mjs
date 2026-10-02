@@ -10,14 +10,17 @@
  */
 
 import { execSync } from "node:child_process"
-import { mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs"
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, dirname } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import assert from "node:assert/strict"
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..")
-const outDir = mkdtempSync(join(tmpdir(), "miadi-open-test-"))
+// Inside the repo, so the emitted dsl.js resolves @miadi/inquiry-weave/references
+// from node_modules (jgwill/Miadi#713: dsl.ts re-exports the package).
+mkdirSync(join(repoRoot, "node_modules/.cache"), { recursive: true })
+const outDir = mkdtempSync(join(repoRoot, "node_modules/.cache/miadi-open-test-"))
 
 execSync(
   `npx tsc app/chronicle/lib/openRef.ts --outDir ${outDir} --module es2022 --target es2022 --moduleResolution bundler --skipLibCheck`,
@@ -91,7 +94,11 @@ test("the Location header carries any fragment: syllabics, emoji, a NUL, an esca
   assert.equal(locationFor(`${ROOM_126}#scène 🌊`), `${ROOM_126}#sc%C3%A8ne%20%F0%9F%8C%8A`)
   assert.equal(locationFor(`${ROOM_126}#a\u0000b`), `${ROOM_126}#a%00b`)
   assert.equal(locationFor(`${ROOM_126}#a%20b`), `${ROOM_126}#a%20b`)
-  for (const fragment of ["scene=ᓀ", "🌊", "a\u0000b", "x\ud800y"]) {
+  // A control character in the reference itself is refused by the parser
+  // (@miadi/inquiry-weave, jgwill/Miadi#706 F3): the door answers 400 before
+  // any Location is built. locationFor still encodes one in a route, above.
+  assert.equal(parseMiadiChronicleUri("miadi-chronicle:126#a\u0000b"), null)
+  for (const fragment of ["scene=ᓀ", "🌊", "x\ud800y"]) {
     const route = open(`miadi-chronicle:126#${fragment}`)
     // The handler's own constructor: it threw a TypeError on these before.
     assert.doesNotThrow(() => new Response(null, { status: 302, headers: { Location: locationFor(route) } }))
@@ -101,6 +108,13 @@ test("the Location header carries any fragment: syllabics, emoji, a NUL, an esca
 test("a reference that names no episode opens nothing", () => {
   assert.equal(open("miadi-chronicle:999"), null)
   assert.equal(openRouteFor(parseMiadiChronicleUri("miadi-chronicle:126"), [], diagramExists), null)
+})
+
+test("an episode's foundations open its room; a topic opens the packet's README (jgwill/Miadi#713)", () => {
+  assert.equal(open("miadi-chronicle:126/foundations"), ROOM_126)
+  assert.equal(open("miadi-chronicle:126/foundations/screenwalk"), `${ROOM_126}?file=foundations%2Fscreenwalk%2FREADME.md`)
+  assert.equal(open("miadi-chronicle:126/foundations/ceremonies"), `${ROOM_126}?file=foundations%2Fceremonies%2FREADME.md`)
+  assert.equal(open("miadi-chronicle:999/foundations"), null)
 })
 
 test("an episode list opens its episode's room", () => {

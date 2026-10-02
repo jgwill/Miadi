@@ -248,3 +248,66 @@ test("a wheel that is down leaves the edge pending and the manifest written", as
   assert.equal(result.ok, false)
   assert.equal((await manifestOf(ep.identity.dir)).foundations[0].slug, SLUG)
 })
+
+// ── Review findings (jgwill/Miadi#713) ───────────────────────────────────────
+
+test("linking bare mentions leaves definitions, links, autolinks and URLs as written (F2)", () => {
+  const { linkBareReferences } = references
+  for (const text of [
+    "[p]: miadi-foundation:lattice",
+    "[docs](https://example.org/page#miadi-chronicle:550)",
+    "<https://example.org/page#miadi-foundation:lattice>",
+    "see https://example.org/?q=x#miadi-chronicle:550 here",
+    "[x miadi-chronicle:2](https://a.example)",
+    "word!miadi-chronicle:5",
+  ]) {
+    assert.equal(linkBareReferences(text), text, text)
+  }
+  assert.equal(linkBareReferences("(miadi-chronicle:5)"), "([miadi-chronicle:5](miadi-chronicle:5))")
+  assert.equal(findTextReferences("[p]: miadi-foundation:lattice").length, 0, "a definition alone is no bare mention")
+})
+
+test("long lines stay linear: thousands of mentions, the scanner and the bare pass (F3)", () => {
+  const line = "miadi-foundation:a ".repeat(16000)
+  let t = Date.now()
+  assert.equal(findTextReferences(line).length, 16000)
+  assert.ok(Date.now() - t < 2000, `scanner ${Date.now() - t} ms`)
+  t = Date.now()
+  references.linkBareReferences(line)
+  assert.ok(Date.now() - t < 3000, `bare pass ${Date.now() - t} ms`)
+})
+
+test("a README title is found by a line scan, fast on a hostile heading, CommonMark on closing hashes (F4)", async () => {
+  const { readmeTitle } = await import("../dist/index.js")
+  const t = Date.now()
+  assert.equal(readmeTitle("# a" + " ".repeat(40000) + "b"), "a" + " ".repeat(40000) + "b")
+  assert.ok(Date.now() - t < 200)
+  assert.equal(readmeTitle("intro\n# Title ##  \nbody"), "Title")
+  assert.equal(readmeTitle("# C#"), "C#")
+  assert.equal(readmeTitle("#nope\n## two"), undefined)
+})
+
+test("a packet listed by hand as a scalar is already held, and values are written quoted (F7, F13)", async (t) => {
+  const { ctx } = await setup(t)
+  const ep = await mintEpisode(ctx, { title: "scalar", goal: "g", references: REFS, number: 5 })
+  const path = join(ep.identity.dir, "episode.yaml")
+  await writeFile(path, (await readFile(path, "utf8")) + `foundations:\n  - ${SLUG}\n`)
+  const result = await attachEpisodeFoundation(ctx, "ep5", { foundation: SLUG, land: false })
+  assert.equal(result.manifest.created, false)
+  assert.equal(result.manifest.wrote, false)
+
+  const other = await mintEpisode(ctx, { title: "quoted", goal: "g", references: REFS, number: 6 })
+  const otherPath = join(other.identity.dir, "episode.yaml")
+  await writeFile(otherPath, (await readFile(otherPath, "utf8")) + "foundations: # grounding we stand on\n")
+  await attachEpisodeFoundation(ctx, "ep6", { foundation: SLUG, land: false })
+  const written = await readFile(otherPath, "utf8")
+  assert.match(written, /added: '2026-10-02T12:00:00.000Z'/)
+  assert.match(written, /version: '0\.1\.6'/)
+  assert.match(written, /# grounding we stand on/)
+})
+
+test("prototype names and named diagrams are not artifacts (F14)", () => {
+  assert.equal(parseMiadiChronicleUri("miadi-chronicle:550/constructor").artifact, null)
+  assert.equal(parseMiadiChronicleUri("miadi-chronicle:550?mc.show=toString").artifact, null)
+  assert.equal(parseMiadiChronicleUri("miadi-chronicle:550/diagrams/foundations").artifact, null)
+})

@@ -22,7 +22,7 @@ import {
   type ParsedWheelRef,
   type WheelRefKind,
 } from "./chronicle-dsl.js"
-import { expandWheelShortForm, findTextReferences } from "./text-references.js"
+import { RangeSet, expandWheelShortForm, findTextReferences } from "./text-references.js"
 import { MIADI_FOUNDATION_SCHEME, parseFoundationUri } from "./foundation-dsl.js"
 
 // DIRECTIVE_RE → [1]=uri  [2]=opts. Directives are single-line (SPEC §3):
@@ -257,20 +257,32 @@ export function expandCeremonyPrefixes(
  * Turn bare mentions (`see miadi-chronicle:550`) into links, `[raw](raw)`, so a
  * markdown renderer hands them to the same link override as every other form.
  * Opt-in: a host that has always shown bare mentions as text keeps doing so.
- * Code, comments and directives are left alone (findTextReferences protects
- * them), and so is a mention inside a link's brackets, where a second link
- * would nest.
+ *
+ * Never touched: code, comments and directives (findTextReferences protects
+ * them), any inline link, its text and destination whatever the scheme, any
+ * `<scheme:…>` autolink, any `[label]: url` definition, and any `http(s)://`
+ * or `www.` run a GFM renderer links itself. A mention must also begin a word:
+ * after whitespace or opening punctuation. One forward pass over sorted
+ * ranges, so a long line stays linear (jgwill/Miadi#713 review, F2 and F3).
  */
+const SHIELDS = [
+  /\[[^[\]\n]{0,1000}\]\([^()\n]{0,2000}(?:\([^()\n]{0,200}\)[^()\n]{0,2000})?\)/g,
+  /<[A-Za-z][A-Za-z0-9+.-]{1,31}:[^<>\s]{0,2048}>/g,
+  /^ {0,3}\[[^\]\n]{1,999}\]:[^\n]*/gm,
+  /(?:https?:\/\/|www\.)[^\s<]{1,2048}/gi,
+]
+const OPENERS = new Set([" ", "\t", "\n", "\r", "(", "[", "{", '"', "'", "*", "_", "~", ">"])
+
 export function linkBareReferences(markdown: string): string {
   const bare = findTextReferences(markdown).filter((ref) => ref.form === "bare")
   if (bare.length === 0) return markdown
+  const shields = new RangeSet()
+  for (const re of SHIELDS) for (const m of markdown.matchAll(re)) shields.add(m.index!, m.index! + m[0].length)
   let out = ""
   let at = 0
   for (const ref of bare) {
-    const lineStart = markdown.lastIndexOf("\n", ref.start - 1) + 1
-    const before = markdown.slice(lineStart, ref.start)
-    const open = (before.match(/\[/g) ?? []).length - (before.match(/\]/g) ?? []).length
-    if (open > 0) continue
+    const before = ref.start === 0 ? " " : markdown[ref.start - 1]!
+    if (!OPENERS.has(before) || !shields.free(ref.start, ref.end)) continue
     out += markdown.slice(at, ref.start) + `[${ref.raw.replace(/([\\[\]])/g, "\\$1")}](${ref.raw})`
     at = ref.end
   }

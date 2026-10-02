@@ -70,7 +70,7 @@ const FOUNDATION_DIRECTIVE_RE = /\{\{[ \t]*(?:miadi-)?foundation:([^|}\s]{1,512}
 /** Any brace span, closed or running to the end of its line: never a bare reference inside. */
 const BRACES_RE = /\{\{[^}\n]{0,1024}(?:\}\}|$)/gm
 const LINK_RE = new RegExp(
-  `(?<![!\\\\])\\[(${LABEL})\\]\\(\\s*<?(${SCHEMES}:[^\\s<>)]{1,512})>?(?:\\s+(?:"[^"\\n]{0,500}"|'[^'\\n]{0,500}'))?\\s*\\)`,
+  `(?<![!\\\\])\\[(${LABEL})\\]\\(\\s*<?(${SCHEMES}:(?:[^\\s<>()]|\\([^\\s<>()]{0,100}\\)){1,512})>?(?:\\s+(?:"[^"\\n]{0,500}"|'[^'\\n]{0,500}'))?\\s*\\)`,
   "gi",
 )
 const DEFINITION_RE = new RegExp(`^ {0,3}\\[([^\\[\\]\\n]{1,500})\\]:[ \\t]*<?(${SCHEMES}:[^\\s<>]{1,512})>?`, "gim")
@@ -79,9 +79,9 @@ const AUTOLINK_RE = new RegExp(`<(${SCHEMES}:[^>\\s]{1,512})>`, "gi")
 // A bare reference starts where no URL, word or path continues into it
 // (`https://x/?r=miadi-chronicle:1` is not one). A chronicle path may carry
 // `/`; a ceremony or circle id ends before one (`…:zv10r2/notes.md`).
-const BARE_CHRONICLE_RE = /(?<![\w/?=&%.~+:@-])miadi-chronicle:(?:\/\/)?[A-Za-z0-9._~:/?=&%#+-]{1,512}/gi
-const BARE_WHEEL_RE = /(?<![\w/?=&%.~+:@-])miadi-(?:ceremony|circle):(?:\/\/)?[A-Za-z0-9._~:?=&%#+-]{1,512}/gi
-const BARE_FOUNDATION_RE = /(?<![\w/?=&%.~+:@-])miadi-foundation:(?:\/\/)?[A-Za-z0-9._~/?=&%#+-]{1,512}/gi
+const BARE_CHRONICLE_RE = /(?<![\w/?=&%.~+:@#!-])miadi-chronicle:(?:\/\/)?[A-Za-z0-9._~:/?=&%#+-]{1,512}/gi
+const BARE_WHEEL_RE = /(?<![\w/?=&%.~+:@#!-])miadi-(?:ceremony|circle):(?:\/\/)?[A-Za-z0-9._~:?=&%#+-]{1,512}/gi
+const BARE_FOUNDATION_RE = /(?<![\w/?=&%.~+:@#!-])miadi-foundation:(?:\/\/)?[A-Za-z0-9._~/?=&%#+-]{1,512}/gi
 const HEX_ID_RE = /^[0-9a-f][0-9a-f-]*$/i
 const OPTION_RE = /([A-Za-z0-9._~-]{1,64})\s*=\s*(?:"([^"\n]{0,500})"|([A-Za-z0-9._~/-]{1,500}))/g
 const TRAILING = new Set(".,;:!?)]'\"~_-")
@@ -186,14 +186,59 @@ function protectedRanges(text: string): Range[] {
   return ranges
 }
 
+/**
+ * Disjoint ranges kept sorted: asking is a binary search, adding merges.
+ * `taken.every(...)` over a plain list was quadratic in the number of
+ * references, 10 s for one 600 KB line (jgwill/Miadi#713 review, F3).
+ */
+export class RangeSet {
+  private starts: number[] = []
+  private ends: number[] = []
+
+  /** Index of the last range starting before `end`, or -1. */
+  private lastBefore(end: number): number {
+    let lo = 0
+    let hi = this.starts.length
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (this.starts[mid]! < end) lo = mid + 1
+      else hi = mid
+    }
+    return lo - 1
+  }
+
+  free(start: number, end: number): boolean {
+    const i = this.lastBefore(end)
+    return i < 0 || this.ends[i]! <= start
+  }
+
+  add(start: number, end: number): void {
+    // First range ending after `start`; first range starting at or after `end`.
+    let lo = 0
+    let hi = this.ends.length
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (this.ends[mid]! > start) hi = mid
+      else lo = mid + 1
+    }
+    const first = lo
+    const after = this.lastBefore(end) + 1
+    const s = first < after ? Math.min(start, this.starts[first]!) : start
+    const e = first < after ? Math.max(end, this.ends[after - 1]!) : end
+    this.starts.splice(first, after - first, s)
+    this.ends.splice(first, after - first, e)
+  }
+}
+
 export function findTextReferences(text: string): TextReference[] {
   const out: TextReference[] = []
-  const taken: Range[] = protectedRanges(text)
-  const free = (start: number, end: number) => taken.every(([s, e]) => end <= s || start >= e)
+  const taken = new RangeSet()
+  for (const [s, e] of protectedRanges(text)) taken.add(s, e)
+  const free = (start: number, end: number) => taken.free(start, end)
   const add = (start: number, raw: string, candidate: Candidate | null) => {
     const end = start + raw.length
     if (!candidate || !free(start, end)) return
-    taken.push([start, end])
+    taken.add(start, end)
     out.push({ start, end, raw, ...candidate })
   }
 
@@ -215,14 +260,16 @@ export function findTextReferences(text: string): TextReference[] {
     add(m.index!, m[0], found && { ...found, options: { ...found.options, ...options } })
   }
   // A {{ … }} the passes above did not accept is literal text, as the app shows it.
-  for (const m of text.matchAll(BRACES_RE)) if (free(m.index!, m.index! + m[0].length)) taken.push([m.index!, m.index! + m[0].length])
+  for (const m of text.matchAll(BRACES_RE)) if (free(m.index!, m.index! + m[0].length)) taken.add(m.index!, m.index! + m[0].length)
 
   for (const m of text.matchAll(LINK_RE)) add(m.index!, m[0], fromUri(m[2]!, "link", unescapeLabel(m[1]!) || undefined))
 
   const definitions = new Map<string, string>()
+  const definitionSpans: Range[] = []
   for (const m of text.matchAll(DEFINITION_RE)) {
     const key = normalizeLabel(m[1]!)
     if (!definitions.has(key)) definitions.set(key, m[2]!)
+    definitionSpans.push([m.index!, m.index! + m[0].length])
   }
   if (definitions.size > 0) {
     for (const m of text.matchAll(REFERENCE_LINK_RE)) {
@@ -233,6 +280,8 @@ export function findTextReferences(text: string): TextReference[] {
     }
   }
 
+  // A definition's URI is the definition, never a bare mention beside it (#713 review, F2).
+  for (const [s, e] of definitionSpans) if (free(s, e)) taken.add(s, e)
   for (const m of text.matchAll(AUTOLINK_RE)) add(m.index!, m[0], fromUri(m[1]!, "autolink"))
   for (const pattern of [BARE_CHRONICLE_RE, BARE_WHEEL_RE, BARE_FOUNDATION_RE]) {
     for (const m of text.matchAll(pattern)) {

@@ -533,7 +533,7 @@ export async function buildDestinations(
   // An episode's own packet opens in the room on its README, the same `?file=`
   // door the room gives any vessel file.
   const route =
-    parsed.artifact === "foundations" && parsed.artifactName && resolution.target.route
+    parsed.artifact === "foundations" && parsed.artifactName && resolution.target.route && artifact?.path.endsWith("README.md")
       ? withQuery(resolution.target.route, `file=${encodeURIComponent(`${EPISODE_FOUNDATION_SEGMENT}/${parsed.artifactName}/README.md`)}`)
       : resolution.target.route
   const ROOM_LABEL: Record<BaseKind, string> = {

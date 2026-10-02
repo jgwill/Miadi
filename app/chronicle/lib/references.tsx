@@ -48,7 +48,7 @@ import { wheel } from "@/lib/wheel"
 import { ChronicleInventory } from "@/app/articles/components/ChronicleInventory"
 import { ChronicleDiagram } from "@/app/articles/components/ChronicleDiagram"
 import { WheelList, WheelRef } from "@/app/articles/components/WheelRef"
-import { getManifest } from "./getManifest"
+import { getVisibleManifest } from "@/lib/chronicle-audience"
 import { enrichManifest } from "./inference"
 import {
   canonicalWheelRef,
@@ -118,8 +118,9 @@ const listKey = (episode: string, kind: WheelListKind) => `${episode}//${kind}`
 // Next's Link keeps client navigation inside the app; the package takes any link element.
 const AppLink = Link as unknown as LinkLike
 
-/** `<ep>/foundations` and `<ep>/foundations/<topic>` resolve their EPISODE. */
-const isEpisodeFoundations = (parsed: ParsedChronicleUri) => parsed.artifact === "foundations"
+/** `<ep>/foundations` and `<ep>/foundations/<topic>` resolve their EPISODE. A
+ *  diagram asked for by name or by `mc.show=diagram` stays a diagram (#713 review F4). */
+const isEpisodeFoundations = (parsed: ParsedChronicleUri) => parsed.artifact === "foundations" && !isExplicitDiagramRef(parsed)
 
 export async function prepareReferences(texts: string[], options: ReferenceOptions = {}): Promise<PreparedReferences> {
   const joined = texts.map(transformDirectives).join("\n\n")
@@ -127,7 +128,10 @@ export async function prepareReferences(texts: string[], options: ReferenceOptio
   let entries: ChronicleEntryView[] = []
   if (/miadi-chronicle:/i.test(joined)) {
     try {
-      entries = enrichManifest(await getManifest())
+      // The catalog this reader may see: a community episode is never named,
+      // titled or opened to a visitor through a reference (jgwill/Miadi#712,
+      // #713 review F1).
+      entries = enrichManifest(await getVisibleManifest())
     } catch {
       // Missing/unreadable chronicle root (a host without the vessel): an
       // empty catalog degrades every reference to an unresolved chip.

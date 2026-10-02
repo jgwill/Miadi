@@ -67,7 +67,13 @@ export function PacketHeader({ packet, file }: { packet: FoundationSummary; file
         <code className="rounded bg-muted px-1.5 py-0.5 text-xs" title="Write this address in an article, an episode, a review or a terminal note">
           {address}
         </code>
-        {packet.version ? <span>@miadi/foundations {packet.version}</span> : null}
+        {packet.packageVersion ? <span>@miadi/foundations {packet.packageVersion}</span> : null}
+        {packet.commit ? (
+          <span title="The commit this packet's content was bundled from: what an episode holding it records">
+            packet at {packet.commit}
+            {packet.dirty ? " (uncommitted changes)" : ""}
+          </span>
+        ) : null}
         {packet.generated ? <span>researched {packet.generated}</span> : null}
       </div>
     </header>

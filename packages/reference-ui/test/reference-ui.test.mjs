@@ -7,6 +7,8 @@ import { parseMiadiChronicleUri, parseFoundationUri, resolveChronicleRef } from 
 import {
   createRemoteResolver,
   episodeReferenceView,
+  referenceKey,
+  safeHref,
   foundationReferenceView,
   prepareReferenceViews,
   referenceUrlTransform,
@@ -33,8 +35,10 @@ test("an episode chip and card carry the badge, the direction and the room", () 
   assert.equal(chip.badge, "ep 550")
   assert.equal(
     renderReferenceHtml(chip),
-    '<a class="mr-ref mr-ref--chip mr-ref--episode mr-dir-west not-prose" href="https://front.example/chronicle/2026-10-01-episode-550-the-screenwalk-as-a-media-type" title="The Screenwalk as a Media Type (2026-10-01)" data-miadi-uri="miadi-chronicle://550" data-miadi-resolved="true"><span class="mr-ref__badge">⟐ ep 550</span> <span class="mr-ref__label">550</span></a>',
+    '<a class="mr-ref mr-ref--chip mr-ref--episode mr-dir-west not-prose" href="https://front.example/chronicle/2026-10-01-episode-550-the-screenwalk-as-a-media-type" title="The Screenwalk as a Media Type (2026-10-01)" data-miadi-uri="miadi-chronicle://550" data-miadi-resolved="true"><span class="mr-ref__badge">⟐ ep 550</span> <span class="mr-ref__label">The Screenwalk as a Media Type</span></a>',
   )
+  // The author's words outrank the title; a directive's link text is the path it names.
+  assert.match(renderReferenceHtml(chip, "550"), /mr-ref__label">550</)
   const card = episode("miadi-chronicle:126/550?mc.show=card&mc.label=Walk")
   assert.match(renderReferenceHtml(card), /mr-ref--card[\s\S]*⟐ ep 550 · west[\s\S]*mr-ref__title">Walk<[\s\S]*The Screenwalk as a Media Type · 2026-10-01 · via ep 126/)
   const missing = episode("miadi-chronicle:9999")
@@ -74,7 +78,7 @@ test("the React components render the HTML renderer's markup, element for elemen
 
 test("the link override renders references and leaves every other link as it was", () => {
   const view = episode("miadi-chronicle:550")
-  const A = createReferenceLink(new Map([["miadi-chronicle:550?mc.label=a%20b", view]]), { externalLinksInNewTab: true })
+  const A = createReferenceLink(new Map([[referenceKey("miadi-chronicle:550?mc.label=a%20b"), view]]), { externalLinksInNewTab: true })
   assert.match(renderToStaticMarkup(createElement(A, { href: "miadi-chronicle:550?mc.label=a b" }, "x")), /mr-ref--episode/, "a re-encoded href still finds its view")
   assert.equal(renderToStaticMarkup(createElement(A, { href: "https://x.example", title: "t" }, "x")), '<a href="https://x.example" title="t" target="_blank" rel="noreferrer">x</a>')
   assert.equal(lookupView(new Map(), undefined), undefined)
@@ -101,14 +105,76 @@ test("prepareReferenceViews folds directives, links bare mentions, and asks the 
     prepared.markdown,
     "See [miadi-chronicle://550](miadi-chronicle://550) and [lattice](miadi-foundation:lattice?mc.show=card) and [again](miadi-chronicle://550). `miadi-chronicle:126`",
   )
-  assert.deepEqual([...prepared.views.keys()].sort(), ["miadi-chronicle://550", "miadi-foundation:lattice?mc.show=card"])
+  assert.equal(prepared.views.size, 2)
   assert.equal(asked.length, 2)
   assert.ok(asked.every((u) => u.startsWith("https://front.example/api/chronicle/resolve?uri=")))
-  assert.equal(prepared.views.get("miadi-foundation:lattice?mc.show=card").href, "https://front.example/foundations/lattice")
+  assert.equal(lookupView(prepared.views, "miadi-foundation:lattice?mc.show=card").href, "https://front.example/foundations/lattice")
+  // A bare mention has no words of its own: the chip shows the title.
+  const bare = lookupView(prepared.views, "miadi-chronicle://550")
+  assert.match(renderReferenceHtml(bare, "miadi-chronicle://550"), /mr-ref__label">The Screenwalk as a Media Type</)
 
   const down = createRemoteResolver({ origin: "https://front.example", fetch: async () => { throw new Error("offline") } })
   const offline = await prepareReferenceViews("[x](miadi-chronicle:550)", down)
-  assert.equal(offline.views.get("miadi-chronicle:550").kind, "unresolved", "a front that cannot be asked is an unresolved chip, never an error")
+  assert.equal(lookupView(offline.views, "miadi-chronicle:550").kind, "unresolved", "a front that cannot be asked is an unresolved chip, never an error")
+})
+
+test("a resolver answer can only point at a path on the front, never a script or another origin (#713 review F1)", () => {
+  for (const route of ["javascript:alert(1)", "//evil.example/x", "https://evil.example/x", "/\\evil.example", " /x", "data:text/html,x"]) {
+    const view = viewFromAnswer("miadi-foundation:a", { ok: true, foundation: { slug: "a", exists: true, route } }, { base: "https://front.example" })
+    assert.equal(view.kind, "unresolved", route)
+    assert.doesNotMatch(renderReferenceHtml(view), /href=/)
+  }
+  assert.equal(safeHref("/foundations/a"), "/foundations/a")
+  assert.equal(safeHref("/foundations/a", "https://front.example/"), "https://front.example/foundations/a")
+  assert.equal(safeHref("https://front.example/chronicle/x", "https://front.example"), "https://front.example/chronicle/x")
+  assert.equal(safeHref("//front.example/x"), null)
+  const chronicle = viewFromAnswer("miadi-chronicle:550", { ok: true, resolution: { resolved: true, target: { segment: "550", resolved: true, name: "x", route: "javascript:alert(1)" }, waypoints: [] } })
+  assert.equal(chronicle.kind, "unresolved")
+  const wheel = viewFromAnswer("miadi-ceremony:abc12345", { ok: true, wheelRef: { kind: "ceremony", id: "abc12345", route: "javascript:x" } })
+  assert.equal(wheel.kind, "unresolved")
+})
+
+test("a malformed answer is an unresolved chip, never a thrown page (#713 review F5)", () => {
+  for (const answer of [{ resolution: {} }, { resolution: { target: { resolved: true, name: "x", route: "/c/x" } } }, { resolution: "x" }, null, "x", 7]) {
+    const view = viewFromAnswer("miadi-chronicle:550?mc.show=card", answer)
+    assert.ok(view.kind === "unresolved" || view.kind === "episode")
+    assert.doesNotThrow(() => renderReferenceHtml(view))
+  }
+  const fields = viewFromAnswer("miadi-foundation:a?mc.show=card", { foundation: { slug: "a", exists: true, fields: "x" } })
+  assert.doesNotThrow(() => renderReferenceHtml(fields))
+  assert.equal(viewFromAnswer("miadi-foundation:a", { foundation: { slug: "b", exists: true } }).kind, "unresolved", "an answer about another packet is not this one")
+})
+
+test("every spelling of one reference finds its view (#713 review F6)", () => {
+  const same = [
+    ["miadi-ceremony://abc", "miadi-ceremony:abc"],
+    ["miadi-foundation:a#b\\_c", "miadi-foundation:a#b_c"],
+    ["miadi-chronicle:1?mc.label=a&amp;b", "miadi-chronicle:1?mc.label=a&b"],
+    ["miadi-chronicle://550?mc.label=a%20b", "miadi-chronicle:550?mc.label=a b"],
+    ["miadi-foundation:a?mc.show=card&mc.label=x", "miadi-foundation:a?mc.label=x&mc.show=card"],
+  ]
+  for (const [source, handed] of same) assert.equal(referenceKey(source), referenceKey(handed), source)
+  assert.notEqual(referenceKey("miadi-chronicle:550"), referenceKey("miadi-chronicle:551"))
+})
+
+test("headers survive the merge and one page asks the front a bounded number of times (#713 review F11)", async () => {
+  let seen = null
+  let calls = 0
+  const resolver = createRemoteResolver({
+    origin: "https://front.example",
+    init: { headers: new Headers({ authorization: "Bearer t" }) },
+    fetch: async (_url, init) => {
+      calls++
+      seen = init.headers.get("authorization")
+      return new Response("{}")
+    },
+  })
+  const md = Array.from({ length: 12 }, (_, i) => `[x](miadi-chronicle:${i + 1})`).join(" ")
+  const prepared = await prepareReferenceViews(md, resolver, { maxReferences: 5 })
+  assert.equal(seen, "Bearer t")
+  assert.equal(calls, 5)
+  assert.equal(prepared.views.size, 12)
+  assert.match(lookupView(prepared.views, "miadi-chronicle:12").reason, /more than 5 references/)
 })
 
 // Contrast floor (WCAG 1.4.3, 4.5:1) for every accent against every surface it sits on.

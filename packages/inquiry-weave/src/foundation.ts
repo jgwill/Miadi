@@ -21,7 +21,7 @@
 import { readFile, writeFile, stat } from "node:fs/promises"
 import { existsSync } from "node:fs"
 import { dirname, join } from "node:path"
-import { isMap, isSeq, parseDocument } from "yaml"
+import { Scalar, isMap, isScalar, isSeq, parseDocument, type Document, type YAMLMap } from "yaml"
 import {
   DEFAULT_FOUNDATION_RELATION,
   FOUNDATION_ENTRY_KEYS,
@@ -64,10 +64,32 @@ export interface FoundationPacket {
 /** Answers a packet by slug, or null when there is no such packet. */
 export type FoundationLookup = (slug: string) => Promise<FoundationPacket | null>
 
-/** The first `# ` heading of a README, or undefined. */
+/**
+ * The first `# ` heading of a README, or undefined. A line scan with no
+ * backtracking: the regex it replaces took 20 s on one heading holding 40,000
+ * spaces (jgwill/Miadi#713 review, F4). Only the first 64 KB are read, and a
+ * closing run of `#` is dropped only after whitespace, as CommonMark does
+ * (`# C#` stays "C#").
+ */
 export function readmeTitle(markdown: string): string | undefined {
-  const m = /^#[ \t]+(.+?)[ \t#]*$/m.exec(markdown)
-  return m ? m[1]!.trim() : undefined
+  const text = markdown.length > 65_536 ? markdown.slice(0, 65_536) : markdown
+  let at = 0
+  while (at < text.length) {
+    const nl = text.indexOf("\n", at)
+    const line = text.slice(at, nl === -1 ? text.length : nl).replace(/\r$/, "")
+    if (line.startsWith("# ") || line.startsWith("#\t")) {
+      let end = line.length
+      while (end > 1 && (line[end - 1] === " " || line[end - 1] === "\t")) end--
+      let hashes = end
+      while (hashes > 1 && line[hashes - 1] === "#") hashes--
+      if (hashes < end && (line[hashes - 1] === " " || line[hashes - 1] === "\t")) end = hashes
+      const title = line.slice(1, end).trim()
+      if (title) return title
+    }
+    if (nl === -1) break
+    at = nl + 1
+  }
+  return undefined
 }
 
 /**
@@ -83,7 +105,28 @@ export function foundationLookupFromDir(root: string, version?: string): Foundat
     } catch {
       return null
     }
-    return { slug, title: readmeTitle(readme) ?? slug, ...(version ? { version } : {}) }
+    const read = version ?? (await bundledVersion(root, slug))
+    return { slug, title: readmeTitle(readme) ?? slug, ...(read ? { version: read } : {}) }
+  }
+}
+
+/**
+ * The version of a packet in an installed `@miadi/foundations` bundle: the
+ * source commit its manifest records for that packet, `+dirty` when the
+ * packet had uncommitted changes at bundle time. That names the content;
+ * the package version does not, because a bundle built from the working tree
+ * keeps the last release's number (jgwill/Miadi#713 review, F2 and F12).
+ * Undefined when `root` is not an installed bundle.
+ */
+export async function bundledVersion(root: string, slug: string): Promise<string | undefined> {
+  try {
+    const manifest = JSON.parse(await readFile(join(root, "..", "manifest.json"), "utf8")) as {
+      foundations?: Array<{ slug?: string; commit?: string; dirty?: boolean }>
+    }
+    const entry = manifest.foundations?.find((f) => f.slug === slug)
+    return entry?.commit ? `${entry.commit}${entry.dirty ? "+dirty" : ""}` : undefined
+  } catch {
+    return undefined
   }
 }
 
@@ -159,12 +202,23 @@ export interface UpsertEpisodeFoundationResult {
   dryRun: boolean
 }
 
-function entrySource(entry: EpisodeFoundationEntry): Record<string, string> {
-  const node: Record<string, string> = {}
+/**
+ * The entry as a YAML map. Every value is a quoted string: an ISO `added` or a
+ * version like `0.1` left plain is a timestamp or a number to a YAML 1.1
+ * reader (PyYAML, js-yaml), never the string written (#713 review, F13).
+ */
+function entryNode(doc: Document, entry: EpisodeFoundationEntry): YAMLMap {
+  const map = doc.createNode({}) as YAMLMap
   for (const key of FOUNDATION_ENTRY_KEYS) {
     const value = entry[key]
-    if (value !== undefined && value !== "") node[key] = value
+    if (value !== undefined && value !== "") map.set(key, quoted(doc, value))
   }
+  return map
+}
+
+function quoted(doc: Document, value: string): Scalar {
+  const node = doc.createNode(value) as Scalar
+  node.type = Scalar.QUOTE_SINGLE
   return node
 }
 
@@ -191,14 +245,18 @@ export async function upsertEpisodeFoundation(input: {
     throw new FoundationError("foundation_manifest_conflict", `episode.yaml ${input.episodeYamlPath} is not a mapping`)
   }
 
-  const list = doc.get("foundations")
+  const list = doc.get("foundations", true)
   let created = false
   const filled: string[] = []
   let entry: EpisodeFoundationEntry
-  if (list === undefined || list === null) {
+  if (list === undefined || list === null || (isScalar(list) && (list.value === null || list.value === undefined))) {
     created = true
     entry = input.entry
-    doc.set("foundations", [entrySource(entry)])
+    const seq = doc.createNode([]) as unknown as { items: unknown[]; comment?: string | null }
+    seq.items.push(entryNode(doc, entry))
+    // `foundations: # a note` keeps its note when the list is written.
+    if (isScalar(list) && list.comment) seq.comment = list.comment
+    doc.set("foundations", seq)
   } else if (!isSeq(list)) {
     throw new FoundationError("foundation_manifest_conflict", `foundations in ${input.episodeYamlPath} is not a list — refusing to overwrite`)
   } else {
@@ -208,22 +266,25 @@ export async function upsertEpisodeFoundation(input: {
     if (index < 0) {
       created = true
       entry = input.entry
-      doc.addIn(["foundations"], entrySource(entry))
+      list.items.push(entryNode(doc, entry))
     } else {
       const item = list.items[index]
       if (!isMap(item)) {
-        throw new FoundationError("foundation_manifest_conflict", `foundations[${index}] in ${input.episodeYamlPath} names ${input.entry.slug} as a scalar — refusing to rewrite it`)
-      }
-      for (const key of FOUNDATION_ENTRY_KEYS) {
-        const value = input.entry[key]
-        if (value === undefined || value === "") continue
-        const present = item.get(key)
-        if (present === undefined || present === null || present === "") {
-          item.set(key, value)
-          filled.push(key)
+        // `- lattice` written by hand already holds the packet. It is left
+        // as written: held, nothing to fill (#713 review, F7).
+        entry = toEpisodeFoundationEntry(isScalar(item) ? item.value : item) ?? input.entry
+      } else {
+        for (const key of FOUNDATION_ENTRY_KEYS) {
+          const value = input.entry[key]
+          if (value === undefined || value === "") continue
+          const present = item.get(key)
+          if (present === undefined || present === null || present === "") {
+            item.set(key, quoted(doc, value))
+            filled.push(key)
+          }
         }
+        entry = toEpisodeFoundationEntry(item.toJSON()) ?? input.entry
       }
-      entry = toEpisodeFoundationEntry(item.toJSON()) ?? input.entry
     }
   }
 

@@ -93,15 +93,18 @@ export async function GET(request: NextRequest) {
   // and for `inquiry-weave resolve`. Without this the most common artifact
   // reference resolved to nothing over HTTP while the page resolved it fine —
   // the same contract answering two different ways depending on the door.
-  const listKind = wheelListKind(parsed)
-  const foundations = parsed.artifact === "foundations"
+  // Foundations first, as the page decides them: a topic that spells a
+  // reserved word (`550/foundations/ceremonies`) still names a packet, and a
+  // named diagram stays a diagram (#713 review F3, F4).
+  const foundations = parsed.artifact === "foundations" && !isExplicitDiagramRef(parsed)
+  const listKind = foundations ? null : wheelListKind(parsed)
   const resolution = resolveChronicleRef(
-    isInventoryRef(parsed)
-      ? { ...parsed, segments: inventoryEpisodeSegments(parsed) }
-      : listKind
-        ? { ...parsed, segments: wheelListEpisodeSegments(parsed) }
-        : foundations
-          ? { ...parsed, segments: parsed.episodeSegments }
+    foundations
+      ? { ...parsed, segments: parsed.episodeSegments }
+      : isInventoryRef(parsed)
+        ? { ...parsed, segments: inventoryEpisodeSegments(parsed) }
+        : listKind
+          ? { ...parsed, segments: wheelListEpisodeSegments(parsed) }
           : parsed,
     entries,
   )

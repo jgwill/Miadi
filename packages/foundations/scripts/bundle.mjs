@@ -6,6 +6,7 @@ import {
   readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync,
   existsSync, statSync, copyFileSync,
 } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join, relative, extname } from "node:path";
 
@@ -100,6 +101,24 @@ function extractFields(ledgerText) {
   return fields;
 }
 
+/**
+ * The commit a packet's content comes from, and whether the working tree held
+ * uncommitted changes to it when bundled. That names the content an episode
+ * read; the package version does not, since a bundle built from a working
+ * tree keeps the last release's number (jgwill/Miadi#713). Omitted when git is
+ * not there to ask.
+ */
+function packetSource(abs) {
+  const git = (args) => execFileSync("git", args, { cwd: abs, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  try {
+    const commit = git(["log", "-1", "--format=%H", "--", "."]).slice(0, 12);
+    if (!commit) return {};
+    return { commit, dirty: git(["status", "--porcelain", "--", "."]) !== "" };
+  } catch {
+    return {};
+  }
+}
+
 // --- foundations ------------------------------------------------------------
 if (!existsSync(REPO_FOUNDATIONS)) {
   console.error(`bundle: repo foundations/ not found at ${REPO_FOUNDATIONS}`);
@@ -126,7 +145,7 @@ for (const name of readdirSync(REPO_FOUNDATIONS)) {
     if (gen) generated = gen[1];
     fields = extractFields(led);
   }
-  packets.push({ slug: name, files, fields, generated, hasLedger });
+  packets.push({ slug: name, files, fields, generated, hasLedger, ...packetSource(abs) });
 }
 packets.sort((a, b) => a.slug.localeCompare(b.slug));
 

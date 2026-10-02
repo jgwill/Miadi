@@ -155,11 +155,22 @@ function safeDecode(s: string): string {
 function artifactOf(segments: string[], options: Record<string, string>): ArtifactKind | null {
   if (namedFoundation(segments)) return "foundations"
   const last = segments[segments.length - 1]
-  if (segments.length > 1 && last !== undefined && last in ARTIFACT_SEGMENTS) {
+  if (segments.length > 1 && last !== undefined && reservedLast(segments)) {
     return ARTIFACT_SEGMENTS[last as keyof typeof ARTIFACT_SEGMENTS]
   }
   const show = options.show
-  return (show !== undefined && SHOW_TO_KIND[show]) || null
+  return (show !== undefined && Object.hasOwn(SHOW_TO_KIND, show) && SHOW_TO_KIND[show]) || null
+}
+
+/**
+ * The last segment is a reserved artifact word — an own property of the
+ * registry (`constructor` is not one, jgwill/Miadi#713 review F14) — and not
+ * the name of a diagram: in `311/diagrams/foundations` the word names a file
+ * (SPEC §7.2b), not the episode's foundations.
+ */
+function reservedLast(segments: string[]): boolean {
+  const last = segments[segments.length - 1]
+  return last !== undefined && Object.hasOwn(ARTIFACT_SEGMENTS, last) && segments[segments.length - 2] !== "diagrams"
 }
 
 /** `<episode…>/foundations/<topic>`: the topic, or undefined. Checked before the
@@ -180,10 +191,7 @@ function namedFoundation(segments: string[]): string | undefined {
 /** Strip a trailing reserved segment; what remains addresses an episode. */
 function episodeSegmentsOf(segments: string[]): string[] {
   if (namedFoundation(segments)) return segments.slice(0, -2)
-  const last = segments[segments.length - 1]
-  if (segments.length > 1 && last !== undefined && last in ARTIFACT_SEGMENTS) {
-    return segments.slice(0, -1)
-  }
+  if (segments.length > 1 && reservedLast(segments)) return segments.slice(0, -1)
   return segments
 }
 

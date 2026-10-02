@@ -51,6 +51,17 @@ export function openRouteFor(
     return target.resolved && target.route ? target.route : null
   }
 
+  // An episode's foundations (SPEC §10): the room, opened on the packet's
+  // README when a topic is named. Checked first, as the page checks it, so a
+  // topic spelling a reserved word still names a packet (jgwill/Miadi#713).
+  if (parsed.artifact === "foundations" && !isExplicitDiagramRef(parsed)) {
+    const room = routeAt(parsed.episodeSegments)
+    if (!room || !parsed.artifactName) return room
+    const hash = room.indexOf("#")
+    const head = hash === -1 ? room : room.slice(0, hash)
+    const file = `file=${encodeURIComponent(`foundations/${parsed.artifactName}/README.md`)}`
+    return `${head}${head.includes("?") ? "&" : "?"}${file}${hash === -1 ? "" : room.slice(hash)}`
+  }
   if (isInventoryRef(parsed)) return routeAt(inventoryEpisodeSegments(parsed))
   if (wheelListKind(parsed)) return routeAt(wheelListEpisodeSegments(parsed))
   // An explicit diagram whose episode does not resolve falls back to the whole
