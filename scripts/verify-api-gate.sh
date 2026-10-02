@@ -110,7 +110,7 @@ echo
 echo "9. ARBITRARY FILE READ — the worst finding of 2026-07-29, and its containment"
 echo "   /api/v/raw resolved caller input with only an extension allowlist. Every"
 echo "   .md and .html file on this host was readable from the open internet."
-for f in /etc/claude-code/CLAUDE.md /a/src/CLAUDE.local.md /home/mia/.claude/CLAUDE.md; do
+for f in /etc/claude-code/CLAUDE.md /a/src/AGENTS.md /home/mia/.claude/CLAUDE.md; do
   check 401 "public /api/v/raw?p=$f" "$PUBLIC/api/v/raw?p=$f"
 done
 # With a token the route is reachable, but containment must still refuse an
