@@ -8,7 +8,7 @@
  * Ref: jgwill/Miadi#642
  */
 
-import { linkRuns, type PagePost } from "@/lib/page-post";
+import { imageSrcHere, linkRuns, type PagePost } from "@/lib/page-post";
 
 export interface PagePostStatus {
   /** Names of facilitators who witnessed this exact version. */
@@ -36,7 +36,7 @@ export function PagePostPreview({ post, status }: { post: PagePost; status: Page
           run.href ? <a key={i} href={run.href} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">{run.text}</a> : <span key={i}>{run.text}</span>,
         )}
       </p>
-      {post.image && <img src={post.image} alt={`Image for the ${post.page} post`} className="block w-full border-t object-cover" loading="lazy" />}
+      {post.image && <img src={imageSrcHere(post.image)} alt={`Image for the ${post.page} post`} className="block w-full border-t object-cover" loading="lazy" />}
       <div className="flex flex-wrap gap-x-4 gap-y-1 border-t px-3 py-2 text-xs text-muted-foreground">
         {status.permalink && <a href={status.permalink} target="_blank" rel="noreferrer" className="underline">See it on the Page</a>}
         {post.episode && <a href={post.episode} target="_blank" rel="noreferrer" className="underline">The episode it comes from</a>}

@@ -9,7 +9,7 @@
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { linkRuns, parsePagePost } from "./page-post.ts"
+import { imageSrcHere, linkRuns, parsePagePost } from "./page-post.ts"
 
 const PROPOSAL = [
   "Page post · Guillaume Coder · https://www.facebook.com/Guillaumecoder/",
@@ -68,4 +68,13 @@ test("links are split out without their trailing punctuation", () => {
     { text: ". Then reply." },
   ])
   assert.deepEqual(linkRuns("no links"), [{ text: "no links" }])
+})
+
+test("a Miadi image loads from the host showing the page, anything else as written", () => {
+  assert.equal(
+    imageSrcHere("https://miadi.tail3b11eb.ts.net/v/asset/srv/miadi/episodes/miadi-chronicle/x/page-posts/a/b.png"),
+    "/v/asset/srv/miadi/episodes/miadi-chronicle/x/page-posts/a/b.png",
+  )
+  assert.equal(imageSrcHere("https://miadi.example/api/chronicle/episodes/548/files/p.png"), "/api/chronicle/episodes/548/files/p.png")
+  assert.equal(imageSrcHere("https://cdn.example/p.png"), "https://cdn.example/p.png")
 })

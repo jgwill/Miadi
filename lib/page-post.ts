@@ -84,6 +84,26 @@ export function parsePagePost(said: string | undefined | null): PagePost | PageP
   }
 }
 
+/**
+ * The address to load a post's image from in this page. A Miadi file path
+ * (`/v/asset/...`, `/api/chronicle/episodes/...`) is loaded from whichever
+ * host shows the page: an image saved as https://<tailnet host>/v/asset/...
+ * is blocked on the public front, where a public page may not load a
+ * private-network address, and a visitor cannot reach that host at all
+ * (jgwill/Miadi#712). Any other address is left as written.
+ */
+export function imageSrcHere(image: string): string {
+  try {
+    const url = new URL(image)
+    if (url.pathname.startsWith("/v/asset/") || url.pathname.startsWith("/api/chronicle/episodes/")) {
+      return url.pathname + url.search
+    }
+  } catch {
+    // not an absolute URL: leave it to the browser
+  }
+  return image
+}
+
 /** Split post text into plain runs and links, so links can be rendered as anchors. */
 export function linkRuns(text: string): { text: string; href?: string }[] {
   const runs: { text: string; href?: string }[] = []
