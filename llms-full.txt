@@ -108,15 +108,17 @@ miadi-chronicle-open circle:1790787727155:2slscw   # print the URL a click would
 - `tmux`: click, or tap on Termux, a bare reference in a pane. Needs `set -g mouse on`. Reload a running server with `tmux source-file` after an upgrade.
 - `enable` writes only that user's configs and keeps a `.bak-miadi-terminal` of each.
 
-## Chronicle, ceremony and circle references
+## Chronicle, ceremony, circle and foundation references
 
-Contract: `rispecs/miadi-chronicle-dsl/SPEC.md` (§9 for ceremonies and circles) and `SPEC-TERMINAL.md` (the terminal click).
+Contract: `rispecs/miadi-chronicle-dsl/SPEC.md` (§9 for ceremonies and circles, §10 for foundations) and `SPEC-TERMINAL.md` (the terminal click).
 
 ```text
 miadi-chronicle:126                         an episode
 miadi-chronicle:311/services-inventory      an artifact of an episode
 miadi-circle:circle:1790787727155:2slscw    a circle (the id is the wheel's, verbatim)
 miadi-ceremony:<uuid>                        a ceremony
+miadi-foundation:<slug>[/<file>]             a foundation packet from @miadi/foundations, page /foundations/<slug>
+miadi-chronicle:550/foundations[/<topic>]   the packets episode 550 holds, or one it wrote under foundations/<topic>/
 circle:1790787727155:2slscw                 a bare circle id; a terminal click gives it its scheme
 ceremony:ep<N>:<slug>:<n>                   a bare ceremony id
 ```
@@ -124,6 +126,8 @@ ceremony:ep<N>:<slug>:<n>                   a bare ceremony id
 - Rootless is canonical. `//` after the scheme is accepted on input and never emitted.
 - In articles and episode scripts and chapters, a link, an autolink `<miadi-circle:…>` or a directive `{{ circle:1790787727155:2slscw | show=card }}` renders what the reader's seat allows.
 - `GET /api/chronicle/open?uri=<reference>` redirects to the page. `inquiry-weave resolve <reference>` prints it from a terminal.
+- Another host renders the same chips and cards with `@miadi/reference-ui`: `prepareReferenceViews(markdown, createRemoteResolver({ origin }))`, then `createReferenceLink(views)` from `@miadi/reference-ui/react` as the markdown link component. The parser alone is `@miadi/inquiry-weave/references`.
+- An episode holds a packet through `POST /api/chronicle/episodes/{ref}/foundations` or the MCP tool `chronicle_episode_foundation`; `episode.yaml` keeps the version read.
 
 ## Package family guide
 

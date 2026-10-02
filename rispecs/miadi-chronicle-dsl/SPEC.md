@@ -2,6 +2,7 @@
 
 > Status: **implemented v1** (2026-07-22) · Surface: `app/articles` → `app/chronicle`
 > v1.3 (2026-09-27): ceremonies and circles, §9 (jgwill/Miadi#680)
+> v1.4 (2026-10-02): foundations, §10; the parser and renderer leave the app (jgwill/Miadi#713)
 > Origin: miadi-dsl remote-control session; derived from the episodic-memory
 > Chronicle direction (jgwill/Miadi#506 catalog work).
 
@@ -240,11 +241,12 @@ nothing on the client.
 
 | concern | file |
 | --- | --- |
-| parser (pure, no deps) | `app/chronicle/lib/dsl.ts` |
+| parser, scanner, directive pass (pure) | `@miadi/inquiry-weave/references` (`packages/inquiry-weave/src/{chronicle-dsl,foundation-dsl,text-references,markdown-directives}.ts`); `app/chronicle/lib/dsl.ts` re-exports it |
 | resolver (catalog match) | `app/chronicle/lib/resolveRef.ts` |
 | HTTP resolution API | `app/api/chronicle/resolve/route.ts` |
 | open door (redirect) | `app/api/chronicle/open/route.ts` over `app/chronicle/lib/openRef.ts` |
-| chip/card renderer | `app/articles/components/ChronicleRef.tsx` |
+| chip/card renderer | `@miadi/reference-ui` (views, HTML renderer, `./react`, `./styles.css`) |
+| foundation pages | `app/foundations/**`, read from `@miadi/foundations` through `lib/foundations.ts` |
 | reference layer (server, per reader) | `app/chronicle/lib/references.tsx`, used by the two surfaces below |
 | articles wiring | `app/articles/[slug]/page.tsx` |
 | episode room wiring (scripts, chapters) | `app/chronicle/[episode]/page.tsx` → `EpisodeRoom.tsx` `documents` |
@@ -452,4 +454,87 @@ page never renders what the wheel's system access returns. Both surfaces are
   circle through the door above, from its scheme or from the bare wheel id an
   agent prints, `circle:1790787727155:2slscw` (`SPEC-TERMINAL.md` §3,
   `miadi-terminal` 0.1.4).
+
+---
+
+## 10. Foundations (v1.4)
+
+> Status: **implemented** (2026-10-02) · jgwill/Miadi#713. Grounding:
+> `foundations/resource-addressing-and-terminal-hypermedia/`, the packet this
+> scheme first names.
+
+A foundation packet is academic grounding: `foundations/<slug>/` in a repo,
+distributed in `@miadi/foundations`. Two forms address one.
+
+### 10.1 Two forms
+
+```
+miadi-foundation:<slug>                       a distributed packet
+miadi-foundation:<slug>/<file>[#place]        one file in it, a place in that file
+miadi-chronicle:<episode>/foundations         the packets an episode holds
+miadi-chronicle:<episode>/foundations/<topic> a packet the episode wrote under foundations/<topic>/
+```
+
+- **Rootless.** `//` is accepted on input and dropped on output, for the reason
+  §1 gives: an RFC 3986 parser reads what follows `//` as a host.
+- **A name, never a location.** No front enters the address. `/foundations/<slug>`
+  on the public front, the tailnet front or `127.0.0.1:3335`, and the file in an
+  installed `@miadi/foundations`, are doors a resolver picks by audience
+  (Kahn and Wilensky 1995; ARK's identity-inert host).
+- **The slug is a directory name.** `[A-Za-z0-9][A-Za-z0-9._-]{0,127}`, case kept
+  (`hAWK` is a packet), never `..`. A file segment may not start with `.`. A query
+  or fragment with a control character is refused, as in §1.
+- **An episode's own packet is an artifact of the episode**, not a second scheme:
+  `foundations` second to last, followed by a topic, the way `diagrams/<name>`
+  works in §7.2b. A topic that spells a reserved word (`550/foundations/plans`)
+  still names a packet.
+
+### 10.2 Directives and options
+
+`{{ miadi-foundation:<slug> | show=card, label="…" }}` and the short form
+`{{ foundation:<slug> }}` fold into `[label](miadi-foundation:<slug>?mc.…)`, the
+single-channel fold-in of §3. `mc.show=card` draws a card with the packet's
+fields and version; the default is a chip.
+
+### 10.3 An episode holds a packet
+
+The review seam's shape (jgwill/Miadi#630):
+
+- `episode.yaml` gains `foundations:` entries: `slug`, `source` (`package` or
+  `episode`), `version` (the `@miadi/foundations` version read, for `package`),
+  `title`, `path` (always `foundations/<slug>` for `episode`, never taken from
+  the file), `relation`, `added`. A `miadi-foundation:<slug>` in `references:` is
+  read as a held packet too.
+- The wheel holds one `knowledge` node per packet: `foundation:<slug>`, or
+  `foundation:<episode folder>/<topic>` for an episode's own packet, with
+  `metadata.kind: miadi_foundation`. The episode relates to it with one edge,
+  `chronicle:<episode>` → node, whose relationship type completes
+  "Episode <relation> Foundation" (default `grounded-by`). A hand-made edge keeps
+  its relation. No ontology change was needed: `knowledge` already exists.
+- Doors: `POST /api/chronicle/episodes/{ref}/foundations`, the MCP tool
+  `chronicle_episode_foundation`, the room's Foundations card. Recording the
+  version is the answer to content drift (Jones et al. 2016): packets get
+  corrected, and the episode keeps what it stood on.
+
+### 10.4 Resolution
+
+- `GET /api/chronicle/resolve?uri=miadi-foundation:<slug>` answers
+  `{ ok, uri, canonical, foundation: { slug, exists, title, version, fields, route } }`
+  for any reader. A packet is public grounding.
+- `<episode>/foundations/<topic>` answers the episode resolution plus
+  `episodeFoundation: { slug, title, exists }`. A visitor resolves only public
+  episodes, so a community episode's packet is not named to them.
+- `GET /api/foundations` and `GET /api/foundations/{slug}` list and describe the
+  packets this front serves.
+- `inquiry-weave resolve miadi-foundation:…` and the MCP `chronicle_resolve`
+  print the page on each front, then the file when `MIADI_FOUNDATIONS_ROOT` holds it.
+  `miadi-chronicle` (the terminal browser) shows a `◇` chip and offers the doors.
+
+### 10.5 Rendering in another host
+
+`@miadi/reference-ui` draws every reference this spec defines, with no URL or
+token inside. A host passes a resolver: `createRemoteResolver({ origin })` asks a
+front's resolve door, `prepareReferenceViews(markdown, resolver, { linkBare })`
+folds directives, links bare mentions when asked, and resolves each href once.
+A front that cannot be asked renders an unresolved chip, never an error.
 

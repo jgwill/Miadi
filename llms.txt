@@ -56,6 +56,7 @@ sudo apt install miadi-terminal   # a client: clickable chronicle, ceremony and 
 ```
 
 - `miadi-config`: `/etc/miadi/miadi.env` and `miadi-config get|set|check|settings`.
+- References render the same in any host through `@miadi/reference-ui`; `miadi-foundation:<slug>` names a foundation packet (`/foundations/<slug>`). Details in [`llms-full.txt`](./llms-full.txt).
 - `miadi-terminal`: after `miadi-terminal enable`, a click on `miadi-chronicle:126`, `miadi-circle:<id>`, `miadi-ceremony:<id>` or a bare `circle:1790787727155:2slscw` opens the page through `<front>/api/chronicle/open?uri=…`.
 - `miadi` brings `miadi-tide` (the review loop and the tide runtime), which needs Python 3.11+: on Ubuntu 22.04, add the deadsnakes PPA first.
 - Confirm a package with `apt-cache policy <package>` before recommending it.

@@ -4,6 +4,7 @@
 **Verification status:** `live-web-verified` — **not** the `training-knowledge-only` status of the 2026-05-19 Storyweaver packets
 **Grounds:** `rispecs/miadi-chronicle-dsl/SPEC.md` (v1.1, implemented) · `SPEC-TERMINAL.md` (v1.2, proposed)
 **Tracking:** `jgwill/Miadi#595`
+**Address:** `miadi-foundation:resource-addressing-and-terminal-hypermedia` (SPEC §10, jgwill/Miadi#713)
 
 ---
 
