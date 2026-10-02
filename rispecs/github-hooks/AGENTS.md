@@ -1,4 +1,4 @@
-# CLAUDE.md - rispecs/github-hooks
+# AGENTS.md - rispecs/github-hooks
 
 ## Status: MIGRATING → OpenClaw (2026-03-29)
 

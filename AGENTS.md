@@ -1,9 +1,11 @@
 # Repository Agent Contract
 
-This file is the provider-neutral contract for agents working in this checkout.
-Provider-specific files such as `CLAUDE.md`, `GEMINI.md`, and
-`.github/copilot-instructions.md` may add detail, but they must not weaken these
-rules.
+This file is the one instruction file for agents working in `jgwill/Miadi`
+(canonical checkout `/a/src/Miadi`, a symlink to `/a/src/Miadi-18`). Claude
+Code loads it through the `cc-plugin-agents-md` plugin because the repo root
+has no `CLAUDE.md`. Do not create one. Provider-specific files such as
+`GEMINI.md` and `.github/copilot-instructions.md` may add detail, but they must
+not weaken these rules.
 
 ## What this repository is
 
@@ -13,10 +15,11 @@ episodic memory system. Every contract below exists to keep that identity
 buildable. Relations to sibling repos live in KINSHIP.md; the coordination
 ground is /workspace/JGWILL.md (jgwill/workspace).
 
-**Canonical component specs** (canonical checkout: `/a/src/Miadi`):
-
 ### Component Specs
-* STATUS: WAY OUTDATED, please clean or upgrade it
+
+Status: outdated. Every path below exists (checked 2026-10-02), but the content
+predates the current platform. Re-specify and revalidate from reality before
+relying on one. Cleaning or upgrading this table is open work.
 
 | Component | Specification |
 |-----------|---------------|
@@ -31,13 +34,27 @@ ground is /workspace/JGWILL.md (jgwill/workspace).
 | **PDE Orchestration** | `/a/src/Miadi/rispecs/miadi-code/pde/pde-structural-thinking-automation.rispec.md` |
 | **MAPE-K Architecture** | `/a/src/Miadi/rispecs/miadi-code/miadi-agent/ARCHITECTURE_MAPE-K.md` |
 
+## Git Discipline
 
-When unrelated work is already staged, never run a bare `git commit -m ...`. Commit only the intended paths:
+Every commit references its GitHub issue: the subject contains `#<number>`, the
+body contains `Ref: jgwill/Miadi#<number>`, or both. No commit lands without
+issue traceability.
+
+When unrelated work is already staged, never run a bare `git commit -m ...`.
+Commit only the intended paths:
 
 ```bash
 git commit path/to/file another/file -m "message #issue"
 ```
 
+If an intended path is a new untracked file, stage only that file first. Do not
+use `git add .` in a dirty worktree.
+
+Normal fetch config includes all branches:
+
+```bash
+git config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+```
 
 ## Accountability Rules
 
@@ -70,7 +87,7 @@ When recovering from mistakes, prefer non-destructive inspection first:
 (The `git-recovery` skill in `skills/git-recovery/` carries the same commands
 with the recovery procedure.)
 
-## CI Signal
+## CI and Deploy Signal
 
 `main` and every open PR display two failing checks that are known artifacts,
 not code defects: the external **Vercel** deploy check and the **`build`** job
@@ -79,9 +96,26 @@ protection, so neither red ever blocks a merge; do not treat them as merge
 blockers or as evidence a change is broken. Judge correctness from
 `cd packages/<pkg> && npm test` instead.
 
+Vercel blocks production deploys with `TEAM_ACCESS_REQUIRED` when the commit
+author is not a team member. The project stays on Vercel's free plan, which
+cannot add other users. This is known and accepted. Do not report a blocked
+Vercel production deploy, in CI or from the CLI.
+
+## Service and Port 3335
+
+Port `3335` is the single public surface and where Guillaume looks. Dev and
+prod contend for it, one occupant at a time. Next builds from the filesystem,
+not git, so untracked work under `app/` and `packages/` ships in a prod build:
+run `git status --short` and state what is shipping before any rebuild.
+
+The daily dependency refresh, pnpm cooldown rules, and service lifecycle live
+in the `miadi-service-ops` skill (`skills/miadi-service-ops/`). The scripts are
+in `scripts/ops/`; read `scripts/ops/README.md` before touching the service.
+
 ## Knowledge Inquiry
 
-EURY/QMD is offline and never really provided something useful.  Maybe 'honcho' will help us, I dont know...
+EURY/QMD is offline and has not produced useful results. Do not route inquiry
+through it. Whether Honcho can take that role is undecided.
 
 ## Packages to Consume
 
@@ -91,15 +125,21 @@ dependency, load the `miadi-package-truth` skill (`skills/miadi-package-truth/`)
 — real names from sibling manifests, no masked scopes, `workspace:*` preference,
 lockfile and verification rules.
 
+### Foundations packets
+
+After committing a new or changed `foundations/<topic>/` packet, run
+`node packages/foundations/scripts/release.mjs` so `@miadi/foundations` carries
+it. Rule and CI path: `foundations/AGENTS.md` (jgwill/Miadi#547).
+
 ## Runtime Boundaries
 
 Miadi platform code owns routing, issue/spec traceability, persistence, product
 state, and launch policy. `runtime/hermes-agent` owns runtime bootstrap,
 lifecycle, provider dispatch, session continuity, logs, traces, and artifact
 manifests. Provider shims own CLI/API invocation details and capability
-declarations. `miadi-orchestration-kit` owns reusable recipes, parity rules,
-handoff templates, and cross-provider workflow composition.
-* the `miadi-orchestration-kit` sounds unclear above, it is a repo `jgwill/miadi-orchestration-kit` which obviosuly will have very relevant work to what we do here..
+declarations. The `jgwill/miadi-orchestration-kit` repository owns reusable
+recipes, parity rules, handoff templates, and cross-provider workflow
+composition. Check it for existing work before building orchestration here.
 
 Do not let Miadi routes become a hidden runtime. Do not let provider-specific
 behavior leak into product persistence. Do not promote A2A from historical
@@ -107,7 +147,10 @@ reference to production substrate without a fresh contract and validation.
 
 ### Data roots and the chronicle medicine wheel
 
-- `MIADI_CHRONICLE_ROOT=/srv/miadi/episodes/miadi-chronicle` — the episode ledger.
+Do not conflate these roots.
+
+- `MIADI_CHRONICLE_ROOT=/srv/miadi/episodes/miadi-chronicle` — the episode ledger;
+  episodes are born and live here.
 - `MIADI_STUDIO_DIR=/srv/miadi/episodes/miadi-studio` — the composition studio:
   one shelf per agent, `<agent>/<slug>` (`aureon/ava002`). A composition is
   addressed by that ref, never by an absolute path — a path recorded on the
@@ -127,11 +170,26 @@ the `chronicle-medicine-wheel` skill (`skills/chronicle-medicine-wheel/`) — it
 carries the two decoy wheels, misrouted-write repair, and the inquiry-weave
 relation rules.
 
+## Dispatch Discipline
+
+Spawning is the **last** step, never the first. Before writing any mission
+brief or launching any lane, load the system-wide `dispatch-discipline` skill
+(`/etc/claude-code/skills/dispatch-discipline/`). The survey, brief
+obligations, and follow-up are there.
+
 ## Security
 
 For security work, keep exploit details out of public issue bodies. Put detailed
 analysis in local/private review artifacts and reference the high-level tracking
 issue, currently `#263` and follow-up orchestration issue `#264`.
+
+## What to Avoid
+
+- Do not collapse runtime code into random app folders.
+- Do not treat old broad repo prose as more authoritative than the active
+  rispecs and branch plans.
+- Do not treat `.github/copilot-instructions.md`, `GEMINI.md`, or old nested
+  agent files as more current than this file.
 
 ## Repo skills index
 
@@ -143,7 +201,10 @@ issue, currently `#263` and follow-up orchestration issue `#264`.
 | `skills/git-recovery` | staged/stashed work seems lost |
 | `skills/medicine-wheel-upstream-delivery` | Miadi work needs a change in a consumed `@medicine-wheel/*` package: issue upstream first, publish, bump, deploy 3335, upgrade ilex (`mw-fw-upgrade.sh`) |
 | `skills/chronicle-episode-kit-plugin` | publishing `@miadi/inquiry-weave`, `@miadi/voice-mcp` or `@medicine-wheel/mcp`, editing the kit plugin's `.mcp.json`, moving `MWCV`, or an agent lacks the chronicle's MCP tools |
-
-----
-
-
+| `skills/miadi-python-env` | before running any python in the Miadi ecosystem: resolves the interpreter and makes a fallback visible |
+| `skills/deep-research-foundations` | creating or maintaining a `foundations/<topic>/` packet |
+| `skills/deep-research` | multi-agent research that produces a research document, not a quick lookup |
+| `skills/discrepancy-becomes-skill` | what was asked and what was done disagree: turn the discrepancy into a skill in the same turn |
+| `skills/software-development/swarm-conductor` | coordinating a multi-pane agent swarm across herdr and tmux |
+| `skills/software-development/miadi-python-typescript-parity-rise` | evolving a feature that has a Python parity route and a TypeScript app surface |
+| `skills/creative/miadi-narrative-clustering-314` | jgwill/Miadi#314 narrative clustering, Story Forms, Story Beats |

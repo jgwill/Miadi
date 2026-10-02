@@ -1,4 +1,4 @@
-# CLAUDE.md
+# AGENTS.md
 
 * Folder where I drop artefacts that would become features depending of their types.
 

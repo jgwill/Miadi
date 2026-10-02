@@ -1,8 +1,8 @@
 # Copilot Instructions for Miadi
 
-Read `AGENTS.md` first. It is the repository-wide agent contract. Then read
-`CLAUDE.md` for the current branch mission. These Copilot instructions are a
-thin provider-specific adapter and must stay consistent with those files.
+Read `AGENTS.md` first. It is the repository-wide agent contract. These Copilot
+instructions are a thin provider-specific adapter and must stay consistent with
+it.
 
 ## Active Work
 

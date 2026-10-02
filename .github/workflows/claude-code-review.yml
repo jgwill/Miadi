@@ -43,7 +43,7 @@ jobs:
             - Security concerns
             - Test coverage
             
-            Use the repository's CLAUDE.md for guidance on style and conventions. Focus on reality, not complacency and telling how great that is - be critical no politeness. use ./__llms/llms-managerial-moment-of-truth.md as inspiration todo that, it should contrast with what you usually do when you evaluate/review.
+            Use the repository's AGENTS.md for guidance on style and conventions. Focus on reality, not complacency and telling how great that is - be critical no politeness. use ./__llms/llms-managerial-moment-of-truth.md as inspiration todo that, it should contrast with what you usually do when you evaluate/review.
 
             Use `gh pr comment` with your Bash tool to leave your review as a comment on the PR and leave comments to other github user if relevant in relation to the code changes.
           

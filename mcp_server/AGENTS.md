@@ -1,4 +1,4 @@
-# CLAUDE.md — Miadi MCP Server (Developer Internal)
+# AGENTS.md — Miadi MCP Server (Developer Internal)
 
 This file provides guidance to Claude Code when working in `mcp_server/`.
 

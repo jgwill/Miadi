@@ -15,7 +15,7 @@ jgwill/Miadi#685. Researched 2026-09-25 for the first publish (read-only lane, C
   as if they happen; the package writes nothing. It reads as intent. `HANDLERS.md:88` cites
   jgwill/Miadi#305 as a commit example, an unrelated issue.
 - `build.js` fills `specs/` from `llms/` and every top-level `rispecs/*.md` containing "stc"
-  (including repo-internal `rispecs/CLAUDE.md`). It no longer runs on publish and `specs/` no
+  (including repo-internal `rispecs/AGENTS.md`). It no longer runs on publish and `specs/` no
   longer ships. `.npmignore` lists `*.md` and `specs/` but does not override `files`.
 
 ### Mino (the experiment around it)

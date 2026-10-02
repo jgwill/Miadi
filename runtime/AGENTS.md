@@ -4,7 +4,7 @@ Two distinct runtimes — different languages, different build toolchains, diffe
 
 ## How to Work Here
 
-The runtime boundary is deliberate and under active stabilization (see root `CLAUDE.md`, issue jgwill/Miadi#250). Do not collapse runtime code into `app/` or `mcp_server/`. When working here, you're inside the service layer that Miadi orchestrates — not inside Miadi itself.
+The runtime boundary is deliberate and under active stabilization (see root `AGENTS.md`, issue jgwill/Miadi#250). Do not collapse runtime code into `app/` or `mcp_server/`. When working here, you're inside the service layer that Miadi orchestrates — not inside Miadi itself.
 
 ## Runtime Index
 

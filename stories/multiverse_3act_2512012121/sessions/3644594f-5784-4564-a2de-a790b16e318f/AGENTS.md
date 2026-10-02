@@ -72,7 +72,7 @@ This folder structure enables **cross-instance coherence**:
 
 \`\`\`
 /sessions/3644594f-5784-4564-a2de-a790b16e318f/
-├── CLAUDE.md                          ← This file; context for future instances
+├── AGENTS.md                          ← This file; context for future instances
 ├── OBSERVATIONS.md                    ← Discoveries made during work
 ├── CHART_SNAPSHOTS/                   ← Key moments in chart evolution
 ├── WEBHOOK_EVENTS.jsonl               ← Events this session processed

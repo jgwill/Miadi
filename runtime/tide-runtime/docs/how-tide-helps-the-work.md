@@ -94,6 +94,6 @@ publishing is described in `RELEASE.md`.
 - Specifications: `rispecs/tide-runtime/` in jgwill/Miadi, starting with `STATUS.md`,
   `15-agent-continuity.spec.md` and `16-steering-clients-and-cockpit.spec.md`
 - The client and the contract: `packages/tide/README.md`, `packages/tide-contract/README.md`
-- The cockpit: `app/tide/CLAUDE.md`
+- The cockpit: `app/tide/AGENTS.md`
 - Why the model is `domain → project → workspace → session → pane`:
   `foundations/terminal-workspace-orchestration/synthesis.md`

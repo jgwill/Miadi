@@ -1,4 +1,4 @@
-# CLAUDE.md — `scripts/ops/`
+# AGENTS.md — `scripts/ops/`
 
 Service lifecycle and daily-delivery scripts. Read `README.md` here before
 changing anything in this directory.
