@@ -46,8 +46,12 @@ const URI_RE =
 // overlapping whitespace quantifiers around it made an unclosed
 // `{{ … |` followed by a long run of spaces cubic: 2,000 spaces took 5.3 s
 // on the thread that serves every page (jgwill/Miadi#680 review, F2).
+//
+// The URI and the tail are bounded too: an unbroken word in an unbounded tail
+// made OPTION_RE below quadratic, 129 s for one 100 KB line on this thread
+// (jgwill/Miadi#706 library review, F3).
 const DIRECTIVE_RE =
-  /\{\{[ \t]*(miadi-chronicle:(?:\/\/)?[^|}\s]+)[ \t]*(?:\|([^}\n]*))?\}\}/gi
+  /\{\{[ \t]*(miadi-chronicle:(?:\/\/)?[^|}\s]{1,512})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
 
 export interface ParsedChronicleUri {
   /** The full original URI. */
@@ -119,7 +123,7 @@ function parseOptionTail(tail: string | undefined): Record<string, string> {
   const options: Record<string, string> = {}
   if (!tail) return options
   // Split on commas outside quotes; values are either "quoted" or bare.
-  const OPTION_RE = /([A-Za-z0-9._~-]+)\s*=\s*(?:"([^"\n]*)"|([A-Za-z0-9._~/-]+))/g
+  const OPTION_RE = /([A-Za-z0-9._~-]{1,64})\s*=\s*(?:"([^"\n]{0,500})"|([A-Za-z0-9._~/-]{1,500}))/g
   let m: RegExpExecArray | null
   while ((m = OPTION_RE.exec(tail))) {
     options[m[1]] = m[2] !== undefined ? m[2] : m[3]
@@ -234,7 +238,7 @@ const WHEEL_URI_RE =
 // [1]=`miadi-` when the canonical scheme is written [2]=kind [3]=id or short
 // form [4]=opts. Single-line, like DIRECTIVE_RE.
 const WHEEL_DIRECTIVE_RE =
-  /\{\{[ \t]*(miadi-)?(ceremony|circle):(?:\/\/)?([A-Za-z0-9._~:-]+)\/?[ \t]*(?:\|([^}\n]*))?\}\}/gi
+  /\{\{[ \t]*(miadi-)?(ceremony|circle):(?:\/\/)?([A-Za-z0-9._~:-]{1,512})\/?[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
 
 /** A UUID or the start of one: only hex digits and hyphens. */
 const HEX_ID_RE = /^[0-9a-f][0-9a-f-]*$/i
@@ -323,9 +327,12 @@ function rewriteWheelDirective(raw: string, canonical: string | undefined, kindG
  */
 export function extractWheelRefs(markdown: string): ParsedWheelRef[] {
   const found = new Map<string, ParsedWheelRef>()
-  for (const m of transformDirectives(markdown).matchAll(/miadi-(?:ceremony|circle):(?:\/\/)?[A-Za-z0-9._~:-]+/gi)) {
-    // Sentence punctuation after a bare mention is not part of an id.
-    const parsed = parseWheelRefUri(m[0].replace(/[.:~_-]+$/, ""))
+  for (const m of transformDirectives(markdown).matchAll(/miadi-(?:ceremony|circle):(?:\/\/)?[A-Za-z0-9._~:-]{1,512}/gi)) {
+    // Sentence punctuation after a bare mention is not part of an id. A loop,
+    // not /[.:~_-]+$/, which is quadratic on a long run of them (#706, F2).
+    let end = m[0].length
+    while (end > 0 && ".:~_-".includes(m[0][end - 1])) end--
+    const parsed = parseWheelRefUri(m[0].slice(0, end))
     if (parsed) found.set(canonicalWheelRef(parsed.kind, parsed.id), parsed)
   }
   return [...found.values()]
