@@ -3,7 +3,7 @@
   "version": "0.3.2",
   "private": true,
   "scripts": {
-    "build": "next build",
+    "build": "node packages/foundations/scripts/bundle.mjs && next build",
     "clean": "rm -rf .next dist build",
     "dev": "next dev --webpack --port 3335",
     "format": "prettier --write .",
