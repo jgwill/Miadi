@@ -102,6 +102,11 @@ author is not a team member. The project stays on Vercel's free plan, which
 cannot add other users. This is known and accepted. Do not report a blocked
 Vercel production deploy, in CI or from the CLI.
 
+The review service (`packages/review-service/app`) is not deployed from this
+repository. It is a v0 project: v0 deploys it, and its code arrives here as a
+zip. Never deploy it; write the change it needs as a v0 prompt. The rule is in
+`packages/review-service/AGENTS.md`.
+
 ## Service and Port 3335
 
 Port `3335` is the single public surface and where Guillaume looks. Dev and
