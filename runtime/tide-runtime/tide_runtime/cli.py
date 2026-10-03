@@ -30,6 +30,7 @@ from rich.table import Table
 from rich import print as rprint
 
 from tide_runtime.audit import AuditLogger
+from tide_runtime.companion import SEATS as COMPANION_SEATS
 from tide_runtime.config import load_config, save_config, NavigatorConfig
 from tide_runtime.context_engine import ContextEngine
 from tide_runtime.daemon import NavigatorDaemon, query_daemon
@@ -1562,6 +1563,159 @@ async def _resume_or_record_named_tmux_session(
     if session_obj is not None:
         return session_obj
     return await _record_named_tmux_session(cfg, plan)
+
+
+# ---------------------------------------------------------------------------
+# companion group (jgwill/Miadi#714)
+# ---------------------------------------------------------------------------
+
+
+@main.group()
+def companion() -> None:
+    """Companion seats bound to an episode: open, re-arm or archive (jgwill/Miadi#714)."""
+
+
+@companion.command("open")
+@click.option("--episode", "episode_ref", required=True,
+              help="Episode number, vessel folder name, or vessel path.")
+@click.option("--seat", "seat_key", default="mia", show_default=True,
+              type=click.Choice(sorted(COMPANION_SEATS)),
+              help="Which companion seat to open.")
+@click.option("--add-dir", "add_dirs", multiple=True, type=click.Path(
+    exists=True, file_okay=False, path_type=Path,
+), help="Extra directory for the seat (repeatable), passed to the launcher.")
+@click.option("--brief", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None,
+              help="A handoff the starter prompt asks the seat to read first.")
+@click.option("--archive", is_flag=True, default=False,
+              help="On the person's word: rename the existing session -arch-<yyMMddHHmm> and open a new one.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--ready-timeout", default=120.0, show_default=True, type=float,
+              help="Seconds to wait for the seat's prompt before typing anything.")
+@click.option("--run", "run_it", is_flag=True, default=False,
+              help="Carry out the plan instead of printing it.")
+@click.pass_context
+def companion_open(
+    ctx: click.Context,
+    episode_ref: str,
+    seat_key: str,
+    add_dirs: tuple[Path, ...],
+    brief: Path | None,
+    archive: bool,
+    fmt: str,
+    ready_timeout: float,
+    run_it: bool,
+) -> None:
+    """Leave a companion seat listening on an episode, primed with where it stands.
+
+    Dry run by default. The session is episode-<N>-<seat>-companion in the episode vessel.
+    An existing session is re-armed; --archive renames it and opens a new one.
+    """
+    from tide_runtime.companion import (
+        build_companion_plan,
+        execute_companion_plan,
+        format_companion_plan,
+        resolve_episode,
+        source_command_for_companion,
+    )
+
+    cfg: NavigatorConfig = ctx.obj["config"]
+    seat = COMPANION_SEATS[seat_key]
+    resolved_dirs = [directory.expanduser().resolve() for directory in add_dirs]
+    brief_path = brief.expanduser().resolve() if brief else None
+    try:
+        episode = resolve_episode(episode_ref)
+    except ValueError as exc:
+        raise click.UsageError(str(exc)) from exc
+    plan = build_companion_plan(
+        episode,
+        seat,
+        add_dirs=resolved_dirs,
+        brief=brief_path,
+        archive=archive,
+        source_command=source_command_for_companion(
+            episode_ref, seat_key, add_dirs=resolved_dirs, brief=brief_path,
+            archive=archive, fmt=fmt, run=run_it,
+        ),
+    )
+
+    if not run_it:
+        if fmt == "json":
+            click.echo(json.dumps(plan.to_dict(), indent=2))
+        else:
+            click.echo(format_companion_plan(plan))
+        return
+
+    _require_controller_execution(cfg, "Opening a companion seat")
+    if plan.refused:
+        if fmt == "json":
+            click.echo(json.dumps({**plan.to_dict(), "executed": False}, indent=2))
+        else:
+            click.echo(format_companion_plan(plan))
+        sys.exit(4)
+    try:
+        result = execute_companion_plan(plan, ready_timeout=ready_timeout)
+    except RuntimeError as exc:
+        console.print(f"[red]{exc}[/red]")
+        sys.exit(1)
+    recorded = asyncio.run(_record_companion_session(cfg, plan, result))
+
+    if fmt == "json":
+        payload = plan.to_dict()
+        payload["executed"] = True
+        payload["run"] = result.to_dict()
+        payload["session_id"] = recorded.session_id if recorded else None
+        click.echo(json.dumps(payload, indent=2))
+    else:
+        click.echo(format_companion_plan(plan))
+        click.echo("")
+        click.echo("Run")
+        for step in result.steps:
+            detail = " ".join(f"{key}={value}" for key, value in step.items() if key not in ("at", "step"))
+            click.echo(f"  {step['at']}  {step['step']}" + (f"  {detail}" if detail else ""))
+        for warning in result.warnings:
+            click.echo(f"  warning: {warning}")
+        if recorded:
+            click.echo(f"tide session row: {recorded.session_id[:8]}")
+    if result.warnings:
+        sys.exit(3)
+
+
+async def _record_companion_session(cfg: NavigatorConfig, plan: Any, result: Any) -> NamedSession | None:
+    """Keep tide's session row in step with the tmux session the plan acted on."""
+    from tide_runtime.companion import ARCHIVE_CREATE, CREATE, REARM_LISTENING
+
+    store = SessionStore(cfg.session_db_path)
+    existing = await store.get_session(plan.session)
+    if plan.state == ARCHIVE_CREATE and existing is not None:
+        await store.update_session(
+            existing.session_id,
+            context_refs=existing.context_refs,
+            continuation={**existing.continuation, "archived_as": plan.archive_name},
+        )
+        await store.archive_session(existing.session_id)
+        existing = None
+    if existing is None:
+        session_obj = await store.create_session(plan.session)
+    elif plan.state in (CREATE, REARM_LISTENING):
+        session_obj = existing
+    else:
+        session_obj = await store.resume_session(plan.session, channel="tmux") or existing
+    continuation = {
+        **session_obj.continuation,
+        "runtime": "tmux",
+        "tmux_session": plan.session,
+        "cwd": plan.episode.path,
+        "command": plan.launch,
+        "companion": {
+            "seat": plan.seat.key,
+            "episode": plan.episode.folder,
+            "state": plan.state,
+            "agent_session_id": result.agent_session_id,
+        },
+    }
+    await store.update_session(session_obj.session_id, context_refs=session_obj.context_refs,
+                               continuation=continuation)
+    return await store.get_session(plan.session) or session_obj
 
 
 # ---------------------------------------------------------------------------
