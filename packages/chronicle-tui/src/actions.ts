@@ -17,7 +17,7 @@
 import type { Key } from "ink"
 import type { Destination, EpisodeStatus, TextReference } from "@miadi/inquiry-weave"
 import type { VesselHit } from "@miadi/episode-vessel"
-import { ApiError, PERSON_TOKEN_ENV, addReview, type MiadiApi, type Reader } from "./api.js"
+import { ApiError, PERSON_TOKEN_ENV, addReview, authorLineage, lineageMessage, type LineageField, type MiadiApi, type Reader } from "./api.js"
 import { loadEpisodePanel, type AttentionView, type BoardItem } from "./attention.js"
 import { circleEntries, loadCircles, readCeremony, readCircle, type CeremonyView, type CircleView, type CirclesIndex } from "./circles.js"
 import { episodeDoors, episodeOfReference, phoneDoor, proof, referenceDoors, type Access, type Chronicle, type Doors } from "./data.js"
@@ -51,8 +51,11 @@ export type Overlay =
       focus?: number
       /** Enter may send nothing (a close with no learning). */
       allowEmpty?: boolean
-      /** Sends the value and the picked choices; resolves to the line the status bar shows. */
-      submit: (value: string, picked: string[]) => Promise<string>
+      /**
+       * Sends the value and the picked choices; resolves to the line the status
+       * bar shows, or to the next input of a two-part form.
+       */
+      submit: (value: string, picked: string[]) => Promise<string | { next: Overlay }>
       /** Runs once it has been sent and this input closed (a refresh, say). */
       after?: () => void | Promise<void>
     }
@@ -94,6 +97,13 @@ export interface ActionContext {
   reader?: Reader | null
   /** The app would record an attention answer or a review from this reader. */
   mayAnswer?: boolean
+  /** The episode door would take a lineage edge from this reader. */
+  mayMint?: boolean
+  /** The episode a lineage edge starts from, once `L` marked it. */
+  relateFrom?: string
+  setRelateFrom?: (name: string | undefined) => void
+  /** Read the chronicle again (after a write landed in it). */
+  reload?: () => Promise<void>
 }
 
 export interface ChronicleAction {
@@ -328,7 +338,66 @@ export const reviewAction: ChronicleAction = {
   },
 }
 
-export const DEFAULT_ACTIONS: readonly ChronicleAction[] = [followAction, doorsAction, qrAction, proofAction, attentionAction, circlesAction, reviewAction]
+const LINEAGE_FIELDS: readonly LineageField[] = ["relates_to", "continues_from"]
+const FIELD_WORDS: Record<LineageField, string> = { relates_to: "relates to", continues_from: "continues from" }
+
+export const lineageAction: ChronicleAction = {
+  id: "lineage",
+  key: "L",
+  label: "relate",
+  description:
+    "relate this episode to another, as the room's lineage form does: L marks it, move to the other episode, L again, then say why. The door writes episode.yaml, the wheel edge, and lands the commit",
+  effect: "write",
+  matches: (input) => input === "L",
+  available: (context) => Boolean(context.episode && context.mayMint) && (context.view === "list" || context.view === "files" || context.view === "hits"),
+  run: (context) => {
+    const here = context.episode!
+    const label = (row: EpisodeRow | undefined, name: string) => (row?.number !== undefined ? `ep ${row.number}` : name)
+    const from = context.relateFrom
+    if (!from || from === here.name) {
+      if (from === here.name) {
+        context.setRelateFrom?.(undefined)
+        return context.status("No longer relating.")
+      }
+      context.setRelateFrom?.(here.name)
+      return context.status(`Relating ${label(here, here.name)}: move to the other episode and press L. Esc forgets it.`)
+    }
+    const fromRow = context.rows.find((row) => row.name === from)
+    const a = label(fromRow, from)
+    const b = label(here, here.name)
+    const send = async (field: LineageField, relation: string, reverse?: string) => {
+      const result = await authorLineage(context.api!, from, { field, to: here.name, relation, ...(reverse !== undefined ? { reverse } : {}) })
+      context.setRelateFrom?.(undefined)
+      return lineageMessage(result, b, reverse !== undefined).message
+    }
+    context.open({
+      type: "input",
+      title: `${a} → ${b}`,
+      hint: `Why ${a} relates to ${here.title}, in a sentence. "continues from": ${a} picks up where ${b} left off.`,
+      value: "",
+      choices: [
+        { label: "relation", values: LINEAGE_FIELDS, shown: LINEAGE_FIELDS.map((field) => FIELD_WORDS[field]), index: 0 },
+        { label: "both ways", values: ["no", "yes"], index: 0 },
+      ],
+      submit: async (relation, [field, both]) => {
+        if (both !== "yes") return send(field as LineageField, relation.trim())
+        return {
+          next: {
+            type: "input",
+            title: `${b} → ${a} (the way back)`,
+            hint: `Why ${b} relates back to ${a}.`,
+            value: "",
+            submit: async (reverse) => send(field as LineageField, relation.trim(), reverse.trim()),
+            after: () => context.reload?.(),
+          },
+        }
+      },
+      after: () => context.reload?.(),
+    })
+  },
+}
+
+export const DEFAULT_ACTIONS: readonly ChronicleAction[] = [followAction, doorsAction, qrAction, proofAction, attentionAction, circlesAction, reviewAction, lineageAction]
 
 /** The first action this key press triggers here, if any. A Ctrl or Meta chord is never one. */
 export function actionFor(

@@ -79,7 +79,9 @@ test("the key bar shows only the actions that apply, drawn from the registry", (
   )
   // A write is offered only to a reader whose token the app accepts.
   const writes = DEFAULT_ACTIONS.filter((action) => action.effect === "write")
-  assert.deepEqual(writes.map((action) => action.id), ["review"])
+  assert.deepEqual(writes.map((action) => action.id), ["review", "lineage"])
+  assert.equal(actionFor(DEFAULT_ACTIONS, "L", key, context), undefined)
+  assert.equal(actionFor(DEFAULT_ACTIONS, "L", key, { ...context, mayMint: true })?.id, "lineage")
   assert.equal(actionFor(DEFAULT_ACTIONS, "v", key, context), undefined)
   assert.equal(actionFor(DEFAULT_ACTIONS, "v", key, { ...context, api: { signed: true } }), undefined)
   assert.equal(actionFor(DEFAULT_ACTIONS, "v", key, { ...context, mayAnswer: true })?.id, "review")

@@ -148,6 +148,9 @@ interface UiState {
   reader: Reader | null
   access: Access
   mayAnswer: boolean
+  mayMint: boolean
+  /** The episode a lineage edge starts from, once `L` marked it. */
+  relateFrom?: string
   board: BoardItem[] | null
   boardSel: number
   /** Where Esc returns after a reference took the reader elsewhere. */
@@ -248,6 +251,7 @@ export function App(props: AppProps) {
     reader: null,
     access: VISITOR,
     mayAnswer: false,
+    mayMint: false,
     board: null,
     boardSel: 0,
     history: [],
@@ -350,14 +354,14 @@ export function App(props: AppProps) {
         if (!api?.signed) return
         try {
           const reader = await api.me()
-          const mayAnswer = await api.mayAnswer()
+          const [mayAnswer, mayMint] = await Promise.all([api.mayAnswer(), api.mayMint()])
           if (!live) return
           // Signing in can show more episodes (community ones), so the selection is kept by name, not by row.
           const before = derive()
           const keep = before.s.view === "attention" ? undefined : before.currentRow?.name
           const keepItem = before.boardItem
           details.current.clear()
-          set({ reader, mayAnswer, access: { signedIn: Boolean(reader), mayWrite: mayAnswer } })
+          set({ reader, mayAnswer, mayMint, access: { signedIn: Boolean(reader), mayWrite: mayAnswer } })
           const after = derive()
           const listSel = keep ? after.filtered.findIndex((row) => row.name === keep) : -1
           const boardSel = keepItem ? after.board.findIndex((item) => item.episode === keepItem.episode && item.id === keepItem.id) : -1
@@ -473,7 +477,21 @@ export function App(props: AppProps) {
       api: s.api,
       reader: s.reader,
       mayAnswer: s.mayAnswer,
+      mayMint: s.mayMint,
+      relateFrom: s.relateFrom,
+      setRelateFrom: (name) => set({ relateFrom: name }),
+      reload: reloadChronicle,
     }
+  }
+
+  /** Read the chronicle again after a write landed in it, keeping the episode in focus. */
+  async function reloadChronicle(): Promise<void> {
+    const keep = derive().currentRow?.name
+    const chronicle = await loadChronicle(root)
+    details.current.clear()
+    set({ chronicle, status: ui.current.status })
+    const index = keep ? derive().filtered.findIndex((row) => row.name === keep) : -1
+    if (index !== -1) set({ listSel: index, status: ui.current.status })
   }
 
   const openFile = (name: string, file: string, from: View, line?: number) => {
@@ -780,7 +798,10 @@ export function App(props: AppProps) {
         if (!value.trim() && !top.allowEmpty) return updateTop({ ...top, error: "Nothing to send yet." })
         updateTop({ ...top, busy: true, error: undefined })
         top.submit(value, choices.map((c) => c.values[c.index]!)).then(
-          async (message) => {
+          async (result) => {
+            // A two-part form: the next input takes this one's place.
+            if (typeof result !== "string") return updateTop(result.next)
+            const message = result
             set({ status: cleanLine(message), overlays: ui.current.overlays.slice(0, -1) })
             try {
               await top.after?.()
@@ -979,6 +1000,7 @@ export function App(props: AppProps) {
     if (key.home || input === "g") return move(-1_000_000, PLAIN_KEY)
     if (key.end || input === "G") return move(1_000_000, PLAIN_KEY)
     if (key.return || key.rightArrow || input === "l") return forward()
+    if (key.escape && s.relateFrom) return set({ relateFrom: undefined, status: "No longer relating." })
     if (key.escape || key.leftArrow || input === "h" || key.backspace) return back()
     if (input === "?") return void openOverlay({ type: "help" })
     if (input === "q") exit()
@@ -1137,7 +1159,17 @@ export function App(props: AppProps) {
   const linesOf = (text: string, cap: number) => Math.min(cap, Math.max(1, wrapSegments([{ text, style: "text" }], textWidth).length))
   const titleLines = d.currentRow ? linesOf(`${d.currentRow.number ?? "·"} ${d.currentRow.title}`, 3) : 0
   const goalLines = goal ? linesOf(goal, compact ? 6 : 8) : 0
-  const fixedLines = titleLines + 2 + (openHere ? 1 : 0) + goalLines + (d.detail?.error ? 1 : 0) + 1
+  // The episodes this one continues from or relates to, by number where it has one.
+  const lineage = d.currentRow?.lineage.length
+    ? (["continues from", "relates to", "branch of"] as const)
+        .map((kind) => {
+          const targets = d.currentRow!.lineage.filter((link) => link.kind === kind).map((link) => (link.number !== undefined ? String(link.number) : link.target))
+          return targets.length ? `${kind} ${targets.join(", ")}` : ""
+        })
+        .filter(Boolean)
+        .join(" · ")
+    : ""
+  const fixedLines = titleLines + 2 + (openHere ? 1 : 0) + (lineage ? 1 : 0) + goalLines + (d.detail?.error ? 1 : 0) + 1
   const fileWindow = windowOf(d.files, clamp(s.fileSel, d.files.length), Math.max(1, bodyHeight - fixedLines))
   const detailPane = (
     <Box flexDirection="column" width={rightWidth} height={bodyHeight} overflow="hidden" paddingLeft={compact ? 0 : 1}>
@@ -1160,6 +1192,7 @@ export function App(props: AppProps) {
             reading: {d.currentRow.readings.direction} · {d.currentRow.readings.theme} · {d.currentRow.readings.arc}
           </Text>
           {openHere ? <Text color="yellow">? {openHere} open question{openHere === 1 ? "" : "s"} · a</Text> : null}
+          {lineage ? <Text color="cyan" wrap="truncate-end">↗ {lineage}</Text> : null}
           {goal ? (
             <Box height={goalLines} overflow="hidden" flexShrink={0}>
               <Text wrap="wrap">{goal}</Text>
@@ -1648,6 +1681,7 @@ export function App(props: AppProps) {
           </>
         )}
         {s.view === "list" ? <Text color="gray"> · {d.filtered.length}</Text> : null}
+        {s.relateFrom ? <Text color="red"> · relating {episodeLabel(s.relateFrom)} → L</Text> : null}
         {s.view === "attention" ? <Text color="gray"> · {d.board.length}</Text> : null}
       </Text>
       <Box flexDirection="row" height={bodyHeight} overflow="hidden">

@@ -34,6 +34,7 @@ On Termux, install with `--ignore-scripts`. Node 22 or later.
 | `!` | the chronicle's attention board: every open item, newest asked first, filtered by `/`. `e` on an item opens its episode |
 | `c` | talking circles: the ceremonies held in the episode in focus, the circles gathered for it, yours, the others |
 | `v` | hold a Miadi review in the episode (writer token) |
+| `L` | relate episodes: `L` marks the one in focus, move to the other, `L` again, say why (relates to or continues from, one way or both). Esc forgets the mark |
 | `?` | all keys · `q` quits |
 
 Under 90 columns (a phone, a narrow split) one pane shows at a time: the list
@@ -84,6 +85,12 @@ miadi-chronicle --url https://miadi.tail3b11eb.ts.net
   `POST /api/chronicle/attention`, and the wheel is reported, never assumed.
 - **A review** (`v`) posts to `POST /api/chronicle/episodes/{ref}/reviews`;
   with your person token its talking circle opens in your name.
+- **Lineage** (`L`) is the room's lineage form
+  (`POST /api/chronicle/episodes/{ref}/lineage`): the door writes
+  `episode.yaml`, puts the edge and its words on the wheel, and lands the
+  commit. Offered when the episode door says it would take the write
+  (`capabilities.mint`). The episode card shows what each episode continues
+  from and relates to.
 
 Write actions declare `effect: "write"` and are offered only when the app said
 it would record them.

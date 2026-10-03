@@ -22,6 +22,33 @@ export interface EpisodeRow {
   readings: EpisodeReadings
   /** Who the episode is for (`audience:` in episode.yaml): a visitor never sees a `community` one. */
   audience: "public" | "community"
+  /** The episodes this one continues from or relates to (`lineage:` in episode.yaml). */
+  lineage: LineageLink[]
+}
+
+export interface LineageLink {
+  kind: "continues from" | "relates to" | "branch of"
+  /** The other episode's folder when the manifest names it, else its number or slug. */
+  target: string
+  number?: number
+  /** Why, in the author's words. */
+  relation?: string
+}
+
+const LINK_KIND: Record<string, LineageLink["kind"]> = { "continues-from": "continues from", "related-to": "relates to", "branch-of": "branch of" }
+
+function lineageOf(entry: EpisodeManifestEntry): LineageLink[] {
+  return (entry.relations ?? []).map((relation) => {
+    const path = typeof relation.metadata?.path === "string" ? relation.metadata.path : undefined
+    const words = typeof relation.metadata?.relation === "string" ? relation.metadata.relation : undefined
+    const number = relation.target.kind === "episode-number" ? Number(relation.target.value) : undefined
+    return {
+      kind: LINK_KIND[relation.kind] ?? "relates to",
+      target: cleanLine(path ?? relation.target.value),
+      ...(number !== undefined && Number.isInteger(number) ? { number } : {}),
+      ...(words ? { relation: cleanLine(words) } : {}),
+    }
+  })
 }
 
 export function toRow(entry: EpisodeManifestEntry, audience: "public" | "community" = "public"): EpisodeRow {
@@ -36,6 +63,7 @@ export function toRow(entry: EpisodeManifestEntry, audience: "public" | "communi
     structured: Boolean(entry.structured),
     readings: readEpisode(entry),
     audience,
+    lineage: lineageOf(entry),
   }
 }
 

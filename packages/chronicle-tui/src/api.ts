@@ -203,6 +203,17 @@ export class MiadiApi {
     }
   }
 
+  /** Would the episode door take a write (a lineage edge) from this client? The room's lineage form asks the same. */
+  async mayMint(): Promise<boolean> {
+    if (!this.mayWrite) return false
+    try {
+      const body = await this.call<{ capabilities?: { mint?: boolean } }>("GET", "/api/chronicle/episodes")
+      return body?.capabilities?.mint === true
+    } catch {
+      return false
+    }
+  }
+
   /** Would the app record a write from this client? The web room asks the attention door the same. */
   async mayAnswer(): Promise<boolean> {
     if (!this.mayWrite) return false
@@ -347,6 +358,40 @@ export async function circleCard(api: MiadiApi, id: string): Promise<CircleCard>
     ceremonies: Array.isArray(view.ceremonies) ? view.ceremonies.length : 0,
     can: trueKeys(view.can),
   }
+}
+
+export type LineageField = "relates_to" | "continues_from"
+
+export interface LineageResult {
+  ok?: boolean
+  edges?: Array<{ from: string; to: string; field: string; manifest: { alreadyPresent?: boolean; wrote?: boolean }; wheel: { state: string; error?: string } }>
+  landing?: unknown
+  drift?: string[]
+}
+
+/**
+ * Relate one episode to another, as the room's lineage form does
+ * (`app/chronicle/components/EpisodeLineage.tsx`): the door writes episode.yaml,
+ * puts the edge and its words on the wheel, and lands the commit.
+ */
+export function authorLineage(
+  api: MiadiApi,
+  episode: string,
+  edge: { field: LineageField; to: string; relation: string; reverse?: string },
+): Promise<LineageResult> {
+  return api.post(`/api/chronicle/episodes/${encodeURIComponent(episode)}/lineage`, edge)
+}
+
+/** What a lineage answer means, in the room's words. */
+export function lineageMessage(result: LineageResult, target: string, both: boolean): { ok: boolean; message: string } {
+  const edges = result.edges ?? []
+  const kept = edges.filter((edge) => edge.manifest.alreadyPresent)
+  const owed = edges.filter((edge) => edge.wheel.state === "pending")
+  const parts = [
+    kept.length === edges.length && edges.length ? `${target} was already related; its words were kept.` : `${target} is related${both ? ", both ways" : ""}.`,
+  ]
+  if (owed.length) parts.push(`The wheel is owed: ${owed.map((edge) => edge.wheel.error ?? edge.wheel.state).join("; ")}`)
+  return { ok: owed.length === 0, message: parts.join(" ") }
 }
 
 export function addReview(
