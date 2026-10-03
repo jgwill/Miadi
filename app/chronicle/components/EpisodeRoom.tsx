@@ -12,6 +12,7 @@ import { EpisodeAttention } from "./EpisodeAttention"
 import { EpisodeFiles } from "./EpisodeFiles"
 import { EpisodeWheel } from "@/components/ceremony/episode-wheel"
 import { EpisodeReviews } from "./EpisodeReviews"
+import { EpisodeInquiries } from "./EpisodeInquiries"
 import { EpisodeFoundations } from "./EpisodeFoundations"
 import { EpisodeLineage, type LineageCatalogEntry } from "./EpisodeLineage"
 
@@ -325,6 +326,12 @@ export function EpisodeRoomView({
               jgwill/Miadi#682. */}
           <Card title="Reviews">
             <EpisodeReviews episode={room.name} />
+          </Card>
+
+          {/* The inquiries this episode holds, and for a writer the shelf to
+              attach one from. jgwill/Miadi#722. */}
+          <Card title="Inquiries">
+            <EpisodeInquiries episode={room.name} />
           </Card>
 
           {/* The foundation packets this episode stands on, distributed or its
