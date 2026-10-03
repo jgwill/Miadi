@@ -25,7 +25,7 @@ npm i -g miadi
 | **Voice** — spoken output, tied to episodes | `@miadi/voice`, `@miadi/voice-client`, `@miadi/voice-mcp` |
 | **Question and relation** — link inquiries, issues and episodes; turn episodes into stories | `@miadi/inquiry-weave`, `passages`, `@miadi/musical-composition-to-episode` |
 | **Criteria and grounding** — specifications, goals and research the work is held to | `@miadi/rispecs-builder`, `@miadi/foundations`, `@miadi/stcbots` |
-| **Reading the chronicle** — browse, search and open episodes from a terminal (`miadi-chronicle`) | `@miadi/chronicle-tui` |
+| **Reading the chronicle** — browse, search and open episodes from a terminal, and take part in talking circles (`miadi-chronicle`) | `@miadi/chronicle-tui` |
 | **Episode record** — the episode folder and the format everything is filed under | `@miadi/episodic-memory-schema`, `@miadi/episode-vessel`, `@miadi/episode-ui` |
 | **Narrative models** — two peer story models and the bridge between them | `@miadi/ncp-story-studio`, `@miadi/wampum-narrative-engine`, `@miadi/ncp-wampum-bridge`, `@miadi/foundations-wampum-narrative-engine` |
 | **Studio** — music notation, playback, movement and sound | `@miadi/ava8`, `@miadi/ava8-core`, `@miadi/ava8-abcjs`, `@miadi/ava8-react`, `@miadi/ava8-atelier`, `@miadi/ava8-measure`, `@miadi/musical-composition`, `@miadi/movement-conductor`, `@miadi/osc`, `@miadi/termux-motion` |
