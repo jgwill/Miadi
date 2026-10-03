@@ -139,6 +139,9 @@ check 401 "public POST /api/stc/store-mention (no token)" -X POST -H 'Content-Ty
 check 401 "public POST /api/voice/review (no token)"      -X POST -H 'Content-Type: application/json' -d '{}' "$PUBLIC/api/voice/review"
 check 401 "public POST /api/tide/steer (reader token)"    -X POST -H 'Content-Type: application/json' \
       -H "Authorization: Bearer $TOKEN" -d '{}' "$PUBLIC/api/tide/steer"
+check 401 "public POST /api/tide/companion (no token)"    -X POST -H 'Content-Type: application/json' -d '{}' "$PUBLIC/api/tide/companion"
+check 401 "public POST /api/tide/companion (reader token)" -X POST -H 'Content-Type: application/json' \
+      -H "Authorization: Bearer $TOKEN" -d '{}' "$PUBLIC/api/tide/companion"
 check 401 "public PUT /api/stc/steering (reader token)"   -X PUT  -H 'Content-Type: application/json' \
       -H "Authorization: Bearer $TOKEN" -d '{}' "$PUBLIC/api/stc/steering"
 

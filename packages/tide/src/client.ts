@@ -404,6 +404,76 @@ export function send(pane: string, message: string, opts?: TideRunOptions): Prom
   )
 }
 
+// ── Companion seats (jgwill/Miadi#714) ──────────────────────────────────────
+
+export interface CompanionOpenOptions {
+  /** Episode number or vessel folder name. */
+  episode: string
+  /** Seat key; the runtime's default is `mia`. */
+  seat?: string
+  /** The person's word to rename the existing session `-arch-<yyMMddHHmm>` and open a new one. */
+  archive?: boolean
+  /** Act instead of returning the plan. */
+  run?: boolean
+  timeoutMs?: number
+}
+
+export interface TideCompanionOpenResult {
+  /** 0 done (or nothing to do), 3 done with warnings, 4 refused, 2 the runtime's controller gate. */
+  exitCode: number
+  /** `tide companion open --format json` output: the plan, and with `run` the steps taken. */
+  plan: Record<string, unknown> | null
+  /** The runtime's own words when it printed no JSON. */
+  message?: string
+}
+
+const COMPANION_ARG = /^[A-Za-z0-9][A-Za-z0-9._-]{0,200}$/
+
+/**
+ * Open, re-arm or archive an episode's companion seat. Dry run unless `run`.
+ *
+ * Exit 3 and 4 still carry JSON, so they are answers, not failures. With `run`,
+ * the runtime's interactive-terminal requirement is answered by the authenticated
+ * person who reached the calling route (William's ruling 2026-08-02, the same one
+ * `humanConsentSteerGate` carries); tide's controller mode still applies.
+ * Opening a seat waits for its prompt and its listener, so `run` defaults to 7 minutes.
+ */
+export async function openCompanion(opts: CompanionOpenOptions): Promise<TideCompanionOpenResult> {
+  for (const [name, value] of [["episode", opts.episode], ["seat", opts.seat]] as const) {
+    if (value !== undefined && !COMPANION_ARG.test(value)) {
+      throw new TideError(`companion ${name} must be letters, digits, '.', '_' or '-': ${JSON.stringify(value)}`)
+    }
+  }
+  const args = ["companion", "open", "--episode", opts.episode, "--format", "json"]
+  if (opts.seat) args.push("--seat", opts.seat)
+  if (opts.archive) args.push("--archive")
+  if (opts.run) args.push("--run")
+  const bin = await resolveTideBin()
+  const timeoutMs = opts.timeoutMs ?? (opts.run ? 420_000 : 30_000)
+  const env = opts.run ? { ...process.env, TIDE_ALLOW_NON_INTERACTIVE_RUN: "1" } : process.env
+  const startedAt = Date.now()
+  const parse = (stdout: string): Record<string, unknown> | null => {
+    try {
+      return JSON.parse(stdout) as Record<string, unknown>
+    } catch {
+      return null
+    }
+  }
+  try {
+    const res = await pExecFile(bin, args, { timeout: timeoutMs, env, maxBuffer: 8 * 1024 * 1024 })
+    return { exitCode: 0, plan: parse(res.stdout) }
+  } catch (err) {
+    const e = err as { code?: unknown; killed?: boolean; stdout?: string; stderr?: string }
+    if (typeof e.code === "number" && !e.killed) {
+      const plan = parse(e.stdout ?? "")
+      return plan
+        ? { exitCode: e.code, plan }
+        : { exitCode: e.code, plan: null, message: `${e.stdout ?? ""}${e.stderr ?? ""}`.trim() }
+    }
+    throw classifyExecFailure(bin, args, err, Date.now() - startedAt, timeoutMs)
+  }
+}
+
 // ── Direct send-keys (simple, robust steer transport) ───────────────────────
 //
 // The operator cockpit's primary steer path. Instead of the heavier reviewed

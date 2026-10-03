@@ -7,6 +7,7 @@ import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible } f
 import { PaneInspector, PANE_INSPECTOR_CSS, type InspectorTarget } from "@/components/tide/pane-inspector"
 import { domainColor } from "@/components/tide/domain-badge"
 import { DragSheet, DRAG_SHEET_CSS } from "@/components/sheet/drag-sheet"
+import { CompanionOpener } from "@/components/tide/companion-opener"
 
 /**
  * The cockpit's own CSS, injected once alongside the two component sheets.
@@ -879,6 +880,8 @@ export default function TideLivePage() {
         {/* Forces the phone header's second line; display:none above 760px. */}
         <span className="tide-head__break" aria-hidden="true" />
       </div>
+
+      <CompanionOpener />
 
       {error && (
         <div className="tide-banner" style={{ background: "#2a1a1a", border: "1px solid #5a1a1a", color: "#ef4444" }}>
