@@ -12,14 +12,18 @@
  */
 
 import React, { useEffect, useMemo, useReducer, useRef } from "react"
-import { Box, Text, useApp, useInput, useWindowSize, type Key } from "ink"
+import stringWidth from "string-width"
+import { Box, Text, useApp, useInput, usePaste, useWindowSize, type Key } from "ink"
 import { MAX_FILES, type SearchResult } from "@miadi/episode-vessel"
 import {
   DEFAULT_ACTIONS,
   actionFor,
+  enterCeremony,
+  enterCircle,
   type ActionContext,
   type ChronicleAction,
   type Overlay,
+  type OverlayHost,
   type View,
 } from "./actions.js"
 import { TOKEN_ENV, answerAttention, connectApi, type MiadiApi, type Reader } from "./api.js"
@@ -36,7 +40,32 @@ import {
   type BoardItem,
 } from "./attention.js"
 import {
+  CEREMONY_TYPES,
+  DIARY_PHASES,
+  DIRECTIONS,
+  ENTRY_TYPES,
+  PHASE_LABELS,
+  ceremonyHeadline,
+  ceremonyLines,
+  circleEntries,
+  closeCeremony,
+  mayWitness,
+  openCeremony,
+  readCeremony,
+  readCircle,
+  scrollTo,
+  speak,
+  splitLearnings,
+  typeLabel,
+  whenOf,
+  witness,
+  writeDiary,
+  type CeremonyView,
+  type Tone,
+} from "./circles.js"
+import {
   VISITOR,
+  wheelDoors,
   loadChronicle,
   loadDetail,
   loadText,
@@ -323,8 +352,18 @@ export function App(props: AppProps) {
           const reader = await api.me()
           const mayAnswer = await api.mayAnswer()
           if (!live) return
+          // Signing in can show more episodes (community ones), so the selection is kept by name, not by row.
+          const before = derive()
+          const keep = before.s.view === "attention" ? undefined : before.currentRow?.name
+          const keepItem = before.boardItem
           details.current.clear()
           set({ reader, mayAnswer, access: { signedIn: Boolean(reader), mayWrite: mayAnswer } })
+          const after = derive()
+          const listSel = keep ? after.filtered.findIndex((row) => row.name === keep) : -1
+          const boardSel = keepItem ? after.board.findIndex((item) => item.episode === keepItem.episode && item.id === keepItem.id) : -1
+          if (listSel !== -1 || boardSel !== -1) {
+            set({ ...(listSel !== -1 ? { listSel } : {}), ...(boardSel !== -1 ? { boardSel } : {}), status: ui.current.status })
+          }
           resolvePending()
         } catch (error) {
           if (live) set({ status: cleanLine(`The token was refused by ${api.base}: ${(error as Error).message}`) })
@@ -530,7 +569,173 @@ export function App(props: AppProps) {
     },
   })
 
+  // ── talking circles: the overlays, and the person's acts in them ─────────
+  const host: OverlayHost = { open: openOverlay, replace: replaceOverlay }
+  const topHandle = () => ui.current.overlays[ui.current.overlays.length - 1]?.id ?? 0
+  /** Change overlay `handle` wherever it sits in the stack; a closed one is left alone. */
+  const updateById = (handle: number, change: (overlay: Overlay) => Overlay) => {
+    const stack = ui.current.overlays
+    if (!stack.some((entry) => entry.id === handle)) return
+    set({ overlays: stack.map((entry) => (entry.id === handle ? { id: handle, overlay: change(entry.overlay) } : entry)) })
+  }
+  const episodeLabel = (path: string | undefined) => {
+    if (!path) return ""
+    const row = derive().rowByName(path)
+    return row?.number !== undefined ? `ep ${row.number}` : path
+  }
+
+  /**
+   * How a ceremony fills the overlay: inside the border, a title, its
+   * intention, a line of where it is held, the tabs, the lines, the keys.
+   * Shared by the keys and the screen, so a scroll is measured as drawn.
+   */
+  const ceremonyLayout = (view: CeremonyView, tab: "turns" | "diary") => {
+    const inner = Math.max(10, columns - 4)
+    const intention = view.intentions.join(" · ")
+    const intentLines = intention ? Math.min(compact ? 2 : 3, wrapSegments([{ text: intention, style: "text" }], inner).length) : 0
+    const room = Math.max(1, bodyHeight - 2 - (4 + intentLines))
+    return { inner, intention, intentLines, room, screen: ceremonyLines(view, tab, inner - 1) }
+  }
+
+  const refreshing = useRef(false)
+  /** Read the ceremony again. A reader on the newest turn stays on the newest, so new turns come into view. */
+  const reloadCeremony = async (handle: number) => {
+    const entry = ui.current.overlays.find((candidate) => candidate.id === handle)
+    if (!entry || entry.overlay.type !== "ceremony" || !ui.current.api || refreshing.current) return
+    refreshing.current = true
+    try {
+      const view = await readCeremony(ui.current.api, entry.overlay.id)
+      updateById(handle, (o) => {
+        if (o.type !== "ceremony") return o
+        const count = o.tab === "turns" ? (o.view?.turns.length ?? 0) : (o.view?.diary.length ?? 0)
+        const following = o.selected < 0 || (o.tab === "turns" && o.selected >= count - 1)
+        return { ...o, view, error: undefined, selected: following && o.tab === "turns" ? -1 : o.selected }
+      })
+    } catch (error) {
+      updateById(handle, (o) => (o.type === "ceremony" ? { ...o, error: cleanLine((error as Error).message) } : o))
+    } finally {
+      refreshing.current = false
+    }
+  }
+  const reloadCircle = async (handle: number) => {
+    const entry = ui.current.overlays.find((candidate) => candidate.id === handle)
+    if (!entry || entry.overlay.type !== "circle" || !ui.current.api) return
+    const view = await readCircle(ui.current.api, entry.overlay.id)
+    updateById(handle, (o) => (o.type === "circle" ? { ...o, view, error: undefined } : o))
+  }
+
+  // A talking circle is live: the ceremony on top is read again every ten seconds.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const top = ui.current.overlays[ui.current.overlays.length - 1]
+      if (top?.overlay.type === "ceremony" && top.overlay.view) void reloadCeremony(top.id)
+    }, 10_000)
+    return () => clearInterval(timer)
+  }, [])
+
+  const speakInput = (handle: number, view: CeremonyView): Overlay => ({
+    type: "input",
+    title: `Your turn · ${typeLabel(view.type)}${view.circle ? ` · ${view.circle.name}` : ""}`,
+    hint: "Speak. The talking piece is yours. A paste keeps its lines.",
+    value: "",
+    submit: async (value) => {
+      await speak(ui.current.api!, view.id, value.trim())
+      return "Spoken in the circle."
+    },
+    after: () => reloadCeremony(handle),
+  })
+
+  const diaryInput = (handle: number, view: CeremonyView): Overlay => ({
+    type: "input",
+    title: `Diary · ${typeLabel(view.type)}`,
+    hint: "In your own voice. One entry is one voice, in one phase.",
+    value: "",
+    choices: [
+      { label: "phase", values: DIARY_PHASES, shown: DIARY_PHASES.map((phase) => PHASE_LABELS[phase] ?? phase), index: 1 },
+      { label: "kind", values: ENTRY_TYPES, index: ENTRY_TYPES.indexOf("reflection") },
+    ],
+    submit: async (value, [phase, entryType]) => {
+      await writeDiary(ui.current.api!, view.id, { phase: phase!, entryType: entryType!, content: value.trim() })
+      return `Written in the diary (${phase}, ${entryType}).`
+    },
+    after: () => reloadCeremony(handle),
+  })
+
+  const closeInput = (handle: number, view: CeremonyView): Overlay => ({
+    type: "input",
+    title: `Close the circle · ${typeLabel(view.type)}${view.circle ? ` · ${view.circle.name}` : ""}`,
+    hint: "What the circle learned: one per line (a paste keeps its lines) or separated by ' | '. Nothing is fine. Enter closes it; Esc keeps it open.",
+    value: "",
+    allowEmpty: true,
+    submit: async (value) => {
+      const result = await closeCeremony(ui.current.api!, view.id, splitLearnings(value))
+      return result.already ? "It was already closed." : "The circle is closed."
+    },
+    after: () => reloadCeremony(handle),
+  })
+
+  const openInput = (handle: number, circle: { id: string; name: string; direction?: string; episode?: string }, focus?: string): Overlay => {
+    const episodes = [...new Set([focus, circle.episode].filter((path): path is string => Boolean(path))), ""]
+    const directions = DIRECTIONS as readonly string[]
+    let opened = ""
+    return {
+      type: "input",
+      title: `Open a ceremony · ${circle.name}`,
+      hint: "Its intention, in your words. The circle's members are its participants.",
+      value: "",
+      choices: [
+        { label: "kind", values: CEREMONY_TYPES, shown: CEREMONY_TYPES.map(typeLabel), index: 0 },
+        { label: "direction", values: DIRECTIONS, index: Math.max(0, directions.indexOf(circle.direction ?? "east")) },
+        { label: "episode", values: episodes, shown: episodes.map((path) => (path ? episodeLabel(path) : "none")), index: 0 },
+      ],
+      submit: async (value, [type, direction, episode]) => {
+        const result = await openCeremony(ui.current.api!, circle.id, { type: type!, direction: direction!, intention: value.trim(), ...(episode ? { episode_path: episode } : {}) })
+        opened = result.ceremony.id
+        return `Opened a ${typeLabel(type)} in ${circle.name}${episode ? `, bound to ${episodeLabel(episode)}` : ""}.`
+      },
+      after: async () => {
+        await reloadCircle(handle)
+        if (opened) enterCeremony(host, ui.current.api!, opened)
+      },
+    }
+  }
+
+  const witnessTurn = (handle: number, view: CeremonyView, index: number) => {
+    const turn = view.turns[index]
+    if (!turn) return
+    if (!mayWitness(view, turn)) {
+      const why = !view.can.witness
+        ? view.closed
+          ? "The ceremony is closed."
+          : "Your seat does not witness here."
+        : turn.speaker === view.me?.id
+          ? "You spoke this turn; another witnesses it."
+          : "You witnessed this turn."
+      return set({ status: why })
+    }
+    set({ status: `Witnessing ${turn.speakerName}'s turn…` })
+    witness(ui.current.api!, view.id, turn.id).then(
+      async () => {
+        set({ status: `Witnessed ${turn.speakerName}'s turn.` })
+        await reloadCeremony(handle)
+      },
+      (error: Error) => set({ status: cleanLine(error.message) }),
+    )
+  }
+
   // ── keys ─────────────────────────────────────────────────────────────────
+  // A paste into an input arrives whole, line breaks kept (bracketed paste).
+  const pasteActive = ui.current.overlays[ui.current.overlays.length - 1]?.overlay.type === "input"
+  usePaste(
+    (text) => {
+      const top = ui.current.overlays[ui.current.overlays.length - 1]?.overlay
+      if (top?.type !== "input" || top.busy) return
+      const added = text.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "")
+      if (added) updateTop({ ...top, value: top.value + added, error: undefined })
+    },
+    { isActive: pasteActive },
+  )
+
   useInput((input, key) => {
     if (key.ctrl || key.meta) return
     // Several keys in one read: each character is its own press (UI review, F13).
@@ -558,11 +763,23 @@ export function App(props: AppProps) {
     if (top?.type === "input") {
       if (top.busy) return
       if (key.escape) return closeTop()
+      const choices = top.choices ?? []
+      const focus = clamp(top.focus ?? 0, choices.length)
+      if (choices.length && (key.upArrow || key.downArrow)) {
+        const choice = choices[focus]!
+        const count = choice.values.length
+        const index = (choice.index + (key.downArrow ? 1 : count - 1)) % count
+        return updateTop({ ...top, choices: choices.map((c, i) => (i === focus ? { ...c, index } : c)) })
+      }
+      if (key.tab) {
+        if (choices.length > 1) updateTop({ ...top, focus: (focus + (key.shift ? choices.length - 1 : 1)) % choices.length })
+        return
+      }
       if (key.return) {
         const value = top.value
-        if (!value.trim()) return updateTop({ ...top, error: "Nothing to send yet." })
+        if (!value.trim() && !top.allowEmpty) return updateTop({ ...top, error: "Nothing to send yet." })
         updateTop({ ...top, busy: true, error: undefined })
-        top.submit(value).then(
+        top.submit(value, choices.map((c) => c.values[c.index]!)).then(
           async (message) => {
             set({ status: cleanLine(message), overlays: ui.current.overlays.slice(0, -1) })
             try {
@@ -597,7 +814,96 @@ export function App(props: AppProps) {
         return
       }
       if (top.type === "qr" && input === "i") return updateTop({ ...top, invert: !top.invert })
-      if (top.type === "card" && input === "o") return void openOverlay({ type: "doors", doors: top.doors, selected: 0 })
+      if (top.type === "circles" && top.index) {
+        const entries = circleEntries(top.index)
+        const step = (from: number, by: number) => {
+          let at = from
+          for (let i = from + by; i >= 0 && i < entries.length; i += by) {
+            if (entries[i]!.kind !== "heading") {
+              at = i
+              break
+            }
+          }
+          return at
+        }
+        if (key.downArrow || input === "j") return updateTop({ ...top, selected: step(top.selected, 1) })
+        if (key.upArrow || input === "k") return updateTop({ ...top, selected: step(top.selected, -1) })
+        const entry = entries[top.selected]
+        if (entry && (key.return || input === "l" || key.rightArrow) && s.api) {
+          if (entry.kind === "ceremony") return void enterCeremony(host, s.api, entry.held.ceremony.id)
+          if (entry.kind === "circle") return void enterCircle(host, s.api, entry.circle.id, top.episode)
+        }
+        return
+      }
+      if (top.type === "circle" && top.view) {
+        const handle = topHandle()
+        const held = top.view.held
+        if (key.downArrow || input === "j") return updateTop({ ...top, selected: clamp(top.selected + 1, held.length) })
+        if (key.upArrow || input === "k") return updateTop({ ...top, selected: clamp(top.selected - 1, held.length) })
+        const chosen = held[clamp(top.selected, held.length)]
+        if (chosen && (key.return || input === "l" || key.rightArrow) && s.api) return void enterCeremony(host, s.api, chosen.ceremony.id)
+        if (input === "n") {
+          if (!top.view.seat || !top.view.can.open_ceremony) return set({ status: top.view.circle.active ? "Opening a ceremony here needs a seat that facilitates." : "The circle is inactive." })
+          return void openOverlay(openInput(handle, top.view.circle, top.episode))
+        }
+        if (input === "o") {
+          wheelDoors("circle", top.id).then((doors) => openOverlay({ type: "doors", doors, selected: 0 }), () => {})
+          return
+        }
+        return
+      }
+      if (top.type === "ceremony" && top.view) {
+        const handle = topHandle()
+        const view = top.view
+        const layout = ceremonyLayout(view, top.tab)
+        const count = top.tab === "turns" ? view.turns.length : view.diary.length
+        const selected = top.selected < 0 ? count - 1 : clamp(top.selected, count)
+        const scroll = top.selected < 0 ? Math.max(0, layout.screen.lines.length - layout.room) : top.scroll
+        const select = (index: number) => {
+          const next = clamp(index, count)
+          updateTop({ ...top, selected: next, scroll: scrollTo(layout.screen, next, scroll, layout.room) })
+        }
+        if (key.tab) {
+          const tab = top.tab === "turns" ? "diary" : "turns"
+          return updateTop({ ...top, tab, selected: tab === "turns" ? -1 : 0, scroll: 0 })
+        }
+        if (key.downArrow || input === "j") return select(selected + 1)
+        if (key.upArrow || input === "k") return select(selected - 1)
+        if (input === "g" || key.home) return select(0)
+        if (input === "G" || key.end) return select(count - 1)
+        if (key.pageDown || key.pageUp) {
+          const max = Math.max(0, layout.screen.lines.length - layout.room)
+          const next = clamp(scroll + (key.pageDown ? layout.room - 1 : 1 - layout.room), max + 1)
+          const at = layout.screen.ends.findIndex((end) => end > next)
+          return updateTop({ ...top, scroll: next, selected: at === -1 ? Math.max(0, count - 1) : at })
+        }
+        if (input === "s") {
+          if (!view.can.speak) return set({ status: view.closed ? "The ceremony is closed." : "Only those seated in the circle may speak." })
+          return void openOverlay(speakInput(handle, view))
+        }
+        if (input === "w") {
+          if (top.tab !== "turns") return set({ status: "Witnessing is of a turn: Tab to the turns." })
+          return witnessTurn(handle, view, selected)
+        }
+        if (input === "d") {
+          if (!view.can.diary) return set({ status: "Writing in the diary needs a seat in the circle." })
+          return void openOverlay(diaryInput(handle, view))
+        }
+        if (input === "x") {
+          if (!view.can.close) return set({ status: view.closed ? "The ceremony is closed." : "Only the facilitator closes the circle." })
+          return void openOverlay(closeInput(handle, view))
+        }
+        if (input === "e" && view.episode) {
+          if (!derive().rowByName(view.episode.path)) return set({ status: `${episodeLabel(view.episode.path)} is not among the episodes you see.` })
+          set({ overlays: [] })
+          return jumpTo(view.episode.path)
+        }
+        if (input === "o") {
+          wheelDoors("ceremony", view.id).then((doors) => openOverlay({ type: "doors", doors, selected: 0 }), () => {})
+          return
+        }
+        return
+      }
       if (top.type === "panel") {
         const { shown, view } = panelView(top.items, top.view, ROOM_LABELS, top.parseError)
         if (key.tab) return updateTop({ ...top, view: view === "history" ? "open" : "history", selected: 0 })
@@ -988,19 +1294,51 @@ export function App(props: AppProps) {
       )
     }
     if (top.type === "input") {
+      const inner = Math.max(10, columns - 4)
+      const choices = top.choices ?? []
+      const focus = clamp(top.focus ?? 0, choices.length)
+      const hintLines = top.hint ? Math.min(3, wrapSegments([{ text: cleanLine(top.hint), style: "text" }], inner).length) : 0
+      const choiceText = (choice: (typeof choices)[number]) => cleanLine(choice.shown?.[choice.index] ?? choice.values[choice.index] ?? "")
+      // Choices share a line when they fit, else take one each (a phone).
+      const stacked = stringWidth(choices.map((choice) => `${choice.label} ${choiceText(choice)}`).join("  ")) > inner
+      const choiceLines = choices.length ? (stacked ? choices.length : 1) : 0
+      // The end of what is typed stays in view, however long a turn grows.
+      const room = Math.max(1, bodyHeight - 2 - (1 + hintLines + choiceLines + (top.busy || top.error ? 1 : 0) + 1))
+      const typed = clean(top.value)
+        .split("\n")
+        .flatMap((paragraph) => wrapSegments([{ text: paragraph, style: "text" }], inner - 2).map((line) => line.map((part) => part.text).join("")))
+      const shown = typed.slice(-room)
       return box(
         "cyan",
         <>
           <Text bold wrap="truncate-end">{cleanLine(top.title)}</Text>
-          {top.hint ? <Text color="gray" wrap="wrap">{cleanLine(top.hint)}</Text> : null}
-          <Text wrap="wrap">
-            <Text color="cyan">› </Text>
-            {cleanLine(top.value)}
-            {top.busy ? null : <Text inverse> </Text>}
+          {top.hint ? (
+            <Box height={hintLines} overflow="hidden" flexShrink={0}>
+              <Text color="gray" wrap="wrap">{cleanLine(top.hint)}</Text>
+            </Box>
+          ) : null}
+          {shown.map((line, index) => (
+            <Text key={index} wrap="truncate-end">
+              <Text color="cyan">{index === 0 && typed.length <= room ? "› " : "  "}</Text>
+              {line}
+              {index === shown.length - 1 && !top.busy ? <Text inverse> </Text> : null}
+            </Text>
+          ))}
+          {choices.length ? (
+            <Box flexDirection={stacked ? "column" : "row"} flexShrink={0}>
+              {choices.map((choice, index) => (
+                <Text key={choice.label} wrap="truncate-end">
+                  <Text color={index === focus ? "yellow" : "gray"}>{choice.label} </Text>
+                  <Text inverse={index === focus}>{choiceText(choice)}</Text>
+                  {stacked ? "" : "  "}
+                </Text>
+              ))}
+            </Box>
+          ) : null}
+          {top.busy ? <Text color="gray">Sending…</Text> : top.error ? <Text color="red" wrap="truncate-end">{cleanLine(top.error)}</Text> : null}
+          <Text color="gray" wrap="truncate-end">
+            Enter sends{choices.length ? ` · ↑↓ ${choices.length > 1 ? "change · Tab next" : "change"}` : ""} · Esc cancels
           </Text>
-          {top.busy ? <Text color="gray">Sending…</Text> : null}
-          {top.error ? <Text color="red" wrap="wrap">{cleanLine(top.error)}</Text> : null}
-          <Text color="gray">Enter sends · Esc cancels</Text>
         </>,
       )
     }
@@ -1047,38 +1385,173 @@ export function App(props: AppProps) {
         </>,
       )
     }
-    if (top.type === "card") {
-      const card = top.card
+    if (top.type === "circles") {
+      const entries = top.index ? circleEntries(top.index) : []
+      const listWindow = windowOf(entries, clamp(top.selected, entries.length), Math.max(1, bodyHeight - 4))
       return box(
         "magenta",
         <>
-          {card.kind === "ceremony" ? (
+          <Text bold wrap="truncate-end">
+            Circles{top.index?.episode ? <Text color="gray"> · from {episodeLabel(top.index.episode.path)}</Text> : null}
+          </Text>
+          {!top.index && !top.error ? <Text color="gray">Asking the wheel…</Text> : null}
+          {top.error ? <Text color="red" wrap="wrap">{cleanLine(top.error)}</Text> : null}
+          {listWindow.items.map((entry, index) => {
+            const at = listWindow.start + index
+            const isSelected = at === top.selected
+            if (entry.kind === "heading") return <Text key={`h${at}`} color="gray" bold wrap="truncate-end">{cleanLine(entry.text)}</Text>
+            if (entry.kind === "ceremony") {
+              const c = entry.held.ceremony
+              return (
+                <Text key={c.id} wrap="truncate-end" inverse={isSelected}>
+                  <Text color={entry.held.open ? "green" : "gray"}>◆ {entry.held.open ? "open  " : "closed"}</Text> {ceremonyHeadline(c)}
+                  <Text color="gray"> · {typeLabel(c.type)} · {cleanLine(c.direction ?? "")} · {whenOf(c.timestamp)}</Text>
+                </Text>
+              )
+            }
+            const circle = entry.circle
+            return (
+              <Text key={circle.id} wrap="truncate-end" inverse={isSelected}>
+                <Text color="magenta">○</Text> {circle.name}
+                <Text color="gray">
+                  {" · "}
+                  {circle.member ? "you sit here" : circle.facilitator ? `facilitated by ${circle.facilitator}` : "a circle"}
+                  {circle.active ? "" : " · inactive"}
+                  {!compact && circle.intention ? ` · ${circle.intention}` : ""}
+                </Text>
+              </Text>
+            )
+          })}
+          <Text color="gray" wrap="truncate-end">↑↓ · ⏎ enter · Esc</Text>
+        </>,
+      )
+    }
+    if (top.type === "circle") {
+      const view = top.view
+      const inner = Math.max(10, columns - 4)
+      const intentLines = view?.circle.intention ? Math.min(compact ? 2 : 3, wrapSegments([{ text: view.circle.intention, style: "text" }], inner).length) : 0
+      const rows = Math.max(1, bodyHeight - 2 - (4 + intentLines))
+      const held = view?.held ?? []
+      const heldWindow = windowOf(held, clamp(top.selected, held.length), rows)
+      const people = view ? view.members.map((m) => (m.role === "member" ? m.name : `${m.name} (${m.role})`)).join(", ") : ""
+      const canOpen = Boolean(view?.seat && view.can.open_ceremony)
+      return box(
+        "magenta",
+        <>
+          {!view && !top.error ? <Text color="gray">Entering the circle…</Text> : null}
+          {top.error ? <Text color="red" wrap="wrap">{cleanLine(top.error)}</Text> : null}
+          {view ? (
             <>
               <Text bold wrap="truncate-end">
-                ◆ {cleanLine(card.type ?? "ceremony")} · {cleanLine(card.direction ?? "no direction")} · {card.closed ? "closed" : "open"}
+                ○ {view.circle.name} <Text color="gray">· {cleanLine(view.circle.direction ?? "no direction")} · {view.circle.active ? "active" : "inactive"}</Text>
               </Text>
-              {card.intentions.map((line, index) => (
-                <Text key={index} wrap="wrap">{cleanLine(line)}</Text>
-              ))}
-              {card.episode ? <Text color="cyan" wrap="truncate-end">↗ {d.rowByName(card.episode)?.number ?? ""} {cleanLine(d.rowByName(card.episode)?.title ?? card.episode)}</Text> : null}
-              {card.circle ? <Text color="gray" wrap="truncate-end">○ held in {cleanLine(card.circle)}</Text> : <Text color="gray">held in no circle</Text>}
+              {intentLines ? (
+                <Box height={intentLines} overflow="hidden" flexShrink={0}>
+                  <Text wrap="wrap">{view.circle.intention}</Text>
+                </Box>
+              ) : null}
+              <Text color="gray" wrap="truncate-end">
+                {[view.seat ? `you: ${view.seat}` : "you are not in this circle", people ? `with ${people}` : "", view.circle.episode ? `for ${episodeLabel(view.circle.episode)}` : ""].filter(Boolean).join(" · ")}
+              </Text>
+              <Text color="gray" wrap="truncate-end">── ceremonies ──</Text>
+              {held.length === 0 ? <Text color="gray">None yet.</Text> : null}
+              {heldWindow.items.map((h, index) => {
+                const isSelected = heldWindow.start + index === clamp(top.selected, held.length)
+                const c = h.ceremony
+                const where = c.episode_path ? episodeLabel(c.episode_path) : ""
+                return (
+                  <Text key={c.id} wrap="truncate-end" inverse={isSelected}>
+                    <Text color={h.open ? "green" : "gray"}>◆ {h.open ? "open  " : "closed"}</Text> {ceremonyHeadline(c)}
+                    <Text color="gray"> · {[typeLabel(c.type), c.direction, where, whenOf(c.timestamp)].filter(Boolean).map((part) => cleanLine(String(part))).join(" · ")}</Text>
+                  </Text>
+                )
+              })}
+              <Text color="gray" wrap="truncate-end">
+                ↑↓ · ⏎ enter{canOpen ? " · n open a ceremony" : ""} · o pages · Esc
+              </Text>
             </>
           ) : (
-            <>
-              <Text bold wrap="truncate-end">
-                ○ {cleanLine(card.name)} · {cleanLine(card.direction ?? "no direction")} · {card.active ? "active" : "inactive"}
-              </Text>
-              {card.intention ? <Text wrap="wrap">{cleanLine(card.intention)}</Text> : null}
-              <Text color="gray" wrap="truncate-end">
-                {[card.type, card.facilitator ? `facilitated by ${card.facilitator}` : "", `${card.ceremonies} ceremon${card.ceremonies === 1 ? "y" : "ies"}`]
-                  .filter(Boolean)
-                  .map((part) => cleanLine(String(part)))
-                  .join(" · ")}
-              </Text>
-            </>
+            <Text color="gray">Esc</Text>
           )}
-          <Text color="green" wrap="truncate-end">your seat: {card.can.length ? card.can.map(cleanLine).join(", ") : "read"}</Text>
-          <Text color="gray" wrap="truncate-end">o doors · Esc</Text>
+        </>,
+      )
+    }
+    if (top.type === "ceremony") {
+      const view = top.view
+      if (!view) {
+        return box(
+          "magenta",
+          <>
+            {top.error ? <Text color="red" wrap="wrap">{cleanLine(top.error)}</Text> : <Text color="gray">Entering the ceremony…</Text>}
+            <Text color="gray">Esc</Text>
+          </>,
+        )
+      }
+      const layout = ceremonyLayout(view, top.tab)
+      const count = top.tab === "turns" ? view.turns.length : view.diary.length
+      const selected = top.selected < 0 ? count - 1 : clamp(top.selected, count)
+      const scroll = top.selected < 0 ? Math.max(0, layout.screen.lines.length - layout.room) : Math.min(top.scroll, Math.max(0, layout.screen.lines.length - layout.room))
+      const where = [
+        view.episode ? `↗ ${episodeLabel(view.episode.path)}` : "",
+        view.circle ? `○ ${view.circle.name}` : "held in no circle",
+        view.subject ? `about ${view.subject.name}` : "",
+        `opened ${whenOf(view.timestamp)}`,
+      ].filter(Boolean)
+      const keys: Array<[string, string]> = [
+        ["Tab", top.tab === "turns" ? "diary" : "turns"],
+        ...(view.can.speak ? ([["s", "speak"]] as Array<[string, string]>) : []),
+        ...(top.tab === "turns" && view.turns[selected] && mayWitness(view, view.turns[selected]!) ? ([["w", "witness"]] as Array<[string, string]>) : []),
+        ...(view.can.diary ? ([["d", "diary"]] as Array<[string, string]>) : []),
+        ...(view.can.close ? ([["x", "close"]] as Array<[string, string]>) : []),
+        ...(view.episode ? ([["e", "episode"]] as Array<[string, string]>) : []),
+        ["o", "pages"],
+        ["Esc", ""],
+      ]
+      const toneColor: Record<Tone, string | undefined> = { mark: "yellow", name: undefined, meta: "gray", text: undefined, title: "cyan", witness: "green" }
+      return box(
+        "magenta",
+        <>
+          <Text bold wrap="truncate-end">
+            ◆ {typeLabel(view.type)} <Text color="gray">· {cleanLine(view.direction ?? "no direction")} · </Text>
+            <Text color={view.closed ? "gray" : "green"}>{view.closed ? "closed" : "open"}</Text>
+          </Text>
+          {layout.intentLines ? (
+            <Box height={layout.intentLines} overflow="hidden" flexShrink={0}>
+              <Text wrap="wrap">{layout.intention}</Text>
+            </Box>
+          ) : null}
+          <Text color="gray" wrap="truncate-end">{where.map(cleanLine).join(" · ")}</Text>
+          <Text wrap="truncate-end">
+            <Text color={top.tab === "turns" ? "yellow" : "gray"}>Turns</Text>
+            <Text color="gray"> | </Text>
+            <Text color={top.tab === "diary" ? "yellow" : "gray"}>Diary</Text>
+            <Text color="gray">
+              {view.me ? ` · you: ${view.me.facilitator ? "facilitator" : view.me.member ? "member" : "reader"}` : ""}
+              {top.error ? ` · ${cleanLine(top.error)}` : ""}
+            </Text>
+          </Text>
+          <Box flexDirection="column" height={layout.room} overflow="hidden" flexShrink={0}>
+            {layout.screen.lines.slice(scroll, scroll + layout.room).map((line, index) => (
+              <Text key={scroll + index} wrap="truncate-end">
+                <Text color="cyan">{line.item !== undefined && line.item === selected ? "▌" : " "}</Text>
+                {line.parts.map((part, at) => (
+                  <Text key={at} color={toneColor[part.tone]} bold={part.tone === "name"}>
+                    {part.text}
+                  </Text>
+                ))}
+              </Text>
+            ))}
+          </Box>
+          <Text wrap="truncate-end">
+            {keys.map(([k, label]) => (
+              <Text key={k}>
+                <Text color={["s", "w", "d", "x"].includes(k) ? "red" : "yellow"}>{k}</Text>
+                {/* A phone keeps the labels of the acts and drops the rest (the help says them). */}
+                {label && (!compact || ["Tab", "s", "w", "d", "x"].includes(k)) ? ` ${label}` : ""}
+                {compact ? " " : "  "}
+              </Text>
+            ))}
+          </Text>
         </>,
       )
     }
@@ -1096,6 +1569,12 @@ export function App(props: AppProps) {
             {action.effect === "write" ? <Text color="red"> (writes)</Text> : null}
           </Text>
         ))}
+        <Text wrap="wrap">
+          In a circle: <Text color="yellow">⏎</Text> enters a ceremony · <Text color="yellow">n</Text> opens one. In a ceremony:{" "}
+          <Text color="yellow">Tab</Text> turns or diary · <Text color="red">s</Text> speak · <Text color="red">w</Text> witness ·{" "}
+          <Text color="red">d</Text> diary · <Text color="red">x</Text> close · <Text color="yellow">e</Text> its episode ·{" "}
+          <Text color="yellow">o</Text> its pages. Turns are read again every 10 s.
+        </Text>
         <Text color="gray">Any key closes.</Text>
       </>,
     )
@@ -1108,7 +1587,7 @@ export function App(props: AppProps) {
       // The line number before the path, so a narrow screen keeps it (UI review, F24).
       return `${number} · ${line} · ${middle(cleanLine(s.open.path), Math.max(12, columns - 30))}`
     }
-    const count = `${d.visible.length} episodes`
+    const count = `${d.visible.length} episode${d.visible.length === 1 ? "" : "s"}`
     const waiting = d.openCount ? ` · ! ${d.openCount}` : ""
     return compact ? `${count}${waiting}` : `${cleanLine(s.chronicle.root)} · ${count}${waiting}`
   })()
@@ -1176,7 +1655,7 @@ export function App(props: AppProps) {
       </Box>
       <Text color="gray" wrap="truncate-end">{s.status}</Text>
       <Text wrap="truncate-end">
-        {available.map((action) => (
+        {(s.overlays.length ? [] : available).map((action) => (
           <Text key={action.id}>
             <Text color={action.effect === "write" ? "red" : "yellow"}>{action.key === "Enter" ? "⏎" : action.key}</Text> {action.label}
             {"  "}

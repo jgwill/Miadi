@@ -6,26 +6,20 @@
  * operation. The key bar is drawn from this list, so an action added here
  * appears on screen with no other change.
  *
- * Reading actions come first. Writes (answering attention, holding a review,
- * and next taking a turn in a talking circle or steering a tide pane) join the
- * same list through their existing doors and declare `effect: "write"`; they
- * are offered only when the app accepted a token.
+ * Reading actions come first. Writes (holding a review, and next steering a
+ * tide pane) join the same list through their existing doors and declare
+ * `effect: "write"`; they are offered only when the app accepted a token. A
+ * person's acts inside a circle (a turn, a witness, the diary, a close) are
+ * keys of the ceremony overlay, offered where the app's `can` says the route
+ * would take them.
  */
 
 import type { Key } from "ink"
 import type { Destination, EpisodeStatus, TextReference } from "@miadi/inquiry-weave"
 import type { VesselHit } from "@miadi/episode-vessel"
-import {
-  ApiError,
-  addReview,
-  ceremonyCard,
-  circleCard,
-  type CeremonyCard,
-  type CircleCard,
-  type MiadiApi,
-  type Reader,
-} from "./api.js"
+import { ApiError, PERSON_TOKEN_ENV, addReview, type MiadiApi, type Reader } from "./api.js"
 import { loadEpisodePanel, type AttentionView, type BoardItem } from "./attention.js"
+import { circleEntries, loadCircles, readCeremony, readCircle, type CeremonyView, type CircleView, type CirclesIndex } from "./circles.js"
 import { episodeDoors, episodeOfReference, phoneDoor, proof, referenceDoors, type Access, type Chronicle, type Doors } from "./data.js"
 import type { EpisodeRow } from "./model.js"
 import { cleanLine } from "./text.js"
@@ -39,7 +33,12 @@ export type Overlay =
   | { type: "help" }
   | { type: "panel"; episode: string; items: BoardItem[]; parseError?: string; view: AttentionView; selected: number }
   | { type: "item"; item: BoardItem }
-  | { type: "card"; card: CeremonyCard | CircleCard; doors: Doors }
+  /** The circles this reader sees, and the ceremonies held in the episode in focus. */
+  | { type: "circles"; episode?: string; index?: CirclesIndex; selected: number; error?: string }
+  /** One circle: its members and the ceremonies it held. `episode` is the one a new ceremony binds to. */
+  | { type: "circle"; id: string; episode?: string; view?: CircleView; selected: number; error?: string }
+  /** One ceremony: its turns or its diary. `selected` -1 follows the newest turn. */
+  | { type: "ceremony"; id: string; view?: CeremonyView; tab: "turns" | "diary"; selected: number; scroll: number; error?: string }
   | {
       type: "input"
       title: string
@@ -47,11 +46,24 @@ export type Overlay =
       value: string
       busy?: boolean
       error?: string
-      /** Sends the value; resolves to the line the status bar shows. */
-      submit: (value: string) => Promise<string>
+      /** Values picked beside the text (a direction, a diary phase): ↑↓ change one, Tab moves between them. */
+      choices?: InputChoice[]
+      focus?: number
+      /** Enter may send nothing (a close with no learning). */
+      allowEmpty?: boolean
+      /** Sends the value and the picked choices; resolves to the line the status bar shows. */
+      submit: (value: string, picked: string[]) => Promise<string>
       /** Runs once it has been sent and this input closed (a refresh, say). */
       after?: () => void | Promise<void>
     }
+
+export interface InputChoice {
+  label: string
+  values: readonly string[]
+  /** What each value reads as, when not the value itself. */
+  shown?: readonly string[]
+  index: number
+}
 
 export interface ActionContext {
   view: View
@@ -169,11 +181,65 @@ export const proofAction: ChronicleAction = {
   },
 }
 
+/** Where an overlay can be opened and filled in: the browser, or an action's context. */
+export interface OverlayHost {
+  open: (overlay: Overlay) => number
+  replace: (id: number, overlay: Overlay) => boolean
+}
+
+const seatError = (kind: string, error: unknown): string => {
+  if (!(error instanceof ApiError)) return (error as Error).message
+  if (error.status === 404) return `The wheel holds no such ${kind}.`
+  if (error.status === 401) return "The app refused the token."
+  if (error.status === 403) return `Your seat does not open this ${kind}.`
+  return error.message
+}
+
+/** Enter a ceremony: its turns, newest last, as its page shows them to this reader. */
+export function enterCeremony(host: OverlayHost, api: MiadiApi, id: string): number {
+  const overlay: Overlay = { type: "ceremony", id, tab: "turns", selected: -1, scroll: 0 }
+  const handle = host.open(overlay)
+  readCeremony(api, id).then(
+    (view) => host.replace(handle, { ...overlay, id: view.id, view }),
+    (error) => host.replace(handle, { ...overlay, error: seatError("ceremony", error) }),
+  )
+  return handle
+}
+
+/** Enter a circle: who sits in it and what it held. A ceremony opened there binds to `episode`. */
+export function enterCircle(host: OverlayHost, api: MiadiApi, id: string, episode?: string): number {
+  const overlay: Overlay = { type: "circle", id, episode, selected: 0 }
+  const handle = host.open(overlay)
+  readCircle(api, id).then(
+    (view) => host.replace(handle, { ...overlay, view }),
+    (error) => host.replace(handle, { ...overlay, error: seatError("circle", error) }),
+  )
+  return handle
+}
+
+/** The first row of the circles overlay that is not a heading. */
+export function firstEntry(index: CirclesIndex): number {
+  return Math.max(0, circleEntries(index).findIndex((entry) => entry.kind !== "heading"))
+}
+
+/** A circle is a person's: without their token the browser says what to set. */
+function personal(context: ActionContext): MiadiApi | null {
+  if (!context.api?.asPerson) {
+    context.status(`Talking circles are a person's: set ${PERSON_TOKEN_ENV}, in the environment or the --env file.`)
+    return null
+  }
+  if (context.api.accepted === false) {
+    context.status("The app refused the token.")
+    return null
+  }
+  return context.api
+}
+
 export const followAction: ChronicleAction = {
   id: "follow",
   key: "Enter",
   label: "follow",
-  description: "follow the selected reference: an episode opens; a foundation shows its doors; a ceremony or circle shows what your seat allows, or its pages",
+  description: "follow the selected reference: an episode opens; a foundation shows its doors; a ceremony or circle opens as your seat allows (MIADI_PERSON_TOKEN), else its pages",
   effect: "read",
   matches: (_input, key) => key.return,
   available: (context) => context.view === "file" && Boolean(context.reference),
@@ -184,23 +250,39 @@ export const followAction: ChronicleAction = {
       if (name) return context.jumpTo(name)
       return context.status(`${cleanLine(ref.uri)} names no single episode you can see.`)
     }
+    if (ref.kind !== "foundation" && context.api?.asPerson && context.api.accepted !== false) {
+      // A ceremony or circle opens as its page does, to the seat the person holds.
+      const id = ref.uri.replace(/^miadi-(ceremony|circle):(\/\/)?/i, "")
+      if (ref.kind === "ceremony") enterCeremony(context, context.api, id)
+      else enterCircle(context, context.api, id, context.episode?.name)
+      return
+    }
     const show = whenStill(context)
     const doors = await referenceDoors(context.chronicle, ref, context.rows)
-    if (ref.kind === "foundation") return show({ type: "doors", doors, selected: 0 })
-    // A card is what a person's seat allows; the writer token is no seat.
-    if (context.api?.asPerson && context.api.accepted !== false) {
-      const id = ref.uri.replace(/^miadi-(ceremony|circle):/i, "")
-      try {
-        const card = ref.kind === "ceremony" ? await ceremonyCard(context.api, id) : await circleCard(context.api, id)
-        return show({ type: "card", card, doors })
-      } catch (error) {
-        if (!(error instanceof ApiError)) throw error
-        context.status(error.status === 404 ? `The wheel holds no ${ref.kind} ${cleanLine(id)}.` : `Your seat does not open this ${ref.kind} (HTTP ${error.status}).`)
-      }
-    } else if (context.api?.signed) {
-      context.status(`A ${ref.kind} card shows what your seat allows: set MIADI_PERSON_TOKEN.`)
-    }
+    if (ref.kind !== "foundation" && context.api?.signed) context.status(`A ${ref.kind} opens as your seat allows: set ${PERSON_TOKEN_ENV}.`)
     show({ type: "doors", doors, selected: 0 })
+  },
+}
+
+export const circlesAction: ChronicleAction = {
+  id: "circles",
+  key: "c",
+  label: "circles",
+  description: "your talking circles, and the ceremonies held in the episode in focus: read the turns and the diary, speak, witness, close, open a ceremony (MIADI_PERSON_TOKEN)",
+  effect: "read",
+  matches: (input) => input === "c",
+  available: (context) => Boolean(context.api),
+  run: async (context) => {
+    const api = personal(context)
+    if (!api) return
+    const episode = context.episode?.name
+    const id = context.open({ type: "circles", episode, selected: 0 })
+    try {
+      const index = await loadCircles(api, episode)
+      context.replace(id, { type: "circles", episode, index, selected: firstEntry(index) })
+    } catch (error) {
+      context.replace(id, { type: "circles", episode, selected: 0, error: seatError("circle", error) })
+    }
   },
 }
 
@@ -246,7 +328,7 @@ export const reviewAction: ChronicleAction = {
   },
 }
 
-export const DEFAULT_ACTIONS: readonly ChronicleAction[] = [followAction, doorsAction, qrAction, proofAction, attentionAction, reviewAction]
+export const DEFAULT_ACTIONS: readonly ChronicleAction[] = [followAction, doorsAction, qrAction, proofAction, attentionAction, circlesAction, reviewAction]
 
 /** The first action this key press triggers here, if any. A Ctrl or Meta chord is never one. */
 export function actionFor(

@@ -1,7 +1,7 @@
 {
   "name": "@miadi/chronicle-tui",
-  "version": "0.4.2",
-  "description": "Browse the Miadi Chronicle from a terminal: list and filter every episode, search their text, read a vessel's files with their chronicle, ceremony and circle references as chips, and open the room, the wheel or the vessel as clickable links or a QR code. Every operation is an action in one registry, so writes join the same list later.",
+  "version": "0.5.0",
+  "description": "Browse the Miadi Chronicle from a terminal and take part in its talking circles: list and filter every episode, search their text, read a vessel's files with their references as chips, open the room, the wheel or the vessel as clickable links or a QR code, answer attention, and speak, witness, keep the diary and close a ceremony as yourself. Every operation is an action in one registry, so writes join the same list later.",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -40,7 +40,9 @@
     "terminal",
     "tui",
     "ink",
-    "osc8"
+    "osc8",
+    "talking-circle",
+    "ceremony"
   ],
   "repository": {
     "type": "git",

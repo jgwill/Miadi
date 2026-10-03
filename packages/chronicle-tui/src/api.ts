@@ -12,6 +12,9 @@
  * - `MIADI_API_TOKEN_WRITER` passes the write gate. It is the bearer of writes,
  *   with the person named beside it in `x-miadi-person-token`, the way the app
  *   expects an agent acting for someone (`lib/review-ceremony.ts`).
+ * - A person's own act in a talking circle (a turn, a witness, a diary entry,
+ *   a close) goes with the person's token alone: those routes take the act
+ *   from the bearer and refuse the writer token (`postAsPerson`).
  * Either alone works for what it can do. A token is only ever sent to the app
  * chosen at start, and never over plain http to a host that is not this one.
  */
@@ -117,16 +120,16 @@ export class MiadiApi {
     return this.signed && this.accepted !== false
   }
 
-  private headers(write: boolean): Record<string, string> {
+  private headers(write: boolean, asPerson = false): Record<string, string> {
     const { writer, person } = this.tokens
-    const bearer = write ? (writer ?? person) : (person ?? writer)
+    const bearer = asPerson ? person : write ? (writer ?? person) : (person ?? writer)
     const headers: Record<string, string> = {}
     if (bearer) headers.authorization = `Bearer ${bearer}`
-    if (write && writer && person) headers[PERSON_TOKEN_HEADER] = person
+    if (write && !asPerson && writer && person) headers[PERSON_TOKEN_HEADER] = person
     return headers
   }
 
-  private async call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+  private async call<T>(method: "GET" | "POST", path: string, body?: unknown, asPerson = false): Promise<T> {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 20_000)
     try {
@@ -136,7 +139,7 @@ export class MiadiApi {
         headers: {
           accept: "application/json",
           ...(body === undefined ? {} : { "content-type": "application/json" }),
-          ...this.headers(method === "POST"),
+          ...this.headers(method === "POST", asPerson),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
       })
@@ -163,6 +166,17 @@ export class MiadiApi {
 
   post<T>(path: string, body: unknown): Promise<T> {
     return this.call<T>("POST", path, body)
+  }
+
+  /**
+   * A person's own act: a turn, a witness, a diary entry, a close, a ceremony
+   * opened. The person's token is the only bearer, since the circle routes
+   * take the act from whoever the bearer is and refuse the writer token.
+   */
+  async postAsPerson<T>(path: string, body: unknown): Promise<T> {
+    if (!this.tokens.person) throw new ApiError(`This is a person's act: set ${PERSON_TOKEN_ENV}.`, 0, "person_required")
+    if (this.accepted === false) throw new ApiError("The app refused the token.", 401, "token_refused")
+    return this.call<T>("POST", path, body, true)
   }
 
   /** Who the app says is reading. Marks the client refused on 401 or 403. */

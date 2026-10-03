@@ -193,11 +193,17 @@ export async function referenceDoors(chronicle: Chronicle, ref: TextReference, r
     const result = await resolveFoundationRefForTerminal(ref.uri, { bases: readWebBases() })
     return { title: ref.uri, doors: result?.destinations ?? [] }
   }
-  const result = await resolveWheelRefForTerminal(ref.uri, { bases: readWebBases() })
+  return wheelDoors(ref.kind === "circle" ? "circle" : "ceremony", ref.uri)
+}
+
+/** The pages of a ceremony or circle, by its `miadi-ceremony:` / `miadi-circle:` address or its id. */
+export async function wheelDoors(kind: "ceremony" | "circle", idOrUri: string): Promise<Doors> {
+  const uri = /^miadi-(ceremony|circle):/i.test(idOrUri) ? idOrUri : `miadi-${kind}:${idOrUri}`
+  const result = await resolveWheelRefForTerminal(uri, { bases: readWebBases() })
   return {
-    title: ref.uri,
+    title: uri,
     doors: (result?.destinations ?? []).filter((door) => door.kind === "room"),
-    note: `A ${ref.kind} is private until its page sees your seat. Only its pages are offered here.`,
+    note: `A ${kind} is private until its page sees your seat. Only its pages are offered here.`,
   }
 }
 
