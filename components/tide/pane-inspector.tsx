@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback, useEffect, useRef } from "react"
+import { useState, useCallback, useEffect, useRef, type CSSProperties } from "react"
 import type { PaneData, HerdrPaneData } from "./pane-card"
 import { HERDR_ACCENT, paneTitle } from "./pane-card"
 import { DomainBadge } from "./domain-badge"
@@ -34,6 +34,17 @@ export const PANE_INSPECTOR_CSS = `
 }
 .tide-peek { margin: 0; font-size: 11px; line-height: 1.55; color: #d0d0d0; white-space: pre; }
 .tide-peek--wrap { white-space: pre-wrap; word-break: break-word; }
+.tide-scrollback--dialogue { max-height: 62vh; max-height: 62dvh; }
+.tide-viewtab { background: none; border: 1px solid #2a2a2a; color: #686868; border-radius: 6px; padding: 3px 10px; cursor: pointer; font-size: 11px; font-family: monospace; }
+.tide-viewtab[aria-pressed="true"] { border-color: #404040; color: #d0d0d0; }
+.tide-viewtab:disabled { cursor: default; opacity: .5; }
+.tide-dlg { display: flex; flex-direction: column; gap: 10px; font-size: 12px; line-height: 1.55; }
+.tide-dlg__human { border-left: 2px solid var(--tide-accent, #d4a843); padding: 2px 0 2px 10px; color: #f0e6cc; white-space: pre-wrap; word-break: break-word; }
+.tide-dlg__who { display: block; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #8a7a52; margin-bottom: 2px; }
+.tide-dlg__agent { color: #d0d0d0; white-space: pre-wrap; word-break: break-word; }
+.tide-dlg__tools { color: #6c6c6c; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tide-dlg__note summary { color: #8a8a8a; font-size: 11px; cursor: pointer; }
+.tide-dlg__note div { color: #a0a0a0; white-space: pre-wrap; word-break: break-word; margin-top: 6px; }
 .tide-follow { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; color: #d4a843; }
 .tide-follow--done { color: #63c077; }
 .tide-follow__dot { width: 7px; height: 7px; border-radius: 50%; background: #d4a843; animation: tide-follow-pulse 1.2s ease-in-out infinite; }
@@ -93,6 +104,64 @@ interface HerdrPeekData {
   pane: string
   lines: string[]
   text: string
+}
+
+/** `/api/tide/transcript` — mirrors @miadi/tide's TideTranscriptResult (jgwill/Miadi#726). */
+interface DialogueEntry {
+  role: "human" | "agent" | "tools" | "note"
+  kind: string
+  text: string
+  at: string
+  tools?: { name: string; brief: string }[]
+}
+interface DialogueData {
+  agent: { name?: string; state?: string } | null
+  total: number
+  entries: DialogueEntry[]
+  error: string | null
+}
+
+const HUMAN_LABEL: Record<string, string> = { prompt: "you", queued: "you · while it worked", command: "command" }
+
+/**
+ * The agent's conversation as the transcript holds it. The screen view cannot
+ * show this: a Claude TUI draws on the alternate screen, so tmux keeps one
+ * screenful of it however many lines are asked for.
+ */
+function DialogueView({ entries }: { entries: DialogueEntry[] }) {
+  return (
+    <div className="tide-dlg">
+      {entries.map((e, i) => {
+        if (e.role === "human") {
+          return (
+            <div key={i} className="tide-dlg__human" title={e.at}>
+              <span className="tide-dlg__who">{HUMAN_LABEL[e.kind] ?? "you"}</span>
+              {e.text}
+            </div>
+          )
+        }
+        if (e.role === "tools") {
+          const tools = e.tools ?? []
+          const first = tools[0]
+          return (
+            <div key={i} className="tide-dlg__tools" title={tools.map(t => `${t.name}: ${t.brief}`).join("\n")}>
+              ⎿ {tools.length === 1 ? "1 tool call" : `${tools.length} tool calls`}
+              {first ? ` · ${first.name}${first.brief ? `: ${first.brief}` : ""}` : ""}
+            </div>
+          )
+        }
+        if (e.role === "note") {
+          return (
+            <details key={i} className="tide-dlg__note">
+              <summary>conversation compacted · summary</summary>
+              <div>{e.text}</div>
+            </details>
+          )
+        }
+        return <div key={i} className="tide-dlg__agent" title={e.at}>{e.text}</div>
+      })}
+    </div>
+  )
 }
 
 interface SteerResult {
@@ -195,6 +264,39 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
   // scroll it produces is contained by `.tide-scrollback`, never by the page.
   const [wrapPeek, setWrapPeek] = useState(true)
 
+  // Dialogue vs screen. A tmux pane opens on its agent's dialogue, read from
+  // the transcript; a pane with no agent session (a shell, a herdr pane) shows
+  // the screen, which is all there is. jgwill/Miadi#726.
+  const [view, setView] = useState<"dialogue" | "screen">(isHerdr ? "screen" : "dialogue")
+  const [dialogue, setDialogue] = useState<DialogueData | null>(null)
+  const [dialogueLoading, setDialogueLoading] = useState(false)
+  const [dialogueError, setDialogueError] = useState<string | null>(null)
+  const dialogueSeq = useRef(0)
+  const loadDialogue = useCallback(async (quiet = false) => {
+    if (isHerdr) return
+    const seq = ++dialogueSeq.current
+    if (!quiet) { setDialogueLoading(true); setDialogueError(null) }
+    try {
+      const r = await fetch(`/api/tide/transcript?pane=${paneParam}`)
+      const data = await r.json().catch(() => null)
+      if (seq !== dialogueSeq.current) return
+      if (r.status === 404 && data?.error) {
+        // No agent conversation in this pane: the screen is the whole story.
+        setDialogue(null)
+        setDialogueError(data.error)
+        setView("screen")
+        return
+      }
+      if (!r.ok || !data || data.error) throw new Error(data?.error ?? `transcript failed (${r.status})`)
+      setDialogue(data)
+      setDialogueError(null)
+    } catch (e) {
+      if (seq === dialogueSeq.current && !quiet) setDialogueError(e instanceof Error ? e.message : "transcript failed")
+    } finally {
+      if (seq === dialogueSeq.current) setDialogueLoading(false)
+    }
+  }, [isHerdr, paneParam])
+
   // Stick-to-bottom. A terminal's newest line is the one you came for, and the
   // container used to open scrolled to the OLDEST of forty. It follows the tail
   // on every refresh UNLESS the reader has scrolled up — then it holds position,
@@ -211,7 +313,7 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
     const el = scrollRef.current
     if (!el || !stickToBottom.current) return
     el.scrollTop = el.scrollHeight
-  }, [peek, wrapPeek])
+  }, [peek, wrapPeek, dialogue, view])
 
   const [message, setMessage] = useState("")
   const steerInputRef = useRef<HTMLTextAreaElement>(null)
@@ -298,6 +400,11 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
   useEffect(() => {
     if (follow?.phase === "done") setReplyEpoch(e => e + 1)
   }, [follow?.phase])
+  // The dialogue follows the turn too: each poll's new screen asks the
+  // transcript again, quietly, so replies appear while the agent writes them.
+  useEffect(() => {
+    if (view === "dialogue" && follow && (isFollowing(follow) || follow.phase === "done")) loadDialogue(true)
+  }, [peek, follow, view, loadDialogue])
 
   // Auto-load scrollback + resolved target metadata when the selected pane changes,
   // so the copy-session actions are immediately usable without a manual peek.
@@ -308,8 +415,12 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
     setFollow(null)
     // A new pane is a new tail to follow, whatever the last one's scroll was.
     stickToBottom.current = true
+    setDialogue(null)
+    setDialogueError(null)
+    setView(isHerdr ? "screen" : "dialogue")
     loadPeek()
-  }, [paneParam, loadPeek])
+    loadDialogue()
+  }, [paneParam, isHerdr, loadPeek, loadDialogue])
 
   // Single direct steer — no proposal/confirm dance. `submit` carries the Enter toggle.
   const sendSteer = useCallback(async () => {
@@ -450,19 +561,41 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
         {/* Peek section */}
         <div style={{ marginBottom: 18 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 11, letterSpacing: ".1em", textTransform: "uppercase", color: "#555" }}>Scrollback</span>
+            {isHerdr ? (
+              <span style={{ fontSize: 11, letterSpacing: ".1em", textTransform: "uppercase", color: "#555" }}>Scrollback</span>
+            ) : (
+              <>
+                <button
+                  className="tide-viewtab tide-inspector__tap"
+                  aria-pressed={view === "dialogue"}
+                  disabled={!dialogue && !!dialogueError && !dialogueLoading}
+                  title={dialogueError ?? "The whole conversation, read from the agent's transcript"}
+                  onClick={() => { stickToBottom.current = true; setView("dialogue"); if (!dialogue) loadDialogue() }}
+                >
+                  dialogue
+                </button>
+                <button
+                  className="tide-viewtab tide-inspector__tap"
+                  aria-pressed={view === "screen"}
+                  title="What the terminal shows now: one screenful for an agent's TUI"
+                  onClick={() => { stickToBottom.current = true; setView("screen") }}
+                >
+                  screen
+                </button>
+              </>
+            )}
             <button
-              onClick={loadPeek}
-              disabled={peekLoading}
+              onClick={() => { loadPeek(); if (view === "dialogue") loadDialogue() }}
+              disabled={peekLoading || dialogueLoading}
               className="tide-inspector__tap"
               style={{
                 background: "none", border: "1px solid #404040", color: accent,
                 borderRadius: 6, padding: "3px 10px", cursor: "pointer", fontSize: 11,
               }}
             >
-              {peekLoading ? "loading…" : "↺ refresh"}
+              {peekLoading || dialogueLoading ? "loading…" : "↺ refresh"}
             </button>
-            <button
+            {view === "screen" && <button
               onClick={() => setWrapPeek(v => !v)}
               aria-pressed={wrapPeek}
               title={wrapPeek ? "Long lines wrap to the panel width" : "Long lines run off and scroll sideways inside the panel"}
@@ -474,7 +607,7 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
               }}
             >
               wrap {wrapPeek ? "on" : "off"}
-            </button>
+            </button>}
             {follow && isFollowing(follow) && (
               <span className="tide-follow" role="status" aria-live="polite">
                 <span className="tide-follow__dot" />
@@ -503,7 +636,31 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
 
           {/* One ref for both shapes: exactly one of these ever renders, so the
               tail-following effect above always has the live container. */}
-          {tmuxPeek && tmuxPeek.content && (
+          {view === "dialogue" && dialogueError && !dialogue && (
+            <div style={{ padding: "8px 10px", background: "#2a1a1a", border: "1px solid #5a1a1a", borderRadius: 6, fontSize: 11, color: "#ef4444", marginBottom: 8 }}>
+              {dialogueError}
+            </div>
+          )}
+
+          {view === "dialogue" && dialogue && (
+            <div
+              ref={scrollRef}
+              onScroll={onPeekScroll}
+              className="tide-scrollback tide-scrollback--dialogue"
+              style={{ "--tide-accent": accent } as CSSProperties}
+            >
+              <div style={{ fontSize: 10, color: "#555", marginBottom: 8, whiteSpace: "nowrap" }}>
+                {dialogue.agent?.name ? `${dialogue.agent.name} · ` : ""}
+                {dialogue.entries.length < dialogue.total
+                  ? `newest ${dialogue.entries.length} of ${dialogue.total} entries`
+                  : `${dialogue.total} entries`}
+                {dialogue.agent?.state && dialogue.agent.state !== "running" ? ` · agent ${dialogue.agent.state}` : ""}
+              </div>
+              <DialogueView entries={dialogue.entries} />
+            </div>
+          )}
+
+          {view === "screen" && tmuxPeek && tmuxPeek.content && (
             <div ref={scrollRef} onScroll={onPeekScroll} className="tide-scrollback">
               <div style={{ fontSize: 10, color: "#555", marginBottom: 6, whiteSpace: "nowrap" }}>
                 {resolved

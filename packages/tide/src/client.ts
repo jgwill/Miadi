@@ -378,6 +378,41 @@ export async function peek(pane: string, lines = 30, opts: PeekOptions = {}): Pr
   )
 }
 
+/** One entry of an agent's dialogue (`tide operator transcript`, jgwill/Miadi#726). */
+export interface TideDialogueEntry {
+  /** `human`: prompt, queued (typed while the agent worked) or command. `tools`: a run of tool calls. `note`: a compaction summary. */
+  role: "human" | "agent" | "tools" | "note"
+  kind: "prompt" | "queued" | "command" | "text" | "tools" | "compact"
+  text: string
+  at: string
+  tools?: { name: string; brief: string }[]
+}
+
+export interface TideTranscriptResult {
+  target: string
+  pane_id: string | null
+  agent: { kind?: string; state?: string; session_id?: string; name?: string; cwd?: string } | null
+  transcript: string | null
+  /** Entries in the whole dialogue; `entries` holds the newest `limit` of them. */
+  total: number
+  entries: TideDialogueEntry[]
+  /** Why there is no dialogue: no agent in the pane, a non-claude agent, no transcript file. */
+  error: string | null
+}
+
+/**
+ * Operator cockpit — the whole dialogue of the agent in a tmux pane, read from its
+ * transcript. A Claude Code pane draws on the alternate screen, so `peek` holds one
+ * screenful; this is the conversation. `pane` is the numeric index (no `%`).
+ * `limit` 0 returns every entry.
+ */
+export function transcript(pane: string, limit = 0, opts?: TideRunOptions): Promise<TideTranscriptResult> {
+  return runTideJson<TideTranscriptResult>(
+    ["operator", "transcript", `%${pane}`, "--limit", String(limit), "--format", "json"],
+    { timeoutMs: 20_000, ...opts },
+  )
+}
+
 /** Operator cockpit — build a reviewed steer proposal (no send). `pane` is the numeric index. */
 export function steerProposal(
   pane: string,
