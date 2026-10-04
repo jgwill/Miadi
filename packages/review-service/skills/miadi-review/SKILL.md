@@ -133,6 +133,24 @@ A review made this way is written to the same database, so the hosted site serve
 
 Before generating, `query <video id>` first. The video may already have a complete review from an earlier attempt that outlived its timeout. A `version 0` record beside it is an orphan of a failed attempt. Name it, and delete it only on the person's word.
 
+## Is the speaker on the record? Transcribe a screenwalk the day it is uploaded
+
+A review summarises and keeps no transcript. Only the transcript can show whether the person's own words are in the recording at all. Run this right after a screenwalk is uploaded, before or beside its review:
+
+```bash
+node packages/review-service/skills/miadi-review/scripts/transcribe-video.mjs 'https://youtu.be/<id>' <vessel>/captures/<stem>/transcription-gemini.txt --speaker "William"
+```
+
+- It uses the app's own Gemini key and modules from `app/.env.local` and `app/node_modules`, and returns in seconds.
+- It writes the speaker's words verbatim with timestamps. A read or synthetic voice appears only as `[script read: …]`.
+- It prints `silences`, `spokenLines` and token `usage`. **If `spokenLines` is 0 or the silences cover the person's turns, tell them the same day: the recording did not capture their voice.**
+- Save the transcript in the episode vessel the screenwalk belongs to, under `captures/<stem>/`, next to its `capture.json`.
+- Cost: every call sends the whole video. `usage` is printed so the person can judge whether the cost is acceptable. Ask before running it on a batch.
+
+Gemini can still invent. On 2026-10-04 it, and the review, cited minutes past the end of a 20:58 video. Read the transcript against the video's real length.
+
+Earned 2026-10-04 (Episode 550, `captures/screenwalk-261004-001`): five days of screenwalks were recorded with the microphone off. YouTube's captions and Gemini both heard only the voice reading the script, and the person's ten minutes before scene 8 were silent. Nobody had listened back.
+
 ## Other actions
 
 Create from a video:
