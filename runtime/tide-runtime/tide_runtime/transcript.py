@@ -1,0 +1,232 @@
+# Ref: jgwill/Miadi#726
+"""The dialogue of the agent in a tmux pane, read from its transcript.
+
+A Claude Code pane draws on the alternate screen, so tmux keeps about one screenful of it
+and ``operator peek`` can never return the conversation, whatever line count it asks for.
+The whole conversation is in the agent's transcript,
+``~/.claude/projects/<project>/<session_id>.jsonl``. The pane's session id comes from
+``pane_agents`` (jgwill/Miadi#691).
+
+What the dialogue holds, in transcript order:
+
+- ``human``: a prompt typed at the agent's input, a slash command, and a message typed
+  while the agent was working. The last kind is stored as a ``queued_command`` attachment,
+  not a user message, and a reader that skips it loses most of what the human said.
+- ``agent``: the text the agent wrote.
+- ``tools``: one entry per run of consecutive tool calls, each named with a short brief.
+- ``note``: the summary that opens a conversation continued after a compaction.
+
+Tool results, thinking, hook and reminder records, and background task notifications are
+left out. Every field is read defensively: the transcript format is Claude Code's own.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+CLAUDE_PROJECTS_DIR = Path.home() / ".claude" / "projects"
+_BRIEF_KEYS = ("description", "command", "file_path", "path", "pattern", "url", "query", "prompt", "skill")
+_BRIEF_MAX = 160
+_COMPACT_PREFIX = "This session is being continued from a previous conversation"
+_COMMAND_NAME = re.compile(r"<command-name>(.*?)</command-name>", re.S)
+_COMMAND_ARGS = re.compile(r"<command-args>(.*?)</command-args>", re.S)
+
+
+def claude_transcript_path(session_id: str, cwd: str = "", projects_dir: Path = CLAUDE_PROJECTS_DIR) -> Path | None:
+    """The transcript file of a Claude Code session, or None.
+
+    The project folder is the session's start directory with every character outside
+    ``[A-Za-z0-9]`` replaced by ``-``. A session resumed from elsewhere lives under another
+    folder, so the folders are searched when the guess misses.
+    """
+    if not session_id or "/" in session_id or session_id.startswith("."):
+        return None
+    name = f"{session_id}.jsonl"
+    if cwd:
+        guess = projects_dir / re.sub(r"[^A-Za-z0-9]", "-", cwd) / name
+        if guess.is_file():
+            return guess
+    try:
+        return next((p for p in projects_dir.glob(f"*/{name}") if p.is_file()), None)
+    except OSError:
+        return None
+
+
+def _brief(tool_input: object) -> str:
+    if not isinstance(tool_input, dict):
+        return ""
+    for key in _BRIEF_KEYS:
+        value = tool_input.get(key)
+        if isinstance(value, str) and value.strip():
+            line = " ".join(value.split())
+            return line if len(line) <= _BRIEF_MAX else line[: _BRIEF_MAX - 1] + "…"
+    return ""
+
+
+def _human_text(content: object) -> str:
+    """The words of a user message: text blocks joined, an image as ``[image]``."""
+    if isinstance(content, str):
+        return content
+    if not isinstance(content, list):
+        return ""
+    parts: list[str] = []
+    for block in content:
+        if not isinstance(block, dict):
+            continue
+        if block.get("type") == "text" and isinstance(block.get("text"), str):
+            parts.append(block["text"])
+        elif block.get("type") == "image":
+            parts.append("[image]")
+    return "\n".join(parts)
+
+
+def _command_text(text: str) -> str | None:
+    """``/name args`` for a slash-command record, else None."""
+    name = _COMMAND_NAME.search(text)
+    if not name:
+        return None
+    args = _COMMAND_ARGS.search(text)
+    return f"{name.group(1).strip()} {args.group(1).strip() if args else ''}".strip()
+
+
+def read_dialogue(path: Path) -> list[dict]:
+    """The dialogue entries of one Claude Code transcript, oldest first."""
+    entries: list[dict] = []
+
+    def add_human(kind: str, text: str, at: str) -> None:
+        text = text.strip()
+        if not text:
+            return
+        # A message removed from the queue and sent again is written twice.
+        if entries and entries[-1]["role"] == "human" and entries[-1]["text"] == text:
+            return
+        entries.append({"role": "human", "kind": kind, "text": text, "at": at})
+
+    with path.open("r", encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            try:
+                record = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(record, dict) or record.get("isSidechain"):
+                continue
+            kind = record.get("type")
+            at = str(record.get("timestamp") or "")
+
+            if kind == "attachment":
+                attachment = record.get("attachment")
+                if not isinstance(attachment, dict) or attachment.get("type") != "queued_command":
+                    continue
+                prompt = _human_text(attachment.get("prompt"))
+                origin = attachment.get("origin")
+                human = origin.get("kind") == "human" if isinstance(origin, dict) else not prompt.lstrip().startswith("<")
+                if human:
+                    add_human("queued", prompt, at)
+                continue
+
+            message = record.get("message")
+            if not isinstance(message, dict):
+                continue
+            content = message.get("content")
+
+            if kind == "user":
+                if record.get("isMeta"):
+                    continue
+                if isinstance(content, list) and any(
+                    isinstance(b, dict) and b.get("type") == "tool_result" for b in content
+                ):
+                    continue
+                text = _human_text(content)
+                stripped = text.lstrip()
+                if record.get("isCompactSummary") or stripped.startswith(_COMPACT_PREFIX):
+                    entries.append({"role": "note", "kind": "compact", "text": text.strip(), "at": at})
+                elif stripped.startswith("<command-name>"):
+                    command = _command_text(stripped)
+                    if command:
+                        add_human("command", command, at)
+                elif stripped.startswith("<"):
+                    # task notifications, command output, caveats: written by the harness
+                    continue
+                else:
+                    add_human("prompt", text, at)
+
+            elif kind == "assistant" and isinstance(content, list):
+                for block in content:
+                    if not isinstance(block, dict):
+                        continue
+                    if block.get("type") == "text" and isinstance(block.get("text"), str) and block["text"].strip():
+                        entries.append({"role": "agent", "kind": "text", "text": block["text"].strip(), "at": at})
+                    elif block.get("type") == "tool_use":
+                        tool = {"name": str(block.get("name") or "tool"), "brief": _brief(block.get("input"))}
+                        if entries and entries[-1]["role"] == "tools":
+                            entries[-1]["tools"].append(tool)
+                        else:
+                            entries.append({"role": "tools", "kind": "tools", "text": "", "at": at, "tools": [tool]})
+    return entries
+
+
+def _find_pane(target: str):
+    """The current pane named by ``%id``, a bare id, or ``session:window.pane``."""
+    from tide_runtime.agent_restore import current_panes
+
+    panes = current_panes()
+    want = target if target.startswith("%") or not target.isdigit() else f"%{target}"
+    for (session, window, index), pane in panes.items():
+        if pane.pane_id == want or f"{session}:{window}.{index}" == target:
+            return pane
+    return None
+
+
+def pane_dialogue(target: str, limit: int = 0) -> dict:
+    """The dialogue of the agent in a tmux pane, newest ``limit`` entries (0 means all)."""
+    from tide_runtime.agent_restore import tmux_server
+    from tide_runtime.pane_agents import PaneAgentResolver
+
+    result: dict = {"target": target, "pane_id": None, "agent": None, "transcript": None,
+                    "total": 0, "entries": [], "error": None}
+    try:
+        pane = _find_pane(target)
+        socket_path, started = tmux_server()
+    except Exception as error:  # no tmux server, or tmux refused
+        result["error"] = f"no tmux server to read: {error}"
+        return result
+    if pane is None:
+        result["error"] = f"no tmux pane {target}"
+        return result
+    result["pane_id"] = pane.pane_id
+    agent = PaneAgentResolver(socket_path, started).agent_for(pane.pane_pid, pane.session, pane.window, pane.pane)
+    result["agent"] = agent
+    if not agent or not agent.get("session_id"):
+        result["error"] = "no agent session is known for this pane"
+        return result
+    if (agent.get("kind") or "claude") != "claude":
+        result["error"] = f"no transcript reader for {agent.get('kind')} agents"
+        return result
+    path = claude_transcript_path(agent["session_id"], str(agent.get("cwd") or ""))
+    if path is None:
+        result["error"] = f"no transcript found for session {agent['session_id']}"
+        return result
+    result["transcript"] = str(path)
+    try:
+        entries = read_dialogue(path)
+    except OSError as error:
+        result["error"] = f"transcript unreadable: {error}"
+        return result
+    result["total"] = len(entries)
+    result["entries"] = entries[-limit:] if limit > 0 else entries
+    return result
+
+
+def format_dialogue(entries: list[dict]) -> str:
+    """Plain text for a terminal: one block per entry."""
+    marks = {"human": "›", "agent": "⏺", "note": "·"}
+    blocks: list[str] = []
+    for entry in entries:
+        if entry["role"] == "tools":
+            names = ", ".join(t["name"] for t in entry.get("tools", []))
+            blocks.append(f"  ⎿ {len(entry.get('tools', []))} tool calls: {names}")
+        else:
+            blocks.append(f"{marks.get(entry['role'], '·')} {entry['text']}")
+    return "\n\n".join(blocks)

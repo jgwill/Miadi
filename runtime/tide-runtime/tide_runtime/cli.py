@@ -978,6 +978,28 @@ def operator_peek(ctx: click.Context, target: str, lines: int, fmt: str) -> None
     click.echo(content)
 
 
+@operator.command("transcript")
+@click.argument("target")
+@click.option("--limit", default=0, type=int, help="Newest entries to return; 0 returns the whole dialogue.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+def operator_transcript(target: str, limit: int, fmt: str) -> None:
+    """The dialogue of the agent in a tmux pane, read from its transcript (jgwill/Miadi#726).
+
+    A Claude Code pane draws on the alternate screen, so `operator peek` holds one
+    screenful. This reads the human inputs and the agent's replies from the session file.
+    """
+    from tide_runtime.transcript import format_dialogue, pane_dialogue
+
+    result = pane_dialogue(target, limit=max(0, limit))
+    if fmt == "json":
+        click.echo(json.dumps(result, indent=2))
+        return
+    if result["error"]:
+        console.print(f"[yellow]{result['error']}[/yellow]")
+        sys.exit(1)
+    click.echo(format_dialogue(result["entries"]))
+
+
 @operator.group("registry")
 def operator_registry() -> None:
     """Append-only terminal registry snapshots."""
