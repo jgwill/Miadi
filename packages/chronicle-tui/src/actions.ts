@@ -20,6 +20,8 @@ import type { VesselHit } from "@miadi/episode-vessel"
 import { ApiError, PERSON_TOKEN_ENV, addReview, authorLineage, lineageMessage, type LineageField, type MiadiApi, type Reader } from "./api.js"
 import { loadEpisodePanel, type AttentionView, type BoardItem } from "./attention.js"
 import { circleEntries, loadCircles, readCeremony, readCircle, type CeremonyView, type CircleView, type CirclesIndex } from "./circles.js"
+import { readInquiries, type InquiryView } from "./inquiries.js"
+import { companionPlan, type CompanionAnswer } from "./tide.js"
 import { episodeDoors, episodeOfReference, phoneDoor, proof, referenceDoors, type Access, type Chronicle, type Doors } from "./data.js"
 import type { EpisodeRow } from "./model.js"
 import { cleanLine } from "./text.js"
@@ -37,6 +39,25 @@ export type Overlay =
   | { type: "circles"; episode?: string; index?: CirclesIndex; selected: number; error?: string }
   /** One circle: its members and the ceremonies it held. `episode` is the one a new ceremony binds to. */
   | { type: "circle"; id: string; episode?: string; view?: CircleView; selected: number; error?: string }
+  /** An episode's inquiries and, for a writer, the shelf to attach one from. */
+  | { type: "inquiries"; episode: string; label: string; view?: InquiryView; query: string; selected: number; error?: string }
+  /**
+   * An episode's companion seat: tide's plan, shown before anything runs. `archive`
+   * is the person's word; `ran` is the answer once the plan was carried out.
+   */
+  | { type: "companion"; episode: string; label: string; archive: boolean; answer?: CompanionAnswer; ran?: CompanionAnswer; busy?: "plan" | "run"; error?: string }
+  /** What an act would do, read before it is done: `y` does it, Esc does not. */
+  | {
+      type: "confirm"
+      title: string
+      lines: Array<{ text: string; tone?: "warn" | "meta" }>
+      /** The word on the `y` key; absent when there is nothing to do. */
+      yes?: string
+      busy?: boolean
+      error?: string
+      run?: () => Promise<string>
+      after?: () => void | Promise<void>
+    }
   /** One ceremony: its turns or its diary. `selected` -1 follows the newest turn. */
   | { type: "ceremony"; id: string; view?: CeremonyView; tab: "turns" | "diary"; selected: number; scroll: number; error?: string }
   | {
@@ -397,7 +418,62 @@ export const lineageAction: ChronicleAction = {
   },
 }
 
-export const DEFAULT_ACTIONS: readonly ChronicleAction[] = [followAction, doorsAction, qrAction, proofAction, attentionAction, circlesAction, reviewAction, lineageAction]
+const episodeLabel = (row: EpisodeRow) => (row.number !== undefined ? `ep ${row.number}` : row.name)
+
+export const inquiriesAction: ChronicleAction = {
+  id: "inquiries",
+  key: "i",
+  label: "inquiries",
+  description: "the inquiries woven into this episode and, when you may write, the shelf: attach one, a dry run first",
+  effect: "read",
+  matches: (input) => input === "i",
+  available: (context) => Boolean(context.episode && context.api) && (context.view === "list" || context.view === "files" || context.view === "hits"),
+  run: async (context) => {
+    const episode = context.episode!
+    const overlay: Overlay = { type: "inquiries", episode: episode.name, label: episodeLabel(episode), query: "", selected: 0 }
+    const id = context.open(overlay)
+    try {
+      context.replace(id, { ...overlay, view: await readInquiries(context.api!, episode.name) })
+    } catch (error) {
+      context.replace(id, { ...overlay, error: (error as Error).message })
+    }
+  },
+}
+
+export const companionAction: ChronicleAction = {
+  id: "companion",
+  key: "t",
+  label: "companion",
+  description: "open this episode's companion seat (Mia) through tide: the plan first; y runs it, only for a plan that acts; A asks again archiving the running session",
+  effect: "write",
+  matches: (input) => input === "t",
+  available: (context) => Boolean(context.episode && context.api?.mayWrite) && (context.view === "list" || context.view === "files" || context.view === "hits"),
+  run: async (context) => {
+    const episode = context.episode!
+    // tide takes the episode's number, or its folder when it has none.
+    const ref = episode.number !== undefined ? String(episode.number) : episode.name
+    const overlay: Overlay = { type: "companion", episode: ref, label: episodeLabel(episode), archive: false, busy: "plan" }
+    const id = context.open(overlay)
+    try {
+      context.replace(id, { ...overlay, busy: undefined, answer: await companionPlan(context.api!, ref) })
+    } catch (error) {
+      context.replace(id, { ...overlay, busy: undefined, error: (error as Error).message })
+    }
+  },
+}
+
+export const DEFAULT_ACTIONS: readonly ChronicleAction[] = [
+  followAction,
+  doorsAction,
+  qrAction,
+  proofAction,
+  attentionAction,
+  circlesAction,
+  inquiriesAction,
+  reviewAction,
+  lineageAction,
+  companionAction,
+]
 
 /** The first action this key press triggers here, if any. A Ctrl or Meta chord is never one. */
 export function actionFor(

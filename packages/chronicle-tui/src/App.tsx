@@ -63,6 +63,8 @@ import {
   type CeremonyView,
   type Tone,
 } from "./circles.js"
+import { THREAD, attachInquiry, attachedMessage, previewLines, readInquiries, type ShelfItem } from "./inquiries.js"
+import { companionLines, companionPlan, planActs, ranMessage, runCompanion } from "./tide.js"
 import {
   VISITOR,
   wheelDoors,
@@ -741,6 +743,82 @@ export function App(props: AppProps) {
     )
   }
 
+  // ── inquiries and the companion seat: a plan or a dry run, then `y` ───────
+  const reloadInquiries = async (handle: number) => {
+    const entry = ui.current.overlays.find((candidate) => candidate.id === handle)
+    if (!entry || entry.overlay.type !== "inquiries" || !ui.current.api) return
+    const view = await readInquiries(ui.current.api, entry.overlay.episode, entry.overlay.query)
+    updateById(handle, (o) => (o.type === "inquiries" ? { ...o, view, error: undefined, selected: clamp(o.selected, view.shelf?.items.length ?? 0) } : o))
+  }
+
+  const filterInput = (handle: number, episode: string, query: string): Overlay => ({
+    type: "input",
+    title: "Filter the shelf by name",
+    hint: "Enter filters; an empty filter shows the newest.",
+    value: query,
+    allowEmpty: true,
+    submit: async (value) => {
+      const q = value.trim()
+      const view = await readInquiries(ui.current.api!, episode, q)
+      updateById(handle, (o) => (o.type === "inquiries" ? { ...o, view, query: q, selected: 0 } : o))
+      return `${view.shelf?.items.length ?? 0} of ${view.shelf?.total ?? 0} on the shelf${q ? ` for “${cleanLine(q)}”` : ""}, newest first.`
+    },
+  })
+
+  const attachInput = (handle: number, episode: string, label: string, item: ShelfItem): Overlay => ({
+    type: "input",
+    title: `Attach ${cleanLine(item.artefact)} to ${label}`,
+    hint: "Its thread (optional, owner/repo#number). Enter shows what attaching does; nothing is written yet.",
+    value: item.issue ?? "",
+    allowEmpty: true,
+    submit: async (value) => {
+      const issue = value.trim()
+      if (issue && !THREAD.test(issue)) throw new Error("A thread is owner/repo#number, or nothing.")
+      const api = ui.current.api!
+      const preview = await attachInquiry(api, episode, { artefact: item.artefact, issue, dryRun: true })
+      return {
+        next: {
+          type: "confirm",
+          title: `Attach ${cleanLine(item.artefact)} to ${label}?${issue ? ` · ${issue}` : ""}`,
+          lines: previewLines(preview, item.artefact),
+          ...(preview.ok === false ? {} : { yes: "attach" }),
+          run: async () => attachedMessage(await attachInquiry(api, episode, { artefact: item.artefact, issue, dryRun: false }), item.artefact),
+          after: () => reloadInquiries(handle),
+        },
+      }
+    },
+  })
+
+  const askCompanion = (handle: number, archive: boolean) => {
+    const entry = ui.current.overlays.find((candidate) => candidate.id === handle)
+    if (!entry || entry.overlay.type !== "companion" || !ui.current.api) return
+    const episode = entry.overlay.episode
+    updateById(handle, (o) => (o.type === "companion" ? { ...o, archive, busy: "plan", answer: undefined, error: undefined } : o))
+    companionPlan(ui.current.api, episode, { archive }).then(
+      (answer) => updateById(handle, (o) => (o.type === "companion" ? { ...o, busy: undefined, answer } : o)),
+      (error: Error) => updateById(handle, (o) => (o.type === "companion" ? { ...o, busy: undefined, error: cleanLine(error.message) } : o)),
+    )
+  }
+
+  const runPlan = (handle: number) => {
+    const entry = ui.current.overlays.find((candidate) => candidate.id === handle)
+    if (!entry || entry.overlay.type !== "companion" || !ui.current.api) return
+    const { episode, archive, answer } = entry.overlay
+    if (!planActs(answer)) return set({ status: `Nothing to run: ${cleanLine(answer?.plan?.state ?? "no plan on screen")}.` })
+    updateById(handle, (o) => (o.type === "companion" ? { ...o, busy: "run", error: undefined } : o))
+    set({ status: "Opening the seat: up to a few minutes. Esc leaves this open; the outcome comes here." })
+    runCompanion(ui.current.api, episode, { archive }).then(
+      (ran) => {
+        updateById(handle, (o) => (o.type === "companion" ? { ...o, busy: undefined, ran } : o))
+        set({ status: ranMessage(ran) })
+      },
+      (error: Error) => {
+        updateById(handle, (o) => (o.type === "companion" ? { ...o, busy: undefined, error: cleanLine(error.message) } : o))
+        set({ status: cleanLine(`The seat did not open: ${error.message}`) })
+      },
+    )
+  }
+
   // ── keys ─────────────────────────────────────────────────────────────────
   // A paste into an input arrives whole, line breaks kept (bracketed paste).
   const pasteActive = ui.current.overlays[ui.current.overlays.length - 1]?.overlay.type === "input"
@@ -821,6 +899,8 @@ export function App(props: AppProps) {
 
     if (top) {
       if (top.type === "help") return closeTop()
+      // An act under way is not left half-seen.
+      if (top.type === "confirm" && top.busy) return
       if (key.escape || input === "q" || input === "h" || key.backspace || key.leftArrow) return closeTop()
       if (top.type === "doors") {
         const count = top.doors.doors.length
@@ -835,6 +915,45 @@ export function App(props: AppProps) {
         return
       }
       if (top.type === "qr" && input === "i") return updateTop({ ...top, invert: !top.invert })
+      if (top.type === "confirm") {
+        // Only an act the dry run allowed: a refusal offers nothing to confirm.
+        if (input !== "y" || !top.run || !top.yes) return
+        const handle = topHandle()
+        const run = top.run
+        updateTop({ ...top, busy: true, error: undefined })
+        run().then(
+          async (message) => {
+            set({ status: cleanLine(message), overlays: ui.current.overlays.filter((entry) => entry.id !== handle) })
+            try {
+              await top.after?.()
+            } catch (error) {
+              set({ status: cleanLine(`Done, but the refresh failed: ${(error as Error).message}`) })
+            }
+          },
+          (error: Error) => updateById(handle, (o) => (o.type === "confirm" ? { ...o, busy: false, error: cleanLine(error.message) } : o)),
+        )
+        return
+      }
+      if (top.type === "inquiries") {
+        const handle = topHandle()
+        const items = top.view?.shelf?.items ?? []
+        if (key.downArrow || input === "j") return updateTop({ ...top, selected: clamp(top.selected + 1, items.length) })
+        if (key.upArrow || input === "k") return updateTop({ ...top, selected: clamp(top.selected - 1, items.length) })
+        if (input === "/" && top.view?.attach) return void openOverlay(filterInput(handle, top.episode, top.query))
+        const item = items[clamp(top.selected, items.length)]
+        if (item && (key.return || input === "l" || key.rightArrow)) {
+          if (item.wovenHere) return set({ status: `${cleanLine(item.artefact)} is already woven into this episode.` })
+          return void openOverlay(attachInput(handle, top.episode, top.label, item))
+        }
+        return
+      }
+      if (top.type === "companion") {
+        const handle = topHandle()
+        if (top.busy || top.ran) return
+        if (input === "A") return askCompanion(handle, !top.archive)
+        if (input === "y") return runPlan(handle)
+        return
+      }
       if (top.type === "circles" && top.index) {
         const entries = circleEntries(top.index)
         const step = (from: number, by: number) => {
@@ -1232,6 +1351,10 @@ export function App(props: AppProps) {
     </Box>
   ) : null
 
+  /** How many screen rows these lines take inside an overlay. */
+  const rowsOf = (texts: string[]) =>
+    Math.max(1, texts.reduce((sum, text) => sum + wrapSegments([{ text, style: "text" }], Math.max(10, columns - 4)).length, 0))
+
   // Children never shrink: a fixed-height box clips what does not fit instead
   // of squeezing rows to zero height, where Ink draws them over each other.
   const box = (color: string, children: React.ReactNode) => (
@@ -1415,6 +1538,126 @@ export function App(props: AppProps) {
           <Text color="gray" wrap="wrap">
             {top.item.state === "open" ? (s.mayAnswer ? "Enter answers · " : `${readOnlyLabel(TOKEN_ENV)} · `) : ""}e opens its episode · Esc
           </Text>
+        </>,
+      )
+    }
+    if (top.type === "confirm") {
+      const room = Math.max(1, bodyHeight - 2 - (2 + (top.busy ? 1 : 0) + (top.error ? 1 : 0)))
+      return box(
+        "red",
+        <>
+          <Text bold wrap="truncate-end">{cleanLine(top.title)}</Text>
+          <Box flexDirection="column" height={Math.min(room, rowsOf(top.lines.map((line) => cleanLine(line.text))))} overflow="hidden" flexShrink={0}>
+            <Box flexDirection="column" flexShrink={0}>
+              {top.lines.map((line, index) => (
+                <Text key={index} wrap="wrap" color={line.tone === "warn" ? "yellow" : line.tone === "meta" ? "gray" : undefined}>
+                  {cleanLine(line.text)}
+                </Text>
+              ))}
+            </Box>
+          </Box>
+          {top.busy ? <Text color="gray">Working…</Text> : null}
+          {top.error ? <Text color="red" wrap="wrap">{cleanLine(top.error)}</Text> : null}
+          <Text wrap="truncate-end">
+            {top.yes && !top.busy ? (
+              <>
+                <Text color="red" bold>y</Text> {top.yes} ·{" "}
+              </>
+            ) : null}
+            <Text color="gray">{top.busy ? "" : "Esc cancels"}</Text>
+          </Text>
+        </>,
+      )
+    }
+    if (top.type === "inquiries") {
+      const view = top.view
+      const items = view?.shelf?.items ?? []
+      const wovenRows = view ? Math.max(1, view.woven.length) : 0
+      const room = Math.max(1, bodyHeight - 2 - (1 + Math.min(wovenRows, 6) + (view?.attach ? 1 : 0) + 1))
+      const shelfWindow = windowOf(items, clamp(top.selected, items.length), room)
+      return box(
+        "blue",
+        <>
+          <Text bold wrap="truncate-end">
+            Inquiries · {top.label}
+          </Text>
+          {!view && !top.error ? <Text color="gray">Asking the episode's inquiry door…</Text> : null}
+          {top.error ? <Text color="red" wrap="wrap">{cleanLine(top.error)}</Text> : null}
+          {view && view.woven.length === 0 ? <Text color="gray" italic>No inquiry is woven into this episode.</Text> : null}
+          {view?.woven.slice(0, 6).map((w) => (
+            <Text key={w.artefact} wrap="truncate-end">
+              <Text color="blue">◇</Text> {w.artefact}
+              <Text color="gray">
+                {w.issue ? ` · ${w.issue}` : ""}
+                {w.freshness ? ` · ${w.freshness}` : ""}
+                {w.exists ? "" : " · missing from the shelf"}
+              </Text>
+            </Text>
+          ))}
+          {view?.attach ? (
+            <Text color="gray" wrap="truncate-end">
+              ── the shelf · {items.length} of {view.shelf?.total ?? 0}, newest first{top.query ? ` · “${cleanLine(top.query)}”` : ""}
+              {view.shelf?.unavailable ? " · unavailable on the app's host" : ""} ──
+            </Text>
+          ) : null}
+          {shelfWindow.items.map((item, index) => {
+            const isSelected = shelfWindow.start + index === clamp(top.selected, items.length)
+            return (
+              <Text key={item.artefact} wrap="truncate-end" inverse={isSelected} color={item.wovenHere ? "gray" : undefined}>
+                {cleanLine(item.artefact)}
+                <Text color="gray">
+                  {" · "}
+                  {item.modified.slice(0, 10)}
+                  {item.issue ? ` · ${item.issue}` : ""}
+                  {item.episodes.length ? ` · in episode ${item.episodes.join(", ")}` : ""}
+                  {item.wovenHere ? " · already here" : ""}
+                </Text>
+              </Text>
+            )
+          })}
+          <Text color="gray" wrap="truncate-end">
+            {view?.attach ? "↑↓ · ⏎ attach · / filter · Esc" : view ? "Attaching needs a writer the app accepts · Esc" : "Esc"}
+          </Text>
+        </>,
+      )
+    }
+    if (top.type === "companion") {
+      const shown = top.ran ?? top.answer
+      const lines = shown ? companionLines(shown) : []
+      const acts = !top.ran && planActs(top.answer)
+      const toneColor = { state: "yellow", meta: "gray", warn: "yellow", error: "red", step: "green" } as const
+      const nothing = !acts && !top.busy && !top.ran && Boolean(shown?.plan?.state)
+      // The plan is clipped above the keys, so `y` and Esc stay on screen however long the starter prompt is.
+      const room = Math.max(1, bodyHeight - 2 - (2 + (top.busy ? 1 : 0) + (top.error ? 1 : 0) + (nothing ? 1 : 0)))
+      const planRows = Math.min(room, rowsOf(lines.map((line) => line.text)))
+      return box(
+        "red",
+        <>
+          <Text bold wrap="truncate-end">
+            Companion · {top.label} · mia <Text color="gray">· archive the running session: {top.archive ? "yes" : "no"}</Text>
+          </Text>
+          {top.busy === "plan" ? <Text color="gray">Asking tide for the plan…</Text> : null}
+          {top.busy === "run" ? <Text color="yellow">Opening the seat… (up to a few minutes)</Text> : null}
+          {top.error ? <Text color="red" wrap="wrap">{cleanLine(top.error)}</Text> : null}
+          <Box flexDirection="column" height={planRows} overflow="hidden" flexShrink={0}>
+            <Box flexDirection="column" flexShrink={0}>
+              {lines.map((line, index) => (
+                <Text key={index} wrap="wrap" color={line.tone ? toneColor[line.tone] : undefined}>
+                  {line.text}
+                </Text>
+              ))}
+            </Box>
+          </Box>
+          <Text wrap="truncate-end">
+            {acts && !top.busy ? (
+              <>
+                <Text color="red" bold>y</Text> runs this plan ·{" "}
+              </>
+            ) : null}
+            {!top.ran && !top.busy ? <Text color="gray">A {top.archive ? "keeps" : "archives"} the running session and asks again · </Text> : null}
+            <Text color="gray">Esc</Text>
+          </Text>
+          {nothing ? <Text color="gray">Nothing to run for this plan.</Text> : null}
         </>,
       )
     }

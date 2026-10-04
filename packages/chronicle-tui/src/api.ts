@@ -75,6 +75,8 @@ export class ApiError extends Error {
     message: string,
     readonly status: number,
     readonly code?: string,
+    /** The answer's JSON, when it had one: a refusal can still carry a plan. */
+    readonly body?: unknown,
   ) {
     super(message)
   }
@@ -129,9 +131,15 @@ export class MiadiApi {
     return headers
   }
 
-  private async call<T>(method: "GET" | "POST", path: string, body?: unknown, asPerson = false): Promise<T> {
+  private async call<T>(
+    method: "GET" | "POST",
+    path: string,
+    body?: unknown,
+    options: { asPerson?: boolean; write?: boolean; timeoutMs?: number } = {},
+  ): Promise<T> {
+    const { asPerson = false, write = method === "POST", timeoutMs = 20_000 } = options
     const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 20_000)
+    const timer = setTimeout(() => controller.abort(), timeoutMs)
     try {
       const response = await fetch(`${this.base}${path}`, {
         method,
@@ -139,7 +147,7 @@ export class MiadiApi {
         headers: {
           accept: "application/json",
           ...(body === undefined ? {} : { "content-type": "application/json" }),
-          ...this.headers(method === "POST", asPerson),
+          ...this.headers(write, asPerson),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
       })
@@ -152,7 +160,7 @@ export class MiadiApi {
       }
       if (!response.ok) {
         const detail = json as { error?: string; message?: string } | null
-        throw new ApiError(detail?.message ?? detail?.error ?? `${method} ${path}: HTTP ${response.status}`, response.status, detail?.error)
+        throw new ApiError(detail?.message ?? detail?.error ?? `${method} ${path}: HTTP ${response.status}`, response.status, detail?.error, json ?? undefined)
       }
       return json as T
     } finally {
@@ -164,8 +172,13 @@ export class MiadiApi {
     return this.call<T>("GET", path)
   }
 
-  post<T>(path: string, body: unknown): Promise<T> {
-    return this.call<T>("POST", path, body)
+  post<T>(path: string, body: unknown, options: { timeoutMs?: number } = {}): Promise<T> {
+    return this.call<T>("POST", path, body, options)
+  }
+
+  /** A read whose answer depends on whether the write would pass (a shelf only a writer sees): sent as the write is. */
+  getAsWriter<T>(path: string): Promise<T> {
+    return this.call<T>("GET", path, undefined, { write: true })
   }
 
   /**
@@ -176,7 +189,7 @@ export class MiadiApi {
   async postAsPerson<T>(path: string, body: unknown): Promise<T> {
     if (!this.tokens.person) throw new ApiError(`This is a person's act: set ${PERSON_TOKEN_ENV}.`, 0, "person_required")
     if (this.accepted === false) throw new ApiError("The app refused the token.", 401, "token_refused")
-    return this.call<T>("POST", path, body, true)
+    return this.call<T>("POST", path, body, { asPerson: true })
   }
 
   /** Who the app says is reading. Marks the client refused on 401 or 403. */
@@ -207,7 +220,7 @@ export class MiadiApi {
   async mayMint(): Promise<boolean> {
     if (!this.mayWrite) return false
     try {
-      const body = await this.call<{ capabilities?: { mint?: boolean } }>("GET", "/api/chronicle/episodes")
+      const body = await this.call<{ capabilities?: { mint?: boolean } }>("GET", "/api/chronicle/episodes", undefined, { write: true })
       return body?.capabilities?.mint === true
     } catch {
       return false
@@ -218,7 +231,7 @@ export class MiadiApi {
   async mayAnswer(): Promise<boolean> {
     if (!this.mayWrite) return false
     try {
-      const body = await this.call<{ capabilities?: { answer?: boolean } }>("GET", "/api/chronicle/attention?capabilities=1")
+      const body = await this.call<{ capabilities?: { answer?: boolean } }>("GET", "/api/chronicle/attention?capabilities=1", undefined, { write: true })
       return body?.capabilities?.answer === true
     } catch {
       return false

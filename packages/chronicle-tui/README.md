@@ -34,6 +34,8 @@ On Termux, install with `--ignore-scripts`. Node 22 or later.
 | `!` | the chronicle's attention board: every open item, newest asked first, filtered by `/`. `e` on an item opens its episode |
 | `c` | talking circles: the ceremonies held in the episode in focus, the circles gathered for it, yours, the others |
 | `v` | hold a Miadi review in the episode (writer token) |
+| `i` | the episode's inquiries and, when you may write, the shelf: Enter attaches one, a dry run first, `y` confirms |
+| `t` | the episode's companion seat (Mia) through tide: the plan first, `y` runs it only when it would act, `A` asks again archiving the running session |
 | `L` | relate episodes: `L` marks the one in focus, move to the other, `L` again, say why (relates to or continues from, one way or both). Esc forgets the mark |
 | `?` | all keys · `q` quits |
 
@@ -94,6 +96,28 @@ miadi-chronicle --url https://miadi.tail3b11eb.ts.net
 
 Write actions declare `effect: "write"` and are offered only when the app said
 it would record them.
+
+## Inquiries and the companion seat
+
+Both show what would happen before anything does, and act only on `y`:
+Enter never confirms, so a double press cannot start a seat or land a commit.
+
+- **Inquiries** (`i`) are the room's Inquiries card
+  (`GET /api/chronicle/episodes/{ref}/inquiry`): what the episode holds, and
+  for a writer the shelf, newest first, `/` to filter (`?q=`). Enter on a
+  shelf item asks for its thread (`owner/repo#number`, optional), posts a dry
+  run and shows it in the card's words, with the copy's size and what the door
+  noticed. `y` attaches: the door relates, copies, registers on the wheel and
+  commits. A refused dry run offers nothing to confirm.
+- **The companion seat** (`t`) is the cockpit's "Open Mia for this episode"
+  (`POST /api/tide/companion`, jgwill/Miadi#714). The plan comes first: the
+  session, tide's state, the listener, the commands and the starter prompt.
+  `y` runs that plan, only when it would act (`create`, a re-arm that starts a
+  listener or relaunches, `archive then create`); a seat already listening, a
+  refusal or a pane running something else offer nothing. Archiving the
+  running session is the person's word, so `A` asks for a new plan with it.
+  The run takes up to a few minutes and ends with `tmux attach -t <session>`.
+  The browser never types into the seat's pane; tide does, once it is idle.
 
 ## Talking circles
 

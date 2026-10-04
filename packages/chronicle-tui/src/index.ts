@@ -41,11 +41,13 @@ export {
   actionFor,
   attentionAction,
   circlesAction,
+  companionAction,
   doorsAction,
   enterCeremony,
   enterCircle,
   firstEntry,
   followAction,
+  inquiriesAction,
   lineageAction,
   proofAction,
   qrAction,
@@ -135,3 +137,25 @@ export {
   type SegmentStyle,
 } from "./model.js"
 export { TAB_WIDTH, clean, cleanLine, expandTabs, isSafeUrl, link } from "./text.js"
+export {
+  THREAD,
+  attachInquiry,
+  attachedMessage,
+  previewLines,
+  readInquiries,
+  type DoorResult,
+  type InquiryView,
+  type ShelfItem,
+  type Woven,
+} from "./inquiries.js"
+export {
+  NOTHING_TO_RUN,
+  companionLines,
+  companionPlan,
+  planActs,
+  ranMessage,
+  runCompanion,
+  type CompanionAnswer,
+  type CompanionPlan,
+  type PlanLine,
+} from "./tide.js"
