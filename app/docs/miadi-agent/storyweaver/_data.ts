@@ -360,7 +360,7 @@ export interface EpisodicSchemaField {
 export const EPISODE_SCHEMA: EpisodicSchemaField[] = [
   // Episode metadata
   { key: "episode.sessionId",         layer: "episode",    description: "Unique session identifier (e.g. sw-2026-05-19-001)." },
-  { key: "episode.charter",           layer: "episode",    description: "Session purpose and the protocols the session honored. wilson-3rs is our tag for respect, reciprocity and responsibility (Wilson 2008, pp. 77–78, 99); Wilson credits the label \"three R's\" to Weber-Pillwax, whose third R is relationality (p. 58)." },
+  { key: "episode.charter",           layer: "episode",    description: "Session purpose and the protocols the session honored. wilson-3rs is our tag for respect, reciprocity and responsibility (Wilson 2008, p. 77; p. 99); Wilson notes that Cora Weber-Pillwax calls these the 3 R's of Indigenous research and learning (p. 77)." },
   { key: "episode.parentEpisodeId",   layer: "episode",    description: "Lineage pointer to the episode this one inherits from." },
 
   // Narrative (NCP-aligned subtext + storytelling)
