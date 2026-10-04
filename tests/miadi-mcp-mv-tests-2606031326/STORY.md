@@ -17,7 +17,7 @@ The wheel turned South as we began the embodied work of testing.
 Reflection revealed the first frictions. In a **Moment of Truth (MMOT)**, we acknowledged that while the tools are structurally sound, the "Fire Keeper" status tracking requires more explicit ceremony-to-cycle linkage. We spoke truth to the code, logging enhancements for better automated state-monitoring.
 
 ### ⚪ Act 4: The Wisdom (North)
-The journey concluded with a synthesis of wisdom. We validated our work against Shawn Wilson's paradigm and OCAP® principles. While our methodology was relatonally accountable, we flagged the need for nuanced OCAP compliance in cloud-native environments. We archived the story for the next seven generations of developers.
+The journey concluded with a synthesis of wisdom. We ran the suite's paradigm and OCAP® checks (`wilson_paradigm_checker` is our own measure, not a judgement Wilson makes). While our methodology was relatonally accountable, we flagged the need for nuanced OCAP compliance in cloud-native environments. We archived the story for the next seven generations of developers.
 
 ---
 
