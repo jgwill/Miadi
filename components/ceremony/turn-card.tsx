@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { parsePagePost } from "@/lib/page-post";
 import { WhenLabel } from "./ceremony-parts";
 import { PagePostPreview, type PagePostStatus } from "./page-post-preview";
+import { TurnText } from "./turn-text";
 
 export interface TurnRecord {
   id: string;
@@ -63,7 +64,7 @@ export function TurnCard({ turn: t, index, onWitness, pagePost, approves, onRevi
             📣 Published{post.version ? ` ${post.version}` : ""}: <a href={post.permalink} target="_blank" rel="noreferrer" className="break-all text-primary underline">{post.permalink}</a>
           </p>
         ) : (
-          <p className="whitespace-pre-wrap text-sm leading-relaxed">{said}</p>
+          <p className="whitespace-pre-wrap text-sm leading-relaxed"><TurnText text={said} /></p>
         )}
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span>{t.witness_names.length === 0 ? "no witness yet" : `👁 witnessed by ${t.witness_names.join(", ")}`}</span>
