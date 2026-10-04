@@ -23,6 +23,10 @@ It updates the first-party scopes, installs, builds only if the mode is `prod`,
 then restarts and health-checks. It builds **before** stopping anything, so a
 failed build costs no downtime.
 
+:3335 is one of the places a release has to reach. `scripts/ops/miadi-delivery.sh` runs this
+refresh along with the others (kit pins, global CLIs, the ilex wheel, the tide daemon, apt), and
+`miadi-delivery.timer` runs it daily: `miadi-factory-delivery`.
+
 ## The pnpm cooldown rule
 
 **Do not hand-pin versions into `minimumReleaseAgeExclude`.** pnpm 11 enables

@@ -48,7 +48,7 @@ tools are deferred, an agent loads them through ToolSearch.
    ```bash
    curl -s https://registry.npmjs.org/@miadi%2Fvoice-mcp | python3 -c "import json,sys;print('X' in json.load(sys.stdin)['versions'])"
    ```
-4. Run `$MIADI_ORCHESTRATION_KIT_ROOT/scripts/kit-mcp-upgrade.sh` (`miadi-kit-mcp-delivery`). It moves
+4. Run `$MIADI_ORCHESTRATION_KIT_ROOT/scripts/kit-mcp-upgrade.sh` (`miadi-factory-delivery` runs it inside `scripts/ops/miadi-delivery.sh`). It moves
    the pin and the README table, bumps the plugin, proves the defaults connect, commits and pushes,
    and names a host's `MWCV` when it lags. Move `MWCV` only to a version the registry shows: a pin to
    `4.16.20` (never published) stopped every new shell's wheel MCP on 2026-09-30.

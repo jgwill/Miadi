@@ -6,7 +6,8 @@ those copies are now frozen provenance. **Make changes here.**
 
 | Script | Purpose | Builds? | Downtime |
 |---|---|---|---|
-| `miadi-refresh.sh` | **Daily entry point.** Update first-party deps → install → build (if prod) → restart → health check | mode-aware | none until build succeeds |
+| `miadi-delivery.sh` | **Daily entry point** (`miadi-delivery.timer`, 05:30). Carries every first-party release to :3335 (through `miadi-refresh.sh`), the kit plugins' MCP pins, global CLIs on gaia and ilex, the ilex wheel, the tide daemon and gaia's apt debs, and writes what needs a decision to `~/.local/state/miadi-delivery/held.md` and jgwill/Miadi#724. Skill: `miadi-factory-delivery` | prod: through refresh | none until build succeeds |
+| `miadi-refresh.sh` | :3335 only. Update first-party deps → install → build (if prod) → restart → health check | mode-aware | none until build succeeds |
 | `miadi-quick-restart.sh` | Restart in current mode | ✗ | seconds |
 | `miadi-mode.sh` | Show or switch mode (`dev`/`prod`) | prod only | dev: seconds |
 | `miadi-prod-rebuild.sh` | Legacy full deploy: stop → prod → build → start | ✓ | 3–5 min |

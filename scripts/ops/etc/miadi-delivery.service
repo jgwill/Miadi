@@ -1,0 +1,14 @@
+[Unit]
+Description=Carry every first-party Miadi release to the places that run it
+Documentation=https://github.com/jgwill/Miadi/issues/724
+Documentation=file:///a/src/Miadi/scripts/ops/README.md
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# A login shell gives nvm's node and claude; pnpm 11 (the cooldown rules) is
+# PNPM_HOME's, not /usr/bin/pnpm (10).
+ExecStart=/bin/bash -lc 'export PATH="$HOME/.local/share/pnpm:$PATH"; exec /a/src/Miadi/scripts/ops/miadi-delivery.sh'
+Nice=10
+TimeoutStartSec=2h

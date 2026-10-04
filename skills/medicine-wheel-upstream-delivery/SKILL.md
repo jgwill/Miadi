@@ -110,8 +110,8 @@ ssh ilex 'npm ls -g --depth=0 | grep medicine-wheel'                      # app 
 On failure, report the phase the script names and its log path. Do not patch
 ilex by hand.
 
-When `@medicine-wheel/mcp` moved, the kit plugins' wheel pin moves with it before step 8:
-`miadi-kit-mcp-delivery`.
+Then run `scripts/ops/miadi-delivery.sh` (`miadi-factory-delivery`) before step 8: it moves the kit
+plugins' wheel pin and the global CLIs that still run the old suite.
 
 **8. Close the upstream issue's checklist** with the evidence (commit SHAs, test
 counts, registry check, ilex versions) in its Action Steps. The issue is where
