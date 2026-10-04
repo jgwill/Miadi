@@ -48,9 +48,10 @@ tools are deferred, an agent loads them through ToolSearch.
    ```bash
    curl -s https://registry.npmjs.org/@miadi%2Fvoice-mcp | python3 -c "import json,sys;print('X' in json.load(sys.stdin)['versions'])"
    ```
-4. Move the pin in the plugin's `.mcp.json` and the table in its README. For the wheel, move
-   `MWCV` in `/opt/binscripts/etc/bash_env_common` too, and only to a version the registry shows:
-   a pin to `4.16.20` (never published) stopped every new shell's wheel MCP on 2026-09-30.
+4. Run `$MIADI_ORCHESTRATION_KIT_ROOT/scripts/kit-mcp-upgrade.sh` (`miadi-kit-mcp-delivery`). It moves
+   the pin and the README table, bumps the plugin, proves the defaults connect, commits and pushes,
+   and names a host's `MWCV` when it lags. Move `MWCV` only to a version the registry shows: a pin to
+   `4.16.20` (never published) stopped every new shell's wheel MCP on 2026-09-30.
 5. Prove from a scratch directory, both halves:
    ```bash
    claude --plugin-dir "$MIADI_CHRONICLE_EPISODE_KIT_PLUGIN" mcp list | grep miadi-chronicle-episode-kit
@@ -61,8 +62,6 @@ tools are deferred, an agent loads them through ToolSearch.
      --allowedTools "ToolSearch,${P}_inquiry-weave__chronicle_episode_status" --output-format stream-json --verbose
    # read the tool_result in the stream, not the model's summary of it
    ```
-6. Commit the kit with a pathspec and push. Running sessions keep the servers they started with;
-   say that a new session (in a new shell, when an env pin moved) picks the change up.
 
 ## A published bin must start when run through its symlink
 
