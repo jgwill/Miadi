@@ -64,6 +64,10 @@ own DOM and styling conventions; this cockpit injects a plain stylesheet and has
 no Radix in it. `components/sheet` is the gesture alone, for surfaces like this
 one.
 
+## Dialogue, not scrollback (jgwill/Miadi#726)
+
+An agent's TUI draws on the alternate screen, so `/api/tide/peek` returns one screenful whatever `lines` asks for. Raising the line limit never brings the conversation back. The inspector's Dialogue view reads `/api/tide/transcript` (`tide operator transcript`, ironsilk ≥ 0.9.38), which parses the agent's transcript. Messages typed while the agent works are `queued_command` attachments there, and the reader keeps them.
+
 ## Pane identity: name vs address
 
 A pane id (`%22`, `w1:p2`) is an **address** — exact, steerable, unreadable. A
