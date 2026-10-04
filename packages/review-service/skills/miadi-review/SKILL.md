@@ -149,7 +149,7 @@ node packages/review-service/skills/miadi-review/scripts/transcribe-video.mjs 'h
 
 Gemini can still invent. On 2026-10-04 it, and the review, cited minutes past the end of a 20:58 video. Read the transcript against the video's real length.
 
-Earned 2026-10-04 (Episode 550, `captures/screenwalk-261004-001`): five days of screenwalks were recorded with the microphone off. YouTube's captions and Gemini both heard only the voice reading the script, and the person's ten minutes before scene 8 were silent. Nobody had listened back.
+Earned 2026-10-04 (Episode 550, `captures/screenwalk-261004-001`): the person's voice was missing from five days of screenwalks. William's live test the same day found the cause. The screen recording captures his voice until he turns on speech recognition in the agent app, and from then on it captures noise. Whatever he dictated reached the agent as text, and it sits in the session logs with timestamps. YouTube's captions and Gemini both heard only the voice reading the script, and the person's ten minutes before scene 8 were silent. Nobody had listened back.
 
 ## Other actions
 
