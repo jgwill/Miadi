@@ -392,19 +392,21 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
         return
       }
       setPeek(data)
+      // The dialogue follows the turn too, once per poll, so replies appear
+      // while the agent writes them.
+      if (view === "dialogue") loadDialogue(true)
       const screen = typeof data.content === "string" ? data.content : typeof data.text === "string" ? data.text : ""
       setFollow(f => (f ? nextFollow(f, isAgentBusy(screen), t) : f))
     }, FOLLOW_POLL_MS)
     return () => { cancelled = true; clearTimeout(timer) }
-  }, [follow, peekUrl])
+  }, [follow, peekUrl, view, loadDialogue])
   useEffect(() => {
     if (follow?.phase === "done") setReplyEpoch(e => e + 1)
   }, [follow?.phase])
-  // The dialogue follows the turn too: each poll's new screen asks the
-  // transcript again, quietly, so replies appear while the agent writes them.
+  // The agent's final words of the turn land after the last poll.
   useEffect(() => {
-    if (view === "dialogue" && follow && (isFollowing(follow) || follow.phase === "done")) loadDialogue(true)
-  }, [peek, follow, view, loadDialogue])
+    if (follow?.phase === "done" && view === "dialogue") loadDialogue(true)
+  }, [follow?.phase, view, loadDialogue])
 
   // Auto-load scrollback + resolved target metadata when the selected pane changes,
   // so the copy-session actions are immediately usable without a manual peek.
