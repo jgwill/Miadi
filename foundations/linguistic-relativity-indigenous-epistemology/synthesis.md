@@ -42,7 +42,7 @@ For narrative protocol design, this means:
 | **Protocol-gated** | Requires relationship, ceremony, role, or life stage before reception. The receiver hasn't become the right container yet. | **Not supported** — no semantic-layer access control |
 | **Enacted** | Cannot be extracted from performance context. Exists as a *doing*, not a proposition. | **Not supported** — no performativity layer |
 
-**The validation workflow** in Indigenous epistemology operates through four stages (Archibald, 2008; Wilson, 2008):
+**A validation workflow.** This packet reads the validation of knowledge as four questions. The four-stage form is ours: a synthesis that draws on Archibald's storywork (2008; page not yet checked), not a sequence Wilson sets out. What Wilson describes is continuous rather than staged: credibility through continuous feedback with the people who took part (2008, p. 121), and going back to the community with what was written (p. 125). The first question is close to a principle Wilson quotes from Atkinson, that Aboriginal people themselves approve the research and its methods (p. 59).
 
 1. **Community authorization** — Does this knowledge belong to you to share? (relational provenance)
 2. **Contextual fit** — Is the occasion correct? (ceremonial, seasonal, situational timing)
@@ -150,7 +150,7 @@ Five additive, optional, backward-compatible schema layers. Existing NCP consume
 
 ### Extension 2: Relational Provenance Layer
 
-**Rationale**: Western attribution asks "who authored this?" Indigenous provenance asks "who is accountable for this knowledge, to whom, under what conditions, and with what obligations?" (Wilson, 2008).
+**Rationale**: Western attribution asks "who authored this?" Indigenous provenance asks "who is accountable for this knowledge, to whom, under what conditions, and with what obligations?" The question is ours, built on Wilson's relational accountability: "you are answerable to all your relations when you are doing research" (Wilson 2001, quoted in Wilson 2008, p. 57).
 
 ```json
 "provenance": {

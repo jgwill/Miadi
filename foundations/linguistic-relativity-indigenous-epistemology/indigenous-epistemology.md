@@ -76,7 +76,7 @@ Robin Wall Kimmerer (Potawatomi) extends this in *Braiding Sweetgrass* (2013): T
 
 ### 2.4 Ceremony-Based Knowing
 
-Wilson's central thesis — "research is ceremony" — is not metaphorical. Ceremony creates the relational conditions under which certain knowledge can emerge, be transmitted, and be validated. Knowledge that arises in ceremony is validated *by* the ceremony: by the integrity of the relational context, the authority of the knowledge keepers present, and the protocols that govern transmission (Wilson, 2008).
+Wilson's central thesis — "research is ceremony" — is not metaphorical: "research isn't just like a ceremony, it is a ceremony" (Wilson, 2008, p. 124). Ceremony creates the relational conditions under which certain knowledge can emerge and be transmitted. Wilson locates validation in relationships: credibility through continuous feedback with the people who took part (p. 121), and going back to the community with what was written (p. 125). The further claim that knowledge arising in ceremony is validated *by* the ceremony — by the integrity of the relational context, the authority of the knowledge keepers present, and the protocols that govern transmission — is this packet's reading, not Wilson's.
 
 This has direct implications for digital systems: some knowledge is inseparable from its ceremonial context. Digitizing the *content* without the *ceremony* does not preserve the knowledge — it transforms it into something categorically different.
 
@@ -135,7 +135,7 @@ Indigenous knowledge systems do not treat all knowledge as uniformly accessible.
 **Characteristics:**
 - Cannot be fully digitized without fundamental transformation
 - The "content" is necessary but not sufficient — the relational and embodied context *is part of the knowledge*
-- Shawn Wilson describes this as knowledge that is "relational — it exists as a set of relationships, not objects" (Wilson, 2008)
+- Wilson holds that reality is a set of relationships that no one owns, and that using knowledge outside the relationships that formed it is appropriation (Wilson, 2008, p. 114; paraphrase)
 - This is the category most endangered by digitization
 
 ### 3.4 Implications for Narrative Knowledge
@@ -168,7 +168,7 @@ The Local Contexts TK Label system explicitly encodes custodianship: labels spec
 
 ### 4.2 Relational Accountability
 
-Wilson's concept of **relational accountability** transforms what "authorship" means. The researcher/storyteller is not primarily accountable to abstract methodological standards or institutional review boards. They are accountable to *all their relations* — the community, the land, the ancestors, the knowledge itself, and future generations (Wilson, 2008).
+Wilson's concept of **relational accountability** transforms what "authorship" means. The researcher/storyteller is not primarily accountable to abstract methodological standards or institutional review boards. They are "answerable to all your relations" (Wilson 2001, quoted in Wilson, 2008, p. 57). The list this packet gives — the community, the land, the ancestors, the knowledge itself, and future generations — is ours; Wilson's own list is all of creation: the cosmos, animals, plants, the earth (2001, quoted p. 56).
 
 This means provenance in Indigenous knowledge systems is not bibliographic (who published what) but **relational** (to whom are you accountable for holding this knowledge, and what relationships authorize your access?). Knowledge does not belong to individuals — it belongs to networks of relationships that include land, ancestors, community members, and future generations.
 
@@ -303,7 +303,7 @@ Wilson (Opaskwayak Cree) articulates a complete **Indigenist research paradigm**
 - **Epistemology** (relational knowing): Knowing emerges from *being in relationship*, not from an objective observer stance.
 - **Methodology** (relational accountability in practice): Methods must embody and enact relational accountability.
 
-Wilson challenges the fundamental assumption of the researcher as separate, objective knower. The self is always relational, always situated. Knowledge is validated *relationally* — by whether it honors, strengthens, and serves the web of relationships from which it emerges. Community accountability and ceremonial integrity are epistemic standards (Wilson, 2008).
+Wilson challenges the fundamental assumption of the researcher as separate, objective knower. The self is always relational, always situated. Knowledge is validated *relationally*: credibility comes from continuous feedback with the people who took part (Wilson, 2008, p. 121) and from going back to the community (p. 125). Reading community accountability and ceremonial integrity as epistemic standards is this packet's synthesis, not a phrase of Wilson's.
 
 ### 6.3 Margaret Kovach — *Indigenous Methodologies* (2009; 2nd ed. 2021)
 
