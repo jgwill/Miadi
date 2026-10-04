@@ -145,5 +145,5 @@ Miadi-next surfaces both through I₄ (Workflow Monitor). The Continuity Keeper 
 ## Non-Goals
 
 - This spec does **not** prescribe a rewrite of A2A v1. The Redis message broker remains valid as the I₁₅/I₁₆ transport.
-- It does **not** require Indigenous-protocol changes. Wilson 3 R's and OCAP gates already live in the Cultural Protocol Steward agent and remain authoritative.
+- It does **not** require Indigenous-protocol changes. The respect/reciprocity/responsibility tag (`wilson-3rs`, ours; the words are Wilson's, 2008, pp. 77–78, 99) and the OCAP gates already live in the Cultural Protocol Steward agent and remain authoritative.
 - It does **not** specify a UI. The Storyweaver portal is the human surface; v2 is structural.
