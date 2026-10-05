@@ -150,6 +150,34 @@ export default function Page() {
   -H "Authorization: Bearer $MIADI_REVIEW_TOKEN"`}</CodeBlock>
       </Section>
 
+      {/* Transcript */}
+      <Section title="Attach or read a transcript">
+        <Endpoint method="POST" path="/api/reviews/:id/transcript" />
+        <p className="mb-4 leading-relaxed text-foreground/90">
+          Stores a timestamped transcript on the review. With an empty body,
+          Gemini watches the review&apos;s video and transcribes it (long videos
+          can take minutes). Send <code className="font-mono text-sm">transcript</code>{" "}
+          to store your own text instead. An existing transcript returns{" "}
+          <code className="font-mono text-sm">409</code> unless{" "}
+          <code className="font-mono text-sm">overwrite</code> is true.{" "}
+          <code className="font-mono text-sm">GET /api/reviews/:id</code> reports{" "}
+          <code className="font-mono text-sm">has_transcript</code>.
+        </p>
+        <CodeBlock>{`# Let Gemini transcribe the video
+curl -X POST "$BASE_URL/api/reviews/$ID/transcript" \\
+  -H "Authorization: Bearer $MIADI_REVIEW_TOKEN"
+
+# Or supply your own (optionally replacing an existing one)
+curl -X POST "$BASE_URL/api/reviews/$ID/transcript" \\
+  -H "Authorization: Bearer $MIADI_REVIEW_TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{"transcript": "[00:00] Hello…", "overwrite": true}'
+
+# Read it back
+curl "$BASE_URL/api/reviews/$ID/transcript" \\
+  -H "Authorization: Bearer $MIADI_REVIEW_TOKEN"`}</CodeBlock>
+      </Section>
+
       {/* Delete */}
       <Section title="Delete one review">
         <Endpoint method="DELETE" path="/api/reviews/:id" />

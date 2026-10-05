@@ -16,6 +16,8 @@ export const metadata = {
 }
 
 export const dynamic = "force-dynamic"
+// Server actions run under this page's limit; transcription can take minutes.
+export const maxDuration = 300
 
 export default async function ReviewManagePage({
   searchParams,
@@ -117,6 +119,8 @@ export default async function ReviewManagePage({
                   markdown={latest.markdown}
                   videoUrl={selected.video_url ?? ""}
                   initialFullscreen={query.fullscreen === "1"}
+                  initialTranscript={selected.transcript ?? null}
+                  transcriptSource={selected.transcript_source ?? null}
               />
             ) : (
               <section className="flex min-h-64 min-w-0 flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-card px-6 text-center">

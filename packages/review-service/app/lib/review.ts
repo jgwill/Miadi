@@ -8,7 +8,7 @@ import type { ReviewData } from "./db"
 // transcription + analysis.
 export const REVIEW_MODEL = "gemini-3.7-flash"
 
-function googleProvider() {
+export function googleProvider() {
   // Primary key is GEMINI_API_KEY; also accept the AI SDK's conventional
   // GOOGLE_GENERATIVE_AI_API_KEY so either variable name works.
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY

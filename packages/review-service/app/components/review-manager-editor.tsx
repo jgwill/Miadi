@@ -3,12 +3,13 @@
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { ExternalLink, Loader2, Save, Trash2 } from "lucide-react"
-import { useRef, useState, useTransition, type FormEvent } from "react"
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react"
 import "@uiw/react-md-editor/markdown-editor.css"
 import { getExtraCommands } from "@uiw/react-md-editor/commands"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { deleteManagedReview, saveReviewEditInline } from "@/app/review/manage/actions"
 import { showReviewToast } from "@/components/review-save-toast"
+import { ReviewTranscriptPanel } from "@/components/review-transcript-panel"
 
 const MDEditor = dynamic(() => import("@uiw/react-md-editor"), { ssr: false })
 
@@ -19,6 +20,8 @@ type ReviewManagerEditorProps = {
   markdown: string
   videoUrl?: string
   initialFullscreen?: boolean
+  initialTranscript?: string | null
+  transcriptSource?: string | null
 }
 
 export function ReviewManagerEditor({
@@ -28,7 +31,10 @@ export function ReviewManagerEditor({
   markdown: initialMarkdown,
   videoUrl: initialVideoUrl = "",
   initialFullscreen = false,
+  initialTranscript = null,
+  transcriptSource = null,
 }: ReviewManagerEditorProps) {
+  const [tab, setTab] = useState<"edit" | "transcript">("edit")
   const [markdown, setMarkdown] = useState(initialMarkdown)
   const [title, setTitle] = useState(initialTitle)
   const [videoUrl, setVideoUrl] = useState(initialVideoUrl)
@@ -54,6 +60,32 @@ export function ReviewManagerEditor({
     event.preventDefault()
     save()
   }
+
+  // iOS Safari scrolls the page when the keyboard opens, which pushes the fixed
+  // fullscreen editor (and its toolbar) out of view. Pin it to the visual viewport.
+  useEffect(() => {
+    if (!fullscreen) return
+    const viewport = window.visualViewport
+    if (!viewport) return
+    const getEditor = () => document.querySelector<HTMLElement>(".w-md-editor-fullscreen")
+    const sync = () => {
+      const editor = getEditor()
+      if (!editor) return
+      editor.style.setProperty("top", `${viewport.offsetTop}px`, "important")
+      editor.style.setProperty("height", `${viewport.height}px`, "important")
+    }
+    const frame = requestAnimationFrame(sync)
+    viewport.addEventListener("resize", sync)
+    viewport.addEventListener("scroll", sync)
+    return () => {
+      cancelAnimationFrame(frame)
+      viewport.removeEventListener("resize", sync)
+      viewport.removeEventListener("scroll", sync)
+      const editor = getEditor() ?? document.querySelector<HTMLElement>(".w-md-editor")
+      editor?.style.removeProperty("top")
+      editor?.style.removeProperty("height")
+    }
+  }, [fullscreen])
 
   // Keeps focus (and the caret) in the Markdown textarea when a save button is tapped.
   const keepFocus = (event: { preventDefault: () => void }) => event.preventDefault()
@@ -175,7 +207,22 @@ export function ReviewManagerEditor({
             without creating a new version.
           </p>
         </div>
-        <div data-color-mode="dark" className="overflow-hidden rounded-lg border border-border">
+        <ReviewTranscriptPanel
+          reviewId={id}
+          active={tab === "transcript"}
+          onSelectEdit={() => setTab("edit")}
+          onSelectTranscript={() => setTab("transcript")}
+          initialTranscript={initialTranscript}
+          initialSource={transcriptSource}
+        />
+        <div
+          id="review-tabpanel-edit"
+          role="tabpanel"
+          aria-labelledby="review-tab-edit"
+          hidden={tab !== "edit"}
+          data-color-mode="dark"
+          className="overflow-hidden rounded-lg border border-border"
+        >
           <MDEditor
             value={markdown}
             onChange={(value) => setMarkdown(value ?? "")}

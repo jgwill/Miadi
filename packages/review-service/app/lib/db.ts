@@ -31,6 +31,10 @@ export type ReviewRow = {
   latest_version: number
   created_at: string
   updated_at: string
+  /** Only populated by queries that SELECT * (not by list/search). */
+  transcript?: string | null
+  transcript_source?: string | null
+  transcript_updated_at?: string | null
 }
 
 export type ReviewVersionRow = {

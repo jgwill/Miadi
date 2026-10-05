@@ -16,6 +16,7 @@ import {
 import { extractFirstLineTitle, extractMarkdownTitle } from "@/lib/manual-import"
 import { parseVideoId, findVideoIdInText, shortUrl } from "@/lib/youtube"
 import { requirePortalAuthorization } from "@/lib/portal-auth"
+import { attachTranscript } from "@/lib/transcript"
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
@@ -249,6 +250,26 @@ export async function saveReviewEditInline(formData: FormData): Promise<InlineSa
     message: `Saved — now on version ${version.version}`,
     version: version.version,
   }
+}
+
+export type TranscriptActionResult =
+  | { ok: true; transcript: string; source: string; updatedAt: string }
+  | { ok: false; error: string }
+
+export async function fetchReviewTranscript(
+  id: string,
+  overwrite = false,
+): Promise<TranscriptActionResult> {
+  await requirePortalAuthorization()
+  if (!UUID_PATTERN.test(id)) return { ok: false, error: "Invalid review id" }
+
+  const result = await attachTranscript(id, { overwrite })
+  if (!result.ok) {
+    // Someone (e.g. an agent) already attached one — just show it.
+    if (result.record) return { ok: true, ...result.record }
+    return { ok: false, error: result.error }
+  }
+  return { ok: true, ...result.record }
 }
 
 export async function deleteManagedReview(formData: FormData) {

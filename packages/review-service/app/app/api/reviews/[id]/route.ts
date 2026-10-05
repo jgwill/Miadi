@@ -62,6 +62,10 @@ export async function GET(
     url: `${origin}${reviewPath(review.id)}`,
     created_at: review.created_at,
     updated_at: review.updated_at,
+    has_transcript: !!review.transcript,
+    transcript_source: review.transcript_source ?? null,
+    transcript_updated_at: review.transcript_updated_at ?? null,
+    transcript_url: `${origin}/api/reviews/${review.id}/transcript`,
     versions: versions.map((v) => ({
       version: v.version,
       model: v.model,
