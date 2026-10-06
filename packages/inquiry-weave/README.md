@@ -64,9 +64,23 @@ Creates the GitHub issue the folder is followed in (its thread) in
 `MIADI_INQUIRY_GITHUB_REPO` and records it in the folder's `.weave.yaml` with no
 episode. When the folder is later attached to an episode (the room's Inquiries
 card, the door, or `relate`), the thread comes with it. A folder whose
-`.weave.yaml` already names its issue is left as it is. This does for an inquiry
-folder what `issue_add` (fn_github_issue.sh) did, whose `.hch/issue_<N>.env` no
-reader treats as a record.
+`.weave.yaml` already names its issue is left as it is.
+
+The thread is then read and answered by the folder alone, with no issue number:
+
+```bash
+inquiry-weave issue view                     # title, state, body, comments, episodes woven
+inquiry-weave issue comment --body "…"       # or --body-file notes.md; --dry-run
+```
+
+| fn_github_issue.sh | inquiry-weave | record |
+|---|---|---|
+| `issue_add "<title>" "<body>"` | `issue [--title] [--body]` | `.weave.yaml` `issue`, `issue_url` |
+| `issue_info <id>` / `iuit` | `issue view` | reads `.weave.yaml` |
+| `issue_comment <id> "<body>"` | `issue comment --body` | the comment on GitHub |
+| `iut`, `iutg` (all issues of a repo) | MCP `inquiry_list_threads` | the IAIP app at `MIADI_INQUIRY_THREADS_BASE` |
+
+The shell functions leave `.hch/` side files that no reader treats as a record.
 
 ## Create an issue and weave the current folder
 

@@ -189,6 +189,65 @@ test("issue --dry-run creates nothing, and a later relate carries the recorded t
   assert.match(await readFile(join(episodeDir, "inquiry", "weave.yaml"), "utf8"), /issue: fake\/repo#271/)
 })
 
+/** A fake gh answering `issue view` with JSON and `issue comment` with a URL; it logs its argv. */
+async function makeThreadGh(base) {
+  const { writeFile, chmod } = await import("node:fs/promises")
+  const bin = join(base, "fake-thread-gh")
+  const log = join(base, "gh.log")
+  await writeFile(
+    bin,
+    [
+      "#!/bin/sh",
+      `printf '%s\\n' "$*" >> "${log}"`,
+      'if [ "$2" = "view" ]; then',
+      `  echo '{"number":270,"title":"a question","state":"OPEN","url":"https://github.com/fake/repo/issues/270","body":"the body","author":{"login":"mia"},"comments":[{"author":{"login":"ava"},"body":"first answer","createdAt":"2026-10-06T00:00:00Z"}]}'`,
+      'elif [ "$2" = "comment" ]; then',
+      '  echo "https://github.com/fake/repo/issues/270#issuecomment-1"',
+      "else exit 3; fi",
+      "",
+    ].join("\n"),
+  )
+  await chmod(bin, 0o755)
+  return { bin, log }
+}
+
+test("issue view and issue comment act on the thread the folder records, by the folder alone (jgwill/Miadi#722)", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const artefactDir = await makeArtefact(roots.inquiryRoot, "threaded", { files: { "q.md": "question" } })
+  const none = await run(["issue", "view", "--artefact", "threaded"], { roots, env: { INQUIRY_WEAVE_GH_BIN: "/bin/false" } })
+  assert.notEqual(none.code, 0)
+  assert.match(none.stderr, /no thread recorded.*inquiry-weave issue/)
+
+  const create = await makeFakeGh(roots.base, { issueNumber: 270 })
+  assert.equal((await run(["issue", "--artefact", "threaded"], { roots, env: { INQUIRY_WEAVE_GH_BIN: create } })).code, 0)
+  const gh = await makeThreadGh(roots.base)
+
+  const view = await run(["issue", "view", "--artefact", "threaded"], { roots, env: { INQUIRY_WEAVE_GH_BIN: gh.bin } })
+  assert.equal(view.code, 0, view.stderr)
+  assert.match(view.stdout, /# a question \(OPEN\)/)
+  assert.match(view.stdout, /thread: +fake\/repo#270/)
+  assert.match(view.stdout, /## ava @ 2026-10-06T00:00:00Z\n\nfirst answer/)
+
+  const dry = await run(["issue", "comment", "--artefact", "threaded", "--body", "a note", "--dry-run"], { roots, env: { INQUIRY_WEAVE_GH_BIN: gh.bin } })
+  assert.equal(dry.code, 0, dry.stderr)
+  assert.match(dry.stdout, /would comment on fake\/repo#270/)
+
+  const posted = await run(["issue", "comment", "--artefact", artefactDir, "--body", "a note"], { roots, env: { INQUIRY_WEAVE_GH_BIN: gh.bin } })
+  assert.equal(posted.code, 0, posted.stderr)
+  assert.match(posted.stdout, /commented on fake\/repo#270/)
+  assert.match(posted.stdout, /issuecomment-1/)
+  const calls = (await readFile(gh.log, "utf8")).trim().split("\n")
+  assert.deepEqual(calls.map((c) => c.split(" ").slice(0, 5).join(" ")), [
+    "issue view 270 --repo fake/repo",
+    "issue comment 270 --repo fake/repo",
+  ])
+
+  const unknown = await run(["issue", "close", "--artefact", "threaded"], { roots })
+  assert.notEqual(unknown.code, 0)
+  assert.match(unknown.stderr, /'create' \(the default\), 'view' and 'comment'/)
+})
+
 test("inquire --no-issue creates only the vessel and relation", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)

@@ -53,7 +53,7 @@ import {
 import { installSkill, skillMarkdown, SkillInstallError } from "./skill.js"
 import { syncArtefact, type SyncResult } from "./sync.js"
 import { artefactStatus, episodeStatus } from "./status.js"
-import { openArtefactThread } from "./thread.js"
+import { commentOnArtefactThread, openArtefactThread, viewArtefactThread } from "./thread.js"
 import { registerArtefact, registerEpisode, type RegisterResult } from "./register.js"
 import { readArtefactWeave, readEpisodeWeave, WeaveError } from "./weave.js"
 
@@ -81,12 +81,17 @@ Commands:
            Creates the GitHub issue with gh and immediately weaves it. Use
            --artefact . from an existing inquiry folder; --slug creates a new
            empty artefact vessel under the inquiry root.
-  issue    [--artefact <name|path>] [--title <t>] [--body <text> | --body-file <path>]
+  issue    [create] [--artefact <name|path>] [--title <t>] [--body <text> | --body-file <path>]
            [--repo owner/repo] [--dry-run]
            Creates the GitHub issue an inquiry folder is followed in (its thread)
            and records it in the folder's .weave.yaml. The folder defaults to the
            current one, and no episode is needed. A folder whose .weave.yaml
            already names its issue is left as it is.
+  issue view [--artefact <name|path>] [--json]
+           The folder's recorded thread: title, state, body, comments, and the
+           episodes the folder is woven into.
+  issue comment (--body <text> | --body-file <path>) [--artefact <name|path>] [--dry-run]
+           Adds a comment to the folder's recorded thread.
   sync     (--artefact <ref> [--episode <ref>] | --episode <ref> [--all])
   status   (--episode <ref> | --artefact <ref>) [--json]
   register (--episode <ref> | --artefact <ref>) [--dry-run]
@@ -1104,12 +1109,46 @@ async function commandTerminal(context: CommandContext): Promise<number> {
 }
 
 async function commandIssue(context: CommandContext): Promise<number> {
+  const action = stringFlag(context.flags, "subcommand") ?? "create"
   const ref = stringFlag(context.flags, "artefact") ?? "."
   const artefact = resolveArtefact(context.env.inquiryRoot, ref === "." ? process.cwd() : ref)
   const body = stringFlag(context.flags, "body")
   const bodyFile = stringFlag(context.flags, "body-file")
   if (body !== undefined && bodyFile !== undefined) {
     throw new UsageError("use only one of --body or --body-file")
+  }
+  if (action === "view") {
+    const view = await viewArtefactThread(artefact, context.processEnv)
+    const t = view.thread
+    const lines = [
+      `# ${t.title} (${t.state})`,
+      `  thread:   ${view.issue}  ${t.url}`,
+      `  artefact: ${view.artefactDir}`,
+      `  author:   ${t.author?.login ?? "?"} · created ${t.createdAt ?? "?"} · updated ${t.updatedAt ?? "?"}`,
+      ...(t.labels?.length ? [`  labels:   ${t.labels.map((l) => l.name).join(", ")}`] : []),
+      ...view.episodes.map((e) => `  woven into ${e.number !== undefined ? `episode ${e.number}` : e.path}`),
+      "",
+      t.body?.trim() || "(no body)",
+      ...(t.comments ?? []).flatMap((c) => ["", `## ${c.author?.login ?? "?"} @ ${c.createdAt ?? "?"}`, "", c.body?.trim() ?? ""]),
+    ]
+    emit(context, view, lines)
+    return 0
+  }
+  if (action === "comment") {
+    const text = bodyFile !== undefined ? await readFile(resolve(bodyFile), "utf8") : body
+    if (text === undefined) throw new UsageError("issue comment needs --body <text> or --body-file <path>")
+    const posted = await commentOnArtefactThread(artefact, text, {
+      dryRun: context.flags.get("dry-run") === true,
+      env: context.processEnv,
+    })
+    emit(context, posted, [
+      posted.dryRun ? `would comment on ${posted.issue} (${posted.bodyBytes} bytes)` : `commented on ${posted.issue}`,
+      ...(posted.url ? [`  url:      ${posted.url}`] : []),
+    ])
+    return 0
+  }
+  if (action !== "create") {
+    throw new UsageError(`issue knows 'create' (the default), 'view' and 'comment', not '${action}'`)
   }
   const result = await openArtefactThread({
     artefact,
@@ -1163,7 +1202,7 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
     let effectiveArgv = argv
     let positional: string | undefined
     if (
-      (argv[0] === "skill" || argv[0] === "resolve" || argv[0] === "terminal") &&
+      (argv[0] === "skill" || argv[0] === "resolve" || argv[0] === "terminal" || argv[0] === "issue") &&
       argv[1] !== undefined &&
       !argv[1].startsWith("-")
     ) {

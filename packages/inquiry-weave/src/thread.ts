@@ -7,15 +7,18 @@
  * When the folder is later woven into an episode, `relate` (and the door's
  * attach or sync) carries the thread into the episode's `inquiry/weave.yaml`.
  *
- * It does the job `issue_add` in fn_github_issue.sh did for an inquiry folder.
- * That function leaves `.hch/issue_<N>.env`, which is a side file of one CLI
- * and not read by anything as a record. Ref: jgwill/Miadi#722.
+ * `viewArtefactThread` and `commentOnArtefactThread` read and answer that
+ * thread by the folder alone: the issue number comes from `.weave.yaml`.
+ *
+ * Together they do for an inquiry folder what `issue_add`, `issue_info` and
+ * `issue_comment` in fn_github_issue.sh did. Those leave `.hch/` side files,
+ * which nothing reads as a record. Ref: jgwill/Miadi#722.
  */
 
 import type { ArtefactIdentity } from "./artefact.js"
-import { createIssue } from "./issue.js"
+import { commentOnIssue, createIssue, viewIssue, type IssueView } from "./issue.js"
 import { issueBodyFromArtefact } from "./issue-content.js"
-import { newArtefactWeave, readArtefactWeave, writeArtefactWeave } from "./weave.js"
+import { newArtefactWeave, readArtefactWeave, writeArtefactWeave, WeaveError } from "./weave.js"
 
 export interface OpenThreadInput {
   artefact: ArtefactIdentity
@@ -69,4 +72,59 @@ export async function openArtefactThread(input: OpenThreadInput): Promise<OpenTh
   next.issue_url = created.issue_url
   await writeArtefactWeave(input.artefact.dir, next)
   return { ...base, status: "created", issue: created.issue, issue_url: created.issue_url, bodyBytes }
+}
+
+/** The thread a folder's .weave.yaml records, or a WeaveError that says how to give it one. */
+async function recordedThread(artefact: ArtefactIdentity) {
+  const weave = await readArtefactWeave(artefact.dir)
+  if (!weave?.issue) {
+    throw new WeaveError(
+      `${artefact.name} has no thread recorded in .weave.yaml — run 'inquiry-weave issue' in the folder to create one`,
+    )
+  }
+  return { weave, issue: weave.issue }
+}
+
+export interface ThreadView {
+  artefact: string
+  artefactDir: string
+  issue: string
+  episodes: Array<{ path: string; number?: number }>
+  thread: IssueView
+}
+
+export async function viewArtefactThread(
+  artefact: ArtefactIdentity,
+  env?: NodeJS.ProcessEnv,
+): Promise<ThreadView> {
+  const { weave, issue } = await recordedThread(artefact)
+  const thread = await viewIssue(issue, { cwd: artefact.dir, env })
+  return {
+    artefact: artefact.name,
+    artefactDir: artefact.dir,
+    issue,
+    episodes: weave.episodes.map((e) => ({ path: e.path, number: e.number })),
+    thread,
+  }
+}
+
+export interface ThreadComment {
+  artefact: string
+  issue: string
+  url?: string
+  dryRun: boolean
+  bodyBytes: number
+}
+
+export async function commentOnArtefactThread(
+  artefact: ArtefactIdentity,
+  body: string,
+  options: { dryRun?: boolean; env?: NodeJS.ProcessEnv } = {},
+): Promise<ThreadComment> {
+  if (!body.trim()) throw new WeaveError("a comment needs a body (--body or --body-file)")
+  const { issue } = await recordedThread(artefact)
+  const base = { artefact: artefact.name, issue, dryRun: options.dryRun === true, bodyBytes: Buffer.byteLength(body, "utf8") }
+  if (options.dryRun) return base
+  const posted = await commentOnIssue(issue, body, { cwd: artefact.dir, env: options.env })
+  return { ...base, url: posted.url }
 }
