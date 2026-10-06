@@ -450,6 +450,119 @@ class MiadiReviewTests(unittest.TestCase):
         self.assertIn("non-ASCII", str(context.exception))
         self.assertNotIn("secret", str(context.exception))
 
+    def test_transcript_absent_is_reported_not_raised(self):
+        review_id = "ed847495-ff08-43c0-905d-6ca6af43991f"
+        absent = miadi_review.ClientError(
+            'Miadi Review API returned HTTP 404: {"id":"x","has_transcript":false}'
+        )
+        with mock.patch.object(miadi_review, "request_json", side_effect=absent):
+            result = miadi_review.get_transcript(
+                miadi_review.DEFAULT_BASE_URL, review_id, timeout=10.0
+            )
+        self.assertEqual(result, {"id": review_id, "has_transcript": False})
+
+        missing = miadi_review.ClientError(
+            'Miadi Review API returned HTTP 404: {"error":"Review not found."}'
+        )
+        with mock.patch.object(miadi_review, "request_json", side_effect=missing):
+            with self.assertRaises(miadi_review.ClientError):
+                miadi_review.get_transcript(
+                    miadi_review.DEFAULT_BASE_URL, review_id, timeout=10.0
+                )
+
+    def test_transcript_file_is_posted_and_written_out(self):
+        review_id = "ed847495-ff08-43c0-905d-6ca6af43991f"
+        stored = {
+            "id": review_id,
+            "has_transcript": True,
+            "created": True,
+            "transcript": "[00:01] hello",
+            "transcript_source": "provided",
+        }
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(
+            miadi_review, "request_json", return_value=dict(stored)
+        ) as request:
+            source = Path(directory) / "t.md"
+            source.write_text("[00:01] hello", encoding="utf-8")
+            out = Path(directory) / "out.txt"
+            args = miadi_review.build_parser().parse_args(
+                ["transcript", review_id, "--file", str(source), "--out", str(out)]
+            )
+            result = miadi_review.run(args)
+            self.assertEqual(out.read_text(encoding="utf-8"), "[00:01] hello")
+        self.assertNotIn("transcript", result)
+        self.assertEqual(result["transcript_file"], str(out.resolve()))
+        method, path = request.call_args.args[1:3]
+        self.assertEqual((method, path), ("POST", f"/api/reviews/{review_id}/transcript"))
+        self.assertEqual(request.call_args.kwargs["payload"], {"transcript": "[00:01] hello"})
+
+    def test_add_version_from_stored_transcript(self):
+        review_id = "ed847495-ff08-43c0-905d-6ca6af43991f"
+        calls = []
+
+        def fake_request(base_url, method, path, **kwargs):
+            calls.append((method, path, kwargs.get("payload")))
+            if path.endswith("/transcript"):
+                return {"id": review_id, "has_transcript": True, "transcript": "words"}
+            return {"id": review_id, "version": 3}
+
+        with mock.patch.object(miadi_review, "request_json", side_effect=fake_request):
+            args = miadi_review.build_parser().parse_args(
+                ["add-version", review_id, "--stored-transcript"]
+            )
+            miadi_review.run(args)
+        self.assertEqual(
+            calls[-1],
+            ("POST", f"/api/reviews/{review_id}/versions", {"transcript": "words"}),
+        )
+
+    def test_status_reads_sections_and_names_next_step(self):
+        ids = [
+            "ed847495-ff08-43c0-905d-6ca6af43991f",
+            "80f50d5b-d5f3-4c82-a6b5-5302db559f5a",
+        ]
+        details = {
+            ids[0]: {
+                "id": ids[0],
+                "url": "u0",
+                "has_transcript": True,
+                "versions": [
+                    {"version": 1, "title": "Old", "markdown": "# A\n"},
+                    {"version": 2, "title": "A", "markdown": "# A\n## Academic Fields\n## Sources\n"},
+                ],
+            },
+            ids[1]: {
+                "id": ids[1],
+                "url": "u1",
+                "versions": [
+                    {
+                        "version": 4,
+                        "title": "B",
+                        "markdown": "## Academic Fields\n## Related Review\n## Internal Usage\n## Definitions\n## Sources\n",
+                    }
+                ],
+            },
+        }
+
+        def fake_request(base_url, method, path, **kwargs):
+            return details[path.rsplit("/", 1)[-1]]
+
+        with mock.patch.object(miadi_review, "request_json", side_effect=fake_request):
+            args = miadi_review.build_parser().parse_args(
+                ["status", f"{ids[0]},{ids[1]}", ids[0], "not-an-id"]
+            )
+            result = miadi_review.run(args)
+        self.assertEqual(result["count"], 3)
+        first, second, bad = result["reviews"]
+        self.assertEqual(first["latest_version"], 2)
+        self.assertEqual(first["title"], "A")
+        self.assertTrue(first["has_transcript"])
+        self.assertEqual(first["next_step"], "step 3: miadi-review-internal-usage")
+        self.assertEqual(first["reference"], f"miadi-review:{ids[0]}")
+        self.assertTrue(all(second["sections"].values()))
+        self.assertTrue(second["next_step"].startswith("enriched"))
+        self.assertIn("error", bad)
+
     def test_rejects_non_youtube_url(self):
         with self.assertRaises(miadi_review.ClientError):
             miadi_review.validate_youtube_url("https://example.com/video")

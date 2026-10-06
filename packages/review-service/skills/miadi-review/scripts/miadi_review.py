@@ -481,6 +481,124 @@ def search_reviews(
     )
 
 
+def transcript_path(review_id: str) -> str:
+    if not REVIEW_ID_RE.fullmatch(review_id):
+        raise ClientError("Transcript requires a valid review UUID.")
+    return f"/api/reviews/{urllib.parse.quote(review_id, safe='')}/transcript"
+
+
+def get_transcript(base_url: str, review_id: str, *, timeout: float) -> dict[str, Any]:
+    """Read the transcript stored with a review; has_transcript is false when none is stored."""
+    try:
+        result = request_json(base_url, "GET", transcript_path(review_id), timeout=timeout)
+    except ClientError as exc:
+        if "HTTP 404" in str(exc) and "has_transcript" in str(exc):
+            return {"id": review_id, "has_transcript": False}
+        raise
+    if not isinstance(result, dict):
+        raise ClientError("Transcript response has an unexpected shape.")
+    return result
+
+
+def store_transcript(
+    base_url: str,
+    review_id: str,
+    *,
+    transcript: str | None,
+    overwrite: bool,
+    timeout: float,
+) -> dict[str, Any]:
+    """Store a supplied transcript, or have the service transcribe the video when none is supplied."""
+    payload: dict[str, Any] = {}
+    if transcript is not None:
+        payload["transcript"] = transcript
+    if overwrite:
+        payload["overwrite"] = True
+    result = request_json(
+        base_url, "POST", transcript_path(review_id), payload=payload, timeout=timeout
+    )
+    if not isinstance(result, dict) or result.get("has_transcript") is not True:
+        raise ClientError("Transcript response has an unexpected shape.")
+    return result
+
+
+# Heading stem (matched case-insensitively at the start of a ## or ### heading) and the step that adds it.
+# Hand-written reviews name these sections loosely ("## Academics", "### related reviews and ..."),
+# so a stem match is a sign, and the headings themselves are returned for reading.
+ENRICHMENT_SECTIONS = {
+    "academic_fields": ("academic", 2),
+    "sources": ("sources", 2),
+    "related_review": ("related review", 3),
+    "internal_usage": ("internal usage", 3),
+    "definitions": ("definitions", 3),
+}
+HEADING_RE = re.compile(r"^(#{2,3})\s+(.+?)\s*#*\s*$")
+
+
+def review_status(base_url: str, review_id: str, *, timeout: float) -> dict[str, Any]:
+    """One review's place in the three-step process, read from its latest version."""
+    if not REVIEW_ID_RE.fullmatch(review_id):
+        raise ClientError(f"Not a review UUID: {review_id}")
+    detail = request_json(
+        base_url,
+        "GET",
+        f"/api/reviews/{urllib.parse.quote(review_id, safe='')}",
+        timeout=timeout,
+    )
+    if not isinstance(detail, dict) or not isinstance(detail.get("versions"), list):
+        raise ClientError(f"Review {review_id} response has an unexpected shape.")
+    versions = [v for v in detail["versions"] if isinstance(v, dict)]
+    latest = max(versions, key=lambda v: int(v.get("version") or 0), default={})
+    markdown = latest.get("markdown") if isinstance(latest.get("markdown"), str) else ""
+    headings = [m for m in map(HEADING_RE.match, markdown.splitlines()) if m]
+    stems = [m.group(2).casefold() for m in headings]
+    sections = {
+        name: any(stem.startswith(prefix) for stem in stems)
+        for name, (prefix, _) in ENRICHMENT_SECTIONS.items()
+    }
+    missing_steps = sorted(
+        {step for name, (_, step) in ENRICHMENT_SECTIONS.items() if not sections[name]}
+    )
+    latest_version = int(latest.get("version") or 0)
+    if latest_version < 1:
+        next_step = "incomplete: no generated version"
+    elif missing_steps:
+        next_step = (
+            "step 2: miadi-review-academic-fields"
+            if 2 in missing_steps
+            else "step 3: miadi-review-internal-usage"
+        )
+    else:
+        next_step = "enriched: revise only where the work calls for it"
+    return {
+        "id": review_id,
+        "reference": f"miadi-review:{review_id}",
+        "title": latest.get("title") or detail.get("title"),
+        "url": detail.get("url"),
+        "video_url": detail.get("video_url"),
+        "latest_version": latest_version,
+        "version_count": len(versions),
+        "updated_at": detail.get("updated_at"),
+        "has_transcript": bool(detail.get("has_transcript")),
+        "transcript_source": detail.get("transcript_source"),
+        "sections": sections,
+        "headings": [m.group(2) for m in headings if m.group(1) == "##"],
+        "next_step": next_step,
+    }
+
+
+def split_review_ids(values: list[str]) -> list[str]:
+    ids: list[str] = []
+    for value in values:
+        for part in re.split(r"[,\s]+", value):
+            part = part.strip()
+            if part and part not in ids:
+                ids.append(part)
+    if not ids:
+        raise ClientError("Give at least one review ID.")
+    return ids
+
+
 def safe_cache_component(value: Any, label: str) -> str:
     if value is None:
         raise ClientError(f"API returned an unsafe {label}; refusing to write cache files.")
@@ -758,6 +876,44 @@ def build_parser() -> argparse.ArgumentParser:
         "add-version", help="Generate and append a new review version."
     )
     version_parser.add_argument("id", help="Review ID.")
+    version_source = version_parser.add_mutually_exclusive_group()
+    version_source.add_argument(
+        "--transcript-file", help="Generate from this UTF-8 transcript instead of the video."
+    )
+    version_source.add_argument(
+        "--stored-transcript",
+        action="store_true",
+        help="Generate from the transcript stored with the review.",
+    )
+
+    transcript_parser = subparsers.add_parser(
+        "transcript",
+        help="Read the transcript stored with a review, or store one.",
+    )
+    transcript_parser.add_argument("id", help="Review UUID.")
+    transcript_source = transcript_parser.add_mutually_exclusive_group()
+    transcript_source.add_argument(
+        "--generate",
+        action="store_true",
+        help="Have the service transcribe the review's video with Gemini.",
+    )
+    transcript_source.add_argument(
+        "--file", help="Store this UTF-8 transcript file as it is."
+    )
+    transcript_parser.add_argument(
+        "--overwrite", action="store_true", help="Replace a transcript already stored."
+    )
+    transcript_parser.add_argument(
+        "--out", help="Write the transcript text to this file and leave it out of the JSON."
+    )
+
+    status_parser = subparsers.add_parser(
+        "status",
+        help="Where each review stands: latest version, transcript, enrichment sections, next step.",
+    )
+    status_parser.add_argument(
+        "ids", nargs="+", help="Review UUIDs, separated by spaces or commas."
+    )
 
     delete_parser = subparsers.add_parser(
         "delete", help="Permanently delete a review and all of its versions."
@@ -842,12 +998,58 @@ def run(args: argparse.Namespace) -> Any:
                 "transcript": transcript_metadata,
                 "network_request_sent": False,
             }
-        return create_complete_review(
+        result = create_complete_review(
             base_url,
             payload,
             timeout=args.timeout,
             attempts=args.attempts,
         )
+        if "transcript" in payload:
+            # Keep the supplied transcript with the review; a transcript already stored is left as it is.
+            try:
+                stored = store_transcript(
+                    base_url,
+                    result["id"],
+                    transcript=payload["transcript"],
+                    overwrite=False,
+                    timeout=args.timeout,
+                )
+                result["transcript_stored"] = True
+                result["transcript_source"] = stored.get("transcript_source")
+            except ClientError as exc:
+                result["transcript_stored"] = False
+                result["transcript_store_error"] = str(exc)
+        return result
+
+    if args.command == "status":
+        ids = split_review_ids(args.ids)
+        reviews = []
+        for review_id in ids:
+            try:
+                reviews.append(review_status(base_url, review_id, timeout=args.timeout))
+            except ClientError as exc:
+                reviews.append({"id": review_id, "error": str(exc)})
+        return {"count": len(reviews), "reviews": reviews}
+
+    if args.command == "transcript":
+        if args.generate or args.file:
+            transcript = None
+            if args.file:
+                _, transcript = read_text_file(args.file)
+            result = store_transcript(
+                base_url,
+                args.id,
+                transcript=transcript,
+                overwrite=args.overwrite,
+                timeout=args.timeout,
+            )
+        else:
+            result = get_transcript(base_url, args.id, timeout=args.timeout)
+        if args.out and isinstance(result.get("transcript"), str):
+            out = resolve_path(args.out)
+            out.write_text(result.pop("transcript"), encoding="utf-8")
+            result["transcript_file"] = str(out.resolve())
+        return result
 
     if args.command == "list":
         if args.limit < 1 or args.offset < 0:
@@ -892,10 +1094,22 @@ def run(args: argparse.Namespace) -> Any:
         )
 
     if args.command == "add-version":
+        version_payload = None
+        if args.transcript_file:
+            _, transcript = read_text_file(args.transcript_file)
+            version_payload = {"transcript": transcript}
+        elif args.stored_transcript:
+            stored = get_transcript(base_url, args.id, timeout=args.timeout)
+            if not stored.get("has_transcript"):
+                raise ClientError(
+                    "The review has no stored transcript. Store one first with the transcript command."
+                )
+            version_payload = {"transcript": stored["transcript"]}
         return request_json(
             base_url,
             "POST",
             f"/api/reviews/{safe_id}/versions",
+            payload=version_payload,
             timeout=args.timeout,
         )
 

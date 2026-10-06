@@ -36,6 +36,8 @@ Worked example: `b02ec47d` v5 and `80f50d5b` v4, 2026-09-28. They are two videos
 
 Steps 2 and 3 exist because the point of a review is to learn what a video could change in how Miadi is built, and for whom, and the service's generated text is too weak on its own to support that. **You are in step 3.**
 
+Start with `miadi-review status <id>`. When it shows the step 2 sections are missing, and its headings confirm they are, do step 2 first.
+
 ## 1. Related Review
 
 **Finding candidates**

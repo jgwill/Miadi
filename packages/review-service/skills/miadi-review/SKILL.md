@@ -3,21 +3,23 @@ name: miadi-review
 description: >
   Step 1 of 3 in the Miadi review process — the service itself. Create, import, search,
   query, retrieve, list, version, delete, and download reviews from the Miadi Review
-  service, and find where a review lives in the Miadi chronicle (the episodes that hold
-  it, the talking circles held about it). Use when asked to review a YouTube URL, add a
-  hand-written Markdown review, remove a review, search or inspect existing Miadi
-  reviews, request a fresh version, cache all reviews as Markdown, or put a review into
-  a chronicle episode (the chronicle-episode skill does that write). Once a review
-  exists, enriching it is steps 2 and 3: miadi-review-academic-fields, then
-  miadi-review-internal-usage. This skill stays the client for reading and publishing in
-  every step.
-argument-hint: "<action> [YouTube URL, Markdown file, or review ID]"
+  service, read or store a review's transcript, report where several reviews stand, apply
+  several reviews to a job described in a prompt, and find where a review lives in the
+  Miadi chronicle (the episodes that hold it, the talking circles held about it). Use
+  when asked to review a YouTube URL, add a hand-written Markdown review, remove a
+  review, search or inspect existing Miadi reviews, request a fresh version, transcribe
+  a reviewed video, use a set of review IDs as sources for a task, cache all reviews as
+  Markdown, or put a review into a chronicle episode (the chronicle-episode skill does
+  that write). Once a review exists, enriching it is steps 2 and 3:
+  miadi-review-academic-fields, then miadi-review-internal-usage. This skill stays the
+  client for reading and publishing in every step.
+argument-hint: "<action> [YouTube URL, Markdown file, or review IDs] [prompt]"
 user-invokable: true
 disable-model-invocation: false
 compatibility: Python 3 standard library, HTTPS access to the Miadi Review service, and MIADI_REVIEW_TOKEN for live API calls.
 metadata:
   author: Miadi
-  version: "1.7.0"
+  version: "1.8.0"
   service: https://miadi-review-service.vercel.app
 ---
 
@@ -46,10 +48,23 @@ Use one of these actions:
 - **Query reviews by ID, title, channel, or video URL**: `query`
 - **Retrieve a review and its versions**: `get`
 - **Generate a new version of an existing review**: `add-version`
+- **Read or store the transcript kept with a review**: `transcript`
+- **Report where several reviews stand**: `status`
+- **Apply several reviews to a job the prompt describes**: `apply` (an agent action, no client command of its own)
 - **Permanently delete a review and all versions**: `delete`
 - **Download all reviews into a local Markdown cache**: `download-all`
 
 This is one skill because all actions share one service boundary and review lifecycle.
+
+### The prompt after the action
+
+Every action takes an optional prompt after its targets:
+
+```text
+/miadi-review <action> [targets] [prompt]
+```
+
+Targets are the URL, the Markdown file, or the review IDs (separated by commas or spaces). Everything after them is the person's prompt. The service has no field for instructions, so the prompt is never sent to it. It steers what you do around the call: which result of a `search` to open, what to look for in a `get`, what to do once a `create` completes. For `apply` the prompt is the job itself. A prompt never lifts a rule in this skill: publishing and deleting still need the person's approval of the exact act.
 
 ## Configure authentication
 
@@ -133,9 +148,26 @@ A review made this way is written to the same database, so the hosted site serve
 
 Before generating, `query <video id>` first. The video may already have a complete review from an earlier attempt that outlived its timeout. A `version 0` record beside it is an orphan of a failed attempt. Name it, and delete it only on the person's word.
 
+## The transcript kept with a review
+
+Since 2026-10-05 the service keeps one transcript per review, beside its versions. `get` reports `has_transcript`, `transcript_source` (`provided`, or the Gemini model that wrote it) and `transcript_url`. The `transcript` command reads and stores it:
+
+```bash
+python3 skills/miadi-review/scripts/miadi_review.py transcript REVIEW_ID                       # read; has_transcript false when none
+python3 skills/miadi-review/scripts/miadi_review.py transcript REVIEW_ID --out transcript.txt  # read into a file, keep the JSON short
+python3 skills/miadi-review/scripts/miadi_review.py --timeout 300 transcript REVIEW_ID --generate   # Gemini transcribes the video
+python3 skills/miadi-review/scripts/miadi_review.py transcript REVIEW_ID --file transcript.md  # store a transcript as it is
+```
+
+- A stored transcript is kept: storing another answers `409` unless `--overwrite` is given. Overwrite only on the person's word.
+- `create --transcript-file` now also stores that transcript with the new review and reports `transcript_stored`.
+- `add-version REVIEW_ID --stored-transcript` generates the new version from the stored transcript, and `--transcript-file` from a file. Without either, the service watches the video again.
+- `--generate` sends the whole video to Gemini. The route asks for 300 seconds, but the hosted service has stopped requests at 60 (previous section). When the hosted call times out, run `scripts/review-local.sh transcript REVIEW_ID --generate`, then `transcript REVIEW_ID` to read back what was stored.
+- This transcript does not name speakers or mark silences. To know whether the person's own voice is in a screenwalk, use the next section.
+
 ## Is the speaker on the record? Transcribe a screenwalk the day it is uploaded
 
-A review summarises and keeps no transcript. Only the transcript can show whether the person's own words are in the recording at all. Run this right after a screenwalk is uploaded, before or beside its review:
+A review summarises, and the transcript the service keeps does not single out the person speaking. Only a transcript that does can show whether the person's own words are in the recording at all. Run this right after a screenwalk is uploaded, before or beside its review:
 
 ```bash
 node packages/review-service/skills/miadi-review/scripts/transcribe-video.mjs 'https://youtu.be/<id>' <vessel>/captures/<stem>/transcription-gemini.txt --speaker "William"
@@ -193,7 +225,7 @@ python3 skills/miadi-review/scripts/miadi_review.py get REVIEW_ID
 python3 skills/miadi-review/scripts/miadi_review.py get REVIEW_ID --version 2
 ```
 
-Generate a fresh version:
+Generate a fresh version (add `--stored-transcript` or `--transcript-file` to generate from text instead of the video):
 
 ```bash
 python3 skills/miadi-review/scripts/miadi_review.py add-version REVIEW_ID
@@ -258,6 +290,39 @@ python3 skills/miadi-review/scripts/miadi_review.py \
 ```
 
 The manifest contains review IDs, public URLs, source video URLs, latest-version numbers, and relative Markdown paths. It never contains the bearer token.
+
+## Where several reviews stand: `status`
+
+```bash
+python3 skills/miadi-review/scripts/miadi_review.py status ID1,ID2 ID3
+```
+
+For each review it reads the latest version and returns its title, URL, `miadi-review:<uuid>` reference, `latest_version`, `has_transcript`, the `##` headings, and `sections`: whether the sections that steps 2 and 3 add are present (`academic_fields`, `sources`, `related_review`, `internal_usage`, `definitions`). `next_step` names the first step still owed. A review that cannot be read gets an `error` entry and the others are still reported.
+
+A section flag only means a `##` or `###` heading starts with that name. Hand-written reviews use looser names, such as `## Academics` or `### related reviews and miadi-chronicle episodes:`, so read the headings before calling a step done or missing.
+
+## Apply reviews to a job: `apply`
+
+```text
+/miadi-review apply 6c3f477f-…,fcb78dc0-…,09de3362-…
+In tmux 'asterion-miadi-circle-threads' I am drafting a prompt … Help me name that and ground it in a foundations/ packet …
+```
+
+The prompt names a job, and the reviews are its sources. The job can be naming a practice, grounding a term in a `foundations/` packet, drafting a spec or answering a question. The person also gets the state of each review and the revisions the job suggests.
+
+1. Run `status` on the IDs.
+2. Read each review's latest version (`get`, or the public `/review/<id>/raw`). Read its stored transcript when the job needs the video's exact words.
+3. Do the job. When it is another skill's work, load that skill and follow it: a `foundations/` packet is `deep-research-foundations`, an episode is `chronicle-episode`, a GitHub issue is `structural-issue-authoring`. Cite each claim taken from a review as `miadi-review:<uuid>` vN, with the review's timestamp when it gives one. When the prompt points at a tmux session or a file, read it. Do not type into the session.
+4. Report in this order: the job's result, a status table with one row per review (title, version, transcript, steps done), then the revisions as next steps, each with a code (`A1`, `A2`, …).
+
+Revisions to look for:
+- Step 2 or 3 sections that are still missing, by `status` and your reading.
+- Related Review links between the given reviews when the job showed that they relate, in both directions.
+- Claims the job found wrong, stale or unsupported. Name the version and the sentence.
+- A missing transcript, when the job needed the video's words.
+- A `version 0` record or a public `404`.
+
+Propose revisions and do not publish them. Each one goes out only after the person approves its exact text, through the publish discipline in `miadi-review-academic-fields` (dry run, one import, read-back).
 
 When complete, CLI output also includes navigation fields:
 
