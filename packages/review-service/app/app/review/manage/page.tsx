@@ -110,13 +110,13 @@ export default async function ReviewManagePage({
               )}
             </aside>
 
-            {selected && latest ? (
-              <ReviewManagerEditor
-                key={selected.id}
-                  id={selected.id}
-                  title={latest.title ?? selected.title ?? "Untitled review"}
-                  version={latest.version}
-                  markdown={latest.markdown}
+        {selected ? (
+          <ReviewManagerEditor
+            key={selected.id}
+            id={selected.id}
+            title={latest?.title ?? selected.title ?? "Untitled review"}
+            version={latest?.version ?? 0}
+            markdown={latest?.markdown ?? `# ${selected.title ?? "Untitled review"}\n\n> ${selected.video_url ?? ""}\n\n`}
                   videoUrl={selected.video_url ?? ""}
                   initialFullscreen={query.fullscreen === "1"}
                   initialTranscript={selected.transcript ?? null}

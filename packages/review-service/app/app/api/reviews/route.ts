@@ -1,9 +1,8 @@
 import { checkToken } from "@/lib/auth-token"
 import { getOrigin, reviewPath } from "@/lib/public-url"
-import { parseVideoId } from "@/lib/youtube"
+import { parseVideoId, shortUrl } from "@/lib/youtube"
 import {
-  createReviewRow,
-  deleteReview,
+  createStubReview,
   findReviewByVideoId,
   generateAndStoreVersion,
   getLatestVersion,
@@ -50,7 +49,7 @@ export async function POST(req: Request) {
     // Idempotent by video: if this video was already reviewed, return the
     // existing review immediately instead of spending another generation.
     const existing = await findReviewByVideoId(videoId)
-    if (existing) {
+    if (existing && existing.latest_version > 0) {
       const latest = await getLatestVersion(existing.id)
       const path = reviewPath(existing.id)
       return Response.json(
@@ -74,26 +73,31 @@ export async function POST(req: Request) {
       )
     }
 
-    const review = await createReviewRow(url)
+    // Step 1: store URL + title/channel (or reuse a pending stub from an
+    // earlier failed/timed-out attempt). Step 2: Gemini fills it in.
+    const review = existing ?? (await createStubReview(shortUrl(videoId), videoId))
+    const path = reviewPath(review.id)
 
-    // Generate the first version. If this fails (e.g. the model is overloaded),
-    // the review row would otherwise be left with no version content — an
-    // orphan that shows as "Untitled review / v0" and 404s when opened. Roll
-    // that row back so a failed generation never persists a broken review.
     let version
     try {
       version = await generateAndStoreVersion(review, transcript)
     } catch (genErr) {
-      await deleteReview(review.id).catch((cleanupErr) => {
-        console.log(
-          "[v0] failed to roll back empty review:",
-          (cleanupErr as Error).message,
-        )
-      })
-      throw genErr
+      // Keep the stub: an agent can complete it via POST /api/reviews/:id/versions.
+      console.log("[v0] review generation failed:", (genErr as Error).message)
+      return Response.json(
+        {
+          error: (genErr as Error).message || "Failed to generate review.",
+          pending: true,
+          id: review.id,
+          review_url: path,
+          url: `${origin}${path}`,
+          title: review.title,
+          video_url: review.video_url,
+          versions_endpoint: `${origin}/api/reviews/${review.id}/versions`,
+        },
+        { status: 502 },
+      )
     }
-
-    const path = reviewPath(review.id)
 
     return Response.json(
       {

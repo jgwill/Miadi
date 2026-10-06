@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import {
   createReviewRow,
+  createStubReview,
   deleteReview,
   findReviewByVideoId,
   generateAndStoreVersion,
@@ -37,7 +38,7 @@ export async function createReview(formData: FormData) {
 
     // Same video already reviewed -> reuse it instead of regenerating.
     const existing = await findReviewByVideoId(videoId)
-    if (existing) {
+    if (existing && existing.latest_version > 0) {
       const latest = await getLatestVersion(existing.id)
       revalidatePath("/review/manage")
       redirect(
@@ -45,14 +46,15 @@ export async function createReview(formData: FormData) {
       )
     }
 
-    const review = await createReviewRow(shortUrl(videoId))
+    // Step 1: URL + title stored first (or reuse a pending stub). Step 2: Gemini.
+    const review = existing ?? (await createStubReview(shortUrl(videoId), videoId))
     let version
     try {
       version = await generateAndStoreVersion(review)
     } catch (genErr) {
-      await deleteReview(review.id).catch(() => {})
       console.log("[v0] manager generation failed:", (genErr as Error).message)
-      redirect("/review/manage?error=generation-failed")
+      revalidatePath("/review/manage")
+      redirect(`/review/manage?selected=${review.id}&error=generation-failed#editor`)
     }
 
     revalidatePath("/review/manage")

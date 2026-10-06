@@ -13,6 +13,25 @@ export async function createReviewRow(videoUrl: string): Promise<ReviewRow> {
   return rows[0]
 }
 
+/**
+ * Step 1 of the create chain: persist the video URL plus whatever cheap
+ * metadata oEmbed returns (title, channel) BEFORE the slow Gemini step. If
+ * generation later fails or the function is killed at its time limit, this
+ * row survives as a "pending" review that agents can fill in later.
+ */
+export async function createStubReview(
+  videoUrl: string,
+  videoId: string,
+): Promise<ReviewRow> {
+  const meta = await fetchVideoMeta(videoId).catch(() => null)
+  const rows = (await sql`
+    INSERT INTO reviews (video_url, video_id, title, channel)
+    VALUES (${videoUrl}, ${videoId}, ${meta?.title ?? null}, ${meta?.channel ?? null})
+    RETURNING *
+  `) as ReviewRow[]
+  return rows[0]
+}
+
 export async function getReview(id: string): Promise<ReviewRow | null> {
   const rows = (await sql`SELECT * FROM reviews WHERE id = ${id}`) as ReviewRow[]
   return rows[0] ?? null

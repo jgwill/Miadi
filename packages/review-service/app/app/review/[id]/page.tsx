@@ -236,7 +236,35 @@ export default async function ReviewPage({
   if (!review) notFound()
 
   const versions = await getVersions(id)
-  if (versions.length === 0) notFound()
+  if (versions.length === 0) {
+    return (
+      <div className="miadi-reader">
+        <style dangerouslySetInnerHTML={{ __html: READER_CSS }} />
+        <div className="miadi-wrap">
+          <p className="miadi-eyebrow">Miadi Review · pending</p>
+          <h1 className="miadi-title text-balance">
+            {review.title ?? "Review in progress"}
+          </h1>
+          <p className="miadi-meta">
+            {formatDate(review.created_at)}
+            {review.channel ? ` · channel: ${review.channel}` : null}
+          </p>
+          <p>The review for this video has not been written yet. Check back soon.</p>
+          {review.video_id ? (
+            <div className="miadi-actions">
+              <a
+                href={`https://youtu.be/${review.video_id}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Watch source
+              </a>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    )
+  }
 
   const requested = Number(v)
   const current =
