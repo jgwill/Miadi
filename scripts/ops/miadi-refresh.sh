@@ -92,6 +92,12 @@ echo "→ Installing..."
 pnpm install
 
 # 3. Build BEFORE touching the running service, so a failure costs nothing.
+#
+# The build goes into .next-build, never into .next. `next build` empties its
+# output directory first, so building into the .next the live server reads made
+# every page but / answer "Internal Server Error" (client reference manifest
+# missing) for the whole build, about 13 minutes (2026-10-06).
+STAGE_DIR=".next-build"
 BUILD=false
 if [[ -n "$FORCE_BUILD" ]]; then
     BUILD="$FORCE_BUILD"
@@ -100,22 +106,63 @@ elif [[ "$MODE" == "prod" ]]; then
 fi
 
 if [[ "$BUILD" == true ]]; then
-    echo "→ Building (server still serving; nothing has been stopped yet)..."
-    if ! pnpm build; then
+    # `next build` reads the build cache; the running server does not. Carry it
+    # over so the staged build is not a cold one.
+    if [[ -d .next/cache && ! -d "$STAGE_DIR/cache" ]]; then
+        mkdir -p "$STAGE_DIR"
+        mv .next/cache "$STAGE_DIR/cache"
+    fi
+    echo "→ Building into ${STAGE_DIR} (server still serving from .next)..."
+    if ! MIADI_NEXT_DIST_DIR="$STAGE_DIR" pnpm build; then
         echo "✗ Build failed — mode flag and running server left untouched." >&2
         exit 1
     fi
-    if [[ ! -f "$PROJECT_DIR/.next/BUILD_ID" ]]; then
-        echo "✗ Build incomplete (.next/BUILD_ID missing) — refusing to restart." >&2
+    if [[ ! -f "$STAGE_DIR/BUILD_ID" ]]; then
+        echo "✗ Build incomplete (${STAGE_DIR}/BUILD_ID missing) — refusing to restart." >&2
         exit 1
     fi
-    echo "✓ Build complete (BUILD_ID: $(cat "$PROJECT_DIR/.next/BUILD_ID"))"
+    # The artifact is served as .next after the swap, so nothing in it may name
+    # the staging directory. Next writes it as distDir:".next-build" into every
+    # route module, and as a ".next-build/…" path prefix into
+    # required-server-files and diagnostics. The distDir value is padded to the
+    # same length so source-map columns stay exact.
+    pad="$(printf '%*s' $(( ${#STAGE_DIR} - 5 )) '')"
+    esc="${STAGE_DIR//./\\.}"
+    { grep -rlF --exclude-dir=cache "\"${STAGE_DIR}" "$STAGE_DIR" 2>/dev/null || true; } \
+        | xargs -r -d '\n' sed -i -e "s#\"${esc}\"#\".next\"${pad}#g" -e "s#\"${esc}/#\".next/#g"
+    leaks="$(grep -rlF --exclude-dir=cache "$STAGE_DIR" "$STAGE_DIR" 2>/dev/null || true)"
+    if [[ -n "$leaks" ]]; then
+        echo "✗ These files in ${STAGE_DIR} still name it — refusing to swap:" >&2
+        head -10 <<<"$leaks" >&2
+        exit 1
+    fi
+    echo "✓ Build complete (BUILD_ID: $(cat "$STAGE_DIR/BUILD_ID"))"
 fi
+
+# Runs only while the server is stopped, so no request sees a half-moved .next.
+swap_in_build() {
+    rm -rf .next.prev
+    [[ -d .next ]] && mv .next .next.prev
+    mv "$STAGE_DIR" .next
+    # .next/dev is the dev server's output, not part of a build.
+    if [[ -d .next.prev/dev && ! -e .next/dev ]]; then
+        mv .next.prev/dev .next/dev
+    fi
+    echo "✓ ${STAGE_DIR} is now .next (previous build kept at .next.prev)"
+}
 
 # 4. Restart only now that a serveable artifact exists.
 if [[ "$DO_RESTART" == true ]]; then
-    echo "→ Restarting miadi-server..."
-    sc restart miadi-server
+    if [[ "$BUILD" == true ]]; then
+        echo "→ Stopping miadi-server to swap the build in..."
+        sc stop miadi-server
+        swap_in_build
+        echo "→ Starting miadi-server..."
+        sc start miadi-server
+    else
+        echo "→ Restarting miadi-server..."
+        sc restart miadi-server
+    fi
     sleep 3
 
     echo "→ Waiting for health (up to 60s)..."
@@ -130,4 +177,5 @@ if [[ "$DO_RESTART" == true ]]; then
     exit 1
 fi
 
+[[ "$BUILD" == true ]] && echo "✓ Build left staged at ${STAGE_DIR}; .next not swapped (--no-restart)"
 echo "✓ Refresh complete (service untouched)"

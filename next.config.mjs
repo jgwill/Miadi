@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // scripts/ops/miadi-refresh.sh builds into .next-build so the .next that the
+  // running `next start` serves is never emptied mid-build. Unset, it is .next.
+  distDir: process.env.MIADI_NEXT_DIST_DIR || '.next',
   allowedDevOrigins: [
     // The loopback and LAN addresses William types in dev mode. Without them
     // Next 16 blocks the client bundle ("Blocked cross-origin request from
