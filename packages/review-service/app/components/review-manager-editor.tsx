@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic"
 import Link from "next/link"
-import { ExternalLink, Loader2, Save, Trash2 } from "lucide-react"
+import { Copy, ExternalLink, FileText, Loader2, Save, SquarePlay, Trash2 } from "lucide-react"
+import { CopyLinkButton } from "@/components/copy-link-button"
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react"
 import "@uiw/react-md-editor/markdown-editor.css"
 import { getExtraCommands } from "@uiw/react-md-editor/commands"
@@ -117,15 +118,19 @@ export function ReviewManagerEditor({
             {title.trim() || "Untitled review"}
           </h2>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={`/review/${id}`}
-            target="_blank"
-            className={buttonVariants({ variant: "outline" })}
-          >
-            <ExternalLink data-icon="inline-start" />
-            View
-          </Link>
+        <div className="flex w-full items-center justify-between gap-4 md:w-auto md:justify-end md:gap-6">
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/review/${id}`}
+              target="_blank"
+              title="Open the review page"
+              className={buttonVariants({ variant: "outline", className: "h-11 sm:h-9" })}
+            >
+              <FileText data-icon="inline-start" />
+              View review
+            </Link>
+            <CopyLinkButton value={`/review/${id}`} label="Copy review link" />
+          </div>
           <form
             action={deleteManagedReview}
             onSubmit={(event) => {
@@ -190,15 +195,22 @@ export function ReviewManagerEditor({
               className="h-11 w-full min-w-0 flex-1 rounded-lg border border-border bg-card px-3 font-mono text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
             {videoUrl.trim() && (
-              <a
-                href={videoUrl.trim()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonVariants({ variant: "outline", size: "sm" })}
-              >
-                <ExternalLink data-icon="inline-start" />
-                Open
-              </a>
+              <div className="flex shrink-0 items-center gap-1">
+                <a
+                  href={videoUrl.trim()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Watch the source video on YouTube"
+                  className={buttonVariants({
+                    variant: "outline",
+                    className: "h-11 flex-1 sm:h-9 sm:flex-none",
+                  })}
+                >
+                  <SquarePlay data-icon="inline-start" className="text-destructive" />
+                  Watch video
+                </a>
+                <CopyLinkButton value={videoUrl.trim()} label="Copy video link" />
+              </div>
             )}
           </div>
           <p className="text-xs leading-relaxed text-muted-foreground">
@@ -259,6 +271,31 @@ export function ReviewManagerEditor({
                   >
                     <ExternalLink aria-hidden="true" className="size-3.5" />
                   </a>
+                ),
+              },
+              {
+                name: "copy-review-link",
+                keyCommand: "copy-review-link",
+                position: "right",
+                render: () => (
+                  <button
+                    type="button"
+                    aria-label="Copy review link"
+                    title="Copy review link"
+                    className="inline-flex items-center px-3 py-1"
+                    onMouseDown={keepFocus}
+                    onClick={async (event) => {
+                      event.stopPropagation()
+                      try {
+                        await navigator.clipboard.writeText(`${window.location.origin}/review/${id}`)
+                        showReviewToast("success", "Review link copied")
+                      } catch {
+                        showReviewToast("error", "Could not copy link")
+                      }
+                    }}
+                  >
+                    <Copy aria-hidden="true" className="size-3.5" />
+                  </button>
                 ),
               },
               {

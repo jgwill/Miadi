@@ -17,7 +17,7 @@ Rules:
 - Keep the original language. Do not translate.
 - If there is no speech, output exactly: (no speech)`
 
-// Transcription is copying, not reasoning: minimal thinking and low video
+// Transcription is copying, not reasoning: low thinking ("minimal" is rejected by this model) and low video
 // resolution keep long videos as fast as possible (audio quality is unaffected).
 export async function generateTranscript(videoUrl: string): Promise<string> {
   const google = googleProvider()
@@ -34,7 +34,7 @@ export async function generateTranscript(videoUrl: string): Promise<string> {
     ],
     providerOptions: {
       google: {
-        thinkingConfig: { thinkingLevel: "minimal" },
+        thinkingConfig: { thinkingLevel: "low" },
         mediaResolution: "MEDIA_RESOLUTION_LOW",
       },
     },
