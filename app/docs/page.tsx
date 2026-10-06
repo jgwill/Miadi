@@ -87,6 +87,14 @@ const SURFACES: DocsSurface[] = [
     group: "factory",
   },
 
+  {
+    href: "/docs/asterion",
+    label: "Asterion",
+    desc: "The website and database that show the factory's charts, events and threads. Every record is a copy that names where it came from, and a person's words from a circle enter only with their yes.",
+    accent: "emerald",
+    group: "factory",
+  },
+
   // — Act II — film-media as knowledge practice —
   {
     href: "/docs/webweave",

@@ -6,7 +6,7 @@ export interface DocsNavLink {
 }
 
 export interface DocsNavSection {
-  id: "steering" | "miadi-agent" | "mighty-eagle" | "chronicle" | "practice"
+  id: "steering" | "miadi-agent" | "mighty-eagle" | "asterion" | "chronicle" | "practice"
   label: string
   glyph: string
   rootHref: string
@@ -75,6 +75,18 @@ export const DOCS_SECTIONS: DocsNavSection[] = [
       { href: "/docs/mighty-eagle/yaupon", label: "Yaupon", badge: "spec 05", desc: "The Termux herd-mate on Ilex" },
       { href: "/docs/mighty-eagle/substrate", label: "Substrate", badge: "spec 06", desc: "Load-bearing packages and policies" },
       { href: "/docs/mighty-eagle/trail", label: "Issue Trail", desc: "The commits and issues of the phase" },
+    ],
+  },
+  {
+    id: "asterion",
+    label: "Asterion",
+    glyph: "✶",
+    rootHref: "/docs/asterion",
+    tagline: "charts, events and threads, as copies",
+    accent: "emerald",
+    links: [
+      { href: "/docs/asterion", label: "Overview", desc: "What Asterion is, where it lives, what feeds it" },
+      { href: "/docs/asterion/threads", label: "Threads", badge: "reading", desc: "A line of beats you can follow, start to end" },
     ],
   },
   {
