@@ -42,6 +42,8 @@ interface SuggestedIssue {
   issue_url: string;
   /** The file the suggestion was read from, relative to the inquiry folder. */
   file: string;
+  /** `weave`: the shelf folder's .weave.yaml records it. `hch`: a CLI's side file names it. */
+  source: "weave" | "hch";
 }
 
 interface ShelfItem {
@@ -74,7 +76,7 @@ async function suggestedIssue(inquiryDir: string): Promise<SuggestedIssue | unde
     const match = /^issue_url=\s*"?https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/issues\/(\d+)/m.exec(text);
     if (!match) continue;
     const issue = `${match[1]}/${match[2]}#${match[3]}`;
-    found.set(issue, { issue, issue_url: `https://github.com/${match[1]}/${match[2]}/issues/${match[3]}`, file: `.hch/${name}` });
+    found.set(issue, { issue, issue_url: `https://github.com/${match[1]}/${match[2]}/issues/${match[3]}`, file: `.hch/${name}`, source: "hch" });
   }
   return found.size === 1 ? [...found.values()][0] : undefined;
 }
@@ -133,10 +135,20 @@ export async function GET(request: Request, context: RefRouteContext) {
     const status = await episodeStatus(env, episode);
     const woven = await Promise.all(
       status.inquiries.map(async (i) => {
-        // The episode's own copy first: it is what the room shows.
-        const suggestion = i.issue
+        // A thread the shelf folder's .weave.yaml records (`inquiry-weave issue`
+        // writes it there) comes first; a sync or a record carries it here.
+        // Then a CLI's side file, in the episode's copy before the shelf's.
+        const shelfWeave = i.issue ? undefined : await readArtefactWeave(i.artefactDir).catch(() => undefined);
+        const suggestion: SuggestedIssue | undefined = i.issue
           ? undefined
-          : ((await suggestedIssue(join(episode.dir, "inquiry", i.artefact))) ?? (await suggestedIssue(i.artefactDir)));
+          : shelfWeave?.issue
+            ? {
+                issue: shelfWeave.issue,
+                issue_url: shelfWeave.issue_url ?? `https://github.com/${shelfWeave.issue.replace("#", "/issues/")}`,
+                file: ".weave.yaml",
+                source: "weave",
+              }
+            : ((await suggestedIssue(join(episode.dir, "inquiry", i.artefact))) ?? (await suggestedIssue(i.artefactDir)));
         return {
           artefact: i.artefact,
           artefact_exists: i.artefactExists,

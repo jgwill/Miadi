@@ -20,6 +20,14 @@ interface SuggestedIssue {
   issue: string
   issue_url: string
   file: string
+  /** `weave`: the shelf folder's .weave.yaml records it. `hch`: a CLI's side file names it. */
+  source: "weave" | "hch"
+}
+
+function suggestionNote(s: SuggestedIssue, act: string): string {
+  return s.source === "weave"
+    ? `Recorded in the shelf folder's .weave.yaml. ${act} to hold it here too.`
+    : `Suggested by ${s.file}, a file a CLI left in the folder. Check it before ${act === "Attach" ? "attaching" : "recording"}.`
 }
 
 interface WovenView {
@@ -299,9 +307,7 @@ export function EpisodeInquiries({
                     />
                   </label>
                   {w.suggested_issue && threadDraft.trim() === w.suggested_issue.issue && (
-                    <span style={{ fontSize: 11, color: PALETTE.muted }}>
-                      Suggested by {w.suggested_issue.file}, a file a CLI left in the folder. Check it before recording.
-                    </span>
+                    <span style={{ fontSize: 11, color: PALETTE.muted }}>{suggestionNote(w.suggested_issue, "Record")}</span>
                   )}
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                     <button
@@ -404,9 +410,7 @@ export function EpisodeInquiries({
                 <input id="inquiry-issue" value={issue} onChange={(e) => setIssue(e.target.value)} placeholder="miadisabelle/Etuaptmumk-RSM#…" style={input} />
               </label>
               {!chosen.issue && chosen.suggested_issue && issue.trim() === chosen.suggested_issue.issue && (
-                <span style={{ fontSize: 11, color: PALETTE.muted }}>
-                  Suggested by {chosen.suggested_issue.file}, a file a CLI left in the folder. Check it before attaching.
-                </span>
+                <span style={{ fontSize: 11, color: PALETTE.muted }}>{suggestionNote(chosen.suggested_issue, "Attach")}</span>
               )}
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <button
