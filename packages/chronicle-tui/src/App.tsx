@@ -66,6 +66,20 @@ import {
 import { THREAD, attachInquiry, attachedMessage, previewLines, readInquiries, type ShelfItem } from "./inquiries.js"
 import { companionLines, companionPlan, planActs, ranMessage, runCompanion } from "./tide.js"
 import {
+  attachHere,
+  closePane,
+  focusPane,
+  idleFor,
+  insideTmux,
+  listSessions,
+  openBeside,
+  orderSessions,
+  paneAlive,
+  tmuxEnv,
+  type SessionRow,
+  type TmuxSession,
+} from "./sessions.js"
+import {
   VISITOR,
   wheelDoors,
   loadChronicle,
@@ -157,6 +171,8 @@ interface UiState {
   boardSel: number
   /** Where Esc returns after a reference took the reader elsewhere. */
   history: Place[]
+  /** A tmux session open in a split beside the browser. */
+  beside?: { session: string; paneId: string; episode?: string; info?: TmuxSession }
   pendingEpisode?: string
 }
 
@@ -231,7 +247,7 @@ const PLAIN_KEY: Key = {
 
 export function App(props: AppProps) {
   const { root, actions: extra = [], url, withheld = [] } = props
-  const { exit } = useApp()
+  const { exit, suspendTerminal } = useApp()
   const { columns, rows } = useWindowSize()
   const [, render] = useReducer((n: number) => n + 1, 0)
   const ui = useRef<UiState>({
@@ -819,6 +835,64 @@ export function App(props: AppProps) {
     )
   }
 
+  // ── a tmux session beside the chronicle ───────────────────────────────────
+  const sessionRowsOf = (o: { sessions?: TmuxSession[]; episode?: string; own?: string }): SessionRow[] => {
+    const d = derive()
+    return o.sessions && d.s.chronicle ? orderSessions(o.sessions, d.visible, d.s.chronicle.root, o.episode, o.own) : []
+  }
+
+  const closeBeside = async (message?: string) => {
+    const beside = ui.current.beside
+    if (!beside) return
+    set({ beside: undefined, status: message ?? `Closed the split; ${beside.session} goes on.` })
+    await closePane(beside.paneId, tmuxEnv(process.env, withheld))
+  }
+
+  const openSession = async (row: SessionRow) => {
+    const name = row.session.name
+    if (row.own) return set({ status: `${name} is this browser's own session.` })
+    if (!insideTmux()) {
+      // Outside tmux the terminal itself is handed over, and comes back on detach.
+      let outcome: { ok: boolean; message?: string } = { ok: false }
+      await suspendTerminal(() => {
+        outcome = attachHere(name, tmuxEnv(process.env, withheld))
+      })
+      return set({ status: outcome.ok ? `Back from ${name}.` : cleanLine(outcome.message ?? `Could not attach ${name}.`) })
+    }
+    if (ui.current.beside) await closePane(ui.current.beside.paneId, tmuxEnv(process.env, withheld))
+    try {
+      const paneId = await openBeside(name, { env: tmuxEnv(process.env, withheld) })
+      set({ beside: { session: name, paneId, episode: row.episode, info: row.session }, overlays: [] })
+      // The chronicle side shows the episode the session works in.
+      if (row.episode && derive().rowByName(row.episode)) jumpTo(row.episode)
+      set({ status: `${name} is beside you · F focuses it, prefix+arrow comes back · X closes the split, the session goes on.` })
+    } catch (error) {
+      set({ beside: undefined, status: cleanLine(`Could not open ${name}: ${(error as Error).message}`) })
+    }
+  }
+
+  // While a session is beside the chronicle: is the split still there, what does the session run, what changed in its episode.
+  useEffect(() => {
+    const timer = setInterval(async () => {
+      const beside = ui.current.beside
+      if (!beside) return
+      const env = tmuxEnv(process.env, withheld)
+      if (!(await paneAlive(beside.paneId, env))) {
+        if (ui.current.beside?.paneId === beside.paneId) set({ beside: undefined, status: `The split closed; ${beside.session} goes on.` })
+        return
+      }
+      const info = (await listSessions(env)).find((session) => session.name === beside.session)
+      if (ui.current.beside?.paneId !== beside.paneId) return
+      if (beside.episode) details.current.delete(`${ui.current.access.mayWrite}:${beside.episode}`)
+      set({ beside: { ...beside, info: info ?? beside.info }, status: ui.current.status })
+    }, 5_000)
+    return () => {
+      clearInterval(timer)
+      const beside = ui.current.beside
+      if (beside) void closePane(beside.paneId, tmuxEnv(process.env, withheld))
+    }
+  }, [])
+
   // ── keys ─────────────────────────────────────────────────────────────────
   // A paste into an input arrives whole, line breaks kept (bracketed paste).
   const pasteActive = ui.current.overlays[ui.current.overlays.length - 1]?.overlay.type === "input"
@@ -932,6 +1006,14 @@ export function App(props: AppProps) {
           },
           (error: Error) => updateById(handle, (o) => (o.type === "confirm" ? { ...o, busy: false, error: cleanLine(error.message) } : o)),
         )
+        return
+      }
+      if (top.type === "sessions") {
+        const rows = sessionRowsOf(top)
+        if (key.downArrow || input === "j") return updateTop({ ...top, selected: clamp(top.selected + 1, rows.length) })
+        if (key.upArrow || input === "k") return updateTop({ ...top, selected: clamp(top.selected - 1, rows.length) })
+        const row = rows[clamp(top.selected, rows.length)]
+        if (row && (key.return || input === "l" || key.rightArrow)) return void openSession(row)
         return
       }
       if (top.type === "inquiries") {
@@ -1120,6 +1202,15 @@ export function App(props: AppProps) {
     if (key.end || input === "G") return move(1_000_000, PLAIN_KEY)
     if (key.return || key.rightArrow || input === "l") return forward()
     if (key.escape && s.relateFrom) return set({ relateFrom: undefined, status: "No longer relating." })
+    if (s.beside && input === "F") {
+      focusPane(s.beside.paneId, tmuxEnv(process.env, withheld)).catch((error: Error) => set({ status: cleanLine(error.message) }))
+      return
+    }
+    if (s.beside && input === "X") return void closeBeside()
+    if (input === "q" && s.beside) {
+      void closeBeside()
+      return exit()
+    }
     if (key.escape || key.leftArrow || input === "h" || key.backspace) return back()
     if (input === "?") return void openOverlay({ type: "help" })
     if (input === "q") exit()
@@ -1329,6 +1420,8 @@ export function App(props: AppProps) {
             const isSelected = s.view === "files" && fileWindow.start + index === clamp(s.fileSel, d.files.length)
             return (
               <Text key={file.relativePath} wrap="truncate-start" inverse={isSelected} color={file.kind === "text" ? "blue" : "gray"}>
+                {/* Changed in the last 15 minutes: what an agent beside you is touching. */}
+                {Date.now() - Date.parse(file.modifiedAt) < 15 * 60_000 ? <Text color="green">● </Text> : null}
                 {cleanLine(file.relativePath)}
                 {file.kind === "text" ? "" : ` · ${file.kind}`}
               </Text>
@@ -1566,6 +1659,44 @@ export function App(props: AppProps) {
             ) : null}
             <Text color="gray">{top.busy ? "" : "Esc cancels"}</Text>
           </Text>
+        </>,
+      )
+    }
+    if (top.type === "sessions") {
+      const rows = sessionRowsOf(top)
+      const listWindow = windowOf(rows, clamp(top.selected, rows.length), Math.max(1, bodyHeight - 5))
+      const focusLabel = top.episode ? episodeLabel(top.episode) : ""
+      const now = Date.now() / 1000
+      return box(
+        "green",
+        <>
+          <Text bold wrap="truncate-end">
+            Sessions{" "}
+            <Text color="gray">
+              · {insideTmux() ? "Enter opens one beside the chronicle" : "Enter hands this terminal to it; prefix d comes back"}
+            </Text>
+          </Text>
+          {!top.sessions && !top.error ? <Text color="gray">Asking tmux…</Text> : null}
+          {top.error ? <Text color="red" wrap="wrap">{cleanLine(top.error)}</Text> : null}
+          {rows.length && focusLabel ? (
+            <Text color="gray" wrap="truncate-end">
+              {rows.some((row) => row.here) ? `${focusLabel} first` : `none works in ${focusLabel}`} · ● has a client · ○ has none
+            </Text>
+          ) : null}
+          {listWindow.items.map((row, index) => {
+            const isSelected = listWindow.start + index === clamp(top.selected, rows.length)
+            const where = row.episode ? episodeLabel(row.episode) : ""
+            return (
+              <Text key={row.session.name} wrap="truncate-end" inverse={isSelected}>
+                <Text color={row.session.attached ? "green" : "gray"}>{row.session.attached ? "●" : "○"}</Text>{" "}
+                <Text bold={row.here}>{cleanLine(row.session.name)}</Text>
+                <Text color="gray">
+                  {[where, cleanLine(row.session.command), idleFor(row.session.activity, now), row.own ? "this browser" : ""].filter(Boolean).map((part) => ` · ${part}`).join("")}
+                </Text>
+              </Text>
+            )
+          })}
+          <Text color="gray" wrap="truncate-end">↑↓ · ⏎ open · Esc</Text>
         </>,
       )
     }
@@ -1871,6 +2002,8 @@ export function App(props: AppProps) {
   const hints = (() => {
     const view = s.view
     if (s.overlays.length) return "Esc back"
+    if (s.beside && !compact) return "F focus beside  X close split  ? keys  q quit"
+    if (s.beside) return "F X ? q"
     if (view === "file") return compact ? "Tab ref · Esc · q" : "Tab next reference  ⇧Tab previous  Esc back  ? keys  q quit"
     if (view === "attention") return compact ? "/ ⏎ ! Esc q" : "/ filter  ⏎ read  ! episodes  Esc back  ? keys  q quit"
     if (view === "files") return compact ? "⏎ ! ? q" : "⏎ open  ! attention  Esc back  ? keys  q quit"
@@ -1908,7 +2041,15 @@ export function App(props: AppProps) {
     <Box flexDirection="column" height={rows} width={columns}>
       <Text wrap="truncate-end">
         <Text bold color="yellow">miadi-chronicle</Text> <Text color="gray">{where}</Text>
+        {/* The session beside the chronicle comes before the reader, so a narrow pane keeps it. */}
+        {s.beside ? (
+          <Text color="cyan">
+            {` · ⇆ ${cleanLine(s.beside.session)}`}
+            {s.beside.info ? ` · ${cleanLine(s.beside.info.command)} · ${idleFor(s.beside.info.activity)}` : ""}
+          </Text>
+        ) : null}
         {readerLabel ? <Text color={s.reader ? "green" : "gray"}>{` · ${readerLabel}`}</Text> : null}
+
       </Text>
       <Text wrap="truncate-end">
         <Text color={s.inputMode ? "yellow" : "gray"}>/ </Text>

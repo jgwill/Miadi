@@ -1,0 +1,178 @@
+/**
+ * tmux sessions beside the chronicle (jgwill/Miadi#706, P4).
+ *
+ * Inside tmux, a session opens in a split of the browser's own window: tmux
+ * draws it, a nested client of the same server (`env -u TMUX tmux attach`), so
+ * the agent's session stays where it is and goes on when the split closes. Its
+ * own keys take the prefix twice; the prefix once moves between the panes.
+ * Outside tmux, the browser hands the terminal to `tmux attach` and takes it
+ * back when the person detaches.
+ *
+ * Only the person's keys reach the session. The browser never types into it.
+ */
+
+import { execFile, spawnSync } from "node:child_process"
+import path from "node:path"
+import type { EpisodeRow } from "./model.js"
+
+export interface TmuxSession {
+  name: string
+  /** Clients attached to it now. */
+  attached: number
+  /** Last activity, seconds since the epoch. */
+  activity: number
+  /** What its active pane runs. */
+  command: string
+  /** Where its active pane is. */
+  path: string
+  paneId: string
+}
+
+/** A session name the browser passes to tmux; anything else is listed but not opened. */
+export const SESSION_NAME = /^[A-Za-z0-9._:@+-]{1,200}$/
+
+/** The environment a tmux command gets: no token and no secret, whatever the browser holds. */
+export function tmuxEnv(env: NodeJS.ProcessEnv = process.env, withheld: readonly string[] = []): NodeJS.ProcessEnv {
+  const out: NodeJS.ProcessEnv = {}
+  for (const [key, value] of Object.entries(env)) {
+    if (/TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|API_KEY|PRIVATE_KEY/i.test(key) || withheld.includes(key)) continue
+    out[key] = value
+  }
+  return out
+}
+
+/** The browser runs inside tmux, in a pane it can split. */
+export function insideTmux(env: NodeJS.ProcessEnv = process.env): boolean {
+  return Boolean(env.TMUX && env.TMUX_PANE)
+}
+
+function tmux(args: string[], env: NodeJS.ProcessEnv): Promise<string> {
+  return new Promise((resolve, reject) => {
+    execFile("tmux", args, { env, timeout: 10_000, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
+      if (error) reject(new Error(String(stderr || error.message).trim()))
+      else resolve(stdout)
+    })
+  })
+}
+
+const FORMAT = ["#{session_name}", "#{session_attached}", "#{session_activity}", "#{pane_current_command}", "#{pane_current_path}", "#{pane_id}", "#{window_active}", "#{pane_active}"].join("\t")
+
+/** One row per session, from its active pane: `tmux list-panes -a` with FORMAT. */
+export function parseSessions(stdout: string): TmuxSession[] {
+  const sessions = new Map<string, TmuxSession>()
+  for (const line of stdout.split("\n")) {
+    const [name, attached, activity, command, where, paneId, windowActive, paneActive] = line.split("\t")
+    if (!name || windowActive !== "1" || paneActive !== "1" || sessions.has(name)) continue
+    sessions.set(name, { name, attached: Number(attached) || 0, activity: Number(activity) || 0, command: command ?? "", path: where ?? "", paneId: paneId ?? "" })
+  }
+  return [...sessions.values()]
+}
+
+/** The sessions on this machine's tmux server, most recently active first. None when no server runs. */
+export async function listSessions(env: NodeJS.ProcessEnv = tmuxEnv()): Promise<TmuxSession[]> {
+  try {
+    return parseSessions(await tmux(["list-panes", "-a", "-F", FORMAT], env)).sort((a, b) => b.activity - a.activity)
+  } catch {
+    return []
+  }
+}
+
+/** The session the browser itself runs in, so it is never opened inside itself. */
+export async function ownSession(env: NodeJS.ProcessEnv = process.env): Promise<string | undefined> {
+  if (!insideTmux(env)) return undefined
+  try {
+    return (await tmux(["display-message", "-p", "-t", env.TMUX_PANE!, "#{session_name}"], tmuxEnv(env))).trim() || undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * The episode a session works in: the vessel its active pane is in, else the
+ * number its name carries (`episode-339-mia-companion`, `ep140-bosf`) when
+ * exactly one visible episode has it.
+ */
+export function sessionEpisode(session: Pick<TmuxSession, "name" | "path">, rows: readonly EpisodeRow[], root: string): string | undefined {
+  const relative = path.relative(root, session.path)
+  if (relative && !relative.startsWith("..") && !path.isAbsolute(relative)) {
+    const folder = relative.split(path.sep)[0]
+    if (rows.some((row) => row.name === folder)) return folder
+  }
+  const number = /^ep(?:isode)?[-_]?0*(\d+)(?:\D|$)/i.exec(session.name)?.[1]
+  if (!number) return undefined
+  const matches = rows.filter((row) => row.number === Number(number))
+  return matches.length === 1 ? matches[0]!.name : undefined
+}
+
+/**
+ * Open a session in a split beside `pane` (the browser's own, by default),
+ * leaving the focus where it is. Returns the split's pane id.
+ */
+export async function openBeside(
+  name: string,
+  options: { pane?: string; size?: string; env?: NodeJS.ProcessEnv } = {},
+): Promise<string> {
+  if (!SESSION_NAME.test(name)) throw new Error(`The browser opens sessions named with letters, digits and ._:@+- only: ${JSON.stringify(name)}`)
+  const env = options.env ?? tmuxEnv()
+  const pane = options.pane ?? process.env.TMUX_PANE
+  if (!pane) throw new Error("Not inside tmux: there is no pane to split.")
+  // More than one argument after the options: tmux runs them as they are, with no shell between.
+  const out = await tmux(
+    ["split-window", "-h", "-d", "-l", options.size ?? "60%", "-t", pane, "-P", "-F", "#{pane_id}", "env", "-u", "TMUX", "tmux", "attach-session", "-t", `=${name}`],
+    env,
+  )
+  return out.trim()
+}
+
+/** The split is still there. */
+export async function paneAlive(paneId: string, env: NodeJS.ProcessEnv = tmuxEnv()): Promise<boolean> {
+  try {
+    return (await tmux(["display-message", "-p", "-t", paneId, "#{pane_id}"], env)).trim() === paneId
+  } catch {
+    return false
+  }
+}
+
+export async function focusPane(paneId: string, env: NodeJS.ProcessEnv = tmuxEnv()): Promise<void> {
+  await tmux(["select-pane", "-t", paneId], env)
+}
+
+/** Close the split: the nested client goes, the session it showed goes on. */
+export async function closePane(paneId: string, env: NodeJS.ProcessEnv = tmuxEnv()): Promise<void> {
+  await tmux(["kill-pane", "-t", paneId], env).catch(() => {})
+}
+
+/** Outside tmux: attach in this terminal until the person detaches. */
+export function attachHere(name: string, env: NodeJS.ProcessEnv = tmuxEnv()): { ok: boolean; message?: string } {
+  if (!SESSION_NAME.test(name)) return { ok: false, message: `Not a session name the browser opens: ${JSON.stringify(name)}` }
+  const result = spawnSync("tmux", ["attach-session", "-t", `=${name}`], { stdio: "inherit", env })
+  return result.status === 0 ? { ok: true } : { ok: false, message: result.error?.message ?? `tmux attach ended with ${result.status}` }
+}
+
+/** "12s", "4m", "3h", "2d" since the last activity. */
+export function idleFor(activity: number, now: number = Date.now() / 1000): string {
+  const seconds = Math.max(0, Math.round(now - activity))
+  if (seconds < 60) return `${seconds}s`
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m`
+  if (seconds < 86_400) return `${Math.floor(seconds / 3600)}h`
+  return `${Math.floor(seconds / 86_400)}d`
+}
+
+export interface SessionRow {
+  session: TmuxSession
+  /** The episode it works in, when one is known. */
+  episode?: string
+  /** It works in the episode in focus. */
+  here: boolean
+  /** It is the browser's own session. */
+  own: boolean
+}
+
+/** The sessions as the overlay lists them: the episode in focus's first, then the rest, each most recent first. */
+export function orderSessions(sessions: readonly TmuxSession[], rows: readonly EpisodeRow[], root: string, focus?: string, own?: string): SessionRow[] {
+  const listed = sessions.map((session) => {
+    const episode = sessionEpisode(session, rows, root)
+    return { session, episode, here: Boolean(focus && episode === focus), own: session.name === own }
+  })
+  return [...listed.filter((row) => row.here), ...listed.filter((row) => !row.here)]
+}

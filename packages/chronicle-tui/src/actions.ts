@@ -22,6 +22,7 @@ import { loadEpisodePanel, type AttentionView, type BoardItem } from "./attentio
 import { circleEntries, loadCircles, readCeremony, readCircle, type CeremonyView, type CircleView, type CirclesIndex } from "./circles.js"
 import { readInquiries, type InquiryView } from "./inquiries.js"
 import { companionPlan, type CompanionAnswer } from "./tide.js"
+import { listSessions, ownSession, type TmuxSession } from "./sessions.js"
 import { episodeDoors, episodeOfReference, phoneDoor, proof, referenceDoors, type Access, type Chronicle, type Doors } from "./data.js"
 import type { EpisodeRow } from "./model.js"
 import { cleanLine } from "./text.js"
@@ -39,6 +40,8 @@ export type Overlay =
   | { type: "circles"; episode?: string; index?: CirclesIndex; selected: number; error?: string }
   /** One circle: its members and the ceremonies it held. `episode` is the one a new ceremony binds to. */
   | { type: "circle"; id: string; episode?: string; view?: CircleView; selected: number; error?: string }
+  /** This machine's tmux sessions; `episode` is the one in focus, whose sessions come first. */
+  | { type: "sessions"; episode?: string; sessions?: TmuxSession[]; own?: string; selected: number; error?: string }
   /** An episode's inquiries and, for a writer, the shelf to attach one from. */
   | { type: "inquiries"; episode: string; label: string; view?: InquiryView; query: string; selected: number; error?: string }
   /**
@@ -462,6 +465,24 @@ export const companionAction: ChronicleAction = {
   },
 }
 
+export const sessionsAction: ChronicleAction = {
+  id: "sessions",
+  key: "T",
+  label: "sessions",
+  description:
+    "this machine's tmux sessions, the episode's first. Inside tmux, Enter opens one in a split beside the chronicle (F focuses it, X closes the split, the session goes on); outside, Enter hands the terminal to it until you detach",
+  effect: "read",
+  matches: (input) => input === "T",
+  available: (context) => context.view !== "file" || Boolean(context.episode),
+  run: async (context) => {
+    const episode = context.episode?.name
+    const id = context.open({ type: "sessions", episode, selected: 0 })
+    const [sessions, own] = await Promise.all([listSessions(), ownSession()])
+    if (sessions.length === 0) return void context.replace(id, { type: "sessions", episode, sessions, own, selected: 0, error: "No tmux server answers on this machine." })
+    context.replace(id, { type: "sessions", episode, sessions, own, selected: 0 })
+  },
+}
+
 export const DEFAULT_ACTIONS: readonly ChronicleAction[] = [
   followAction,
   doorsAction,
@@ -473,6 +494,7 @@ export const DEFAULT_ACTIONS: readonly ChronicleAction[] = [
   reviewAction,
   lineageAction,
   companionAction,
+  sessionsAction,
 ]
 
 /** The first action this key press triggers here, if any. A Ctrl or Meta chord is never one. */

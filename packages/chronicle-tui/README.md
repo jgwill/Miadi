@@ -36,6 +36,8 @@ On Termux, install with `--ignore-scripts`. Node 22 or later.
 | `v` | hold a Miadi review in the episode (writer token) |
 | `i` | the episode's inquiries and, when you may write, the shelf: Enter attaches one, a dry run first, `y` confirms |
 | `t` | the episode's companion seat (Mia) through tide: the plan first, `y` runs it only when it would act, `A` asks again archiving the running session |
+| `T` | this machine's tmux sessions, the episode in focus's first. Inside tmux, Enter opens one beside the chronicle; outside, it hands the terminal over until you detach |
+| `F`, `X` | with a session beside: focus it (prefix+arrow comes back); close the split (the session goes on) |
 | `L` | relate episodes: `L` marks the one in focus, move to the other, `L` again, say why (relates to or continues from, one way or both). Esc forgets the mark |
 | `?` | all keys · `q` quits |
 
@@ -96,6 +98,27 @@ miadi-chronicle --url https://miadi.tail3b11eb.ts.net
 
 Write actions declare `effect: "write"` and are offered only when the app said
 it would record them.
+
+## A session beside the chronicle
+
+Run the browser inside tmux and `T` lists the sessions on this machine, each
+with the episode it works in (the vessel its pane is in, or the number its
+name carries), the sessions of the episode in focus first. Enter on one:
+
+- **inside tmux**, tmux splits the browser's window and shows that session in
+  the split, live, as a client of its own (`env -u TMUX tmux attach`). You type
+  in it directly. The prefix once moves between the panes; the session's own
+  tmux keys take the prefix twice. The browser jumps to the session's episode
+  and keeps it current: its files are read again every 5 s, and a file changed
+  in the last 15 minutes is marked ●, so you see what the agent is touching.
+  The header shows `⇆ <session> · <command> · <idle>`. `F` focuses the split,
+  `X` closes it, and the session goes on, as it does when you detach inside it.
+- **outside tmux**, the browser steps aside and runs `tmux attach` in this
+  terminal; `prefix d` brings you back to the same screen.
+
+While you type in it, the split is that session's most recent client, so its
+window takes the split's size, as with any tmux client. The browser never types
+into a session; only your keys reach it, and tmux never inherits a token.
 
 ## Inquiries and the companion seat
 
