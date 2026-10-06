@@ -214,58 +214,8 @@ export function initializeWorkspaceChart(
   }
 }
 
-/**
- * Draft the chart a steered mention belongs to — the chartId is born HERE, in
- * the dispatch path, before any seat reads the steering.
- *
- * One chart per (repository, bot, subject): repeat events on the same issue
- * land as observations on the same chart rather than as new charts. This is
- * the aggregation that keeps a seat's day readable — by 2026-08-04 the seat
- * store held 28 hand-made master charts because every mention had to become
- * one by hand.
- *
- * A null return means "no chart was drafted" and the caller renders that
- * honestly (the ABSENT discipline in steering.ts) — it must never fail a
- * dispatch.
- */
-export function draftSteerChart(
-  repository: string,
-  opts: {
-    bot: string;
-    /** "issue-42" | "pr-7" | mention id — whatever identifies the subject. */
-    discriminator: string;
-    issueTitle?: string;
-    commentBody?: string;
-    eventType?: string;
-    author?: string;
-  },
-): { chartId: string; chartName: string; chartPath: string; created: boolean } | null {
-  const chartName = `steer-${opts.bot}-${opts.discriminator}`.replace(/[^A-Za-z0-9._-]+/g, '-');
-  const stamp = new Date().toISOString();
-  const observation =
-    `[${stamp}] ${opts.eventType || 'event'} by ${opts.author || '(none given)'}: ` +
-    `${(opts.commentBody || opts.issueTitle || '(no body)').slice(0, 300)}`;
-
-  const existing = getWorkspaceChart(repository, chartName);
-  if (existing && existing.chartId !== 'unknown') {
-    const added = addChartObservation(repository, observation, chartName, existing.chartId);
-    if (!added.success) return null;
-    return { chartId: existing.chartId, chartName, chartPath: existing.filePath, created: false };
-  }
-
-  const init = initializeWorkspaceChart(repository, {
-    chartName,
-    desiredOutcome: opts.issueTitle
-      ? `${opts.issueTitle} — reached as stated, with the work recorded on this chart`
-      : `The steered mention ${opts.discriminator} on ${repository} reaches its stated outcome`,
-    currentReality: observation,
-  });
-  if (!init.success) return null;
-
-  const written = getWorkspaceChart(repository, chartName);
-  if (!written || written.chartId === 'unknown') return null;
-  return { chartId: written.chartId, chartName, chartPath: init.chartPath, created: true };
-}
+// draftSteerChart moved to lib/stc/steer-charts.ts (chartForSteer), written through
+// coaia-narrative's manager; an issue steer now hands the seat the issue's own chart (P3).
 
 /**
  * Add an observation to a workspace chart's current reality

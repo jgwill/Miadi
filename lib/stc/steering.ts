@@ -30,7 +30,7 @@ import os from 'os';
 import path from 'path';
 import { promisify } from 'util';
 
-import { draftSteerChart } from './chart-manager';
+import { chartForSteer } from './steer-charts';
 import { resolveWorkspace } from './workspace-resolver';
 
 const execFileAsync = promisify(execFile);
@@ -878,13 +878,17 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
       : kindStr && input.subjectId ? `${kindStr}-${input.subjectId}`
       : input.mentionId || dispatchId;
     try {
-      const drafted = draftSteerChart(input.repository.trim(), {
+      // An issue steer hands the seat the issue's own chart (P3).
+      const issueNumber = issueStr && issueStr !== '0' && /^\d+$/.test(issueStr) ? Number(issueStr) : null;
+      const drafted = await chartForSteer(input.repository.trim(), {
         bot,
         discriminator: subject,
+        issueNumber,
         issueTitle: input.issueTitle,
         commentBody: input.commentBody,
         eventType: input.eventType,
         author: input.author,
+        seat: seatError ? null : target.session,
       });
       if (drafted) {
         input.chartId = drafted.chartId;

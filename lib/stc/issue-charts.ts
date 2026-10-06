@@ -25,6 +25,7 @@ import {
   githubSubIssueEventFromPayload,
   recordGithubIssueEvent,
   recordGithubSubIssueEvent,
+  recordable,
   type GithubIssueEventResult,
   type GithubSubIssueEventResult,
 } from 'coaia-narrative/writer';
@@ -122,5 +123,62 @@ export async function recordSubIssueEvent(
     const manager = new KnowledgeGraphManager(chartPath);
     const result = await recordGithubSubIssueEvent(manager, event);
     return { success: true as const, chartPath, ...result };
+  });
+}
+
+export interface SteerNote {
+  bot: string;
+  issueNumber: number;
+  issueTitle?: string | null;
+  author?: string | null;
+  eventType?: string | null;
+  /** The tmux session the steer goes to, when one was resolved. */
+  seat?: string | null;
+}
+
+/**
+ * The chart a steer on an issue hands its seat: that issue's own chart (P3). The
+ * steer adds one dated line naming the bot and who asked. What was said is not
+ * copied: the comment is already on this chart from the issue_comment hook, with
+ * its words only for a public repository. When this file holds no chart for the
+ * issue yet (it predates the webhook writes), one is made from what the steer
+ * knows and marked a stub, so the issue's next event fills in its title and task
+ * list. Ref: jgwill/Miadi#679
+ */
+export async function noteSteerOnIssueChart(
+  repository: string,
+  note: SteerNote
+): Promise<{ chartId: string; chartPath: string; created: boolean } | null> {
+  const resolved = resolveWorkspace(repository);
+  if (!resolved || !resolved.exists) return null;
+  const [owner, repo] = repository.split('/');
+  if (!owner || !repo || !Number.isInteger(note.issueNumber) || note.issueNumber <= 0) return null;
+  const chartPath = issueChartsPath(resolved.workspace.localPath, repository);
+  fs.mkdirSync(path.dirname(chartPath), { recursive: true });
+  return serialised(chartPath, async () => {
+    const manager = new KnowledgeGraphManager(chartPath);
+    const ref = `${repository}#${note.issueNumber}`;
+    const day = new Date().toISOString().slice(0, 10);
+    let chartId = await manager.findChartByGithubIssue(owner, repo, note.issueNumber);
+    let created = false;
+    if (!chartId) {
+      const title = recordable((note.issueTitle || '').trim()).slice(0, 300) || `Issue ${ref}`;
+      ({ chartId } = await manager.createStructuralTensionChart(
+        title,
+        `${ref} is known here through a steer of @${note.bot} on ${day}; its own events fill in the rest.`,
+        new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
+        [],
+        undefined,
+        ref,
+        { orientation: 'flag' }
+      ));
+      await manager.updateChartMetadata(chartId, { stub: true });
+      created = true;
+    }
+    const who = note.author ? ` by @${note.author.replace(/^@/, '')}` : '';
+    const what = note.eventType ? ` (${note.eventType})` : '';
+    const seat = note.seat ? `; the steer went to ${note.seat}` : '';
+    await manager.updateCurrentReality(chartId, [`${day}: @${note.bot} was asked${who}${what}${seat}.`]);
+    return { chartId, chartPath, created };
   });
 }
