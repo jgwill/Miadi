@@ -299,8 +299,8 @@ importers:
         specifier: latest
         version: 1.1.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       coaia-narrative:
-        specifier: ^0.20.0
-        version: 0.20.0(coaia-memory@2.3.3)
+        specifier: ^0.22.0
+        version: 0.22.0(coaia-memory@2.3.3)
       commander:
         specifier: 14.0.3
         version: 14.0.3
@@ -5264,8 +5264,8 @@ packages:
     resolution: {integrity: sha512-0NWLlLQvIr8oRhDx2h1UuRd+sn57t5U5SEqdxA6P+TJkY9TpWrdZzT1aDdFQSzy7sjvEm02cArdDeiFcxSWWfQ==}
     hasBin: true
 
-  coaia-narrative@0.20.0:
-    resolution: {integrity: sha512-ybrkfw0HLU4m9QGq22u5a8PnRE8dlUL0pOrFs4/1URwJHWKSb2+pPQ5YG8Lj3UBkWOz7nJGfiEDcueoYad/SMQ==}
+  coaia-narrative@0.22.0:
+    resolution: {integrity: sha512-n61T/W7uvBHuxkRsiJJynRgKj/rlr30bMLvg/rR9HwXxk17n8VapI0Npb5HpvgFq6Fh4CEaC+EKnASPy1bNYgQ==}
     engines: {node: '>=18.0.0'}
     hasBin: true
     peerDependencies:
@@ -14026,7 +14026,7 @@ snapshots:
       '@modelcontextprotocol/sdk': 1.0.1
       minimist: 1.2.8
 
-  coaia-narrative@0.20.0(coaia-memory@2.3.3):
+  coaia-narrative@0.22.0(coaia-memory@2.3.3):
     dependencies:
       '@modelcontextprotocol/sdk': 0.6.1
       coaia-memory: 2.3.3

@@ -120,7 +120,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "latest",
-    "coaia-narrative": "^0.20.0",
+    "coaia-narrative": "^0.22.0",
     "commander": "14.0.3",
     "cors": "2.8.6",
     "date-fns": "4.1.0",

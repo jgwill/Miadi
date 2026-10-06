@@ -63,9 +63,15 @@ export const ROUTES: Route[] = [
   },
   {
     path: "app/api/stc/jsonl",
-    methods: "GET, PUT",
-    does: "Raw read and write of a workspace chart store, with auto-commit.",
-    writes: ".coaia/*.jsonl",
+    methods: "GET",
+    does: "Raw read of a workspace chart store.",
+    writes: "nothing",
+  },
+  {
+    path: "app/api/stc/chart-memory",
+    methods: "GET, POST",
+    does: "The /stc-config panel's charts: a view read through coaia-narrative's contract, and one edit at a time applied by its writer, with auto-commit. The issue charts file is read-only here.",
+    writes: ".coaia/*.jsonl, except the issue charts file",
   },
   {
     path: "app/api/stc/workspaces",

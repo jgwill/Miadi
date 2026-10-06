@@ -39,7 +39,7 @@ export const DIAGRAM_ROUTES = `flowchart LR
   end
   subgraph charts["The charts"]
     C1["GET/POST /api/stc/charts"]
-    C2["GET/PUT /api/stc/jsonl"]
+    C2["GET /api/stc/jsonl · GET/POST /api/stc/chart-memory"]
   end
   S2 -.->|"shares steeringStatus()"| S1
   S3 -.->|"points the caller at"| S1

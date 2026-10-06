@@ -39,9 +39,10 @@ export function issueChartsPath(workspacePath: string, repository: string): stri
 
 // Webhook deliveries for one repository can arrive together (opened and milestoned
 // fire at once). Each write loads and saves the whole file, so writes to one file
-// run one after another in this process.
+// run one after another in this process. The /stc-config panel's edits
+// (app/api/stc/chart-memory) queue here too, keyed by the same path.
 const queues = new Map<string, Promise<unknown>>();
-function serialised<T>(key: string, work: () => Promise<T>): Promise<T> {
+export function serialised<T>(key: string, work: () => Promise<T>): Promise<T> {
   const previous = queues.get(key) ?? Promise.resolve();
   const next = previous.catch(() => undefined).then(work);
   queues.set(key, next);
