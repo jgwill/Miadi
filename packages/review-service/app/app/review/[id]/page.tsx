@@ -259,6 +259,15 @@ export default async function ReviewPage({
               >
                 Watch source
               </a>
+              {review.transcript ? (
+                <a
+                  href={`/review/${review.id}/transcript`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  View transcript
+                </a>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -302,6 +311,15 @@ export default async function ReviewPage({
             </a>
           ) : null}
           <CopyMarkdownButton markdown={current.markdown} />
+          {review.transcript ? (
+            <a
+              href={`/review/${review.id}/transcript`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              View transcript
+            </a>
+          ) : null}
         </div>
 
         {versions.length > 1 ? (
