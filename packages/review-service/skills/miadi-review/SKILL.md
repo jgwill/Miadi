@@ -312,8 +312,9 @@ The prompt names a job, and the reviews are its sources. The job can be naming a
 
 1. Run `status` on the IDs.
 2. Read each review's latest version (`get`, or the public `/review/<id>/raw`). Read its stored transcript when the job needs the video's exact words.
-3. Do the job. When it is another skill's work, load that skill and follow it: a `foundations/` packet is `deep-research-foundations`, an episode is `chronicle-episode`, a GitHub issue is `structural-issue-authoring`. Cite each claim taken from a review as `miadi-review:<uuid>` vN, with the review's timestamp when it gives one. When the prompt points at a tmux session or a file, read it. Do not type into the session.
-4. Report in this order: the job's result, a status table with one row per review (title, version, transcript, steps done), then the revisions as next steps, each with a code (`A1`, `A2`, …).
+3. Do the job. When it is another skill's work, load that skill and follow it: a `foundations/` packet is `deep-research-foundations`, an episode is `chronicle-episode`, a GitHub issue is `structural-issue-authoring`. Cite each claim taken from a review as `miadi-review:<uuid>` vN, with the review's timestamp when it gives one. When the prompt points at a tmux session or a file, read it. Type into another session only when the prompt asks for words to land there. Then put them at the end of the person's draft with `tmux send-keys -l`, check first that the cursor sits there, never press Enter, and read the pane back. Leaving the words in your reply instead is a missed delivery: on 2026-10-06 the person's verdict on the first `apply` run was "nothing sent".
+4. Count every word limit in the prompt with a script before reporting, and show the counts. "Under 55" means 54 or fewer. The first run reported 55 and 56.
+5. Report in this order: the job's result, a status table with one row per review (title, version, transcript, steps done), then the revisions as next steps, each with a code (`A1`, `A2`, …).
 
 Revisions to look for:
 - Step 2 or 3 sections that are still missing, by `status` and your reading.
