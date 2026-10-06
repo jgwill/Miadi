@@ -1,6 +1,6 @@
 {
   "name": "miadi",
-  "version": "3.1.15",
+  "version": "3.1.16",
   "description": "A software factory for producing relational movies",
   "main": "index.js",
   "files": [],
@@ -26,7 +26,7 @@
     "@miadi/capture-client": "^0.2.0",
     "@miadi/capture-service": "^0.3.0",
     "@miadi/capture-ui": "^0.1.0",
-    "@miadi/chronicle-tui": "^0.7.0",
+    "@miadi/chronicle-tui": "^0.8.0",
     "@miadi/episode-capture": "^0.1.1",
     "@miadi/episodic-memory-schema": "^0.12.0",
     "@miadi/foundations": "^0.1.3",
