@@ -242,7 +242,7 @@ export default function AsterionThreadsPage() {
     <GuideShell trail={[{ href: "/docs/asterion", label: "asterion" }, { label: "threads" }]}>
       <header className="mb-10">
         <div className="font-mono text-xs tracking-widest uppercase text-amber-300 mb-2">
-          Mia&apos;s reading · {WRITTEN_ON} · updated with miadisabelle/asterion#20, #21, #22
+          Mia&apos;s reading · {WRITTEN_ON} · updated with miadisabelle/asterion#20, miadisabelle/asterion#21, miadisabelle/asterion#22
         </div>
         <h1 className="font-mono text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight text-balance mb-4">
           Threads
@@ -618,7 +618,7 @@ export default function AsterionThreadsPage() {
 
       <footer className="border-t border-neutral-800 pt-6 text-xs text-neutral-400 leading-relaxed">
         <p className="font-mono">
-          Read on {WRITTEN_ON} from miadisabelle/asterion issues #10, #11, #20, #21, #22 and the comments on #20, and
+          Read on {WRITTEN_ON} from miadisabelle/asterion#10, miadisabelle/asterion#11, miadisabelle/asterion#20, miadisabelle/asterion#21, miadisabelle/asterion#22 and the comments on miadisabelle/asterion#20, and
           from app/lib/asterion/circle-projection.mjs, app/lib/asterion/coaia-projection.mjs,
           app/db/migrations/001-beats-held-by-a-thread.sql, app/app/api/threads/[id]/route.ts and
           app/tests/fixtures/circle.json.
