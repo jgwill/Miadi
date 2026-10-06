@@ -145,6 +145,7 @@ export async function searchReviewsInDb(
     WHERE r.id::text ILIKE ${pattern}
        OR COALESCE(r.title, '') ILIKE ${pattern}
        OR COALESCE(latest.title, '') ILIKE ${pattern}
+       OR COALESCE(latest.data->>'title', '') ILIKE ${pattern}
        OR COALESCE(r.video_id, '') ILIKE ${pattern}
        OR COALESCE(r.channel, '') ILIKE ${pattern}
        OR COALESCE(latest.markdown, '') ILIKE ${pattern}
