@@ -12,6 +12,11 @@
  * Env:
  *   MIADI_INQUIRY_API_BASE   required — e.g. http://localhost:3000 or the
  *                            deployed app origin. No default is invented.
+ *   MIADI_INQUIRY_THREADS_BASE optional — the app that serves the threads
+ *                            (`/api/inquiry`, the IAIP app). The episode door
+ *                            lives at MIADI_INQUIRY_API_BASE and answers 404
+ *                            there, so the two are separate. Falls back to
+ *                            MIADI_INQUIRY_API_BASE. Ref: jgwill/Miadi#722.
  *   MIADI_CHRONICLE_ROOT     optional — enables inquiry_weave_kin and the
  *                            Chronicle ATTENTION tools.
  *   MIADI_CHRONICLE_MW_URL   optional — the one Chronicle wheel, read FIRST;
@@ -63,6 +68,7 @@ import {
 } from "./mint.js";
 
 const API_BASE = (process.env.MIADI_INQUIRY_API_BASE || "").replace(/\/$/, "");
+const THREADS_BASE = (process.env.MIADI_INQUIRY_THREADS_BASE || API_BASE).replace(/\/$/, "");
 const CHRONICLE_ROOT = process.env.MIADI_CHRONICLE_ROOT || "";
 
 type Json = Record<string, unknown>;
@@ -146,13 +152,13 @@ function lineageArgs(args: Json): LineageEdgeRequest {
   };
 }
 
-async function apiGet(path: string): Promise<unknown> {
-  if (!API_BASE) {
+async function threadsGet(path: string): Promise<unknown> {
+  if (!THREADS_BASE) {
     throw new Error(
-      "MIADI_INQUIRY_API_BASE is not set — point it at the app that serves /api/inquiry (local or deployed). No default is invented.",
+      "neither MIADI_INQUIRY_THREADS_BASE nor MIADI_INQUIRY_API_BASE is set — point MIADI_INQUIRY_THREADS_BASE at the app that serves /api/inquiry (local or deployed). No default is invented.",
     );
   }
-  const res = await fetch(`${API_BASE}${path}`, { headers: { Accept: "application/json" } });
+  const res = await fetch(`${THREADS_BASE}${path}`, { headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`GET ${path} answered ${res.status}`);
   return res.json();
 }
@@ -439,10 +445,10 @@ async function callTool(name: string, args: Json): Promise<unknown> {
   switch (name) {
     case "inquiry_list_threads": {
       const state = typeof args.state === "string" ? `?state=${args.state}` : "";
-      return apiGet(`/api/inquiry${state}`);
+      return threadsGet(`/api/inquiry${state}`);
     }
     case "inquiry_get_thread":
-      return apiGet(`/api/inquiry/${Number(args.issueId)}`);
+      return threadsGet(`/api/inquiry/${Number(args.issueId)}`);
     case "inquiry_weave_kin":
       return weaveKin(Number(args.issueId));
     case "chronicle_resolve": {

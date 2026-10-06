@@ -226,6 +226,14 @@ the next authoring. `MIADI_EPISODE_DOOR=http` sends the MCP's episode tools
 through the app at `MIADI_INQUIRY_API_BASE` even on a host that holds the
 chronicle.
 
+## Inquiry threads over MCP
+
+`inquiry_list_threads` and `inquiry_get_thread` read the threads (the GitHub issues an
+inquiry is followed in) from the app that serves `/api/inquiry`, the IAIP app. Set
+`MIADI_INQUIRY_THREADS_BASE` to it, for example `http://127.0.0.1:9946`. The episode tools
+keep `MIADI_INQUIRY_API_BASE`, the Miadi episode door, which has no `/api/inquiry`. Without
+`MIADI_INQUIRY_THREADS_BASE` the threads tools fall back to `MIADI_INQUIRY_API_BASE`.
+
 ## Reviews in an episode
 
 A Miadi review enters an episode through the episode door (library `attachEpisodeReview`,

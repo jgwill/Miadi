@@ -14,6 +14,7 @@ async function startMcp(env) {
       ...process.env,
       MIADI_CHRONICLE_ROOT: "",
       MIADI_INQUIRY_API_BASE: "",
+      MIADI_INQUIRY_THREADS_BASE: "",
       MW_API_URL_OVERRIDE: "",
       MW_API_URL: "",
       MIADI_CHRONICLE_MW_URL: "",
@@ -153,6 +154,52 @@ test("MCP episode tools name both variables when neither is set", async (t) => {
   assert.equal(reply.result.isError, true)
   assert.match(reply.result.content[0].text, /MIADI_CHRONICLE_ROOT/)
   assert.match(reply.result.content[0].text, /MIADI_INQUIRY_API_BASE/)
+})
+
+test("MCP threads tools read MIADI_INQUIRY_THREADS_BASE, and the episode tools stay on the door (jgwill/Miadi#722)", async (t) => {
+  const listen = (seen, name) => {
+    const app = createServer((request, response) => {
+      seen.push(request.url)
+      response.writeHead(200, { "content-type": "application/json" })
+      response.end(JSON.stringify({ from: name, url: request.url }))
+    })
+    return new Promise((resolve) => app.listen(0, "127.0.0.1", () => resolve({ app, base: `http://127.0.0.1:${app.address().port}` })))
+  }
+  const doorSeen = []
+  const threadsSeen = []
+  const door = await listen(doorSeen, "door")
+  const threads = await listen(threadsSeen, "threads")
+  const mcp = await startMcp({ MIADI_INQUIRY_API_BASE: door.base, MIADI_INQUIRY_THREADS_BASE: `${threads.base}/` })
+  t.after(async () => {
+    await mcp.close()
+    await new Promise((done) => door.app.close(done))
+    await new Promise((done) => threads.app.close(done))
+  })
+
+  const thread = await mcp.call("inquiry_get_thread", { issueId: 270 })
+  assert.equal(JSON.parse(thread.result.content[0].text).from, "threads")
+  await mcp.call("inquiry_list_threads", { state: "open" })
+  assert.deepEqual(threadsSeen, ["/api/inquiry/270", "/api/inquiry?state=open"])
+
+  await mcp.call("chronicle_episode_status", { episode: "ep9" })
+  assert.deepEqual(doorSeen, ["/api/chronicle/episodes/ep9"])
+})
+
+test("MCP threads tools fall back to MIADI_INQUIRY_API_BASE when no threads base is set", async (t) => {
+  const seen = []
+  const app = createServer((request, response) => {
+    seen.push(request.url)
+    response.writeHead(200, { "content-type": "application/json" })
+    response.end("{}")
+  })
+  const base = await new Promise((resolve) => app.listen(0, "127.0.0.1", () => resolve(`http://127.0.0.1:${app.address().port}`)))
+  const mcp = await startMcp({ MIADI_INQUIRY_API_BASE: base })
+  t.after(async () => {
+    await mcp.close()
+    await new Promise((done) => app.close(done))
+  })
+  await mcp.call("inquiry_get_thread", { issueId: 5 })
+  assert.deepEqual(seen, ["/api/inquiry/5"])
 })
 
 import { makeEpisode, makeRoots } from "./fixtures.mjs"
