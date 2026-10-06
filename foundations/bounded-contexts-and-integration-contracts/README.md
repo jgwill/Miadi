@@ -13,7 +13,7 @@ A Miadi domain keeps its record. Another product holds a **projection**, read th
 domain's published contract, each row naming its source. The bridge is the **projector**: one
 repeatable mapper that deletes nothing. Changes return through the domain's writer.
 
-Guillaume chose this name (N1) on 2026-10-06. The two alternatives considered are in
+The witness seat chose this name (N1) on 2026-10-06, on Guillaume's behalf after he handed it the next steps; it stays his to change. The two alternatives considered are in
 [`synthesis.md`](./synthesis.md#names).
 
 ## Where it already runs

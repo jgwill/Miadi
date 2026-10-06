@@ -56,7 +56,7 @@ anticorruption layer when the consumer is ours.
 
 Each entry is under 55 words.
 
-### N1. projection (chosen by Guillaume, 2026-10-06)
+### N1. projection (chosen on Guillaume's behalf, 2026-10-06)
 
 A Miadi domain keeps its record. Another product holds a projection, read through the domain's
 published contract, each row naming its source. The bridge is the projector: one repeatable

@@ -36,7 +36,7 @@ placeholder name with none of those rules written where it can read them.
 
 ## Decisions this packet supports
 
-1. The name of the shape and of the bridge's role: N1, projection and projector, chosen by Guillaume on 2026-10-06 (`synthesis.md`).
+1. The name of the shape and of the bridge's role: N1, projection and projector, chosen on 2026-10-06 by the witness seat on Guillaume's behalf (`synthesis.md`).
 2. Where the circle projector lives (F5).
 3. How a ceremony lands in an Asterion thread (F4).
 4. Whether a circle is projected, and to whom (R3).
