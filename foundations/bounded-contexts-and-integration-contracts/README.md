@@ -7,14 +7,13 @@
 **Grounds:** one recurring shape in the Miadi factory: a domain offered to another product through a contract and a package that carries it across.
 **Tracking:** jgwill/Miadi#591 (relational software factory inquiry) · miadisabelle/asterion#1 (integration through published packages) · miadisabelle/asterion#10 (threads)
 
-## The shape, and its proposed name
+## The shape, and its name
 
-A Miadi domain keeps its record. Another product holds a **projection** of it, read
-through the domain's published contract, each row naming the record it came from.
-The package that carries it is the **projector**: one repeatable mapper that deletes
-nothing. Changes made in the other product return through the domain's own writer.
+A Miadi domain keeps its record. Another product holds a **projection**, read through the
+domain's published contract, each row naming its source. The bridge is the **projector**: one
+repeatable mapper that deletes nothing. Changes return through the domain's writer.
 
-The name is a proposal. Choosing it belongs to Guillaume. Two alternatives are in
+Guillaume chose this name (N1) on 2026-10-06. The two alternatives considered are in
 [`synthesis.md`](./synthesis.md#names).
 
 ## Where it already runs
