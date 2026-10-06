@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Code, IssuePill, Section } from "../mighty-eagle/_components/ui"
-import { Arrow, Box, Figure, GuideShell } from "./_ui"
+import { Arrow, Box, Figure, GuideIssues, GuideShell } from "./_ui"
 
 export const metadata: Metadata = {
   title: "Asterion — Docs",
@@ -33,10 +33,16 @@ const COUNTS: { n: string; label: string }[] = [
 
 const PAGES: { href: string; label: string; desc: string; badge: string }[] = [
   {
+    href: "/docs/asterion/coaia-narrative",
+    label: "coaia-narrative",
+    badge: "the bridge",
+    desc: "The package jgwill/Miadi and Asterion both use. How a chart an agent writes becomes tensions, beats and chart-family threads on Asterion.",
+  },
+  {
     href: "/docs/asterion/threads",
     label: "Threads",
     badge: "Mia's reading",
-    desc: "What a thread is, the two kinds that exist today, how a talking circle becomes one, and the yes each person gives first.",
+    desc: "Threads across the Miadi factory: the two definitions under discussion, a ceremony as a room, the kinds of thread, and the yes each person gives first.",
   },
 ]
 
@@ -94,9 +100,11 @@ export default function AsterionDocsPage() {
         <Figure caption="Three sources feed Asterion. Asterion never writes back to a source. A change to a circle happens in Miadi, and the next pass carries it in.">
           <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-3">
             <div className="flex flex-col gap-2 md:w-[40%]">
-              <Box tone="tension" title="coaia-narrative memories">
-                Files of charts, written by agents. <span className="text-emerald-300">Live.</span>
-              </Box>
+              <Link href="/docs/asterion/coaia-narrative" className="block hover:opacity-90">
+                <Box tone="tension" title="coaia-narrative memories →">
+                  Files of charts, written by agents. <span className="text-emerald-300">Live.</span>
+                </Box>
+              </Link>
               <Box tone="consent" title="The medicine wheel">
                 Circles, talking circles, turns. <span className="text-amber-300">Built, waiting for consent.</span>
               </Box>
@@ -141,7 +149,8 @@ export default function AsterionDocsPage() {
           ))}
         </div>
         <p className="text-sm text-neutral-400 leading-relaxed">
-          A private project is shown only to a signed-in writer, so these are the numbers anyone can see. No circle
+          A private project is shown only to a signed-in writer, so these are the numbers anyone can see. There are 17
+          threads in all, and 3 of them are public. No circle
           is in yet: that waits for the people in it to say yes (<IssuePill issue="miadisabelle/asterion#11" />).
         </p>
       </Section>
@@ -166,6 +175,8 @@ export default function AsterionDocsPage() {
           ))}
         </div>
       </Section>
+
+      <GuideIssues page="overview" />
 
       <footer className="border-t border-neutral-800 pt-6 font-mono text-xs text-neutral-400 leading-relaxed">
         Read from <Code size="sm">miadisabelle/asterion</Code> README.md and AGENTS.md, and counted from its API on{" "}
