@@ -15,7 +15,10 @@
  * which nothing reads as a record. Ref: jgwill/Miadi#722.
  */
 
+import { readdir, readFile } from "node:fs/promises"
+import { join } from "node:path"
 import type { ArtefactIdentity } from "./artefact.js"
+import { formatIssueRef, issueRefFromUrl, issueUrlFromRef, parseIssueRef } from "./issue-ref.js"
 import { commentOnIssue, createIssue, viewIssue, type IssueView } from "./issue.js"
 import { issueBodyFromArtefact } from "./issue-content.js"
 import { newArtefactWeave, readArtefactWeave, writeArtefactWeave, WeaveError } from "./weave.js"
@@ -28,6 +31,10 @@ export interface OpenThreadInput {
   title?: string
   /** Defaults to the folder's text documents (the body `inquire` derives). */
   body?: string
+  /** An issue that already exists (owner/repo#N): recorded, nothing is created. */
+  issue?: string
+  /** Create even when a CLI side file names an issue for this folder. */
+  force?: boolean
   dryRun?: boolean
   env?: NodeJS.ProcessEnv
 }
@@ -35,8 +42,8 @@ export interface OpenThreadInput {
 export interface OpenThreadResult {
   artefact: string
   artefactDir: string
-  /** `created`, `already-recorded` (nothing was created), or `dry-run`. */
-  status: "created" | "already-recorded" | "dry-run"
+  /** `created`, `recorded` (an existing issue, given), `already-recorded` (nothing changed), or `dry-run`. */
+  status: "created" | "recorded" | "already-recorded" | "dry-run"
   repo: string
   title: string
   issue?: string
@@ -62,6 +69,29 @@ export async function openArtefactThread(input: OpenThreadInput): Promise<OpenTh
   if (weave?.issue) {
     return { ...base, status: "already-recorded", issue: weave.issue, issue_url: weave.issue_url }
   }
+  if (input.issue !== undefined) {
+    const ref = parseIssueRef(input.issue)
+    if (!ref) throw new WeaveError(`invalid issue reference '${input.issue}' — expected owner/repo#N`)
+    const issue = formatIssueRef(ref)
+    const issue_url = issueUrlFromRef(ref)
+    if (input.dryRun) return { ...base, status: "dry-run", issue, issue_url }
+    const next = weave ?? newArtefactWeave(input.artefact.dir)
+    next.issue = issue
+    next.issue_url = issue_url
+    await writeArtefactWeave(input.artefact.dir, next)
+    return { ...base, status: "recorded", issue, issue_url }
+  }
+  // A folder `issue_add` already gave an issue would get a second one.
+  if (!input.force) {
+    const named = await issuesNamedBySideFiles(input.artefact.dir)
+    if (named.length > 0) {
+      const list = named.map((n) => `${n.issue} (${n.file})`).join(", ")
+      throw new WeaveError(
+        `${input.artefact.name} already has an issue named by a CLI side file: ${list}. ` +
+          `Record it with --issue ${named[0].issue}, or pass --force to create another.`,
+      )
+    }
+  }
   const body = input.body ?? (await issueBodyFromArtefact(input.artefact.dir))
   const bodyBytes = Buffer.byteLength(body, "utf8")
   if (input.dryRun) return { ...base, status: "dry-run", bodyBytes }
@@ -72,6 +102,24 @@ export async function openArtefactThread(input: OpenThreadInput): Promise<OpenTh
   next.issue_url = created.issue_url
   await writeArtefactWeave(input.artefact.dir, next)
   return { ...base, status: "created", issue: created.issue, issue_url: created.issue_url, bodyBytes }
+}
+
+/** Issues that `.hch/issue_<N>.env` files (fn_github_issue.sh's issue_add) name, newest number first. */
+export async function issuesNamedBySideFiles(artefactDir: string): Promise<Array<{ issue: string; file: string }>> {
+  let names: string[]
+  try {
+    names = (await readdir(join(artefactDir, ".hch"))).filter((n) => /^issue_\d*\.env$/.test(n))
+  } catch {
+    return []
+  }
+  const found = new Map<string, { issue: string; file: string; number: number }>()
+  for (const name of names) {
+    const text = await readFile(join(artefactDir, ".hch", name), "utf8").catch(() => "")
+    const url = /^issue_url=\s*"?(\S+?)"?\s*$/m.exec(text)?.[1]
+    const ref = url ? issueRefFromUrl(url) : undefined
+    if (ref) found.set(formatIssueRef(ref), { issue: formatIssueRef(ref), file: `.hch/${name}`, number: ref.number })
+  }
+  return [...found.values()].sort((a, b) => b.number - a.number).map(({ issue, file }) => ({ issue, file }))
 }
 
 /** The thread a folder's .weave.yaml records, or a WeaveError that says how to give it one. */

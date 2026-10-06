@@ -248,6 +248,34 @@ test("issue view and issue comment act on the thread the folder records, by the 
   assert.match(unknown.stderr, /'create' \(the default\), 'view' and 'comment'/)
 })
 
+test("issue refuses a folder issue_add already gave an issue, and --issue records that one (jgwill/Miadi#722)", async (t) => {
+  const { mkdir, writeFile } = await import("node:fs/promises")
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const artefactDir = await makeArtefact(roots.inquiryRoot, "hch-folder", { files: { "q.md": "question" } })
+  await mkdir(join(artefactDir, ".hch"))
+  await writeFile(join(artefactDir, ".hch", "issue_270.env"), 'issue_id=270\nissue_title="x"\nissue_url=https://github.com/o/r/issues/270\n')
+  await writeFile(join(artefactDir, ".hch", "issue_.env"), 'issue_id=12\nissue_title="no repo"\n')
+
+  const refused = await run(["issue", "--artefact", "hch-folder"], { roots, env: { INQUIRY_WEAVE_GH_BIN: "/bin/false" } })
+  assert.notEqual(refused.code, 0)
+  assert.match(refused.stderr, /o\/r#270 \(\.hch\/issue_270\.env\).*--issue o\/r#270.*--force/)
+  assert.ok(!existsSync(join(artefactDir, ".weave.yaml")))
+
+  const recorded = await run(["issue", "--artefact", "hch-folder", "--issue", "o/r#270"], { roots, env: { INQUIRY_WEAVE_GH_BIN: "/bin/false" } })
+  assert.equal(recorded.code, 0, recorded.stderr)
+  assert.match(recorded.stdout, /recorded: o\/r#270/)
+  assert.match(await readFile(join(artefactDir, ".weave.yaml"), "utf8"), /issue: o\/r#270/)
+
+  const other = await makeArtefact(roots.inquiryRoot, "hch-forced", { files: { "q.md": "q" } })
+  await mkdir(join(other, ".hch"))
+  await writeFile(join(other, ".hch", "issue_5.env"), "issue_url=https://github.com/o/r/issues/5\n")
+  const gh = await makeFakeGh(roots.base, { issueNumber: 6 })
+  const forced = await run(["issue", "--artefact", "hch-forced", "--force"], { roots, env: { INQUIRY_WEAVE_GH_BIN: gh } })
+  assert.equal(forced.code, 0, forced.stderr)
+  assert.match(forced.stdout, /created: fake\/repo#6/)
+})
+
 test("inquire --no-issue creates only the vessel and relation", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)

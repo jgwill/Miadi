@@ -64,7 +64,10 @@ Creates the GitHub issue the folder is followed in (its thread) in
 `MIADI_INQUIRY_GITHUB_REPO` and records it in the folder's `.weave.yaml` with no
 episode. When the folder is later attached to an episode (the room's Inquiries
 card, the door, or `relate`), the thread comes with it. A folder whose
-`.weave.yaml` already names its issue is left as it is.
+`.weave.yaml` already names its issue is left as it is. `--issue owner/repo#N`
+records an issue that already exists. A folder whose `.hch/issue_<N>.env` (left by
+`issue_add`) names an issue is refused with that issue named, so it is recorded with
+`--issue` rather than duplicated. `--force` creates another anyway.
 
 The thread is then read and answered by the folder alone, with no issue number:
 

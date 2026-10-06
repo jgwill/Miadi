@@ -82,11 +82,13 @@ Commands:
            --artefact . from an existing inquiry folder; --slug creates a new
            empty artefact vessel under the inquiry root.
   issue    [create] [--artefact <name|path>] [--title <t>] [--body <text> | --body-file <path>]
-           [--repo owner/repo] [--dry-run]
+           [--repo owner/repo] [--issue owner/repo#N] [--force] [--dry-run]
            Creates the GitHub issue an inquiry folder is followed in (its thread)
            and records it in the folder's .weave.yaml. The folder defaults to the
            current one, and no episode is needed. A folder whose .weave.yaml
-           already names its issue is left as it is.
+           already names its issue is left as it is. --issue records an issue
+           that already exists. A folder whose .hch/issue_<N>.env (issue_add)
+           names an issue is refused unless --issue or --force is given.
   issue view [--artefact <name|path>] [--json]
            The folder's recorded thread: title, state, body, comments, and the
            episodes the folder is woven into.
@@ -1155,6 +1157,8 @@ async function commandIssue(context: CommandContext): Promise<number> {
     repo: context.env.repo,
     title: stringFlag(context.flags, "title"),
     body: bodyFile !== undefined ? await readFile(resolve(bodyFile), "utf8") : body,
+    issue: stringFlag(context.flags, "issue"),
+    force: context.flags.get("force") === true,
     dryRun: context.flags.get("dry-run") === true,
     env: context.processEnv,
   })
@@ -1162,10 +1166,12 @@ async function commandIssue(context: CommandContext): Promise<number> {
     result.status === "already-recorded"
       ? [`already recorded: ${result.issue} — no issue created`, `  url:      ${result.issue_url ?? "(none)"}`]
       : result.status === "dry-run"
-        ? [`would create an issue in ${result.repo}`, `  title:    ${result.title}`, `  body:     ${result.bodyBytes} bytes`]
-        : [`created: ${result.issue}`, `  url:      ${result.issue_url}`]
+        ? result.issue
+          ? [`would record ${result.issue}`, `  url:      ${result.issue_url}`]
+          : [`would create an issue in ${result.repo}`, `  title:    ${result.title}`, `  body:     ${result.bodyBytes} bytes`]
+        : [`${result.status}: ${result.issue}`, `  url:      ${result.issue_url}`]
   lines.splice(1, 0, `  artefact: ${result.artefactDir}`)
-  if (result.status === "created") lines.push(`  recorded in ${result.artefactDir}/.weave.yaml`)
+  if (result.status === "created" || result.status === "recorded") lines.push(`  recorded in ${result.artefactDir}/.weave.yaml`)
   for (const episode of result.episodes) {
     lines.push(
       `  woven into ${episode.number !== undefined ? `episode ${episode.number}` : episode.path}: carry the thread there with \`inquiry-weave relate --artefact ${result.artefact} --episode ${episode.number ?? episode.path}\`, or Sync in the episode room`,
