@@ -1,7 +1,8 @@
 /**
  * GET  /api/chronicle/episodes/{ref}/inquiry — the inquiries the episode holds
  * (its inquiry/weave.yaml), and for a caller who may write, the artefact
- * folders on the shelf that could be woven into it. jgwill/Miadi#722.
+ * folders on the shelf that could be woven into it. An inquiry whose weave
+ * records no thread may carry a `suggested_issue`. jgwill/Miadi#722.
  *
  * POST /api/chronicle/episodes/{ref}/inquiry — relate and sync an inquiry
  * artefact that already exists on the server's shelf (by bare directory name),
@@ -10,7 +11,7 @@
  * Ref: jgwill/Miadi#621.
  */
 
-import { readdir, stat } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import {
   episodeStatus,
@@ -36,13 +37,46 @@ import {
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+interface SuggestedIssue {
+  issue: string;
+  issue_url: string;
+  /** The file the suggestion was read from, relative to the inquiry folder. */
+  file: string;
+}
+
 interface ShelfItem {
   artefact: string;
   modified: string;
   issue?: string;
   issue_url?: string;
+  suggested_issue?: SuggestedIssue;
   episodes: number[];
   woven_here: boolean;
+}
+
+/**
+ * A thread to suggest for an inquiry whose weave records none. The `hch` CLI
+ * leaves `.hch/issue_<N>.env` beside the issue it created. That file is a
+ * side effect of one tool, not a record: some folders hold two, many name no
+ * repository. So it is offered only when exactly one names a GitHub issue,
+ * and a person confirms it before the weave records it.
+ */
+async function suggestedIssue(inquiryDir: string): Promise<SuggestedIssue | undefined> {
+  let names: string[];
+  try {
+    names = (await readdir(join(inquiryDir, ".hch"))).filter((n) => /^issue_\d*\.env$/.test(n));
+  } catch {
+    return undefined;
+  }
+  const found = new Map<string, SuggestedIssue>();
+  for (const name of names) {
+    const text = await readFile(join(inquiryDir, ".hch", name), "utf8").catch(() => "");
+    const match = /^issue_url=\s*"?https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/issues\/(\d+)/m.exec(text);
+    if (!match) continue;
+    const issue = `${match[1]}/${match[2]}#${match[3]}`;
+    found.set(issue, { issue, issue_url: `https://github.com/${match[1]}/${match[2]}/issues/${match[3]}`, file: `.hch/${name}` });
+  }
+  return found.size === 1 ? [...found.values()][0] : undefined;
 }
 
 /**
@@ -71,11 +105,13 @@ async function listShelf(root: string, query: string, limit: number, wovenHere: 
   const items: ShelfItem[] = [];
   for (const { name, mtime } of dated.slice(0, limit)) {
     const weave = await readArtefactWeave(join(root, name)).catch(() => undefined);
+    const suggestion = weave?.issue ? undefined : await suggestedIssue(join(root, name));
     items.push({
       artefact: name,
       modified: new Date(mtime).toISOString(),
       ...(weave?.issue ? { issue: weave.issue } : {}),
       ...(weave?.issue_url ? { issue_url: weave.issue_url } : {}),
+      ...(suggestion ? { suggested_issue: suggestion } : {}),
       episodes: (weave?.episodes ?? []).map((e) => e.number).filter((n): n is number => typeof n === "number"),
       woven_here: wovenHere.has(name),
     });
@@ -95,13 +131,22 @@ export async function GET(request: Request, context: RefRouteContext) {
       return noStore({ error: "episode_not_found", message: "No episode answers to that reference" }, 404);
     }
     const status = await episodeStatus(env, episode);
-    const woven = status.inquiries.map((i) => ({
-      artefact: i.artefact,
-      artefact_exists: i.artefactExists,
-      ...(i.issue ? { issue: i.issue } : {}),
-      ...(i.issue_url ? { issue_url: i.issue_url } : {}),
-      freshness: i.freshness,
-    }));
+    const woven = await Promise.all(
+      status.inquiries.map(async (i) => {
+        // The episode's own copy first: it is what the room shows.
+        const suggestion = i.issue
+          ? undefined
+          : ((await suggestedIssue(join(episode.dir, "inquiry", i.artefact))) ?? (await suggestedIssue(i.artefactDir)));
+        return {
+          artefact: i.artefact,
+          artefact_exists: i.artefactExists,
+          ...(i.issue ? { issue: i.issue } : {}),
+          ...(i.issue_url ? { issue_url: i.issue_url } : {}),
+          ...(suggestion ? { suggested_issue: suggestion } : {}),
+          freshness: i.freshness,
+        };
+      }),
+    );
     const attach = await mayWrite(request);
     const shelf = attach ? await listShelf(env.inquiryRoot, query, limit, new Set(woven.map((w) => w.artefact))) : undefined;
     return noStore({

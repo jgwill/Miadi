@@ -5,16 +5,29 @@
  * may write, the shelf they can attach one from. Attaching goes through the
  * episode's inquiry door: a dry run first, shown in plain words, then the
  * attach itself. jgwill/Miadi#722, built on the door of jgwill/Miadi#621.
+ *
+ * Once woven, an inquiry opens in the room's reading column, shows its thread
+ * (the GitHub issue it is followed in), and for a writer can have that thread
+ * recorded and be synced again from the shelf, through the same door.
  */
 
 import { useCallback, useEffect, useState } from "react"
 import { PALETTE, FONT_MONO } from "../lib/theme"
+import type { InquiryToRead } from "./InquiryReader"
+
+/** A thread read from a CLI's side file, offered for a person to confirm. */
+interface SuggestedIssue {
+  issue: string
+  issue_url: string
+  file: string
+}
 
 interface WovenView {
   artefact: string
   artefact_exists: boolean
   issue?: string
   issue_url?: string
+  suggested_issue?: SuggestedIssue
   freshness?: string
 }
 
@@ -23,8 +36,17 @@ interface ShelfItem {
   modified: string
   issue?: string
   issue_url?: string
+  suggested_issue?: SuggestedIssue
   episodes: number[]
   woven_here: boolean
+}
+
+/** What the freshness words say to a reader. */
+const FRESHNESS: Record<string, string> = {
+  "in-sync": "in sync with the shelf",
+  stale: "the shelf has changed since the last sync",
+  "never-synced": "not copied yet",
+  "episode-copy-diverged": "the episode's copy was edited here",
 }
 
 interface InquiryView {
@@ -60,7 +82,28 @@ const input: React.CSSProperties = {
 
 const quiet: React.CSSProperties = { fontSize: 12.5, color: PALETTE.muted }
 
-export function EpisodeInquiries({ episode }: { episode: string }) {
+const small: React.CSSProperties = {
+  padding: "4px 9px",
+  borderRadius: 6,
+  fontSize: 11.5,
+  fontWeight: 700,
+  background: "transparent",
+  color: PALETTE.textDim,
+  border: `1px solid ${PALETTE.border}`,
+  fontFamily: "inherit",
+  cursor: "pointer",
+}
+
+export function EpisodeInquiries({
+  episode,
+  reading,
+  onRead,
+}: {
+  episode: string
+  /** The inquiry open in the reading column, if any. */
+  reading?: string | null
+  onRead?: (inquiry: InquiryToRead) => void
+}) {
   const [view, setView] = useState<InquiryView | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
@@ -70,6 +113,11 @@ export function EpisodeInquiries({ episode }: { episode: string }) {
   const [busy, setBusy] = useState(false)
   const [preview, setPreview] = useState<DoorResult | null>(null)
   const [outcome, setOutcome] = useState<{ ok: boolean; text: string } | null>(null)
+  // Recording a woven inquiry's thread, or syncing it again: one at a time.
+  const [threadFor, setThreadFor] = useState<string | null>(null)
+  const [threadDraft, setThreadDraft] = useState("")
+  const [working, setWorking] = useState<string | null>(null)
+  const [wovenOutcome, setWovenOutcome] = useState<{ artefact: string; ok: boolean; text: string } | null>(null)
 
   const load = useCallback(
     async (q = "") => {
@@ -90,16 +138,35 @@ export function EpisodeInquiries({ episode }: { episode: string }) {
     void load()
   }, [load])
 
-  async function door(dryRun: boolean): Promise<DoorResult> {
+  async function post(artefact: string | undefined, thread: string, dryRun: boolean): Promise<DoorResult> {
     const r = await fetch(api(episode), {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ artefact: chosen?.artefact, ...(issue.trim() ? { issue: issue.trim() } : {}), dryRun }),
+      body: JSON.stringify({ artefact, ...(thread.trim() ? { issue: thread.trim() } : {}), dryRun }),
     })
     const body = (await r.json().catch(() => ({}))) as DoorResult
     if (!r.ok) throw new Error(body.message ?? body.error ?? `HTTP ${r.status}`)
     return body
+  }
+
+  const door = (dryRun: boolean) => post(chosen?.artefact, issue, dryRun)
+
+  /** Weave a woven inquiry again: records the thread when one is given, and syncs the copy. */
+  async function reweave(w: WovenView, thread: string, done: string) {
+    setWorking(w.artefact)
+    setWovenOutcome(null)
+    try {
+      const result = await post(w.artefact, thread, false)
+      const owed = result.owedActions?.length ? ` Still owed: ${result.owedActions.join("; ")}.` : ""
+      setWovenOutcome({ artefact: w.artefact, ok: result.ok !== false, text: `${done}${owed}` })
+      setThreadFor(null)
+      await load(query)
+    } catch (e) {
+      setWovenOutcome({ artefact: w.artefact, ok: false, text: e instanceof Error ? e.message : String(e) })
+    } finally {
+      setWorking(null)
+    }
   }
 
   async function runPreview() {
@@ -145,22 +212,119 @@ export function EpisodeInquiries({ episode }: { episode: string }) {
       {view === null && !error && <div style={quiet}>Reading the inquiries…</div>}
       {view && woven.length === 0 && <div style={{ ...quiet, fontStyle: "italic" }}>No inquiry is woven into this episode.</div>}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {woven.map((w) => (
-          <div key={w.artefact} style={{ display: "flex", flexDirection: "column", gap: 3 }} data-inquiry={w.artefact}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: PALETTE.text, lineHeight: 1.3, overflowWrap: "anywhere" }}>{w.artefact}</span>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.muted }}>
-              {w.issue_url ? (
-                <a href={w.issue_url} target="_blank" rel="noreferrer" style={{ color: PALETTE.accent }}>
-                  {w.issue ?? "thread"}
-                </a>
-              ) : (
-                w.issue && <span>{w.issue}</span>
+        {woven.map((w) => {
+          const open = reading === w.artefact
+          const busyHere = working === w.artefact
+          return (
+            <div key={w.artefact} style={{ display: "flex", flexDirection: "column", gap: 5 }} data-inquiry={w.artefact}>
+              <button
+                type="button"
+                onClick={() => onRead?.({ artefact: w.artefact, issue: w.issue, issue_url: w.issue_url })}
+                disabled={!onRead}
+                aria-pressed={open}
+                title="Read this inquiry in the room"
+                style={{
+                  textAlign: "left",
+                  padding: 0,
+                  border: "none",
+                  background: "transparent",
+                  cursor: onRead ? "pointer" : "default",
+                  fontFamily: "inherit",
+                  fontSize: 13,
+                  fontWeight: 700,
+                  lineHeight: 1.3,
+                  overflowWrap: "anywhere",
+                  color: open ? PALETTE.accent : PALETTE.text,
+                  textDecoration: onRead ? "underline" : "none",
+                  textDecorationColor: `${PALETTE.accent}66`,
+                  textUnderlineOffset: 3,
+                }}
+              >
+                {w.artefact}
+              </button>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.muted }}>
+                {w.issue_url ? (
+                  <a href={w.issue_url} target="_blank" rel="noreferrer" style={{ color: PALETTE.accent }}>
+                    thread {w.issue ?? ""}
+                  </a>
+                ) : w.issue ? (
+                  <span>thread {w.issue}</span>
+                ) : (
+                  <span>no thread recorded</span>
+                )}
+                {w.freshness && <span>{FRESHNESS[w.freshness] ?? w.freshness}</span>}
+                {!w.artefact_exists && <span style={{ color: PALETTE.accentSoft }}>not on the shelf here</span>}
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {onRead && (
+                  <button type="button" style={small} onClick={() => onRead({ artefact: w.artefact, issue: w.issue, issue_url: w.issue_url })}>
+                    {open ? "Reading" : "Read"}
+                  </button>
+                )}
+                {canAttach && !w.issue && threadFor !== w.artefact && (
+                  <button
+                    type="button"
+                    style={small}
+                    onClick={() => {
+                      setThreadFor(w.artefact)
+                      setThreadDraft(w.suggested_issue?.issue ?? "")
+                      setWovenOutcome(null)
+                    }}
+                  >
+                    Record its thread
+                  </button>
+                )}
+                {canAttach && w.artefact_exists && (w.freshness === "stale" || w.freshness === "never-synced") && (
+                  <button type="button" style={small} disabled={busyHere} onClick={() => void reweave(w, "", `${w.artefact} is synced from the shelf.`)}>
+                    {busyHere ? "Syncing…" : "Sync from the shelf"}
+                  </button>
+                )}
+              </div>
+              {canAttach && threadFor === w.artefact && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    if (threadDraft.trim()) void reweave(w, threadDraft, `${threadDraft.trim()} is recorded as the thread of ${w.artefact}.`)
+                  }}
+                  style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 2 }}
+                >
+                  <label style={{ fontSize: 11.5, color: PALETTE.muted }}>
+                    The GitHub issue this inquiry is followed in (owner/repo#number)
+                    <input
+                      value={threadDraft}
+                      onChange={(e) => setThreadDraft(e.target.value)}
+                      placeholder="miadisabelle/Etuaptmumk-RSM#…"
+                      style={input}
+                      autoFocus
+                    />
+                  </label>
+                  {w.suggested_issue && threadDraft.trim() === w.suggested_issue.issue && (
+                    <span style={{ fontSize: 11, color: PALETTE.muted }}>
+                      Suggested by {w.suggested_issue.file}, a file a CLI left in the folder. Check it before recording.
+                    </span>
+                  )}
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <button
+                      type="submit"
+                      disabled={busyHere || !threadDraft.trim()}
+                      style={{ ...small, fontWeight: 800, background: PALETTE.accent, color: PALETTE.bg, border: "none" }}
+                    >
+                      {busyHere ? "Recording…" : "Record and sync"}
+                    </button>
+                    <button type="button" style={{ ...small, color: PALETTE.muted }} onClick={() => setThreadFor(null)}>
+                      Cancel
+                    </button>
+                  </div>
+                </form>
               )}
-              {w.freshness && <span>{w.freshness}</span>}
-              {!w.artefact_exists && <span style={{ color: PALETTE.accentSoft }}>not on the shelf here</span>}
+              {wovenOutcome?.artefact === w.artefact && (
+                <div role="status" style={{ fontSize: 12, color: wovenOutcome.ok ? PALETTE.textDim : PALETTE.accentSoft }}>
+                  {wovenOutcome.text}
+                </div>
+              )}
             </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
 
       {canAttach && !open && (
@@ -205,7 +369,7 @@ export function EpisodeInquiries({ episode }: { episode: string }) {
                   disabled={item.woven_here}
                   onClick={() => {
                     setChosen(item)
-                    setIssue(item.issue ?? "")
+                    setIssue(item.issue ?? item.suggested_issue?.issue ?? "")
                     setPreview(null)
                     setOutcome(null)
                   }}
@@ -236,9 +400,14 @@ export function EpisodeInquiries({ episode }: { episode: string }) {
           {chosen && (
             <>
               <label style={{ fontSize: 11.5, color: PALETTE.muted }}>
-                Its thread (optional, owner/repo#number)
+                Its thread: the GitHub issue it is followed in (optional, owner/repo#number)
                 <input id="inquiry-issue" value={issue} onChange={(e) => setIssue(e.target.value)} placeholder="miadisabelle/Etuaptmumk-RSM#…" style={input} />
               </label>
+              {!chosen.issue && chosen.suggested_issue && issue.trim() === chosen.suggested_issue.issue && (
+                <span style={{ fontSize: 11, color: PALETTE.muted }}>
+                  Suggested by {chosen.suggested_issue.file}, a file a CLI left in the folder. Check it before attaching.
+                </span>
+              )}
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <button
                   type="button"

@@ -13,8 +13,12 @@ import { EpisodeFiles } from "./EpisodeFiles"
 import { EpisodeWheel } from "@/components/ceremony/episode-wheel"
 import { EpisodeReviews } from "./EpisodeReviews"
 import { EpisodeInquiries } from "./EpisodeInquiries"
+import { InquiryReader, type InquiryToRead } from "./InquiryReader"
 import { EpisodeFoundations } from "./EpisodeFoundations"
 import { EpisodeLineage, type LineageCatalogEntry } from "./EpisodeLineage"
+
+/** The reading column's tab for an open inquiry; no episode panel uses this id. */
+const INQUIRY_TAB = "inquiry:open"
 
 interface Panel {
   id: string
@@ -71,7 +75,23 @@ export function EpisodeRoomView({
   }, [room])
 
   const [tab, setTab] = useState(panels[0]?.id ?? "")
-  const active = panels.find((p) => p.id === tab) ?? panels[0]
+  // A woven inquiry opened from the Inquiries card is read here, as one more
+  // tab of the reading column (jgwill/Miadi#722).
+  const [inquiry, setInquiry] = useState<InquiryToRead | null>(null)
+  const readingInquiry = inquiry !== null && tab === INQUIRY_TAB
+  const active = readingInquiry ? undefined : (panels.find((p) => p.id === tab) ?? panels[0])
+  const readingColumn = useRef<HTMLDivElement>(null)
+  const readInquiry = (next: InquiryToRead) => {
+    setInquiry(next)
+    setTab(INQUIRY_TAB)
+    // On a narrow screen the rail sits below the reading column.
+    readingColumn.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+  }
+  const closeInquiry = () => {
+    setInquiry(null)
+    setTab(panels[0]?.id ?? "")
+  }
+  const tabs = inquiry ? [...panels.map((p) => ({ id: p.id, label: p.label })), { id: INQUIRY_TAB, label: "Inquiry" }] : panels
 
   const audioRef = useRef<HTMLAudioElement>(null)
   // Unplayable entries are shown (with their reason) but never auto-selected.
@@ -182,6 +202,7 @@ export function EpisodeRoomView({
       <div style={{ display: "flex", gap: 16, marginTop: 20, alignItems: "flex-start", flexWrap: "wrap" }}>
         {/* main reading column */}
         <div
+          ref={readingColumn}
           style={{
             flex: "1 1 560px",
             minWidth: 320,
@@ -193,10 +214,10 @@ export function EpisodeRoomView({
             minHeight: 400,
           }}
         >
-          {panels.length > 1 && (
+          {tabs.length > 1 && (
             <div style={{ display: "flex", gap: 4, padding: "10px 16px 0", borderBottom: `1px solid ${PALETTE.borderSubtle}`, flexWrap: "wrap" }}>
-              {panels.map((p) => {
-                const on = p.id === active?.id
+              {tabs.map((p) => {
+                const on = readingInquiry ? p.id === INQUIRY_TAB : p.id === active?.id
                 return (
                   <button
                     key={p.id}
@@ -222,7 +243,8 @@ export function EpisodeRoomView({
           )}
 
           <div style={{ padding: "24px 32px", overflow: "auto" }}>
-            {!active && <div style={{ color: PALETTE.muted2, fontStyle: "italic" }}>No script or narration files in this episode folder yet.</div>}
+            {readingInquiry && inquiry && <InquiryReader episode={room.name} inquiry={inquiry} onClose={closeInquiry} />}
+            {!active && !readingInquiry && <div style={{ color: PALETTE.muted2, fontStyle: "italic" }}>No script or narration files in this episode folder yet.</div>}
             {active?.scriptMd && (
               <Section label="Episode script">
                 {documents[`${active.id}:script`] ?? <Markdown title={entry.title} idPrefix={`${active.id}-script-`}>{active.scriptMd}</Markdown>}
@@ -331,7 +353,7 @@ export function EpisodeRoomView({
           {/* The inquiries this episode holds, and for a writer the shelf to
               attach one from. jgwill/Miadi#722. */}
           <Card title="Inquiries">
-            <EpisodeInquiries episode={room.name} />
+            <EpisodeInquiries episode={room.name} reading={readingInquiry ? inquiry?.artefact : null} onRead={readInquiry} />
           </Card>
 
           {/* The foundation packets this episode stands on, distributed or its
