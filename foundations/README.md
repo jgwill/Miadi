@@ -9,6 +9,7 @@ Storyweaver, and this index is the accurate list.
 
 | packet | grounds | date | verification |
 |---|---|---|---|
+| [`bounded-contexts-and-integration-contracts/`](./bounded-contexts-and-integration-contracts/) | jgwill/Miadi#591, miadisabelle/asterion#1 — a Miadi domain projected into another product through its contract: charts into Asterion, the wheel into Honcho, circles into Asterion (drafted); eight invariants and the proposed name "projection" | 2026-10-06 | mixed (12 sources, identifiers resolved) |
 | [`lattice/`](./lattice/) | jgwill/Miadi#679 point 17 — what "lattice" claims (order theory, Formal Concept Analysis) against the story graph `types/lattice.ts` stores, with the first rendered lattice as evidence | 2026-09-23 | mixed (5 sources, 5 Crossref-verified) |
 | [`universe-and-perspective-vocabulary/`](./universe-and-perspective-vocabulary/) | avadisabelle/coaia-narrative#56 — the three readings of an event as perspectives, "universe" kept for what a creator makes; inventory of 268 files, no renames | 2026-09-22 | mixed (77 sources, 72 verified) |
 | [`annotation-as-coordination/`](./annotation-as-coordination/) | the tide annotate surface — `packages/tide/src/annotate.ts`, `app/api/tide/annotate/*`, `components/tide/reply-annotator.tsx` — related to the gaia packet of the same name | 2026-09-12 | mixed (relation packet) |

@@ -1,0 +1,127 @@
+meta:
+  packet: bounded-contexts-and-integration-contracts
+  address: miadi-foundation:bounded-contexts-and-integration-contracts
+  generated: 2026-10-06
+  method: deep-research-foundations, quick look (no parallel lanes)
+  verification_status: mixed   # identifiers resolved 2026-10-06 (DOIs on api.crossref.org, ISBNs on openlibrary.org, pages HTTP 200); what each is cited for was written from knowledge, not re-read
+  asked_in: /miadi-review apply 6c3f477f,fcb78dc0,09de3362,80f50d5b (2026-10-06)
+  tracking: [jgwill/Miadi#591, miadisabelle/asterion#1, miadisabelle/asterion#10]
+
+fields:
+  - software-architecture-bounded-contexts-and-contracts
+  - data-systems-and-integration
+  - platform-ecosystems-and-team-organisation
+
+sources:
+  - id: evans-2003
+    field: software-architecture-bounded-contexts-and-contracts
+    title: "Domain-Driven Design: Tackling Complexity in the Heart of Software"
+    isbn: "0-321-12521-5"
+    supports: "N2, F5: bounded context, context map, open host service, published language, anticorruption layer (chapter 14, Maintaining Model Integrity)"
+    verified: true   # ISBN resolved; Open Library lists a 2008 printing of the 2003 edition
+  - id: parnas-1972
+    field: software-architecture-bounded-contexts-and-contracts
+    title: "On the criteria to be used in decomposing systems into modules"
+    doi: 10.1145/361598.361623
+    supports: "I2: the contract hides how the record is stored"
+    verified: true   # CACM 15(12), 1053-1058
+  - id: meyer-1992
+    field: software-architecture-bounded-contexts-and-contracts
+    title: "Applying 'design by contract'"
+    doi: 10.1109/2.161279
+    supports: "I2: a contract states what a reader may rely on"
+    verified: true   # Computer 25(10), 40-51
+  - id: kleppmann-2017
+    field: data-systems-and-integration
+    title: "Designing Data-Intensive Applications"
+    isbn: "978-1-4493-7332-0"
+    supports: "N1, I1, I5: systems of record and derived data (Part III); a derived copy can be rebuilt from the record"
+    verified: true
+  - id: fowler-2011-cqrs
+    field: data-systems-and-integration
+    title: "CQRS"
+    url: https://martinfowler.com/bliki/CQRS.html
+    supports: "Fields table: a read model kept separate from the model that is written"
+    verified: true   # practitioner essay, 14 July 2011
+  - id: hohpe-woolf-2003
+    field: data-systems-and-integration
+    title: "Enterprise Integration Patterns"
+    isbn: "0-321-20068-3"
+    supports: "Fields table: message translator, channel adapter"
+    verified: true   # ISBN resolved; Open Library lists a 2008 printing of the 2003 edition
+  - id: moreau-missier-2013
+    field: data-systems-and-integration
+    title: "PROV-DM: The PROV Data Model (W3C Recommendation)"
+    url: https://www.w3.org/TR/prov-dm/
+    supports: "I3: wasDerivedFrom, a derived entity names the entity it came from"
+    verified: true
+  - id: ghazawneh-henfridsson-2013
+    field: platform-ecosystems-and-team-organisation
+    title: "Balancing platform control and external contribution in third-party development: the boundary resources model"
+    doi: 10.1111/j.1365-2575.2012.00406.x
+    supports: "N3: boundary resources, what a platform hands third-party developers"
+    verified: true   # Information Systems Journal 23(2), 173-192; online 2012
+  - id: star-griesemer-1989
+    field: platform-ecosystems-and-team-organisation
+    title: "Institutional Ecology, 'Translations' and Boundary Objects"
+    doi: 10.1177/030631289019003001
+    supports: "N3: a boundary object keeps one identity across the groups that use it"
+    verified: true   # Social Studies of Science 19(3), 387-420
+  - id: skelton-pais-2019
+    field: platform-ecosystems-and-team-organisation
+    title: "Team Topologies"
+    isbn: "978-1-942788-81-2"
+    supports: "Fields table: X-as-a-Service, a team offering what it owns through a clear interface"
+    verified: true
+  - id: conway-1968
+    field: platform-ecosystems-and-team-organisation
+    title: "How Do Committees Invent?"
+    url: https://www.melconway.com/Home/Committees_Paper.html
+    supports: "Fields table: a system's interfaces follow the communication between the teams that build it"
+    verified: true   # Datamation 14(4), April 1968; author's own copy
+  - id: fowler-1999
+    field: none (method)
+    title: "Refactoring: Improving the Design of Existing Code"
+    isbn: "0-201-48567-2"
+    supports: "R2: the rule of three, credited there to Don Roberts"
+    verified: true
+
+local_evidence:
+  - id: asterion-coaia-projection
+    path: miadisabelle/asterion app/lib/asterion/coaia-projection.mjs
+    commits: [78cdb9b, 23471ab]
+    supports: "F2, I1, I3, I4, I5"
+  - id: asterion-schema
+    path: miadisabelle/asterion app/db/schema.sql
+    supports: "F4: thread_tensions is the only member table of narrative_threads; narrative_beats.tension_id is NOT NULL"
+  - id: coaia-narrative-contract
+    path: avadisabelle/coaia-narrative src/contract.ts
+    version: 0.20.0
+    supports: "I2: CONTRACT_VERSION 2; a hand-written reader returned 73 entities where the writer read 76"
+  - id: coaia-narrative-asterion-bridge
+    path: avadisabelle/coaia-narrative src/asterion-bridge.ts
+    supports: "I6"
+  - id: chart-path-skill
+    path: jgwill/miadi-orchestration-kit skills/chart-path/SKILL.md
+    supports: "F2, I1, I7, I8"
+  - id: medicine-wheel-honcho
+    path: jgwill/medicine-wheel src/honcho/src/index.ts
+    version: 0.17.3
+    supports: "F1, F2, F5, I3, I7: projectCeremony, memoryProjectionNode, wheel_id"
+  - id: medicine-wheel-community-identity
+    path: jgwill/medicine-wheel src/community-identity
+    supports: "F5: Circle, NewCircleSchema, the circle contract"
+
+reviews:
+  - ref: miadi-review:09de3362-2418-4172-8250-fdcd913c0aa0
+    version: 11
+    contributed: "L3 contracts (4:30); T4 at L3; note 003; rule of three (20:19, 21:03)"
+  - ref: miadi-review:6c3f477f-3606-47bf-871c-29bf66a3988e
+    version: 14
+    contributed: "PROV-DM and custody (I3, I4); give-back (R3)"
+  - ref: miadi-review:80f50d5b-d5f3-4c82-a6b5-5302db559f5a
+    version: 9
+    contributed: "typed outputs at a boundary (I2)"
+  - ref: miadi-review:fcb78dc0-5b8f-4e84-a818-06cab3f70925
+    version: 5
+    contributed: "nothing to this shape; dropped"
