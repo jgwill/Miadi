@@ -53,6 +53,21 @@ aliases for older environments.
 everywhere. `MW_API_URL_OVERRIDE` and `MW_API_URL` are legacy fallbacks, read
 only when it is unset.
 
+## Give an inquiry folder its thread, before any episode
+
+```bash
+cd "$MIADI_INQUIRY_DIR/a-question"
+inquiry-weave issue            # --title, --body/--body-file, --repo, --dry-run
+```
+
+Creates the GitHub issue the folder is followed in (its thread) in
+`MIADI_INQUIRY_GITHUB_REPO` and records it in the folder's `.weave.yaml` with no
+episode. When the folder is later attached to an episode (the room's Inquiries
+card, the door, or `relate`), the thread comes with it. A folder whose
+`.weave.yaml` already names its issue is left as it is. This does for an inquiry
+folder what `issue_add` (fn_github_issue.sh) did, whose `.hch/issue_<N>.env` no
+reader treats as a record.
+
 ## Create an issue and weave the current folder
 
 From an existing inquiry artefact:

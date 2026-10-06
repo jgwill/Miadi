@@ -53,6 +53,7 @@ import {
 import { installSkill, skillMarkdown, SkillInstallError } from "./skill.js"
 import { syncArtefact, type SyncResult } from "./sync.js"
 import { artefactStatus, episodeStatus } from "./status.js"
+import { openArtefactThread } from "./thread.js"
 import { registerArtefact, registerEpisode, type RegisterResult } from "./register.js"
 import { readArtefactWeave, readEpisodeWeave, WeaveError } from "./weave.js"
 
@@ -80,6 +81,12 @@ Commands:
            Creates the GitHub issue with gh and immediately weaves it. Use
            --artefact . from an existing inquiry folder; --slug creates a new
            empty artefact vessel under the inquiry root.
+  issue    [--artefact <name|path>] [--title <t>] [--body <text> | --body-file <path>]
+           [--repo owner/repo] [--dry-run]
+           Creates the GitHub issue an inquiry folder is followed in (its thread)
+           and records it in the folder's .weave.yaml. The folder defaults to the
+           current one, and no episode is needed. A folder whose .weave.yaml
+           already names its issue is left as it is.
   sync     (--artefact <ref> [--episode <ref>] | --episode <ref> [--all])
   status   (--episode <ref> | --artefact <ref>) [--json]
   register (--episode <ref> | --artefact <ref>) [--dry-run]
@@ -1096,8 +1103,42 @@ async function commandTerminal(context: CommandContext): Promise<number> {
   throw new UsageError(`unknown terminal action '${action}' — only 'terminal show' remains`)
 }
 
+async function commandIssue(context: CommandContext): Promise<number> {
+  const ref = stringFlag(context.flags, "artefact") ?? "."
+  const artefact = resolveArtefact(context.env.inquiryRoot, ref === "." ? process.cwd() : ref)
+  const body = stringFlag(context.flags, "body")
+  const bodyFile = stringFlag(context.flags, "body-file")
+  if (body !== undefined && bodyFile !== undefined) {
+    throw new UsageError("use only one of --body or --body-file")
+  }
+  const result = await openArtefactThread({
+    artefact,
+    repo: context.env.repo,
+    title: stringFlag(context.flags, "title"),
+    body: bodyFile !== undefined ? await readFile(resolve(bodyFile), "utf8") : body,
+    dryRun: context.flags.get("dry-run") === true,
+    env: context.processEnv,
+  })
+  const lines =
+    result.status === "already-recorded"
+      ? [`already recorded: ${result.issue} — no issue created`, `  url:      ${result.issue_url ?? "(none)"}`]
+      : result.status === "dry-run"
+        ? [`would create an issue in ${result.repo}`, `  title:    ${result.title}`, `  body:     ${result.bodyBytes} bytes`]
+        : [`created: ${result.issue}`, `  url:      ${result.issue_url}`]
+  lines.splice(1, 0, `  artefact: ${result.artefactDir}`)
+  if (result.status === "created") lines.push(`  recorded in ${result.artefactDir}/.weave.yaml`)
+  for (const episode of result.episodes) {
+    lines.push(
+      `  woven into ${episode.number !== undefined ? `episode ${episode.number}` : episode.path}: carry the thread there with \`inquiry-weave relate --artefact ${result.artefact} --episode ${episode.number ?? episode.path}\`, or Sync in the episode room`,
+    )
+  }
+  emit(context, result, lines)
+  return 0
+}
+
 const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
   relate: commandRelate,
+  issue: commandIssue,
   promote: commandPromote,
   inquire: commandInquire,
   sync: commandSync,

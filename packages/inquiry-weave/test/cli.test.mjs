@@ -147,6 +147,48 @@ test("inquire can create issue, artefact, and episode together", async (t) => {
   assert.ok(artefacts.some((name) => name.startsWith("ep1-fresh-inquiry-")))
 })
 
+test("issue creates a folder's thread and records it in .weave.yaml, with no episode (jgwill/Miadi#722)", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const artefactDir = await makeArtefact(roots.inquiryRoot, "a-question", {
+    files: { "AGENTS.md": "agent notes", "notes.md": "# A question\n\nSubstance." },
+  })
+  const gh = await makeFakeGh(roots.base, { issueNumber: 270 })
+
+  const result = await run(["issue", "--artefact", "a-question"], { roots, env: { INQUIRY_WEAVE_GH_BIN: gh } })
+  assert.equal(result.code, 0, result.stderr)
+  assert.match(result.stdout, /created: fake\/repo#270/)
+  const weave = await readFile(join(artefactDir, ".weave.yaml"), "utf8")
+  assert.match(weave, /issue: fake\/repo#270/)
+  assert.match(weave, /issue_url: https:\/\/github.com\/fake\/repo\/issues\/270/)
+  assert.match(weave, /episodes: \[\]/)
+  assert.ok(!existsSync(join(artefactDir, ".hch")))
+  assert.deepEqual(await readdir(roots.chronicleRoot), [])
+
+  // A recorded thread is never duplicated: gh is not called again.
+  const again = await run(["issue", "--artefact", "a-question"], { roots, env: { INQUIRY_WEAVE_GH_BIN: "/bin/false" } })
+  assert.equal(again.code, 0, again.stderr)
+  assert.match(again.stdout, /already recorded: fake\/repo#270/)
+})
+
+test("issue --dry-run creates nothing, and a later relate carries the recorded thread into the episode", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const artefactDir = await makeArtefact(roots.inquiryRoot, "later", { files: { "q.md": "question" } })
+  const dry = await run(["issue", "--artefact", "later", "--dry-run", "--json"], { roots, env: { INQUIRY_WEAVE_GH_BIN: "/bin/false" } })
+  assert.equal(dry.code, 0, dry.stderr)
+  assert.equal(JSON.parse(dry.stdout).status, "dry-run")
+  assert.ok(!existsSync(join(artefactDir, ".weave.yaml")))
+
+  const gh = await makeFakeGh(roots.base, { issueNumber: 271 })
+  assert.equal((await run(["issue", "--artefact", "later"], { roots, env: { INQUIRY_WEAVE_GH_BIN: gh } })).code, 0)
+  const episodeDir = await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
+  const related = await run(["relate", "--artefact", "later", "--episode", "126"], { roots })
+  assert.equal(related.code, 0, related.stderr)
+  assert.match(related.stdout, /fake\/repo#271 \[artefact-weave\]/)
+  assert.match(await readFile(join(episodeDir, "inquiry", "weave.yaml"), "utf8"), /issue: fake\/repo#271/)
+})
+
 test("inquire --no-issue creates only the vessel and relation", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)

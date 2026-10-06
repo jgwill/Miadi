@@ -26,15 +26,16 @@ async function textFiles(dir: string, root = dir): Promise<string[]> {
   return files.sort()
 }
 
+/** The folder's text documents as an issue body. Without an episode, the relation names the folder only. */
 export async function issueBodyFromArtefact(
   artefactDir: string,
-  episodeName: string,
+  episodeName?: string,
 ): Promise<string> {
   const files = await textFiles(artefactDir)
   const relation = [
     "---",
     `Inquiry artefact: \`${artefactDir}\``,
-    `Chronicle episode: \`${episodeName}\``,
+    ...(episodeName ? [`Chronicle episode: \`${episodeName}\``] : []),
   ].join("\n")
 
   if (files.length === 0) return relation
