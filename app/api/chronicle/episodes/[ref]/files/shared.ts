@@ -79,7 +79,8 @@ export function vesselError(error: unknown) {
     );
   }
   if (error instanceof EpisodePathError) {
-    const status = error.code === "ENOENT" || error.code === "NO_ROOT" ? 404 : 400;
+    const status =
+      error.code === "ENOENT" || error.code === "NO_ROOT" ? 404 : error.code === "EXISTS" ? 409 : 400;
     return noStore({ error: error.code, message: error.message }, status);
   }
   const message = error instanceof Error ? error.message : String(error);

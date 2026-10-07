@@ -19,12 +19,13 @@ npm i @miadi/episode-vessel
 ```
 
 ```js
-import { listEpisodeFiles, readEpisodeText, writeEpisodeText } from "@miadi/episode-vessel"
+import { listEpisodeFiles, readEpisodeText, writeEpisodeText, writeEpisodeImage } from "@miadi/episode-vessel"
 
 // Episodes live under MIADI_CHRONICLE_ROOT, or pass { root }
 const files = listEpisodeFiles("2026-09-17-episode-349-miadi-conducts-a-ceremony-its-circle-can-enter")
 const note = readEpisodeText(episode, "review-claude-1-260918.md")
 writeEpisodeText(episode, "review-claude-1-260918.md", edited, note.revision.sha256)
+writeEpisodeImage(episode, "images/still-01.png", pngBytes)
 ```
 
 The build is ESM. `require()` of it works on Node 24.
@@ -42,19 +43,27 @@ The build is ESM. `require()` of it works on Node 24.
   If the file moved, nothing is written and `EpisodeConflictError` carries the
   revision on disk. The write itself is a temp file created with `wx`, the
   revision re-checked, then `rename` — a reader never sees half a file.
+- **An image is added, never replaced.** `writeEpisodeImage` writes only under
+  `images/` (one sub-folder allowed), refuses a name already taken (`EXISTS`),
+  refuses bytes that do not begin like the image their extension names
+  (`NOT_AN_IMAGE`), and caps an image at 25 MiB. The bytes are hard-linked into
+  place from a temp file, so the name is claimed atomically.
 
 ## Kinds
 
 | kind | extensions | previewed | editable |
 |---|---|---|---|
 | `text` | md, txt, yaml, yml, json | yes, to 512 KiB | yes, unless the path says otherwise |
-| `document` | html, htm, pdf, csv | **no** | no |
+| `document` | html, htm, pdf, csv, svg | **no** | no |
 | `media` | m4a mp3 wav opus aac amr mp4 webm mov mid ogg | by byte range, by the host | no |
+| `image` | png jpg jpeg webp gif avif | inline, by the host | no; added with `writeEpisodeImage` |
 
 `document` is listed and downloadable but never rendered inline. A vessel's HTML
 is written by agents; serving it into a page's own origin would make every
 artefact a script the reader did not ask for. A host that wants to show it does
-so in a sandbox of its own choosing, deliberately.
+so in a sandbox of its own choosing, deliberately. SVG is a `document` for the
+same reason: it can carry script. A raster `image` cannot, so a host may show it
+inline.
 
 Never editable through a browser: `episode.yaml` (the vessel's identity),
 guidance documents (`AGENTS.md`, `CLAUDE.md`, …), anything under `captures/`

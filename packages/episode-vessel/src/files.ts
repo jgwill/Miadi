@@ -22,6 +22,9 @@
  *   script the reader did not ask for. A host that wants to show it does so in
  *   a sandbox of its choosing, deliberately.
  * - `media` — the audio/video/midi set, served by byte range.
+ * - `image` — png, jpg, jpeg, webp, gif, avif. Shown inline: a raster image
+ *   cannot run script. SVG is not here: it can, so it stays a `document`
+ *   (jgwill/Miadi#735).
  *
  * ## AGENTS.md
  *
@@ -38,17 +41,23 @@ import { EpisodeConflictError, EpisodePathError, type FileRevision } from "./err
 import { loadVesselIgnore } from "./ignore.js"
 import {
   assertRelativeFile,
+  isContained,
   resolveEpisodeDir,
   resolveEpisodeFile,
   type VesselOptions,
 } from "./paths.js"
 
 export const TEXT_EXTENSIONS = new Set([".md", ".txt", ".yaml", ".yml", ".json"])
-export const DOCUMENT_EXTENSIONS = new Set([".html", ".htm", ".pdf", ".csv"])
+export const DOCUMENT_EXTENSIONS = new Set([".html", ".htm", ".pdf", ".csv", ".svg"])
 export const MEDIA_EXTENSIONS = new Set([
   ".m4a", ".mp3", ".wav", ".opus", ".aac", ".amr",
   ".mp4", ".webm", ".mov", ".mid", ".ogg",
 ])
+export const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif"])
+
+/** The one folder a browser or another host may add images to. */
+export const IMAGES_FOLDER = "images"
+export const MAX_IMAGE_BYTES = 25 * 1024 * 1024
 
 /** Agent and host instructions that live in a vessel but are not its content. */
 export const GUIDANCE_DOCUMENTS = new Set(["AGENTS.md", "CLAUDE.md", "CLAUDE.local.md", "GEMINI.md"])
@@ -57,7 +66,7 @@ export const MAX_TEXT_BYTES = 512 * 1024
 export const MAX_FILES = 200
 export const MAX_DEPTH = 3
 
-export type FileKind = "text" | "document" | "media"
+export type FileKind = "text" | "document" | "media" | "image"
 
 export interface EpisodeFile {
   relativePath: string
@@ -78,6 +87,7 @@ export function fileKind(filename: string): FileKind | null {
   if (TEXT_EXTENSIONS.has(extension)) return "text"
   if (DOCUMENT_EXTENSIONS.has(extension)) return "document"
   if (MEDIA_EXTENSIONS.has(extension)) return "media"
+  if (IMAGE_EXTENSIONS.has(extension)) return "image"
   return null
 }
 
@@ -157,14 +167,15 @@ export function listEpisodeFiles(episodePath: string, options: ListFilesOptions 
 
   walk(dir, 0)
 
-  // README first, then content, then guidance, then media — the order a reader
-  // opening an unfamiliar vessel wants.
+  // README first, then content, then images, then guidance, then media — the
+  // order a reader opening an unfamiliar vessel wants.
   const rank = (file: EpisodeFile): number => {
     if (/(^|\/)README\.md$/i.test(file.relativePath)) return 0
-    if (file.guidance) return 3
+    if (file.guidance) return 4
     if (file.kind === "text") return 1
     if (file.kind === "document") return 2
-    return 4
+    if (file.kind === "image") return 3
+    return 5
   }
   return files.sort((left, right) => rank(left) - rank(right) || left.relativePath.localeCompare(right.relativePath))
 }
@@ -278,4 +289,133 @@ export function writeEpisodeText(
     if (fs.existsSync(temporary)) fs.unlinkSync(temporary)
   }
   return readEpisodeText(episodePath, relativeFile, options)
+}
+
+/**
+ * May a browser or another host add an image at this path?
+ *
+ * Only under `images/`, at most two folders deep (the listing walks three), with
+ * an image extension. Every other file in a vessel is written by its own verb or
+ * by an agent working in the folder.
+ */
+export function isEpisodeImageWritable(relativeFile: string): boolean {
+  try {
+    assertRelativeFile(relativeFile)
+    const parts = relativeFile.split("/")
+    if (parts[0] !== IMAGES_FOLDER || parts.length < 2 || parts.length > 3) return false
+    return IMAGE_EXTENSIONS.has(path.extname(parts[parts.length - 1]!).toLowerCase())
+  } catch {
+    return false
+  }
+}
+
+const ascii = (bytes: Uint8Array, start: number, end: number) =>
+  String.fromCharCode(...bytes.subarray(start, end))
+
+/**
+ * Do these bytes begin the way an image of this extension begins? A name is
+ * a claim; the first bytes are the evidence. A file that says `.png` and is
+ * HTML is refused.
+ */
+export function imageSignatureMatches(bytes: Uint8Array, extension: string): boolean {
+  const ext = extension.toLowerCase()
+  if (ext === ".png") {
+    return [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((byte, index) => bytes[index] === byte)
+  }
+  if (ext === ".jpg" || ext === ".jpeg") return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+  if (ext === ".gif") return ["GIF87a", "GIF89a"].includes(ascii(bytes, 0, 6))
+  if (ext === ".webp") return ascii(bytes, 0, 4) === "RIFF" && ascii(bytes, 8, 12) === "WEBP"
+  if (ext === ".avif") {
+    if (ascii(bytes, 4, 8) !== "ftyp") return false
+    const boxSize = Math.min(bytes.length, ((bytes[0]! << 24) | (bytes[1]! << 16) | (bytes[2]! << 8) | bytes[3]!) >>> 0)
+    for (let at = 8; at + 4 <= boxSize; at += 4) {
+      if (["avif", "avis"].includes(ascii(bytes, at, at + 4))) return true
+    }
+    return false
+  }
+  return false
+}
+
+/**
+ * Add a new image to a vessel. Never replaces one: a name already taken is
+ * refused with `EXISTS`, so a second person adding `cover.png` cannot erase
+ * the first one's.
+ *
+ * Atomic and create-only: the bytes go to a sibling temp file, which is then
+ * hard-linked to its name. The link fails if the name exists, so no reader sees
+ * half an image and no race overwrites one.
+ */
+export function writeEpisodeImage(
+  episodePath: string,
+  relativeFile: string,
+  bytes: Uint8Array,
+  options: VesselOptions = {},
+): EpisodeFile {
+  if (!isEpisodeImageWritable(relativeFile)) {
+    throw new EpisodePathError(
+      `Images are added under ${IMAGES_FOLDER}/ with one of ${[...IMAGE_EXTENSIONS].join(", ")}`,
+      "NOT_WRITABLE",
+    )
+  }
+  if (!(bytes instanceof Uint8Array) || bytes.length === 0) {
+    throw new EpisodePathError("The image is empty", "EMPTY")
+  }
+  if (bytes.length > MAX_IMAGE_BYTES) {
+    throw new EpisodePathError(`An image must be ${MAX_IMAGE_BYTES / 1024 / 1024} MiB or smaller`, "TOO_LARGE")
+  }
+  const extension = path.extname(relativeFile).toLowerCase()
+  if (!imageSignatureMatches(bytes, extension)) {
+    throw new EpisodePathError(`The bytes are not a ${extension.slice(1)} image`, "NOT_AN_IMAGE")
+  }
+
+  const { root, dir } = resolveEpisodeDir(episodePath, options)
+  if (loadVesselIgnore(root, dir)(relativeFile)) {
+    throw new EpisodePathError("That path is ignored by this vessel", "NOT_WRITABLE")
+  }
+  const parts = relativeFile.split("/")
+  // Each folder on the way is created or must already be a real folder: a
+  // symlinked `images/` would carry the write out of the vessel.
+  let folder = dir
+  for (const segment of parts.slice(0, -1)) {
+    folder = path.join(folder, segment)
+    try {
+      const stat = fs.lstatSync(folder)
+      if (stat.isSymbolicLink() || !stat.isDirectory()) {
+        throw new EpisodePathError(`${path.relative(dir, folder)} is not a folder of this vessel`, "NOT_WRITABLE")
+      }
+    } catch (error) {
+      if (error instanceof EpisodePathError) throw error
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
+      fs.mkdirSync(folder)
+    }
+  }
+  const target = path.join(folder, parts[parts.length - 1]!)
+  if (!isContained(dir, fs.realpathSync(folder))) throw new EpisodePathError("Image path escapes its vessel")
+
+  const temporary = path.join(folder, `.${parts[parts.length - 1]}-${process.pid}-${Date.now()}.tmp`)
+  try {
+    fs.writeFileSync(temporary, bytes, { flag: "wx", mode: 0o644 })
+    try {
+      fs.linkSync(temporary, target)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+        throw new EpisodePathError(`${relativeFile} already exists in this episode`, "EXISTS")
+      }
+      throw error
+    }
+  } finally {
+    if (fs.existsSync(temporary)) fs.unlinkSync(temporary)
+  }
+
+  const stat = fs.statSync(target)
+  return {
+    relativePath: relativeFile,
+    name: parts[parts.length - 1]!,
+    kind: "image",
+    size: stat.size,
+    modifiedAt: stat.mtime.toISOString(),
+    previewable: false,
+    editable: false,
+    guidance: false,
+  }
 }

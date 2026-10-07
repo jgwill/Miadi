@@ -10,6 +10,7 @@ import { chronicleRoot } from "../lib/getManifest"
 import { enrichManifest, enrichEntry } from "../lib/inference"
 import { getEpisodeRoom, getVoicedEpisodes, type EpisodeRoom } from "../lib/episodeRoom"
 import { hasReferences, prepareReferences } from "../lib/references"
+import { episodeImageComponent } from "../lib/episodeImage"
 import { readEpisodeAttention } from "../lib/attention"
 import { readEpisodeCompositions } from "../lib/compositions"
 import { EpisodeRoomView } from "../components/EpisodeRoom"
@@ -45,6 +46,7 @@ async function referencedDocuments(room: EpisodeRoom, title?: string): Promise<R
   if (texts.length === 0) return {}
 
   const references = await prepareReferences(texts.map((t) => t.md), { episodePath: room.name, externalLinksInNewTab: true })
+  const img = episodeImageComponent(room.name)
   return Object.fromEntries(
     texts.map((t) => [
       t.key,
@@ -54,7 +56,7 @@ async function referencedDocuments(room: EpisodeRoom, title?: string): Promise<R
         idPrefix={t.idPrefix}
         style={PROSE_VARS}
         urlTransform={references.urlTransform}
-        components={{ a: references.a }}
+        components={{ a: references.a, img }}
       >
         {references.transform(t.md)}
       </MarkdownDocument>,

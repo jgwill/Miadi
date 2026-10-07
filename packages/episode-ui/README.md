@@ -53,7 +53,14 @@ A page with no bundler: serve `dist/browser/episode-files.js`
   line wrapping, and Ctrl/Cmd-S to save.
 - `⛶` opens the viewer full screen with only the file name, its state, Save and `×`.
   Esc returns.
-- Audio and video play inline; documents are a download.
+- Audio and video play inline; images show inline; documents are a download.
+- A markdown preview shows the episode's own images: `![](images/still.png)` is
+  resolved from the file's folder and shown from the host's `mediaUrl`.
+- **Add images** (button, or drop files on the workspace) appears when the
+  capabilities include `upload` and the service has `upload`. Each image is sent
+  to `images/<name>`, the name reduced to safe characters and suffixed `-2`, `-3`
+  when taken; the new files are listed at once, `onFilesAdded` tells the host, and
+  the last one opens.
 - Leaving a file or the page with unsaved changes asks first.
 
 ## The open file as an address
@@ -118,7 +125,8 @@ capability here decides only what is offered. A test holds this contract.
 |---|---|
 | `mountEpisodeFiles(el, options)` | the files workspace; returns `{ update, destroy }` |
 | `EpisodeFiles` | the same, as a React component |
-| `httpEpisodeFiles({ fileUrl, mediaUrl?, headers? })` | the service for a host that answers GET/PUT JSON |
+| `httpEpisodeFiles({ fileUrl, mediaUrl?, headers?, uploadUrl? })` | the service for a host that answers GET/PUT JSON and takes an image as a POST of its bytes (`uploadUrl: null` turns that off) |
+| `imageUploadPath(name, type, taken)` | the `images/` path a chosen image is added at |
 | `CeremonyNoteEditor` | a ceremony's working notes (React) |
 | `CeremonyAttachments` | what a circle was held about (React) |
 | `EpisodeShelfFilter` | find an episode by number, title or slug (React) |

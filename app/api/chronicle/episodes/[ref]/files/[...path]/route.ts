@@ -1,11 +1,13 @@
 /**
  * One file in one vessel.
  *
- *   GET  …/files/<path>   text with its revision; media by byte range;
- *                         a document as a download, never inline
+ *   GET  …/files/<path>   text with its revision; media by byte range; an
+ *                         image inline; a document as a download, never inline
  *   PUT  …/files/<path>   revision-guarded write, 409 with what is on disk
+ *   POST …/files/images/<name>   a new image, its bytes as the body; never
+ *                         replaces one (409), checked against its signature
  *
- * Ref: jgwill/Miadi#653.
+ * Ref: jgwill/Miadi#653, jgwill/Miadi#735.
  */
 
 import { createReadStream } from "node:fs";
@@ -14,8 +16,10 @@ import path from "node:path";
 import {
   fileKind,
   isEpisodeTextEditable,
+  MAX_IMAGE_BYTES,
   readEpisodeText,
   resolveEpisodeFile,
+  writeEpisodeImage,
   writeEpisodeText,
 } from "@miadi/episode-vessel";
 import { mayWrite } from "@/lib/api-access";
@@ -41,6 +45,12 @@ const MEDIA_TYPES: Record<string, string> = {
 
 const DOCUMENT_TYPES: Record<string, string> = {
   ".html": "text/html", ".htm": "text/html", ".pdf": "application/pdf", ".csv": "text/csv",
+  ".svg": "image/svg+xml",
+};
+
+const IMAGE_TYPES: Record<string, string> = {
+  ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
+  ".gif": "image/gif", ".avif": "image/avif",
 };
 
 function parseRange(value: string | null, size: number): { start: number; end: number } | null {
@@ -120,6 +130,22 @@ export async function GET(request: Request, context: FilesRouteContext) {
       });
     }
 
+    // A raster image cannot run script, so it is shown inline. nosniff holds
+    // the browser to the type named here; the vessel accepted the bytes only
+    // when they began like that type (jgwill/Miadi#735).
+    if (kind === "image") {
+      const stream = Readable.toWeb(createReadStream(resolved.path)) as ReadableStream;
+      return new Response(stream, {
+        headers: {
+          "content-type": IMAGE_TYPES[extension] ?? "application/octet-stream",
+          "content-length": String(resolved.stat.size),
+          "x-content-type-options": "nosniff",
+          "content-security-policy": "default-src 'none'; sandbox",
+          "cache-control": "private, max-age=300",
+        },
+      });
+    }
+
     if (kind !== "media") {
       return noStore({ error: "unreadable_kind", message: "that file is not one this vessel serves" }, 415);
     }
@@ -190,6 +216,63 @@ export async function PUT(request: Request, context: FilesRouteContext) {
 
     const written = writeEpisodeText(episode, file, body.content, body.expectedRevision, vesselOptions());
     return noStore({ episode, file, ...written, editable: true, capabilities });
+  } catch (error) {
+    return vesselError(error);
+  }
+}
+
+/** The body, or null as soon as it passes `limit` bytes: nothing larger is held in memory. */
+async function readCapped(request: Request, limit: number): Promise<Uint8Array | null> {
+  const declared = Number.parseInt(request.headers.get("content-length") ?? "", 10);
+  if (Number.isFinite(declared) && declared > limit) return null;
+  if (!request.body) return new Uint8Array();
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let at = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, at);
+    at += chunk.byteLength;
+  }
+  return bytes;
+}
+
+/**
+ * Add a new image to the vessel. The same two checks as PUT: the gate says this
+ * request may write, the role's `upload` capability says this person may add
+ * an artefact. The vessel decides the rest: only under images/, never over an
+ * existing file, and only bytes that begin like the extension's image.
+ */
+export async function POST(request: Request, context: FilesRouteContext) {
+  try {
+    const located = await locate(context);
+    if ("error" in located) return located.error;
+    const { episode, file } = located;
+
+    if (!(await mayWrite(request))) {
+      return noStore({ error: "forbidden", message: "this request may not write" }, 403);
+    }
+    const capabilities = await callerCapabilities(request);
+    if (!capabilities.upload) {
+      return noStore({ error: "not_permitted", message: "your role does not add files to an episode" }, 403);
+    }
+    const bytes = await readCapped(request, MAX_IMAGE_BYTES);
+    if (!bytes) {
+      return noStore({ error: "TOO_LARGE", message: `An image must be ${MAX_IMAGE_BYTES / 1024 / 1024} MiB or smaller` }, 413);
+    }
+    const added = writeEpisodeImage(episode, file, bytes, vesselOptions());
+    return noStore({ episode, file: added, capabilities }, 201);
   } catch (error) {
     return vesselError(error);
   }

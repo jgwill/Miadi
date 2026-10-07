@@ -20,6 +20,7 @@
 
 export {
   episodeLinkTarget,
+  imageUploadPath,
   mountEpisodeFiles,
   type EpisodeFilesOptions,
   type EpisodeFilesHandle,
@@ -27,6 +28,7 @@ export {
   type EpisodeFileSelection,
   type FileMode,
   type SaveOutcome,
+  type UploadOutcome,
 } from "./episode-files.js"
 export { httpEpisodeFiles, type HttpEpisodeFilesOptions } from "./http.js"
 export { EpisodeFiles, type EpisodeFilesProps } from "./react.js"

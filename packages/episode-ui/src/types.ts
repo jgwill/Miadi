@@ -8,7 +8,7 @@
  * two definitions are kept honest by `test/contract.test.mjs`.
  */
 
-export type FileKind = "text" | "document" | "media"
+export type FileKind = "text" | "document" | "media" | "image"
 
 export interface EpisodeFileView {
   relativePath: string
@@ -122,6 +122,7 @@ export function iconFor(file: { name: string; kind: FileKind }): string {
   if (extension === "mid") return "🎹"
   if (extension === "md") return "📘"
   if (["json", "yaml", "yml"].includes(extension)) return "🧾"
+  if (file.kind === "image") return "🏞"
   if (["html", "htm"].includes(extension)) return "🖼"
   if (extension === "pdf") return "📕"
   return "📄"

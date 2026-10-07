@@ -10,6 +10,7 @@ import { PALETTE, FONT_MONO, DIRECTIONS, THEMES, PROSE_VARS } from "../lib/theme
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { EpisodeAttention } from "./EpisodeAttention"
 import { EpisodeFiles } from "./EpisodeFiles"
+import { episodeImageComponent } from "../lib/episodeImage"
 import { EpisodeWheel } from "@/components/ceremony/episode-wheel"
 import { EpisodeReviews } from "./EpisodeReviews"
 import { EpisodeInquiries } from "./EpisodeInquiries"
@@ -248,13 +249,13 @@ export function EpisodeRoomView({
             {!active && !readingInquiry && <div style={{ color: PALETTE.muted2, fontStyle: "italic" }}>No script or narration files in this episode folder yet.</div>}
             {active?.scriptMd && (
               <Section label="Episode script">
-                {documents[`${active.id}:script`] ?? <Markdown title={entry.title} idPrefix={`${active.id}-script-`}>{active.scriptMd}</Markdown>}
+                {documents[`${active.id}:script`] ?? <Markdown episode={room.name} title={entry.title} idPrefix={`${active.id}-script-`}>{active.scriptMd}</Markdown>}
               </Section>
             )}
             {active?.narrationText && (
               <Section label="Narration · spoken transcript">
                 {active.narrationIsMarkdown ? (
-                  (documents[`${active.id}:narration`] ?? <Markdown title={entry.title} idPrefix={`${active.id}-narration-`}>{active.narrationText}</Markdown>)
+                  (documents[`${active.id}:narration`] ?? <Markdown episode={room.name} title={entry.title} idPrefix={`${active.id}-narration-`}>{active.narrationText}</Markdown>)
                 ) : (
                   <PlainText>{active.narrationText}</PlainText>
                 )}
@@ -262,7 +263,7 @@ export function EpisodeRoomView({
             )}
             {active?.revisionMd && (
               <Section label="Revision notes">
-                {documents[`${active.id}:revision`] ?? <Markdown title={entry.title} idPrefix={`${active.id}-revision-`}>{active.revisionMd}</Markdown>}
+                {documents[`${active.id}:revision`] ?? <Markdown episode={room.name} title={entry.title} idPrefix={`${active.id}-revision-`}>{active.revisionMd}</Markdown>}
               </Section>
             )}
           </div>
@@ -540,9 +541,10 @@ function PlainText({ children }: { children: string }) {
 
 /** Scripts, chapters and notes read through the shared document reader, in
  *  this surface's palette; the room header already carries the episode title. */
-function Markdown({ children, title, idPrefix }: { children: string; title: string; idPrefix: string }) {
+function Markdown({ children, title, idPrefix, episode }: { children: string; title: string; idPrefix: string; episode: string }) {
+  const components = useMemo(() => ({ img: episodeImageComponent(episode) }), [episode])
   return (
-    <MarkdownDocument pageTitle={title} idPrefix={idPrefix} style={PROSE_VARS}>
+    <MarkdownDocument pageTitle={title} idPrefix={idPrefix} style={PROSE_VARS} components={components}>
       {children}
     </MarkdownDocument>
   )

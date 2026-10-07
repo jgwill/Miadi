@@ -11,8 +11,10 @@
  * It replaces the "Ledger & documents" card, which listed each file as three
  * spans and gave a reader nothing to open (jgwill/Miadi#653, child of #583).
  *
- * A `document` (`.html`, `.pdf`) is offered as a download, not a preview: the
- * route serves it with `nosniff` and `Content-Disposition: attachment`.
+ * A `document` (`.html`, `.pdf`, `.svg`) is offered as a download, not a preview: the
+ * route serves it with `nosniff` and `Content-Disposition: attachment`. An image
+ * is shown inline, and a role holding `upload` adds images under `images/`
+ * (jgwill/Miadi#735); the list is read again after each addition.
  *
  * The open file is the room's address: `?file=<path>&mode=preview|source`.
  * A reload, a bookmark or a shared link lands on that file in that mode, and
@@ -95,6 +97,8 @@ export function EpisodeFiles({ episode }: { episode: string }) {
   const [files, setFiles] = useState<EpisodeFileView[]>([])
   const [capabilities, setCapabilities] = useState<EpisodeCapabilitiesView>(NOTHING)
   const [error, setError] = useState<string>("")
+  // Bumped after images are added, so the list is read again from the vessel.
+  const [generation, setGeneration] = useState(0)
 
   const params = useSearchParams()
   const filePath = params.get("file")
@@ -120,7 +124,7 @@ export function EpisodeFiles({ episode }: { episode: string }) {
     return () => {
       live = false
     }
-  }, [base])
+  }, [base, generation])
 
   const service = useMemo(
     () =>
@@ -143,6 +147,7 @@ export function EpisodeFiles({ episode }: { episode: string }) {
       open={open}
       onSelectionChange={writeAddress}
       fileHref={fileAddress}
+      onFilesAdded={() => setGeneration((n) => n + 1)}
     />
   )
 }

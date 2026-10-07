@@ -81,6 +81,7 @@ test("the helpers a host renders with", () => {
   assert.equal(iconFor({ name: "notes.md", kind: "text" }), "📘")
   assert.equal(iconFor({ name: "take.m4a", kind: "media" }), "🎙")
   assert.equal(iconFor({ name: "proposal.html", kind: "document" }), "🖼")
+  assert.equal(iconFor({ name: "still.png", kind: "image" }), "🏞")
 
   const vars = themeVars(DEFAULT_THEME)
   assert.equal(vars["--episode-accent"], DEFAULT_THEME.accent)

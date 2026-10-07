@@ -9,6 +9,8 @@ import {
   EpisodePathError,
   attachFileToCeremony,
   detachFileFromCeremony,
+  imageSignatureMatches,
+  isEpisodeImageWritable,
   isEpisodeTextEditable,
   listCeremonyFiles,
   listEpisodeFiles,
@@ -18,6 +20,7 @@ import {
   seedCeremonyNote,
   readEpisodeText,
   writeCeremonyNote,
+  writeEpisodeImage,
   writeEpisodeText,
 } from "../dist/index.js"
 import { capabilitiesFor, CAPABILITY_BY_VERB } from "../dist/permissions.js"
@@ -258,4 +261,66 @@ test("role capabilities are data, and every verb maps to one", () => {
   for (const capability of Object.values(CAPABILITY_BY_VERB)) {
     assert.ok(capability in capabilitiesFor("admin"), `${capability} is not a real capability`)
   }
+})
+
+const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52])
+const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46])
+
+test("an image is listed as an image, and an svg stays a download", () => {
+  const { root, dir } = makeRoot()
+  fs.mkdirSync(path.join(dir, "images"))
+  fs.writeFileSync(path.join(dir, "images", "cover.png"), PNG)
+  fs.writeFileSync(path.join(dir, "images", "diagram.svg"), "<svg><script>alert(1)</script></svg>")
+  const byPath = Object.fromEntries(listEpisodeFiles(EPISODE, { root }).map((f) => [f.relativePath, f]))
+  assert.equal(byPath["images/cover.png"].kind, "image")
+  assert.equal(byPath["images/cover.png"].editable, false)
+  assert.equal(byPath["images/diagram.svg"].kind, "document", "svg can carry script, so it is never inline")
+})
+
+test("an image is added under images/, never over another, and only when its bytes say so", () => {
+  const { root, dir } = makeRoot()
+  const added = writeEpisodeImage(EPISODE, "images/still-01.png", PNG, { root })
+  assert.equal(added.kind, "image")
+  assert.equal(added.size, PNG.length)
+  assert.deepEqual(new Uint8Array(fs.readFileSync(path.join(dir, "images", "still-01.png"))), PNG)
+  writeEpisodeImage(EPISODE, "images/screenwalk-2610061207/frame.jpg", JPEG, { root })
+  assert.ok(fs.existsSync(path.join(dir, "images", "screenwalk-2610061207", "frame.jpg")), "one sub-folder is allowed")
+
+  assert.throws(
+    () => writeEpisodeImage(EPISODE, "images/still-01.png", PNG, { root }),
+    (error) => error instanceof EpisodePathError && error.code === "EXISTS",
+  )
+  assert.throws(
+    () => writeEpisodeImage(EPISODE, "images/fake.png", new TextEncoder().encode("<html>"), { root }),
+    (error) => error.code === "NOT_AN_IMAGE",
+  )
+  assert.throws(() => writeEpisodeImage(EPISODE, "images/empty.png", new Uint8Array(), { root }), (error) => error.code === "EMPTY")
+  for (const bad of ["cover.png", "script.md", "images/x.svg", "images/../cover.png", "images/a/b/c.png", "captures/x.png", ".images/x.png"]) {
+    assert.equal(isEpisodeImageWritable(bad), false, `writable: ${bad}`)
+    assert.throws(() => writeEpisodeImage(EPISODE, bad, PNG, { root }), EpisodePathError, `written: ${bad}`)
+  }
+  assert.deepEqual(
+    fs.readdirSync(path.join(dir, "images")).filter((name) => name.endsWith(".tmp")),
+    [],
+    "no temp file is left behind",
+  )
+})
+
+test("a symlinked images folder does not carry a write out of the vessel", () => {
+  const { root, dir } = makeRoot()
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "outside-images-"))
+  fs.symlinkSync(outside, path.join(dir, "images"))
+  assert.throws(() => writeEpisodeImage(EPISODE, "images/x.png", PNG, { root }), EpisodePathError)
+  assert.deepEqual(fs.readdirSync(outside), [])
+})
+
+test("image signatures", () => {
+  assert.equal(imageSignatureMatches(PNG, ".png"), true)
+  assert.equal(imageSignatureMatches(PNG, ".jpg"), false)
+  assert.equal(imageSignatureMatches(JPEG, ".JPEG"), true)
+  assert.equal(imageSignatureMatches(new TextEncoder().encode("GIF89a...."), ".gif"), true)
+  assert.equal(imageSignatureMatches(new TextEncoder().encode("RIFF\0\0\0\0WEBPVP8 "), ".webp"), true)
+  const avif = Uint8Array.from([0, 0, 0, 0x1c, ...new TextEncoder().encode("ftypavif"), 0, 0, 0, 0, ...new TextEncoder().encode("avifmif1miaf")])
+  assert.equal(imageSignatureMatches(avif, ".avif"), true)
+  assert.equal(imageSignatureMatches(avif, ".png"), false)
 })

@@ -49,12 +49,23 @@ export interface SaveOutcome {
   message?: string
 }
 
+export interface UploadOutcome {
+  ok: boolean
+  /** The file as the vessel now lists it. */
+  file?: EpisodeFileView
+  /** The name was already taken; nothing was written. */
+  exists?: boolean
+  message?: string
+}
+
 /** How the workspace reaches the vessel. The host owns every URL and header. */
 export interface EpisodeFilesService {
   read(file: EpisodeFileView): Promise<EpisodeTextView>
   save(file: EpisodeFileView, content: string, expectedRevision: string): Promise<SaveOutcome>
-  /** Where the browser streams or downloads a media file or a document. */
+  /** Where the browser streams, shows or downloads a media file, an image or a document. */
   mediaUrl(file: EpisodeFileView): string
+  /** Add a new image at `relativePath` (under `images/`). Absent, "Add images" is never offered. */
+  upload?(relativePath: string, image: Blob): Promise<UploadOutcome>
 }
 
 /** Which file is open, and whether a text file shows its preview or its source. */
@@ -110,6 +121,12 @@ export interface EpisodeFilesOptions {
    * returns null, a click on such a link says the file is not here.
    */
   outsideFileHref?: (path: string) => string | null
+  /**
+   * Called after images were added, with what the vessel now lists for them.
+   * The workspace shows them at once; a host that owns the file list refreshes
+   * it from here, so its next update does not drop them.
+   */
+  onFilesAdded?: (files: EpisodeFileView[]) => void
 }
 
 export interface EpisodeFilesHandle {
@@ -119,6 +136,37 @@ export interface EpisodeFilesHandle {
 
 const AUDIO = ["m4a", "mp3", "wav", "opus", "aac", "amr", "ogg"]
 const VIDEO = ["mp4", "webm", "mov"]
+const IMAGE_TYPES: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "image/avif": "avif",
+}
+const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "webp", "gif", "avif"]
+
+/**
+ * The path a chosen image is added at: `images/<name>`, the name reduced to
+ * letters, digits, `.`, `_` and `-`, and suffixed `-2`, `-3`… when `taken`
+ * already holds it. Null when the file is not an image this vessel takes.
+ */
+export function imageUploadPath(name: string, type: string, taken: (path: string) => boolean): string | null {
+  const given = extensionOf(name)
+  const extension = IMAGE_EXTENSIONS.includes(given) ? given : IMAGE_TYPES[type]
+  if (!extension) return null
+  const stem =
+    name
+      .replace(/\.[^.]*$/, "")
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^A-Za-z0-9._-]+/g, "-")
+      .replace(/^[-.]+|[-.]+$/g, "")
+      .slice(0, 80) || "image"
+  for (let n = 1; ; n++) {
+    const candidate = `images/${stem}${n === 1 ? "" : `-${n}`}.${extension}`
+    if (!taken(candidate)) return candidate
+  }
+}
 
 function extensionOf(name: string): string {
   return /\.([^.]+)$/.exec(name)?.[1]?.toLowerCase() ?? ""
@@ -245,6 +293,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     ...options.capabilities,
   })
   const canEdit = () => Boolean(current?.editable && capabilities().edit)
+  const canAdd = () => Boolean(capabilities().upload && options.service.upload) && options.layout !== "single"
   const draft = () => view?.state.doc.toString() ?? ""
   const dirty = () => Boolean(loaded && view && draft() !== loaded.content)
   const confirmDiscard = (message: string) =>
@@ -265,7 +314,17 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
   const head = el("header", "episode-files-head")
   const title = el("h3", "episode-files-title")
   const count = el("span", "episode-files-count")
-  head.append(title, count)
+  const addButton = button("Add images", "episode-files-add", () => picker.click(), "Add images to this episode")
+  const picker = el("input")
+  picker.type = "file"
+  picker.multiple = true
+  picker.accept = Object.keys(IMAGE_TYPES).join(",")
+  picker.hidden = true
+  head.append(title, count, addButton, picker)
+  const addStatus = el("p", "episode-files-add-status")
+  addStatus.setAttribute("role", "status")
+  addStatus.setAttribute("aria-live", "polite")
+  addStatus.hidden = true
   const filter = el("input", "episode-files-filter")
   filter.type = "search"
   filter.placeholder = "Filter by name"
@@ -297,7 +356,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
   viewer.append(bar, message, preview, editorHost, media)
 
   body.append(list, viewer)
-  section.append(head, filter, body, notice)
+  section.append(head, addStatus, filter, body, notice)
   root.replaceChildren(section)
 
   // ---------- rendering ----------
@@ -313,6 +372,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     const total = options.files.length
     count.textContent = `${total} ${total === 1 ? "file" : "files"}`
     notice.hidden = capabilities().read
+    addButton.hidden = !canAdd()
     notice.textContent = "Sign in to read these files. What is here is listed for everyone; what it says is not."
     renderList()
   }
@@ -348,6 +408,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
         file.kind === "text" && !file.previewable ? "too large" : "",
         file.editable && capabilities().edit ? "editable" : "",
         file.kind === "document" ? "download" : "",
+        file.kind === "image" ? "image" : "",
         file.guidance ? "guidance" : "",
       ].filter(Boolean)
       open.append(
@@ -406,6 +467,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
       const html = marked.parse(draft() || loaded.content, { async: false }) as string
       preview.innerHTML = DOMPurify.sanitize(html)
       linkPreview()
+      placeImages()
     }
     if (mode === "source") view?.focus()
   }
@@ -429,6 +491,22 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
           delete anchor.dataset.episodePath
         }
       }
+    }
+  }
+
+  /**
+   * An image the markdown names by a path inside this episode is shown from
+   * the vessel, wherever the host serves it. One that is not listed here is
+   * left as written.
+   */
+  function placeImages() {
+    if (!current) return
+    for (const image of preview.querySelectorAll<HTMLImageElement>("img[src]")) {
+      const target = episodeLinkTarget(current.relativePath, image.getAttribute("src") ?? "")
+      const file = target ? options.files.find((candidate) => candidate.relativePath === target) : undefined
+      if (file?.kind === "image") image.src = options.service.mediaUrl(file)
+      image.loading = "lazy"
+      image.decoding = "async"
     }
   }
 
@@ -503,6 +581,12 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
       audio.preload = "metadata"
       audio.src = url
       media.append(audio)
+    } else if (file.kind === "image") {
+      const image = el("img", "episode-files-image")
+      image.src = url
+      image.alt = file.relativePath
+      image.decoding = "async"
+      media.append(image)
     } else if (VIDEO.includes(extension)) {
       const video = el("video")
       video.controls = true
@@ -616,6 +700,46 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     renderStatus()
   }
 
+  /** Add each chosen image, one after another, then show the last one added. */
+  async function addImages(chosen: File[]) {
+    const upload = options.service.upload
+    if (!upload || !canAdd() || chosen.length === 0) return
+    const added: EpisodeFileView[] = []
+    const refused: string[] = []
+    const taken = (path: string) =>
+      options.files.some((file) => file.relativePath === path) || added.some((file) => file.relativePath === path)
+    addButton.disabled = true
+    addStatus.hidden = false
+    addStatus.dataset.tone = "info"
+    for (const [index, image] of chosen.entries()) {
+      const path = imageUploadPath(image.name, image.type, taken)
+      if (!path) {
+        refused.push(`${image.name} is not a png, jpg, webp, gif or avif image`)
+        continue
+      }
+      addStatus.textContent = `Adding ${index + 1} of ${chosen.length}: ${path}`
+      try {
+        const outcome = await upload(path, image)
+        if (outcome.ok && outcome.file) added.push(outcome.file)
+        else refused.push(`${image.name}: ${outcome.message ?? (outcome.exists ? "that name is taken" : "not added")}`)
+      } catch (error) {
+        refused.push(`${image.name}: ${error instanceof Error ? error.message : "not added"}`)
+      }
+    }
+    addButton.disabled = false
+    picker.value = ""
+    if (added.length) {
+      options = { ...options, files: [...options.files, ...added] }
+      renderShell()
+      options.onFilesAdded?.(added)
+    }
+    const done = added.length ? `Added ${added.map((file) => file.relativePath).join(", ")}.` : ""
+    addStatus.textContent = [done, ...refused].filter(Boolean).join(" ")
+    addStatus.dataset.tone = refused.length ? "warning" : "info"
+    const last = added[added.length - 1]
+    if (last && leave()) void openFile(last, { push: true, reveal: true })
+  }
+
   function reload() {
     if (current && confirmDiscard("Drop your draft and load what is on disk now?"))
       void openFile(current, { push: false, mode })
@@ -712,6 +836,25 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
   const onBeforeUnload = (event: BeforeUnloadEvent) => {
     if (dirty()) event.preventDefault()
   }
+  const onPick = () => void addImages([...(picker.files ?? [])])
+  const onDragOver = (event: DragEvent) => {
+    if (!canAdd() || !event.dataTransfer?.types.includes("Files")) return
+    event.preventDefault()
+    section.classList.add("is-dropping")
+  }
+  const onDragLeave = (event: DragEvent) => {
+    if (!section.contains(event.relatedTarget as Node | null)) section.classList.remove("is-dropping")
+  }
+  const onDrop = (event: DragEvent) => {
+    section.classList.remove("is-dropping")
+    if (!canAdd() || !event.dataTransfer?.files.length) return
+    event.preventDefault()
+    void addImages([...event.dataTransfer.files])
+  }
+  picker.addEventListener("change", onPick)
+  section.addEventListener("dragover", onDragOver)
+  section.addEventListener("dragleave", onDragLeave)
+  section.addEventListener("drop", onDrop)
   filter.addEventListener("input", onFilter)
   preview.addEventListener("click", followLink)
   document.addEventListener("keydown", onKey)
