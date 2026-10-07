@@ -137,3 +137,22 @@ export {
 
 // One-call convenience: read → project → aspects.
 export { interpretSession, type Interpretation } from "./interpret";
+export {
+  DIGEST_LIMITS,
+  MACHINE_PROMPT,
+  buildDigest,
+  checkCommit,
+  commitsIn,
+  gitDirOf,
+  headTail,
+  prIn,
+  pushIn,
+  typedLast,
+  renderDigest,
+  type DigestCommit,
+  type DigestOptions,
+  type DigestPr,
+  type DigestPrompt,
+  type DigestPush,
+  type SessionDigest
+} from "./digest";

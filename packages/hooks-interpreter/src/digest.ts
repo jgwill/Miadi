@@ -1,0 +1,411 @@
+// Per-session digest — what an inventory needs to judge a session, in one bounded answer.
+//
+// The projection answers "what is this session becoming". The digest answers the
+// inventory's questions: what was asked (human prompts, apart from messages between
+// sessions), what the session said last (the main session's reply, never a subagent's),
+// what landed (commits with whether an origin branch holds them, pushes), what it wrote,
+// and when a human last typed into it. Every text is bounded, so reading a session costs
+// a few thousand characters instead of the raw ledgers.
+//
+// Measured 2026-10-07 on gaia: three inventory agents reading raw JSONL and transcripts
+// for four sessions each ran 39 to 48 turns and ended at 193k to 200k tokens of context.
+
+import { execFileSync } from "node:child_process";
+import { closeSync, existsSync, openSync, readSync, statSync } from "node:fs";
+
+import { promptTextOf } from "./classify";
+import type { SessionProjection } from "./project";
+import type { InterpreterEvent } from "./types";
+
+/** Prompts that a harness or another session wrote, not a person. */
+export const MACHINE_PROMPT =
+  /^\s*(<cross-session-message\b|\[Cross-session idle notice\]|<task-notification>|<local-command-|<command-name>|<system-reminder>)/;
+
+export const DIGEST_LIMITS = {
+  promptChars: 200,
+  recentPromptChars: 800,
+  recentPrompts: 3,
+  listedPrompts: 12,
+  replyHeadChars: 600,
+  replyTailChars: 1800,
+  creations: 15,
+  commits: 25,
+  transcriptTailBytes: 4 * 1024 * 1024
+} as const;
+
+export type DigestPrompt = { seq: number; text: string; chars: number };
+
+export type DigestCommit = {
+  sha: string;
+  branch: string | null;
+  /** committed, amended, cherry-picked: the harness's own word when it wrote one */
+  kind: string | null;
+  subject: string | null;
+  /** gitOperation: the harness recorded it. stdout: parsed from git's output (older records). */
+  source: "gitOperation" | "stdout";
+  /** the tree the commit was made in, from `git -C`, a leading `cd`, or the record's cwd */
+  dir: string | null;
+  /** owner/repo from that tree's origin, when it can be read */
+  repo: string | null;
+  /** true: a remote-tracking branch holds it. false: none does (fetch to be sure). null: not checked. */
+  on_origin: boolean | null;
+  how: string;
+};
+
+export type DigestPush = { dir: string | null; branch: string | null; lines: string[] };
+
+export type DigestPr = { number: number | null; url: string | null; action: string | null };
+
+export type SessionDigest = {
+  session_id: string;
+  session_dir: string;
+  cwd: string | null;
+  transcript_path: string | null;
+  state: SessionProjection["state"];
+  window: { first_at: string | null; last_at: string | null; note: string };
+  mission: DigestPrompt | null;
+  prompts: {
+    human: number;
+    machine: number;
+    /** the last human prompts, oldest first; the newest few carry more text */
+    recent: DigestPrompt[];
+  };
+  last_reply: { text: string; chars: number; truncated: boolean } | null;
+  /**
+   * The last text turn typed into the session. A seat steering with tmux send-keys lands
+   * here exactly as a person does, so `text` is kept to tell them apart; it is never
+   * called "the human's" on the evidence of the transcript alone.
+   */
+  typed_last: { at: string | null; text: string | null; how: string };
+  commits: DigestCommit[];
+  pushes: DigestPush[];
+  prs: DigestPr[];
+  creations: { path: string; writes: number }[];
+  subagent_replies: number;
+  tool_counts: Record<string, number>;
+};
+
+export type DigestOptions = {
+  /** check each commit against the tree's remote-tracking branches (default true) */
+  checkGit?: boolean;
+};
+
+function flat(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+export function clip(text: string, max: number): string {
+  const f = flat(text);
+  return f.length > max ? `${f.slice(0, max - 1)}…` : f;
+}
+
+/** Keep the opening and, above all, the end of a reply: the named next step lives there. */
+export function headTail(text: string, head: number, tail: number): { text: string; truncated: boolean } {
+  const t = text.trim();
+  if (t.length <= head + tail) return { text: t, truncated: false };
+  return { text: `${t.slice(0, head)}\n[… ${t.length - head - tail} chars …]\n${t.slice(-tail)}`, truncated: true };
+}
+
+function str(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function commandOf(event: InterpreterEvent): string | null {
+  const input = event.payload["tool_input"];
+  if (input && typeof input === "object") return str((input as Record<string, unknown>)["command"]);
+  return null;
+}
+
+function stdoutOf(event: InterpreterEvent): string {
+  const response = event.payload["tool_response"];
+  if (typeof response === "string") return response;
+  if (response && typeof response === "object") {
+    const r = response as Record<string, unknown>;
+    return [str(r["stdout"]), str(r["stderr"])].filter(Boolean).join("\n");
+  }
+  return "";
+}
+
+/** The tree a git command ran in: `git -C <dir>`, else a leading `cd <dir>`, else the cwd. */
+export function gitDirOf(command: string, cwd: string | null): string | null {
+  const dashC = command.match(/git\s+-C\s+("[^"]+"|'[^']+'|\S+)/);
+  if (dashC) return dashC[1].replace(/^["']|["']$/g, "");
+  const cd = command.match(/(?:^|&&|;)\s*cd\s+("[^"]+"|'[^']+'|[^\s;&]+)/);
+  if (cd) return cd[1].replace(/^["']|["']$/g, "");
+  return cwd;
+}
+
+function gitOperationOf(event: InterpreterEvent): Record<string, Record<string, unknown>> | null {
+  const response = event.payload["tool_response"];
+  if (!response || typeof response !== "object") return null;
+  const op = (response as Record<string, unknown>)["gitOperation"];
+  return op && typeof op === "object" ? (op as Record<string, Record<string, unknown>>) : null;
+}
+
+const COMMIT_LINE = /^\[([^\]\s]+)(?: \(root-commit\))? ([0-9a-f]{7,40})\] (.+)$/gm;
+const PUSH_LINE = /^\s*(?:[+*!=-]\s+)?[0-9a-f]{7,40}\.{2,3}[0-9a-f]{7,40}\s+\S+\s+->\s+\S+.*$|^\s*\*\s+\[new branch\]\s+\S+\s+->\s+\S+.*$/gm;
+
+type FoundCommit = Pick<DigestCommit, "sha" | "branch" | "kind" | "subject" | "source">;
+
+/** The subject git printed beside a sha: `[branch sha] subject` or `sha subject`. */
+function subjectFor(sha: string, stdout: string): string | null {
+  for (const raw of stdout.split("\n")) {
+    const l = raw.trim();
+    const m = l.match(/^(?:\[\S+(?: \(root-commit\))? )?([0-9a-f]{7,40})\]? (.+)$/);
+    if (m && (m[1].startsWith(sha) || sha.startsWith(m[1]))) return m[2].trim();
+  }
+  return null;
+}
+
+/**
+ * Commits a tool run made. Claude Code records `tool_response.gitOperation.commit` itself
+ * (measured 2026-10-07: 706 such records on gaia); that is the source. Older records and
+ * other agents fall back to git's `[branch sha] subject` line.
+ */
+export function commitsIn(event: InterpreterEvent): FoundCommit[] {
+  const stdout = stdoutOf(event);
+  const commit = gitOperationOf(event)?.["commit"];
+  const sha = commit ? str(commit["sha"]) : null;
+  if (sha) {
+    return [{ sha, branch: str(commit?.["branch"]), kind: str(commit?.["kind"]), subject: subjectFor(sha, stdout), source: "gitOperation" }];
+  }
+  const command = commandOf(event);
+  if (!command || !/\bgit\b[^|;&]*\bcommit\b/.test(command)) return [];
+  const lines = [...stdout.matchAll(COMMIT_LINE)].map((m) => ({ sha: m[2], branch: m[1], kind: null, subject: m[3].trim(), source: "stdout" as const }));
+  if (lines.length) return lines;
+  // `git commit -q … && git log --oneline -1`: the harness records nothing for a quiet
+  // commit (measured 2026-10-07), and the first `sha subject` line is the commit just made.
+  const head = stdout.match(/^([0-9a-f]{7,12}) (.+)$/m);
+  return head ? [{ sha: head[1], branch: null, kind: null, subject: head[2].trim(), source: "stdout" }] : [];
+}
+
+export function pushIn(event: InterpreterEvent): { branch: string | null; lines: string[] } | null {
+  const push = gitOperationOf(event)?.["push"];
+  const command = commandOf(event);
+  const lines = command && /\bgit\b[^|;&]*\bpush\b/.test(command) ? [...stdoutOf(event).matchAll(PUSH_LINE)].map((m) => m[0].trim()) : [];
+  if (!push && !lines.length) return null;
+  return { branch: push ? str(push["branch"]) : null, lines };
+}
+
+export function prIn(event: InterpreterEvent): DigestPr | null {
+  const pr = gitOperationOf(event)?.["pr"];
+  if (!pr) return null;
+  return { number: typeof pr["number"] === "number" ? (pr["number"] as number) : null, url: str(pr["url"]), action: str(pr["action"]) };
+}
+
+function git(dir: string, args: string[]): string {
+  return execFileSync("git", ["-C", dir, ...args], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+    timeout: 10_000
+  }).trim();
+}
+
+export function checkCommit(sha: string, dir: string | null): Pick<DigestCommit, "repo" | "on_origin" | "how"> & { subject?: string } {
+  if (!dir || !existsSync(dir)) return { repo: null, on_origin: null, how: "tree not found on this host" };
+  let repo: string | null = null;
+  try {
+    const url = git(dir, ["remote", "get-url", "origin"]);
+    const m = url.match(/[:/]([^/:]+\/[^/]+?)(\.git)?$/);
+    repo = m ? m[1] : url;
+  } catch {
+    return { repo: null, on_origin: null, how: "no origin remote" };
+  }
+  try {
+    git(dir, ["cat-file", "-e", `${sha}^{commit}`]);
+  } catch {
+    return { repo, on_origin: null, how: "commit not in this tree (rewritten, or another clone)" };
+  }
+  let subject: string | undefined;
+  try {
+    subject = git(dir, ["log", "-1", "--format=%s", sha]) || undefined;
+  } catch {
+    subject = undefined;
+  }
+  try {
+    const branches = git(dir, ["branch", "-r", "--contains", sha]).split("\n").map((b) => b.trim()).filter(Boolean);
+    return branches.length
+      ? { repo, subject, on_origin: true, how: `held by ${branches.slice(0, 3).join(", ")}` }
+      : { repo, subject, on_origin: false, how: "no remote-tracking branch holds it (fetch to be sure)" };
+  } catch {
+    return { repo, subject, on_origin: null, how: "git branch --contains failed" };
+  }
+}
+
+function readTail(path: string, bytes: number): string {
+  const size = statSync(path).size;
+  const start = Math.max(0, size - bytes);
+  const fd = openSync(path, "r");
+  try {
+    const buffer = Buffer.alloc(size - start);
+    readSync(fd, buffer, 0, buffer.length, start);
+    const text = buffer.toString("utf8");
+    return start > 0 ? text.slice(text.indexOf("\n") + 1) : text;
+  } finally {
+    closeSync(fd);
+  }
+}
+
+/**
+ * The last text typed into the session. Claude's hook records carry no time, so this
+ * reads the tail of the transcript: the last main-thread user turn that is text, not a
+ * tool result, not a meta record and not a message between sessions.
+ */
+export function typedLast(transcriptPath: string | null, tailBytes: number = DIGEST_LIMITS.transcriptTailBytes): SessionDigest["typed_last"] {
+  if (!transcriptPath || !existsSync(transcriptPath)) return { at: null, text: null, how: "no transcript on this host" };
+  let lines: string[];
+  try {
+    lines = readTail(transcriptPath, tailBytes).split("\n");
+  } catch (error) {
+    return { at: null, text: null, how: `transcript unreadable: ${String(error instanceof Error ? error.message : error)}` };
+  }
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    const raw = lines[i];
+    if (!raw.includes('"type":"user"')) continue;
+    let record: Record<string, unknown>;
+    try {
+      record = JSON.parse(raw) as Record<string, unknown>;
+    } catch {
+      continue;
+    }
+    if (record["type"] !== "user" || record["isMeta"] || record["isSidechain"]) continue;
+    const content = (record["message"] as Record<string, unknown> | undefined)?.["content"];
+    let text: string | null = null;
+    if (typeof content === "string") text = content;
+    else if (Array.isArray(content)) {
+      if (content.some((part) => (part as Record<string, unknown>)?.["type"] === "tool_result")) continue;
+      text = content.map((part) => str((part as Record<string, unknown>)?.["text"]) ?? "").join(" ");
+    }
+    if (!text || !text.trim() || MACHINE_PROMPT.test(text)) continue;
+    return { at: str(record["timestamp"]), text: clip(text, 160), how: `transcript tail, last ${Math.round(tailBytes / 1048576)} MB` };
+  }
+  return { at: null, text: null, how: `no human turn in the last ${Math.round(tailBytes / 1048576)} MB of the transcript` };
+}
+
+export function buildDigest(
+  projection: SessionProjection,
+  events: InterpreterEvent[],
+  options: DigestOptions = {}
+): SessionDigest {
+  const L = DIGEST_LIMITS;
+  const checkGit = options.checkGit !== false;
+
+  // Human prompts, in read order. File-append order within the prompt ledger is real.
+  const human: { seq: number; text: string }[] = [];
+  let machine = 0;
+  for (const event of events) {
+    if (event.canonical_event !== "prompt.submit") continue;
+    const text = promptTextOf(event.payload);
+    if (!text || !text.trim()) continue;
+    if (MACHINE_PROMPT.test(text)) machine += 1;
+    else human.push({ seq: event.seq, text: text.trim() });
+  }
+  const listed = human.slice(-L.listedPrompts);
+  const recent = listed.map((p, i) => ({
+    seq: p.seq,
+    chars: p.text.length,
+    text: clip(p.text, i >= listed.length - L.recentPrompts ? L.recentPromptChars : L.promptChars)
+  }));
+
+  // The main session's last reply. A subagent's reply is a different event (subagent.stop).
+  const stops = events.filter((e) => e.canonical_event === "assistant.stop" && !e.payload["agent_id"]);
+  const lastStop = stops[stops.length - 1];
+  const replyText = lastStop ? str(lastStop.payload["last_assistant_message"]) : null;
+  const last_reply = replyText
+    ? { ...headTail(replyText, L.replyHeadChars, L.replyTailChars), chars: replyText.length }
+    : null;
+
+  let cwd: string | null = null;
+  let transcript: string | null = null;
+  for (const event of events) {
+    cwd = cwd ?? str(event.payload["cwd"]);
+    if (!event.payload["agent_id"]) transcript = str(event.payload["transcript_path"]) ?? transcript;
+  }
+
+  const commits: DigestCommit[] = [];
+  const pushes: DigestPush[] = [];
+  const prs: DigestPr[] = [];
+  const seen = new Set<string>();
+  for (const event of events) {
+    if (event.canonical_event !== "tool.after") continue;
+    const command = commandOf(event);
+    if (!command) continue;
+    const dir = gitDirOf(command, str(event.payload["cwd"]));
+    for (const c of commitsIn(event)) {
+      if (seen.has(c.sha)) continue;
+      seen.add(c.sha);
+      commits.push({ ...c, subject: c.subject ? clip(c.subject, 120) : null, dir, repo: null, on_origin: null, how: "not checked" });
+    }
+    const push = pushIn(event);
+    if (push) pushes.push({ dir, branch: push.branch, lines: push.lines.slice(0, 4) });
+    const pr = prIn(event);
+    if (pr) prs.push(pr);
+  }
+  const kept = commits.slice(-L.commits);
+  if (checkGit) {
+    for (const c of kept) {
+      const { subject, ...checked } = checkCommit(c.sha, c.dir);
+      Object.assign(c, checked);
+      if (!c.subject && subject) c.subject = clip(subject, 120);
+    }
+  }
+
+  return {
+    session_id: projection.session_id,
+    session_dir: projection.session_dir,
+    cwd,
+    transcript_path: transcript,
+    state: projection.state,
+    window: { first_at: projection.first_at, last_at: projection.last_at, note: projection.time_note },
+    mission: projection.mission
+      ? { seq: projection.mission.seq, chars: projection.mission.text.length, text: clip(projection.mission.text, L.recentPromptChars) }
+      : null,
+    prompts: { human: human.length, machine, recent },
+    last_reply,
+    typed_last: typedLast(transcript),
+    commits: kept,
+    pushes,
+    prs,
+    creations: [...projection.creations]
+      .sort((a, b) => b.writes - a.writes)
+      .slice(0, L.creations)
+      .map((c) => ({ path: c.path, writes: c.writes })),
+    subagent_replies: events.filter((e) => e.canonical_event === "subagent.stop").length,
+    tool_counts: projection.tool_counts
+  };
+}
+
+export function renderDigest(d: SessionDigest): string[] {
+  const out: string[] = [];
+  out.push(`session   ${d.session_id}`);
+  out.push(`cwd       ${d.cwd ?? "?"}`);
+  out.push(`state     ${d.state.status} — ${d.state.detail}`);
+  out.push(`window    ${d.window.first_at ?? "?"} → ${d.window.last_at ?? "?"}`);
+  out.push(`typed     ${d.typed_last.at ?? "unknown"} — the last text typed in, by a person or a seat (${d.typed_last.how})`);
+  if (d.typed_last.text) out.push(`          "${d.typed_last.text}"`);
+  out.push("");
+  out.push(`mission   ${d.mission ? d.mission.text : "(no prompt captured)"}`);
+  out.push(`prompts   ${d.prompts.human} from a person, ${d.prompts.machine} from sessions or the harness; the last ${d.prompts.recent.length}:`);
+  for (const p of d.prompts.recent) out.push(`  #${p.seq} ${p.text}`);
+  out.push("");
+  if (d.last_reply) {
+    out.push(`last reply (${d.last_reply.chars} chars${d.last_reply.truncated ? ", middle cut" : ""}):`);
+    for (const l of d.last_reply.text.split("\n")) out.push(`  ${l}`);
+  } else out.push("last reply (none captured)");
+  out.push("");
+  out.push(`commits   ${d.commits.length}`);
+  for (const c of d.commits) {
+    const mark = c.on_origin === true ? "on origin" : c.on_origin === false ? "NOT ON ORIGIN" : "unchecked";
+    out.push(`  ${c.sha} ${c.repo ?? c.dir ?? "?"}${c.branch ? ` [${c.branch}]` : ""}${c.kind && c.kind !== "committed" ? ` ${c.kind}` : ""} ${mark} · ${c.subject ?? "(no subject)"}${c.on_origin === true ? "" : ` (${c.how})`}`);
+  }
+  out.push(`pushes    ${d.pushes.length}`);
+  for (const p of d.pushes) out.push(`  ${p.dir ?? "?"} → ${p.branch ?? "?"}${p.lines.length ? ` · ${p.lines.join(" · ")}` : ""}`);
+  if (d.prs.length) {
+    out.push(`prs       ${d.prs.length}`);
+    for (const p of d.prs) out.push(`  #${p.number ?? "?"} ${p.action ?? ""} ${p.url ?? ""}`.trimEnd());
+  }
+  out.push(`created   ${d.creations.length} path(s)`);
+  for (const c of d.creations) out.push(`  · ${c.path} ×${c.writes}`);
+  out.push(`subagents ${d.subagent_replies} subagent repl${d.subagent_replies === 1 ? "y" : "ies"}`);
+  return out;
+}
