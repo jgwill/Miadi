@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { circleFromNode, membersOf } from "@medicine-wheel/community-identity";
+import { episodeOf } from "@medicine-wheel/client";
+import { circleFromNode, membersOf, personFromNode } from "@medicine-wheel/community-identity";
+import { handOff, postTurnFor, revisionVersion, type HandoffRecord } from "@/lib/agent-handoff";
 import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
@@ -10,6 +12,9 @@ type RouteContext = { params: Promise<{ id: string }> };
  * Speak: one turn in the circle is one beat on the wheel, naming the ceremony
  * in `ceremonies[]`, the speaker in `speaker`, and the speaker among the
  * relations honoured. Needs `create_beats` and a seat in the circle.
+ *
+ * A facilitator's "Revision for vN: …" on a Page post is handed to the agent
+ * who spoke that post (lib/agent-handoff.ts). The reply carries the record.
  */
 export async function POST(request: Request, context: RouteContext) {
   const gate = await requireIdentity(request, { permission: "create_beats" });
@@ -30,12 +35,10 @@ export async function POST(request: Request, context: RouteContext) {
     if (!ceremony) return NextResponse.json({ error: `No ceremony ${id}` }, { status: 404 });
     const closed = await wheel().ceremonies.list({ closes: id, limit: 1 });
     if (closed.items.length) return NextResponse.json({ error: "The ceremony is closed" }, { status: 409 });
-    let seated = ceremony.participants.includes(me.id) || me.role === "admin";
-    if (!seated && ceremony.circle_id) {
-      const circle = circleFromNode(await wheel().nodes.get(ceremony.circle_id));
-      const members = membersOf(ceremony.circle_id, (await wheel().edges.list({ limit: "all" })).items);
-      seated = members.some((m) => m.person_id === me.id) || circle?.facilitator_id === me.id;
-    }
+    const circle = ceremony.circle_id ? circleFromNode(await wheel().nodes.get(ceremony.circle_id)) : null;
+    const members = ceremony.circle_id ? membersOf(ceremony.circle_id, (await wheel().edges.list({ limit: "all" })).items) : [];
+    const facilitates = members.some((m) => m.person_id === me.id && m.role === "facilitator") || circle?.facilitator_id === me.id;
+    const seated = ceremony.participants.includes(me.id) || me.role === "admin" || members.some((m) => m.person_id === me.id) || facilitates;
     if (!seated) return NextResponse.json({ error: "Only those seated in the circle may speak" }, { status: 403 });
     const title = typeof body.title === "string" && body.title.trim() ? body.title.trim().slice(0, 120) : `${me.name} speaks`;
     const beat = await wheel().beats.create({
@@ -50,7 +53,30 @@ export async function POST(request: Request, context: RouteContext) {
       origin: { producer: "miadi:talking-circle", source_ref: id, method: "spoken in the circle" },
     });
     await audit(gate.identity, "turn.spoken", { type: "beat", id: beat.id }, { ceremony_id: id, words: said.split(/\s+/).length }, request);
-    return NextResponse.json({ turn: { ...beat, speaker_name: me.name } }, { status: 201, headers: { "cache-control": "no-store" } });
+    let handoff: HandoffRecord | null = null;
+    const asked = facilitates ? revisionVersion(said) : null;
+    if (asked) {
+      const turns = (await wheel().beats.list({ ceremony: id, limit: "all" })).items.filter((t) => t.id !== beat.id);
+      const target = postTurnFor(turns, beat.timestamp ?? new Date().toISOString(), asked.version);
+      if (target?.turn.speaker) {
+        const agent = personFromNode(await wheel().nodes.get(target.turn.speaker).catch(() => null));
+        const episode = episodeOf(ceremony);
+        handoff = await handOff({
+          kind: "revision",
+          turnId: beat.id,
+          postTurn: target.turn,
+          post: target.post,
+          ceremonyId: id,
+          circleName: circle?.name ?? null,
+          episodePath: episode?.episode_path ?? null,
+          episodeNumber: episode?.episode_number ?? null,
+          facilitatorName: me.name,
+          agentName: agent?.name ?? target.turn.speaker,
+          revision: said,
+        });
+      }
+    }
+    return NextResponse.json({ turn: { ...beat, speaker_name: me.name }, handoff }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "ceremony speak");
   }

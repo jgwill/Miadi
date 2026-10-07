@@ -13,12 +13,15 @@ import { ErrorNote, Loading, PageShell, SignInPrompt } from "@/components/commun
 import { ReturnLink } from "@/components/community/return-link";
 import { api, type Ceremony } from "@/lib/community/client";
 import { TurnCard, type TurnRecord } from "@/components/ceremony/turn-card";
+import { WhenLabel } from "@/components/ceremony/ceremony-parts";
 import { parsePagePost } from "@/lib/page-post";
 import { MemoryAsk } from "@/components/ceremony/memory-ask";
 import { EpisodeReviews } from "@/components/ceremony/episode-reviews";
 import { TurnComposer } from "@/components/ceremony/turn-composer";
 import { DiaryComposer } from "@/components/ceremony/diary-composer";
 
+/** A facilitator's revision or approval handed to the agent who spoke the post (lib/agent-handoff.ts). */
+type Handoff = { id: string; at: string; kind: "revision" | "publish"; turn_id: string; agent_name: string; status: "sent" | "off" | "no-door" | "failed"; detail: string; run_id?: string };
 type Entry = { id: string; participant: string; phase: string; entryType: string; content: string; timestamp: string; metadata?: { participant_name?: string } };
 type View = {
   ceremony: Ceremony;
@@ -28,6 +31,7 @@ type View = {
   circle: { id: string; name: string; members: { person_id: string; role: string; name: string }[] } | null;
   turns: TurnRecord[];
   diary: Entry[];
+  handoffs?: Handoff[];
   closing: { id: string; intentions: string[]; timestamp: string } | null;
   closed: boolean;
   names: Record<string, string>;
@@ -63,7 +67,10 @@ export default function CeremonyPage() {
   async function witness(beatId: string) {
     const r = await api(`/api/ceremony/${encodeURIComponent(id)}/turns/${encodeURIComponent(beatId)}/witness`, { method: "POST", json: {} });
     if (!r.ok) return toast.error(r.data.error ?? "Could not witness");
-    toast.success("Witnessed");
+    const h = (r.data as { handoff?: Handoff | null }).handoff;
+    if (h?.status === "sent") toast.success(`Approved. Sent to ${h.agent_name} to publish`);
+    else if (h) toast.warning(`Approved. Not sent to ${h.agent_name}: ${h.detail}`);
+    else toast.success("Witnessed");
     await load();
   }
   async function close() {
@@ -132,6 +139,7 @@ export default function CeremonyPage() {
                   pagePost={pagePostStatus(t)}
                   approves={!!me && seats.has(me.id)}
                   onRevise={can.speak && !closed ? () => revise(t) : undefined}
+                  footer={<HandoffLines records={(view.handoffs ?? []).filter((h) => h.turn_id === t.id)} />}
                 />
               </li>
             ))}
@@ -178,5 +186,23 @@ export default function CeremonyPage() {
         </Card>
       </div>
     </PageShell>
+  );
+}
+
+/** Under the turn that caused it: what was handed to the post's agent, or why it was not. */
+function HandoffLines({ records }: { records: Handoff[] }) {
+  if (records.length === 0) return null;
+  return (
+    <ul className="space-y-1 text-xs">
+      {records.map((h) => {
+        const what = h.kind === "revision" ? "Revision" : "Approval";
+        const to = h.kind === "revision" ? "revise" : "publish";
+        return (
+          <li key={h.id} className={h.status === "sent" ? "text-muted-foreground" : "text-destructive"}>
+            ↪ {h.status === "sent" ? `${what} sent to ${h.agent_name} to ${to}` : `${what} not sent to ${h.agent_name}: ${h.detail}`} · <WhenLabel iso={h.at} />
+          </li>
+        );
+      })}
+    </ul>
   );
 }
