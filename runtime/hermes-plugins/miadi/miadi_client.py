@@ -53,6 +53,9 @@ CAPTURED_BY = "mightyeagle_hermes"
 # A dev-mode Miadi (gaia) compiles routes on first hit; parallel tool calls
 # were measured stalling past 8 s on it.
 API_TIMEOUT = 30
+MEMORY_SCOPE_FIELDS = {
+    "ceremonies", "subject_id", "circle_id", "episode_path", "participant", "exclude_ceremonies",
+}
 
 # Read-only path prefixes reachable through miadi_api_read (webhook tier).
 API_READ_PREFIXES = (
@@ -240,6 +243,38 @@ def _read_path_allowed(path: str) -> bool:
     if "\\" in decoded or any(seg in (".", "..") for seg in decoded.split("/")):
         return False
     return any(route == p or route.startswith(p + "/") for p in API_READ_PREFIXES)
+
+
+def memory_query(
+    mode: str,
+    text: str,
+    scope: dict,
+    *,
+    limit: int = 12,
+    peer: str | None = None,
+    reasoning_level: str | None = None,
+) -> dict:
+    """Ask or search the wheel's memory inside an explicit relational scope."""
+    if mode not in {"ask", "search"}:
+        return {"error": "mode must be ask or search"}
+    if not isinstance(scope, dict) or not any(scope.get(key) for key in MEMORY_SCOPE_FIELDS):
+        return {
+            "error": "an explicit non-empty memory scope is required; the whole wheel is never the default",
+            "scope_fields": sorted(MEMORY_SCOPE_FIELDS),
+        }
+    unknown = sorted(set(scope) - MEMORY_SCOPE_FIELDS)
+    if unknown:
+        return {"error": "unknown memory scope fields", "unknown": unknown}
+    text = str(text or "").strip()
+    if not text:
+        return {"error": "question is required" if mode == "ask" else "query is required"}
+    key = "question" if mode == "ask" else "query"
+    body = {key: text, "scope": scope, "limit": max(1, min(int(limit), 50))}
+    if mode == "ask" and peer:
+        body["peer"] = peer
+    if mode == "ask" and reasoning_level:
+        body["reasoning_level"] = reasoning_level
+    return http_json("POST", f"{MW_API_URL}/api/memory/{mode}", body, timeout=API_TIMEOUT)
 
 
 def episode_register(record: dict, mw_url: str | None = None) -> dict:
