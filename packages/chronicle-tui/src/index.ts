@@ -139,7 +139,10 @@ export {
 } from "./model.js"
 export { TAB_WIDTH, clean, cleanLine, expandTabs, isSafeUrl, link } from "./text.js"
 export {
+  ISSUE_REF,
   THREAD,
+  weaveInquiry,
+  wovenMessage,
   attachInquiry,
   attachedMessage,
   previewLines,

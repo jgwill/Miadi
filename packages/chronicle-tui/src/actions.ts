@@ -42,7 +42,7 @@ export type Overlay =
   | { type: "circle"; id: string; episode?: string; view?: CircleView; selected: number; error?: string }
   /** This machine's tmux sessions; `episode` is the one in focus, whose sessions come first. */
   | { type: "sessions"; episode?: string; sessions?: TmuxSession[]; own?: string; selected: number; error?: string }
-  /** An episode's inquiries and, for a writer, the shelf to attach one from. */
+  /** An episode's inquiries and, for a writer, the shelf to weave an artefact in from. */
   | { type: "inquiries"; episode: string; label: string; view?: InquiryView; query: string; selected: number; error?: string }
   /**
    * An episode's companion seat: tide's plan, shown before anything runs. `archive`
@@ -427,7 +427,7 @@ export const inquiriesAction: ChronicleAction = {
   id: "inquiries",
   key: "i",
   label: "inquiries",
-  description: "the inquiries woven into this episode and, when you may write, the shelf: attach one, a dry run first",
+  description: "the inquiries woven into this episode and, when you may write, the shelf: weave an artefact in, a dry run first",
   effect: "read",
   matches: (input) => input === "i",
   available: (context) => Boolean(context.episode && context.api) && (context.view === "list" || context.view === "files" || context.view === "hits"),

@@ -151,7 +151,7 @@ test("the companion seat: the plan first, nothing to run when it listens, y only
   }
 })
 
-test("an inquiry: the shelf, a filter, a thread checked, the dry run read, then y attaches", async () => {
+test("an inquiry: the shelf, a filter, an issue checked, the dry run read, then y weaves", async () => {
   const door = await fakeApp()
   const app = render(React.createElement(App, { root: makeRoot(), url: door.base, episode: "349" }))
   const frame = () => app.lastFrame() ?? ""
@@ -169,7 +169,7 @@ test("an inquiry: the shelf, a filter, a thread checked, the dry run read, then 
     app.stdin.write("\r")
     await until(frame, (f) => f.includes("“ep30”") && f.includes("2 of 2 on the shelf"))
     assert.ok(door.seen.some((r) => r.url.endsWith("/inquiry?q=ep30")))
-    // A woven item is not attached again.
+    // A woven item is not woven again.
     app.stdin.write("\r")
     await until(frame, (f) => f.includes("ep300-older is already woven into this episode."))
 
@@ -177,9 +177,9 @@ test("an inquiry: the shelf, a filter, a thread checked, the dry run read, then 
     app.stdin.write("j")
     await tick()
     app.stdin.write("\r")
-    await until(frame, (f) => f.includes("Attach ep301-refused to ep 349"))
+    await until(frame, (f) => f.includes("Weave ep301-refused into ep 349"))
     app.stdin.write("\r")
-    await until(frame, (f) => f.includes("The door would refuse this attach."))
+    await until(frame, (f) => f.includes("The door would refuse this weave."))
     app.stdin.write("y")
     await tick(200)
     assert.deepEqual(inquiryPosts().map((p) => p.dryRun), [true])
@@ -195,15 +195,15 @@ test("an inquiry: the shelf, a filter, a thread checked, the dry run read, then 
     await until(frame, (f) => f.includes("3 of 3 on the shelf"))
     app.stdin.write("g")
     app.stdin.write("\r")
-    await until(frame, (f) => f.includes("Attach ep350-the-shelf-item to ep 349") && f.includes("jgwill/Miadi#722"))
+    await until(frame, (f) => f.includes("Weave ep350-the-shelf-item into ep 349") && f.includes("jgwill/Miadi#722"))
     // A malformed thread is refused before anything is sent.
     await type(app.stdin, "x")
     app.stdin.write("\r")
-    await until(frame, (f) => f.includes("A thread is owner/repo#number, or nothing."))
+    await until(frame, (f) => f.includes("An issue is owner/repo#number, or nothing."))
     app.stdin.write("\u007f")
     await tick()
     app.stdin.write("\r")
-    await until(frame, (f) => f.includes("Attaching relates ep350-the-shelf-item to this episode") && f.includes("The copy: 1 file, 23 KB.") && f.includes("y attach"))
+    await until(frame, (f) => f.includes("Weaving records ep350-the-shelf-item in this episode") && f.includes("The copy: 1 file, 23 KB.") && f.includes("y weave"))
     app.stdin.write("y")
     await until(frame, (f) => f.includes("ep350-the-shelf-item is woven into this episode. Still owed: push the artefact side.") && f.includes("◇ ep350-the-shelf-item · jgwill/Miadi#722"))
     assert.deepEqual(inquiryPosts().slice(1), [
@@ -228,5 +228,5 @@ test("a plan acts only when it is not a refusal or a no-op and has commands; the
   assert.equal(planActs({ plan: { state: "create", commands: ["x"], run: { steps: [] } } }), false, "a plan already run")
   const lines = companionLines({ plan: { state: "create\u001b[2J", session: "s", commands: ["a"], starter_prompt: "hello\nthere" } })
   assert.deepEqual(lines.map((l) => l.text), ["session: s", "state: create", "1. a", "starter prompt: hello there"])
-  assert.deepEqual(previewLines({ ok: false }, "a").map((l) => l.text), ["The door would refuse this attach."])
+  assert.deepEqual(previewLines({ ok: false }, "a").map((l) => l.text), ["The door would refuse this weave."])
 })

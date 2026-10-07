@@ -63,7 +63,7 @@ import {
   type CeremonyView,
   type Tone,
 } from "./circles.js"
-import { THREAD, attachInquiry, attachedMessage, previewLines, readInquiries, type ShelfItem } from "./inquiries.js"
+import { ISSUE_REF, weaveInquiry, wovenMessage, previewLines, readInquiries, type ShelfItem } from "./inquiries.js"
 import { companionLines, companionPlan, planActs, ranMessage, runCompanion } from "./tide.js"
 import {
   attachHere,
@@ -781,24 +781,24 @@ export function App(props: AppProps) {
     },
   })
 
-  const attachInput = (handle: number, episode: string, label: string, item: ShelfItem): Overlay => ({
+  const weaveInput = (handle: number, episode: string, label: string, item: ShelfItem): Overlay => ({
     type: "input",
-    title: `Attach ${cleanLine(item.artefact)} to ${label}`,
-    hint: "Its thread (optional, owner/repo#number). Enter shows what attaching does; nothing is written yet.",
+    title: `Weave ${cleanLine(item.artefact)} into ${label}`,
+    hint: "The GitHub issue its inquiry is followed in (optional, owner/repo#number). Enter shows what weaving does; nothing is written yet.",
     value: item.issue ?? "",
     allowEmpty: true,
     submit: async (value) => {
       const issue = value.trim()
-      if (issue && !THREAD.test(issue)) throw new Error("A thread is owner/repo#number, or nothing.")
+      if (issue && !ISSUE_REF.test(issue)) throw new Error("An issue is owner/repo#number, or nothing.")
       const api = ui.current.api!
-      const preview = await attachInquiry(api, episode, { artefact: item.artefact, issue, dryRun: true })
+      const preview = await weaveInquiry(api, episode, { artefact: item.artefact, issue, dryRun: true })
       return {
         next: {
           type: "confirm",
-          title: `Attach ${cleanLine(item.artefact)} to ${label}?${issue ? ` · ${issue}` : ""}`,
+          title: `Weave ${cleanLine(item.artefact)} into ${label}?${issue ? ` · ${issue}` : ""}`,
           lines: previewLines(preview, item.artefact),
-          ...(preview.ok === false ? {} : { yes: "attach" }),
-          run: async () => attachedMessage(await attachInquiry(api, episode, { artefact: item.artefact, issue, dryRun: false }), item.artefact),
+          ...(preview.ok === false ? {} : { yes: "weave" }),
+          run: async () => wovenMessage(await weaveInquiry(api, episode, { artefact: item.artefact, issue, dryRun: false }), item.artefact),
           after: () => reloadInquiries(handle),
         },
       }
@@ -1021,11 +1021,11 @@ export function App(props: AppProps) {
         const items = top.view?.shelf?.items ?? []
         if (key.downArrow || input === "j") return updateTop({ ...top, selected: clamp(top.selected + 1, items.length) })
         if (key.upArrow || input === "k") return updateTop({ ...top, selected: clamp(top.selected - 1, items.length) })
-        if (input === "/" && top.view?.attach) return void openOverlay(filterInput(handle, top.episode, top.query))
+        if (input === "/" && top.view?.weave) return void openOverlay(filterInput(handle, top.episode, top.query))
         const item = items[clamp(top.selected, items.length)]
         if (item && (key.return || input === "l" || key.rightArrow)) {
           if (item.wovenHere) return set({ status: `${cleanLine(item.artefact)} is already woven into this episode.` })
-          return void openOverlay(attachInput(handle, top.episode, top.label, item))
+          return void openOverlay(weaveInput(handle, top.episode, top.label, item))
         }
         return
       }
@@ -1704,7 +1704,7 @@ export function App(props: AppProps) {
       const view = top.view
       const items = view?.shelf?.items ?? []
       const wovenRows = view ? Math.max(1, view.woven.length) : 0
-      const room = Math.max(1, bodyHeight - 2 - (1 + Math.min(wovenRows, 6) + (view?.attach ? 1 : 0) + 1))
+      const room = Math.max(1, bodyHeight - 2 - (1 + Math.min(wovenRows, 6) + (view?.weave ? 1 : 0) + 1))
       const shelfWindow = windowOf(items, clamp(top.selected, items.length), room)
       return box(
         "blue",
@@ -1725,7 +1725,7 @@ export function App(props: AppProps) {
               </Text>
             </Text>
           ))}
-          {view?.attach ? (
+          {view?.weave ? (
             <Text color="gray" wrap="truncate-end">
               ── the shelf · {items.length} of {view.shelf?.total ?? 0}, newest first{top.query ? ` · “${cleanLine(top.query)}”` : ""}
               {view.shelf?.unavailable ? " · unavailable on the app's host" : ""} ──
@@ -1747,7 +1747,7 @@ export function App(props: AppProps) {
             )
           })}
           <Text color="gray" wrap="truncate-end">
-            {view?.attach ? "↑↓ · ⏎ attach · / filter · Esc" : view ? "Attaching needs a writer the app accepts · Esc" : "Esc"}
+            {view?.weave ? "↑↓ · ⏎ weave · / filter · Esc" : view ? "Weaving needs a writer the app accepts · Esc" : "Esc"}
           </Text>
         </>,
       )
