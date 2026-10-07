@@ -7,7 +7,7 @@ import json
 import sqlite3
 from pathlib import Path
 
-from tide_runtime.agent_restore import PaneNow, claim, execute, plan, snapshot_before
+from tide_runtime.agent_restore import PaneNow, arrange, claim, execute, plan, room_for_agents, snapshot_before
 from tide_runtime.launchers import Launcher
 
 LAUNCHERS = [Launcher("claudeyolo", ("claude",), ("--dangerously-skip-permissions",))]
@@ -129,3 +129,44 @@ def test_a_missing_window_is_created_through_the_session_id_because_a_name_may_h
     here = PaneNow(name, 0, 0, "%5", "bash", "/work", 0, "$83")
     steps = plan({"terminals": [_terminal(name, 0, 1, "running", "s1")]}, {(name, 0, 0): here}, LAUNCHERS)
     assert (steps[0].create, steps[0].session_ref) == ("window", "$83")
+
+
+def test_arrange_starts_the_most_recent_that_fit_oldest_of_them_first() -> None:
+    # William's session list is ordered by last activity: the last resume must be the session
+    # that was active last, and memory goes to the most recent ones (2026-10-07).
+    snapshot = {"terminals": [
+        _terminal("a", 0, 0, "running", "oldest", updated=1),
+        _terminal("b", 0, 0, "running", "middle", updated=2),
+        _terminal("c", 0, 0, "running", "newest", updated=3),
+        _terminal("d", 0, 0, "exited", "done"),
+    ]}
+    panes = {(p.session, p.window, p.pane): p for p in [_pane(x, 0, 0) for x in "abcd"]}
+    everyone = arrange(plan(snapshot, panes, LAUNCHERS), room=10)
+    assert [(s.action, s.session_id) for s in everyone] == [
+        ("note", "done"), ("relaunch", "oldest"), ("relaunch", "middle"), ("relaunch", "newest")]
+    two = arrange(plan(snapshot, panes, LAUNCHERS), room=2)
+    assert [(s.action, s.session_id) for s in two] == [
+        ("note", "done"), ("relaunch", "middle"), ("relaunch", "newest"), ("type", "oldest")]
+    assert arrange(plan(snapshot, panes, LAUNCHERS), room=0)[1].action == "type"
+
+
+def test_execute_types_an_arranged_step_without_enter_and_paces_only_relaunches() -> None:
+    snapshot = {"terminals": [
+        _terminal("a", 0, 0, "running", "old", updated=1),
+        _terminal("b", 0, 0, "running", "new", updated=2),
+    ]}
+    panes = {(p.session, p.window, p.pane): p for p in [_pane("a", 0, 0), _pane("b", 0, 0)]}
+    steps = arrange(plan(snapshot, panes, LAUNCHERS), room=1)
+    sent: list[tuple[str, bool]] = []
+    slept: list[float] = []
+    execute(steps, pace=10, settle=0, available=lambda: 64 * 1024**3,
+            send=lambda p, c, e: sent.append((c, e)), current_command=lambda pane: "bash", sleep=slept.append)
+    assert sent == [("claudeyolo --resume new", True), ("claudeyolo --resume old", False)]
+    assert [s.done for s in steps] == ["relaunched", "typed: memory floor"]
+    assert slept == [0]
+
+
+def test_room_counts_the_agents_that_fit_above_the_floor() -> None:
+    gib, mib = 1024**3, 1024**2
+    assert room_for_agents(35 * gib, 16 * gib, 512 * mib) == 38
+    assert room_for_agents(10 * gib, 16 * gib, 512 * mib) == 0

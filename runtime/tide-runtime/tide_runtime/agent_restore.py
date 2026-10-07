@@ -7,8 +7,12 @@ reads tide's last snapshot from before the running tmux server started and, for 
 that held an agent:
 
 - running at that snapshot: relaunch it with its launch alias and ``--resume``, one at a
-  time, ``pace`` seconds apart, most recently active first, while the available memory
-  stays above ``memory_floor``. Past the floor, type the command without Enter.
+  time, ``pace`` seconds apart. The most recently active agents that fit above
+  ``memory_floor`` (``agent_memory`` each) are the ones started, and they start oldest
+  first, so the last one started is the one that was active last: the sessions keep their
+  order by last activity, which is the order of William's session list on his phone
+  (2026-10-07). The others get their command typed without Enter, as does any agent
+  reached once memory is under the floor.
 - exited or lost: start nothing and type nothing. The pane keeps a note of the agent and
   its resume command (the pane option ``@miadi-resume``): ``tide agents list`` shows it,
   and ``tide agents resume`` in that pane brings it back when the person chooses
@@ -38,6 +42,8 @@ from tide_runtime.pane_agents import RESUME_NOTE_OPTION
 SHELLS = {"bash", "zsh", "sh", "dash", "fish", "ksh"}
 DEFAULT_PACE_SECONDS = 10.0
 DEFAULT_MEMORY_FLOOR_BYTES = 16 * 1024**3
+# A Claude agent on gaia, 2026-10-07: median 328 MiB resident, p90 416 MiB, MCP servers beside it.
+DEFAULT_AGENT_MEMORY_BYTES = 512 * 1024**2
 SNAPSHOT_MAX_AGE_SECONDS = 7 * 24 * 3600  # the snapshot store keeps 7 days
 _SNAPSHOT_SCAN_ROWS = 20000
 
@@ -213,6 +219,25 @@ def plan(snapshot: dict, panes: dict[Address, PaneNow], launchers: list[Launcher
     return noted + relaunched
 
 
+def arrange(steps: list[RestoreStep], room: int) -> list[RestoreStep]:
+    """The order to carry out ``plan``'s steps when ``room`` agents fit above the floor.
+
+    ``plan`` lists relaunches most recently active first. The first ``room`` of them start,
+    oldest of them first, so every resume lands in the order the sessions were last active.
+    The rest become ``type``: their command is typed without Enter."""
+    others = [step for step in steps if step.action != "relaunch"]
+    relaunches = [step for step in steps if step.action == "relaunch"]
+    start, typed = relaunches[:max(room, 0)], relaunches[max(room, 0):]
+    for step in typed:
+        step.action, step.reason = "type", "more agents than fit above the memory floor"
+    return others + start[::-1] + typed
+
+
+def room_for_agents(available: int, memory_floor: int, agent_memory: int) -> int:
+    """How many agents can start before available memory reaches the floor."""
+    return max(0, available - memory_floor) // max(agent_memory, 1)
+
+
 def memory_available() -> int:
     try:
         for line in Path("/proc/meminfo").read_text().splitlines():
@@ -283,7 +308,10 @@ def execute(
                     step.done = f"skipped: the pane runs {running}"
                     record(step)
                     continue
-            if step.action == "relaunch":
+            if step.action == "type":
+                send(step.pane_id, step.command, False)
+                step.done = "typed: memory floor"
+            elif step.action == "relaunch":
                 if relaunches:
                     sleep(pace)
                 if available() < memory_floor:
@@ -312,6 +340,7 @@ def restore(
     max_server_age: float = 600.0,
     pace: float = DEFAULT_PACE_SECONDS,
     memory_floor: int = DEFAULT_MEMORY_FLOOR_BYTES,
+    agent_memory: int = DEFAULT_AGENT_MEMORY_BYTES,
     echo: Callable[[str], None] = print,
 ) -> list[RestoreStep]:
     """The whole restore for the running tmux server. Returns the steps it planned or ran."""
@@ -332,8 +361,10 @@ def restore(
     if not any(isinstance(t.get("agent"), dict) for t in snapshot.get("terminals", [])):
         echo(f"snapshot {snapshot.get('timestamp', '')} records no agent; nothing to restore")
         return []
-    steps = plan(snapshot, current_panes(), launchers_loader())
-    echo(f"snapshot {snapshot.get('timestamp', '')}: {len(steps)} panes held an agent")
+    room = room_for_agents(memory_available(), memory_floor, agent_memory)
+    steps = arrange(plan(snapshot, current_panes(), launchers_loader()), room)
+    echo(f"snapshot {snapshot.get('timestamp', '')}: {len(steps)} panes held an agent; "
+         f"room for {room} above the memory floor, started oldest first")
     if dry_run:
         for step in steps:
             echo(json.dumps(asdict(step)))

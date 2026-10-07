@@ -608,15 +608,18 @@ def agents_list(as_json: bool) -> None:
               help="Seconds between two relaunches.")
 @click.option("--memory-floor-gb", type=float, default=16.0, show_default=True,
               help="Below this much available memory, type the command instead of running it.")
+@click.option("--agent-memory-mb", type=float, default=512.0, show_default=True,
+              help="Memory one agent is counted for, to decide how many start above the floor.")
 @click.option("--max-server-age", type=float, default=600.0, show_default=True,
               help="Only restore a tmux server that started less than this many seconds ago.")
 @click.pass_context
 def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
-                   memory_floor_gb: float, max_server_age: float) -> None:
+                   memory_floor_gb: float, agent_memory_mb: float, max_server_age: float) -> None:
     """Bring back the agents of tide's last snapshot from before this tmux server started.
 
     Agents that were running are relaunched with their launch alias and --resume, one at a
-    time. Agents that had exited start nothing: their pane keeps a note, `tide agents list`
+    time: the most recently active ones that fit in memory, oldest of them first, so the
+    sessions keep their order by last activity. Agents that had exited start nothing: their pane keeps a note, `tide agents list`
     shows them, and `tide agents resume` brings one back. Called by the tmux-resurrect
     post-restore hook (jgwill/gaia#89, jgwill/Miadi#691).
     """
@@ -634,6 +637,7 @@ def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
             max_server_age=max_server_age,
             pace=pace,
             memory_floor=int(memory_floor_gb * 1024**3),
+            agent_memory=int(agent_memory_mb * 1024**2),
             echo=click.echo,
         )
     except Exception as error:
