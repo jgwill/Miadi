@@ -74,4 +74,6 @@ export interface ChronicleEntryView {
    * episode — an episode without a book shows nothing new.
    */
   books?: EpisodeBooksView
+  /** The cover's address, when `episode.yaml` names one (jgwill/Miadi#743). */
+  cover?: string
 }

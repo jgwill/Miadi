@@ -13,6 +13,7 @@ import type { EpisodeManifestEntry, ChronicleManifest } from "@miadi/episodic-me
 import { inferArc, inferDirection, inferTheme } from "@miadi/inquiry-weave/readings"
 import { selectBookForms } from "./storyShelf"
 import type { ChronicleEntryView, ChronicleRelationView } from "./types"
+import { episodeFileUrl } from "./episodeImage"
 
 const RELATION_LABELS: Record<string, string> = {
   "continues-from": "continues from",
@@ -159,6 +160,7 @@ export function enrichEntry(
     // Multiplicity is resolved here, where the manifest is read — the components
     // receive one door plus its alternates, never a list to choose from.
     books: selectBookForms(entry.stories, entry.name),
+    ...(entry.cover && !/(^|\/)\.\.(\/|$)/.test(entry.cover) ? { cover: episodeFileUrl(entry.name, entry.cover) } : {}),
   }
 }
 

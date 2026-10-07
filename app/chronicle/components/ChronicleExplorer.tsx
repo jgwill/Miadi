@@ -306,6 +306,13 @@ function Inspector({ entry }: { entry: ChronicleEntryView }) {
           {entry.status && <span style={{ marginLeft: "auto", fontSize: 11, color: PALETTE.muted2 }}>{entry.status}</span>}
         </div>
         <h3 style={{ margin: "0 0 10px", fontSize: 20, fontWeight: 900, lineHeight: 1.15 }}>{entry.title}</h3>
+        {/* The episode's cover, when it names one (jgwill/Miadi#743). */}
+        {entry.cover && (
+          <Link href={`/chronicle/${encodeURIComponent(entry.name)}`} style={{ display: "block", marginBottom: 12 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={entry.cover} alt="" loading="lazy" decoding="async" data-cover style={{ display: "block", width: "100%", maxHeight: 220, objectFit: "cover", borderRadius: 8, border: `1px solid ${PALETTE.border}` }} />
+          </Link>
+        )}
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
           <Chip bg={`${dm.color}22`} border={`${dm.color}66`}>{`${dm.label} · ${dm.oj}`}</Chip>
           <Chip bg={`${tm.color}22`} border={`${tm.color}66`}>{tm.label}</Chip>

@@ -293,6 +293,33 @@ test("land carries the ceremony notes written into the vessel, and nothing else 
   assert.doesNotMatch(git(repos.gitRoot, "ls-files", "--", rel), /draft\.md/)
 })
 
+test("land carries the images added under images/ and their records, and nothing else there", async (t) => {
+  const repos = await makeChronicleRepos()
+  const wheel = await makeWheel()
+  t.after(async () => {
+    await wheel.close()
+    await repos.cleanup()
+  })
+  const result = await mintEpisode(context(repos, wheel), { title: "pictures", goal: "g", references: REFS, number: 7 })
+  assert.equal(result.ok, true, JSON.stringify(result.closing))
+  const images = join(result.identity.dir, "images")
+  await mkdir(join(images, "screenwalk-2610061207"), { recursive: true })
+  await writeFile(join(images, "cover.webp"), "RIFF0000WEBP", "utf8")
+  await writeFile(join(images, "cover.webp.yaml"), "media: cover.webp\nrole: cover\n", "utf8")
+  await writeFile(join(images, "screenwalk-2610061207", "frame.webp"), "RIFF0000WEBP", "utf8")
+  await writeFile(join(images, "render.py"), "print('not an image')\n", "utf8")
+  await writeFile(join(images, ".cover.webp-x.tmp"), "half", "utf8")
+
+  const landed = await landEpisode(context(repos, wheel), "7")
+  assert.equal(landed.landing.commit.state, "committed")
+  const rel = `${relative(repos.gitRoot, result.identity.dir)}/images`
+  for (const file of ["cover.webp", "cover.webp.yaml", "screenwalk-2610061207/frame.webp"]) {
+    assert.ok(landed.files.includes(`${rel}/${file}`), `${file} landed`)
+  }
+  assert.equal(landed.files.includes(`${rel}/render.py`), false)
+  assert.equal(landed.files.some((f) => f.endsWith(".tmp")), false)
+})
+
 test("lineage: manifest edge + wheel edge, landed; idempotent on repeat", async (t) => {
   const repos = await makeChronicleRepos()
   const wheel = await makeWheel()

@@ -29,7 +29,65 @@ interface Record {
   sessions: Session[]
   transcriptions: { file: string; coverage?: string }[]
   outputs: { kind: string; ref?: string; starts_at?: string }[]
+  stills?: { file: string; at?: string; note?: string }[]
+  seeds?: string[]
   finding?: string
+}
+
+/** An image of the room the server already read, with its record (jgwill/Miadi#743). */
+interface StillImage {
+  path: string
+  url: string
+  record: { caption?: string; origin?: { screenwalk?: string; at?: string } } | null
+}
+
+interface Still {
+  path: string
+  url: string
+  at?: string
+  note?: string
+}
+
+function fileUrl(episode: string, path: string): string {
+  return `/api/chronicle/episodes/${encodeURIComponent(episode)}/files/${path.split("/").map(encodeURIComponent).join("/")}`
+}
+
+/** `12:31` or `1:02:03` → seconds, for a video link that starts there. */
+function seconds(at?: string): number | null {
+  if (!at || !/^\d{1,2}(?::\d{2}){1,2}$/.test(at)) return null
+  return at.split(":").reduce((total, part) => total * 60 + Number(part), 0)
+}
+
+function videoAt(url: string, at?: string): string | null {
+  const s = seconds(at)
+  if (s === null) return null
+  try {
+    const u = new URL(url)
+    u.searchParams.set("t", `${s}s`)
+    return u.toString()
+  } catch {
+    return null
+  }
+}
+
+/** A walk's stills: those its record names, then the images whose record or folder says they are its frames. */
+function stillsOf(episode: string, r: Record, images: StillImage[]): Still[] {
+  const out: Still[] = []
+  const seen = new Set<string>()
+  for (const still of r.stills ?? []) {
+    if (seen.has(still.file)) continue
+    seen.add(still.file)
+    out.push({ path: still.file, url: fileUrl(episode, still.file), at: still.at, note: still.note })
+  }
+  for (const image of images) {
+    const named = image.record?.origin?.screenwalk?.replace(/^miadi-screenwalk:\/{0,2}/, "")
+    const inFolder = image.path.startsWith(`images/screenwalk-${r.screenwalk}/`)
+    if ((named === r.screenwalk || inFolder) && !seen.has(image.path)) {
+      seen.add(image.path)
+      out.push({ path: image.path, url: image.url, at: image.record?.origin?.at, note: image.record?.caption })
+    }
+  }
+  return out.sort((a, b) => (seconds(a.at) ?? Infinity) - (seconds(b.at) ?? Infinity))
 }
 
 interface Item {
@@ -50,7 +108,7 @@ function when(r: Record): string {
   return digits ? `20${digits[1]}-${digits[2]}-${digits[3]}` : r.screenwalk
 }
 
-export function EpisodeScreenwalks({ episode }: { episode: string }) {
+export function EpisodeScreenwalks({ episode, stills: images = [] }: { episode: string; stills?: StillImage[] }) {
   const [items, setItems] = useState<Item[] | null>(null)
 
   useEffect(() => {
@@ -115,6 +173,40 @@ export function EpisodeScreenwalks({ episode }: { episode: string }) {
                       </span>
                     ),
                   )}
+                </div>
+              )}
+              {(() => {
+                const stills = stillsOf(episode, r, images)
+                if (stills.length === 0) return null
+                return (
+                  <div data-stills={stills.length} style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6 }}>
+                    {stills.map((still) => {
+                      const jump = r.video ? videoAt(r.video.url, still.at) : null
+                      return (
+                        <a
+                          key={still.path}
+                          href={jump ?? fileHref(episode, still.path)}
+                          {...(jump ? { target: "_blank", rel: "noreferrer" } : {})}
+                          title={still.note ?? still.path}
+                          style={{ display: "flex", flexDirection: "column", gap: 2, textDecoration: "none" }}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={still.url} alt={still.note ?? `Still of ${r.reference}${still.at ? ` at ${still.at}` : ""}`} loading="lazy" style={{ width: "100%", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: 4, border: `1px solid ${PALETTE.border}` }} />
+                          <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.textDim }}>{still.at ?? "still"}</span>
+                        </a>
+                      )
+                    })}
+                  </div>
+                )
+              })()}
+              {r.seeds && r.seeds.length > 0 && (
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 6, fontSize: 11.5, color: PALETTE.textDim }}>
+                  <span>Starts from</span>
+                  {r.seeds.map((seed) => (
+                    <Link key={seed} href={fileHref(episode, seed)} style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.textDim, border: `1px solid ${PALETTE.border}`, borderRadius: 6, padding: "1px 6px", overflowWrap: "anywhere" }}>
+                      {seed.split("/").pop()}
+                    </Link>
+                  ))}
                 </div>
               )}
               {r.finding && <div style={{ fontSize: 12, color: PALETTE.textDim, lineHeight: 1.45 }}>{r.finding}</div>}

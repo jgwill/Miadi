@@ -17,6 +17,8 @@ import { EpisodeInquiries } from "./EpisodeInquiries"
 import { InquiryReader, type InquiryToRead } from "./InquiryReader"
 import { EpisodeFoundations } from "./EpisodeFoundations"
 import { EpisodeScreenwalks } from "./EpisodeScreenwalks"
+import { CoverBanner, ImagesCard, NotebooksCard } from "./EpisodeMedia"
+import type { EpisodeMediaView } from "../lib/episodeMedia"
 import { EpisodeLineage, type LineageCatalogEntry } from "./EpisodeLineage"
 
 /** The reading column's tab for an open artefact; no episode panel uses this id. */
@@ -41,6 +43,7 @@ export function EpisodeRoomView({
   compositions,
   documents = {},
   catalog = [],
+  media,
 }: {
   entry: ChronicleEntryView
   room: EpisodeRoom
@@ -53,6 +56,8 @@ export function EpisodeRoomView({
   documents?: Record<string, ReactNode>
   /** Every catalogued episode, for choosing the other end of a new relation (jgwill/Miadi#702). */
   catalog?: LineageCatalogEntry[]
+  /** The cover, images with their records, and cited notebooks (jgwill/Miadi#743). */
+  media?: EpisodeMediaView
 }) {
   const dm = DIRECTIONS[entry.direction]
   const tm = THEMES[entry.theme] ?? THEMES.chronicle
@@ -136,6 +141,9 @@ export function EpisodeRoomView({
         {entry.type && <Chip bg={PALETTE.card} border={PALETTE.border}>{entry.type}</Chip>}
         {entry.status && <Chip bg={PALETTE.card} border={PALETTE.border}>{entry.status}</Chip>}
       </div>
+
+      {/* The episode's face: the cover episode.yaml names, with its credit at the bottom. jgwill/Miadi#743. */}
+      {media?.cover && <CoverBanner episode={room.name} cover={media.cover} />}
 
       {/* The human half of ATTENTION: review context, answer explicitly, and
           keep both file and wheel truth visible. Ref: jgwill/Miadi#631. */}
@@ -346,9 +354,14 @@ export function EpisodeRoomView({
             <EpisodeLineage episode={room.name} relations={entry.relations} catalog={catalog} />
           </Card>
 
+          {/* Every picture in the room by what it is for, and the notebooks the
+              episode cites with the media they made. jgwill/Miadi#743. */}
+          {media && <ImagesCard episode={room.name} images={media.images} coverPath={media.cover?.path} />}
+          {media && <NotebooksCard episode={room.name} notebooks={media.notebooks} />}
+
           {/* The screenwalks this episode holds, newest first; nothing when it
-              holds none. jgwill/Miadi#707. */}
-          <EpisodeScreenwalks episode={room.name} />
+              holds none. jgwill/Miadi#707. Stills are the frames kept as images. */}
+          <EpisodeScreenwalks episode={room.name} stills={media?.images.filter((image) => image.role === "still")} />
 
           {/* The reviews this episode holds and the talking circle each opened.
               jgwill/Miadi#682. */}

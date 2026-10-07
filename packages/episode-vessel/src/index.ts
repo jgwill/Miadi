@@ -57,11 +57,15 @@ export {
   isEpisodeImageWritable,
   imageSignatureMatches,
   writeEpisodeImage,
+  writeEpisodeMediaRecord,
+  setEpisodeCover,
+  MAX_RECORD_BYTES,
   revisionOf,
   type FileKind,
   type EpisodeFile,
   type EpisodeText,
   type ListFilesOptions,
+  type WriteImageOptions,
 } from "./files.js"
 
 export {

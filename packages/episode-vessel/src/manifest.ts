@@ -12,7 +12,7 @@ import path from "node:path"
 import { parseEpisodeFolder, resolveChronicleRoot, resolveEpisodeDir, assertEpisodePath, type VesselOptions } from "./paths.js"
 import { audienceOf, type EpisodeAudience } from "./audience.js"
 
-const MANIFEST_KEYS = new Set(["episode", "title", "slug", "date", "series", "status", "type", "goal", "audience"])
+const MANIFEST_KEYS = new Set(["episode", "title", "slug", "date", "series", "status", "type", "goal", "audience", "cover"])
 
 export interface EpisodeManifest {
   episode?: number | string
@@ -24,6 +24,8 @@ export interface EpisodeManifest {
   type?: string
   goal?: string
   audience?: string
+  /** The cover image, vessel-relative (jgwill/Miadi#743). */
+  cover?: string
 }
 
 function unquoteYamlScalar(value: string): string {
@@ -85,6 +87,8 @@ export interface EpisodeSummary {
   series?: string
   /** Who the episode is for (`./audience.ts`); `public` unless the manifest says `community`. */
   audience: EpisodeAudience
+  /** The cover image named in `episode.yaml`, vessel-relative. */
+  cover?: string
   hasManifest: boolean
 }
 
@@ -111,6 +115,7 @@ export function readEpisodeSummary(episodePath: string, options: VesselOptions =
     date: manifest.date || folder.date,
     ...(manifest.series ? { series: manifest.series } : {}),
     audience: audienceOf(manifest.audience),
+    ...(typeof manifest.cover === "string" && manifest.cover ? { cover: manifest.cover } : {}),
     hasManifest: Boolean(manifestSource),
   }
 }

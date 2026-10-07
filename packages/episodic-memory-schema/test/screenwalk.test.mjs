@@ -131,3 +131,21 @@ test("the JSON Schema names the same keys, states and output kinds as the types"
   assert.deepEqual(schema.properties.state.enum, [...SCREENWALK_STATES])
   assert.deepEqual(schema.properties.outputs.items.properties.kind.enum, [...SCREENWALK_OUTPUT_KINDS])
 })
+
+test("stills and seeds link a screenwalk to the episode's images", () => {
+  const record = toScreenwalkRecord({
+    screenwalk: "2610061207",
+    stills: [{ file: "images/screenwalk-2610061207/frame.webp", at: "12:31", extra: 1 }, "images/screenwalk-2610061207/b.webp", { at: "1:00" }],
+    seeds: ["images/screenwalk-lifecycle-261007.png", "", 7],
+  })
+  assert.deepEqual(record.stills, [
+    { file: "images/screenwalk-2610061207/frame.webp", at: "12:31" },
+    { file: "images/screenwalk-2610061207/b.webp" },
+  ])
+  assert.deepEqual(record.seeds, ["images/screenwalk-lifecycle-261007.png"])
+  assert.equal(isScreenwalkRecord(record), true)
+  assert.equal(isScreenwalkRecord({ ...record, stills: [{ at: "1:00" }] }), false)
+  assert.equal(isScreenwalkRecord({ ...record, seeds: [3] }), false)
+  const keys = Object.keys(record)
+  assert.deepEqual(keys, SCREENWALK_RECORD_KEYS.filter((key) => keys.includes(key)))
+})

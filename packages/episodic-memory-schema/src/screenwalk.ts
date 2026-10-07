@@ -27,7 +27,8 @@
  *     "review": { "id": "6a2b5b59-…", "version": 1 },
  *     "related": [], "sessions": [{ "session_id": "…", "name": "…", "ledger": "seat-….md" }],
  *     "closings": [], "transcriptions": [{ "file": "…", "source": "…", "coverage": "…" }],
- *     "outputs": [], "finding": "…" }
+ *     "outputs": [], "stills": [{ "file": "images/screenwalk-2610061207/frame.webp", "at": "12:31" }],
+ *     "seeds": ["images/screenwalk-lifecycle-261007.png"], "finding": "…" }
  *
  * Pure — no fs, no fetch. Reading and writing the file is the consumer's. Ref: jgwill/Miadi#707.
  */
@@ -203,6 +204,18 @@ export interface ScreenwalkOutput {
   note?: string
 }
 
+/**
+ * A frame of the recording kept as an image in the episode, by convention under
+ * `images/screenwalk-<id>/` (Guillaume's D3, 2026-10-07; jgwill/Miadi#743).
+ */
+export interface ScreenwalkStill {
+  /** Vessel-relative path of the image. */
+  file: string
+  /** Where in the video it was taken, `mm:ss` or `h:mm:ss`. */
+  at?: string
+  note?: string
+}
+
 export interface ScreenwalkRecord {
   /** The id: the stamp, `yymmddHHMM`, or an early `yymmdd-NNN`. */
   screenwalk: string
@@ -222,6 +235,10 @@ export interface ScreenwalkRecord {
   closings: ScreenwalkClosing[]
   transcriptions: ScreenwalkTranscription[]
   outputs: ScreenwalkOutput[]
+  /** Frames of this walk kept as images in the episode. */
+  stills?: ScreenwalkStill[]
+  /** Vessel-relative paths of the images this walk starts from: a still of an earlier walk, a map, a photo. */
+  seeds?: string[]
   /** What a listener found that the review would not say, e.g. that the person's voice is missing. */
   finding?: string
   /** An `@miadi/episode-capture` stem, when the phone also filed an audio take. */
@@ -243,6 +260,8 @@ export const SCREENWALK_RECORD_KEYS = [
   "closings",
   "transcriptions",
   "outputs",
+  "stills",
+  "seeds",
   "finding",
   "audio_take",
 ] as const
@@ -370,6 +389,18 @@ function toOutput(raw: unknown): ScreenwalkOutput | null {
   return out
 }
 
+function toStill(raw: unknown): ScreenwalkStill | null {
+  const r = obj(raw)
+  const file = r ? text(r.file) : text(raw)
+  if (!file) return null
+  const out: ScreenwalkStill = { file }
+  const at = r && text(r.at)
+  if (at) out.at = at
+  const note = r && text(r.note)
+  if (note) out.note = note
+  return out
+}
+
 function toReview(raw: unknown): ScreenwalkReview | undefined {
   const r = obj(raw)
   const ref = parseReviewRef(r ? (text(r.id) ?? text(r.url)) : raw)
@@ -466,6 +497,10 @@ export function toScreenwalkRecord(raw: unknown, options: { id?: string; episode
   record.closings = list(r.closings).map(toClosing).filter((c): c is ScreenwalkClosing => c !== null)
   record.transcriptions = list(r.transcriptions).map(toTranscription).filter((t): t is ScreenwalkTranscription => t !== null)
   record.outputs = list(r.outputs).map(toOutput).filter((o): o is ScreenwalkOutput => o !== null)
+  const stills = list(r.stills).map(toStill).filter((x): x is ScreenwalkStill => x !== null)
+  if (stills.length) record.stills = stills
+  const seeds = list(r.seeds).map(text).filter((v): v is string => v !== undefined)
+  if (seeds.length) record.seeds = seeds
   if (finding) record.finding = finding
   if (audioTake) record.audio_take = audioTake
 
@@ -488,5 +523,7 @@ export function isScreenwalkRecord(value: unknown): value is ScreenwalkRecord {
   if (!(r.outputs as unknown[]).every((o) => toOutput(o) !== null)) return false
   if (!(r.transcriptions as unknown[]).every((t) => toTranscription(t) !== null)) return false
   if (!(r.closings as unknown[]).every((c) => toClosing(c) !== null)) return false
+  if (r.stills !== undefined && !(Array.isArray(r.stills) && r.stills.every((x) => obj(x) && toStill(x) !== null))) return false
+  if (r.seeds !== undefined && !(Array.isArray(r.seeds) && r.seeds.every((x) => text(x) !== undefined))) return false
   return true
 }

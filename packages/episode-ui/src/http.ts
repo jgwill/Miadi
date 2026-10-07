@@ -9,7 +9,7 @@
  */
 
 import type { EpisodeFilesService, SaveOutcome, UploadOutcome } from "./episode-files.js"
-import type { EpisodeFileView, EpisodeTextView } from "./types.js"
+import type { EpisodeFileView, EpisodeTextView, MediaRecordView } from "./types.js"
 
 export interface HttpEpisodeFilesOptions {
   /** Where a text file is read (GET) and written (PUT). */
@@ -24,6 +24,10 @@ export interface HttpEpisodeFilesOptions {
    * by naming the URL its own route answers.
    */
   uploadUrl?: (relativePath: string) => string
+  /** Where an image's record is read (GET) and written (PUT). Omitted, the viewer shows images without records. */
+  recordUrl?: (relativePath: string) => string
+  /** Where the cover is named (PUT `{ path }`). Omitted, "Use as cover" is never offered. */
+  coverUrl?: string
 }
 
 function reason(payload: Record<string, unknown>, status: number): string {
@@ -31,7 +35,54 @@ function reason(payload: Record<string, unknown>, status: number): string {
   return typeof text === "string" && text ? text : `HTTP ${status}`
 }
 
-export function httpEpisodeFiles({ fileUrl, mediaUrl = fileUrl, headers, uploadUrl }: HttpEpisodeFilesOptions): EpisodeFilesService {
+async function json(response: Response): Promise<Record<string, unknown>> {
+  const payload = await response.json().catch(() => ({}))
+  if (!response.ok || payload.success === false) throw new Error(reason(payload, response.status))
+  return payload
+}
+
+export function httpEpisodeFiles({
+  fileUrl,
+  mediaUrl = fileUrl,
+  headers,
+  uploadUrl,
+  recordUrl,
+  coverUrl,
+}: HttpEpisodeFilesOptions): EpisodeFilesService {
+  const recordView = (payload: Record<string, unknown>): MediaRecordView => ({
+    record: (payload.record as MediaRecordView["record"]) ?? null,
+    revision: typeof payload.revision === "string" ? payload.revision : null,
+    credit: typeof payload.credit === "string" ? payload.credit : null,
+  })
+  const records = recordUrl
+    ? {
+        readRecord: async (file: EpisodeFileView) =>
+          recordView(await json(await fetch(recordUrl(file.relativePath), { headers: headers?.(), cache: "no-store" }))),
+        saveRecord: async (file: EpisodeFileView, record: MediaRecordView["record"], expectedRevision: string | null) =>
+          recordView(
+            await json(
+              await fetch(recordUrl(file.relativePath), {
+                method: "PUT",
+                headers: { "content-type": "application/json", ...headers?.() },
+                body: JSON.stringify({ record, expectedRevision }),
+              }),
+            ),
+          ),
+      }
+    : {}
+  const cover = coverUrl
+    ? {
+        setCover: async (file: EpisodeFileView) => {
+          await json(
+            await fetch(coverUrl, {
+              method: "PUT",
+              headers: { "content-type": "application/json", ...headers?.() },
+              body: JSON.stringify({ path: file.relativePath }),
+            }),
+          )
+        },
+      }
+    : {}
   const upload = uploadUrl
     ? async (relativePath: string, image: Blob): Promise<UploadOutcome> => {
         const response = await fetch(uploadUrl(relativePath), {
@@ -47,6 +98,8 @@ export function httpEpisodeFiles({ fileUrl, mediaUrl = fileUrl, headers, uploadU
   return {
     mediaUrl,
     ...(upload ? { upload } : {}),
+    ...records,
+    ...cover,
     async read(file) {
       const response = await fetch(fileUrl(file), { headers: headers?.(), cache: "no-store" })
       const payload = await response.json().catch(() => ({}))

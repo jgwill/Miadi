@@ -130,5 +130,28 @@ export type {
   ScreenwalkTranscription,
   ScreenwalkOutputKind,
   ScreenwalkOutput,
+  ScreenwalkStill,
   ScreenwalkRecord,
 } from "./screenwalk.js"
+
+/**
+ * The record beside a picture kept in an episode, `<media path>.yaml`: its role (cover, map,
+ * still…), alt, caption, origin, who made and who chose it (jgwill/Miadi#743).
+ */
+export {
+  EPISODE_MEDIA_ROLES,
+  EPISODE_MEDIA_ORIGIN_KINDS,
+  EPISODE_MEDIA_RECORD_KEYS,
+  episodeMediaRecordPath,
+  episodeMediaPathOfRecord,
+  isEpisodeMediaRole,
+  toEpisodeMediaRecord,
+  episodeMediaCredit,
+} from "./episode-media.js"
+export type {
+  EpisodeMediaRole,
+  EpisodeMediaOriginKind,
+  EpisodeMediaOrigin,
+  EpisodeMediaOriginal,
+  EpisodeMediaRecord,
+} from "./episode-media.js"

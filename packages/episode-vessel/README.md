@@ -47,7 +47,14 @@ The build is ESM. `require()` of it works on Node 24.
   `images/` (one sub-folder allowed), refuses a name already taken (`EXISTS`),
   refuses bytes that do not begin like the image their extension names
   (`NOT_AN_IMAGE`), and caps an image at 25 MiB. The bytes are hard-linked into
-  place from a temp file, so the name is claimed atomically.
+  place from a temp file, so the name is claimed atomically. `recordText` writes
+  the record beside it (`<image>.yaml`) in the same call.
+- **A record beside each image.** `writeEpisodeMediaRecord` creates `<image>.yaml`
+  (never over an existing one) or replaces it over the revision the writer was
+  shown. The host serialises the text; this package holds no YAML.
+- **One line for the cover.** `setEpisodeCover` names an image under `images/`
+  as `cover:` in `episode.yaml`, or clears it, and changes no other line.
+  `readEpisodeSummary` returns it as `cover`.
 
 ## Kinds
 

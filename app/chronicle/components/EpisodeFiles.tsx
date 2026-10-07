@@ -23,7 +23,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react"
-import { useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import {
   EpisodeFiles as EpisodeFilesWorkspace,
   httpEpisodeFiles,
@@ -95,12 +95,17 @@ function fileAddress(selection: EpisodeFileSelection): string {
 
 export function EpisodeFiles({ episode }: { episode: string }) {
   const base = `/api/chronicle/episodes/${encodeURIComponent(episode)}/files`
+  const recordsBase = `/api/chronicle/episodes/${encodeURIComponent(episode)}/records`
 
   const [files, setFiles] = useState<EpisodeFileView[]>([])
   const [capabilities, setCapabilities] = useState<EpisodeCapabilitiesView>(NOTHING)
   const [error, setError] = useState<string>("")
   // Bumped after images are added, so the list is read again from the vessel.
   const [generation, setGeneration] = useState(0)
+  // Set once this reader changed the vessel (an image, a record, the cover), so
+  // the Land action is offered: committed and pushed with the vessel (A10).
+  const [changed, setChanged] = useState(false)
+  const [landing, setLanding] = useState<"" | "landing" | string>("")
 
   const params = useSearchParams()
   const filePath = params.get("file")
@@ -130,20 +135,61 @@ export function EpisodeFiles({ episode }: { episode: string }) {
     }
   }, [base, generation])
 
-  const service = useMemo(
-    () =>
-      httpEpisodeFiles({
-        fileUrl: (file) => `${base}/${encodePath(file.relativePath)}`,
-        // POST …/files/images/<name>: offered only to a caller the route also lets write.
-        uploadUrl: (relativePath) => `${base}/${encodePath(relativePath)}`,
-        headers: credentialHeaders,
-      }),
-    [base],
-  )
+  const router = useRouter()
+  const service = useMemo(() => {
+    const http = httpEpisodeFiles({
+      fileUrl: (file) => `${base}/${encodePath(file.relativePath)}`,
+      // POST …/files/images/<name>: offered only to a caller the route also lets write.
+      uploadUrl: (relativePath) => `${base}/${encodePath(relativePath)}`,
+      recordUrl: (relativePath) => `${recordsBase}/${encodePath(relativePath)}`,
+      coverUrl: `/api/chronicle/episodes/${encodeURIComponent(episode)}/cover`,
+      headers: credentialHeaders,
+    })
+    // The cover and the Images card are rendered by the server: read them again after a change.
+    return {
+      ...http,
+      saveRecord: async (...args: Parameters<NonNullable<typeof http.saveRecord>>) => {
+        const saved = await http.saveRecord!(...args)
+        setChanged(true)
+        router.refresh()
+        return saved
+      },
+      setCover: async (...args: Parameters<NonNullable<typeof http.setCover>>) => {
+        await http.setCover!(...args)
+        setChanged(true)
+        router.refresh()
+      },
+    }
+  }, [base, recordsBase, episode, router])
 
   if (error) return <div style={{ fontSize: 12, color: PALETTE.muted }}>{error}</div>
 
+  async function land() {
+    setLanding("landing")
+    try {
+      const response = await fetch(`/api/chronicle/episodes/${encodeURIComponent(episode)}/land`, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...credentialHeaders() },
+        body: JSON.stringify({
+          subject: `ep${/episode-0*(\d+)/.exec(episode)?.[1] ?? "?"}: images added from the room`,
+          body: "Images, their records and the cover, landed through POST /api/chronicle/episodes/{ref}/land.\n\nRef: jgwill/Miadi#743",
+        }),
+      })
+      const payload = await response.json().catch(() => ({}))
+      const commit = payload?.landing?.commit
+      const push = payload?.landing?.push
+      if (!response.ok) setLanding(payload?.message ?? `Not landed (HTTP ${response.status}).`)
+      else if (commit?.state === "committed") {
+        setLanding(`Landed${commit.sha ? ` as ${String(commit.sha).slice(0, 8)}` : ""}${push?.state === "pushed" ? " and pushed" : push?.state ? `, push ${push.state}` : ""}.`)
+        setChanged(false)
+      } else setLanding(commit?.observed ?? "Nothing to land.")
+    } catch (failure) {
+      setLanding(failure instanceof Error ? failure.message : "Not landed.")
+    }
+  }
+
   return (
+    <>
     <EpisodeFilesWorkspace
       files={files}
       capabilities={capabilities}
@@ -153,7 +199,27 @@ export function EpisodeFiles({ episode }: { episode: string }) {
       open={open}
       onSelectionChange={writeAddress}
       fileHref={fileAddress}
-      onFilesAdded={() => setGeneration((n) => n + 1)}
+      onFilesAdded={() => {
+        setGeneration((n) => n + 1)
+        setChanged(true)
+        router.refresh()
+      }}
     />
+    {(changed || (landing && landing !== "landing")) && capabilities.edit && (
+      <div data-land style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, marginTop: 8, fontSize: 12, color: PALETTE.textDim2 }}>
+        {changed && (
+          <button
+            type="button"
+            onClick={() => void land()}
+            disabled={landing === "landing"}
+            style={{ minHeight: 36, padding: "4px 12px", background: "transparent", color: PALETTE.accent, border: `1px solid ${PALETTE.accent}`, borderRadius: 8, font: "inherit", cursor: "pointer" }}
+          >
+            {landing === "landing" ? "Landing…" : "Land the images in the chronicle"}
+          </button>
+        )}
+        {landing && landing !== "landing" && <span role="status">{landing}</span>}
+      </div>
+    )}
+    </>
   )
 }

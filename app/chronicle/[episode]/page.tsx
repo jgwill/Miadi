@@ -1,8 +1,10 @@
 import type { ReactNode } from "react"
+import type { Metadata } from "next"
+import { headers } from "next/headers"
 import { notFound } from "next/navigation"
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { accessDoor } from "@/components/community/access-door"
-import { readEpisodeAudience } from "@miadi/episode-vessel"
+import { readEpisodeAudience, readEpisodeSummary } from "@miadi/episode-vessel"
 import { episodeHiddenFromReader, getVisibleManifest } from "@/lib/chronicle-audience"
 import { currentMayWrite } from "@/lib/session"
 import { AudienceToggle } from "../components/AudienceToggle"
@@ -10,9 +12,10 @@ import { chronicleRoot } from "../lib/getManifest"
 import { enrichManifest, enrichEntry } from "../lib/inference"
 import { getEpisodeRoom, getVoicedEpisodes, type EpisodeRoom } from "../lib/episodeRoom"
 import { hasReferences, prepareReferences } from "../lib/references"
-import { episodeImageComponent } from "../lib/episodeImage"
+import { episodeFileUrl, episodeImageComponent } from "../lib/episodeImage"
 import { readEpisodeAttention } from "../lib/attention"
 import { readEpisodeCompositions } from "../lib/compositions"
+import { readEpisodeMedia } from "../lib/episodeMedia"
 import { EpisodeRoomView } from "../components/EpisodeRoom"
 import { PALETTE, FONT_SANS, PROSE_VARS } from "../lib/theme"
 import type { ChronicleEntryView } from "../lib/types"
@@ -62,6 +65,32 @@ async function referencedDocuments(room: EpisodeRoom, title?: string): Promise<R
       </MarkdownDocument>,
     ]),
   )
+}
+
+/**
+ * A public episode's link preview carries its cover (D4 of the episode images
+ * proposal, Guillaume 2026-10-07: "yes"). An episode for the community keeps
+ * its cover inside the room, and so does one with no cover. jgwill/Miadi#743.
+ */
+export async function generateMetadata({ params }: { params: Promise<{ episode: string }> }): Promise<Metadata> {
+  const episode = decodeURIComponent((await params).episode)
+  let summary: ReturnType<typeof readEpisodeSummary>
+  try {
+    summary = readEpisodeSummary(episode, { root: chronicleRoot() })
+  } catch {
+    return {}
+  }
+  const title = `E${summary.numberLabel} ${summary.title} — Miadi Chronicle`
+  if (summary.audience !== "public" || !summary.cover || /(^|\/)\.\.(\/|$)/.test(summary.cover)) return {}
+  const head = await headers()
+  const host = head.get("x-forwarded-host") ?? head.get("host")
+  const proto = head.get("x-forwarded-proto") ?? (host?.startsWith("localhost") || host?.startsWith("127.") ? "http" : "https")
+  const image = episodeFileUrl(episode, summary.cover)
+  return {
+    ...(host ? { metadataBase: new URL(`${proto}://${host}`) } : {}),
+    openGraph: { title, ...(summary.goal ? { description: summary.goal } : {}), images: [{ url: image }] },
+    twitter: { card: "summary_large_image", title, images: [image] },
+  }
 }
 
 function issueLinks(refs: string[]) {
@@ -125,6 +154,7 @@ export default async function EpisodeRoomPage({
   }
 
   const documents = await referencedDocuments(room, entry.title)
+  const media = await readEpisodeMedia(episode)
   const admin = await currentMayWrite()
 
   return (
@@ -140,6 +170,7 @@ export default async function EpisodeRoomPage({
         compositions={compositions}
         documents={documents}
         catalog={enriched.map((e) => ({ name: e.name, number: e.number, title: e.title, date: e.date }))}
+        media={media}
       />
     </main>
   )

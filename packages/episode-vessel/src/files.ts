@@ -353,36 +353,15 @@ export function imageSignatureMatches(bytes: Uint8Array, extension: string): boo
  * hard-linked to its name. The link fails if the name exists, so no reader sees
  * half an image and no race overwrites one.
  */
-export function writeEpisodeImage(
-  episodePath: string,
-  relativeFile: string,
-  bytes: Uint8Array,
-  options: VesselOptions = {},
-): EpisodeFile {
-  if (!isEpisodeImageWritable(relativeFile)) {
-    throw new EpisodePathError(
-      `Images are added under ${IMAGES_FOLDER}/ with one of ${[...IMAGE_EXTENSIONS].join(", ")}`,
-      "NOT_WRITABLE",
-    )
-  }
-  if (!(bytes instanceof Uint8Array) || bytes.length === 0) {
-    throw new EpisodePathError("The image is empty", "EMPTY")
-  }
-  if (bytes.length > MAX_IMAGE_BYTES) {
-    throw new EpisodePathError(`An image must be ${MAX_IMAGE_BYTES / 1024 / 1024} MiB or smaller`, "TOO_LARGE")
-  }
-  const extension = path.extname(relativeFile).toLowerCase()
-  if (!imageSignatureMatches(bytes, extension)) {
-    throw new EpisodePathError(`The bytes are not a ${extension.slice(1)} image`, "NOT_AN_IMAGE")
-  }
-
-  const { root, dir } = resolveEpisodeDir(episodePath, options)
-  if (loadVesselIgnore(root, dir)(relativeFile)) {
-    throw new EpisodePathError("That path is ignored by this vessel", "NOT_WRITABLE")
-  }
+/**
+ * Create a new file at `relativeFile` inside the vessel, never over an existing
+ * one. Each folder on the way is created or must already be a real folder (a
+ * symlinked `images/` would carry the write out of the vessel). The bytes go to
+ * a sibling temp file that is hard-linked to its name, so the name is claimed
+ * atomically, and where it landed is checked after the link.
+ */
+function createVesselFile(dir: string, relativeFile: string, bytes: Uint8Array | string): string {
   const parts = relativeFile.split("/")
-  // Each folder on the way is created or must already be a real folder: a
-  // symlinked `images/` would carry the write out of the vessel.
   let folder = dir
   for (const segment of parts.slice(0, -1)) {
     folder = path.join(folder, segment)
@@ -407,7 +386,7 @@ export function writeEpisodeImage(
     }
   }
   const target = path.join(folder, parts[parts.length - 1]!)
-  if (!isContained(dir, fs.realpathSync(folder))) throw new EpisodePathError("Image path escapes its vessel")
+  if (!isContained(dir, fs.realpathSync(folder))) throw new EpisodePathError("Path escapes its vessel")
 
   const temporary = path.join(folder, `.${parts[parts.length - 1]}-${crypto.randomUUID()}.tmp`)
   try {
@@ -420,16 +399,70 @@ export function writeEpisodeImage(
       }
       throw error
     }
-    // The folder was checked before the write. Check where the new name
-    // actually landed, so a folder swapped for a symlink in between does not
-    // keep a file outside the vessel.
     if (!isContained(dir, fs.realpathSync(target))) {
       fs.unlinkSync(target)
-      throw new EpisodePathError("Image path escapes its vessel")
+      throw new EpisodePathError("Path escapes its vessel")
     }
   } finally {
     if (fs.existsSync(temporary)) fs.unlinkSync(temporary)
   }
+  return target
+}
+
+/** The largest record text a vessel accepts beside a media file. */
+export const MAX_RECORD_BYTES = 64 * 1024
+
+function assertRecordText(text: unknown): asserts text is string {
+  if (typeof text !== "string") throw new EpisodePathError("A record must be text")
+  if (Buffer.byteLength(text, "utf8") > MAX_RECORD_BYTES) {
+    throw new EpisodePathError("A record must be 64 KiB or smaller", "TOO_LARGE")
+  }
+}
+
+export interface WriteImageOptions extends VesselOptions {
+  /**
+   * The text of the record written beside the image, `<image>.yaml`, in the
+   * same call. The host serialises it; the vessel holds no YAML.
+   */
+  recordText?: string
+}
+
+export function writeEpisodeImage(
+  episodePath: string,
+  relativeFile: string,
+  bytes: Uint8Array,
+  options: WriteImageOptions = {},
+): EpisodeFile {
+  if (!isEpisodeImageWritable(relativeFile)) {
+    throw new EpisodePathError(
+      `Images are added under ${IMAGES_FOLDER}/ with one of ${[...IMAGE_EXTENSIONS].join(", ")}`,
+      "NOT_WRITABLE",
+    )
+  }
+  if (!(bytes instanceof Uint8Array) || bytes.length === 0) {
+    throw new EpisodePathError("The image is empty", "EMPTY")
+  }
+  if (bytes.length > MAX_IMAGE_BYTES) {
+    throw new EpisodePathError(`An image must be ${MAX_IMAGE_BYTES / 1024 / 1024} MiB or smaller`, "TOO_LARGE")
+  }
+  const extension = path.extname(relativeFile).toLowerCase()
+  if (!imageSignatureMatches(bytes, extension)) {
+    throw new EpisodePathError(`The bytes are not a ${extension.slice(1)} image`, "NOT_AN_IMAGE")
+  }
+  if (options.recordText !== undefined) assertRecordText(options.recordText)
+
+  const { root, dir } = resolveEpisodeDir(episodePath, options)
+  if (loadVesselIgnore(root, dir)(relativeFile)) {
+    throw new EpisodePathError("That path is ignored by this vessel", "NOT_WRITABLE")
+  }
+  const recordFile = `${relativeFile}.yaml`
+  // A record left behind by an image that was removed would describe the new one wrongly.
+  if (options.recordText !== undefined && fs.existsSync(path.join(dir, ...recordFile.split("/")))) {
+    throw new EpisodePathError(`${recordFile} already exists in this episode`, "EXISTS")
+  }
+  const parts = relativeFile.split("/")
+  const target = createVesselFile(dir, relativeFile, bytes)
+  if (options.recordText !== undefined) createVesselFile(dir, recordFile, options.recordText)
 
   const stat = fs.statSync(target)
   return {
@@ -442,4 +475,84 @@ export function writeEpisodeImage(
     editable: false,
     guidance: false,
   }
+}
+
+/**
+ * Write the record beside an image under `images/`: `<image>.yaml`. With
+ * `expectedRevision` null the record is created and an existing one is never
+ * replaced (`EXISTS`); otherwise it is replaced only over the revision the
+ * writer was shown, as `writeEpisodeText` does.
+ */
+export function writeEpisodeMediaRecord(
+  episodePath: string,
+  mediaFile: string,
+  text: string,
+  expectedRevision: string | null,
+  options: VesselOptions = {},
+): EpisodeText {
+  assertRelativeFile(mediaFile)
+  const parts = mediaFile.split("/")
+  if (parts[0] !== IMAGES_FOLDER || fileKind(mediaFile) !== "image") {
+    throw new EpisodePathError(`Records are kept beside images under ${IMAGES_FOLDER}/`, "NOT_WRITABLE")
+  }
+  // The image itself must exist, so a record never describes nothing.
+  resolveEpisodeFile(episodePath, mediaFile, options)
+  assertRecordText(text)
+  const recordFile = `${mediaFile}.yaml`
+  if (expectedRevision === null) {
+    const { dir } = resolveEpisodeDir(episodePath, options)
+    createVesselFile(dir, recordFile, text)
+    return readEpisodeText(episodePath, recordFile, options)
+  }
+  return writeEpisodeText(episodePath, recordFile, text, expectedRevision, options)
+}
+
+/**
+ * Name an image under `images/` as the episode's cover, or clear it with null.
+ * Only the top-level `cover:` line of `episode.yaml` changes; every other line
+ * is kept as written. The write is a temp file and a rename.
+ */
+export function setEpisodeCover(
+  episodePath: string,
+  mediaFile: string | null,
+  options: VesselOptions = {},
+): { cover: string | null } {
+  if (mediaFile !== null) {
+    assertRelativeFile(mediaFile)
+    if (mediaFile.split("/")[0] !== IMAGES_FOLDER || fileKind(mediaFile) !== "image") {
+      throw new EpisodePathError(`A cover is an image under ${IMAGES_FOLDER}/`, "NOT_WRITABLE")
+    }
+    resolveEpisodeFile(episodePath, mediaFile, options)
+  }
+  const { dir } = resolveEpisodeDir(episodePath, options)
+  const manifestPath = path.join(dir, "episode.yaml")
+  let source: string
+  try {
+    const stat = fs.lstatSync(manifestPath)
+    if (!stat.isFile()) throw new Error("not a file")
+    source = fs.readFileSync(manifestPath, "utf8")
+  } catch {
+    throw new EpisodePathError("This episode has no episode.yaml to name a cover in", "NO_MANIFEST")
+  }
+  const lines = source.split("\n")
+  const at = lines.findIndex((line) => /^cover:/.test(line))
+  // A path is written bare when it is plain, quoted otherwise.
+  const value = mediaFile && /^[A-Za-z0-9._/-]+$/.test(mediaFile) ? mediaFile : JSON.stringify(mediaFile)
+  if (mediaFile === null) {
+    if (at === -1) return { cover: null }
+    lines.splice(at, 1)
+  } else if (at !== -1) {
+    lines[at] = `cover: ${value}`
+  } else {
+    if (lines.length && lines[lines.length - 1] === "") lines.splice(lines.length - 1, 0, `cover: ${value}`)
+    else lines.push(`cover: ${value}`, "")
+  }
+  const temporary = path.join(dir, `.episode.yaml-${crypto.randomUUID()}.tmp`)
+  try {
+    fs.writeFileSync(temporary, lines.join("\n"), { encoding: "utf8", flag: "wx", mode: fs.statSync(manifestPath).mode & 0o777 })
+    fs.renameSync(temporary, manifestPath)
+  } finally {
+    if (fs.existsSync(temporary)) fs.unlinkSync(temporary)
+  }
+  return { cover: mediaFile }
 }

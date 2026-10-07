@@ -21,6 +21,31 @@ export interface EpisodeFileView {
   guidance: boolean
 }
 
+/** What a media record says, as the host hands it over (`@miadi/episodic-memory-schema` EpisodeMediaRecord). */
+export interface MediaRecordFieldsView {
+  media?: string
+  role?: string
+  alt?: string
+  caption?: string
+  origin?: { kind?: string; tool?: string; notebook?: string; screenwalk?: string; at?: string; device?: string; [key: string]: unknown }
+  made_by?: string
+  chosen_by?: string
+  added_by?: string
+  added_at?: string
+  [key: string]: unknown
+}
+
+export interface MediaRecordView {
+  record: MediaRecordFieldsView | null
+  /** The record file's revision, null when there is no record yet. */
+  revision: string | null
+  /** The credit line a surface shows at the bottom of the picture. */
+  credit: string | null
+}
+
+export const MEDIA_ROLES = ["cover", "map", "still", "illustration", "photo", "screenshot", "other"] as const
+export const MEDIA_ORIGIN_KINDS = ["generated", "photo", "screenshot", "frame", "drawn", "imported"] as const
+
 export interface FileRevisionView {
   sha256: string
   modifiedAt: string

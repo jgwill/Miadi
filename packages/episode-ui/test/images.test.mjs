@@ -62,6 +62,20 @@ const PAGE = `<!doctype html><html><head><style>${css}</style></head><body><div 
       save: async () => ({ ok: false }),
       mediaUrl: (file) => "${ORIGIN}/media/" + file.relativePath,
     }
+    if (window.withRecords) {
+      window.saved = []
+      window.covers = []
+      service.readRecord = async (file) => ({
+        record: { media: file.name, role: "map", caption: "The Screenwalk Lifecycle", alt: "An infographic of the lifecycle", origin: { kind: "generated", tool: "Gemini Notebook infographic" } },
+        revision: "r1",
+        credit: "Generated with Gemini Notebook infographic · chosen by Guillaume",
+      })
+      service.saveRecord = async (file, record, expectedRevision) => {
+        window.saved.push({ path: file.relativePath, record, expectedRevision })
+        return { record, revision: "r2", credit: null }
+      }
+      service.setCover = async (file) => { window.covers.push(file.relativePath) }
+    }
     if (withUpload) {
       service.upload = async (relativePath, image) => {
         window.uploads.push({ relativePath, size: image.size, type: image.type })
@@ -93,7 +107,7 @@ async function fresh(files, capabilities, withUpload) {
     const url = route.request().url()
     if (url.endsWith("/episode-files.js")) return route.fulfill({ contentType: "text/javascript", body: bundle })
     if (url.includes("/media/")) return route.fulfill({ contentType: "image/png", body: PNG })
-    return route.fulfill({ contentType: "text/html", body: PAGE })
+    return route.fulfill({ contentType: "text/html; charset=utf-8", body: PAGE })
   })
   await page.goto(`${ORIGIN}/`)
   await page.waitForFunction(() => window.ready === true)
@@ -169,4 +183,53 @@ test("chosen images are added one by one, listed at once, and the last one opens
   assert.ok(state.rows.includes("images/frame-two.png"))
   assert.equal(state.open, "images/frame-two.png")
   assert.match(state.status, /taken\.png: already exists/)
+})
+
+test("an image shows its record and credit, and a writer describes it and makes it the cover", { skip }, async () => {
+  page = await browser.newPage()
+  await page.route(`${ORIGIN}/**`, (route) => {
+    const url = route.request().url()
+    if (url.endsWith("/episode-files.js")) return route.fulfill({ contentType: "text/javascript", body: bundle })
+    if (url.includes("/media/")) return route.fulfill({ contentType: "image/png", body: PNG })
+    return route.fulfill({ contentType: "text/html; charset=utf-8", body: PAGE })
+  })
+  await page.goto(`${ORIGIN}/`)
+  await page.waitForFunction(() => window.ready === true)
+  await page.evaluate(([f]) => { window.withRecords = true; window.mountWith(f, { read: true, edit: true }, false) }, [FILES])
+  await openRow("images/room.png")
+  await page.waitForSelector(".episode-files-record .episode-files-credit")
+  const shown = await page.evaluate(() => ({
+    caption: document.querySelector(".episode-files-caption")?.textContent,
+    role: document.querySelector(".episode-files-role")?.textContent,
+    credit: document.querySelector(".episode-files-credit")?.textContent,
+    alt: document.querySelector(".episode-files-image")?.alt,
+  }))
+  assert.deepEqual(shown, {
+    caption: "The Screenwalk Lifecycle",
+    role: "map",
+    credit: "Generated with Gemini Notebook infographic · chosen by Guillaume",
+    alt: "An infographic of the lifecycle",
+  })
+  await page.click(".episode-files-describe")
+  await page.fill(".episode-files-describe-form input >> nth=0", "The lifecycle, drawn by Deep Diver")
+  await page.click(".episode-files-describe-save")
+  await page.waitForFunction(() => window.saved.length === 1)
+  const saved = await page.evaluate(() => window.saved[0])
+  assert.equal(saved.expectedRevision, "r1", "saved over the revision read")
+  assert.equal(saved.record.caption, "The lifecycle, drawn by Deep Diver")
+  assert.equal(saved.record.role, "map")
+  assert.equal(saved.record.origin.tool, "Gemini Notebook infographic")
+  await page.click(".episode-files-cover")
+  await page.waitForFunction(() => window.covers.length === 1)
+  assert.deepEqual(await page.evaluate(() => window.covers), ["images/room.png"])
+})
+
+test("a reader sees the record but no way to change it", { skip }, async () => {
+  await fresh(FILES, { read: true, edit: false }, false)
+  await page.evaluate(() => { window.withRecords = true })
+  await page.evaluate(([f]) => window.mountWith(f, { read: true, edit: false }, false), [FILES])
+  await openRow("images/room.png")
+  await page.waitForSelector(".episode-files-credit")
+  assert.equal(await page.locator(".episode-files-describe").count(), 0)
+  assert.equal(await page.locator(".episode-files-cover").count(), 0)
 })

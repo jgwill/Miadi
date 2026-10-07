@@ -51,6 +51,8 @@ export interface EpisodeManifestEntry {
   relations: EpisodeRelation[]
   /** True when a structured `episode.yaml` was observed (vs. name-only). */
   structured: boolean
+  /** The episode's cover image, vessel-relative (`episode.yaml` `cover:`). jgwill/Miadi#743. */
+  cover?: string
   /**
    * Published book/story form(s) for this episode, attached by `linkStoryForms`
    * from a `StoryLibraryManifest`. Absent when the episode has no published story.
@@ -147,6 +149,8 @@ export function observeChronicleManifest(
       relations: obs?.relations ?? [],
       structured: obs !== undefined,
     }
+    const cover = obs ? readStringField(obs.unmappedFields, "cover") : undefined
+    if (cover) entry.cover = cover
     if (obs) {
       for (const d of obs.diagnostics) {
         diagnostics.push({ ...d, path: d.path ?? input.name })

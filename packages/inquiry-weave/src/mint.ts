@@ -463,6 +463,23 @@ export async function vesselPaths(gitRoot: string, episode: EpisodeIdentity): Pr
   } catch {
     // no ceremonies/ directory: nothing to add
   }
+  // Images added through the room's door, and the record beside each, live
+  // under `images/` (one sub-folder allowed) and are landed with the vessel.
+  // jgwill/Miadi#743.
+  const walkImages = async (sub: string, depth: number): Promise<void> => {
+    let entries
+    try {
+      entries = await readdir(join(episode.dir, sub), { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      if (entry.name.startsWith(".")) continue
+      if (entry.isDirectory() && depth < 1) await walkImages(`${sub}/${entry.name}`, depth + 1)
+      else if (entry.isFile() && /\.(?:png|jpe?g|webp|gif|avif)(?:\.yaml)?$/i.test(entry.name)) paths.push(`${rel}/${sub}/${entry.name}`)
+    }
+  }
+  await walkImages("images", 0)
   return paths.filter((path) => existsSync(join(gitRoot, path)))
 }
 

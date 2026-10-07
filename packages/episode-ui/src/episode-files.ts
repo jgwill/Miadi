@@ -38,6 +38,10 @@ import {
   type EpisodeTextView,
   type EpisodeUITheme,
   type FileRevisionView,
+  type MediaRecordFieldsView,
+  type MediaRecordView,
+  MEDIA_ORIGIN_KINDS,
+  MEDIA_ROLES,
 } from "./types.js"
 
 export interface SaveOutcome {
@@ -66,6 +70,12 @@ export interface EpisodeFilesService {
   mediaUrl(file: EpisodeFileView): string
   /** Add a new image at `relativePath` (under `images/`). Absent, "Add images" is never offered. */
   upload?(relativePath: string, image: Blob): Promise<UploadOutcome>
+  /** The record beside an image. Absent, the viewer shows the image alone. */
+  readRecord?(file: EpisodeFileView): Promise<MediaRecordView>
+  /** Save the record beside an image over the revision read (null creates it). */
+  saveRecord?(file: EpisodeFileView, record: MediaRecordFieldsView, expectedRevision: string | null): Promise<MediaRecordView>
+  /** Name this image the episode's cover. Absent, "Use as cover" is never offered. */
+  setCover?(file: EpisodeFileView): Promise<void>
 }
 
 /** Which file is open, and whether a text file shows its preview or its source. */
@@ -586,11 +596,14 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
       audio.src = url
       media.append(audio)
     } else if (file.kind === "image") {
+      const figure = el("figure", "episode-files-figure")
       const image = el("img", "episode-files-image")
       image.src = url
       image.alt = file.relativePath
       image.decoding = "async"
-      media.append(image)
+      figure.append(image)
+      media.append(figure)
+      if (options.service.readRecord) void showRecord(file, figure, image)
     } else if (VIDEO.includes(extension)) {
       const video = el("video")
       video.controls = true
@@ -605,6 +618,122 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     link.rel = "noopener noreferrer"
     if (file.kind === "document") link.setAttribute("download", file.name)
     media.append(link)
+  }
+
+  /**
+   * The record beside an image: its caption, a discreet credit at the bottom,
+   * and for a writer, a form to describe it and a button to make it the cover.
+   */
+  async function showRecord(file: EpisodeFileView, figure: HTMLElement, image: HTMLImageElement) {
+    let view: MediaRecordView
+    try {
+      view = await options.service.readRecord!(file)
+    } catch {
+      return
+    }
+    if (current?.relativePath !== file.relativePath) return
+    figure.querySelector(".episode-files-record")?.remove()
+    const panel = el("figcaption", "episode-files-record")
+    const record = view.record
+    if (record?.alt) image.alt = record.alt
+    if (record?.caption) panel.append(el("span", "episode-files-caption", record.caption))
+    if (record?.role) panel.append(el("span", "episode-files-role", record.role))
+    if (view.credit) panel.append(el("span", "episode-files-credit", view.credit))
+    const canWrite = capabilities().edit
+    if (canWrite && (options.service.saveRecord || options.service.setCover)) {
+      const actions = el("span", "episode-files-record-actions")
+      if (options.service.saveRecord) {
+        actions.append(button(record ? "Describe" : "Describe this image", "episode-files-describe", () => describe(file, figure, image, view)))
+      }
+      if (options.service.setCover) {
+        actions.append(
+          button("Use as cover", "episode-files-cover", async () => {
+            try {
+              await options.service.setCover!(file)
+              say(`${file.relativePath} is now the episode's cover.`)
+            } catch (error) {
+              say(error instanceof Error ? error.message : "The cover was not changed.", "warning")
+            }
+          }),
+        )
+      }
+      panel.append(actions)
+    }
+    if (panel.childElementCount) figure.append(panel)
+  }
+
+  function describe(file: EpisodeFileView, figure: HTMLElement, image: HTMLImageElement, view: MediaRecordView) {
+    figure.querySelector(".episode-files-describe-form")?.remove()
+    const record = view.record ?? {}
+    const form = el("form", "episode-files-describe-form")
+    const field = (label: string, input: HTMLElement) => {
+      const row = el("label", "episode-files-field")
+      row.append(el("span", "episode-files-field-label", label), input)
+      form.append(row)
+    }
+    const select = (values: readonly string[], value?: string) => {
+      const node = el("select")
+      node.append(el("option", undefined, "—"))
+      for (const v of values) {
+        const option = el("option", undefined, v)
+        option.value = v
+        if (v === value) option.selected = true
+        node.append(option)
+      }
+      return node
+    }
+    const text = (value?: string, multiline = false) => {
+      const node = multiline ? el("textarea") : el("input")
+      node.value = value ?? ""
+      return node
+    }
+    const role = select(MEDIA_ROLES, record.role)
+    const caption = text(record.caption)
+    const alt = text(record.alt, true)
+    const kind = select(MEDIA_ORIGIN_KINDS, record.origin?.kind)
+    const tool = text(record.origin?.tool)
+    const madeBy = text(record.made_by)
+    const chosenBy = text(record.chosen_by)
+    field("Role", role)
+    field("Caption", caption)
+    field("Alt text (what the picture shows)", alt)
+    field("Origin", kind)
+    field("Tool or model", tool)
+    field("Made by", madeBy)
+    field("Chosen by", chosenBy)
+    const save = el("button", "episode-files-describe-save", "Save the record")
+    save.type = "submit"
+    const cancel = button("Cancel", "episode-files-describe-cancel", () => form.remove())
+    const row = el("div", "episode-files-describe-actions")
+    row.append(save, cancel)
+    form.append(row)
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault()
+      const pick = (node: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement) =>
+        node.value && node.value !== "—" ? node.value.trim() || undefined : undefined
+      const origin = pick(kind) ? { ...(record.origin ?? {}), kind: pick(kind), tool: pick(tool) } : undefined
+      const next: MediaRecordFieldsView = {
+        ...record,
+        role: pick(role),
+        caption: pick(caption),
+        alt: pick(alt),
+        origin,
+        made_by: pick(madeBy),
+        chosen_by: pick(chosenBy),
+      }
+      save.disabled = true
+      try {
+        await options.service.saveRecord!(file, next, view.revision)
+        form.remove()
+        say(`The record of ${file.relativePath} is saved.`)
+        void showRecord(file, figure, image)
+      } catch (error) {
+        save.disabled = false
+        say(error instanceof Error ? error.message : "The record was not saved.", "warning")
+      }
+    })
+    figure.append(form)
+    ;(role as HTMLSelectElement).focus()
   }
 
   // ---------- intent ----------

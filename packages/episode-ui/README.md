@@ -62,6 +62,11 @@ A page with no bundler: serve `dist/browser/episode-files.js`
   to `images/<name>`, the name reduced to safe characters and suffixed `-2`, `-3`
   when taken; the new files are listed at once, `onFilesAdded` tells the host, and
   the last one opens.
+- An open image shows the record beside it: caption, role and, at the bottom, the
+  credit (`service.readRecord`). A role holding `edit` gets **Describe** (role,
+  caption, alt text, origin, tool, made by, chosen by; `service.saveRecord` over
+  the revision read) and **Use as cover** (`service.setCover`). `httpEpisodeFiles`
+  offers them when the host passes `recordUrl` and `coverUrl`.
 - Leaving a file or the page with unsaved changes asks first.
 
 ## The open file as an address
@@ -126,7 +131,7 @@ capability here decides only what is offered. A test holds this contract.
 |---|---|
 | `mountEpisodeFiles(el, options)` | the files workspace; returns `{ update, destroy }` |
 | `EpisodeFiles` | the same, as a React component |
-| `httpEpisodeFiles({ fileUrl, mediaUrl?, headers?, uploadUrl? })` | the service for a host that answers GET/PUT JSON; with `uploadUrl`, it also POSTs a new image's bytes there |
+| `httpEpisodeFiles({ fileUrl, mediaUrl?, headers?, uploadUrl?, recordUrl?, coverUrl? })` | the service for a host that answers GET/PUT JSON; with `uploadUrl` it POSTs a new image's bytes, with `recordUrl` it reads and writes an image's record, with `coverUrl` it names the cover |
 | `imageUploadPath(name, type, taken)` | the `images/` path a chosen image is added at |
 | `CeremonyNoteEditor` | a ceremony's working notes (React) |
 | `CeremonyAttachments` | what a circle was held about (React) |

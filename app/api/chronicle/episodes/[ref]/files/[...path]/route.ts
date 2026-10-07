@@ -5,7 +5,9 @@
  *                         image inline; a document as a download, never inline
  *   PUT  …/files/<path>   revision-guarded write, 409 with what is on disk
  *   POST …/files/images/<name>   a new image, its bytes as the body; never
- *                         replaces one (409), checked against its signature
+ *                         replaces one (409), checked against its signature;
+ *                         stored as WebP 90 with a record beside it
+ *                         (?role=&alt=&caption=&origin=&tool=&made_by=…)
  *
  * Ref: jgwill/Miadi#653, jgwill/Miadi#735.
  */
@@ -24,6 +26,8 @@ import {
   writeEpisodeText,
 } from "@miadi/episode-vessel";
 import { mayWrite } from "@/lib/api-access";
+import { identityOf } from "@/lib/identity";
+import { dumpMediaRecord, prepareEpisodeImage, recordForUpload } from "@/lib/chronicle-images";
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
 import {
   callerCapabilities,
@@ -276,8 +280,18 @@ export async function POST(request: Request, context: FilesRouteContext) {
     if (!bytes) {
       return noStore({ error: "TOO_LARGE", message: `An image must be ${MAX_IMAGE_BYTES / 1024 / 1024} MiB or smaller` }, 413);
     }
-    const added = writeEpisodeImage(episode, file, bytes, vesselOptions());
-    return noStore({ episode, file: added, capabilities }, 201);
+    // Stored as WebP 90 unless it came smaller, is animated, or keep=original
+    // asks otherwise; the record beside it keeps the original's size and
+    // digest, and who added it (jgwill/Miadi#743, D7).
+    const query = new URL(request.url).searchParams;
+    const stored = await prepareEpisodeImage(file, bytes, { keepOriginal: query.get("keep") === "original" });
+    const identity = await identityOf(request).catch(() => null);
+    const record = recordForUpload(stored, query, identity?.person.name);
+    const added = writeEpisodeImage(episode, stored.file, stored.bytes, {
+      ...vesselOptions(),
+      recordText: dumpMediaRecord(record),
+    });
+    return noStore({ episode, file: added, record, capabilities }, 201);
   } catch (error) {
     return vesselError(error);
   }

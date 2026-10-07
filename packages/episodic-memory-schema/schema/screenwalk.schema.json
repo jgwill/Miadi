@@ -98,6 +98,25 @@
         "additionalProperties": false
       }
     },
+    "stills": {
+      "type": "array",
+      "description": "Frames of this walk kept as images in the episode, by convention under images/screenwalk-<id>/.",
+      "items": {
+        "type": "object",
+        "required": ["file"],
+        "properties": {
+          "file": { "type": "string", "minLength": 1 },
+          "at": { "type": "string", "description": "mm:ss or h:mm:ss in the video." },
+          "note": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "seeds": {
+      "type": "array",
+      "description": "Vessel-relative paths of the images this walk starts from.",
+      "items": { "type": "string", "minLength": 1 }
+    },
     "finding": { "type": "string" },
     "audio_take": { "type": "string" }
   },

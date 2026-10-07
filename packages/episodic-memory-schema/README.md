@@ -189,7 +189,15 @@ modifies source material.
   witness closings and outputs (dialogue, chapters, shorts). `toScreenwalkRecord` also reads the
   screenwalk `capture.json` files written by hand before the record existed, `isScreenwalkRecord`
   guards the written form, and `@miadi/episodic-memory-schema/schema/screenwalk` is its JSON
-  Schema. Pure: no fs, no fetch.
+  Schema. A record lists its `stills` (frames kept as images, with the minute) and its `seeds`
+  (the images the walk starts from). Pure: no fs, no fetch.
+- **Media records.** `EpisodeMediaRecord` is the record kept beside a picture in an episode,
+  `<media path>.yaml`: its role (cover, map, still, illustration, photo, screenshot), alt text,
+  caption, origin (generated, photo, screenshot, frame, drawn, imported, with the tool, notebook
+  or screenwalk), who made it, who chose it, its digest and the original it was stored from.
+  `toEpisodeMediaRecord` reads one tolerantly in file order; `episodeMediaCredit` gives the line
+  a surface shows at the bottom of the picture. `EpisodeManifestEntry.cover` carries the cover
+  `episode.yaml` names.
 
 ## Versioning
 

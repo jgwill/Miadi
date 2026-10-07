@@ -21,6 +21,8 @@ import {
   readEpisodeText,
   writeCeremonyNote,
   writeEpisodeImage,
+  writeEpisodeMediaRecord,
+  setEpisodeCover,
   writeEpisodeText,
 } from "../dist/index.js"
 import { capabilitiesFor, CAPABILITY_BY_VERB } from "../dist/permissions.js"
@@ -340,4 +342,46 @@ test("image signatures", () => {
   const avif = Uint8Array.from([0, 0, 0, 0x1c, ...new TextEncoder().encode("ftypavif"), 0, 0, 0, 0, ...new TextEncoder().encode("avifmif1miaf")])
   assert.equal(imageSignatureMatches(avif, ".avif"), true)
   assert.equal(imageSignatureMatches(avif, ".png"), false)
+})
+
+test("an image can arrive with its record, and the record is never written over by a new image", () => {
+  const { root, dir } = makeRoot()
+  writeEpisodeImage(EPISODE, "images/map.png", PNG, { root, recordText: "media: map.png\nrole: map\n" })
+  assert.equal(fs.readFileSync(path.join(dir, "images", "map.png.yaml"), "utf8"), "media: map.png\nrole: map\n")
+  fs.unlinkSync(path.join(dir, "images", "map.png"))
+  assert.throws(
+    () => writeEpisodeImage(EPISODE, "images/map.png", PNG, { root, recordText: "media: map.png\n" }),
+    (error) => error.code === "EXISTS",
+    "a stale record would describe the new image wrongly",
+  )
+  assert.equal(fs.existsSync(path.join(dir, "images", "map.png")), false, "the image is not left without its record")
+})
+
+test("a record is created once, then replaced only over the revision the writer saw", () => {
+  const { root } = makeRoot()
+  writeEpisodeImage(EPISODE, "images/still.png", PNG, { root })
+  const created = writeEpisodeMediaRecord(EPISODE, "images/still.png", "media: still.png\n", null, { root })
+  assert.equal(created.content, "media: still.png\n")
+  assert.throws(() => writeEpisodeMediaRecord(EPISODE, "images/still.png", "x", null, { root }), (error) => error.code === "EXISTS")
+  const replaced = writeEpisodeMediaRecord(EPISODE, "images/still.png", "media: still.png\nrole: still\n", created.revision.sha256, { root })
+  assert.match(replaced.content, /role: still/)
+  assert.throws(() => writeEpisodeMediaRecord(EPISODE, "images/still.png", "y", created.revision.sha256, { root }), EpisodeConflictError)
+  assert.throws(() => writeEpisodeMediaRecord(EPISODE, "images/none.png", "z", null, { root }), (error) => error.code === "ENOENT")
+  assert.throws(() => writeEpisodeMediaRecord(EPISODE, "notes.md", "z", null, { root }), (error) => error.code === "NOT_WRITABLE")
+})
+
+test("the cover is one line of episode.yaml, set, moved and cleared without touching the rest", () => {
+  const { root, dir } = makeRoot()
+  writeEpisodeImage(EPISODE, "images/a.png", PNG, { root })
+  writeEpisodeImage(EPISODE, "images/b b.png", PNG, { root })
+  const before = fs.readFileSync(path.join(dir, "episode.yaml"), "utf8")
+  setEpisodeCover(EPISODE, "images/a.png", { root })
+  assert.equal(readEpisodeSummary(EPISODE, { root }).cover, "images/a.png")
+  assert.equal(fs.readFileSync(path.join(dir, "episode.yaml"), "utf8"), before + "cover: images/a.png\n")
+  setEpisodeCover(EPISODE, "images/b b.png", { root })
+  assert.equal(readEpisodeSummary(EPISODE, { root }).cover, "images/b b.png")
+  setEpisodeCover(EPISODE, null, { root })
+  assert.equal(fs.readFileSync(path.join(dir, "episode.yaml"), "utf8"), before)
+  assert.throws(() => setEpisodeCover(EPISODE, "notes.md", { root }), (error) => error.code === "NOT_WRITABLE")
+  assert.throws(() => setEpisodeCover(EPISODE, "images/missing.png", { root }), (error) => error.code === "ENOENT")
 })
