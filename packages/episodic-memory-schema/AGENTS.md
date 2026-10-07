@@ -50,6 +50,10 @@ jgwill/Miadi#685.
 - The declaration half of the chronicle→book edge: `packages/AGENTS.md` (jgwill/Miadi#592).
 - Reviews in an episode: jgwill/Miadi#682; the `review:<uuid>` shape was set on the wheel in
   Episode 345.
+- Screenwalks: jgwill/Miadi#707. The type comes from Episode 550's `diagrams/screenwalk.erdf.json`
+  and its two state machines; `screenwalk.json` beside `capture.json` was Guillaume's decision D1 on
+  2026-10-06 (proposal page `screenwalk-record-proposal.html` in that episode). The test fixtures are
+  Episode 550's four hand-written records as of that day.
 - Storyweaver grounding: `foundations/narrative-studies-and-digital-storytelling/`.
 - Consumers in the app: `app/chronicle` (transpiled via `next.config` `transpilePackages`).
 - The README's version list stopped at 0.2.0 while the package reached 0.11.0; replaced by a

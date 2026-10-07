@@ -1,0 +1,21 @@
+{
+ "stem": "screenwalk-261004-001",
+ "video": "https://youtu.be/idyPM19V95A",
+ "title": "miadi-screenwalk-mino-261002a-261004-001-the-factory-finishes-what-it-makes",
+ "review": "miadi-review:ab0e1b27-51c1-4c8a-b79a-541b926b39fb",
+ "transcriptions": [
+  {
+   "file": "transcription-youtube-captions.json",
+   "source": "YouTube automatic captions, retrieved by Iris on 2026-10-04 (Slack file F0C6NC0322D)",
+   "coverage": "Only the synthetic voice reading the script is captioned. William's own voice is absent: 0:00-0:37, 0:53-2:33, 5:45-10:30, 10:39-20:41.",
+   "complete": false
+  },
+  {
+   "file": "transcription-gemini.txt",
+   "source": "Gemini gemini-3.7-flash, asked for William's voice verbatim, 2026-10-04",
+   "coverage": "Hears silence in the same ranges where the captions have nothing: 0:00-0:37, 0:54-2:34, 5:46-10:30, 10:41-20:41. Its timestamps run to 25:31, past the video's 20:58, so its tail is invented.",
+   "complete": false
+  }
+ ],
+ "finding": "Two independent listeners hear no voice of William in the published audio. The recording may not have captured his microphone. Check the original recording for a microphone track before transcribing again."
+}

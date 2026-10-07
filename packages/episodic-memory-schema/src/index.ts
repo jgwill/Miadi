@@ -94,3 +94,41 @@ export {
   readEpisodeFoundations,
 } from "./episode-foundation.js"
 export type { FoundationSource, EpisodeFoundationEntry, ObservedEpisodeFoundation } from "./episode-foundation.js"
+
+/**
+ * The screenwalk record: a recording of a person working live with agent sessions, held in an
+ * episode as `captures/screenwalk-<id>/screenwalk.json` (Episode 550, jgwill/Miadi#707).
+ */
+export {
+  SCREENWALK_REFERENCE_PREFIX,
+  SCREENWALK_FOLDER_PREFIX,
+  SCREENWALK_FILE,
+  SCREENWALK_STATES,
+  SCREENWALK_OUTPUT_KINDS,
+  SCREENWALK_RECORD_KEYS,
+  LEGACY_SCREENWALK_KEYS,
+  isScreenwalkState,
+  isScreenwalkId,
+  screenwalkReference,
+  screenwalkFolder,
+  screenwalkPath,
+  parseScreenwalkRef,
+  parseScreenwalkStamp,
+  deriveScreenwalkState,
+  toScreenwalkRecord,
+  isScreenwalkRecord,
+} from "./screenwalk.js"
+export type {
+  ScreenwalkState,
+  ScreenwalkRef,
+  ScreenwalkStamp,
+  ScreenwalkRecording,
+  ScreenwalkVideo,
+  ScreenwalkReview,
+  ScreenwalkSession,
+  ScreenwalkClosing,
+  ScreenwalkTranscription,
+  ScreenwalkOutputKind,
+  ScreenwalkOutput,
+  ScreenwalkRecord,
+} from "./screenwalk.js"

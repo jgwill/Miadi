@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jgwill/Miadi/packages/episodic-memory-schema/schema/screenwalk.schema.json",
+  "title": "Screenwalk record",
+  "description": "captures/screenwalk-<id>/screenwalk.json in a chronicle episode vessel: a recording of a person working live with agent sessions, with their voices. Types: src/screenwalk.ts.",
+  "type": "object",
+  "required": ["screenwalk", "reference", "sessions", "closings", "transcriptions", "outputs"],
+  "properties": {
+    "screenwalk": { "type": "string", "pattern": "^[0-9]{6,10}(?:-[0-9a-z]+)*$", "description": "The stamp yymmddHHMM, or an early yymmdd-NNN." },
+    "reference": { "type": "string", "pattern": "^miadi-screenwalk:[0-9]{6,10}(?:-[0-9a-z]+)*$" },
+    "state": {
+      "enum": ["NotStarted", "Recording", "Witnessing", "ClosingDrafted", "Played", "Revising", "Recorded", "Published", "Reviewed", "Chronicled", "InConversation", "Enriched", "Notebooked", "MediaGenerated", "Watched", "HeldInCircle", "ScriptedNext"]
+    },
+    "episode": { "type": "string", "description": "The episode directory that holds it." },
+    "stamp": { "type": "string", "description": "The minute the person named, YYYY-MM-DDTHH:MM local." },
+    "recording": {
+      "type": "object",
+      "properties": {
+        "started": { "type": "string" },
+        "length": { "type": "string" },
+        "evidence": { "type": "string" },
+        "retake": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "video": {
+      "type": "object",
+      "required": ["url"],
+      "properties": {
+        "url": { "type": "string", "minLength": 1 },
+        "title": { "type": "string" },
+        "published_at": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "review": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$" },
+        "version": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "related": { "type": "array", "items": { "type": "string" } },
+    "sessions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "session_id": { "type": "string" },
+          "name": { "type": "string" },
+          "note": { "type": "string" },
+          "ledger": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "closings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["version"],
+        "properties": {
+          "version": { "type": "integer", "minimum": 1 },
+          "file": { "type": "string" },
+          "correction": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "transcriptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file"],
+        "properties": {
+          "file": { "type": "string", "minLength": 1 },
+          "source": { "type": "string" },
+          "coverage": { "type": "string" },
+          "complete": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": {
+          "kind": { "enum": ["dialogue", "chapters", "short", "audio", "other"] },
+          "ref": { "type": "string" },
+          "starts_at": { "type": "string" },
+          "ends_at": { "type": "string" },
+          "note": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "finding": { "type": "string" },
+    "audio_take": { "type": "string" }
+  },
+  "additionalProperties": false
+}

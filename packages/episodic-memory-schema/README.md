@@ -182,6 +182,14 @@ modifies source material.
 - **Reviews held by an episode.** `parseReviewRef`, `readEpisodeReviews`, `reviewNodeId` and
   `EpisodeReviewEntry` type a Miadi review inside `episode.yaml` (`reviews:`), with its
   `review:<uuid>` node id. Pure: no fs, no fetch.
+- **Screenwalks.** `ScreenwalkRecord` types a screenwalk, a recording of a person working live
+  with agent sessions, as an episode holds it in `captures/screenwalk-<id>/screenwalk.json`: its
+  id is the stamp the person names when recording starts (`miadi-screenwalk:<yymmddHHMM>`), and
+  it gathers the sessions on screen with their ledgers, the video, the review, transcriptions,
+  witness closings and outputs (dialogue, chapters, shorts). `toScreenwalkRecord` also reads the
+  screenwalk `capture.json` files written by hand before the record existed, `isScreenwalkRecord`
+  guards the written form, and `@miadi/episodic-memory-schema/schema/screenwalk` is its JSON
+  Schema. Pure: no fs, no fetch.
 
 ## Versioning
 
