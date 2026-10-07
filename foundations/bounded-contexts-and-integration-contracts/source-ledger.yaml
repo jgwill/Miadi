@@ -108,6 +108,13 @@ local_evidence:
     path: jgwill/medicine-wheel src/honcho/src/index.ts
     version: 0.17.3
     supports: "F1, F2, F5, I3, I7: projectCeremony, memoryProjectionNode, wheel_id"
+  - id: asterion-circle-projection
+    path: miadisabelle/asterion app/lib/asterion/circle-projection.mjs, app/db/migrations/001-beats-held-by-a-thread.sql
+    commits: [524b0bd, db394de]
+    supports: "README row 3, F4, F5, R3: the circle projector, beats held by a thread, consent per person"
+  - id: asterion-room-and-concern
+    path: miadisabelle/asterion#21, miadisabelle/asterion#22 (issues and their comments of 2026-10-06)
+    supports: "F4: a ceremony is a room, a thread is a concern; the wheel carries no turn-to-concern link"
   - id: medicine-wheel-community-identity
     path: jgwill/medicine-wheel src/community-identity
     supports: "F5: Circle, NewCircleSchema, the circle contract"

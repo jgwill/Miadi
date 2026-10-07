@@ -2,7 +2,7 @@
 
 ## Why now
 
-On 2026-10-06 Guillaume began drafting, in tmux `asterion-miadi-circle-threads`, a request to
+On 2026-10-06 Guillaume began drafting, in session `87910eaa`, a request to
 offer Miadi's circles and ceremonies (`app/circles`, `app/ceremony`) to Asterion as narrative
 threads, following the bridge that already carries structural tension charts from
 coaia-narrative into Asterion. He named the shape as recurring and called the placeholder
@@ -22,7 +22,10 @@ case needs the shape named and its rules stated before it designs.
   2026-09-28 and 2026-09-30 (asterion `78cdb9b`, `23471ab`, `cb7f636`, coaia-narrative 0.18.0 to 0.20.0).
 - Ceremonies and beats reach Honcho through `@medicine-wheel/honcho`.
 - Neither instance names the shape it shares with the other. Each was built from its own reasoning.
-- Asterion's threads can hold only tensions (synthesis F4).
+- Circles reach Asterion through `circle-projection.mjs` (asterion `db394de`), and no circle is
+  projected until its facilitator consents.
+- In Asterion a ceremony is a room whose turns form a discussion and whose concerns are threads,
+  decided on 2026-10-07 (synthesis F4).
 
 ## Desired outcome
 
@@ -38,5 +41,5 @@ placeholder name with none of those rules written where it can read them.
 
 1. The name of the shape and of the bridge's role: N1, projection and projector, chosen on 2026-10-06 by the witness seat on Guillaume's behalf (`synthesis.md`).
 2. Where the circle projector lives (F5).
-3. How a ceremony lands in an Asterion thread (F4).
+3. How a ceremony lands in Asterion: a room whose turns form a discussion and whose concerns are threads, decided on 2026-10-07 (F4).
 4. Whether a circle is projected, and to whom (R3).
