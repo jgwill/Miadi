@@ -213,7 +213,9 @@ if [[ "$BUILD_DIR" != "$PROJECT_DIR" ]]; then
         [[ -f "$PROJECT_DIR/.next/$f" ]] && \
             sed -i "s#${BUILD_DIR}#${PROJECT_DIR}#g" "$PROJECT_DIR/.next/$f"
     done
-    remaining="$(grep -rl "$BUILD_DIR" "$PROJECT_DIR/.next" 2>/dev/null | wc -l)"
+    # grep exits 1 when nothing matches, the clean case; under pipefail that killed the
+    # script right here, after the copy and before the restart (2026-10-07).
+    remaining="$( (grep -rl "$BUILD_DIR" "$PROJECT_DIR/.next" 2>/dev/null || true) | wc -l)"
     if [[ "$remaining" != "0" ]]; then
         echo_error "artifact still references $BUILD_DIR in $remaining file(s) — rolling back"
         rm -rf "$PROJECT_DIR/.next"
