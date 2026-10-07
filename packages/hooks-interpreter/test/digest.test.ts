@@ -125,6 +125,104 @@ test("a commit is on origin only when a remote-tracking branch holds it", async 
   assert.equal(bySha[pushed].on_origin, true);
   assert.equal(bySha[pushed].repo, "owner/repo");
   assert.equal(bySha[local].on_origin, false);
+  assert.equal(bySha[local].patch_on_origin, false);
+});
+
+test("a commit a rebase replaced is not on origin, and its change is", async () => {
+  const root = mkdtempSync(join(tmpdir(), "miadi-interp-digest-cherry-"));
+  const origin = join(root, "origin.git");
+  const work = join(root, "work");
+  const g = (cwd: string, ...args: string[]) =>
+    execFileSync("git", ["-C", cwd, "-c", "user.email=t@t", "-c", "user.name=t", ...args], { encoding: "utf8" }).trim();
+  execFileSync("git", ["init", "-q", "--bare", "-b", "main", origin]);
+  execFileSync("git", ["clone", "-q", origin, work], { stdio: "ignore" });
+  g(work, "checkout", "-q", "-b", "main");
+  writeFileSync(join(work, "a"), "a");
+  g(work, "add", "a");
+  g(work, "commit", "-q", "-m", "base");
+  g(work, "push", "-q", "origin", "main");
+  writeFileSync(join(work, "b"), "b");
+  g(work, "add", "b");
+  g(work, "commit", "-q", "-m", "the change");
+  const replaced = g(work, "rev-parse", "--short", "HEAD");
+  // the same change lands on origin under another sha, as a pull --rebase leaves it
+  g(work, "checkout", "-q", "-b", "other", "origin/main");
+  writeFileSync(join(work, "c"), "c");
+  g(work, "add", "c");
+  g(work, "commit", "-q", "-m", "someone else");
+  g(work, "cherry-pick", replaced);
+  g(work, "push", "-q", "origin", "other:main");
+  g(work, "fetch", "-q", "origin");
+  g(work, "remote", "set-head", "origin", "main");
+  const { dir } = session({
+    "_claude_PostToolUse.jsonl": jsonl({
+      ...base,
+      hook_event_name: "PostToolUse",
+      tool_name: "Bash",
+      tool_input: { command: `git -C ${work} commit -m 'the change'` },
+      tool_response: { stdout: `[main ${replaced}] the change\n` }
+    })
+  });
+  const [c] = (await digestOf(dir, true)).commits;
+  assert.equal(c.on_origin, false);
+  assert.equal(c.patch_on_origin, true);
+  assert.match(c.how, /origin\/main under another sha/);
+});
+
+test("a session started again after its last end is not reported closed", async () => {
+  const start = (source: string) => ({ ...base, hook_event_name: "SessionStart", source });
+  const end = { ...base, hook_event_name: "SessionEnd", reason: "prompt_input_exit" };
+  const prompt = { ...base, hook_event_name: "UserPromptSubmit", prompt: "go on" };
+  const resumed = session({
+    "_claude_session_starts.jsonl": jsonl(start("startup"), start("resume")),
+    "_claude_SessionEnd.jsonl": jsonl(end),
+    "_claude_user_inputs.jsonl": jsonl(prompt)
+  });
+  const closed = session({
+    "_claude_session_starts.jsonl": jsonl(start("startup"), start("resume")),
+    // two different records: the reader collapses byte-identical ones
+    "_claude_SessionEnd.jsonl": jsonl(end, { ...end, reason: "other" }),
+    "_claude_user_inputs.jsonl": jsonl(prompt)
+  });
+  const r = await digestOf(resumed.dir);
+  assert.notEqual(r.state.status, "session-closed");
+  assert.match(r.state.detail, /started again after its last session-end record \(2 starts, 1 end; no binding line/);
+  assert.equal((await digestOf(closed.dir)).state.status, "session-closed");
+});
+
+test("the binding line's last event decides, even when a reboot left a run without an end", async () => {
+  const bind = (at: string, event: string, source: string) => ({ at, event, source, agent: "claude", session_id: "S9" });
+  const start = (source: string) => ({ ...base, hook_event_name: "SessionStart", source });
+  const end = { ...base, hook_event_name: "SessionEnd", reason: "prompt_input_exit" };
+  const prompt = { ...base, hook_event_name: "UserPromptSubmit", prompt: "go on" };
+  // first run died in a reboot (no end), resumed, then exited: 2 starts, 1 end, and closed
+  const exited = session({
+    "_claude_session_starts.jsonl": jsonl(start("startup"), start("resume")),
+    "_claude_SessionEnd.jsonl": jsonl(end),
+    "_claude_user_inputs.jsonl": jsonl(prompt),
+    "_terminal_binding.jsonl": jsonl(
+      bind("2026-10-04T00:28:33Z", "session.start", "startup"),
+      bind("2026-10-07T14:26:43Z", "session.start", "resume"),
+      bind("2026-10-07T16:22:31Z", "session.end", "prompt_input_exit")
+    )
+  });
+  // exited once, resumed, still running: closed record present, and open
+  const live = session({
+    "_claude_session_starts.jsonl": jsonl(start("startup"), start("resume")),
+    "_claude_SessionEnd.jsonl": jsonl(end),
+    "_claude_user_inputs.jsonl": jsonl(prompt),
+    "_terminal_binding.jsonl": jsonl(
+      bind("2026-10-04T00:34:07Z", "session.start", "startup"),
+      bind("2026-10-04T00:37:19Z", "session.end", "prompt_input_exit"),
+      bind("2026-10-07T14:21:32Z", "session.start", "resume")
+    )
+  });
+  const e = await digestOf(exited.dir);
+  assert.equal(e.state.status, "session-closed");
+  assert.equal(e.state.since, "2026-10-07T16:22:31Z");
+  const l = await digestOf(live.dir);
+  assert.notEqual(l.state.status, "session-closed");
+  assert.match(l.state.detail, /binding line's last event is a session start at 2026-10-07T14:21:32Z/);
 });
 
 test("the last text typed in comes from the transcript, skipping tool results and session messages", () => {

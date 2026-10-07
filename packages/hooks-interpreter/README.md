@@ -81,7 +81,11 @@ characters per session, so that agent never reads the raw ledgers or the transcr
 - **commits:** from Claude Code's own `tool_response.gitOperation` when it recorded one, else
   from git's output (a quiet `git commit -q` records nothing). Each is checked in the tree it
   was made in: the origin's `owner/repo`, and whether a remote-tracking branch holds it. A
-  commit that a later rebase replaced shows as not on origin, which is the truth about that sha.
+  commit that a later rebase replaced is not on origin, and `git cherry` then says whether its
+  change is on origin's default branch under another sha (`rebased, change on origin`).
+- **state:** the session's state, where closed comes from the last start or end on its
+  binding line when it has one. A resumed session is not reported closed because an earlier
+  run ended.
 - **pushes, pull requests, files written,** and how many subagent replies came back.
 
 Measured 2026-10-07 on gaia: four sessions in 1.1 s and 26 KB, where three agents reading

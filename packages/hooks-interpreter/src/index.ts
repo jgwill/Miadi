@@ -145,6 +145,7 @@ export {
   commitsIn,
   gitDirOf,
   headTail,
+  patchOnOrigin,
   prIn,
   pushIn,
   typedLast,

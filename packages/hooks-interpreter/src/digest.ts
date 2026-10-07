@@ -49,6 +49,11 @@ export type DigestCommit = {
   repo: string | null;
   /** true: a remote-tracking branch holds it. false: none does (fetch to be sure). null: not checked. */
   on_origin: boolean | null;
+  /**
+   * When the sha is not on origin: true when the same change is on origin's default branch
+   * under another sha (a rebase or a cherry-pick, by `git cherry`). null when not checked.
+   */
+  patch_on_origin: boolean | null;
   how: string;
 };
 
@@ -201,20 +206,51 @@ function git(dir: string, args: string[]): string {
   }).trim();
 }
 
-export function checkCommit(sha: string, dir: string | null): Pick<DigestCommit, "repo" | "on_origin" | "how"> & { subject?: string } {
-  if (!dir || !existsSync(dir)) return { repo: null, on_origin: null, how: "tree not found on this host" };
+/** origin's default branch: origin/HEAD, else origin/main, else origin/master. */
+function originDefault(dir: string): string | null {
+  try {
+    return git(dir, ["rev-parse", "--abbrev-ref", "origin/HEAD"]);
+  } catch {
+    for (const ref of ["origin/main", "origin/master"]) {
+      try {
+        git(dir, ["rev-parse", "--verify", "-q", ref]);
+        return ref;
+      } catch {
+        /* next */
+      }
+    }
+  }
+  return null;
+}
+
+/** Is this commit's change on the upstream under another sha? `git cherry` marks it "-". */
+export function patchOnOrigin(sha: string, dir: string): { equivalent: boolean | null; upstream: string | null } {
+  const upstream = originDefault(dir);
+  if (!upstream) return { equivalent: null, upstream: null };
+  try {
+    const line = git(dir, ["cherry", upstream, sha, `${sha}~1`]);
+    if (line.startsWith("-")) return { equivalent: true, upstream };
+    if (line.startsWith("+")) return { equivalent: false, upstream };
+  } catch {
+    /* a root commit has no parent; git cherry cannot answer */
+  }
+  return { equivalent: null, upstream };
+}
+
+export function checkCommit(sha: string, dir: string | null): Pick<DigestCommit, "repo" | "on_origin" | "patch_on_origin" | "how"> & { subject?: string } {
+  if (!dir || !existsSync(dir)) return { repo: null, on_origin: null, patch_on_origin: null, how: "tree not found on this host" };
   let repo: string | null = null;
   try {
     const url = git(dir, ["remote", "get-url", "origin"]);
     const m = url.match(/[:/]([^/:]+\/[^/]+?)(\.git)?$/);
     repo = m ? m[1] : url;
   } catch {
-    return { repo: null, on_origin: null, how: "no origin remote" };
+    return { repo: null, on_origin: null, patch_on_origin: null, how: "no origin remote" };
   }
   try {
     git(dir, ["cat-file", "-e", `${sha}^{commit}`]);
   } catch {
-    return { repo, on_origin: null, how: "commit not in this tree (rewritten, or another clone)" };
+    return { repo, on_origin: null, patch_on_origin: null, how: "commit not in this tree (rewritten, or another clone)" };
   }
   let subject: string | undefined;
   try {
@@ -224,11 +260,14 @@ export function checkCommit(sha: string, dir: string | null): Pick<DigestCommit,
   }
   try {
     const branches = git(dir, ["branch", "-r", "--contains", sha]).split("\n").map((b) => b.trim()).filter(Boolean);
-    return branches.length
-      ? { repo, subject, on_origin: true, how: `held by ${branches.slice(0, 3).join(", ")}` }
-      : { repo, subject, on_origin: false, how: "no remote-tracking branch holds it (fetch to be sure)" };
+    if (branches.length) return { repo, subject, on_origin: true, patch_on_origin: null, how: `held by ${branches.slice(0, 3).join(", ")}` };
+    const patch = patchOnOrigin(sha, dir);
+    if (patch.equivalent) {
+      return { repo, subject, on_origin: false, patch_on_origin: true, how: `its change is on ${patch.upstream} under another sha (rebased or cherry-picked)` };
+    }
+    return { repo, subject, on_origin: false, patch_on_origin: patch.equivalent, how: "no remote-tracking branch holds it and its change is not on origin's default branch (fetch to be sure)" };
   } catch {
-    return { repo, subject, on_origin: null, how: "git branch --contains failed" };
+    return { repo, subject, on_origin: null, patch_on_origin: null, how: "git branch --contains failed" };
   }
 }
 
@@ -334,7 +373,7 @@ export function buildDigest(
     for (const c of commitsIn(event)) {
       if (seen.has(c.sha)) continue;
       seen.add(c.sha);
-      commits.push({ ...c, subject: c.subject ? clip(c.subject, 120) : null, dir, repo: null, on_origin: null, how: "not checked" });
+      commits.push({ ...c, subject: c.subject ? clip(c.subject, 120) : null, dir, repo: null, on_origin: null, patch_on_origin: null, how: "not checked" });
     }
     const push = pushIn(event);
     if (push) pushes.push({ dir, branch: push.branch, lines: push.lines.slice(0, 4) });
@@ -395,7 +434,8 @@ export function renderDigest(d: SessionDigest): string[] {
   out.push("");
   out.push(`commits   ${d.commits.length}`);
   for (const c of d.commits) {
-    const mark = c.on_origin === true ? "on origin" : c.on_origin === false ? "NOT ON ORIGIN" : "unchecked";
+    const mark =
+      c.on_origin === true ? "on origin" : c.patch_on_origin === true ? "rebased, change on origin" : c.on_origin === false ? "NOT ON ORIGIN" : "unchecked";
     out.push(`  ${c.sha} ${c.repo ?? c.dir ?? "?"}${c.branch ? ` [${c.branch}]` : ""}${c.kind && c.kind !== "committed" ? ` ${c.kind}` : ""} ${mark} · ${c.subject ?? "(no subject)"}${c.on_origin === true ? "" : ` (${c.how})`}`);
   }
   out.push(`pushes    ${d.pushes.length}`);
