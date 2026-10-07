@@ -199,3 +199,26 @@ test("no .miadiignore hides the manifest, the top-level README or a guidance doc
   const listed = listEpisodeFiles(EP_A, { root }).map((file) => file.relativePath).sort()
   assert.deepEqual(listed, ["AGENTS.md", "README.md"])
 })
+
+// ── a notebook and a screenwalk record are in the room (Episode 550, T6 step 8) ──
+
+test("under captures/, a notebook's media and a screenwalk's record are in the room, recordings are not", () => {
+  for (const inside of [
+    "captures/notebook-0ae51b4c-8ed2-4ee2-a641-2c7e88b7e2ea/README.md",
+    "captures/notebook-0ae51b4c-8ed2-4ee2-a641-2c7e88b7e2ea/keep/overview.mp4",
+    "captures/screenwalk-2610061207/screenwalk.json",
+    "./captures/screenwalk-261005-001/screenwalk.json",
+    "script.md",
+  ]) assert.equal(isOutsideTheRoom(inside), false, inside)
+  for (const outside of [
+    "captures/screenwalk-2610061207/transcription-gemini.txt",
+    "captures/screenwalk-2610061207/seat-miadi-review-upgrades-261006.md",
+    "captures/screenwalk-2610061207/capture.json",
+    "captures/2026-08-01-take/capture.json",
+    "captures/notebook-x/../screenwalk-2610061207/transcription-gemini.txt",
+    "captures/notebook-x/../../ceremonies/abc/notes.md",
+    "captures/notebook-x/",
+    "x/../captures/screenwalk-2610061207/transcription-gemini.txt",
+    "ceremonies/abc/notes.md",
+  ]) assert.equal(isOutsideTheRoom(outside), true, outside)
+})

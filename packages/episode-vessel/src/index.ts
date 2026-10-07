@@ -94,7 +94,7 @@ export {
   type EpisodeSummary,
 } from "./manifest.js"
 
-export { OUTSIDE_THE_ROOM, isOutsideTheRoom } from "./room.js"
+export { IN_THE_ROOM_UNDER_CAPTURES, OUTSIDE_THE_ROOM, isOutsideTheRoom } from "./room.js"
 
 export {
   MIADI_IGNORE_FILE,
