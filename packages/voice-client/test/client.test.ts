@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { VoiceApiClient } from "../src/client.js";
+import { VoiceApiClient, publishDeadlineMs } from "../src/client.js";
 import { VoiceApiError, VoiceApiUnreachableError } from "../src/errors.js";
 import { episodeOf, filterByEpisode, foldersForEpisodeNumber } from "../src/episode.js";
 import { EPISODE_METADATA_KEY, VOICE_ROUTES, isWriteGated } from "../src/envelope.js";
@@ -330,4 +330,11 @@ test("an ep<NNN> reference returns every folder claiming it, never a pick", () =
     "2026-07-29-episode-301-elsewhere",
   ]);
   assert.deepEqual(foldersForEpisodeNumber(folders, "not-a-ref"), []);
+});
+
+test("a publish waits as long as the server's TTS budget for that text, which grows with its length", () => {
+  // 2181 characters took Edge-TTS 133 s on 2026-10-07; the old 130 s deadline gave up first.
+  assert.ok(publishDeadlineMs(2181) >= 420_000 + 30_000, "never below the server's seven-minute floor");
+  assert.ok(publishDeadlineMs(4000) > 4000 * 150, "above the per-character budget at the server's text limit");
+  assert.ok(publishDeadlineMs(10) < publishDeadlineMs(10_000));
 });

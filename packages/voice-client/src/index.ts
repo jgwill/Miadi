@@ -57,6 +57,7 @@ export {
 export {
   VoiceApiClient,
   createVoiceClient,
+  publishDeadlineMs,
   type VoiceClientOptions,
   type FetchLike,
 } from "./client.js";

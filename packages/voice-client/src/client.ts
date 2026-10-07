@@ -66,7 +66,17 @@ export interface VoiceClientOptions {
   env?: EnvLike;
 }
 
-const DEFAULT_TIMEOUT_MS = 130_000; // TTS budget is 120s server-side; leave headroom.
+const DEFAULT_TIMEOUT_MS = 130_000;
+
+/**
+ * A publish waits for Edge-TTS, which renders at about the speed of speech. The
+ * server gives it max(7 min, 150 ms per character) (`ttsBudgetMs` in
+ * @miadi/voice, not imported here because that barrel reaches node:fs). Waiting
+ * less made the client give up on voices the server was still rendering.
+ */
+export function publishDeadlineMs(chars: number): number {
+  return Math.max(480_000, chars * 150 + 60_000);
+}
 
 function defaultBaseUrl(env: EnvLike): string {
   const explicit = env.MIADI_API_URL ?? env.NEXT_PUBLIC_MIADI_API_URL;
@@ -96,11 +106,13 @@ export class VoiceApiClient {
   private readonly token: string | null;
   private readonly doFetch: FetchLike;
   private readonly timeoutMs: number;
+  private readonly timeoutExplicit: boolean;
 
   constructor(options: VoiceClientOptions = {}) {
     const env = options.env ?? readEnv();
     this.baseUrl = (options.baseUrl ?? defaultBaseUrl(env)).replace(/\/$/, "");
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.timeoutExplicit = options.timeoutMs !== undefined;
 
     if (options.token !== undefined) {
       this.token = options.token;
@@ -146,7 +158,8 @@ export class VoiceApiClient {
    * publishing its voice from outside the server process.
    */
   async publish(request: VoicePublishRequest): Promise<VoiceMessage> {
-    const body = await this.json<VoicePublishResponse>("POST", VOICE_ROUTES.publish, request);
+    const timeoutMs = this.timeoutExplicit ? this.timeoutMs : publishDeadlineMs((request.text ?? "").length);
+    const body = await this.json<VoicePublishResponse>("POST", VOICE_ROUTES.publish, request, timeoutMs);
     return body.message;
   }
 
@@ -238,9 +251,9 @@ export class VoiceApiClient {
 
   // ── Transport ─────────────────────────────────────────────────────────────
 
-  private async json<T>(method: string, path: string, body?: unknown): Promise<T> {
+  private async json<T>(method: string, path: string, body?: unknown, timeoutMs = this.timeoutMs): Promise<T> {
     const url = `${this.baseUrl}${path}`;
-    const { signal, done } = deadline(this.timeoutMs);
+    const { signal, done } = deadline(timeoutMs);
 
     let response: Response;
     try {

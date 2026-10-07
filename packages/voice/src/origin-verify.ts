@@ -28,6 +28,8 @@
 // probe hiccuped, which is a worse failure than the one being fixed.
 
 import { execFile } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { promisify } from "node:util";
 
 import type { VoiceOrigin } from "./origin";
@@ -68,7 +70,42 @@ export interface OriginProbeResult {
   reason?: string;
   /** When the probe ran. */
   at: string;
+  /**
+   * tmux only. The declared pane was gone, and the binding line put the declared
+   * occupant in this pane, which is live. The caller publishes to it.
+   */
+  followed?: { session: string; pane: string };
 }
+
+/**
+ * One record of the binding line that miadi-session-observability's hooks write
+ * at every Claude session start, resume and end: which session id holds which
+ * tmux pane.
+ */
+export interface BindingRecord {
+  at?: string;
+  event?: string;
+  session_id?: string;
+  tmux?: { session?: string; pane_id?: string } | null;
+}
+
+/** The binding-line seam. Tests substitute this. */
+export type BindingReader = () => Promise<BindingRecord[]>;
+
+/** Rooted the way the hooks root it (`hooks/claude_hooks/lib.sh`). */
+const defaultBindings: BindingReader = async () => {
+  const env = process.env;
+  const root = env.CLAUDE_SESSIONDATA_ROOT || env.MIADI_SESSION_DIR || env.MIADI_SESSIONDATA_ROOT
+    || env.SESSION_DATA_ROOT || "/src/_sessiondata";
+  try {
+    const text = await readFile(path.join(root, "data", "terminal_bindings.jsonl"), "utf8");
+    return text.split("\n").filter(Boolean).flatMap((line) => {
+      try { return [JSON.parse(line) as BindingRecord]; } catch { return []; }
+    });
+  } catch {
+    return [];
+  }
+};
 
 /** The command seam. Tests substitute this; nothing else may. */
 export type CommandRunner = (
@@ -105,6 +142,7 @@ function now(): string {
 export async function probeOriginTarget(
   origin: VoiceOrigin,
   run: CommandRunner = defaultRunner,
+  bindings: BindingReader = defaultBindings,
 ): Promise<OriginProbeResult> {
   if (origin.reach !== "steerable") {
     return {
@@ -118,7 +156,7 @@ export async function probeOriginTarget(
   }
 
   const t = origin.target;
-  if (t.multiplexer === "tmux") return probeTmux(t.session, t.pane, run);
+  if (t.multiplexer === "tmux") return probeTmux(t.session, t.pane, run, origin.occupantId, bindings);
   if (t.multiplexer === "herdr") return probeHerdr(t.session, t.pane, t.label, run);
   return {
     state: "unprovable",
@@ -137,6 +175,8 @@ async function probeTmux(
   session: string,
   pane: string | undefined,
   run: CommandRunner,
+  occupant: string | undefined,
+  bindings: BindingReader,
 ): Promise<OriginProbeResult> {
   const args = ["list-panes", "-a", "-F", "#{session_name}\t#{pane_id}"];
   const probe = `tmux ${args.join(" ")}`;
@@ -157,16 +197,39 @@ async function probeTmux(
       return { session: s ?? "", pane: p ?? "" };
     });
 
+  // A reboot numbers the panes again, and the session-continuity restore resumes
+  // each Claude session in a new pane. A pane id that perished that way is a
+  // stale address, not a false one (the herdr label rule below says the same),
+  // when the binding line puts the declared occupant in a pane that is live.
+  // 2026-10-07: gaia rebooted, the seat that had published from
+  // episode-339-mia-companion %85 came back in %19, and %85 went to another session.
+  const follow = async (refusal: OriginProbeResult): Promise<OriginProbeResult> => {
+    if (!occupant) return refusal;
+    const records = await bindings();
+    let latest: BindingRecord | undefined;
+    for (let i = records.length - 1; i >= 0 && !latest; i--) if (records[i].session_id === occupant) latest = records[i];
+    const where = latest && latest.event !== "session.end" ? latest.tmux : null;
+    if (!where?.session || !where.pane_id) return refusal;
+    if (!rows.some((r) => r.session === where.session && r.pane === where.pane_id)) return refusal;
+    return {
+      state: "live",
+      probe,
+      observed: `${refusal.observed}; the binding line puts occupant ${occupant} in tmux session "${where.session}" pane ${where.pane_id}, which is live`,
+      followed: { session: where.session, pane: where.pane_id },
+      at: now(),
+    };
+  };
+
   const inSession = rows.filter((r) => r.session === session);
   if (inSession.length === 0) {
-    return {
+    return follow({
       state: "absent",
       probe,
       observed: `no tmux session "${session}"; sessions present: ${
         short([...new Set(rows.map((r) => r.session))].join(", ")) || "(none)"
       }`,
       at: now(),
-    };
+    });
   }
   // A pane is optional in a tmux declaration — `send-keys -t <session>` works
   // without one. When it IS declared it must be real, or the reply lands in
@@ -174,14 +237,14 @@ async function probeTmux(
   if (pane) {
     const wanted = pane.startsWith("%") ? pane : `%${pane}`;
     if (!inSession.some((r) => r.pane === wanted)) {
-      return {
+      return follow({
         state: "absent",
         probe,
         observed: `session "${session}" is live but holds no pane ${wanted}; it has ${short(
           inSession.map((r) => r.pane).join(", "),
         )}`,
         at: now(),
-      };
+      });
     }
   }
   return {

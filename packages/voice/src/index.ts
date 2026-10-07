@@ -19,6 +19,8 @@ export {
   OriginUnverifiedError,
   type OriginProbeResult,
   type CommandRunner,
+  type BindingRecord,
+  type BindingReader,
 } from "./origin-verify";
 export type {
   VoiceOrigin,
@@ -50,6 +52,7 @@ export {
   produce,
   sanitizePwd,
   MAX_TEXT_LENGTH,
+  ttsBudgetMs,
   MAX_FIELD_LENGTH,
   type ProduceOptions,
   type ProduceDeps,
