@@ -24,6 +24,7 @@ import {
   updateChartActionStep,
   deleteChartActionStep,
   toggleChartActionStep,
+  completeChartActionStep,
   telescopeChartActionStep,
 } from '@/lib/stc/workspace-charts';
 import { autoCommitChartChanges, isAutoCommitEnabled } from '@/lib/stc/chart-commit';
@@ -379,6 +380,28 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ success: true, message: 'Action step deleted', autoCommitted: shouldCommitDA });
       }
 
+      // @miadi/code's completeAction sends this, with actionStepName (0.1.5 and
+      // earlier). It completes the step; it never toggles one back to pending.
+      case 'complete-action': {
+        const actionId = body.actionStepName || body.actionId;
+        if (!actionId) {
+          return NextResponse.json(
+            { error: 'Missing required field: actionStepName (or actionId)' },
+            { status: 400 }
+          );
+        }
+        const result = await completeChartActionStep(repository, actionId, name);
+        if (!result.success) {
+          return NextResponse.json({ error: result.error }, { status: 500 });
+        }
+        const shouldCommitCA = body.autoCommit === true ||
+          (body.autoCommit !== false && isAutoCommitEnabled(repository));
+        if (shouldCommitCA) {
+          autoCommitChartChanges(repository, `[coaia] Complete action: ${actionId}`);
+        }
+        return NextResponse.json({ success: true, completed: true, message: 'Action completed', autoCommitted: shouldCommitCA });
+      }
+
       case 'toggle-action': {
         if (!body.actionId) {
           return NextResponse.json(
@@ -429,7 +452,7 @@ export async function POST(request: NextRequest) {
 
       default:
         return NextResponse.json(
-          { error: `Unknown action: ${action}. Valid actions: initialize, add-observation, add-action, add-beat, update-desired-outcome, update-current-reality, delete-current-reality, update-action, delete-action, toggle-action, telescope-action, commit, sync` },
+          { error: `Unknown action: ${action}. Valid actions: initialize, add-observation, add-action, add-beat, update-desired-outcome, update-current-reality, delete-current-reality, update-action, delete-action, toggle-action, complete-action, telescope-action, commit, sync` },
           { status: 400 }
         );
     }

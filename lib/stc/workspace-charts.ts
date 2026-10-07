@@ -284,6 +284,15 @@ export async function deleteChartActionStep(repository: string, actionId: string
   });
 }
 
+/** Mark a step complete: the same writer call toggle-action makes, never undoing a completion. */
+export async function completeChartActionStep(repository: string, actionId: string, chartName?: string): Promise<Result<{ completed: boolean }>> {
+  return write<{ completed: boolean }>(repository, chartName, async m => {
+    if (!(await stepIn(m, actionId))) return { success: false, error: 'Action step not found' };
+    await m.setActionStepCompletion(actionId, true);
+    return { success: true, completed: true };
+  });
+}
+
 export async function toggleChartActionStep(repository: string, actionId: string, chartName?: string): Promise<Result<{ completed: boolean }>> {
   return write<{ completed: boolean }>(repository, chartName, async m => {
     const step = await stepIn(m, actionId);
