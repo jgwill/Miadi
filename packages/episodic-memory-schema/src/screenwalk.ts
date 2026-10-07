@@ -458,7 +458,11 @@ export function toScreenwalkRecord(raw: unknown, options: { id?: string; episode
   if (video) record.video = video
   if (review) record.review = review
   if (related.length) record.related = related
-  record.sessions = sessions
+  record.sessions = sessions.map((s) => {
+    const ordered: ScreenwalkSession = {}
+    for (const key of ["session_id", "name", "note", "ledger"] as const) if (s[key] !== undefined) ordered[key] = s[key]
+    return ordered
+  })
   record.closings = list(r.closings).map(toClosing).filter((c): c is ScreenwalkClosing => c !== null)
   record.transcriptions = list(r.transcriptions).map(toTranscription).filter((t): t is ScreenwalkTranscription => t !== null)
   record.outputs = list(r.outputs).map(toOutput).filter((o): o is ScreenwalkOutput => o !== null)

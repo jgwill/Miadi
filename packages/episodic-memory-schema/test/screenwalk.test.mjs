@@ -68,6 +68,7 @@ test("2610061207: its video, review, retake clock and the seat ledger attached t
   assert.match(record.recording.started, /12:23:35/)
   assert.match(record.recording.retake, /retake|played the previous one back/)
   assert.equal(record.related.length, 1)
+  assert.deepEqual(Object.keys(record.sessions[0]), ["session_id", "name", "note", "ledger"])
   assert.deepEqual(record.sessions[0], {
     session_id: "fdf496aa-5413-45d6-98db-c252f8d6e6f2",
     name: "miadi-review-upgrades-261006",
