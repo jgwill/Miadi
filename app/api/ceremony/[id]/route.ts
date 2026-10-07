@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { closingOf, episodeOf } from "@medicine-wheel/client";
 import { circleFromNode, membersOf, personFromNode } from "@medicine-wheel/community-identity";
+import { handoffsFor } from "@/lib/agent-handoff";
 import { may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { canReadCeremony } from "@/lib/ceremony-access";
 import { wheel } from "@/lib/wheel";
@@ -77,6 +78,8 @@ export async function GET(request: Request, context: RouteContext) {
         // `facilitator_witnessed`: a facilitator of the circle witnessed this turn. For a Page post turn that is the approval of that exact version (jgwill/Miadi#642).
         turns: turns.map((t) => ({ ...t, speaker_name: t.speaker ? (names[t.speaker] ?? t.speaker) : undefined, witness_names: (t.witnesses ?? []).map((w) => names[w] ?? w), facilitator_witnessed: (t.witnesses ?? []).some((w) => seats.has(w)) })),
         diary: diary.items,
+        // What a facilitator's revision or approval handed to the post's agent, sent or not (lib/agent-handoff.ts).
+        handoffs: (await handoffsFor(cid)).map(({ id, at, kind, turn_id, agent_name, status, detail, run_id }) => ({ id, at, kind, turn_id, agent_name, status, detail, run_id })),
         closing: closings.items[0] ?? null,
         closed: closings.items.length > 0,
         names,

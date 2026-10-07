@@ -204,6 +204,11 @@ if [[ "$BUILD_DIR" != "$PROJECT_DIR" ]]; then
         echo_info "previous artifact kept at .next.pre-$STAMP"
     fi
     cp -a "$BUILD_DIR/.next" "$PROJECT_DIR/.next"
+    # The build cache is not part of the artifact: `next start` never reads it, and
+    # Turbopack's records in .next/cache/turbopack/*.sst carry the build dir's path in
+    # binary form, so the check below counted 16 of them and rolled back a good
+    # build on 2026-10-07.
+    rm -rf "$PROJECT_DIR/.next/cache"
     for f in required-server-files.json required-server-files.js; do
         [[ -f "$PROJECT_DIR/.next/$f" ]] && \
             sed -i "s#${BUILD_DIR}#${PROJECT_DIR}#g" "$PROJECT_DIR/.next/$f"
