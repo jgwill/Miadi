@@ -154,6 +154,9 @@ export function CompanionOpener() {
       setBusy(null)
     }
     void post({ ...body, run: true }).then(answer => {
+      // The poll can see Mia listening before tide finishes typing the starter prompt.
+      // When tide's own answer arrives after that, it replaces the poll's so the steps show.
+      if (done && runId.current === id && answer.plan?.executed) { setRan({ answer, listening: true }); return }
       // tide answered (done, refused, failed) or the route refused: that is the outcome.
       // A dropped connection or a proxy timeout is not: the poll below still watches for the seat.
       if (answer.exitCode !== undefined || (answer.status !== undefined && answer.status < 500)) finish(answer, false)
