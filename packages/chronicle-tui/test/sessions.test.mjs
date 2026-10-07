@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { closePane, idleFor, listSessions, openBeside, orderSessions, paneAlive, parseSessions, sessionEpisode, tmuxEnv, toRow } from "../dist/index.js"
+import { DETACH_HINT, closePane, idleFor, markSplit, unmarkSplit, listSessions, openBeside, orderSessions, paneAlive, parseSessions, sessionEpisode, tmuxEnv, toRow } from "../dist/index.js"
 
 const EP_A = "2026-09-17-episode-349-miadi-conducts-a-ceremony-its-circle-can-enter"
 const EP_B = "2026-08-25-episode-339-relation-to-mia-on-mobile-devops"
@@ -68,7 +68,8 @@ test("a session opens beside another in a split, a client attaches, and closing 
   delete env.TMUX_PANE
   const run = (...args) => execFileSync("tmux", args, { env, encoding: "utf8" }).trim()
   try {
-    run("new-session", "-d", "-s", "host", "-x", "200", "-y", "50")
+    // No config file: the prefix is tmux's own, C-b.
+    run("-f", "/dev/null", "new-session", "-d", "-s", "host", "-x", "200", "-y", "50")
     run("new-session", "-d", "-s", "episode-349-agent", "-c", path.join(root, EP_A))
     const sessions = await listSessions(env)
     assert.deepEqual(sessions.map((s) => s.name).sort(), ["episode-349-agent", "host"])
@@ -88,10 +89,30 @@ test("a session opens beside another in a split, a client attaches, and closing 
     }
     assert.equal(clients, "episode-349-agent")
 
+    // The border says which session it is and how to come back; the window's own values are kept.
+    const mark = await markSplit(split, "episode-349-agent", env)
+    assert.deepEqual([mark.status, mark.format], ["", ""])
+    assert.equal(run("show-options", "-wqv", "-t", mark.windowId, "pane-border-status"), "top")
+    assert.equal(run("display-message", "-p", "-t", split, "#{@miadi_beside}"), `⇆ episode-349-agent · ${DETACH_HINT}`)
+
     await closePane(split, env)
     assert.equal(await paneAlive(split, env), false)
     assert.equal(run("display-message", "-p", "-t", "host", "#{window_panes}"), "1")
     assert.ok(run("list-sessions", "-F", "#{session_name}").split("\n").includes("episode-349-agent"), "the session goes on")
+    await unmarkSplit(mark, env)
+    assert.equal(run("show-options", "-wqv", "-t", mark.windowId, "pane-border-status"), "", "the window is as it was")
+
+    // A detach inside the split (the session's prefix, then d) closes it too, and the session goes on.
+    const again = await openBeside("episode-349-agent", { pane: hostPane, env })
+    for (let i = 0; i < 50 && !run("list-clients", "-t", "episode-349-agent", "-F", "#{client_session}"); i++) await new Promise((resolve) => setTimeout(resolve, 100))
+    run("send-keys", "-t", again, "C-b", "d")
+    let alive = true
+    for (let i = 0; i < 50 && alive; i++) {
+      alive = await paneAlive(again, env)
+      if (alive) await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+    assert.equal(alive, false, "detaching inside the split closes it")
+    assert.ok(run("list-sessions", "-F", "#{session_name}").split("\n").includes("episode-349-agent"))
   } finally {
     try {
       run("kill-server")

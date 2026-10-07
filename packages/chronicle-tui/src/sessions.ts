@@ -124,6 +124,39 @@ export async function openBeside(
   return out.trim()
 }
 
+/** How to come back from inside the split, written on its border. The prefix once goes to the outer tmux; twice reaches the session's client. */
+export const DETACH_HINT = "prefix prefix d: detach, back to the chronicle"
+
+/** What the browser's window had before the split's border was written, so closing it puts that back ("" when inherited). */
+export interface SplitMark {
+  windowId: string
+  status: string
+  format: string
+}
+
+/**
+ * Write on the split's border which session it shows and how to come back.
+ * The text is an option of the split pane; the border is shown on the
+ * browser's own window only, and `unmarkSplit` restores that window as it was.
+ */
+export async function markSplit(paneId: string, session: string, env: NodeJS.ProcessEnv = tmuxEnv()): Promise<SplitMark> {
+  const windowId = (await tmux(["display-message", "-p", "-t", paneId, "#{window_id}"], env)).trim()
+  const own = async (name: string) => (await tmux(["show-options", "-wqv", "-t", windowId, name], env).catch(() => "")).replace(/\n$/, "")
+  const mark: SplitMark = { windowId, status: await own("pane-border-status"), format: await own("pane-border-format") }
+  await tmux(["set-option", "-p", "-t", paneId, "@miadi_beside", `⇆ ${session} · ${DETACH_HINT}`], env)
+  await tmux(["set-option", "-w", "-t", windowId, "pane-border-status", "top"], env)
+  await tmux(["set-option", "-w", "-t", windowId, "pane-border-format", " #{?@miadi_beside,#{@miadi_beside},#{pane_title}} "], env)
+  return mark
+}
+
+/** Put the browser's window back as it was before the split's border was written. */
+export async function unmarkSplit(mark: SplitMark, env: NodeJS.ProcessEnv = tmuxEnv()): Promise<void> {
+  for (const [name, value] of [["pane-border-status", mark.status], ["pane-border-format", mark.format]] as const) {
+    const args = value ? ["set-option", "-w", "-t", mark.windowId, name, value] : ["set-option", "-wu", "-t", mark.windowId, name]
+    await tmux(args, env).catch(() => {})
+  }
+}
+
 /** The split is still there. */
 export async function paneAlive(paneId: string, env: NodeJS.ProcessEnv = tmuxEnv()): Promise<boolean> {
   try {

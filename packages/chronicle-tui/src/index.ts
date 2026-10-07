@@ -164,6 +164,10 @@ export {
   type PlanLine,
 } from "./tide.js"
 export {
+  DETACH_HINT,
+  markSplit,
+  unmarkSplit,
+  type SplitMark,
   SESSION_NAME,
   attachHere,
   closePane,

@@ -73,6 +73,10 @@ import {
   insideTmux,
   listSessions,
   openBeside,
+  markSplit,
+  unmarkSplit,
+  DETACH_HINT,
+  type SplitMark,
   orderSessions,
   paneAlive,
   tmuxEnv,
@@ -172,7 +176,16 @@ interface UiState {
   /** Where Esc returns after a reference took the reader elsewhere. */
   history: Place[]
   /** A tmux session open in a split beside the browser. */
-  beside?: { session: string; paneId: string; episode?: string; info?: TmuxSession }
+  beside?: {
+    session: string
+    paneId: string
+    episode?: string
+    info?: TmuxSession
+    /** The window's border as it was before the split was marked. */
+    mark?: SplitMark
+    /** Opening it took the chronicle to its episode: detaching comes back. */
+    jumped?: boolean
+  }
   pendingEpisode?: string
 }
 
@@ -841,11 +854,27 @@ export function App(props: AppProps) {
     return o.sessions && d.s.chronicle ? orderSessions(o.sessions, d.visible, d.s.chronicle.root, o.episode, o.own) : []
   }
 
-  const closeBeside = async (message?: string) => {
+  /**
+   * The split is gone, by `X` or by a detach inside it: the window's border goes
+   * back as it was, and the chronicle returns to where it was before the session
+   * took it to its episode, unless the person moved on since.
+   */
+  const endBeside = async (message: string) => {
     const beside = ui.current.beside
     if (!beside) return
-    set({ beside: undefined, status: message ?? `Closed the split; ${beside.session} goes on.` })
+    const d = derive()
+    const stillThere = beside.jumped && d.s.view === "files" && d.currentRow?.name === beside.episode && d.s.history.length > 0
+    set({ beside: undefined })
+    if (stillThere) back()
+    set({ status: message })
+    if (beside.mark) await unmarkSplit(beside.mark, tmuxEnv(process.env, withheld))
+  }
+
+  const closeBeside = async () => {
+    const beside = ui.current.beside
+    if (!beside) return
     await closePane(beside.paneId, tmuxEnv(process.env, withheld))
+    await endBeside(`Detached ${beside.session}; it goes on.`)
   }
 
   const openSession = async (row: SessionRow) => {
@@ -859,37 +888,47 @@ export function App(props: AppProps) {
       })
       return set({ status: outcome.ok ? `Back from ${name}.` : cleanLine(outcome.message ?? `Could not attach ${name}.`) })
     }
-    if (ui.current.beside) await closePane(ui.current.beside.paneId, tmuxEnv(process.env, withheld))
+    if (ui.current.beside) await closeBeside()
     try {
-      const paneId = await openBeside(name, { env: tmuxEnv(process.env, withheld) })
-      set({ beside: { session: name, paneId, episode: row.episode, info: row.session }, overlays: [] })
+      const env = tmuxEnv(process.env, withheld)
+      const paneId = await openBeside(name, { env })
+      // The border says which session it is and how to come back; a window that refuses it still works.
+      const mark = await markSplit(paneId, name, env).catch(() => undefined)
       // The chronicle side shows the episode the session works in.
-      if (row.episode && derive().rowByName(row.episode)) jumpTo(row.episode)
-      set({ status: `${name} is beside you · F focuses it, prefix+arrow comes back · X closes the split, the session goes on.` })
+      const jumped = Boolean(row.episode && derive().rowByName(row.episode))
+      set({ beside: { session: name, paneId, episode: row.episode, info: row.session, mark, jumped }, overlays: [] })
+      if (jumped) jumpTo(row.episode!)
+      set({ status: `${name} is beside you · F focuses it, prefix+arrow comes back · X detaches it here, ${DETACH_HINT.replace(": ", " in it: ")}.` })
     } catch (error) {
       set({ beside: undefined, status: cleanLine(`Could not open ${name}: ${(error as Error).message}`) })
     }
   }
 
-  // While a session is beside the chronicle: is the split still there, what does the session run, what changed in its episode.
+  // While a session is beside the chronicle: every second, is the split still there (a detach inside it closes it);
+  // every five, what the session runs and what changed in its episode.
+  const besideTick = useRef(0)
   useEffect(() => {
     const timer = setInterval(async () => {
       const beside = ui.current.beside
       if (!beside) return
       const env = tmuxEnv(process.env, withheld)
       if (!(await paneAlive(beside.paneId, env))) {
-        if (ui.current.beside?.paneId === beside.paneId) set({ beside: undefined, status: `The split closed; ${beside.session} goes on.` })
+        if (ui.current.beside?.paneId === beside.paneId) await endBeside(`Detached from ${beside.session}; back in the chronicle. It goes on.`)
         return
       }
+      if (++besideTick.current % 5 !== 0) return
       const info = (await listSessions(env)).find((session) => session.name === beside.session)
       if (ui.current.beside?.paneId !== beside.paneId) return
       if (beside.episode) details.current.delete(`${ui.current.access.mayWrite}:${beside.episode}`)
       set({ beside: { ...beside, info: info ?? beside.info }, status: ui.current.status })
-    }, 5_000)
+    }, 1_000)
     return () => {
       clearInterval(timer)
       const beside = ui.current.beside
-      if (beside) void closePane(beside.paneId, tmuxEnv(process.env, withheld))
+      if (beside) {
+        void closePane(beside.paneId, tmuxEnv(process.env, withheld))
+        if (beside.mark) void unmarkSplit(beside.mark, tmuxEnv(process.env, withheld))
+      }
     }
   }, [])
 
@@ -970,6 +1009,9 @@ export function App(props: AppProps) {
       if (text) updateTop({ ...top, value: top.value + text, error: undefined })
       return
     }
+
+    // `Q` quits from anywhere but a text being typed (the filter); `q` quits from the main view and closes a window.
+    if (input === "Q" && !s.inputMode && !(top?.type === "confirm" && top.busy)) return quit()
 
     if (top) {
       if (top.type === "help") return closeTop()
@@ -1207,13 +1249,15 @@ export function App(props: AppProps) {
       return
     }
     if (s.beside && input === "X") return void closeBeside()
-    if (input === "q" && s.beside) {
-      void closeBeside()
-      return exit()
-    }
     if (key.escape || key.leftArrow || input === "h" || key.backspace) return back()
     if (input === "?") return void openOverlay({ type: "help" })
-    if (input === "q") exit()
+    if (input === "q") return quit()
+  }
+
+  /** Leave the browser; a session beside it is detached first and goes on. */
+  function quit(): void {
+    if (ui.current.beside) void closeBeside()
+    exit()
   }
 
   // ── render ───────────────────────────────────────────────────────────────
@@ -1969,7 +2013,7 @@ export function App(props: AppProps) {
         <Text wrap="wrap"><Text color="yellow">/</Text> filter · <Text color="yellow">Tab</Text> title or full text (in a file: next reference)</Text>
         <Text wrap="wrap"><Text color="yellow">!</Text> the chronicle's attention board</Text>
         <Text wrap="wrap"><Text color="yellow">↑↓ j k</Text> move · <Text color="yellow">PgUp PgDn g G</Text> jump</Text>
-        <Text wrap="wrap"><Text color="yellow">Enter l →</Text> open · <Text color="yellow">Esc h ←</Text> back · <Text color="yellow">q</Text> quit</Text>
+        <Text wrap="wrap"><Text color="yellow">Enter l →</Text> open · <Text color="yellow">Esc h ←</Text> back · <Text color="yellow">q</Text> quit · <Text color="yellow">Q</Text> quit from any window</Text>
         {actions.map((action) => (
           <Text key={action.id} wrap="wrap">
             <Text color="yellow">{action.key}</Text> {action.description ?? action.label}
@@ -2001,8 +2045,8 @@ export function App(props: AppProps) {
 
   const hints = (() => {
     const view = s.view
-    if (s.overlays.length) return "Esc back"
-    if (s.beside && !compact) return "F focus beside  X close split  ? keys  q quit"
+    if (s.overlays.length) return compact ? "Esc · Q" : "Esc back  Q quit"
+    if (s.beside && !compact) return "F focus beside  X detach it  ? keys  q quit"
     if (s.beside) return "F X ? q"
     if (view === "file") return compact ? "Tab ref · Esc · q" : "Tab next reference  ⇧Tab previous  Esc back  ? keys  q quit"
     if (view === "attention") return compact ? "/ ⏎ ! Esc q" : "/ filter  ⏎ read  ! episodes  Esc back  ? keys  q quit"

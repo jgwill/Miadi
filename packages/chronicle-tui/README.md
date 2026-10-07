@@ -37,9 +37,9 @@ On Termux, install with `--ignore-scripts`. Node 22 or later.
 | `i` | the episode's inquiries and, when you may write, the shelf: Enter attaches one, a dry run first, `y` confirms |
 | `t` | the episode's companion seat (Mia) through tide: the plan first, `y` runs it only when it would act, `A` asks again archiving the running session |
 | `T` | this machine's tmux sessions, the episode in focus's first. Inside tmux, Enter opens one beside the chronicle; outside, it hands the terminal over until you detach |
-| `F`, `X` | with a session beside: focus it (prefix+arrow comes back); close the split (the session goes on) |
+| `F`, `X` | with a session beside: focus it (prefix+arrow comes back); detach it (the session goes on). Inside the split, `prefix prefix d` detaches too; its border says so |
 | `L` | relate episodes: `L` marks the one in focus, move to the other, `L` again, say why (relates to or continues from, one way or both). Esc forgets the mark |
-| `?` | all keys · `q` quits |
+| `?` | all keys · `q` quits from the main view (in a window it closes the window) · `Q` quits from any window, except while typing the filter · Ctrl+C quits too |
 
 Under 90 columns (a phone, a narrow split) one pane shows at a time: the list
 gives its whole width to titles, the selected episode's full title and reading
@@ -111,8 +111,12 @@ name carries), the sessions of the episode in focus first. Enter on one:
   tmux keys take the prefix twice. The browser jumps to the session's episode
   and keeps it current: its files are read again every 5 s, and a file changed
   in the last 15 minutes is marked ●, so you see what the agent is touching.
-  The header shows `⇆ <session> · <command> · <idle>`. `F` focuses the split,
-  `X` closes it, and the session goes on, as it does when you detach inside it.
+  The header shows `⇆ <session> · <command> · <idle>`, and the split's border
+  says which session it is and how to come back. `F` focuses the split. To
+  detach it, press `X` in the chronicle, or `prefix prefix d` inside the split
+  (the prefix once goes to your tmux, twice to the session's client). Either
+  way the session goes on, the border goes back as it was, and the chronicle
+  returns to where you were before the session took it to its episode.
 - **outside tmux**, the browser steps aside and runs `tmux attach` in this
   terminal; `prefix d` brings you back to the same screen.
 
