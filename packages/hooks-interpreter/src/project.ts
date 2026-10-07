@@ -419,12 +419,41 @@ function deriveState(
       detail: "No readable hook records in this session directory."
     };
   }
-  if (closed) {
+  // A resume or a /clear writes a new session-start after an earlier session-end, and on a
+  // claude session the hook files carry no order between them. Measured 2026-10-07: a
+  // resumed, live session was reported closed from the end record of its first run.
+  //
+  // The binding line (_terminal_binding.jsonl, T1) is timestamped and appended in order, so
+  // its last start-or-end event decides. Without it, counting is the fallback: more starts
+  // than ends reads as begun again. A run killed without an end record (a reboot, a pane
+  // killed) breaks the count, and the detail says which rule fired.
+  const binding = events
+    .filter((e) => e.native_event === "terminal_binding" && (e.payload["event"] === "session.start" || e.payload["event"] === "session.end"))
+    .sort((a, b) => a.seq - b.seq);
+  const lastBinding = binding[binding.length - 1];
+  const bindingAt = lastBinding && typeof lastBinding.payload["at"] === "string" ? (lastBinding.payload["at"] as string) : null;
+  if (lastBinding?.payload["event"] === "session.end") {
+    return {
+      status: "session-closed",
+      since: bindingAt ?? closed?.at ?? null,
+      detail: `The binding line's last event is a session end${bindingAt ? ` at ${bindingAt}` : ""}; the session is over.`
+    };
+  }
+  const starts = events.filter((e) => e.canonical_event === "session.start").length;
+  const ends = events.filter((e) => e.canonical_event === "session.end").length;
+  if (closed && !lastBinding && starts <= ends) {
     return {
       status: "session-closed",
       since: closed.at,
       detail: "The harness wrote a session-end record; the session is over."
     };
+  }
+  if (closed) {
+    const open = deriveState(events, report, prompts, toolRuns, corrections, null, stops);
+    const why = lastBinding
+      ? `The binding line's last event is a session start${bindingAt ? ` at ${bindingAt}` : ""}, after its session-end record.`
+      : `It started again after its last session-end record (${starts} starts, ${ends} end${ends === 1 ? "" : "s"}; no binding line to order them).`;
+    return { ...open, detail: `${open.detail} ${why}` };
   }
   if (prompts.length === 0) {
     return {
