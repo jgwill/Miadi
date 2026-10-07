@@ -76,7 +76,7 @@
     "@miadi/tide": "workspace:*",
     "@miadi/tide-contract": "workspace:*",
     "@miadi/wampum-narrative-engine": "^0.1.1",
-    "@modelcontextprotocol/sdk": "^1.25.1",
+    "@modelcontextprotocol/sdk": "^1.31.0",
     "@neondatabase/serverless": "1.0.2",
     "@playwright/test": "1.58.2",
     "@radix-ui/react-accordion": "latest",
