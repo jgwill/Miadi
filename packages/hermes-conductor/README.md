@@ -17,7 +17,25 @@ In the Miadi stack it belongs with the packages that steer agents. Where it meet
 | `@miadi/tide` | reads and steers the agents in their terminal panes. Both drive tmux and herdr, and the board's multiplexer backends could hand their panes to tide |
 | `@miadi/attention-core` | a human steering request is the same idea as an attention item, a question that waits for a person, and could be answered through that panel |
 | `@miadi/a2a-contracts` | the board and task shapes follow its agent-to-agent interfaces |
-| `@miadi/tide-contract` | board events could be carried through the tide runtime |
+| `@miadi/tide-contract` | board events could be carried through the tide runtime; `TerminalBindingRecord` is the append-only identity line Tide 0.9.35+ reads for Hermes and other agents |
+
+## Session lifecycle and terminal identity
+
+```ts
+import { appendTerminalBinding, makeTerminalBinding } from "@miadi/hermes-conductor";
+
+const record = makeTerminalBinding({
+  event: "session.start",
+  sessionId: "hermes-session-id",
+  platform: "cli",
+  tmux: { session: "miadi", window: 0, pane: 1, pane_id: "%7", socket: "/tmp/tmux-1007/default" }
+});
+appendTerminalBinding(record, process.env.MIADI_SESSIONDATA_ROOT ?? "/src/_sessiondata");
+```
+
+`tmux` is optional by design. Messaging and gateway sessions are real sessions
+without terminal coordinates; adapters must not invent a pane for them. The
+append-only line is compatible with IronSilk/Tide's agent continuity reader.
 
 ## Goals
 
