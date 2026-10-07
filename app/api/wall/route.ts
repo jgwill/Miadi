@@ -29,7 +29,8 @@ export async function GET(request: Request) {
   if (!WALL_KINDS.includes(kindParam as WallKind)) return NextResponse.json({ error: `kind is one of ${WALL_KINDS.join(", ")}` }, { status: 400 });
   const before = params.get("before") ?? undefined;
   if (before !== undefined && Number.isNaN(Date.parse(before))) return NextResponse.json({ error: "before is an ISO date" }, { status: 400 });
-  const limit = Math.min(Math.max(parseInt(params.get("limit") ?? "25", 10) || 25, 1), 60);
+  const asked = parseInt(params.get("limit") ?? "25", 10);
+  const limit = Math.min(Math.max(Number.isNaN(asked) ? 25 : asked, 1), 60);
 
   try {
     const [ceremonies, beats, diary, edges, circleNodes] = await Promise.all([
@@ -40,7 +41,8 @@ export async function GET(request: Request) {
       wheel().nodes.list({ type: "circle", limit: "all" }),
     ]);
     const records = ceremonies.items as unknown as WallCeremonyRecord[];
-    const canRead = ceremonyReader(gate.identity, { seatOnly: true });
+    // The seat check and the names reuse the lists read above: one read of each per request.
+    const canRead = ceremonyReader(gate.identity, { seatOnly: true, edges: edges.items, circles: new Map(circleNodes.items.map((n) => [n.id, circleFromNode(n)])) });
     const openings = records.filter((c) => c.type !== "closing");
     const readable = await Promise.all(openings.map(async (c) => ((await canRead({ participants: c.participants ?? [], circle_id: c.circle_id ?? null })) ? c.id : null)));
     const seated = new Set(readable.filter((id): id is string => id !== null));
@@ -84,7 +86,7 @@ export async function GET(request: Request) {
 
     // Names: the people on this page, and each ceremony's episode and circle.
     const peopleIds = page.items.flatMap((i) => (i.kind === "turn" ? [i.turn.speaker ?? "", ...(i.turn.witnesses ?? [])] : i.kind === "diary" ? [i.entry.participant] : []));
-    const context = await ceremonyContext([...namedRecords, ...episodeLeads, { participants: peopleIds.filter(Boolean) }]);
+    const context = await ceremonyContext([...namedRecords, ...episodeLeads, { participants: peopleIds.filter(Boolean) }], circleNodes.items);
     const names: Record<string, string> = Object.fromEntries(Object.entries(context.people).map(([id, p]) => [id, p.name]));
     for (const c of circles) context.circles[c.id] ??= { name: c.name };
 
@@ -92,7 +94,7 @@ export async function GET(request: Request) {
     const ceremonyViews = Object.fromEntries(
       namedRecords.map((c) => {
         const view = ceremonyView(c, contextFor(c, context), closed.has(c.id), latest.get(c.id));
-        return [c.id, { ...view, can: { speak: speaks && !view.closed, witness: witnesses && !view.closed, diary: speaks && !view.closed } }];
+        return [c.id, { ...view, can: { speak: speaks && !view.closed, witness: witnesses && !view.closed, diary: speaks } }];
       }),
     );
 

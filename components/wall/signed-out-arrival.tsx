@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DirectionMark } from "@/components/ceremony/ceremony-parts";
 import { ReturnLink } from "@/components/community/return-link";
+import { signInHref } from "@/lib/community/return-path";
 
 export interface PublicEpisode { name: string; number?: number; title?: string; date?: string }
 export interface PublicCircle { id: string; name: string; intention?: string; direction?: string }
@@ -49,7 +50,7 @@ export function SignedOutArrival({ episodes, circles }: { episodes: PublicEpisod
       )}
 
       <section aria-labelledby="pub-h" className="space-y-4">
-        <h2 id="pub-h" className="text-lg font-semibold">Open to everyone</h2>
+        <h2 id="pub-h" className="text-lg font-semibold">Public circles</h2>
         {circles.map((c) => (
           <Card key={c.id}>
             <CardContent className="flex flex-wrap items-center gap-3 p-4">
@@ -58,11 +59,11 @@ export function SignedOutArrival({ episodes, circles }: { episodes: PublicEpisod
                 <p className="font-semibold">{c.name}</p>
                 {c.intention && <p className="line-clamp-2 text-sm text-muted-foreground">{c.intention}</p>}
               </div>
-              <Button asChild variant="outline"><Link href={`/circles/${encodeURIComponent(c.id)}`}>Open the circle</Link></Button>
+              <Button asChild variant="outline"><Link href={signInHref(`/circles/${encodeURIComponent(c.id)}`)}>Sign in to enter</Link></Button>
             </CardContent>
           </Card>
         ))}
-        <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">Other circles are private. Their names and turns show only to the people seated in them.</p>
+        <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">Every other circle is private. Its turns and diary show only to the people seated in it.</p>
       </section>
     </main>
   );

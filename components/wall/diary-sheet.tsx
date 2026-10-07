@@ -12,6 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DiaryComposer } from "@/components/ceremony/diary-composer";
 import { WhenLabel } from "@/components/ceremony/ceremony-parts";
 import { api } from "@/lib/community/client";
+import { displayTitle } from "@/lib/wall";
+import { phaseLabel } from "./activity-item";
 
 type Entry = { id: string; participant: string; phase: string; entryType: string; content: string; timestamp: string; metadata?: { participant_name?: string } };
 interface DiaryView {
@@ -44,7 +46,7 @@ export function DiarySheet({ ceremonyId, title, open, onOpenChange, onChanged }:
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader>
           <SheetDescription>Diary{view?.circle ? ` · ${view.circle.name}` : ""}</SheetDescription>
-          <SheetTitle className="text-left">{title ?? "Diary"}</SheetTitle>
+          <SheetTitle className="text-left">{title ? displayTitle(title) : "Diary"}</SheetTitle>
           <p className="text-sm text-muted-foreground">Each entry is one voice, in one phase.</p>
         </SheetHeader>
         <div className="mt-4 space-y-4">
@@ -59,12 +61,12 @@ export function DiarySheet({ ceremonyId, title, open, onOpenChange, onChanged }:
           <ol className="space-y-3">
             {entries.map((d) => (
               <li key={d.id} className="rounded-md border p-3 text-sm">
-                <p className="mb-1 text-xs text-muted-foreground">{d.metadata?.participant_name ?? view?.names[d.participant] ?? d.participant} · {d.phase} · {d.entryType} · <WhenLabel iso={d.timestamp} /></p>
+                <p className="mb-1 text-xs text-muted-foreground">{d.metadata?.participant_name ?? view?.names[d.participant] ?? d.participant} · {d.entryType} · {phaseLabel(d.phase)} · <WhenLabel iso={d.timestamp} /></p>
                 <p className="whitespace-pre-wrap leading-relaxed">{d.content}</p>
               </li>
             ))}
           </ol>
-          {ceremonyId && <Link href={`/ceremony/${encodeURIComponent(ceremonyId)}`} className="text-sm underline">Open the whole ceremony</Link>}
+          {ceremonyId && <Link href={`/ceremony/${encodeURIComponent(ceremonyId)}`} className="text-sm underline">Open the ceremony</Link>}
         </div>
       </SheetContent>
     </Sheet>

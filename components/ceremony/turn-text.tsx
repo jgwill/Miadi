@@ -23,6 +23,21 @@ const AppLink = Link as unknown as LinkLike;
 
 const hrefOf = (ref: { href?: string; uri: string }) => ref.href ?? ref.uri;
 
+/** Plain web addresses in what was said become links; Miadi addresses are found above. */
+const WEB = /https?:\/\/[^\s<>"'`]+[^\s<>"'`.,;:!?)\]]/g;
+function linkify(text: string, key: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  let at = 0;
+  for (const m of text.matchAll(WEB)) {
+    const start = m.index ?? 0;
+    if (start > at) out.push(text.slice(at, start));
+    out.push(<a key={`${key}-${start}`} href={m[0]} target="_blank" rel="noreferrer" className="underline underline-offset-2 [overflow-wrap:anywhere]">{m[0]}</a>);
+    at = start + m[0].length;
+  }
+  if (at < text.length) out.push(text.slice(at));
+  return out;
+}
+
 export function TurnText({ text }: { text: string }) {
   const refs = useMemo(() => findTextReferences(text), [text]);
   const [views, setViews] = useState<ReadonlyMap<string, ReferenceView>>(() => new Map());
@@ -43,11 +58,11 @@ export function TurnText({ text }: { text: string }) {
     };
   }, [refs]);
 
-  if (refs.length === 0) return <>{text}</>;
+  if (refs.length === 0) return <>{linkify(text, "t")}</>;
   const parts: ReactNode[] = [];
   let at = 0;
   for (const ref of refs) {
-    if (ref.start > at) parts.push(text.slice(at, ref.start));
+    if (ref.start > at) parts.push(...linkify(text.slice(at, ref.start), `p${at}`));
     const view = views.get(referenceKey(hrefOf(ref)));
     parts.push(
       view ? (
@@ -60,6 +75,6 @@ export function TurnText({ text }: { text: string }) {
     );
     at = ref.end;
   }
-  if (at < text.length) parts.push(text.slice(at));
+  if (at < text.length) parts.push(...linkify(text.slice(at), `p${at}`));
   return <>{parts}</>;
 }

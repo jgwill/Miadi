@@ -25,7 +25,11 @@ interface ThreadView {
 
 const SHOWN = 3;
 
-export function CeremonyThread({ ceremonyId, onChanged, onClose }: { ceremonyId: string; onChanged?: () => void; onClose?: () => void }) {
+/**
+ * `excludeId`: the turn the thread opens under. Only the turns spoken after it
+ * are shown, so nothing on the wall appears twice.
+ */
+export function CeremonyThread({ ceremonyId, excludeId, onChanged, onClose }: { ceremonyId: string; excludeId?: string; onChanged?: () => void; onClose?: () => void }) {
   const [view, setView] = useState<ThreadView | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,23 +52,24 @@ export function CeremonyThread({ ceremonyId, onChanged, onClose }: { ceremonyId:
   if (error) return <p className="text-sm text-destructive">{error}</p>;
   if (!view) return <div className="space-y-2"><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" /></div>;
 
-  const { turns, me, can, closed, circle } = view;
+  const { me, can, closed, circle } = view;
+  const from = excludeId ? view.turns.findIndex((t) => t.id === excludeId) : -1;
+  const turns = from >= 0 ? view.turns.slice(from + 1) : view.turns;
   const earlier = Math.max(0, turns.length - SHOWN);
   const roomHref = `/ceremony/${encodeURIComponent(ceremonyId)}`;
   return (
     <div className="space-y-3 border-t pt-3">
       {earlier > 0 && (
         <Link href={roomHref} className="block text-center text-sm text-muted-foreground hover:underline">
-          {earlier} earlier turn{earlier === 1 ? "" : "s"} in the ceremony
+          {earlier} more turn{earlier === 1 ? "" : "s"} since: open the ceremony
         </Link>
       )}
-      {turns.length === 0 && <p className="text-sm text-muted-foreground">No one has spoken yet.</p>}
       <ol className="space-y-2">
-        {turns.slice(-SHOWN).map((t, i) => (
+        {turns.slice(-SHOWN).map((t) => (
           <li key={t.id}>
             <TurnCard
               turn={t}
-              index={earlier + i + 1}
+              witnessLine="when-witnessed"
               onWitness={can.witness && !closed && me && t.speaker !== me.id && !(t.witnesses ?? []).includes(me.id) ? () => witness(t.id) : undefined}
             />
           </li>
@@ -75,7 +80,7 @@ export function CeremonyThread({ ceremonyId, onChanged, onClose }: { ceremonyId:
           ceremonyId={ceremonyId}
           id={`said-${ceremonyId}`}
           label="Your turn in this circle"
-          hint={circle ? `Everyone seated in ${circle.name} reads it.` : "Everyone in this ceremony reads it."}
+          hint={circle ? `Read by the people seated in ${circle.name}, and by Miadi\u2019s admins.` : "Read by the people in this ceremony, and by Miadi\u2019s admins."}
           autoFocus
           onCancel={onClose}
           onSpoken={async () => {

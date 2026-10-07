@@ -7,18 +7,19 @@
  * ceremony routes the ceremony room uses.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { PenLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DirectionMark, WhenLabel } from "@/components/ceremony/ceremony-parts";
+import { CircleChip, DirectionMark, WhenLabel } from "@/components/ceremony/ceremony-parts";
 import { TurnComposer } from "@/components/ceremony/turn-composer";
 import { DiaryComposer } from "@/components/ceremony/diary-composer";
 import { api } from "@/lib/community/client";
-import type { WallKind } from "@/lib/wall";
+import { displayTitle, type WallKind } from "@/lib/wall";
 import { ActivityItem } from "./activity-item";
 import { DiarySheet } from "./diary-sheet";
 import type { WallFeedItem, WallResponse } from "./types";
@@ -46,30 +47,46 @@ export function Wall() {
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [diaryFor, setDiaryFor] = useState<string | null>(null);
+  const asking = useRef<WallKind>(kind);
+  asking.current = kind;
 
-  const load = useCallback(async (k: WallKind) => {
+  const load = useCallback(async (k: WallKind, keep: boolean) => {
     const r = await api<WallResponse>(`/api/wall?kind=${k}`);
+    if (asking.current !== k) return;
     if (!r.ok) return setError(r.data.error ?? `HTTP ${r.status}`);
     setError(null);
-    setData(r.data);
-    setItems(r.data.items);
+    if (!keep) {
+      setData(r.data);
+      setItems(r.data.items);
+      return;
+    }
+    // After speaking, witnessing or writing: the newest page is read again and
+    // laid over what is already loaded, so pages read with "Show earlier" and a
+    // ceremony open in place stay where they are.
+    const fresh = new Set(r.data.items.map((i) => `${i.kind}:${i.id}`));
+    const oldestFresh = r.data.items.at(-1)?.at;
+    setItems((seen) => [...r.data.items, ...seen.filter((i) => !fresh.has(`${i.kind}:${i.id}`) && (!oldestFresh || Date.parse(i.at) <= Date.parse(oldestFresh)))]);
+    setData((d) => (d ? { ...r.data, next: d.next ?? r.data.next, ceremonies: { ...d.ceremonies, ...r.data.ceremonies } } : r.data));
   }, []);
 
-  useEffect(() => { void load(kind); }, [kind, load]);
+  useEffect(() => { void load(kind, false); }, [kind, load]);
 
-  const refresh = useCallback(() => { void load(kind); }, [kind, load]);
+  const refresh = useCallback(() => { void load(kind, true); }, [kind, load]);
 
   async function earlier() {
     if (!data?.next) return;
     setMore(true);
-    const r = await api<WallResponse>(`/api/wall?kind=${kind}&before=${encodeURIComponent(data.next)}`);
+    const k = kind;
+    const r = await api<WallResponse>(`/api/wall?kind=${k}&before=${encodeURIComponent(data.next)}`);
     setMore(false);
+    if (asking.current !== k) return;
     if (!r.ok) return setError(r.data.error ?? `HTTP ${r.status}`);
     setData({ ...r.data, ceremonies: { ...data.ceremonies, ...r.data.ceremonies } });
     setItems((seen) => [...seen, ...r.data.items.filter((i) => !seen.some((s) => s.id === i.id && s.kind === i.kind))]);
   }
 
   const diaryTitle = diaryFor ? data?.ceremonies[diaryFor]?.title : undefined;
+  const sameCeremonyAsAbove = (i: number) => i > 0 && items[i - 1].ceremony_id === items[i].ceremony_id && items[i - 1].kind !== "opened" && items[i - 1].kind !== "closed";
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">
@@ -81,14 +98,20 @@ export function Wall() {
         <section aria-labelledby="wall-heading" className="order-1 min-w-0 space-y-4 lg:order-2">
           <div>
             <Today />
-            <h1 id="wall-heading" className="text-2xl font-semibold tracking-tight">Your circles today</h1>
+            <h1 id="wall-heading" className="text-2xl font-semibold tracking-tight">Your circles</h1>
           </div>
+
+          {data && data.circles.length > 0 && (
+            <nav aria-label="Circles you sit in" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:hidden">
+              {data.circles.slice(0, 12).map((c) => <span key={c.id} className="shrink-0"><CircleChip circleId={c.id} name={c.name} /></span>)}
+            </nav>
+          )}
 
           {data && <WallComposer data={data} onChanged={refresh} />}
 
-          <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
+          <div role="group" aria-label="Show" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
             {FILTERS.map((f) => (
-              <Button key={f.kind} size="sm" className="rounded-full" variant={kind === f.kind ? "default" : "outline"} aria-pressed={kind === f.kind} onClick={() => setKind(f.kind)}>
+              <Button key={f.kind} size="sm" className="shrink-0 rounded-full max-sm:h-11 max-sm:px-4" variant={kind === f.kind ? "default" : "outline"} aria-pressed={kind === f.kind} onClick={() => setKind(f.kind)}>
                 {f.label}
               </Button>
             ))}
@@ -103,9 +126,9 @@ export function Wall() {
           )}
 
           <ol className="space-y-3">
-            {items.map((item) => (
+            {items.map((item, i) => (
               <li key={`${item.kind}:${item.id}`}>
-                <ActivityItem item={item} ceremony={data?.ceremonies[item.ceremony_id]} meId={data?.me.id ?? ""} onChanged={refresh} onOpenDiary={setDiaryFor} />
+                <ActivityItem item={item} ceremony={data?.ceremonies[item.ceremony_id]} meId={data?.me.id ?? ""} showWhere={!sameCeremonyAsAbove(i)} onChanged={refresh} onOpenDiary={setDiaryFor} />
               </li>
             ))}
           </ol>
@@ -120,9 +143,9 @@ export function Wall() {
         <aside aria-label="Now" className="order-3 min-w-0 space-y-4">
           <OpenCeremonies data={data} />
           <EpisodesInMotion data={data} />
-          <section aria-labelledby="germinating-h" className="rounded-xl border border-dashed p-4">
-            <h2 id="germinating-h" className="text-sm font-semibold">Germinating</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Production context explorations will appear here: concepts fed in a circle before any episode exists.</p>
+          <section aria-labelledby="explorations-h" className="rounded-xl border border-dashed p-4">
+            <h2 id="explorations-h" className="text-sm font-semibold">Production context explorations</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Not here yet. Concepts explored in a circle before an episode exists will be listed here, for the community to give feedback and support.</p>
           </section>
         </aside>
       </div>
@@ -139,13 +162,12 @@ function CircleRail({ data }: { data: WallResponse | null }) {
       <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Where you sit</p>
       {data.circles.length === 0 && <p className="px-2 text-sm text-muted-foreground">You sit in no circle yet.</p>}
       {data.circles.slice(0, 12).map((c) => (
-        <Link key={c.id} href={`/circles/${encodeURIComponent(c.id)}`} className="flex min-h-10 items-center gap-2 rounded-md px-2 text-sm hover:bg-muted">
+        <Link key={c.id} href={`/circles/${encodeURIComponent(c.id)}`} title={c.role === "facilitator" ? `${c.name} · you facilitate it` : c.name} className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm hover:bg-muted">
           <DirectionMark direction={c.direction} dotOnly />
           <span className="min-w-0 flex-1 truncate">{c.name}</span>
-          {c.role === "facilitator" && <span className="text-[11px] text-muted-foreground">facilitator</span>}
         </Link>
       ))}
-      <Link href="/circles" className="flex min-h-10 items-center px-2 text-sm text-muted-foreground hover:underline">All circles</Link>
+      <Link href="/circles" className="flex min-h-11 items-center px-2 text-sm text-muted-foreground hover:underline">{data.circles.length > 12 ? `All ${data.circles.length} circles` : "All circles"}</Link>
     </nav>
   );
 }
@@ -162,7 +184,7 @@ function OpenCeremonies({ data }: { data: WallResponse | null }) {
           <Link key={c.id} href={`/ceremony/${encodeURIComponent(c.id)}`} className="flex gap-2 text-sm hover:underline">
             <span className="mt-1.5"><DirectionMark direction={c.direction} dotOnly /></span>
             <span className="min-w-0">
-              <span className="line-clamp-2">{c.title}</span>
+              <span className="line-clamp-2">{displayTitle(c.title)}</span>
               <span className="block text-xs text-muted-foreground">{c.circle_name ?? "no circle"} · <WhenLabel iso={c.latest_at} /></span>
             </span>
           </Link>
@@ -188,16 +210,31 @@ function EpisodesInMotion({ data }: { data: WallResponse | null }) {
   );
 }
 
-/** Speak or write in one of the open ceremonies of your circles, from the top of the wall. */
+/**
+ * Speak or write in one of the open ceremonies of your circles, from the top
+ * of the wall. Folded to one line until the person reaches for it.
+ */
 function WallComposer({ data, onChanged }: { data: WallResponse; onChanged: () => void }) {
   const choices = useMemo(() => data.open.map((id) => data.ceremonies[id]).filter((c) => c && c.can.speak), [data]);
   const [where, setWhere] = useState<string>("");
   const [mode, setMode] = useState<"turn" | "diary">("turn");
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!choices.some((c) => c.id === where)) setWhere(choices[0]?.id ?? "");
   }, [choices, where]);
-  if (choices.length === 0) return null;
+  if (choices.length === 0) {
+    return <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">No ceremony is open in your circles, so there is nowhere to speak from here yet. <Link href="/ceremony" className="underline">Ceremonies</Link></p>;
+  }
   const chosen = choices.find((c) => c.id === where);
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="flex min-h-12 w-full items-center gap-3 rounded-xl border bg-card px-4 text-left text-sm text-muted-foreground shadow-sm transition-colors hover:bg-muted/50">
+        <PenLine className="size-4 shrink-0" aria-hidden="true" />
+        <span className="min-w-0 truncate">Speak in {chosen?.circle_name ?? "a circle"}…</span>
+      </button>
+    );
+  }
+  const done = () => { setOpen(false); onChanged(); };
   return (
     <Card>
       <CardContent className="space-y-3 p-4">
@@ -207,19 +244,22 @@ function WallComposer({ data, onChanged }: { data: WallResponse; onChanged: () =
             <Select value={where} onValueChange={setWhere}>
               <SelectTrigger id="wall-where" className="w-full"><SelectValue placeholder="Choose a ceremony" /></SelectTrigger>
               <SelectContent>
-                {choices.map((c) => <SelectItem key={c.id} value={c.id}>{c.circle_name ? `${c.circle_name} · ` : ""}{c.title.length > 70 ? `${c.title.slice(0, 70)}…` : c.title}</SelectItem>)}
+                {choices.map((c) => {
+                  const title = displayTitle(c.title);
+                  return <SelectItem key={c.id} value={c.id}>{c.circle_name ? `${c.circle_name} · ` : ""}{title.length > 70 ? `${title.slice(0, 70)}…` : title}</SelectItem>;
+                })}
               </SelectContent>
             </Select>
           </div>
           <div role="group" aria-label="Kind" className="inline-flex overflow-hidden rounded-md border">
-            <Button type="button" size="sm" className="rounded-none" variant={mode === "turn" ? "default" : "ghost"} aria-pressed={mode === "turn"} onClick={() => setMode("turn")}>Turn</Button>
-            <Button type="button" size="sm" className="rounded-none" variant={mode === "diary" ? "default" : "ghost"} aria-pressed={mode === "diary"} onClick={() => setMode("diary")}>Diary entry</Button>
+            <Button type="button" size="sm" className="rounded-none max-sm:h-11" variant={mode === "turn" ? "default" : "ghost"} aria-pressed={mode === "turn"} onClick={() => setMode("turn")}>Turn</Button>
+            <Button type="button" size="sm" className="rounded-none max-sm:h-11" variant={mode === "diary" ? "default" : "ghost"} aria-pressed={mode === "diary"} onClick={() => setMode("diary")}>Diary entry</Button>
           </div>
         </div>
         {chosen && (mode === "turn" ? (
-          <TurnComposer key={`t-${chosen.id}`} ceremonyId={chosen.id} id="wall-said" label="Speak in this circle" rows={2} hint={chosen.circle_name ? `Everyone seated in ${chosen.circle_name} reads it.` : undefined} onSpoken={onChanged} />
+          <TurnComposer key={`t-${chosen.id}`} ceremonyId={chosen.id} id="wall-said" label="Speak in this circle" rows={3} autoFocus hint={chosen.circle_name ? `Read by the people seated in ${chosen.circle_name}, and by Miadi\u2019s admins.` : undefined} onCancel={() => setOpen(false)} onSpoken={done} />
         ) : (
-          <DiaryComposer key={`d-${chosen.id}`} ceremonyId={chosen.id} idPrefix="wall-top-entry" onWritten={onChanged} />
+          <DiaryComposer key={`d-${chosen.id}`} ceremonyId={chosen.id} idPrefix="wall-top-entry" onWritten={done} />
         ))}
       </CardContent>
     </Card>

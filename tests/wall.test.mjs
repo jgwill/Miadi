@@ -24,7 +24,7 @@ writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
 // The app imports without an extension (bundler resolution); Node's ESM loader needs one.
 const compiled = join(outDir, "wall.js")
 writeFileSync(compiled, readFileSync(compiled, "utf8").replace(/from "\.\/ceremony-view"/g, 'from "./ceremony-view.js"'))
-const { wallItems, wallPage, latestActivity, ceremonyView } = await import(pathToFileURL(join(outDir, "wall.js")).href)
+const { wallItems, wallPage, latestActivity, ceremonyView, displayTitle } = await import(pathToFileURL(join(outDir, "wall.js")).href)
 
 let passed = 0
 const test = (name, fn) => {
@@ -113,6 +113,12 @@ test("a ceremony reads with its intention, circle and episode", () => {
   assert.equal(view.episode_number, 550)
   assert.equal(view.latest_at, "2026-10-05T13:07:00Z")
   assert.equal(view.closed, false)
+})
+
+test("a review address at the end of a title is dropped for the wall", () => {
+  assert.equal(displayTitle('Discuss the review "Screenwalk" — https://miadi-review-service.vercel.app/review/f9d6fb1e'), 'Discuss the review "Screenwalk"')
+  assert.equal(displayTitle("What to call the place"), "What to call the place")
+  assert.equal(displayTitle("https://example.org/only-a-link"), "https://example.org/only-a-link")
 })
 
 rmSync(outDir, { recursive: true, force: true })

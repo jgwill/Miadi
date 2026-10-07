@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
   title: "Miadi",
-  description: "The circles you sit in: their turns, their diary, and the talking piece within reach.",
+  description: "Miadi Factory: agent-made work you can inspect and revisit, held in talking circles and a public chronicle.",
 }
 
 /**

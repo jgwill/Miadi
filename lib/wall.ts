@@ -124,6 +124,15 @@ export function wallPage(items: readonly WallItem[], options: { before?: string;
   return rest.length > 0 ? { items: pool.slice(0, end), next: pool[end - 1].at } : { items: pool.slice(0, end) }
 }
 
+/**
+ * A ceremony title as a line on the wall: a trailing " — https://…" (a review's
+ * address, kept in its intention) is dropped, because the link has its own
+ * place on the ceremony page.
+ */
+export function displayTitle(title: string): string {
+  return title.replace(/\s+[—–-]\s+https?:\/\/\S+\s*$/u, "").replace(/\s+https?:\/\/\S+\s*$/u, "").trim() || title
+}
+
 /** The latest moment anything happened in each ceremony, by ceremony id. */
 export function latestActivity(items: readonly WallItem[]): Map<string, string> {
   const latest = new Map<string, string>()

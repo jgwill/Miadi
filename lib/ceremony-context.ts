@@ -14,6 +14,8 @@ import { episodeNumber, type CeremonyListContext } from "@/lib/ceremony-view"
 
 export async function ceremonyContext(
   ceremonies: readonly { episode_path?: string; circle_id?: string; participants?: readonly string[] }[],
+  /** Circle nodes the caller already read, so the wheel is not asked again. */
+  circleNodes?: readonly Parameters<typeof circleFromNode>[0][],
 ): Promise<CeremonyListContext> {
   const paths = [...new Set(ceremonies.map((c) => c.episode_path).filter((p): p is string => !!p && EPISODE_PATH.test(p)))]
   const circleIds = new Set(ceremonies.map((c) => c.circle_id).filter((id): id is string => !!id))
@@ -32,8 +34,8 @@ export async function ceremonyContext(
   const circles: CeremonyListContext["circles"] = {}
   if (circleIds.size > 0) {
     try {
-      const nodes = await wheel().nodes.list({ type: "circle", limit: "all" })
-      for (const node of nodes.items) {
+      const nodes = circleNodes ?? (await wheel().nodes.list({ type: "circle", limit: "all" })).items
+      for (const node of nodes) {
         const circle = circleFromNode(node)
         if (circle && circleIds.has(circle.id)) circles[circle.id] = { name: circle.name }
       }

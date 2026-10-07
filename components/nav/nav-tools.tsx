@@ -65,8 +65,10 @@ export function NavTools({ forgeState }: NavToolsProps) {
     let intervalId: NodeJS.Timeout | null = null
 
     if (autoRefresh && forgeState) {
+      // The Forge thread moved from / to /forge (2026-10-07). Reloading any other
+      // page would wipe what a person is writing on the wall.
       intervalId = setInterval(() => {
-        window.location.reload()
+        if (window.location.pathname === "/forge") window.location.reload()
       }, 60000) // 60 seconds
     }
 
