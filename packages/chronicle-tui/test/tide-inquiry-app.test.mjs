@@ -230,3 +230,12 @@ test("a plan acts only when it is not a refusal or a no-op and has commands; the
   assert.deepEqual(lines.map((l) => l.text), ["session: s", "state: create", "1. a", "starter prompt: hello there"])
   assert.deepEqual(previewLines({ ok: false }, "a").map((l) => l.text), ["The door would refuse this weave."])
 })
+
+test("an exit 2 says tide's own reason, not observer mode for every one", async () => {
+  const { ranMessage } = await import("../dist/index.js")
+  assert.equal(
+    ranMessage({ exitCode: 2, status: 400, error: "no episode 141 with an episode.yaml under /srv/miadi/episodes/miadi-chronicle" }),
+    "no episode 141 with an episode.yaml under /srv/miadi/episodes/miadi-chronicle",
+  )
+  assert.equal(ranMessage({ exitCode: 2, status: 423 }), "tide is not in controller mode on the app's host.")
+})

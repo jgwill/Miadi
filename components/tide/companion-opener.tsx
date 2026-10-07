@@ -68,7 +68,7 @@ function sayPlan(p: CompanionPlan): string {
 // A refusal from the route, in words the person can act on.
 function sayFault(a: CompanionAnswer): string {
   if (a.status === 401) return "Sign in at /me first, from the tailnet or with a writer token."
-  if (a.status === 423) return "tide is in observer mode. On gaia run: tide mode controller"
+  // The route names tide's reason. A status alone once said observer mode for a missing episode.
   return a.error ?? a.message ?? `HTTP ${a.status}`
 }
 

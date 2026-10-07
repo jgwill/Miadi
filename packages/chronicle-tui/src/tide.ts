@@ -33,7 +33,7 @@ export interface CompanionPlan {
 }
 
 export interface CompanionAnswer {
-  /** tide's exit: 0 done (or nothing to do), 3 done with warnings, 4 refused, 2 not in controller mode. */
+  /** tide's exit: 0 done (or nothing to do), 3 done with warnings, 4 refused, 2 controller gate or an episode it cannot find (`error` says which). */
   exitCode?: number
   plan?: CompanionPlan | null
   message?: string
@@ -115,6 +115,6 @@ export function ranMessage(answer: CompanionAnswer): string {
   if (answer.exitCode === 0) return `Opened ${session}: tmux attach -t ${session}`
   if (answer.exitCode === 3) return `Opened ${session}, with warnings.`
   if (answer.exitCode === 4) return `tide refused: ${cleanLine(answer.plan?.state ?? answer.message ?? "see the plan")}`
-  if (answer.exitCode === 2) return "tide is not in controller mode on the app's host."
+  if (answer.exitCode === 2) return cleanLine(answer.error ?? "tide is not in controller mode on the app's host.")
   return cleanLine(answer.error ?? answer.message ?? `tide answered ${answer.exitCode ?? answer.status ?? "nothing"}`)
 }
