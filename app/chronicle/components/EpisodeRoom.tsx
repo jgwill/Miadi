@@ -15,6 +15,7 @@ import { EpisodeReviews } from "./EpisodeReviews"
 import { EpisodeInquiries } from "./EpisodeInquiries"
 import { InquiryReader, type InquiryToRead } from "./InquiryReader"
 import { EpisodeFoundations } from "./EpisodeFoundations"
+import { EpisodeScreenwalks } from "./EpisodeScreenwalks"
 import { EpisodeLineage, type LineageCatalogEntry } from "./EpisodeLineage"
 
 /** The reading column's tab for an open artefact; no episode panel uses this id. */
@@ -343,6 +344,10 @@ export function EpisodeRoomView({
           <Card title="Lineage">
             <EpisodeLineage episode={room.name} relations={entry.relations} catalog={catalog} />
           </Card>
+
+          {/* The screenwalks this episode holds, newest first; nothing when it
+              holds none. jgwill/Miadi#707. */}
+          <EpisodeScreenwalks episode={room.name} />
 
           {/* The reviews this episode holds and the talking circle each opened.
               jgwill/Miadi#682. */}

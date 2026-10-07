@@ -37,6 +37,7 @@ import {
 } from "./episode.js"
 import { episodeNodeId, registerEpisodeNode, type EpisodeNodeOutcome } from "./episode-node.js"
 import { readEpisodeWeave } from "./weave.js"
+import { readEpisodeScreenwalks, type EpisodeScreenwalk } from "./captures.js"
 import {
   chronicleGitRoot,
   integrateOrigin,
@@ -1350,6 +1351,15 @@ export async function listEpisodeFoundations(
     manifest = null
   }
   return { identity, foundations: readEpisodeFoundations(manifest) }
+}
+
+/** The screenwalks an episode holds (`captures/screenwalk-<id>/`), for the door's GET. */
+export async function listEpisodeScreenwalks(
+  context: EpisodeDoorContext,
+  ref: string,
+): Promise<{ identity: EpisodeIdentity; screenwalks: EpisodeScreenwalk[] }> {
+  const identity = await resolveDoorEpisode(context, ref)
+  return { identity, screenwalks: await readEpisodeScreenwalks(identity.dir, { episode: identity.name }) }
 }
 
 // ── Register (redeem a receipt) ─────────────────────────────────────────────
