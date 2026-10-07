@@ -276,6 +276,20 @@ fields:
       - soft Medicine Wheel compass (light dressing)
       - Cultural Protocol Steward pause gate
       - source ledger as relational accountability document
+    references:
+      - id: wilson-2008
+        author: Wilson, S.
+        title: "Research Is Ceremony: Indigenous Research Methods"
+        year: 2008
+        identifier: "ISBN 978-1-55266-281-6"
+        verified: true
+        verified_on: 2026-10-07
+        verified_against: "Guillaume's private page study of the book (miadisabelle/Etuaptmumk-RSM, sources/wilson-2008-research-is-ceremony/: INDEX, GUIDANCE, LEDGER). The page text stays private; the field quotes briefly with page numbers."
+        notes: |
+          Every Wilson claim in field.md carries a page. Lines from pp. 99-125 are credited
+          to the speaker as Wilson's composed conversation credits them (p. 98). The field's
+          other references (Smith 1999, Marshall, Kimmerer 2013, Battiste 2000) are not
+          checked against a primary source, so the field stays a stub for them.
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Crosswalk — fielded packets that live in their own subfolder with a local
