@@ -616,8 +616,9 @@ def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
     """Bring back the agents of tide's last snapshot from before this tmux server started.
 
     Agents that were running are relaunched with their launch alias and --resume, one at a
-    time; agents that had exited get their resume command typed without Enter. Called by the
-    tmux-resurrect post-restore hook (jgwill/gaia#89, jgwill/Miadi#691).
+    time. Agents that had exited start nothing: their pane keeps a note, `tide agents list`
+    shows them, and `tide agents resume` brings one back. Called by the tmux-resurrect
+    post-restore hook (jgwill/gaia#89, jgwill/Miadi#691).
     """
     from tide_runtime.agent_restore import restore
     from tide_runtime.launchers import load_launchers
@@ -637,6 +638,44 @@ def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
         )
     except Exception as error:
         raise click.ClickException(str(error))
+
+
+@agents.command("resume")
+@click.argument("target", required=False)
+@click.option("--print", "print_only", is_flag=True, default=False,
+              help="Print the resume command and leave the pane as it is.")
+def agents_resume(target: str | None, print_only: bool) -> None:
+    """Resume the agent a restore noted in a pane, because it was not running at the crash.
+
+    TARGET is a pane (%12, or a session's $N:window.pane); it defaults to the pane this runs
+    in. The command goes to the pane with Enter, and the note is removed.
+    """
+    from tide_runtime.pane_agents import RESUME_NOTE_OPTION
+
+    target = target or os.environ.get("TMUX_PANE", "")
+    if not target:
+        raise click.ClickException("no pane: give a target, or run this inside tmux")
+
+    def tmux(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["tmux", *args], capture_output=True, text=True, timeout=5)
+
+    shown = tmux("show-options", "-p", "-v", "-t", target, RESUME_NOTE_OPTION)
+    try:
+        note = json.loads(shown.stdout) if shown.returncode == 0 and shown.stdout.strip() else None
+    except ValueError:
+        note = None
+    if not isinstance(note, dict) or not note.get("command"):
+        raise click.ClickException(f"no exited agent is noted for pane {target}")
+    click.echo(f"{note.get('kind', 'claude')} {note.get('session_id', '')} {note.get('name') or ''}".rstrip())
+    click.echo(note["command"])
+    if print_only:
+        return
+    for args in (("send-keys", "-t", target, "-l", note["command"]),
+                 ("send-keys", "-t", target, "Enter"),
+                 ("set-option", "-p", "-u", "-t", target, RESUME_NOTE_OPTION)):
+        result = tmux(*args)
+        if result.returncode != 0:
+            raise click.ClickException(result.stderr.strip() or f"tmux {args[0]} failed")
 
 
 @main.group()

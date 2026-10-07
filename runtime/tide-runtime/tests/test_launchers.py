@@ -8,6 +8,7 @@ from tide_runtime.launchers import (
     infer_launcher,
     parse_aliases,
     parse_function_templates,
+    RESUME_RULES,
     resume_argv,
     strip_resume_flags,
 )
@@ -126,3 +127,13 @@ def test_pi_opens_its_session_again_with_its_flags_and_without_old_messages() ->
 def test_a_kind_without_a_rule_resumes_with_nothing() -> None:
     command, how = resume_argv({"kind": "codex", "session_id": "s", "argv": ["codex", "resume", "s"]}, [])
     assert command == [] and how == "no resume rule for codex"
+
+
+def test_a_running_command_line_names_the_session_it_holds() -> None:
+    hermes, pi = RESUME_RULES["hermes"], RESUME_RULES["pi"]
+    assert hermes.session_of([*HERMES, "chat", "--yolo", "--resume", "20261005_1"]) == "20261005_1"
+    assert hermes.session_of([*HERMES, "-r", "20261005_2"]) == "20261005_2"
+    assert hermes.session_of([*HERMES, "--resume=20261005_3"]) == "20261005_3"
+    assert hermes.session_of([*HERMES, "chat"]) == ""
+    assert hermes.session_of([*HERMES, "gateway", "run", "--resume", "x"]) == ""
+    assert pi.session_of([*PI, "--session-dir", "/s", "--session", "01a0"]) == "01a0"

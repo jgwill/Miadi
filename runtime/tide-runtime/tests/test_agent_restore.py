@@ -24,7 +24,7 @@ def _pane(session: str, window: int, pane: int, command: str = "bash") -> PaneNo
     return PaneNow(session, window, pane, f"%{window}{pane}", command, f"/work/{session}")
 
 
-def test_plan_types_exited_agents_first_then_relaunches_the_most_recent_first() -> None:
+def test_plan_notes_exited_agents_first_then_relaunches_the_most_recent_first() -> None:
     snapshot = {"terminals": [
         _terminal("a", 0, 0, "running", "older", updated=1790500000000),
         _terminal("b", 0, 0, "exited", "done"),
@@ -34,7 +34,7 @@ def test_plan_types_exited_agents_first_then_relaunches_the_most_recent_first() 
     panes = {(p.session, p.window, p.pane): p for p in [_pane("a", 0, 0), _pane("b", 0, 0), _pane("c", 0, 0)]}
     steps = plan(snapshot, panes, LAUNCHERS)
     assert [(s.action, s.session_id) for s in steps] == [
-        ("type", "done"), ("relaunch", "newer"), ("relaunch", "older")]
+        ("note", "done"), ("relaunch", "newer"), ("relaunch", "older")]
     assert steps[1].command == "claudeyolo --resume newer"
     assert steps[1].pane_id == "%00"
 
@@ -57,7 +57,7 @@ def test_old_snapshots_without_indexes_or_agents_plan_nothing() -> None:
     assert plan(snapshot, {}, LAUNCHERS) == []
 
 
-def test_execute_paces_relaunches_and_types_past_the_memory_floor() -> None:
+def test_execute_paces_relaunches_types_past_the_memory_floor_and_starts_no_exited_agent() -> None:
     snapshot = {"terminals": [
         _terminal("a", 0, 0, "running", "first", updated=3),
         _terminal("b", 0, 0, "running", "second", updated=2),
@@ -66,15 +66,18 @@ def test_execute_paces_relaunches_and_types_past_the_memory_floor() -> None:
     panes = {(p.session, p.window, p.pane): p for p in [_pane("a", 0, 0), _pane("b", 0, 0), _pane("c", 0, 0)]}
     steps = plan(snapshot, panes, LAUNCHERS)
     sent: list[tuple[str, str, bool]] = []
+    noted: list[tuple[str, dict]] = []
     slept: list[float] = []
     memory = iter([32 * 1024**3, 8 * 1024**3])
     execute(steps, pace=10, memory_floor=16 * 1024**3, settle=2,
             available=lambda: next(memory), send=lambda p, c, e: sent.append((p, c, e)),
+            note=lambda p, n: noted.append((p, json.loads(n))),
             create=lambda step: "%new", current_command=lambda pane: "bash", sleep=slept.append)
-    assert sent == [("%00", "claudeyolo --resume third", False),
-                    ("%00", "claudeyolo --resume first", True),
+    assert sent == [("%00", "claudeyolo --resume first", True),
                     ("%00", "claudeyolo --resume second", False)]
-    assert [s.done for s in steps] == ["typed", "relaunched", "typed: memory floor"]
+    assert noted == [("%00", {"kind": "claude", "state": "exited", "session_id": "third", "name": "third",
+                              "cwd": "/work/c", "command": "claudeyolo --resume third"})]
+    assert [s.done for s in steps] == ["noted", "relaunched", "typed: memory floor"]
     assert slept == [2, 10]
 
 
@@ -119,3 +122,10 @@ def test_plan_resumes_other_kinds_by_their_rule_and_skips_a_kind_without_one() -
     steps = {s.session_id: s for s in plan({"terminals": [pi, codex]}, {("pi", 0, 0): _pane("pi", 0, 0)}, LAUNCHERS)}
     assert (steps["p1"].action, steps["p1"].command) == ("relaunch", "pi --session-dir /s --session p1")
     assert (steps["c1"].action, steps["c1"].reason, steps["c1"].create) == ("skip", "no resume rule for codex", "")
+
+
+def test_a_missing_window_is_created_through_the_session_id_because_a_name_may_hold_colons() -> None:
+    name = "mino-261005-staging-episodes-circle:1791110394383:jj1ql8"
+    here = PaneNow(name, 0, 0, "%5", "bash", "/work", 0, "$83")
+    steps = plan({"terminals": [_terminal(name, 0, 1, "running", "s1")]}, {(name, 0, 0): here}, LAUNCHERS)
+    assert (steps[0].create, steps[0].session_ref) == ("window", "$83")

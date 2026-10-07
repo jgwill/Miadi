@@ -9,7 +9,10 @@ that held an agent:
 - running at that snapshot: relaunch it with its launch alias and ``--resume``, one at a
   time, ``pace`` seconds apart, most recently active first, while the available memory
   stays above ``memory_floor``. Past the floor, type the command without Enter.
-- exited or lost: type the command without Enter, so one Enter brings it back.
+- exited or lost: start nothing and type nothing. The pane keeps a note of the agent and
+  its resume command (the pane option ``@miadi-resume``): ``tide agents list`` shows it,
+  and ``tide agents resume`` in that pane brings it back when the person chooses
+  (William, 2026-10-07: a session left exited must not start again by itself).
 
 A pane the tmux save missed is recreated in the agent's folder first: the session when it
 is missing, else a window in it. A pane that already runs something other than a shell is
@@ -30,6 +33,7 @@ import time
 from typing import Callable
 
 from tide_runtime.launchers import Launcher, resume_argv
+from tide_runtime.pane_agents import RESUME_NOTE_OPTION
 
 SHELLS = {"bash", "zsh", "sh", "dash", "fish", "ksh"}
 DEFAULT_PACE_SECONDS = 10.0
@@ -49,11 +53,12 @@ class PaneNow:
     command: str
     cwd: str
     pane_pid: int = 0
+    session_ref: str = ""  # the session's id ($N): a name may hold colons, which tmux splits on
 
 
 @dataclass
 class RestoreStep:
-    action: str  # relaunch | type | skip
+    action: str  # relaunch | note | skip
     session: str
     window: int
     pane: int
@@ -68,6 +73,8 @@ class RestoreStep:
     updated_at: float = 0.0
     pane_id: str = ""
     done: str = ""
+    session_ref: str = ""
+    kind: str = "claude"
 
 
 def _tmux(*args: str, timeout: float = 5.0) -> str:
@@ -85,14 +92,15 @@ def tmux_server() -> tuple[str, float]:
 
 def current_panes() -> dict[Address, PaneNow]:
     fmt = "\t".join(["#{session_name}", "#{window_index}", "#{pane_index}", "#{pane_id}",
-                     "#{pane_current_command}", "#{pane_current_path}", "#{pane_pid}"])
+                     "#{pane_current_command}", "#{pane_current_path}", "#{pane_pid}", "#{session_id}"])
     panes: dict[Address, PaneNow] = {}
     for line in _tmux("list-panes", "-a", "-F", fmt).splitlines():
         parts = line.split("\t")
-        if len(parts) != 7:
+        if len(parts) != 8:
             continue
         try:
-            pane = PaneNow(parts[0], int(parts[1]), int(parts[2]), parts[3], parts[4], parts[5], int(parts[6] or 0))
+            pane = PaneNow(parts[0], int(parts[1]), int(parts[2]), parts[3], parts[4], parts[5],
+                           int(parts[6] or 0), parts[7])
         except ValueError:
             continue
         panes[(pane.session, pane.window, pane.pane)] = pane
@@ -160,10 +168,10 @@ def _updated_epoch(agent: dict) -> float:
 
 
 def plan(snapshot: dict, panes: dict[Address, PaneNow], launchers: list[Launcher]) -> list[RestoreStep]:
-    """What to do for each pane that held an agent: typed commands first, then relaunches."""
-    sessions_now = {address[0] for address in panes}
+    """What to do for each pane that held an agent: notes first, then relaunches."""
+    sessions_now = {address[0]: pane.session_ref for address, pane in panes.items()}
     seen: set[str] = set()
-    typed: list[RestoreStep] = []
+    noted: list[RestoreStep] = []
     relaunched: list[RestoreStep] = []
     for terminal in snapshot.get("terminals", []):
         agent = terminal.get("agent")
@@ -177,7 +185,7 @@ def plan(snapshot: dict, panes: dict[Address, PaneNow], launchers: list[Launcher
         seen.add(session_id)
         argv, how = resume_argv(agent, launchers)
         step = RestoreStep(
-            action="relaunch" if state == "running" else "type",
+            action="relaunch" if state == "running" else "note",
             session=str(terminal.get("session_name") or ""),
             window=int(window),
             pane=int(pane),
@@ -188,7 +196,9 @@ def plan(snapshot: dict, panes: dict[Address, PaneNow], launchers: list[Launcher
             how=how,
             cwd=str(agent.get("cwd") or terminal.get("cwd") or ""),
             updated_at=_updated_epoch(agent),
+            kind=str(agent.get("kind") or "claude"),
         )
+        step.session_ref = sessions_now.get(step.session, "")
         now = panes.get((step.session, step.window, step.pane))
         if not argv:
             step.action, step.reason = "skip", how
@@ -198,9 +208,9 @@ def plan(snapshot: dict, panes: dict[Address, PaneNow], launchers: list[Launcher
             step.action, step.reason = "skip", f"the pane runs {now.command}"
         else:
             step.pane_id = now.pane_id
-        (relaunched if step.action == "relaunch" else typed).append(step)
+        (relaunched if step.action == "relaunch" else noted).append(step)
     relaunched.sort(key=lambda step: step.updated_at, reverse=True)
-    return typed + relaunched
+    return noted + relaunched
 
 
 def memory_available() -> int:
@@ -218,7 +228,19 @@ def tmux_create(step: RestoreStep) -> str:
     cwd = step.cwd if step.cwd and Path(step.cwd).is_dir() else str(Path.home())
     if step.create == "session":
         return _tmux("new-session", "-d", "-s", step.session, "-c", cwd, "-P", "-F", "#{pane_id}").strip()
-    return _tmux("new-window", "-d", "-t", f"={step.session}:", "-c", cwd, "-P", "-F", "#{pane_id}").strip()
+    target = step.session_ref or f"={step.session}"
+    return _tmux("new-window", "-d", "-t", f"{target}:", "-c", cwd, "-P", "-F", "#{pane_id}").strip()
+
+
+def resume_note(step: RestoreStep) -> str:
+    """What a pane keeps about an agent that was not running: enough to resume it later."""
+    return json.dumps({"kind": step.kind, "state": step.state, "session_id": step.session_id,
+                       "name": step.name, "cwd": step.cwd, "command": step.command},
+                      separators=(",", ":"))
+
+
+def tmux_note(pane_id: str, note: str) -> None:
+    _tmux("set-option", "-p", "-t", pane_id, RESUME_NOTE_OPTION, note)
 
 
 def tmux_send(pane_id: str, command: str, enter: bool) -> None:
@@ -236,6 +258,7 @@ def execute(
     available: Callable[[], int] = memory_available,
     create: Callable[[RestoreStep], str] = tmux_create,
     send: Callable[[str, str, bool], None] = tmux_send,
+    note: Callable[[str, str], None] = tmux_note,
     current_command: Callable[[str], str] = pane_command,
     sleep: Callable[[float], None] = time.sleep,
     record: Callable[[RestoreStep], None] = lambda step: None,
@@ -271,8 +294,8 @@ def execute(
                     step.done = "relaunched"
                     relaunches += 1
             else:
-                send(step.pane_id, step.command, False)
-                step.done = "typed"
+                note(step.pane_id, resume_note(step))
+                step.done = "noted"
         except (OSError, RuntimeError, subprocess.SubprocessError) as error:
             step.done = f"failed: {error}"
         record(step)

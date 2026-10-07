@@ -226,6 +226,7 @@ class ResumeRule:
     drop_values: frozenset[str] = frozenset()  # dropped, with the value that follows
     optional_values: frozenset[str] = frozenset()  # dropped, with a value when one follows
     commands: frozenset[str] | None = None
+    opens: frozenset[str] = frozenset()  # flags whose value is the session a running process holds
 
     def resume(self, argv: list[str], session_id: str) -> list[str] | None:
         """The command that opens ``session_id`` again, or None when ``argv`` is not one."""
@@ -261,6 +262,24 @@ class ResumeRule:
                 index += 1
         return [self.program, *kept, self.session_flag, session_id]
 
+    def session_of(self, argv: list[str]) -> str:
+        """The session a running command line holds when it names one, such as
+        ``hermes --resume <id>``, else ``""``. A resumed hermes writes no binding line until
+        its first turn, so this is how it is seen running before then."""
+        if self.resume(argv, "-") is None:
+            return ""
+        start = next(i for i, arg in enumerate(argv) if Path(arg).name == self.program)
+        args = argv[start + 1:]
+        for index, arg in enumerate(args):
+            name, equals, value = arg.partition("=")
+            if name not in self.opens:
+                continue
+            if equals:
+                return value
+            if index + 1 < len(args) and not args[index + 1].startswith("-"):
+                return args[index + 1]
+        return ""
+
 
 # Read from each agent's --help on gaia, 2026-09-28: hermes (hermes-agent d6269da7f), pi 0.87.1.
 RESUME_RULES: dict[str, ResumeRule] = {
@@ -273,6 +292,7 @@ RESUME_RULES: dict[str, ResumeRule] = {
         drop_values=frozenset({"-r", "--resume", "-q", "--query", "-z", "--oneshot", "--image"}),
         optional_values=frozenset({"-c", "--continue"}),
         commands=frozenset({"chat"}),
+        opens=frozenset({"-r", "--resume"}),
     ),
     "pi": ResumeRule(
         program="pi",
@@ -286,6 +306,7 @@ RESUME_RULES: dict[str, ResumeRule] = {
         drop_values=frozenset({"--session", "--session-id", "--fork", "--mode", "--export",
                                "-n", "--name", "--api-key"}),
         optional_values=frozenset({"--list-models"}),
+        opens=frozenset({"--session", "--session-id"}),
     ),
 }
 
