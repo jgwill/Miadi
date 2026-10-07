@@ -53,23 +53,33 @@ aliases for older environments.
 everywhere. `MW_API_URL_OVERRIDE` and `MW_API_URL` are legacy fallbacks, read
 only when it is unset.
 
-## Give an inquiry folder its thread, before any episode
+## Words
+
+- **artefact**: a folder on the shelf (`MIADI_INQUIRY_DIR`) where research is saved.
+- **inquiry**: what an artefact pursues. It is followed in one GitHub **issue**,
+  recorded in the artefact's `.weave.yaml`.
+- **weave**: make an artefact part of an episode. The episode keeps a copy under
+  `inquiry/<artefact>/`, both sides record the weave, and the wheel registers it.
+  `weave` (CLI), the episode door and the room's Inquiries card all do it. `relate`
+  is its first half (the records without the copy). `promote` is its older name.
+
+## Give an artefact its issue, before any episode
 
 ```bash
 cd "$MIADI_INQUIRY_DIR/a-question"
 inquiry-weave issue            # --title, --body/--body-file, --repo, --dry-run
 ```
 
-Creates the GitHub issue the folder is followed in (its thread) in
-`MIADI_INQUIRY_GITHUB_REPO` and records it in the folder's `.weave.yaml` with no
-episode. When the folder is later attached to an episode (the room's Inquiries
-card, the door, or `relate`), the thread comes with it. A folder whose
+Creates the GitHub issue the artefact's inquiry is followed in, in
+`MIADI_INQUIRY_GITHUB_REPO`, and records it in the artefact's `.weave.yaml` with no
+episode. When the artefact is later woven into an episode (the room's Inquiries
+card, the door, `weave` or `relate`), the issue comes with it. An artefact whose
 `.weave.yaml` already names its issue is left as it is. `--issue owner/repo#N`
-records an issue that already exists. A folder whose `.hch/issue_<N>.env` (left by
+records an issue that already exists. An artefact whose `.hch/issue_<N>.env` (left by
 `issue_add`) names an issue is refused with that issue named, so it is recorded with
 `--issue` rather than duplicated. `--force` creates another anyway.
 
-The thread is then read and answered by the folder alone, with no issue number:
+The issue is then read and answered by the artefact alone, with no issue number:
 
 ```bash
 inquiry-weave issue view                     # title, state, body, comments, episodes woven
@@ -81,7 +91,7 @@ inquiry-weave issue comment --body "…"       # or --body-file notes.md; --dry-
 | `issue_add "<title>" "<body>"` | `issue [--title] [--body]` | `.weave.yaml` `issue`, `issue_url` |
 | `issue_info <id>` / `iuit` | `issue view` | reads `.weave.yaml` |
 | `issue_comment <id> "<body>"` | `issue comment --body` | the comment on GitHub |
-| `iut`, `iutg` (all issues of a repo) | MCP `inquiry_list_threads` | the IAIP app at `MIADI_INQUIRY_THREADS_BASE` |
+| `iut`, `iutg` (all issues of a repo) | MCP `inquiry_list_issues` | the IAIP app at `MIADI_INQUIRY_ISSUES_BASE` |
 
 The shell functions leave `.hch/` side files that no reader treats as a record.
 
@@ -258,13 +268,15 @@ the next authoring. `MIADI_EPISODE_DOOR=http` sends the MCP's episode tools
 through the app at `MIADI_INQUIRY_API_BASE` even on a host that holds the
 chronicle.
 
-## Inquiry threads over MCP
+## Inquiry issues over MCP
 
-`inquiry_list_threads` and `inquiry_get_thread` read the threads (the GitHub issues an
-inquiry is followed in) from the app that serves `/api/inquiry`, the IAIP app. Set
-`MIADI_INQUIRY_THREADS_BASE` to it, for example `http://127.0.0.1:9946`. The episode tools
+`inquiry_list_issues` and `inquiry_get_issue` read the GitHub issues inquiries are
+followed in from the app that serves `/api/inquiry`, the IAIP app. Set
+`MIADI_INQUIRY_ISSUES_BASE` to it, for example `http://127.0.0.1:9946`. The episode tools
 keep `MIADI_INQUIRY_API_BASE`, the Miadi episode door, which has no `/api/inquiry`. Without
-`MIADI_INQUIRY_THREADS_BASE` the threads tools fall back to `MIADI_INQUIRY_API_BASE`.
+it the issue tools read `MIADI_INQUIRY_THREADS_BASE` (the 0.16.2 name), then
+`MIADI_INQUIRY_API_BASE`. The 0.16.2 tool names `inquiry_list_threads` and
+`inquiry_get_thread` still answer, unlisted.
 
 ## Reviews in an episode
 

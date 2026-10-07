@@ -1,14 +1,16 @@
 /**
- * An inquiry's thread: the GitHub issue the inquiry is followed in.
+ * An artefact's issue: the GitHub issue the inquiry an artefact pursues is
+ * followed in. (An artefact is a folder on the shelf; the inquiry is what it
+ * pursues. Vocabulary decided 2026-10-06: issue, weave, artefact.)
  *
- * `openArtefactThread` creates that issue from the folder and records it in
- * the folder's `.weave.yaml`, the record every reader of the weave uses: the
+ * `openArtefactIssue` creates that issue from the artefact and records it in
+ * the artefact's `.weave.yaml`, the record every reader of the weave uses: the
  * episode room, the episode door, `status`, `relate`. It needs no episode.
- * When the folder is later woven into an episode, `relate` (and the door's
- * attach or sync) carries the thread into the episode's `inquiry/weave.yaml`.
+ * When the artefact is later woven into an episode, `relate` (and the door's
+ * weave or sync) carries the issue into the episode's `inquiry/weave.yaml`.
  *
- * `viewArtefactThread` and `commentOnArtefactThread` read and answer that
- * thread by the folder alone: the issue number comes from `.weave.yaml`.
+ * `viewArtefactIssue` and `commentOnArtefactIssue` read and answer that issue
+ * by the artefact alone: the issue number comes from `.weave.yaml`.
  *
  * Together they do for an inquiry folder what `issue_add`, `issue_info` and
  * `issue_comment` in fn_github_issue.sh did. Those leave `.hch/` side files,
@@ -23,23 +25,23 @@ import { commentOnIssue, createIssue, viewIssue, type IssueView } from "./issue.
 import { issueBodyFromArtefact } from "./issue-content.js"
 import { newArtefactWeave, readArtefactWeave, writeArtefactWeave, WeaveError } from "./weave.js"
 
-export interface OpenThreadInput {
+export interface OpenArtefactIssueInput {
   artefact: ArtefactIdentity
   /** owner/repo the issue is created in. */
   repo: string
-  /** Defaults to the folder's absolute path, as `inquire` and `issue_add` title it. */
+  /** Defaults to the artefact's absolute path, as `inquire` and `issue_add` title it. */
   title?: string
-  /** Defaults to the folder's text documents (the body `inquire` derives). */
+  /** Defaults to the artefact's text documents (the body `inquire` derives). */
   body?: string
   /** An issue that already exists (owner/repo#N): recorded, nothing is created. */
   issue?: string
-  /** Create even when a CLI side file names an issue for this folder. */
+  /** Create even when a CLI side file names an issue for this artefact. */
   force?: boolean
   dryRun?: boolean
   env?: NodeJS.ProcessEnv
 }
 
-export interface OpenThreadResult {
+export interface OpenArtefactIssueResult {
   artefact: string
   artefactDir: string
   /** `created`, `recorded` (an existing issue, given), `already-recorded` (nothing changed), or `dry-run`. */
@@ -49,12 +51,12 @@ export interface OpenThreadResult {
   issue?: string
   issue_url?: string
   bodyBytes?: number
-  /** Episodes the folder is already woven into; each still needs `relate` to carry the thread. */
+  /** Episodes the artefact is already woven into; each still needs `relate` to carry the issue. */
   episodes: Array<{ path: string; number?: number }>
   dryRun: boolean
 }
 
-export async function openArtefactThread(input: OpenThreadInput): Promise<OpenThreadResult> {
+export async function openArtefactIssue(input: OpenArtefactIssueInput): Promise<OpenArtefactIssueResult> {
   const weave = await readArtefactWeave(input.artefact.dir)
   const title = input.title?.trim() || input.artefact.dir
   const base = {
@@ -65,7 +67,7 @@ export async function openArtefactThread(input: OpenThreadInput): Promise<OpenTh
     episodes: (weave?.episodes ?? []).map((e) => ({ path: e.path, number: e.number })),
     dryRun: input.dryRun === true,
   }
-  // One folder, one thread: a recorded issue is never duplicated.
+  // One artefact, one issue: a recorded issue is never duplicated.
   if (weave?.issue) {
     return { ...base, status: "already-recorded", issue: weave.issue, issue_url: weave.issue_url }
   }
@@ -81,7 +83,7 @@ export async function openArtefactThread(input: OpenThreadInput): Promise<OpenTh
     await writeArtefactWeave(input.artefact.dir, next)
     return { ...base, status: "recorded", issue, issue_url }
   }
-  // A folder `issue_add` already gave an issue would get a second one.
+  // An artefact `issue_add` already gave an issue would get a second one.
   if (!input.force) {
     const named = await issuesNamedBySideFiles(input.artefact.dir)
     if (named.length > 0) {
@@ -122,41 +124,41 @@ export async function issuesNamedBySideFiles(artefactDir: string): Promise<Array
   return [...found.values()].sort((a, b) => b.number - a.number).map(({ issue, file }) => ({ issue, file }))
 }
 
-/** The thread a folder's .weave.yaml records, or a WeaveError that says how to give it one. */
-async function recordedThread(artefact: ArtefactIdentity) {
+/** The issue an artefact's .weave.yaml records, or a WeaveError that says how to give it one. */
+async function recordedIssue(artefact: ArtefactIdentity) {
   const weave = await readArtefactWeave(artefact.dir)
   if (!weave?.issue) {
     throw new WeaveError(
-      `${artefact.name} has no thread recorded in .weave.yaml — run 'inquiry-weave issue' in the folder to create one`,
+      `${artefact.name} has no issue recorded in .weave.yaml — run 'inquiry-weave issue' in the artefact to create one`,
     )
   }
   return { weave, issue: weave.issue }
 }
 
-export interface ThreadView {
+export interface ArtefactIssueView {
   artefact: string
   artefactDir: string
   issue: string
   episodes: Array<{ path: string; number?: number }>
-  thread: IssueView
+  view: IssueView
 }
 
-export async function viewArtefactThread(
+export async function viewArtefactIssue(
   artefact: ArtefactIdentity,
   env?: NodeJS.ProcessEnv,
-): Promise<ThreadView> {
-  const { weave, issue } = await recordedThread(artefact)
-  const thread = await viewIssue(issue, { cwd: artefact.dir, env })
+): Promise<ArtefactIssueView> {
+  const { weave, issue } = await recordedIssue(artefact)
+  const view = await viewIssue(issue, { cwd: artefact.dir, env })
   return {
     artefact: artefact.name,
     artefactDir: artefact.dir,
     issue,
     episodes: weave.episodes.map((e) => ({ path: e.path, number: e.number })),
-    thread,
+    view,
   }
 }
 
-export interface ThreadComment {
+export interface ArtefactIssueComment {
   artefact: string
   issue: string
   url?: string
@@ -164,15 +166,22 @@ export interface ThreadComment {
   bodyBytes: number
 }
 
-export async function commentOnArtefactThread(
+export async function commentOnArtefactIssue(
   artefact: ArtefactIdentity,
   body: string,
   options: { dryRun?: boolean; env?: NodeJS.ProcessEnv } = {},
-): Promise<ThreadComment> {
+): Promise<ArtefactIssueComment> {
   if (!body.trim()) throw new WeaveError("a comment needs a body (--body or --body-file)")
-  const { issue } = await recordedThread(artefact)
+  const { issue } = await recordedIssue(artefact)
   const base = { artefact: artefact.name, issue, dryRun: options.dryRun === true, bodyBytes: Buffer.byteLength(body, "utf8") }
   if (options.dryRun) return base
   const posted = await commentOnIssue(issue, body, { cwd: artefact.dir, env: options.env })
   return { ...base, url: posted.url }
 }
+
+/** @deprecated 0.16.2 names, before "thread" gave way to "issue" (2026-10-06). */
+export const openArtefactThread = openArtefactIssue
+/** @deprecated */
+export const viewArtefactThread = viewArtefactIssue
+/** @deprecated */
+export const commentOnArtefactThread = commentOnArtefactIssue

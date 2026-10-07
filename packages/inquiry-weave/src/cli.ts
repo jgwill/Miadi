@@ -53,7 +53,7 @@ import {
 import { installSkill, skillMarkdown, SkillInstallError } from "./skill.js"
 import { syncArtefact, type SyncResult } from "./sync.js"
 import { artefactStatus, episodeStatus } from "./status.js"
-import { commentOnArtefactThread, openArtefactThread, viewArtefactThread } from "./thread.js"
+import { commentOnArtefactIssue, openArtefactIssue, viewArtefactIssue } from "./artefact-issue.js"
 import { registerArtefact, registerEpisode, type RegisterResult } from "./register.js"
 import { readArtefactWeave, readEpisodeWeave, WeaveError } from "./weave.js"
 
@@ -72,8 +72,12 @@ class UsageError extends Error {}
 const USAGE = `Usage: inquiry-weave <command> [flags]
 
 Commands:
+  weave    --artefact <name|path> (--episode <ref> | --new-episode <slug> [--title <t>])
+           Weaves an artefact into an episode: records the weave on both sides
+           and copies the artefact into the episode's inquiry/ folder.
+           (promote is its older name.)
   relate   --artefact <name|path> --episode <num|name|path> [--issue owner/repo#N]
-  promote  --artefact <name|path> (--episode <ref> | --new-episode <slug> [--title <t>])
+           Records the weave on both sides without copying (weave's first half).
   inquire  (--episode <ref> | --new-episode <slug>)
            (--artefact <name|path> | --slug <new-artefact-slug>)
            [--title <t>] [--body <text> | --body-file <path>]
@@ -83,17 +87,17 @@ Commands:
            empty artefact vessel under the inquiry root.
   issue    [create] [--artefact <name|path>] [--title <t>] [--body <text> | --body-file <path>]
            [--repo owner/repo] [--issue owner/repo#N] [--force] [--dry-run]
-           Creates the GitHub issue an inquiry folder is followed in (its thread)
-           and records it in the folder's .weave.yaml. The folder defaults to the
-           current one, and no episode is needed. A folder whose .weave.yaml
+           Creates the GitHub issue the artefact's inquiry is followed in and
+           records it in the artefact's .weave.yaml. The artefact defaults to the
+           current folder, and no episode is needed. An artefact whose .weave.yaml
            already names its issue is left as it is. --issue records an issue
-           that already exists. A folder whose .hch/issue_<N>.env (issue_add)
+           that already exists. An artefact whose .hch/issue_<N>.env (issue_add)
            names an issue is refused unless --issue or --force is given.
   issue view [--artefact <name|path>] [--json]
-           The folder's recorded thread: title, state, body, comments, and the
-           episodes the folder is woven into.
+           The artefact's recorded issue: title, state, body, comments, and the
+           episodes the artefact is woven into.
   issue comment (--body <text> | --body-file <path>) [--artefact <name|path>] [--dry-run]
-           Adds a comment to the folder's recorded thread.
+           Adds a comment to the artefact's recorded issue.
   sync     (--artefact <ref> [--episode <ref>] | --episode <ref> [--all])
   status   (--episode <ref> | --artefact <ref>) [--json]
   register (--episode <ref> | --artefact <ref>) [--dry-run]
@@ -292,7 +296,7 @@ async function commandPromote(context: CommandContext): Promise<number> {
   const newSlug = stringFlag(context.flags, "new-episode")
   const episodeRef = stringFlag(context.flags, "episode")
   if ((newSlug === undefined) === (episodeRef === undefined)) {
-    throw new UsageError("promote needs exactly one of --episode or --new-episode <slug>")
+    throw new UsageError("weave (promote) needs exactly one of --episode or --new-episode <slug>")
   }
   const dryRun = context.flags.get("dry-run") === true
   const episode = newSlug
@@ -311,7 +315,7 @@ async function commandPromote(context: CommandContext): Promise<number> {
   })
   emit(context, { related, synced }, [
     ...(newSlug ? [`${dryRun ? "would scaffold" : "scaffolded"} episode: ${episode.dir}`] : []),
-    ...relateLines(related, "promoted"),
+    ...relateLines(related, "woven"),
     ...syncLines(synced),
   ])
   return 0
@@ -485,7 +489,7 @@ async function commandSync(context: CommandContext): Promise<number> {
       const weave = await readArtefactWeave(artefact.dir)
       if (!weave || weave.episodes.length === 0) {
         throw new WeaveError(
-          `artefact ${artefact.name} has no related episodes — run 'relate' or 'promote' first`,
+          `artefact ${artefact.name} is woven into no episode — run 'weave' or 'relate' first`,
         )
       }
       for (const link of weave.episodes) {
@@ -1120,11 +1124,11 @@ async function commandIssue(context: CommandContext): Promise<number> {
     throw new UsageError("use only one of --body or --body-file")
   }
   if (action === "view") {
-    const view = await viewArtefactThread(artefact, context.processEnv)
-    const t = view.thread
+    const view = await viewArtefactIssue(artefact, context.processEnv)
+    const t = view.view
     const lines = [
       `# ${t.title} (${t.state})`,
-      `  thread:   ${view.issue}  ${t.url}`,
+      `  issue:    ${view.issue}  ${t.url}`,
       `  artefact: ${view.artefactDir}`,
       `  author:   ${t.author?.login ?? "?"} · created ${t.createdAt ?? "?"} · updated ${t.updatedAt ?? "?"}`,
       ...(t.labels?.length ? [`  labels:   ${t.labels.map((l) => l.name).join(", ")}`] : []),
@@ -1139,7 +1143,7 @@ async function commandIssue(context: CommandContext): Promise<number> {
   if (action === "comment") {
     const text = bodyFile !== undefined ? await readFile(resolve(bodyFile), "utf8") : body
     if (text === undefined) throw new UsageError("issue comment needs --body <text> or --body-file <path>")
-    const posted = await commentOnArtefactThread(artefact, text, {
+    const posted = await commentOnArtefactIssue(artefact, text, {
       dryRun: context.flags.get("dry-run") === true,
       env: context.processEnv,
     })
@@ -1152,7 +1156,7 @@ async function commandIssue(context: CommandContext): Promise<number> {
   if (action !== "create") {
     throw new UsageError(`issue knows 'create' (the default), 'view' and 'comment', not '${action}'`)
   }
-  const result = await openArtefactThread({
+  const result = await openArtefactIssue({
     artefact,
     repo: context.env.repo,
     title: stringFlag(context.flags, "title"),
@@ -1174,7 +1178,7 @@ async function commandIssue(context: CommandContext): Promise<number> {
   if (result.status === "created" || result.status === "recorded") lines.push(`  recorded in ${result.artefactDir}/.weave.yaml`)
   for (const episode of result.episodes) {
     lines.push(
-      `  woven into ${episode.number !== undefined ? `episode ${episode.number}` : episode.path}: carry the thread there with \`inquiry-weave relate --artefact ${result.artefact} --episode ${episode.number ?? episode.path}\`, or Sync in the episode room`,
+      `  woven into ${episode.number !== undefined ? `episode ${episode.number}` : episode.path}: carry the issue there with \`inquiry-weave relate --artefact ${result.artefact} --episode ${episode.number ?? episode.path}\`, or Sync in the episode room`,
     )
   }
   emit(context, result, lines)
@@ -1184,6 +1188,7 @@ async function commandIssue(context: CommandContext): Promise<number> {
 const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
   relate: commandRelate,
   issue: commandIssue,
+  weave: commandPromote,
   promote: commandPromote,
   inquire: commandInquire,
   sync: commandSync,

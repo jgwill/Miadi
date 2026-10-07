@@ -48,7 +48,7 @@ export async function createIssue(input: IssueCreationInput): Promise<CreatedIss
   throw new IssueCreationError(`could not parse issue reference from gh output:\n${stdout}`)
 }
 
-/** What `gh issue view` reports about one thread. */
+/** What `gh issue view` reports about one issue. */
 export interface IssueView {
   number: number
   title: string

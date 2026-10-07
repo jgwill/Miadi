@@ -147,7 +147,7 @@ test("inquire can create issue, artefact, and episode together", async (t) => {
   assert.ok(artefacts.some((name) => name.startsWith("ep1-fresh-inquiry-")))
 })
 
-test("issue creates a folder's thread and records it in .weave.yaml, with no episode (jgwill/Miadi#722)", async (t) => {
+test("issue creates an artefact's issue and records it in .weave.yaml, with no episode (jgwill/Miadi#722)", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)
   const artefactDir = await makeArtefact(roots.inquiryRoot, "a-question", {
@@ -165,13 +165,13 @@ test("issue creates a folder's thread and records it in .weave.yaml, with no epi
   assert.ok(!existsSync(join(artefactDir, ".hch")))
   assert.deepEqual(await readdir(roots.chronicleRoot), [])
 
-  // A recorded thread is never duplicated: gh is not called again.
+  // A recorded issue is never duplicated: gh is not called again.
   const again = await run(["issue", "--artefact", "a-question"], { roots, env: { INQUIRY_WEAVE_GH_BIN: "/bin/false" } })
   assert.equal(again.code, 0, again.stderr)
   assert.match(again.stdout, /already recorded: fake\/repo#270/)
 })
 
-test("issue --dry-run creates nothing, and a later relate carries the recorded thread into the episode", async (t) => {
+test("issue --dry-run creates nothing, and a later relate carries the recorded issue into the episode", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)
   const artefactDir = await makeArtefact(roots.inquiryRoot, "later", { files: { "q.md": "question" } })
@@ -211,13 +211,13 @@ async function makeThreadGh(base) {
   return { bin, log }
 }
 
-test("issue view and issue comment act on the thread the folder records, by the folder alone (jgwill/Miadi#722)", async (t) => {
+test("issue view and issue comment act on the issue the artefact records, by the artefact alone (jgwill/Miadi#722)", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)
   const artefactDir = await makeArtefact(roots.inquiryRoot, "threaded", { files: { "q.md": "question" } })
   const none = await run(["issue", "view", "--artefact", "threaded"], { roots, env: { INQUIRY_WEAVE_GH_BIN: "/bin/false" } })
   assert.notEqual(none.code, 0)
-  assert.match(none.stderr, /no thread recorded.*inquiry-weave issue/)
+  assert.match(none.stderr, /no issue recorded.*inquiry-weave issue/)
 
   const create = await makeFakeGh(roots.base, { issueNumber: 270 })
   assert.equal((await run(["issue", "--artefact", "threaded"], { roots, env: { INQUIRY_WEAVE_GH_BIN: create } })).code, 0)
@@ -226,7 +226,7 @@ test("issue view and issue comment act on the thread the folder records, by the 
   const view = await run(["issue", "view", "--artefact", "threaded"], { roots, env: { INQUIRY_WEAVE_GH_BIN: gh.bin } })
   assert.equal(view.code, 0, view.stderr)
   assert.match(view.stdout, /# a question \(OPEN\)/)
-  assert.match(view.stdout, /thread: +fake\/repo#270/)
+  assert.match(view.stdout, /issue: +fake\/repo#270/)
   assert.match(view.stdout, /## ava @ 2026-10-06T00:00:00Z\n\nfirst answer/)
 
   const dry = await run(["issue", "comment", "--artefact", "threaded", "--body", "a note", "--dry-run"], { roots, env: { INQUIRY_WEAVE_GH_BIN: gh.bin } })
@@ -274,6 +274,18 @@ test("issue refuses a folder issue_add already gave an issue, and --issue record
   const forced = await run(["issue", "--artefact", "hch-forced", "--force"], { roots, env: { INQUIRY_WEAVE_GH_BIN: gh } })
   assert.equal(forced.code, 0, forced.stderr)
   assert.match(forced.stdout, /created: fake\/repo#6/)
+})
+
+test("weave is the verb: it relates and copies, as promote did (jgwill/Miadi#722)", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  await makeArtefact(roots.inquiryRoot, "ep126-woven", { files: { "q.md": "question" } })
+  const episodeDir = await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
+  const result = await run(["weave", "--artefact", "ep126-woven", "--episode", "126", "--issue", "o/r#9"], { roots })
+  assert.equal(result.code, 0, result.stderr)
+  assert.match(result.stdout, /^woven: ep126-woven/m)
+  assert.ok(existsSync(join(episodeDir, "inquiry", "ep126-woven", "q.md")))
+  assert.match(await readFile(join(episodeDir, "inquiry", "weave.yaml"), "utf8"), /issue: o\/r#9/)
 })
 
 test("inquire --no-issue creates only the vessel and relation", async (t) => {
@@ -442,7 +454,7 @@ test("promote --dry-run --new-episode writes nothing and shows projected plan", 
   assert.equal(result.code, 0, result.stderr)
   // Output shows the projected plan
   assert.match(result.stdout, /would scaffold episode/)
-  assert.match(result.stdout, /would promote/)
+  assert.match(result.stdout, /would weave/)
   assert.match(result.stdout, /dry-run: ep130-y/)
   // Zero filesystem writes: no new episode directory created
   const dirs = await readdir(roots.chronicleRoot)
@@ -482,7 +494,7 @@ test("promote --dry-run --episode <existing> previews without persisting the rel
     { roots },
   )
   assert.equal(result.code, 0, result.stderr)
-  assert.match(result.stdout, /would promote/)
+  assert.match(result.stdout, /would weave/)
   assert.match(result.stdout, /dry-run: ep140-z/)
   assert.ok(!existsSync(join(roots.inquiryRoot, "ep140-z", ".weave.yaml")))
   assert.ok(!existsSync(join(episodeDir, "inquiry", "ep140-z")))

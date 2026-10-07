@@ -1,21 +1,22 @@
 #!/usr/bin/env node
 /**
- * inquiry-weave-mcp — inquiry threads and the Chronicle relations/actions
+ * inquiry-weave-mcp — inquiry issues and the Chronicle relations/actions
  * around them.
  *
  * Feeds on the token-free HTTP surface (`/api/inquiry`, Etuaptmumk-RSM#259):
  * no GitHub token exists in this process, by construction — the anonymity is
  * inherited from the API, not promised by the tool. The third tool answers
- * with the relationship this package exists for: an inquiry thread joined to
- * the episode/artefact identities woven to its issue.
+ * with the relationship this package exists for: an inquiry issue joined to
+ * the episode/artefact identities woven to it.
  *
  * Env:
  *   MIADI_INQUIRY_API_BASE   required — e.g. http://localhost:3000 or the
  *                            deployed app origin. No default is invented.
- *   MIADI_INQUIRY_THREADS_BASE optional — the app that serves the threads
- *                            (`/api/inquiry`, the IAIP app). The episode door
- *                            lives at MIADI_INQUIRY_API_BASE and answers 404
- *                            there, so the two are separate. Falls back to
+ *   MIADI_INQUIRY_ISSUES_BASE optional — the app that serves the inquiry
+ *                            issues (`/api/inquiry`, the IAIP app). The episode
+ *                            door lives at MIADI_INQUIRY_API_BASE and answers
+ *                            404 there, so the two are separate. Falls back to
+ *                            MIADI_INQUIRY_THREADS_BASE (its 0.16.2 name), then
  *                            MIADI_INQUIRY_API_BASE. Ref: jgwill/Miadi#722.
  *   MIADI_CHRONICLE_ROOT     optional — enables inquiry_weave_kin and the
  *                            Chronicle ATTENTION tools.
@@ -68,7 +69,11 @@ import {
 } from "./mint.js";
 
 const API_BASE = (process.env.MIADI_INQUIRY_API_BASE || "").replace(/\/$/, "");
-const THREADS_BASE = (process.env.MIADI_INQUIRY_THREADS_BASE || API_BASE).replace(/\/$/, "");
+const ISSUES_BASE = (
+  process.env.MIADI_INQUIRY_ISSUES_BASE ||
+  process.env.MIADI_INQUIRY_THREADS_BASE ||
+  API_BASE
+).replace(/\/$/, "");
 const CHRONICLE_ROOT = process.env.MIADI_CHRONICLE_ROOT || "";
 
 type Json = Record<string, unknown>;
@@ -152,13 +157,13 @@ function lineageArgs(args: Json): LineageEdgeRequest {
   };
 }
 
-async function threadsGet(path: string): Promise<unknown> {
-  if (!THREADS_BASE) {
+async function issuesGet(path: string): Promise<unknown> {
+  if (!ISSUES_BASE) {
     throw new Error(
-      "neither MIADI_INQUIRY_THREADS_BASE nor MIADI_INQUIRY_API_BASE is set — point MIADI_INQUIRY_THREADS_BASE at the app that serves /api/inquiry (local or deployed). No default is invented.",
+      "neither MIADI_INQUIRY_ISSUES_BASE nor MIADI_INQUIRY_API_BASE is set — point MIADI_INQUIRY_ISSUES_BASE at the app that serves /api/inquiry (local or deployed). No default is invented.",
     );
   }
-  const res = await fetch(`${THREADS_BASE}${path}`, { headers: { Accept: "application/json" } });
+  const res = await fetch(`${ISSUES_BASE}${path}`, { headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`GET ${path} answered ${res.status}`);
   return res.json();
 }
@@ -196,17 +201,17 @@ function weaveKin(issueId: number): Json {
 
 const TOOLS = [
   {
-    name: "inquiry_list_threads",
+    name: "inquiry_list_issues",
     description:
-      "List inquiry threads (GitHub issues rendered by the token-free /api/inquiry surface). Anonymous by construction.",
+      "List inquiry issues (the GitHub issues inquiries are followed in, rendered by the token-free /api/inquiry surface). Anonymous by construction.",
     inputSchema: {
       type: "object",
       properties: { state: { type: "string", enum: ["open", "closed", "all"] } },
     },
   },
   {
-    name: "inquiry_get_thread",
-    description: "Get one inquiry thread with its full comment list, by issue number.",
+    name: "inquiry_get_issue",
+    description: "Get one inquiry issue with its full comment list, by issue number.",
     inputSchema: {
       type: "object",
       properties: { issueId: { type: "number" } },
@@ -216,7 +221,7 @@ const TOOLS = [
   {
     name: "inquiry_weave_kin",
     description:
-      "The relationship this package exists for: the episodes and artefacts woven to an issue — the thread's kin in the chronicle.",
+      "The relationship this package exists for: the episodes and artefacts woven to an inquiry issue — its kin in the chronicle.",
     inputSchema: {
       type: "object",
       properties: { issueId: { type: "number" } },
@@ -412,7 +417,7 @@ const TOOLS = [
   {
     name: "chronicle_episode_inquiry",
     description:
-      "Relate and sync an inquiry artefact that already exists on the server's shelf (by bare directory name) into an episode, register the weave on the wheel, and land the copy.",
+      "Weave an artefact that already exists on the server's shelf (by bare directory name) into an episode: record the weave on both sides, copy the artefact, register the weave on the wheel, and land the copy. Passing issue (owner/repo#n) records the issue the artefact's inquiry is followed in.",
     inputSchema: {
       type: "object",
       properties: {
@@ -443,12 +448,15 @@ const TOOLS = [
 
 async function callTool(name: string, args: Json): Promise<unknown> {
   switch (name) {
+    // The 0.16.2 names (…_threads, …_thread) stay callable, unlisted.
+    case "inquiry_list_issues":
     case "inquiry_list_threads": {
       const state = typeof args.state === "string" ? `?state=${args.state}` : "";
-      return threadsGet(`/api/inquiry${state}`);
+      return issuesGet(`/api/inquiry${state}`);
     }
+    case "inquiry_get_issue":
     case "inquiry_get_thread":
-      return threadsGet(`/api/inquiry/${Number(args.issueId)}`);
+      return issuesGet(`/api/inquiry/${Number(args.issueId)}`);
     case "inquiry_weave_kin":
       return weaveKin(Number(args.issueId));
     case "chronicle_resolve": {
