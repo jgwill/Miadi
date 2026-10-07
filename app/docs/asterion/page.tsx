@@ -36,13 +36,13 @@ const PAGES: { href: string; label: string; desc: string; badge: string }[] = [
     href: "/docs/asterion/coaia-narrative",
     label: "coaia-narrative",
     badge: "the bridge",
-    desc: "The package jgwill/Miadi and Asterion both use. How a chart an agent writes becomes tensions, beats and chart-family threads on Asterion.",
+    desc: "The package jgwill/Miadi and Asterion both use. How a chart an agent writes becomes tensions, beats and chart threads on Asterion.",
   },
   {
     href: "/docs/asterion/threads",
     label: "Threads",
     badge: "Mia's reading",
-    desc: "Threads across the Miadi factory: the two definitions under discussion, a ceremony as a room, the kinds of thread, and the yes each person gives first.",
+    desc: "Threads across the Miadi factory, as decided on 2026-10-07: a concern a reader follows, kept by one source, in one of six states. A ceremony is a room whose turns form a discussion.",
   },
 ]
 

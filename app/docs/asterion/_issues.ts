@@ -41,22 +41,22 @@ export const OPEN_ISSUES: OpenIssue[] = [
   },
   {
     ref: "miadisabelle/asterion#20",
-    says: "A thread is an ordered line of beats. One definition, five statements per type. D10, D11.",
+    says: "What a thread is, revised 2026-10-07: the concern definition (D12), six states (D13, D17), the type names the keeper (D16). Q3 open.",
     pages: ["overview", "threads"],
   },
   {
     ref: "miadisabelle/asterion#21",
-    says: "A thread is a concern a reader follows, and its beats are what happened about it. D12, D13.",
+    says: "The recommendation behind D12 and D13: a thread is a concern a reader follows. Taken 2026-10-07.",
     pages: ["overview", "threads"],
   },
   {
     ref: "miadisabelle/asterion#22",
-    says: "A ceremony is a room: its turns form a discussion, and its concerns are threads. D14.",
+    says: "A ceremony is a room whose turns form a discussion (D14, taken 2026-10-07). Q8, the room's table name, open.",
     pages: ["overview", "threads"],
   },
   {
     ref: "miadisabelle/asterion#11",
-    says: "A ceremony held in a Miadi circle reaches Asterion with each person's consent. Built, first sync waiting.",
+    says: "A circle reaches Asterion with each person's consent. Retitled for the room shape. The first sync waits for the room tables.",
     pages: ["threads"],
   },
   {
@@ -77,18 +77,10 @@ export const PROPOSED_ISSUES: ProposedIssue[] = [
     pages: ["overview"],
   },
   {
-    code: "PI2",
-    repo: "jgwill/Miadi",
-    title: "/docs/asterion/threads states one definition once D10 to D14 are taken",
-    why: "The threads page shows both definitions side by side because neither is decided. When Guillaume takes the decisions, the page states the one adopted, redraws Ada's circle if a ceremony becomes a room, and removes the comparison.",
-    relates: ["miadisabelle/asterion#20", "miadisabelle/asterion#21", "miadisabelle/asterion#22"],
-    pages: ["overview", "threads"],
-  },
-  {
     code: "PI3",
     repo: "jgwill/Miadi",
     title: "The docs name the five things the factory calls a thread",
-    why: "\"Thread\" names five things across the factory (F32). If D11 is taken, the other four get their own names, and the docs need one place that lists them, so every page uses the same words.",
+    why: "\"Thread\" named five things across the factory (F32). D11 keeps the word for the narrative thread, and the threads page lists the other four names. The issue asks every other docs page to use them, so a reader meets one word for one thing.",
     relates: ["miadisabelle/asterion#20"],
     pages: ["overview", "threads"],
   },

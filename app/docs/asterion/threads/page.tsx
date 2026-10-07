@@ -8,12 +8,22 @@ import { Arrow, Box, Dots, Figure, Flow, GuideIssues, GuideShell, TONE, type Ton
 export const metadata: Metadata = {
   title: "Threads — Asterion — Docs",
   description:
-    "Mia's reading of threads in the Miadi factory, through Asterion: the two definitions under discussion, a ceremony as a room, the kinds of thread, how a talking circle reaches Asterion, and the yes each person gives first.",
+    "Threads in the Miadi factory, as decided on 2026-10-07: a thread is a concern a reader follows, kept by one source, with a wanted result and one of six states. A ceremony is a room whose turns form a discussion.",
 }
 
-const WRITTEN_ON = "2026-10-06"
+/** First written 2026-10-06 as Mia's reading; rewritten to the model Guillaume decided on this date. */
+const DECIDED_ON = "2026-10-07"
 
-/** The issue codes below (D10, Q5, F29, …) are the issues' own. They are always shown with their issue. */
+/** D12 as worded in the revised miadisabelle/asterion#20. */
+const DEFINITION =
+  "A thread is a concern someone opens and others can follow until it ends. It names a wanted result, carries a state, and one source keeps it. Its beats are what happened about it, in the order they happened. One beat can belong to several threads, and a thread can outlive the room where it was opened."
+
+const SHORT_FORM = "A thread is what we follow. Its beats are what happened about it, in order."
+
+/** D10, the first version, kept only as what was superseded. */
+const FIRST_VERSION =
+  "A thread is an ordered line of beats that a person can follow from where it opened to where it resolved."
+
 const PIECES: { tone: Tone; glyph: string; name: string; table: string; says: string }[] = [
   {
     tone: "tension",
@@ -27,124 +37,108 @@ const PIECES: { tone: Tone; glyph: string; name: string; table: string; says: st
     glyph: "●",
     name: "Beat",
     table: "narrative_beats",
-    says: "One moment that happened. A turn someone spoke in a circle. A step that got done.",
+    says: "One moment that happened. A turn someone spoke. A step that got done. A commit.",
   },
   {
     tone: "thread",
     glyph: "🧵",
     name: "Thread",
     table: "narrative_threads",
-    says: "What you follow from where it opened to where it resolved, so you can know what happened without being there.",
+    says: "A concern you follow. It wants something, it is in some state, and its beats tell you what happened about it.",
   },
 ]
 
-const DEFINITIONS: {
-  decision: string
-  issue: string
-  tone: Tone
-  title: string
-  definition: string
-  short: string
-}[] = [
-  {
-    decision: "D10",
-    issue: "miadisabelle/asterion#20",
-    tone: "beat",
-    title: "A thread is the line",
-    definition:
-      "A thread is an ordered line of beats that a person can follow from where it opened to where it resolved. One source keeps it: a chart memory, a circle, or a seat.",
-    short: "A tension is what is wanted, a thread is what happened, in order.",
-  },
-  {
-    decision: "D12",
-    issue: "miadisabelle/asterion#21",
-    tone: "thread",
-    title: "A thread is the concern",
-    definition:
-      "A thread is a concern that someone opens and a reader can follow until it resolves. It has a wanted result and a state. Its beats are what happened about it, in order, and one beat can belong to several threads.",
-    short: "A thread is what we follow. Its beats are what happened about it, in order.",
-  },
+const NOT_A_THREAD: { name: string; is: string }[] = [
+  { name: "A tension", is: "holds a wanted outcome and a current reality as structure. A chart thread reads its wanted result from its first chart instead of copying it." },
+  { name: "A ceremony", is: "is a room with an intention. It hosts discussions and several threads." },
+  { name: "A discussion", is: "is the ordered turns of a room, open or paused. It refers to the threads it touches and never resolves them by itself." },
+  { name: "A session", is: "is where an agent runs." },
+  { name: "An announcement", is: "is a seat's notice before it touches a shared surface. It is a coordination record, and it can be a beat in the thread it serves." },
 ]
 
-/** Three beats published to two concerns: what D12 allows and migration 001 does not. */
+/** Three beats published to two concerns. */
 const SHARED_BEATS: { beat: string; threads: ("A" | "B")[] }[] = [
   { beat: "Ada names the defect", threads: ["A"] },
   { beat: "the fix lands in a commit", threads: ["A", "B"] },
   { beat: "the release is published", threads: ["B"] },
 ]
 
-const TYPES: {
-  kind: string
+/** D16: thread_type names the keeper. Codes are miadisabelle/asterion#20's. */
+const KEEPERS: {
+  code: string
+  type: string
   tone: Tone
-  state: string
+  status: string
   keptBy: string
-  opens: string
-  holds: string
-  orderedBy: string
-  resolves: string
+  wanted: string
+  state: string
 }[] = [
   {
-    kind: "chart-family",
+    code: "TT1",
+    type: "chart",
     tone: "tension",
-    state: "live · TT1",
-    keptBy: "The chart memory (coaia-narrative).",
-    opens: "The family's first beat is written.",
-    holds: "The first chart, the charts grown from it, their beats.",
-    orderedBy: "The time each beat happened.",
-    resolves: "The first chart completes.",
+    status: "built",
+    keptBy: "A chart memory: the first chart and the charts grown from it.",
+    wanted: "The first chart's desired outcome.",
+    state: "The first chart's status.",
   },
   {
-    kind: "ceremony",
-    tone: "thread",
-    state: "built · TT2",
-    keptBy: "The circle, on the medicine wheel.",
-    opens: "The ceremony opens.",
-    holds: "Turns, held by the thread.",
-    orderedBy: "The time each turn was spoken.",
-    resolves: "The ceremony closes.",
+    code: "TT5",
+    type: "ledger",
+    tone: "consent",
+    status: "not built",
+    keptBy: "A ceremony's thread ledger (miadi.ceremony-thread-ledger.v1).",
+    wanted: "The thread's desired_result.",
+    state: "The thread's state.",
   },
   {
-    kind: "seat-branch",
+    code: "TT3",
+    type: "seat",
+    tone: "beat",
+    status: "not built",
+    keptBy: "A seat: a row of its INDEX.md, or a branch it opens in a session.",
+    wanted: "The concern the row names.",
+    state: "The row's state word.",
+  },
+  {
+    code: "TT4",
+    type: "issue",
     tone: "muted",
-    state: "proposed · TT3",
-    keptBy: "The seat, through its chart memory.",
-    opens: "A decision is put to the person, or a defect is found mid-session.",
-    holds: "The charts the branch is about, and comments, diary entries, commits.",
-    orderedBy: "The time each beat happened.",
-    resolves: "The chart step completes, or the person answers on the issue.",
+    status: "open, Q3",
+    keptBy: "An inquiry's GitHub issue, if Q3 says yes.",
+    wanted: "The issue's Desired State.",
+    state: "Open or closed.",
   },
 ]
 
-const STATE_SETS: { from: string; words: string[] }[] = [
-  { from: "miadisabelle/asterion#20 (A37)", words: ["open", "resolved"] },
-  { from: "miadisabelle/asterion#21 (D13), from Mia's ledger", words: ["emerging", "active", "resolved", "deferred", "blocked", "superseded"] },
-  { from: "the seat's INDEX.md, already in use", words: ["waiting", "delegated", "frozen", "spec'd", "partially fixed"] },
+const STATES = ["emerging", "active", "resolved", "deferred", "blocked", "superseded"]
+
+/** How a chart thread's state is read from its first chart (a0a7127). */
+const CHART_STATES: { word: string; state: string }[] = [
+  { word: "active", state: "active" },
+  { word: "paused", state: "deferred" },
+  { word: "resolved", state: "resolved" },
+  { word: "any other word", state: "no state" },
 ]
 
-const FIVE_THREADS: { name: string; is: string; ownName: string }[] = [
-  { name: "Asterion's narrative thread", is: "This page.", ownName: "thread" },
-  { name: "An inquiry thread", is: "A GitHub issue and its comments, as @miadi/inquiry-weave lists them.", ownName: "issue, or inquiry" },
-  { name: "A seat's notes in .mino/threads/", is: "Announcements a seat makes before touching a shared surface, and status notes.", ownName: "announcement" },
-  { name: "An agent session", is: "Where an agent runs. Seat reports call these threads.", ownName: "session" },
-  { name: "A comment thread", is: "Comments on an artifact or a doc.", ownName: "comment thread" },
+const ROOM_MAPPING: { wheel: string; asterion: string; built: boolean }[] = [
+  { wheel: "Circle", asterion: "Project", built: true },
+  { wheel: "Talking circle (a ceremony)", asterion: "Room (table name open, Q8)", built: false },
+  { wheel: "Its turns, in order", asterion: "One discussion", built: false },
+  { wheel: "A turn", asterion: "A beat held by the discussion", built: false },
+  { wheel: "Its closing record", asterion: "The room's closed-at time", built: false },
+  { wheel: "A concern a turn names", asterion: "A thread", built: false },
 ]
 
-const MAPPING: { wheel: string; asterion: string }[] = [
-  { wheel: "Circle", asterion: "Project" },
-  { wheel: "Talking circle (a ceremony)", asterion: "Thread, type ceremony" },
-  { wheel: "Its closing record", asterion: "The thread's closed-at time" },
-  { wheel: "Turn spoken in it", asterion: "Beat, type turn" },
-]
-
-const ADA_CIRCLE: { at: string; who: string; words: string; fate: "open" | "in" | "held" | "close"; why: string }[] = [
-  { at: "10:00", who: "Ada", words: "opens a talking circle: “Name what the week taught us”", fate: "open", why: "Ada facilitates and said yes, so the thread opens." },
+const ADA_ROOM: { at: string; who: string; words: string; fate: "open" | "in" | "held" | "close"; why: string }[] = [
+  { at: "10:00", who: "Ada", words: "opens a talking circle: “Name what the week taught us”", fate: "open", why: "Ada facilitates and said yes, so the room opens with one discussion." },
   { at: "10:05", who: "Ada", words: "“We begin by listening. Each of us says one thing.”", fate: "in", why: "Ada said yes. Bo witnessed it and is named. Cy witnessed it too, and is not named, because Cy has not said yes." },
-  { at: "10:10", who: "Bo", words: "“The tests caught it before anyone saw it.”", fate: "in", why: "Bo said yes." },
-  { at: "10:20", who: "Cy", words: "(not shown)", fate: "held", why: "Cy took back the yes. Cy's words stay out." },
-  { at: "11:00", who: "Ada", words: "closes the circle", fate: "close", why: "The closing record gives the thread its closed-at time." },
+  { at: "10:10", who: "Bo", words: "“The tests caught it before anyone saw it.”", fate: "in", why: "Bo said yes. If this turn named a concern, such as the defect the tests caught, that concern would be a thread of its own." },
+  { at: "10:20", who: "Cy", words: "(not shown)", fate: "held", why: "Cy took back the yes. Cy's words stay out of the discussion." },
+  { at: "11:00", who: "Ada", words: "closes the circle", fate: "close", why: "The room closes. Any thread opened in it keeps its own state and can go on in another room." },
 ]
 
-const FATE: Record<(typeof ADA_CIRCLE)[number]["fate"], { mark: string; cls: string }> = {
+const FATE: Record<(typeof ADA_ROOM)[number]["fate"], { mark: string; cls: string }> = {
   open: { mark: "▶", cls: "text-emerald-300" },
   in: { mark: "✓", cls: "text-emerald-300" },
   held: { mark: "✕", cls: "text-rose-300" },
@@ -152,60 +146,71 @@ const FATE: Record<(typeof ADA_CIRCLE)[number]["fate"], { mark: string; cls: str
 }
 
 const ROLES: { who: string; yesCarries: string }[] = [
-  { who: "The facilitator", yesCarries: "the circle and its talking circles" },
+  { who: "The facilitator", yesCarries: "the circle and its rooms" },
   { who: "Each speaker", yesCarries: "their own turns" },
   { who: "Each witness", yesCarries: "their name next to a turn" },
 ]
 
-/** This page's own codes. F1 and Q1 to Q4 keep the meaning they had on the first version of this page; F2 to F4 were used in conversation for other items, so new findings start at F5. */
-const UNSURE: { code: string; title: string; body: React.ReactNode }[] = [
+const NAMES: { called: string; now: string }[] = [
+  { called: "Asterion's narrative thread", now: "thread" },
+  { called: "An inquiry's GitHub issue and its comments", now: "issue (@miadi/inquiry-weave 0.16.4)" },
+  { called: "A seat's notes in .mino/threads/", now: "announcement, a coordination record (D15)" },
+  { called: "An agent session", now: "session" },
+  { called: "Comments on an artifact or a doc", now: "comment thread" },
+]
+
+const OPEN_QUESTIONS: { code: string; title: string; body: string; issue: string }[] = [
   {
-    code: "F1",
-    title: "A chart-family thread's page shows no beats.",
-    body: (
-      <>
-        <Code size="sm">GET /api/threads/&lt;id&gt;</Code> returns the beats held by the thread itself, and a chart-family
-        thread&apos;s beats are held by its charts. Each of the 3 public chart-family threads opens to &ldquo;No turn
-        has been carried here yet.&rdquo; Filed as F29 in miadisabelle/asterion#20, with action A39.
-      </>
-    ),
-  },
-  {
-    code: "F5",
-    title: "A chart-family beat shows the time it was copied, not the time it happened.",
-    body: "A beat from 2026-07-31 shows 2026-10-03, the day of the projection pass. The time it happened is in its metadata. Ceremony turns keep the time they were spoken. F31 and A38 in miadisabelle/asterion#20.",
-  },
-  {
-    code: "F6",
-    title: "A beat can belong to one thread only.",
-    body: "Migration 001 gives a beat one thread_id. Two concerns that share a moment cannot both hold it. F36 in miadisabelle/asterion#21, which proposes a many-to-many table (A43).",
-  },
-  {
-    code: "F7",
-    title: "Nothing links a thread to a chronicle episode.",
-    body: "F33 in miadisabelle/asterion#20. Q4 there asks whether the link is an inquiry-weave lineage reference in metadata or a column.",
-  },
-  {
-    code: "Q1",
-    title: "Is an agent a speaker who says yes?",
-    body: "Mino speaks in circles. The recommendation on miadisabelle/asterion#11 is that the agent's yes names the agent as giver and the person who issued its identity as approver, and that its turns stay out until then.",
-  },
-  {
-    code: "Q2",
-    title: "Whose turn is a turn someone else posted?",
-    body: "A seat can post Guillaume's words, verbatim, at his request. The recommendation is that the beat keeps both the speaker and the poster when they differ.",
+    code: "Q8",
+    title: "What is the room's table called?",
+    body: "Asterion has no table for a ceremony today. The recommendation is a table keyed like the other copies, holding the circle, the intention, the subject, the episode, a state and the opened and closed times, with narrative_discussions pointing at it. The name, ceremonies or rooms, is Guillaume's to choose.",
+    issue: "miadisabelle/asterion#22",
   },
   {
     code: "Q3",
-    title: "Is a circle's diary part of its thread?",
-    body: "The diary is not turns. The recommendation is to leave it out of the first projection. If a ceremony becomes a room (D14), the diary may belong to the room.",
-  },
-  {
-    code: "Q4",
-    title: "What closes a chart-family thread?",
-    body: "The mapper has no rule. miadisabelle/asterion#20 proposes: when the first chart completes.",
+    title: "Does an inquiry's issue become a thread?",
+    body: "Either an issue is a thread of type issue (TT4), or it stays an issue that a seat thread links to.",
+    issue: "miadisabelle/asterion#20",
   },
 ]
+
+const BUILT: { what: string; where: string }[] = [
+  { what: "A thread carries a state, its keeper's word, opened and resolved times, and what it supersedes or split from (migration 002, A50).", where: "851a033" },
+  { what: "A chart thread is type chart and reads its state and opening from its first chart (A51).", where: "a0a7127" },
+  { what: "A thread the record no longer draws is kept and marked superseded, pointing at the thread that now holds its charts.", where: "cc8b31b" },
+  { what: "Opening a chart thread shows its charts and their beats in the order they happened.", where: "89a2ef7" },
+  { what: "A chart beat keeps the time it happened, not the time it was copied.", where: "1718b73" },
+]
+
+const NOT_BUILT: string[] = [
+  "The room and discussion tables, and the ceremony mapper that writes them (A52, A48). The first consented ceremony copy waits for them.",
+  "A beat held by several threads directly (A43). Chart beats already reach every thread of their chart.",
+  "The ledger and seat mappers. The ledger's schema has to be published first (A53).",
+  "ThreadType and the keeper table exported as data from @miadi/asterion (A36).",
+]
+
+/** What the 2026-10-06 version of this page flagged, and where each went. */
+const FIRST_FLAGS: { flagged: string; now: string }[] = [
+  { flagged: "A chart thread's page showed no beats.", now: "Resolved, 89a2ef7." },
+  { flagged: "A chart beat showed the time it was copied.", now: "Resolved, 1718b73." },
+  { flagged: "A beat could belong to one thread only.", now: "Narrowed: chart beats reach every thread of their chart. A join for directly held beats is A43." },
+  { flagged: "Nothing linked a thread to an episode.", now: "Answered: the episode stays in metadata until a reader needs to filter by it." },
+  { flagged: "What closes a chart thread?", now: "Answered: its first chart's status." },
+  { flagged: "Is a circle's diary part of the thread?", now: "Stays out. The ceremony mapper reads no diary." },
+  { flagged: "Does an agent's yes need a person's approval?", now: "An agent's yes counts like anyone's. Whether a person must approve it is Guillaume's to decide (miadisabelle/asterion#11)." },
+  { flagged: "Whose turn is a turn someone else posted?", now: "The wheel keeps only the speaker. Showing the poster needs Miadi and the wheel to keep it." },
+]
+
+function DecisionChip({ code, label, issue }: { code: string; label: string; issue: string }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-emerald-300 border border-emerald-500/40 rounded px-1.5 py-0.5">
+        {code} · {label}
+      </span>
+      <IssuePill issue={issue} />
+    </span>
+  )
+}
 
 function ChartNode({ label, beats, child = false }: { label: string; beats: number; child?: boolean }) {
   return (
@@ -226,39 +231,63 @@ function ChartNode({ label, beats, child = false }: { label: string; beats: numb
   )
 }
 
-function Decision({ code, issue }: { code: string; issue: string }) {
-  return (
-    <span className="inline-flex flex-wrap items-center gap-2">
-      <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-amber-300 border border-amber-500/40 rounded px-1.5 py-0.5">
-        {code} · held for Guillaume
-      </span>
-      <IssuePill issue={issue} />
-    </span>
-  )
-}
-
 export default function AsterionThreadsPage() {
   return (
     <GuideShell trail={[{ href: "/docs/asterion", label: "asterion" }, { label: "threads" }]}>
       <header className="mb-10">
-        <div className="font-mono text-xs tracking-widest uppercase text-amber-300 mb-2">
-          Mia&apos;s reading · {WRITTEN_ON} · updated with miadisabelle/asterion#20, miadisabelle/asterion#21, miadisabelle/asterion#22
+        <div className="font-mono text-xs tracking-widest uppercase text-emerald-400 mb-2">
+          Decided {DECIDED_ON} · miadisabelle/asterion#20, miadisabelle/asterion#21, miadisabelle/asterion#22
         </div>
         <h1 className="font-mono text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight text-balance mb-4">
           Threads
         </h1>
         <p className="text-base md:text-lg text-neutral-300 leading-relaxed">
-          A thread is something you can follow from where it opened to where it resolved. You open it and learn what
-          happened, in order, without having been there.
+          A thread is a concern you can follow. Someone opens it because they want something. It is in some state.
+          Its beats tell you what happened about it, in order, without you having been there.
         </p>
         <p className="text-base text-neutral-400 leading-relaxed mt-3">
-          What that &ldquo;something&rdquo; is exactly is being decided right now. Asterion is planned to move into
-          jgwill/Miadi, so this page is about threads across the whole Miadi factory, read through Asterion&apos;s code
-          and its issues. Where a decision is still open, the page says so.
+          Guillaume decided this on {DECIDED_ON}. Asterion is planned to move into jgwill/Miadi, so this page is
+          about threads across the whole Miadi factory, read through Asterion&apos;s code and its issues.
         </p>
       </header>
 
-      <Section eyebrow="1 · The three pieces" title="Tensions, beats and threads">
+      <Section eyebrow="1 · The definition" title="A thread is a concern">
+        <div className={`rounded-xl border-2 p-4 md:p-5 mb-4 ${TONE.thread.box}`}>
+          <div className="mb-3">
+            <DecisionChip code="D12" label={`taken ${DECIDED_ON}`} issue="miadisabelle/asterion#20" />
+          </div>
+          <p className="text-sm md:text-base text-neutral-100 leading-relaxed">{DEFINITION}</p>
+          <p className="text-sm text-neutral-300 leading-relaxed mt-3 border-t border-neutral-700 pt-3">
+            <span className="font-mono text-[11px] uppercase tracking-widest text-neutral-400 block mb-1">short form</span>
+            <em>{SHORT_FORM}</em>
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-dashed border-neutral-700 bg-neutral-950 p-4 mb-6">
+          <div className="font-mono text-[10px] uppercase tracking-widest text-neutral-400 mb-2">
+            D10 · the first version · superseded by D12
+          </div>
+          <p className="text-sm text-neutral-400 leading-relaxed line-through decoration-neutral-600">{FIRST_VERSION}</p>
+          <p className="text-sm text-neutral-300 leading-relaxed mt-2">
+            That sentence describes a discussion, the turns of a room in order. The first version of this page read
+            threads the same way.
+          </p>
+        </div>
+
+        <p className="text-sm md:text-base text-neutral-300 leading-relaxed mb-3">
+          The definition comes from Guillaume. On 2026-08-25, in Episode 339 (<Code size="sm">miadi-chronicle://339</Code>),
+          he told Mia that what she was closing as a dialogue:
+        </p>
+        <blockquote className="border-l-2 border-emerald-500/60 pl-4 text-sm md:text-base text-neutral-200 italic leading-relaxed mb-3">
+          &ldquo;feels more like a thread. We open a thread on something. It&apos;s like a channel, we talk about it
+          there, and when it&apos;s resolved we close it.&rdquo;
+        </blockquote>
+        <p className="text-sm md:text-base text-neutral-300 leading-relaxed">
+          Mia rewrote her model that evening and kept a ledger of 16 threads, each with a wanted result and a state.
+        </p>
+      </Section>
+
+      <Section eyebrow="2 · The pieces" title="Tensions, beats and threads">
         <div className="flex flex-col md:flex-row gap-3 mb-6">
           {PIECES.map((p) => (
             <Box key={p.name} tone={p.tone} title={`${p.glyph}  ${p.name}`} className="flex-1">
@@ -267,66 +296,19 @@ export default function AsterionThreadsPage() {
             </Box>
           ))}
         </div>
-        <Figure caption="Two ways a thread holds its beats today. Until migration 001 (2026-10-06) a beat had to sit on a chart. Now a beat can sit on the thread itself, which is how a turn spoken in a circle gets a place.">
-          <div className="space-y-4">
-            <div>
-              <div className="font-mono text-[11px] uppercase tracking-widest text-neutral-400 mb-2">through charts</div>
-              <Flow>
-                <Box tone="thread" title="🧵 Thread" className="md:flex-1" />
-                <Arrow label="ties together" />
-                <Box tone="tension" title="📈 Charts" className="md:flex-1" />
-                <Arrow label="each holds" />
-                <Box tone="beat" title="● Beats" className="md:flex-1" />
-              </Flow>
-            </div>
-            <div>
-              <div className="font-mono text-[11px] uppercase tracking-widest text-neutral-400 mb-2">directly</div>
-              <Flow>
-                <Box tone="thread" title="🧵 Thread" className="md:flex-1" />
-                <Arrow label="holds" />
-                <Box tone="beat" title="● Beats" className="md:flex-[2.3]">
-                  no chart in between
-                </Box>
-              </Flow>
-            </div>
-          </div>
-        </Figure>
-      </Section>
-
-      <Section eyebrow="2 · Not decided yet" title="Two definitions on the table">
-        <div className="grid gap-3 md:grid-cols-2 mb-6">
-          {DEFINITIONS.map((d) => (
-            <div key={d.decision} className={`rounded-xl border-2 p-4 ${TONE[d.tone].box}`}>
-              <div className="mb-3">
-                <Decision code={d.decision} issue={d.issue} />
-              </div>
-              <div className={`font-mono text-base font-bold mb-2 ${TONE[d.tone].title}`}>{d.title}</div>
-              <p className="text-sm text-neutral-200 leading-relaxed">{d.definition}</p>
-              <p className="text-sm text-neutral-300 leading-relaxed mt-3 border-t border-neutral-700 pt-3">
-                <span className="font-mono text-[11px] uppercase tracking-widest text-neutral-400 block mb-1">
-                  short form
-                </span>
-                <em>{d.short}</em>
-              </p>
+        <div className="font-mono text-[11px] uppercase tracking-widest text-neutral-400 mb-2">what a thread is not</div>
+        <dl className="space-y-2 text-sm leading-relaxed">
+          {NOT_A_THREAD.map((n) => (
+            <div key={n.name} className="flex flex-col sm:flex-row sm:gap-3">
+              <dt className="font-mono text-neutral-100 sm:w-40 shrink-0">{n.name}</dt>
+              <dd className="text-neutral-300">{n.is}</dd>
             </div>
           ))}
-        </div>
+        </dl>
+      </Section>
 
-        <p className="text-sm md:text-base text-neutral-300 leading-relaxed mb-3">
-          The second definition comes from Guillaume. On 2026-08-25, in Episode 339 (
-          <Code size="sm">miadi-chronicle://339</Code>), he told Mia that what she was closing as a dialogue:
-        </p>
-        <blockquote className="border-l-2 border-emerald-500/60 pl-4 text-sm md:text-base text-neutral-200 italic leading-relaxed mb-3">
-          &ldquo;feels more like a thread. We open a thread on something. It&apos;s like a channel, we talk about it
-          there, and when it&apos;s resolved we close it.&rdquo;
-        </blockquote>
-        <p className="text-sm md:text-base text-neutral-300 leading-relaxed mb-6">
-          Mia rewrote her model that evening and kept a ledger of 16 threads, each with a wanted result and a state. On
-          {` ${WRITTEN_ON}`} Guillaume added that following a thread could be a subscription: the thread is a topic, and
-          each beat is sent to every thread it concerns.
-        </p>
-
-        <Figure caption="Under D12 a beat is sent to every concern it touched. Here the commit belongs to both threads. Today a beat has one thread_id, so the middle beat could only sit in one of them.">
+      <Section eyebrow="3 · One beat, several threads" title="A moment belongs to every concern it touched">
+        <Figure caption="The commit belongs to both threads. A chart beat already reaches every thread its chart belongs to. A beat held directly, such as a turn or a ledger's evidence, still has one thread today, and a join that lets it have several is planned (A43).">
           <div className="grid grid-cols-2 gap-3 mb-4">
             {(["A", "B"] as const).map((t) => (
               <Box key={t} tone="thread" title={`🧵 Thread ${t}`}>
@@ -353,21 +335,19 @@ export default function AsterionThreadsPage() {
         </Figure>
       </Section>
 
-      <Section eyebrow="3 · Not decided yet" title="Is a ceremony one thread, or a room?">
+      <Section eyebrow="4 · A ceremony" title="A ceremony is a room">
         <p className="text-sm md:text-base text-neutral-300 leading-relaxed mb-4">
-          What was built on {WRITTEN_ON} turns each ceremony into one thread. Mia&apos;s model from Episode 339 keeps
-          three things apart: the <strong className="text-neutral-100">room</strong> (the ceremony, with an intention),
-          the <strong className="text-neutral-100">discussion</strong> (the turns, in order) and the{" "}
-          <strong className="text-neutral-100">threads</strong> (the concerns the discussion is about). Each one ends in
-          its own way.
+          A ceremony is not a thread. It is a <strong className="text-neutral-100">room</strong> with an intention. Its
+          turns, in order, form a <strong className="text-neutral-100">discussion</strong>. The concerns the discussion
+          touches are <strong className="text-neutral-100">threads</strong>. Each one ends in its own way.
         </p>
-        <div className="mb-4">
-          <Decision code="D14" issue="miadisabelle/asterion#22" />
+        <div className="flex flex-wrap gap-3 mb-4">
+          <DecisionChip code="D14" label={`taken ${DECIDED_ON}`} issue="miadisabelle/asterion#22" />
         </div>
-        <Figure caption="A ceremony as a room. Closing a thread never closes the room. Closing the room leaves each thread resolved, deferred or still active, and a thread can go on in another ceremony. No ceremony has been copied into Asterion yet, so changing the shape costs nothing today.">
+        <Figure caption="Closing a thread never closes the room. Closing the room leaves each thread resolved, deferred or still active, and a thread can go on in another ceremony. The discussion is its own table, narrative_discussions, open or paused, because a thread's states are not a discussion's.">
           <div className={`rounded-2xl border-2 p-3 md:p-4 ${TONE.consent.box}`}>
             <div className={`font-mono text-xs font-bold ${TONE.consent.title} mb-1`}>🏠 room · the ceremony</div>
-            <div className="text-xs text-neutral-300 mb-3">has an intention · ends when the intention is integrated</div>
+            <div className="text-xs text-neutral-300 mb-3">has an intention · closes when the intention is integrated</div>
             <div className="flex flex-col md:flex-row gap-2 md:items-stretch">
               <div className={`rounded-xl border-2 p-3 md:flex-[1.3] ${TONE.beat.box}`}>
                 <div className={`font-mono text-xs font-bold ${TONE.beat.title} mb-1`}>💬 discussion</div>
@@ -388,35 +368,35 @@ export default function AsterionThreadsPage() {
             </div>
           </div>
         </Figure>
-        <p className="text-sm text-neutral-400 leading-relaxed">
-          Q7 in miadisabelle/asterion#22 asks whether the discussion is a table of its own, or a thread type for the
-          ordered line, which would keep D10&apos;s definition true for that one type.
-        </p>
       </Section>
 
-      <Section eyebrow="4 · The kinds" title="Five statements per kind">
+      <Section eyebrow="5 · The keepers" title="The type names who keeps the thread">
         <p className="text-sm md:text-base text-neutral-300 leading-relaxed mb-4">
-          miadisabelle/asterion#20 asks every kind of thread to say five things. These are its proposals.
+          Every thread is kept by one source. <Code size="sm">thread_type</Code> says which one, and the keeper is
+          where the thread&apos;s wanted result and state are read from.
         </p>
-        <div className="grid gap-3 md:grid-cols-3 mb-4">
-          {TYPES.map((t) => (
-            <div key={t.kind} className={`rounded-xl border-2 p-4 ${TONE[t.tone].box}`}>
+        <div className="mb-4">
+          <DecisionChip code="D16" label={`taken ${DECIDED_ON}`} issue="miadisabelle/asterion#20" />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 mb-4">
+          {KEEPERS.map((k) => (
+            <div key={k.type} className={`rounded-xl border-2 p-4 ${TONE[k.tone].box}`}>
               <div className="flex items-baseline justify-between gap-2 mb-3">
-                <span className={`font-mono text-sm font-bold ${TONE[t.tone].title}`}>{t.kind}</span>
-                <span className="font-mono text-[10px] uppercase tracking-widest text-neutral-400">{t.state}</span>
+                <span className={`font-mono text-sm font-bold ${TONE[k.tone].title}`}>
+                  {k.type} <span className="text-neutral-400 font-normal text-xs">{k.code}</span>
+                </span>
+                <span className="font-mono text-[10px] uppercase tracking-widest text-neutral-400">{k.status}</span>
               </div>
               <dl className="space-y-2 text-sm">
                 {(
                   [
-                    ["kept by", t.keptBy],
-                    ["opens when", t.opens],
-                    ["holds", t.holds],
-                    ["ordered by", t.orderedBy],
-                    ["resolves when", t.resolves],
+                    ["kept by", k.keptBy],
+                    ["wanted result read from", k.wanted],
+                    ["state read from", k.state],
                   ] as const
-                ).map(([k, v]) => (
-                  <div key={k}>
-                    <dt className="font-mono text-[11px] uppercase tracking-widest text-neutral-400">{k}</dt>
+                ).map(([label, v]) => (
+                  <div key={label}>
+                    <dt className="font-mono text-[11px] uppercase tracking-widest text-neutral-400">{label}</dt>
                     <dd className="text-neutral-200 leading-relaxed">{v}</dd>
                   </div>
                 ))}
@@ -424,74 +404,102 @@ export default function AsterionThreadsPage() {
             </div>
           ))}
         </div>
-        <ul className="space-y-2 text-sm text-neutral-300 leading-relaxed list-disc pl-5">
-          <li>If D14 is taken, the ceremony kind becomes a room with a discussion, and its concerns become threads.</li>
-          <li>
-            The notes in <Code size="sm">.mino/threads/</Code> are announcements, not branches a seat opens and resolves.
-            The seat&apos;s triage on miadisabelle/asterion#20 recommends a kind of their own,{" "}
-            <Code size="sm">announcement</Code>, and keeps <Code size="sm">seat-branch</Code> for in-session branches.
-          </li>
-          <li>
-            Mia&apos;s ceremony thread ledger (<Code size="sm">miadi.ceremony-thread-ledger.v1</Code>) is a fourth source,
-            and its threads are concerns (F35 in miadisabelle/asterion#21).
-          </li>
-          <li>Whether an issue and its comments become a kind of thread is Q3 in miadisabelle/asterion#20.</li>
-        </ul>
+        <p className="text-sm text-neutral-400 leading-relaxed">
+          The <Code size="sm">ceremony</Code> type built on 2026-10-06 is withdrawn, because a ceremony is a room. No
+          ceremony had been copied into Asterion, so nothing needed moving.
+        </p>
       </Section>
 
-      <Section eyebrow="5 · Kind one, live" title="A chart family">
+      <Section eyebrow="6 · States" title="Six states, and the keeper's own word">
         <p className="text-sm md:text-base text-neutral-300 leading-relaxed mb-4">
-          Agents write charts into coaia-narrative memory files. A step in a chart can grow its own smaller chart. A
-          chart and every chart grown from it make a family. When a family carries at least one beat, Asterion makes
-          one thread for it, named after the first chart. How the files reach Asterion is on the{" "}
-          <Link href="/docs/asterion/coaia-narrative" className="text-emerald-300 underline underline-offset-2">
-            coaia-narrative
-          </Link>{" "}
-          page.
+          A thread is in one of six states. It also keeps when it opened, when it resolved, and which thread it
+          supersedes or split from. The keeper&apos;s own word sits beside the state, so nothing the keeper wrote is
+          lost: Mino&apos;s &ldquo;delegated&rdquo; or &ldquo;awaiting merge&rdquo; stays as written.
         </p>
-        <Figure caption="One chart family as one thread. Asterion holds 17 of these, made from 96 charts. 17 of 160 first charts carry beats. 3 of the 17 threads are public.">
-          <div className={`rounded-2xl border-2 p-3 md:p-4 space-y-2 ${TONE.thread.box}`}>
-            <div className={`font-mono text-xs font-bold ${TONE.thread.title} mb-1`}>🧵 thread · type chart-family</div>
-            <ChartNode label="📈 the first chart" beats={3} />
-            <ChartNode label="📈 a chart grown from step 1" beats={2} child />
-            <ChartNode label="📈 a chart grown from step 3" beats={0} child />
-          </div>
-        </Figure>
-      </Section>
-
-      <Section eyebrow="6 · Kind two, built" title="A talking circle">
-        <p className="text-sm md:text-base text-neutral-300 leading-relaxed mb-4">
-          In Miadi, people gather in circles. A circle holds talking circles, and in a talking circle each person speaks
-          a turn. All of it lives on the medicine wheel. As built under miadisabelle/asterion#11, Asterion copies it like
-          this:
-        </p>
-        <Figure caption="The medicine wheel keeps the record. Asterion keeps a copy, and every copied row names the circle it came from. Nothing goes back the other way: people speak, witness and close in Miadi at /ceremony/<id>, and the thread page links there.">
-          {/* Pairs stay side by side on a phone, so each row still reads as one mapping. */}
+        <div className="flex flex-wrap gap-3 mb-4">
+          <DecisionChip code="D13" label={`taken ${DECIDED_ON}`} issue="miadisabelle/asterion#20" />
+          <DecisionChip code="D17" label={`taken ${DECIDED_ON}`} issue="miadisabelle/asterion#20" />
+        </div>
+        <div className="flex flex-wrap gap-2 mb-6">
+          {STATES.map((s) => (
+            <span key={s} className={`font-mono text-xs rounded-full border px-3 py-1 ${TONE.thread.box} ${TONE.thread.title}`}>
+              {s}
+            </span>
+          ))}
+        </div>
+        <Figure caption="A chart thread reads its state from its first chart, and keeps the chart's word in state_note. On 2026-10-07 the 3 public chart threads were 1 active and 2 superseded: their first charts now belong to the bigger family, so each points at the thread that holds it.">
           <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-x-2 gap-y-2">
-            <div className="font-mono text-[11px] uppercase tracking-widest text-neutral-400">medicine wheel</div>
+            <div className="font-mono text-[11px] uppercase tracking-widest text-neutral-400">first chart says</div>
             <div />
-            <div className="font-mono text-[11px] uppercase tracking-widest text-neutral-400">Asterion</div>
-            {MAPPING.map((m) => (
-              <Fragment key={m.wheel}>
-                <Box tone="consent" title={m.wheel} />
+            <div className="font-mono text-[11px] uppercase tracking-widest text-neutral-400">thread state</div>
+            {CHART_STATES.map((c) => (
+              <Fragment key={c.word}>
+                <Box tone="tension" title={c.word} />
                 <span aria-hidden="true" className="self-center text-xl text-neutral-400">
                   →
                 </span>
-                <Box tone="thread" title={m.asterion} />
+                <Box tone={c.state === "no state" ? "muted" : "thread"} title={c.state} />
               </Fragment>
             ))}
           </div>
         </Figure>
       </Section>
 
-      <Section eyebrow="7 · Walk one" title="Ada's circle">
+      <Section eyebrow="7 · Keeper one, live" title="A chart thread">
+        <p className="text-sm md:text-base text-neutral-300 leading-relaxed mb-4">
+          Agents write charts into coaia-narrative memory files. A step in a chart can grow its own smaller chart. A
+          chart and every chart grown from it make a family, and the first chart is the record. When a family carries
+          at least one beat, Asterion makes one thread for it. How the files reach Asterion is on the{" "}
+          <Link href="/docs/asterion/coaia-narrative" className="text-emerald-300 underline underline-offset-2">
+            coaia-narrative
+          </Link>{" "}
+          page.
+        </p>
+        <Figure caption="One chart family as one thread. Asterion holds 17 of these, made from 96 charts. Opening one shows its charts and their beats, in the order they happened.">
+          <div className={`rounded-2xl border-2 p-3 md:p-4 space-y-2 ${TONE.thread.box}`}>
+            <div className={`font-mono text-xs font-bold ${TONE.thread.title} mb-1`}>🧵 thread · type chart · state from the first chart</div>
+            <ChartNode label="📈 the first chart: its desired outcome is the thread's wanted result" beats={3} />
+            <ChartNode label="📈 a chart grown from step 1" beats={2} child />
+            <ChartNode label="📈 a chart grown from step 3" beats={0} child />
+          </div>
+        </Figure>
+      </Section>
+
+      <Section eyebrow="8 · A circle in Asterion" title="Ada's room">
+        <p className="text-sm md:text-base text-neutral-300 leading-relaxed mb-4">
+          In Miadi, people gather in circles, and a circle holds talking circles. All of it lives on the medicine wheel.
+          Asterion will copy a talking circle as a room. None of the room side is built yet, and the first ceremony copy
+          waits for it.
+        </p>
+        <Figure caption="The medicine wheel keeps the record and Asterion keeps a copy, with every row naming the circle it came from. The wheel has no discussion record yet, so the mapper will write one discussion per ceremony. A turn can name a concern only once the wheel's beat has a field for it, or a ledger names it.">
+          {/* Pairs stay side by side on a phone, so each row still reads as one mapping. */}
+          <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-x-2 gap-y-2">
+            <div className="font-mono text-[11px] uppercase tracking-widest text-neutral-400">medicine wheel</div>
+            <div />
+            <div className="font-mono text-[11px] uppercase tracking-widest text-neutral-400">Asterion</div>
+            {ROOM_MAPPING.map((m) => (
+              <Fragment key={m.wheel}>
+                <Box tone="consent" title={m.wheel} />
+                <span aria-hidden="true" className="self-center text-xl text-neutral-400">
+                  →
+                </span>
+                <Box tone={m.built ? "thread" : "muted"} title={m.asterion}>
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-neutral-400">
+                    {m.built ? "built" : "planned"}
+                  </span>
+                </Box>
+              </Fragment>
+            ))}
+          </div>
+        </Figure>
+
         <p className="text-sm md:text-base text-neutral-300 leading-relaxed mb-4">
           Ada, Bo and Cy are made up. Their circle is the test circle Asterion&apos;s tests run on. Ada and Bo said yes.
-          Cy said yes, then took it back. This walk follows the shape that is built today, one ceremony as one thread.
+          Cy said yes, then took it back.
         </p>
-        <Figure caption="What the thread holds after one pass. Two turns are in, one stays out, and the thread is closed. A second talking circle in the same circle has a turn that names no speaker, and it stays out too, because nobody can say yes for it.">
-          <ol className="relative border-l-2 border-emerald-500/50 ml-2 space-y-4">
-            {ADA_CIRCLE.map((t) => (
+        <Figure caption="What the room holds after one pass. Its discussion has two turns, one stays out, and the room is closed. A second talking circle has a turn that names no speaker, and it stays out too, because nobody can say yes for it.">
+          <ol className="relative border-l-2 border-violet-500/50 ml-2 space-y-4">
+            {ADA_ROOM.map((t) => (
               <li key={t.at} className="ml-5">
                 <span
                   aria-hidden="true"
@@ -502,9 +510,7 @@ export default function AsterionThreadsPage() {
                 <div className="font-mono text-xs text-neutral-400">
                   {t.at} · <span className="text-neutral-200">{t.who}</span>
                 </div>
-                <div className={`text-sm ${t.fate === "held" ? "text-neutral-400 italic" : "text-neutral-100"}`}>
-                  {t.words}
-                </div>
+                <div className={`text-sm ${t.fate === "held" ? "text-neutral-400 italic" : "text-neutral-100"}`}>{t.words}</div>
                 <div className={`text-xs mt-0.5 ${FATE[t.fate].cls}`}>{t.why}</div>
               </li>
             ))}
@@ -512,13 +518,13 @@ export default function AsterionThreadsPage() {
         </Figure>
       </Section>
 
-      <Section eyebrow="8 · The yes" title="Nobody's words go in without their yes">
+      <Section eyebrow="9 · The yes" title="Nobody's words go in without their yes">
         <p className="text-sm md:text-base text-neutral-300 leading-relaxed mb-4">
           A yes is a consent record on the medicine wheel. It says who gives it, that it is given to Asterion, which
           circle it covers, and what for: <Code size="sm">asterion-projection</Code>. Asterion only reads these records.
-          It never writes one, and no agent writes one for a person. This holds whichever shape a ceremony takes.
+          It never writes one, and no agent writes one for a person. The room shape changes nothing here.
         </p>
-        <Figure caption="Each person's yes carries only their own part. Taking a yes back keeps the row and empties its words. Nothing is deleted.">
+        <Figure caption="Each person's yes carries only their own part. Taking a yes back keeps the row and empties its words. Nothing is deleted. On 2026-10-06 the wheel held 0 consent records, and Miadi has no page yet where a person gives one.">
           <Flow>
             <Box tone="source" title="A person" className="md:flex-1">
               in the circle
@@ -539,78 +545,76 @@ export default function AsterionThreadsPage() {
         </Figure>
       </Section>
 
-      <Section eyebrow="9 · States" title="A thread has no state yet">
-        <p className="text-sm md:text-base text-neutral-300 leading-relaxed mb-4">
-          Today a thread has no state, no opened time and no resolved time (F30 in miadisabelle/asterion#20). Three sets
-          of words are on the table:
-        </p>
-        <div className="space-y-3">
-          {STATE_SETS.map((s) => (
-            <div key={s.from}>
-              <div className="font-mono text-[11px] text-neutral-400 mb-1">{s.from}</div>
-              <div className="flex flex-wrap gap-2">
-                {s.words.map((w) => (
-                  <span key={w} className="font-mono text-xs rounded-full border border-neutral-700 px-3 py-1 text-neutral-200">
-                    {w}
-                  </span>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      <Section eyebrow="10 · One word, five things" title="What else the factory calls a thread">
+      <Section eyebrow="10 · One word" title="Thread means the narrative thread">
         <div className="overflow-x-auto rounded-lg border border-neutral-800 mb-4">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-neutral-800 bg-neutral-900">
-                <th className="px-4 py-2 font-mono text-xs uppercase tracking-wider text-neutral-400">called a thread</th>
-                <th className="px-4 py-2 font-mono text-xs uppercase tracking-wider text-neutral-400">what it is</th>
-                <th className="px-4 py-2 font-mono text-xs uppercase tracking-wider text-neutral-400">its own name, if D11</th>
+                <th className="px-4 py-2 font-mono text-xs uppercase tracking-wider text-neutral-400">used to be called a thread</th>
+                <th className="px-4 py-2 font-mono text-xs uppercase tracking-wider text-neutral-400">its name now</th>
               </tr>
             </thead>
             <tbody>
-              {FIVE_THREADS.map((f) => (
-                <tr key={f.name} className="border-b border-neutral-800/60 last:border-b-0 align-top">
-                  <td className="px-4 py-2 text-neutral-200">{f.name}</td>
-                  <td className="px-4 py-2 text-neutral-300">{f.is}</td>
-                  <td className="px-4 py-2 font-mono text-xs text-emerald-300">{f.ownName}</td>
+              {NAMES.map((n) => (
+                <tr key={n.called} className="border-b border-neutral-800/60 last:border-b-0 align-top">
+                  <td className="px-4 py-2 text-neutral-200">{n.called}</td>
+                  <td className="px-4 py-2 font-mono text-xs text-emerald-300">{n.now}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <Decision code="D11" issue="miadisabelle/asterion#20" />
-        <p className="text-sm text-neutral-400 leading-relaxed mt-3">
-          D11 keeps &ldquo;thread&rdquo; for the narrative thread and names the other four by their own names. The
-          alternative is to keep the word shared and always say which one.
-        </p>
+        <div className="flex flex-wrap gap-3">
+          <DecisionChip code="D11" label="taken 2026-10-06" issue="miadisabelle/asterion#20" />
+          <DecisionChip code="D15" label={`taken ${DECIDED_ON}`} issue="miadisabelle/asterion#20" />
+        </div>
       </Section>
 
-      <Section eyebrow={`11 · Where it stands on ${WRITTEN_ON}`} title="Built, and waiting for people and decisions">
-        <ul className="space-y-2 text-sm md:text-base text-neutral-300 leading-relaxed list-disc pl-5">
-          <li>17 chart-family threads exist. 3 of them are public.</li>
-          <li>0 ceremony threads. The medicine wheel holds 33 talking circles and 101 turns, and 0 consent records.</li>
-          <li>
-            The first circle to go in is the one public circle. It waits for Mia&apos;s yes as facilitator and
-            Guillaume&apos;s as member. Miadi has no page yet where a person gives that yes.
-          </li>
-          <li>D10 to D14 are held for Guillaume. The shape of a ceremony can still change before its first copy.</li>
+      <Section eyebrow="11 · Still open" title="Two questions">
+        <div className="space-y-3">
+          {OPEN_QUESTIONS.map((q) => (
+            <div key={q.code} className="rounded-xl border-2 border-amber-500/50 bg-amber-500/5 p-4">
+              <div className="flex flex-wrap items-baseline gap-3 mb-2">
+                <span className="font-mono text-xs font-bold text-amber-300">{q.code}</span>
+                <span className="font-mono text-sm font-semibold text-neutral-100">{q.title}</span>
+                <IssuePill issue={q.issue} />
+              </div>
+              <p className="text-sm text-neutral-300 leading-relaxed">{q.body}</p>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section eyebrow={`12 · Where it stands on ${DECIDED_ON}`} title="Built, and still to build">
+        <div className="font-mono text-[11px] uppercase tracking-widest text-neutral-400 mb-2">built in miadisabelle/asterion</div>
+        <ul className="space-y-2 mb-6">
+          {BUILT.map((b) => (
+            <li key={b.where} className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3 text-sm">
+              <span className="font-mono text-xs text-emerald-300 shrink-0">{b.where}</span>
+              <span className="text-neutral-300 leading-relaxed">{b.what}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="font-mono text-[11px] uppercase tracking-widest text-neutral-400 mb-2">not built yet</div>
+        <ul className="space-y-2 text-sm text-neutral-300 leading-relaxed list-disc pl-5">
+          {NOT_BUILT.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
         </ul>
       </Section>
 
-      <Section eyebrow="12 · What I am not sure about" title="Findings and questions">
-        <div className="space-y-3">
-          {UNSURE.map((u) => (
-            <div key={u.code} className="rounded-xl border border-neutral-800 bg-neutral-900 p-4">
-              <div className="flex items-baseline gap-3">
-                <span className="font-mono text-xs font-bold text-amber-300 shrink-0">{u.code}</span>
-                <span className="font-mono text-sm font-semibold text-neutral-100">{u.title}</span>
-              </div>
-              <div className="text-sm text-neutral-400 leading-relaxed mt-2">{u.body}</div>
-            </div>
-          ))}
+      <Section eyebrow="13 · The first version" title="What this page flagged on 2026-10-06">
+        <div className="overflow-x-auto rounded-lg border border-neutral-800">
+          <table className="w-full text-left text-sm">
+            <tbody>
+              {FIRST_FLAGS.map((f) => (
+                <tr key={f.flagged} className="border-b border-neutral-800/60 last:border-b-0 align-top">
+                  <td className="px-4 py-2 text-neutral-200 sm:w-2/5">{f.flagged}</td>
+                  <td className="px-4 py-2 text-neutral-400">{f.now}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </Section>
 
@@ -618,10 +622,9 @@ export default function AsterionThreadsPage() {
 
       <footer className="border-t border-neutral-800 pt-6 text-xs text-neutral-400 leading-relaxed">
         <p className="font-mono">
-          Read on {WRITTEN_ON} from miadisabelle/asterion#10, miadisabelle/asterion#11, miadisabelle/asterion#20, miadisabelle/asterion#21, miadisabelle/asterion#22 and the comments on miadisabelle/asterion#20, and
-          from app/lib/asterion/circle-projection.mjs, app/lib/asterion/coaia-projection.mjs,
-          app/db/migrations/001-beats-held-by-a-thread.sql, app/app/api/threads/[id]/route.ts and
-          app/tests/fixtures/circle.json.
+          Rewritten on {DECIDED_ON} from the revised miadisabelle/asterion#20 and the comments on
+          miadisabelle/asterion#21, miadisabelle/asterion#22 and miadisabelle/asterion#11, and from miadisabelle/asterion
+          commits 851a033, a0a7127 and cc8b31b. Thread counts read from Asterion&apos;s API on {DECIDED_ON}.
         </p>
       </footer>
     </GuideShell>

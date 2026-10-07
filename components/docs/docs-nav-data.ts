@@ -87,7 +87,7 @@ export const DOCS_SECTIONS: DocsNavSection[] = [
     links: [
       { href: "/docs/asterion", label: "Overview", desc: "What Asterion is, where it lives, what feeds it" },
       { href: "/docs/asterion/coaia-narrative", label: "coaia-narrative", badge: "bridge", desc: "How a chart an agent writes reaches Asterion" },
-      { href: "/docs/asterion/threads", label: "Threads", badge: "reading", desc: "What you follow from where it opened to where it resolved" },
+      { href: "/docs/asterion/threads", label: "Threads", badge: "decided", desc: "A concern a reader follows, kept by one source" },
     ],
   },
   {
