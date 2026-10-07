@@ -9,7 +9,10 @@ import { correlateAgents } from "./agents";
 import { render, validateAspect } from "./aspects";
 import { renderFleet, scanFleet } from "./fleet";
 import { interpretSession } from "./interpret";
+import { buildDigest, renderDigest } from "./digest";
 import { correlatePane, renderPane } from "./pane";
+import { projectSession } from "./project";
+import { readSession } from "./read";
 import type { ReadSessionOptions } from "./read";
 import { watchSession } from "./watch";
 
@@ -23,6 +26,9 @@ const USAGE = [
   "  ceremony <id>   the ceremony entry alone (built, never written)",
   "  watch <id>      poll and print ONLY what is new since the last emission",
   "  pane <id>       best-effort tmux correlation, confidence and candidates",
+  "  digest <id>...  what an inventory needs, bounded: human prompts, the last",
+  "                  main reply, commits checked against origin, pushes, files",
+  "                  written, when a person last typed. Several ids in one call.",
   "",
   "many sessions:",
   "  fleet           one line per session across the whole capture root",
@@ -42,6 +48,9 @@ const USAGE = [
   "  --quiet                 print only state transitions and corrections",
   "  --ticks <n>             stop after n polls (default: run until interrupted)",
   "",
+  "digest options:",
+  "  --no-git                do not check commits against the tree's remotes",
+  "",
   "fleet options:",
   "  --since <duration>      only sessions active within e.g. 45m, 2h, 3d",
   "  --limit <n>             how many to read and project (default 25)"
@@ -55,7 +64,11 @@ export type CliStreams = {
 type ParsedArgs = {
   command: string | null;
   target: string | null;
+  /** every positional after the command; `digest` takes several */
+  targets: string[];
   json: boolean;
+  /** digest */
+  checkGit: boolean;
   options: ReadSessionOptions;
   /** watch */
   intervalMs?: number;
@@ -72,7 +85,9 @@ export function parseArgs(argv: string[]): ParsedArgs {
   const parsed: ParsedArgs = {
     command: null,
     target: null,
+    targets: [],
     json: false,
+    checkGit: true,
     onceOnChange: false,
     quiet: false,
     options: {}
@@ -105,6 +120,9 @@ export function parseArgs(argv: string[]): ParsedArgs {
         else parsed.options.maxBytesPerFile = value;
         break;
       }
+      case "--no-git":
+        parsed.checkGit = false;
+        break;
       case "--once-on-change":
         parsed.onceOnChange = true;
         break;
@@ -142,6 +160,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
   }
   parsed.command = positional[0] ?? null;
   parsed.target = positional[1] ?? null;
+  parsed.targets = positional.slice(1);
   return parsed;
 }
 
@@ -234,6 +253,23 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
       if (unmapped.length > 0) {
         out(line(`          unmapped native events: ${unmapped.slice(0, 6).map(([k, v]) => `${k}×${v}`).join(", ")}`));
       }
+      return 0;
+    }
+
+    case "digest": {
+      const digests = [];
+      for (const id of args.targets) {
+        const { events, report } = await readSession(id, args.options);
+        digests.push(buildDigest(projectSession(events, report), events, { checkGit: args.checkGit }));
+      }
+      if (args.json) {
+        out(JSON.stringify(digests.length === 1 ? digests[0] : digests, null, 2));
+        return 0;
+      }
+      digests.forEach((digest, i) => {
+        if (i > 0) out(line("────────"));
+        for (const l of renderDigest(digest)) out(line(l));
+      });
       return 0;
     }
 
@@ -343,6 +379,12 @@ function formatCounts(counts: Record<string, number>): string {
 }
 
 if (require.main === module) {
+  // `… | head` closes the pipe early. That is a reader that has enough, not a failure, and a
+  // stack trace in its place is noise for the agent that piped it.
+  process.stdout.on("error", (error: NodeJS.ErrnoException) => {
+    if (error.code === "EPIPE") process.exit(0);
+    throw error;
+  });
   runCli(process.argv.slice(2))
     .then((code) => {
       process.exitCode = code;

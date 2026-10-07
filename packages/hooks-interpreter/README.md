@@ -6,7 +6,8 @@ In the Miadi stack, `@miadi/hooks-core` records what happened in a session. This
 those records, and the raw logs other agents write into the same folders, and answers what the
 session is becoming. It projects a session into its mission, tools, creations, corrections and
 state, writes four short RISE aspects about it, and builds a ceremony entry. It only reads: it
-never writes into session data or touches the observed agent's repositories.
+never writes into session data or into the observed agent's repositories. `digest` runs
+read-only git commands in those repositories to check commits.
 
 Works with:
 
@@ -27,7 +28,8 @@ sessiondata JSONL ──► read.ts ──► InterpreterEvent[] ──► proje
                                                                               │
                        watch.ts ◄── poll ── diff ── emit ONLY what is new ────┤
                        fleet.ts ◄── many sessions, one line each ─────────────┤
-                        pane.ts ◄── tmux correlation, confidence not identity ┘
+                        pane.ts ◄── tmux correlation, confidence not identity ┤
+                      digest.ts ◄── what an inventory needs, bounded ─────────┘
 ```
 
 ## Install / use
@@ -52,14 +54,38 @@ miadi-hooks-interpret ceremony <id|dir>   the ceremony entry alone
 miadi-hooks-interpret watch    <id|dir>   poll; print ONLY what is new since the last emission
 miadi-hooks-interpret pane     <id|dir>   best-effort tmux correlation, confidence and candidates
 miadi-hooks-interpret fleet               one line per session across the whole capture root
+miadi-hooks-interpret digest   <id>...    bounded: prompts, last reply, commits vs origin, pushes
 
   --json  --root <dir>  --no-dedupe  --include-aggregate  --include-transcripts  --max-bytes <n>
   watch:  --interval <ms>  --once-on-change  --quiet  --ticks <n>
   fleet:  --since <45m|2h|3d>  --limit <n>
+  digest: --no-git
 ```
 
 Session root: `--root`, else `$MIADI_SESSIONDATA_ROOT`, else `/src/_sessiondata` (the same
 default `hooks-core` uses). The package ships compiled CommonJS in `dist/` and runs on Node 24.
+
+## The digest
+
+`digest` answers what an agent needs to judge a session, in one call and a few thousand
+characters per session, so that agent never reads the raw ledgers or the transcript:
+
+- **prompts:** how many came from a person and how many from other sessions or the harness
+  (`<cross-session-message>`, task notifications, local commands), the mission, and the last
+  twelve a person typed. The last three keep 800 characters, the others 200.
+- **last reply:** the main session's last `assistant.stop`, never a subagent's. A long reply
+  keeps its first 600 and last 1,800 characters, because a named next step sits at the end.
+- **typed:** the time and opening words of the last text typed into the session, from the
+  tail of its transcript. A seat that steers with `tmux send-keys` lands there exactly as a
+  person does, so it is not called the person's.
+- **commits:** from Claude Code's own `tool_response.gitOperation` when it recorded one, else
+  from git's output (a quiet `git commit -q` records nothing). Each is checked in the tree it
+  was made in: the origin's `owner/repo`, and whether a remote-tracking branch holds it. A
+  commit that a later rebase replaced shows as not on origin, which is the truth about that sha.
+- **pushes, pull requests, files written,** and how many subagent replies came back.
+
+Measured 2026-10-07 on gaia: four sessions in 1.1 s and 26 KB, where three agents reading
+the same kind of sessions raw had taken 180 to 210 KB of tool output each.
 
 ## How it reads
 
