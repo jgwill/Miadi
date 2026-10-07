@@ -171,8 +171,8 @@ export function EpisodeFiles({ episode }: { episode: string }) {
         method: "POST",
         headers: { "content-type": "application/json", ...credentialHeaders() },
         body: JSON.stringify({
-          subject: `ep${/episode-0*(\d+)/.exec(episode)?.[1] ?? "?"}: images added from the room`,
-          body: "Images, their records and the cover, landed through POST /api/chronicle/episodes/{ref}/land.\n\nRef: jgwill/Miadi#743",
+          subject: `ep${/episode-0*(\d+)/.exec(episode)?.[1] ?? "?"}: the vessel landed from the room after images were added`,
+          body: "The land door commits the vessel's own files: episode.yaml (the cover), the weave, ceremony notes, and each image under images/ with its record. Landed through POST /api/chronicle/episodes/{ref}/land.\n\nRef: jgwill/Miadi#743",
         }),
       })
       const payload = await response.json().catch(() => ({}))

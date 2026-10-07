@@ -385,3 +385,18 @@ test("the cover is one line of episode.yaml, set, moved and cleared without touc
   assert.throws(() => setEpisodeCover(EPISODE, "notes.md", { root }), (error) => error.code === "NOT_WRITABLE")
   assert.throws(() => setEpisodeCover(EPISODE, "images/missing.png", { root }), (error) => error.code === "ENOENT")
 })
+
+test("a cover written over several lines is replaced whole, and an image never stays without its record", () => {
+  const { root, dir } = makeRoot()
+  writeEpisodeImage(EPISODE, "images/a.png", PNG, { root })
+  const manifest = path.join(dir, "episode.yaml")
+  fs.writeFileSync(manifest, fs.readFileSync(manifest, "utf8") + "cover: >-\n  images/old\n  name.png\nseries: x\n")
+  setEpisodeCover(EPISODE, "images/a.png", { root })
+  assert.match(fs.readFileSync(manifest, "utf8"), /cover: images\/a\.png\nseries: x\n$/)
+  setEpisodeCover(EPISODE, null, { root })
+  assert.doesNotMatch(fs.readFileSync(manifest, "utf8"), /cover|old|name\.png/)
+
+  fs.mkdirSync(path.join(dir, "images", "b.png.yaml"))
+  assert.throws(() => writeEpisodeImage(EPISODE, "images/b.png", PNG, { root, recordText: "media: b.png\n" }))
+  assert.equal(fs.existsSync(path.join(dir, "images", "b.png")), false, "the image went with its failed record")
+})

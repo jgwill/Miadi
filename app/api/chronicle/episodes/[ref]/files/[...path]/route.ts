@@ -6,8 +6,8 @@
  *   PUT  …/files/<path>   revision-guarded write, 409 with what is on disk
  *   POST …/files/images/<name>   a new image, its bytes as the body; never
  *                         replaces one (409), checked against its signature;
- *                         stored as WebP 90 with a record beside it
- *                         (?role=&alt=&caption=&origin=&tool=&made_by=…)
+ *                         stored as WebP 90 without metadata, with a record
+ *                         beside it (?role=&alt=&caption=&origin=&tool=&made_by=…)
  *
  * Ref: jgwill/Miadi#653, jgwill/Miadi#735.
  */
@@ -16,7 +16,9 @@ import { createReadStream } from "node:fs";
 import { Readable } from "node:stream";
 import path from "node:path";
 import {
+  EpisodePathError,
   fileKind,
+  imageSignatureMatches,
   isEpisodeImageWritable,
   isEpisodeTextEditable,
   MAX_IMAGE_BYTES,
@@ -27,7 +29,7 @@ import {
 } from "@miadi/episode-vessel";
 import { mayWrite } from "@/lib/api-access";
 import { identityOf } from "@/lib/identity";
-import { dumpMediaRecord, prepareEpisodeImage, recordForUpload } from "@/lib/chronicle-images";
+import { dumpMediaRecord, prepareEpisodeImage, recordForUpload, storedNameCandidates } from "@/lib/chronicle-images";
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
 import {
   callerCapabilities,
@@ -280,18 +282,33 @@ export async function POST(request: Request, context: FilesRouteContext) {
     if (!bytes) {
       return noStore({ error: "TOO_LARGE", message: `An image must be ${MAX_IMAGE_BYTES / 1024 / 1024} MiB or smaller` }, 413);
     }
-    // Stored as WebP 90 unless it came smaller, is animated, or keep=original
-    // asks otherwise; the record beside it keeps the original's size and
-    // digest, and who added it (jgwill/Miadi#743, D7).
+    // The name is a claim and the first bytes are the evidence: checked before
+    // any decoder sees them, so a TIFF called .jpg never reaches libvips.
+    if (!imageSignatureMatches(bytes, path.extname(file).toLowerCase())) {
+      return noStore({ error: "NOT_AN_IMAGE", message: `The bytes are not a ${path.extname(file).slice(1)} image` }, 400);
+    }
+    // Stored as WebP 90 without metadata (a GIF as received); the record beside
+    // it keeps the original's size and digest, and who added it (jgwill/Miadi#743, D7).
     const query = new URL(request.url).searchParams;
-    const stored = await prepareEpisodeImage(file, bytes, { keepOriginal: query.get("keep") === "original" });
+    const stored = await prepareEpisodeImage(file, bytes);
     const identity = await identityOf(request).catch(() => null);
-    const record = recordForUpload(stored, query, identity?.person.name);
-    const added = writeEpisodeImage(episode, stored.file, stored.bytes, {
-      ...vesselOptions(),
-      recordText: dumpMediaRecord(record),
-    });
-    return noStore({ episode, file: added, record, capabilities }, 201);
+    // The conversion chose the stored name, so a taken one is numbered here
+    // rather than refused: two phones' `image.png` become image.webp, image-2.webp.
+    const candidates = stored.file === file ? [file] : storedNameCandidates(stored.file);
+    for (const candidate of candidates) {
+      const record = recordForUpload({ ...stored, file: candidate }, query, identity?.person.name);
+      try {
+        const added = writeEpisodeImage(episode, candidate, stored.bytes, {
+          ...vesselOptions(),
+          recordText: dumpMediaRecord(record),
+        });
+        return noStore({ episode, file: added, record, capabilities }, 201);
+      } catch (error) {
+        if (error instanceof EpisodePathError && error.code === "EXISTS" && candidate !== candidates[candidates.length - 1]) continue;
+        throw error;
+      }
+    }
+    return noStore({ error: "EXISTS", message: `${file} is taken` }, 409);
   } catch (error) {
     return vesselError(error);
   }

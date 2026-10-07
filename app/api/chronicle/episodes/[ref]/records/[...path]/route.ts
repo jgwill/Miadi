@@ -9,11 +9,10 @@
  */
 
 import path from "node:path";
-import { toEpisodeMediaRecord } from "@miadi/episodic-memory-schema";
 import { writeEpisodeMediaRecord } from "@miadi/episode-vessel";
 import { mayWrite } from "@/lib/api-access";
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
-import { dumpMediaRecord, isImagePath, readMediaRecord } from "@/lib/chronicle-images";
+import { dumpMediaRecord, isImagePath, mergeRecordEdit, readMediaRecord } from "@/lib/chronicle-images";
 import {
   callerCapabilities,
   isOutsideTheRoom,
@@ -72,9 +71,15 @@ export async function PUT(request: Request, context: FilesRouteContext) {
     if (expected !== null && typeof expected !== "string") {
       return noStore({ error: "invalid_body", message: "expectedRevision is the revision read, or null to create" }, 400);
     }
-    // The record always names the file it sits beside.
+    const edit = body?.record;
+    if (typeof edit !== "object" || edit === null || Array.isArray(edit)) {
+      return noStore({ error: "invalid_body", message: "record must be an object" }, 400);
+    }
+    // The record always names the file it sits beside, and keeps what the
+    // server wrote when the image was added (who added it, its digest, its original).
     const media = path.posix.basename(file);
-    const record = toEpisodeMediaRecord({ ...(body?.record as object), media }, { media });
+    const current = readMediaRecord(episode, file, vesselOptions());
+    const record = mergeRecordEdit(current.record, edit as Record<string, unknown>, media);
     if (!record) return noStore({ error: "invalid_body", message: "record must be an object" }, 400);
     writeEpisodeMediaRecord(episode, file, dumpMediaRecord(record), expected, vesselOptions());
     return noStore({ episode, file, ...readMediaRecord(episode, file, vesselOptions()) });

@@ -6,13 +6,16 @@
  * that serves people does both here.
  *
  * Storage (D7, decided 2026-10-07 at Guillaume's comment "we don't want to be
- * cheap… ensure that we have something acceptable and optimal"): an image is
+ * cheap… ensure that we have something acceptable and optimal"): every image is
  * stored as WebP at quality 90, at most 3200 px on its long edge, turned upright
- * and stripped of its metadata (a phone photo's location included). Measured on
- * Deep Diver's 2752×1536 infographic: 3,962,783 bytes as PNG, 260,930 as WebP 90,
- * text still sharp. An animated GIF, an image already smaller as it came, or a
- * request with `keep=original` is stored as received. The record keeps the
- * original's name, type, size, digest and dimensions.
+ * and stripped of its metadata, so a phone photo never publishes where it was
+ * taken. Measured on Deep Diver's 2752×1536 infographic: 3,962,783 bytes as PNG,
+ * 260,930 as WebP 90, text still sharp. An animated image stays animated (WebP).
+ * A GIF is the one format kept as received: it carries no EXIF. The record keeps
+ * the original's name, type, size, digest and dimensions.
+ *
+ * Decoding is bounded at 80 megapixels (a 48 MP phone photo passes) and only
+ * after the bytes were checked to be the image their name says.
  */
 
 import crypto from "node:crypto"
@@ -24,7 +27,7 @@ import {
   toEpisodeMediaRecord,
   type EpisodeMediaRecord,
 } from "@miadi/episodic-memory-schema"
-import { fileKind, readEpisodeText, type VesselOptions } from "@miadi/episode-vessel"
+import { EpisodePathError, fileKind, readEpisodeText, type VesselOptions } from "@miadi/episode-vessel"
 
 export const STORED_LONG_EDGE = 3200
 export const STORED_WEBP_QUALITY = 90
@@ -54,47 +57,53 @@ const TYPE_OF: Record<string, string> = {
  * Store an image well. Never throws for a codec problem: bytes sharp cannot read
  * are handed to the vessel as received, and its signature check decides.
  */
-export async function prepareEpisodeImage(
-  file: string,
-  bytes: Uint8Array,
-  { keepOriginal = false }: { keepOriginal?: boolean } = {},
-): Promise<PreparedImage> {
-  if (keepOriginal) return { file, bytes }
-  let sharp: typeof import("sharp").default
+export const MAX_INPUT_PIXELS = 80_000_000
+
+/**
+ * Store an image well: WebP 90, upright, at most 3200 px, no metadata. The
+ * caller has already checked the bytes' signature against the file's name.
+ * Bytes that cannot be decoded throw `EpisodePathError("NOT_AN_IMAGE")`.
+ */
+export async function prepareEpisodeImage(file: string, bytes: Uint8Array): Promise<PreparedImage> {
+  if (/\.gif$/i.test(file)) return { file, bytes }
+  const sharp = (await import("sharp")).default
+  let meta: Awaited<ReturnType<ReturnType<typeof sharp>["metadata"]>>
+  let output: Buffer
   try {
-    sharp = (await import("sharp")).default
-  } catch {
-    return { file, bytes }
-  }
-  try {
-    const input = sharp(bytes, { animated: true, failOn: "error" })
-    const meta = await input.metadata()
-    if (meta.format === "gif" || (meta.pages ?? 1) > 1) return { file, bytes }
-    const output = await sharp(bytes, { failOn: "error" })
+    meta = await sharp(bytes, { animated: true, failOn: "error", limitInputPixels: MAX_INPUT_PIXELS }).metadata()
+    const animated = (meta.pages ?? 1) > 1
+    output = await sharp(bytes, { animated, failOn: "error", limitInputPixels: MAX_INPUT_PIXELS })
       .rotate()
       .resize({ width: STORED_LONG_EDGE, height: STORED_LONG_EDGE, fit: "inside", withoutEnlargement: true })
       .webp({ quality: STORED_WEBP_QUALITY, effort: 5 })
       .toBuffer()
-    const resized = (meta.width ?? 0) > STORED_LONG_EDGE || (meta.height ?? 0) > STORED_LONG_EDGE
-    // Smaller as it came, and not too large: keep it untouched, no generation lost.
-    if (!resized && output.length >= bytes.length * 0.9) return { file, bytes }
-    const stored = new Uint8Array(output)
-    const webpFile = file.replace(/\.[^./]+$/, "") + ".webp"
-    return {
-      file: webpFile,
-      bytes: stored,
-      original: {
-        name: path.posix.basename(file),
-        ...(meta.format && TYPE_OF[meta.format] ? { type: TYPE_OF[meta.format] } : {}),
-        bytes: bytes.length,
-        sha256: sha256(bytes),
-        ...(meta.width ? { width: meta.width } : {}),
-        ...(meta.height ? { height: meta.height } : {}),
-      },
-    }
-  } catch {
-    return { file, bytes }
+  } catch (error) {
+    throw new EpisodePathError(
+      `The image could not be read: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`,
+      "NOT_AN_IMAGE",
+    )
   }
+  const webpFile = file.replace(/\.[^./]+$/, "") + ".webp"
+  return {
+    file: webpFile,
+    bytes: new Uint8Array(output),
+    original: {
+      name: path.posix.basename(file),
+      ...(meta.format && TYPE_OF[meta.format] ? { type: TYPE_OF[meta.format] } : {}),
+      bytes: bytes.length,
+      sha256: sha256(bytes),
+      ...(meta.width ? { width: meta.width } : {}),
+      ...(meta.pageHeight && (meta.pages ?? 1) > 1 ? { height: meta.pageHeight } : meta.height ? { height: meta.height } : {}),
+    },
+  }
+}
+
+/** `images/a.webp`, then `images/a-2.webp`, `images/a-3.webp`… for a name the conversion chose. */
+export function storedNameCandidates(file: string, count = 50): string[] {
+  const match = /^(.*?)(\.[^./]+)$/.exec(file)
+  const stem = match ? match[1] : file
+  const extension = match ? match[2] : ""
+  return Array.from({ length: count }, (_, i) => (i === 0 ? file : `${stem}-${i + 1}${extension}`))
 }
 
 /** The YAML text of a record, keys in the schema's order. */
@@ -130,6 +139,23 @@ export function recordForUpload(
     },
     { media: path.posix.basename(stored.file) },
   )!
+}
+
+/** Fields the server writes when an image is added; an edit never changes them. */
+export const SERVER_RECORD_KEYS = ["added_by", "added_at", "sha256", "original"] as const
+
+/** The record an edit saves: the editor's fields over the current record, the server's own fields kept. */
+export function mergeRecordEdit(
+  current: EpisodeMediaRecord | null,
+  edit: Record<string, unknown>,
+  media: string,
+): EpisodeMediaRecord | null {
+  const next: Record<string, unknown> = { ...edit, media }
+  for (const key of SERVER_RECORD_KEYS) {
+    if (current?.[key] !== undefined) next[key] = current[key]
+    else delete next[key]
+  }
+  return toEpisodeMediaRecord(next, { media })
 }
 
 export interface MediaRecordView {

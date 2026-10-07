@@ -83,11 +83,21 @@ export async function generateMetadata({ params }: { params: Promise<{ episode: 
   const title = `E${summary.numberLabel} ${summary.title} — Miadi Chronicle`
   if (summary.audience !== "public" || !summary.cover || /(^|\/)\.\.(\/|$)/.test(summary.cover)) return {}
   const head = await headers()
-  const host = head.get("x-forwarded-host") ?? head.get("host")
-  const proto = head.get("x-forwarded-proto") ?? (host?.startsWith("localhost") || host?.startsWith("127.") ? "http" : "https")
+  // A proxy may send a list ("a, b"); the first is the one the reader used. A
+  // value that is not a host leaves the preview without a base, never a 500.
+  const first = (value: string | null) => value?.split(",")[0]?.trim() || null
+  const host = first(head.get("x-forwarded-host")) ?? first(head.get("host"))
+  const forwarded = first(head.get("x-forwarded-proto"))
+  const proto = forwarded === "http" || forwarded === "https" ? forwarded : host?.startsWith("localhost") || host?.startsWith("127.") ? "http" : "https"
+  let base: URL | null = null
+  try {
+    base = host && /^[A-Za-z0-9.-]+(?::\d+)?$/.test(host) ? new URL(`${proto}://${host}`) : null
+  } catch {
+    base = null
+  }
   const image = episodeFileUrl(episode, summary.cover)
   return {
-    ...(host ? { metadataBase: new URL(`${proto}://${host}`) } : {}),
+    ...(base ? { metadataBase: base } : {}),
     openGraph: { title, ...(summary.goal ? { description: summary.goal } : {}), images: [{ url: image }] },
     twitter: { card: "summary_large_image", title, images: [image] },
   }

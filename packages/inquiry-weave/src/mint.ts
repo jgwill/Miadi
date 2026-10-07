@@ -463,9 +463,10 @@ export async function vesselPaths(gitRoot: string, episode: EpisodeIdentity): Pr
   } catch {
     // no ceremonies/ directory: nothing to add
   }
-  // Images added through the room's door, and the record beside each, live
-  // under `images/` (one sub-folder allowed) and are landed with the vessel.
-  // jgwill/Miadi#743.
+  // Images added through the room's door live under `images/` (one sub-folder
+  // allowed), each with its record `<image>.yaml`; the door lands an image only
+  // with its record. An image an agent rendered there without one (a draft, a
+  // re-render) stays hand-landed. jgwill/Miadi#743.
   const walkImages = async (sub: string, depth: number): Promise<void> => {
     let entries
     try {
@@ -473,10 +474,13 @@ export async function vesselPaths(gitRoot: string, episode: EpisodeIdentity): Pr
     } catch {
       return
     }
+    const names = new Set(entries.filter((entry) => entry.isFile()).map((entry) => entry.name))
     for (const entry of entries) {
       if (entry.name.startsWith(".")) continue
       if (entry.isDirectory() && depth < 1) await walkImages(`${sub}/${entry.name}`, depth + 1)
-      else if (entry.isFile() && /\.(?:png|jpe?g|webp|gif|avif)(?:\.yaml)?$/i.test(entry.name)) paths.push(`${rel}/${sub}/${entry.name}`)
+      else if (entry.isFile() && /\.(?:png|jpe?g|webp|gif|avif)$/i.test(entry.name) && names.has(`${entry.name}.yaml`)) {
+        paths.push(`${rel}/${sub}/${entry.name}`, `${rel}/${sub}/${entry.name}.yaml`)
+      }
     }
   }
   await walkImages("images", 0)

@@ -462,7 +462,15 @@ export function writeEpisodeImage(
   }
   const parts = relativeFile.split("/")
   const target = createVesselFile(dir, relativeFile, bytes)
-  if (options.recordText !== undefined) createVesselFile(dir, recordFile, options.recordText)
+  if (options.recordText !== undefined) {
+    try {
+      createVesselFile(dir, recordFile, options.recordText)
+    } catch (error) {
+      // The image was created by this call: it does not stay without its record.
+      fs.unlinkSync(target)
+      throw error
+    }
+  }
 
   const stat = fs.statSync(target)
   return {
@@ -536,13 +544,16 @@ export function setEpisodeCover(
   }
   const lines = source.split("\n")
   const at = lines.findIndex((line) => /^cover:/.test(line))
+  // A value written over several lines (`cover: >-` then indented lines) is one value.
+  let span = 1
+  if (at !== -1) while (at + span < lines.length && /^\s+\S/.test(lines[at + span]!)) span++
   // A path is written bare when it is plain, quoted otherwise.
   const value = mediaFile && /^[A-Za-z0-9._/-]+$/.test(mediaFile) ? mediaFile : JSON.stringify(mediaFile)
   if (mediaFile === null) {
     if (at === -1) return { cover: null }
-    lines.splice(at, 1)
+    lines.splice(at, span)
   } else if (at !== -1) {
-    lines[at] = `cover: ${value}`
+    lines.splice(at, span, `cover: ${value}`)
   } else {
     if (lines.length && lines[lines.length - 1] === "") lines.splice(lines.length - 1, 0, `cover: ${value}`)
     else lines.push(`cover: ${value}`, "")
@@ -550,6 +561,10 @@ export function setEpisodeCover(
   const temporary = path.join(dir, `.episode.yaml-${crypto.randomUUID()}.tmp`)
   try {
     fs.writeFileSync(temporary, lines.join("\n"), { encoding: "utf8", flag: "wx", mode: fs.statSync(manifestPath).mode & 0o777 })
+    // Another writer (a lineage edit, a mint) changed the manifest meanwhile: keep theirs, say so.
+    if (fs.readFileSync(manifestPath, "utf8") !== source) {
+      throw new EpisodeConflictError("episode.yaml changed while the cover was being set. Nothing was written; try again.", revisionOf(fs.readFileSync(manifestPath, "utf8"), fs.statSync(manifestPath)))
+    }
     fs.renameSync(temporary, manifestPath)
   } finally {
     if (fs.existsSync(temporary)) fs.unlinkSync(temporary)
