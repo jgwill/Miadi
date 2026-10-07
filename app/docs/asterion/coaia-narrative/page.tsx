@@ -8,7 +8,7 @@ import { Arrow, Box, Figure, Flow, GuideIssues, GuideShell, TONE } from "../_ui"
 export const metadata: Metadata = {
   title: "coaia-narrative — Asterion — Docs",
   description:
-    "coaia-narrative, the package jgwill/Miadi and Asterion both consume: chart memories written as JSONL, and the bridge that carries them into Asterion as tensions, beats and chart-family threads.",
+    "coaia-narrative, the package jgwill/Miadi and Asterion both consume: chart memories written as JSONL, and the bridge that carries them into Asterion as tensions, beats and chart threads.",
 }
 
 /** Asterion-side facts, read from miadisabelle/asterion on this date. The package facts are imported live. */
@@ -27,7 +27,7 @@ const MAPPING: { record: string; row: string }[] = [
   { record: "a chart", row: "a tension" },
   { record: "an action step", row: "an action step" },
   { record: "a narrative beat", row: "a beat, held by its chart" },
-  { record: "a chart family that carries beats", row: "a thread, type chart-family" },
+  { record: "a chart family that carries beats", row: "a thread, type chart, its state read from the root chart" },
   { record: "every other entity and relation", row: "the graph" },
 ]
 
