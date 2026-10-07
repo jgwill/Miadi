@@ -393,7 +393,7 @@ if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
   
   if [ "$SHOULD_COMMIT" = "true" ]; then
     # The "[coaia]" prefix is load-bearing, not decoration: this commit is
-    # committed AND PUSHED by lib/stc/chart-manager.ts, its text contains
+    # committed AND PUSHED by lib/stc/chart-commit.ts, its text contains
     # "@${BOT_NAME}", and the push comes back as a webhook. The marker is what
     # lib/stc-bot-detector.ts excludes on, and without it the platform steers
     # itself in a loop. Do not remove it.
