@@ -15,6 +15,7 @@ import { Readable } from "node:stream";
 import path from "node:path";
 import {
   fileKind,
+  isEpisodeImageWritable,
   isEpisodeTextEditable,
   MAX_IMAGE_BYTES,
   readEpisodeText,
@@ -266,6 +267,10 @@ export async function POST(request: Request, context: FilesRouteContext) {
     const capabilities = await callerCapabilities(request);
     if (!capabilities.upload) {
       return noStore({ error: "not_permitted", message: "your role does not add files to an episode" }, 403);
+    }
+    // Refuse a path before reading up to 25 MiB of body for it.
+    if (!isEpisodeImageWritable(file)) {
+      return noStore({ error: "NOT_WRITABLE", message: "Images are added under images/ as png, jpg, jpeg, webp, gif or avif" }, 400);
     }
     const bytes = await readCapped(request, MAX_IMAGE_BYTES);
     if (!bytes) {

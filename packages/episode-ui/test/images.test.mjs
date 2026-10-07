@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
-import { imageUploadPath } from "../dist/index.js"
+import { httpEpisodeFiles, imageUploadPath } from "../dist/index.js"
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const bundle = readFileSync(path.join(here, "..", "dist", "browser", "episode-files.js"), "utf8")
@@ -130,6 +130,23 @@ test("Add images is offered only to a role that may upload, through a service th
   assert.equal(await hidden(), true, "no upload in the service")
   await fresh(FILES, { read: true, upload: true }, true)
   assert.equal(await hidden(), false)
+})
+
+test("a host re-rendering with its old list does not drop images just added", { skip }, async () => {
+  await fresh(FILES, { read: true, upload: true }, true)
+  await page.setInputFiles(".episode-files input[type=file]", [{ name: "late.png", mimeType: "image/png", buffer: PNG }])
+  await page.waitForFunction(() => window.added.length === 1)
+  const rows = () => page.evaluate(() => [...document.querySelectorAll(".episode-files-path")].map((n) => n.textContent))
+  await page.evaluate((files) => window.handle.update({ files }), FILES)
+  assert.ok((await rows()).includes("images/late.png"), "kept while the host's list lags")
+  const refreshed = [...FILES, view("images/late.png", "image")]
+  await page.evaluate((files) => window.handle.update({ files }), refreshed)
+  assert.equal((await rows()).filter((p) => p === "images/late.png").length, 1, "listed once when the host catches up")
+})
+
+test("httpEpisodeFiles offers upload only when the host names its URL", () => {
+  assert.equal(typeof httpEpisodeFiles({ fileUrl: () => "/f" }).upload, "undefined")
+  assert.equal(typeof httpEpisodeFiles({ fileUrl: () => "/f", uploadUrl: (p) => "/f/" + p }).upload, "function")
 })
 
 test("chosen images are added one by one, listed at once, and the last one opens", { skip }, async () => {

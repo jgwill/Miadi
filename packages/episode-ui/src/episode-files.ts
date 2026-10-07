@@ -281,6 +281,10 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
   let saveState: SaveState = "idle"
   let query = ""
   let fullscreen = false
+  // Images added here that the host's list does not hold yet. A React host
+  // re-renders with its old list before its refetch lands; these stay shown
+  // until the host's list carries them.
+  let addedHere: EpisodeFileView[] = []
 
   const capabilities = (): EpisodeCapabilitiesView => ({
     browse: true,
@@ -729,6 +733,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     addButton.disabled = false
     picker.value = ""
     if (added.length) {
+      addedHere = [...addedHere, ...added]
       options = { ...options, files: [...options.files, ...added] }
       renderShell()
       options.onFilesAdded?.(added)
@@ -865,6 +870,11 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
 
   return {
     update(next) {
+      if (next.files) {
+        const listed = new Set(next.files.map((file) => file.relativePath))
+        addedHere = addedHere.filter((file) => !listed.has(file.relativePath))
+        next = { ...next, files: [...next.files, ...addedHere] }
+      }
       options = { ...options, ...next }
       if (current) current = options.files.find((file) => file.relativePath === current!.relativePath) ?? current
       renderShell()

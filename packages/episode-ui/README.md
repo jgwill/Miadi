@@ -57,7 +57,8 @@ A page with no bundler: serve `dist/browser/episode-files.js`
 - A markdown preview shows the episode's own images: `![](images/still.png)` is
   resolved from the file's folder and shown from the host's `mediaUrl`.
 - **Add images** (button, or drop files on the workspace) appears when the
-  capabilities include `upload` and the service has `upload`. Each image is sent
+  capabilities include `upload` and the service has `upload` (`httpEpisodeFiles`
+  has it only when the host passes `uploadUrl`). Each image is sent
   to `images/<name>`, the name reduced to safe characters and suffixed `-2`, `-3`
   when taken; the new files are listed at once, `onFilesAdded` tells the host, and
   the last one opens.
@@ -125,7 +126,7 @@ capability here decides only what is offered. A test holds this contract.
 |---|---|
 | `mountEpisodeFiles(el, options)` | the files workspace; returns `{ update, destroy }` |
 | `EpisodeFiles` | the same, as a React component |
-| `httpEpisodeFiles({ fileUrl, mediaUrl?, headers?, uploadUrl? })` | the service for a host that answers GET/PUT JSON and takes an image as a POST of its bytes (`uploadUrl: null` turns that off) |
+| `httpEpisodeFiles({ fileUrl, mediaUrl?, headers?, uploadUrl? })` | the service for a host that answers GET/PUT JSON; with `uploadUrl`, it also POSTs a new image's bytes there |
 | `imageUploadPath(name, type, taken)` | the `images/` path a chosen image is added at |
 | `CeremonyNoteEditor` | a ceremony's working notes (React) |
 | `CeremonyAttachments` | what a circle was held about (React) |

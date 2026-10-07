@@ -58,6 +58,8 @@ const NOTHING: EpisodeCapabilitiesView = {
   attachToCeremony: false,
 }
 
+const encodePath = (relativePath: string) => relativePath.split("/").map(encodeURIComponent).join("/")
+
 /** An operator token may travel in the URL; carry it as a header from here. */
 function credentialHeaders(): Record<string, string> {
   const headers: Record<string, string> = {}
@@ -120,7 +122,9 @@ export function EpisodeFiles({ episode }: { episode: string }) {
         setFiles(payload.files ?? [])
         setCapabilities(payload.capabilities ?? NOTHING)
       })
-      .catch(() => live && setError("The files in this episode could not be listed."))
+      // A failed refresh after an upload keeps the list already shown; only a
+      // first listing that fails replaces the workspace with the message.
+      .catch(() => live && generation === 0 && setError("The files in this episode could not be listed."))
     return () => {
       live = false
     }
@@ -129,7 +133,9 @@ export function EpisodeFiles({ episode }: { episode: string }) {
   const service = useMemo(
     () =>
       httpEpisodeFiles({
-        fileUrl: (file) => `${base}/${file.relativePath.split("/").map(encodeURIComponent).join("/")}`,
+        fileUrl: (file) => `${base}/${encodePath(file.relativePath)}`,
+        // POST …/files/images/<name>: offered only to a caller the route also lets write.
+        uploadUrl: (relativePath) => `${base}/${encodePath(relativePath)}`,
         headers: credentialHeaders,
       }),
     [base],

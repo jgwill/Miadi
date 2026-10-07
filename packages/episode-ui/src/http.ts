@@ -19,10 +19,11 @@ export interface HttpEpisodeFilesOptions {
   /** Extra request headers, read on every call (a token that can change). */
   headers?: () => Record<string, string>
   /**
-   * Where a new image is POSTed, its bytes as the body. Defaults to `fileUrl`
-   * of the path it will have. Pass `null` for a host that takes no uploads.
+   * Where a new image is POSTed, its bytes as the body. Omitted, the service
+   * has no `upload` and "Add images" is never offered: a host turns uploads on
+   * by naming the URL its own route answers.
    */
-  uploadUrl?: ((relativePath: string) => string) | null
+  uploadUrl?: (relativePath: string) => string
 }
 
 function reason(payload: Record<string, unknown>, status: number): string {
@@ -30,25 +31,7 @@ function reason(payload: Record<string, unknown>, status: number): string {
   return typeof text === "string" && text ? text : `HTTP ${status}`
 }
 
-function pending(relativePath: string): EpisodeFileView {
-  return {
-    relativePath,
-    name: relativePath.split("/").pop() ?? relativePath,
-    kind: "image",
-    size: 0,
-    modifiedAt: "",
-    previewable: false,
-    editable: false,
-    guidance: false,
-  }
-}
-
-export function httpEpisodeFiles({
-  fileUrl,
-  mediaUrl = fileUrl,
-  headers,
-  uploadUrl = (relativePath) => fileUrl(pending(relativePath)),
-}: HttpEpisodeFilesOptions): EpisodeFilesService {
+export function httpEpisodeFiles({ fileUrl, mediaUrl = fileUrl, headers, uploadUrl }: HttpEpisodeFilesOptions): EpisodeFilesService {
   const upload = uploadUrl
     ? async (relativePath: string, image: Blob): Promise<UploadOutcome> => {
         const response = await fetch(uploadUrl(relativePath), {

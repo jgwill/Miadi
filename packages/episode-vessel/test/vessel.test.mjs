@@ -299,11 +299,28 @@ test("an image is added under images/, never over another, and only when its byt
     assert.equal(isEpisodeImageWritable(bad), false, `writable: ${bad}`)
     assert.throws(() => writeEpisodeImage(EPISODE, bad, PNG, { root }), EpisodePathError, `written: ${bad}`)
   }
-  assert.deepEqual(
-    fs.readdirSync(path.join(dir, "images")).filter((name) => name.endsWith(".tmp")),
-    [],
-    "no temp file is left behind",
-  )
+  for (const folder of ["images", "images/screenwalk-2610061207"]) {
+    assert.deepEqual(
+      fs.readdirSync(path.join(dir, folder)).filter((name) => name.endsWith(".tmp")),
+      [],
+      `no temp file is left behind in ${folder}`,
+    )
+  }
+})
+
+test("a folder full of images cannot push the README, the script or the guidance out of the listing", () => {
+  const { root, dir } = makeRoot()
+  fs.writeFileSync(path.join(dir, "script.md"), "# Script\n")
+  fs.mkdirSync(path.join(dir, "images"))
+  for (let n = 0; n < 12; n++) fs.writeFileSync(path.join(dir, "images", `still-${String(n).padStart(3, "0")}.png`), PNG)
+  const files = listEpisodeFiles(EPISODE, { root, maxFiles: 8 })
+  const paths = files.map((f) => f.relativePath)
+  assert.equal(files.length, 8)
+  assert.equal(paths[0], "README.md")
+  for (const kept of ["script.md", "notes.md", "held/kept.md", "proposal.html", "AGENTS.md"]) {
+    assert.ok(paths.includes(kept), `${kept} was crowded out by images`)
+  }
+  assert.deepEqual(paths.slice(-2), ["images/still-000.png", "images/still-001.png"], "images fill what is left")
 })
 
 test("a symlinked images folder does not carry a write out of the vessel", () => {

@@ -31,6 +31,7 @@ import {
   type EpisodeCapabilities,
 } from "@miadi/episode-vessel/permissions";
 import { identityOf } from "@/lib/identity";
+import { mayWrite } from "@/lib/api-access";
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest";
 
 export type FilesRouteContext = { params: Promise<{ ref: string; path?: string[] }> };
@@ -65,9 +66,20 @@ export function resolveEpisodeName(ref: string): string | null {
   return matches[0]!.episodePath;
 }
 
+/**
+ * What this caller is offered. The role says what a person of that role may
+ * do; the write gate says whether this request may write at all. A role that
+ * holds `edit` or `upload` without the gate would be shown Save and Add images
+ * and refused on every press, so those two follow the gate here, the same
+ * check PUT and POST make (jgwill/Miadi#735).
+ */
 export async function callerCapabilities(request: Request): Promise<EpisodeCapabilities> {
   const identity = await identityOf(request).catch(() => null);
-  return capabilitiesFor(identity?.person.role ?? null);
+  const capabilities = capabilitiesFor(identity?.person.role ?? null);
+  if ((capabilities.edit || capabilities.upload) && !(await mayWrite(request))) {
+    return { ...capabilities, edit: false, upload: false };
+  }
+  return capabilities;
 }
 
 /** Map the vessel's error taxonomy onto HTTP, once. */

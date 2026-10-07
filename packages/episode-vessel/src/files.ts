@@ -131,15 +131,19 @@ export function listEpisodeFiles(episodePath: string, options: ListFilesOptions 
   const include = typeof options.include === "function" ? options.include : () => true
   const ignored = options.respectIgnore === false ? () => false : loadVesselIgnore(root, dir)
   const cap = options.maxFiles ?? MAX_FILES
-  const files: EpisodeFile[] = []
+  // Images and media fill their own share, so a folder of two hundred stills
+  // walked before `script.md` cannot push the script out of the listing.
+  const primary: EpisodeFile[] = []
+  const secondary: EpisodeFile[] = []
+  const full = () => primary.length >= cap && secondary.length >= cap
 
   const walk = (current: string, depth: number): void => {
-    if (depth > MAX_DEPTH || files.length >= cap) return
+    if (depth > MAX_DEPTH || full()) return
     const entries = fs
       .readdirSync(current, { withFileTypes: true })
       .sort((left, right) => left.name.localeCompare(right.name))
     for (const entry of entries) {
-      if (files.length >= cap || entry.name.startsWith(".")) continue
+      if (full() || entry.name.startsWith(".")) continue
       const absolute = path.join(current, entry.name)
       if (entry.isSymbolicLink()) continue
       const relativePath = path.relative(dir, absolute).split(path.sep).join("/")
@@ -151,8 +155,10 @@ export function listEpisodeFiles(episodePath: string, options: ListFilesOptions 
       const kind = fileKind(entry.name)
       if (!kind) continue
       if (ignored(relativePath) || !include(relativePath, kind)) continue
+      const share = kind === "image" || kind === "media" ? secondary : primary
+      if (share.length >= cap) continue
       const stat = fs.statSync(absolute)
-      files.push({
+      share.push({
         relativePath,
         name: entry.name,
         kind,
@@ -167,17 +173,19 @@ export function listEpisodeFiles(episodePath: string, options: ListFilesOptions 
 
   walk(dir, 0)
 
-  // README first, then content, then images, then guidance, then media — the
+  // README first, then content, then guidance, then images, then media — the
   // order a reader opening an unfamiliar vessel wants.
   const rank = (file: EpisodeFile): number => {
     if (/(^|\/)README\.md$/i.test(file.relativePath)) return 0
-    if (file.guidance) return 4
+    if (file.guidance) return 3
     if (file.kind === "text") return 1
     if (file.kind === "document") return 2
-    if (file.kind === "image") return 3
+    if (file.kind === "image") return 4
     return 5
   }
-  return files.sort((left, right) => rank(left) - rank(right) || left.relativePath.localeCompare(right.relativePath))
+  return [...primary, ...secondary]
+    .sort((left, right) => rank(left) - rank(right) || left.relativePath.localeCompare(right.relativePath))
+    .slice(0, cap)
 }
 
 export interface EpisodeText {
@@ -386,13 +394,22 @@ export function writeEpisodeImage(
     } catch (error) {
       if (error instanceof EpisodePathError) throw error
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
-      fs.mkdirSync(folder)
+      try {
+        fs.mkdirSync(folder)
+      } catch (made) {
+        // Another writer made it first: it is checked like any existing folder below.
+        if ((made as NodeJS.ErrnoException).code !== "EEXIST") throw made
+      }
+      const stat = fs.lstatSync(folder)
+      if (stat.isSymbolicLink() || !stat.isDirectory()) {
+        throw new EpisodePathError(`${path.relative(dir, folder)} is not a folder of this vessel`, "NOT_WRITABLE")
+      }
     }
   }
   const target = path.join(folder, parts[parts.length - 1]!)
   if (!isContained(dir, fs.realpathSync(folder))) throw new EpisodePathError("Image path escapes its vessel")
 
-  const temporary = path.join(folder, `.${parts[parts.length - 1]}-${process.pid}-${Date.now()}.tmp`)
+  const temporary = path.join(folder, `.${parts[parts.length - 1]}-${crypto.randomUUID()}.tmp`)
   try {
     fs.writeFileSync(temporary, bytes, { flag: "wx", mode: 0o644 })
     try {
@@ -402,6 +419,13 @@ export function writeEpisodeImage(
         throw new EpisodePathError(`${relativeFile} already exists in this episode`, "EXISTS")
       }
       throw error
+    }
+    // The folder was checked before the write. Check where the new name
+    // actually landed, so a folder swapped for a symlink in between does not
+    // keep a file outside the vessel.
+    if (!isContained(dir, fs.realpathSync(target))) {
+      fs.unlinkSync(target)
+      throw new EpisodePathError("Image path escapes its vessel")
     }
   } finally {
     if (fs.existsSync(temporary)) fs.unlinkSync(temporary)
