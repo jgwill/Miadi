@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { circleFromNode, circleNodePatch, CirclePatchSchema, invitationState, membersOf, membershipEdge, personFromNode } from "@medicine-wheel/community-identity";
+import { circleFromNode, circleNodePatch, CirclePatchSchema, invitationCircles, invitationState, membersOf, membershipEdge, personFromNode } from "@medicine-wheel/community-identity";
 import { audit, invitations, may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 import { EPISODE_PATH } from "@/lib/episode-wheel";
@@ -126,7 +126,8 @@ export async function DELETE(request: Request, context: RouteContext) {
     for (const m of members) await wheel().edges.remove(m.person_id, id);
     const res = await fetch(`${wheel().baseUrl}/api/nodes/${encodeURIComponent(id)}`, { method: "DELETE" });
     if (!res.ok && res.status !== 404) return NextResponse.json({ error: `The wheel refused the deletion (${res.status})` }, { status: 502 });
-    for (const inv of await invitations().listForCircle(id)) await invitations().revoke(inv.code);
+    // A code that also opens other circles stays open for them (jgwill/Miadi#736).
+    for (const inv of await invitations().listForCircle(id)) if (invitationCircles(inv).length === 1) await invitations().revoke(inv.code);
     await audit(gate.identity, "circle.deleted", { type: "circle", id }, { name: circle.name, members_removed: members.length }, request);
     return NextResponse.json({ deleted: id }, { headers: { "cache-control": "no-store" } });
   } catch (err) {

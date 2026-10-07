@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { circleFromNode, membershipEdge, personFromNode, personNode, publicCredential } from "@medicine-wheel/community-identity";
+import { personFromNode, personNode, publicCredential } from "@medicine-wheel/community-identity";
 import { audit, communityConfig, credentials, invitations, personByEmail, withIdentityCookie, wheelFailure } from "@/lib/identity";
+import { closedReason, named, seatIn, seatPlan } from "@/lib/invitation-seats";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -32,9 +33,12 @@ export async function POST(request: Request) {
 
     let invitation = code ? await invitations().get(code) : null;
     if (code && !invitation) return NextResponse.json({ error: "Unknown invitation code" }, { status: 404 });
-    const circle = invitation ? circleFromNode(await wheel().nodes.get(invitation.circle_id)) : null;
-    if (invitation && !circle) return NextResponse.json({ error: "The circle behind this code no longer exists" }, { status: 404 });
-    if (invitation && circle && !circle.active) return NextResponse.json({ error: "That circle is inactive" }, { status: 409 });
+    // A code seats the newcomer in every circle it opens that still takes a seat (jgwill/Miadi#736).
+    const plan = invitation ? await seatPlan(invitation) : null;
+    if (plan && !plan.open.length) {
+      const { error, status } = closedReason(plan);
+      return NextResponse.json({ error }, { status });
+    }
 
     // An invitation sent to an address gives the newcomer that address unless they typed another.
     const address = email ?? invitation?.intended_email;
@@ -49,25 +53,25 @@ export async function POST(request: Request) {
     const created = await wheel().nodes.create({ id: node.id, name: node.name, type: "human", metadata: node.metadata });
     const person = personFromNode(created) ?? personFromNode(node)!;
 
-    let seated: { circle: { id: string; name: string }; role: string } | null = null;
-    if (invitation && circle) {
+    let seated: { circle: { id: string; name: string }; circles: { id: string; name: string }[]; role: string } | null = null;
+    if (invitation && plan) {
       const accepted = await invitations().accept(code, person.id);
       if (!accepted.ok) {
         return NextResponse.json({ error: `Invitation ${accepted.reason}`, person, note: "You exist on the wheel; ask for a fresh code to enter the circle." }, { status: 409 });
       }
-      const edge = membershipEdge(person.id, circle.id, accepted.record.role);
-      await wheel().edges.create({ from_id: edge.from_id, to_id: edge.to_id, relationship_type: edge.relationship_type, strength: edge.strength, ceremony_honored: edge.ceremony_honored, obligations: edge.obligations });
-      seated = { circle: { id: circle.id, name: circle.name }, role: accepted.record.role };
+      await seatIn(person.id, plan.open, accepted.record.role);
+      const circles = named(plan.open);
+      seated = { circle: circles[0], circles, role: accepted.record.role };
       invitation = accepted.record;
     }
     const issued = await credentials().issue(person.id, "first token (registration)");
     await audit(person, "person.registered", { type: "person", id: person.id }, { name: person.name, role: person.role, ...(seated ? { circle_id: seated.circle.id, via_code: code } : { via_code: null }) }, request);
-    if (seated) await audit(person, "invitation.accepted", { type: "invitation", id: code }, { circle_id: seated.circle.id, role: seated.role }, request);
+    for (const c of seated?.circles ?? []) await audit(person, "invitation.accepted", { type: "invitation", id: code }, { circle_id: c.id, role: seated!.role }, request);
     await audit(person, "session.signed_in", { type: "person", id: person.id }, { via: "registration" }, request);
     const res = NextResponse.json(
       {
         person,
-        ...(seated ? { circle: seated.circle, role_in_circle: seated.role } : {}),
+        ...(seated ? { circle: seated.circle, circles: seated.circles, role_in_circle: seated.role } : {}),
         token: issued.token,
         credential: publicCredential(issued.record),
         note: seated ? "Your token is shown once. Keep it; you can issue more on /me." : "Your token is shown once. You are on the wheel; a circle's code seats you in one.",

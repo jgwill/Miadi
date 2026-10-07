@@ -48,11 +48,11 @@ export interface CircleView {
 }
 /** What GET /api/identity/people/[id] answers the admin. */
 export interface PersonDetail { person: Person; tokens: Token[]; circles: { circle_id: string; name: string; role: string; since: string }[] }
-export interface Invitation { code: string; circle_id: string; circle_name?: string; invited_by: string; role: string; state?: string; intended_for?: string; intended_email?: string; max_uses: number; accepted_by: string[]; expires_at?: string }
+export interface Invitation { code: string; circle_id: string; circle_ids?: string[]; circle_name?: string; invited_by: string; role: string; state?: string; intended_for?: string; intended_email?: string; max_uses: number; accepted_by: string[]; expires_at?: string }
 /** What POST /api/circles/[id]/invite answers: the code, the link a QR carries, and the mail result when it was sent. */
 export interface Minted { invitation: Invitation; link: string; delivery: { sent: true; to: string; id: string } | { sent: false; to: string; reason: string } | null }
 /** What GET /api/identity/invitations/[code] shows a code holder before registering. `known_address`: the address it was sent to already belongs to a person, so they sign in instead. */
-export interface PublicInvitation { code: string; role: string; state: "open" | "revoked" | "expired" | "exhausted"; circle_name: string; invited_by_name?: string; intended_for?: string; expires_at?: string; has_email: boolean; known_address?: boolean }
+export interface PublicInvitation { code: string; role: string; state: "open" | "revoked" | "expired" | "exhausted"; circle_name: string; circle_names?: string[]; invited_by_name?: string; intended_for?: string; expires_at?: string; has_email: boolean; known_address?: boolean }
 export interface Ceremony { id: string; type: string; direction: string; intentions: string[]; participants: string[]; medicines_used: string[]; timestamp: string; episode_path?: string; episode_number?: number; circle_id?: string; closes?: string }
 
 export type ApiResult<T> = { ok: boolean; status: number; data: T & { error?: string; hint?: string } };

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Activity, BarChart3, Circle as CircleIcon, FileText, Flame, MessageSquare, Settings, ShieldCheck, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,7 +42,7 @@ export default function AdminPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [broughtIn, setBroughtIn] = useState<{ name: string; token: string } | null>(null);
   const [broughtInOpen, setBroughtInOpen] = useState(false);
-  const [newPerson, setNewPerson] = useState({ name: "", role: "participant", email: "", circle_id: "", mode: "email" });
+  const [newPerson, setNewPerson] = useState({ name: "", role: "participant", email: "", circle_ids: [] as string[], mode: "email" });
   const [circles, setCircles] = useState<Circle[]>([]);
   const [invited, setInvited] = useState<{ minted: Minted; qr: boolean } | null>(null);
   const [bringing, setBringing] = useState(false);
@@ -72,9 +73,9 @@ export default function AdminPage() {
 
   const openPerson = (p: Person) => setSelectedId(p.id);
   /**
-   * Bring a person in: by default an invitation code for a circle, sent to
-   * their address or shown as a QR to scan; they register themselves and keep
-   * their own token. "Create now" makes the person directly and shows the
+   * Bring a person in: by default an invitation code for one or more circles,
+   * sent to their address or shown as a QR to scan; they register themselves,
+   * take a seat in every circle checked (jgwill/Miadi#736) and keep their own token. "Create now" makes the person directly and shows the
    * admin a first token to hand over.
    */
   async function bringIn(e: React.FormEvent) {
@@ -90,8 +91,9 @@ export default function AdminPage() {
       setNewPerson(reset);
       return changed();
     }
-    if (!newPerson.circle_id) { setBringing(false); return toast.error("Choose the circle the code opens"); }
-    const r = await api<Minted>(`/api/circles/${encodeURIComponent(newPerson.circle_id)}/invite`, { method: "POST", json: { intended_for: newPerson.name, ...(newPerson.mode === "email" ? { send_to: newPerson.email } : {}) } });
+    const [first, ...further] = newPerson.circle_ids;
+    if (!first) { setBringing(false); return toast.error("Check the circles the code opens"); }
+    const r = await api<Minted>(`/api/circles/${encodeURIComponent(first)}/invite`, { method: "POST", json: { intended_for: newPerson.name, ...(further.length ? { circle_ids: further } : {}), ...(newPerson.mode === "email" ? { send_to: newPerson.email } : {}) } });
     setBringing(false);
     if (!r.ok) return toast.error(r.data.error ?? "Could not invite");
     setInvited({ minted: r.data, qr: newPerson.mode === "qr" });
@@ -159,7 +161,7 @@ export default function AdminPage() {
             <div className="min-w-0"><UsersTable meId={me!.person.id} onPick={openPerson} refreshKey={refreshKey} /></div>
             <div className="space-y-4">
               <Card>
-                <CardHeader className="pb-2"><CardTitle className="text-base">Bring a person in</CardTitle><CardDescription>{newPerson.mode === "token" ? "They get a first token, shown once." : "They get an invitation code for a circle, open 96 hours, and register themselves."}</CardDescription></CardHeader>
+                <CardHeader className="pb-2"><CardTitle className="text-base">Bring a person in</CardTitle><CardDescription>{newPerson.mode === "token" ? "They get a first token, shown once." : "They get one invitation code for the circles you check, open 96 hours, and register themselves."}</CardDescription></CardHeader>
                 <CardContent className="space-y-3">
                   <form onSubmit={bringIn} className="space-y-3">
                     <DeliveryChoice value={newPerson.mode} onChange={(v) => setNewPerson({ ...newPerson, mode: v })} idPrefix="adm" extra={[{ value: "token", label: "Create them now with a token" }]} />
@@ -170,9 +172,24 @@ export default function AdminPage() {
                         <Select value={newPerson.role} onValueChange={(v) => setNewPerson({ ...newPerson, role: v })}><SelectTrigger id="adm-role"><SelectValue /></SelectTrigger><SelectContent>{ROLES.map((r) => <SelectItem key={r} value={r}>{ROLE_GLYPH[r]} {ROLE_LABELS[r]}</SelectItem>)}</SelectContent></Select>
                       </div>
                     ) : (
-                      <div className="space-y-1.5"><Label htmlFor="adm-circle">Circle the code opens</Label>
-                        <Select value={newPerson.circle_id} onValueChange={(v) => setNewPerson({ ...newPerson, circle_id: v })}><SelectTrigger id="adm-circle"><SelectValue placeholder={circles.length ? "Choose a circle" : "No active circle"} /></SelectTrigger><SelectContent>{circles.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select>
-                      </div>
+                      <fieldset className="space-y-1.5">
+                        <legend className="flex w-full items-baseline justify-between text-sm font-medium leading-none"><span>Circles the code opens</span><span className="text-xs font-normal text-muted-foreground">{newPerson.circle_ids.length} checked</span></legend>
+                        {circles.length ? (
+                          <ul className="max-h-56 space-y-0.5 overflow-y-auto rounded-md border p-1.5">
+                            {circles.map((c) => {
+                              const checked = newPerson.circle_ids.includes(c.id);
+                              return (
+                                <li key={c.id}>
+                                  <label htmlFor={`adm-circle-${c.id}`} className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-sm hover:bg-muted">
+                                    <Checkbox id={`adm-circle-${c.id}`} checked={checked} onCheckedChange={(v) => setNewPerson((p) => ({ ...p, circle_ids: v === true ? [...p.circle_ids, c.id] : p.circle_ids.filter((x) => x !== c.id) }))} />
+                                    <span className="min-w-0 break-words">{c.name}</span>
+                                  </label>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        ) : <p className="text-sm text-muted-foreground">No active circle.</p>}
+                      </fieldset>
                     )}
                     <Button type="submit" className="w-full" disabled={bringing}>{bringing ? "Working…" : newPerson.mode === "email" ? "Send the invitation" : newPerson.mode === "qr" ? "Show the QR code" : "Bring in"}</Button>
                   </form>

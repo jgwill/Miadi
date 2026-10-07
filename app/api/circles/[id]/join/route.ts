@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { circleFromNode, membersOf, membershipEdge } from "@medicine-wheel/community-identity";
+import { circleFromNode, invitationCircles, membersOf, membershipEdge } from "@medicine-wheel/community-identity";
 import { audit, invitations, requireIdentity, wheelFailure } from "@/lib/identity";
+import { named, seatIn, seatPlan } from "@/lib/invitation-seats";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -37,14 +38,18 @@ export async function POST(request: Request, context: RouteContext) {
       return NextResponse.json({ joined: id, role: "member", as: "admin" }, { status: 201, headers: { "cache-control": "no-store" } });
     }
     const invitation = await invitations().get(code as string);
-    if (!invitation || invitation.circle_id !== id) return NextResponse.json({ error: "That code does not open this circle" }, { status: 404 });
+    if (!invitation || !invitationCircles(invitation).includes(id)) return NextResponse.json({ error: "That code does not open this circle" }, { status: 404 });
+    // The code seats them here and in every other circle it opens that takes a seat (jgwill/Miadi#736).
+    const others = (await seatPlan(invitation, me.id)).open.filter((c) => c.id !== id);
     const accepted = await invitations().accept(code as string, me.id);
     if (!accepted.ok) return NextResponse.json({ error: `Invitation ${accepted.reason}` }, { status: 409 });
-    const edge = membershipEdge(me.id, id, accepted.record.role);
-    await wheel().edges.create({ from_id: edge.from_id, to_id: edge.to_id, relationship_type: edge.relationship_type, strength: edge.strength, ceremony_honored: edge.ceremony_honored, obligations: edge.obligations });
-    await audit(gate.identity, "invitation.accepted", { type: "invitation", id: accepted.record.code }, { circle_id: id, role: accepted.record.role }, request);
-    await audit(gate.identity, "circle.joined", { type: "circle", id }, { role: accepted.record.role }, request);
-    return NextResponse.json({ joined: id, role: accepted.record.role }, { status: 201, headers: { "cache-control": "no-store" } });
+    const circles = [circle, ...others];
+    await seatIn(me.id, circles, accepted.record.role);
+    for (const c of circles) {
+      await audit(gate.identity, "invitation.accepted", { type: "invitation", id: accepted.record.code }, { circle_id: c.id, role: accepted.record.role }, request);
+      await audit(gate.identity, "circle.joined", { type: "circle", id: c.id }, { role: accepted.record.role }, request);
+    }
+    return NextResponse.json({ joined: id, role: accepted.record.role, ...(others.length ? { also: named(others) } : {}) }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "circle join");
   }
