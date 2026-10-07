@@ -17,7 +17,7 @@ import { InquiryReader, type InquiryToRead } from "./InquiryReader"
 import { EpisodeFoundations } from "./EpisodeFoundations"
 import { EpisodeLineage, type LineageCatalogEntry } from "./EpisodeLineage"
 
-/** The reading column's tab for an open inquiry; no episode panel uses this id. */
+/** The reading column's tab for an open artefact; no episode panel uses this id. */
 const INQUIRY_TAB = "inquiry:open"
 
 interface Panel {
@@ -75,7 +75,7 @@ export function EpisodeRoomView({
   }, [room])
 
   const [tab, setTab] = useState(panels[0]?.id ?? "")
-  // A woven inquiry opened from the Inquiries card is read here, as one more
+  // A woven artefact opened from the Inquiries card is read here, as one more
   // tab of the reading column (jgwill/Miadi#722).
   const [inquiry, setInquiry] = useState<InquiryToRead | null>(null)
   const readingInquiry = inquiry !== null && tab === INQUIRY_TAB
@@ -91,7 +91,7 @@ export function EpisodeRoomView({
     setInquiry(null)
     setTab(panels[0]?.id ?? "")
   }
-  const tabs = inquiry ? [...panels.map((p) => ({ id: p.id, label: p.label })), { id: INQUIRY_TAB, label: "Inquiry" }] : panels
+  const tabs = inquiry ? [...panels.map((p) => ({ id: p.id, label: p.label })), { id: INQUIRY_TAB, label: "Artefact" }] : panels
 
   const audioRef = useRef<HTMLAudioElement>(null)
   // Unplayable entries are shown (with their reason) but never auto-selected.
@@ -350,8 +350,8 @@ export function EpisodeRoomView({
             <EpisodeReviews episode={room.name} />
           </Card>
 
-          {/* The inquiries this episode holds, and for a writer the shelf to
-              attach one from. jgwill/Miadi#722. */}
+          {/* The inquiries this episode holds, and for a writer the shelf of
+              artefacts to weave one in from. jgwill/Miadi#722. */}
           <Card title="Inquiries">
             <EpisodeInquiries episode={room.name} reading={readingInquiry ? inquiry?.artefact : null} onRead={readInquiry} />
           </Card>
