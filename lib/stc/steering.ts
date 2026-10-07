@@ -657,9 +657,17 @@ export function prepareForTmux(text: string, target: SteerTarget): { sendText: s
   return { sendText: out, warnings };
 }
 
+/** A session target that names exactly `session`. tmux matches `-t name` as a
+ *  prefix, so a seat named `stcbot` was "alive" while only `stcbot-OFFLINE`
+ *  existed, and its steers were typed into whatever conversation ran there
+ *  (2026-10-07, jgwill/Miadi#725). `=` asks for the exact name. */
+export function exactSession(session: string): string {
+  return session.startsWith('=') ? session : `=${session}`;
+}
+
 export async function tmuxSessionAlive(session: string): Promise<boolean> {
   try {
-    await execFileAsync('tmux', ['has-session', '-t', session], { timeout: 5000 });
+    await execFileAsync('tmux', ['has-session', '-t', exactSession(session)], { timeout: 5000 });
     return true;
   } catch {
     return false;
@@ -678,7 +686,7 @@ export async function resolveTmuxPane(
   try {
     const { stdout } = await execFileAsync(
       'tmux',
-      ['list-panes', '-s', '-t', session, '-F', '#{pane_id} #{pane_active} #{pane_current_command}'],
+      ['list-panes', '-s', '-t', exactSession(session), '-F', '#{pane_id} #{pane_active} #{pane_current_command}'],
       { timeout: 5000 },
     );
     const matches = stdout
