@@ -9,7 +9,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ErrorNote, Loading, PageShell, SignInPrompt } from "@/components/community/page-shell";
 import { ReturnLink } from "@/components/community/return-link";
 import { api, type Ceremony } from "@/lib/community/client";
@@ -17,6 +16,8 @@ import { TurnCard, type TurnRecord } from "@/components/ceremony/turn-card";
 import { parsePagePost } from "@/lib/page-post";
 import { MemoryAsk } from "@/components/ceremony/memory-ask";
 import { EpisodeReviews } from "@/components/ceremony/episode-reviews";
+import { TurnComposer } from "@/components/ceremony/turn-composer";
+import { DiaryComposer } from "@/components/ceremony/diary-composer";
 
 type Entry = { id: string; participant: string; phase: string; entryType: string; content: string; timestamp: string; metadata?: { participant_name?: string } };
 type View = {
@@ -34,9 +35,6 @@ type View = {
   can: { speak: boolean; witness: boolean; diary: boolean; close: boolean; ask: boolean };
 };
 
-const PHASES = [["miigwechiwendam", "Miigwechiwendam · sacred space"], ["nindokendaan", "Nindokendaan · gathering"], ["ningwaab", "Ningwaab · integration"], ["nindoodam", "Nindoodam · creative expression"], ["migwech", "Migwech · closing"]];
-const ENTRY_TYPES = ["intention", "observation", "hypothesis", "data", "synthesis", "action", "reflection", "learning"];
-
 export default function CeremonyPage() {
   const params = useParams<{ id: string }>();
   const id = decodeURIComponent(params.id);
@@ -46,7 +44,6 @@ export default function CeremonyPage() {
   // A signed-out visitor who opened a ceremony's link is asked to sign in and brought back here (jgwill/Miadi#709).
   const [anonymous, setAnonymous] = useState(false);
   const [said, setSaid] = useState("");
-  const [entry, setEntry] = useState({ phase: "nindokendaan", entryType: "reflection", content: "" });
   const [learnings, setLearnings] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -63,28 +60,10 @@ export default function CeremonyPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  async function speak(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy("speak");
-    const r = await api(`/api/ceremony/${encodeURIComponent(id)}/turns`, { method: "POST", json: { said } });
-    setBusy(null);
-    if (!r.ok) return toast.error(r.data.error ?? "Could not speak");
-    setSaid("");
-    await load();
-  }
   async function witness(beatId: string) {
     const r = await api(`/api/ceremony/${encodeURIComponent(id)}/turns/${encodeURIComponent(beatId)}/witness`, { method: "POST", json: {} });
     if (!r.ok) return toast.error(r.data.error ?? "Could not witness");
     toast.success("Witnessed");
-    await load();
-  }
-  async function writeEntry(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy("diary");
-    const r = await api(`/api/ceremony/${encodeURIComponent(id)}/diary`, { method: "POST", json: entry });
-    setBusy(null);
-    if (!r.ok) return toast.error(r.data.error ?? "Could not write");
-    setEntry({ ...entry, content: "" });
     await load();
   }
   async function close() {
@@ -158,13 +137,7 @@ export default function CeremonyPage() {
             ))}
           </ol>
         )}
-        {can.speak && !closed && (
-          <form onSubmit={speak} className="space-y-2">
-            <Label htmlFor="said">Your turn</Label>
-            <Textarea id="said" required rows={3} value={said} onChange={(e) => setSaid(e.target.value)} placeholder="Speak. The talking piece is yours." />
-            <Button type="submit" disabled={busy === "speak"}>{busy === "speak" ? "Speaking…" : "Speak"}</Button>
-          </form>
-        )}
+        {can.speak && !closed && <TurnComposer ceremonyId={id} value={said} onValueChange={setSaid} onSpoken={load} />}
       </section>
 
       {episode && <EpisodeReviews episodePath={episode.episode_path} episodeNumber={episode.episode_number} ceremonyId={ceremony.id} />}
@@ -185,20 +158,7 @@ export default function CeremonyPage() {
                 ))}
               </ul>
             )}
-            {can.diary && (
-              <form onSubmit={writeEntry} className="space-y-3">
-                <div className="flex flex-wrap gap-3">
-                  <div className="space-y-1.5"><Label htmlFor="entry-phase">Phase</Label>
-                    <Select value={entry.phase} onValueChange={(v) => setEntry({ ...entry, phase: v })}><SelectTrigger id="entry-phase" className="w-64"><SelectValue /></SelectTrigger><SelectContent>{PHASES.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select>
-                  </div>
-                  <div className="space-y-1.5"><Label htmlFor="entry-type">Kind</Label>
-                    <Select value={entry.entryType} onValueChange={(v) => setEntry({ ...entry, entryType: v })}><SelectTrigger id="entry-type" className="w-40"><SelectValue /></SelectTrigger><SelectContent>{ENTRY_TYPES.map((v) => <SelectItem key={v} value={v}>{v}</SelectItem>)}</SelectContent></Select>
-                  </div>
-                </div>
-                <div className="space-y-1.5"><Label htmlFor="entry-content">Entry</Label><Textarea id="entry-content" required rows={3} value={entry.content} onChange={(e) => setEntry({ ...entry, content: e.target.value })} placeholder="In your own voice." /></div>
-                <Button type="submit" variant="secondary" disabled={busy === "diary"}>{busy === "diary" ? "Writing…" : "Write"}</Button>
-              </form>
-            )}
+            {can.diary && <DiaryComposer ceremonyId={id} onWritten={load} />}
           </CardContent>
         </Card>
 

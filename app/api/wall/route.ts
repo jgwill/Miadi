@@ -1,0 +1,125 @@
+import { NextResponse } from "next/server";
+import { circleFromNode, circlesOf } from "@medicine-wheel/community-identity";
+import { may, requireIdentity, wheelFailure } from "@/lib/identity";
+import { ceremonyReader } from "@/lib/ceremony-access";
+import { ceremonyContext } from "@/lib/ceremony-context";
+import { contextFor } from "@/lib/ceremony-view";
+import { wheel } from "@/lib/wheel";
+import { ceremonyView, latestActivity, wallItems, wallPage, WALL_KINDS, type WallCeremonyRecord, type WallDiaryRecord, type WallKind } from "@/lib/wall";
+
+export const runtime = "nodejs";
+
+/**
+ * The home page wall for the person signed in: the latest turns, diary
+ * entries, openings and closings in the circles they sit in, newest first,
+ * with what the reader may do on each ceremony. Only a seat counts, as for
+ * the wheel's memory (#690): an admin's wall is their own circles, not the
+ * whole wheel.
+ *
+ *   GET /api/wall?kind=all|turns|diary|ceremonies&before=<iso>&limit=<1-60>
+ */
+export async function GET(request: Request) {
+  const gate = await requireIdentity(request);
+  if (gate.response) return gate.response;
+  const me = gate.identity.person;
+  if (me.id.startsWith("system:")) return NextResponse.json({ error: "Sign in as a person to read your wall" }, { status: 403 });
+
+  const params = new URL(request.url).searchParams;
+  const kindParam = params.get("kind") ?? "all";
+  if (!WALL_KINDS.includes(kindParam as WallKind)) return NextResponse.json({ error: `kind is one of ${WALL_KINDS.join(", ")}` }, { status: 400 });
+  const before = params.get("before") ?? undefined;
+  if (before !== undefined && Number.isNaN(Date.parse(before))) return NextResponse.json({ error: "before is an ISO date" }, { status: 400 });
+  const limit = Math.min(Math.max(parseInt(params.get("limit") ?? "25", 10) || 25, 1), 60);
+
+  try {
+    const [ceremonies, beats, diary, edges, circleNodes] = await Promise.all([
+      wheel().ceremonies.list({ limit: "all" }),
+      wheel().beats.list({ limit: "all" }),
+      wheel().diary.list({ limit: "all" }),
+      wheel().edges.list({ limit: "all" }),
+      wheel().nodes.list({ type: "circle", limit: "all" }),
+    ]);
+    const records = ceremonies.items as unknown as WallCeremonyRecord[];
+    const canRead = ceremonyReader(gate.identity, { seatOnly: true });
+    const openings = records.filter((c) => c.type !== "closing");
+    const readable = await Promise.all(openings.map(async (c) => ((await canRead({ participants: c.participants ?? [], circle_id: c.circle_id ?? null })) ? c.id : null)));
+    const seated = new Set(readable.filter((id): id is string => id !== null));
+
+    const all = wallItems({ ceremonies: records, beats: beats.items, diary: diary.items as unknown as WallDiaryRecord[], seated });
+    const page = wallPage(all, { before, limit, kind: kindParam as WallKind });
+    const latest = latestActivity(all);
+    const closed = new Set(records.filter((c) => c.type === "closing" && c.closes).map((c) => c.closes!));
+    const byId = new Map(openings.map((c) => [c.id, c]));
+
+    // The circles I sit in, most recently active first.
+    const seats = new Map(circlesOf(me.id, edges.items).map((m) => [m.circle_id, m.role]));
+    const circles = circleNodes.items.map(circleFromNode).filter((c): c is NonNullable<typeof c> => c !== null && c.active && (seats.has(c.id) || c.facilitator_id === me.id));
+    const circleLatest = new Map<string, string>();
+    for (const [ceremonyId, at] of latest) {
+      const circleId = byId.get(ceremonyId)?.circle_id;
+      if (!circleId) continue;
+      const seen = circleLatest.get(circleId);
+      if (!seen || Date.parse(at) > Date.parse(seen)) circleLatest.set(circleId, at);
+    }
+    const circleRail = circles
+      .map((c) => ({ id: c.id, name: c.name, direction: c.direction ?? "east", is_public: c.is_public, active: c.active, role: seats.get(c.id) ?? "facilitator", latest_at: circleLatest.get(c.id) ?? c.updated_at ?? c.created_at }))
+      .sort((a, b) => Date.parse(b.latest_at) - Date.parse(a.latest_at));
+
+    // The ceremonies this page names, the open ones the side rail lists, and the
+    // episodes those circles are working in lately.
+    const recency = (id: string) => Date.parse(latest.get(id) ?? byId.get(id)?.timestamp ?? "") || 0;
+    const openNow = [...seated].filter((id) => !closed.has(id)).sort((a, b) => recency(b) - recency(a)).slice(0, 6);
+    const episodeLeads = [...new Map(
+      [...seated]
+        .map((id) => byId.get(id))
+        .filter((c): c is WallCeremonyRecord => !!c?.episode_path)
+        .sort((a, b) => recency(b.id) - recency(a.id))
+        .map((c) => [c.episode_path!, c] as const)
+        .reverse(),
+    ).values()]
+      .sort((a, b) => recency(b.id) - recency(a.id))
+      .slice(0, 4);
+    const named = new Set([...page.items.map((i) => i.ceremony_id), ...openNow]);
+    const namedRecords = [...named].map((id) => byId.get(id)).filter((c): c is WallCeremonyRecord => !!c);
+
+    // Names: the people on this page, and each ceremony's episode and circle.
+    const peopleIds = page.items.flatMap((i) => (i.kind === "turn" ? [i.turn.speaker ?? "", ...(i.turn.witnesses ?? [])] : i.kind === "diary" ? [i.entry.participant] : []));
+    const context = await ceremonyContext([...namedRecords, ...episodeLeads, { participants: peopleIds.filter(Boolean) }]);
+    const names: Record<string, string> = Object.fromEntries(Object.entries(context.people).map(([id, p]) => [id, p.name]));
+    for (const c of circles) context.circles[c.id] ??= { name: c.name };
+
+    const [speaks, witnesses] = await Promise.all([may(gate.identity, "create_beats"), may(gate.identity, "witness")]);
+    const ceremonyViews = Object.fromEntries(
+      namedRecords.map((c) => {
+        const view = ceremonyView(c, contextFor(c, context), closed.has(c.id), latest.get(c.id));
+        return [c.id, { ...view, can: { speak: speaks && !view.closed, witness: witnesses && !view.closed, diary: speaks && !view.closed } }];
+      }),
+    );
+
+    const items = page.items.map((i) =>
+      i.kind === "turn"
+        ? { ...i, turn: { ...i.turn, speaker_name: i.turn.speaker ? (names[i.turn.speaker] ?? i.turn.speaker) : undefined, witness_names: (i.turn.witnesses ?? []).map((w) => names[w] ?? w) } }
+        : i.kind === "diary"
+          ? { ...i, entry: { ...i.entry, participant_name: i.entry.metadata?.participant_name ?? names[i.entry.participant] ?? i.entry.participant } }
+          : i,
+    );
+    const episodes = episodeLeads.map((c) => ({ episode_path: c.episode_path!, ...(context.episodes[c.episode_path!] ?? {}), latest_at: latest.get(c.id) ?? c.timestamp }));
+
+    return NextResponse.json(
+      {
+        me: { id: me.id, name: me.name },
+        kind: kindParam,
+        items,
+        next: page.next ?? null,
+        ceremonies: ceremonyViews,
+        open: openNow,
+        circles: circleRail,
+        episodes,
+        can: { speak: speaks, witness: witnesses },
+      },
+      { headers: { "cache-control": "no-store" } },
+    );
+  } catch (err) {
+    return wheelFailure(err, "wall");
+  }
+}

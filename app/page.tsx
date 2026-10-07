@@ -1,92 +1,54 @@
-import { Redis } from "@upstash/redis"
-import { MarkdownContent } from "./components/markdown-content"
-import AutoRefreshIndicator from "@/components/auto-refresh-indicator"
-import { DiscussionSelector } from "@/components/discussion-selector"
-import { extractTitle } from "@/lib/extract-title"
 import type { Metadata } from "next"
+import { circleFromNode } from "@medicine-wheel/community-identity"
+import { Wall } from "@/components/wall/wall"
+import { SignedOutArrival, type PublicCircle, type PublicEpisode } from "@/components/wall/signed-out-arrival"
+import { getVisibleManifest } from "@/lib/chronicle-audience"
+import { currentIdentity } from "@/lib/session"
+import { wheel } from "@/lib/wheel"
 
-// Force dynamic rendering
-export const dynamic = 'force-dynamic'
+export const dynamic = "force-dynamic"
 
-// Initialize Redis client using environment variables
-const redis = new Redis({
-  url: process.env.KV_REST_API_URL!,
-  token: process.env.KV_REST_API_TOKEN!,
-})
+export const metadata: Metadata = {
+  title: "Miadi",
+  description: "The circles you sit in: their turns, their diary, and the talking piece within reach.",
+}
 
-// Generate metadata for the page
-export async function generateMetadata(): Promise<Metadata> {
+/**
+ * The arrival page. A person signed in reads the wall of the circles they sit
+ * in (components/wall). A visitor reads what the Factory is for, the doors in,
+ * the episodes open to everyone and the circles marked public. The Forge
+ * thread that lived here moved to /forge.
+ */
+export default async function Home() {
+  const identity = await currentIdentity()
+  if (identity && !identity.system) return <Wall />
+  const [episodes, circles] = await Promise.all([publicEpisodes(), publicCircles()])
+  return <SignedOutArrival episodes={episodes} circles={circles} />
+}
+
+/** The newest episodes a visitor may see, as the /chronicle shelf decides. */
+async function publicEpisodes(): Promise<PublicEpisode[]> {
   try {
-    // Check if the forge is open
-    const forgeOpenValue = await redis.get("Forge:Open")
-    const isForgeOpen = forgeOpenValue === 1 || forgeOpenValue === "1"
-
-    // Determine which content key to use
-    const contentKey = isForgeOpen ? "Current:Thread" : "Forge:Closed.Content"
-
-    // Fetch the appropriate content
-    const content = (await redis.get(contentKey)) as string | null
-
-    if (content) {
-      const title = extractTitle(content, contentKey)
-      return {
-        title: `EdgeHub: ${title}`,
-      }
-    }
-  } catch (err) {
-    console.error(`Error generating metadata: ${err}`)
-  }
-
-  // Default title if we couldn't extract one
-  return {
-    title: "EdgeHub.Click",
+    const manifest = await getVisibleManifest()
+    return [...manifest.episodes]
+      .filter((e) => e.title)
+      .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "") || (b.number ?? 0) - (a.number ?? 0))
+      .slice(0, 6)
+      .map((e) => ({ name: e.name, ...(e.number !== undefined ? { number: e.number } : {}), ...(e.title ? { title: e.title } : {}), ...(e.date ? { date: e.date } : {}) }))
+  } catch {
+    return []
   }
 }
 
-export default async function Home() {
-  // Check the Forge:Open key to determine which content to display
-  let isForgeOpen = false
-  let contentKey = "Current:Thread"
-  let content: string | null = null
-  let error: string | null = null
-
+/** Active circles whose facilitator marked them public: name, intention, direction. */
+async function publicCircles(): Promise<PublicCircle[]> {
   try {
-    // Check if the forge is open
-    const forgeOpenValue = await redis.get("Forge:Open")
-    isForgeOpen = forgeOpenValue === 1 || forgeOpenValue === "1"
-
-    // Determine which content key to use
-    contentKey = isForgeOpen ? "Current:Thread" : "Forge:Closed.Content"
-
-    // Fetch the appropriate content
-    content = (await redis.get(contentKey)) as string | null
-
-    console.log(`Forge status: ${isForgeOpen ? "Open" : "Closed"}, using key: ${contentKey}`)
-  } catch (err) {
-    console.error(`Error fetching from Redis: ${err}`)
-    error = `Failed to load content (${contentKey})`
+    const nodes = await wheel().nodes.list({ type: "circle", limit: "all" })
+    return nodes.items
+      .map(circleFromNode)
+      .filter((c): c is NonNullable<typeof c> => c !== null && c.active && c.is_public)
+      .map((c) => ({ id: c.id, name: c.name, ...(c.intention ? { intention: c.intention } : {}), ...(c.direction ? { direction: c.direction } : {}) }))
+  } catch {
+    return []
   }
-
-  // Update the return statement to support dark mode
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-start p-2 sm:p-4 md:p-6">
-      <div className="w-full max-w-5xl bg-white dark:bg-gray-800 p-3 sm:p-4 md:p-6 rounded-lg shadow-md">
-        {/* Discussion Thread Selector */}
-        <DiscussionSelector />
-        
-        {error ? (
-          <div className="text-red-500 dark:text-red-400 text-center">{error}</div>
-        ) : content ? (
-          <MarkdownContent content={content} />
-        ) : (
-          <div className="text-gray-500 dark:text-gray-400 text-center italic">
-            No content available for {contentKey}
-          </div>
-        )}
-      </div>
-
-      {/* Auto-refresh indicator */}
-      <AutoRefreshIndicator />
-    </main>
-  )
 }
