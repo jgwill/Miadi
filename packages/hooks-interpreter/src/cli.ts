@@ -379,6 +379,12 @@ function formatCounts(counts: Record<string, number>): string {
 }
 
 if (require.main === module) {
+  // `… | head` closes the pipe early. That is a reader that has enough, not a failure, and a
+  // stack trace in its place is noise for the agent that piped it.
+  process.stdout.on("error", (error: NodeJS.ErrnoException) => {
+    if (error.code === "EPIPE") process.exit(0);
+    throw error;
+  });
   runCli(process.argv.slice(2))
     .then((code) => {
       process.exitCode = code;
