@@ -365,13 +365,14 @@ Read the latest version again just before the import. If another seat published 
 
 ### What an `## Intent` section holds
 
-`## Intent` says what the person wants the work to bring about. Draw it from their own words, and quote them where they gave them. Next to anything that is only wanted, state the current reality plainly.
+`## Intent` says how we intend to use this review and its video for the next step in the evolution of the Miadi Factory. Write a few lines, in the person's voice or as "we". Each line names a use and the next step it leads to. Where something is only wanted, state the current reality plainly next to it.
 
-- It is not a description, a summary or a title. Those already have homes: the title is the review's title, the description goes under the video at upload, and the summary is `## Summary`.
+- His own Intents show the shape: "self-evolve miadi-factory" (`3cf740b9`); "I am expecting to get from this review some discussion material that would make our systems implement and leverage Graph Engineering" (`6394c566`); "Would lead to implementing inside the repo jgwill/medicine-wheel an integration to 'honcho'" (`1ab1ffd7`); "get insights on what's important for me to learn" (`12010459`). Some carry a reservation (`08a5612a`).
+- It is not a description, a summary, a title, or a list of wishes from the video's subjects. The title is the review's title, the description goes under the video at upload, and the summary is `## Summary`.
 - Never write something wanted as if it were done or already exists. "It closes on how the work is funded" claimed a funding that does not exist.
-- Sources for the person's words, in order: the takes and notes kept in the episode, their prompts in the session, and the screenwalk's transcript.
+- When the review ends with open questions, the Intent can name the one the next step takes up. They are not all meant to be resolved.
 
-Earned 2026-10-08. v4 of `89f51d13` put a closing's title and description under `## Intent`, and v7 kept the description. William's comments on v8, verbatim: "that is not an intent", "what the fuck is the 'Description' does in this section '## Intent'", "this is passive description nothing related to what an '## Intent' section would be about", and "Reality is that we have NO MONEY, no crowd funding and nowhere where we present the miadi-factory to get funding... you are stating what we want with a false claim".
+Earned 2026-10-08 on `89f51d13`. v4 put a closing's title and description under `## Intent`, and v7 kept the description. William's comments on v8: "that is not an intent", "this is passive description nothing related to what an '## Intent' section would be about", and "Reality is that we have NO MONEY, no crowd funding and nowhere where we present the miadi-factory to get funding... you are stating what we want with a false claim". His definition, the same day: an Intent is "about how we intend to use this actual review and that screen walk for the next step in the evolution of the factory". v12 is the first version written to it.
 
 ### Something the audience can install
 
