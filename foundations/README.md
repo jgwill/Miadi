@@ -9,6 +9,7 @@ Storyweaver, and this index is the accurate list.
 
 | packet | grounds | date | verification |
 |---|---|---|---|
+| [`delegation-and-adjustable-autonomy/`](./delegation-and-adjustable-autonomy/) | miadi-review:89f51d13 v4–v7, Episode 140 — what agent research calls doing less than a go authorized: delegation and levels of help, adjustable autonomy and transfer of control, intention commitment, authorization scope in LLM agents | 2026-10-08 | mixed |
 | [`self-improving-agent-loops/`](./self-improving-agent-loops/) | jgwill/Miadi#262, miadi-review:3cf740b9 v5, Episode 551 — Karpathy's autoresearch loop in six fields (AutoML, genetic improvement, MAPE-K, self-improving agents, double-loop learning, metric validity) and what the loop owes Miadi before it runs | 2026-10-08 | mixed (19 sources, found online) |
 | [`bounded-contexts-and-integration-contracts/`](./bounded-contexts-and-integration-contracts/) | jgwill/Miadi#591, miadisabelle/asterion#1 — a Miadi domain projected into another product through its contract: charts into Asterion, the wheel into Honcho, circles into Asterion (built, waiting on consent); eight invariants and the name "projection" | 2026-10-06 | mixed (12 sources, identifiers resolved) |
 | [`lattice/`](./lattice/) | jgwill/Miadi#679 point 17 — what "lattice" claims (order theory, Formal Concept Analysis) against the story graph `types/lattice.ts` stores, with the first rendered lattice as evidence | 2026-09-23 | mixed (5 sources, 5 Crossref-verified) |

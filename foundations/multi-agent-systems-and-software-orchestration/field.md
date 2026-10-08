@@ -35,6 +35,8 @@ The 13 Storyweaver agents are not just named roles — they are agents in the MA
 
 *All DOIs: training-knowledge, not live-verified. FIPA disbanded ~2005; specs remain valid design vocabulary, not active standard.*
 
+*Crosswalk (2026-10-08):* how much of a delegation an agent takes up (levels of help, adjustable autonomy and transfer of control, intention commitment) is held in [`../delegation-and-adjustable-autonomy/`](../delegation-and-adjustable-autonomy/), `miadi-foundation:delegation-and-adjustable-autonomy`.
+
 ## Mapping to Storyweaver Portal Design
 
 - **Orchestration Architect as central conductor** (Peltz 2003, Wooldridge & Jennings): narrative state must be centrally held — peer-to-peer choreography would fragment the story manifest. The Orchestration Architect's proactivity (goal: finished story packet) and social ability (routing to specialized agents) are the exact Wooldridge-Jennings agent properties.
