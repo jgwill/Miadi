@@ -620,8 +620,10 @@ def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
     Agents that were running are relaunched with their launch alias and --resume, one at a
     time: the most recently active ones that fit in memory, oldest of them first, so the
     sessions keep their order by last activity. Agents that had exited start nothing: their pane keeps a note, `tide agents list`
-    shows them, and `tide agents resume` brings one back. Called by the tmux-resurrect
-    post-restore hook (jgwill/gaia#89, jgwill/Miadi#691).
+    shows them, and `tide agents resume` brings one back. A session of shells that the tmux
+    save holds and the newer snapshot no longer names was closed before tmux stopped: it is
+    closed again. Called by the tmux-resurrect post-restore hook (jgwill/gaia#89,
+    jgwill/Miadi#691).
     """
     from tide_runtime.agent_restore import restore
     from tide_runtime.launchers import load_launchers

@@ -21,6 +21,11 @@ that held an agent:
 A pane the tmux save missed is recreated in the agent's folder first: the session when it
 is missing, else a window in it. A pane that already runs something other than a shell is
 left alone. The defaults are D4 on the Tmux Agent Restore page: 10 seconds, 16 GiB.
+
+A session closed after the last tmux save, up to 15 minutes before tmux stopped, comes
+back from that save as a shell. When the snapshot is newer than the save and no longer
+names the session, the restore closes it again, unless one of its panes runs something
+other than a shell or it may have been renamed (William, 2026-10-08: no dead bodies).
 """
 
 from __future__ import annotations
@@ -64,7 +69,7 @@ class PaneNow:
 
 @dataclass
 class RestoreStep:
-    action: str  # relaunch | note | skip
+    action: str  # relaunch | type | note | close | skip
     session: str
     window: int
     pane: int
@@ -219,6 +224,84 @@ def plan(snapshot: dict, panes: dict[Address, PaneNow], launchers: list[Launcher
     return noted + relaunched
 
 
+def resurrect_last_save() -> Path | None:
+    """The save tmux-resurrect restores from: the file its ``last`` link names."""
+    home = str(Path.home())
+    try:
+        folder = _tmux("show-options", "-gqv", "@resurrect-dir").strip()
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        folder = ""
+    if folder:  # tmux-resurrect expands $HOME, $HOSTNAME and ~ in its option
+        folder = folder.replace("$HOME", home).replace("$HOSTNAME", os.uname().nodename).replace("~", home)
+    elif Path(home, ".tmux", "resurrect").is_dir():
+        folder = str(Path(home, ".tmux", "resurrect"))
+    else:
+        folder = str(Path(os.environ.get("XDG_DATA_HOME") or Path(home, ".local", "share"), "tmux", "resurrect"))
+    try:
+        return Path(folder, "last").resolve(strict=True)
+    except (OSError, RuntimeError):
+        return None
+
+
+def saved_sessions(save: Path) -> set[str]:
+    """The session names in a tmux-resurrect save, from its ``pane`` lines."""
+    names: set[str] = set()
+    for line in save.read_text(errors="replace").splitlines():
+        fields = line.split("\t")
+        if len(fields) > 1 and fields[0] == "pane":
+            names.add(fields[1])
+    return names
+
+
+def _iso_epoch(value: object) -> float:
+    try:
+        return datetime.fromisoformat(str(value)).timestamp()
+    except ValueError:
+        return 0.0
+
+
+def closures(snapshot: dict, panes: dict[Address, PaneNow], save: Path | None) -> list[RestoreStep]:
+    """The sessions the restore brought back although they were closed before tmux stopped.
+
+    Only a save older than the snapshot can be judged: a session in the save that the
+    snapshot no longer names was closed between the two. It stays when a pane runs something
+    other than a shell, or when it shares a folder with a snapshot session tmux lacks now,
+    since it may be that session under the name it had before a rename.
+    """
+    if save is None:
+        return []
+    try:
+        saved_at, saved = save.stat().st_mtime, saved_sessions(save)
+    except OSError:
+        return []
+    if _iso_epoch(snapshot.get("timestamp")) <= saved_at:
+        return []
+    terminals = snapshot.get("terminals", [])
+    named = {str(t.get("session_name") or "") for t in terminals}
+    by_session: dict[str, list[PaneNow]] = {}
+    for pane in panes.values():
+        by_session.setdefault(pane.session, []).append(pane)
+    folders_of_missing = {str(t.get("cwd")): str(t.get("session_name")) for t in terminals
+                          if t.get("cwd") and t.get("session_name") not in by_session}
+    steps: list[RestoreStep] = []
+    for session, its_panes in sorted(by_session.items()):
+        if session in named or session not in saved:
+            continue
+        first = min(its_panes, key=lambda pane: (pane.window, pane.pane))
+        step = RestoreStep(action="close", session=session, window=first.window, pane=first.pane,
+                           session_id="", name="", state="", command="", pane_id=first.pane_id,
+                           session_ref=first.session_ref,
+                           reason="closed after the last tmux save, before tmux stopped")
+        busy = sorted({pane.command for pane in its_panes if pane.command not in SHELLS})
+        renamed = sorted({folders_of_missing[pane.cwd] for pane in its_panes if pane.cwd in folders_of_missing})
+        if busy:
+            step.action, step.reason = "skip", f"not in the snapshot, but it runs {', '.join(busy)}"
+        elif renamed:
+            step.action, step.reason = "skip", f"not in the snapshot, may be {', '.join(renamed)} renamed"
+        steps.append(step)
+    return steps
+
+
 def arrange(steps: list[RestoreStep], room: int) -> list[RestoreStep]:
     """The order to carry out ``plan``'s steps when ``room`` agents fit above the floor.
 
@@ -274,6 +357,14 @@ def tmux_send(pane_id: str, command: str, enter: bool) -> None:
         _tmux("send-keys", "-t", pane_id, "Enter")
 
 
+def session_commands(target: str) -> list[str]:
+    return _tmux("list-panes", "-s", "-t", target, "-F", "#{pane_current_command}").splitlines()
+
+
+def tmux_close(target: str) -> None:
+    _tmux("kill-session", "-t", target)
+
+
 def execute(
     steps: list[RestoreStep],
     *,
@@ -285,6 +376,8 @@ def execute(
     send: Callable[[str, str, bool], None] = tmux_send,
     note: Callable[[str, str], None] = tmux_note,
     current_command: Callable[[str], str] = pane_command,
+    commands_in_session: Callable[[str], list[str]] = session_commands,
+    close: Callable[[str], None] = tmux_close,
     sleep: Callable[[float], None] = time.sleep,
     record: Callable[[RestoreStep], None] = lambda step: None,
 ) -> list[RestoreStep]:
@@ -298,6 +391,17 @@ def execute(
             record(step)
             continue
         try:
+            if step.action == "close":
+                target = step.session_ref or f"={step.session}"
+                # Someone may have started something in it since the plan was made.
+                busy = [command for command in commands_in_session(target) if command not in SHELLS]
+                if busy:
+                    step.done = f"skipped: the session runs {busy[0]}"
+                else:
+                    close(target)
+                    step.done = "closed"
+                record(step)
+                continue
             if step.create:
                 step.pane_id = create(step)
                 sleep(settle)
@@ -358,13 +462,22 @@ def restore(
     if snapshot is None:
         echo(f"no tide snapshot with panes from the 7 days before tmux started ({socket_path})")
         return []
+    panes = current_panes()
+    save = resurrect_last_save()
+    steps = closures(snapshot, panes, save)
+    if steps:
+        echo(f"{len(steps)} sessions of the tmux save {save.name if save else ''} were closed "
+             f"before snapshot {snapshot.get('timestamp', '')}")
     if not any(isinstance(t.get("agent"), dict) for t in snapshot.get("terminals", [])):
         echo(f"snapshot {snapshot.get('timestamp', '')} records no agent; nothing to restore")
+    else:
+        room = room_for_agents(memory_available(), memory_floor, agent_memory)
+        agent_steps = arrange(plan(snapshot, panes, launchers_loader()), room)
+        echo(f"snapshot {snapshot.get('timestamp', '')}: {len(agent_steps)} panes held an agent; "
+             f"room for {room} above the memory floor, started oldest first")
+        steps += agent_steps
+    if not steps:
         return []
-    room = room_for_agents(memory_available(), memory_floor, agent_memory)
-    steps = arrange(plan(snapshot, current_panes(), launchers_loader()), room)
-    echo(f"snapshot {snapshot.get('timestamp', '')}: {len(steps)} panes held an agent; "
-         f"room for {room} above the memory floor, started oldest first")
     if dry_run:
         for step in steps:
             echo(json.dumps(asdict(step)))

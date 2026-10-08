@@ -7,7 +7,10 @@ import json
 import sqlite3
 from pathlib import Path
 
-from tide_runtime.agent_restore import PaneNow, arrange, claim, execute, plan, room_for_agents, snapshot_before
+import os
+
+from tide_runtime.agent_restore import (PaneNow, arrange, claim, closures, execute, plan, room_for_agents,
+                                         snapshot_before)
 from tide_runtime.launchers import Launcher
 
 LAUNCHERS = [Launcher("claudeyolo", ("claude",), ("--dangerously-skip-permissions",))]
@@ -170,3 +173,50 @@ def test_room_counts_the_agents_that_fit_above_the_floor() -> None:
     gib, mib = 1024**3, 1024**2
     assert room_for_agents(35 * gib, 16 * gib, 512 * mib) == 38
     assert room_for_agents(10 * gib, 16 * gib, 512 * mib) == 0
+
+
+def _save(tmp_path: Path, sessions: list[str], at: float) -> Path:
+    save = tmp_path / "tmux_resurrect_20261007T220505.txt"
+    save.write_text("".join(f"pane\t{name}\t0\t1\t:*\t0\t \t:/work/{name}\t1\tbash\t:\n" for name in sessions)
+                    + "window\tkept\t0\t:bash\t1\t:*\tlayout\t:\nstate\tkept\t\n")
+    os.utime(save, (at, at))
+    return save
+
+
+def test_closures_name_saved_sessions_the_newer_snapshot_no_longer_names(tmp_path: Path) -> None:
+    save = _save(tmp_path, ["kept", "closed", "busy", "old-name"], at=1791425105)
+    snapshot = {"timestamp": "2026-10-08T07:38:38+00:00", "terminals": [
+        {"session_name": "kept", "window_index": 0, "pane_index": 0, "cwd": "/work/kept", "agent": None},
+        {"session_name": "new-name", "window_index": 0, "pane_index": 0, "cwd": "/work/old-name", "agent": None},
+    ]}
+    panes = {(p.session, p.window, p.pane): p for p in [
+        _pane("kept", 0, 0), _pane("closed", 0, 0), _pane("closed", 0, 1), _pane("busy", 0, 0, "nvim"),
+        _pane("old-name", 0, 0), _pane("made-at-boot", 0, 0)]}
+    steps = {s.session: s for s in closures(snapshot, panes, save)}
+    assert sorted(steps) == ["busy", "closed", "old-name"]
+    assert steps["closed"].action == "close" and steps["closed"].pane_id == "%00"
+    assert steps["busy"].action == "skip" and "nvim" in steps["busy"].reason
+    assert steps["old-name"].action == "skip" and "new-name" in steps["old-name"].reason
+
+
+def test_closures_judge_nothing_when_the_save_is_newer_than_the_snapshot(tmp_path: Path) -> None:
+    save = _save(tmp_path, ["closed"], at=1791425105)
+    panes = {("closed", 0, 0): _pane("closed", 0, 0)}
+    older = {"timestamp": "2026-10-08T01:00:00+00:00", "terminals": [{"session_name": "x", "cwd": "/x"}]}
+    assert closures(older, panes, save) == []
+    assert closures({"terminals": [{"session_name": "x"}]}, panes, save) == []
+    assert closures(older, panes, None) == []
+
+
+def test_execute_closes_a_session_of_shells_and_leaves_one_that_started_something(tmp_path: Path) -> None:
+    save = _save(tmp_path, ["idle", "woken"], at=1791425105)
+    snapshot = {"timestamp": "2026-10-08T07:38:38+00:00", "terminals": [{"session_name": "x", "cwd": "/x"}]}
+    panes = {(p.session, p.window, p.pane): p for p in [_pane("idle", 0, 0), _pane("woken", 0, 0)]}
+    for pane in panes.values():
+        pane.session_ref = f"${pane.session}"
+    steps = closures(snapshot, panes, save)
+    closed: list[str] = []
+    execute(steps, settle=0, commands_in_session=lambda t: ["bash"] if t == "$idle" else ["bash", "claude"],
+            close=closed.append, sleep=lambda s: None)
+    assert closed == ["$idle"]
+    assert [s.done for s in steps] == ["closed", "skipped: the session runs claude"]
