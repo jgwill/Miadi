@@ -9,6 +9,7 @@ Storyweaver, and this index is the accurate list.
 
 | packet | grounds | date | verification |
 |---|---|---|---|
+| [`self-improving-agent-loops/`](./self-improving-agent-loops/) | jgwill/Miadi#262, miadi-review:3cf740b9 v5, Episode 551 — Karpathy's autoresearch loop in six fields (AutoML, genetic improvement, MAPE-K, self-improving agents, double-loop learning, metric validity) and what the loop owes Miadi before it runs | 2026-10-08 | mixed (19 sources, found online) |
 | [`bounded-contexts-and-integration-contracts/`](./bounded-contexts-and-integration-contracts/) | jgwill/Miadi#591, miadisabelle/asterion#1 — a Miadi domain projected into another product through its contract: charts into Asterion, the wheel into Honcho, circles into Asterion (built, waiting on consent); eight invariants and the name "projection" | 2026-10-06 | mixed (12 sources, identifiers resolved) |
 | [`lattice/`](./lattice/) | jgwill/Miadi#679 point 17 — what "lattice" claims (order theory, Formal Concept Analysis) against the story graph `types/lattice.ts` stores, with the first rendered lattice as evidence | 2026-09-23 | mixed (5 sources, 5 Crossref-verified) |
 | [`universe-and-perspective-vocabulary/`](./universe-and-perspective-vocabulary/) | avadisabelle/coaia-narrative#56 — the three readings of an event as perspectives, "universe" kept for what a creator makes; inventory of 268 files, no renames | 2026-09-22 | mixed (77 sources, 72 verified) |
