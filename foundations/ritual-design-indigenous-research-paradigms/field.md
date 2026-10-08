@@ -56,11 +56,24 @@ For knowledge, say **keeper**, not owner. Wilson: no one owns reality, because i
 
 **Caution.** "Keeper" is our word. Wilson's own word for this is *guardianship*, which he prefers to ownership for sacred knowledge (p. 114). In the book, "keepers" are people a community recognises as teachers of its ways of knowing (Weber-Pillwax, quoted p. 60). A role that code assigns and names "keeper" is our construct. A keeper of a record is not a keeper in that sense. Guillaume notes that Tushell's team sees itself as Keepers. Hold this beside OCAP®, which asserts First Nations *ownership* of their data against outside control. The two answer different situations, and "keeper, not owner" must never be read as denying a community's ownership of its own data.
 
+## The role of a firekeeper in digital ceremonies
+
+Opened 2026-10-08. The question is Michael Running Wolf's, as Guillaume reports it: *what is the role of a firekeeper in digital ceremonies?* Guillaume is a firekeeper. He says the factory "is meant to become a place for digital ceremonies for software factory". The question stays open in this field. Episode 354 (`miadi-chronicle:354`) and its talking circle hold it, and jgwill/Miadi#747 carries the work in three phases.
+
+- **What the factory built first (ours).** On 2026-10-08 Miadi's forge took a fire, lit or banked. Banking it holds back the work GitHub events would send to agents, while what those events record is still written. Whoever holds `tend_fire` lights or banks it, and firekeepers hold it by their role. Read with V4: the role is a record the code keeps, and the firekeeper the question asks about is a person.
+- **Preparation and the ceremony.** For the Minnecunju Elder Lionel Kinunwa, quoted by Wilson, a ceremony is not just the period at the end of the sentence (p. 60); it is the "preparation that happens long before the event" (p. 61). Guillaume's reading for the platform: "The ceremony in itself is the event. It doesn't mean that what happened before isn't ceremony, which is the whole purpose of this space here. You know, if we need to prepare, it's a different state that I want us to reflect on the platform." That state is jgwill/Miadi#752.
+- **One fire, many vantage points.** Lewis: we sit in great council around one fire and translate what each of us sees (p. 109). Each person describes the fire differently and none is wrong; shared in the circle, the picture grows (Lewis and Jane, p. 112). The image is about how a circle comes to know together. The factory's fire does not draw its on and off from it.
+
 ## References
 
 ### Grounded page by page (2026-10-07)
 
-- Wilson, S. (2008). *Research Is Ceremony: Indigenous Research Methods*. Fernwood Publishing. ISBN 978-1-55266-281-6. Pages cited above: 34, 35, 53, 57, 59, 60, 70, 71, 77, 79, 83, 84, 87, 88, 89, 92, 98, 101, 102, 106, 107, 110, 114, 115, 116, 121, 123, 124, 127, 132, 135, 136, 137.
+- Wilson, S. (2008). *Research Is Ceremony: Indigenous Research Methods*. Fernwood Publishing. ISBN 978-1-55266-281-6. Pages cited above: 34, 35, 53, 57, 59, 60, 61, 70, 71, 77, 79, 83, 84, 87, 88, 89, 92, 98, 101, 102, 106, 107, 109, 110, 112, 114, 115, 116, 121, 123, 124, 127, 132, 135, 136, 137.
+
+### Reported in a session (2026-10-08)
+
+- Running Wolf, M. The question *what is the role of a firekeeper in digital ceremonies?*, as Guillaume reports it in the session recorded as Episode 354. Not yet recorded from its first telling.
+- Guillaume, a firekeeper. His reading of pp. 60–61 and of the fire in the forge, in the same session, quoted verbatim.
 
 ### Not checked against a primary source
 
