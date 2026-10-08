@@ -95,6 +95,14 @@ const SURFACES: DocsSurface[] = [
     group: "factory",
   },
 
+  {
+    href: "/docs/fire-in-the-forge",
+    label: "The fire in the forge",
+    desc: "A fire a firekeeper lights or banks: lit, agents are steered by GitHub; banked, they are not and everything is still recorded. The reflection that named it on 2026-10-08, with its citations, and the three phases it opens.",
+    accent: "emerald",
+    group: "factory",
+  },
+
   // — Act II — film-media as knowledge practice —
   {
     href: "/docs/webweave",
