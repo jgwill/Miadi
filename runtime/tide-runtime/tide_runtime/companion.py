@@ -42,6 +42,7 @@ from tide_runtime.pane_agents import (
     process_children,
     running_agent,
 )
+from tide_runtime.secret_sanitizer import sanitize_secrets
 from tide_runtime.tmux_session import validate_session_name
 
 
@@ -266,7 +267,7 @@ class Tmux:
             result = self._run("capture-pane", "-p", "-t", pane_id, "-S", f"-{lines}", timeout=5)
         except (OSError, subprocess.TimeoutExpired):
             return ""
-        return result.stdout
+        return sanitize_secrets(result.stdout)
 
 
 def pane_agent(pane_pid: int, sessions_dir: Path = CLAUDE_SESSIONS_DIR) -> dict | None:

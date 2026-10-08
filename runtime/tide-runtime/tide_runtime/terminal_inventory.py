@@ -9,6 +9,7 @@ import shlex
 import subprocess
 
 from tide_runtime.domain_detector import DomainDetector
+from tide_runtime.secret_sanitizer import sanitize_secrets
 
 
 _TMUX_PANE_FORMAT = "\t".join(
@@ -249,7 +250,7 @@ def capture_target(
         return None
     if result.returncode != 0:
         return None
-    return result.stdout.rstrip()
+    return sanitize_secrets(result.stdout.rstrip())
 
 
 def run_attach(target: TerminalTarget | None, raw_target: str) -> int:

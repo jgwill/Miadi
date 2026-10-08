@@ -167,6 +167,16 @@ def read_dialogue(path: Path) -> list[dict]:
     return entries
 
 
+def _redacted(entry: dict) -> dict:
+    """The entry with credentials redacted from its text and tool briefs (jgwill/Miadi#745)."""
+    from tide_runtime.secret_sanitizer import sanitize_secrets
+
+    out = dict(entry, text=sanitize_secrets(entry.get("text") or ""))
+    if entry.get("tools"):
+        out["tools"] = [dict(tool, brief=sanitize_secrets(tool.get("brief") or "")) for tool in entry["tools"]]
+    return out
+
+
 def _find_pane(target: str):
     """The current pane named by ``%id``, a bare id, or ``session:window.pane``."""
     from tide_runtime.agent_restore import current_panes
@@ -215,7 +225,7 @@ def pane_dialogue(target: str, limit: int = 0) -> dict:
         result["error"] = f"transcript unreadable: {error}"
         return result
     result["total"] = len(entries)
-    result["entries"] = entries[-limit:] if limit > 0 else entries
+    result["entries"] = [_redacted(entry) for entry in (entries[-limit:] if limit > 0 else entries)]
     return result
 
 

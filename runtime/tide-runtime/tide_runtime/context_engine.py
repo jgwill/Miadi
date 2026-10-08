@@ -23,6 +23,7 @@ from tide_runtime.desktop_observer import DesktopObserver
 from tide_runtime.models import ContextSnapshot, TerminalContext, WindowEvent
 from tide_runtime.pane_agents import PaneAgentResolver
 from tide_runtime.paths import get_config_dir
+from tide_runtime.secret_sanitizer import sanitize_secrets
 from tide_runtime.domain_detector import DomainDetector
 
 _ANSI_ESCAPE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
@@ -183,7 +184,7 @@ class ContextEngine:
                 text=True,
                 timeout=1,
             )
-            return _extract_commands(result.stdout, limit)
+            return _extract_commands(sanitize_secrets(result.stdout), limit)
         except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
             return []
 
