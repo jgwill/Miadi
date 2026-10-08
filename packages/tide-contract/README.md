@@ -63,3 +63,21 @@ Exported from the package and mirrored in the schema's `x-tide` metadata:
 
 The TypeScript types are written by hand and checked against the schema by a test that fails
 when the two drift apart. Generating them from the schema is planned.
+
+## Credential redaction
+
+`schema/secret-redaction.json` is an ordered list of credential rules for pane captures.
+`sanitizeSecrets(text)` applies it: a token keeps its first 6 characters followed by `***`
+(`mwt_Qn***`, `sk-ant***`), a `NAME_TOKEN=value` or `Bearer value` keeps its label, and a
+private key block is replaced whole. Running it twice changes nothing.
+
+```ts
+import { sanitizeSecrets } from "@miadi/tide-contract"
+
+sanitizeSecrets("export MIADI_API_TOKEN=abc123def456ghi789")
+// "export MIADI_API_TOKEN=abc123***"
+```
+
+The rules are plain regular expressions in the subset JavaScript and Python share, so a
+runtime in another language can read the JSON (`@miadi/tide-contract/schema/secret-redaction.json`).
+A test holds the exported `TIDE_SECRET_RULES` equal to it.

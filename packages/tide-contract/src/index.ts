@@ -442,3 +442,7 @@ export interface TidePendingApproval {
   requires_controller: boolean
   created_at: string
 }
+
+// ── Credential redaction (jgwill/Miadi#745) ─────────────────────────────────
+
+export * from "./secret-redaction.js"
