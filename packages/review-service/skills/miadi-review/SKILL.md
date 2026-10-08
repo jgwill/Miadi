@@ -361,6 +361,25 @@ Read `/review/<id>/json` for the source video, selected version, model, and stru
 
 Read the selected public `/json` and `/raw` version first. Stage a minimal local Markdown diff against that version (for example, a one- or two-sentence `## Intent` naming a direction without claiming Miadi already has an evaluation system); preserve the rest of the review. `import-markdown --dry-run` checks the source URL and payload without publishing. Obtain approval of the exact amendment before importing once, then read back the new public version and its text. `add-version` regenerates with AI; it is not the tool for a surgical edit. If the review is still being shaped, defer episode creation even when an episode was requested; one or more review revisions may be needed before the version is ready to carry.
 
+Read the latest version again just before the import. If another seat published a version after your diff, apply the approved edits on top of it, not over it. On 2026-10-08 a fork published v4 of `89f51d13` while another seat's edits for v4 waited for approval, and the approved edits went out as v5 on top of it.
+
+### Something the audience can install
+
+A screenwalk sometimes shows work on something a viewer can install, often as a detour from what was planned. Examples are a plugin from `jgwill/miadi-orchestration-kit` (public) or a published package. A revision then gives the review one short section, `## Try It: <name>`. It goes last, or just before `## Sources` when the review has one, so a person reads the review before the install steps. It holds three things:
+
+- In two or three sentences, what changed in the thing and what a person gets from it, with the video's timestamps. Name the stretch that could stand alone as a short.
+- Where it lives, as a path in its repository, for example `claude/mia-episode-companion` in jgwill/miadi-orchestration-kit.
+- The install commands, and nothing else:
+
+```bash
+claude plugin marketplace add jgwill/miadi-orchestration-kit
+claude plugin install <plugin>@miadi-orchestration-kit
+```
+
+Check the plugin name against the kit's `.claude-plugin/marketplace.json` before writing it.
+
+Earned 2026-10-08 with the Episode 140 screenwalk (`89f51d13`). William could not work with Mia on the trading platform while her phone page cut his takes, so the session stopped and upgraded the `mia-episode-companion` plugin live. He named that unplanned upgrade as what a viewer can take from the video.
+
 ## A review inside the chronicle
 
 A review is also a reusable record in the Miadi chronicle, not only a page on this service. Since jgwill/Miadi#682 (2026-09-24) it has these names, and this skill's client writes none of them:
