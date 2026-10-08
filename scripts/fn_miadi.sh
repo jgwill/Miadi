@@ -1,0 +1,6 @@
+
+
+# this is meant to contains stuff that regards Miadi and are currently located into `/opt/binscripts/scripts/fn_*` whatever fuck they are, if they relate to miadi-factory we would change `/opt/binscripts/load.sh` to 'source $MIADI_SRC/scripts/fn_miadi.sh' and we might subdivide and have a functions folder organize really well etc....
+# Also, there so much into `/opt/binscripts/etc/bash_env_common` regarding 'MIADI_*' export variable that we'll have to think one day to migrate in here... I'll want a new aliases  in `/opt/binscripts/etc/bash_aliases_common` when that happen 'vimiadienv' so that it edits and does what aliases such as 'vienv' and 'vialias' does....
+#
+
