@@ -1,5 +1,5 @@
 import { Redis } from "@upstash/redis"
-import { requireIdentity } from "@/lib/identity"
+import { identityOf, may, requireIdentity } from "@/lib/identity"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -7,7 +7,7 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-// Who may read and flip the forge: whoever holds `forge_toggle` — the writer
+// Who may flip the forge: whoever holds `forge_toggle` — the writer
 // token and admins through `*`, firekeepers through their role
 // (MIADI_ROLE_PERMISSIONS), anyone given it in /admin → Additional permissions.
 // A person's token comes as a Bearer header, x-miadi-token, or the cookie
@@ -16,26 +16,26 @@ function requireForgeToggle(request: Request) {
   return requireIdentity(request, { permission: "forge_toggle" })
 }
 
-// GET endpoint to retrieve forge state
+// GET: whether the forge is open, for anyone — the nav lock already shows it
+// on every page. `canToggle` says whether this caller holds forge_toggle, so
+// the lock and /admin/forge-toggle know to offer the switch.
 export async function GET(request: Request) {
   try {
-    // 401 without a person, 403 without forge_toggle
-    const gate = await requireForgeToggle(request)
-    if (gate.response) return gate.response
-
-    // Fetch the forge state from Redis
     const forgeOpenValue = await redis.get("Forge:Open")
     const isOpen = forgeOpenValue === 1 || forgeOpenValue === "1"
 
-    // Return the forge state
+    const identity = await identityOf(request).catch(() => null)
+    const canToggle = identity ? await may(identity, "forge_toggle").catch(() => false) : false
+
     return new Response(
       JSON.stringify({
         isOpen,
+        canToggle,
         timestamp: new Date().toISOString(),
       }),
       {
         status: 200,
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
       },
     )
   } catch (error) {

@@ -34,7 +34,11 @@ export default function ForgeTogglePage() {
 
       const data = await response.json()
       setIsForgeOpen(data.isOpen)
-      setIsAuthenticated(true)
+      // The state is public; the switch is offered only to forge_toggle holders.
+      setIsAuthenticated(Boolean(data.canToggle))
+      if (!data.canToggle && !quiet) {
+        throw new Error(token.trim() ? 'This token does not hold "Open and close the forge".' : "Sign in at /me or provide a token that holds it.")
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred")
     } finally {

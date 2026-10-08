@@ -870,8 +870,9 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
   const alive = await tmuxSessionAlive(target.session);
 
   // A webhook event steers only while the forge is open (Forge:Open = 1). A
-  // steer sent by hand from the console or the API is not held by it. Checked
-  // before the chart draft so a closed forge leaves no trace in the workspace.
+  // steer sent by hand from the console or the API is not held by it. A closed
+  // forge holds back only the send: the chart is still drafted and noted, as
+  // everything the webhook stores still is, without naming a seat it never reached.
   let forgeClosed: string | undefined;
   if (source === 'webhook') {
     const forge = await readForgeOpen();
@@ -885,7 +886,7 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
   // The chartId is born in the pipeline, not in a seat's hands. Drafting
   // failure never fails a dispatch — and is never papered over either: the
   // prompt's chartClause states plainly that no chart exists.
-  if (!forgeClosed && !input.chartId && input.repository && parseRepository(input.repository) && !(input.dryRun ?? config.defaults.dryRun)) {
+  if (!input.chartId && input.repository && parseRepository(input.repository) && !(input.dryRun ?? config.defaults.dryRun)) {
     const issueStr = input.issueNumber != null ? String(input.issueNumber) : '';
     const prStr = input.prNumber != null ? String(input.prNumber) : '';
     // A commit gets `commit-2b3091e` here, the same shape the issue and PR cases
@@ -910,7 +911,7 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
         commentBody: input.commentBody,
         eventType: input.eventType,
         author: input.author,
-        seat: seatError ? null : target.session,
+        seat: seatError || forgeClosed ? null : target.session,
       });
       if (drafted) {
         input.chartId = drafted.chartId;
