@@ -363,6 +363,16 @@ Read the selected public `/json` and `/raw` version first. Stage a minimal local
 
 Read the latest version again just before the import. If another seat published a version after your diff, apply the approved edits on top of it, not over it, and apply every one of them. When the other version says the same thing in other words, the approved wording wins. A go covers the recommendations that came with the proposal, so do not turn them into new questions. Reopen an approved edit only when it has become impossible or unsafe, and say which. On 2026-10-08 a fork published v4 of `89f51d13` while another seat's edits waited for approval. The seat applied five of seven as v5, kept the fork's wording for the other two, and asked three new questions. The person had to ask what his go had meant, and the rest went out as v7. Grounding: `miadi-foundation:delegation-and-adjustable-autonomy` (sub-help, transfer of control).
 
+### What an `## Intent` section holds
+
+`## Intent` says what the person wants the work to bring about. Draw it from their own words, and quote them where they gave them. Next to anything that is only wanted, state the current reality plainly.
+
+- It is not a description, a summary or a title. Those already have homes: the title is the review's title, the description goes under the video at upload, and the summary is `## Summary`.
+- Never write something wanted as if it were done or already exists. "It closes on how the work is funded" claimed a funding that does not exist.
+- Sources for the person's words, in order: the takes and notes kept in the episode, their prompts in the session, and the screenwalk's transcript.
+
+Earned 2026-10-08. v4 of `89f51d13` put a closing's title and description under `## Intent`, and v7 kept the description. William's comments on v8, verbatim: "that is not an intent", "what the fuck is the 'Description' does in this section '## Intent'", "this is passive description nothing related to what an '## Intent' section would be about", and "Reality is that we have NO MONEY, no crowd funding and nowhere where we present the miadi-factory to get funding... you are stating what we want with a false claim".
+
 ### Something the audience can install
 
 A screenwalk sometimes shows work on something a viewer can install, often as a detour from what was planned. Examples are a plugin from `jgwill/miadi-orchestration-kit` (public) or a published package. A revision then gives the review one short section, `## Try It: <name>`. It goes last, or just before `## Sources` when the review has one, so a person reads the review before the install steps. It holds three things:
