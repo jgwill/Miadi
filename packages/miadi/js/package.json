@@ -1,6 +1,6 @@
 {
   "name": "miadi",
-  "version": "3.1.17",
+  "version": "3.1.18",
   "description": "A software factory for producing relational movies",
   "main": "index.js",
   "files": [],
@@ -35,7 +35,7 @@
     "@miadi/hooks-artifact-composer": "^0.1.0",
     "@miadi/hooks-core": "^0.5.0",
     "@miadi/hooks-gateway": "^0.1.0",
-    "@miadi/hooks-interpreter": "^0.2.0",
+    "@miadi/hooks-interpreter": "^0.3.2",
     "@miadi/inquiry-weave": "^0.16.0",
     "@miadi/mcp": "^1.4.13",
     "@miadi/movement-conductor": "^0.3.1",
