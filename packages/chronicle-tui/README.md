@@ -36,8 +36,8 @@ On Termux, install with `--ignore-scripts`. Node 22 or later.
 | `v` | hold a Miadi review in the episode (writer token) |
 | `i` | the episode's inquiries and, when you may write, the shelf: Enter attaches one, a dry run first, `y` confirms |
 | `t` | the episode's companion seat (Mia) through tide: the plan first, `y` runs it only when it would act, `A` asks again archiving the running session |
-| `T` | this machine's tmux sessions, the episode in focus's first. Inside tmux, Enter opens one beside the chronicle; outside, it hands the terminal over until you detach |
-| `F`, `X` | with a session beside: focus it (prefix+arrow comes back); detach it (the session goes on). Inside the split, `prefix prefix d` detaches too; its border says so |
+| `T` | this machine's tmux sessions, the episode in focus's first. Inside tmux: Enter shows one on the right, `+` adds one below it (two at most), `e` goes to its episode; the list stays open. Outside tmux, Enter hands the terminal over until you detach |
+| `F`, `X` | with sessions on the right: focus them in turn (Alt+s in one comes back); detach them all (they go on). Inside a split, `prefix prefix d` detaches that one; its border says so |
 | `L` | relate episodes: `L` marks the one in focus, move to the other, `L` again, say why (relates to or continues from, one way or both). Esc forgets the mark |
 | `?` | all keys · `q` quits from the main view (in a window it closes the window) · `Q` quits from any window, except while typing the filter · Ctrl+C quits too |
 
@@ -99,30 +99,40 @@ miadi-chronicle --url https://miadi.tail3b11eb.ts.net
 Write actions declare `effect: "write"` and are offered only when the app said
 it would record them.
 
-## A session beside the chronicle
+## Sessions on the right
 
 Run the browser inside tmux and `T` lists the sessions on this machine, each
 with the episode it works in (the vessel its pane is in, or the number its
-name carries), the sessions of the episode in focus first. Enter on one:
+name carries), the sessions of the episode in focus first. The list stays open
+while you work with it:
 
-- **inside tmux**, tmux splits the browser's window and shows that session in
-  the split, live, as a client of its own (`env -u TMUX tmux attach`). You type
-  in it directly. The prefix once moves between the panes; the session's own
-  tmux keys take the prefix twice. The browser jumps to the session's episode
-  and keeps it current: its files are read again every 5 s, and a file changed
-  in the last 15 minutes is marked ●, so you see what the agent is touching.
-  The header shows `⇆ <session> · <command> · <idle>`, and the split's border
-  says which session it is and how to come back. `F` focuses the split. To
-  detach it, press `X` in the chronicle, or `prefix prefix d` inside the split
-  (the prefix once goes to your tmux, twice to the session's client). Either
-  way the session goes on, the border goes back as it was, and the chronicle
-  returns to where you were before the session took it to its episode.
-- **outside tmux**, the browser steps aside and runs `tmux attach` in this
-  terminal; `prefix d` brings you back to the same screen.
+- **Enter** shows the session on the right of the browser, live, as a client of
+  its own (`env -u TMUX tmux attach`). Whatever was on the right is detached
+  first, so Enter on the next session swaps it in.
+- **`+`** adds the session below the one on the right, up to two (`MAX_BESIDE`).
+- **`e`** closes the list and goes to the session's episode.
+- **`F`** focuses the sessions on the right in turn; you type in them directly.
+  **Alt+s** in a split brings the focus back to the browser, where the list
+  is. The key is bound in tmux only while a split is open, acts only in a
+  split's pane (anywhere else it passes the key on), is left alone when you
+  bound it to something already, and is removed with the last split. Set
+  `MIADI_CHRONICLE_RETURN_KEY` to another tmux key, or `none`. `prefix ;`
+  (tmux's last pane) comes back too.
+- **`X`** detaches every session on the right. `prefix prefix d` inside a split
+  detaches that one (the prefix once goes to your tmux, twice to the session's
+  client). Either way the sessions go on, and with the last split the window's
+  border goes back as it was.
 
-While you type in it, the split is that session's most recent client, so its
-window takes the split's size, as with any tmux client. The browser never types
-into a session; only your keys reach it, and tmux never inherits a token.
+Each split's border names its session and says how to come back. The header
+shows `⇆ <session> · <command> · <idle>` for each. The episodes of the
+sessions on the right are read every 5 s, and a file changed in the last 15
+minutes is marked ●, so you see what an agent is touching.
+
+While you type in a split it is that session's most recent client, so the
+session's window takes the split's size, as with any tmux client, until its
+own client is used again. The browser never types into a session; only your
+keys reach it, and tmux never inherits a token. Outside tmux, Enter runs
+`tmux attach` in this terminal and `prefix d` brings you back.
 
 ## Inquiries and the companion seat
 

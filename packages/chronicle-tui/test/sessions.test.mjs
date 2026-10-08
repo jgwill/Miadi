@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { DETACH_HINT, closePane, idleFor, markSplit, unmarkSplit, listSessions, openBeside, orderSessions, paneAlive, parseSessions, sessionEpisode, tmuxEnv, toRow } from "../dist/index.js"
+import { DETACH_HINT, bindReturnKey, keyLabel, labelSplit, returnKey, unbindReturnKey, closePane, idleFor, markSplit, unmarkSplit, listSessions, openBeside, orderSessions, paneAlive, parseSessions, sessionEpisode, tmuxEnv, toRow } from "../dist/index.js"
 
 const EP_A = "2026-09-17-episode-349-miadi-conducts-a-ceremony-its-circle-can-enter"
 const EP_B = "2026-08-25-episode-339-relation-to-mia-on-mobile-devops"
@@ -113,6 +113,57 @@ test("a session opens beside another in a split, a client attaches, and closing 
     }
     assert.equal(alive, false, "detaching inside the split closes it")
     assert.ok(run("list-sessions", "-F", "#{session_name}").split("\n").includes("episode-349-agent"))
+  } finally {
+    try {
+      run("kill-server")
+    } catch {}
+  }
+})
+
+test("two sessions on the right, one above the other, and a return key that is bound only while a split carries it", { skip: !haveTmux && "no tmux here" }, async () => {
+  assert.equal(returnKey({}), "M-s")
+  assert.equal(returnKey({ MIADI_CHRONICLE_RETURN_KEY: "none" }), undefined)
+  assert.equal(returnKey({ MIADI_CHRONICLE_RETURN_KEY: "M-x; rm" }), undefined)
+  assert.equal(keyLabel("M-s"), "Alt+s")
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "chronicle-tui-tmux2-"))
+  const env = { ...tmuxEnv(), TMUX_TMPDIR: dir }
+  delete env.TMUX
+  delete env.TMUX_PANE
+  const run = (...args) => execFileSync("tmux", args, { env, encoding: "utf8" }).trim()
+  try {
+    run("-f", "/dev/null", "new-session", "-d", "-s", "host", "-x", "200", "-y", "50")
+    run("new-session", "-d", "-s", "one")
+    run("new-session", "-d", "-s", "two")
+    const hostPane = run("display-message", "-p", "-t", "host", "#{pane_id}")
+    const top = await openBeside("one", { pane: hostPane, env })
+    const bottom = await openBeside("two", { pane: top, below: true, env })
+    const binding = (key) => run("list-keys", "-T", "root").split("\n").find((line) => line.split(/\s+/).includes(key)) ?? ""
+    const geometry = (pane) => run("display-message", "-p", "-t", pane, "#{pane_left} #{pane_top}").split(" ").map(Number)
+    const [hostLeft] = geometry(hostPane)
+    const [topLeft, topTop] = geometry(top)
+    const [bottomLeft, bottomTop] = geometry(bottom)
+    assert.ok(topLeft > hostLeft, "the first is on the right")
+    assert.equal(bottomLeft, topLeft, "the second is in the same column")
+    assert.ok(bottomTop > topTop, "and below the first")
+
+    // The return key: bound while a split carries the browser's pane, passed on everywhere else.
+    assert.equal(await bindReturnKey("M-s", env), true)
+    await labelSplit(top, "one", { returnTo: hostPane, returnKey: "M-s", env })
+    assert.match(binding("M-s"), /@miadi_return/)
+    assert.equal(run("display-message", "-p", "-t", top, "#{@miadi_return}"), hostPane)
+    assert.match(run("display-message", "-p", "-t", top, "#{@miadi_beside}"), /⇆ one · Alt\+s: back to the chronicle · prefix prefix d: detach/)
+    // Another split still carries it: the key stays.
+    await closePane(bottom, env)
+    await unbindReturnKey("M-s", env)
+    assert.match(binding("M-s"), /@miadi_return/)
+    await closePane(top, env)
+    await unbindReturnKey("M-s", env)
+    assert.equal(binding("M-s"), "", "no split carries it: the key is gone")
+
+    // A key the person bound to something else is left alone.
+    run("bind-key", "-n", "M-s", "display-message", "theirs")
+    assert.equal(await bindReturnKey("M-s", env), false)
+    assert.match(binding("M-s"), /theirs/)
   } finally {
     try {
       run("kill-server")

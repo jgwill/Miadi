@@ -165,6 +165,12 @@ export {
 } from "./tide.js"
 export {
   DETACH_HINT,
+  bindReturnKey,
+  keyLabel,
+  labelSplit,
+  markWindow,
+  returnKey,
+  unbindReturnKey,
   markSplit,
   unmarkSplit,
   type SplitMark,

@@ -73,9 +73,13 @@ import {
   insideTmux,
   listSessions,
   openBeside,
-  markSplit,
+  markWindow,
+  labelSplit,
   unmarkSplit,
-  DETACH_HINT,
+  returnKey,
+  keyLabel,
+  bindReturnKey,
+  unbindReturnKey,
   type SplitMark,
   orderSessions,
   paneAlive,
@@ -130,6 +134,17 @@ export interface AppProps {
   withheld?: readonly string[]
 }
 
+/** One tmux session shown on the right of the browser. */
+interface BesideSlot {
+  session: string
+  paneId: string
+  episode?: string
+  info?: TmuxSession
+}
+
+/** How many sessions the right side holds, one above the other. */
+export const MAX_BESIDE = 2
+
 interface OpenFile {
   name: string
   path: string
@@ -177,14 +192,14 @@ interface UiState {
   history: Place[]
   /** A tmux session open in a split beside the browser. */
   beside?: {
-    session: string
-    paneId: string
-    episode?: string
-    info?: TmuxSession
-    /** The window's border as it was before the split was marked. */
+    /** The sessions on the right, top first. */
+    slots: BesideSlot[]
+    /** The window's border as it was before the splits were marked. */
     mark?: SplitMark
-    /** Opening it took the chronicle to its episode: detaching comes back. */
-    jumped?: boolean
+    /** The key bound to come back from a split, when it could be. */
+    returnKey?: string
+    /** The slot `F` focused last. */
+    focus: number
   }
   pendingEpisode?: string
 }
@@ -854,80 +869,118 @@ export function App(props: AppProps) {
     return o.sessions && d.s.chronicle ? orderSessions(o.sessions, d.visible, d.s.chronicle.root, o.episode, o.own) : []
   }
 
-  /**
-   * The split is gone, by `X` or by a detach inside it: the window's border goes
-   * back as it was, and the chronicle returns to where it was before the session
-   * took it to its episode, unless the person moved on since.
-   */
+  const env = () => tmuxEnv(process.env, withheld)
+
+  /** Every split is gone: the window's border goes back as it was, and the return key is unbound unless another split uses it. */
   const endBeside = async (message: string) => {
     const beside = ui.current.beside
     if (!beside) return
-    const d = derive()
-    const stillThere = beside.jumped && d.s.view === "files" && d.currentRow?.name === beside.episode && d.s.history.length > 0
-    set({ beside: undefined })
-    if (stillThere) back()
-    set({ status: message })
-    if (beside.mark) await unmarkSplit(beside.mark, tmuxEnv(process.env, withheld))
+    set({ beside: undefined, status: message })
+    if (beside.mark) await unmarkSplit(beside.mark, env())
+    if (beside.returnKey) await unbindReturnKey(beside.returnKey, env())
   }
 
+  /** `X`: detach every session on the right; they go on. */
   const closeBeside = async () => {
     const beside = ui.current.beside
     if (!beside) return
-    await closePane(beside.paneId, tmuxEnv(process.env, withheld))
-    await endBeside(`Detached ${beside.session}; it goes on.`)
+    for (const slot of beside.slots) await closePane(slot.paneId, env())
+    const names = beside.slots.map((slot) => slot.session).join(" and ")
+    await endBeside(`Detached ${names}; ${beside.slots.length > 1 ? "they go" : "it goes"} on.`)
   }
 
-  const openSession = async (row: SessionRow) => {
+  /** The sessions list shows what is on the right: read tmux again after a change. */
+  const refreshSessionsList = async () => {
+    const sessions = await listSessions(env())
+    const stack = ui.current.overlays.map((entry) => (entry.overlay.type === "sessions" ? { id: entry.id, overlay: { ...entry.overlay, sessions } } : entry))
+    set({ overlays: stack, status: ui.current.status })
+  }
+
+  /**
+   * Show a session on the right. `below` adds it under the ones there (up to
+   * MAX_BESIDE); otherwise it takes the right side alone, detaching what was
+   * there. The sessions list stays open, so the next one is a key away.
+   */
+  const openSession = async (row: SessionRow, below = false) => {
     const name = row.session.name
     if (row.own) return set({ status: `${name} is this browser's own session.` })
     if (!insideTmux()) {
       // Outside tmux the terminal itself is handed over, and comes back on detach.
       let outcome: { ok: boolean; message?: string } = { ok: false }
       await suspendTerminal(() => {
-        outcome = attachHere(name, tmuxEnv(process.env, withheld))
+        outcome = attachHere(name, env())
       })
       return set({ status: outcome.ok ? `Back from ${name}.` : cleanLine(outcome.message ?? `Could not attach ${name}.`) })
     }
-    if (ui.current.beside) await closeBeside()
+    const current = ui.current.beside
+    if (current?.slots.some((slot) => slot.session === name)) return set({ status: `${name} is already on the right.` })
+    if (below && current && current.slots.length >= MAX_BESIDE) {
+      return set({ status: `${MAX_BESIDE} sessions are on the right already: Enter shows ${name} alone, X detaches them.` })
+    }
+    const adding = below && current && current.slots.length > 0
     try {
-      const env = tmuxEnv(process.env, withheld)
-      const paneId = await openBeside(name, { env })
-      // The border says which session it is and how to come back; a window that refuses it still works.
-      const mark = await markSplit(paneId, name, env).catch(() => undefined)
-      // The chronicle side shows the episode the session works in.
-      const jumped = Boolean(row.episode && derive().rowByName(row.episode))
-      set({ beside: { session: name, paneId, episode: row.episode, info: row.session, mark, jumped }, overlays: [] })
-      if (jumped) jumpTo(row.episode!)
-      set({ status: `${name} is beside you · F focuses it, prefix+arrow comes back · X detaches it here, ${DETACH_HINT.replace(": ", " in it: ")}.` })
+      let slots = current?.slots ?? []
+      if (!adding) {
+        for (const slot of slots) await closePane(slot.paneId, env())
+        slots = []
+      }
+      const paneId = adding ? await openBeside(name, { below: true, pane: slots[slots.length - 1]!.paneId, env: env() }) : await openBeside(name, { env: env() })
+      // The border names the session and says how to come back; a window that refuses it still works.
+      const mark = current?.mark ?? (await markWindow(paneId, env()).catch(() => undefined))
+      const wanted = returnKey()
+      const key = current?.returnKey ?? (wanted && (await bindReturnKey(wanted, env()).catch(() => false)) ? wanted : undefined)
+      await labelSplit(paneId, name, { returnTo: process.env.TMUX_PANE, returnKey: key, env: env() }).catch(() => {})
+      const slot: BesideSlot = { session: name, paneId, episode: row.episode, info: row.session }
+      set({ beside: { slots: [...slots, slot], mark, returnKey: key, focus: 0 } })
+      const back = key ? `${keyLabel(key)} in it comes back here` : "prefix ; comes back here"
+      set({ status: `${name} is on the right${adding ? ", below" : ""} · F focuses it, ${back} · X detaches ${adding ? "both" : "it"}.` })
+      await refreshSessionsList()
     } catch (error) {
-      set({ beside: undefined, status: cleanLine(`Could not open ${name}: ${(error as Error).message}`) })
+      set({ status: cleanLine(`Could not open ${name}: ${(error as Error).message}`) })
     }
   }
 
-  // While a session is beside the chronicle: every second, is the split still there (a detach inside it closes it);
-  // every five, what the session runs and what changed in its episode.
+  /** `F`: focus the sessions on the right in turn. */
+  const focusBeside = () => {
+    const beside = ui.current.beside
+    if (!beside?.slots.length) return
+    const slot = beside.slots[beside.focus % beside.slots.length]!
+    set({ beside: { ...beside, focus: beside.focus + 1 } })
+    focusPane(slot.paneId, env()).catch((error: Error) => set({ status: cleanLine(error.message) }))
+  }
+
+  // While sessions are on the right: every second, which splits are still there (a detach inside one closes it);
+  // every five, what each session runs and what changed in its episode.
   const besideTick = useRef(0)
   useEffect(() => {
     const timer = setInterval(async () => {
       const beside = ui.current.beside
       if (!beside) return
-      const env = tmuxEnv(process.env, withheld)
-      if (!(await paneAlive(beside.paneId, env))) {
-        if (ui.current.beside?.paneId === beside.paneId) await endBeside(`Detached from ${beside.session}; back in the chronicle. It goes on.`)
+      const alive = await Promise.all(beside.slots.map((slot) => paneAlive(slot.paneId, env())))
+      if (ui.current.beside !== beside) return
+      const gone = beside.slots.filter((_, index) => !alive[index])
+      if (gone.length) {
+        const left = beside.slots.filter((_, index) => alive[index])
+        const names = gone.map((slot) => slot.session).join(" and ")
+        if (left.length === 0) await endBeside(`Detached from ${names}; back in the chronicle. ${gone.length > 1 ? "They go" : "It goes"} on.`)
+        else set({ beside: { ...beside, slots: left }, status: `Detached from ${names}; ${left.map((slot) => slot.session).join(" and ")} stays on the right.` })
+        void refreshSessionsList()
         return
       }
       if (++besideTick.current % 5 !== 0) return
-      const info = (await listSessions(env)).find((session) => session.name === beside.session)
-      if (ui.current.beside?.paneId !== beside.paneId) return
-      if (beside.episode) details.current.delete(`${ui.current.access.mayWrite}:${beside.episode}`)
-      set({ beside: { ...beside, info: info ?? beside.info }, status: ui.current.status })
+      const sessions = await listSessions(env())
+      if (ui.current.beside !== beside) return
+      for (const slot of beside.slots) if (slot.episode) details.current.delete(`${ui.current.access.mayWrite}:${slot.episode}`)
+      const slots = beside.slots.map((slot) => ({ ...slot, info: sessions.find((session) => session.name === slot.session) ?? slot.info }))
+      set({ beside: { ...beside, slots }, status: ui.current.status })
     }, 1_000)
     return () => {
       clearInterval(timer)
       const beside = ui.current.beside
       if (beside) {
-        void closePane(beside.paneId, tmuxEnv(process.env, withheld))
-        if (beside.mark) void unmarkSplit(beside.mark, tmuxEnv(process.env, withheld))
+        for (const slot of beside.slots) void closePane(slot.paneId, env())
+        if (beside.mark) void unmarkSplit(beside.mark, env())
+        if (beside.returnKey) void unbindReturnKey(beside.returnKey, env())
       }
     }
   }, [])
@@ -1055,7 +1108,16 @@ export function App(props: AppProps) {
         if (key.downArrow || input === "j") return updateTop({ ...top, selected: clamp(top.selected + 1, rows.length) })
         if (key.upArrow || input === "k") return updateTop({ ...top, selected: clamp(top.selected - 1, rows.length) })
         const row = rows[clamp(top.selected, rows.length)]
+        // Enter: this session alone on the right. +: below the one there. The list stays, for the next one.
         if (row && (key.return || input === "l" || key.rightArrow)) return void openSession(row)
+        if (row && input === "+") return void openSession(row, true)
+        if (input === "X") return void closeBeside()
+        if (input === "F") return focusBeside()
+        if (row && input === "e") {
+          if (!row.episode || !derive().rowByName(row.episode)) return set({ status: `${row.session.name} works in no episode you can see.` })
+          set({ overlays: [] })
+          return jumpTo(row.episode)
+        }
         return
       }
       if (top.type === "inquiries") {
@@ -1244,10 +1306,7 @@ export function App(props: AppProps) {
     if (key.end || input === "G") return move(1_000_000, PLAIN_KEY)
     if (key.return || key.rightArrow || input === "l") return forward()
     if (key.escape && s.relateFrom) return set({ relateFrom: undefined, status: "No longer relating." })
-    if (s.beside && input === "F") {
-      focusPane(s.beside.paneId, tmuxEnv(process.env, withheld)).catch((error: Error) => set({ status: cleanLine(error.message) }))
-      return
-    }
+    if (s.beside && input === "F") return focusBeside()
     if (s.beside && input === "X") return void closeBeside()
     if (key.escape || key.leftArrow || input === "h" || key.backspace) return back()
     if (input === "?") return void openOverlay({ type: "help" })
@@ -1730,8 +1789,10 @@ export function App(props: AppProps) {
           {listWindow.items.map((row, index) => {
             const isSelected = listWindow.start + index === clamp(top.selected, rows.length)
             const where = row.episode ? episodeLabel(row.episode) : ""
+            const slot = s.beside?.slots.findIndex((candidate) => candidate.session === row.session.name) ?? -1
             return (
               <Text key={row.session.name} wrap="truncate-end" inverse={isSelected}>
+                {slot >= 0 ? <Text color="cyan">{slot === 0 ? "⇆ " : "⇣ "}</Text> : null}
                 <Text color={row.session.attached ? "green" : "gray"}>{row.session.attached ? "●" : "○"}</Text>{" "}
                 <Text bold={row.here}>{cleanLine(row.session.name)}</Text>
                 <Text color="gray">
@@ -1740,7 +1801,13 @@ export function App(props: AppProps) {
               </Text>
             )
           })}
-          <Text color="gray" wrap="truncate-end">↑↓ · ⏎ open · Esc</Text>
+          <Text color="gray" wrap="truncate-end">
+            {insideTmux()
+              ? compact
+                ? `⏎ right · + below · e · ${s.beside ? "F X · " : ""}Esc`
+                : `↑↓ · ⏎ on the right · + below it (up to ${MAX_BESIDE}) · e its episode${s.beside ? " · F focus · X detach" : ""} · Esc`
+              : "↑↓ · ⏎ open · e its episode · Esc"}
+          </Text>
         </>,
       )
     }
@@ -2046,7 +2113,7 @@ export function App(props: AppProps) {
   const hints = (() => {
     const view = s.view
     if (s.overlays.length) return compact ? "Esc · Q" : "Esc back  Q quit"
-    if (s.beside && !compact) return "F focus beside  X detach it  ? keys  q quit"
+    if (s.beside && !compact) return "T sessions  F focus right  X detach all  ? keys  q quit"
     if (s.beside) return "F X ? q"
     if (view === "file") return compact ? "Tab ref · Esc · q" : "Tab next reference  ⇧Tab previous  Esc back  ? keys  q quit"
     if (view === "attention") return compact ? "/ ⏎ ! Esc q" : "/ filter  ⏎ read  ! episodes  Esc back  ? keys  q quit"
@@ -2088,8 +2155,10 @@ export function App(props: AppProps) {
         {/* The session beside the chronicle comes before the reader, so a narrow pane keeps it. */}
         {s.beside ? (
           <Text color="cyan">
-            {` · ⇆ ${cleanLine(s.beside.session)}`}
-            {s.beside.info ? ` · ${cleanLine(s.beside.info.command)} · ${idleFor(s.beside.info.activity)}` : ""}
+            {` · ⇆ `}
+            {s.beside.slots
+              .map((slot) => `${cleanLine(slot.session)}${slot.info ? ` · ${cleanLine(slot.info.command)} · ${idleFor(slot.info.activity)}` : ""}`)
+              .join(" | ")}
           </Text>
         ) : null}
         {readerLabel ? <Text color={s.reader ? "green" : "gray"}>{` · ${readerLabel}`}</Text> : null}

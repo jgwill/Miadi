@@ -110,7 +110,7 @@ export function sessionEpisode(session: Pick<TmuxSession, "name" | "path">, rows
  */
 export async function openBeside(
   name: string,
-  options: { pane?: string; size?: string; env?: NodeJS.ProcessEnv } = {},
+  options: { pane?: string; size?: string; below?: boolean; env?: NodeJS.ProcessEnv } = {},
 ): Promise<string> {
   if (!SESSION_NAME.test(name)) throw new Error(`The browser opens sessions named with letters, digits and ._:@+- only: ${JSON.stringify(name)}`)
   const env = options.env ?? tmuxEnv()
@@ -118,7 +118,8 @@ export async function openBeside(
   if (!pane) throw new Error("Not inside tmux: there is no pane to split.")
   // More than one argument after the options: tmux runs them as they are, with no shell between.
   const out = await tmux(
-    ["split-window", "-h", "-d", "-l", options.size ?? "60%", "-t", pane, "-P", "-F", "#{pane_id}", "env", "-u", "TMUX", "tmux", "attach-session", "-t", `=${name}`],
+    // Beside: to the right of `pane`. Below: under it (a second session on the right).
+    ["split-window", options.below ? "-v" : "-h", "-d", "-l", options.size ?? (options.below ? "50%" : "60%"), "-t", pane, "-P", "-F", "#{pane_id}", "env", "-u", "TMUX", "tmux", "attach-session", "-t", `=${name}`],
     env,
   )
   return out.trim()
@@ -140,13 +141,78 @@ export interface SplitMark {
  * browser's own window only, and `unmarkSplit` restores that window as it was.
  */
 export async function markSplit(paneId: string, session: string, env: NodeJS.ProcessEnv = tmuxEnv()): Promise<SplitMark> {
+  const mark = await markWindow(paneId, env)
+  await labelSplit(paneId, session, { env })
+  return mark
+}
+
+/** Show pane borders on the browser's window, keeping what the window had so `unmarkSplit` restores it. */
+export async function markWindow(paneId: string, env: NodeJS.ProcessEnv = tmuxEnv()): Promise<SplitMark> {
   const windowId = (await tmux(["display-message", "-p", "-t", paneId, "#{window_id}"], env)).trim()
   const own = async (name: string) => (await tmux(["show-options", "-wqv", "-t", windowId, name], env).catch(() => "")).replace(/\n$/, "")
   const mark: SplitMark = { windowId, status: await own("pane-border-status"), format: await own("pane-border-format") }
-  await tmux(["set-option", "-p", "-t", paneId, "@miadi_beside", `⇆ ${session} · ${DETACH_HINT}`], env)
   await tmux(["set-option", "-w", "-t", windowId, "pane-border-status", "top"], env)
   await tmux(["set-option", "-w", "-t", windowId, "pane-border-format", " #{?@miadi_beside,#{@miadi_beside},#{pane_title}} "], env)
   return mark
+}
+
+/**
+ * Name a split on its border, with how to come back: the return key when it is
+ * bound, and the detach inside it. `returnTo` is the browser's pane, which the
+ * return key selects.
+ */
+export async function labelSplit(
+  paneId: string,
+  session: string,
+  options: { returnTo?: string; returnKey?: string; env?: NodeJS.ProcessEnv } = {},
+): Promise<void> {
+  const env = options.env ?? tmuxEnv()
+  // With a return key, it comes back and the prefix detaches; without one, the detach is the way back.
+  const hint = options.returnKey ? `${keyLabel(options.returnKey)}: back to the chronicle · prefix prefix d: detach` : DETACH_HINT
+  await tmux(["set-option", "-p", "-t", paneId, "@miadi_beside", `⇆ ${session} · ${hint}`], env)
+  if (options.returnTo) await tmux(["set-option", "-p", "-t", paneId, "@miadi_return", options.returnTo], env)
+}
+
+/** The key that brings the focus back from a split: `MIADI_CHRONICLE_RETURN_KEY`, `M-s` by default, none when "none". */
+export function returnKey(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  const key = (env.MIADI_CHRONICLE_RETURN_KEY ?? "M-s").trim()
+  return key && key !== "none" && /^[A-Za-z0-9-]{1,20}$/.test(key) ? key : undefined
+}
+
+/** `M-s` as people read it: Alt+s. */
+export function keyLabel(key: string): string {
+  return key.replace(/^M-/, "Alt+").replace(/^C-/, "Ctrl+")
+}
+
+const RETURN_MARK = "@miadi_return"
+
+/** What `key` does in tmux's root table, or "" when nothing. `list-keys -T root <key>` prints nothing on 3.7, so the table is read whole. */
+async function rootBinding(key: string, env: NodeJS.ProcessEnv): Promise<string> {
+  const table = await tmux(["list-keys", "-T", "root"], env).catch(() => "")
+  return table.split("\n").find((line) => /^bind-key\s+(?:-r\s+)?-T\s+root\s+(\S+)\s/.exec(line)?.[1] === key) ?? ""
+}
+
+/**
+ * Bind the return key in tmux's root table, so it works while typing in a
+ * split: in a pane that carries `@miadi_return` it selects that pane (the
+ * browser's), anywhere else it passes the key on unchanged. A key already bound
+ * to something else is left alone. Returns whether the key now returns.
+ */
+export async function bindReturnKey(key: string, env: NodeJS.ProcessEnv = tmuxEnv()): Promise<boolean> {
+  const bound = await rootBinding(key, env)
+  if (bound && !bound.includes(RETURN_MARK)) return false
+  await tmux(
+    ["bind-key", "-n", key, "if-shell", "-F", `#{${RETURN_MARK}}`, `run-shell -C 'select-pane -t #{${RETURN_MARK}}'`, `send-keys ${key}`],
+    env,
+  )
+  return true
+}
+
+/** Remove the return key, unless another split (of this or another browser) still uses it. */
+export async function unbindReturnKey(key: string, env: NodeJS.ProcessEnv = tmuxEnv()): Promise<void> {
+  const marks = (await tmux(["list-panes", "-a", "-F", `#{${RETURN_MARK}}`], env).catch(() => "")).split("\n").filter((line) => line.trim())
+  if (marks.length) return
+  if ((await rootBinding(key, env)).includes(RETURN_MARK)) await tmux(["unbind-key", "-n", key], env).catch(() => {})
 }
 
 /** Put the browser's window back as it was before the split's border was written. */
