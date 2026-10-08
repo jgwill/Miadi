@@ -1224,8 +1224,8 @@ importers:
         specifier: workspace:^
         version: link:../annotate-core
       '@miadi/tide-contract':
-        specifier: 0.3.4
-        version: 0.3.4
+        specifier: 0.3.5
+        version: 0.3.5
 
   packages/tide-contract:
     devDependencies:
@@ -3167,12 +3167,16 @@ packages:
     resolution: {integrity: sha512-q/FG+7dadc4ZyOlXVuGEd2317RxrCj8nNpM5QFWxmUqwvl/ZPfcHIu9e9cxHFN4zdvxMA9hHBYWzfsSZKUrtdg==}
     engines: {node: '>=18.17'}
 
+  '@miadi/episodic-memory-schema@0.14.0':
+    resolution: {integrity: sha512-kZN2fy/pamP4UGT7iuxmw9eXL4cFxlPPjGJfBaQTCQvhuNSZm4xlr+eM3Qm3DJWqTPKsnQ82io97VpgHWgFOvw==}
+    engines: {node: '>=18.17'}
+
   '@miadi/hooks-core@0.5.2':
     resolution: {integrity: sha512-enNjurtpf8bbv/EIWyQjbufiLlajtiNrBpeBUBZ54NRQAksJKvG2QJnI8cWceD95Uj2TbHZiAztfYrnRwGhvyw==}
     hasBin: true
 
-  '@miadi/inquiry-weave@0.16.1':
-    resolution: {integrity: sha512-iJec5ahdK6T7KrbaGsz+a9i5aPQZcdjXuEWrPSASvId4sqT6cqw8Ru031ciz0okUA6zHja1M7R2yU62rnfDzGg==}
+  '@miadi/inquiry-weave@0.16.5':
+    resolution: {integrity: sha512-G6ELjN7Qrzua+6KtSvRFFSOfA0bsp/OZ8yTgGdmPGUXJ1gsKDgqt3HfwIksW/6SNHs5jdtBwPGiOIRT2NF6G5A==}
     hasBin: true
 
   '@miadi/musical-composition-to-episode@0.3.7':
@@ -3198,8 +3202,8 @@ packages:
       '@miadi/ncp-story-studio': ^0.8.0
       '@miadi/wampum-narrative-engine': ^0.1.0
 
-  '@miadi/tide-contract@0.3.4':
-    resolution: {integrity: sha512-b3If+fUtTzuOk1LaUFrHtE3uvkBQlEFE/i8f8gUCXd+BO1UY2Ub/z1S+bKFPasumdSwdMKBoScjHMl3nvW9PpQ==}
+  '@miadi/tide-contract@0.3.5':
+    resolution: {integrity: sha512-w+6eYjh6e5u+t4GgJ64RnijYE7zzx34ApbkE//YVp2wdlaQaxQdzM5wZwq8LX23lun2jG2Mf5fzueyQlw6JnlA==}
 
   '@miadi/transcription@0.3.3':
     resolution: {integrity: sha512-8k672iEmKBkbCkfbTtv9YzkQ7fDa+yB/qwyoLRlw61tldA6nxx+539pWNu5meWCYhIDFr10I/vebWu2uMk2mLw==}
@@ -11417,17 +11421,19 @@ snapshots:
 
   '@miadi/episodic-memory-schema@0.12.0': {}
 
+  '@miadi/episodic-memory-schema@0.14.0': {}
+
   '@miadi/hooks-core@0.5.2': {}
 
-  '@miadi/inquiry-weave@0.16.1':
+  '@miadi/inquiry-weave@0.16.5':
     dependencies:
-      '@miadi/episodic-memory-schema': 0.12.0
+      '@miadi/episodic-memory-schema': 0.14.0
       yaml: 2.9.0
 
   '@miadi/musical-composition-to-episode@0.3.7':
     dependencies:
       '@miadi/episodic-memory-schema': 0.12.0
-      '@miadi/inquiry-weave': 0.16.1
+      '@miadi/inquiry-weave': 0.16.5
       yaml: 2.9.0
 
   '@miadi/ncp-story-studio@0.8.1(@neondatabase/serverless@1.0.2)(react@19.2.8)':
@@ -11440,7 +11446,7 @@ snapshots:
       '@miadi/ncp-story-studio': 0.8.1(@neondatabase/serverless@1.0.2)(react@19.2.8)
       '@miadi/wampum-narrative-engine': 0.1.1
 
-  '@miadi/tide-contract@0.3.4': {}
+  '@miadi/tide-contract@0.3.5': {}
 
   '@miadi/transcription@0.3.3':
     dependencies:
