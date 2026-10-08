@@ -92,6 +92,8 @@ interface PreviewState {
 export default function STCSteeringPage() {
   const [config, setConfig] = useState<SteeringConfig | null>(null);
   const [alive, setAlive] = useState(false);
+  // Forge:Open — webhook events steer only while it is open (lib/stc/steering.ts).
+  const [forgeOpen, setForgeOpen] = useState<boolean | null>(null);
   const [dispatches, setDispatches] = useState<DispatchRecord[]>([]);
   const [variables, setVariables] = useState<string[]>([]);
   const [activeBot, setActiveBot] = useState<Bot>('stcissue');
@@ -124,6 +126,7 @@ export default function STCSteeringPage() {
       setConfig(data.config);
       setVariables(data.variables || []);
       setAlive(Boolean(data.status?.target?.alive));
+      setForgeOpen(data.status?.forge ? Boolean(data.status.forge.open) : null);
       setDispatches(data.status?.recent || []);
       setDirty(false);
     } catch (e) {
@@ -139,6 +142,7 @@ export default function STCSteeringPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         setAlive(Boolean(data.target?.alive));
+        setForgeOpen(data.forge ? Boolean(data.forge.open) : null);
         setDispatches(data.recent || []);
       }
     } catch {
@@ -307,6 +311,14 @@ export default function STCSteeringPage() {
               </div>
             </div>
             <div className="flex items-center gap-3">
+              {forgeOpen !== null && (
+                <span
+                  className={`text-xs px-2 py-1 rounded ${forgeOpen ? 'bg-green-900/40 text-green-300' : 'bg-gray-700 text-gray-400'}`}
+                  title="Webhook events steer only while the forge is open. Steers sent from this page are not held by it."
+                >
+                  forge {forgeOpen ? 'open' : 'closed'}
+                </span>
+              )}
               <span className={`text-xs px-2 py-1 rounded ${config?.enabled ? 'bg-green-900/40 text-green-300' : 'bg-gray-700 text-gray-400'}`}>
                 steering {config?.enabled ? 'enabled' : 'disabled'}
               </span>

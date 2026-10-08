@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 
 export default function ForgeTogglePage() {
@@ -11,24 +11,25 @@ export default function ForgeTogglePage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const router = useRouter()
 
-  // Check the current forge state
-  const checkForgeState = async () => {
+  // A typed token goes as a Bearer header; without one the request carries the
+  // cookie that signing in at /me sets. Either way the route asks for forge_toggle.
+  const authHeaders = (): Record<string, string> => (token.trim() ? { Authorization: `Bearer ${token.trim()}` } : {})
+
+  // Check the current forge state. `quiet` is the first look with the /me
+  // cookie: a refusal then just shows the token form, not an error.
+  const checkForgeState = async (quiet = false) => {
     try {
       setIsLoading(true)
       setError(null)
 
-      const response = await fetch("/api/forge-state", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
+      const response = await fetch("/api/forge-state", { headers: authHeaders() })
 
       if (!response.ok) {
-        if (response.status === 401) {
-          setIsAuthenticated(false)
-          throw new Error("Unauthorized. Please provide a valid token.")
-        }
-        throw new Error(`Error: ${response.status}`)
+        setIsAuthenticated(false)
+        if (quiet) return
+        const body = await response.json().catch(() => null)
+        if (response.status === 401) throw new Error("Unauthorized. Sign in at /me or provide a valid token.")
+        throw new Error(body?.error ?? `Error: ${response.status}`)
       }
 
       const data = await response.json()
@@ -51,7 +52,7 @@ export default function ForgeTogglePage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+          ...authHeaders(),
         },
         body: JSON.stringify({
           state: !isForgeOpen,
@@ -59,7 +60,8 @@ export default function ForgeTogglePage() {
       })
 
       if (!response.ok) {
-        throw new Error(`Error: ${response.status}`)
+        const body = await response.json().catch(() => null)
+        throw new Error(body?.error ?? `Error: ${response.status}`)
       }
 
       const data = await response.json()
@@ -73,6 +75,11 @@ export default function ForgeTogglePage() {
       setIsLoading(false)
     }
   }
+
+  useEffect(() => {
+    checkForgeState(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Handle authentication
   const handleAuthenticate = () => {
@@ -93,15 +100,18 @@ export default function ForgeTogglePage() {
           <div className="space-y-4">
             <div className="space-y-2">
               <label htmlFor="token" className="block text-sm font-medium dark:text-gray-300">
-                Writer Token
+                Token
               </label>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                The writer token, or your own token if you hold &quot;Open and close the forge&quot;. Signed in at /me, you do not need to paste it.
+              </p>
               <input
                 id="token"
                 type="password"
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
                 className="w-full border border-gray-300 dark:border-gray-700 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100"
-                placeholder="Enter your writer token"
+                placeholder="Enter your token"
               />
             </div>
             <button
@@ -140,8 +150,8 @@ export default function ForgeTogglePage() {
             <div className="text-center">
               <p className="text-sm text-gray-500 dark:text-gray-400">
                 {isForgeOpen
-                  ? 'Closing the forge will display the "Current:ForgeClosed" content.'
-                  : 'Opening the forge will display the "Current:Thread" content.'}
+                  ? 'Closing the forge will display the "Forge:Closed.Content" content and stop GitHub STC events from steering the stcbot seat.'
+                  : 'Opening the forge will display the "Current:Thread" content and let GitHub STC events steer the stcbot seat again.'}
               </p>
             </div>
           </div>

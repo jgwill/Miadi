@@ -1,5 +1,5 @@
 import { Redis } from "@upstash/redis"
-import { validateApiToken } from "@/lib/api-access"
+import { requireIdentity } from "@/lib/identity"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -7,30 +7,21 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-// Validate the token (require writer token)
-async function validateToken(request: Request): Promise<boolean> {
-  return validateApiToken(request, true)
+// Who may read and flip the forge: whoever holds `forge_toggle` — the writer
+// token and admins through `*`, firekeepers through their role
+// (MIADI_ROLE_PERMISSIONS), anyone given it in /admin → Additional permissions.
+// A person's token comes as a Bearer header, x-miadi-token, or the cookie
+// signing in at /me sets.
+function requireForgeToggle(request: Request) {
+  return requireIdentity(request, { permission: "forge_toggle" })
 }
 
 // GET endpoint to retrieve forge state
 export async function GET(request: Request) {
   try {
-    // Validate the token
-    if (!(await validateToken(request))) {
-      return new Response(
-        JSON.stringify({
-          error: "Unauthorized",
-          message: "Writer authentication required to access forge state",
-        }),
-        {
-          status: 401,
-          headers: {
-            "Content-Type": "application/json",
-            "WWW-Authenticate": "Bearer",
-          },
-        },
-      )
-    }
+    // 401 without a person, 403 without forge_toggle
+    const gate = await requireForgeToggle(request)
+    if (gate.response) return gate.response
 
     // Fetch the forge state from Redis
     const forgeOpenValue = await redis.get("Forge:Open")
@@ -66,22 +57,9 @@ export async function GET(request: Request) {
 // POST endpoint to update forge state
 export async function POST(request: Request) {
   try {
-    // Validate the token
-    if (!(await validateToken(request))) {
-      return new Response(
-        JSON.stringify({
-          error: "Unauthorized",
-          message: "Writer authentication required to update forge state",
-        }),
-        {
-          status: 401,
-          headers: {
-            "Content-Type": "application/json",
-            "WWW-Authenticate": "Bearer",
-          },
-        },
-      )
-    }
+    // 401 without a person, 403 without forge_toggle
+    const gate = await requireForgeToggle(request)
+    if (gate.response) return gate.response
 
     // Parse the request body
     const body = await request.json()

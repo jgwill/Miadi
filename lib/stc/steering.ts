@@ -30,6 +30,7 @@ import os from 'os';
 import path from 'path';
 import { promisify } from 'util';
 
+import { readForgeOpen } from '../forge-state';
 import { chartForSteer } from './steer-charts';
 import { resolveWorkspace } from './workspace-resolver';
 
@@ -868,10 +869,23 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
 
   const alive = await tmuxSessionAlive(target.session);
 
+  // A webhook event steers only while the forge is open (Forge:Open = 1). A
+  // steer sent by hand from the console or the API is not held by it. Checked
+  // before the chart draft so a closed forge leaves no trace in the workspace.
+  let forgeClosed: string | undefined;
+  if (source === 'webhook') {
+    const forge = await readForgeOpen();
+    if (!forge.open) {
+      forgeClosed = forge.error
+        ? `the forge state could not be read (${forge.error}), so the forge counts as closed — nothing was sent`
+        : 'the forge is closed (Forge:Open is not 1) — webhook events do not steer, nothing was sent';
+    }
+  }
+
   // The chartId is born in the pipeline, not in a seat's hands. Drafting
   // failure never fails a dispatch — and is never papered over either: the
   // prompt's chartClause states plainly that no chart exists.
-  if (!input.chartId && input.repository && parseRepository(input.repository) && !(input.dryRun ?? config.defaults.dryRun)) {
+  if (!forgeClosed && !input.chartId && input.repository && parseRepository(input.repository) && !(input.dryRun ?? config.defaults.dryRun)) {
     const issueStr = input.issueNumber != null ? String(input.issueNumber) : '';
     const prStr = input.prNumber != null ? String(input.prNumber) : '';
     // A commit gets `commit-2b3091e` here, the same shape the issue and PR cases
@@ -988,6 +1002,8 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
     result.error = 'steering is disabled in config/stc-steering.json';
   } else if (!tpl.enabled) {
     result.error = `template "${bot}" is disabled`;
+  } else if (forgeClosed) {
+    result.error = forgeClosed;
   } else if (seatError) {
     result.error = seatError;
   } else if (dryRun) {
@@ -1068,9 +1084,12 @@ export async function steeringStatus() {
   const pane = resolution && 'pane' in resolution ? resolution.pane : null;
   const paneUnresolvedReason =
     resolution && !('pane' in resolution) ? resolution.reason : undefined;
+  const forge = await readForgeOpen();
   return {
     enabled: config.enabled,
     version: config.version,
+    // Webhook events steer only while this is open (see steer()).
+    forge: { open: forge.open, ...(forge.error ? { error: forge.error } : {}) },
     target: {
       ...config.target,
       alive,

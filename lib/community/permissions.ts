@@ -36,6 +36,7 @@ export const PERMISSION_CATALOG: readonly PermissionEntry[] = [
   { id: "tide_deliver", source: "miadi", label: "Deliver marks to agents", description: "Paste the marks on a fetched reply at the prompt of the agent that wrote it, through the pane guard. The agent does not start until Enter is pressed." },
   { id: "tide_submit", source: "miadi", label: "Press Enter after delivering", description: "Start the agent on the marks just delivered. Needs \"Deliver marks to agents\" as well." },
   { id: "miadi_edit_file", source: "miadi", label: "Edit files in the viewer roots", description: "Open a .md or .html file that /v shows in the editor at /e and save it in place. Only existing files inside the configured view roots; a save is refused when the file changed since it was opened. Admins hold it through their role." },
+  { id: "forge_toggle", source: "miadi", label: "Open and close the forge", description: "Open or close the forge at /admin/forge-toggle. Closing it switches /forge to the closed text and stops GitHub STC events from steering the stcbot seat; opening it brings both back. Admins and firekeepers hold it through their role." },
   { id: "ask_memory", source: "miadi", label: "Ask the circle's memory", description: "Ask the wheel's memory a question from a ceremony they can open. The answer draws only on ceremonies this person may read, or on the circles they sit in when they ask across all of them. Admins hold it through their role; nobody else does until given it." },
   { id: "create_beats", source: "community", label: "Speak in circles", description: "Speak turns and write diary entries in a ceremony they are seated in." },
   { id: "join_circles", source: "community", label: "Join circles", description: "Join a circle they are invited to." },
@@ -53,6 +54,19 @@ export const PERMISSION_CATALOG: readonly PermissionEntry[] = [
   { id: "analyze_narrative", source: "community", label: "Analyze narrative", description: "Analyze narrative material." },
   { id: "read_public_api", source: "community", label: "Read the API", description: "Read Miadi's API beyond identity routes, like the reader token." },
 ];
+
+/**
+ * Miadi permissions a role holds without a grant. The community config's role
+ * grants accept only the suite's own permissions, so a Miadi one a whole role
+ * should carry is written here; `may()` and `/me` read it.
+ */
+export const MIADI_ROLE_PERMISSIONS: Readonly<Record<string, readonly string[]>> = {
+  firekeeper: ["forge_toggle"],
+};
+
+export function miadiRolePermissions(role: string): readonly string[] {
+  return MIADI_ROLE_PERMISSIONS[role] ?? [];
+}
 
 const GRANTABLE = new Set(PERMISSION_CATALOG.map((p) => p.id));
 
