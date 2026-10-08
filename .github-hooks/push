@@ -141,9 +141,22 @@ LOCK_FILE="$GIT_LOCK_DIR/$(echo "$REPO_FULL_NAME" | tr '/' '_').lock"
   fi
 ) 9>"$LOCK_FILE"
 
+#unlock the repo for group (workaround, user jgi:jgi sometimes locks his files)
+# Only the pushed repo, at most once every 4 hours per repo. The old sweep walked
+# all of /workspace/repos and /src/_sessiondata (3M+ files at ~100% CPU) on every
+# push, and push bursts started several at once (50 on 2026-10-08 alone).
+# The stamp is touched before the sweep, so a failed sweep also waits 4 hours.
+PERM_SWEEP_BASE="${LOCK_FILE%.lock}.perm-sweep"
+PERM_SWEEP_INTERVAL=$((4 * 3600))
 if [ -d "$CLONE_PATH" ]; then
-  sudo chmod -R g+rw /workspace/repos/ /src/_sessiondata &
-  #unlock the repo for group (workaround, user jgi:jgi sometimes locks his files)
+  (
+    flock -n 8 || exit 0  # a sweep of this repo is already running
+    LAST_SWEEP=$(stat -c %Y "$PERM_SWEEP_BASE.stamp" 2>/dev/null || echo 0)
+    if [ $(( $(date +%s) - LAST_SWEEP )) -ge "$PERM_SWEEP_INTERVAL" ]; then
+      touch "$PERM_SWEEP_BASE.stamp"
+      sudo chmod -R g+rw "$CLONE_PATH"
+    fi
+  ) 8>"$PERM_SWEEP_BASE.lock" &
 fi
 
 
