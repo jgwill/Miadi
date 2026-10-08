@@ -12,7 +12,7 @@ export default function ForgeTogglePage() {
   const router = useRouter()
 
   // A typed token goes as a Bearer header; without one the request carries the
-  // cookie that signing in at /me sets. Either way the route asks for forge_toggle.
+  // cookie that signing in at /me sets. Either way the route asks for tend_fire.
   const authHeaders = (): Record<string, string> => (token.trim() ? { Authorization: `Bearer ${token.trim()}` } : {})
 
   // Check the current forge state. `quiet` is the first look with the /me
@@ -34,10 +34,10 @@ export default function ForgeTogglePage() {
 
       const data = await response.json()
       setIsForgeOpen(data.isOpen)
-      // The state is public; the switch is offered only to forge_toggle holders.
+      // The state is public; the switch is offered only to tend_fire holders.
       setIsAuthenticated(Boolean(data.canToggle))
       if (!data.canToggle && !quiet) {
-        throw new Error(token.trim() ? 'This token does not hold "Open and close the forge".' : "Sign in at /me or provide a token that holds it.")
+        throw new Error(token.trim() ? 'This token does not hold "Tend the fire".' : "Sign in at /me or provide a token that holds it.")
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred")
@@ -98,7 +98,7 @@ export default function ForgeTogglePage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-2 sm:p-4">
       <div className="w-full max-w-md bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-lg shadow-md">
-        <h1 className="text-2xl font-bold mb-6 text-center dark:text-white">Forge Control</h1>
+        <h1 className="text-2xl font-bold mb-6 text-center dark:text-white">The fire in the forge</h1>
 
         {!isAuthenticated ? (
           <div className="space-y-4">
@@ -107,7 +107,7 @@ export default function ForgeTogglePage() {
                 Token
               </label>
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                The writer token, or your own token if you hold &quot;Open and close the forge&quot;. Signed in at /me, you do not need to paste it.
+                The writer token, or your own token if you hold &quot;Tend the fire&quot;. Signed in at /me, you do not need to paste it.
               </p>
               <input
                 id="token"
@@ -129,11 +129,11 @@ export default function ForgeTogglePage() {
         ) : (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <span className="text-lg font-medium dark:text-gray-200">Forge Status:</span>
+              <span className="text-lg font-medium dark:text-gray-200">The fire is</span>
               <span
                 className={`font-bold ${isForgeOpen ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}
               >
-                {isForgeOpen ? "OPEN" : "CLOSED"}
+                {isForgeOpen ? "LIT" : "BANKED"}
               </span>
             </div>
 
@@ -147,15 +147,15 @@ export default function ForgeTogglePage() {
                     : "bg-green-600 text-white hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 focus:ring-green-500"
                 } disabled:opacity-50`}
               >
-                {isLoading ? "Processing..." : isForgeOpen ? "Close Forge" : "Open Forge"}
+                {isLoading ? "Processing..." : isForgeOpen ? "Bank the fire" : "Light the fire"}
               </button>
             </div>
 
             <div className="text-center">
               <p className="text-sm text-gray-500 dark:text-gray-400">
                 {isForgeOpen
-                  ? 'Closing the forge will display the "Forge:Closed.Content" content and stop GitHub STC events from steering the stcbot seat.'
-                  : 'Opening the forge will display the "Current:Thread" content and let GitHub STC events steer the stcbot seat again.'}
+                  ? 'Banking the fire closes the forge: /forge shows the "Forge:Closed.Content" text and GitHub STC events stop steering the stcbot seat. What they record is still written.'
+                  : 'Lighting the fire opens the forge: /forge shows the "Current:Thread" text and GitHub STC events steer the stcbot seat again.'}
               </p>
             </div>
           </div>

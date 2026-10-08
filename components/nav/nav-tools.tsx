@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useRef, useState, type CSSProperties } from "react"
-import { Lock, RefreshCcw, RefreshCw, Unlock } from "lucide-react"
+import { Flame, RefreshCcw, RefreshCw } from "lucide-react"
 
 import { ThemeToggle } from "@/components/theme-toggle"
 import { CLUSTER_ITEMS, isNavActive } from "@/lib/nav-items"
@@ -28,8 +28,8 @@ export function NavTools({ forgeState }: NavToolsProps) {
   /* The forge as it is now. The layout's reading is only the first value: a
    * layout is not rendered again on client navigation, so the lock asks the
    * route on mount and whenever the tab comes back. `canToggle` is true for
-   * whoever holds forge_toggle (signed in at /me), and turns the lock into a
-   * button that opens or closes the forge. */
+   * whoever holds tend_fire (signed in at /me), and turns the flame into a
+   * button that lights or banks the fire in the forge. */
   const [forgeOpen, setForgeOpen] = useState(forgeState)
   const [canToggle, setCanToggle] = useState(false)
   const [forgeBusy, setForgeBusy] = useState(false)
@@ -183,9 +183,9 @@ export function NavTools({ forgeState }: NavToolsProps) {
 
       <ThemeToggle />
 
-      {/* Forge state. Operated by whoever holds forge_toggle, so for them it is a
-       * button; for everyone else it is reported, a span with role="img" plus a
-       * label, which is what makes the lock audible (`title` alone is not). */}
+      {/* The fire in the forge. Tended by whoever holds tend_fire, so for them it
+       * is a button; for everyone else it is reported, a span with role="img"
+       * plus a label, which is what makes the flame audible (`title` alone is not). */}
       {canToggle ? (
         <button
           type="button"
@@ -193,25 +193,25 @@ export function NavTools({ forgeState }: NavToolsProps) {
           disabled={forgeBusy}
           className={cn("nav-icon-btn", forgeOpen && "nav-icon-btn--on")}
           style={{ "--nav-c": "var(--mw-node-land)" } as CSSProperties}
-          aria-label={forgeOpen ? "Forge is open: close it" : "Forge is closed: open it"}
+          aria-label={forgeOpen ? "The fire is lit: bank it" : "The fire is banked: light it"}
           title={
             forgeError ??
             (forgeOpen
-              ? "Forge is open. Click to close it: /forge shows the closed text and GitHub STC events stop steering stcbot."
-              : "Forge is closed. Click to open it: /forge shows the thread and GitHub STC events steer stcbot again.")
+              ? "The fire is lit. Click to bank it: /forge shows the closed text and GitHub STC events stop steering stcbot. What they record is still written."
+              : "The fire is banked. Click to light it: /forge shows the thread and GitHub STC events steer stcbot again.")
           }
         >
-          {forgeOpen ? <Unlock size={16} aria-hidden="true" /> : <Lock size={16} aria-hidden="true" />}
+          <Flame size={16} aria-hidden="true" />
         </button>
       ) : (
         <span
           role="img"
-          aria-label={forgeOpen ? "Forge is open" : "Forge is closed"}
-          title={forgeOpen ? "Forge is open" : "Forge is closed"}
+          aria-label={forgeOpen ? "The fire is lit" : "The fire is banked"}
+          title={forgeOpen ? "The fire is lit" : "The fire is banked"}
           className={cn("flex shrink-0 items-center px-1", forgeOpen ? "nav-accent" : "text-muted-foreground")}
           style={forgeOpen ? ({ "--nav-c": "var(--mw-node-land)" } as CSSProperties) : undefined}
         >
-          {forgeOpen ? <Unlock size={16} aria-hidden="true" /> : <Lock size={16} aria-hidden="true" />}
+          <Flame size={16} aria-hidden="true" />
         </span>
       )}
 

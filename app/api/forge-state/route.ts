@@ -7,17 +7,21 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-// Who may flip the forge: whoever holds `forge_toggle` — the writer
+// The forge is the place; what this route lights or banks is the fire in it
+// (Forge:Open = 1 means the fire is lit). The route and key keep the forge's
+// name because the CustomGPT specs in app/docs/apis and mcp_server call them.
+//
+// Who may tend the fire: whoever holds `tend_fire` — the writer
 // token and admins through `*`, firekeepers through their role
 // (MIADI_ROLE_PERMISSIONS), anyone given it in /admin → Additional permissions.
 // A person's token comes as a Bearer header, x-miadi-token, or the cookie
 // signing in at /me sets.
 function requireForgeToggle(request: Request) {
-  return requireIdentity(request, { permission: "forge_toggle" })
+  return requireIdentity(request, { permission: "tend_fire" })
 }
 
 // GET: whether the forge is open, for anyone — the nav lock already shows it
-// on every page. `canToggle` says whether this caller holds forge_toggle, so
+// on every page. `canToggle` says whether this caller holds tend_fire, so
 // the lock and /admin/forge-toggle know to offer the switch.
 export async function GET(request: Request) {
   try {
@@ -25,7 +29,7 @@ export async function GET(request: Request) {
     const isOpen = forgeOpenValue === 1 || forgeOpenValue === "1"
 
     const identity = await identityOf(request).catch(() => null)
-    const canToggle = identity ? await may(identity, "forge_toggle").catch(() => false) : false
+    const canToggle = identity ? await may(identity, "tend_fire").catch(() => false) : false
 
     return new Response(
       JSON.stringify({
@@ -57,7 +61,7 @@ export async function GET(request: Request) {
 // POST endpoint to update forge state
 export async function POST(request: Request) {
   try {
-    // 401 without a person, 403 without forge_toggle
+    // 401 without a person, 403 without tend_fire
     const gate = await requireForgeToggle(request)
     if (gate.response) return gate.response
 

@@ -1,10 +1,11 @@
 import { Redis } from "@upstash/redis"
 
 /**
- * Whether the forge is open: `Forge:Open` holding 1 in Redis, the key
- * /admin/forge-toggle and `miadi_forge` flip. Besides choosing what /forge
- * shows, it decides whether STC webhook events steer the stcbot seat
- * (`lib/stc/steering.ts`): a closed forge sends nothing.
+ * Whether the fire in the forge is lit: `Forge:Open` holding 1 in Redis, the
+ * key the menu's flame, /admin/forge-toggle and `miadi_fire` set. Besides
+ * choosing what /forge shows, it decides whether STC webhook events steer the
+ * stcbot seat (`lib/stc/steering.ts`): a banked fire sends nothing, and what the
+ * events record is still written.
  *
  * A key that cannot be read counts as closed, as it does on /forge, and the
  * reason is returned so a refusal can say which of the two it was.

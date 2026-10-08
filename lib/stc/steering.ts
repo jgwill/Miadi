@@ -879,7 +879,7 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
     if (!forge.open) {
       forgeClosed = forge.error
         ? `the forge state could not be read (${forge.error}), so the forge counts as closed — nothing was sent`
-        : 'the forge is closed (Forge:Open is not 1) — webhook events do not steer, nothing was sent';
+        : 'the fire is banked (Forge:Open is not 1) — webhook events do not steer while it is, nothing was sent';
     }
   }
 

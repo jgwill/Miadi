@@ -314,9 +314,9 @@ export default function STCSteeringPage() {
               {forgeOpen !== null && (
                 <span
                   className={`text-xs px-2 py-1 rounded ${forgeOpen ? 'bg-green-900/40 text-green-300' : 'bg-gray-700 text-gray-400'}`}
-                  title="Webhook events steer only while the forge is open. Steers sent from this page are not held by it."
+                  title="Webhook events steer only while the fire is lit. Steers sent from this page are not held by it."
                 >
-                  forge {forgeOpen ? 'open' : 'closed'}
+                  fire {forgeOpen ? 'lit' : 'banked'}
                 </span>
               )}
               <span className={`text-xs px-2 py-1 rounded ${config?.enabled ? 'bg-green-900/40 text-green-300' : 'bg-gray-700 text-gray-400'}`}>
