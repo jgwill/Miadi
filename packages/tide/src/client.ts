@@ -15,6 +15,7 @@ import { promisify } from "node:util"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { homedir } from "node:os"
+import { sanitizeSecrets } from "@miadi/tide-contract"
 
 import type {
   ContextSnapshot,
@@ -369,13 +370,16 @@ export async function peek(pane: string, lines = 30, opts: PeekOptions = {}): Pr
     // Resolve the label here so the result reports the CURRENT pane id, not
     // the raw (possibly empty) pane argument. Same CLI cost: one list + one read.
     const target = opts.paneLabel ? await resolveHerdrPaneId(opts.paneLabel, opts) : pane
-    const text = await readHerdrPane(target, lines, { ...opts, paneLabel: undefined })
+    const text = sanitizeSecrets(await readHerdrPane(target, lines, { ...opts, paneLabel: undefined }))
     return { multiplexer: "herdr", pane: target, lines: text.split("\n"), text }
   }
-  return runTideJson<TidePeekResult>(
+  const result = await runTideJson<TidePeekResult>(
     ["operator", "peek", `%${pane}`, "--lines", String(lines), "--format", "json"],
     { timeoutMs: 8_000, ...opts },
   )
+  // ironsilk redacts its own captures from 0.9.41; an older one on the host does
+  // not, so the client redacts too. Redacting twice changes nothing (jgwill/Miadi#745).
+  return typeof result.content === "string" ? { ...result, content: sanitizeSecrets(result.content) } : result
 }
 
 /** One entry of an agent's dialogue (`tide operator transcript`, jgwill/Miadi#726). */
@@ -406,11 +410,21 @@ export interface TideTranscriptResult {
  * screenful; this is the conversation. `pane` is the numeric index (no `%`).
  * `limit` 0 returns every entry.
  */
-export function transcript(pane: string, limit = 0, opts?: TideRunOptions): Promise<TideTranscriptResult> {
-  return runTideJson<TideTranscriptResult>(
+export async function transcript(pane: string, limit = 0, opts?: TideRunOptions): Promise<TideTranscriptResult> {
+  const result = await runTideJson<TideTranscriptResult>(
     ["operator", "transcript", `%${pane}`, "--limit", String(limit), "--format", "json"],
     { timeoutMs: 20_000, ...opts },
   )
+  // Redacted here as in peek(), for an ironsilk older than 0.9.41 (jgwill/Miadi#745).
+  if (!Array.isArray(result.entries)) return result
+  return {
+    ...result,
+    entries: result.entries.map(entry => ({
+      ...entry,
+      text: sanitizeSecrets(entry.text ?? ""),
+      ...(entry.tools ? { tools: entry.tools.map(tool => ({ ...tool, brief: sanitizeSecrets(tool.brief ?? "") })) } : {}),
+    })),
+  }
 }
 
 /** Operator cockpit — build a reviewed steer proposal (no send). `pane` is the numeric index. */
