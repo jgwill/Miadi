@@ -1,8 +1,14 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { CSSProperties } from "react"
-import { mountEpisodeFiles, type EpisodeFilesHandle, type EpisodeFilesOptions } from "./episode-files.js"
+import { addressWithSelection, selectionFromSearch, writeSelectionToAddress } from "./address.js"
+import {
+  mountEpisodeFiles,
+  type EpisodeFileSelection,
+  type EpisodeFilesHandle,
+  type EpisodeFilesOptions,
+} from "./episode-files.js"
 
 export interface EpisodeFilesProps extends EpisodeFilesOptions {
   className?: string
@@ -30,4 +36,58 @@ export function EpisodeFiles({ className, style, ...options }: EpisodeFilesProps
   })
 
   return <div ref={root} className={className} style={style} />
+}
+
+export interface UseEpisodeFilesAddressOptions {
+  /**
+   * The query string the host's router holds, for instance
+   * `useSearchParams().toString()` in Next.js. Omitted, the hook reads
+   * `window.location` after mounting and follows Back and Forward itself.
+   */
+  search?: string
+}
+
+/** Props for `EpisodeFiles` that keep the open file in the page's address. */
+export interface EpisodeFilesAddress {
+  open: EpisodeFileSelection | null
+  onSelectionChange: (selection: EpisodeFileSelection | null, change: { push: boolean }) => void
+  fileHref: (selection: EpisodeFileSelection) => string
+}
+
+/**
+ * The open file as the page's address (`?file=&mode=`), for `EpisodeFiles`:
+ * `<EpisodeFiles {...useEpisodeFilesAddress()} files={files} service={service} />`.
+ * A person's click becomes a history entry, a mode switch replaces the current
+ * one, and Back reopens what the address names.
+ */
+export function useEpisodeFilesAddress(options: UseEpisodeFilesAddressOptions = {}): EpisodeFilesAddress {
+  const followsWindow = options.search === undefined
+  // Empty until mounted, so the server and the first client render agree.
+  const [own, setOwn] = useState("")
+
+  useEffect(() => {
+    if (!followsWindow) return
+    const read = () => setOwn(window.location.search)
+    read()
+    window.addEventListener("popstate", read)
+    return () => window.removeEventListener("popstate", read)
+  }, [followsWindow])
+
+  const search = options.search ?? own
+  const open = useMemo(() => selectionFromSearch(search), [search])
+
+  const onSelectionChange = useCallback(
+    (selection: EpisodeFileSelection | null, change: { push: boolean }) => {
+      writeSelectionToAddress(selection, change)
+      if (followsWindow) setOwn(window.location.search)
+    },
+    [followsWindow],
+  )
+
+  const fileHref = useCallback((selection: EpisodeFileSelection) => {
+    const here = typeof window === "undefined" ? "/" : `${window.location.pathname}${window.location.search}${window.location.hash}`
+    return addressWithSelection(here, selection)
+  }, [])
+
+  return { open, onSelectionChange, fileHref }
 }

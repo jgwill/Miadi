@@ -196,3 +196,16 @@ test("a bundle with no words yet has empty languages, not missing ones", async (
   assert.deepEqual(entry.languages, [])
   assert.equal(entry.transcribedAt, undefined)
 })
+
+test("a measured duration rides with the audio, and anything that is not one is left out", async () => {
+  const { captureManifestEntry } = await import("../dist/index.js")
+  const timed = descriptor({ audio: { ...descriptor().audio, durationSeconds: 112.556 } })
+  assert.equal(observeEpisodeCapture(timed, { relativePath: REL }).artifacts.find((a) => a.kind === "audio").metadata.durationSeconds, 112.556)
+  assert.equal(captureManifestEntry(timed, { stem: TLID }).durationSeconds, 112.556)
+
+  for (const durationSeconds of [undefined, -1, Number.NaN, "112", null]) {
+    const odd = descriptor({ audio: { ...descriptor().audio, durationSeconds } })
+    assert.equal(observeEpisodeCapture(odd, { relativePath: REL }).artifacts.find((a) => a.kind === "audio").metadata.durationSeconds, undefined, String(durationSeconds))
+    assert.equal("durationSeconds" in captureManifestEntry(odd, { stem: TLID }), false, String(durationSeconds))
+  }
+})

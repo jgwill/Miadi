@@ -31,7 +31,31 @@ export {
   type UploadOutcome,
 } from "./episode-files.js"
 export { httpEpisodeFiles, type HttpEpisodeFilesOptions } from "./http.js"
-export { EpisodeFiles, type EpisodeFilesProps } from "./react.js"
+export {
+  EpisodeFiles,
+  useEpisodeFilesAddress,
+  type EpisodeFilesProps,
+  type EpisodeFilesAddress,
+  type UseEpisodeFilesAddressOptions,
+} from "./react.js"
+export {
+  FILE_PARAM,
+  MODE_PARAM,
+  addressWithSelection,
+  selectionFromSearch,
+  writeSelectionToAddress,
+} from "./address.js"
+export {
+  EpisodeMasthead,
+  LineageList,
+  SourceIssueList,
+  type EpisodeMastheadProps,
+  type LineageEdgeItem,
+  type LineageListProps,
+  type MastheadDirection,
+  type SourceIssueItem,
+  type SourceIssueListProps,
+} from "./room.js"
 export {
   CeremonyNoteEditor,
   CeremonyAttachments,

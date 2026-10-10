@@ -354,3 +354,27 @@ test("the type tables carry the vessel's kinds", () => {
   assert.equal(DOCUMENT_TYPES[".svg"], "image/svg+xml")
   assert.equal(IMAGE_TYPES[".webp"], "image/webp")
 })
+
+test("a predicate opens one part outside the room, judged on the spelling and on disk", async () => {
+  const { root, dir } = makeRoot()
+  const takesOnly = (relativePath) => relativePath.startsWith("captures/")
+  const options = { root, capabilities: ANONYMOUS_CAPABILITIES, mayReadOutsideRoom: takesOnly }
+
+  const take = fileResponse(get(), EPISODE, "captures/take-1/capture.json", options)
+  assert.equal(take.status, 200, "a take's descriptor is served")
+  assert.equal((await take.json()).content, "{}")
+  fs.writeFileSync(path.join(dir, "captures", "take-1", "transcription_EN.txt"), "words")
+  assert.equal((await fileResponse(get(), EPISODE, "captures/take-1/transcription_EN.txt", options).json()).content, "words")
+
+  const note = fileResponse(get(), EPISODE, "ceremonies/note.md", options)
+  assert.equal(note.status, 404)
+  assert.equal((await note.json()).error, "not_in_the_room")
+
+  // A folder under captures/ that links into ceremonies/ is refused before the disk answers.
+  fs.symlinkSync(path.join(dir, "ceremonies"), path.join(dir, "captures", "linked"))
+  const through = fileResponse(get(), EPISODE, "captures/linked/note.md", options)
+  assert.equal(through.status, 400)
+  assert.equal((await through.json()).error, "INVALID_PATH")
+
+  assert.equal(fileResponse(get(), EPISODE, "script.md", { ...options, mayReadOutsideRoom: () => false }).status, 200, "the room itself needs no predicate")
+})

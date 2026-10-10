@@ -88,11 +88,14 @@ export type {
 
 export {
   FFMPEG_BINARY,
+  FFPROBE_BINARY,
   FfmpegSegmentJoiner,
   concatListContent,
   ffmpegJoinArgs,
+  ffprobeDurationArgs,
+  probeDurationSeconds,
 } from "./drivers/ffmpeg.js"
-export type { FfmpegJoinerOptions } from "./drivers/ffmpeg.js"
+export type { FfmpegJoinerOptions, ProbeDurationOptions } from "./drivers/ffmpeg.js"
 
 export {
   PENDING_REGISTRATIONS_FILENAME,

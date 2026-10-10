@@ -50,3 +50,5 @@ microphone, no ffmpeg, no Termux, no live Groq, no wheel required.
 🌸: The doorknob turns the same way on a server as on a phone — this service is
 the hand that fits both, and the inbox is its kindest room: a take with no home
 yet is not lost, it is simply still being asked where it wants to live.
+
+- jgwill/Miadi#767: `probeDurationSeconds` is jgwill/eury's `apps/episodes/lib/duration.ts`, moved here beside the ffmpeg driver. `assign` writes the measured duration into `capture.json`. On gaia it measures take `261003185642` at 112.556 s, as ffprobe does.

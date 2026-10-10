@@ -202,8 +202,14 @@ const insideVessel = (dir: string, file: string) => path.relative(dir, file).spl
 export interface FileResponseOptions extends VesselOptions {
   /** What this caller is offered; carried with a text file for the client to render. */
   capabilities: EpisodeCapabilities
-  /** May this caller read ceremony notes and capture bundles? Default false. */
-  mayReadOutsideRoom?: boolean
+  /**
+   * May this caller read a file outside the room (ceremony notes, capture
+   * bundles)? `true` opens both, `false` (the default) neither. A predicate
+   * decides per path, for instance `(p) => p.startsWith("captures/")` to serve
+   * takes and not ceremony notes; it is asked of the requested path and of the
+   * path on disk, and both must pass.
+   */
+  mayReadOutsideRoom?: boolean | ((relativePath: string) => boolean)
 }
 
 /** GET one file of one vessel, by kind. `file` is vessel-relative, already decoded. */
@@ -211,14 +217,17 @@ export function fileResponse(request: Request, episode: string, file: string, op
   try {
     if (!file) return noStoreJson({ error: "no_file", message: "name a file inside the episode" }, 400)
     const { capabilities, mayReadOutsideRoom = false, ...vessel } = options
+    const mayRead = (relativePath: string) =>
+      !isOutsideTheRoom(relativePath) ||
+      (typeof mayReadOutsideRoom === "function" ? mayReadOutsideRoom(relativePath) === true : mayReadOutsideRoom === true)
     const notInTheRoom = () =>
       noStoreJson({ error: "not_in_the_room", message: "Ceremony notes and captures are not part of the episode room." }, 404)
     // Judged on the spelling first, so the answer is the same whether or not
     // the file exists: a caller outside the room learns nothing of what is there.
-    if (!mayReadOutsideRoom && isOutsideTheRoom(file)) return notInTheRoom()
+    if (!mayRead(file)) return notInTheRoom()
     const resolved = resolveEpisodeFile(episode, file, vessel)
     // And again on disk, where a path is what it resolves to.
-    if (!mayReadOutsideRoom && isOutsideTheRoom(insideVessel(resolved.dir, resolved.path))) return notInTheRoom()
+    if (!mayRead(insideVessel(resolved.dir, resolved.path))) return notInTheRoom()
     const kind = fileKind(resolved.path)
     const extension = path.extname(resolved.path).toLowerCase()
 

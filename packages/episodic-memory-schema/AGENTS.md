@@ -59,3 +59,4 @@ jgwill/Miadi#685.
 - The README's version list stopped at 0.2.0 while the package reached 0.11.0; replaced by a
   sentence on 2026-09-25.
 - `rispecs/`: the package's RISE pair; not shipped.
+- jgwill/Miadi#767: `EpisodeCaptureAudio.durationSeconds` (0.14.1), the duration measured from the file. Its observation and the capture manifest entry carry it only when it is a finite number of seconds, zero or more.

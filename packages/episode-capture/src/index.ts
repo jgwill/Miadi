@@ -60,3 +60,13 @@ export {
   verifyBundle,
 } from "./read.js"
 export type { BundleVerdict, FileVerdict, ReadBundle } from "./read.js"
+
+export { MAX_TRANSCRIPT_BYTES, readEpisodeTakes } from "./takes.js"
+export type {
+  EpisodeTake,
+  ReadEpisodeTakesOptions,
+  TakeAudio,
+  TakeFile,
+  TakeTranscript,
+  TranscriptAbsence,
+} from "./takes.js"

@@ -62,3 +62,78 @@ export class FfmpegSegmentJoiner implements SegmentJoiner {
     }
   }
 }
+
+// ── duration ─────────────────────────────────────────────────────────────────
+
+export const FFPROBE_BINARY = "ffprobe"
+
+/** ffprobe's arguments for a file's duration, printed as a bare number of seconds. */
+export function ffprobeDurationArgs(filePath: string): string[] {
+  return ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", filePath]
+}
+
+export interface ProbeDurationOptions {
+  ffprobePath?: string
+  runner?: CommandRunner
+}
+
+const probeRunner: CommandRunner = (binary, args) =>
+  new Promise((resolve, reject) => {
+    execFile(binary, args, { encoding: "utf8", timeout: 10_000 }, (err, stdout) => {
+      if (err) reject(err)
+      else resolve(stdout)
+    })
+  })
+
+const PROBES_AT_ONCE = 4
+const measured = new Map<string, number | null>()
+let probing = 0
+const queued: Array<() => void> = []
+
+async function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  if (probing >= PROBES_AT_ONCE) await new Promise<void>((resolve) => queued.push(resolve))
+  probing++
+  try {
+    return await work()
+  } finally {
+    probing--
+    queued.shift()?.()
+  }
+}
+
+/**
+ * How long an audio or video file plays, in seconds, measured by ffprobe from
+ * the container, or undefined when it cannot be measured (no ffprobe, an
+ * unreadable or truncated file).
+ *
+ * The movie header is not enough: Safari's recordings are fragmented MP4 whose
+ * `mvhd` duration is 0. A stored take does not change, so an answer is kept for
+ * the life of the process, keyed by path, size and mtime, and at most four
+ * probes run at once.
+ */
+export async function probeDurationSeconds(
+  filePath: string,
+  options: ProbeDurationOptions = {},
+): Promise<number | undefined> {
+  let key: string
+  try {
+    const stat = await fs.stat(filePath)
+    if (!stat.isFile()) return undefined
+    key = `${options.ffprobePath ?? FFPROBE_BINARY}\0${filePath}\0${stat.size}\0${stat.mtimeMs}`
+  } catch {
+    return undefined
+  }
+  if (!measured.has(key)) {
+    const runner = options.runner ?? probeRunner
+    const seconds = await inTurn(async () => {
+      try {
+        const value = Number.parseFloat(String(await runner(options.ffprobePath ?? FFPROBE_BINARY, ffprobeDurationArgs(filePath))).trim())
+        return Number.isFinite(value) && value >= 0 ? value : null
+      } catch {
+        return null
+      }
+    })
+    measured.set(key, seconds)
+  }
+  return measured.get(key) ?? undefined
+}

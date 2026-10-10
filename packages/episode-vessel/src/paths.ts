@@ -157,7 +157,23 @@ export function resolveEpisodeFile(
 ): ResolvedFile {
   const { dir } = resolveEpisodeDir(episodePath, options)
   assertRelativeFile(relativeFile)
-  const candidate = path.join(dir, ...relativeFile.split("/"))
+  const segments = relativeFile.split("/")
+  // Every folder on the way is checked, not only the file: a folder that is a
+  // symlink would carry a path spelt under one part of the vessel into another
+  // (`captures/x -> ../ceremonies`), past any rule judged on the spelling.
+  let candidate = dir
+  for (const segment of segments.slice(0, -1)) {
+    candidate = path.join(candidate, segment)
+    let folder: fs.Stats
+    try {
+      folder = fs.lstatSync(candidate)
+    } catch {
+      throw new EpisodePathError(`Episode file not found: ${relativeFile}`, "ENOENT")
+    }
+    if (folder.isSymbolicLink()) throw new EpisodePathError("Episode file path passes through a symlink")
+    if (!folder.isDirectory()) throw new EpisodePathError(`Episode file not found: ${relativeFile}`, "ENOENT")
+  }
+  candidate = path.join(candidate, segments[segments.length - 1]!)
   let stat: fs.Stats
   try {
     stat = fs.lstatSync(candidate)

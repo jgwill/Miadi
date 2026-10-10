@@ -77,6 +77,13 @@ export interface StoreBundleOptions {
   inbox?: string
   /** The digest the caller expects the audio to have; mismatch aborts. */
   expectedSha256?: string
+  /**
+   * How long the audio plays, in seconds, measured from the file (for
+   * instance by `probeDurationSeconds` in `@miadi/capture-service`). Omitted,
+   * a re-stored take keeps the duration its descriptor already holds when the
+   * audio is the same bytes; otherwise the descriptor records none.
+   */
+  durationSeconds?: number
   now?: () => Date
 }
 
@@ -173,6 +180,11 @@ export async function storeCaptureBundle(
   }
 
   // 3. the descriptor, only once every file it names exists
+  const durationSeconds = isDuration(options.durationSeconds)
+    ? options.durationSeconds
+    : previous?.audio?.sha256 === audio.sha256 && isDuration(previous?.audio?.durationSeconds)
+      ? previous.audio.durationSeconds
+      : undefined
   const descriptor: EpisodeCaptureDescriptor = {
     schema: EPISODE_CAPTURE_SCHEMA,
     episode: pruned({ path: episode.path, number: episode.number, title: episode.title }),
@@ -183,6 +195,7 @@ export async function storeCaptureBundle(
       bytes: audio.bytes,
       sha256: audio.sha256,
       mimetype: mimeTypeFor(filename),
+      ...(durationSeconds === undefined ? {} : { durationSeconds }),
     },
     ...(transcription === undefined ? {} : { transcription }),
     storedAt: previous?.storedAt ?? now,
@@ -292,6 +305,10 @@ function mimeTypeFor(filename: string): string {
   const dot = filename.lastIndexOf(".")
   const ext = dot === -1 ? "" : filename.slice(dot + 1).toLowerCase()
   return MIME_TYPES[ext] ?? "application/octet-stream"
+}
+
+function isDuration(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
 }
 
 function pruned<T extends Record<string, unknown>>(value: T): T {

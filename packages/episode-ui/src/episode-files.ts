@@ -83,6 +83,14 @@ export interface EpisodeFileSelection {
   path: string
   /** Set for a text file. Only markdown has a preview; every other text file is `source`. */
   mode?: FileMode
+  /**
+   * For `open` only: whether opening it brings the viewer into view. Omitted
+   * or `true`, it does, which is how a reload or a shared link lands on the
+   * file. `false` opens it where it stands, for a room that opens on its
+   * script by default and should not carry every visit past its header on a
+   * phone. A change of `reveal` alone is not a new request.
+   */
+  reveal?: boolean
 }
 
 export type FileMode = "preview" | "source"
@@ -102,6 +110,7 @@ export interface EpisodeFilesOptions {
    * workspace keeps its own selection. `null` closes the viewer. A path that is
    * not listed yet waits for the files to arrive. When it opens, the viewer is
    * scrolled into view: this is how a reload or a shared link lands on a file.
+   * `reveal: false` opens it without scrolling.
    */
   open?: EpisodeFileSelection | null
   /**
@@ -746,7 +755,11 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     /** A person opened a different file: the host may add a history entry. */
     push: boolean
     mode?: FileMode
-    /** Bring the viewer into view: the host asked for this file, so the page was not looking at it. */
+    /**
+     * `true`: bring the viewer into view (the host asked for this file, so the
+     * page was not looking at it). `false`: never, the host said so. Omitted: a
+     * person's own click, which on a narrow screen scrolls to the text it opened.
+     */
     reveal?: boolean
   }
 
@@ -773,7 +786,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
       previewButton.hidden = sourceButton.hidden = true
       showMedia(file)
       renderStatus()
-      if (how.reveal) viewer.scrollIntoView({ block: "start" })
+      if (how.reveal === true) viewer.scrollIntoView({ block: "start" })
       return
     }
 
@@ -788,7 +801,9 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
       makeEditor(file, text.content)
       setMode(mode)
       renderStatus()
-      if (how.reveal || window.matchMedia?.("(max-width: 760px)").matches) viewer.scrollIntoView({ block: "start" })
+      if (how.reveal === true || (how.reveal === undefined && window.matchMedia?.("(max-width: 760px)").matches)) {
+        viewer.scrollIntoView({ block: "start" })
+      }
     } catch (error) {
       if (current !== file) return
       status.textContent = ""
@@ -955,7 +970,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
       report(true, true)
       return
     }
-    void openFile(file, { push: false, mode: wanted.mode, reveal: true })
+    void openFile(file, { push: false, mode: wanted.mode, reveal: wanted.reveal !== false })
     report(false, keyOf(selection()) !== keyOf(wanted))
   }
 

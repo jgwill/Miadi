@@ -10,3 +10,4 @@
 export { mountEpisodeFiles } from "./episode-files.js"
 export { httpEpisodeFiles } from "./http.js"
 export { DEFAULT_THEME, formatBytes } from "./types.js"
+export { addressWithSelection, selectionFromSearch, writeSelectionToAddress } from "./address.js"

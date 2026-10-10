@@ -88,7 +88,10 @@ passes `open` and listens to `onSelectionChange`:
 ```
 
 - A requested path waits for `files` to arrive and for the right to read, then
-  opens and scrolls the viewer into view.
+  opens and scrolls the viewer into view. `open={{ path, reveal: false }}` opens
+  it without scrolling, for a room that opens on its script by default and should
+  not carry a phone past its header. A file a person clicks still scrolls into
+  view on a narrow screen.
 - `open` is acted on only when its value changes, so re-rendering with the same
   one does nothing, and a click the address has not caught up with is kept.
 - A path the episode does not hold, or a file too large to open, says so. A
@@ -103,6 +106,41 @@ passes `open` and listens to `onSelectionChange`:
   file's address, so a new tab or a copied link lands on the same file. A link
   that leaves the episode (a scheme, a root path, a climb above the root) is
   left as written. `episodeLinkTarget(fromPath, href)` is the same resolution.
+
+The address rule is also exported on its own: `selectionFromSearch(search)`
+reads `?file=&mode=`, `addressWithSelection(href, selection)` writes it into an
+address and keeps every other parameter, and `writeSelectionToAddress(selection,
+{ push })` writes it into the browser's history. In React, one hook does all of it:
+
+```jsx
+const address = useEpisodeFilesAddress()            // or { search: useSearchParams().toString() } in Next.js
+<EpisodeFiles {...address} files={files} service={service} />
+```
+
+## The room's masthead, lineage and source issues
+
+`EpisodeMasthead`, `LineageList` and `SourceIssueList` draw the top of an
+episode room. They hold no state and fetch nothing, so a server page renders them
+and passes a link callback:
+
+```jsx
+<EpisodeMasthead numberLabel="551" title={summary.title} goal={summary.goal}
+  date={summary.date} status={summary.status} type={summary.type}
+  direction={{ label: "West", oj: "Epangishmok", glyph: "🌊", color: "#5b78b4" }}
+  coverUrl={coverUrl} theme={CHRONICLE_THEME} />
+<LineageList edges={await readEpisodeLineage(root, episode)} href={(folder) => `/episodes/${folder}`} />
+<SourceIssueList issues={summary.references.map((ref) => ({ ref, url: issueUrl(ref) }))} />
+```
+
+An edge whose number two folders claim lists both, each linked.
+
+## The chronicle theme
+
+`@miadi/episode-ui/chronicle-theme` is the Chronicle's dark surface as data:
+`CHRONICLE_PALETTE`, `CHRONICLE_THEME` (an `EpisodeUITheme`, which
+`@miadi/attention-ui`'s panel also takes), `DIRECTIONS` (the four directions with
+their names, colours and glyphs), `FONT_SANS` and `FONT_MONO`. Every text colour
+of `CHRONICLE_THEME` reads at 4.5:1 or better on its background and its card.
 
 ## One file, no folder
 

@@ -34,8 +34,9 @@ The build is ESM. `require()` of it works on Node 24.
 
 - **Containment.** An episode is one folder name directly beneath the chronicle
   root — never a path, never a traversal, never a symlink. A file inside it is a
-  relative path with no `.`, `..` or dot-prefixed segment, resolving after
-  symlink resolution to a real file still inside that folder.
+  relative path with no `.`, `..` or dot-prefixed segment, with no symlink at any
+  segment (a linked folder is refused as a linked file is), resolving to a real
+  file still inside that folder.
 - **A bounded listing.** Depth 3, 200 files, dotfiles and `episode.yaml`
   excluded. The host's `include(relativePath, kind)` hook runs *before* a file
   consumes the cap, so a hundred capture files cannot hide one artefact.
@@ -149,7 +150,10 @@ return fileResponse(request, episode, file, { root, capabilities, mayReadOutside
   `content-security-policy: default-src 'none'; sandbox`. Media is the whole file, one
   `bytes` range (206), or 416 for a range the file cannot hold; any other unit, or
   several ranges, gets the whole file. Ceremony notes and captures are 404 unless
-  `mayReadOutsideRoom` is true, with the same answer whether or not the file exists.
+  `mayReadOutsideRoom` allows them, with the same answer whether or not the file
+  exists. `mayReadOutsideRoom` is `true`, `false`, or a predicate asked of the
+  requested path and of the path on disk, such as `(p) => p.startsWith("captures/")`
+  to serve takes and not ceremony notes.
 - `writeTextResponse(request, episode, file, { root, capabilities, mayWrite })` takes
   `{ content, expectedRevision }`. It needs both the host's gate (`mayWrite`) and the
   `edit` capability, and answers 409 with the revision on disk when the file changed.

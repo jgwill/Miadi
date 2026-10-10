@@ -400,3 +400,22 @@ test("a cover written over several lines is replaced whole, and an image never s
   assert.throws(() => writeEpisodeImage(EPISODE, "images/b.png", PNG, { root, recordText: "media: b.png\n" }))
   assert.equal(fs.existsSync(path.join(dir, "images", "b.png")), false, "the image went with its failed record")
 })
+
+test("a folder that is a symlink inside the vessel is not a way to a file", () => {
+  const { root, dir } = makeRoot()
+  fs.mkdirSync(path.join(dir, "ceremonies", "c1"), { recursive: true })
+  fs.writeFileSync(path.join(dir, "ceremonies", "c1", "notes.md"), "held in the circle\n")
+  fs.mkdirSync(path.join(dir, "captures"))
+  fs.symlinkSync(path.join(dir, "ceremonies"), path.join(dir, "captures", "x"))
+  fs.symlinkSync("held", path.join(dir, "alias"))
+
+  for (const file of ["captures/x/c1/notes.md", "alias/kept.md"]) {
+    assert.throws(() => readEpisodeText(EPISODE, file, { root }), (error) => error instanceof EpisodePathError && /symlink/.test(error.message), file)
+  }
+  assert.equal(readEpisodeText(EPISODE, "held/kept.md", { root }).content, "held\n", "the real path still reads")
+  assert.throws(() => readEpisodeText(EPISODE, "notes.md/x.md", { root }), (error) => error.code === "ENOENT", "a file is not a folder")
+
+  const before = readEpisodeText(EPISODE, "held/kept.md", { root })
+  assert.throws(() => writeEpisodeText(EPISODE, "alias/kept.md", "changed\n", before.revision.sha256, { root }), /symlink/)
+  assert.equal(fs.readFileSync(path.join(dir, "held", "kept.md"), "utf8"), "held\n")
+})

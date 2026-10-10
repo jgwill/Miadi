@@ -21,3 +21,8 @@ jgwill/Miadi#685.
   a full YAML parser on every `episode.yaml` in the gaia chronicle (149 of 149 agree). Miadi's
   routes still carry their own code until they migrate.
 - Consumers added by jgwill/Miadi#766: jgwill/eury `apps/episodes`.
+- jgwill/Miadi#767: `mayReadOutsideRoom` takes a predicate, and `resolveEpisodeFile` refuses a
+  symlink at any segment. jgwill/eury found that a folder symlink inside the vessel
+  (`captures/x -> ../ceremonies`) carried a path past a check made on its spelling. In the gaia
+  chronicle one folder symlink points inside its vessel (E098 `_LN2_Ilex_Sync -> _ilex/…`). Its
+  files still read by their real path, but no longer through the link.

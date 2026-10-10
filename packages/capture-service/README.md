@@ -78,6 +78,13 @@ Joiners: `FfmpegSegmentJoiner` (`ffmpeg -y -f concat -safe 0 -i <list> -c copy`;
 the command construction is tested, ffmpeg itself is not invoked in tests) and `ConcatSegmentJoiner` (byte concatenation — exact for the
 reference cycle and raw formats; container formats need ffmpeg).
 
+`probeDurationSeconds(path)` measures how long a take plays with `ffprobe`
+(Safari's fragmented MP4 records 0 in its movie header, so the header is not
+read). It keeps each answer for the process, keyed by path, size and mtime, and
+runs at most four probes at once. `assign` stores the measured duration in the
+bundle's `capture.json`. The recorder's own `durationSeconds` is the time from
+start to stop, pauses included, so it is not used for this.
+
 ## Transcription
 
 Groq transcription behind a `Transcriber` interface:
