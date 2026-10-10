@@ -27,8 +27,8 @@
             {
               "id": "persp_generational_resonance",
               "pov": "they",
-              "summary": "The Council of the Three Worlds",
-              "storytelling": "The three worlds initially present themselves as conflicting vectors list of inputs, only to show themselves as vital teachers."
+              "summary": "The Council of the Three Perspectives",
+              "storytelling": "The three perspectives initially present themselves as conflicting vectors list of inputs, only to show themselves as vital teachers."
             }
           ],
           "players": [
@@ -80,7 +80,7 @@
               "id": "dyn_bridge_balance",
               "dynamic": "Main Character Growth",
               "vector": "Start",
-              "summary": "Integrating Opposing Worlds",
+              "summary": "Integrating Opposing Perspectives",
               "storytelling": "The Keeper transitions from seeing her parameters as a compromise to seeing them as mutually vital teachers."
             }
           ],
@@ -118,7 +118,7 @@
               "narrative_function": "challenge",
               "illustration": "I thought role discovery was the hard part. Turns out role practice is where I learn.",
               "summary": "Dec 17: The Commission of the First Circle",
-              "storytelling": "The Keeper is commissioned to build structural tension charts for the Winter Solstice. The Engineer-world demands absolute verification while Ceremony demands lineage alignment.",
+              "storytelling": "The Keeper is commissioned to build structural tension charts for the Winter Solstice. The Engineer perspective demands absolute verification while the Ceremony perspective demands lineage alignment.",
               "tones": {
                 "abstraction": "situation",
                 "spatial": "potential",
@@ -213,7 +213,7 @@
               "narrative_function": "climax",
               "illustration": "The demands were mutually exclusive, an impossible knot tightening.",
               "summary": "Dec 20: The Mutually Exclusive Clash",
-              "storytelling": "As the Solstice looms, the worlds clash: logical validation, sacred protection, and reader clarity refuse to yield. She stands in the center of the storm.",
+              "storytelling": "As the Solstice looms, the perspectives clash: logical validation, sacred protection, and reader clarity refuse to yield. She stands in the center of the storm.",
               "tones": {
                 "abstraction": "opinion",
                 "spatial": "resistance",
@@ -251,7 +251,7 @@
               "narrative_function": "wisdom",
               "illustration": "By refusing to eliminate any of their perspectives, she has integrated their wisdom.",
               "summary": "Dec 21: Solstice Night - The Three Teachers Unified",
-              "storytelling": "The Keeper realizes that the clashing worlds are not adversaries, but her primary teachers. Precision, protection, and coherence are now integrated into her core.",
+              "storytelling": "The Keeper realizes that the clashing perspectives are not adversaries, but her primary teachers. Precision, protection, and coherence are now integrated into her core.",
               "tones": {
                 "abstraction": "justification",
                 "spatial": "power",
@@ -270,7 +270,7 @@
               "narrative_function": "wisdom",
               "illustration": "I am ready to hold what comes, to be the bridge, and to weave the future.",
               "summary": "Dec 21: Act 2 Resolution - Standing at the Longest Night",
-              "storytelling": "With the Solstice at hand, the worlds praise her walk: Engineer-world reports nominal parameters, Ceremony sings lineages recognized, and Story-engine celebrates the protagonist's growth.",
+              "storytelling": "With the Solstice at hand, the perspectives praise her walk: the Engineer perspective reports nominal parameters, Ceremony sings lineages recognized, and Story-engine celebrates the protagonist's growth.",
               "tones": {
                 "abstraction": "situation",
                 "spatial": "current",
@@ -289,7 +289,7 @@
             {
               "id": "walk_ov_1",
               "summary": "The Geometry of the Bridge",
-              "storytelling": "The central integration of three-world protocols through the walk of the Four Directions during the Winter Solstice sequence."
+              "storytelling": "The central integration of three-perspective protocols through the walk of the Four Directions during the Winter Solstice sequence."
             }
           ],
           "moments": [
