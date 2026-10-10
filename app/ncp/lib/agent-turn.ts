@@ -19,7 +19,7 @@ import {
 } from "@miadi/ncp-story-studio/agents"
 import type { StoryProject } from "@miadi/ncp-story-studio/store"
 
-export const MODEL_ID = process.env.NCP_AGENT_MODEL ?? "claude-opus-5"
+export const MODEL_ID = process.env.NCP_AGENT_MODEL ?? "claude-haiku-5-5"
 
 export function apiKey(): string | undefined {
   return process.env.NCP_ANTHROPIC_KEY ?? process.env.ANTHROPIC_API_KEY
