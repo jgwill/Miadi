@@ -70,12 +70,17 @@ export function vesselErrorResponse(error: unknown): Response {
     return noStoreJson({ error: error.code, message: error.message, currentRevision: error.currentRevision }, 409)
   }
   if (error instanceof EpisodePathError) {
-    const status = error.code === "ENOENT" || error.code === "NO_ROOT" ? 404 : error.code === "EXISTS" ? 409 : 400
+    if (error.code === "NO_ROOT") {
+      // The message names the root on disk; the caller is told only that there is none.
+      console.error("[episode-vessel/http]", error)
+      return noStoreJson({ error: error.code, message: "No chronicle root is configured on this host." }, 404)
+    }
+    const status = error.code === "ENOENT" ? 404 : error.code === "EXISTS" ? 409 : 400
     return noStoreJson({ error: error.code, message: error.message }, status)
   }
-  const message = error instanceof Error ? error.message : String(error)
+  // Anything else may carry a path on disk: it is logged here and never sent.
   console.error("[episode-vessel/http]", error)
-  return noStoreJson({ error: "vessel_failed", message }, 500)
+  return noStoreJson({ error: "vessel_failed", message: "The vessel could not serve this request." }, 500)
 }
 
 export interface ResolveEpisodeRefOptions extends VesselOptions {
@@ -181,6 +186,13 @@ export function parseByteRange(header: string | null, size: number): { start: nu
   return { start, end: Math.min(end, size - 1) }
 }
 
+/** RFC 6266: an ASCII `filename` for old clients, the exact name in `filename*`. */
+export function attachmentDisposition(name: string): string {
+  const ascii = name.replace(/[^\x20-\x7e]|["\\]/g, "_")
+  const exact = encodeURIComponent(name).replace(/['()*]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${exact}`
+}
+
 const streamOf = (file: string, range?: { start: number; end: number }) =>
   Readable.toWeb(fs.createReadStream(file, range)) as ReadableStream<Uint8Array>
 
@@ -199,13 +211,14 @@ export function fileResponse(request: Request, episode: string, file: string, op
   try {
     if (!file) return noStoreJson({ error: "no_file", message: "name a file inside the episode" }, 400)
     const { capabilities, mayReadOutsideRoom = false, ...vessel } = options
+    const notInTheRoom = () =>
+      noStoreJson({ error: "not_in_the_room", message: "Ceremony notes and captures are not part of the episode room." }, 404)
+    // Judged on the spelling first, so the answer is the same whether or not
+    // the file exists: a caller outside the room learns nothing of what is there.
+    if (!mayReadOutsideRoom && isOutsideTheRoom(file)) return notInTheRoom()
     const resolved = resolveEpisodeFile(episode, file, vessel)
-    if (isOutsideTheRoom(insideVessel(resolved.dir, resolved.path)) && !mayReadOutsideRoom) {
-      return noStoreJson(
-        { error: "not_in_the_room", message: "Ceremony notes and captures are not part of the episode room." },
-        404,
-      )
-    }
+    // And again on disk, where a path is what it resolves to.
+    if (!mayReadOutsideRoom && isOutsideTheRoom(insideVessel(resolved.dir, resolved.path))) return notInTheRoom()
     const kind = fileKind(resolved.path)
     const extension = path.extname(resolved.path).toLowerCase()
 
@@ -219,7 +232,7 @@ export function fileResponse(request: Request, episode: string, file: string, op
         headers: {
           "content-type": DOCUMENT_TYPES[extension] ?? "application/octet-stream",
           "content-length": String(resolved.stat.size),
-          "content-disposition": `attachment; filename="${path.basename(resolved.path).replace(/"/g, "")}"`,
+          "content-disposition": attachmentDisposition(path.basename(resolved.path)),
           "x-content-type-options": "nosniff",
           "cache-control": "no-store",
         },
@@ -246,8 +259,10 @@ export function fileResponse(request: Request, episode: string, file: string, op
 
     const size = resolved.stat.size
     const type = MEDIA_TYPES[extension] ?? "application/octet-stream"
+    // One `bytes` range is served. Any other unit, or several ranges, is ignored
+    // and the whole file sent (RFC 9110 §14.2); one range the file cannot hold is 416.
     const header = request.headers.get("range")
-    if (!header) {
+    if (!header || !/^bytes=(?:\d+-\d*|-\d+)$/.test(header.trim())) {
       return new Response(streamOf(resolved.path), {
         headers: {
           "content-type": type,
@@ -257,7 +272,7 @@ export function fileResponse(request: Request, episode: string, file: string, op
         },
       })
     }
-    const range = parseByteRange(header, size)
+    const range = parseByteRange(header.trim(), size)
     if (!range) return new Response(null, { status: 416, headers: { "content-range": `bytes */${size}` } })
     return new Response(streamOf(resolved.path, range), {
       status: 206,

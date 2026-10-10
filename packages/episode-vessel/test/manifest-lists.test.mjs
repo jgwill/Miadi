@@ -124,6 +124,33 @@ test("a list at the key's own column, with comments and blank lines inside it", 
   assert.equal(manifest.status, "open")
 })
 
+test("nested sequences, nested flow collections and null words are not strings", () => {
+  const block = parseEpisodeManifest(["references:", "  - - a", "  - b", "  - ~", "  - null", "  - ? a", "  - -", "  - kept"].join("\n"))
+  assert.deepEqual(block.references, ["b", "kept"])
+  assert.deepEqual(parseEpisodeManifest("references: [a, [b, c], {d: e}, f]\n").references, ["a", "f"])
+})
+
+test("a flow list may run over several lines, with comments outside its quotes", () => {
+  const manifest = parseEpisodeManifest(
+    ["references: [  # opening", "  a,  # first", '  "b # not a comment",', "  c", "]", "title: after"].join("\n"),
+  )
+  assert.deepEqual(manifest.references, ["a", "b # not a comment", "c"])
+  assert.equal(manifest.title, "after")
+})
+
+test("YAML escapes in double quotes are applied", () => {
+  const manifest = parseEpisodeManifest('references:\n  - "caf\\xe9 \\U0001F600 a\\ b \\u2014"\n')
+  assert.deepEqual(manifest.references, ["café 😀 a b —"])
+})
+
+test("a long run of spaces before a comment-like character reads in linear time", () => {
+  const source = `references:\n  - a${" ".repeat(40000)}b\ntitle: x${" ".repeat(40000)}y\n`
+  const started = performance.now()
+  const manifest = parseEpisodeManifest(source)
+  assert.ok(performance.now() - started < 1000, "0.4.0 took seconds on this input")
+  assert.equal(manifest.references[0].length, 40002)
+})
+
 test("issueUrl links owner/repo#n and nothing else", () => {
   assert.equal(issueUrl("jgwill/Miadi#766"), "https://github.com/jgwill/Miadi/issues/766")
   assert.equal(issueUrl("  miadisabelle/gmtermux#33 "), "https://github.com/miadisabelle/gmtermux/issues/33")

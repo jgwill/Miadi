@@ -144,16 +144,20 @@ return fileResponse(request, episode, file, { root, capabilities, mayReadOutside
 - `listFilesResponse` lists the room: `ceremonies/` and `captures/` are left out unless
   the host passes its own `include`.
 - `fileResponse` answers by kind. Text is JSON with its revision and `editable`. A
-  document is an attachment with `nosniff`, never inline. An image is inline with
-  `nosniff` and `content-security-policy: default-src 'none'; sandbox`. Media is the
-  whole file, one byte range (206), or 416. Ceremony notes and captures are 404 unless
-  `mayReadOutsideRoom` is true.
+  document is an attachment with `nosniff`, never inline, under its exact name
+  (`filename*`) with an ASCII fallback. An image is inline with `nosniff` and
+  `content-security-policy: default-src 'none'; sandbox`. Media is the whole file, one
+  `bytes` range (206), or 416 for a range the file cannot hold; any other unit, or
+  several ranges, gets the whole file. Ceremony notes and captures are 404 unless
+  `mayReadOutsideRoom` is true, with the same answer whether or not the file exists.
 - `writeTextResponse(request, episode, file, { root, capabilities, mayWrite })` takes
   `{ content, expectedRevision }`. It needs both the host's gate (`mayWrite`) and the
   `edit` capability, and answers 409 with the revision on disk when the file changed.
 - `vesselErrorResponse(error)` maps `EpisodePathError` and `EpisodeConflictError` to
-  404, 409 or 400. `parseByteRange`, `MEDIA_TYPES`, `DOCUMENT_TYPES` and `IMAGE_TYPES`
-  are exported for hosts that serve more than this.
+  404, 409 or 400. Any other error is 500 with a fixed message, logged on the server, so
+  no path on disk reaches the caller. `parseByteRange`, `attachmentDisposition`,
+  `MEDIA_TYPES`, `DOCUMENT_TYPES` and `IMAGE_TYPES` are exported for hosts that serve
+  more than this.
 
 ## Search and `.miadiignore`
 

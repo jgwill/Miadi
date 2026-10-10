@@ -8,6 +8,7 @@ import { readEpisodeText } from "../dist/index.js"
 import { ANONYMOUS_CAPABILITIES, capabilitiesFor } from "../dist/permissions.js"
 import {
   DOCUMENT_TYPES,
+  attachmentDisposition,
   IMAGE_TYPES,
   MEDIA_TYPES,
   episodeNotFoundResponse,
@@ -38,6 +39,7 @@ function makeRoot() {
   fs.writeFileSync(path.join(dir, "script.md"), "# Script\n")
   fs.writeFileSync(path.join(dir, "AGENTS.md"), "host instructions\n")
   fs.writeFileSync(path.join(dir, "proposal.html"), "<script>alert(1)</script>")
+  fs.writeFileSync(path.join(dir, "Embedding of User Intent — chronicle·map.html"), "<p>agent-written</p>")
   fs.writeFileSync(path.join(dir, "images", "cover.png"), PNG)
   fs.writeFileSync(path.join(dir, "take.m4a"), AUDIO)
   fs.writeFileSync(path.join(dir, "data.bin"), "opaque")
@@ -147,9 +149,28 @@ test("a document is a download with nosniff, never inline", async () => {
   const response = fileResponse(get(), EPISODE, "proposal.html", { root, capabilities: ANONYMOUS_CAPABILITIES })
   assert.equal(response.status, 200)
   assert.equal(response.headers.get("content-type"), "text/html")
-  assert.equal(response.headers.get("content-disposition"), 'attachment; filename="proposal.html"')
+  assert.equal(
+    response.headers.get("content-disposition"),
+    "attachment; filename=\"proposal.html\"; filename*=UTF-8''proposal.html",
+  )
   assert.equal(response.headers.get("x-content-type-options"), "nosniff")
   assert.equal(await response.text(), "<script>alert(1)</script>")
+})
+
+test("a document named outside ASCII downloads under its exact name", async () => {
+  const { root } = makeRoot()
+  const name = "Embedding of User Intent — chronicle·map.html"
+  const response = fileResponse(get(), EPISODE, name, { root, capabilities: ANONYMOUS_CAPABILITIES })
+  assert.equal(response.status, 200)
+  assert.equal(
+    response.headers.get("content-disposition"),
+    `attachment; filename="Embedding of User Intent _ chronicle_map.html"; filename*=UTF-8''${encodeURIComponent(name)}`,
+  )
+  assert.equal(await response.text(), "<p>agent-written</p>")
+  assert.equal(
+    attachmentDisposition(`it's "(x)*\\.pdf`),
+    `attachment; filename="it's _(x)*_.pdf"; filename*=UTF-8''it%27s%20%22%28x%29%2A%5C.pdf`,
+  )
 })
 
 test("an image is inline, sandboxed and held to its type", async () => {
@@ -187,6 +208,13 @@ test("media is served whole, by range, or refused a range it cannot satisfy", as
   const past = fileResponse(get({ range: "bytes=200-" }), EPISODE, "take.m4a", options)
   assert.equal(past.status, 416)
   assert.equal(past.headers.get("content-range"), "bytes */100")
+
+  // A range the door does not read is ignored, and the whole file sent (RFC 9110 §14.2).
+  for (const range of ["items=0-1", "bytes=0-1,4-5", "bytes=abc"]) {
+    const ignored = fileResponse(get({ range }), EPISODE, "take.m4a", options)
+    assert.equal(ignored.status, 200, range)
+    assert.equal((await ignored.arrayBuffer()).byteLength, 100, range)
+  }
 })
 
 test("a file of no kind the vessel serves is 415", async () => {
@@ -200,7 +228,15 @@ test("ceremony notes and captures are read only by a caller the host lets outsid
   const { root } = makeRoot()
   const refused = fileResponse(get(), EPISODE, "ceremonies/note.md", { root, capabilities: ANONYMOUS_CAPABILITIES })
   assert.equal(refused.status, 404)
-  assert.equal((await refused.json()).error, "not_in_the_room")
+  const refusedBody = await refused.json()
+  assert.equal(refusedBody.error, "not_in_the_room")
+
+  // The same answer whether or not the file exists, and for a folder: nothing is learnt from outside.
+  for (const probe of ["ceremonies/absent.md", "captures/take-1/capture.json", "captures/take-2/capture.json", "captures/take-1"]) {
+    const answer = fileResponse(get(), EPISODE, probe, { root, capabilities: ANONYMOUS_CAPABILITIES })
+    assert.equal(answer.status, 404, probe)
+    assert.deepEqual(await answer.json(), refusedBody, probe)
+  }
 
   const allowed = fileResponse(get(), EPISODE, "ceremonies/note.md", {
     root,
@@ -292,11 +328,17 @@ test("the error taxonomy maps onto HTTP once", async () => {
   assert.equal((await conflict.json()).currentRevision.sha256, "a".repeat(64))
 
   const error = console.error
-  console.error = () => {}
+  const logged = []
+  console.error = (...args) => logged.push(args)
   try {
-    const failed = vesselErrorResponse(new Error("disk on fire"))
+    const failed = vesselErrorResponse(new Error("EACCES: permission denied, open '/srv/secret/locked.md'"))
     assert.equal(failed.status, 500)
-    assert.deepEqual(await failed.json(), { error: "vessel_failed", message: "disk on fire" })
+    assert.deepEqual(await failed.json(), { error: "vessel_failed", message: "The vessel could not serve this request." })
+
+    const noRoot = vesselErrorResponse(new EpisodePathError("Chronicle root does not exist: /srv/secret", "NO_ROOT"))
+    assert.equal(noRoot.status, 404)
+    assert.ok(!JSON.stringify(await noRoot.json()).includes("/srv/secret"), "no path on disk reaches the caller")
+    assert.equal(logged.length, 2, "the detail is logged on the server")
   } finally {
     console.error = error
   }
