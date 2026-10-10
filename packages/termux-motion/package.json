@@ -1,6 +1,6 @@
 {
   "name": "@miadi/termux-motion",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "An Android phone in Termux takes the stage as the movement sender \u2014 the succession of the deprecated iOS MotionSender. Casts device sensors by role (linear acceleration, gyroscope, orientation), normalizes them into the nine-channel movement frame contract, and ships termux-motion-send: one command from body to Wekinator, with the score kept as a take.",
   "publishConfig": {
     "access": "public"

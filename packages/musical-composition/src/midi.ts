@@ -124,7 +124,9 @@ export function normalizeSongbirdTake(value: unknown): SongbirdTake | null {
 /** The take a composition stores for a `.mid`, from its bytes and what the capture knew. */
 export function midiTakeFromBytes(source: string, bytes: Uint8Array, meta: MidiTakeMeta = {}, now = new Date()): MidiTake {
   const notes = notesOfMidi(bytes)
-  const duration = notes.length > 0 ? ms(Math.max(...notes.map((note) => note.start + note.dur))) : 0
+  let end = 0
+  for (const note of notes) end = Math.max(end, note.start + note.dur)
+  const duration = ms(end)
   const chords = Array.isArray(meta.chords)
     ? meta.chords.filter((chord): chord is string => typeof chord === "string" && chord.trim() !== "").map((chord) => chord.trim())
     : []

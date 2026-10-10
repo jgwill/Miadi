@@ -478,3 +478,170 @@ test("a paired capture is kept as one bundle, held to its files when it says com
     s.cleanup()
   }
 })
+
+// ── what the pre-publish review of 2624f267 found ───────────────────────────
+
+test("a manifest that cannot be read is never replaced by a blank one", async (t) => {
+  if (process.getuid?.() === 0) return t.skip("root reads every file")
+  const s = stage()
+  try {
+    s.write("song", { title: "My Song", slug: "song", key: "Am", notes: "keep", clips: [{ filename: "a.m4a" }] })
+    const file = path.join(s.root, "song", "composition.json")
+    fs.chmodSync(file, 0o000)
+    assert.equal(await s.store.get("song"), null)
+    assert.equal((await s.store.update("song", { capo: "2" })).success, false)
+    fs.chmodSync(file, 0o644)
+    assert.equal(s.manifest("song").key, "Am")
+    assert.equal(s.manifest("song").clips.length, 1)
+  } finally {
+    s.cleanup()
+  }
+})
+
+test("delete and create wait their turn, so a change in flight never lands in a new composition", async () => {
+  let release
+  const gate = new Promise((resolve) => (release = resolve))
+  const s = stage({ waitForAudio: () => gate.then(() => true) })
+  try {
+    s.write("old-song", { title: "Old Song", slug: "old-song", key: "Am", notes: "old notes" })
+    fs.writeFileSync(path.join(s.recordingsDir, "a.m4a"), "audio")
+    const adding = s.store.addClip("old-song", "a.m4a")
+    const deleting = s.store.delete("old-song")
+    const creating = s.store.create("Old Song")
+    release()
+    assert.equal((await adding).success, true)
+    assert.equal((await deleting).success, true)
+    assert.equal((await creating).success, true)
+    const fresh = s.manifest("old-song")
+    assert.equal(fresh.key, "")
+    assert.equal(fresh.notes, "")
+    assert.deepEqual(fresh.clips, [])
+  } finally {
+    s.cleanup()
+  }
+})
+
+test("removeClip removes listed clips only, and delete removes composition folders only", async () => {
+  const s = stage()
+  try {
+    s.write("song", { title: "Song", slug: "song", clips: [], movement: [{ filename: "m.jsonl" }], images: [{ filename: "img.png" }] })
+    for (const name of ["m.jsonl", "img.png"]) fs.writeFileSync(path.join(s.root, "song", name), "x")
+    for (const name of ["m.jsonl", "img.png"]) {
+      assert.equal((await s.store.removeClip("song", name)).error, "Recording is not a clip in this composition")
+      assert.equal(fs.existsSync(path.join(s.root, "song", name)), true)
+    }
+    fs.writeFileSync(path.join(s.root, "README.md"), "root file")
+    assert.equal((await s.store.delete("README.md")).success, false)
+    assert.equal(fs.existsSync(path.join(s.root, "README.md")), true)
+  } finally {
+    s.cleanup()
+  }
+})
+
+test("a composition folder that is a symlink is neither read nor written through", async () => {
+  const s = stage()
+  try {
+    const outside = path.join(s.home, "outside")
+    fs.mkdirSync(outside)
+    fs.writeFileSync(path.join(outside, "precious.txt"), "keep")
+    fs.writeFileSync(path.join(outside, "composition.json"), JSON.stringify({ title: "Outside", slug: "linked", clips: [{ filename: "precious.txt" }] }))
+    fs.symlinkSync(outside, path.join(s.root, "linked"))
+    assert.equal(await s.store.get("linked"), null)
+    assert.equal((await s.store.update("linked", { key: "A" })).success, false)
+    assert.equal((await s.store.removeClip("linked", "precious.txt")).success, false)
+    assert.equal((await s.store.delete("linked")).success, false)
+    assert.equal(fs.readFileSync(path.join(outside, "precious.txt"), "utf8"), "keep")
+    assert.equal(JSON.parse(fs.readFileSync(path.join(outside, "composition.json"), "utf8")).key, undefined)
+  } finally {
+    s.cleanup()
+  }
+})
+
+test("transcription files never follow a symlink and never collide across recordings", async () => {
+  const s = stage()
+  try {
+    const clips = ["a b.m4a", "a_b.m4a", "take.m4a", "take.wav"].map((filename) => ({ filename }))
+    s.write("song", { title: "Song", slug: "song", clips, texts: [] })
+    const names = clips.map((clip) => transcriptionTextFilename(clip.filename, "en"))
+    assert.equal(new Set(names).size, 4, names.join(", "))
+    assert.equal(transcriptionTextFilename("260714120000.m4a", "en"), "transcription_260714120000_EN.txt", "gmtermux's name where it was safe")
+
+    const target = path.join(s.home, "outside.txt")
+    fs.writeFileSync(target, "untouched")
+    fs.symlinkSync(target, path.join(s.root, "song", names[0]))
+    for (const clip of clips) {
+      assert.equal((await s.store.attachTranscription("song", { filename: clip.filename, english: `words of ${clip.filename}` }, ["en"])).success, true)
+    }
+    assert.equal(fs.readFileSync(target, "utf8"), "untouched")
+    assert.equal(fs.lstatSync(path.join(s.root, "song", names[0])).isSymbolicLink(), false)
+    assert.deepEqual(s.manifest("song").texts.map((text) => text.content), clips.map((clip) => `words of ${clip.filename}`))
+  } finally {
+    s.cleanup()
+  }
+})
+
+test("a repair waiting its turn does not bring back a clip removed meanwhile", async () => {
+  let release
+  const gate = new Promise((resolve) => (release = resolve))
+  const s = stage({ waitForAudio: () => gate.then(() => true) })
+  try {
+    s.write("song", { title: "Song", slug: "song", clips: [{ filename: "take.m4a" }] })
+    fs.writeFileSync(path.join(s.recordingsDir, "take.m4a"), "audio")
+    const repairing = s.store.ensureClipCurrent("song", "take.m4a")
+    const removing = s.store.removeClip("song", "take.m4a")
+    release()
+    assert.equal((await repairing).repaired, true)
+    assert.equal((await removing).success, true)
+    assert.equal(fs.existsSync(path.join(s.root, "song", "take.m4a")), false)
+    assert.equal((await s.store.ensureClipCurrent("song", "take.m4a")).error, "Recording is not a clip in this composition")
+  } finally {
+    s.cleanup()
+  }
+})
+
+test("a MIDI attach that fails leaves the copy as it was; a hang-shaped file is refused; a long take is read", async () => {
+  const s = stage()
+  try {
+    s.write("song", { title: "Song", slug: "song" })
+    const good = midiFile([[69, 0, 500]])
+    fs.writeFileSync(path.join(s.recordingsDir, "take.mid"), good)
+    assert.equal((await s.store.attachMidiTake("song", "take.mid")).success, true)
+    fs.writeFileSync(path.join(s.recordingsDir, "take.mid"), "not midi")
+    assert.equal((await s.store.attachMidiTake("song", "take.mid")).success, false)
+    assert.deepEqual(fs.readFileSync(path.join(s.root, "song", "take.mid")), good)
+
+    const track = [0x00, 0xff, 0x01, 0x8f, 0xff, 0xff, 0xff, 0x78, 0x00, 0xff, 0x2f, 0x00]
+    fs.writeFileSync(path.join(s.recordingsDir, "hang.mid"), Buffer.from([0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0x01, 0xe0, 0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, track.length, ...track]))
+    const started = Date.now()
+    assert.match((await s.store.attachMidiTake("song", "hang.mid")).error, /Not a readable MIDI file/)
+    assert.ok(Date.now() - started < 2000)
+
+    const many = Array.from({ length: 150000 }, (_, i) => [60 + (i % 12), i * 2, 1])
+    fs.writeFileSync(path.join(s.recordingsDir, "long.mid"), midiFile(many))
+    const long = await s.store.attachMidiTake("song", "long.mid")
+    assert.equal(long.success, true)
+    assert.equal(long.noteCount, 150000)
+  } finally {
+    s.cleanup()
+  }
+})
+
+test("a tempo written as text lists as a number, and bundle dates and movement summaries stay in bounds", async () => {
+  const s = stage()
+  try {
+    s.write("song", { title: "Song", slug: "song", bpm: "96" })
+    assert.equal((await s.store.list())[0].bpm, 96)
+
+    const long = normalizeCaptureBundle({ id: "b1", startedAt: "x".repeat(5_000_000), stoppedAt: "y".repeat(5_000_000) })
+    assert.equal(long.startedAt.length, 64)
+    assert.equal(long.stoppedAt.length, 64)
+
+    await s.store.create("Dance")
+    for (const summary of ["", ".", "..", ".hidden.json", "composition.json", "../x.json"]) {
+      const result = await s.store.attachMovementTake("dance", { filename: "t_movement.jsonl", summary })
+      assert.equal(result.movement.summary, "t_movement.summary.json", JSON.stringify(summary))
+    }
+  } finally {
+    s.cleanup()
+  }
+})

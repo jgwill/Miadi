@@ -6,6 +6,8 @@
 
 import path from "node:path"
 
+import { isPlainFilename } from "./names.js"
+
 /** A Movement Studio take, as `composition.json` lists it. */
 export interface MovementEntry {
   tlid: string
@@ -61,7 +63,7 @@ export function normalizeMovementTake(take: MovementTakeInput, now = new Date())
   const tlid = movementTlid(filename, take.tlid)
   if (!tlid) return null
   const summary = take.summary && typeof take.summary === "object" ? (take.summary as Record<string, unknown>) : undefined
-  const summaryName = typeof take.summary === "string" && path.basename(take.summary) === take.summary ? take.summary : movementSummaryName(filename)
+  const summaryName = isPlainFilename(take.summary) ? take.summary : movementSummaryName(filename)
   return {
     tlid,
     filename,
@@ -157,8 +159,8 @@ export function normalizeCaptureBundle(input: unknown, now = new Date()): Captur
     mode: String(record.mode || "songbird-movement").slice(0, 80),
     state: (TERMINAL.has(phase) ? phase : "recording") as BundleState,
     phase,
-    startedAt: String(record.startedAt || now.toISOString()),
-    stoppedAt: record.stoppedAt ? String(record.stoppedAt) : "",
+    startedAt: String(record.startedAt || now.toISOString()).slice(0, 64),
+    stoppedAt: record.stoppedAt ? String(record.stoppedAt).slice(0, 64) : "",
     channels: { sound: channel("sound"), movement: channel("movement") },
     members,
     errors,

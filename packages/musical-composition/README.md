@@ -67,7 +67,14 @@ await store.attachMidiTake("chanson-d-ete", "261010140100.mid", { sectionIndex: 
 - **Texts:** `attachTranscription` writes a recording's words under fixed names
   (`transcription_<recording>_<LANG>.txt`), so a retry replaces them.
 - **MIDI takes** are read through `@miadi/ava8-measure` into notes in seconds. A take
-  goes into a section (seeding its chords only when it has none) or the list.
+  goes into a section (seeding its chords only when it has none) or the list. The
+  reading differs from gmtermux's in four cases, and is the correct reading in all four:
+  - a note that never closes is kept;
+  - two overlapping notes of one pitch are two notes;
+  - the same pitch on two channels is two notes;
+  - a first tempo set after tick 0 applies from where it is set.
+
+  A file is copied in only once it reads.
   `relinkSongbirdTake` and `removeSongbirdTake` follow a Songbird take that was renamed
   or discarded.
 - **Movement takes** get one tlid (`movementTlid`) whichever surface attaches them.

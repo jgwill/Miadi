@@ -16,9 +16,10 @@
  * computed from the folder, until the first change writes it.
  */
 
+import { createHash } from "node:crypto"
 import { constants, promises as fs } from "node:fs"
 import path from "node:path"
-import { writeJsonAtomic } from "@miadi/node-service-kit/json"
+import { readJsonSafe, writeJsonAtomic } from "@miadi/node-service-kit/json"
 
 import { midiTakeFromBytes, type MidiTake, type MidiTakeMeta } from "./midi.js"
 import {
@@ -139,10 +140,19 @@ export function normalizeTranscriptionLanguages(languages: unknown): string[] {
   )
 }
 
-/** The text file a recording's transcription lands in, so a retry replaces rather than adds: `transcription_<recording>_<LANG>.txt`. */
+/**
+ * The text file a recording's transcription lands in, fixed per recording and
+ * language so a retry replaces rather than adds. A `.m4a` whose name needs no
+ * change keeps gmtermux's name, `transcription_<recording>_<LANG>.txt`, so the
+ * files it wrote are found again. Any other recording adds a short digest of
+ * its full name, so `a b.m4a`, `a_b.m4a` and `take.wav` never share a file.
+ */
 export function transcriptionTextFilename(recording: string, lang: string): string {
-  const base = path.basename(recording, path.extname(recording)).replace(/[^a-z0-9_-]/gi, "_")
-  return `transcription_${base}_${lang.toUpperCase()}.txt`
+  const stem = path.basename(recording, path.extname(recording))
+  const base = stem.replace(/[^a-z0-9_-]/gi, "_")
+  const plain = base === stem && extensionOf(recording) === ".m4a"
+  const digest = createHash("sha256").update(recording).digest("hex").slice(0, 8)
+  return `transcription_${plain ? base : `${base}-${digest}`}_${lang.toUpperCase()}.txt`
 }
 
 export interface CompositionStoreOptions {
@@ -162,6 +172,12 @@ export interface CompositionStoreOptions {
 }
 
 const fail = (error: string): { success: false; error: string } => ({ success: false, error })
+
+/** A tempo as a number: `96` or `"96"`; anything else is none. */
+function numericBpm(value: unknown): number | null {
+  const n = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : Number.NaN
+  return Number.isFinite(n) && n > 0 ? n : null
+}
 
 async function exists(filePath: string): Promise<boolean> {
   return fs.access(filePath, constants.F_OK).then(() => true, () => false)
@@ -201,6 +217,17 @@ async function copyAtomically(source: string, destination: string): Promise<void
   const temporary = `${destination}.partial-${process.pid}-${Date.now()}`
   try {
     await fs.copyFile(source, temporary)
+    await fs.rename(temporary, destination)
+  } finally {
+    await fs.rm(temporary, { force: true })
+  }
+}
+
+/** Write a file through a temp name and a rename, so a symlink at the name is replaced, never followed. */
+async function writeFileAtomically(destination: string, content: string | Uint8Array): Promise<void> {
+  const temporary = `${destination}.partial-${process.pid}-${Date.now()}`
+  try {
+    await fs.writeFile(temporary, content, { flag: "wx" })
     await fs.rename(temporary, destination)
   } finally {
     await fs.rm(temporary, { force: true })
@@ -259,15 +286,16 @@ export class CompositionStore {
     const dir = path.join(this.root, slug)
     let stat
     try {
-      stat = await fs.stat(dir)
+      // A composition is a real folder under the root; a symlink would carry writes elsewhere.
+      stat = await fs.lstat(dir)
     } catch {
       return null
     }
     if (!stat.isDirectory()) return null
-    let raw: string
-    try {
-      raw = await fs.readFile(path.join(dir, MANIFEST_FILENAME), "utf8")
-    } catch {
+    // Only a manifest that is not there makes a virtual one. One that cannot be
+    // read or parsed answers null, so no change is ever written over it.
+    const read = readJsonSafe<unknown>(path.join(dir, MANIFEST_FILENAME))
+    if (!read.ok && read.missing) {
       const created = stat.birthtimeMs > 0 ? stat.birthtime : stat.mtime
       return {
         title: slug,
@@ -287,12 +315,9 @@ export class CompositionStore {
         images: [],
       }
     }
-    try {
-      const parsed = JSON.parse(raw) as unknown
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as CompositionManifest) : null
-    } catch {
-      return null
-    }
+    if (!read.ok) return null
+    const parsed = read.data
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as CompositionManifest) : null
   }
 
   /** Every composition under the root, the most recently changed first. */
@@ -317,7 +342,7 @@ export class CompositionStore {
         chords: data.chords ?? [],
         sections: Array.isArray(data.sections) ? data.sections : [],
         key: typeof data.key === "string" ? data.key : "",
-        bpm: typeof data.bpm === "number" ? data.bpm : null,
+        bpm: numericBpm(data.bpm),
       })
     }
     return summaries.sort((left, right) => Date.parse(right.updated ?? "") - Date.parse(left.updated ?? "") || left.slug.localeCompare(right.slug))
@@ -356,13 +381,24 @@ export class CompositionStore {
 
   // ── changing ─────────────────────────────────────────────────────────────
 
+  /** Run `work` after every earlier piece of work on this slug, and before any later one. */
+  private inTurn<R>(slug: string, work: () => Promise<R>): Promise<R> {
+    const previous = this.queues.get(slug) ?? Promise.resolve()
+    const run = previous.then(work)
+    const settled = run.then(() => undefined, () => undefined)
+    this.queues.set(slug, settled)
+    void settled.then(() => {
+      if (this.queues.get(slug) === settled) this.queues.delete(slug)
+    })
+    return run
+  }
+
   /** One change at a time per composition: read the latest, change it, write it whole. */
   private change<T extends object>(
     slug: string,
     work: (data: CompositionManifest, dir: string) => Promise<CompositionResult<T> | false | void> | CompositionResult<T> | false | void,
   ): Promise<CompositionResult<T>> {
-    const previous = this.queues.get(slug) ?? Promise.resolve()
-    const run = previous.then(async (): Promise<CompositionResult<T>> => {
+    const run = this.inTurn(slug, async (): Promise<CompositionResult<T>> => {
       if (!isCompositionSlug(slug)) return fail("Composition not found")
       const data = await this.get(slug)
       if (!data) return fail("Composition not found")
@@ -373,11 +409,6 @@ export class CompositionStore {
       writeJsonAtomic(this.manifestPath(slug), data)
       return outcome && outcome.success ? { ...outcome, composition: data } : ({ success: true, composition: data } as CompositionResult<T>)
     })
-    const settled = run.catch(() => undefined)
-    this.queues.set(slug, settled)
-    void settled.then(() => {
-      if (this.queues.get(slug) === settled) this.queues.delete(slug)
-    })
     return run.catch((error: unknown) => fail(error instanceof Error ? error.message : String(error)))
   }
 
@@ -385,6 +416,10 @@ export class CompositionStore {
   async create(title: string): Promise<CompositionResult> {
     const slug = slugifyTitle(title)
     if (!slug || !isCompositionSlug(slug)) return fail("Invalid title")
+    return this.inTurn(slug, () => this.createNow(title, slug)).catch((error: unknown) => fail(error instanceof Error ? error.message : String(error)))
+  }
+
+  private async createNow(title: string, slug: string): Promise<CompositionResult> {
     const dir = path.join(this.root, slug)
     try {
       await fs.mkdir(this.root, { recursive: true })
@@ -424,10 +459,14 @@ export class CompositionStore {
   /** Remove the composition's folder and everything in it. */
   async delete(slug: string): Promise<{ success: true } | { success: false; error: string }> {
     if (!isCompositionSlug(slug) || RESERVED_COMPOSITION_DIRS.has(slug)) return fail("Not found")
-    const dir = path.join(this.root, slug)
-    if (!(await exists(dir))) return fail("Not found")
-    await fs.rm(dir, { recursive: true, force: true })
-    return { success: true }
+    return this.inTurn(slug, async () => {
+      const dir = path.join(this.root, slug)
+      const stat = await fs.lstat(dir).catch(() => null)
+      // Only a real composition folder: not a file in the root, not a link to somewhere else.
+      if (!stat || !stat.isDirectory()) return fail("Not found")
+      await fs.rm(dir, { recursive: true, force: true })
+      return { success: true as const }
+    })
   }
 
   // ── clips ────────────────────────────────────────────────────────────────
@@ -463,7 +502,17 @@ export class CompositionStore {
    * Make a clip's copy current: when the copy fails the probe, or the recording
    * changed after it was copied, copy it again. Answers where the playable file is.
    */
-  async ensureClipCurrent(
+  ensureClipCurrent(
+    slug: string,
+    filename: string,
+  ): Promise<{ success: true; sourceDir: string; repaired: boolean } | { success: false; error: string }> {
+    if (!isCompositionSlug(slug)) return Promise.resolve(fail("Composition not found"))
+    return this.inTurn(slug, () => this.ensureClipCurrentNow(slug, filename)).catch((error: unknown) =>
+      fail(error instanceof Error ? error.message : String(error)),
+    )
+  }
+
+  private async ensureClipCurrentNow(
     slug: string,
     filename: string,
   ): Promise<{ success: true; sourceDir: string; repaired: boolean } | { success: false; error: string }> {
@@ -499,6 +548,10 @@ export class CompositionStore {
   removeClip(slug: string, filename: string): Promise<CompositionResult> {
     return this.change(slug, async (data, dir) => {
       if (!isPlainFilename(filename)) return fail("Invalid recording filename")
+      // Only a listed clip: a movement score, an image or a note is not removed through here.
+      if (!(Array.isArray(data.clips) ? data.clips : []).some((clip) => clip?.filename === filename)) {
+        return fail("Recording is not a clip in this composition")
+      }
       await fs.rm(path.join(dir, filename), { force: true })
       data.clips = (Array.isArray(data.clips) ? data.clips : []).filter((clip) => clip?.filename !== filename)
     })
@@ -582,8 +635,11 @@ export class CompositionStore {
       data.texts = Array.isArray(data.texts) ? data.texts : []
       for (const output of outputs) {
         const filename = transcriptionTextFilename(source, output.lang)
-        await fs.writeFile(path.join(dir, filename), output.content)
-        data.texts = data.texts.filter((text) => text?.filename !== filename)
+        await writeFileAtomically(path.join(dir, filename), output.content)
+        // The same words under an older name (gmtermux's, before names were unique) are replaced too.
+        data.texts = data.texts.filter(
+          (text) => text?.filename !== filename && !(text?.source === source && text?.lang === output.lang && text?.generatedBy === "composition-recorder"),
+        )
         data.texts.push({
           filename,
           lang: output.lang,
@@ -625,13 +681,15 @@ export class CompositionStore {
       const source = this.recordingPath(filename)
       if (!source) return fail("No recordings folder is configured")
       if (!(await exists(source))) return fail("MIDI file not found")
-      await copyAtomically(source, path.join(dir, filename))
+      const bytes = new Uint8Array(await fs.readFile(source))
       let take: MidiTake
       try {
-        take = midiTakeFromBytes(filename, new Uint8Array(await fs.readFile(source)), options.meta ?? {}, this.now())
+        take = midiTakeFromBytes(filename, bytes, options.meta ?? {}, this.now())
       } catch (error) {
         return fail(`Not a readable MIDI file: ${(error as Error).message}`)
       }
+      // Copied only once it reads: a failed attach leaves the composition's copy as it was.
+      await writeFileAtomically(path.join(dir, filename), bytes)
       const sections = Array.isArray(data.sections) ? data.sections : []
       const index = options.sectionIndex
       if (typeof index === "number" && Number.isInteger(index) && index >= 0 && sections[index]) {
