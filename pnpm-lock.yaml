@@ -359,8 +359,8 @@ importers:
         specifier: latest
         version: 12.1.0
       mia-co:
-        specifier: ^0.20.5
-        version: 0.20.5(@cfworker/json-schema@4.1.1)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.222.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1)
+        specifier: ^0.20.6
+        version: 0.20.6(@cfworker/json-schema@4.1.1)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.222.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1)
       next:
         specifier: ^16.3.5
         version: 16.3.5(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(@types/node@22.20.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -397,10 +397,10 @@ importers:
         version: 10.1.0(@types/react@19.2.17)(react@19.2.8)(supports-color@8.1.1)
       react-resizable-panels:
         specifier: latest
-        version: 4.14.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 4.14.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react-syntax-highlighter:
         specifier: latest
-        version: 16.1.1(react@19.2.8)
+        version: 16.1.2(react@19.2.8)
       recharts:
         specifier: latest
         version: 3.10.1(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react-is@18.3.1)(react@19.2.8)(redux@5.0.1)
@@ -1023,8 +1023,8 @@ importers:
   packages/jeremyai:
     dependencies:
       '@miadi/ava8':
-        specifier: ^0.4.1
-        version: 0.4.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        specifier: ^0.4.2
+        version: 0.4.2(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@miadi/ava8-abcjs':
         specifier: ^0.4.1
         version: 0.4.1(jsdom@29.1.1)
@@ -1035,8 +1035,8 @@ importers:
         specifier: ^0.4.1
         version: 0.4.1
       '@miadi/ava8-measure':
-        specifier: ^0.1.1
-        version: 0.1.1
+        specifier: ^0.1.2
+        version: 0.1.2
       '@miadi/ava8-react':
         specifier: ^0.4.1
         version: 0.4.1(jsdom@29.1.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -3139,8 +3139,8 @@ packages:
     resolution: {integrity: sha512-Kc3hnJVORcamGMa+lnz0z55arGqF5DZMFUMHib3GQlie8enGwTLsZh+v1Hl74/G2qre7b74QzDlmIhvLOtVFFw==}
     engines: {node: '>=18.17'}
 
-  '@miadi/ava8-measure@0.1.1':
-    resolution: {integrity: sha512-mGa7Af8strJOs8vP1VRcJVbPAV/WemSqcFX0vQ779fnfSwkzpy3Dg8K5U6aAaJuRp8JMwBfEn0zGKUiGJhYaDw==}
+  '@miadi/ava8-measure@0.1.2':
+    resolution: {integrity: sha512-+7q16v6llu0JBR3vo3wxXPC9SObo1f6kgLBw8DAVVPV6wY0Oj9YE3Qqk/wDXNvnmz4qtuguL1qWOxt09rvCCAA==}
     engines: {node: '>=18.17'}
 
   '@miadi/ava8-react@0.4.1':
@@ -3156,8 +3156,8 @@ packages:
       react: '>=18'
       react-dom: '>=18'
 
-  '@miadi/ava8@0.4.1':
-    resolution: {integrity: sha512-TulVDx5eYwieeQPfqiEowBENPwwYzSoMD3GM7R3Qh8NGSp/+/+iWuzGWjwAi3CoSr2QjJY5lVgw+PjDm3S5xbA==}
+  '@miadi/ava8@0.4.2':
+    resolution: {integrity: sha512-DkDOo5JUowDzenyr/nyIQZCIwF9W+7bkM4GxKXUV+irwCcsqCnuM+/y9bc2bzO5s7+MP90s0643Kus0plnFT+Q==}
     engines: {node: '>=18.17'}
     hasBin: true
     peerDependencies:
@@ -3173,24 +3173,20 @@ packages:
     resolution: {integrity: sha512-7sbB3DEoYILntWxdNsNno/DHgSwpB9rV37Sjza6+NIjI5z4jhiCJzmHxItbOOYUhc+hgGwHhM6+VFaaEZSPPAQ==}
     engines: {node: '>=20'}
 
-  '@miadi/episodic-memory-schema@0.12.0':
-    resolution: {integrity: sha512-q/FG+7dadc4ZyOlXVuGEd2317RxrCj8nNpM5QFWxmUqwvl/ZPfcHIu9e9cxHFN4zdvxMA9hHBYWzfsSZKUrtdg==}
-    engines: {node: '>=18.17'}
-
-  '@miadi/episodic-memory-schema@0.14.0':
-    resolution: {integrity: sha512-kZN2fy/pamP4UGT7iuxmw9eXL4cFxlPPjGJfBaQTCQvhuNSZm4xlr+eM3Qm3DJWqTPKsnQ82io97VpgHWgFOvw==}
+  '@miadi/episodic-memory-schema@0.14.1':
+    resolution: {integrity: sha512-/Pk333EwdDCFPYMzzj7Y4u5/2ry3nNivpx9U0wUxoss2016GF7SowQ8Xs6RKxKHH3fBKD1sp6ZGma0Xc6PrYyw==}
     engines: {node: '>=18.17'}
 
   '@miadi/hooks-core@0.5.2':
     resolution: {integrity: sha512-enNjurtpf8bbv/EIWyQjbufiLlajtiNrBpeBUBZ54NRQAksJKvG2QJnI8cWceD95Uj2TbHZiAztfYrnRwGhvyw==}
     hasBin: true
 
-  '@miadi/inquiry-weave@0.16.5':
-    resolution: {integrity: sha512-G6ELjN7Qrzua+6KtSvRFFSOfA0bsp/OZ8yTgGdmPGUXJ1gsKDgqt3HfwIksW/6SNHs5jdtBwPGiOIRT2NF6G5A==}
+  '@miadi/inquiry-weave@0.16.6':
+    resolution: {integrity: sha512-9dBGmrcLGjTCjtVPjLyYrLR+YeqvA7iR4JJFPDKOubuWYvrS5/DwCtXkoGbc+a5oYxVCA/782y5AXlWwfddAdQ==}
     hasBin: true
 
-  '@miadi/musical-composition-to-episode@0.3.7':
-    resolution: {integrity: sha512-gzjqG0i91uOOFKfVLmMR6O85AFgbfWbyuqJ1TBncYrkCursDzQ5/DnB+/2zYItk6x3mwGwU0MIwt40NrVUtUhQ==}
+  '@miadi/musical-composition-to-episode@0.3.8':
+    resolution: {integrity: sha512-HCvVk30Be4C2Qjq4ve9YqumiUdYol57Kz0CrX2vobPqCuNBwA2AeKNrj3n84m5Taw7aX1YxJQ9aOWh3/41Swsg==}
     hasBin: true
 
   '@miadi/ncp-story-studio@0.8.1':
@@ -3215,8 +3211,8 @@ packages:
   '@miadi/tide-contract@0.3.5':
     resolution: {integrity: sha512-w+6eYjh6e5u+t4GgJ64RnijYE7zzx34ApbkE//YVp2wdlaQaxQdzM5wZwq8LX23lun2jG2Mf5fzueyQlw6JnlA==}
 
-  '@miadi/transcription@0.3.3':
-    resolution: {integrity: sha512-8k672iEmKBkbCkfbTtv9YzkQ7fDa+yB/qwyoLRlw61tldA6nxx+539pWNu5meWCYhIDFr10I/vebWu2uMk2mLw==}
+  '@miadi/transcription@0.3.4':
+    resolution: {integrity: sha512-VRz6BM6bOqcMUwAMaZ3apEBvwr7jPbdFHDuxyaEquk3Ks9xKWNliXnAkP5J1FktLKjih6RNu7gvhJUXFUMt6Hw==}
     engines: {node: '>=18.17'}
     hasBin: true
 
@@ -7131,8 +7127,8 @@ packages:
     resolution: {integrity: sha512-iclAHeNqNm68zFtnZ0e+1L2yUIdvzNoauKU4WBA3VvH/vPFieF7qfRlwUZU+DA9P9bPXIS90ulxoUoCH23sV2w==}
     engines: {node: '>= 0.6'}
 
-  mia-co@0.20.5:
-    resolution: {integrity: sha512-GzL35dmGNIOoTUj1clSZAxccQUFtMfBI6XwVnOJLROr5nicxRiMflbELVZWxIuNiYVeOQxJs1qmIzAE2OZbxPw==}
+  mia-co@0.20.6:
+    resolution: {integrity: sha512-cx//xKyw3N/rlK+eQFJAYF4KNkLI5iA4qpA9V+OHCE6wYAN+0+8mmehKI46INSBD2wcCafaZp2j8KeC7mUTNnw==}
     hasBin: true
 
   micromark-core-commonmark@2.0.3:
@@ -8005,8 +8001,8 @@ packages:
       '@types/react':
         optional: true
 
-  react-resizable-panels@4.14.2:
-    resolution: {integrity: sha512-s35mfXhwpPEPnB+BKPCZJ9VZU0CHb1I9trm9tijEGBNv1Srl0HzIweENeXnsQvd0Xm9BeOBkEzDGVJOZM2mkEQ==}
+  react-resizable-panels@4.14.3:
+    resolution: {integrity: sha512-t/mJDWKBvc7sHcm/HJxJJKniqyQH6vK7oWyv8QODawYCcDwn0waBlGw0yFEwoMe6xPNKpbOFh2wN0yyina30ow==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
@@ -8027,8 +8023,8 @@ packages:
       '@types/react':
         optional: true
 
-  react-syntax-highlighter@16.1.1:
-    resolution: {integrity: sha512-PjVawBGy80C6YbC5DDZJeUjBmC7skaoEUdvfFQediQHgCL7aKyVHe57SaJGfQsloGDac+gCpTfRdtxzWWKmCXA==}
+  react-syntax-highlighter@16.1.2:
+    resolution: {integrity: sha512-4dM0+mYtfnhgwYWAvFx56fgyjIYk2yFopfiICFvMDhRfeSGRNd+ngFALdPD9q7llyGAmiE6pzOSOwI8Lf9ca1w==}
     engines: {node: '>= 16.20.2'}
     peerDependencies:
       react: '>= 0.14.0'
@@ -11390,7 +11386,7 @@ snapshots:
     dependencies:
       midi-writer-js: 3.2.1
 
-  '@miadi/ava8-measure@0.1.1':
+  '@miadi/ava8-measure@0.1.2':
     dependencies:
       '@miadi/ava8-atelier': 0.1.1
 
@@ -11409,12 +11405,12 @@ snapshots:
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
 
-  '@miadi/ava8@0.4.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@miadi/ava8@0.4.2(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@miadi/ava8-abcjs': 0.4.1(jsdom@29.1.1)
       '@miadi/ava8-atelier': 0.1.1
       '@miadi/ava8-core': 0.4.1
-      '@miadi/ava8-measure': 0.1.1
+      '@miadi/ava8-measure': 0.1.2
       '@miadi/ava8-react': 0.4.1(jsdom@29.1.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       jsdom: 29.1.1
     optionalDependencies:
@@ -11429,21 +11425,19 @@ snapshots:
     dependencies:
       ignore: 7.0.10
 
-  '@miadi/episodic-memory-schema@0.12.0': {}
-
-  '@miadi/episodic-memory-schema@0.14.0': {}
+  '@miadi/episodic-memory-schema@0.14.1': {}
 
   '@miadi/hooks-core@0.5.2': {}
 
-  '@miadi/inquiry-weave@0.16.5':
+  '@miadi/inquiry-weave@0.16.6':
     dependencies:
-      '@miadi/episodic-memory-schema': 0.14.0
+      '@miadi/episodic-memory-schema': 0.14.1
       yaml: 2.9.0
 
-  '@miadi/musical-composition-to-episode@0.3.7':
+  '@miadi/musical-composition-to-episode@0.3.8':
     dependencies:
-      '@miadi/episodic-memory-schema': 0.12.0
-      '@miadi/inquiry-weave': 0.16.5
+      '@miadi/episodic-memory-schema': 0.14.1
+      '@miadi/inquiry-weave': 0.16.6
       yaml: 2.9.0
 
   '@miadi/ncp-story-studio@0.8.1(@neondatabase/serverless@1.0.2)(react@19.2.8)':
@@ -11458,9 +11452,9 @@ snapshots:
 
   '@miadi/tide-contract@0.3.5': {}
 
-  '@miadi/transcription@0.3.3':
+  '@miadi/transcription@0.3.4':
     dependencies:
-      '@miadi/episodic-memory-schema': 0.12.0
+      '@miadi/episodic-memory-schema': 0.14.1
 
   '@miadi/wampum-narrative-engine@0.1.1': {}
 
@@ -16491,11 +16485,11 @@ snapshots:
 
   methods@1.1.2: {}
 
-  mia-co@0.20.5(@cfworker/json-schema@4.1.1)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.222.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1):
+  mia-co@0.20.6(@cfworker/json-schema@4.1.1)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.222.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1):
     dependencies:
       '@avadisabelle/ava-pde': 0.67.0
-      '@miadi/musical-composition-to-episode': 0.3.7
-      '@miadi/transcription': 0.3.3
+      '@miadi/musical-composition-to-episode': 0.3.8
+      '@miadi/transcription': 0.3.4
       chalk: 5.6.2
       coaiajs: 0.5.2(@cfworker/json-schema@4.1.1)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.222.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1)
       commander: 12.1.0
@@ -17439,7 +17433,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.17
 
-  react-resizable-panels@4.14.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
+  react-resizable-panels@4.14.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
     dependencies:
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
@@ -17460,7 +17454,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.17
 
-  react-syntax-highlighter@16.1.1(react@19.2.8):
+  react-syntax-highlighter@16.1.2(react@19.2.8):
     dependencies:
       '@babel/runtime': 7.29.7
       highlight.js: 10.7.3
@@ -18234,7 +18228,7 @@ snapshots:
       react-immutable-pure-component: 2.2.2(immutable@4.3.9)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react-inspector: 6.0.2(react@19.2.8)
       react-redux: 9.3.0(@types/react@19.2.17)(react@19.2.8)(redux@5.0.1)
-      react-syntax-highlighter: 16.1.1(react@19.2.8)
+      react-syntax-highlighter: 16.1.2(react@19.2.8)
       redux: 5.0.1
       redux-immutable: 4.0.0(immutable@4.3.9)
       remarkable: 2.0.1
