@@ -15,3 +15,9 @@ jgwill/Miadi#685.
   `require()` of the ESM build was proven on Node 24 on gaia and on the Android device (ilex).
 - Accepting both ceremony id forms came from finding that half the wheel's ceremonies were
   unwritable when only one was accepted.
+- `./http` and the manifest lists (`references`, `sourcePaths`, `issueUrl`): lifted from Miadi
+  `app/api/chronicle/episodes/[ref]/files/**` and `app/chronicle/lib/episodeRoom.ts`, and from
+  jgwill/eury's copy in `apps/episodes` (jgwill/Miadi#766). The list reader was checked against
+  a full YAML parser on every `episode.yaml` in the gaia chronicle (149 of 149 agree). Miadi's
+  routes still carry their own code until they migrate.
+- Consumers added by jgwill/Miadi#766: jgwill/eury `apps/episodes`.

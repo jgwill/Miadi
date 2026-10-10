@@ -268,6 +268,25 @@ the next authoring. `MIADI_EPISODE_DOOR=http` sends the MCP's episode tools
 through the app at `MIADI_INQUIRY_API_BASE` even on a host that holds the
 chronicle.
 
+To read an episode's lineage for a page:
+
+```ts
+import { readEpisodeLineage, resolveLineage } from "@miadi/inquiry-weave"
+
+const edges = await readEpisodeLineage(chronicleRoot, "2026-10-10-episode-551-learning-between-sessions")
+// [{ kind: "related-to", label: "relates to", targetValue: "351", text, targetName, targetTitle }]
+
+// Or, over a catalog already built:
+const same = resolveLineage(entry, catalog.episodes)
+```
+
+`readEpisodeLineage` reads the folder names, the one manifest asked for, and the
+manifests its edges resolve to. It never builds the whole catalog, and it returns
+what `resolveLineage` returns over that catalog. A path carried with an edge names
+its folder. Otherwise a number or slug resolves only when one folder holds it. When
+several do, the edge keeps its raw `targetValue` and lists them in `candidates`.
+`RELATION_LABELS` holds the words for each kind.
+
 ## Inquiry issues over MCP
 
 `inquiry_list_issues` and `inquiry_get_issue` read the GitHub issues inquiries are

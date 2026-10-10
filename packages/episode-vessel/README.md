@@ -55,6 +55,11 @@ The build is ESM. `require()` of it works on Node 24.
 - **One line for the cover.** `setEpisodeCover` names an image under `images/`
   as `cover:` in `episode.yaml`, or clears it, and changes no other line.
   `readEpisodeSummary` returns it as `cover`.
+- **What an episode came from.** `readEpisodeSummary` returns `references`
+  (`issue_refs` then `references`, each item once) and `sourcePaths`
+  (`source_paths`) from `episode.yaml`, block or flow lists, quoted items folded
+  over several lines as YAML folds them. `issueUrl("owner/repo#n")` gives the
+  GitHub issue URL, and null for any other reference.
 
 ## Kinds
 
@@ -114,6 +119,41 @@ const can = capabilitiesFor(person.role, { grants: communityConfig.role_grants }
 allowed.** A surface rendering an edit button for a role without `edit` is a
 bug; a route writing because the client claimed a capability is a
 vulnerability. Both checks exist and neither replaces the other.
+
+## The file door over HTTP
+
+`@miadi/episode-vessel/http` serves a vessel's files as Web-standard `Request` →
+`Response` functions, with no framework import. The host resolves who is asking and
+passes the answer in. The door applies the rules.
+
+```ts
+import { ANONYMOUS_CAPABILITIES } from "@miadi/episode-vessel/permissions"
+import { episodeNotFoundResponse, fileResponse, listFilesResponse, resolveEpisodeRef } from "@miadi/episode-vessel/http"
+
+// GET /episodes/:ref/files
+const episode = resolveEpisodeRef(ref, { root })          // folder, number or epNNN
+if (!episode) return episodeNotFoundResponse(ref)
+return listFilesResponse(episode, { root, capabilities: ANONYMOUS_CAPABILITIES })
+
+// GET /episodes/:ref/files/*path
+return fileResponse(request, episode, file, { root, capabilities, mayReadOutsideRoom: false })
+```
+
+- `resolveEpisodeRef` returns null for a number two folders claim, and for a folder that
+  does not exist. Pass `{ episodes }` when the host already holds the shelf.
+- `listFilesResponse` lists the room: `ceremonies/` and `captures/` are left out unless
+  the host passes its own `include`.
+- `fileResponse` answers by kind. Text is JSON with its revision and `editable`. A
+  document is an attachment with `nosniff`, never inline. An image is inline with
+  `nosniff` and `content-security-policy: default-src 'none'; sandbox`. Media is the
+  whole file, one byte range (206), or 416. Ceremony notes and captures are 404 unless
+  `mayReadOutsideRoom` is true.
+- `writeTextResponse(request, episode, file, { root, capabilities, mayWrite })` takes
+  `{ content, expectedRevision }`. It needs both the host's gate (`mayWrite`) and the
+  `edit` capability, and answers 409 with the revision on disk when the file changed.
+- `vesselErrorResponse(error)` maps `EpisodePathError` and `EpisodeConflictError` to
+  404, 409 or 400. `parseByteRange`, `MEDIA_TYPES`, `DOCUMENT_TYPES` and `IMAGE_TYPES`
+  are exported for hosts that serve more than this.
 
 ## Search and `.miadiignore`
 

@@ -94,6 +94,7 @@ export {
   parseEpisodeManifest,
   readEpisodeSummary,
   listEpisodes,
+  issueUrl,
   type EpisodeManifest,
   type EpisodeSummary,
 } from "./manifest.js"
