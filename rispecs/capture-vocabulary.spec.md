@@ -63,7 +63,7 @@ Three roles were entangled in the former `@miadi/composition`, and the human rul
 | **migration weaver** — transitional: reads a legacy gmtermux musical-composition folder, weaves its provenance into a chronicle episode | `@miadi/musical-composition-to-episode` |
 | **the device act** of capturing | `@miadi/capture`, `@miadi/capture-client` |
 
-This ruling **supersedes the earlier same-day framing** under which the weaver code lived inside `@miadi/musical-composition`. The weaver moved whole to `packages/musical-composition-to-episode` (see §3.2). `packages/musical-composition` is now the studio domain home: domain vocabulary and the confession (its PROVENANCE section), no studio code yet — the successor shape remains §11.2's unknown, held by the human.
+This ruling **supersedes the earlier same-day framing** under which the weaver code lived inside `@miadi/musical-composition`. The weaver moved whole to `packages/musical-composition-to-episode` (see §3.2). `packages/musical-composition` is now the studio domain home: domain vocabulary and the confession (its PROVENANCE section), no studio code yet. The successor shape was §11.2's unknown, held by the human, until it was answered on 2026-10-10 (§11.2: jgwill/eury `apps/studio`).
 
 The word **"composition" alone is deprecated as over-broad**. The authority is the human's own committed confession at the top of `packages/composition/README.md` (commit `29673b6c`):
 
@@ -235,12 +235,39 @@ Law here rules this universe. Other users of the packages inherit the vocabulary
 
 | # | Unknown | Held by |
 |---|---|---|
-| 1 | **Migration timing and per-folder destinations** for the existing gmtermux trees — the human's call, gated on the Android capture service existing | human |
-| 2 | **The studio's shape** — fresh repo vs gmtermux refactored, its name, its runtime; the successor is undecided | human |
-| 3 | **episodic-memory-schema adjustments** — the confession's "maybe"; no change until named | human |
-| 4 | **Android deployment mechanism** — see `./capture-service.spec.md`, UNKNOWN-HOLD | workstream of its own |
+| 1 | **Migration timing and per-folder destinations** for the existing gmtermux trees | **answered 2026-10-10** (below) |
+| 2 | **The studio's shape**: fresh repo vs gmtermux refactored, its name, its runtime | **answered 2026-10-10** (below) |
+| 3 | **episodic-memory-schema adjustments**: the confession's "maybe"; no change until named | human, still open (below) |
+| 4 | **Android deployment mechanism**: see `./capture-service.spec.md`, UNKNOWN-HOLD | workstream of its own, still open (below) |
 
 An agent that fills any of these in without the human's word is guessing, and this spec is the evidence that it knew better.
+
+### 11.1 and 11.2, answered (2026-10-10)
+
+William gave both answers to the coordinator session `miadi-eury-gmtermux-reactnextjs-eval`. Recorded by the packages session at that coordinator's request (jgwill/Miadi#768).
+
+- **Row 1, migration timing and destinations.**
+  - The gmtermux trees migrate into jgwill/eury (`/opt/eury` on gaia).
+  - The eury presentation site stays at the repo root. Each migrated service is its own app under `apps/` and pins its own dependencies.
+  - gmtermux is retired once migrated.
+  - Order: the episode service first, the composition studio second.
+  - Phase 1 is gaia. The Android device is a later phase, tested separately.
+  - Already true when recorded: `apps/episodes` on branch `feature/apps-episodes-phase1` (`32f3703`) serves the 199 episodes of `/srv/miadi/episodes/miadi-chronicle`. It runs as the systemd `--user` service `eury-episodes` on `127.0.0.1:3341`.
+- **Row 2, the studio's shape.**
+  - The studio is jgwill/eury `apps/studio`: not a fresh repo, and not gmtermux refactored in place.
+  - Its runtime is a Next app, on gaia first.
+  - `@miadi/musical-composition` is the package it writes compositions through (jgwill/Miadi#768).
+
+### 11.3, still open
+
+- **Status:** no adjustment has been named by the human.
+- **What has changed since:** `@miadi/episodic-memory-schema` 0.14.1 (2026-10-10, jgwill/Miadi#767) added one optional field, `EpisodeCaptureAudio.durationSeconds`, the duration measured from a take's file. The coordinator asked for it (E9 of the eury migration). It answers no part of the confession's "maybe", which concerns the composition vocabulary.
+- **What did not change the schema:** the same wave republished the capture family so that its range on the schema moved from `^0.12.0` to `^0.14.1`. That is a change of dependency, not of schema.
+
+### 11.4, still open: the current reading
+
+- **The plan to test:** build on gaia, ship `.next/standalone`, and run `next start` on the device. This is a reading of what to try, not a decision.
+- **The obstacle:** Next ships no Android build of its compiler, so a Next app cannot be built on the phone.
 
 ---
 
