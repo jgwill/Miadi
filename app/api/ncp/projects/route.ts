@@ -2,18 +2,28 @@ import { NextResponse } from "next/server"
 import { newProject, toProjectId } from "@miadi/ncp-story-studio/store"
 import { readNcp, validateNcpDocument } from "@miadi/ncp-story-studio/schema"
 import { isProjectId, resolveStore, seedFixtures } from "@/app/ncp/lib/store"
-import { requireStudio } from "@/app/ncp/lib/reach"
+import { reachOfRequest, refusal, requireStudio } from "@/app/ncp/lib/reach"
 
 export const dynamic = "force-dynamic"
 
-/** GET /api/ncp/projects — list the story projects this surface holds. */
+/**
+ * GET /api/ncp/projects — list the story projects this surface holds.
+ *
+ * The store's location names the database host. Since a person can be given
+ * reading alone (`ncp_read`, jgwill/Miadi#755), only a writer sees it.
+ */
 export async function GET(request: Request) {
-  const denied = await requireStudio(request, "reader")
+  const reach = await reachOfRequest(request)
+  const denied = refusal(reach, "reader")
   if (denied) return denied
   const resolved = await resolveStore()
   const projects = await resolved.store.list()
   return NextResponse.json({
-    store: { kind: resolved.store.kind, location: resolved.store.location, writable: resolved.writable },
+    store: {
+      kind: resolved.store.kind,
+      ...(reach.tier === "writer" ? { location: resolved.store.location } : {}),
+      writable: resolved.writable,
+    },
     projects,
   })
 }
