@@ -56,6 +56,7 @@ import {
   attachEpisodeFoundation,
   attachEpisodeNotebook,
   attachEpisodePrototype,
+  attachEpisodeTracing,
   attachEpisodeReview,
   authorEpisodeLineage,
   checkEpisodeNumber,
@@ -417,6 +418,31 @@ const TOOLS = [
     },
   },
   {
+    name: "chronicle_episode_tracing",
+    description:
+      "Hold a tracing resource (trace, prompt, session, dataset, score-config) in an episode: record it under tracing: in episode.yaml by domain (ceremony, story, eng) and resource, never by provider; put the tracing node (knowledge, kind tracing_resource with the provider in its metadata) and the episode→resource edge on the wheel, with the provider's page in the node only (never in episode.yaml); and land. Give a miadi-tracing:<domain>/<resource>/<id>[@version] reference, or domain, resource and id. Repeating the call adds nothing.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        episode: { type: "string", description: "Episode number, epNNN, or folder name." },
+        reference: { type: "string", description: "miadi-tracing:<domain>/<resource>/<id>[@<version>]" },
+        domain: { type: "string", enum: ["ceremony", "story", "eng"] },
+        resource: { type: "string", enum: ["trace", "prompt", "session", "dataset", "score-config"] },
+        id: { type: "string", description: "The provider's id; a prompt's id is its name." },
+        name: { type: "string", description: "The resource's name at the provider, so the room can show it without a key." },
+        version: { type: "number", description: "A prompt version." },
+        label: { type: "string", description: "A prompt label (draft, production…)." },
+        session: { type: "string", description: "The provider session a trace belongs to." },
+        relation: { type: "string", description: "Kebab-case phrase completing 'Episode <relation> Resource' (defaults: is-traced-in, is-prompted-by, is-evaluated-with, is-scored-by). A prompt may read is-scored-by or generates-with." },
+        backstage: { type: "array", items: { type: "string" }, description: "The doorway: what a story resource drew on, as references." },
+        ui_url: { type: "string", description: "The provider's page for the resource (https), kept on the node and shown only to people who may edit." },
+        land: { type: "boolean", default: true },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["episode"],
+    },
+  },
+  {
     name: "chronicle_episode_status",
     description:
       "The five-stage closing proof for one episode — created, committed, pushed, registered, receipt-verified — each with its probe and what it said, plus drift shapes and owed actions.",
@@ -649,6 +675,28 @@ async function callTool(name: string, args: Json): Promise<unknown> {
       };
       if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/prototypes`, input);
       return attachEpisodePrototype(door.context, ref, input);
+    }
+    case "chronicle_episode_tracing": {
+      const door = episodeDoor();
+      const ref = episodeRefArg(args);
+      const str = (key: string) => (typeof args[key] === "string" ? (args[key] as string) : undefined);
+      const input = {
+        reference: str("reference"),
+        domain: str("domain"),
+        resource: str("resource"),
+        id: str("id"),
+        name: str("name"),
+        version: typeof args.version === "number" ? args.version : str("version"),
+        label: str("label"),
+        session: str("session"),
+        relation: str("relation"),
+        backstage: Array.isArray(args.backstage) ? args.backstage.map(String) : undefined,
+        ui_url: str("ui_url"),
+        land: args.land !== false,
+        dryRun: args.dryRun === true,
+      };
+      if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/tracing`, input);
+      return attachEpisodeTracing(door.context, ref, input);
     }
     case "chronicle_episode_status": {
       const door = episodeDoor();

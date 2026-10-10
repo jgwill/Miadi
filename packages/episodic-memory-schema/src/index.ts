@@ -201,3 +201,30 @@ export {
   readEpisodePrototypes,
 } from "./episode-prototype.js"
 export type { EpisodePrototypeEntry, ObservedEpisodePrototype } from "./episode-prototype.js"
+
+/**
+ * A tracing resource (trace, prompt, session, dataset, score config) held by an
+ * episode — the `tracing:` list in `episode.yaml`, one flat list keyed by
+ * domain (ceremony, story, eng) and resource, never by provider
+ * (jgwill/Miadi#769, A3).
+ */
+export {
+  TRACING_REFERENCE_PREFIX,
+  TRACING_NODE_PREFIX,
+  TRACING_NODE_KIND,
+  TRACING_DOMAINS,
+  TRACING_RESOURCES,
+  TRACING_ENTRY_KEYS,
+  DEFAULT_TRACING_RELATION,
+  isTracingDomain,
+  isTracingResource,
+  isTracingId,
+  tracingKey,
+  tracingNodeId,
+  tracingReference,
+  parseTracingRef,
+  defaultTracingRelation,
+  toEpisodeTracingEntry,
+  readEpisodeTracing,
+} from "./episode-tracing.js"
+export type { TracingDomain, TracingResource, TracingRef, EpisodeTracingEntry, ObservedEpisodeTracing } from "./episode-tracing.js"

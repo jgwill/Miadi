@@ -103,6 +103,25 @@ import {
   type PrototypeProjection,
 } from "./prototype.js"
 import {
+  TracingError,
+  existingTracingRelation,
+  optionalUiUrl,
+  projectEpisodeTracing,
+  requireTracingRef,
+  tracingProviderName,
+  tracingUiUrl,
+  upsertEpisodeTracing,
+  type TracingProjection,
+} from "./tracing.js"
+import {
+  defaultTracingRelation,
+  readEpisodeTracing,
+  tracingKey,
+  tracingNodeId,
+  type EpisodeTracingEntry,
+  type ObservedEpisodeTracing,
+} from "@miadi/episodic-memory-schema"
+import {
   DEFAULT_PROTOTYPE_RELATION,
   prototypeNodeId,
   readEpisodePrototypes,
@@ -149,6 +168,7 @@ export type EpisodeServiceErrorCode =
   | "invalid_foundation"
   | "invalid_notebook"
   | "invalid_prototype"
+  | "invalid_tracing"
   | "foundation_not_found"
   | "foundation_unreachable"
 
@@ -1301,6 +1321,23 @@ function asPrototypeDoorError(error: unknown): never {
   throw error
 }
 
+function asTracingDoorError(error: unknown): never {
+  if (error instanceof TracingError) {
+    const code = error.code === "tracing_manifest_conflict" ? "invalid_field" : error.code
+    throw new EpisodeServiceError(code, error.message)
+  }
+  throw error
+}
+
+function parseTracingRelation(raw: unknown): string | undefined {
+  if (raw === undefined || raw === null || raw === "") return undefined
+  const relation = typeof raw === "string" ? raw.trim() : ""
+  if (!/^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$/.test(relation) || relation.length > 80) {
+    throw new EpisodeServiceError("invalid_field", `relation '${String(raw)}' must be a kebab-case phrase completing "Episode <relation> Resource", e.g. is-traced-in`)
+  }
+  return relation
+}
+
 function parsePrototypeRelation(raw: unknown): string | undefined {
   if (raw === undefined || raw === null || raw === "") return undefined
   const relation = typeof raw === "string" ? raw.trim() : ""
@@ -1728,6 +1765,160 @@ export async function listEpisodePrototypes(
     prototypes.push(editor ? { ...entry, editor } : entry)
   }
   return { identity, prototypes }
+}
+
+// ── Tracing (jgwill/Miadi#769, A3) ─────────────────────────────────────────
+
+export interface AttachTracingInput {
+  /** `miadi-tracing:<domain>/<resource>/<id>[@<version>]`; or give the three fields. */
+  reference?: string
+  domain?: string
+  resource?: string
+  id?: string
+  /** The resource's name at the provider, kept so the room can show it without a key. */
+  name?: string
+  version?: number | string
+  label?: string
+  session?: string
+  /** Kebab-case phrase completing "Episode <relation> Resource" (default per resource). */
+  relation?: string
+  /** The doorway: what a story-domain resource drew on. */
+  backstage?: string[]
+  /** The provider's page for the resource: kept on the node, shown to people who may edit. */
+  ui_url?: string
+  land?: boolean
+  dryRun?: boolean
+}
+
+export interface AttachTracingResult {
+  ok: boolean
+  dryRun: boolean
+  identity: EpisodeIdentity
+  entry: EpisodeTracingEntry
+  manifest: { created: boolean; filled: string[]; wrote: boolean }
+  wheel: TracingProjection
+  relationNote?: string
+  landing?: LandEpisodeResult
+  closing: ClosingReport["closing"]
+  drift: string[]
+  owedActions: string[]
+}
+
+/**
+ * Hold a tracing resource in an episode: the manifest entry (domain, resource,
+ * id, name, version, label, session, relation, backstage), the
+ * `tracing:<domain>/<resource>/<id>` node with the provider and, when given,
+ * the provider's page in its metadata, the episode→resource edge, the landing.
+ */
+export async function attachEpisodeTracing(
+  context: EpisodeDoorContext,
+  ref: string,
+  input: AttachTracingInput,
+): Promise<AttachTracingResult> {
+  let target: ReturnType<typeof requireTracingRef>
+  let uiUrl: string | undefined
+  try {
+    target = requireTracingRef(input)
+    uiUrl = optionalUiUrl(input.ui_url)
+  } catch (error) {
+    asTracingDoorError(error)
+  }
+  const asked = parseTracingRelation(input.relation)
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) {
+    throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  }
+
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    const manifestPath = join(identity.dir, "episode.yaml")
+    const nodeEpisode = episodeNodeId(identity.path)
+    const nodeId = tracingNodeId(target.domain, target.resource, target.id)
+    const key = tracingKey(target.domain, target.resource, target.id)
+    let previous: ObservedEpisodeTracing | undefined
+    try {
+      previous = readEpisodeTracing(parse(await readFile(manifestPath, "utf8"))).find((entry) => tracingKey(entry.domain, entry.resource, entry.id) === key)
+    } catch {
+      previous = undefined
+    }
+    const onWheel = await existingTracingRelation(context.wheelUrl, nodeEpisode, nodeId, { fetchImpl: context.fetchImpl })
+    const relation = onWheel ?? previous?.relation ?? asked ?? defaultTracingRelation(target.resource)
+    const relationNote =
+      asked && asked !== relation
+        ? `asked for '${asked}', kept '${relation}': ${onWheel ? "the wheel already holds that edge" : "the episode already recorded that relation"}`
+        : undefined
+    const text = (value?: string) => (value?.trim() ? value.trim() : undefined)
+    const backstage = input.backstage?.map((b) => b.trim()).filter(Boolean)
+    const upserted = await upsertEpisodeTracing({
+      episodeYamlPath: manifestPath,
+      entry: {
+        domain: target.domain,
+        resource: target.resource,
+        id: target.id,
+        ...(text(input.name) && text(input.name) !== target.id ? { name: text(input.name) } : {}),
+        ...(target.version !== undefined ? { version: target.version } : {}),
+        ...(text(input.label) ? { label: text(input.label) } : {}),
+        ...(text(input.session) ? { session: text(input.session) } : {}),
+        relation,
+        ...(backstage?.length ? { backstage } : {}),
+        added: nowOf(context).toISOString(),
+      },
+      dryRun: input.dryRun,
+    }).catch(asTracingDoorError)
+    const wheel = await projectEpisodeTracing(
+      context.wheelUrl,
+      { episodeNodeId: nodeEpisode, episodeFolder: identity.name, entry: upserted.entry, provider: tracingProviderName(), uiUrl, relation: upserted.entry.relation ?? relation },
+      { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+    )
+    let landing: LandEpisodeResult | undefined
+    if (input.land !== false) {
+      landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
+        subject: `ep${identity.number ?? "?"}: ${target.resource} ${upserted.entry.name ?? target.id} (${target.domain})`,
+        body: commitBody(`Tracing resource held through POST /api/chronicle/episodes/{ref}/tracing.\n\nResource: miadi-tracing:${key}`, []),
+      })
+    }
+    const closing = await closingFor(context, identity.name)
+    return {
+      ok: closingIsProven(closing) && wheel.node.state !== "pending" && wheel.edge.state !== "pending",
+      dryRun: input.dryRun === true,
+      identity,
+      entry: upserted.entry,
+      manifest: { created: upserted.created, filled: upserted.filled, wrote: upserted.wrote },
+      wheel,
+      ...(relationNote ? { relationNote } : {}),
+      landing,
+      closing: closing.closing,
+      drift: closing.drift,
+      owedActions: closing.owedActions,
+    }
+  })
+}
+
+/** A resource as the door lists it: the manifest entry, plus the provider's page for a viewer who may edit. */
+export type ListedEpisodeTracing = ObservedEpisodeTracing & { ui_url?: string }
+
+/** The tracing resources an episode holds. With `includeLinks`, each one's provider page is read from its node. */
+export async function listEpisodeTracing(
+  context: EpisodeDoorContext,
+  ref: string,
+  options: { includeLinks?: boolean } = {},
+): Promise<{ identity: EpisodeIdentity; tracing: ListedEpisodeTracing[]; provider: string }> {
+  const identity = await resolveDoorEpisode(context, ref)
+  let manifest: unknown = null
+  try {
+    manifest = parse(await readFile(join(identity.dir, "episode.yaml"), "utf8"))
+  } catch {
+    manifest = null
+  }
+  const held = readEpisodeTracing(manifest)
+  const provider = tracingProviderName()
+  if (!options.includeLinks) return { identity, tracing: held, provider }
+  const tracing: ListedEpisodeTracing[] = []
+  for (const entry of held) {
+    const ui = await tracingUiUrl(context.wheelUrl, entry, { fetchImpl: context.fetchImpl })
+    tracing.push(ui ? { ...entry, ui_url: ui } : entry)
+  }
+  return { identity, tracing, provider }
 }
 
 /** The screenwalks an episode holds (`captures/screenwalk-<id>/`), for the door's GET. */

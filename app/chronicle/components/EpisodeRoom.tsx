@@ -17,6 +17,7 @@ import { EpisodeInquiries } from "./EpisodeInquiries"
 import { InquiryReader, type InquiryToRead } from "./InquiryReader"
 import { EpisodeFoundations } from "./EpisodeFoundations"
 import { EpisodePrototypes } from "./EpisodePrototypes"
+import { EpisodeTracing } from "./EpisodeTracing"
 import { EpisodeScreenwalks } from "./EpisodeScreenwalks"
 import { CoverBanner, ImagesCard, NotebooksCard } from "./EpisodeMedia"
 import type { EpisodeMediaView } from "../lib/episodeMedia"
@@ -368,6 +369,12 @@ export function EpisodeRoomView({
               reader, the editing address for people who may edit. jgwill/Miadi#769. */}
           <Card title="Prototypes">
             <EpisodePrototypes episode={room.name} />
+          </Card>
+
+          {/* The traces, prompts, sessions, datasets and score configs this episode
+              holds, by domain; the provider's pages for people who may edit. jgwill/Miadi#769. */}
+          <Card title="Traces and prompts">
+            <EpisodeTracing episode={room.name} />
           </Card>
 
           {/* The reviews this episode holds and the talking circle each opened.
