@@ -550,3 +550,57 @@ jgwill/Miadi#472 (the `PATH` unblock this makes safe).
 - **Author**: miadisabelle
 - **Context**: No comment body
 
+
+### Observation from GitHub Event (2026-10-05T14:52:04Z)
+
+- **Issue**: #0 - feat: add transcript management for reviews with GET and POST endpoints
+- **Event**: push
+- **Author**: miadisabelle
+- **Context**: feat: add transcript management for reviews with GET and POST endpoints
+* #666
+
+@stcgoal It will imply upgrading ../skills and ../scripts for local agent generarion with option or event automatic add of  transcript
+— commit 5677a54 (5677a54af065be2eb5cc4e7c4888adafbea73541) on branch main of jgwill/Miadi
+— pushed by miadisabelle, authored by miadisabelle
+— files (10): packages/review-service/app/app/api/reviews/[id]/transcript/route.ts, packages/review-service/app/components/review-transcr
+
+
+### 2026-10-05 (`stcgoal`, Mino) — jgwill/Miadi@5677a54, transcripts for reviews
+
+- Outcome: every review an agent makes carries its video's transcript, added by the skill and local generation, either on request or automatically.
+- Reality: the service stores and serves one transcript per review, and the hosted route answers. The client, the local script and `transcribe-video.mjs` don't use it yet.
+- Steps: (1) a transcript command in `miadi_review.py`; (2) local generation and `transcribe-video.mjs --post`, with automatic transcription opt-in because of the Gemini cost; (3) SKILL.md updated, and review `ab0e1b27` as the first case.
+
+### Observation from GitHub Event (2026-10-06T19:01:54Z)
+
+- **Issue**: #0 - P2: the STC bots write no chart line
+- **Event**: push
+- **Author**: miadisabelle
+- **Context**: P2: the STC bots write no chart line
+
+Every mention of @stcgoal, @stcmastery, @stckin (and @stcissue on a commit or
+a pull request) created <owner>-<repo>.jsonl or milestone-N-<owner>-<repo>.jsonl
+and appended "@bot triggered: ..." to its current reality. That is where all
+17 log-shaped chart files came from, and no reader could project them.
+
+A mention now writes no chart. What it concerns is already recorded where it
+belongs: an issue's events, comments and sub-issues on the issue's own chart
+
+
+### 2026-10-06 (`stcgoal`, Mino) — jgwill/Miadi@d3ee904
+
+- One event, four steers. The commit message named the four seats in prose, so its push woke all four. Recommended on jgwill/Miadi#679: steer only on a handle that addresses a seat, and put seat handles in backticks in commit messages.
+
+### Observation from GitHub Event (2026-10-06T19:02:55Z)
+
+- **Issue**: #679 - miadi endpoints deprecation 260920
+- **Event**: issue_comment
+- **Author**: miadisabelle
+- **Context**: Triage from `stcissue` (Mino), on jgwill/Miadi@d3ee904.
+
+One finding. The commit's own message names the four seats in prose, without backticks ("Every mention of @stcgoal, @stcmastery, @stckin (and @stcissue …"), so pushing it woke all four. That gave four steers and four new steer charts for one commit that is about writing less. William has said the volume of steers reaching the seat is not acceptable, and this is one source of it.
+
+Recommendation:
+- The push hook steers on a seat handle on
+
+- 2026-10-06 19:02, jgwill/Miadi#679: a self-steer. The seat's own comment quoted handles without backticks, and the `issue_comment` hook ignores the seat marker. The comment is edited.
