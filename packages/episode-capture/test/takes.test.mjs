@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 
-import { readEpisodeTakes, storeCaptureBundle } from "../dist/index.js"
+import { BundleStoreError, MAX_DESCRIPTOR_BYTES, listEpisodeBundles, readBundle, readEpisodeTakes, storeCaptureBundle } from "../dist/index.js"
 
 const EPISODE = "2026-08-25-episode-339-relation-to-mia-on-mobile-devops"
 const EN = "Okay, so this is a test drive."
@@ -133,15 +133,15 @@ test("the default resolver follows no symlink and never leaves the episode", asy
     descriptor.transcription.outputs[1].relativePath = "../secret.txt"
     await mkdir(join(s.episodeDir, "notes"))
     await writeFile(join(s.episodeDir, "notes", "audio.m4a"), "x")
-    await symlink(join(s.episodeDir, "notes"), join(s.episodeDir, "linked"))
-    descriptor.audio.relativePath = "linked/audio.m4a"
+    await symlink(join(s.episodeDir, "notes"), join(bundle, "linked"))
+    descriptor.audio.relativePath = "captures/261003185641/linked/audio.m4a"
     await writeFile(stored.descriptorPath, JSON.stringify(descriptor))
 
     const [take] = await readEpisodeTakes(s.episodeDir)
     assert.equal(take.transcripts[0].missing, "absent", "a symlinked file is not read")
     assert.equal(take.transcripts[1].relativePath, "captures/261003185641/transcription_261003185641_EN.txt", "an unsafe path falls back to the bundle")
     assert.equal(take.transcripts[1].text, EN)
-    assert.equal(take.audio.relativePath, "linked/audio.m4a")
+    assert.equal(take.audio.relativePath, "captures/261003185641/linked/audio.m4a")
     assert.equal(take.audio.present, false, "a symlinked folder is not followed")
   } finally {
     await s.cleanup()
@@ -201,6 +201,109 @@ test("a stored duration is kept when the same audio is stored again, and dropped
       const odd = await s.store("261003185649", { durationSeconds })
       assert.equal("durationSeconds" in odd.descriptor.audio, false, String(durationSeconds))
     }
+  } finally {
+    await s.cleanup()
+  }
+})
+
+test("a descriptor that names a file outside its own bundle is read from the bundle, never from elsewhere in the episode", async () => {
+  const s = await stage()
+  try {
+    const stored = await s.store("261003185641")
+    await mkdir(join(s.episodeDir, "ceremonies", "c1"), { recursive: true })
+    await writeFile(join(s.episodeDir, "ceremonies", "c1", "notes.md"), "PRIVATE CIRCLE NOTES\n")
+    await s.store("261003185642")
+    const descriptor = JSON.parse(await readFile(stored.descriptorPath, "utf8"))
+    descriptor.transcription.outputs[0].relativePath = "ceremonies/c1/notes.md"
+    descriptor.transcription.outputs[1].relativePath = "captures/261003185642/transcription_261003185642_EN.txt"
+    descriptor.audio.relativePath = "captures/261003185642/261003185642.m4a"
+    await writeFile(stored.descriptorPath, JSON.stringify(descriptor))
+
+    const take = (await readEpisodeTakes(s.episodeDir)).find((t) => t.tlid === "261003185641")
+    assert.equal(take.transcripts[0].relativePath, "captures/261003185641/transcription_261003185641_FR.txt")
+    assert.equal(take.transcripts[0].text, FR, "the bundle's own file, not the ceremony's notes")
+    assert.equal(take.transcripts[1].relativePath, "captures/261003185641/transcription_261003185641_EN.txt", "not another take's file")
+    assert.equal(take.audio.relativePath, "captures/261003185641/261003185641.m4a")
+    for (const t of await readEpisodeTakes(s.episodeDir)) {
+      for (const transcript of t.transcripts) assert.doesNotMatch(transcript.text ?? "", /PRIVATE/)
+    }
+  } finally {
+    await s.cleanup()
+  }
+})
+
+test("an odd descriptor costs its own take, never the episode's", async () => {
+  const s = await stage()
+  try {
+    await s.store("261003185641")
+    const odd = [
+      { outputs: [null] },
+      { outputs: {} },
+      { outputs: [{ filename: "t.txt", language: 5, label: 7 }] },
+      { outputs: "words" },
+    ]
+    for (const [index, transcription] of odd.entries()) {
+      const stem = `26100318570${index}`
+      await mkdir(join(s.episodeDir, "captures", stem), { recursive: true })
+      await writeFile(
+        join(s.episodeDir, "captures", stem, "capture.json"),
+        JSON.stringify({ schema: "miadi.episode-capture.v1", audio: { filename: 42, bytes: "big" }, transcription, storedAt: 3, medicineWheel: "registered" }),
+      )
+    }
+    const takes = await readEpisodeTakes(s.episodeDir, { order: "oldest" })
+    assert.deepEqual(takes.map((take) => take.tlid), ["261003185641", "261003185700", "261003185701", "261003185702", "261003185703"])
+    assert.equal(takes[0].transcripts.length, 2, "the good take is whole")
+    for (const take of takes.slice(1)) {
+      assert.equal(take.audio, undefined)
+      assert.equal(take.storedAt, undefined)
+      assert.equal(take.registration, undefined)
+    }
+    assert.deepEqual(takes[3].transcripts.map(({ label, language, missing }) => ({ label, language, missing })), [
+      { label: "t.txt", language: undefined, missing: "absent" },
+    ])
+  } finally {
+    await s.cleanup()
+  }
+})
+
+test("a symlinked captures folder, bundle folder or descriptor is not read, and nothing is stored through one", async () => {
+  const s = await stage()
+  try {
+    await s.store("261003185641")
+    const other = join(s.root, "2026-08-26-episode-340-other")
+    await mkdir(other)
+    await symlink(join(s.episodeDir, "captures"), join(other, "captures"))
+    assert.deepEqual(await listEpisodeBundles(other), [], "another episode's takes are not this one's")
+    assert.deepEqual(await readEpisodeTakes(other), [])
+    assert.equal(await readBundle(other, "261003185641.m4a"), undefined)
+    await assert.rejects(
+      storeCaptureBundle({ dir: other }, join(s.root, "inbox", "261003185641.m4a"), "261003185641.m4a"),
+      BundleStoreError,
+    )
+
+    await symlink(join(s.episodeDir, "captures", "261003185641"), join(s.episodeDir, "captures", "261003185699"))
+    assert.deepEqual((await listEpisodeBundles(s.episodeDir)).map((b) => b.stem), ["261003185641"])
+
+    await mkdir(join(s.episodeDir, "captures", "261003185698"))
+    await symlink("/dev/zero", join(s.episodeDir, "captures", "261003185698", "capture.json"))
+    await mkdir(join(s.episodeDir, "captures", "261003185697"))
+    await writeFile(join(s.episodeDir, "captures", "261003185697", "capture.json"), " ".repeat(MAX_DESCRIPTOR_BYTES + 1))
+    const started = Date.now()
+    assert.deepEqual((await readEpisodeTakes(s.episodeDir)).map((take) => take.tlid), ["261003185641"])
+    assert.ok(Date.now() - started < 2000, "a link to a device that never ends is not read")
+    await assert.rejects(readBundle(s.episodeDir, "261003185698.m4a"), BundleStoreError)
+  } finally {
+    await s.cleanup()
+  }
+})
+
+test("a transcript is read without the whitespace around it", async () => {
+  const s = await stage()
+  try {
+    const stored = await s.store("261003185641")
+    await writeFile(join(stored.bundleDir, "transcription_261003185641_EN.txt"), " Okay, so this is a test drive.\n\n")
+    const [take] = await readEpisodeTakes(s.episodeDir)
+    assert.equal(take.transcripts[1].text, EN)
   } finally {
     await s.cleanup()
   }

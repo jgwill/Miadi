@@ -85,7 +85,8 @@ export function useEpisodeFilesAddress(options: UseEpisodeFilesAddressOptions = 
   )
 
   const fileHref = useCallback((selection: EpisodeFileSelection) => {
-    const here = typeof window === "undefined" ? "/" : `${window.location.pathname}${window.location.search}${window.location.hash}`
+    // The page's path and query: a link to a file does not carry the fragment the page is scrolled to.
+    const here = typeof window === "undefined" ? "/" : `${window.location.pathname}${window.location.search}`
     return addressWithSelection(here, selection)
   }, [])
 

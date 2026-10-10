@@ -33,6 +33,7 @@ export type { BundlePaths } from "./paths.js"
 
 export {
   BundleStoreError,
+  MAX_DESCRIPTOR_BYTES,
   bundleArtifacts,
   readDescriptor,
   storeCaptureBundle,

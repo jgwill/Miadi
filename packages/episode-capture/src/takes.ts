@@ -43,7 +43,7 @@ export type TranscriptAbsence = "absent" | "unreadable" | "too-large"
 export interface TakeTranscript extends TakeFile {
   language?: string
   label: string
-  /** The words, as stored. */
+  /** The words, trimmed of the whitespace around them. */
   text?: string
   missing?: TranscriptAbsence
 }
@@ -80,11 +80,21 @@ export const MAX_TRANSCRIPT_BYTES = 512 * 1024
 const isDuration = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= 0
 
-/** A descriptor's relative path when it is a safe one, or the bundle's own location for the file. */
-function relativeOf(stem: string, filename: string, stated: string | undefined): string {
-  if (typeof stated === "string" && isSafeRelative(stated)) return stated
-  return `captures/${stem}/${filename}`
+/**
+ * Where a file the descriptor names sits: inside the take's own bundle,
+ * `captures/<stem>/`, and nowhere else. A descriptor that points elsewhere in
+ * the episode (a ceremony's notes, another take) is read as naming the file
+ * in its own bundle, which is where `storeCaptureBundle` wrote it.
+ */
+function relativeOf(stem: string, filename: string, stated: unknown): string {
+  const bundle = `captures/${stem}/`
+  if (typeof stated === "string" && stated.startsWith(bundle) && isSafeRelative(stated)) return stated
+  return `${bundle}${filename}`
 }
+
+const str = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined)
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
 
 function isSafeRelative(value: string): boolean {
   if (!value || isAbsolute(value) || value.includes("\\") || value.includes("\0")) return false
@@ -123,7 +133,8 @@ async function readTranscript(
 ): Promise<{ text: string } | { missing: TranscriptAbsence }> {
   try {
     if ((await fs.stat(path)).size > limit) return { missing: "too-large" }
-    return { text: await fs.readFile(path, "utf8") }
+    // Whisper's output opens with a space; a reader sees the words, not the padding.
+    return { text: (await fs.readFile(path, "utf8")).trim() }
   } catch {
     return { missing: "unreadable" }
   }
@@ -143,31 +154,40 @@ export async function readEpisodeTakes(
   const limit = options.maxTranscriptBytes ?? MAX_TRANSCRIPT_BYTES
   const bundles = await listEpisodeBundles(episodeDir)
 
-  const takes = await Promise.all(
-    bundles.map(async ({ descriptor, stem }): Promise<EpisodeTake> => {
+  const read = async ({ descriptor: raw, stem }: (typeof bundles)[number]): Promise<EpisodeTake> => {
+      // The descriptor passed a schema check, not a shape check: every field is
+      // read as what it might be, so one odd bundle never fails the episode.
+      const descriptor = raw as unknown as Record<string, unknown>
+      const transcription = isRecord(descriptor.transcription) ? descriptor.transcription : {}
+      const wheel = isRecord(descriptor.medicineWheel) ? descriptor.medicineWheel : {}
+      const storedAt = str(descriptor.storedAt)
+      const updatedAt = str(descriptor.updatedAt)
+      const transcribedAt = str(transcription.timestamp)
+      const registration = str(wheel.status)
       const take: EpisodeTake = {
         tlid: stem,
-        ...(descriptor.storedAt === undefined ? {} : { storedAt: descriptor.storedAt }),
-        ...(descriptor.updatedAt === undefined ? {} : { updatedAt: descriptor.updatedAt }),
-        ...(descriptor.transcription?.timestamp === undefined
-          ? {}
-          : { transcribedAt: descriptor.transcription.timestamp }),
-        ...(descriptor.medicineWheel?.status === undefined ? {} : { registration: descriptor.medicineWheel.status }),
+        ...(storedAt === undefined ? {} : { storedAt }),
+        ...(updatedAt === undefined ? {} : { updatedAt }),
+        ...(transcribedAt === undefined ? {} : { transcribedAt }),
+        ...(registration === undefined ? {} : { registration }),
         transcripts: [],
       }
 
-      const audio = descriptor.audio
-      if (typeof audio?.filename === "string" && audio.filename) {
-        const relativePath = relativeOf(stem, audio.filename, audio.relativePath)
+      const audio = isRecord(descriptor.audio) ? descriptor.audio : undefined
+      const audioName = str(audio?.filename)
+      if (audio && audioName) {
+        const relativePath = relativeOf(stem, audioName, audio.relativePath)
         const path = await place(relativePath)
+        const sha256 = str(audio.sha256)
+        const mimetype = str(audio.mimetype)
         const view: TakeAudio = {
-          filename: audio.filename,
+          filename: audioName,
           relativePath,
           present: path !== undefined,
           ...(path === undefined ? {} : { path }),
-          ...(audio.bytes === undefined ? {} : { bytes: audio.bytes }),
-          ...(audio.sha256 === undefined ? {} : { sha256: audio.sha256 }),
-          ...(audio.mimetype === undefined ? {} : { mimetype: audio.mimetype }),
+          ...(typeof audio.bytes === "number" && Number.isFinite(audio.bytes) ? { bytes: audio.bytes } : {}),
+          ...(sha256 === undefined ? {} : { sha256 }),
+          ...(mimetype === undefined ? {} : { mimetype }),
         }
         const measured = isDuration(audio.durationSeconds)
           ? audio.durationSeconds
@@ -178,21 +198,27 @@ export async function readEpisodeTakes(
         take.audio = view
       }
 
-      for (const output of descriptor.transcription?.outputs ?? []) {
-        if (typeof output.filename !== "string" || !output.filename) continue
-        const relativePath = relativeOf(stem, output.filename, output.relativePath)
+      const outputs = Array.isArray(transcription.outputs) ? transcription.outputs : []
+      for (const output of outputs) {
+        if (!isRecord(output)) continue
+        const filename = str(output.filename)
+        if (!filename) continue
+        const language = str(output.language)
+        const relativePath = relativeOf(stem, filename, output.relativePath)
         const path = await place(relativePath)
         const transcript: TakeTranscript = {
-          filename: output.filename,
+          filename,
           relativePath,
-          label: output.label ?? output.language?.toUpperCase() ?? output.filename,
-          ...(output.language === undefined ? {} : { language: output.language }),
+          label: str(output.label) ?? language?.toUpperCase() ?? filename,
+          ...(language === undefined ? {} : { language }),
           ...(path === undefined ? { missing: "absent" as const } : { path, ...(await readTranscript(path, limit)) }),
         }
         take.transcripts.push(transcript)
       }
       return take
-    }),
-  )
+  }
+
+  const settled = await Promise.all(bundles.map((bundle) => read(bundle).catch(() => undefined)))
+  const takes = settled.filter((take): take is EpisodeTake => take !== undefined)
   return options.order === "oldest" ? takes : takes.reverse()
 }

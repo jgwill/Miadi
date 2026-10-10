@@ -64,3 +64,57 @@ test("at most four probes run at once", async () => {
     assert.equal(most, 4)
   } finally { await Promise.all(files.map((f) => f.cleanup())) }
 })
+
+test("a failure to run ffprobe is asked again next time; a definite no-duration is kept", async () => {
+  const f = await file()
+  try {
+    let calls = 0
+    const flaky = async () => {
+      calls++
+      if (calls === 1) throw Object.assign(new Error("timed out"), { killed: true, signal: "SIGTERM" })
+      return "112.556\n"
+    }
+    assert.equal(await probeDurationSeconds(f.target, { runner: flaky }), undefined)
+    assert.equal(await probeDurationSeconds(f.target, { runner: flaky }), 112.556, "the timeout was not remembered")
+    assert.equal(calls, 2)
+
+    let asked = 0
+    const none = async () => (asked++, "N/A\n")
+    assert.equal(await probeDurationSeconds(f.target, { runner: none }), undefined)
+    assert.equal(await probeDurationSeconds(f.target, { runner: none }), undefined)
+    assert.equal(asked, 1, "ffprobe's own no-duration is an answer")
+  } finally { await f.cleanup() }
+})
+
+test("an injected runner's answers are its own", async () => {
+  const f = await file()
+  try {
+    assert.equal(await probeDurationSeconds(f.target, { runner: async () => "7" }), 7)
+    assert.equal(await probeDurationSeconds(f.target, { runner: async () => "9" }), 9, "another runner is asked, not served the first one's answer")
+  } finally { await f.cleanup() }
+})
+
+test("probes that keep arriving run at most four at once", async () => {
+  const files = await Promise.all(Array.from({ length: 6 }, (_, i) => file(40 + i)))
+  try {
+    let running = 0
+    let most = 0
+    const gates = []
+    const runner = () => {
+      running++
+      most = Math.max(most, running)
+      return new Promise((resolve) => gates.push(() => { running--; resolve("2") }))
+    }
+    const first = files.slice(0, 5).map((f) => probeDurationSeconds(f.target, { runner }))
+    while (gates.length < 4) await new Promise((resolve) => setImmediate(resolve))
+    gates.shift()() // one finishes
+    const late = probeDurationSeconds(files[5].target, { runner }) // and a sixth arrives
+    for (let i = 0; i < 20 && gates.length < 5; i++) await new Promise((resolve) => setImmediate(resolve))
+    while (gates.length) {
+      gates.shift()()
+      for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve))
+    }
+    assert.deepEqual(await Promise.all([...first, late]), Array(6).fill(2))
+    assert.equal(most, 4)
+  } finally { await Promise.all(files.map((f) => f.cleanup())) }
+})

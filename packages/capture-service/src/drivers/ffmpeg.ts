@@ -86,19 +86,35 @@ const probeRunner: CommandRunner = (binary, args) =>
   })
 
 const PROBES_AT_ONCE = 4
-const measured = new Map<string, number | null>()
+/** Answers kept per runner; the default runner's answers are shared by every caller in the process. */
+const MAX_REMEMBERED = 4096
+const remembered = new WeakMap<CommandRunner, Map<string, number | null>>()
 let probing = 0
 const queued: Array<() => void> = []
 
+/** At most four at once. A finished probe hands its turn to the next one waiting, so none slips in between. */
 async function inTurn<T>(work: () => Promise<T>): Promise<T> {
-  if (probing >= PROBES_AT_ONCE) await new Promise<void>((resolve) => queued.push(resolve))
-  probing++
+  if (probing < PROBES_AT_ONCE) probing++
+  else await new Promise<void>((resolve) => queued.push(resolve))
   try {
     return await work()
   } finally {
-    probing--
-    queued.shift()?.()
+    const next = queued.shift()
+    if (next) next()
+    else probing--
   }
+}
+
+/** ffprobe's answer, or null for a definite "no duration", or undefined when ffprobe could not answer this time. */
+async function askFfprobe(runner: CommandRunner, binary: string, filePath: string): Promise<number | null | undefined> {
+  let output: string
+  try {
+    output = String(await runner(binary, ffprobeDurationArgs(filePath))).trim()
+  } catch {
+    return undefined // no ffprobe, a timeout, a signal: worth asking again later
+  }
+  const value = Number.parseFloat(output)
+  return Number.isFinite(value) && value >= 0 ? value : null
 }
 
 /**
@@ -107,33 +123,36 @@ async function inTurn<T>(work: () => Promise<T>): Promise<T> {
  * unreadable or truncated file).
  *
  * The movie header is not enough: Safari's recordings are fragmented MP4 whose
- * `mvhd` duration is 0. A stored take does not change, so an answer is kept for
- * the life of the process, keyed by path, size and mtime, and at most four
+ * `mvhd` duration is 0. A stored take does not change, so a measured answer, or
+ * ffprobe's definite "no duration", is kept for the life of the process, keyed
+ * by path, size and mtime. A failure to run ffprobe is not kept. At most four
  * probes run at once.
  */
 export async function probeDurationSeconds(
   filePath: string,
   options: ProbeDurationOptions = {},
 ): Promise<number | undefined> {
+  const binary = options.ffprobePath ?? FFPROBE_BINARY
+  const runner = options.runner ?? probeRunner
   let key: string
   try {
     const stat = await fs.stat(filePath)
     if (!stat.isFile()) return undefined
-    key = `${options.ffprobePath ?? FFPROBE_BINARY}\0${filePath}\0${stat.size}\0${stat.mtimeMs}`
+    key = `${binary}\0${filePath}\0${stat.size}\0${stat.mtimeMs}`
   } catch {
     return undefined
   }
-  if (!measured.has(key)) {
-    const runner = options.runner ?? probeRunner
-    const seconds = await inTurn(async () => {
-      try {
-        const value = Number.parseFloat(String(await runner(options.ffprobePath ?? FFPROBE_BINARY, ffprobeDurationArgs(filePath))).trim())
-        return Number.isFinite(value) && value >= 0 ? value : null
-      } catch {
-        return null
-      }
-    })
-    measured.set(key, seconds)
+  let answers = remembered.get(runner)
+  if (!answers) {
+    answers = new Map()
+    remembered.set(runner, answers)
   }
-  return measured.get(key) ?? undefined
+  if (answers.has(key)) return answers.get(key) ?? undefined
+
+  const answer = await inTurn(() => askFfprobe(runner, binary, filePath))
+  if (answer !== undefined) {
+    if (answers.size >= MAX_REMEMBERED) answers.delete(answers.keys().next().value!)
+    answers.set(key, answer)
+  }
+  return answer ?? undefined
 }

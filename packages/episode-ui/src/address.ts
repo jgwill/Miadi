@@ -24,21 +24,26 @@ export function selectionFromSearch(search: string | URLSearchParams): EpisodeFi
   return isMode(mode) ? { path, mode } : { path }
 }
 
+/** A base for reading a relative href: no scheme a browser fetches, and a folder to strip off again. */
+const RELATIVE_BASE = "address:/~/"
+
 /**
  * `href` with the selection written into its query, every other parameter and
- * the fragment kept. `null` removes the file and its mode. An absolute `href`
- * comes back absolute; a relative one (`/episodes/551?x=1`) comes back as
- * path, query and fragment.
+ * the fragment kept. `null` removes the file and its mode. The address keeps
+ * its form: absolute stays absolute, `/episodes/551` stays rooted, and
+ * `551?x=1`, `?x=1` or `#top` stay relative to the page.
  */
 export function addressWithSelection(href: string, selection: EpisodeFileSelection | null): string {
   const absolute = /^[a-z][a-z0-9+.-]*:/i.test(href)
-  // A relative href is read against a base of no scheme a browser fetches.
-  const url = new URL(href, "address:/")
+  const url = new URL(href, RELATIVE_BASE)
   if (selection) url.searchParams.set(FILE_PARAM, selection.path)
   else url.searchParams.delete(FILE_PARAM)
   if (selection?.mode) url.searchParams.set(MODE_PARAM, selection.mode)
   else url.searchParams.delete(MODE_PARAM)
-  return absolute ? url.href : `${url.pathname}${url.search}${url.hash}`
+  if (absolute) return url.href
+  const rooted = href.startsWith("/")
+  const path = !rooted && url.pathname.startsWith("/~/") ? url.pathname.slice(3) : url.pathname
+  return `${path}${url.search}${url.hash}`
 }
 
 /**

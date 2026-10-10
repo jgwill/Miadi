@@ -66,6 +66,27 @@ test("a selection is written into an address, keeping every other parameter and 
   assert.equal(addressWithSelection("/episodes/551?file=old.md&mode=source&x=1", null), "/episodes/551?x=1")
   assert.equal(addressWithSelection("https://eury.test/episodes/551", { path: "a b/c.md" }), "https://eury.test/episodes/551?file=a+b%2Fc.md")
   assert.deepEqual(selectionFromSearch(new URL(addressWithSelection("https://eury.test/e", { path: "a b/c.md", mode: "source" })).search), { path: "a b/c.md", mode: "source" })
+  // A relative address stays relative to the page.
+  assert.equal(addressWithSelection("?attention=a1", { path: "a.md" }), "?attention=a1&file=a.md")
+  assert.equal(addressWithSelection("551?x=1", { path: "a.md" }), "551?x=1&file=a.md")
+  assert.equal(addressWithSelection("#top", { path: "a.md" }), "?file=a.md#top")
+  assert.equal(addressWithSelection("", { path: "a.md" }), "?file=a.md")
+  assert.equal(addressWithSelection("rooms/551", null), "rooms/551")
+})
+
+test("the hook's link to a file is the page's path and query, without its fragment", () => {
+  let address
+  const Probe = () => {
+    address = useEpisodeFilesAddress({ search: "" })
+    return null
+  }
+  renderToStaticMarkup(createElement(Probe))
+  globalThis.window = { location: { pathname: "/chronicle/551", search: "?token=t&file=a.md", hash: "#attention-a1" } }
+  try {
+    assert.equal(address.fileHref({ path: "b.md", mode: "preview" }), "/chronicle/551?token=t&file=b.md&mode=preview")
+  } finally {
+    delete globalThis.window
+  }
 })
 
 test("writing the address pushes a person's open and replaces anything else, and writes nothing that is already there", () => {

@@ -38,6 +38,14 @@ export async function readBundle(
   filename: string,
 ): Promise<ReadBundle | undefined> {
   const paths = bundlePathsFor(episodeDir, filename)
+  // Neither `captures` nor the bundle folder may be a symlink to another episode's take.
+  for (const folder of [resolve(paths.episodeDir, "captures"), paths.bundleDir]) {
+    try {
+      if ((await fs.lstat(folder)).isSymbolicLink()) return undefined
+    } catch {
+      return undefined
+    }
+  }
   const descriptor = await readDescriptor(paths.descriptorPath)
   if (descriptor === undefined) return undefined
   if (!isEpisodeCaptureDescriptor(descriptor)) return undefined
@@ -55,6 +63,8 @@ export async function listEpisodeBundles(episodeDir: string): Promise<ReadBundle
   const capturesDir = resolve(episodeDir, "captures")
   let entries: string[]
   try {
+    // A `captures` that is a symlink would list another episode's takes as this one's.
+    if ((await fs.lstat(capturesDir)).isSymbolicLink()) return []
     entries = (await fs.readdir(capturesDir, { withFileTypes: true }))
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
