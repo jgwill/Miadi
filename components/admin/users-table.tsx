@@ -165,7 +165,7 @@ export function UsersTable({ meId, onPick, refreshKey }: { meId: string; onPick:
                                 onSelect={(e) => e.preventDefault()}
                                 onCheckedChange={() => setGrants(p, given ? grants.filter((g) => g !== perm.id) : [...grants, perm.id], perm.label, !given)}
                               >
-                                {perm.label}{byRole && <span className="ml-1 text-xs text-muted-foreground">(from role)</span>}
+                                {perm.label}{byRole && <span className="ml-1 text-xs text-muted-foreground">(from role)</span>}{perm.reserved && <span className="ml-1 text-xs text-muted-foreground">(feature not built yet)</span>}
                               </DropdownMenuCheckboxItem>
                             );
                           })}

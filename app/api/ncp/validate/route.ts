@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { validateApiToken } from "@/lib/api-access"
+import { requireStudio } from "@/app/ncp/lib/reach"
 import {
   detectDialect,
   readNcp,
@@ -14,9 +14,8 @@ export const dynamic = "force-dynamic"
  * This is the contract a producer of NCP data checks itself against.
  */
 export async function POST(request: Request) {
-  if (!(await validateApiToken(request))) {
-    return NextResponse.json({ error: "reader token required" }, { status: 401 })
-  }
+  const denied = await requireStudio(request, "reader")
+  if (denied) return denied
 
   let body: unknown
   try {

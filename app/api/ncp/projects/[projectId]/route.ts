@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { validateApiToken } from "@/lib/api-access"
 import { toNcpDocument, validateNcpDocument, type Story } from "@miadi/ncp-story-studio/schema"
 import { isProjectId, resolveStore } from "@/app/ncp/lib/store"
+import { requireStudio } from "@/app/ncp/lib/reach"
 
 export const dynamic = "force-dynamic"
 
@@ -11,9 +12,8 @@ interface RouteContext {
 
 /** GET one project, with its validation report. */
 export async function GET(request: Request, { params }: RouteContext) {
-  if (!(await validateApiToken(request))) {
-    return NextResponse.json({ error: "reader token required" }, { status: 401 })
-  }
+  const denied = await requireStudio(request, "reader")
+  if (denied) return denied
   const { projectId } = await params
   if (!isProjectId(projectId)) return NextResponse.json({ error: `no project \`${projectId}\`` }, { status: 404 })
   const resolved = await resolveStore()
@@ -37,9 +37,8 @@ export async function GET(request: Request, { params }: RouteContext) {
  * client cannot silently overwrite a newer edit.
  */
 export async function PUT(request: Request, { params }: RouteContext) {
-  if (!(await validateApiToken(request, true))) {
-    return NextResponse.json({ error: "writer token required" }, { status: 401 })
-  }
+  const denied = await requireStudio(request, "writer")
+  if (denied) return denied
   const { projectId } = await params
   if (!isProjectId(projectId)) return NextResponse.json({ error: `no project \`${projectId}\`` }, { status: 404 })
   const resolved = await resolveStore()
@@ -91,6 +90,7 @@ export async function PUT(request: Request, { params }: RouteContext) {
   }
 }
 
+/** Deleting a project stays with the writer token and admins: `ncp_write` does not reach it. */
 export async function DELETE(request: Request, { params }: RouteContext) {
   if (!(await validateApiToken(request, true))) {
     return NextResponse.json({ error: "writer token required" }, { status: 401 })

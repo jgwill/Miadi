@@ -169,7 +169,7 @@ export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }
                 <li key={perm.id} className="flex items-start gap-2">
                   <Switch id={`pd-grant-${perm.id}`} checked={byRole || given} disabled={byRole} onCheckedChange={() => patch({ grants: next }, given ? `${person.name} no longer has "${perm.label}"` : `${person.name} may now: ${perm.label}`)} />
                   <div className="leading-tight">
-                    <Label htmlFor={`pd-grant-${perm.id}`}>{perm.label}{byRole && <span className="ml-1 text-xs font-normal text-muted-foreground">(from role)</span>}</Label>
+                    <Label htmlFor={`pd-grant-${perm.id}`}>{perm.label}{byRole && <span className="ml-1 text-xs font-normal text-muted-foreground">(from role)</span>}{perm.reserved && <span className="ml-1 text-xs font-normal text-muted-foreground">(feature not built yet)</span>}</Label>
                     <p className="text-xs text-muted-foreground">{perm.description}</p>
                   </div>
                 </li>

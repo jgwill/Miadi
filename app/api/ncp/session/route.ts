@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { bearerToken } from "@/lib/api-tokens"
-import { tierOfToken } from "@/lib/api-access"
+import { reachOfToken } from "@/app/ncp/lib/reach"
 import { NCP_SESSION_COOKIE, credential } from "@/app/ncp/lib/auth"
 
 export const dynamic = "force-dynamic"
@@ -12,11 +12,13 @@ export const dynamic = "force-dynamic"
  */
 export async function POST(request: Request) {
   const token = bearerToken(request)
-  const reach = await tierOfToken(token)
-  if (!reach) {
-    return NextResponse.json({ error: "a reader or writer token is required, or a person's token whose role reaches the API" }, { status: 401 })
+  const { tier } = await reachOfToken(token)
+  if (!tier) {
+    return NextResponse.json(
+      { error: "a reader or writer token is required, or the token of a person who may read the story studio" },
+      { status: 401 },
+    )
   }
-  const tier = reach === "write" ? "writer" : "reader"
   const response = NextResponse.json({ tier })
   response.cookies.set({
     name: NCP_SESSION_COOKIE,

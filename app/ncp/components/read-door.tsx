@@ -20,8 +20,8 @@ export async function NcpReadDoor() {
           <Alert role="status">
             <AlertTitle>The studio's store is not open to your role</AlertTitle>
             <AlertDescription>
-              {who.person.name} is signed in as {who.person.role}. An admin can turn on reading for this role in
-              /admin → Config ("Reads the API"), or you can enable this browser with a token below.
+              {who.person.name} is signed in as {who.person.role}. An admin can give {who.person.name} "Read the story
+              studio" in /admin → People → Additional permissions, or you can enable this browser with a token below.
             </AlertDescription>
           </Alert>
         ) : (

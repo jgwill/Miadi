@@ -29,6 +29,8 @@ export interface PermissionEntry {
   label: string;
   description: string;
   source: PermissionSource;
+  /** True when no feature checks it yet: it can be given ahead of the feature, and the admin page says so. */
+  reserved?: boolean;
 }
 
 export const PERMISSION_CATALOG: readonly PermissionEntry[] = [
@@ -38,6 +40,11 @@ export const PERMISSION_CATALOG: readonly PermissionEntry[] = [
   { id: "miadi_edit_file", source: "miadi", label: "Edit files in the viewer roots", description: "Open a .md or .html file that /v shows in the editor at /e and save it in place. Only existing files inside the configured view roots; a save is refused when the file changed since it was opened. Admins hold it through their role." },
   { id: "tend_fire", source: "miadi", label: "Tend the fire", description: "Light or bank the fire in the forge, from the flame in the menu or /admin/forge-toggle. Banking it switches /forge to the closed text and stops GitHub STC events from steering the stcbot seat, while everything they record is still written; lighting it brings both back. Admins and firekeepers hold it through their role." },
   { id: "ask_memory", source: "miadi", label: "Ask the circle's memory", description: "Ask the wheel's memory a question from a ceremony they can open. The answer draws only on ceremonies this person may read, or on the circles they sit in when they ask across all of them. Admins hold it through their role; nobody else does until given it." },
+  { id: "ncp_read", source: "miadi", label: "Read the story studio", description: "Open the NCP Story Studio at /ncp: every story project, its beats, elements, validation and terminology, through the pages and /api/ncp. The story agents answer with the prompt they would be sent, not a model call. Nothing is written." },
+  { id: "ncp_write", source: "miadi", label: "Write in the story studio", description: "Create, import and save story projects at /ncp and through /api/ncp. Includes reading the studio. Deleting a project stays with admins." },
+  { id: "ncp_agent", source: "miadi", label: "Ask the story agents", description: "An agent turn in the studio calls the model with this host's key, which costs money. Without this permission the turn returns the prompt it would send. Includes reading the studio." },
+  { id: "ncp_comment", source: "miadi", reserved: true, label: "Comment on stories", description: "Leave comments on a story project, its beats and its elements, each carrying this person's name. Includes reading the studio. The studio has no comments yet." },
+  { id: "ncp_developmental_feedback", source: "miadi", reserved: true, label: "Give developmental editor feedback", description: "Write developmental editor feedback on a story: premise, throughlines, character arcs, structure and pacing, recorded beside the story for its author and never as an edit to it. Includes reading the studio. The studio does not record this feedback yet." },
   { id: "create_beats", source: "community", label: "Speak in circles", description: "Speak turns and write diary entries in a ceremony they are seated in." },
   { id: "join_circles", source: "community", label: "Join circles", description: "Join a circle they are invited to." },
   { id: "witness", source: "community", label: "Witness turns", description: "Witness another participant's turn." },
