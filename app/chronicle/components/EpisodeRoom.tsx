@@ -16,6 +16,7 @@ import { EpisodeReviews } from "./EpisodeReviews"
 import { EpisodeInquiries } from "./EpisodeInquiries"
 import { InquiryReader, type InquiryToRead } from "./InquiryReader"
 import { EpisodeFoundations } from "./EpisodeFoundations"
+import { EpisodePrototypes } from "./EpisodePrototypes"
 import { EpisodeScreenwalks } from "./EpisodeScreenwalks"
 import { CoverBanner, ImagesCard, NotebooksCard } from "./EpisodeMedia"
 import type { EpisodeMediaView } from "../lib/episodeMedia"
@@ -362,6 +363,12 @@ export function EpisodeRoomView({
           {/* The screenwalks this episode holds, newest first; nothing when it
               holds none. jgwill/Miadi#707. Stills are the frames kept as images. */}
           <EpisodeScreenwalks episode={room.name} stills={media?.images.filter((image) => image.role === "still")} />
+
+          {/* The prototypes made from this episode: the published address for every
+              reader, the editing address for people who may edit. jgwill/Miadi#769. */}
+          <Card title="Prototypes">
+            <EpisodePrototypes episode={room.name} />
+          </Card>
 
           {/* The reviews this episode holds and the talking circle each opened.
               jgwill/Miadi#682. */}

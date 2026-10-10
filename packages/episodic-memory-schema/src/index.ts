@@ -180,3 +180,24 @@ export {
   readEpisodeNotebooks,
 } from "./episode-notebook.js"
 export type { NotebookRef, NotebookSourceRef, EpisodeNotebookEntry, ObservedEpisodeNotebook } from "./episode-notebook.js"
+
+/**
+ * A prototype made from an episode — the `prototypes:` list in `episode.yaml`,
+ * its `prototype:<slug>` node, and the rule that the editing address lives on
+ * the node and never in the manifest (jgwill/Miadi#769, A2).
+ */
+export {
+  PROTOTYPE_REFERENCE_PREFIX,
+  PROTOTYPE_NODE_PREFIX,
+  PROTOTYPE_NODE_KIND,
+  PROTOTYPE_ENTRY_KEYS,
+  DEFAULT_PROTOTYPE_RELATION,
+  isPrototypeSlug,
+  prototypeNodeId,
+  prototypeReference,
+  prototypeSlugOf,
+  prototypeUrlOf,
+  toEpisodePrototypeEntry,
+  readEpisodePrototypes,
+} from "./episode-prototype.js"
+export type { EpisodePrototypeEntry, ObservedEpisodePrototype } from "./episode-prototype.js"

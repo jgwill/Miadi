@@ -92,6 +92,24 @@ import {
   type NotebookProjection,
 } from "./notebook.js"
 import {
+  PrototypeError,
+  existingPrototypeRelation,
+  optionalEditorUrl,
+  projectEpisodePrototype,
+  prototypeEditorUrl,
+  requirePrototypeSlug,
+  requirePrototypeUrl,
+  upsertEpisodePrototype,
+  type PrototypeProjection,
+} from "./prototype.js"
+import {
+  DEFAULT_PROTOTYPE_RELATION,
+  prototypeNodeId,
+  readEpisodePrototypes,
+  type EpisodePrototypeEntry,
+  type ObservedEpisodePrototype,
+} from "@miadi/episodic-memory-schema"
+import {
   DEFAULT_NOTEBOOK_RELATION,
   notebookNodeId,
   readEpisodeNotebooks,
@@ -130,6 +148,7 @@ export type EpisodeServiceErrorCode =
   | "review_unreachable"
   | "invalid_foundation"
   | "invalid_notebook"
+  | "invalid_prototype"
   | "foundation_not_found"
   | "foundation_unreachable"
 
@@ -1274,6 +1293,23 @@ function asNotebookDoorError(error: unknown): never {
   throw error
 }
 
+function asPrototypeDoorError(error: unknown): never {
+  if (error instanceof PrototypeError) {
+    const code = error.code === "prototype_manifest_conflict" ? "invalid_field" : error.code
+    throw new EpisodeServiceError(code, error.message)
+  }
+  throw error
+}
+
+function parsePrototypeRelation(raw: unknown): string | undefined {
+  if (raw === undefined || raw === null || raw === "") return undefined
+  const relation = typeof raw === "string" ? raw.trim() : ""
+  if (!/^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$/.test(relation) || relation.length > 80) {
+    throw new EpisodeServiceError("invalid_field", `relation '${String(raw)}' must be a kebab-case phrase completing "Episode <relation> Prototype", e.g. is-prototyped-in`)
+  }
+  return relation
+}
+
 function parseNotebookRelation(raw: unknown): string | undefined {
   if (raw === undefined || raw === null || raw === "") return undefined
   const relation = typeof raw === "string" ? raw.trim() : ""
@@ -1536,6 +1572,162 @@ export async function listEpisodeNotebooks(
     manifest = null
   }
   return { identity, notebooks: readEpisodeNotebooks(manifest) }
+}
+
+// ── Prototypes (jgwill/Miadi#769, A2) ───────────────────────────────────────
+
+export interface AttachPrototypeInput {
+  /** The slug or `miadi-prototype:<slug>`. */
+  prototype: string
+  /** The published address, https. */
+  url: string
+  title?: string
+  /** The editing address: kept in the node's metadata only, never in episode.yaml. */
+  editor?: string
+  made_with?: string
+  source?: string
+  commit?: string
+  issue?: string
+  /** Kebab-case phrase completing "Episode <relation> Prototype" (default: is-prototyped-in). */
+  relation?: string
+  /** What the prototype reads live, as references. */
+  reads?: string[]
+  land?: boolean
+  dryRun?: boolean
+}
+
+export interface AttachPrototypeResult {
+  ok: boolean
+  dryRun: boolean
+  identity: EpisodeIdentity
+  entry: EpisodePrototypeEntry
+  manifest: { created: boolean; filled: string[]; wrote: boolean }
+  wheel: PrototypeProjection
+  relationNote?: string
+  landing?: LandEpisodeResult
+  closing: ClosingReport["closing"]
+  drift: string[]
+  owedActions: string[]
+}
+
+/**
+ * Hold a prototype in an episode: the manifest entry (published address and
+ * what the episode knows), the `prototype:<slug>` node with the editing
+ * address in its metadata only, the episode→prototype edge, and the landing.
+ */
+export async function attachEpisodePrototype(
+  context: EpisodeDoorContext,
+  ref: string,
+  input: AttachPrototypeInput,
+): Promise<AttachPrototypeResult> {
+  let slug: string
+  let url: string
+  let editor: string | undefined
+  try {
+    slug = requirePrototypeSlug(input.prototype)
+    url = requirePrototypeUrl(input.url)
+    editor = optionalEditorUrl(input.editor)
+  } catch (error) {
+    asPrototypeDoorError(error)
+  }
+  const asked = parsePrototypeRelation(input.relation)
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) {
+    throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  }
+
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    const manifestPath = join(identity.dir, "episode.yaml")
+    const nodeEpisode = episodeNodeId(identity.path)
+    const nodeId = prototypeNodeId(slug)
+    let previous: ObservedEpisodePrototype | undefined
+    try {
+      previous = readEpisodePrototypes(parse(await readFile(manifestPath, "utf8"))).find((entry) => entry.id === slug)
+    } catch {
+      previous = undefined
+    }
+    const onWheel = await existingPrototypeRelation(context.wheelUrl, nodeEpisode, nodeId, { fetchImpl: context.fetchImpl })
+    const relation = onWheel ?? previous?.relation ?? asked ?? DEFAULT_PROTOTYPE_RELATION
+    const relationNote =
+      asked && asked !== relation
+        ? `asked for '${asked}', kept '${relation}': ${onWheel ? "the wheel already holds that edge" : "the episode already recorded that relation"}`
+        : undefined
+    const text = (value?: string) => (value?.trim() ? value.trim() : undefined)
+    const reads = input.reads?.map((r) => r.trim()).filter(Boolean)
+    const upserted = await upsertEpisodePrototype({
+      episodeYamlPath: manifestPath,
+      entry: {
+        id: slug,
+        ...(text(input.title) ? { title: text(input.title) } : {}),
+        url,
+        ...(text(input.made_with) ? { made_with: text(input.made_with) } : {}),
+        ...(text(input.source) ? { source: text(input.source) } : {}),
+        ...(text(input.commit) ? { commit: text(input.commit) } : {}),
+        ...(text(input.issue) ? { issue: text(input.issue) } : {}),
+        relation,
+        ...(reads?.length ? { reads } : {}),
+        added: nowOf(context).toISOString(),
+      },
+      dryRun: input.dryRun,
+    }).catch(asPrototypeDoorError)
+    const wheel = await projectEpisodePrototype(
+      context.wheelUrl,
+      { episodeNodeId: nodeEpisode, episodeFolder: identity.name, entry: upserted.entry, editor, relation: upserted.entry.relation ?? relation },
+      { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+    )
+    let landing: LandEpisodeResult | undefined
+    if (input.land !== false) {
+      landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
+        subject: `ep${identity.number ?? "?"}: prototype ${upserted.entry.title ?? slug}`,
+        body: commitBody(`Prototype held through POST /api/chronicle/episodes/{ref}/prototypes.\n\nPrototype: miadi-prototype:${slug} (${url})`, upserted.entry.issue ? [upserted.entry.issue] : []),
+      })
+    }
+    const closing = await closingFor(context, identity.name)
+    return {
+      ok: closingIsProven(closing) && wheel.node.state !== "pending" && wheel.edge.state !== "pending",
+      dryRun: input.dryRun === true,
+      identity,
+      entry: upserted.entry,
+      manifest: { created: upserted.created, filled: upserted.filled, wrote: upserted.wrote },
+      wheel,
+      ...(relationNote ? { relationNote } : {}),
+      landing,
+      closing: closing.closing,
+      drift: closing.drift,
+      owedActions: closing.owedActions,
+    }
+  })
+}
+
+/** A prototype as the door lists it: the manifest entry, plus the editing address for a viewer who may edit. */
+export type ListedEpisodePrototype = ObservedEpisodePrototype & { editor?: string }
+
+/**
+ * The prototypes an episode holds. With `includeEditor`, each one's editing
+ * address is read from its wheel node; the caller has checked the viewer
+ * before asking, because that address is for people who may edit the episode.
+ */
+export async function listEpisodePrototypes(
+  context: EpisodeDoorContext,
+  ref: string,
+  options: { includeEditor?: boolean } = {},
+): Promise<{ identity: EpisodeIdentity; prototypes: ListedEpisodePrototype[] }> {
+  const identity = await resolveDoorEpisode(context, ref)
+  let manifest: unknown = null
+  try {
+    manifest = parse(await readFile(join(identity.dir, "episode.yaml"), "utf8"))
+  } catch {
+    manifest = null
+  }
+  const held = readEpisodePrototypes(manifest)
+  if (!options.includeEditor) return { identity, prototypes: held }
+  const prototypes: ListedEpisodePrototype[] = []
+  for (const entry of held) {
+    const editor = await prototypeEditorUrl(context.wheelUrl, entry.id, { fetchImpl: context.fetchImpl })
+    prototypes.push(editor ? { ...entry, editor } : entry)
+  }
+  return { identity, prototypes }
 }
 
 /** The screenwalks an episode holds (`captures/screenwalk-<id>/`), for the door's GET. */

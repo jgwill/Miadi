@@ -55,6 +55,7 @@ import {
 import {
   attachEpisodeFoundation,
   attachEpisodeNotebook,
+  attachEpisodePrototype,
   attachEpisodeReview,
   authorEpisodeLineage,
   checkEpisodeNumber,
@@ -392,6 +393,30 @@ const TOOLS = [
     },
   },
   {
+    name: "chronicle_episode_prototype",
+    description:
+      "Hold a prototype in an episode: record it under prototypes: in episode.yaml (slug, published https address, title, made_with, source, commit, issue, relation, what it reads), put the prototype node (knowledge) and the episode→prototype edge on the wheel with the editing address in the node's metadata only (never in episode.yaml, which every reader of the episode can fetch), and land. Repeating the call adds nothing.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        episode: { type: "string", description: "Episode number, epNNN, or folder name." },
+        prototype: { type: "string", description: "Slug or miadi-prototype:<slug>." },
+        url: { type: "string", description: "The published address (https), for every reader." },
+        title: { type: "string" },
+        editor: { type: "string", description: "The editing address (https), kept on the wheel node and shown only to people who may edit." },
+        made_with: { type: "string", description: "The tool it was made with, e.g. v0." },
+        source: { type: "string", description: "Where its code lives, owner/repo:path." },
+        commit: { type: "string" },
+        issue: { type: "string", description: "owner/repo#N" },
+        relation: { type: "string", description: "Kebab-case phrase completing 'Episode <relation> Prototype' (default: is-prototyped-in)." },
+        reads: { type: "array", items: { type: "string" }, description: "What the prototype reads live, as references (miadi-tracing:…, owner/repo#N)." },
+        land: { type: "boolean", default: true },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["episode", "prototype", "url"],
+    },
+  },
+  {
     name: "chronicle_episode_status",
     description:
       "The five-stage closing proof for one episode — created, committed, pushed, registered, receipt-verified — each with its probe and what it said, plus drift shapes and owed actions.",
@@ -603,6 +628,27 @@ async function callTool(name: string, args: Json): Promise<unknown> {
       };
       if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/notebooks`, input);
       return attachEpisodeNotebook(door.context, ref, input);
+    }
+    case "chronicle_episode_prototype": {
+      const door = episodeDoor();
+      const ref = episodeRefArg(args);
+      const str = (key: string) => (typeof args[key] === "string" ? (args[key] as string) : undefined);
+      const input = {
+        prototype: str("prototype") ?? "",
+        url: str("url") ?? "",
+        title: str("title"),
+        editor: str("editor"),
+        made_with: str("made_with"),
+        source: str("source"),
+        commit: str("commit"),
+        issue: str("issue"),
+        relation: str("relation"),
+        reads: Array.isArray(args.reads) ? args.reads.map(String) : undefined,
+        land: args.land !== false,
+        dryRun: args.dryRun === true,
+      };
+      if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/prototypes`, input);
+      return attachEpisodePrototype(door.context, ref, input);
     }
     case "chronicle_episode_status": {
       const door = episodeDoor();
