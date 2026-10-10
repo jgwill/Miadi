@@ -1,7 +1,7 @@
 {
   "name": "@miadi/musical-composition",
-  "version": "0.1.1",
-  "description": "The studio artifact domain, founded \u2014 musical composition (key, capo, tempo, sections, chords, MIDI takes authored by acts like Songbird). A name claimed and a founding README; studio code arrives as the successor takes shape.",
+  "version": "0.1.2",
+  "description": "The musical composition domain: its vocabulary, and the law of a composition folder. List, create, update and delete compositions; attach and remove clips, texts, images, MIDI takes, movement takes and paired captures; every write of composition.json atomic.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -19,9 +19,15 @@
   ],
   "scripts": {
     "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
-    "test": "npm run build && node --test test/*.test.mjs"
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm test"
+  },
+  "dependencies": {
+    "@miadi/ava8-measure": "workspace:^",
+    "@miadi/node-service-kit": "workspace:^"
   },
   "devDependencies": {
+    "@miadi/movement-conductor": "workspace:*",
     "typescript": "^5.4.0"
   },
   "keywords": [

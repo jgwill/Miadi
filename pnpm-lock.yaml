@@ -1080,7 +1080,17 @@ importers:
         version: 5.9.3
 
   packages/musical-composition:
+    dependencies:
+      '@miadi/ava8-measure':
+        specifier: workspace:^
+        version: link:../ava8-measure
+      '@miadi/node-service-kit':
+        specifier: workspace:^
+        version: link:../node-service-kit
     devDependencies:
+      '@miadi/movement-conductor':
+        specifier: workspace:*
+        version: link:../movement-conductor
       typescript:
         specifier: ^5.4.0
         version: 5.9.3

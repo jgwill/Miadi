@@ -41,16 +41,37 @@ act. It runs elsewhere today, and will move here with the studio code.
 
 ## What exists today
 
-Vocabulary, and nothing more:
+The vocabulary, and the law of a composition folder:
 
 ```ts
-import { MUSICAL_COMPOSITION_DOMAIN, SONGWRITING_LAYER } from "@miadi/musical-composition"
+import { CompositionStore, MUSICAL_COMPOSITION_DOMAIN, SONGWRITING_LAYER } from "@miadi/musical-composition"
+
+const store = new CompositionStore({ root: "/home/me/compositions", recordingsDir: "/home/me/recordings" })
+await store.list()                                   // newest change first
+await store.create("Chanson d'été")                  // folder chanson-d-ete, composition.json inside
+await store.update("chanson-d-ete", { key: "E minor", bpm: 92 })
+await store.addClip("chanson-d-ete", "261010140000.m4a", "verse take")
+await store.attachMidiTake("chanson-d-ete", "261010140100.mid", { sectionIndex: 0, meta: { key: "E minor" } })
 ```
 
-`src/index.ts` exports the domain name and the songwriting layer, nothing more: no studio code
-yet. Beyond that vocabulary there is nothing here worth installing.
+- **A folder is a composition.** One made by hand from a shell is listed at once. Its
+  manifest stays virtual, computed from the folder, until the first change writes it.
+  Fields this package does not know are kept as they are.
+- **Every write of `composition.json` is atomic:** a temp file, then a rename. Changes
+  to one composition go one at a time within a process, so share one store per root.
+- **Names are checked before a path is built.** A slug is one folder name. Every file
+  is a plain name inside its composition.
+- **Clips** are copied from the recordings folder once an audio take has finished
+  being written (`waitForAudio`), and the copy is checked (`probeAudio`). Pass
+  ffprobe-based checks where ffprobe exists. `ensureClipCurrent` repairs a stale copy.
+- **Texts:** `attachTranscription` writes a recording's words under fixed names
+  (`transcription_<recording>_<LANG>.txt`), so a retry replaces them.
+- **MIDI takes** are read through `@miadi/ava8-measure` into notes in seconds. A take
+  goes into a section (seeding its chords only when it has none) or the list.
+  `relinkSongbirdTake` and `removeSongbirdTake` follow a Songbird take that was renamed
+  or discarded.
+- **Movement takes** get one tlid (`movementTlid`) whichever surface attaches them.
+- **Paired captures** (voice, Songbird MIDI, movement) are kept as one bundle. A bundle
+  said complete is held to its four files.
 
-## What is coming
-
-A studio app, where a musician works a piece, will relate to this domain, and this package is
-where its shared domain code will live. That app's shape is not decided.
+Each change answers `{ success: true, composition }` or `{ success: false, error }`.
