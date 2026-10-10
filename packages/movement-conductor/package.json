@@ -1,6 +1,6 @@
 {
   "name": "@miadi/movement-conductor",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Movement conducted into musical expression \u2014 one source, many listeners. Sensor streams become nine-channel frames; each conducted frame is heard simultaneously by Wekinator (/wek/inputs), by the score being recorded (a TLID-named take, corpus-compatible with the Episode 083 captures), and by live meters. Recording and performing are one gesture. The ./analysis subpath reads a score back as music \u2014 held values dropped first, then the real new-value rate, per-second magnitudes, onsets, unwrapped heading, compass sextants and stillness spans.",
   "publishConfig": {
     "access": "public"
