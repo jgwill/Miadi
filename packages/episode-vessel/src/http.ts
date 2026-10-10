@@ -102,6 +102,8 @@ export function resolveEpisodeRef(ref: string, options: ResolveEpisodeRefOptions
   if (!value) return null
 
   if (parseEpisodeFolder(value)) {
+    // One folder name, never a path: a slash in the slug must not reach the disk.
+    if (/[/\\\0]/.test(value)) return null
     if (options.episodes) return options.episodes.some((episode) => episode.episodePath === value) ? value : null
     const candidate = path.join(resolveChronicleRoot(options.root), value)
     try {

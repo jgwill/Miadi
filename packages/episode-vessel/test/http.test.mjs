@@ -71,6 +71,12 @@ test("a reference resolves from a folder name, a number or epNNN, and never to o
   assert.equal(resolveEpisodeRef("2026-10-11-episode-552-not-here", { root }), null, "a well-formed folder must exist")
   assert.equal(resolveEpisodeRef("%E0%A4%A", { root }), null, "a malformed escape is not an error")
   assert.equal(resolveEpisodeRef("../etc", { root }), null)
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "outside-the-chronicle-"))
+  const probe = `2026-01-01-episode-1-x/../../${path.basename(outside)}`
+  assert.ok(fs.statSync(path.join(root, probe)).isDirectory(), "the probe names a real folder outside the root")
+  assert.equal(resolveEpisodeRef(probe, { root }), null, "a folder-shaped path never probes outside the root")
+  assert.equal(resolveEpisodeRef(encodeURIComponent(probe), { root }), null)
+  assert.equal(resolveEpisodeRef(`${EPISODE}\\x`, { root }), null)
   assert.equal(resolveEpisodeRef("", { root }), null)
 })
 
