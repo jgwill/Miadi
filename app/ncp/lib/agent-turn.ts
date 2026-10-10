@@ -21,6 +21,17 @@ import type { StoryProject } from "@miadi/ncp-story-studio/store"
 
 export const MODEL_ID = process.env.NCP_AGENT_MODEL ?? "claude-haiku-5-5"
 
+/**
+ * Appended to the studio's rules: a chat answer is read in a side panel, so it
+ * stays short, and the roster is who may answer, not who must.
+ */
+export const SHORT_ANSWER_RULES = [
+  "- Choose who answers from the focus of each voice: one voice when one fits, several when the question spans their focuses, all of them only when it asks for every angle. Most questions need one.",
+  "- Each voice gets 2 or 3 sentences, at most 60 words.",
+  "- Start each voice with its glyph and name in bold, nothing else (no role). No other headings, no bullet lists.",
+  "- Do not restate the question or the lattice. If the lattice lacks something, say so once in one clause, not once per voice.",
+].join("\n")
+
 export function apiKey(): string | undefined {
   return process.env.NCP_ANTHROPIC_KEY ?? process.env.ANTHROPIC_API_KEY
 }
@@ -112,7 +123,7 @@ export async function takeTurn(input: TurnInput): Promise<AgentAnswer> {
 
   if (!input.wantsLive || input.blocked) {
     const context = buildLatticeContext(input.project.document.story)
-    const system = buildSystemInstruction(roster, undefined, guests)
+    const system = buildSystemInstruction(roster, SHORT_ANSWER_RULES, guests)
     const explanation = input.wantsLive && input.blocked ? ` A live call was asked for but ${input.blocked}.` : ""
     return {
       text:
@@ -138,6 +149,7 @@ export async function takeTurn(input: TurnInput): Promise<AgentAnswer> {
     history: input.history,
     personas: roster,
     extraPersonas: guests,
+    additionalInstruction: SHORT_ANSWER_RULES,
   })
 
   return {
