@@ -155,3 +155,28 @@ export type {
   EpisodeMediaOriginal,
   EpisodeMediaRecord,
 } from "./episode-media.js"
+
+/**
+ * A Deep Diver notebook held by an episode — the `notebooks:` list in
+ * `episode.yaml` as Episodes 120, 140 and 550 wrote it, and the wheel node kind
+ * it projects to (jgwill/miadi-orchestration-kit#80, A1).
+ */
+export {
+  NOTEBOOK_REFERENCE_PREFIX,
+  NOTEBOOK_NODE_PREFIX,
+  NOTEBOOK_NODE_KIND,
+  NOTEBOOK_URL_BASE,
+  NOTEBOOK_FOLDER_PREFIX,
+  NOTEBOOK_ENTRY_KEYS,
+  DEFAULT_NOTEBOOK_RELATION,
+  isNotebookId,
+  notebookNodeId,
+  notebookReference,
+  notebookUrl,
+  notebookFolder,
+  parseNotebookRef,
+  parseNotebookSource,
+  toEpisodeNotebookEntry,
+  readEpisodeNotebooks,
+} from "./episode-notebook.js"
+export type { NotebookRef, NotebookSourceRef, EpisodeNotebookEntry, ObservedEpisodeNotebook } from "./episode-notebook.js"

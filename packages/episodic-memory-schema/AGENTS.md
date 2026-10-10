@@ -54,6 +54,8 @@ jgwill/Miadi#685.
   and its two state machines; `screenwalk.json` beside `capture.json` was Guillaume's decision D1 on
   2026-10-06 (proposal page `screenwalk-record-proposal.html` in that episode). The test fixtures are
   Episode 550's four hand-written records as of that day.
+- Notebooks: jgwill/miadi-orchestration-kit#80 (A1). The shape is what Deep Diver's `/deepdive` wrote by hand in
+  Episodes 120, 140 and 550 on 2026-10-07/10; those three entries are the test fixtures (`test/fixtures/notebooks/`).
 - Storyweaver grounding: `foundations/narrative-studies-and-digital-storytelling/`.
 - Consumers in the app: `app/chronicle` (transpiled via `next.config` `transpilePackages`).
 - The README's version list stopped at 0.2.0 while the package reached 0.11.0; replaced by a

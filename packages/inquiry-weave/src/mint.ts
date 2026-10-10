@@ -83,6 +83,22 @@ import {
   type FoundationProjection,
 } from "./foundation.js"
 import {
+  NotebookError,
+  existingNotebookRelation,
+  projectEpisodeNotebook,
+  readNotebookFolder,
+  requireNotebookRef,
+  upsertEpisodeNotebook,
+  type NotebookProjection,
+} from "./notebook.js"
+import {
+  DEFAULT_NOTEBOOK_RELATION,
+  notebookNodeId,
+  readEpisodeNotebooks,
+  type EpisodeNotebookEntry,
+  type ObservedEpisodeNotebook,
+} from "@miadi/episodic-memory-schema"
+import {
   closingIsProven,
   MW_RECEIPT_BASENAME,
   proveEpisodeClosing,
@@ -113,6 +129,7 @@ export type EpisodeServiceErrorCode =
   | "review_not_found"
   | "review_unreachable"
   | "invalid_foundation"
+  | "invalid_notebook"
   | "foundation_not_found"
   | "foundation_unreachable"
 
@@ -1249,6 +1266,23 @@ function asFoundationDoorError(error: unknown): never {
   throw error
 }
 
+function asNotebookDoorError(error: unknown): never {
+  if (error instanceof NotebookError) {
+    const code = error.code === "notebook_manifest_conflict" ? "invalid_field" : error.code
+    throw new EpisodeServiceError(code, error.message)
+  }
+  throw error
+}
+
+function parseNotebookRelation(raw: unknown): string | undefined {
+  if (raw === undefined || raw === null || raw === "") return undefined
+  const relation = typeof raw === "string" ? raw.trim() : ""
+  if (!/^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$/.test(relation) || relation.length > 80) {
+    throw new EpisodeServiceError("invalid_field", `relation '${String(raw)}' must be a kebab-case phrase completing "Episode <relation> Notebook", e.g. cites`)
+  }
+  return relation
+}
+
 function parseFoundationRelation(raw: unknown): string | undefined {
   if (raw === undefined || raw === null || raw === "") return undefined
   const relation = typeof raw === "string" ? raw.trim() : ""
@@ -1372,6 +1406,136 @@ export async function listEpisodeFoundations(
     manifest = null
   }
   return { identity, foundations: readEpisodeFoundations(manifest) }
+}
+
+// ── Notebooks (jgwill/miadi-orchestration-kit#80, A1) ────────────────────────
+
+export interface AttachNotebookInput {
+  /** The Gemini Notebook URL, `miadi-notebook:<uuid>`, `notebook:<uuid>` or a bare uuid. */
+  notebook: string
+  /** Kebab-case phrase completing "Episode <relation> Notebook" (default: cites). */
+  relation?: string
+  /** Who made it, as the maker writes it. Kept only when the entry has none. */
+  made_by?: string
+  /** What the notebook was built from. Kept only when the entry has none. */
+  sources?: string[]
+  land?: boolean
+  dryRun?: boolean
+}
+
+export interface AttachNotebookResult {
+  ok: boolean
+  dryRun: boolean
+  identity: EpisodeIdentity
+  entry: EpisodeNotebookEntry
+  manifest: { created: boolean; filled: string[]; wrote: boolean }
+  wheel: NotebookProjection
+  relationNote?: string
+  landing?: LandEpisodeResult
+  closing: ClosingReport["closing"]
+  drift: string[]
+  owedActions: string[]
+}
+
+/**
+ * Hold a notebook in an episode: the manifest entry (filling only what a
+ * hand-written entry lacks), the `notebook:<uuid>` node and the episode→notebook
+ * edge on the wheel, and the landing. The folder under `captures/` is read for
+ * its files and title when the episode keeps one; nothing is written there.
+ */
+export async function attachEpisodeNotebook(
+  context: EpisodeDoorContext,
+  ref: string,
+  input: AttachNotebookInput,
+): Promise<AttachNotebookResult> {
+  let notebook: ReturnType<typeof requireNotebookRef>
+  try {
+    notebook = requireNotebookRef(input.notebook)
+  } catch (error) {
+    asNotebookDoorError(error)
+  }
+  const asked = parseNotebookRelation(input.relation)
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) {
+    throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  }
+  const folder = await readNotebookFolder(identity.dir, notebook.id)
+
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    const manifestPath = join(identity.dir, "episode.yaml")
+    const nodeEpisode = episodeNodeId(identity.path)
+    const nodeId = notebookNodeId(notebook.id)
+    let previous: ObservedEpisodeNotebook | undefined
+    try {
+      previous = readEpisodeNotebooks(parse(await readFile(manifestPath, "utf8"))).find((entry) => entry.id === notebook.id)
+    } catch {
+      previous = undefined
+    }
+    // One ordered pair is one edge on the wheel; a hand-made edge keeps its relation.
+    const onWheel = await existingNotebookRelation(context.wheelUrl, nodeEpisode, nodeId, { fetchImpl: context.fetchImpl })
+    const relation = onWheel ?? previous?.relation ?? asked ?? DEFAULT_NOTEBOOK_RELATION
+    const relationNote =
+      asked && asked !== relation
+        ? `asked for '${asked}', kept '${relation}': ${onWheel ? "the wheel already holds that edge" : "the episode already recorded that relation"}`
+        : undefined
+    const sources = input.sources?.map((s) => s.trim()).filter(Boolean)
+    const upserted = await upsertEpisodeNotebook({
+      episodeYamlPath: manifestPath,
+      entry: {
+        id: notebook.id,
+        url: notebook.url,
+        ...(folder.path ? { path: folder.path } : {}),
+        relation,
+        ...(input.made_by?.trim() ? { made_by: input.made_by.trim() } : {}),
+        ...(sources?.length ? { sources } : {}),
+        ...(folder.files.length ? { files: folder.files } : {}),
+        added: nowOf(context).toISOString(),
+      },
+      dryRun: input.dryRun,
+    }).catch(asNotebookDoorError)
+    const wheel = await projectEpisodeNotebook(
+      context.wheelUrl,
+      { episodeNodeId: nodeEpisode, episodeFolder: identity.name, entry: upserted.entry, title: folder.title, relation: upserted.entry.relation ?? relation },
+      { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+    )
+    let landing: LandEpisodeResult | undefined
+    if (input.land !== false) {
+      landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
+        subject: `ep${identity.number ?? "?"}: notebook ${folder.title ?? notebook.id.slice(0, 8)}`,
+        body: commitBody(`Notebook held through POST /api/chronicle/episodes/{ref}/notebooks.\n\nNotebook: ${notebook.url}`, []),
+      })
+    }
+    const closing = await closingFor(context, identity.name)
+    return {
+      ok: closingIsProven(closing) && wheel.node.state !== "pending" && wheel.edge.state !== "pending",
+      dryRun: input.dryRun === true,
+      identity,
+      entry: upserted.entry,
+      manifest: { created: upserted.created, filled: upserted.filled, wrote: upserted.wrote },
+      wheel,
+      ...(relationNote ? { relationNote } : {}),
+      landing,
+      closing: closing.closing,
+      drift: closing.drift,
+      owedActions: closing.owedActions,
+    }
+  })
+}
+
+/** The notebooks an episode holds, as its manifest records them. */
+export async function listEpisodeNotebooks(
+  context: EpisodeDoorContext,
+  ref: string,
+): Promise<{ identity: EpisodeIdentity; notebooks: ObservedEpisodeNotebook[] }> {
+  const identity = await resolveDoorEpisode(context, ref)
+  let manifest: unknown = null
+  try {
+    manifest = parse(await readFile(join(identity.dir, "episode.yaml"), "utf8"))
+  } catch {
+    manifest = null
+  }
+  return { identity, notebooks: readEpisodeNotebooks(manifest) }
 }
 
 /** The screenwalks an episode holds (`captures/screenwalk-<id>/`), for the door's GET. */

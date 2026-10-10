@@ -54,6 +54,7 @@ import {
 } from "./attention.js";
 import {
   attachEpisodeFoundation,
+  attachEpisodeNotebook,
   attachEpisodeReview,
   authorEpisodeLineage,
   checkEpisodeNumber,
@@ -373,6 +374,24 @@ const TOOLS = [
     },
   },
   {
+    name: "chronicle_episode_notebook",
+    description:
+      "Hold a Deep Diver notebook in an episode: record it under notebooks: in episode.yaml (filling only the keys a hand-written entry lacks), put the notebook node (knowledge) and the episode→notebook edge on the wheel, and land. The notebook is its Gemini Notebook URL, miadi-notebook:<uuid> or a uuid; its files, when the episode keeps them under captures/notebook-<uuid>/, are read, never written. Repeating the call adds nothing.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        episode: { type: "string", description: "Episode number, epNNN, or folder name." },
+        notebook: { type: "string", description: "Gemini Notebook URL, miadi-notebook:<uuid>, notebook:<uuid> or a bare uuid." },
+        relation: { type: "string", description: "Kebab-case phrase completing 'Episode <relation> Notebook' (default: cites)." },
+        made_by: { type: "string", description: "Who made it (tool, commit, session), kept only when the entry has none." },
+        sources: { type: "array", items: { type: "string" }, description: "What the notebook was built from (miadi-review:<uuid> [vN], miadi-screenwalk:<id>, a URL), kept only when the entry has none." },
+        land: { type: "boolean", default: true },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["episode", "notebook"],
+    },
+  },
+  {
     name: "chronicle_episode_status",
     description:
       "The five-stage closing proof for one episode — created, committed, pushed, registered, receipt-verified — each with its probe and what it said, plus drift shapes and owed actions.",
@@ -570,6 +589,20 @@ async function callTool(name: string, args: Json): Promise<unknown> {
       };
       if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/foundations`, input);
       return attachEpisodeFoundation(door.context, ref, input);
+    }
+    case "chronicle_episode_notebook": {
+      const door = episodeDoor();
+      const ref = episodeRefArg(args);
+      const input = {
+        notebook: typeof args.notebook === "string" ? args.notebook : "",
+        relation: typeof args.relation === "string" ? args.relation : undefined,
+        made_by: typeof args.made_by === "string" ? args.made_by : undefined,
+        sources: Array.isArray(args.sources) ? args.sources.map(String) : undefined,
+        land: args.land !== false,
+        dryRun: args.dryRun === true,
+      };
+      if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/notebooks`, input);
+      return attachEpisodeNotebook(door.context, ref, input);
     }
     case "chronicle_episode_status": {
       const door = episodeDoor();

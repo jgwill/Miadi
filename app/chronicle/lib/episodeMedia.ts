@@ -13,6 +13,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { JSON_SCHEMA, load } from "js-yaml"
 import { isEpisodeMediaRole, type EpisodeMediaRecord, type EpisodeMediaRole } from "@miadi/episodic-memory-schema"
+import { readEpisodeNotebooks, notebookFolder } from "@miadi/episodic-memory-schema"
 import { isOutsideTheRoom, listEpisodeFiles, readEpisodeSummary, resolveEpisodeDir } from "@miadi/episode-vessel"
 import { episodeFileUrl } from "./episodeImage"
 import { chronicleRoot } from "./getManifest"
@@ -124,29 +125,27 @@ function notebookItems(episode: string, dir: string, folder: string, files: stri
 }
 
 function readNotebooks(episode: string, dir: string): RoomNotebookView[] {
-  let meta: Record<string, unknown> | null = null
+  let meta: unknown = null
   try {
-    meta = load(fs.readFileSync(path.join(dir, "episode.yaml"), "utf8"), { schema: JSON_SCHEMA }) as Record<string, unknown>
+    meta = load(fs.readFileSync(path.join(dir, "episode.yaml"), "utf8"), { schema: JSON_SCHEMA })
   } catch {
     return []
   }
+  // The typed reader (jgwill/miadi-orchestration-kit#80, A1): the list first, then a
+  // notebook URL in references:. A notebook the episode keeps no files for is still shown.
   const out: RoomNotebookView[] = []
-  for (const raw of Array.isArray(meta?.notebooks) ? (meta!.notebooks as unknown[]) : []) {
-    const n = (raw ?? {}) as Record<string, unknown>
-    const id = str(n.id)
-    const folder = str(n.path)
-    if (!id || !folder || !/^captures\/notebook-[^/]+$/.test(folder)) continue
-    const files = Array.isArray(n.files) ? n.files.map(str).filter((f): f is string => Boolean(f)) : []
-    const url = str(n.url)
+  for (const n of readEpisodeNotebooks(meta)) {
+    const folder = n.path ?? notebookFolder(n.id)
+    const kept = fs.existsSync(path.join(dir, ...folder.split("/")))
     out.push({
-      id,
-      ...(url && /^https:\/\//.test(url) ? { url } : {}),
+      id: n.id,
+      url: n.url,
       path: folder,
-      ...(str(n.made_by) ? { madeBy: str(n.made_by) } : {}),
-      sources: Array.isArray(n.sources) ? n.sources.map(str).filter((s): s is string => Boolean(s)) : [],
-      ...(str(n.added) ? { added: str(n.added) } : {}),
-      items: notebookItems(episode, dir, folder, files),
-      ...(fs.existsSync(path.join(dir, folder, "README.md")) ? { readme: `${folder}/README.md` } : {}),
+      ...(n.made_by ? { madeBy: n.made_by } : {}),
+      sources: n.sources ?? [],
+      ...(n.added ? { added: n.added } : {}),
+      items: kept ? notebookItems(episode, dir, folder, n.files ?? []) : [],
+      ...(kept && fs.existsSync(path.join(dir, folder, "README.md")) ? { readme: `${folder}/README.md` } : {}),
     })
   }
   return out

@@ -191,6 +191,11 @@ modifies source material.
   guards the written form, and `@miadi/episodic-memory-schema/schema/screenwalk` is its JSON
   Schema. A record lists its `stills` (frames kept as images, with the minute) and its `seeds`
   (the images the walk starts from). Pure: no fs, no fetch.
+- **Notebooks held by an episode.** `readEpisodeNotebooks`, `toEpisodeNotebookEntry`, `parseNotebookRef`,
+  `parseNotebookSource`, `notebookNodeId` and `EpisodeNotebookEntry` type a Deep Diver notebook inside
+  `episode.yaml` (`notebooks:`): its Gemini Notebook address, the `captures/notebook-<uuid>/` folder the
+  episode keeps, who made it, what it was built from (a source may carry the review version it was read
+  at, `… v10`), and its `notebook:<uuid>` node id. Pure: no fs, no fetch.
 - **Media records.** `EpisodeMediaRecord` is the record kept beside a picture in an episode,
   `<media path>.yaml`: its role (cover, map, still, illustration, photo, screenshot), alt text,
   caption, origin (generated, photo, screenshot, frame, drawn, imported, with the tool, notebook
