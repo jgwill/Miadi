@@ -68,6 +68,7 @@
     "@miadi/episodic-memory-schema": "workspace:*",
     "@miadi/foundations": "workspace:*",
     "@miadi/github-actions": "workspace:^",
+    "@miadi/hooks-interpreter": "workspace:*",
     "@miadi/inquiry-weave": "workspace:*",
     "@miadi/musical-composition-to-episode": "workspace:*",
     "@miadi/ncp-story-studio": "^0.8.1",

@@ -3,8 +3,8 @@
 /**
  * The agent sessions that worked in this episode, read from the binding line
  * for a viewer who may edit; nothing is authored, nothing is shown to a reader
- * (jgwill/Miadi#769, A5). The pane is the line's last record of it, a dated
- * snapshot: the live pane is tide's to look up.
+ * (jgwill/Miadi#769, A5). The recorded pane is the line's last record of it, a
+ * dated snapshot; the live pane comes from the same join (@miadi/hooks-interpreter).
  */
 
 import { useEffect, useState } from "react"
@@ -20,11 +20,12 @@ interface SessionView {
   team?: { id: string; source?: string }
   episode_source?: string
   launch_alias?: string
-  first_seen: string
-  last_seen: string
-  last_event: string
+  first_seen?: string
+  last_seen?: string
+  last_event?: string
   ended: boolean
   events: number
+  live: { tmux_session?: string; pane_id?: string; status?: string } | null
 }
 
 const api = (episode: string) => `/api/chronicle/episodes/${encodeURIComponent(episode)}/sessions`
@@ -70,15 +71,16 @@ export function EpisodeSessions({ episode }: { episode: string }) {
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.muted }}>
               <span>miadi-session:{s.session_id.slice(0, 8)}</span>
               {s.agent && <span>{s.agent}</span>}
-              {s.tmux && <span>{s.tmux}</span>}
+              {s.live ? <span style={{ color: PALETTE.text }}>live {s.live.tmux_session ?? s.live.pane_id ?? "pane"}{s.live.status ? ` · ${s.live.status}` : ""}</span> : <span>not running</span>}
+              {s.tmux && <span>recorded {s.tmux}</span>}
               {s.team && <span>{s.team.id === "unassigned" ? "no team" : s.team.id}</span>}
               {s.episode_source && <span>by {s.episode_source}</span>}
-              <span>{s.events} events · last {s.last_event.replace(/^session\./, "")}</span>
+              <span>{s.events} events{s.last_event ? ` · last ${s.last_event.replace(/^session\./, "")}` : ""}</span>
             </div>
           </div>
         ))}
       </div>
-      <div style={{ marginTop: 8, fontSize: 10.5, color: PALETTE.faint }}>Read from the binding line; a pane is the line's last record of it, not the live pane.</div>
+      <div style={{ marginTop: 8, fontSize: 10.5, color: PALETTE.faint }}>Joined from the binding line and the live registry by @miadi/hooks-interpreter; sessions bound by the declared fallback are not counted.</div>
     </Card>
   )
 }

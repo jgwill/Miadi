@@ -51,7 +51,10 @@ export interface EpisodeSessionObservation {
 
 const text = (value: unknown): string | undefined => (typeof value === "string" && value.trim() ? value.trim() : undefined)
 
-/** Parse a JSONL text tolerantly: a bad line is skipped, never a throw. */
+/**
+ * Parse a JSONL text tolerantly: a bad line is skipped, never a throw.
+ * @deprecated since 0.15.0 — the binding line has one reader, `@miadi/hooks-interpreter` (`parseBindingLines`, `observeEpisodeSessions`, `sessionJoins`); this copy is removed at the next minor.
+ */
 export function parseBindingLines(jsonl: string): BindingLineInput[] {
   const out: BindingLineInput[] = []
   for (const line of jsonl.split("\n")) {
