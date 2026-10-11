@@ -53,6 +53,26 @@ export interface BindingLineInput {
   episode?: unknown;
   launch_alias?: unknown;
   host?: unknown;
+  mission?: unknown;
+}
+
+/**
+ * The miadi-run mission that started a session: one pinned prompt version from the tracing
+ * provider (jgwill/miadi-orchestration-kit skills/miadi-run). The capture writes it on the
+ * binding line from the seat's first prompt that names the mission's prompt.md (`source:
+ * "prompt"`), or from MIADI_RUN_MISSION (`source: "env"`). Since 0.5.0.
+ */
+export interface SessionMission {
+  id: string;
+  /** `miadi-tracing:<domain>/prompt/<name>@<version>` */
+  prompt?: string;
+  name?: string;
+  version?: number;
+  sha256?: string;
+  /** `miadi-tracing:<domain>/trace/<id>` */
+  trace?: string;
+  episode?: string;
+  source?: string;
 }
 
 export interface Labelled {
@@ -104,6 +124,8 @@ export interface SessionJoin {
   /** every episode folder the line bound this session to, in first-seen order */
   episodes: string[];
   launch_alias?: string;
+  /** the pinned tracing prompt that started it, when a miadi-run mission did. Since 0.5.0. */
+  mission?: SessionMission;
   /** absent for a session the registry knows and the binding line does not */
   first_seen?: string;
   last_seen?: string;
@@ -130,6 +152,8 @@ export interface EpisodeSessionObservation {
   /** How the line knew the episode: `declared`, `cwd`, `add-dir`, … */
   episode_source?: string;
   launch_alias?: string;
+  /** the pinned tracing prompt that started it, when a miadi-run mission did. Since 0.5.0. */
+  mission?: SessionMission;
   host?: string;
   first_seen: string;
   last_seen: string;
@@ -211,6 +235,7 @@ type Fold = {
   episode?: Labelled;
   episodes: string[];
   launch_alias?: string;
+  mission?: SessionMission;
   first_seen: string;
   last_seen: string;
   last_event: string;
@@ -228,6 +253,20 @@ type Fold = {
  * pane) never erases what an earlier line recorded, and an older line arriving
  * late never rolls a newer value back.
  */
+function missionOf(value: unknown): SessionMission | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const m = value as Record<string, unknown>;
+  const id = text(m["id"]);
+  if (!id) return undefined;
+  const mission: SessionMission = { id };
+  for (const key of ["prompt", "name", "sha256", "trace", "episode", "source"] as const) {
+    const v = text(m[key]);
+    if (v) mission[key] = v;
+  }
+  if (typeof m["version"] === "number") mission.version = m["version"] as number;
+  return mission;
+}
+
 function foldLine(current: Fold | undefined, line: BindingLineInput, sessionId: string, at: string): Fold {
   const event = text(line.event) ?? "unknown";
   const newest = !current || at >= current.last_seen;
@@ -247,6 +286,7 @@ function foldLine(current: Fold | undefined, line: BindingLineInput, sessionId: 
     episode: pick(episode, current?.episode),
     episodes: episode && !episodes.includes(episode.id) ? [...episodes, episode.id] : episodes,
     launch_alias: pick(text(line.launch_alias), current?.launch_alias),
+    mission: pick(missionOf(line.mission), current?.mission),
     first_seen: current && current.first_seen < at ? current.first_seen : at,
     last_seen: newest ? at : current!.last_seen,
     last_event: newest ? event : current!.last_event,
@@ -305,6 +345,7 @@ export function observeEpisodeSessions(lines: readonly BindingLineInput[], episo
         team: f.team,
         episode_source: f.episode?.source,
         launch_alias: f.launch_alias,
+        mission: f.mission,
         host: f.host,
         first_seen: f.first_seen,
         last_seen: f.last_seen,
@@ -369,6 +410,7 @@ export function joinSessions({ lines, live = [], inventory = new Map() }: JoinIn
         episode: f?.episode,
         episodes: f?.episodes ?? [],
         launch_alias: f?.launch_alias,
+        mission: f?.mission,
         first_seen: f?.first_seen,
         last_seen: f?.last_seen,
         last_event: f?.last_event,
@@ -386,6 +428,15 @@ export function joinSessions({ lines, live = [], inventory = new Map() }: JoinIn
 
 export function bindingLinePath(root?: string): string {
   return join(root ?? process.env.MIADI_SESSIONDATA_ROOT ?? DEFAULT_SESSIONDATA_ROOT, BINDING_LINE_RELATIVE_PATH);
+}
+
+/**
+ * A session's own copy of its binding lines, `<root>/<session_id>/_terminal_binding.jsonl`.
+ * The capture writes every line to both files; this one travels with the session folder.
+ */
+export function sessionBindingLinePath(sessionId: string, root?: string): string | null {
+  if (!/^[A-Za-z0-9_.-]+$/.test(sessionId) || sessionId === "." || sessionId === "..") return null;
+  return join(root ?? process.env.MIADI_SESSIONDATA_ROOT ?? DEFAULT_SESSIONDATA_ROOT, sessionId, "_terminal_binding.jsonl");
 }
 
 /** The binding line's records; empty when the file is absent. */
@@ -487,7 +538,17 @@ export interface SessionJoinOptions {
 
 /** Read the three sources on this host and join them. */
 export function sessionJoins(options: SessionJoinOptions = {}): SessionJoin[] {
-  const lines = readBindingLines(bindingLinePath(options.root));
+  let lines = readBindingLines(bindingLinePath(options.root));
+  // A session asked for by id that the root's line does not hold (a folder copied from
+  // another host, a root whose data/ was rotated) is read from its own copy. Since 0.5.0.
+  if (options.sessionIds) {
+    const held = new Set(lines.map((l) => (typeof l.session_id === "string" ? l.session_id : "")));
+    for (const id of options.sessionIds) {
+      if (held.has(id)) continue;
+      const own = sessionBindingLinePath(id, options.root);
+      if (own) lines = lines.concat(readBindingLines(own));
+    }
+  }
   const live = readLiveSessions(options.registries);
   const wanted = options.sessionIds ? new Set(options.sessionIds) : null;
   const joins = joinSessions({ lines, live }).filter(

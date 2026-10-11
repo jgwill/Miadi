@@ -19,6 +19,7 @@ export {
   DEFAULT_SESSIONDATA_ROOT,
   FALLBACK_EVENT_MAP,
   PLAN_TOOL_NAMES,
+  SIDE_LEDGER_STEMS,
   SYNTHETIC_LEDGER_STEMS,
   derivePlanProposals,
   parseSessionFileName,
@@ -33,7 +34,10 @@ export {
   toolTarget,
   type Correction,
   type Creation,
+  type FileWritten,
   type PlanProposal,
+  type Publication,
+  type SessionBinding,
   type Prompt,
   type SessionProjection,
   type SessionState,
@@ -138,6 +142,7 @@ export {
   readBindingLines,
   readInventoryRecord,
   readLiveSessions,
+  sessionBindingLinePath,
   sessionJoins,
   tmuxFromRegistry,
   type BindingLineInput,
@@ -149,7 +154,8 @@ export {
   type LiveSession,
   type RecordedPane,
   type SessionJoin,
-  type SessionJoinOptions
+  type SessionJoinOptions,
+  type SessionMission
 } from "./sessions";
 
 // Ceremony entry
@@ -181,6 +187,7 @@ export {
   type DigestOptions,
   type DigestPr,
   type DigestPrompt,
+  type DigestPublication,
   type DigestPush,
   type SessionDigest
 } from "./digest";

@@ -30,6 +30,7 @@ export const DIGEST_LIMITS = {
   replyTailChars: 1800,
   creations: 15,
   commits: 25,
+  publications: 25,
   transcriptTailBytes: 4 * 1024 * 1024
 } as const;
 
@@ -41,8 +42,11 @@ export type DigestCommit = {
   /** committed, amended, cherry-picked: the harness's own word when it wrote one */
   kind: string | null;
   subject: string | null;
-  /** gitOperation: the harness recorded it. stdout: parsed from git's output (older records). */
-  source: "gitOperation" | "stdout";
+  /**
+   * gitOperation: the harness recorded it. stdout: parsed from git's output (older records).
+   * index: only the session's publication index holds it (kit 0.1.12). Since 0.5.0.
+   */
+  source: "gitOperation" | "stdout" | "index";
   /** the tree the commit was made in, from `git -C`, a leading `cd`, or the record's cwd */
   dir: string | null;
   /** owner/repo from that tree's origin, when it can be read */
@@ -60,6 +64,16 @@ export type DigestCommit = {
 export type DigestPush = { dir: string | null; branch: string | null; lines: string[] };
 
 export type DigestPr = { number: number | null; url: string | null; action: string | null };
+
+/** A page, issue, comment, pull request, release or package the session published. Since 0.5.0. */
+export type DigestPublication = {
+  kind: string;
+  url: string | null;
+  repo: string | null;
+  /** an Artifact's title, a gh action (`issue create`), an npm version */
+  label: string | null;
+  prompt_id: string | null;
+};
 
 export type SessionDigest = {
   session_id: string;
@@ -85,7 +99,22 @@ export type SessionDigest = {
   commits: DigestCommit[];
   pushes: DigestPush[];
   prs: DigestPr[];
-  creations: { path: string; writes: number }[];
+  /** from the publication index (kit 0.1.12), commits and pushes left to their own lists. Since 0.5.0. */
+  published: DigestPublication[];
+  /** `copy` is the newest copy under the session dir, from the files-written index (0.5.0). */
+  creations: { path: string; writes: number; copy?: string; kinds?: string[] }[];
+  /** the files-written index in numbers; null when the session has none. Since 0.5.0. */
+  files_written: { listed: number; copied: number; by_tool: Record<string, number> } | null;
+  /** who and where the session ran, from its binding line; null without one. Since 0.5.0. */
+  binding: {
+    name?: string;
+    team?: string;
+    episode?: string;
+    tmux?: string;
+    host?: string;
+    /** the miadi-run mission: id, pinned prompt reference and trace reference */
+    mission?: { id: string; prompt?: string; trace?: string };
+  } | null;
   subagent_replies: number;
   tool_counts: Record<string, number>;
 };
@@ -380,6 +409,32 @@ export function buildDigest(
     const pr = prIn(event);
     if (pr) prs.push(pr);
   }
+  // The publication index checked each commit in the tree it was made in, at capture
+  // time: its tree is better evidence than a guess from the command, and a commit the
+  // ledgers do not show (a quiet commit with no log line) is still listed.
+  for (const p of projection.publications) {
+    if (p.kind !== "commit") continue;
+    const sha = str(p.detail["sha"]);
+    if (!sha) continue;
+    const dir = str(p.detail["dir"]);
+    const known = commits.find((c) => c.sha.startsWith(sha) || sha.startsWith(c.sha));
+    if (known) {
+      if (dir) known.dir = dir;
+      continue;
+    }
+    commits.push({
+      sha,
+      branch: str(p.detail["branch"]),
+      kind: str(p.detail["commit_kind"]),
+      subject: str(p.detail["subject"]) ? clip(str(p.detail["subject"]) as string, 120) : null,
+      source: "index",
+      dir,
+      repo: p.repo,
+      on_origin: null,
+      patch_on_origin: null,
+      how: "not checked"
+    });
+  }
   const kept = commits.slice(-L.commits);
   if (checkGit) {
     for (const c of kept) {
@@ -405,10 +460,58 @@ export function buildDigest(
     commits: kept,
     pushes,
     prs,
+    // Commits and pushes have their own lists, and so does a pull request the harness recorded.
+    published: projection.publications
+      .filter((p) => p.kind !== "commit" && p.kind !== "push" && !(p.kind === "pr" && p.url && prs.some((r) => r.url === p.url)))
+      .slice(-L.publications)
+      .map((p) => ({
+        kind: p.kind,
+        url: p.url,
+        repo: p.repo,
+        label:
+          str(p.detail["title"]) ??
+          str(p.detail["action"]) ??
+          (str(p.detail["version"]) ? `${str(p.detail["package"]) ?? ""}@${str(p.detail["version"])}` : null),
+        prompt_id: p.prompt_id
+      })),
     creations: [...projection.creations]
       .sort((a, b) => b.writes - a.writes)
       .slice(0, L.creations)
-      .map((c) => ({ path: c.path, writes: c.writes })),
+      .map((c) => ({
+        path: c.path,
+        writes: c.writes,
+        ...(c.copy ? { copy: c.copy } : {}),
+        ...(c.kinds && c.kinds.length ? { kinds: c.kinds } : {})
+      })),
+    files_written: projection.files_written.length
+      ? {
+          listed: projection.files_written.length,
+          copied: projection.files_written.filter((f) => f.copy && !(f.note ?? "").startsWith("not copied")).length,
+          by_tool: projection.files_written.reduce<Record<string, number>>((acc, f) => {
+            const t = f.tool_name ?? "unknown";
+            acc[t] = (acc[t] ?? 0) + 1;
+            return acc;
+          }, {})
+        }
+      : null,
+    binding: projection.binding
+      ? {
+          ...(projection.binding.name ? { name: projection.binding.name } : {}),
+          ...(projection.binding.team ? { team: projection.binding.team.id } : {}),
+          ...(projection.binding.episode ? { episode: projection.binding.episode.id } : {}),
+          ...(projection.binding.recorded?.tmux ? { tmux: projection.binding.recorded.tmux } : {}),
+          ...(projection.binding.host ? { host: projection.binding.host } : {}),
+          ...(projection.binding.mission
+            ? {
+                mission: {
+                  id: projection.binding.mission.id,
+                  ...(projection.binding.mission.prompt ? { prompt: projection.binding.mission.prompt } : {}),
+                  ...(projection.binding.mission.trace ? { trace: projection.binding.mission.trace } : {})
+                }
+              }
+            : {})
+        }
+      : null,
     subagent_replies: events.filter((e) => e.canonical_event === "subagent.stop").length,
     tool_counts: projection.tool_counts
   };
@@ -418,6 +521,11 @@ export function renderDigest(d: SessionDigest): string[] {
   const out: string[] = [];
   out.push(`session   ${d.session_id}`);
   out.push(`cwd       ${d.cwd ?? "?"}`);
+  if (d.binding) {
+    const b = d.binding;
+    out.push(`binding   ${[b.name, b.team && `team ${b.team}`, b.episode && `episode ${b.episode}`, b.tmux && `pane ${b.tmux}`, b.host].filter(Boolean).join(" · ") || "(no fields)"}`);
+    if (b.mission) out.push(`launched  by miadi-run mission ${b.mission.id} · prompt ${b.mission.prompt ?? "?"} · trace ${b.mission.trace ?? "?"}`);
+  }
   out.push(`state     ${d.state.status} — ${d.state.detail}`);
   out.push(`window    ${d.window.first_at ?? "?"} → ${d.window.last_at ?? "?"}`);
   out.push(`typed     ${d.typed_last.at ?? "unknown"} — the last text typed in, by a person or a seat (${d.typed_last.how})`);
@@ -444,8 +552,12 @@ export function renderDigest(d: SessionDigest): string[] {
     out.push(`prs       ${d.prs.length}`);
     for (const p of d.prs) out.push(`  #${p.number ?? "?"} ${p.action ?? ""} ${p.url ?? ""}`.trimEnd());
   }
-  out.push(`created   ${d.creations.length} path(s)`);
-  for (const c of d.creations) out.push(`  · ${c.path} ×${c.writes}`);
+  if (d.published.length) {
+    out.push(`published ${d.published.length}`);
+    for (const p of d.published) out.push(`  ${p.kind} ${p.url ?? "?"}${p.label ? ` · ${p.label}` : ""}`);
+  }
+  out.push(`created   ${d.creations.length} path(s)${d.files_written ? ` · files-written index: ${d.files_written.listed} listed, ${d.files_written.copied} copied (${Object.entries(d.files_written.by_tool).map(([t, n]) => `${t} ${n}`).join(", ")})` : ""}`);
+  for (const c of d.creations) out.push(`  · ${c.path} ×${c.writes}${c.kinds ? ` ${c.kinds.join("/")}` : ""}${c.copy ? ` → ${c.copy}` : ""}`);
   out.push(`subagents ${d.subagent_replies} subagent repl${d.subagent_replies === 1 ? "y" : "ies"}`);
   return out;
 }

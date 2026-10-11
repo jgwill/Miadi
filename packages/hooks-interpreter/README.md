@@ -34,6 +34,10 @@ sessiondata JSONL ──► read.ts ──► InterpreterEvent[] ──► proje
 binding line ──┐
 live registry ─┼──► sessions.ts ──► SessionJoin: live pane, recorded pane, team, episode,
 inventory ─────┘                    inventory snapshot, keyed by session id
+
+side ledgers (_terminal_binding, _claude_files_written, _claude_publications)
+   └──► read.ts as side_ledger records ──► project.ts: binding, files_written,
+        publications, creations with their copies under written/
 ```
 
 ## Install / use
@@ -91,8 +95,18 @@ characters per session, so that agent never reads the raw ledgers or the transcr
   change is on origin's default branch under another sha (`rebased, change on origin`).
 - **state:** the session's state, where closed comes from the last start or end on its
   binding line when it has one. A resumed session is not reported closed because an earlier
-  run ended.
+  run ended. A stamped session-end record newer than the binding line's last start closes the
+  session: hermes writes a binding start and no binding end.
 - **pushes, pull requests, files written,** and how many subagent replies came back.
+- **published:** the Artifact pages, GitHub issues, comments, pull requests, releases and npm
+  versions in the session's publication index, with the prompt each one answered. Commits
+  from the index join the commit list, checked in the tree the index recorded.
+- **created:** each path with the newest copy of it under the session's `written/` folder,
+  when the session has a files-written index, so a reader opens the file a session wrote even
+  after it was moved or deleted.
+- **binding:** the session's name, team, episode, pane and host from its binding line, and
+  the miadi-run mission that started it: the pinned tracing prompt (`miadi-tracing:<domain>/prompt/<name>@<version>`)
+  and its trace.
 
 Measured 2026-10-07 on gaia: four sessions in 1.1 s and 26 KB, where three agents reading
 the same kind of sessions raw had taken 180 to 210 KB of tool output each.
@@ -105,7 +119,8 @@ for what each one is:
 - **The binding line**, `<root>/data/terminal_bindings.jsonl`. The session-observability hooks
   append one line per session start, rename, end or observation, with the pane, team and
   episode at that moment. This is history: each field takes the newest line that carries it,
-  so an end line with no pane keeps the pane recorded before it.
+  so an end line with no pane keeps the pane recorded before it. A session asked for by id
+  that this file does not hold is read from its own copy, `<root>/<id>/_terminal_binding.jsonl`.
 - **The live registry**, `~/.claude/sessions/<pid>.json` by default (`--registry` adds others).
   Claude Code keeps one entry per running session with its tmux pane now. An entry counts
   only while its pid runs and is the same process (`procStart` equals the start time in
@@ -157,12 +172,23 @@ No join or observation carries `argv`, `cwd`, `transcript_path` or `pid`.
   moves to `corrections_disputed` with its reason, unless it names a rejected tool. Nothing is
   dropped silently. A `ledger-filename-only` count is a ceiling on redirections, not a count
   of them.
+- **Side ledgers are read for what they are.** The session-observability capture keeps
+  three ledgers beside the hook stream: the session's binding line
+  (`_terminal_binding.jsonl`), the files-written index (`_claude_files_written.jsonl`, one line
+  per file any tool call created, changed or moved, with its copy under `written/`) and the
+  publication index (`_claude_publications.jsonl`). Their records are marked
+  `mapping_source: "side_ledger"` and counted in `report.side_ledgers`. Their stamps never
+  make a stream look ordered: for `ordering` they count as unstamped records, as the binding
+  line did before 0.5.0. They are kept out of the time window and the state's newest record. The projection reads them into
+  `binding`, `files_written`, `publications` and `creations`. A session without them reads
+  as before: creations come from write tools' inputs alone, and the classification says so.
 - **Plans are derived.** `plan_or_pde.proposed` is derived from `ExitPlanMode`,
   `exit_plan_mode` and `update_plan` tool calls, and kept out of the main stream so a
   derivation is never mistaken for a capture.
 - **`watch` polls.** Producers replace their files by rename, which leaves a file watcher
   silent. `watch` checks every `--interval` (3 s by default), prints only what changed, and
-  has no channel back to the observed agent. Steering belongs to the surface that owns the
+  has no channel back to the observed agent. A new publication is printed even under
+  `--quiet`, because it reached people outside the session. Steering belongs to the surface that owns the
   agent.
 - **`pane` reports confidence.** No event on disk carries `TMUX_PANE`, so a session is matched
   to a tmux pane by working directory, and a pane is named only when the match is unique.
@@ -183,6 +209,7 @@ multiline_recovered            pretty-printed records rescued
 duplicates_collapsed           alias-ledger records collapsed
 truncated_files                read cut short; tail NOT read
 unmapped_native_events         native names no map claimed, with counts
+side_ledgers                   records read from the capture's side ledgers, by stem
 ordering                       how far the array order can be trusted
 ```
 

@@ -344,6 +344,8 @@ export function buildDerivations(input: {
   corrections: CorrectionClassification;
   plansProposed: number;
   creations: number;
+  /** the session has a files-written index (kit 0.1.11). Since 0.5.0. */
+  creationsFromIndex?: boolean;
   agentsInferred: boolean;
   ordering: string;
   missionFromUnorderedStream: boolean;
@@ -366,12 +368,19 @@ export function buildDerivations(input: {
         `${input.plansProposed} derived from tool.before on ExitPlanMode/exit_plan_mode/update_plan — no producer emits plan_or_pde.proposed`,
       confidence: "derived"
     },
-    {
-      field: "creations",
-      basis:
-        `${input.creations} path(s) from a completed tool.after whose tool is in this package's WRITE_TOOLS allowlist and whose input names a path; a write by a tool outside the list is not seen`,
-      confidence: "heuristic"
-    },
+    input.creationsFromIndex
+      ? {
+          field: "creations",
+          basis:
+            `${input.creations} path(s) from the session's files-written index, which lists each file any tool call created, changed or moved (Bash and MCP calls by scanning between the call's start and end), joined with write tools' inputs; a file another process wrote during a call is listed as that call's`,
+          confidence: "derived"
+        }
+      : {
+          field: "creations",
+          basis:
+            `${input.creations} path(s) from a completed tool.after whose tool is in this package's WRITE_TOOLS allowlist and whose input names a path; a write by a tool outside the list is not seen`,
+          confidence: "heuristic"
+        },
     {
       field: "state",
       basis: `deriveState over order-independent marks; event ordering is ${input.ordering}`,

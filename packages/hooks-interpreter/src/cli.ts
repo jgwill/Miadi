@@ -241,6 +241,21 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
       out(line(`session   ${projection.session_id}`));
       out(line(`dir       ${projection.session_dir}`));
       out(line(`agents    ${projection.agents.join(", ") || "(none)"}`));
+      if (projection.binding) {
+        const b = projection.binding;
+        const parts = [
+          b.name,
+          b.team ? `team ${b.team.id}` : null,
+          b.episode ? `episode ${b.episode.id}` : null,
+          b.recorded?.tmux ? `pane ${b.recorded.tmux}` : null,
+          b.host,
+          `${b.events} binding line(s)${b.ended ? ", ended" : ""}`
+        ].filter(Boolean);
+        out(line(`binding   ${parts.join(" · ")}`));
+        if (b.mission) {
+          out(line(`launched  by miadi-run mission ${b.mission.id} · prompt ${b.mission.prompt ?? "?"} · trace ${b.mission.trace ?? "?"} (seen in the ${b.mission.source ?? "?"})`));
+        }
+      }
       out(line(`state     ${projection.state.status} — ${projection.state.detail}`));
       out(line(`window    ${projection.first_at ?? "?"} → ${projection.last_at ?? "?"}`));
       out(line(`          ${projection.time_note}`));
@@ -276,9 +291,28 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
       out(line(`stops     ${projection.stops}`));
       out(line(""));
       out(line(`tools     ${formatCounts(projection.tool_counts)}`));
-      out(line(`created   ${projection.creations.length} path(s)`));
+      out(
+        line(
+          `created   ${projection.creations.length} path(s)` +
+            (projection.files_written.length > 0
+              ? ` · files-written index: ${projection.files_written.length} line(s)`
+              : " · no files-written index (write tools' inputs only)")
+        )
+      );
       for (const creation of projection.creations.slice(0, 8)) {
-        out(line(`  · ${creation.path} (${creation.tools.join("/")} ×${creation.writes})`));
+        out(
+          line(
+            `  · ${creation.path} (${creation.tools.join("/")} ×${creation.writes}` +
+              `${creation.kinds?.length ? `, ${creation.kinds.join("/")}` : ""})` +
+              `${creation.copy ? ` → ${creation.copy}` : ""}`
+          )
+        );
+      }
+      if (projection.publications.length > 0) {
+        out(line(`published ${projection.publications.length}`));
+        for (const pub of projection.publications.slice(-8)) {
+          out(line(`  ✦ ${pub.kind} ${pub.url ?? pub.repo ?? "?"}`));
+        }
       }
       out(line(""));
       out(line(`read      ${r.records_parsed} records from ${r.files_read.length} file(s), ${r.lines_seen} lines, order=${r.ordering}`));
@@ -286,6 +320,10 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
       out(line(`          ${r.duplicates_collapsed} duplicate record(s) collapsed, ${r.files_skipped.length} file(s) skipped`));
       if (r.truncated_files.length > 0) {
         out(line(`          TRUNCATED: ${r.truncated_files.join(", ")} — tail not read`));
+      }
+      const sides = Object.entries(r.side_ledgers ?? {});
+      if (sides.length > 0) {
+        out(line(`          side ledgers: ${sides.map(([k, v]) => `${k}×${v}`).join(", ")}`));
       }
       const unmapped = Object.entries(r.unmapped_native_events).sort((a, b) => b[1] - a[1]);
       if (unmapped.length > 0) {

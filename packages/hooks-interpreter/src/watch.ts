@@ -37,6 +37,7 @@ import { interpretSession } from "./interpret";
 import type {
   Correction,
   Creation,
+  Publication,
   PlanProposal,
   Prompt,
   SessionProjection,
@@ -66,11 +67,13 @@ export type SessionDelta = {
   new_plans: PlanProposal[];
   /** paths created for the FIRST time; a re-write of a known path is not new. */
   new_paths: Creation[];
+  /** publications that appeared in the publication index since the last emission. Since 0.5.0. */
+  new_publications?: Publication[];
   /** ledger files that appeared in the directory since the last emission. */
   new_files: string[];
   state_change: StateChange | null;
   tools: { opened: number; resolved: number; in_flight: number };
-  /** a state transition or a counted correction — what `--quiet` prints. */
+  /** a state transition, a counted correction or a publication — what `--quiet` prints. */
   significant: boolean;
   /** nothing changed; the driver prints nothing at all. */
   empty: boolean;
@@ -118,6 +121,8 @@ const correctionKey = (c: Correction): string =>
   `${c.rejected_tool ?? ""}|${normalizeText(c.text)}`;
 const planKey = (p: PlanProposal): string => normalizeText(p.summary);
 const creationKey = (c: Creation): string => c.path;
+const publicationKey = (p: Publication): string =>
+  `${p.kind}|${p.url ?? ""}|${p.tool_use_id ?? ""}|${String(p.detail["sha"] ?? "")}`;
 
 /** Pure: the whole of what `watch` decides to say. Fully testable without a clock. */
 export function diffProjections(
@@ -141,6 +146,7 @@ export function diffProjections(
       new_disputed_corrections: [],
       new_plans: [],
       new_paths: [],
+      new_publications: [],
       new_files: [],
       state_change: null,
       tools: { opened: next.tool_runs.length, resolved: next.tool_runs.length - inFlight, in_flight: inFlight },
@@ -160,6 +166,7 @@ export function diffProjections(
   );
   const newPlans = newItems(previous.plans_proposed, next.plans_proposed, planKey);
   const newPaths = newItems(previous.creations, next.creations, creationKey);
+  const newPublications = newItems(previous.publications ?? [], next.publications ?? [], publicationKey);
 
   const stateChange: StateChange | null =
     previous.state.status === next.state.status
@@ -180,6 +187,7 @@ export function diffProjections(
     newDisputed.length === 0 &&
     newPlans.length === 0 &&
     newPaths.length === 0 &&
+    newPublications.length === 0 &&
     newFiles.length === 0 &&
     stateChange === null &&
     tools.opened === 0 &&
@@ -196,10 +204,12 @@ export function diffProjections(
     new_disputed_corrections: newDisputed,
     new_plans: newPlans,
     new_paths: newPaths,
+    new_publications: newPublications,
     new_files: newFiles,
     state_change: stateChange,
     tools,
-    significant: stateChange !== null || newCorrections.length > 0,
+    // A publication reached people outside the session: worth printing under --quiet (0.5.0).
+    significant: stateChange !== null || newCorrections.length > 0 || newPublications.length > 0,
     empty
   };
 }
@@ -280,6 +290,9 @@ export function renderDelta(
   }
   for (const creation of delta.new_paths) {
     lines.push(`${stamp}  ✚ created     ${creation.path} (${creation.tools.join("/")})`);
+  }
+  for (const pub of delta.new_publications ?? []) {
+    lines.push(`${stamp}  ✦ published   ${pub.kind} ${pub.url ?? pub.repo ?? "?"}`);
   }
   for (const file of delta.new_files) {
     lines.push(`${stamp}  ◇ ledger      ${file}`);

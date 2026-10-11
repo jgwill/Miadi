@@ -199,6 +199,16 @@ export function emitAspects(
       "Desired state: what was made here leaves the session as something the circle can use.",
       [
         `${projection.stops} response boundar(ies), ${topEntries(projection.tool_counts, 2).join(", ") || "no tools"}.`,
+        // The publication index (0.5.0) names what actually left: pages, issues, commits.
+        (projection.publications ?? []).length > 0
+          ? `Published: ${topEntries(
+              (projection.publications ?? []).reduce<Record<string, number>>((acc, p) => {
+                acc[p.kind] = (acc[p.kind] ?? 0) + 1;
+                return acc;
+              }, {}),
+              3
+            ).join(", ")}.`
+          : "",
         exportRuns.length > 0 ? `${exportRuns.length} outward call(s) observed.` : "",
         projection.state.status === "session-closed" ? "Session closed." : ""
       ].filter(Boolean)

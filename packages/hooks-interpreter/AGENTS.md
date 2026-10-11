@@ -17,6 +17,11 @@ jgwill/Miadi#685.
   (jgwill/miadi-orchestration-kit#56), so a session with a binding line no longer needs
   `pane`'s cwd heuristic. `observeEpisodeSessions` moved here from
   `@miadi/episodic-memory-schema` (Episode 552, jgwill/Miadi#769) so the line has one reader.
+- jgwill/miadi-orchestration-kit#82 and the kit's plugin `miadi-session-observability`
+  0.1.11 and 0.1.12: the side ledgers 0.5.0 reads. `_claude_files_written.jsonl` with the
+  `written/` copies (0.1.11), `_claude_publications.jsonl` (0.1.12). Before 0.5.0 the binding
+  line's per-session copy and the files-written index were read as unmapped hook records, and
+  the binding line was used only to decide whether a session was closed.
 - The deterministic aspects follow `lib/plan-insight/generatePerspective.ts` in this repo.
 - Consumer: miadisabelle/gmtermux.
 - `rispecs/`: the package's RISE spec pair; not shipped.
