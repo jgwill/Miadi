@@ -12,6 +12,11 @@ jgwill/Miadi#685.
   CommonJS for that reason (verified on Node v24.18.0).
 - jgwill/binscripts#158: put `TMUX_PANE` into hook event data, which would let `pane` identify
   an occupant.
+- jgwill/Miadi#679 (F17) and jgwill/Miadi#746: `sessions` is the one join from a session id to
+  its live pane, team, episode and inventory record. The binding line now records the pane
+  (jgwill/miadi-orchestration-kit#56), so a session with a binding line no longer needs
+  `pane`'s cwd heuristic. `observeEpisodeSessions` moved here from
+  `@miadi/episodic-memory-schema` (Episode 552, jgwill/Miadi#769) so the line has one reader.
 - The deterministic aspects follow `lib/plan-insight/generatePerspective.ts` in this repo.
 - Consumer: miadisabelle/gmtermux.
 - `rispecs/`: the package's RISE spec pair; not shipped.

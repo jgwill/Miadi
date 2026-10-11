@@ -1,0 +1,502 @@
+// sessions — one join from an agent's session id to where it stands now: its
+// live pane, its team, its episode and its inventory record (jgwill/Miadi#679
+// F17, jgwill/Miadi#746). Before this module the same binding line was read by
+// four separate readers: the witness service's threads.mjs, @miadi/voice's
+// origin check, @miadi/episodic-memory-schema's episode projection, and this
+// package's cwd-based `pane` heuristic.
+//
+// Three sources, each read for what it is:
+//
+//   <sessiondata>/data/terminal_bindings.jsonl
+//       The binding line the session-observability hooks append: one JSON line
+//       per session.start, .rename, .end or .observed, with the pane, team and
+//       episode as they were at that moment (jgwill/miadi-orchestration-kit#56).
+//       History, never "now".
+//   ~/.claude/sessions/<pid>.json
+//       The registry Claude Code keeps for each running session: its tmux pane
+//       now, its status and its name. An entry counts only while its pid is
+//       alive AND is the same process (`procStart` equals the start time in
+//       /proc/<pid>/stat), so a reused pid never makes a dead session look live.
+//   <inventory>/<session_id>.json
+//       The witness team's inventory record, read as a dated snapshot. Its
+//       `binding` is never used for the pane: on 2026-10-08, 13 of 16
+//       inventoried live sessions sat in a different pane than their record said.
+//
+// The pane to steer or peek is `live.pane_id`. `recorded` stays beside it,
+// dated, so a reader sees where the session was last recorded when it is not
+// running here. A recorded pane is never promoted to a live one: after a tmux
+// restore, another occupant may hold it.
+//
+// What never enters a join or an observation: argv, cwd, transcript_path and
+// pid. They stay on the host.
+
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+
+import { DEFAULT_SESSIONDATA_ROOT } from "./read";
+
+/** Where the binding line sits under a sessiondata root. */
+export const BINDING_LINE_RELATIVE_PATH = join("data", "terminal_bindings.jsonl");
+
+/** The live registry of the user running this process. */
+export const DEFAULT_LIVE_REGISTRY = join(homedir(), ".claude", "sessions");
+
+export interface BindingLineInput {
+  at?: unknown;
+  event?: unknown;
+  agent?: unknown;
+  session_id?: unknown;
+  name?: unknown;
+  tmux?: unknown;
+  team?: unknown;
+  episode?: unknown;
+  launch_alias?: unknown;
+  host?: unknown;
+}
+
+export interface Labelled {
+  id: string;
+  source?: string;
+}
+
+/** The pane as the binding line last recorded it: a dated snapshot, not the live pane. */
+export interface RecordedPane {
+  /** `session:window.pane` */
+  tmux?: string;
+  pane_id?: string;
+  /** when the line that recorded this pane was written */
+  at: string;
+}
+
+/** A session running now, from the live registry. */
+export interface LiveSession {
+  session_id: string;
+  name?: string;
+  tmux_session?: string;
+  pane_id?: string;
+  status?: string;
+  /** when the registry entry was last updated */
+  updated_at?: string;
+}
+
+/** The inventory record, read as a dated snapshot and never written. */
+export interface InventorySnapshot {
+  path: string;
+  status?: string;
+  team?: string;
+  team_fit?: unknown;
+  disposition?: unknown;
+  /** the record's own `date` field */
+  date?: string;
+  /** the file's modification time: the snapshot is no newer than this */
+  modified_at: string;
+}
+
+export interface SessionJoin {
+  session_id: string;
+  agent?: string;
+  name?: string;
+  host?: string;
+  team?: Labelled;
+  /** the episode named by the newest line that named one it works in (never a `declared` fallback) */
+  episode?: Labelled;
+  /** every episode folder the line bound this session to, in first-seen order */
+  episodes: string[];
+  launch_alias?: string;
+  /** absent for a session the registry knows and the binding line does not */
+  first_seen?: string;
+  last_seen?: string;
+  last_event?: string;
+  /** the newest event recorded is a `session.end` */
+  ended: boolean;
+  /** how many binding lines this session has */
+  events: number;
+  recorded?: RecordedPane;
+  /** null when the session is not running under the registries read */
+  live: LiveSession | null;
+  inventory: InventorySnapshot | null;
+}
+
+export interface EpisodeSessionObservation {
+  session_id: string;
+  agent?: string;
+  /** The session's name as it was last set. */
+  name?: string;
+  /** `session:window.pane`, the last pane the line recorded; a dated snapshot, not the live pane. */
+  tmux?: string;
+  pane_id?: string;
+  team?: Labelled;
+  /** How the line knew the episode: `declared`, `cwd`, `add-dir`, … */
+  episode_source?: string;
+  launch_alias?: string;
+  host?: string;
+  first_seen: string;
+  last_seen: string;
+  last_event: string;
+  /** The last event recorded is a `session.end`. */
+  ended: boolean;
+  /** How many events the line holds for this session in this episode. */
+  events: number;
+}
+
+// ---------- pure: the binding line ----------
+
+const text = (value: unknown): string | undefined =>
+  typeof value === "string" && value.trim() ? value.trim() : undefined;
+
+/** Parse a JSONL text tolerantly: a bad line is skipped, never a throw. */
+export function parseBindingLines(jsonl: string): BindingLineInput[] {
+  const out: BindingLineInput[] = [];
+  for (const line of jsonl.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    try {
+      const value = JSON.parse(trimmed);
+      if (typeof value === "object" && value !== null && !Array.isArray(value)) out.push(value as BindingLineInput);
+    } catch {
+      // a torn line while the writer appends; skip it
+    }
+  }
+  return out;
+}
+
+function labelledOf(value: unknown): Labelled | undefined {
+  if (typeof value === "string") return text(value) ? { id: text(value)! } : undefined;
+  if (typeof value !== "object" || value === null) return undefined;
+  const r = value as Record<string, unknown>;
+  const id = text(r.id);
+  if (!id) return undefined;
+  const source = text(r.source);
+  return source ? { id, source } : { id };
+}
+
+/**
+ * The episode a line says the session works in. A `declared` episode is the
+ * fallback to MIADI_CHRONICLE_PROD_EPISODE, which every shell exports: it names
+ * the episode in production, not the session's, so it binds nothing. The kit
+ * applies the same rule (`workedEpisode` in
+ * claude/miadi-session-observability/scripts/miadi-fork.mjs). On 2026-10-10,
+ * 699 of 939 lines on gaia carried that fallback.
+ */
+function workedEpisodeOf(value: unknown): Labelled | undefined {
+  const episode = labelledOf(value);
+  return episode && episode.source !== "declared" ? episode : undefined;
+}
+
+function nameOf(value: unknown): string | undefined {
+  return typeof value === "object" && value !== null ? text((value as Record<string, unknown>).name) : text(value);
+}
+
+function tmuxOf(value: unknown): { tmux?: string; pane_id?: string } {
+  if (typeof value !== "object" || value === null) return {};
+  const r = value as Record<string, unknown>;
+  const session = text(r.session);
+  const window = typeof r.window === "number" ? r.window : undefined;
+  const pane = typeof r.pane === "number" ? r.pane : undefined;
+  const paneId = text(r.pane_id);
+  return {
+    ...(session ? { tmux: `${session}${window !== undefined ? `:${window}` : ""}${pane !== undefined ? `.${pane}` : ""}` } : {}),
+    ...(paneId ? { pane_id: paneId } : {})
+  };
+}
+
+/** One session folded from its lines, newest line winning field by field. */
+type Fold = {
+  session_id: string;
+  agent?: string;
+  name?: string;
+  host?: string;
+  team?: Labelled;
+  episode?: Labelled;
+  episodes: string[];
+  launch_alias?: string;
+  first_seen: string;
+  last_seen: string;
+  last_event: string;
+  ended: boolean;
+  events: number;
+  tmux?: string;
+  pane_id?: string;
+  /** when the pane above was recorded */
+  pane_at?: string;
+};
+
+/**
+ * Add one line to a session's fold. Each field takes the newest line that
+ * carries it, so a line that lacks a field (a `session.end` usually has no
+ * pane) never erases what an earlier line recorded, and an older line arriving
+ * late never rolls a newer value back.
+ */
+function foldLine(current: Fold | undefined, line: BindingLineInput, sessionId: string, at: string): Fold {
+  const event = text(line.event) ?? "unknown";
+  const newest = !current || at >= current.last_seen;
+  const pick = <T>(incoming: T | undefined, held: T | undefined): T | undefined =>
+    incoming === undefined ? held : held === undefined || newest ? incoming : held;
+  const pane = tmuxOf(line.tmux);
+  const hasPane = pane.tmux !== undefined || pane.pane_id !== undefined;
+  const takePane = hasPane && (!current?.pane_at || at >= current.pane_at);
+  const episode = workedEpisodeOf(line.episode);
+  const episodes = current ? current.episodes : [];
+  return {
+    session_id: sessionId,
+    agent: pick(text(line.agent), current?.agent),
+    name: pick(nameOf(line.name), current?.name),
+    host: pick(text(line.host), current?.host),
+    team: pick(labelledOf(line.team), current?.team),
+    episode: pick(episode, current?.episode),
+    episodes: episode && !episodes.includes(episode.id) ? [...episodes, episode.id] : episodes,
+    launch_alias: pick(text(line.launch_alias), current?.launch_alias),
+    first_seen: current && current.first_seen < at ? current.first_seen : at,
+    last_seen: newest ? at : current!.last_seen,
+    last_event: newest ? event : current!.last_event,
+    ended: newest ? event === "session.end" : current!.ended,
+    events: (current?.events ?? 0) + 1,
+    tmux: takePane ? pane.tmux : current?.tmux,
+    pane_id: takePane ? pane.pane_id : current?.pane_id,
+    pane_at: takePane ? at : current?.pane_at
+  };
+}
+
+function foldLines(lines: readonly BindingLineInput[], keep: (line: BindingLineInput) => boolean): Map<string, Fold> {
+  const byId = new Map<string, Fold>();
+  for (const line of lines) {
+    if (!keep(line)) continue;
+    const sessionId = text(line.session_id);
+    const at = text(line.at);
+    if (!sessionId || !at) continue;
+    byId.set(sessionId, foldLine(byId.get(sessionId), line, sessionId, at));
+  }
+  return byId;
+}
+
+/** Oldest first sighting first; a session never seen on the line sorts last. */
+function byFirstSeen<T extends { first_seen?: string }>(a: T, b: T): number {
+  if (a.first_seen === b.first_seen) return 0;
+  if (a.first_seen === undefined) return 1;
+  if (b.first_seen === undefined) return -1;
+  return a.first_seen < b.first_seen ? -1 : 1;
+}
+
+/** Drop the keys whose value is undefined, so a record carries only what is known. */
+function defined<T extends object>(value: T): T {
+  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
+}
+
+/**
+ * The sessions bound to `episodeFolder`, one record each, ordered by first
+ * sighting, counting only the lines that name that episode as worked in, never
+ * as the `declared` fallback (proposal "What an
+ * Episode Holds", A5 and D4/O5; jgwill/Miadi#769). A folder is matched exactly;
+ * an episode number alone is not an identity here (two folders may carry one
+ * number). Moved here from @miadi/episodic-memory-schema so the binding line
+ * has one reader.
+ */
+export function observeEpisodeSessions(lines: readonly BindingLineInput[], episodeFolder: string): EpisodeSessionObservation[] {
+  const folds = foldLines(lines, (line) => workedEpisodeOf(line.episode)?.id === episodeFolder);
+  return [...folds.values()]
+    .map((f) =>
+      defined<EpisodeSessionObservation>({
+        session_id: f.session_id,
+        agent: f.agent,
+        name: f.name,
+        tmux: f.tmux,
+        pane_id: f.pane_id,
+        team: f.team,
+        episode_source: f.episode?.source,
+        launch_alias: f.launch_alias,
+        host: f.host,
+        first_seen: f.first_seen,
+        last_seen: f.last_seen,
+        last_event: f.last_event,
+        ended: f.ended,
+        events: f.events
+      })
+    )
+    .sort(byFirstSeen);
+}
+
+// ---------- pure: the live registry ----------
+
+/** `name:@window.%pane`, the registry's tmux field. */
+export function tmuxFromRegistry(value: unknown): { session: string; window: number; pane_id: string } | null {
+  const match = typeof value === "string" ? value.match(/^(.*):@(\d+)\.(%\d+)$/) : null;
+  return match ? { session: match[1], window: Number(match[2]), pane_id: match[3] } : null;
+}
+
+/** One registry entry as a live session. Liveness is the reader's check, not this one's. */
+export function liveSessionOf(entry: unknown): LiveSession | null {
+  if (typeof entry !== "object" || entry === null) return null;
+  const r = entry as Record<string, unknown>;
+  const sessionId = text(r.sessionId);
+  if (!sessionId) return null;
+  const tmux = tmuxFromRegistry(r.tmux);
+  return defined<LiveSession>({
+    session_id: sessionId,
+    name: text(r.name),
+    tmux_session: tmux?.session,
+    pane_id: tmux?.pane_id,
+    status: text(r.status),
+    updated_at: typeof r.updatedAt === "number" ? new Date(r.updatedAt).toISOString() : undefined
+  });
+}
+
+// ---------- pure: the join ----------
+
+export interface JoinInput {
+  lines: readonly BindingLineInput[];
+  live?: readonly LiveSession[];
+  inventory?: ReadonlyMap<string, InventorySnapshot>;
+}
+
+/**
+ * Every session the binding line or the registry knows, joined by session id,
+ * ordered by first sighting (a session only the registry knows comes last).
+ */
+export function joinSessions({ lines, live = [], inventory = new Map() }: JoinInput): SessionJoin[] {
+  const folds = foldLines(lines, () => true);
+  const liveById = new Map(live.map((s) => [s.session_id, s]));
+  const ids = new Set([...folds.keys(), ...liveById.keys()]);
+  return [...ids]
+    .map((id) => {
+      const f = folds.get(id);
+      return defined<SessionJoin>({
+        session_id: id,
+        agent: f?.agent,
+        name: liveById.get(id)?.name ?? f?.name,
+        host: f?.host,
+        team: f?.team,
+        episode: f?.episode,
+        episodes: f?.episodes ?? [],
+        launch_alias: f?.launch_alias,
+        first_seen: f?.first_seen,
+        last_seen: f?.last_seen,
+        last_event: f?.last_event,
+        ended: f?.ended ?? false,
+        events: f?.events ?? 0,
+        recorded: f?.pane_at ? defined<RecordedPane>({ tmux: f.tmux, pane_id: f.pane_id, at: f.pane_at }) : undefined,
+        live: liveById.get(id) ?? null,
+        inventory: inventory.get(id) ?? null
+      });
+    })
+    .sort(byFirstSeen);
+}
+
+// ---------- reading on this host ----------
+
+export function bindingLinePath(root?: string): string {
+  return join(root ?? process.env.MIADI_SESSIONDATA_ROOT ?? DEFAULT_SESSIONDATA_ROOT, BINDING_LINE_RELATIVE_PATH);
+}
+
+/** The binding line's records; empty when the file is absent. */
+export function readBindingLines(path: string = bindingLinePath()): BindingLineInput[] {
+  return existsSync(path) ? parseBindingLines(readFileSync(path, "utf8")) : [];
+}
+
+/** Field 22 of /proc/<pid>/stat, the process start time; null where /proc cannot say. */
+function procStartOf(pid: number): string | null {
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+    // field 2 (comm) may hold spaces and parentheses; the fields after it start at field 3
+    return stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The registry entry's pid runs, and is the process that wrote the entry. */
+export function isRegisteredProcess(pid: unknown, procStart: unknown): boolean {
+  if (typeof pid !== "number" || !Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EPERM") return false;
+  }
+  if (procStart === undefined || procStart === null) return true;
+  const actual = procStartOf(pid);
+  return actual === null || actual === String(procStart);
+}
+
+export type IsRegisteredProcess = (pid: unknown, procStart: unknown) => boolean;
+
+/** The sessions running now under the given registries; an unreadable registry reads as none. */
+export function readLiveSessions(
+  registries: readonly string[] = [DEFAULT_LIVE_REGISTRY],
+  { alive = isRegisteredProcess }: { alive?: IsRegisteredProcess } = {}
+): LiveSession[] {
+  const out: LiveSession[] = [];
+  for (const dir of registries) {
+    let names: string[];
+    try {
+      names = readdirSync(dir).filter((name) => /^\d+\.json$/.test(name));
+    } catch {
+      continue;
+    }
+    for (const name of names) {
+      let entry: Record<string, unknown>;
+      try {
+        entry = JSON.parse(readFileSync(join(dir, name), "utf8"));
+      } catch {
+        continue;
+      }
+      if (!alive(entry.pid, entry.procStart)) continue;
+      const session = liveSessionOf(entry);
+      if (session) out.push(session);
+    }
+  }
+  return out;
+}
+
+/** The inventory record of one session as a snapshot, or null when there is none. */
+export function readInventoryRecord(dir: string, sessionId: string): InventorySnapshot | null {
+  if (!/^[\w.-]+$/.test(sessionId)) return null;
+  const path = join(dir, `${sessionId}.json`);
+  let record: Record<string, unknown>;
+  let modified: Date;
+  try {
+    record = JSON.parse(readFileSync(path, "utf8"));
+    modified = statSync(path).mtime;
+  } catch {
+    return null;
+  }
+  return defined<InventorySnapshot>({
+    path,
+    status: text(record.status),
+    team: text(record.team),
+    team_fit: record.team_fit,
+    disposition: record.disposition,
+    date: text(record.date),
+    modified_at: modified.toISOString()
+  });
+}
+
+export interface SessionJoinOptions {
+  /** sessiondata root holding `data/terminal_bindings.jsonl` */
+  root?: string;
+  /** live registries to read; default the current user's `~/.claude/sessions` */
+  registries?: readonly string[];
+  /** the inventory directory; without it no inventory record is read */
+  inventoryDir?: string;
+  /** only these sessions */
+  sessionIds?: readonly string[];
+  /** only the sessions the binding line ever bound to this episode folder */
+  episode?: string;
+  /** only the sessions running now */
+  liveOnly?: boolean;
+}
+
+/** Read the three sources on this host and join them. */
+export function sessionJoins(options: SessionJoinOptions = {}): SessionJoin[] {
+  const lines = readBindingLines(bindingLinePath(options.root));
+  const live = readLiveSessions(options.registries);
+  const wanted = options.sessionIds ? new Set(options.sessionIds) : null;
+  const joins = joinSessions({ lines, live }).filter(
+    (j) =>
+      (!wanted || wanted.has(j.session_id)) &&
+      (!options.episode || j.episodes.includes(options.episode)) &&
+      (!options.liveOnly || j.live !== null)
+  );
+  if (!options.inventoryDir) return joins;
+  const dir = options.inventoryDir;
+  return joins.map((j) => ({ ...j, inventory: readInventoryRecord(dir, j.session_id) }));
+}

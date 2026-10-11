@@ -125,6 +125,33 @@ export {
   type SessionCwd
 } from "./pane";
 
+// The one join: session id → live pane, team, episode, inventory record.
+export {
+  BINDING_LINE_RELATIVE_PATH,
+  DEFAULT_LIVE_REGISTRY,
+  bindingLinePath,
+  isRegisteredProcess,
+  joinSessions,
+  liveSessionOf,
+  observeEpisodeSessions,
+  parseBindingLines,
+  readBindingLines,
+  readInventoryRecord,
+  readLiveSessions,
+  sessionJoins,
+  tmuxFromRegistry,
+  type BindingLineInput,
+  type EpisodeSessionObservation,
+  type InventorySnapshot,
+  type IsRegisteredProcess,
+  type JoinInput,
+  type Labelled,
+  type LiveSession,
+  type RecordedPane,
+  type SessionJoin,
+  type SessionJoinOptions
+} from "./sessions";
+
 // Ceremony entry
 export {
   CEREMONY_STORE_HINT,

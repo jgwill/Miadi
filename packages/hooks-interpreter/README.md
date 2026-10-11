@@ -30,6 +30,10 @@ sessiondata JSONL ──► read.ts ──► InterpreterEvent[] ──► proje
                        fleet.ts ◄── many sessions, one line each ─────────────┤
                         pane.ts ◄── tmux correlation, confidence not identity ┤
                       digest.ts ◄── what an inventory needs, bounded ─────────┘
+
+binding line ──┐
+live registry ─┼──► sessions.ts ──► SessionJoin: live pane, recorded pane, team, episode,
+inventory ─────┘                    inventory snapshot, keyed by session id
 ```
 
 ## Install / use
@@ -55,11 +59,13 @@ miadi-hooks-interpret watch    <id|dir>   poll; print ONLY what is new since the
 miadi-hooks-interpret pane     <id|dir>   best-effort tmux correlation, confidence and candidates
 miadi-hooks-interpret fleet               one line per session across the whole capture root
 miadi-hooks-interpret digest   <id>...    bounded: prompts, last reply, commits vs origin, pushes
+miadi-hooks-interpret join     [<id>...]  session id → live pane, team, episode, inventory record
 
   --json  --root <dir>  --no-dedupe  --include-aggregate  --include-transcripts  --max-bytes <n>
   watch:  --interval <ms>  --once-on-change  --quiet  --ticks <n>
   fleet:  --since <45m|2h|3d>  --limit <n>
   digest: --no-git
+  join:   --episode <folder>  --live  --inventory <dir>  --registry <dir> (repeatable)
 ```
 
 Session root: `--root`, else `$MIADI_SESSIONDATA_ROOT`, else `/src/_sessiondata` (the same
@@ -90,6 +96,39 @@ characters per session, so that agent never reads the raw ledgers or the transcr
 
 Measured 2026-10-07 on gaia: four sessions in 1.1 s and 26 KB, where three agents reading
 the same kind of sessions raw had taken 180 to 210 KB of tool output each.
+
+## The join
+
+`join` answers where a session stands now, keyed by its session id. It reads three sources
+for what each one is:
+
+- **The binding line**, `<root>/data/terminal_bindings.jsonl`. The session-observability hooks
+  append one line per session start, rename, end or observation, with the pane, team and
+  episode at that moment. This is history: each field takes the newest line that carries it,
+  so an end line with no pane keeps the pane recorded before it.
+- **The live registry**, `~/.claude/sessions/<pid>.json` by default (`--registry` adds others).
+  Claude Code keeps one entry per running session with its tmux pane now. An entry counts
+  only while its pid runs and is the same process (`procStart` equals the start time in
+  `/proc/<pid>/stat`), so a reused pid never makes a dead session look live.
+- **The inventory**, `<dir>/<session_id>.json` with `--inventory <dir>`. It is read as a dated
+  snapshot (`modified_at`). Its stored pane is never used.
+
+The pane to steer or peek is `live.pane_id`. `recorded` stays beside it with the time it was
+written. A recorded pane is never promoted to a live one, because after a tmux restore
+another occupant may hold it. An episode whose `source` is `declared` is the exported
+`MIADI_CHRONICLE_PROD_EPISODE` fallback, so it binds no session to that episode.
+
+```ts
+import { sessionJoins, observeEpisodeSessions, parseBindingLines } from "@miadi/hooks-interpreter";
+
+const [me] = sessionJoins({ sessionIds: [sessionId], inventoryDir });
+me.live?.pane_id;   // where it runs now, or no live block when it does not run here
+
+// pure, no fs: the sessions that worked in one episode, from lines the host read
+observeEpisodeSessions(parseBindingLines(jsonl), "2026-10-10-episode-552-what-an-episode-holds");
+```
+
+No join or observation carries `argv`, `cwd`, `transcript_path` or `pid`.
 
 ## How it reads
 

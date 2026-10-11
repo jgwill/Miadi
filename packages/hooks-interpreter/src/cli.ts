@@ -11,6 +11,7 @@ import { renderFleet, scanFleet } from "./fleet";
 import { interpretSession } from "./interpret";
 import { buildDigest, renderDigest } from "./digest";
 import { correlatePane, renderPane } from "./pane";
+import { sessionJoins } from "./sessions";
 import { projectSession } from "./project";
 import { readSession } from "./read";
 import type { ReadSessionOptions } from "./read";
@@ -32,6 +33,9 @@ const USAGE = [
   "",
   "many sessions:",
   "  fleet           one line per session across the whole capture root",
+  "  join [<id>...]  each session id joined to its live pane, team, episode and",
+  "                  inventory record: the binding line, the live registry, and",
+  "                  the inventory read as a dated snapshot",
   "",
   "options:",
   "  --json                  machine-readable output",
@@ -50,6 +54,13 @@ const USAGE = [
   "",
   "digest options:",
   "  --no-git                do not check commits against the tree's remotes",
+  "",
+  "join options:",
+  "  --episode <folder>      only sessions the binding line bound to this episode",
+  "  --live                  only sessions running now",
+  "  --inventory <dir>       read each session's inventory record from <dir>",
+  "  --registry <dir>        a live registry to read (repeatable; default",
+  "                          ~/.claude/sessions of the current user)",
   "",
   "fleet options:",
   "  --since <duration>      only sessions active within e.g. 45m, 2h, 3d",
@@ -78,6 +89,11 @@ type ParsedArgs = {
   /** fleet */
   since?: string;
   limit?: number;
+  /** join */
+  episode?: string;
+  liveOnly: boolean;
+  inventoryDir?: string;
+  registries: string[];
   error?: string;
 };
 
@@ -90,6 +106,8 @@ export function parseArgs(argv: string[]): ParsedArgs {
     checkGit: true,
     onceOnChange: false,
     quiet: false,
+    liveOnly: false,
+    registries: [],
     options: {}
   };
   const positional: string[] = [];
@@ -153,6 +171,27 @@ export function parseArgs(argv: string[]): ParsedArgs {
         else parsed.limit = value;
         break;
       }
+      case "--episode": {
+        const value = argv[++i];
+        if (!value) parsed.error = "--episode needs an episode folder name";
+        else parsed.episode = value;
+        break;
+      }
+      case "--live":
+        parsed.liveOnly = true;
+        break;
+      case "--inventory": {
+        const value = argv[++i];
+        if (!value) parsed.error = "--inventory needs a directory";
+        else parsed.inventoryDir = value;
+        break;
+      }
+      case "--registry": {
+        const value = argv[++i];
+        if (!value) parsed.error = "--registry needs a directory";
+        else parsed.registries.push(value);
+        break;
+      }
       default:
         if (arg.startsWith("--")) parsed.error = `unknown option ${arg}`;
         else positional.push(arg);
@@ -183,9 +222,8 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
     err(USAGE);
     return 2;
   }
-  // `fleet` is the one command that answers across sessions, so it is the one
-  // command that takes no session id.
-  const needsTarget = args.command !== "fleet";
+  // `fleet` and `join` answer across sessions, so they take no session id.
+  const needsTarget = args.command !== "fleet" && args.command !== "join";
   if (!args.command || (needsTarget && !args.target)) {
     err(USAGE);
     return 2;
@@ -252,6 +290,36 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
       const unmapped = Object.entries(r.unmapped_native_events).sort((a, b) => b[1] - a[1]);
       if (unmapped.length > 0) {
         out(line(`          unmapped native events: ${unmapped.slice(0, 6).map(([k, v]) => `${k}×${v}`).join(", ")}`));
+      }
+      return 0;
+    }
+
+    case "join": {
+      const joins = sessionJoins({
+        root: args.options.root,
+        registries: args.registries.length > 0 ? args.registries : undefined,
+        inventoryDir: args.inventoryDir,
+        sessionIds: args.targets.length > 0 ? args.targets : undefined,
+        episode: args.episode,
+        liveOnly: args.liveOnly
+      });
+      if (args.json) {
+        out(JSON.stringify(joins, null, 2));
+        return 0;
+      }
+      for (const j of joins) {
+        const where = j.live
+          ? `live ${j.live.pane_id ?? "?"} ${j.live.tmux_session ?? ""} ${j.live.status ?? ""}`.trim()
+          : j.recorded
+            ? `was ${j.recorded.pane_id ?? "?"} at ${j.recorded.at}`
+            : "no pane";
+        out(line(`${j.session_id}  ${where}`));
+        out(
+          line(
+            `  ${j.name ?? "(no name)"} · team ${j.team?.id ?? "?"} · episode ${j.episode?.id ?? "-"}` +
+              (j.inventory ? ` · inventory ${j.inventory.status ?? "?"} (${j.inventory.modified_at})` : "")
+          )
+        );
       }
       return 0;
     }
