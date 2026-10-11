@@ -18,9 +18,27 @@ function fakeClient(keys, log) {
   return {
     api: {
       projects: { get: async () => ({ data: [{ id: "proj-ceremony", name: "Ceremony" }] }) },
+      // Langfuse v4: traces are read through their observations, never GET /traces/{id}.
+      observations: {
+        getMany: async (request) =>
+          request?.traceId === TRACE || !request?.traceId
+            ? {
+                data: [
+                  { id: "o1", traceId: TRACE, traceName: "Miadi Episode 120 | branching", sessionId: "s1", startTime: "2026-10-10T11:42:00.000Z", parentObservationId: null, isRootObservation: true, type: "SPAN", name: "root" },
+                  { id: "o2", traceId: TRACE, startTime: "2026-10-10T11:43:00.000Z", parentObservationId: "o1", type: "GENERATION", name: "voice layer" },
+                  { id: "o3", traceId: TRACE, startTime: "2026-10-10T11:44:00.000Z", parentObservationId: "o1", type: "SPAN", name: "jev" },
+                ],
+                meta: {},
+              }
+            : { data: [], meta: {} },
+      },
       trace: {
-        get: async (id) => (id === TRACE ? { id, name: "Miadi Episode 120 | branching", sessionId: "s1", timestamp: new Date("2026-10-10T11:42:00Z"), tags: ["miadi"], observations: [{}, {}, {}] } : Promise.reject(notFound())),
-        list: async (request) => ({ data: [{ id: TRACE, name: "Miadi Episode 120 | branching", timestamp: "2026-10-10T11:42:00Z" }], request }),
+        get: async () => {
+          throw new Error("GET /api/public/traces/{id} is deprecated and must not be called")
+        },
+        list: async () => {
+          throw new Error("GET /api/public/traces is deprecated and must not be called")
+        },
       },
       prompts: {
         get: async (name, request) =>

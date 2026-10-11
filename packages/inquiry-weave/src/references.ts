@@ -8,5 +8,7 @@
 
 export * from "./chronicle-dsl.js"
 export * from "./foundation-dsl.js"
+export * from "./artefact-dsl.js"
+export * from "./rise-dsl.js"
 export * from "./text-references.js"
 export * from "./markdown-directives.js"

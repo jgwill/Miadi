@@ -35,8 +35,10 @@ import {
   type WheelRefKind,
 } from "./chronicle-dsl.js"
 import { parseFoundationUri } from "./foundation-dsl.js"
+import { parseArtefactUri } from "./artefact-dsl.js"
+import { parseRiseUri } from "./rise-dsl.js"
 
-export type TextReferenceKind = "chronicle" | WheelRefKind | "foundation"
+export type TextReferenceKind = "chronicle" | WheelRefKind | "foundation" | "notebook" | "prototype" | "tracing" | "rise"
 export type TextReferenceForm = "directive" | "link" | "autolink" | "bare"
 
 export interface TextReference {
@@ -64,7 +66,7 @@ export interface TextReference {
   href?: string
 }
 
-const SCHEMES = "miadi-(?:chronicle|ceremony|circle|foundation)"
+const SCHEMES = "(?:miadi-(?:chronicle|ceremony|circle|foundation|notebook|prototype|tracing|trace|prompt)|rise)"
 /** A link label: escaped characters, plain characters, or one level of nested brackets. */
 const LABEL = "(?:\\\\.|[^\\[\\]\\\\\\n]|\\[[^\\[\\]\\n]{0,200}\\]){0,500}"
 
@@ -90,6 +92,10 @@ const AUTOLINK_RE = new RegExp(`<(${SCHEMES}:[^>\\s]{1,512})>`, "gi")
 const BARE_CHRONICLE_RE = /(?<![\w/?=&%.~+:@#!-])miadi-chronicle:(?:\/\/)?[A-Za-z0-9._~:/?=&%#+-]{1,512}/gi
 const BARE_WHEEL_RE = /(?<![\w/?=&%.~+:@#!-])miadi-(?:ceremony|circle):(?:\/\/)?[A-Za-z0-9._~:?=&%#+-]{1,512}/gi
 const BARE_FOUNDATION_RE = /(?<![\w/?=&%.~+:@#!-])miadi-foundation:(?:\/\/)?[A-Za-z0-9._~/?=&%#+-]{1,512}/gi
+// An artefact address: a notebook, a prototype, a tracing resource (and the trace/prompt aliases).
+const BARE_ARTEFACT_RE = /(?<![\w/?=&%.~+:@#!-])miadi-(?:notebook|prototype|tracing|trace|prompt):(?:\/\/)?[A-Za-z0-9._~:/?=&%#+@-]{1,512}/gi
+// A spec address: rise://<owner>/<repo>/<path>[@<commit>].
+const BARE_RISE_RE = /(?<![\w/?=&%.~+:@#!-])rise:(?:\/\/)?[A-Za-z0-9._~:/?=&%#+@-]{1,600}/gi
 const HEX_ID_RE = /^[0-9a-f][0-9a-f-]*$/i
 const OPTION_RE = /([A-Za-z0-9._~-]{1,64})\s*=\s*(?:"([^"\n]{0,500})"|([A-Za-z0-9._~/-]{1,500}))/g
 const TRAILING = new Set(".,;:!?)]'\"~_-")
@@ -151,6 +157,16 @@ function fromUri(uri: string, form: TextReferenceForm, label?: string): Candidat
   if (wheel) {
     const authored = label ?? wheel.options.label
     return { kind: wheel.kind, form, uri: wheel.canonical, options: wheel.options, ...(authored ? { label: authored } : {}) }
+  }
+  const rise = parseRiseUri(uri)
+  if (rise) {
+    const authored = label ?? rise.options.label
+    return { kind: "rise", form, uri: rise.uri, options: rise.options, ...(authored ? { label: authored } : {}) }
+  }
+  const artefact = parseArtefactUri(uri)
+  if (artefact) {
+    const authored = label ?? artefact.options.label
+    return { kind: artefact.kind, form, uri: artefact.uri, options: artefact.options, ...(authored ? { label: authored } : {}) }
   }
   const foundation = parseFoundationUri(uri)
   if (foundation) {
@@ -375,7 +391,7 @@ export function findTextReferences(text: string): TextReference[] {
 
   for (const m of text.matchAll(AUTOLINK_RE)) add(m.index!, m[0], withHref(fromUri(m[1]!, "autolink"), m[1]!))
   close()
-  for (const pattern of [BARE_CHRONICLE_RE, BARE_WHEEL_RE, BARE_FOUNDATION_RE]) {
+  for (const pattern of [BARE_CHRONICLE_RE, BARE_WHEEL_RE, BARE_FOUNDATION_RE, BARE_ARTEFACT_RE, BARE_RISE_RE]) {
     for (const m of text.matchAll(pattern)) {
       const raw = trimTrailing(m[0])
       add(m.index!, raw, withHref(fromUri(raw, "bare"), raw))

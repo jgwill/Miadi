@@ -57,6 +57,7 @@ import {
   attachEpisodeNotebook,
   attachEpisodePrototype,
   attachEpisodeTracing,
+  attachEpisodeRispec,
   attachEpisodeReview,
   authorEpisodeLineage,
   checkEpisodeNumber,
@@ -443,6 +444,26 @@ const TOOLS = [
     },
   },
   {
+    name: "chronicle_episode_rispec",
+    description:
+      "Hold a RISE specification in an episode: record it under rispecs: in episode.yaml as rise://<owner>/<repo>/<path> with the commit the episode stood on, derived_from (the prototype it was reverse-engineered from) and system (the stateloom drawing it draws on); put the spec node (knowledge, kind miadi_rispec) and the episode→spec edge on the wheel; land. A host path of a known checkout (/src/Miadi/rispecs/…) is read as its repository. Repeating the call adds nothing.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        episode: { type: "string", description: "Episode number, epNNN, or folder name." },
+        spec: { type: "string", description: "rise://<owner>/<repo>/<path>[@<commit>]" },
+        title: { type: "string" },
+        commit: { type: "string" },
+        relation: { type: "string", description: "Kebab-case phrase completing 'Episode <relation> Spec' (default: is-specified-in; revises for an edit)." },
+        derived_from: { type: "string", description: "miadi-prototype:<slug>" },
+        system: { type: "string", description: "miadi-chronicle://<ep>/diagrams/<name>" },
+        land: { type: "boolean", default: true },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["episode", "spec"],
+    },
+  },
+  {
     name: "chronicle_episode_status",
     description:
       "The five-stage closing proof for one episode — created, committed, pushed, registered, receipt-verified — each with its probe and what it said, plus drift shapes and owed actions.",
@@ -697,6 +718,23 @@ async function callTool(name: string, args: Json): Promise<unknown> {
       };
       if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/tracing`, input);
       return attachEpisodeTracing(door.context, ref, input);
+    }
+    case "chronicle_episode_rispec": {
+      const door = episodeDoor();
+      const ref = episodeRefArg(args);
+      const str = (key: string) => (typeof args[key] === "string" ? (args[key] as string) : undefined);
+      const input = {
+        spec: str("spec") ?? "",
+        title: str("title"),
+        commit: str("commit"),
+        relation: str("relation"),
+        derived_from: str("derived_from"),
+        system: str("system"),
+        land: args.land !== false,
+        dryRun: args.dryRun === true,
+      };
+      if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/rispecs`, input);
+      return attachEpisodeRispec(door.context, ref, input);
     }
     case "chronicle_episode_status": {
       const door = episodeDoor();

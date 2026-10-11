@@ -11,6 +11,16 @@
  */
 
 export {
+  artefactNodeId,
+  artefactOpenRoute,
+  canonicalArtefactRef,
+  canonicalRiseRef,
+  extractArtefactUris,
+  extractRiseUris,
+  isArtefactUri,
+  isRiseUri,
+  parseArtefactUri,
+  parseRiseUri,
   MIADI_CHRONICLE_SCHEME,
   OPTION_PREFIX,
   isMiadiChronicleUri,
@@ -34,6 +44,8 @@ export {
 } from "@miadi/inquiry-weave/references"
 
 export type {
+  ParsedArtefactUri,
+  ParsedRiseUri,
   ParsedChronicleUri,
   ParsedWheelRef,
   WheelRefKind,

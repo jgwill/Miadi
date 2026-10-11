@@ -248,3 +248,51 @@ test("a missing front renders unresolved chips and never throws (reported on #71
     assert.equal(lookupView(prepared.views, "miadi-chronicle:550").kind, "unresolved")
   }
 })
+
+// ── Artefacts: notebook, prototype, tracing (jgwill/Miadi#769) ───────────────
+
+test("an artefact chip points at the host's open door and carries its holder; the address names no location", async () => {
+  const { parseArtefactUri } = await import("@miadi/inquiry-weave/references")
+  const { artefactReferenceView } = await import("../dist/index.js")
+  const nb = parseArtefactUri("miadi-notebook:0ae51b4c-8ed2-4ee2-a641-2c7e88b7e2ea")
+  const view = artefactReferenceView(nb, { kind: "notebook", id: nb.id, exists: true, title: "The screenwalk, studied", episode: { name: "2026-10-01-episode-550-x", number: 550 } }, { base: "https://front.example" })
+  assert.equal(view.kind, "artefact")
+  assert.equal(view.href, "https://front.example/api/chronicle/open?uri=miadi-notebook%3A0ae51b4c-8ed2-4ee2-a641-2c7e88b7e2ea")
+  const html = renderReferenceHtml(view)
+  assert.match(html, /mr-ref--artefact mr-art-notebook/)
+  assert.match(html, /▤ notebook · ep 550/)
+  assert.match(html, /mr-ref__label">The screenwalk, studied</)
+  assert.doesNotMatch(html, /notebook\.google\.com/)
+
+  const tr = parseArtefactUri("miadi-prompt:ceremony/miadi-ep120-fork-voice-layer-ingestion-261009@2")
+  const chip = artefactReferenceView(tr, { kind: "tracing", id: tr.id, exists: true, episode: { name: "ep120", number: 120 } })
+  assert.match(renderReferenceHtml(chip), /⌁ prompt · ceremony · ep 120/)
+  assert.doesNotMatch(renderReferenceHtml(chip), /cloud\.langfuse\.com|project\//)
+  const card = artefactReferenceView({ ...tr, options: { show: "card" } }, { kind: "tracing", id: tr.id, exists: true })
+  assert.match(renderReferenceHtml(card), /mr-ref--card[\s\S]*miadi-ep120-fork-voice-layer-ingestion-261009 · v2/)
+
+  const missing = artefactReferenceView(parseArtefactUri("miadi-prototype:nope"), { kind: "prototype", id: "nope", exists: false })
+  assert.equal(missing.kind, "unresolved")
+  assert.match(renderReferenceHtml(missing), /▣/)
+})
+
+test("a resolver's artefact answer makes the view, and two artefact addresses never share a key", () => {
+  const uri = "miadi-prototype:miadi-factory-interface-analysis"
+  const view = viewFromAnswer(uri, { ok: true, artefact: { kind: "prototype", id: "miadi-factory-interface-analysis", exists: true, title: "Miadi Factory Interface Analysis", episode: { name: "ep120", number: 120 } } })
+  assert.equal(view.kind, "artefact")
+  assert.equal(view.title, "Miadi Factory Interface Analysis")
+  assert.equal(viewFromAnswer(uri, { ok: true, artefact: { kind: "prototype", id: "other", exists: true } }).kind, "unresolved", "an answer about another artefact does not resolve this one")
+  assert.notEqual(referenceKey("miadi-trace:ceremony/94e83f1094c14cc1aeaf3d3b2d94e120"), referenceKey("miadi-tracing:eng/trace/94e83f1094c14cc1aeaf3d3b2d94e120"))
+  assert.equal(referenceKey("miadi-trace:ceremony/94e83f1094c14cc1aeaf3d3b2d94e120"), referenceKey("miadi-tracing://ceremony/trace/94e83f1094c14cc1aeaf3d3b2d94e120"), "an alias keys like its canonical form")
+})
+
+test("a rise:// spec chip opens through the door and keys by repository, path and commit", () => {
+  const uri = "rise://jgwill/llms-txt/llms-rise-framework.txt@27cf18f"
+  const view = viewFromAnswer(uri, { ok: true, artefact: { kind: "rise", id: "jgwill/llms-txt/llms-rise-framework.txt", exists: true, title: "RISE Framework for LLMs, v1.3.0", episode: { name: "ep552", number: 552 } } }, { base: "https://front.example" })
+  assert.equal(view.kind, "artefact")
+  assert.equal(view.artefact, "rise")
+  assert.equal(view.href, "https://front.example/api/chronicle/open?uri=" + encodeURIComponent(uri))
+  assert.match(renderReferenceHtml(view), /▧ spec · ep 552[\s\S]*RISE Framework for LLMs, v1\.3\.0/)
+  assert.notEqual(referenceKey(uri), referenceKey("rise://jgwill/llms-txt/llms-rise-framework.txt"))
+  assert.equal(viewFromAnswer("rise://jgwill/Miadi/.git/config", null), null)
+})

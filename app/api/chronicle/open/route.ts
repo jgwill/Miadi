@@ -18,7 +18,8 @@
 import { NextRequest } from "next/server"
 import { getVisibleManifestFor } from "@/lib/chronicle-audience"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
-import { foundationRoute, parseFoundationUri, parseMiadiChronicleUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
+import { foundationRoute, parseArtefactUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
+import { artefactOpenLocation, riseOpenLocation } from "@/app/chronicle/lib/artefactRef"
 import { episodeDiagramExists } from "@/app/chronicle/lib/diagram"
 import { openRouteFor, openRouteForWheelRef, locationFor } from "@/app/chronicle/lib/openRef"
 import { episodeOwnFoundation } from "@/app/chronicle/lib/episodeFoundations"
@@ -72,6 +73,27 @@ export async function GET(request: NextRequest) {
       headers: { Location: foundationRoute(foundation), "Cache-Control": "no-store" },
     })
   }
+  // A spec opens on GitHub, or in the room when it lives in the chronicle vessel (jgwill/Miadi#769).
+  const rise = parseRiseUri(uri)
+  if (rise) {
+    return new Response(null, { status: 302, headers: { Location: riseOpenLocation(rise), "Cache-Control": "no-store" } })
+  }
+  // A notebook opens at its public page; a prototype at its published address;
+  // a tracing resource in the room of the episode holding it. Nothing a
+  // visitor may not see is named (jgwill/Miadi#712).
+  const artefact = parseArtefactUri(uri)
+  if (artefact) {
+    let visible: Set<string> | null = null
+    try {
+      visible = new Set((await getVisibleManifestFor(request)).episodes.map((e) => e.name))
+    } catch {
+      visible = null
+    }
+    const location = await artefactOpenLocation(artefact, visible)
+    if (!location) return page(404, "Artefact not found", `${artefact.canonical} names nothing this chronicle holds.`)
+    return new Response(null, { status: 302, headers: { Location: location, "Cache-Control": "no-store" } })
+  }
+
   const parsed = parseMiadiChronicleUri(uri)
   if (!parsed) {
     return page(400, "Not a chronicle reference", `“${uri}” is not a miadi-chronicle reference.`)

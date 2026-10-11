@@ -113,6 +113,8 @@ import {
   upsertEpisodeTracing,
   type TracingProjection,
 } from "./tracing.js"
+import { RispecError, existingRispecRelation, projectEpisodeRispec, requireRiseRef, upsertEpisodeRispec, type RispecProjection } from "./rispec.js"
+import { DEFAULT_RISPEC_RELATION, readEpisodeRispecs, riseNodeId, riseReference, type EpisodeRispecEntry, type ObservedEpisodeRispec } from "@miadi/episodic-memory-schema"
 import {
   defaultTracingRelation,
   readEpisodeTracing,
@@ -169,6 +171,7 @@ export type EpisodeServiceErrorCode =
   | "invalid_notebook"
   | "invalid_prototype"
   | "invalid_tracing"
+  | "invalid_rispec"
   | "foundation_not_found"
   | "foundation_unreachable"
 
@@ -1329,6 +1332,23 @@ function asTracingDoorError(error: unknown): never {
   throw error
 }
 
+function asRispecDoorError(error: unknown): never {
+  if (error instanceof RispecError) {
+    const code = error.code === "rispec_manifest_conflict" ? "invalid_field" : error.code
+    throw new EpisodeServiceError(code, error.message)
+  }
+  throw error
+}
+
+function parseRispecRelation(raw: unknown): string | undefined {
+  if (raw === undefined || raw === null || raw === "") return undefined
+  const relation = typeof raw === "string" ? raw.trim() : ""
+  if (!/^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$/.test(relation) || relation.length > 80) {
+    throw new EpisodeServiceError("invalid_field", `relation '${String(raw)}' must be a kebab-case phrase completing "Episode <relation> Spec", e.g. is-specified-in or revises`)
+  }
+  return relation
+}
+
 function parseTracingRelation(raw: unknown): string | undefined {
   if (raw === undefined || raw === null || raw === "") return undefined
   const relation = typeof raw === "string" ? raw.trim() : ""
@@ -1919,6 +1939,121 @@ export async function listEpisodeTracing(
     tracing.push(ui ? { ...entry, ui_url: ui } : entry)
   }
   return { identity, tracing, provider }
+}
+
+// ── Specs (jgwill/Miadi#769, A4) ───────────────────────────────────────────
+
+export interface AttachRispecInput {
+  /** `rise://<owner>/<repo>/<path>[@<commit>]`, or a host path of a known checkout. */
+  spec: string
+  title?: string
+  commit?: string
+  /** Kebab-case phrase completing "Episode <relation> Spec" (default: is-specified-in). */
+  relation?: string
+  derived_from?: string
+  system?: string
+  land?: boolean
+  dryRun?: boolean
+}
+
+export interface AttachRispecResult {
+  ok: boolean
+  dryRun: boolean
+  identity: EpisodeIdentity
+  entry: EpisodeRispecEntry
+  manifest: { created: boolean; filled: string[]; wrote: boolean }
+  wheel: RispecProjection
+  relationNote?: string
+  landing?: LandEpisodeResult
+  closing: ClosingReport["closing"]
+  drift: string[]
+  owedActions: string[]
+}
+
+/** Hold a RISE specification in an episode: the manifest entry, the `rise:` node, the edge, the landing. */
+export async function attachEpisodeRispec(context: EpisodeDoorContext, ref: string, input: AttachRispecInput): Promise<AttachRispecResult> {
+  let spec: ReturnType<typeof requireRiseRef>
+  try {
+    spec = requireRiseRef(input.spec)
+  } catch (error) {
+    asRispecDoorError(error)
+  }
+  const asked = parseRispecRelation(input.relation)
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) {
+    throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  }
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    const manifestPath = join(identity.dir, "episode.yaml")
+    const nodeEpisode = episodeNodeId(identity.path)
+    const nodeId = riseNodeId(spec)
+    const address = riseReference(spec.owner, spec.repo, spec.path)
+    let previous: ObservedEpisodeRispec | undefined
+    try {
+      previous = readEpisodeRispecs(parse(await readFile(manifestPath, "utf8"))).find((entry) => entry.ref === address)
+    } catch {
+      previous = undefined
+    }
+    const onWheel = await existingRispecRelation(context.wheelUrl, nodeEpisode, nodeId, { fetchImpl: context.fetchImpl })
+    const relation = onWheel ?? previous?.relation ?? asked ?? DEFAULT_RISPEC_RELATION
+    const relationNote =
+      asked && asked !== relation
+        ? `asked for '${asked}', kept '${relation}': ${onWheel ? "the wheel already holds that edge" : "the episode already recorded that relation"}`
+        : undefined
+    const text = (value?: string) => (value?.trim() ? value.trim() : undefined)
+    const upserted = await upsertEpisodeRispec({
+      episodeYamlPath: manifestPath,
+      entry: {
+        ref: address,
+        ...(text(input.title) ? { title: text(input.title) } : {}),
+        ...(text(input.commit) ?? spec.commit ? { commit: text(input.commit) ?? spec.commit } : {}),
+        relation,
+        ...(text(input.derived_from) ? { derived_from: text(input.derived_from) } : {}),
+        ...(text(input.system) ? { system: text(input.system) } : {}),
+        added: nowOf(context).toISOString(),
+      },
+      dryRun: input.dryRun,
+    }).catch(asRispecDoorError)
+    const wheel = await projectEpisodeRispec(
+      context.wheelUrl,
+      { episodeNodeId: nodeEpisode, episodeFolder: identity.name, ref: spec, entry: upserted.entry, relation: upserted.entry.relation ?? relation },
+      { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+    )
+    let landing: LandEpisodeResult | undefined
+    if (input.land !== false) {
+      landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
+        subject: `ep${identity.number ?? "?"}: spec ${upserted.entry.title ?? spec.path}`,
+        body: commitBody(`Specification held through POST /api/chronicle/episodes/{ref}/rispecs.\n\nSpec: ${address}${upserted.entry.commit ? `@${upserted.entry.commit}` : ""}`, []),
+      })
+    }
+    const closing = await closingFor(context, identity.name)
+    return {
+      ok: closingIsProven(closing) && wheel.node.state !== "pending" && wheel.edge.state !== "pending",
+      dryRun: input.dryRun === true,
+      identity,
+      entry: upserted.entry,
+      manifest: { created: upserted.created, filled: upserted.filled, wrote: upserted.wrote },
+      wheel,
+      ...(relationNote ? { relationNote } : {}),
+      landing,
+      closing: closing.closing,
+      drift: closing.drift,
+      owedActions: closing.owedActions,
+    }
+  })
+}
+
+/** The specs an episode holds, as its manifest records them. */
+export async function listEpisodeRispecs(context: EpisodeDoorContext, ref: string): Promise<{ identity: EpisodeIdentity; rispecs: ObservedEpisodeRispec[] }> {
+  const identity = await resolveDoorEpisode(context, ref)
+  let manifest: unknown = null
+  try {
+    manifest = parse(await readFile(join(identity.dir, "episode.yaml"), "utf8"))
+  } catch {
+    manifest = null
+  }
+  return { identity, rispecs: readEpisodeRispecs(manifest) }
 }
 
 /** The screenwalks an episode holds (`captures/screenwalk-<id>/`), for the door's GET. */

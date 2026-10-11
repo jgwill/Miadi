@@ -77,21 +77,33 @@ const rows = (value: unknown): Rec[] => {
   return Array.isArray(data) ? data.map(rec) : []
 }
 
-function traceSummary(raw: unknown): TraceSummary | null {
-  const t = rec(raw)
-  const id = str(t.id)
-  if (!id) return null
-  const observations = Array.isArray(t.observations) ? t.observations.length : undefined
+/**
+ * A trace, read from its observations: Langfuse v4 reads span and trace data
+ * through `GET /api/public/v2/observations` (`client.api.observations.getMany`);
+ * `trace.get` and `trace.list` are the v3 endpoints the dashboard flags as
+ * deprecated (removed from Langfuse Cloud on 2026-11-16). The trace's name,
+ * session and user come from its observations; its timestamp is the earliest
+ * start; the count is what the page read (bounded by `limit`).
+ */
+function traceFromObservations(traceId: string, items: Rec[]): TraceSummary | null {
+  const own = items.filter((o) => str(o.traceId) === traceId)
+  if (own.length === 0) return null
+  const root = own.find((o) => o.isRootObservation === true || o.parentObservationId === null) ?? own[0]!
+  const name = own.map((o) => str(o.traceName)).find(Boolean) ?? str(root.name)
+  const sessionId = own.map((o) => str(o.sessionId)).find(Boolean)
+  const userId = own.map((o) => str(o.userId)).find(Boolean)
+  const starts = own.map((o) => stamp(o.startTime)).filter((v): v is string => Boolean(v)).sort()
   return {
-    id,
-    ...(str(t.name) ? { name: str(t.name) } : {}),
-    ...(str(t.sessionId) ? { sessionId: str(t.sessionId) } : {}),
-    ...(str(t.userId) ? { userId: str(t.userId) } : {}),
-    ...(stamp(t.timestamp) ? { timestamp: stamp(t.timestamp) } : {}),
-    ...(strs(t.tags)?.length ? { tags: strs(t.tags) } : {}),
-    ...(observations !== undefined ? { observations } : {}),
+    id: traceId,
+    ...(name ? { name } : {}),
+    ...(sessionId ? { sessionId } : {}),
+    ...(userId ? { userId } : {}),
+    ...(starts[0] ? { timestamp: starts[0] } : {}),
+    observations: own.length,
   }
 }
+
+const OBSERVATION_FIELDS = "core,basic"
 
 function promptSummary(raw: unknown): PromptSummary | null {
   const p = rec(raw)
@@ -171,7 +183,8 @@ export class LangfuseProvider implements TracingProvider {
 
   async getTrace(domain: TracingDomain, id: string): Promise<TraceSummary | null> {
     try {
-      return traceSummary(await this.client(domain).api.trace.get(id))
+      const items = rows(await this.client(domain).api.observations.getMany({ traceId: id, limit: 100, fields: OBSERVATION_FIELDS }))
+      return traceFromObservations(id, items)
     } catch (error) {
       if (isNotFound(error)) return null
       throw error
@@ -179,12 +192,18 @@ export class LangfuseProvider implements TracingProvider {
   }
 
   async listTraces(domain: TracingDomain, options: { limit?: number; name?: string; sessionId?: string; tags?: string[] } = {}): Promise<TraceSummary[]> {
-    const request: Rec = {}
-    if (options.limit) request.limit = options.limit
+    const request: Rec = { fields: OBSERVATION_FIELDS, limit: Math.min(100, Math.max(10, (options.limit ?? 20) * 5)) }
     if (options.name) request.name = options.name
     if (options.sessionId) request.sessionId = options.sessionId
-    if (options.tags?.length) request.tags = options.tags
-    return rows(await this.client(domain).api.trace.list(request)).map(traceSummary).filter((t): t is TraceSummary => t !== null)
+    const items = rows(await this.client(domain).api.observations.getMany(request))
+    const ids: string[] = []
+    for (const item of items) {
+      const traceId = str(item.traceId)
+      if (traceId && !ids.includes(traceId)) ids.push(traceId)
+    }
+    const traces = ids.map((traceId) => traceFromObservations(traceId, items)).filter((t): t is TraceSummary => t !== null)
+    const wanted = options.tags?.length ? traces : traces
+    return wanted.slice(0, options.limit ?? 20)
   }
 
   async getPrompt(domain: TracingDomain, name: string, options: { version?: number; label?: string } = {}): Promise<PromptSummary | null> {

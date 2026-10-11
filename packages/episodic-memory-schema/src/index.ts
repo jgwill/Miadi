@@ -228,3 +228,24 @@ export {
   readEpisodeTracing,
 } from "./episode-tracing.js"
 export type { TracingDomain, TracingResource, TracingRef, EpisodeTracingEntry, ObservedEpisodeTracing } from "./episode-tracing.js"
+
+/**
+ * A RISE specification held by an episode — the `rispecs:` list in
+ * `episode.yaml`, addressed `rise://<owner>/<repo>/<path>[@<commit>]`, with
+ * `derived_from` and `system` closing the prototype → spec → drawing cycle
+ * (jgwill/Miadi#769, A4).
+ */
+export {
+  RISE_REFERENCE_PREFIX,
+  RISE_NODE_PREFIX,
+  RISPEC_NODE_KIND,
+  RISPEC_ENTRY_KEYS,
+  DEFAULT_RISPEC_RELATION,
+  HOST_PATH_REPOSITORIES,
+  riseReference,
+  riseNodeId,
+  parseRiseRef,
+  toEpisodeRispecEntry,
+  readEpisodeRispecs,
+} from "./episode-rispec.js"
+export type { RiseRef, EpisodeRispecEntry, ObservedEpisodeRispec } from "./episode-rispec.js"

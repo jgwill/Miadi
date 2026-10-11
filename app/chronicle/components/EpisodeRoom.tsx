@@ -18,6 +18,7 @@ import { InquiryReader, type InquiryToRead } from "./InquiryReader"
 import { EpisodeFoundations } from "./EpisodeFoundations"
 import { EpisodePrototypes } from "./EpisodePrototypes"
 import { EpisodeTracing } from "./EpisodeTracing"
+import { EpisodeRispecs } from "./EpisodeRispecs"
 import { EpisodeScreenwalks } from "./EpisodeScreenwalks"
 import { CoverBanner, ImagesCard, NotebooksCard } from "./EpisodeMedia"
 import type { EpisodeMediaView } from "../lib/episodeMedia"
@@ -393,6 +394,11 @@ export function EpisodeRoomView({
               own (foundations/<topic>/). jgwill/Miadi#713. */}
           <Card title="Foundations">
             <EpisodeFoundations episode={room.name} />
+          </Card>
+
+          {/* The RISE specifications this episode holds, rise://<owner>/<repo>/<path>. jgwill/Miadi#769. */}
+          <Card title="Specifications">
+            <EpisodeRispecs episode={room.name} />
           </Card>
 
           {/* issues */}

@@ -14,7 +14,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getVisibleManifestFor } from "@/lib/chronicle-audience"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
-import { canonicalWheelRef, parseFoundationUri, parseMiadiChronicleUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
+import { canonicalWheelRef, parseArtefactUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
+import { artefactInfoOf, riseInfoOf } from "@/app/chronicle/lib/artefactRef"
 import { foundationInfoOf } from "@/lib/foundations"
 import { episodeOwnFoundation } from "@/app/chronicle/lib/episodeFoundations"
 import { wheelListKind, wheelListEpisodeSegments } from "@/app/chronicle/lib/wheelListRef"
@@ -72,6 +73,22 @@ export async function GET(request: NextRequest) {
       canonical: foundation.canonical,
       foundation: foundationInfoOf(foundation),
     })
+  }
+
+  // An artefact (notebook, prototype, tracing resource) or a spec (jgwill/Miadi#769):
+  // the holder episode and a title for a viewer who may see that episode, and
+  // the open door; never an editing address, a provider project id or a host path.
+  const artefact = parseArtefactUri(uri)
+  const rise = artefact ? null : parseRiseUri(uri)
+  if (artefact || rise) {
+    let visible: Set<string> | null = null
+    try {
+      visible = new Set((await getVisibleManifestFor(request)).episodes.map((e) => e.name))
+    } catch {
+      visible = null
+    }
+    const info = artefact ? await artefactInfoOf(artefact, visible) : await riseInfoOf(rise!, visible)
+    return NextResponse.json({ ok: info.exists, uri: (artefact ?? rise)!.uri, canonical: (artefact ?? rise)!.canonical, artefact: info })
   }
 
   const parsed = parseMiadiChronicleUri(uri)

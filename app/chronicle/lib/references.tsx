@@ -33,11 +33,14 @@ import { cookies } from "next/headers"
 import Link from "next/link"
 import { defaultUrlTransform, type Components } from "react-markdown"
 import {
+  artefactReferenceView,
   episodeFoundationView,
   episodeReferenceView,
   foundationReferenceView,
+  type ArtefactInfo,
   type ReferenceView,
 } from "@miadi/reference-ui"
+import { artefactInfoOf, riseInfoOf } from "./artefactRef"
 import { Reference, type LinkLike } from "@miadi/reference-ui/react"
 import { foundationInfoOf } from "@/lib/foundations"
 import { closingOf, episodeOf } from "@medicine-wheel/client"
@@ -52,9 +55,16 @@ import { getVisibleManifest } from "@/lib/chronicle-audience"
 import { enrichManifest } from "./inference"
 import {
   canonicalWheelRef,
+  canonicalRiseRef,
+  extractArtefactUris,
   extractChronicleUris,
+  extractRiseUris,
   extractWheelRefs,
+  isArtefactUri,
   isFoundationUri,
+  isRiseUri,
+  parseArtefactUri,
+  parseRiseUri,
   isMiadiChronicleUri,
   isWheelRefUri,
   parseFoundationUri,
@@ -89,11 +99,11 @@ export interface PreparedReferences {
 
 /** True when a text holds anything this layer renders. */
 export function hasReferences(markdown: string): boolean {
-  return /miadi-(?:chronicle|ceremony|circle|foundation):|\{\{[ \t]*(?:ceremony|circle|foundation):/i.test(markdown)
+  return /miadi-(?:chronicle|ceremony|circle|foundation|notebook|prototype|tracing|trace|prompt):|rise:|\{\{[ \t]*(?:ceremony|circle|foundation):/i.test(markdown)
 }
 
 export function referenceUrlTransform(url: string): string {
-  return isMiadiChronicleUri(url) || isWheelRefUri(url) || isFoundationUri(url) ? url : defaultUrlTransform(url)
+  return isMiadiChronicleUri(url) || isWheelRefUri(url) || isFoundationUri(url) || isArtefactUri(url) || isRiseUri(url) ? url : defaultUrlTransform(url)
 }
 
 /** The person viewing the page, from the identity cookie. Null when signed out or unresolvable. */
@@ -126,7 +136,7 @@ export async function prepareReferences(texts: string[], options: ReferenceOptio
   const joined = texts.map(transformDirectives).join("\n\n")
 
   let entries: ChronicleEntryView[] = []
-  if (/miadi-chronicle:/i.test(joined)) {
+  if (/miadi-(?:chronicle|notebook|prototype|tracing|trace|prompt):|rise:/i.test(joined)) {
     try {
       // The catalog this reader may see: a community episode is never named,
       // titled or opened to a visitor through a reference (jgwill/Miadi#712,
@@ -223,6 +233,21 @@ export async function prepareReferences(texts: string[], options: ReferenceOptio
     }
   }
 
+  // Artefacts and specs (jgwill/Miadi#769): what the viewer may know about
+  // each, keyed by its canonical address; the chip's href is the open door.
+  const visibleNames = new Set(entries.map((e) => e.name))
+  const artefactInfos = new Map<string, ArtefactInfo>()
+  for (const uri of extractArtefactUris(joined)) {
+    const parsed = parseArtefactUri(uri)
+    if (!parsed || artefactInfos.has(parsed.canonical)) continue
+    artefactInfos.set(parsed.canonical, await artefactInfoOf(parsed, visibleNames))
+  }
+  for (const uri of extractRiseUris(joined)) {
+    const parsed = parseRiseUri(uri)
+    if (!parsed || artefactInfos.has(parsed.canonical)) continue
+    artefactInfos.set(parsed.canonical, await riseInfoOf(parsed, visibleNames))
+  }
+
   const wheelRefs = extractWheelRefs(joined)
   const wheelViews = new Map<string, WheelRefView>()
   const lists = new Map<string, WheelRefView[]>()
@@ -243,6 +268,27 @@ export async function prepareReferences(texts: string[], options: ReferenceOptio
 
   const a: NonNullable<Components["a"]> = ({ node: _node, ...props }) => {
     const { href, children } = props
+    if (isArtefactUri(href)) {
+      const parsed = parseArtefactUri(href!)
+      if (parsed) {
+        return (
+          <Reference view={artefactReferenceView(parsed, artefactInfos.get(parsed.canonical) ?? null)} LinkComponent={AppLink}>
+            {children}
+          </Reference>
+        )
+      }
+    }
+    if (isRiseUri(href)) {
+      const parsed = parseRiseUri(href!)
+      if (parsed) {
+        const address = { uri: parsed.uri, canonical: parsed.canonical, kind: "rise" as const, id: `${parsed.owner}/${parsed.repo}/${parsed.path}`, bare: canonicalRiseRef(parsed.owner, parsed.repo, parsed.path, parsed.commit), query: parsed.query, options: parsed.options, ...(parsed.fragment ? { fragment: parsed.fragment } : {}) }
+        return (
+          <Reference view={artefactReferenceView(address, artefactInfos.get(parsed.canonical) ?? null)} LinkComponent={AppLink}>
+            {children}
+          </Reference>
+        )
+      }
+    }
     if (isFoundationUri(href)) {
       const parsed = parseFoundationUri(href!)
       if (parsed) {

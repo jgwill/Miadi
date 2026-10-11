@@ -27,13 +27,20 @@ import {
   parseMiadiChronicleUri,
   parseWheelRefUri,
   transformDirectives,
+  artefactOpenRoute,
+  canonicalRiseRef,
+  isArtefactUri,
+  isRiseUri,
+  parseArtefactUri,
+  parseRiseUri,
   type ChronicleResolution,
+  type ParsedArtefactUri,
   type ParsedChronicleUri,
   type ParsedFoundationUri,
   type ParsedWheelRef,
 } from "@miadi/inquiry-weave/references"
 
-export type ReferenceScheme = "chronicle" | "foundation" | "ceremony" | "circle"
+export type ReferenceScheme = "chronicle" | "foundation" | "ceremony" | "circle" | "notebook" | "prototype" | "tracing" | "rise"
 export type ReferenceShow = "chip" | "card"
 
 interface ViewBase {
@@ -82,6 +89,44 @@ export interface WheelReferenceView extends ViewBase {
   href: string
 }
 
+/**
+ * An artefact an episode holds beside its text: a Deep Diver notebook, a
+ * prototype, a tracing resource (jgwill/Miadi#769). The chip's href is the
+ * host's open door, so the reader's browser never carries a Google URL, a
+ * provider page or a project id; the door redirects to what the reader may see.
+ */
+/** An artefact address as this package reads it: a parsed `miadi-notebook:` / `miadi-prototype:` / `miadi-tracing:` URI, or a `rise://` spec address. */
+export interface ArtefactAddress {
+  uri: string
+  canonical: string
+  kind: "notebook" | "prototype" | "tracing" | "rise"
+  id: string
+  /** For a `rise://` address: the canonical address without options, for the open door. */
+  bare?: string
+  tracing?: { domain: string; resource: string; id: string; version?: number }
+  query: Record<string, string>
+  options: Record<string, string>
+  fragment?: string
+}
+
+export interface ArtefactReferenceView extends ViewBase {
+  kind: "artefact"
+  artefact: "notebook" | "prototype" | "tracing" | "rise"
+  href: string
+  /** A notebook uuid, a prototype slug, or `<domain>/<resource>/<id>`. */
+  id: string
+  title?: string
+  /** The badge of the episode holding it, `ep 120`. */
+  episode?: string
+  /** For a tracing resource: `trace`, `prompt`, … */
+  resource?: string
+  /** For a tracing resource: `ceremony`, `story`, `eng`. */
+  domain?: string
+  /** For a tracing resource: the provider's id, a prompt's name. */
+  resourceId?: string
+  version?: number
+}
+
 export interface UnresolvedReferenceView extends ViewBase {
   kind: "unresolved"
   scheme: ReferenceScheme
@@ -89,11 +134,11 @@ export interface UnresolvedReferenceView extends ViewBase {
   reason: string
 }
 
-export type ReferenceView = EpisodeReferenceView | FoundationReferenceView | WheelReferenceView | UnresolvedReferenceView
+export type ReferenceView = EpisodeReferenceView | FoundationReferenceView | WheelReferenceView | ArtefactReferenceView | UnresolvedReferenceView
 
-/** True for the four schemes this package renders. */
+/** True for the schemes this package renders: chronicle, foundation, ceremony, circle, and the artefact schemes. */
 export function isReferenceUri(url: string | undefined): boolean {
-  return isMiadiChronicleUri(url) || isFoundationUri(url) || isWheelRefUri(url)
+  return isMiadiChronicleUri(url) || isFoundationUri(url) || isWheelRefUri(url) || isArtefactUri(url) || isRiseUri(url)
 }
 
 /**
@@ -237,6 +282,46 @@ export function episodeFoundationView(
   }
 }
 
+/** What a host knows about one artefact: the `artefact` field of `/api/chronicle/resolve`. Never an editing URL, never a provider project id. */
+export interface ArtefactInfo {
+  kind: "notebook" | "prototype" | "tracing" | "rise"
+  id: string
+  exists: boolean
+  title?: string
+  /** The episode holding it. */
+  episode?: { name: string; number?: number }
+  /** Where the chip points; defaults to the host's open door for the address. */
+  route?: string
+  resource?: string
+  domain?: string
+  version?: number
+}
+
+export function artefactReferenceView(
+  parsed: ArtefactAddress | ParsedArtefactUri,
+  info: ArtefactInfo | null,
+  options: { base?: string } = {},
+): ArtefactReferenceView | UnresolvedReferenceView {
+  const short = parsed.kind === "tracing" ? (parsed.tracing?.id ?? parsed.id) : parsed.kind === "notebook" ? parsed.id.slice(0, 8) : parsed.kind === "rise" ? parsed.id.replace(/^[^/]+\/[^/]+\//, "") : parsed.id
+  const door = parsed.kind === "rise" ? `/api/chronicle/open?uri=${encodeURIComponent((parsed as ArtefactAddress).bare ?? parsed.canonical)}` : artefactOpenRoute(parsed as ParsedArtefactUri)
+  const href = info && info.exists === true ? safeHref(info.route ?? door, options.base) : null
+  if (!info || !href) {
+    return unresolvedView(parsed.uri, parsed.kind, `Unresolved ${parsed.kind} reference: ${parsed.uri}`, parsed.options, short)
+  }
+  const title = typeof info.title === "string" ? info.title : undefined
+  const number = info.episode && typeof info.episode.number === "number" ? info.episode.number : undefined
+  return {
+    kind: "artefact",
+    artefact: parsed.kind,
+    ...base(parsed.uri, parsed.options, title ?? short),
+    href,
+    id: parsed.id,
+    ...(title ? { title } : {}),
+    ...(info.episode ? { episode: number !== undefined ? `ep ${pad(number)}` : info.episode.name } : {}),
+    ...(parsed.tracing ? { resource: parsed.tracing.resource, domain: parsed.tracing.domain, resourceId: parsed.tracing.id, ...(parsed.tracing.version !== undefined ? { version: parsed.tracing.version } : {}) } : {}),
+  }
+}
+
 export function wheelReferenceView(parsed: ParsedWheelRef, route: string, options: { base?: string } = {}): WheelReferenceView | UnresolvedReferenceView {
   const href = safeHref(route, options.base)
   if (!href) return unresolvedView(parsed.uri, parsed.kind, `Unresolved ${parsed.kind} reference: ${parsed.uri}`, parsed.options, parsed.kind)
@@ -271,7 +356,8 @@ export function referenceClasses(view: ReferenceView): string {
   if (view.kind === "unresolved") return `mr-ref mr-ref--chip mr-ref--unresolved not-prose`
   const dir = view.kind === "episode" && view.direction && DIRECTIONS.has(view.direction) ? ` mr-dir-${view.direction}` : ""
   const highlight = view.highlight ? " mr-ref--highlight" : ""
-  return `mr-ref mr-ref--${view.show} mr-ref--${view.kind}${dir}${highlight} not-prose`
+  const art = view.kind === "artefact" ? ` mr-art-${view.artefact}` : ""
+  return `mr-ref mr-ref--${view.show} mr-ref--${view.kind}${dir}${art}${highlight} not-prose`
 }
 
 /** The text pieces a view shows, in order. Both renderers place these and nothing else. */
@@ -294,7 +380,17 @@ export function referenceParts(view: ReferenceView, text?: string): ReferencePar
   const label = view.label || words || view.fallback
   switch (view.kind) {
     case "unresolved":
-      return { badge: view.scheme === "foundation" ? "◇" : "⟐", label, note: "(unresolved)", tooltip: view.reason }
+      return { badge: view.scheme === "foundation" ? "◇" : view.scheme === "notebook" ? "▤" : view.scheme === "prototype" ? "▣" : view.scheme === "tracing" ? "⌁" : view.scheme === "rise" ? "▧" : "⟐", label, note: "(unresolved)", tooltip: view.reason }
+    case "artefact": {
+      const glyph = view.artefact === "notebook" ? "▤" : view.artefact === "prototype" ? "▣" : view.artefact === "rise" ? "▧" : "⌁"
+      const kind = view.artefact === "tracing" ? `${view.resource ?? "tracing"} · ${view.domain ?? ""}`.replace(/ · $/, "") : view.artefact === "rise" ? "spec" : view.artefact
+      const badge = `${glyph} ${kind}${view.episode ? ` · ${view.episode}` : ""}`
+      const name = view.title ?? view.resourceId ?? view.id
+      const meta = [view.artefact === "tracing" ? (view.resourceId ?? view.id) : "", view.version !== undefined ? `v${view.version}` : ""].filter(Boolean).join(" · ")
+      return view.show === "card"
+        ? { badge, label, title: view.label || name, meta, tooltip: name }
+        : { badge, label, tooltip: `${name}${view.episode ? ` (${view.episode})` : ""}` }
+    }
     case "wheel":
       return { badge: view.wheel === "ceremony" ? "◆" : "○", label, tooltip: `${view.wheel} ${view.id}: its page asks for your seat` }
     case "episode": {
@@ -345,6 +441,8 @@ export interface ResolveAnswer {
   foundation?: FoundationInfo
   /** For `<ep>/foundations/<topic>`: the episode's own packet. */
   episodeFoundation?: { slug: string; title?: string; exists: boolean; hasReadme?: boolean }
+  /** For a notebook, prototype or tracing address. */
+  artefact?: ArtefactInfo
   wheelRef?: { kind: "ceremony" | "circle"; id: string; route: string }
 }
 
@@ -412,6 +510,18 @@ function resolutionOf(value: unknown): ChronicleResolution | undefined {
  */
 export function viewFromAnswer(uri: string, answer: ResolveAnswer | null, options: { base?: string } = {}): ReferenceView | null {
   const a: Record<string, unknown> = isObject(answer) ? answer : {}
+  const artefact = parseArtefactUri(uri)
+  if (artefact) {
+    const info = isObject(a.artefact) && a.artefact.id === artefact.id ? (a.artefact as unknown as ArtefactInfo) : null
+    return artefactReferenceView(artefact, info, options)
+  }
+  const rise = parseRiseUri(uri)
+  if (rise) {
+    const id = `${rise.owner}/${rise.repo}/${rise.path}`
+    const info = isObject(a.artefact) && a.artefact.id === id ? (a.artefact as unknown as ArtefactInfo) : null
+    const address: ArtefactAddress = { uri: rise.uri, canonical: rise.canonical, kind: "rise", id, bare: canonicalRiseRef(rise.owner, rise.repo, rise.path, rise.commit), query: rise.query, options: rise.options, ...(rise.fragment ? { fragment: rise.fragment } : {}) }
+    return artefactReferenceView(address, info, options)
+  }
   const foundation = parseFoundationUri(uri)
   if (foundation) {
     const info = isObject(a.foundation) && a.foundation.slug === foundation.slug ? (a.foundation as unknown as FoundationInfo) : null
@@ -460,6 +570,10 @@ function safeDecode(s: string): string {
 export function referenceKey(href: string): string {
   const text = href.trim()
   const pairs = (query: Record<string, string>) => Object.entries(query).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  const artefact = parseArtefactUri(text)
+  if (artefact) return JSON.stringify(["artefact", artefact.kind, artefact.id, pairs(artefact.query), pairs(artefact.options), safeDecode(artefact.fragment ?? "")])
+  const rise = parseRiseUri(text)
+  if (rise) return JSON.stringify(["rise", rise.owner, rise.repo, rise.path, rise.commit ?? "", pairs(rise.query), pairs(rise.options), safeDecode(rise.fragment ?? "")])
   const foundation = parseFoundationUri(text)
   if (foundation) {
     return JSON.stringify(["foundation", foundation.slug, foundation.file ?? "", pairs(foundation.query), pairs(foundation.options), safeDecode(foundation.fragment ?? "")])
