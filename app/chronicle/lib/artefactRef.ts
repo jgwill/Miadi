@@ -14,7 +14,6 @@ import {
   canonicalArtefactRef,
   canonicalRiseRef,
   riseGithubUrl,
-  riseLocalPath,
   riseNodeId,
   type ParsedArtefactUri,
   type ParsedRiseUri,
@@ -105,15 +104,15 @@ export async function artefactOpenLocation(parsed: ParsedArtefactUri, visible: R
 
 /**
  * Where the open door sends a reader for a spec: the episode room's file door
- * when the spec lives in the chronicle vessel, GitHub otherwise. This host's
- * checkout is for terminals (`inquiry-weave resolve`), never a browser.
+ * when the spec lives in the chronicle vessel, GitHub otherwise (the chronicle
+ * index when the repository has no GitHub page). This host's checkout is for
+ * terminals, never a browser.
  */
 export function riseOpenLocation(parsed: ParsedRiseUri): string {
   if (parsed.owner === "jgwill" && parsed.repo === "episodes") {
     const m = /^miadi-chronicle\/([^/]+)\/(.+)$/.exec(parsed.path)
     if (m) return `/chronicle/${encodeURIComponent(m[1]!)}?file=${encodeURIComponent(m[2]!)}`
   }
-  return riseGithubUrl(parsed)
+  return riseGithubUrl(parsed) ?? "/chronicle"
 }
 
-export { riseLocalPath }

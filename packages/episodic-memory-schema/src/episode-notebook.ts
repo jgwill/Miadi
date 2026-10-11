@@ -93,12 +93,13 @@ export interface NotebookRef {
  * trailing path or query), `miadi-notebook:<uuid>`, `notebook:<uuid>`, or a
  * bare uuid. Null for anything else.
  */
-export function parseNotebookRef(input: unknown, options: { base?: string } = {}): NotebookRef | null {
+export function parseNotebookRef(input: unknown, options: { base?: string; bare?: boolean } = {}): NotebookRef | null {
   const base = (options.base ?? NOTEBOOK_URL_BASE).replace(/\/+$/, "")
   if (typeof input !== "string") return null
   const raw = input.trim()
   if (!raw) return null
-  for (const prefix of ["", NOTEBOOK_REFERENCE_PREFIX, NOTEBOOK_NODE_PREFIX]) {
+  // A bare uuid is a notebook only where a notebook is expected (`notebooks:`); in `references:` it may be a review (F16).
+  for (const prefix of options.bare === false ? [NOTEBOOK_REFERENCE_PREFIX, NOTEBOOK_NODE_PREFIX] : ["", NOTEBOOK_REFERENCE_PREFIX, NOTEBOOK_NODE_PREFIX]) {
     const rest = raw.toLowerCase().startsWith(prefix) ? raw.slice(prefix.length) : null
     if (rest !== null && isNotebookId(rest)) {
       const id = rest.toLowerCase()
@@ -224,7 +225,7 @@ export function readEpisodeNotebooks(manifest: unknown): ObservedEpisodeNotebook
     out.push({ ...entry, declared: "notebooks" })
   }
   for (const reference of Array.isArray(m.references) ? m.references : []) {
-    const ref = parseNotebookRef(reference)
+    const ref = parseNotebookRef(reference, { bare: false })
     if (!ref || seen.has(ref.id)) continue
     seen.add(ref.id)
     out.push({ id: ref.id, url: ref.url, declared: "references" })

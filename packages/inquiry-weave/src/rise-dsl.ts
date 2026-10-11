@@ -10,16 +10,13 @@
  *   rise://jgwill/episodes/miadi-chronicle/2026-10-10-episode-552-x/rispecs/what-an-episode-holds/SPEC.md
  *
  * The address names the repository and the file, never a host path. Where
- * that repository is checked out on this host is a local map:
- * `MIADI_RISE_WORKSPACES` (JSON, `{ "owner/repo": "/path" }`), then
- * `config/stc-workspaces.json` (its `workspaces[].repository` → `localPath`),
- * then the `/workspace/repos/<owner>/<repo>` convention, then the checkouts
- * this host is known to keep. A host with no checkout opens the file on
- * GitHub. Grounding: foundations/resource-addressing-and-terminal-hypermedia/.
+ * that repository is checked out on this host is a local map, read by the
+ * server-only `rise-workspaces.ts` (exported from the package root, never from
+ * `./references`, which stays free of Node so a browser can take it). A host
+ * with no checkout opens the file on GitHub.
+ * Grounding: foundations/resource-addressing-and-terminal-hypermedia/.
  */
 
-import { existsSync, readFileSync } from "node:fs"
-import { join } from "node:path"
 import { OPTION_PREFIX } from "./chronicle-dsl.js"
 
 export const RISE_SCHEME = "rise:"
@@ -93,66 +90,15 @@ export function riseNodeId(parsed: Pick<ParsedRiseUri, "owner" | "repo" | "path"
   return `rise:${parsed.owner}/${parsed.repo}/${parsed.path}`
 }
 
-/** The file on GitHub, at the pinned commit or on the default branch. */
-export function riseGithubUrl(parsed: Pick<ParsedRiseUri, "owner" | "repo" | "path" | "commit" | "fragment">, defaultBranch = "main"): string {
-  const ref = parsed.commit ?? defaultBranch
+/** Repositories whose remote is not GitHub: `jgwill/episodes` lives on gaia (`/srv/git/jgwill/episodes.git`). */
+export const RISE_REPOS_WITHOUT_GITHUB: ReadonlySet<string> = new Set(["jgwill/episodes"])
+
+/** The file on GitHub, at the pinned commit or at HEAD of the default branch; null when the repository has no GitHub page. */
+export function riseGithubUrl(parsed: Pick<ParsedRiseUri, "owner" | "repo" | "path" | "commit" | "fragment">, defaultRef = "HEAD"): string | null {
+  if (RISE_REPOS_WITHOUT_GITHUB.has(`${parsed.owner}/${parsed.repo}`)) return null
+  const ref = parsed.commit ?? defaultRef
   const path = parsed.path.split("/").map(encodeURIComponent).join("/")
   return `https://github.com/${encodeURIComponent(parsed.owner)}/${encodeURIComponent(parsed.repo)}/blob/${encodeURIComponent(ref)}/${path}${parsed.fragment ? `#${encodeURI(parsed.fragment)}` : ""}`
-}
-
-/** The checkouts this host keeps for repositories the workspace map may not list. */
-export const KNOWN_RISE_WORKSPACES: Record<string, string> = {
-  "jgwill/Miadi": "/a/src/Miadi",
-  "jgwill/etc-claude-code": "/etc/claude-code",
-  "jgwill/episodes": "/srv/miadi/episodes",
-}
-
-export interface RiseWorkspaceOptions {
-  env?: NodeJS.ProcessEnv
-  /** The `config/stc-workspaces.json` to read; default is the Miadi checkout's. */
-  workspacesFile?: string
-  /** The folder the `/workspace/repos/<owner>/<repo>` convention lives under. */
-  reposRoot?: string
-  known?: Record<string, string>
-}
-
-/**
- * Where `<owner>/<repo>` is checked out on this host, or null. Order:
- * `MIADI_RISE_WORKSPACES`, the stc workspaces map, `/workspace/repos`, the
- * known checkouts. A path is answered only when it exists.
- */
-export function riseWorkspacePath(owner: string, repo: string, options: RiseWorkspaceOptions = {}): string | null {
-  const env = options.env ?? process.env
-  const key = `${owner}/${repo}`
-  const candidates: string[] = []
-  try {
-    const fromEnv = env.MIADI_RISE_WORKSPACES ? (JSON.parse(env.MIADI_RISE_WORKSPACES) as Record<string, unknown>) : {}
-    if (typeof fromEnv[key] === "string") candidates.push(fromEnv[key] as string)
-  } catch {
-    // an unreadable env map is no map
-  }
-  const file = options.workspacesFile ?? join(env.MIADI_SRC ?? "/a/src/Miadi", "config", "stc-workspaces.json")
-  try {
-    const doc = JSON.parse(readFileSync(file, "utf8")) as { workspaces?: Array<{ repository?: unknown; localPath?: unknown }> }
-    for (const w of doc.workspaces ?? []) {
-      if (w.repository === key && typeof w.localPath === "string") candidates.push(w.localPath)
-    }
-  } catch {
-    // no map on this host
-  }
-  candidates.push(join(options.reposRoot ?? "/workspace/repos", owner, repo))
-  const known = options.known ?? KNOWN_RISE_WORKSPACES
-  if (known[key]) candidates.push(known[key]!)
-  for (const candidate of candidates) if (existsSync(candidate)) return candidate
-  return null
-}
-
-/** The file a spec address names on this host, or null when the repository is not checked out here. */
-export function riseLocalPath(parsed: Pick<ParsedRiseUri, "owner" | "repo" | "path">, options: RiseWorkspaceOptions = {}): string | null {
-  const root = riseWorkspacePath(parsed.owner, parsed.repo, options)
-  if (!root) return null
-  const file = join(root, ...parsed.path.split("/"))
-  return existsSync(file) ? file : null
 }
 
 /** Every `rise:` address in a text, as written, in order of first appearance; code is skipped. */

@@ -95,6 +95,7 @@ import {
   PrototypeError,
   existingPrototypeRelation,
   optionalEditorUrl,
+  assertDistinctPrototypeAddresses,
   projectEpisodePrototype,
   prototypeEditorUrl,
   requirePrototypeSlug,
@@ -1684,6 +1685,7 @@ export async function attachEpisodePrototype(
     slug = requirePrototypeSlug(input.prototype)
     url = requirePrototypeUrl(input.url)
     editor = optionalEditorUrl(input.editor)
+    assertDistinctPrototypeAddresses(url, editor)
   } catch (error) {
     asPrototypeDoorError(error)
   }

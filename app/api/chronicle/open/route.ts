@@ -87,7 +87,8 @@ export async function GET(request: NextRequest) {
     try {
       visible = new Set((await getVisibleManifestFor(request)).episodes.map((e) => e.name))
     } catch {
-      visible = null
+      // The audience is unknown: nothing is visible, as the chronicle path below answers.
+      visible = new Set()
     }
     const location = await artefactOpenLocation(artefact, visible)
     if (!location) return page(404, "Artefact not found", `${artefact.canonical} names nothing this chronicle holds.`)

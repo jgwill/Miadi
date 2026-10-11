@@ -85,7 +85,8 @@ export async function GET(request: NextRequest) {
     try {
       visible = new Set((await getVisibleManifestFor(request)).episodes.map((e) => e.name))
     } catch {
-      visible = null
+      // The audience is unknown: nothing is visible, as the chronicle path below answers.
+      visible = new Set()
     }
     const info = artefact ? await artefactInfoOf(artefact, visible) : await riseInfoOf(rise!, visible)
     return NextResponse.json({ ok: info.exists, uri: (artefact ?? rise)!.uri, canonical: (artefact ?? rise)!.canonical, artefact: info })

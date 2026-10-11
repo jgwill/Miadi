@@ -24,6 +24,7 @@ import {
   parseTracingRef,
   tracingReference,
   type TracingRef,
+  tracingNodeId,
 } from "@miadi/episodic-memory-schema"
 import { OPTION_PREFIX } from "./chronicle-dsl.js"
 
@@ -129,8 +130,9 @@ export function artefactOpenRoute(parsed: Pick<ParsedArtefactUri, "kind" | "id">
   return `/api/chronicle/open?uri=${encodeURIComponent(canonicalArtefactRef(parsed.kind, parsed.id))}`
 }
 
-/** The wheel node id an artefact address names. */
-export function artefactNodeId(parsed: Pick<ParsedArtefactUri, "kind" | "id">): string {
+/** The wheel node id an artefact address names. A tracing node is keyed without the prompt version the address may pin. */
+export function artefactNodeId(parsed: Pick<ParsedArtefactUri, "kind" | "id" | "tracing">): string {
+  if (parsed.kind === "tracing" && parsed.tracing) return tracingNodeId(parsed.tracing.domain, parsed.tracing.resource, parsed.tracing.id)
   return `${parsed.kind}:${parsed.id}`
 }
 

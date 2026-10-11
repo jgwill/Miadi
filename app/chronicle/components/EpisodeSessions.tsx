@@ -9,6 +9,7 @@
 
 import { useEffect, useState } from "react"
 import { PALETTE, FONT_MONO } from "../lib/theme"
+import { Card } from "./Card"
 
 interface SessionView {
   session_id: string
@@ -52,10 +53,11 @@ export function EpisodeSessions({ episode }: { episode: string }) {
       })
   }, [episode])
 
+  // A reader who may not write sees no card at all, not an empty one.
   if (allowed === false || allowed === null) return null
 
   return (
-    <div>
+    <Card title="Sessions" id="sessions">
       {note && <div style={{ fontSize: 12.5, color: PALETTE.muted }}>sessions: {note}</div>}
       {sessions?.length === 0 && !note && <div style={{ fontSize: 12.5, color: PALETTE.muted, fontStyle: "italic" }}>No session bound to this episode on this host.</div>}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -77,6 +79,6 @@ export function EpisodeSessions({ episode }: { episode: string }) {
         ))}
       </div>
       <div style={{ marginTop: 8, fontSize: 10.5, color: PALETTE.faint }}>Read from the binding line; a pane is the line's last record of it, not the live pane.</div>
-    </div>
+    </Card>
   )
 }

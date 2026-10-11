@@ -109,16 +109,20 @@ export function observeEpisodeSessions(lines: readonly BindingLineInput[], episo
     const team = typeof line.team === "object" && line.team !== null ? (line.team as Record<string, unknown>) : undefined
     const teamId = team ? text(team.id) : undefined
     const current = byId.get(sessionId)
+    // When this line is older than what the record already holds, the record's fields win (F20).
+    const stale = current !== undefined && current.last_seen > at
+    const pick = <T,>(fresh: T | undefined, kept: T | undefined): T | undefined => (stale ? kept ?? fresh : fresh ?? kept)
+    const teamNow = teamId ? { id: teamId, ...(text(team!.source) ? { source: text(team!.source) } : {}) } : undefined
     const next: EpisodeSessionObservation = {
       session_id: sessionId,
-      ...(text(line.agent) ?? current?.agent ? { agent: text(line.agent) ?? current?.agent } : {}),
+      ...(pick(text(line.agent), current?.agent) ? { agent: pick(text(line.agent), current?.agent) } : {}),
       ...(name ?? current?.name ? { name: name ?? current?.name } : {}),
       // A line without a pane (an end event, a rename from a hook) keeps the last pane seen.
       ...(tmuxOf(line).tmux || tmuxOf(line).pane_id ? tmuxOf(line) : { ...(current?.tmux ? { tmux: current.tmux } : {}), ...(current?.pane_id ? { pane_id: current.pane_id } : {}) }),
-      ...(teamId ? { team: { id: teamId, ...(text(team!.source) ? { source: text(team!.source) } : {}) } } : current?.team ? { team: current.team } : {}),
-      ...(episode.source ?? current?.episode_source ? { episode_source: episode.source ?? current?.episode_source } : {}),
-      ...(text(line.launch_alias) ?? current?.launch_alias ? { launch_alias: text(line.launch_alias) ?? current?.launch_alias } : {}),
-      ...(text(line.host) ?? current?.host ? { host: text(line.host) ?? current?.host } : {}),
+      ...(pick(teamNow, current?.team) ? { team: pick(teamNow, current?.team) } : {}),
+      ...(pick(episode.source, current?.episode_source) ? { episode_source: pick(episode.source, current?.episode_source) } : {}),
+      ...(pick(text(line.launch_alias), current?.launch_alias) ? { launch_alias: pick(text(line.launch_alias), current?.launch_alias) } : {}),
+      ...(pick(text(line.host), current?.host) ? { host: pick(text(line.host), current?.host) } : {}),
       first_seen: current && current.first_seen < at ? current.first_seen : at,
       last_seen: current && current.last_seen > at ? current.last_seen : at,
       last_event: current && current.last_seen > at ? current.last_event : event,

@@ -72,7 +72,7 @@ export interface TraceSummary {
   userId?: string
   timestamp?: string
   tags?: string[]
-  /** How many observations the trace holds, when the provider says. */
+  /** How many observations were read for this summary; a provider may cap the read (Langfuse: 100). */
   observations?: number
 }
 
@@ -166,7 +166,17 @@ export function createTracingService(provider: TracingProvider): TracingService 
     if (!provider.configured(domain)) return Promise.resolve(null)
     let cached = projects.get(domain)
     if (!cached) {
-      cached = provider.project(domain).catch(() => null)
+      // Only a project the provider answered is kept; a failure or a null is asked again next time.
+      cached = provider.project(domain).then(
+        (found) => {
+          if (found === null) projects.delete(domain)
+          return found
+        },
+        () => {
+          projects.delete(domain)
+          return null
+        },
+      )
       projects.set(domain, cached)
     }
     return cached

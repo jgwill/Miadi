@@ -5,7 +5,8 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { parse } from "yaml"
 import { attachEpisodeRispec, EpisodeServiceError, listEpisodeRispecs, mintEpisode } from "../dist/index.js"
-import { parseRiseUri, riseGithubUrl, riseLocalPath, riseWorkspacePath } from "../dist/references.js"
+import { parseRiseUri, riseGithubUrl } from "../dist/references.js"
+import { riseLocalPath, riseWorkspacePath } from "../dist/index.js"
 import { git, makeChronicleRepos, makeWheel } from "./door-fixtures.mjs"
 
 const TEXT = "rise://jgwill/llms-txt/llms-rise-framework.txt"
@@ -31,6 +32,8 @@ test("a rise address parses, opens on GitHub at its commit, and finds this host'
   assert.equal(riseGithubUrl(parsed), "https://github.com/jgwill/llms-txt/blob/27cf18f/llms-rise-framework.txt#phase-3")
   assert.equal(parseRiseUri("rise://jgwill/Miadi/../x"), null)
   assert.equal(parseRiseUri("rise://jgwill/Miadi/.git/config"), null)
+  assert.equal(riseGithubUrl({ owner: "jgwill", repo: "Miadi", path: "rispecs/AGENTS.md" }), "https://github.com/jgwill/Miadi/blob/HEAD/rispecs/AGENTS.md")
+  assert.equal(riseGithubUrl({ owner: "jgwill", repo: "episodes", path: "miadi-chronicle/x/SPEC.md" }), null, "the vessel has no GitHub page")
 
   const root = await mkdtemp(join(tmpdir(), "rise-ws-"))
   await writeFile(join(root, "stc-workspaces.json"), JSON.stringify({ workspaces: [{ repository: "acme/specs", localPath: root }] }))

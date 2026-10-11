@@ -20,6 +20,7 @@ import { EpisodePrototypes } from "./EpisodePrototypes"
 import { EpisodeTracing } from "./EpisodeTracing"
 import { EpisodeRispecs } from "./EpisodeRispecs"
 import { EpisodeSessions } from "./EpisodeSessions"
+import { Card } from "./Card"
 import { EpisodeScreenwalks } from "./EpisodeScreenwalks"
 import { CoverBanner, ImagesCard, NotebooksCard } from "./EpisodeMedia"
 import type { EpisodeMediaView } from "../lib/episodeMedia"
@@ -369,13 +370,13 @@ export function EpisodeRoomView({
 
           {/* The prototypes made from this episode: the published address for every
               reader, the editing address for people who may edit. jgwill/Miadi#769. */}
-          <Card title="Prototypes">
+          <Card title="Prototypes" id="prototypes">
             <EpisodePrototypes episode={room.name} />
           </Card>
 
           {/* The traces, prompts, sessions, datasets and score configs this episode
               holds, by domain; the provider's pages for people who may edit. jgwill/Miadi#769. */}
-          <Card title="Traces and prompts">
+          <Card title="Traces and prompts" id="tracing">
             <EpisodeTracing episode={room.name} />
           </Card>
 
@@ -398,12 +399,10 @@ export function EpisodeRoomView({
           </Card>
 
           {/* The RISE specifications this episode holds, rise://<owner>/<repo>/<path>. jgwill/Miadi#769. */}
-          <Card title="Specifications">
+          <Card title="Specifications" id="rispecs">
             <EpisodeRispecs episode={room.name} />
           </Card>
-          <Card title="Sessions">
-            <EpisodeSessions episode={room.name} />
-          </Card>
+          <EpisodeSessions episode={room.name} />
 
           {/* issues */}
           {issues.length > 0 && (
@@ -543,15 +542,6 @@ function Chip({ children, bg, border }: { children: React.ReactNode; bg: string;
     >
       {children}
     </span>
-  )
-}
-
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div style={{ background: PALETTE.card, border: `1px solid ${PALETTE.border}`, borderRadius: 10, padding: 15 }}>
-      <div style={{ fontSize: 11.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", color: PALETTE.muted, marginBottom: 11 }}>{title}</div>
-      {children}
-    </div>
   )
 }
 

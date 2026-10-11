@@ -59,8 +59,24 @@ export function requirePrototypeSlug(raw: unknown): string {
 /** The published address an input names, or a refusal. */
 export function requirePrototypeUrl(raw: unknown): string {
   const url = prototypeUrlOf(raw)
-  if (url) return url
-  throw new PrototypeError("invalid_prototype", `prototype address '${String(raw)}' must be an https URL`)
+  if (!url) throw new PrototypeError("invalid_prototype", `prototype address '${String(raw)}' must be an https URL`)
+  if (looksLikeEditor(url)) throw new PrototypeError("invalid_prototype", `'${url}' is an editing address; give the published address as url and this one as editor`)
+  return url
+}
+
+/** A v0 chat page is where a prototype is edited, never where it is published. */
+export function looksLikeEditor(url: string): boolean {
+  try {
+    const u = new URL(url)
+    return /(^|\.)v0\.(app|dev)$/i.test(u.hostname) && /\/chat\//.test(u.pathname)
+  } catch {
+    return false
+  }
+}
+
+/** The published and the editing address are two doors; one URL cannot be both. */
+export function assertDistinctPrototypeAddresses(url: string, editor: string | undefined): void {
+  if (editor && editor === url) throw new PrototypeError("invalid_prototype", "the editing address equals the published address; a reader would be handed the editor")
 }
 
 /** The editing address, when given: https, kept off the manifest. */

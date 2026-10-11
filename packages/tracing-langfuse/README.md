@@ -31,7 +31,7 @@ const tracing = createTracingService(provider)
 `<base>/project/<projectId>/traces/<id>`, `/prompts/<name>`, `/sessions/<id>` and
 `/datasets/<id>`; the project id is read once per domain from the keys.
 
-What this package answers: trace name, session, timestamp and tags; prompt name, version, type and
+What this package answers: trace name, session, timestamp and the observations read (at most 100); a listing filtered on trace name or tags; prompt name, version, type and
 labels; session id and creation time; dataset and score configuration names. What it never
 answers: a prompt's body, a trace's input or output, a key.
 

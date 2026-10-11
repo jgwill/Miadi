@@ -69,7 +69,7 @@ export function prototypeReference(slug: string): string {
 /** The slug a `miadi-prototype:` reference names, or null. `//` is accepted on input. */
 export function prototypeSlugOf(reference: unknown): string | null {
   if (typeof reference !== "string") return null
-  const m = /^miadi-prototype:(?:\/\/)?([^/?#\s]+)/i.exec(reference.trim())
+  const m = /^miadi-prototype:(?:\/\/)?([^/?#\s]+)(?:[?#][^\s]*)?$/i.exec(reference.trim())
   return m && isPrototypeSlug(m[1]) ? m[1] : null
 }
 

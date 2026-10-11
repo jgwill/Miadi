@@ -2,12 +2,14 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { DEFAULT_RISPEC_RELATION, RISPEC_NODE_KIND, parseRiseRef, readEpisodeRispecs, riseNodeId, riseReference, toEpisodeRispecEntry } from "../dist/index.js"
 
+const HOSTS = [{ prefix: "/src/Miadi/", owner: "jgwill", repo: "Miadi" }]
+
 const TEXT = "rise://jgwill/llms-txt/llms-rise-framework.txt"
 
 test("a rise address is owner, repo and a repository path, with an optional commit; a host path reads as its repository", () => {
   assert.deepEqual(parseRiseRef(`${TEXT}@27cf18f`), { owner: "jgwill", repo: "llms-txt", path: "llms-rise-framework.txt", commit: "27cf18f", reference: `${TEXT}@27cf18f` })
   assert.deepEqual(parseRiseRef("rise:jgwill/Miadi/rispecs/AGENTS.md"), { owner: "jgwill", repo: "Miadi", path: "rispecs/AGENTS.md", reference: "rise://jgwill/Miadi/rispecs/AGENTS.md" })
-  assert.deepEqual(parseRiseRef("/src/Miadi/rispecs/pde/03-miaco-upgrade-requirements.rispec.md"), {
+  assert.deepEqual(parseRiseRef("/src/Miadi/rispecs/pde/03-miaco-upgrade-requirements.rispec.md", { hostPaths: HOSTS }), {
     owner: "jgwill",
     repo: "Miadi",
     path: "rispecs/pde/03-miaco-upgrade-requirements.rispec.md",
@@ -35,7 +37,7 @@ test("an entry keeps the manifest's keys; the commit in the address becomes the 
     toEpisodeRispecEntry({ ref: "rise://jgwill/Miadi/rispecs/episode-120-fork-and-harvest/SPEC.md", derived_from: "miadi-prototype:miadi-factory-interface-analysis", system: "miadi-chronicle://120/diagrams/plot-threads" }),
     { ref: "rise://jgwill/Miadi/rispecs/episode-120-fork-and-harvest/SPEC.md", derived_from: "miadi-prototype:miadi-factory-interface-analysis", system: "miadi-chronicle://120/diagrams/plot-threads" },
   )
-  const hosted = toEpisodeRispecEntry({ path: "/src/Miadi/rispecs/a.spec.md" })
+  const hosted = toEpisodeRispecEntry({ path: "/src/Miadi/rispecs/a.spec.md" }, { hostPaths: HOSTS })
   assert.equal(hosted.ref, "rise://jgwill/Miadi/rispecs/a.spec.md")
   assert.match(hosted.diagnostic, /host path/)
   assert.equal(toEpisodeRispecEntry({ title: "no address" }), null)
@@ -45,7 +47,7 @@ test("readEpisodeRispecs reads the list, then references, one per file", () => {
   const found = readEpisodeRispecs({
     references: ["jgwill/Miadi#769", `${TEXT}@27cf18f`, "rise://jgwill/etc-claude-code/skills/rise-framework/SKILL.md"],
     rispecs: [{ ref: TEXT, relation: "revises" }, "/src/Miadi/rispecs/AGENTS.md", { ref: TEXT, title: "dup" }],
-  })
+  }, { hostPaths: HOSTS })
   assert.deepEqual(
     found.map((r) => [r.ref, r.declared, r.commit, Boolean(r.diagnostic)]),
     [
@@ -55,4 +57,9 @@ test("readEpisodeRispecs reads the list, then references, one per file", () => {
     ],
   )
   assert.deepEqual(readEpisodeRispecs(null), [])
+})
+
+test("a host path with no hostPaths option is not a spec (F7): the package knows no host", () => {
+  assert.equal(parseRiseRef("/src/Miadi/rispecs/AGENTS.md"), null)
+  assert.equal(parseRiseRef("/a/src/Miadi-18/rispecs/AGENTS.md", { hostPaths: [] }), null)
 })

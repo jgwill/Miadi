@@ -20,17 +20,26 @@ function fakeClient(keys, log) {
       projects: { get: async () => ({ data: [{ id: "proj-ceremony", name: "Ceremony" }] }) },
       // Langfuse v4: traces are read through their observations, never GET /traces/{id}.
       observations: {
-        getMany: async (request) =>
-          request?.traceId === TRACE || !request?.traceId
-            ? {
-                data: [
-                  { id: "o1", traceId: TRACE, traceName: "Miadi Episode 120 | branching", sessionId: "s1", startTime: "2026-10-10T11:42:00.000Z", parentObservationId: null, isRootObservation: true, type: "SPAN", name: "root" },
-                  { id: "o2", traceId: TRACE, startTime: "2026-10-10T11:43:00.000Z", parentObservationId: "o1", type: "GENERATION", name: "voice layer" },
-                  { id: "o3", traceId: TRACE, startTime: "2026-10-10T11:44:00.000Z", parentObservationId: "o1", type: "SPAN", name: "jev" },
-                ],
-                meta: {},
-              }
-            : { data: [], meta: {} },
+        // The fake honours `fields` (F26): traceName is answered only with the trace_context group, as Langfuse does.
+        getMany: async (request) => {
+          const fields = String(request?.fields ?? "").split(",")
+          const strip = (o) => (fields.includes("trace_context") ? o : Object.fromEntries(Object.entries(o).filter(([k]) => k !== "traceName")))
+          const all = [
+            { id: "o1", traceId: TRACE, traceName: "Miadi Episode 120 | branching", sessionId: "s1", startTime: "2026-10-10T11:42:00.000Z", parentObservationId: null, isRootObservation: true, type: "SPAN", name: "handle-turn" },
+            { id: "o2", traceId: TRACE, startTime: "2026-10-10T11:43:00.000Z", parentObservationId: "o1", type: "GENERATION", name: "voice layer" },
+            { id: "o3", traceId: TRACE, startTime: "2026-10-10T11:44:00.000Z", parentObservationId: "o1", type: "SPAN", name: "jev" },
+            { id: "o4", traceId: "other", traceName: "Other trace", startTime: "2026-10-09T11:44:00.000Z", parentObservationId: null, isRootObservation: true, type: "SPAN", name: "root" },
+          ]
+          let items = all
+          if (request?.traceId) items = items.filter((o) => o.traceId === request.traceId)
+          const filter = request?.filter ? JSON.parse(request.filter) : []
+          for (const c of filter) {
+            if (c.column === "isRootObservation") items = items.filter((o) => o.isRootObservation === c.value)
+            if (c.column === "traceName") items = items.filter((o) => o.traceName === c.value)
+            if (c.column === "tags") items = items.filter((o) => (o.traceName ?? "").includes("120") === c.value.includes("ep120"))
+          }
+          return { data: items.map(strip), meta: {} }
+        },
       },
       trace: {
         get: async () => {
@@ -103,4 +112,15 @@ test("the provider answers metadata only, through one client per domain, and the
   assert.equal((await service.describe("miadi-tracing:ceremony/dataset/miadi-packages-planning-260823")).name, "miadi-packages-planning-260823")
   assert.deepEqual(log, ["pk-ceremony"], "one client, built once, from the ceremony keys")
   assert.equal(JSON.stringify(trace).includes("sk-ceremony"), false)
+})
+
+test("listTraces answers one summary per trace, filtered on the trace's name and tags (F4)", async () => {
+  const provider = new LangfuseProvider({ env, clientFactory: (keys) => fakeClient(keys, []) })
+  const all = await provider.listTraces("ceremony", { limit: 10 })
+  assert.deepEqual(all.map((t) => [t.id, t.name]), [[TRACE, "Miadi Episode 120 | branching"], ["other", "Other trace"]])
+  const named = await provider.listTraces("ceremony", { name: "Other trace" })
+  assert.deepEqual(named.map((t) => t.id), ["other"])
+  const tagged = await provider.listTraces("ceremony", { tags: ["ep120"] })
+  assert.deepEqual(tagged.map((t) => t.id), [TRACE])
+  assert.equal("observations" in tagged[0], false, "a listing does not claim a count it did not read")
 })

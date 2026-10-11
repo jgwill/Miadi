@@ -85,3 +85,10 @@ test("readEpisodeTracing reads the list, then references, one per domain/resourc
   )
   assert.deepEqual(readEpisodeTracing(null), [])
 })
+
+test("the two aliases are read in references: (F5), a trace is never named by its name alone (F19)", () => {
+  const held = readEpisodeTracing({ references: ["miadi-prompt:ceremony/foo@2", "miadi-trace:eng/abc123", "miadi-prompt://story/bar"] })
+  assert.deepEqual(held.map((h) => [h.domain, h.resource, h.id, h.version]), [["ceremony", "prompt", "foo", 2], ["eng", "trace", "abc123", undefined], ["story", "prompt", "bar", undefined]])
+  assert.equal(toEpisodeTracingEntry({ domain: "ceremony", resource: "trace", name: "ep120-run" }), null)
+  assert.deepEqual(toEpisodeTracingEntry({ domain: "ceremony", resource: "prompt", name: "ep120-run" }), { domain: "ceremony", resource: "prompt", id: "ep120-run" })
+})

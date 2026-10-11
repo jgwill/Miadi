@@ -241,13 +241,12 @@ export {
   RISPEC_NODE_KIND,
   RISPEC_ENTRY_KEYS,
   DEFAULT_RISPEC_RELATION,
-  HOST_PATH_REPOSITORIES,
   riseReference,
   riseNodeId,
   parseRiseRef,
   toEpisodeRispecEntry,
   readEpisodeRispecs,
 } from "./episode-rispec.js"
-export type { RiseRef, EpisodeRispecEntry, ObservedEpisodeRispec } from "./episode-rispec.js"
+export type { RiseRef, EpisodeRispecEntry, ObservedEpisodeRispec, HostPathRepository, RiseParseOptions } from "./episode-rispec.js"
 export { parseBindingLines, observeEpisodeSessions } from "./episode-sessions.js"
 export type { BindingLineInput, EpisodeSessionObservation } from "./episode-sessions.js"

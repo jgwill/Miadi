@@ -38,7 +38,7 @@
  *       backstage: [miadi-chronicle://120, miadi-tracing:ceremony/trace/94e83f…]   # the doorway
  *
  * Keys, base URLs, trace input and output, provider user ids: never in this
- * file. The project id is read from the keys and kept on the node. A prompt's
+ * file. The project id is read from the keys at request time and written nowhere. A prompt's
  * relation is `is-prompted-by` when nobody said; an episode may say
  * `is-scored-by` (an engineering prompt it scores) or `generates-with` (a
  * story prompt it writes with). Pure — no fs, no fetch.
@@ -117,6 +117,9 @@ export function parseTracingRef(input: unknown): TracingRef | null {
   if (typeof input !== "string") return null
   let raw = input.trim()
   if (!raw) return null
+  // The two aliases name the resource by their scheme word: miadi-trace:<d>/<id>, miadi-prompt:<d>/<name>[@v].
+  const alias = /^miadi-(trace|prompt):(?:\/\/)?([a-z]+)\/(.+)$/i.exec(raw)
+  if (alias) raw = `${alias[2]}/${alias[1]!.toLowerCase()}/${alias[3]}`
   for (const prefix of [TRACING_REFERENCE_PREFIX, TRACING_NODE_PREFIX]) {
     if (raw.toLowerCase().startsWith(prefix)) {
       raw = raw.slice(prefix.length)
@@ -195,7 +198,8 @@ export function toEpisodeTracingEntry(raw: unknown): EpisodeTracingEntry | null 
   const r = raw as Record<string, unknown>
   const domain = text(r.domain)
   const resource = text(r.resource)
-  const id = text(r.id) ?? text(r.name)
+  // Only a prompt is named by its name; a trace, a session or a dataset needs its id.
+  const id = text(r.id) ?? (resource === "prompt" ? text(r.name) : undefined)
   if (!isTracingDomain(domain) || !isTracingResource(resource) || !isTracingId(id)) return null
   const entry: EpisodeTracingEntry = { domain, resource, id }
   const name = text(r.name)

@@ -83,7 +83,8 @@ const rows = (value: unknown): Rec[] => {
  * `trace.get` and `trace.list` are the v3 endpoints the dashboard flags as
  * deprecated (removed from Langfuse Cloud on 2026-11-16). The trace's name,
  * session and user come from its observations; its timestamp is the earliest
- * start; the count is what the page read (bounded by `limit`).
+ * start; the count is the observations read for the summary (at most 100), not
+ * the trace's total.
  */
 function traceFromObservations(traceId: string, items: Rec[]): TraceSummary | null {
   const own = items.filter((o) => str(o.traceId) === traceId)
@@ -103,7 +104,8 @@ function traceFromObservations(traceId: string, items: Rec[]): TraceSummary | nu
   }
 }
 
-const OBSERVATION_FIELDS = "core,basic"
+// `traceName` lives in the trace_context group; without it a trace is named after its root span (review F3).
+const OBSERVATION_FIELDS = "core,basic,trace_context"
 
 function promptSummary(raw: unknown): PromptSummary | null {
   const p = rec(raw)
@@ -192,18 +194,21 @@ export class LangfuseProvider implements TracingProvider {
   }
 
   async listTraces(domain: TracingDomain, options: { limit?: number; name?: string; sessionId?: string; tags?: string[] } = {}): Promise<TraceSummary[]> {
-    const request: Rec = { fields: OBSERVATION_FIELDS, limit: Math.min(100, Math.max(10, (options.limit ?? 20) * 5)) }
-    if (options.name) request.name = options.name
+    // One root observation per trace, filtered on the trace's own columns (`traceName`, `tags`), newest first.
+    const conditions: Rec[] = [{ type: "boolean", column: "isRootObservation", operator: "=", value: true }]
+    if (options.name) conditions.push({ type: "string", column: "traceName", operator: "=", value: options.name })
+    if (options.tags?.length) conditions.push({ type: "arrayOptions", column: "tags", operator: "any of", value: options.tags })
+    const request: Rec = { fields: OBSERVATION_FIELDS, limit: Math.min(1000, Math.max(1, options.limit ?? 20)), filter: JSON.stringify(conditions) }
     if (options.sessionId) request.sessionId = options.sessionId
-    const items = rows(await this.client(domain).api.observations.getMany(request))
-    const ids: string[] = []
-    for (const item of items) {
-      const traceId = str(item.traceId)
-      if (traceId && !ids.includes(traceId)) ids.push(traceId)
+    const roots = rows(await this.client(domain).api.observations.getMany(request))
+    const out: TraceSummary[] = []
+    for (const root of roots) {
+      const traceId = str(root.traceId)
+      if (!traceId || out.some((t) => t.id === traceId)) continue
+      const summary = traceFromObservations(traceId, [root])
+      if (summary) out.push({ ...summary, observations: undefined } as TraceSummary)
     }
-    const traces = ids.map((traceId) => traceFromObservations(traceId, items)).filter((t): t is TraceSummary => t !== null)
-    const wanted = options.tags?.length ? traces : traces
-    return wanted.slice(0, options.limit ?? 20)
+    return out.slice(0, options.limit ?? 20).map(({ observations: _o, ...rest }) => rest)
   }
 
   async getPrompt(domain: TracingDomain, name: string, options: { version?: number; label?: string } = {}): Promise<PromptSummary | null> {

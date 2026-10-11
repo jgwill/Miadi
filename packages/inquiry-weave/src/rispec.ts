@@ -8,7 +8,7 @@
  *
  * The address is `rise://<owner>/<repo>/<path>[@<commit>]` (rise-dsl.ts); the
  * node holds the GitHub page and, when this host has the checkout, the
- * local path is answered by `riseLocalPath`, never written anywhere.
+ * local path is answered by `riseLocalPath` (package root, server-only), never written anywhere.
  * Ref: jgwill/Miadi#769 (A4).
  */
 
@@ -29,6 +29,7 @@ import {
 import { missingManifestRemedy } from "./episode.js"
 import { edgesFrom, failure, wheelJson } from "./review.js"
 import { riseGithubUrl } from "./rise-dsl.js"
+import { KNOWN_HOST_PATHS } from "./rise-workspaces.js"
 
 export type RispecErrorCode = "invalid_rispec" | "rispec_manifest_conflict"
 
@@ -44,7 +45,7 @@ export class RispecError extends Error {
 
 /** The spec an input names: `rise://owner/repo/path[@commit]` or a known host path. */
 export function requireRiseRef(raw: unknown): RiseRef {
-  const ref = parseRiseRef(raw)
+  const ref = parseRiseRef(raw, { hostPaths: KNOWN_HOST_PATHS })
   if (ref) return ref
   throw new RispecError("invalid_rispec", `spec '${String(raw)}' is not a rise://<owner>/<repo>/<path> address`)
 }
@@ -178,7 +179,8 @@ export async function projectEpisodeRispec(
     } else if (options.dryRun) {
       projection.node.state = "skipped"
     } else {
-      const patched = await wheelJson(fetchImpl, nodeUrl, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ metadata: { commit: input.entry.commit } }) })
+      const githubUrl = riseGithubUrl({ ...input.ref, commit: input.entry.commit })
+      const patched = await wheelJson(fetchImpl, nodeUrl, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ metadata: { commit: input.entry.commit, ...(githubUrl ? { github_url: githubUrl } : {}) } }) })
       projection.node = patched.ok ? { id: nodeId, state: "refreshed" } : { id: nodeId, state: "pending", error: failure("PATCH", nodeUrl, patched) }
     }
   } else if (read.status === 404) {
@@ -201,7 +203,7 @@ export async function projectEpisodeRispec(
             owner: input.ref.owner,
             repo: input.ref.repo,
             path: input.ref.path,
-            github_url: riseGithubUrl({ ...input.ref, commit: input.entry.commit }),
+            ...(riseGithubUrl({ ...input.ref, commit: input.entry.commit }) ? { github_url: riseGithubUrl({ ...input.ref, commit: input.entry.commit }) } : {}),
             episode_path: input.episodeFolder,
             ...(input.entry.title ? { title: input.entry.title } : {}),
             ...(input.entry.commit ? { commit: input.entry.commit } : {}),

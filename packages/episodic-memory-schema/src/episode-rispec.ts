@@ -60,14 +60,17 @@ export interface RiseRef {
   reference: string
 }
 
-/** Host paths older manifests cite, read as the repository they are checkouts of. */
-export const HOST_PATH_REPOSITORIES: ReadonlyArray<{ prefix: string; owner: string; repo: string }> = [
-  { prefix: "/src/Miadi/", owner: "jgwill", repo: "Miadi" },
-  { prefix: "/a/src/Miadi/", owner: "jgwill", repo: "Miadi" },
-  { prefix: "/a/src/Miadi-18/", owner: "jgwill", repo: "Miadi" },
-  { prefix: "/etc/claude-code/", owner: "jgwill", repo: "etc-claude-code" },
-  { prefix: "/srv/miadi/episodes/", owner: "jgwill", repo: "episodes" },
-]
+/** A host path prefix read as a checkout of `owner/repo`. The host passes its own; this package knows none. */
+export interface HostPathRepository {
+  prefix: string
+  owner: string
+  repo: string
+}
+
+export interface RiseParseOptions {
+  /** Checkouts this host keeps, for manifests that cite a host path instead of a `rise://` address. Default: none. */
+  hostPaths?: ReadonlyArray<HostPathRepository>
+}
 
 export function riseReference(owner: string, repo: string, path: string, commit?: string): string {
   return `rise://${owner}/${repo}/${path}${commit ? `@${commit}` : ""}`
@@ -79,9 +82,9 @@ export function riseNodeId(ref: Pick<RiseRef, "owner" | "repo" | "path">): strin
 
 /**
  * Read a spec address: `rise://owner/repo/path[@commit]` (the `//` is
- * optional), or a host path one of the known checkouts holds. Null otherwise.
+ * optional), or a host path one of the checkouts in `options.hostPaths` holds. Null otherwise.
  */
-export function parseRiseRef(input: unknown): RiseRef | null {
+export function parseRiseRef(input: unknown, options: RiseParseOptions = {}): RiseRef | null {
   if (typeof input !== "string") return null
   const raw = input.trim()
   if (!raw) return null
@@ -94,7 +97,7 @@ export function parseRiseRef(input: unknown): RiseRef | null {
     return ref
   }
   if (raw.startsWith("/")) {
-    for (const known of HOST_PATH_REPOSITORIES) {
+    for (const known of options.hostPaths ?? []) {
       if (raw.startsWith(known.prefix)) {
         const path = raw.slice(known.prefix.length).replace(/^\/+/, "")
         if (!path || path.split("/").some((s) => s === "." || s === ".." || s.startsWith("."))) return null
@@ -134,12 +137,12 @@ function text(value: unknown): string | undefined {
 }
 
 /** Tolerant reader for one `rispecs:` item. Null when it names no spec. */
-export function toEpisodeRispecEntry(raw: unknown): (EpisodeRispecEntry & { diagnostic?: string }) | null {
+export function toEpisodeRispecEntry(raw: unknown, options: RiseParseOptions = {}): (EpisodeRispecEntry & { diagnostic?: string }) | null {
   const source = typeof raw === "string" ? raw : typeof raw === "object" && raw !== null && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null
   if (source === null) return null
   const r = typeof source === "string" ? { ref: source } : source
   const written = text(r.ref) ?? text(r.path) ?? text(r.file)
-  const parsed = parseRiseRef(written)
+  const parsed = parseRiseRef(written, options)
   if (!parsed) return null
   const entry: EpisodeRispecEntry & { diagnostic?: string } = { ref: riseReference(parsed.owner, parsed.repo, parsed.path) }
   if (written && written.startsWith("/")) entry.diagnostic = `host path '${written}' read as ${entry.ref}`
@@ -163,13 +166,13 @@ export function toEpisodeRispecEntry(raw: unknown): (EpisodeRispecEntry & { diag
  * list first, then `rise:` citations in `references:` the list does not
  * already name. One entry per repository file.
  */
-export function readEpisodeRispecs(manifest: unknown): ObservedEpisodeRispec[] {
+export function readEpisodeRispecs(manifest: unknown, options: RiseParseOptions = {}): ObservedEpisodeRispec[] {
   if (typeof manifest !== "object" || manifest === null) return []
   const m = manifest as Record<string, unknown>
   const out: ObservedEpisodeRispec[] = []
   const seen = new Set<string>()
   for (const item of Array.isArray(m.rispecs) ? m.rispecs : []) {
-    const entry = toEpisodeRispecEntry(item)
+    const entry = toEpisodeRispecEntry(item, options)
     if (!entry || seen.has(entry.ref)) continue
     seen.add(entry.ref)
     const { diagnostic, ...rest } = entry

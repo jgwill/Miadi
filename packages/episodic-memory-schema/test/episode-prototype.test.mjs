@@ -26,7 +26,7 @@ test("a prototype slug is a name, and its node and reference are derived from it
   assert.equal(prototypeNodeId(SLUG), `prototype:${SLUG}`)
   assert.equal(prototypeReference(SLUG), `miadi-prototype:${SLUG}`)
   assert.equal(prototypeSlugOf(`miadi-prototype:${SLUG}`), SLUG)
-  assert.equal(prototypeSlugOf(`MIADI-PROTOTYPE://${SLUG}/anything`), SLUG)
+  assert.equal(prototypeSlugOf(`MIADI-PROTOTYPE://${SLUG}/anything`), null, "a prototype address carries no path; the chip parser agrees (F17)")
   assert.equal(prototypeSlugOf(`miadi-review:${SLUG}`), null)
   assert.equal(prototypeSlugOf("miadi-prototype:../x"), null)
   assert.equal(PROTOTYPE_NODE_KIND, "miadi_prototype")
@@ -96,4 +96,9 @@ test("readEpisodePrototypes reads the list, then references, one per slug", () =
   )
   assert.deepEqual(readEpisodePrototypes(null), [])
   assert.deepEqual(readEpisodePrototypes({ prototypes: "nope" }), [])
+})
+
+test("a miadi-prototype: reference with a path is not a slug (F17)", () => {
+  assert.equal(prototypeSlugOf("miadi-prototype:foo/bar"), null)
+  assert.equal(prototypeSlugOf("miadi-prototype:foo?mc.show=card#x"), "foo")
 })

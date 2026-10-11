@@ -127,3 +127,10 @@ test("a notebook cited only in references: is held, once", () => {
   assert.deepEqual(readEpisodeNotebooks(null), [])
   assert.deepEqual(readEpisodeNotebooks({ notebooks: "not a list" }), [])
 })
+
+test("a bare uuid in references: is not a notebook (F16); only the URL and the miadi-notebook: forms are", () => {
+  const uuid = "80f50d5b-d5f3-4c82-a6b5-5302db559f5a"
+  assert.deepEqual(readEpisodeNotebooks({ references: [uuid, `miadi-review:${uuid}`] }), [])
+  assert.equal(readEpisodeNotebooks({ references: [`miadi-notebook:${uuid}`] }).length, 1)
+  assert.equal(readEpisodeNotebooks({ notebooks: [uuid] }).length, 1, "in notebooks: a bare uuid is the notebook")
+})

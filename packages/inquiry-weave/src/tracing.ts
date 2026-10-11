@@ -61,7 +61,14 @@ export function tracingProviderName(env: NodeJS.ProcessEnv = process.env): strin
  */
 export function requireTracingRef(input: { reference?: unknown; domain?: unknown; resource?: unknown; id?: unknown; version?: unknown }): TracingRef {
   const parsed = parseTracingRef(input.reference)
-  if (parsed) return parsed
+  if (parsed) {
+    for (const [key, given] of [["domain", input.domain], ["resource", input.resource], ["id", input.id]] as const) {
+      if (typeof given === "string" && given.trim() && given.trim() !== parsed[key]) {
+        throw new TracingError("invalid_tracing", `${key} '${given}' disagrees with the reference '${input.reference}' (${parsed[key]})`)
+      }
+    }
+    return parsed
+  }
   if (typeof input.reference === "string" && input.reference.trim()) {
     throw new TracingError("invalid_tracing", `'${input.reference}' is not a miadi-tracing:<domain>/<resource>/<id> reference`)
   }

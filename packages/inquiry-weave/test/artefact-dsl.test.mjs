@@ -51,3 +51,11 @@ test("the scanner finds artefact addresses in links, autolinks and bare text, an
     `miadi-prompt:ceremony/${PROMPT}@2`,
   ])
 })
+
+test("a versioned prompt address names the same node the door writes, without the version (F2)", () => {
+  const parsed = parseArtefactUri("miadi-prompt:ceremony/miadi-ep120-fork@2")
+  assert.equal(parsed.tracing.version, 2)
+  assert.equal(artefactNodeId(parsed), "tracing:ceremony/prompt/miadi-ep120-fork")
+  assert.equal(artefactNodeId(parseArtefactUri("miadi-tracing:ceremony/prompt/miadi-ep120-fork")), "tracing:ceremony/prompt/miadi-ep120-fork")
+  assert.equal(artefactNodeId(parseArtefactUri("miadi-prototype:miadi-factory-interface-analysis")), "prototype:miadi-factory-interface-analysis")
+})

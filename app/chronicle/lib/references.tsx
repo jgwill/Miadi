@@ -99,7 +99,7 @@ export interface PreparedReferences {
 
 /** True when a text holds anything this layer renders. */
 export function hasReferences(markdown: string): boolean {
-  return /miadi-(?:chronicle|ceremony|circle|foundation|notebook|prototype|tracing|trace|prompt):|rise:|\{\{[ \t]*(?:ceremony|circle|foundation):/i.test(markdown)
+  return /miadi-(?:chronicle|ceremony|circle|foundation|notebook|prototype|tracing|trace|prompt):|\brise:(?:\/\/)?[A-Za-z0-9]|\{\{[ \t]*(?:ceremony|circle|foundation):/i.test(markdown)
 }
 
 export function referenceUrlTransform(url: string): string {
@@ -136,7 +136,7 @@ export async function prepareReferences(texts: string[], options: ReferenceOptio
   const joined = texts.map(transformDirectives).join("\n\n")
 
   let entries: ChronicleEntryView[] = []
-  if (/miadi-(?:chronicle|notebook|prototype|tracing|trace|prompt):|rise:/i.test(joined)) {
+  if (/miadi-(?:chronicle|notebook|prototype|tracing|trace|prompt):|\brise:(?:\/\/)?[A-Za-z0-9]/i.test(joined)) {
     try {
       // The catalog this reader may see: a community episode is never named,
       // titled or opened to a visitor through a reference (jgwill/Miadi#712,
@@ -237,16 +237,21 @@ export async function prepareReferences(texts: string[], options: ReferenceOptio
   // each, keyed by its canonical address; the chip's href is the open door.
   const visibleNames = new Set(entries.map((e) => e.name))
   const artefactInfos = new Map<string, ArtefactInfo>()
+  const lookups: Array<Promise<void>> = []
   for (const uri of extractArtefactUris(joined)) {
     const parsed = parseArtefactUri(uri)
     if (!parsed || artefactInfos.has(parsed.canonical)) continue
-    artefactInfos.set(parsed.canonical, await artefactInfoOf(parsed, visibleNames))
+    artefactInfos.set(parsed.canonical, { kind: parsed.kind, id: parsed.id, exists: false })
+    lookups.push(artefactInfoOf(parsed, visibleNames).then((info) => void artefactInfos.set(parsed.canonical, info)))
   }
   for (const uri of extractRiseUris(joined)) {
     const parsed = parseRiseUri(uri)
     if (!parsed || artefactInfos.has(parsed.canonical)) continue
-    artefactInfos.set(parsed.canonical, await riseInfoOf(parsed, visibleNames))
+    artefactInfos.set(parsed.canonical, { kind: "rise", id: `${parsed.owner}/${parsed.repo}/${parsed.path}`, exists: false })
+    lookups.push(riseInfoOf(parsed, visibleNames).then((info) => void artefactInfos.set(parsed.canonical, info)))
   }
+  // Every lookup at once: a slow wheel costs one timeout, not one per reference.
+  await Promise.all(lookups)
 
   const wheelRefs = extractWheelRefs(joined)
   const wheelViews = new Map<string, WheelRefView>()
