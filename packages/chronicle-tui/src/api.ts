@@ -68,6 +68,13 @@ export interface Reader {
   tier?: string
   /** Circles the reader sits in. */
   circles: Array<{ id: string; name: string }>
+  /** What the app lets this reader do (`/api/identity/me`), `*` for an admin. */
+  permissions: string[]
+}
+
+/** The reader holds `permission`, by name or as an admin (`*`). */
+export function holds(reader: Reader | null | undefined, permission: string): boolean {
+  return Boolean(reader && (reader.permissions.includes(permission) || reader.permissions.includes("*")))
 }
 
 export class ApiError extends Error {
@@ -200,6 +207,7 @@ export class MiadiApi {
         person?: { id: string; name: string; role?: string }
         api_tier?: string
         circles?: Array<{ id: string; name: string }>
+        permissions?: unknown
       }>("/api/identity/me")
       this.accepted = Boolean(me.person)
       if (!me.person) return null
@@ -209,6 +217,7 @@ export class MiadiApi {
         role: me.person.role,
         tier: me.api_tier,
         circles: (me.circles ?? []).map((circle) => ({ id: circle.id, name: circle.name })),
+        permissions: Array.isArray(me.permissions) ? me.permissions.filter((p): p is string => typeof p === "string") : [],
       }
     } catch (error) {
       if (error instanceof ApiError && (error.status === 401 || error.status === 403)) this.accepted = false

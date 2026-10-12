@@ -1,0 +1,191 @@
+import { test } from "node:test"
+import assert from "node:assert/strict"
+import { execFileSync } from "node:child_process"
+import fs from "node:fs"
+import http from "node:http"
+import os from "node:os"
+import path from "node:path"
+import React from "react"
+import { render } from "ink-testing-library"
+import { App, MiadiApi, addMark, deliverMarks, deliveryMessage, fetchReply, holds, marksOn, previewDelivery, readMarks, sameMachine, tmuxEnv } from "../dist/index.js"
+
+// This file runs in its own process, with a tmux server of its own (its socket in a temporary directory).
+const TMUX_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "chronicle-tui-marks-"))
+process.env.TMUX_TMPDIR = TMUX_DIR
+delete process.env.TMUX
+delete process.env.TMUX_PANE
+process.env.MIADI_API_TOKEN_WRITER = "w-123"
+process.env.MIADI_PERSON_TOKEN = "p-456"
+
+const DOC = "/home/mia/.local/state/plannotator-tmux-review/vessels/agent-x-2610121800/reply.md"
+
+/** The four annotate routes and the export, as the app answered them on 2026-10-12; `exportRoute: false` is an app without it. */
+async function fakeApp({ exportRoute = true, held = null } = {}) {
+  const seen = []
+  const marks = [{ id: "m0", author: "node:mia", author_name: "Mia", author_basis: "signed", text: "Name the state.", quote: "A state, an event", created_at: "2026-10-12T16:47:00Z" }]
+  const server = http.createServer((request, response) => {
+    let body = ""
+    request.on("data", (chunk) => (body += chunk))
+    request.on("end", () => {
+      seen.push({ method: request.method, url: request.url, auth: request.headers.authorization ?? null, person: request.headers["x-miadi-person-token"] ?? null, body })
+      const send = (status, json) => {
+        response.writeHead(status, { "content-type": "application/json" })
+        response.end(JSON.stringify(json))
+      }
+      const json = body ? JSON.parse(body) : {}
+      const url = new URL(request.url, "http://x")
+      if (url.pathname === "/api/health") return send(200, { ok: true })
+      if (url.pathname === "/api/identity/me") return send(200, { person: { id: "node:g", name: "Guillaume", role: "admin" }, permissions: ["*"], circles: [] })
+      if (url.pathname.startsWith("/api/chronicle/attention")) return send(200, { capabilities: { answer: true } })
+      if (url.pathname === "/api/chronicle/episodes") return send(200, { capabilities: { mint: true } })
+      if (url.pathname === "/api/forge-state") return send(200, { isOpen: true, canToggle: true })
+      if (url.pathname === "/api/tide/annotate/resolve")
+        return send(200, {
+          id: DOC,
+          doc: DOC,
+          target: json.pane,
+          text: "A state, an event, and a state that does not exist yet.\n\nThe second block.",
+          blocks: [
+            { index: 0, kind: "paragraph", row: 0, text: "A state, an event, and a state that does not exist yet." },
+            { index: 1, kind: "paragraph", row: 2, text: "The second block." },
+          ],
+          source: { host: "claude", fetched_at: "2026-10-12T18:00:00Z" },
+        })
+      if (url.pathname === "/api/tide/annotate/marks") return send(200, { doc: DOC, marks, count: marks.length })
+      if (url.pathname === "/api/tide/annotate/mark") {
+        marks.push({ id: `m${marks.length}`, author: "node:g", author_name: "Guillaume", author_basis: "signed", text: json.text, quote: "The second block.", created_at: "2026-10-12T18:01:00Z" })
+        return send(200, { doc: DOC, count: marks.length, author: { id: "node:g", name: "Guillaume" }, basis: "signed" })
+      }
+      if (url.pathname === "/api/tide/annotate/export") {
+        if (!exportRoute) return send(404, { error: "not_found" })
+        return send(200, { doc: DOC, review: marks.map((m, i) => `## Annotation ${i + 1}\n${m.text}`).join("\n"), count: marks.length })
+      }
+      if (url.pathname === "/api/tide/annotate/deliver") return send(200, { delivered: !held, submitted: false, held, count: marks.length, redeliver: "…" })
+      send(404, { error: "not_found" })
+    })
+  })
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve))
+  return { base: `http://127.0.0.1:${server.address().port}`, seen, close: () => new Promise((resolve) => server.close(resolve)) }
+}
+
+test("marks are offered on this machine's app only, to a reader who holds the permission", () => {
+  assert.equal(sameMachine(new MiadiApi("http://127.0.0.1:3335")), true)
+  assert.equal(sameMachine(new MiadiApi("http://localhost:3335")), true)
+  assert.equal(sameMachine(new MiadiApi("https://miadi.tail3b11eb.ts.net")), false, "a pane id on this machine names nothing on another")
+  assert.equal(holds({ permissions: ["*"] }, "tide_deliver"), true)
+  assert.equal(holds({ permissions: ["tide_annotate"] }, "tide_deliver"), false)
+  assert.equal(holds(null, "tide_annotate"), false)
+  assert.deepEqual(marksOn({ index: 0, kind: "p", text: "A state, an event, and more" }, [{ id: "a", text: "x", quote: "A state, an event" }, { id: "b", text: "y", quote: "elsewhere" }]).map((m) => m.id), ["a"])
+  assert.match(deliveryMessage({ delivered: true, submitted: false, count: 2 }, "s (%6)"), /Delivered 2 marks into s \(%6\), not sent: pressing Enter there is a separate act/)
+  assert.match(deliveryMessage({ delivered: false, submitted: false, held: "COMPOSING", count: 2 }, "s"), /Held \(COMPOSING\).*Nothing was pasted/)
+})
+
+test("every marks call is the person's own: the person's token alone, and a delivery never presses Enter", async () => {
+  const app = await fakeApp()
+  try {
+    const api = new MiadiApi(app.base, { writer: "w-123", person: "p-456" })
+    const vessel = await fetchReply(api, "%6")
+    assert.deepEqual([vessel.doc, vessel.pane, vessel.blocks.length, vessel.agent], [DOC, "%6", 2, "claude"])
+    assert.equal((await readMarks(api, DOC))[0].author, "Mia")
+    assert.deepEqual(await addMark(api, DOC, 1, "Say which state."), { count: 2, author: "Guillaume", basis: "signed" })
+    assert.equal((await previewDelivery(api, DOC)).count, 2)
+    assert.deepEqual(await deliverMarks(api, "%6", DOC), { delivered: true, submitted: false, count: 2 })
+    for (const request of app.seen) {
+      assert.equal(request.auth, "Bearer p-456", `${request.method} ${request.url}`)
+      assert.equal(request.person, null)
+    }
+    assert.deepEqual(JSON.parse(app.seen.at(-1).body), { pane: "%6", doc: DOC, submit: false })
+    // Without a person, nothing is sent.
+    const before = app.seen.length
+    await assert.rejects(fetchReply(new MiadiApi(app.base, { writer: "w-123" }), "%6"), /person's act/)
+    assert.equal(app.seen.length, before)
+  } finally {
+    await app.close()
+  }
+})
+
+const tick = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function until(frame, predicate, ms = 5000) {
+  const end = Date.now() + ms
+  while (Date.now() < end) {
+    if (predicate(frame())) return frame()
+    await tick(40)
+  }
+  throw new Error(`timed out; last frame:\n${frame()}`)
+}
+
+function tmuxSession(name) {
+  execFileSync("tmux", ["-f", "/dev/null", "new-session", "-d", "-s", name], { env: tmuxEnv() })
+  return execFileSync("tmux", ["display-message", "-p", "-t", name, "#{pane_id}"], { env: tmuxEnv(), encoding: "utf8" }).trim()
+}
+
+let haveTmux = true
+try {
+  execFileSync("tmux", ["-V"])
+} catch {
+  haveTmux = false
+}
+
+test("m marks a session's reply as the person, D shows what would be pasted, y pastes it without Enter", { skip: !haveTmux && "no tmux here" }, async () => {
+  const pane = tmuxSession("agent-x")
+  const app = await fakeApp()
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "chronicle-tui-marks-root-"))
+  const ui = render(React.createElement(App, { root, url: app.base }))
+  const frame = () => ui.lastFrame() ?? ""
+  try {
+    await until(frame, (f) => f.includes("as Guillaume"))
+    ui.stdin.write("T")
+    await until(frame, (f) => f.includes("agent-x") && f.includes("m marks") && f.includes("D deliver"))
+    ui.stdin.write("m")
+    await until(frame, (f) => f.includes("Marks · agent-x") && f.includes("A state, an event") && f.includes("✎ 1") && f.includes("✎ Mia · signed"))
+    ui.stdin.write("j")
+    await tick()
+    ui.stdin.write("\r")
+    await until(frame, (f) => f.includes("Mark block 1"))
+    for (const char of "Say which state.") ui.stdin.write(char)
+    await tick(100)
+    ui.stdin.write("\r")
+    await until(frame, (f) => f.includes("Marked block 1 as Guillaume (signed) · 2 marks on this reply.") && f.includes("✎ Guillaume"))
+    ui.stdin.write("D")
+    await until(frame, (f) => f.includes(`Deliver 2 marks into agent-x (${pane})?`) && f.includes("pressing Enter is a separate act") && f.includes("Say which state.") && f.includes("y deliver"))
+    ui.stdin.write("y")
+    await until(frame, (f) => f.includes(`Delivered 2 marks into agent-x (${pane}), not sent`))
+    const posts = app.seen.filter((r) => r.method === "POST")
+    assert.deepEqual(posts.map((r) => r.url), ["/api/tide/annotate/resolve", "/api/tide/annotate/mark", "/api/tide/annotate/deliver"])
+    assert.deepEqual(JSON.parse(posts[0].body), { pane })
+    assert.deepEqual(JSON.parse(posts[1].body), { doc: DOC, block: 1, text: "Say which state." })
+    assert.deepEqual(JSON.parse(posts[2].body), { pane, doc: DOC, submit: false })
+    for (const post of posts) assert.equal(post.auth, "Bearer p-456")
+  } finally {
+    ui.unmount()
+    await app.close()
+    try {
+      execFileSync("tmux", ["kill-server"], { env: tmuxEnv() })
+    } catch {}
+  }
+})
+
+test("an app that cannot show a delivery first gets none", { skip: !haveTmux && "no tmux here" }, async () => {
+  tmuxSession("agent-y")
+  const app = await fakeApp({ exportRoute: false })
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "chronicle-tui-marks-root-"))
+  const ui = render(React.createElement(App, { root, url: app.base }))
+  const frame = () => ui.lastFrame() ?? ""
+  try {
+    await until(frame, (f) => f.includes("as Guillaume"))
+    ui.stdin.write("T")
+    await until(frame, (f) => f.includes("agent-y"))
+    ui.stdin.write("m")
+    await until(frame, (f) => f.includes("Marks · agent-y") && f.includes("✎ Mia"))
+    ui.stdin.write("D")
+    await until(frame, (f) => f.includes("cannot show a delivery before it is made"))
+    assert.equal(app.seen.some((r) => r.url === "/api/tide/annotate/deliver"), false)
+  } finally {
+    ui.unmount()
+    await app.close()
+    try {
+      execFileSync("tmux", ["kill-server"], { env: tmuxEnv() })
+    } catch {}
+  }
+})

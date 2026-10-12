@@ -23,6 +23,7 @@ import { circleEntries, loadCircles, readCeremony, readCircle, type CeremonyView
 import { readInquiries, type InquiryView } from "./inquiries.js"
 import { loadHoldings, type Holdings } from "./holdings.js"
 import { forgeChange, tendForge, type ForgeState } from "./forge.js"
+import type { Mark, ReplyVessel } from "./marks.js"
 import { companionPlan, type CompanionAnswer } from "./tide.js"
 import { listSessions, ownSession, type TmuxSession } from "./sessions.js"
 import { episodeDoors, episodeOfReference, phoneDoor, proof, referenceDoors, type Access, type Chronicle, type Doors } from "./data.js"
@@ -46,6 +47,8 @@ export type Overlay =
   | { type: "sessions"; episode?: string; sessions?: TmuxSession[]; own?: string; selected: number; error?: string }
   /** An episode's inquiries and, for a writer, the shelf to weave an artefact in from. */
   | { type: "inquiries"; episode: string; label: string; view?: InquiryView; query: string; selected: number; error?: string }
+  /** An agent's last reply fetched from a session's pane, its blocks and the marks on them. */
+  | { type: "marks"; session: string; pane: string; vessel?: ReplyVessel; marks?: Mark[]; selected: number; error?: string }
   /** What an episode holds beside its text: notebooks, prototypes, traces and prompts, RISE specs, screenwalks. */
   | { type: "holdings"; episode: string; label: string; holdings?: Holdings; selected: number; error?: string }
   /**

@@ -137,6 +137,11 @@ while you work with it:
   first, so Enter on the next session swaps it in.
 - **`+`** adds the session below the one on the right, up to two (`MAX_BESIDE`).
 - **`e`** closes the list and goes to the session's episode.
+- **`m`** fetches the agent's last reply from the selected session's pane and
+  shows its blocks with the marks on them, each with its author; Enter on a
+  block adds a mark, signed as you. **`D`** shows the review exactly as it
+  would be pasted, and pastes it into the agent's prompt on `y`, without
+  pressing Enter (see "Marks" below).
 - **Under the list**, the selected session's agent: who it is (agent, name,
   team, state), what it was asked last, the files it wrote, its commits,
   pushes and publications, and what it said last. The join of a session to
@@ -165,6 +170,34 @@ session's window takes the split's size, as with any tmux client, until its
 own client is used again. The browser never types into a session; only your
 keys reach it, and tmux never inherits a token. Outside tmux, Enter runs
 `tmux attach` in this terminal and `prefix d` brings you back.
+
+## Marks on an agent's reply
+
+From Episode 120's marks spec (`branches/marks/spec-terminal-marks.md`): mark a
+session's reply, deliver the marks to the agent, and press Enter, as three
+separate acts and permissions. This version does the first two.
+
+| key | does | route | permission |
+|---|---|---|---|
+| `m` | fetch the agent's last reply from the pane, show its blocks and marks | `POST /api/tide/annotate/resolve`, `GET …/marks` | `tide_annotate` |
+| Enter on a block | add a mark, signed as you | `POST /api/tide/annotate/mark` | `tide_annotate` |
+| `D` | show the review as it would be pasted, then paste it on `y`, Enter not pressed | `GET /api/tide/annotate/export`, `POST …/deliver {submit: false}` | `tide_deliver` |
+
+- **Signed, always.** Every call goes with `MIADI_PERSON_TOKEN` alone, so the
+  app records the mark and the delivery as yours (`author_basis: signed`). The
+  writer token is never used for marks.
+- **Offered as the app allows.** `m` and `D` show only for a reader whose
+  `/api/identity/me` permissions hold them (`*` for an admin).
+- **This machine only.** The routes act on the tmux of the app's machine, and
+  a pane id names a pane on one machine. Marks are offered when the app is
+  reached over loopback, where this browser's sessions are the app's.
+- **Read before it is pasted.** `D` reads the review from the export route
+  and delivers only what it showed. An app without that route answers 404 and
+  the browser does not deliver.
+- **Enter stays separate.** A delivery waits in the agent's prompt. Pressing
+  Enter is its own permission (`tide_submit`) and its own route, not built
+  yet. A guard refusal (`COMPOSING`, `BUSY`) pastes nothing and keeps the
+  marks.
 
 ## Inquiries and the companion seat
 

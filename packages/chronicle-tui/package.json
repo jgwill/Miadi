@@ -1,7 +1,7 @@
 {
   "name": "@miadi/chronicle-tui",
-  "version": "0.11.0",
-  "description": "Browse the Miadi Chronicle from a terminal and take part in its talking circles: list and filter every episode, search their text, read a vessel's files with their references as chips, open the room, the wheel or the vessel as clickable links or a QR code, answer attention, relate episodes, attach inquiries, open what an episode holds, open an episode's companion seat, open tmux sessions on the right of the chronicle with what their agents did, and speak, witness, keep the diary and close a ceremony as yourself. Every operation is an action in one registry, so writes join the same list later.",
+  "version": "0.12.0",
+  "description": "Browse the Miadi Chronicle from a terminal and take part in its talking circles: list and filter every episode, search their text, read a vessel's files with their references as chips, open the room, the wheel or the vessel as clickable links or a QR code, answer attention, relate episodes, attach inquiries, open what an episode holds, open an episode's companion seat, open tmux sessions on the right of the chronicle with what their agents did, mark an agent's reply and deliver the marks, and speak, witness, keep the diary and close a ceremony as yourself. Every operation is an action in one registry, so writes join the same list later.",
   "license": "MIT",
   "publishConfig": {
     "access": "public"

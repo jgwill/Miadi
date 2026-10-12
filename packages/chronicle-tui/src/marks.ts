@@ -1,0 +1,149 @@
+/**
+ * Marks on an agent's reply, and delivering them, from the terminal
+ * (Episode 120's marks spec, `branches/marks/spec-terminal-marks.md`: MP1,
+ * MP4, MP7, with SC2 and SC3).
+ *
+ * The routes are the app's (`/api/tide/annotate/*`), behind its gate
+ * (`lib/tide-annotate-access.ts`):
+ *
+ * - `POST /resolve {pane}` fetches the agent's last reply into a vessel bound
+ *   to the pane, as blocks (`tide_annotate`).
+ * - `GET /marks?doc=` and `POST /mark {doc, block, text}` read and add marks
+ *   (`tide_annotate`).
+ * - `GET /export?doc=` reads the review a delivery would paste, and nothing
+ *   else (`tide_annotate`).
+ * - `POST /deliver {pane, doc, submit: false}` pastes it into the agent's
+ *   prompt without pressing Enter (`tide_deliver`).
+ *
+ * Every call goes with the person's token alone (`postAsPerson`), so each mark
+ * and each delivery is signed by the person: the writer token is never used
+ * here, since the writer path records an author the app did not verify.
+ *
+ * Pressing Enter is not here: it is a separate act and permission
+ * (`tide_submit`), and its route is not built yet (MP6).
+ *
+ * The routes act on the tmux of the app's machine, and a pane id (`%6`) names a
+ * pane on one machine only (SC2). So marks are offered only when the app is on
+ * this machine, reached over loopback, where the browser's sessions are the
+ * app's.
+ */
+
+import { cleanLine, clean } from "./text.js"
+import { ApiError, type MiadiApi } from "./api.js"
+
+export const MARK_PERMISSIONS = { annotate: "tide_annotate", deliver: "tide_deliver", submit: "tide_submit" } as const
+
+const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]", "::1"])
+
+/** The app runs on this machine, so a pane id the browser sees is one the app can act on. */
+export function sameMachine(api: MiadiApi | null | undefined): boolean {
+  if (!api) return false
+  try {
+    return LOOPBACK.has(new URL(api.base).hostname)
+  } catch {
+    return false
+  }
+}
+
+export interface ReplyBlock {
+  index: number
+  kind: string
+  text: string
+}
+
+/** A reply fetched from a pane into a vessel. `doc` is the vessel's handle, sent back with every mark and delivery. */
+export interface ReplyVessel {
+  doc: string
+  pane: string
+  blocks: ReplyBlock[]
+  fetchedAt?: string
+  /** The coding agent the reply came from (claude, codex, …). */
+  agent?: string
+}
+
+export interface Mark {
+  id: string
+  author?: string
+  /** signed, asserted or typed: how the app knew the author. */
+  basis?: string
+  text: string
+  /** The words it is anchored on. */
+  quote: string
+  at?: string
+}
+
+export async function fetchReply(api: MiadiApi, pane: string): Promise<ReplyVessel> {
+  const answer = await api.postAsPerson<{
+    id?: string
+    doc?: string
+    target?: string
+    blocks?: Array<{ index: number; kind?: string; text?: string }>
+    source?: { fetched_at?: string; host?: string | null }
+  }>("/api/tide/annotate/resolve", { pane })
+  const doc = answer.doc ?? answer.id
+  if (!doc) throw new ApiError("The app fetched no reply from that pane.", 502)
+  return {
+    doc,
+    pane: answer.target ?? pane,
+    blocks: (answer.blocks ?? []).map((block) => ({ index: block.index, kind: cleanLine(block.kind ?? "text"), text: clean(block.text ?? "") })),
+    ...(answer.source?.fetched_at ? { fetchedAt: answer.source.fetched_at } : {}),
+    ...(answer.source?.host ? { agent: cleanLine(answer.source.host) } : {}),
+  }
+}
+
+export async function readMarks(api: MiadiApi, doc: string): Promise<Mark[]> {
+  const answer = await api.get<{ marks?: Array<{ id: string; author_name?: string | null; author?: string | null; author_basis?: string | null; text?: string; quote?: string; created_at?: string | null }> }>(
+    `/api/tide/annotate/marks?doc=${encodeURIComponent(doc)}`,
+  )
+  return (answer.marks ?? []).map((mark) => ({
+    id: mark.id,
+    ...(mark.author_name || mark.author ? { author: cleanLine(mark.author_name ?? mark.author ?? "") } : {}),
+    ...(mark.author_basis ? { basis: cleanLine(mark.author_basis) } : {}),
+    text: clean(mark.text ?? ""),
+    quote: clean(mark.quote ?? ""),
+    ...(mark.created_at ? { at: mark.created_at } : {}),
+  }))
+}
+
+/** Mark one block, signed by the person. Answers the marks the reply carries now. */
+export async function addMark(api: MiadiApi, doc: string, block: number, text: string): Promise<{ count: number; author?: string; basis?: string }> {
+  const answer = await api.postAsPerson<{ count?: number; author?: { name?: string }; basis?: string }>("/api/tide/annotate/mark", { doc, block, text })
+  return { count: answer.count ?? 0, ...(answer.author?.name ? { author: cleanLine(answer.author.name) } : {}), ...(answer.basis ? { basis: answer.basis } : {}) }
+}
+
+/**
+ * The review a delivery would paste, read only (SC3). An app without the
+ * export route answers 404, and the browser then offers no delivery: it never
+ * delivers what it could not show first.
+ */
+export async function previewDelivery(api: MiadiApi, doc: string): Promise<{ review: string; count: number }> {
+  const answer = await api.get<{ review?: string; count?: number }>(`/api/tide/annotate/export?doc=${encodeURIComponent(doc)}`)
+  return { review: clean(answer.review ?? ""), count: answer.count ?? 0 }
+}
+
+export interface Delivery {
+  delivered: boolean
+  submitted: boolean
+  /** Why the pane guard held it (COMPOSING, BUSY, …): the marks are kept, nothing was pasted. */
+  held?: string
+  count: number
+}
+
+/** Paste the review into the agent's prompt, without pressing Enter. */
+export async function deliverMarks(api: MiadiApi, pane: string, doc: string): Promise<Delivery> {
+  const answer = await api.postAsPerson<{ delivered?: boolean; submitted?: boolean; held?: string | null; count?: number }>("/api/tide/annotate/deliver", { pane, doc, submit: false })
+  return { delivered: answer.delivered === true, submitted: answer.submitted === true, ...(answer.held ? { held: cleanLine(answer.held) } : {}), count: answer.count ?? 0 }
+}
+
+/** What a delivery answer means, for the status line. */
+export function deliveryMessage(result: Delivery, where: string): string {
+  if (result.held) return `Held (${result.held}): someone is typing in ${where} or it is busy. Nothing was pasted; the marks are kept.`
+  if (!result.delivered) return `Nothing was delivered to ${where}.`
+  return `Delivered ${result.count} mark${result.count === 1 ? "" : "s"} into ${where}, not sent: pressing Enter there is a separate act.`
+}
+
+/** The marks anchored in a block: their quoted words are in its text. */
+export function marksOn(block: ReplyBlock, marks: readonly Mark[]): Mark[] {
+  const text = block.text.replace(/\s+/g, " ")
+  return marks.filter((mark) => mark.quote && text.includes(mark.quote.replace(/\s+/g, " ").slice(0, 80)))
+}

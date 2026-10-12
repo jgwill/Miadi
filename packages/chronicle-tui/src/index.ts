@@ -8,6 +8,7 @@ export {
   TOKEN_ENV,
   addReview,
   answerAttention,
+  holds,
   authorLineage,
   lineageMessage,
   ceremonyCard,
@@ -206,3 +207,18 @@ export {
 } from "./holdings.js"
 export { agentDigest, agentOf, hooksCommand, liveAgents, type AgentDigest, type LiveAgent } from "./agents.js"
 export { forgeChange, readForge, tendForge, type ForgeState } from "./forge.js"
+export {
+  MARK_PERMISSIONS,
+  addMark,
+  deliverMarks,
+  deliveryMessage,
+  fetchReply,
+  marksOn,
+  previewDelivery,
+  readMarks,
+  sameMachine,
+  type Delivery,
+  type Mark,
+  type ReplyBlock,
+  type ReplyVessel,
+} from "./marks.js"

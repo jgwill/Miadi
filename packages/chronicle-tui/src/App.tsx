@@ -26,7 +26,7 @@ import {
   type OverlayHost,
   type View,
 } from "./actions.js"
-import { TOKEN_ENV, answerAttention, connectApi, type MiadiApi, type Reader } from "./api.js"
+import { ApiError, PERSON_TOKEN_ENV, TOKEN_ENV, answerAttention, connectApi, holds, type MiadiApi, type Reader } from "./api.js"
 import {
   BOARD_LABELS,
   ROOM_LABELS,
@@ -68,6 +68,7 @@ import { companionLines, companionPlan, planActs, ranMessage, runCompanion } fro
 import { HOLDING_MARK, artefactDoors, holdingsSummary, type Holding } from "./holdings.js"
 import { agentDigest, agentOf, hooksCommand, liveAgents, type AgentDigest, type LiveAgent } from "./agents.js"
 import { readForge, type ForgeState } from "./forge.js"
+import { MARK_PERMISSIONS, addMark, deliverMarks, deliveryMessage, fetchReply, marksOn, previewDelivery, readMarks, sameMachine } from "./marks.js"
 import {
   attachHere,
   closePane,
@@ -1060,6 +1061,85 @@ export function App(props: AppProps) {
     }
   }, [])
 
+  // ── marks on an agent's reply, and delivering them (Episode 120's marks spec) ──
+  /** The reply each session's marks were made on in this run, so `D` delivers what was marked. */
+  const vesselsRef = useRef(new Map<string, { pane: string; doc: string }>())
+
+  /** Why marks are not offered here, or null when they are. */
+  const marksRefusal = (permission: string): string | null => {
+    const s = ui.current
+    if (!s.api?.asPerson) return `Marks are signed by a person: set ${PERSON_TOKEN_ENV}.`
+    if (s.api.accepted === false) return "The app refused the token."
+    if (!sameMachine(s.api)) return `Marks act on the tmux of the app's machine; this browser reaches the app at ${s.api.base}, not on this machine.`
+    if (!holds(s.reader, permission)) return `${s.reader?.name ?? "This reader"} does not hold ${permission}.`
+    return null
+  }
+
+  const loadMarks = async (handle: number) => {
+    const entry = ui.current.overlays.find((candidate) => candidate.id === handle)
+    if (!entry || entry.overlay.type !== "marks" || !entry.overlay.vessel || !ui.current.api) return
+    const marks = await readMarks(ui.current.api, entry.overlay.vessel.doc)
+    updateById(handle, (o) => (o.type === "marks" ? { ...o, marks } : o))
+  }
+
+  /** `m`: fetch the agent's last reply from the session's pane into a vessel, and show its blocks and marks. */
+  const openMarks = (row: SessionRow) => {
+    const refusal = marksRefusal(MARK_PERMISSIONS.annotate)
+    if (refusal) return set({ status: refusal })
+    if (row.own) return set({ status: `${row.session.name} is this browser's own session.` })
+    const api = ui.current.api!
+    const overlay: Overlay = { type: "marks", session: row.session.name, pane: row.session.paneId, selected: 0 }
+    const handle = openOverlay(overlay)
+    fetchReply(api, row.session.paneId).then(
+      async (vessel) => {
+        vesselsRef.current.set(row.session.name, { pane: vessel.pane, doc: vessel.doc })
+        updateById(handle, (o) => (o.type === "marks" ? { ...o, vessel } : o))
+        await loadMarks(handle).catch((error: Error) => updateById(handle, (o) => (o.type === "marks" ? { ...o, error: cleanLine(error.message) } : o)))
+      },
+      (error: Error) => updateById(handle, (o) => (o.type === "marks" ? { ...o, error: cleanLine(error.message) } : o)),
+    )
+  }
+
+  const markInput = (handle: number, doc: string, block: number): Overlay => ({
+    type: "input",
+    title: `Mark block ${block}`,
+    hint: `Your note on this block. It is signed as ${ui.current.reader?.name ?? "you"}; nothing is delivered.`,
+    value: "",
+    submit: async (value) => {
+      const result = await addMark(ui.current.api!, doc, block, value.trim())
+      return `Marked block ${block}${result.author ? ` as ${result.author}` : ""}${result.basis ? ` (${result.basis})` : ""} · ${result.count} mark${result.count === 1 ? "" : "s"} on this reply.`
+    },
+    after: () => loadMarks(handle),
+  })
+
+  /** `D`: read the review a delivery would paste, then paste it on `y`, never pressing Enter. */
+  const deliverSession = async (session: string) => {
+    const refusal = marksRefusal(MARK_PERMISSIONS.deliver)
+    if (refusal) return set({ status: refusal })
+    const vessel = vesselsRef.current.get(session)
+    if (!vessel) return set({ status: `Mark ${session} first (m): a delivery carries the marks of a reply fetched here.` })
+    const api = ui.current.api!
+    let preview: { review: string; count: number }
+    try {
+      preview = await previewDelivery(api, vessel.doc)
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return set({ status: "This app cannot show a delivery before it is made (/api/tide/annotate/export), so the browser does not deliver." })
+      return set({ status: cleanLine((error as Error).message) })
+    }
+    if (preview.count === 0) return set({ status: `No marks on ${session}'s reply to deliver.` })
+    const where = `${session} (${vessel.pane})`
+    openOverlay({
+      type: "confirm",
+      title: `Deliver ${preview.count} mark${preview.count === 1 ? "" : "s"} into ${where}?`,
+      lines: [
+        { text: "It is pasted into the agent's prompt and waits there: pressing Enter is a separate act, not done here.", tone: "warn" },
+        ...preview.review.split("\n").filter((line) => line.trim()).map((text) => ({ text, tone: "meta" as const })),
+      ],
+      yes: "deliver",
+      run: async () => deliveryMessage(await deliverMarks(api, vessel.pane, vessel.doc), where),
+    })
+  }
+
   /** The doors of something an episode holds: the app's open door, GitHub for a spec, a screenwalk's video and its file in the room. */
   const openHoldingDoors = async (episode: string, item: Holding) => {
     const chronicle = ui.current.chronicle
@@ -1199,11 +1279,22 @@ export function App(props: AppProps) {
         if (row && input === "+") return void openSession(row, true)
         if (input === "X") return void closeBeside()
         if (input === "F") return focusBeside()
+        if (row && input === "m") return openMarks(row)
+        if (row && input === "D") return void deliverSession(row.session.name)
         if (row && input === "e") {
           if (!row.episode || !derive().rowByName(row.episode)) return set({ status: `${row.session.name} works in no episode you can see.` })
           set({ overlays: [] })
           return jumpTo(row.episode)
         }
+        return
+      }
+      if (top.type === "marks") {
+        const blocks = top.vessel?.blocks ?? []
+        if (key.downArrow || input === "j") return updateTop({ ...top, selected: clamp(top.selected + 1, blocks.length) })
+        if (key.upArrow || input === "k") return updateTop({ ...top, selected: clamp(top.selected - 1, blocks.length) })
+        const block = blocks[clamp(top.selected, blocks.length)]
+        if (block && top.vessel && (key.return || input === "l")) return void openOverlay(markInput(topHandle(), top.vessel.doc, block.index))
+        if (input === "D") return void deliverSession(top.session)
         return
       }
       if (top.type === "holdings") {
@@ -1861,6 +1952,8 @@ export function App(props: AppProps) {
     }
     if (top.type === "sessions") {
       const rows = sessionRowsOf(top)
+      // Marks and delivery, offered where the app is on this machine and the reader holds them.
+      const markKeys = `${marksRefusal(MARK_PERMISSIONS.annotate) ? "" : " · m marks"}${marksRefusal(MARK_PERMISSIONS.deliver) ? "" : " · D deliver"}`
       // Under the list, what the selected session's agent did.
       const panelRows = bodyHeight >= 20 ? 7 : 0
       const listWindow = windowOf(rows, clamp(top.selected, rows.length), Math.max(1, bodyHeight - 5 - panelRows))
@@ -1941,9 +2034,57 @@ export function App(props: AppProps) {
           <Text color="gray" wrap="truncate-end">
             {insideTmux()
               ? compact
-                ? `⏎ right · + below · e · ${s.beside ? "F X · " : ""}Esc`
-                : `↑↓ · ⏎ on the right · + below it (up to ${MAX_BESIDE}) · e its episode${s.beside ? " · F focus · X detach" : ""} · Esc`
-              : "↑↓ · ⏎ open · e its episode · Esc"}
+                ? `⏎ right · + below · e · ${s.beside ? "F X · " : ""}${markKeys ? `${markKeys.replace(/ · /g, " ").trim()} · ` : ""}Esc`
+                : `↑↓ · ⏎ on the right · + below it (up to ${MAX_BESIDE}) · e its episode${s.beside ? " · F focus · X detach" : ""}${markKeys} · Esc`
+              : `↑↓ · ⏎ open · e its episode${markKeys} · Esc`}
+          </Text>
+        </>,
+      )
+    }
+    if (top.type === "marks") {
+      const blocks = top.vessel?.blocks ?? []
+      const marks = top.marks ?? []
+      const selected = clamp(top.selected, blocks.length)
+      const block = blocks[selected]
+      const onBlock = block ? marksOn(block, marks) : []
+      const shownMarks = onBlock.length ? onBlock : marks
+      const marksRows = Math.min(6, Math.max(1, shownMarks.length))
+      const listRows = Math.max(1, bodyHeight - 2 - (3 + 1 + marksRows))
+      const window = windowOf(blocks, selected, listRows)
+      const mayDeliver = !marksRefusal(MARK_PERMISSIONS.deliver)
+      return box(
+        "magenta",
+        <>
+          <Text bold wrap="truncate-end">
+            Marks · {top.session} <Text color="gray">· {top.pane}{top.vessel?.agent ? ` · ${top.vessel.agent}` : ""}{top.vessel?.fetchedAt ? ` · fetched ${whenOf(top.vessel.fetchedAt)}` : ""} · {marks.length} mark{marks.length === 1 ? "" : "s"}</Text>
+          </Text>
+          {!top.vessel && !top.error ? <Text color="gray">Fetching the agent's last reply from {top.pane}…</Text> : null}
+          {top.error ? <Text color="red" wrap="wrap">{cleanLine(top.error)}</Text> : null}
+          <Box flexDirection="column" height={listRows} overflow="hidden" flexShrink={0}>
+            {window.items.map((item, index) => {
+              const isSelected = window.start + index === selected
+              const count = marksOn(item, marks).length
+              return (
+                <Text key={item.index} wrap="truncate-end" inverse={isSelected}>
+                  <Text color="yellow">{String(item.index).padStart(2)}</Text>
+                  <Text color="gray"> {item.kind.padEnd(9).slice(0, 9)}</Text> {cleanLine(item.text)}
+                  {count ? <Text color="magenta">{` ✎ ${count}`}</Text> : null}
+                </Text>
+              )
+            })}
+          </Box>
+          <Text color="gray" wrap="truncate-end">── {onBlock.length ? `marks on block ${block?.index}` : "marks on this reply"} ──</Text>
+          <Box flexDirection="column" height={marksRows} overflow="hidden" flexShrink={0}>
+            {shownMarks.length === 0 ? <Text color="gray">None yet.</Text> : null}
+            {shownMarks.slice(-marksRows).map((mark) => (
+              <Text key={mark.id} wrap="truncate-end">
+                <Text color="magenta">✎ {mark.author ?? "(unsigned)"}</Text>
+                <Text color="gray">{mark.basis ? ` · ${mark.basis}` : ""}{mark.at ? ` · ${whenOf(mark.at)}` : ""}</Text> {cleanLine(mark.text)}
+              </Text>
+            ))}
+          </Box>
+          <Text color="gray" wrap="truncate-end">
+            ↑↓ block · ⏎ mark it{mayDeliver ? " · D deliver (Enter is not pressed)" : ""} · Esc
           </Text>
         </>,
       )
