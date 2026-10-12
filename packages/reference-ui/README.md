@@ -10,6 +10,10 @@ the chronicle or its grounding:
 | `miadi-chronicle:550/foundations/<topic>` | a foundation packet an episode wrote itself |
 | `miadi-foundation:<slug>[/<file>][#place]` | a distributed foundation packet, or one file in it |
 | `miadi-ceremony:<id>`, `miadi-circle:<id>` | a ceremony or circle; its page asks the reader for a seat |
+| `miadi-notebook:<uuid>` | a Deep Diver notebook an episode holds |
+| `miadi-prototype:<slug>` | a prototype made from an episode |
+| `miadi-tracing:<domain>/<resource>/<id>[@<v>]` | a trace, prompt, session, dataset or score config (`miadi-trace:<domain>/<id>` and `miadi-prompt:<domain>/<name>[@<v>]` are accepted) |
+| `rise://<owner>/<repo>/<path>[@<commit>]` | a specification file |
 
 `//` after the scheme is accepted on input and dropped on output. Rendering options
 travel in `mc.*` query parameters (`mc.show=card`, `mc.label=…`, `mc.highlight=true`),
@@ -72,7 +76,12 @@ Every text is escaped. The React components produce the same markup.
 A resolver is `(uri) => Promise<ResolveAnswer | null>`. `createRemoteResolver`
 calls `GET <origin>/api/chronicle/resolve?uri=…`. A host that holds its own catalog
 builds views directly with `episodeReferenceView`, `foundationReferenceView`,
-`episodeFoundationView` and `wheelReferenceView`.
+`episodeFoundationView`, `artefactReferenceView` and `wheelReferenceView`.
+
+An artefact or spec chip points at the front's open door
+(`/api/chronicle/open?uri=…`), which redirects to the notebook, the published
+prototype, the room holding a trace, or the specification file. The chip never
+carries a provider URL, a project id or an editing address.
 
 ## Styling
 
