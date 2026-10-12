@@ -65,6 +65,23 @@ export interface LiveAgent {
   tmuxSession?: string
   paneId?: string
   episode?: string
+  /** When the live registry last heard from it, and the binding line's newest record: later than a transcript's stamps. */
+  updatedAt?: string
+  lastSeen?: string
+}
+
+/** The latest of several ISO times, ignoring the missing and the unreadable. */
+export function latestTime(...times: Array<string | null | undefined>): string | undefined {
+  let best: string | undefined
+  let bestAt = -Infinity
+  for (const time of times) {
+    const at = time ? Date.parse(time) : NaN
+    if (!Number.isNaN(at) && at > bestAt) {
+      best = time!
+      bestAt = at
+    }
+  }
+  return best
 }
 
 /** The agents running now, from `join --live`. */
@@ -75,7 +92,8 @@ export async function liveAgents(env: NodeJS.ProcessEnv): Promise<LiveAgent[]> {
     name?: string
     team?: { id?: string }
     episode?: { id?: string }
-    live?: { tmux_session?: string; pane_id?: string; status?: string } | null
+    live?: { tmux_session?: string; pane_id?: string; status?: string; updated_at?: string } | null
+    last_seen?: string
   }>
   return (Array.isArray(joins) ? joins : []).map((join) => ({
     sessionId: join.session_id,
@@ -86,6 +104,8 @@ export async function liveAgents(env: NodeJS.ProcessEnv): Promise<LiveAgent[]> {
     ...(join.live?.tmux_session ? { tmuxSession: join.live.tmux_session } : {}),
     ...(join.live?.pane_id ? { paneId: join.live.pane_id } : {}),
     ...(join.episode?.id ? { episode: join.episode.id } : {}),
+    ...(join.live?.updated_at ? { updatedAt: join.live.updated_at } : {}),
+    ...(join.last_seen ? { lastSeen: join.last_seen } : {}),
   }))
 }
 
@@ -122,7 +142,7 @@ export async function agentDigest(sessionId: string, env: NodeJS.ProcessEnv): Pr
   const answer = (await run(["digest", sessionId, "--json", "--no-git"], env, 30_000)) as Record<string, unknown> | Array<Record<string, unknown>>
   const d = (Array.isArray(answer) ? answer[0] : answer) as {
     session_id: string
-    state?: { status?: string }
+    state?: { status?: string; since?: string | null }
     window?: { last_at?: string | null }
     prompts?: { human?: number; recent?: Array<{ text?: string }> }
     typed_last?: { at?: string | null; text?: string | null }
@@ -137,7 +157,10 @@ export async function agentDigest(sessionId: string, env: NodeJS.ProcessEnv): Pr
   return {
     sessionId: d.session_id,
     ...(d.state?.status ? { status: cleanLine(d.state.status) } : {}),
-    ...(d.window?.last_at ? { lastAt: d.window.last_at } : {}),
+    // The transcript's window counts only records that carry their own stamp, and can lag days
+    // behind the session (Episode 120's marks report, MF13): the last thing typed and the state's
+    // own time are later when they are.
+    ...(latestTime(d.window?.last_at, d.typed_last?.at, d.state?.since) ? { lastAt: latestTime(d.window?.last_at, d.typed_last?.at, d.state?.since)! } : {}),
     prompts: d.prompts?.human ?? 0,
     asked: (d.prompts?.recent ?? []).map((prompt) => said(prompt.text) ?? "").filter(Boolean),
     ...(d.typed_last?.text ? { typedLast: { at: d.typed_last.at ?? undefined, text: said(d.typed_last.text) } } : {}),

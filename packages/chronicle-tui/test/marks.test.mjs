@@ -7,7 +7,7 @@ import os from "node:os"
 import path from "node:path"
 import React from "react"
 import { render } from "ink-testing-library"
-import { App, MiadiApi, addMark, deliverMarks, deliveryMessage, fetchReply, holds, marksOn, previewDelivery, readMarks, sameMachine, tmuxEnv } from "../dist/index.js"
+import { App, MiadiApi, blockOf, latestTime, addMark, deliverMarks, deliveryMessage, fetchReply, holds, marksOn, previewDelivery, readMarks, sameMachine, tmuxEnv } from "../dist/index.js"
 
 // This file runs in its own process, with a tmux server of its own (its socket in a temporary directory).
 const TMUX_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "chronicle-tui-marks-"))
@@ -80,6 +80,14 @@ test("marks are offered on this machine's app only, to a reader who holds the pe
   assert.match(deliveryMessage({ delivered: false, submitted: false, held: "COMPOSING", count: 2 }, "s"), /Held \(COMPOSING\).*Nothing was pasted/)
 })
 
+test("a mark names its block, and a session's last time is the latest of its times (MF15, MF13)", () => {
+  const blocks = [{ index: 0, kind: "p", text: "A state, an event" }, { index: 1, kind: "p", text: "The second block." }]
+  assert.equal(blockOf({ id: "a", text: "x", quote: "The second block." }, blocks), 1)
+  assert.equal(blockOf({ id: "b", text: "x", quote: "nowhere" }, blocks), undefined)
+  assert.equal(latestTime("2026-10-09T11:27:00Z", undefined, "2026-10-12T12:54:00Z", "not a time"), "2026-10-12T12:54:00Z")
+  assert.equal(latestTime(undefined, null), undefined)
+})
+
 test("every marks call is the person's own: the person's token alone, and a delivery never presses Enter", async () => {
   const app = await fakeApp()
   try {
@@ -146,7 +154,10 @@ test("m marks a session's reply as the person, D shows what would be pasted, y p
     for (const char of "Say which state.") ui.stdin.write(char)
     await tick(100)
     ui.stdin.write("\r")
-    await until(frame, (f) => f.includes("Marked block 1 as Guillaume (signed) · 2 marks on this reply.") && f.includes("✎ Guillaume"))
+    await until(frame, (f) => f.includes("Marked block 1 as Guillaume (signed) · 2 marks on this reply.") && /✎ Guillaume · signed · .* · block 1 Say which state\./.test(f))
+    // Each mark says which block it is on, as the list above numbers them (MF15).
+    ui.stdin.write("k")
+    await until(frame, (f) => /✎ Mia · signed · .* · block 0 Name the state\./.test(f))
     ui.stdin.write("D")
     await until(frame, (f) => f.includes(`Deliver 2 marks into agent-x (${pane})?`) && f.includes("pressing Enter is a separate act") && f.includes("Say which state.") && f.includes("y deliver"))
     ui.stdin.write("y")

@@ -142,6 +142,11 @@ export function deliveryMessage(result: Delivery, where: string): string {
   return `Delivered ${result.count} mark${result.count === 1 ? "" : "s"} into ${where}, not sent: pressing Enter there is a separate act.`
 }
 
+/** The block a mark is anchored in: the first whose text holds its quoted words. */
+export function blockOf(mark: Mark, blocks: readonly ReplyBlock[]): number | undefined {
+  return blocks.find((block) => marksOn(block, [mark]).length > 0)?.index
+}
+
 /** The marks anchored in a block: their quoted words are in its text. */
 export function marksOn(block: ReplyBlock, marks: readonly Mark[]): Mark[] {
   const text = block.text.replace(/\s+/g, " ")

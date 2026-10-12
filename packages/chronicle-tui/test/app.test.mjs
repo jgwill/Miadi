@@ -66,6 +66,27 @@ test("the browser lists episodes, filters them, opens a vessel and follows a ref
   }
 })
 
+test("? names every key, the sessions list's, the marks window's and y among them (MF11)", async () => {
+  const root = makeRoot()
+  const app = render(React.createElement(App, { root }))
+  const frame = () => app.lastFrame() ?? ""
+  try {
+    await until(frame, (f) => f.includes("2 episodes"))
+    app.stdin.write("?")
+    await until(frame, (f) => f.includes("Keys"))
+    // The list is taller than this screen: it scrolls, and G shows its end.
+    assert.match(frame(), /Keys · 1–\d+ of \d+/)
+    app.stdin.write("G")
+    await until(frame, (f) => f.includes("y does it, Esc does not"))
+    const help = frame().replace(/[│\s]+/g, " ")
+    for (const words of ["mark its agent's last reply", "deliver the marks", "In the marks window", "Enter is never pressed", "y does it, Esc does not"]) {
+      assert.ok(help.includes(words), `? names: ${words}`)
+    }
+  } finally {
+    app.unmount()
+  }
+})
+
 test("the key bar shows only the actions that apply, drawn from the registry", () => {
   const context = { view: "list", chronicle: { root: "/", rows: [] }, episode: { name: "x" }, show() {}, status() {}, jumpTo() {} }
   const key = { return: false }

@@ -205,11 +205,12 @@ export {
   type HoldingKind,
   type Holdings,
 } from "./holdings.js"
-export { agentDigest, agentOf, hooksCommand, liveAgents, type AgentDigest, type LiveAgent } from "./agents.js"
+export { agentDigest, agentOf, hooksCommand, latestTime, liveAgents, type AgentDigest, type LiveAgent } from "./agents.js"
 export { forgeChange, readForge, tendForge, type ForgeState } from "./forge.js"
 export {
   MARK_PERMISSIONS,
   addMark,
+  blockOf,
   deliverMarks,
   deliveryMessage,
   fetchReply,

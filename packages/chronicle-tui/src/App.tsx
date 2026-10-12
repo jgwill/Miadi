@@ -66,9 +66,9 @@ import {
 import { ISSUE_REF, weaveInquiry, wovenMessage, previewLines, readInquiries, type ShelfItem } from "./inquiries.js"
 import { companionLines, companionPlan, planActs, ranMessage, runCompanion } from "./tide.js"
 import { HOLDING_MARK, artefactDoors, holdingsSummary, type Holding } from "./holdings.js"
-import { agentDigest, agentOf, hooksCommand, liveAgents, type AgentDigest, type LiveAgent } from "./agents.js"
+import { agentDigest, agentOf, hooksCommand, latestTime, liveAgents, type AgentDigest, type LiveAgent } from "./agents.js"
 import { readForge, type ForgeState } from "./forge.js"
-import { MARK_PERMISSIONS, addMark, deliverMarks, deliveryMessage, fetchReply, marksOn, previewDelivery, readMarks, sameMachine } from "./marks.js"
+import { MARK_PERMISSIONS, addMark, blockOf, deliverMarks, deliveryMessage, fetchReply, marksOn, previewDelivery, readMarks, sameMachine } from "./marks.js"
 import {
   attachHere,
   closePane,
@@ -1233,7 +1233,19 @@ export function App(props: AppProps) {
     if (input === "Q" && !s.inputMode && !(top?.type === "confirm" && top.busy)) return quit()
 
     if (top) {
-      if (top.type === "help") return closeTop()
+      if (top.type === "help") {
+        const { rows, room } = helpLayout()
+        const max = Math.max(0, rows.length - room)
+        const at = top.scroll ?? 0
+        const to = (next: number) => updateTop({ type: "help", scroll: Math.min(max, Math.max(0, next)) })
+        if (key.downArrow || input === "j") return to(at + 1)
+        if (key.upArrow || input === "k") return to(at - 1)
+        if (key.pageDown) return to(at + room - 1)
+        if (key.pageUp) return to(at - room + 1)
+        if (input === "g" || key.home) return to(0)
+        if (input === "G" || key.end) return to(max)
+        return closeTop()
+      }
       // An act under way is not left half-seen.
       if (top.type === "confirm" && top.busy) return
       if (key.escape || input === "q" || input === "h" || key.backspace || key.leftArrow) return closeTop()
@@ -1746,6 +1758,31 @@ export function App(props: AppProps) {
     </Box>
   )
 
+  /** The `?` list as screen rows: each entry wrapped to the width, its key on its first row. */
+  function helpLayout(): { rows: Array<{ key?: string; write?: boolean; text: string }>; room: number } {
+    const entries: Array<{ key: string; write?: boolean; text: string }> = [
+      { key: "/", text: "filter · Tab title or full text (in a file: next reference)" },
+      { key: "!", text: "the chronicle's attention board" },
+      { key: "↑↓ j k", text: "move · PgUp PgDn g G jump" },
+      { key: "Enter l →", text: "open · Esc h ← back · q quit · Q quit from any window" },
+      ...actions.map((action) => ({ key: action.key, write: action.effect === "write", text: `${action.description ?? action.label}${action.effect === "write" ? " (writes)" : ""}` })),
+      { key: "In a circle", text: "⏎ enters a ceremony · n opens one. In a ceremony: Tab turns or diary · s speak · w witness · d diary · x close · e its episode · o its pages. Turns are read again every 10 s." },
+      { key: "In the sessions list (T)", text: "⏎ on the right · + below it · e its episode · F focus the right · X detach · m mark its agent's last reply · D deliver the marks. Alt+s in a split comes back." },
+      { key: "In the marks window (m)", text: "↑↓ block · ⏎ mark it, signed as you · D deliver: the review is shown first, pasted on y, Enter is never pressed." },
+      { key: "y", write: true, text: "wherever an act is shown before it is done (D, t, B, inquiries): y does it, Esc does not." },
+    ]
+    const width = Math.max(20, columns - 4)
+    const rows: Array<{ key?: string; write?: boolean; text: string }> = []
+    for (const entry of entries) {
+      const lines = wrapSegments([{ text: `${entry.key} ${entry.text}`, style: "text" }], width).map((line) => line.map((part) => part.text).join(""))
+      lines.forEach((line, index) => {
+        if (index === 0) rows.push({ key: entry.key, write: entry.write, text: line.slice(entry.key.length) })
+        else rows.push({ text: `  ${line}` })
+      })
+    }
+    return { rows, room: Math.max(1, bodyHeight - 4) }
+  }
+
   const overlayBody = (() => {
     const top = s.overlays[s.overlays.length - 1]?.overlay
     if (!top) return null
@@ -1961,6 +1998,8 @@ export function App(props: AppProps) {
       const agent = chosen ? agentOf(agentsRef.current.list, chosen.session.name, chosen.session.paneId) : undefined
       const digest = agent ? digestsRef.current.get(agent.sessionId) : undefined
       const d = digest?.digest
+      // When the session was last heard from: the digest's own times, the live registry's and the binding line's (MF13).
+      const lastHeard = latestTime(d?.lastAt, agent?.updatedAt, agent?.lastSeen)
       const panel: Array<{ text: string; color?: string }> = !chosen
         ? []
         : !hooksCommand()
@@ -1971,7 +2010,7 @@ export function App(props: AppProps) {
               ? [{ text: agentsRef.current.at ? "No agent session is joined to this pane." : "Reading which agent runs here…", color: "gray" }]
               : [
                   {
-                    text: `◉ ${[agent.agent ?? "agent", agent.name, agent.team ? `team ${agent.team}` : "", agent.status, d?.lastAt ? `last ${whenOf(d.lastAt)}` : ""].filter(Boolean).join(" · ")}`,
+                    text: `◉ ${[agent.agent ?? "agent", agent.name, agent.team ? `team ${agent.team}` : "", agent.status, lastHeard ? `last ${whenOf(lastHeard)}` : ""].filter(Boolean).join(" · ")}`,
                     color: "cyan",
                   },
                   ...(digest?.error ? [{ text: digest.error, color: "yellow" }] : []),
@@ -2079,7 +2118,13 @@ export function App(props: AppProps) {
             {shownMarks.slice(-marksRows).map((mark) => (
               <Text key={mark.id} wrap="truncate-end">
                 <Text color="magenta">✎ {mark.author ?? "(unsigned)"}</Text>
-                <Text color="gray">{mark.basis ? ` · ${mark.basis}` : ""}{mark.at ? ` · ${whenOf(mark.at)}` : ""}</Text> {cleanLine(mark.text)}
+                <Text color="gray">
+                  {mark.basis ? ` · ${mark.basis}` : ""}
+                  {mark.at ? ` · ${whenOf(mark.at)}` : ""}
+                  {/* Which block it is on, as the list above numbers them (MF15). */}
+                  {blockOf(mark, blocks) !== undefined ? ` · block ${blockOf(mark, blocks)}` : " · block ?"}
+                </Text>{" "}
+                {cleanLine(mark.text)}
               </Text>
             ))}
           </Box>
@@ -2390,27 +2435,31 @@ export function App(props: AppProps) {
         </>,
       )
     }
+    // `?`: every key, one entry a line or more, scrolled when the screen is shorter than the list (MF11).
+    const help = top.type === "help" ? helpLayout() : null
+    if (!help) return null
+    const helpTop = clamp((top as { scroll?: number }).scroll ?? 0, Math.max(1, help.rows.length - help.room + 1))
+    const shownRows = help.rows.slice(helpTop, helpTop + help.room)
     return box(
       "yellow",
       <>
-        <Text bold>Keys</Text>
-        <Text wrap="wrap"><Text color="yellow">/</Text> filter · <Text color="yellow">Tab</Text> title or full text (in a file: next reference)</Text>
-        <Text wrap="wrap"><Text color="yellow">!</Text> the chronicle's attention board</Text>
-        <Text wrap="wrap"><Text color="yellow">↑↓ j k</Text> move · <Text color="yellow">PgUp PgDn g G</Text> jump</Text>
-        <Text wrap="wrap"><Text color="yellow">Enter l →</Text> open · <Text color="yellow">Esc h ←</Text> back · <Text color="yellow">q</Text> quit · <Text color="yellow">Q</Text> quit from any window</Text>
-        {actions.map((action) => (
-          <Text key={action.id} wrap="wrap">
-            <Text color="yellow">{action.key}</Text> {action.description ?? action.label}
-            {action.effect === "write" ? <Text color="red"> (writes)</Text> : null}
-          </Text>
-        ))}
-        <Text wrap="wrap">
-          In a circle: <Text color="yellow">⏎</Text> enters a ceremony · <Text color="yellow">n</Text> opens one. In a ceremony:{" "}
-          <Text color="yellow">Tab</Text> turns or diary · <Text color="red">s</Text> speak · <Text color="red">w</Text> witness ·{" "}
-          <Text color="red">d</Text> diary · <Text color="red">x</Text> close · <Text color="yellow">e</Text> its episode ·{" "}
-          <Text color="yellow">o</Text> its pages. Turns are read again every 10 s.
+        <Text bold wrap="truncate-end">
+          Keys
+          {help.rows.length > help.room ? (
+            <Text color="gray">{` · ${helpTop + 1}–${helpTop + shownRows.length} of ${help.rows.length}`}</Text>
+          ) : null}
         </Text>
-        <Text color="gray">Any key closes.</Text>
+        <Box flexDirection="column" height={help.room} overflow="hidden" flexShrink={0}>
+          {shownRows.map((row, index) => (
+            <Text key={helpTop + index} wrap="truncate-end">
+              {row.key ? <Text color={row.write ? "red" : "yellow"}>{row.key}</Text> : null}
+              {row.text}
+            </Text>
+          ))}
+        </Box>
+        <Text color="gray" wrap="truncate-end">
+          {help.rows.length > help.room ? "↑↓ PgUp PgDn g G scroll · any other key closes" : "Any key closes."}
+        </Text>
       </>,
     )
   })()

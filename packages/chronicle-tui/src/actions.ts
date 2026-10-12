@@ -36,7 +36,7 @@ export type Overlay =
   | { type: "doors"; doors: Doors; selected: number }
   | { type: "qr"; title: string; door: Destination; invert: boolean }
   | { type: "proof"; episode: string; status?: EpisodeStatus; error?: string }
-  | { type: "help" }
+  | { type: "help"; scroll?: number }
   | { type: "panel"; episode: string; items: BoardItem[]; parseError?: string; view: AttentionView; selected: number }
   | { type: "item"; item: BoardItem }
   /** The circles this reader sees, and the ceremonies held in the episode in focus. */

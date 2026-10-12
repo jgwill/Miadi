@@ -41,7 +41,7 @@ On Termux, install with `--ignore-scripts`. Node 22 or later.
 | `T` | this machine's tmux sessions, the episode in focus's first. Inside tmux: Enter shows one on the right, `+` adds one below it (two at most), `e` goes to its episode; the list stays open. Outside tmux, Enter hands the terminal over until you detach |
 | `F`, `X` | with sessions on the right: focus them in turn (Alt+s in one comes back); detach them all (they go on). Inside a split, `prefix prefix d` detaches that one; its border says so |
 | `L` | relate episodes: `L` marks the one in focus, move to the other, `L` again, say why (relates to or continues from, one way or both). Esc forgets the mark |
-| `?` | all keys · `q` quits from the main view (in a window it closes the window) · `Q` quits from any window, except while typing the filter · Ctrl+C quits too |
+| `?` | all keys, the sessions list's, the marks window's and `y` among them; it scrolls when the screen is shorter (↑↓ PgUp PgDn g G) · `q` quits from the main view (in a window it closes the window) · `Q` quits from any window, except while typing the filter · Ctrl+C quits too |
 
 Under 90 columns (a phone, a narrow split) one pane shows at a time: the list
 gives its whole width to titles, the selected episode's full title and reading
