@@ -96,6 +96,22 @@ interface PeekData {
   target: string
   resolved: ResolvedTarget | null
   content: string
+  /** ironsilk ≥ 0.9.43: the pane is on the alternate screen and `content` is its screen alone (jgwill/Miadi#774). */
+  alternate_screen?: boolean
+}
+
+/** Scrollback asked of a pane on the normal screen. At least 100 lines (jgwill/Miadi#774). */
+const PEEK_LINES = 150
+/** While the inspector is open, the screen is read again this long after the last read ended. */
+const LIVE_PEEK_MS = 3000
+/** The dialogue costs a transcript parse, so it is read again less often. */
+const LIVE_DIALOGUE_MS = 6000
+
+const peekText = (p: PeekData | HerdrPeekData | null) =>
+  !p ? null : "multiplexer" in p ? p.text : p.content
+const dialogueMark = (d: DialogueData | null) => {
+  const last = d?.entries[d.entries.length - 1]
+  return d ? `${d.total}:${d.entries.length}:${last?.at ?? ""}:${last?.text.length ?? 0}` : null
 }
 
 /** herdr peek wire shape — has NO `resolved`/`content`; the text lives in `text`/`lines`. */
@@ -346,9 +362,9 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
   // at once. `peekSeq` drops a late answer for a pane that is no longer open.
   const peekSeq = useRef(0)
   const peekUrl = isHerdr
-    ? `/api/tide/peek?pane=${encodeURIComponent(paneParam)}&lines=40&multiplexer=herdr` +
+    ? `/api/tide/peek?pane=${encodeURIComponent(paneParam)}&lines=${PEEK_LINES}&multiplexer=herdr` +
       (herdrLabel ? `&paneLabel=${encodeURIComponent(herdrLabel)}` : "")
-    : `/api/tide/peek?pane=${paneParam}&lines=40`
+    : `/api/tide/peek?pane=${paneParam}&lines=${PEEK_LINES}`
   const loadPeek = useCallback(async () => {
     const seq = ++peekSeq.current
     const PEEK_RETRIES = 6
@@ -403,6 +419,45 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
   useEffect(() => {
     if (follow?.phase === "done") setReplyEpoch(e => e + 1)
   }, [follow?.phase])
+
+  // Live reading while the inspector is open. New output in the terminal used
+  // to stay out of the panel until someone pressed refresh, so the panel showed
+  // what was captured when the pane was opened (jgwill/Miadi#774). Each read is
+  // scheduled after the previous one ends, a hidden tab reads nothing, and the
+  // follow poll above takes over while it runs. A read that changed nothing
+  // does not touch state, so a reader scrolled up keeps their place.
+  const following = !!follow && isFollowing(follow)
+  useEffect(() => {
+    if (following || view !== "screen") return
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout>
+    const tick = async () => {
+      if (document.visibilityState === "visible") {
+        const data = await fetch(peekUrl).then(r => r.json()).catch(() => null)
+        if (cancelled) return
+        if (data && !data.error) setPeek(prev => (peekText(prev) === peekText(data) ? prev : data))
+      }
+      if (!cancelled) timer = setTimeout(tick, LIVE_PEEK_MS)
+    }
+    timer = setTimeout(tick, LIVE_PEEK_MS)
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [following, view, peekUrl])
+  useEffect(() => {
+    if (following || view !== "dialogue" || isHerdr) return
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout>
+    const tick = async () => {
+      if (document.visibilityState === "visible") {
+        const r = await fetch(`/api/tide/transcript?pane=${paneParam}`).catch(() => null)
+        const data = r?.ok ? await r.json().catch(() => null) : null
+        if (cancelled) return
+        if (data && !data.error) setDialogue(prev => (dialogueMark(prev) === dialogueMark(data) ? prev : data))
+      }
+      if (!cancelled) timer = setTimeout(tick, LIVE_DIALOGUE_MS)
+    }
+    timer = setTimeout(tick, LIVE_DIALOGUE_MS)
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [following, view, isHerdr, paneParam])
   // The agent's final words of the turn land after the last poll.
   useEffect(() => {
     if (follow?.phase === "done" && view === "dialogue") loadDialogue(true)
@@ -669,6 +724,12 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
                   ? `${resolved.session_name} · ${resolved.window_name} · ${resolved.command}`
                   : tmuxPeek.target}
               </div>
+              {tmuxPeek.alternate_screen && (
+                <div style={{ fontSize: 10, color: "#959595", marginBottom: 6 }}>
+                  Full-screen program: tmux keeps only its current screen ({tmuxPeek.content.split("\n").length} rows).
+                  {dialogue ? " The whole conversation is in dialogue." : ""}
+                </div>
+              )}
               <pre className={wrapPeek ? "tide-peek tide-peek--wrap" : "tide-peek"}>{tmuxPeek.content}</pre>
             </div>
           )}
