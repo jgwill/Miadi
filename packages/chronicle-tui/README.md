@@ -35,6 +35,8 @@ On Termux, install with `--ignore-scripts`. Node 22 or later.
 | `c` | talking circles: the ceremonies held in the episode in focus, the circles gathered for it, yours, the others |
 | `v` | hold a Miadi review in the episode (writer token) |
 | `i` | the episode's inquiries and, when you may write, the shelf: Enter attaches one, a dry run first, `y` confirms |
+| `H` | what the episode holds beside its text: Deep Diver notebooks, prototypes, traces and prompts, RISE specs, screenwalks; Enter shows each one's doors |
+| `B` | light or bank the fire in the forge, for someone who may tend it (the header says which it is); what changes is shown first, `y` does it |
 | `t` | the episode's companion seat (Mia) through tide: the plan first, `y` runs it only when it would act, `A` asks again archiving the running session |
 | `T` | this machine's tmux sessions, the episode in focus's first. Inside tmux: Enter shows one on the right, `+` adds one below it (two at most), `e` goes to its episode; the list stays open. Outside tmux, Enter hands the terminal over until you detach |
 | `F`, `X` | with sessions on the right: focus them in turn (Alt+s in one comes back); detach them all (they go on). Inside a split, `prefix prefix d` detaches that one; its border says so |
@@ -99,6 +101,30 @@ miadi-chronicle --url https://miadi.tail3b11eb.ts.net
 Write actions declare `effect: "write"` and are offered only when the app said
 it would record them.
 
+## What an episode holds
+
+Episodes hold more than text (jgwill/Miadi#769): Deep Diver notebooks,
+prototypes made from them, traces and prompts, RISE specifications and
+screenwalks. `H` lists them from the episode's routes
+(`GET /api/chronicle/episodes/{ref}/notebooks|prototypes|tracing|rispecs|screenwalks`,
+public), and Enter shows each one's doors.
+
+Their addresses are chips in any file: `miadi-notebook:<uuid>` (▤),
+`miadi-prototype:<slug>` (▣), `miadi-tracing:<domain>/<resource>/<id>[@<v>]`
+and its `miadi-trace:` and `miadi-prompt:` aliases (≋), and
+`rise://<owner>/<repo>/<path>` (⌘). An address carries an identity, never a
+location, so each opens through the app's open door
+(`/api/chronicle/open?uri=…`) on every front the browser knows, which
+redirects to what the reader may see; a RISE spec also opens on GitHub.
+
+## The fire in the forge
+
+The header says whether the fire in the forge is lit or banked
+(`GET /api/forge-state`, read every 30 s). Banked, STC webhook events stop
+steering stcbot and a steer is held for its seat instead of being lost
+(jgwill/Miadi#747). Someone who may tend it (`tend_fire`) gets `B`, which says
+what changes and lights or banks it on `y`.
+
 ## Sessions on the right
 
 Run the browser inside tmux and `T` lists the sessions on this machine, each
@@ -111,6 +137,12 @@ while you work with it:
   first, so Enter on the next session swaps it in.
 - **`+`** adds the session below the one on the right, up to two (`MAX_BESIDE`).
 - **`e`** closes the list and goes to the session's episode.
+- **Under the list**, the selected session's agent: who it is (agent, name,
+  team, state), what it was asked last, the files it wrote, its commits,
+  pushes and publications, and what it said last. The join of a session to
+  its pane and the reading of what it did come from `@miadi/hooks-interpreter`
+  (`join --live`, `digest`), run on this host in a child process, from this
+  host's session data; nothing of it leaves the machine.
 - **`F`** focuses the sessions on the right in turn; you type in them directly.
   **Alt+s** in a split brings the focus back to the browser, where the list
   is. The key is bound in tmux only while a split is open, acts only in a

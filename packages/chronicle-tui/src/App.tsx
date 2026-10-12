@@ -65,6 +65,9 @@ import {
 } from "./circles.js"
 import { ISSUE_REF, weaveInquiry, wovenMessage, previewLines, readInquiries, type ShelfItem } from "./inquiries.js"
 import { companionLines, companionPlan, planActs, ranMessage, runCompanion } from "./tide.js"
+import { HOLDING_MARK, artefactDoors, holdingsSummary, type Holding } from "./holdings.js"
+import { agentDigest, agentOf, hooksCommand, liveAgents, type AgentDigest, type LiveAgent } from "./agents.js"
+import { readForge, type ForgeState } from "./forge.js"
 import {
   attachHere,
   closePane,
@@ -87,8 +90,10 @@ import {
   type SessionRow,
   type TmuxSession,
 } from "./sessions.js"
+import type { Destination } from "@miadi/inquiry-weave"
 import {
   VISITOR,
+  episodeDoors,
   wheelDoors,
   loadChronicle,
   loadDetail,
@@ -184,6 +189,8 @@ interface UiState {
   access: Access
   mayAnswer: boolean
   mayMint: boolean
+  /** The fire in the forge (#747), when the app answered. */
+  forge?: ForgeState | null
   /** The episode a lineage edge starts from, once `L` marked it. */
   relateFrom?: string
   board: BoardItem[] | null
@@ -425,6 +432,13 @@ export function App(props: AppProps) {
     }
   }, [root, url])
 
+  // The fire in the forge: asked once the app answers, then every thirty seconds.
+  useEffect(() => {
+    void refreshForge()
+    const timer = setInterval(() => void refreshForge(), 30_000)
+    return () => clearInterval(timer)
+  }, [ui.current.api, ui.current.reader])
+
   // ── full-text search: debounced, cancelled when superseded ───────────────
   const scheduleSearch = () => {
     const turn = ++searchTurn.current
@@ -527,6 +541,19 @@ export function App(props: AppProps) {
       relateFrom: s.relateFrom,
       setRelateFrom: (name) => set({ relateFrom: name }),
       reload: reloadChronicle,
+      forge: s.forge,
+      refreshForge,
+    }
+  }
+
+  /** Ask the app whether the fire in the forge is lit, and whether this reader may tend it. */
+  async function refreshForge(): Promise<void> {
+    const api = ui.current.api
+    if (!api) return
+    try {
+      set({ forge: await readForge(api), status: ui.current.status })
+    } catch {
+      set({ forge: null, status: ui.current.status })
     }
   }
 
@@ -871,6 +898,45 @@ export function App(props: AppProps) {
 
   const env = () => tmuxEnv(process.env, withheld)
 
+  // ── what an agent session did, for the session selected in the list ──────
+  const agentsRef = useRef<{ at: number; list: LiveAgent[]; loading: boolean; error?: string }>({ at: 0, list: [], loading: false })
+  const digestsRef = useRef(new Map<string, { at: number; loading: boolean; digest?: AgentDigest; error?: string }>())
+
+  /** The agents running now, read again when ten seconds old. */
+  const ensureAgents = () => {
+    const known = agentsRef.current
+    if (known.loading || Date.now() - known.at < 10_000) return
+    agentsRef.current = { ...known, loading: true }
+    liveAgents(env()).then(
+      (list) => {
+        agentsRef.current = { at: Date.now(), list, loading: false }
+        render()
+      },
+      (error: Error) => {
+        agentsRef.current = { at: Date.now(), list: [], loading: false, error: cleanLine(error.message) }
+        render()
+      },
+    )
+  }
+
+  /** What the agent in a session did, read again when fifteen seconds old. */
+  const ensureDigest = (agent: LiveAgent | undefined) => {
+    if (!agent) return
+    const known = digestsRef.current.get(agent.sessionId)
+    if (known?.loading || (known && Date.now() - known.at < 15_000)) return
+    digestsRef.current.set(agent.sessionId, { ...(known ?? { at: 0 }), loading: true })
+    agentDigest(agent.sessionId, env()).then(
+      (digest) => {
+        digestsRef.current.set(agent.sessionId, { at: Date.now(), loading: false, digest })
+        render()
+      },
+      (error: Error) => {
+        digestsRef.current.set(agent.sessionId, { at: Date.now(), loading: false, error: cleanLine(error.message) })
+        render()
+      },
+    )
+  }
+
   /** Every split is gone: the window's border goes back as it was, and the return key is unbound unless another split uses it. */
   const endBeside = async (message: string) => {
     const beside = ui.current.beside
@@ -949,6 +1015,15 @@ export function App(props: AppProps) {
     focusPane(slot.paneId, env()).catch((error: Error) => set({ status: cleanLine(error.message) }))
   }
 
+  // The sessions list reads which agent runs in the selected session, and what it did.
+  const topOverlay = ui.current.overlays[ui.current.overlays.length - 1]?.overlay
+  const selectedSession = topOverlay?.type === "sessions" ? sessionRowsOf(topOverlay)[clamp(topOverlay.selected, sessionRowsOf(topOverlay).length)]?.session : undefined
+  useEffect(() => {
+    if (topOverlay?.type !== "sessions") return
+    ensureAgents()
+    if (selectedSession) ensureDigest(agentOf(agentsRef.current.list, selectedSession.name, selectedSession.paneId))
+  }, [topOverlay?.type, selectedSession?.name, agentsRef.current.at])
+
   // While sessions are on the right: every second, which splits are still there (a detach inside one closes it);
   // every five, what each session runs and what changed in its episode.
   const besideTick = useRef(0)
@@ -984,6 +1059,17 @@ export function App(props: AppProps) {
       }
     }
   }, [])
+
+  /** The doors of something an episode holds: the app's open door, GitHub for a spec, a screenwalk's video and its file in the room. */
+  const openHoldingDoors = async (episode: string, item: Holding) => {
+    const chronicle = ui.current.chronicle
+    if (!chronicle) return
+    const own = item.kind === "screenwalk" ? { title: item.ref, doors: [] as Destination[] } : artefactDoors(item.ref)
+    const room = item.file ? (await episodeDoors(chronicle, episode, item.file)).doors.filter((door) => door.kind === "room") : []
+    const doors = [...own.doors, ...(item.extra ?? []), ...room]
+    if (doors.length === 0) return set({ status: `No door opens ${cleanLine(item.ref)} from here.` })
+    openOverlay({ type: "doors", doors: { title: cleanLine(item.ref), doors, note: "note" in own ? own.note : undefined }, selected: 0 })
+  }
 
   // ── keys ─────────────────────────────────────────────────────────────────
   // A paste into an input arrives whole, line breaks kept (bracketed paste).
@@ -1118,6 +1204,14 @@ export function App(props: AppProps) {
           set({ overlays: [] })
           return jumpTo(row.episode)
         }
+        return
+      }
+      if (top.type === "holdings") {
+        const items = top.holdings?.items ?? []
+        if (key.downArrow || input === "j") return updateTop({ ...top, selected: clamp(top.selected + 1, items.length) })
+        if (key.upArrow || input === "k") return updateTop({ ...top, selected: clamp(top.selected - 1, items.length) })
+        const item = items[clamp(top.selected, items.length)]
+        if (item && (key.return || input === "l" || key.rightArrow || input === "o")) return void openHoldingDoors(top.episode, item)
         return
       }
       if (top.type === "inquiries") {
@@ -1767,7 +1861,39 @@ export function App(props: AppProps) {
     }
     if (top.type === "sessions") {
       const rows = sessionRowsOf(top)
-      const listWindow = windowOf(rows, clamp(top.selected, rows.length), Math.max(1, bodyHeight - 5))
+      // Under the list, what the selected session's agent did.
+      const panelRows = bodyHeight >= 20 ? 7 : 0
+      const listWindow = windowOf(rows, clamp(top.selected, rows.length), Math.max(1, bodyHeight - 5 - panelRows))
+      const chosen = rows[clamp(top.selected, rows.length)]
+      const agent = chosen ? agentOf(agentsRef.current.list, chosen.session.name, chosen.session.paneId) : undefined
+      const digest = agent ? digestsRef.current.get(agent.sessionId) : undefined
+      const d = digest?.digest
+      const panel: Array<{ text: string; color?: string }> = !chosen
+        ? []
+        : !hooksCommand()
+          ? [{ text: "What a session did needs @miadi/hooks-interpreter beside the browser.", color: "gray" }]
+          : agentsRef.current.error
+            ? [{ text: `The session reader: ${agentsRef.current.error}`, color: "yellow" }]
+            : !agent
+              ? [{ text: agentsRef.current.at ? "No agent session is joined to this pane." : "Reading which agent runs here…", color: "gray" }]
+              : [
+                  {
+                    text: `◉ ${[agent.agent ?? "agent", agent.name, agent.team ? `team ${agent.team}` : "", agent.status, d?.lastAt ? `last ${whenOf(d.lastAt)}` : ""].filter(Boolean).join(" · ")}`,
+                    color: "cyan",
+                  },
+                  ...(digest?.error ? [{ text: digest.error, color: "yellow" }] : []),
+                  ...(!d && !digest?.error ? [{ text: "Reading what it did…", color: "gray" }] : []),
+                  ...(d
+                    ? [
+                        { text: `asked (${d.prompts}): ${d.asked.at(-1) ?? "nothing yet"}` },
+                        // What was typed last, when it is not the last request again (a seat steering with send-keys lands here too).
+                        ...(d.typedLast?.text && d.typedLast.text.slice(0, 40) !== (d.asked.at(-1) ?? "").slice(0, 40) ? [{ text: `typed last: ${d.typedLast.text}`, color: "gray" }] : []),
+                        { text: `wrote ${d.files} file${d.files === 1 ? "" : "s"}${d.wrote.length ? ` · ${d.wrote.map((file) => file.split("/").slice(-2).join("/")).join(", ")}` : ""}` },
+                        { text: `commits ${d.commits} · pushes ${d.pushed}${d.published.length ? ` · published ${d.published.slice(-2).join(", ")}` : ""}`, color: "gray" },
+                        ...(d.lastReply ? [{ text: `said: ${d.lastReply}`, color: "gray" }] : []),
+                      ]
+                    : []),
+                ]
       const focusLabel = top.episode ? episodeLabel(top.episode) : ""
       const now = Date.now() / 1000
       return box(
@@ -1801,6 +1927,17 @@ export function App(props: AppProps) {
               </Text>
             )
           })}
+          {panelRows ? (
+            <Box flexDirection="column" height={panelRows} overflow="hidden" flexShrink={0} borderStyle="single" borderTop borderBottom={false} borderLeft={false} borderRight={false} borderColor="gray">
+              <Box flexDirection="column" flexShrink={0}>
+                {panel.map((line, index) => (
+                  <Text key={index} wrap="truncate-end" color={line.color}>
+                    {cleanLine(line.text)}
+                  </Text>
+                ))}
+              </Box>
+            </Box>
+          ) : null}
           <Text color="gray" wrap="truncate-end">
             {insideTmux()
               ? compact
@@ -1808,6 +1945,45 @@ export function App(props: AppProps) {
                 : `↑↓ · ⏎ on the right · + below it (up to ${MAX_BESIDE}) · e its episode${s.beside ? " · F focus · X detach" : ""} · Esc`
               : "↑↓ · ⏎ open · e its episode · Esc"}
           </Text>
+        </>,
+      )
+    }
+    if (top.type === "holdings") {
+      const items = top.holdings?.items ?? []
+      const errors = top.holdings?.errors ?? []
+      const room = Math.max(1, Math.floor((bodyHeight - 2 - (3 + Math.min(errors.length, 2))) / 2))
+      const window = windowOf(items, clamp(top.selected, items.length), room)
+      return box(
+        "blue",
+        <>
+          <Text bold wrap="truncate-end">
+            Holds · {top.label}
+            {items.length ? <Text color="gray"> · {holdingsSummary(items)}</Text> : null}
+          </Text>
+          {!top.holdings && !top.error ? <Text color="gray">Asking the episode's routes…</Text> : null}
+          {top.error ? <Text color="red" wrap="wrap">{cleanLine(top.error)}</Text> : null}
+          {top.holdings && items.length === 0 ? <Text color="gray" italic>Nothing is held beside the text of this episode yet.</Text> : null}
+          {window.items.map((item, index) => {
+            const isSelected = window.start + index === clamp(top.selected, items.length)
+            return (
+              <Box key={`${item.kind}:${item.ref}`} flexDirection="column">
+                <Text wrap="truncate-end" inverse={isSelected}>
+                  <Text color="blue">{HOLDING_MARK[item.kind]}</Text> {item.title}
+                  <Text color="gray"> · {item.kind}</Text>
+                </Text>
+                <Text wrap="truncate-end" color="gray">
+                  {"  "}
+                  {[cleanLine(item.ref), item.detail].filter(Boolean).join(" · ")}
+                </Text>
+              </Box>
+            )
+          })}
+          {errors.slice(0, 2).map((error) => (
+            <Text key={error} color="yellow" wrap="truncate-end">
+              {error}
+            </Text>
+          ))}
+          <Text color="gray" wrap="truncate-end">↑↓ · ⏎ its doors · Esc</Text>
         </>,
       )
     }
@@ -2148,6 +2324,16 @@ export function App(props: AppProps) {
           : "read-only"
     : ""
 
+  // The key bar keeps every key; labels go to the first keys while they fit, the rest show the key alone (`?` names them).
+  const barActions = s.overlays.length ? [] : available
+  let labelRoom = columns - hints.length - barActions.reduce((width, action) => width + (action.key === "Enter" ? 1 : action.key.length) + 1, 0)
+  const labelled = new Set<string>()
+  for (const action of barActions) {
+    if (action.label.length + 2 > labelRoom) break
+    labelled.add(action.id)
+    labelRoom -= action.label.length + 2
+  }
+
   return (
     <Box flexDirection="column" height={rows} width={columns}>
       <Text wrap="truncate-end">
@@ -2162,6 +2348,7 @@ export function App(props: AppProps) {
           </Text>
         ) : null}
         {readerLabel ? <Text color={s.reader ? "green" : "gray"}>{` · ${readerLabel}`}</Text> : null}
+        {s.forge ? <Text color={s.forge.lit ? "yellow" : "gray"}>{s.forge.lit ? " · fire lit" : " · fire banked"}</Text> : null}
 
       </Text>
       <Text wrap="truncate-end">
@@ -2186,10 +2373,10 @@ export function App(props: AppProps) {
       </Box>
       <Text color="gray" wrap="truncate-end">{s.status}</Text>
       <Text wrap="truncate-end">
-        {(s.overlays.length ? [] : available).map((action) => (
+        {barActions.map((action) => (
           <Text key={action.id}>
-            <Text color={action.effect === "write" ? "red" : "yellow"}>{action.key === "Enter" ? "⏎" : action.key}</Text> {action.label}
-            {"  "}
+            <Text color={action.effect === "write" ? "red" : "yellow"}>{action.key === "Enter" ? "⏎" : action.key}</Text>
+            {labelled.has(action.id) ? ` ${action.label}  ` : " "}
           </Text>
         ))}
         <Text color="gray">{hints}</Text>

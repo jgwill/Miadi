@@ -86,7 +86,7 @@ test("L marks an episode, L on another says why, both ways, and the door lands i
   const app = render(React.createElement(App, { root, url: door.base }))
   const frame = () => app.lastFrame() ?? ""
   try {
-    await until(frame, (f) => f.includes("as Guillaume") && f.includes("L relate"))
+    await until(frame, (f) => f.includes("as Guillaume") && /\bL\b/.test(f.trimEnd().split("\n").at(-1) ?? ""))
     // 352 is first (newest): mark it, move to 349, relate.
     app.stdin.write("L")
     await until(frame, (f) => f.includes("relating ep 352 → L"))

@@ -21,6 +21,8 @@ import { ApiError, PERSON_TOKEN_ENV, addReview, authorLineage, lineageMessage, t
 import { loadEpisodePanel, type AttentionView, type BoardItem } from "./attention.js"
 import { circleEntries, loadCircles, readCeremony, readCircle, type CeremonyView, type CircleView, type CirclesIndex } from "./circles.js"
 import { readInquiries, type InquiryView } from "./inquiries.js"
+import { loadHoldings, type Holdings } from "./holdings.js"
+import { forgeChange, tendForge, type ForgeState } from "./forge.js"
 import { companionPlan, type CompanionAnswer } from "./tide.js"
 import { listSessions, ownSession, type TmuxSession } from "./sessions.js"
 import { episodeDoors, episodeOfReference, phoneDoor, proof, referenceDoors, type Access, type Chronicle, type Doors } from "./data.js"
@@ -44,6 +46,8 @@ export type Overlay =
   | { type: "sessions"; episode?: string; sessions?: TmuxSession[]; own?: string; selected: number; error?: string }
   /** An episode's inquiries and, for a writer, the shelf to weave an artefact in from. */
   | { type: "inquiries"; episode: string; label: string; view?: InquiryView; query: string; selected: number; error?: string }
+  /** What an episode holds beside its text: notebooks, prototypes, traces and prompts, RISE specs, screenwalks. */
+  | { type: "holdings"; episode: string; label: string; holdings?: Holdings; selected: number; error?: string }
   /**
    * An episode's companion seat: tide's plan, shown before anything runs. `archive`
    * is the person's word; `ran` is the answer once the plan was carried out.
@@ -128,6 +132,10 @@ export interface ActionContext {
   setRelateFrom?: (name: string | undefined) => void
   /** Read the chronicle again (after a write landed in it). */
   reload?: () => Promise<void>
+  /** The fire in the forge, as the app last answered. */
+  forge?: ForgeState | null
+  /** Ask the app again whether the fire is lit. */
+  refreshForge?: () => Promise<void>
 }
 
 export interface ChronicleAction {
@@ -273,7 +281,7 @@ export const followAction: ChronicleAction = {
   id: "follow",
   key: "Enter",
   label: "follow",
-  description: "follow the selected reference: an episode opens; a foundation shows its doors; a ceremony or circle opens as your seat allows (MIADI_PERSON_TOKEN), else its pages",
+  description: "follow the selected reference: an episode opens; a foundation, notebook, prototype, trace or RISE spec shows its doors; a ceremony or circle opens as your seat allows (MIADI_PERSON_TOKEN), else its pages",
   effect: "read",
   matches: (_input, key) => key.return,
   available: (context) => context.view === "file" && Boolean(context.reference),
@@ -284,7 +292,8 @@ export const followAction: ChronicleAction = {
       if (name) return context.jumpTo(name)
       return context.status(`${cleanLine(ref.uri)} names no single episode you can see.`)
     }
-    if (ref.kind !== "foundation" && context.api?.asPerson && context.api.accepted !== false) {
+    const wheel = ref.kind === "ceremony" || ref.kind === "circle"
+    if (wheel && context.api?.asPerson && context.api.accepted !== false) {
       // A ceremony or circle opens as its page does, to the seat the person holds.
       const id = ref.uri.replace(/^miadi-(ceremony|circle):(\/\/)?/i, "")
       if (ref.kind === "ceremony") enterCeremony(context, context.api, id)
@@ -293,7 +302,7 @@ export const followAction: ChronicleAction = {
     }
     const show = whenStill(context)
     const doors = await referenceDoors(context.chronicle, ref, context.rows)
-    if (ref.kind !== "foundation" && context.api?.signed) context.status(`A ${ref.kind} opens as your seat allows: set ${PERSON_TOKEN_ENV}.`)
+    if (wheel && context.api?.signed) context.status(`A ${ref.kind} opens as your seat allows: set ${PERSON_TOKEN_ENV}.`)
     show({ type: "doors", doors, selected: 0 })
   },
 }
@@ -443,6 +452,26 @@ export const inquiriesAction: ChronicleAction = {
   },
 }
 
+export const holdingsAction: ChronicleAction = {
+  id: "holdings",
+  key: "H",
+  label: "holds",
+  description: "what the episode holds beside its text: Deep Diver notebooks, prototypes, traces and prompts, RISE specs, screenwalks; Enter shows each one's doors",
+  effect: "read",
+  matches: (input) => input === "H",
+  available: (context) => Boolean(context.episode && context.api) && (context.view === "list" || context.view === "files" || context.view === "hits"),
+  run: async (context) => {
+    const episode = context.episode!
+    const overlay: Overlay = { type: "holdings", episode: episode.name, label: episodeLabel(episode), selected: 0 }
+    const id = context.open(overlay)
+    try {
+      context.replace(id, { ...overlay, holdings: await loadHoldings(context.api!, episode.name) })
+    } catch (error) {
+      context.replace(id, { ...overlay, error: (error as Error).message })
+    }
+  },
+}
+
 export const companionAction: ChronicleAction = {
   id: "companion",
   key: "t",
@@ -483,6 +512,27 @@ export const sessionsAction: ChronicleAction = {
   },
 }
 
+export const forgeAction: ChronicleAction = {
+  id: "forge",
+  key: "B",
+  label: "fire",
+  description: "light or bank the fire in the forge (tend_fire): banked, STC events stop steering stcbot and a steer is held for its seat; what changes is shown first, y does it",
+  effect: "write",
+  matches: (input) => input === "B",
+  available: (context) => Boolean(context.forge?.mayTend && context.api),
+  run: (context) => {
+    const litNow = context.forge!.lit
+    context.open({
+      type: "confirm",
+      title: litNow ? "Bank the fire in the forge?" : "Light the fire in the forge?",
+      lines: forgeChange(litNow).map((text, index) => ({ text, tone: index === 0 ? "meta" : undefined })),
+      yes: litNow ? "bank it" : "light it",
+      run: async () => ((await tendForge(context.api!, !litNow)) ? "The fire is lit." : "The fire is banked."),
+      after: () => context.refreshForge?.(),
+    })
+  },
+}
+
 export const DEFAULT_ACTIONS: readonly ChronicleAction[] = [
   followAction,
   doorsAction,
@@ -491,10 +541,12 @@ export const DEFAULT_ACTIONS: readonly ChronicleAction[] = [
   attentionAction,
   circlesAction,
   inquiriesAction,
+  holdingsAction,
   reviewAction,
   lineageAction,
   companionAction,
   sessionsAction,
+  forgeAction,
 ]
 
 /** The first action this key press triggers here, if any. A Ctrl or Meta chord is never one. */

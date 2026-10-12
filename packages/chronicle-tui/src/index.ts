@@ -47,6 +47,8 @@ export {
   enterCircle,
   firstEntry,
   followAction,
+  forgeAction,
+  holdingsAction,
   inquiriesAction,
   lineageAction,
   proofAction,
@@ -191,3 +193,16 @@ export {
   type SessionRow,
   type TmuxSession,
 } from "./sessions.js"
+export {
+  ARTEFACT_REF_KINDS,
+  HOLDING_MARK,
+  artefactChip,
+  artefactDoors,
+  holdingsSummary,
+  loadHoldings,
+  type Holding,
+  type HoldingKind,
+  type Holdings,
+} from "./holdings.js"
+export { agentDigest, agentOf, hooksCommand, liveAgents, type AgentDigest, type LiveAgent } from "./agents.js"
+export { forgeChange, readForge, tendForge, type ForgeState } from "./forge.js"

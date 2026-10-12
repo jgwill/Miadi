@@ -114,7 +114,7 @@ test("the companion seat: the plan first, nothing to run when it listens, y only
   const frame = () => app.lastFrame() ?? ""
   const companionPosts = () => door.seen.filter((r) => r.url === "/api/tide/companion").map((r) => JSON.parse(r.body))
   try {
-    await until(frame, (f) => f.includes("as Guillaume") && f.includes("t companion"))
+    await until(frame, (f) => f.includes("as Guillaume") && /\bt\b/.test(f.trimEnd().split("\n").at(-1) ?? ""))
     // 352 (newest, first) already listens.
     app.stdin.write("t")
     await until(frame, (f) => f.includes("state: re-arm: already listening · listener: listening · agent: shell") && f.includes("Nothing to run for this plan."))
@@ -157,7 +157,7 @@ test("an inquiry: the shelf, a filter, an issue checked, the dry run read, then 
   const frame = () => app.lastFrame() ?? ""
   const inquiryPosts = () => door.seen.filter((r) => r.method === "POST" && r.url.endsWith("/inquiry")).map((r) => JSON.parse(r.body))
   try {
-    await until(frame, (f) => f.includes("as Guillaume") && f.includes("i inquiries"))
+    await until(frame, (f) => f.includes("as Guillaume") && /\bi\b/.test(f.trimEnd().split("\n").at(-1) ?? ""))
     app.stdin.write("i")
     await until(frame, (f) => f.includes("Inquiries · ep 349") && f.includes("◇ ep300-older · jgwill/Miadi#300 · fresh") && f.includes("the shelf · 3 of 3, newest first"))
     assert.match(frame(), /ep300-older · 2026-09-01 · in episode 349 · already here/)
