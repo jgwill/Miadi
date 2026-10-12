@@ -31,6 +31,7 @@ import path from 'path';
 import { promisify } from 'util';
 
 import { readForgeOpen } from '../forge-state';
+import { PANE_FORMAT, panesHolding, parsePaneListing, pickPane } from './agent-pane';
 import { chartForSteer } from './steer-charts';
 import { resolveWorkspace } from './workspace-resolver';
 
@@ -57,7 +58,7 @@ export interface SteerTarget {
   flattenNewlines: boolean;
   maxChars: number;
   /** Which pane in the session holds the agent, by its running command
-   *  (`pane_current_command`, e.g. "claude"). `tmux send-keys -t <session>`
+   *  (`pane_current_command`, or a process below it, e.g. "claude"). `tmux send-keys -t <session>`
    *  addresses whatever pane happens to be ACTIVE — in a seat that also keeps
    *  editors open, a steer can land in nvim and be silently typed into a
    *  buffer. Naming the command pins dispatch to the agent regardless of focus.
@@ -675,11 +676,11 @@ export async function tmuxSessionAlive(session: string): Promise<boolean> {
   }
 }
 
-/** Find the pane in `session` whose running command is `paneCommand`.
- *  Returns a pane id (`%118`) to address, or null when no pane matches — the
- *  caller then falls back to the session and says so in `warnings`, because a
- *  steer that lands nowhere is worse than one that lands in the active pane.
- *  An active match wins over an inactive one; otherwise the first listed. */
+/** Find the pane in `session` that holds `paneCommand`: its current command,
+ *  or a process below it when the agent was started through a shell function
+ *  or wrapper (lib/stc/agent-pane.ts says why). Returns a pane id (`%118`) to
+ *  address, or the reason none was found. An active match wins over an
+ *  inactive one; otherwise the first listed. */
 export async function resolveTmuxPane(
   session: string,
   paneCommand: string,
@@ -687,16 +688,18 @@ export async function resolveTmuxPane(
   try {
     const { stdout } = await execFileAsync(
       'tmux',
-      ['list-panes', '-s', '-t', exactSession(session), '-F', '#{pane_id} #{pane_active} #{pane_current_command}'],
+      ['list-panes', '-s', '-t', exactSession(session), '-F', PANE_FORMAT],
       { timeout: 5000 },
     );
-    const matches = stdout
-      .split('\n')
-      .map((line) => line.trim().split(/\s+/))
-      .filter((parts) => parts.length >= 3 && parts[2] === paneCommand)
-      .map((parts) => ({ id: parts[0], active: parts[1] === '1' }));
-    if (!matches.length) return { reason: 'no-match' };
-    return { pane: (matches.find((p) => p.active) ?? matches[0]).id };
+    const panes = parsePaneListing(stdout);
+    const matches = await panesHolding(panes, paneCommand, async () =>
+      (await execFileAsync('ps', ['-e', '-o', 'pid=,ppid=,comm='], { timeout: 5000 })).stdout,
+    );
+    const pane = pickPane(matches);
+    if (!pane) {
+      return { reason: 'no-match', detail: `its panes run: ${panes.map((p) => p.command).join(', ') || 'nothing'}` };
+    }
+    return { pane };
   } catch (error) {
     // "tmux could not be asked" and "tmux answered, nothing matched" had the same
     // return value, so a caller could not tell an unknown from a no. The warning
@@ -946,12 +949,13 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
       resolvedPane = resolution.pane;
     } else if (resolution.reason === 'unreachable') {
       unresolvedTarget =
-        `tmux could not be asked which pane runs "${target.paneCommand}" in session ` +
+        `could not establish which pane runs "${target.paneCommand}" in session ` +
         `"${target.session}" (${resolution.detail ?? 'no detail'}). Nothing was sent — ` +
         `nothing is known about where it would have landed.`;
     } else {
       unresolvedTarget =
-        `no pane running "${target.paneCommand}" in session "${target.session}". ` +
+        `no pane running "${target.paneCommand}" in session "${target.session}"` +
+        `${resolution.detail ? ` (${resolution.detail})` : ''}. ` +
         `Nothing was sent: the session's active pane is whatever has focus, which is ` +
         `not the target that was named.`;
     }

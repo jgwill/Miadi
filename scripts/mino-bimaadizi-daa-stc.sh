@@ -263,9 +263,10 @@ fi
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🔗 Delegating to main STC handler..." | tee -a "$WEBHOOK_OUTPUT_FILE"
 
-# Pass to main STC hook with recursion flag
+# Pass to main STC hook with recursion flag. The stc hook writes each of its own
+# lines to the log; a second tee here wrote every one of them twice.
 export STC_MINO_BIMAADIZI_PROCESSED=true
-echo "$PAYLOAD" | "$REPO_ROOT/.github-hooks/stc" "$BOT_NAME" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "$PAYLOAD" | "$REPO_ROOT/.github-hooks/stc" "$BOT_NAME" 2>>"$WEBHOOK_OUTPUT_FILE"
 
 echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "✅ Mino-Bimaadizi-Daa processing complete" | tee -a "$WEBHOOK_OUTPUT_FILE"
