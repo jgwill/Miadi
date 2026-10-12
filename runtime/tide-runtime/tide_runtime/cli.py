@@ -70,7 +70,7 @@ from tide_runtime.terminal_checkpoint import (
 from tide_runtime.terminal_inventory import (
     TerminalInventory,
     attach_commands,
-    capture_target,
+    capture_pane,
     run_attach,
 )
 from tide_runtime.tmux_session import (
@@ -994,7 +994,8 @@ def operator_peek(ctx: click.Context, target: str, lines: int, fmt: str) -> None
     """Capture recent scrollback for a tmux target without attaching."""
     cfg: NavigatorConfig = ctx.obj["config"]
     resolved = TerminalInventory(_get_detector(cfg)).find_target(target)
-    content = capture_target(resolved, target, lines=lines)
+    capture = capture_pane(resolved, target, lines=lines)
+    content = capture.content
 
     if content is None:
         if fmt == "json":
@@ -1002,6 +1003,7 @@ def operator_peek(ctx: click.Context, target: str, lines: int, fmt: str) -> None
                 "target": target,
                 "resolved": None,
                 "content": None,
+                "alternate_screen": capture.alternate_screen,
             }, indent=2))
             return
         console.print(f"[yellow]Could not capture tmux target:[/yellow] {target}")
@@ -1012,6 +1014,7 @@ def operator_peek(ctx: click.Context, target: str, lines: int, fmt: str) -> None
             "target": target,
             "resolved": resolved.to_dict() if resolved is not None else None,
             "content": content,
+            "alternate_screen": capture.alternate_screen,
         }, indent=2))
         return
 

@@ -120,6 +120,16 @@ class TerminalTarget:
         }
 
 
+def _target_order(target: TerminalTarget) -> tuple:
+    return (
+        not target.pane_active,
+        -target.session_attached,
+        target.domain_id or "unknown",
+        target.session_name,
+        target.pane_id,
+    )
+
+
 class TerminalInventory:
     """Read-only tmux inventory for operator session recovery."""
 
@@ -135,20 +145,17 @@ class TerminalInventory:
         targets = [target for row in rows if (target := self._target_from_row(row))]
         if domain:
             targets = [target for target in targets if target.domain_id == domain]
-        return sorted(
-            targets,
-            key=lambda target: (
-                not target.pane_active,
-                -target.session_attached,
-                target.domain_id or "unknown",
-                target.session_name,
-                target.pane_id,
-            ),
-        )
+        return sorted(targets, key=_target_order)
 
     def find_target(self, target: str) -> TerminalTarget | None:
-        """Resolve a session/window/pane id from the current inventory."""
-        return next((item for item in self.list_targets() if item.matches(target)), None)
+        """Resolve a session/window/pane id from the current inventory.
+
+        Domain detection runs only on the rows that match. Running it on every
+        pane made one peek take seconds on a host with eighty panes.
+        """
+        rows = [row for row in self._tmux_rows() if target in {row[0], row[1], row[2], row[4]}]
+        matches = [item for row in rows if (item := self._target_from_row(row))]
+        return min(matches, key=_target_order, default=None)
 
     def _tmux_rows(self) -> list[list[str]]:
         try:
@@ -231,26 +238,61 @@ def attach_commands(target: TerminalTarget | None, raw_target: str) -> dict[str,
     }
 
 
+@dataclass(frozen=True)
+class PaneCapture:
+    """What `capture_pane` read, and whether the pane was on the alternate screen."""
+
+    content: str | None
+    alternate_screen: bool = False
+
+
+def _on_alternate_screen(tmux_target: str) -> bool:
+    try:
+        result = subprocess.run(
+            ["tmux", "display-message", "-p", "-t", tmux_target, "#{alternate_on}"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
+        return False
+    return result.returncode == 0 and result.stdout.strip() == "1"
+
+
+def capture_pane(
+    target: TerminalTarget | None,
+    raw_target: str,
+    lines: int = 80,
+) -> PaneCapture:
+    """Capture recent tmux scrollback for a session or pane target.
+
+    A pane on the alternate screen (an agent TUI, an editor) gets its screen
+    only. The history above that screen was written before the program took
+    it, by the shell or by a tmux-resurrect restore, so returning it shows old
+    output as if it were the program's (jgwill/Miadi#774).
+    """
+    tmux_target = target.pane_id if target is not None else raw_target
+    safe_lines = max(1, min(lines, 500))
+    alternate = _on_alternate_screen(tmux_target)
+    command = ["tmux", "capture-pane", "-p", "-t", tmux_target]
+    if not alternate:
+        command += ["-S", f"-{safe_lines}"]
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=5)
+    except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
+        return PaneCapture(None, alternate)
+    if result.returncode != 0:
+        return PaneCapture(None, alternate)
+    return PaneCapture(sanitize_secrets(result.stdout.rstrip()), alternate)
+
+
 def capture_target(
     target: TerminalTarget | None,
     raw_target: str,
     lines: int = 80,
 ) -> str | None:
     """Capture recent tmux scrollback for a session or pane target."""
-    tmux_target = target.pane_id if target is not None else raw_target
-    safe_lines = max(1, min(lines, 500))
-    try:
-        result = subprocess.run(
-            ["tmux", "capture-pane", "-p", "-t", tmux_target, "-S", f"-{safe_lines}"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
-    except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
-        return None
-    if result.returncode != 0:
-        return None
-    return sanitize_secrets(result.stdout.rstrip())
+    return capture_pane(target, raw_target, lines=lines).content
 
 
 def run_attach(target: TerminalTarget | None, raw_target: str) -> int:
