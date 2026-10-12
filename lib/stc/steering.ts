@@ -32,6 +32,7 @@ import { promisify } from 'util';
 
 import { readForgeOpen } from '../forge-state';
 import { PANE_FORMAT, panesHolding, parsePaneListing, pickPane } from './agent-pane';
+import { holdSteer, listHeld } from './held-steers';
 import { chartForSteer } from './steer-charts';
 import { resolveWorkspace } from './workspace-resolver';
 
@@ -147,6 +148,8 @@ export interface SteerResult {
   dispatchId: string;
   timestamp: string;
   source: string;
+  /** The id this steer is held under while the fire is banked (lib/stc/held-steers.ts). */
+  held?: string;
   error?: string;
 }
 
@@ -177,6 +180,8 @@ export interface DispatchRecord {
   session: string;
   chars: number;
   unresolved: string[];
+  /** Held while the fire was banked, under this id. */
+  held?: string;
   error?: string;
 }
 
@@ -1009,6 +1014,40 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
     result.error = `template "${bot}" is disabled`;
   } else if (forgeClosed) {
     result.error = forgeClosed;
+    // Nothing is sent, but the prompt is kept for the seat to take when a
+    // person asks it to (lib/stc/held-steers.ts). A failed hold never fails the
+    // webhook: it is said in the refusal.
+    if (!dryRun && !seatError) {
+      const held = await holdSteer(
+        {
+          id: dispatchId,
+          heldAt: timestamp,
+          bot,
+          repository: vars.repository,
+          subjectKind: vars.subjectKind || undefined,
+          subjectId: debounceDiscriminator || undefined,
+          subject: `${vars.subject} ${vars.number}`.trim(),
+          title: vars.issueTitle !== ABSENT ? vars.issueTitle : undefined,
+          author: vars.author !== ABSENT ? vars.author : undefined,
+          eventType: input.eventType || undefined,
+          action: input.action || undefined,
+          mentionId: input.mentionId || undefined,
+          triageKey: vars.triageKey,
+          chartId: input.chartId || undefined,
+          steerKey,
+          prompt: sendText,
+        },
+        DEBOUNCE_MS,
+      );
+      if (held.held) {
+        result.held = held.id;
+        result.error = `${forgeClosed}; held as ${held.id} for the seat to take (scripts/stc-held.sh list)`;
+      } else if (held.coalescedWith) {
+        result.error = `${forgeClosed}; the same subject is already held as ${held.coalescedWith}`;
+      } else {
+        result.error = `${forgeClosed}; it could not be held either (${held.error})`;
+      }
+    }
   } else if (seatError) {
     result.error = seatError;
   } else if (dryRun) {
@@ -1068,6 +1107,7 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
     session: resolvedPane ? `${target.session}:${resolvedPane}` : target.session,
     chars: sendText.length,
     unresolved,
+    held: result.held,
     error: result.error,
   });
 
@@ -1090,11 +1130,14 @@ export async function steeringStatus() {
   const paneUnresolvedReason =
     resolution && !('pane' in resolution) ? resolution.reason : undefined;
   const forge = await readForgeOpen();
+  const heldCount = await listHeld().then((h) => h.length).catch(() => null);
   return {
     enabled: config.enabled,
     version: config.version,
-    // Webhook events steer only while this is open (see steer()).
+    // Webhook events steer only while this is open (see steer()). While it is
+    // banked they are held, and `held` counts what waits for the seat.
     forge: { open: forge.open, ...(forge.error ? { error: forge.error } : {}) },
+    held: heldCount,
     target: {
       ...config.target,
       alive,
