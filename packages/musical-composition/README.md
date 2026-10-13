@@ -37,7 +37,8 @@ the legacy source format, not to this domain.
 create musical elements for film. Do not confuse it with the capture domain's `midi` kind:
 `@miadi/capture` ingests a MIDI take that already exists on a device (origin `captured`);
 Songbird *authors* MIDI from a sung phrase (origin `authored`/`derived`), which is a studio
-act. It runs elsewhere today, and will move here with the studio code.
+act. Its take chain is `@miadi/songbird` and its take card `@miadi/songbird-ui`; what they
+attach is stored here (`attachMidiTake` with `meta.songbird`).
 
 ## What exists today
 
@@ -75,6 +76,12 @@ await store.attachMidiTake("chanson-d-ete", "261010140100.mid", { sectionIndex: 
   - a first tempo set after tick 0 applies from where it is set.
 
   A file is copied in only once it reads.
+- **Reading a take gives one shape.** `get()` reads every MIDI take, in `midi[]` and in a
+  section, through `readMidiTake`: `notes` is always an array of notes. A sentence an
+  entry keeps where its notes go (an ABC render's description) comes back as `comment`, a
+  `noteCount` that was never counted is `null`, and `songbird: false` is absent. Reading
+  changes no file, and a write keeps each entry as it was stored. `readManifestTakes`
+  does the same for a manifest a host read itself.
   `relinkSongbirdTake` and `removeSongbirdTake` follow a Songbird take that was renamed
   or discarded.
 - **Movement takes** get one tlid (`movementTlid`) whichever surface attaches them.

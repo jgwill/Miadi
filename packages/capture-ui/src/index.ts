@@ -33,6 +33,8 @@ export type { EpisodeChoice, TakeView } from "./take-view.js"
 export { formatSeconds } from "./format.js"
 
 export { useCaptureLifecycle } from "./use-capture-lifecycle.js"
+export { usePairedCapture } from "./use-paired-capture.js"
+export type { PairedCapture, UsePairedCaptureOptions } from "./use-paired-capture.js"
 export type {
   CaptureLifecycle,
   CaptureLifecycleClient,

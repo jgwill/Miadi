@@ -54,6 +54,17 @@ export { Conductor } from "./conductor.js"
 export type { ConductorOptions } from "./conductor.js"
 export { MovementCaptureDriver } from "./driver.js"
 export type { MovementCaptureDriverOptions } from "./driver.js"
+export { MovementStudio, movementTakeTlid } from "./studio.js"
+export type {
+  ListedTake,
+  MovementStudioOptions,
+  PerformOptions,
+  ReplayOptions,
+  StudioDetail,
+  StudioState,
+  StudioStatus,
+  StudioTake,
+} from "./studio.js"
 // The take-naming rule, re-exported so a score can be named without knowing
 // which package owns the words.
 export { tlidOf, takeFilename } from "@miadi/capture"

@@ -48,12 +48,20 @@ export interface MidiTakeMeta {
   songbird?: unknown
 }
 
-/** A MIDI take attached to a composition, as `composition.json` stores it. */
+/**
+ * A MIDI take attached to a composition. This package writes it whole from a
+ * `.mid`; a hand-written entry may differ, and `readMidiTake` reads either into
+ * this shape.
+ */
 export interface MidiTake {
   source: string
+  /** Always notes. A hand-written entry's words in this place are read into `comment`. */
   notes: MidiNote[]
+  /** Words an entry kept where its notes go, such as `rendu ABC→MIDI ; …`. Never written by this package. */
+  comment?: string
   duration: number
-  noteCount: number
+  /** Null when the entry did not count its notes (an ABC render, for one). */
+  noteCount: number | null
   recordedAt: string
   key?: string
   voice?: string
@@ -146,4 +154,56 @@ export function midiTakeFromBytes(source: string, bytes: Uint8Array, meta: MidiT
     ...(chords.length > 0 ? { chords } : {}),
     ...(capturedFrom === undefined ? {} : { capturedFrom }),
   }
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === "object" && !Array.isArray(value)
+
+/**
+ * A stored take in the one shape a host can trust, whatever its entry holds.
+ *
+ * `notes` in a `midi[]` entry is two things in real compositions: the take's
+ * notes, or, in an entry written by hand for an ABC render, a sentence about
+ * it (jamai/op003-la-bifurcation-ep333). The notes come back as `notes`, the
+ * sentence as `comment`. A `noteCount` that was not counted stays null, a
+ * `songbird` that is `false` is absent, and a note without a usable pitch is
+ * left out. Fields this package does not know are kept. Null for an entry that
+ * is not an object. Reading never changes the file.
+ */
+export function readMidiTake(entry: unknown): MidiTake | null {
+  if (!isRecord(entry)) return null
+  const { notes: storedNotes, noteCount: storedCount, songbird: storedSongbird, comment: storedComment, ...rest } = entry
+  const notes: MidiNote[] = (Array.isArray(storedNotes) ? storedNotes : [])
+    .filter(isRecord)
+    .map((note) => {
+      const midi = Number(note.midi)
+      return {
+        note: typeof note.note === "string" && note.note ? note.note : Number.isInteger(midi) ? pitchName(midi) : "",
+        midi,
+        hz: Number.isFinite(Number(note.hz)) && Number(note.hz) > 0 ? Number(note.hz) : hzOfMidi(midi),
+        vel: Math.max(0, Math.min(127, Number.isFinite(Number(note.vel)) ? Number(note.vel) : 100)),
+        start: Math.max(0, finite(note.start)),
+        dur: Math.max(0, finite(note.dur)),
+      }
+    })
+    .filter((note) => Number.isInteger(note.midi) && note.midi >= 0 && note.midi <= 127)
+  const comment = text(storedNotes) ?? text(storedComment)
+  const counted = Number(storedCount)
+  const noteCount =
+    storedCount !== null && storedCount !== undefined && Number.isFinite(counted) && counted >= 0
+      ? counted
+      : Array.isArray(storedNotes)
+        ? notes.length
+        : null
+  const songbird = normalizeSongbirdTake(storedSongbird)
+  return {
+    ...rest,
+    source: typeof rest.source === "string" ? rest.source : "",
+    notes,
+    ...(comment === undefined ? {} : { comment }),
+    duration: Math.max(0, finite(rest.duration)),
+    noteCount,
+    recordedAt: typeof rest.recordedAt === "string" ? rest.recordedAt : "",
+    ...(songbird === null ? {} : { songbird }),
+  } as MidiTake
 }

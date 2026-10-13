@@ -29,6 +29,7 @@ Client instance in, callbacks out — that is the whole contract.
 | `RecordButton` | One `<button>`: Record when idle, Stop when rolling |
 | `RecorderPanel` | Minimal panel: state, elapsed, take in flight, pause/resume/stop, error alert |
 | `TakeList` | Renders takes: filename, kind badge (audio/video/midi/other), origin, duration, belonging or INBOX marker, transcription marker |
+| `usePairedCapture` | `@miadi/capture/pair` as a hook: one take from two devices (sound, movement), its state, and start/stop that never throw |
 | `InboxView` | `TakeList` filtered to takes with no declared belonging, each row offering assignment |
 | `AssignToEpisodePicker` | Assigns one take to a host-provided episode via `client.register()` — always carrying the take's ORIGINAL id |
 | `isInbox`, `mergeBelonging`, `isInboxTake`, `defaultRegistrationOf`, `formatSeconds` | The belonging algebra and small helpers, exported for hosts |
@@ -142,6 +143,16 @@ take's ORIGINAL `id` when one exists — assignment never mints a second name
 for the same take. Wire-required fields the view lacks are filled honestly
 by `defaultRegistrationOf` (uri ← filename, device ← `"unknown"`); hosts
 holding fuller records override via `toRegistration`.
+
+### `usePairedCapture({ sound, movement, mode?, onSettled?, now?, createId? })`
+
+Owes one `CapturePairController` for the component's life, and the latest
+adapters on every call: an adapter passed on a later render is the one
+started or stopped. `start(metadata)` and `stop(metadata)` answer the pair's
+snapshot, or null when the controller refuses (already recording, nothing
+to stop); the refusal is in `error`. `onSettled` hears `complete`, `partial`
+or `failed` once per take. Demands adapters with `start` and `stop`;
+`isComplete` and `members` decide what the settled take names.
 
 ## Styling
 

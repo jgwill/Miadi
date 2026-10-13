@@ -21,7 +21,7 @@ import { constants, promises as fs } from "node:fs"
 import path from "node:path"
 import { readJsonSafe, writeJsonAtomic } from "@miadi/node-service-kit/json"
 
-import { midiTakeFromBytes, type MidiTake, type MidiTakeMeta } from "./midi.js"
+import { midiTakeFromBytes, readMidiTake, type MidiTake, type MidiTakeMeta } from "./midi.js"
 import {
   IMAGE_EXTENSIONS,
   MANIFEST_FILENAME,
@@ -126,6 +126,27 @@ export interface RecordingPlacement {
 export type CompositionResult<T extends object = object> =
   | ({ success: true; composition: CompositionManifest } & T)
   | { success: false; error: string }
+
+/**
+ * A manifest as a host reads it: each MIDI take, in `midi[]` and in
+ * `sections[].midi`, through `readMidiTake`. A copy; the manifest passed in is
+ * not changed, so a write still stores what was there.
+ */
+export function readManifestTakes(manifest: CompositionManifest): CompositionManifest {
+  const view: CompositionManifest = { ...manifest }
+  if (Array.isArray(manifest.midi)) {
+    view.midi = manifest.midi.map((entry) => readMidiTake(entry)).filter((take): take is MidiTake => take !== null)
+  }
+  if (Array.isArray(manifest.sections)) {
+    view.sections = manifest.sections.map((section) => {
+      if (!section || typeof section !== "object" || !("midi" in section)) return section
+      const { midi, ...rest } = section
+      const take = readMidiTake(midi)
+      return take === null ? rest : { ...rest, midi: take }
+    })
+  }
+  return view
+}
 
 /** The songwriting fields `update` changes; nothing else is changed through it. */
 export const EDITABLE_FIELDS = ["title", "chords", "sections", "rhythm", "bpm", "bpmDetected", "key", "capo", "notes"] as const
@@ -280,8 +301,18 @@ export class CompositionStore {
    * The manifest, or a virtual one computed from the folder when it has none.
    * Null when the slug is not a composition, the folder is missing, or the
    * manifest cannot be parsed (it is then never written over).
+   *
+   * Its MIDI takes, in `midi[]` and in `sections[].midi`, are read through
+   * `readMidiTake`, so `notes` is always notes. The file is not changed by
+   * reading it, and a write keeps every take as it was stored.
    */
   async get(slug: string): Promise<CompositionManifest | null> {
+    const data = await this.load(slug)
+    return data === null ? null : readManifestTakes(data)
+  }
+
+  /** The manifest as it is on disk; what every write starts from. */
+  private async load(slug: string): Promise<CompositionManifest | null> {
     if (!isCompositionSlug(slug)) return null
     const dir = path.join(this.root, slug)
     let stat
@@ -393,21 +424,22 @@ export class CompositionStore {
     return run
   }
 
-  /** One change at a time per composition: read the latest, change it, write it whole. */
+  /** One change at a time per composition: read the latest as stored, change it, write it whole. */
   private change<T extends object>(
     slug: string,
     work: (data: CompositionManifest, dir: string) => Promise<CompositionResult<T> | false | void> | CompositionResult<T> | false | void,
   ): Promise<CompositionResult<T>> {
     const run = this.inTurn(slug, async (): Promise<CompositionResult<T>> => {
       if (!isCompositionSlug(slug)) return fail("Composition not found")
-      const data = await this.get(slug)
+      const data = await this.load(slug)
       if (!data) return fail("Composition not found")
       const dir = this.dirOf(slug)
       const outcome = await work(data, dir)
       if (outcome && outcome.success === false) return outcome
       data.updated = this.now().toISOString()
       writeJsonAtomic(this.manifestPath(slug), data)
-      return outcome && outcome.success ? { ...outcome, composition: data } : ({ success: true, composition: data } as CompositionResult<T>)
+      const composition = readManifestTakes(data)
+      return outcome && outcome.success ? { ...outcome, composition } : ({ success: true, composition } as CompositionResult<T>)
     })
     return run.catch((error: unknown) => fail(error instanceof Error ? error.message : String(error)))
   }
@@ -516,7 +548,7 @@ export class CompositionStore {
     slug: string,
     filename: string,
   ): Promise<{ success: true; sourceDir: string; repaired: boolean } | { success: false; error: string }> {
-    const data = await this.get(slug)
+    const data = await this.load(slug)
     if (!data) return fail("Composition not found")
     if (!isPlainFilename(filename) || !isAudioName(filename)) return fail("Invalid audio clip filename")
     if (!(Array.isArray(data.clips) ? data.clips : []).some((clip) => clip?.filename === filename)) {
@@ -704,7 +736,7 @@ export class CompositionStore {
         data.midi = (Array.isArray(data.midi) ? data.midi : []).filter((item) => item?.source !== filename)
         data.midi.push(take)
       }
-      return { success: true, composition: data, noteCount: take.noteCount, duration: take.duration }
+      return { success: true, composition: data, noteCount: take.notes.length, duration: take.duration }
     })
   }
 

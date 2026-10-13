@@ -1,0 +1,78 @@
+{
+  "title": "op003-la-bifurcation-ep333",
+  "slug": "op003-la-bifurcation-ep333",
+  "created": "2026-08-16T19:25:00.000Z",
+  "updated": "2026-08-22T02:34:49.762Z",
+  "notes": "Opus 016 « La bifurcation » — épisode 333.",
+  "midi": [
+    {
+      "source": "260816152500.mid",
+      "notes": "rendu ABC→MIDI ; le changement de programme voix 2 au tick 25921 = mesure 19,00",
+      "duration": 92.8,
+      "noteCount": null,
+      "recordedAt": "2026-08-16T19:25:00.000Z",
+      "key": "Dm",
+      "voice": "2 voix (V:1 alto · V:2 flûte)",
+      "songbird": false
+    },
+    {
+      "source": "260816160542.mid",
+      "notes": [
+        {
+          "note": "G4",
+          "midi": 67,
+          "hz": 392,
+          "vel": 100,
+          "start": 2.183,
+          "dur": 0.092
+        },
+        {
+          "note": "G4",
+          "midi": 67,
+          "hz": 392,
+          "vel": 100,
+          "start": 2.322,
+          "dur": 1.068
+        }
+      ],
+      "duration": 56.656,
+      "noteCount": 119,
+      "recordedAt": "2026-08-16T20:06:03.273Z",
+      "key": "C minor",
+      "voice": "260816160542.m4a",
+      "songbird": {
+        "notes": [
+          {
+            "midi": 67,
+            "start": 2.183,
+            "duration": 0.092,
+            "hzMean": 383.99,
+            "noteName": "G4"
+          },
+          {
+            "midi": 67,
+            "start": 2.322,
+            "duration": 1.068,
+            "hzMean": 390.17,
+            "noteName": "G4"
+          }
+        ],
+        "rawNotes": [],
+        "keyConfidence": 58,
+        "bpm": 88,
+        "seconds": 62.2,
+        "aligned": false
+      }
+    },
+    {
+      "source": "260816234159.mid",
+      "notes": "rendu ABC→MIDI · 66 mesures en 4/4 à 144 · le riff est démonté à la mesure 17 (demi-ton, descente, rythme seul, hauteurs seules, triton nu) et RESTITUÉ à la mesure 29, identique caractère pour caractère aux mesures 1-4 · refrain mes. 33-48 en [I:MIDI beat 95 92 90] sur les quatre voix, couplet en 115 85 65",
+      "duration": 118.87,
+      "noteCount": null,
+      "recordedAt": "2026-08-17T03:41:59.000Z",
+      "key": "Mi phrygien",
+      "voice": "4 voix (V:1 chant/solo · V:2 guitare rythmique · V:3 basse · V:4 batterie)",
+      "songbird": false
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "name": "@miadi/musical-composition",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "The musical composition domain: its vocabulary, and the law of a composition folder. List, create, update and delete compositions; attach and remove clips, texts, images, MIDI takes, movement takes and paired captures; every write of composition.json atomic.",
   "type": "module",
   "main": "./dist/index.js",

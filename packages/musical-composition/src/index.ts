@@ -45,6 +45,7 @@ export {
 
 export {
   CompositionStore,
+  readManifestTakes,
   EDITABLE_FIELDS,
   TRANSCRIPTION_LANGUAGES,
   normalizeTranscriptionLanguages,
@@ -66,6 +67,7 @@ export {
   midiTakeFromBytes,
   normalizeSongbirdTake,
   notesOfMidi,
+  readMidiTake,
   type MidiNote,
   type MidiTake,
   type MidiTakeMeta,

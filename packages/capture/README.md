@@ -30,6 +30,11 @@ Works with:
 - **`TakeStore`** — the flat take library plus a `<take>.take.json` provenance
   sidecar, closing the defect where provenance lived only in process memory
   and degraded to file mtime after a restart.
+- **`CapturePairController`** (`@miadi/capture/pair`) — two captures, sound and
+  movement, started and stopped as one take. It stops every channel that
+  started, waits through their processing, and settles `complete`, `partial`
+  or `failed` without discarding a sibling that succeeded. Adapters own the
+  devices; the controller imports nothing, so a browser page runs it.
 - **`CaptureDriver` / `SegmentJoiner`** — the device seam. Termux, ALSA, or
   any host that owns a capture device implements these; the lifecycle never
   learns which.
