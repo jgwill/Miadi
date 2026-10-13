@@ -40,7 +40,7 @@ import {
   type ParsedWheelRef,
 } from "@miadi/inquiry-weave/references"
 
-export type ReferenceScheme = "chronicle" | "foundation" | "ceremony" | "circle" | "notebook" | "prototype" | "tracing" | "rise"
+export type ReferenceScheme = "chronicle" | "foundation" | "ceremony" | "circle" | "notebook" | "prototype" | "pde" | "tracing" | "rise"
 export type ReferenceShow = "chip" | "card"
 
 interface ViewBase {
@@ -95,11 +95,11 @@ export interface WheelReferenceView extends ViewBase {
  * host's open door, so the reader's browser never carries a Google URL, a
  * provider page or a project id; the door redirects to what the reader may see.
  */
-/** An artefact address as this package reads it: a parsed `miadi-notebook:` / `miadi-prototype:` / `miadi-tracing:` URI, or a `rise://` spec address. */
+/** An artefact address as this package reads it: a parsed `miadi-notebook:` / `miadi-prototype:` / `miadi-pde:` / `miadi-tracing:` URI, or a `rise://` spec address. */
 export interface ArtefactAddress {
   uri: string
   canonical: string
-  kind: "notebook" | "prototype" | "tracing" | "rise"
+  kind: "notebook" | "prototype" | "pde" | "tracing" | "rise"
   id: string
   /** For a `rise://` address: the canonical address without options, for the open door. */
   bare?: string
@@ -111,9 +111,9 @@ export interface ArtefactAddress {
 
 export interface ArtefactReferenceView extends ViewBase {
   kind: "artefact"
-  artefact: "notebook" | "prototype" | "tracing" | "rise"
+  artefact: "notebook" | "prototype" | "pde" | "tracing" | "rise"
   href: string
-  /** A notebook uuid, a prototype slug, or `<domain>/<resource>/<id>`. */
+  /** A notebook uuid, a prototype slug, a PDE uuid, or `<domain>/<resource>/<id>`. */
   id: string
   title?: string
   /** The badge of the episode holding it, `ep 120`. */
@@ -284,7 +284,7 @@ export function episodeFoundationView(
 
 /** What a host knows about one artefact: the `artefact` field of `/api/chronicle/resolve`. Never an editing URL, never a provider project id. */
 export interface ArtefactInfo {
-  kind: "notebook" | "prototype" | "tracing" | "rise"
+  kind: "notebook" | "prototype" | "pde" | "tracing" | "rise"
   id: string
   exists: boolean
   title?: string
@@ -302,7 +302,7 @@ export function artefactReferenceView(
   info: ArtefactInfo | null,
   options: { base?: string } = {},
 ): ArtefactReferenceView | UnresolvedReferenceView {
-  const short = parsed.kind === "tracing" ? (parsed.tracing?.id ?? parsed.id) : parsed.kind === "notebook" ? parsed.id.slice(0, 8) : parsed.kind === "rise" ? parsed.id.replace(/^[^/]+\/[^/]+\//, "") : parsed.id
+  const short = parsed.kind === "tracing" ? (parsed.tracing?.id ?? parsed.id) : parsed.kind === "notebook" || parsed.kind === "pde" ? parsed.id.slice(0, 8) : parsed.kind === "rise" ? parsed.id.replace(/^[^/]+\/[^/]+\//, "") : parsed.id
   const door = parsed.kind === "rise" ? `/api/chronicle/open?uri=${encodeURIComponent((parsed as ArtefactAddress).bare ?? parsed.canonical)}` : artefactOpenRoute(parsed as ParsedArtefactUri)
   const href = info && info.exists === true ? safeHref(info.route ?? door, options.base) : null
   if (!info || !href) {
@@ -380,10 +380,10 @@ export function referenceParts(view: ReferenceView, text?: string): ReferencePar
   const label = view.label || words || view.fallback
   switch (view.kind) {
     case "unresolved":
-      return { badge: view.scheme === "foundation" ? "◇" : view.scheme === "notebook" ? "▤" : view.scheme === "prototype" ? "▣" : view.scheme === "tracing" ? "⌁" : view.scheme === "rise" ? "▧" : "⟐", label, note: "(unresolved)", tooltip: view.reason }
+      return { badge: view.scheme === "foundation" ? "◇" : view.scheme === "notebook" ? "▤" : view.scheme === "prototype" ? "▣" : view.scheme === "pde" ? "⋔" : view.scheme === "tracing" ? "⌁" : view.scheme === "rise" ? "▧" : "⟐", label, note: "(unresolved)", tooltip: view.reason }
     case "artefact": {
-      const glyph = view.artefact === "notebook" ? "▤" : view.artefact === "prototype" ? "▣" : view.artefact === "rise" ? "▧" : "⌁"
-      const kind = view.artefact === "tracing" ? `${view.resource ?? "tracing"} · ${view.domain ?? ""}`.replace(/ · $/, "") : view.artefact === "rise" ? "spec" : view.artefact
+      const glyph = view.artefact === "notebook" ? "▤" : view.artefact === "prototype" ? "▣" : view.artefact === "pde" ? "⋔" : view.artefact === "rise" ? "▧" : "⌁"
+      const kind = view.artefact === "tracing" ? `${view.resource ?? "tracing"} · ${view.domain ?? ""}`.replace(/ · $/, "") : view.artefact === "rise" ? "spec" : view.artefact === "pde" ? "PDE" : view.artefact
       const badge = `${glyph} ${kind}${view.episode ? ` · ${view.episode}` : ""}`
       const name = view.title ?? view.resourceId ?? view.id
       const meta = [view.artefact === "tracing" ? (view.resourceId ?? view.id) : "", view.version !== undefined ? `v${view.version}` : ""].filter(Boolean).join(" · ")
@@ -441,7 +441,7 @@ export interface ResolveAnswer {
   foundation?: FoundationInfo
   /** For `<ep>/foundations/<topic>`: the episode's own packet. */
   episodeFoundation?: { slug: string; title?: string; exists: boolean; hasReadme?: boolean }
-  /** For a notebook, prototype or tracing address. */
+  /** For a notebook, prototype, PDE or tracing address. */
   artefact?: ArtefactInfo
   wheelRef?: { kind: "ceremony" | "circle"; id: string; route: string }
 }

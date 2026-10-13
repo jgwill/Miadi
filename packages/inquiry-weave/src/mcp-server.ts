@@ -56,6 +56,8 @@ import {
   attachEpisodeFoundation,
   attachEpisodeNotebook,
   attachEpisodePrototype,
+  attachEpisodePde,
+  listEpisodePdes,
   attachEpisodeTracing,
   attachEpisodeRispec,
   attachEpisodeReview,
@@ -419,6 +421,30 @@ const TOOLS = [
     },
   },
   {
+    name: "chronicle_episode_pde",
+    description:
+      "The decompositions (PDEs) an episode holds, addressed miadi-pde:<uuid>. Without pde: list them — every PDE in the episode's own .pde/ folder (held by folder, nothing to declare), merged with what episode.yaml declares, then the PDEs only the manifest names. With pde: hold one under pdes: in episode.yaml and land; a PDE kept in a repository needs repo (owner/repo) and its path relative to that repository, never an absolute path. Repeating the call adds nothing.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        episode: { type: "string", description: "Episode number, epNNN, or folder name." },
+        pde: { type: "string", description: "The PDE's uuid or miadi-pde:<uuid>. Omit to list." },
+        repo: { type: "string", description: "owner/repo, for a PDE kept in a repository." },
+        path: { type: "string", description: "The PDE folder, relative to repo, or to the episode folder when no repo is given." },
+        commit: { type: "string" },
+        title: { type: "string" },
+        engine: { type: "string" },
+        model: { type: "string" },
+        session: { type: "string", description: "The engine session that made it." },
+        issue: { type: "string", description: "owner/repo#N" },
+        relation: { type: "string", description: "Kebab-case phrase completing 'Episode <relation> PDE' (default: is-decomposed-in)." },
+        land: { type: "boolean", default: true },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["episode"],
+    },
+  },
+  {
     name: "chronicle_episode_tracing",
     description:
       "Hold a tracing resource (trace, prompt, session, dataset, score-config) in an episode: record it under tracing: in episode.yaml by domain (ceremony, story, eng) and resource, never by provider; put the tracing node (knowledge, kind tracing_resource with the provider in its metadata) and the episode→resource edge on the wheel, with the provider's page in the node only (never in episode.yaml); and land. Give a miadi-tracing:<domain>/<resource>/<id>[@version] reference, or domain, resource and id. Repeating the call adds nothing.",
@@ -696,6 +722,32 @@ async function callTool(name: string, args: Json): Promise<unknown> {
       };
       if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/prototypes`, input);
       return attachEpisodePrototype(door.context, ref, input);
+    }
+    case "chronicle_episode_pde": {
+      const door = episodeDoor();
+      const ref = episodeRefArg(args);
+      const str = (key: string) => (typeof args[key] === "string" ? (args[key] as string) : undefined);
+      const path = `/api/chronicle/episodes/${encodeURIComponent(ref)}/pdes`;
+      if (!str("pde")) {
+        if (door.mode === "http") return apiCall("GET", path);
+        return listEpisodePdes(door.context, ref);
+      }
+      const input = {
+        pde: str("pde") ?? "",
+        repo: str("repo"),
+        path: str("path"),
+        commit: str("commit"),
+        title: str("title"),
+        engine: str("engine"),
+        model: str("model"),
+        session: str("session"),
+        issue: str("issue"),
+        relation: str("relation"),
+        land: args.land !== false,
+        dryRun: args.dryRun === true,
+      };
+      if (door.mode === "http") return apiCall("POST", path, input);
+      return attachEpisodePde(door.context, ref, input);
     }
     case "chronicle_episode_tracing": {
       const door = episodeDoor();

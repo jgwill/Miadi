@@ -17,6 +17,7 @@ import { EpisodeInquiries } from "./EpisodeInquiries"
 import { InquiryReader, type InquiryToRead } from "./InquiryReader"
 import { EpisodeFoundations } from "./EpisodeFoundations"
 import { EpisodePrototypes } from "./EpisodePrototypes"
+import { EpisodePdes } from "./EpisodePdes"
 import { EpisodeTracing } from "./EpisodeTracing"
 import { EpisodeRispecs } from "./EpisodeRispecs"
 import { EpisodeSessions } from "./EpisodeSessions"
@@ -372,6 +373,12 @@ export function EpisodeRoomView({
               reader, the editing address for people who may edit. jgwill/Miadi#769. */}
           <Card title="Prototypes" id="prototypes">
             <EpisodePrototypes episode={room.name} />
+          </Card>
+
+          {/* The decompositions this episode holds: every PDE in its own .pde/, and
+              the ones kept in a repository it names. jgwill/Miadi#778. */}
+          <Card title="Decompositions" id="pdes">
+            <EpisodePdes episode={room.name} />
           </Card>
 
           {/* The traces, prompts, sessions, datasets and score configs this episode

@@ -286,6 +286,19 @@ test("a resolver's artefact answer makes the view, and two artefact addresses ne
   assert.equal(referenceKey("miadi-trace:ceremony/94e83f1094c14cc1aeaf3d3b2d94e120"), referenceKey("miadi-tracing://ceremony/trace/94e83f1094c14cc1aeaf3d3b2d94e120"), "an alias keys like its canonical form")
 })
 
+test("a miadi-pde: chip opens through the door, names the episode holding it, and shows the decomposition's title", () => {
+  const uri = "miadi-pde:a9a728ee-505f-4ceb-ba49-50a2c3a16e3d"
+  const view = viewFromAnswer(uri, { ok: true, artefact: { kind: "pde", id: "a9a728ee-505f-4ceb-ba49-50a2c3a16e3d", exists: true, title: "teach academic foundations", episode: { name: "2026-06-10-episode-044-teaching-academic-foundations-of-miaco", number: 44 } } }, { base: "https://front.example" })
+  assert.equal(view.kind, "artefact")
+  assert.equal(view.artefact, "pde")
+  assert.equal(view.href, "https://front.example/api/chronicle/open?uri=" + encodeURIComponent(uri))
+  assert.match(renderReferenceHtml(view), /⋔ PDE · ep 044[\s\S]*teach academic foundations/)
+  const missing = viewFromAnswer(uri, { ok: false, artefact: { kind: "pde", id: "a9a728ee-505f-4ceb-ba49-50a2c3a16e3d", exists: false } })
+  assert.equal(missing.kind, "unresolved")
+  assert.match(renderReferenceHtml(missing), /⋔[\s\S]*a9a728ee/)
+  assert.equal(referenceKey("miadi-pde://A9A728EE-505F-4CEB-BA49-50A2C3A16E3D"), referenceKey(uri), "case and // key like the canonical form")
+})
+
 test("a rise:// spec chip opens through the door and keys by repository, path and commit", () => {
   const uri = "rise://jgwill/llms-txt/llms-rise-framework.txt@27cf18f"
   const view = viewFromAnswer(uri, { ok: true, artefact: { kind: "rise", id: "jgwill/llms-txt/llms-rise-framework.txt", exists: true, title: "RISE Framework for LLMs, v1.3.0", episode: { name: "ep552", number: 552 } } }, { base: "https://front.example" })

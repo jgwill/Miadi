@@ -1,6 +1,7 @@
 /**
  * What a reader may know about an artefact address: a notebook, a prototype,
- * a tracing resource (`miadi-notebook:`, `miadi-prototype:`, `miadi-tracing:`)
+ * a decomposition, a tracing resource (`miadi-notebook:`, `miadi-prototype:`,
+ * `miadi-pde:`, `miadi-tracing:`)
  * or a spec (`rise://`), read from the wheel node behind it and from this
  * host's checkouts (jgwill/Miadi#769). Server-only.
  *
@@ -19,8 +20,12 @@ import {
   type ParsedRiseUri,
 } from "@miadi/inquiry-weave/references"
 import { resolveDoorContext } from "@miadi/inquiry-weave"
-import { notebookUrl } from "@miadi/episodic-memory-schema"
+import { notebookUrl, pdeTitleOf, readEpisodePdes } from "@miadi/episodic-memory-schema"
 import type { ArtefactInfo } from "@miadi/reference-ui"
+import { existsSync, readFileSync, readdirSync } from "node:fs"
+import { join } from "node:path"
+import { load as loadYaml } from "js-yaml"
+import { getFsDecomposition } from "@/lib/pde/fs-store"
 import { chronicleRoot } from "./getManifest"
 
 const EPISODE_NUMBER = /-episode-0*(\d+)(?:-|$)/
@@ -47,6 +52,46 @@ async function readNode(id: string): Promise<{ name?: string; metadata?: Record<
   }
 }
 
+// ── Decompositions (jgwill/Miadi#778) ──────────────────────────────────────
+
+const DECLARED_TTL_MS = 10_000
+let declared: { at: number; byUuid: Map<string, string> } | null = null
+
+/** The episode whose `pdes:` (or `root_pde:`) names a uuid: a PDE kept in a repository has no episode folder of its own. */
+function declaringEpisode(uuid: string): string | undefined {
+  if (!declared || Date.now() - declared.at > DECLARED_TTL_MS) {
+    const byUuid = new Map<string, string>()
+    const root = chronicleRoot()
+    let folders: string[] = []
+    try {
+      folders = readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory() && EPISODE_NUMBER.test(d.name)).map((d) => d.name)
+    } catch {
+      folders = []
+    }
+    for (const folder of folders) {
+      const file = join(root, folder, "episode.yaml")
+      if (!existsSync(file)) continue
+      try {
+        const text = readFileSync(file, "utf8")
+        if (!/(^|\n)(pdes|root_pde):|miadi-pde:/.test(text)) continue
+        for (const entry of readEpisodePdes(loadYaml(text))) if (!byUuid.has(entry.uuid)) byUuid.set(entry.uuid, folder)
+      } catch {
+        // An unreadable manifest declares nothing.
+      }
+    }
+    declared = { at: Date.now(), byUuid }
+  }
+  return declared.byUuid.get(uuid)
+}
+
+/** The PDE on this host's disk and the episode holding it: by folder first, by declaration otherwise. */
+async function pdeOf(uuid: string): Promise<{ title?: string; holder?: string; onDisk: boolean }> {
+  const found = await getFsDecomposition(uuid).catch(() => null)
+  const title = found ? pdeTitleOf(found.event.decomposition) : undefined
+  const holder = found?.episode ?? declaringEpisode(uuid)
+  return { onDisk: found !== null, ...(title ? { title } : {}), ...(holder ? { holder } : {}) }
+}
+
 const titleOf = (name: unknown): string | undefined => (typeof name === "string" ? name.replace(/^(?:Notebook|Prototype|Trace|Prompt|Session|Dataset|Score config|Spec) — /, "") : undefined)
 
 /**
@@ -55,6 +100,13 @@ const titleOf = (name: unknown): string | undefined => (typeof name === "string"
  * resolve for that viewer (jgwill/Miadi#712).
  */
 export async function artefactInfoOf(parsed: ParsedArtefactUri, visible: ReadonlySet<string> | null): Promise<ArtefactInfo> {
+  if (parsed.kind === "pde") {
+    const route = `/api/chronicle/open?uri=${encodeURIComponent(canonicalArtefactRef(parsed.kind, parsed.id))}`
+    const pde = await pdeOf(parsed.id)
+    const holder = episodeOf(pde.holder)
+    if (holder && visible !== null && !visible.has(holder.name)) return { kind: "pde", id: parsed.id, route, exists: false }
+    return { kind: "pde", id: parsed.id, route, exists: pde.onDisk || holder !== undefined, ...(pde.title ? { title: pde.title } : {}), ...(holder ? { episode: holder } : {}) }
+  }
   const node = await readNode(artefactNodeId(parsed))
   const holder = episodeOf(node?.metadata?.episode_path)
   const hidden = holder !== undefined && visible !== null && !visible.has(holder.name)
@@ -91,6 +143,12 @@ export async function riseInfoOf(parsed: ParsedRiseUri, visible: ReadonlySet<str
 /** Where the open door sends a reader for an artefact address, or null when nothing can be opened. */
 export async function artefactOpenLocation(parsed: ParsedArtefactUri, visible: ReadonlySet<string> | null): Promise<string | null> {
   if (parsed.kind === "notebook") return notebookUrl(parsed.id)
+  if (parsed.kind === "pde") {
+    const pde = await pdeOf(parsed.id)
+    if (pde.holder && visible !== null && !visible.has(pde.holder)) return null
+    if (pde.onDisk) return `/pde/${encodeURIComponent(parsed.id)}`
+    return pde.holder ? `/chronicle/${encodeURIComponent(pde.holder)}#pdes` : null
+  }
   const node = await readNode(artefactNodeId(parsed))
   if (!node) return null
   const holder = episodeOf(node.metadata?.episode_path)

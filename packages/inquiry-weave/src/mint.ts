@@ -114,6 +114,8 @@ import {
   upsertEpisodeTracing,
   type TracingProjection,
 } from "./tracing.js"
+import { PdeError, readEpisodePdeFolder, requirePdeUuid, upsertEpisodePde } from "./pde.js"
+import { DEFAULT_PDE_RELATION, PDE_ENTRY_KEYS, isRelativePdePath, readEpisodePdes, type EpisodePdeEntry, type ObservedEpisodePde } from "@miadi/episodic-memory-schema"
 import { RispecError, existingRispecRelation, projectEpisodeRispec, requireRiseRef, upsertEpisodeRispec, type RispecProjection } from "./rispec.js"
 import { DEFAULT_RISPEC_RELATION, readEpisodeRispecs, riseNodeId, riseReference, type EpisodeRispecEntry, type ObservedEpisodeRispec } from "@miadi/episodic-memory-schema"
 import {
@@ -171,6 +173,7 @@ export type EpisodeServiceErrorCode =
   | "invalid_foundation"
   | "invalid_notebook"
   | "invalid_prototype"
+  | "invalid_pde"
   | "invalid_tracing"
   | "invalid_rispec"
   | "foundation_not_found"
@@ -1787,6 +1790,163 @@ export async function listEpisodePrototypes(
     prototypes.push(editor ? { ...entry, editor } : entry)
   }
   return { identity, prototypes }
+}
+
+// ── Decompositions (jgwill/Miadi#778) ─────────────────────────────────────
+
+export interface AttachPdeInput {
+  /** The PDE's uuid, or `miadi-pde:<uuid>`. */
+  pde: string
+  /** The repository holding a PDE kept outside the episode, `owner/repo`. */
+  repo?: string
+  /** The PDE folder, relative to `repo`, or to the episode folder when no repo is named. */
+  path?: string
+  commit?: string
+  title?: string
+  engine?: string
+  model?: string
+  session?: string
+  issue?: string
+  relation?: string
+  land?: boolean
+  dryRun?: boolean
+}
+
+export interface AttachPdeResult {
+  ok: boolean
+  dryRun: boolean
+  identity: EpisodeIdentity
+  entry: EpisodePdeEntry
+  manifest: { created: boolean; filled: string[]; wrote: boolean }
+  landing?: LandEpisodeResult
+  closing: ClosingReport["closing"]
+  drift: string[]
+  owedActions: string[]
+}
+
+function asPdeDoorError(error: unknown): never {
+  if (error instanceof PdeError) {
+    throw new EpisodeServiceError(error.code === "pde_manifest_conflict" ? "invalid_field" : "invalid_pde", error.message)
+  }
+  throw error
+}
+
+const KEBAB = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
+const REPO_NAME = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
+
+/**
+ * Hold a PDE in an episode under `pdes:`. A PDE inside the episode's own
+ * `.pde/` is held without this; declaring it adds what the folder does not say
+ * (a title, an issue, the relation). A PDE kept in a repository needs its repo
+ * and its path in that repository. No wheel node is written yet.
+ */
+export async function attachEpisodePde(context: EpisodeDoorContext, ref: string, input: AttachPdeInput): Promise<AttachPdeResult> {
+  const text = (value?: string) => (value?.trim() ? value.trim() : undefined)
+  let uuid: string
+  try {
+    uuid = requirePdeUuid(input.pde)
+    if (text(input.repo) && !REPO_NAME.test(text(input.repo)!)) throw new PdeError("invalid_pde", `repo '${input.repo}' must be owner/repo`)
+    if (text(input.repo) && !text(input.path)) throw new PdeError("invalid_pde", "a PDE kept in a repository needs its path in that repository")
+    if (text(input.path) && !isRelativePdePath(text(input.path))) throw new PdeError("invalid_pde", `path '${input.path}' must be relative to its repository or to the episode folder`)
+    if (text(input.relation) && !KEBAB.test(text(input.relation)!)) throw new PdeError("invalid_pde", `relation '${input.relation}' must be a kebab-case phrase completing "Episode <relation> PDE"`)
+  } catch (error) {
+    asPdeDoorError(error)
+  }
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) {
+    throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  }
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    const manifestPath = join(identity.dir, "episode.yaml")
+    const upserted = await upsertEpisodePde({
+      episodeYamlPath: manifestPath,
+      entry: {
+        uuid,
+        ...(text(input.title) ? { title: text(input.title) } : {}),
+        ...(text(input.repo) ? { repo: text(input.repo) } : {}),
+        ...(text(input.path) ? { path: text(input.path)!.replace(/^(\.\/)+/, "").replace(/\/+$/, "") } : {}),
+        ...(text(input.commit) ? { commit: text(input.commit) } : {}),
+        ...(text(input.engine) ? { engine: text(input.engine) } : {}),
+        ...(text(input.model) ? { model: text(input.model) } : {}),
+        ...(text(input.session) ? { session: text(input.session) } : {}),
+        ...(text(input.issue) ? { issue: text(input.issue) } : {}),
+        relation: text(input.relation) ?? DEFAULT_PDE_RELATION,
+        added: nowOf(context).toISOString(),
+      },
+      dryRun: input.dryRun,
+    }).catch(asPdeDoorError)
+    let landing: LandEpisodeResult | undefined
+    if (input.land !== false) {
+      landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
+        subject: `ep${identity.number ?? "?"}: decomposition ${upserted.entry.title ?? uuid.slice(0, 8)}`,
+        body: commitBody(
+          `Decomposition held through POST /api/chronicle/episodes/{ref}/pdes.\n\nPDE: miadi-pde:${uuid}${upserted.entry.repo ? ` (${upserted.entry.repo}:${upserted.entry.path})` : ""}`,
+          upserted.entry.issue ? [upserted.entry.issue] : [],
+        ),
+      })
+    }
+    const closing = await closingFor(context, identity.name)
+    return {
+      ok: closingIsProven(closing),
+      dryRun: input.dryRun === true,
+      identity,
+      entry: upserted.entry,
+      manifest: { created: upserted.created, filled: upserted.filled, wrote: upserted.wrote },
+      landing,
+      closing: closing.closing,
+      drift: closing.drift,
+      owedActions: closing.owedActions,
+    }
+  })
+}
+
+/** A PDE as the door lists it: what the episode's folder holds, merged with what its manifest declares. */
+export interface ListedEpisodePde extends EpisodePdeEntry {
+  /** `folder` when it sits in the episode's own `.pde/`, `declared` when only the manifest names it. */
+  held: "folder" | "declared"
+  /** Where the manifest names it, when it does. */
+  declared?: ObservedEpisodePde["declared"]
+  /** The folder's `YYMMDDHHmm`. */
+  stamp?: string
+  /** When the decomposition was made. */
+  made?: string
+  /** For a nested PDE, the uuid of the PDE it was decomposed from. */
+  parent?: string
+}
+
+/**
+ * The PDEs an episode holds: every one in its own `.pde/` (parents before
+ * children, oldest first), each enriched by what the manifest declares for the
+ * same uuid, then the ones only the manifest names.
+ */
+export async function listEpisodePdes(context: EpisodeDoorContext, ref: string): Promise<{ identity: EpisodeIdentity; pdes: ListedEpisodePde[] }> {
+  const identity = await resolveDoorEpisode(context, ref)
+  let manifest: unknown = null
+  try {
+    manifest = parse(await readFile(join(identity.dir, "episode.yaml"), "utf8"))
+  } catch {
+    manifest = null
+  }
+  const declared = new Map(readEpisodePdes(manifest).map((entry) => [entry.uuid, entry]))
+  const pdes: ListedEpisodePde[] = []
+  for (const found of await readEpisodePdeFolder(identity.dir)) {
+    const listed: ListedEpisodePde = { ...found, held: "folder" }
+    const named = declared.get(found.uuid)
+    if (named) {
+      declared.delete(found.uuid)
+      // The folder says what was made; the manifest adds what a person said about it, and its title wins.
+      const into = listed as unknown as Record<string, unknown>
+      for (const key of PDE_ENTRY_KEYS) if (named[key] !== undefined && (key === "title" || into[key] === undefined)) into[key] = named[key]
+      listed.declared = named.declared
+    }
+    pdes.push(listed)
+  }
+  for (const named of declared.values()) {
+    const { declared: where, ...entry } = named
+    pdes.push({ ...entry, held: "declared", declared: where })
+  }
+  return { identity, pdes }
 }
 
 // ── Tracing (jgwill/Miadi#769, A3) ─────────────────────────────────────────

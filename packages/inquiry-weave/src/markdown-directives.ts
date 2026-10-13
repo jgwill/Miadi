@@ -24,6 +24,8 @@ import {
 } from "./chronicle-dsl.js"
 import { RangeSet, expandWheelShortForm, findTextReferences } from "./text-references.js"
 import { MIADI_FOUNDATION_SCHEME, parseFoundationUri } from "./foundation-dsl.js"
+import { canonicalArtefactRef, parseArtefactUri } from "./artefact-dsl.js"
+import { canonicalRiseRef, parseRiseUri } from "./rise-dsl.js"
 
 // DIRECTIVE_RE → [1]=uri  [2]=opts. Directives are single-line (SPEC §3):
 // letting the option tail cross newlines made an unclosed `{{` swallow every
@@ -47,6 +49,9 @@ const WHEEL_DIRECTIVE_RE =
 // [1]=everything after the scheme [2]=opts. `{{ foundation:<slug> }}` is the
 // short form of `{{ miadi-foundation:<slug> }}` (SPEC §10).
 const FOUNDATION_DIRECTIVE_RE = /\{\{[ \t]*(?:miadi-)?foundation:([^|}\s]{1,512})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
+// [1]=an artefact or spec address [2]=opts: `{{ miadi-pde:<uuid> }}`, `{{ miadi-tracing:… }}`,
+// `{{ rise://… }}` (jgwill/Miadi#778).
+const ARTEFACT_DIRECTIVE_RE = /\{\{[ \t]*((?:miadi-(?:notebook|prototype|pde|tracing|trace|prompt)|rise):(?:\/\/)?[^|}\s]{1,600})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
 
 export interface DirectiveMatch {
   /** The whole `{{ … }}` source text. */
@@ -134,6 +139,20 @@ function rewriteFoundationDirective(raw: string, rest: string, optsGroup?: strin
   return `[${safeLabelOf(label)}](${MIADI_FOUNDATION_SCHEME}${path}${queryPart}${fragmentPart})`
 }
 
+function rewriteArtefactDirective(raw: string, uri: string, optsGroup?: string): string {
+  const options = parseOptionTail(optsGroup)
+  const artefact = parseArtefactUri(uri)
+  if (artefact) {
+    const short = artefact.kind === "pde" || artefact.kind === "notebook" ? artefact.id.slice(0, 8) : artefact.tracing ? artefact.tracing.id : artefact.id
+    const fragmentPart = artefact.fragment ? `#${artefact.fragment}` : ""
+    return `[${safeLabelOf(options.label || short)}](${canonicalArtefactRef(artefact.kind, artefact.id)}${optionQuery(artefact.query, { ...artefact.options, ...options })}${fragmentPart})`
+  }
+  const rise = parseRiseUri(uri)
+  if (!rise) return raw
+  const fragmentPart = rise.fragment ? `#${rise.fragment}` : ""
+  return `[${safeLabelOf(options.label || rise.path)}](${canonicalRiseRef(rise.owner, rise.repo, rise.path, rise.commit)}${optionQuery(rise.query, { ...rise.options, ...options })}${fragmentPart})`
+}
+
 /**
  * Markdown pre-pass: rewrite each `{{ uri | opts }}` directive into a
  * standard markdown link, folding options into the URI as mc.* params:
@@ -141,6 +160,8 @@ function rewriteFoundationDirective(raw: string, rest: string, optsGroup?: strin
  *   → [Mila](miadi-chronicle:126?mc.show=card&mc.label=Mila)
  *   {{ foundation:lattice }}
  *   → [lattice](miadi-foundation:lattice)
+ *   {{ miadi-pde:a9a728ee-… | label="root" }}
+ *   → [root](miadi-pde:a9a728ee-…?mc.label=root)
  * Invalid URIs, and directives inside code fences or inline code spans, are
  * left as literal text (graceful degradation).
  */
@@ -153,7 +174,8 @@ export function transformDirectives(markdown: string): string {
         : part
             .replace(DIRECTIVE_RE, rewriteDirective)
             .replace(WHEEL_DIRECTIVE_RE, rewriteWheelDirective)
-            .replace(FOUNDATION_DIRECTIVE_RE, rewriteFoundationDirective),
+            .replace(FOUNDATION_DIRECTIVE_RE, rewriteFoundationDirective)
+            .replace(ARTEFACT_DIRECTIVE_RE, rewriteArtefactDirective),
     )
     .join("")
 }

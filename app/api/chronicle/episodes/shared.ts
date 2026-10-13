@@ -63,6 +63,11 @@ const STATUS_BY_CODE: Record<EpisodeServiceError["code"], number> = {
   invalid_foundation: 422,
   foundation_not_found: 404,
   foundation_unreachable: 502,
+  invalid_notebook: 422,
+  invalid_prototype: 422,
+  invalid_tracing: 422,
+  invalid_rispec: 422,
+  invalid_pde: 422,
 };
 
 export function errorResponse(error: unknown) {

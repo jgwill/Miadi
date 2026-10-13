@@ -203,6 +203,27 @@ export {
 export type { EpisodePrototypeEntry, ObservedEpisodePrototype } from "./episode-prototype.js"
 
 /**
+ * A decomposition an episode holds: by folder (the episode's own `.pde/`), by
+ * the `pdes:` list for one kept in a repository, or by the hand-written
+ * `root_pde:` field; addressed as `miadi-pde:<uuid>` (jgwill/Miadi#778).
+ */
+export {
+  PDE_REFERENCE_PREFIX,
+  DEFAULT_PDE_RELATION,
+  PDE_ENTRY_KEYS,
+  PDE_FOLDER_RE,
+  isPdeUuid,
+  isRelativePdePath,
+  pdeReference,
+  pdeUuidOf,
+  pdeFolderOf,
+  pdeTitleOf,
+  toEpisodePdeEntry,
+  readEpisodePdes,
+} from "./episode-pde.js"
+export type { EpisodePdeEntry, ObservedEpisodePde } from "./episode-pde.js"
+
+/**
  * A tracing resource (trace, prompt, session, dataset, score config) held by an
  * episode — the `tracing:` list in `episode.yaml`, one flat list keyed by
  * domain (ceremony, story, eng) and resource, never by provider
