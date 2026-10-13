@@ -6,7 +6,8 @@ import { toLineageWeb } from "../lib/lineageWeb"
 import { PALETTE, FONT_MONO, DIRECTIONS, THEMES, DIRECTION_ORDER, THEME_ORDER } from "../lib/theme"
 import { ChronicleWeb } from "./ChronicleWeb"
 
-const LAYOUT = { minWidth: 1180 }
+// The box sets the width; this floor only keeps a narrow window from crushing the spine.
+const LAYOUT = { minWidth: 640 }
 
 /**
  * The lineage web — the primary way in. The spine runs chronological (x); nodes
