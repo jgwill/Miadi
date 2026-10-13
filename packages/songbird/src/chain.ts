@@ -131,7 +131,7 @@ export async function runTakeChain(
   let notes = analysis.notes
   if (frozen.align && (frozen.bpm ?? 0) > 0) {
     take.rawNotes = analysis.notes
-    notes = quantiseNotes(notes as unknown as Array<{ start: number; duration: number } & Record<string, unknown>>, { bpm: frozen.bpm }) as unknown as AnalyzedNote[]
+    notes = quantiseNotes(notes, { bpm: frozen.bpm })
   }
   take.notes = notes
   take.noteCount = notes.length

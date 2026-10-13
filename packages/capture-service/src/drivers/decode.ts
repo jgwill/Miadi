@@ -39,7 +39,8 @@ export function ffmpegDecodeArgs(filePath: string, sampleRate: number): string[]
 /** Decode a recording to mono float samples. Rejects when ffmpeg cannot read it or it runs past `maxSeconds`. */
 export async function decodeMonoF32(filePath: string, options: DecodeOptions = {}): Promise<DecodedAudio> {
   const sampleRate = Number.isInteger(options.sampleRate) && options.sampleRate! > 0 ? options.sampleRate! : 44100
-  const limit = Math.floor((options.maxSeconds && options.maxSeconds > 0 ? options.maxSeconds : 1800) * sampleRate * 4)
+  const maxSeconds = options.maxSeconds && options.maxSeconds > 0 ? options.maxSeconds : 1800
+  const limit = Math.floor(maxSeconds * sampleRate * 4)
   const stat = await fs.stat(filePath)
   if (!stat.isFile()) throw new Error(`Not a file: ${filePath}`)
 
@@ -65,7 +66,7 @@ export async function decodeMonoF32(filePath: string, options: DecodeOptions = {
     })
     child.on("error", (error) => reject(new Error(`ffmpeg could not start: ${error.message}`)))
     child.on("close", (code) => {
-      if (refused) return reject(new Error(`Recording is longer than ${options.maxSeconds ?? 1800} s`))
+      if (refused) return reject(new Error(`Recording is longer than ${maxSeconds} s`))
       if (code !== 0) return reject(new Error(`ffmpeg exited with code ${code}${stderr ? `: ${stderr.trim().split("\n")[0]}` : ""}`))
       const buffer = Buffer.concat(chunks)
       // A copy, so the samples start on a 4-byte boundary whatever pool the buffer came from.
@@ -83,7 +84,11 @@ export async function decodeMonoF32(filePath: string, options: DecodeOptions = {
  */
 export function tempoOfSamples(samples: Float32Array, sampleRate = 44100): number | undefined {
   if (!(samples instanceof Float32Array) || samples.length === 0) return undefined
-  const params = sampleRate === 44100 ? undefined : { hopSize: Math.round(sampleRate * 0.01), timeStep: Math.round(sampleRate * 0.01) / sampleRate }
+  if (!Number.isFinite(sampleRate) || sampleRate < 100) return undefined
+  const hopSize = Math.round(sampleRate * 0.01)
+  // music-tempo's FFT window is 2048 samples and must hold a hop; past ~204.8 kHz it grows, a power of two.
+  const bufferSize = hopSize < 2048 ? 2048 : 2 ** Math.ceil(Math.log2(hopSize * 2))
+  const params = sampleRate === 44100 ? undefined : { hopSize, bufferSize, timeStep: hopSize / sampleRate }
   try {
     const tempo = Number(new MusicTempo(samples, params).tempo)
     return Number.isFinite(tempo) && tempo > 0 ? Math.round(tempo) : undefined

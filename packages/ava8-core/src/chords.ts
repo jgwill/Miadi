@@ -102,7 +102,8 @@ export function chordToAbc(symbol: string, options: ChordAbcOptions = {}): strin
   const chord = parseChordSymbol(symbol)
   if (!chord) return null
   const beats = Number.isInteger(options.beats) && options.beats! > 0 && options.beats! <= 16 ? options.beats! : 3
-  const bpm = Number.isFinite(options.bpm) && options.bpm! > 0 ? Math.round(options.bpm!) : 120
+  const rounded = Math.round(Number(options.bpm))
+  const bpm = Number.isFinite(rounded) && rounded > 0 ? rounded : 120
   const title = String(options.title ?? symbol).replace(/[\r\n]+/g, ' ').trim()
   const pitches = [...(chord.bass === null ? [] : [chord.bass]), ...chord.notes].map((midi) => pitch(midi)).join('')
   return `X:1\nT:${title}\nM:none\nL:1/4\nQ:1/4=${bpm}\nK:C\n[${pitches}]${beats === 1 ? '' : beats}|\n`

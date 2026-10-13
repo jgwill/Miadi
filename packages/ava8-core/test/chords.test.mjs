@@ -36,3 +36,9 @@ test('a chord becomes a one-bar ABC tune with the bass first and systematic natu
   assert.equal(chordToAbc('C', { beats: 99, bpm: -5, title: 'a\nb' }), 'X:1\nT:a b\nM:none\nL:1/4\nQ:1/4=120\nK:C\n[=C=E=G]3|\n')
   assert.equal(chordToAbc('nope'), null)
 })
+
+// Review of c7fb2a38, F6: a tempo that rounds to nothing is the default.
+test('a bpm that rounds to 0 writes the default tempo', () => {
+  assert.match(chordToAbc('C', { bpm: 0.3 }), /\nQ:1\/4=120\n/)
+  assert.match(chordToAbc('C', { bpm: 0.6 }), /\nQ:1\/4=1\n/)
+})

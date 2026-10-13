@@ -85,3 +85,31 @@ test("tempoOfSamples answers undefined for nothing to read", () => {
   assert.equal(tempoOfSamples(new Float32Array(0)), undefined)
   assert.equal(tempoOfSamples([1, 2, 3]), undefined)
 })
+
+// Review of c7fb2a38, F4: a rate that is not a rate reads nothing, and a rate past music-tempo's window still reads.
+test("tempoOfSamples reads nothing at a rate that is not one, and reads past 204.8 kHz", { skip: ffmpeg === true ? false : ffmpeg }, async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), "capture-tempo-rate-"))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const file = path.join(dir, "clicks.wav")
+  await writeFile(file, wav({ seconds: 10, bpm: 120 }))
+  const { samples } = await decodeMonoF32(file)
+  assert.equal(tempoOfSamples(samples, -44100), undefined)
+  assert.equal(tempoOfSamples(samples, -100), undefined)
+  assert.equal(tempoOfSamples(samples, Number.NaN), undefined)
+  for (const rate of [210000, 250000]) {
+    const resampled = await decodeMonoF32(file, { sampleRate: rate })
+    assert.equal(tempoOfSamples(resampled.samples, rate), 120, `${rate} Hz`)
+  }
+})
+
+// Review of c7fb2a38, F7: the refusal names the limit that was enforced.
+test("a recording past the limit is refused with the limit that applied", { skip: ffmpeg === true ? false : ffmpeg }, async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), "capture-limit-"))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const file = path.join(dir, "long.wav")
+  execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "anullsrc=r=1000:cl=mono", "-t", "1805", "-c:a", "pcm_u8", file])
+  for (const maxSeconds of [0, -1, undefined]) {
+    await assert.rejects(decodeMonoF32(file, { sampleRate: 1000, maxSeconds }), /longer than 1800 s$/, `maxSeconds ${maxSeconds}`)
+  }
+  await assert.rejects(decodeMonoF32(file, { sampleRate: 1000, maxSeconds: 60 }), /longer than 60 s$/)
+})

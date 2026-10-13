@@ -259,3 +259,19 @@ test('notesToMidiEvents floors a duration at 20 ms and skips unusable pitches', 
   assert.equal(events.length, 2);
   assert.equal(events[1].time - events[0].time, 20);
 });
+
+// Review of c7fb2a38, F3: a tempo or a gap a file cannot hold is refused, never written unreadable.
+test('a tempo or a gap a MIDI file cannot hold is a RangeError', () => {
+  const off = (time) => [{ type: 'noteOn', note: 60, velocity: 100, time: 0 }, { type: 'noteOff', note: 60, time }]
+  assert.throws(() => buildMidiFile(off(10000), { bpm: 2 }), RangeError)
+  assert.throws(() => buildMidiFile(off(10000), { bpm: 1e9 }), RangeError)
+  assert.throws(() => buildMidiFile(off(30 * 60 * 1000), { tpq: 32767, bpm: 300 }), RangeError)
+  assert.doesNotThrow(() => buildMidiFile(off(30 * 60 * 1000)))
+})
+
+test('every event reads back at its time at a tempo whose beat is not a whole microsecond', () => {
+  const parsed = read(buildMidiFile([{ type: 'noteOn', note: 60, velocity: 100, time: 0 }, { type: 'noteOff', note: 60, time: 10000 }], { bpm: 92 }))
+  const usPerBeat = parsed.tempos[0].usecPerQuarter
+  const seconds = (parsed.notes[0].endTick * usPerBeat) / 1e6 / parsed.division
+  assert.ok(Math.abs(seconds - 10) < 0.001, `the note-off reads at ${seconds} s`)
+})

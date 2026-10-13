@@ -393,7 +393,7 @@ const bytes = eventsToMidiBytes([
 
 // A sung phrase: transcribed notes (seconds), snapped to sixteenths at 92 BPM, as a file.
 const aligned = quantiseNotes(notes, { bpm: 92 })           // a note never shorter than a step, never overlapping
-const take = eventsToMidiBytes(notesToMidiEvents(aligned))
+const take = eventsToMidiBytes(notesToMidiEvents(aligned), { bpm: 92 })  // the file's beat is the grid's
 
 parseChordSymbol('G/B')   // { notes: [67, 71, 74], bass: 59 }
 chordToAbc('G/B')         // a one-bar ABC tune an ABC player sounds

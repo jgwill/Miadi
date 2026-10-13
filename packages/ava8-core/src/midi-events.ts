@@ -42,23 +42,35 @@ function writeVarLen(value: number): number[] {
 const u16 = (value: number) => [(value >> 8) & 0xff, value & 0xff]
 const u32 = (value: number) => [(value >>> 24) & 0xff, (value >>> 16) & 0xff, (value >>> 8) & 0xff, value & 0xff]
 
+/** The longest delta a variable-length quantity holds: four bytes of seven bits. */
+const MAX_DELTA = 0x0fffffff
+
 /**
  * A Standard MIDI File from timed events, in the order given. A delta never
  * goes negative: an event earlier than the one before it is written at the
  * same tick. Pitches, velocities and controller values are kept to 7 bits.
+ *
+ * Throws a RangeError for a tempo a file cannot hold (a beat of 1 to
+ * 16,777,215 microseconds, about 3.58 to 60,000,000 BPM) and for a gap longer
+ * than a delta can hold (0x0FFFFFFF ticks, about 77 hours at TPQ 480 and 120
+ * BPM), rather than writing a file no reader reads back.
  */
 export function eventsToMidiBytes(events: readonly TimedMidiEvent[], options: MidiEventsOptions = {}): Uint8Array {
   const tpq = Number.isInteger(options.tpq) && options.tpq! > 0 && options.tpq! < 0x8000 ? options.tpq! : 480
   const bpm = Number.isFinite(options.bpm) && options.bpm! > 0 ? options.bpm! : 120
-  const usPerBeat = Math.min(0xffffff, Math.round(60000000 / bpm))
-  const msPerTick = 60000 / bpm / tpq
+  const usPerBeat = Math.round(60000000 / bpm)
+  if (usPerBeat < 1 || usPerBeat > 0xffffff) throw new RangeError(`a MIDI file cannot hold ${bpm} BPM`)
+  // Ticks from the beat the file states, so a reader lands every event where it was written.
+  const msPerTick = usPerBeat / 1000 / tpq
 
   const track: number[] = [...writeVarLen(0), 0xff, 0x51, 0x03, (usPerBeat >> 16) & 0xff, (usPerBeat >> 8) & 0xff, usPerBeat & 0xff]
   let lastTick = 0
   for (const event of events) {
     const time = Number(event.time)
     const tick = Number.isFinite(time) ? Math.round(time / msPerTick) : lastTick
-    track.push(...writeVarLen(Math.max(0, tick - lastTick)))
+    const delta = Math.max(0, tick - lastTick)
+    if (delta > MAX_DELTA) throw new RangeError(`a gap of ${delta} ticks is longer than a MIDI delta holds`)
+    track.push(...writeVarLen(delta))
     lastTick = Math.max(lastTick, tick)
     if (event.type === 'noteOn') track.push(0x90, event.note & 0x7f, event.velocity & 0x7f)
     else if (event.type === 'cc') track.push(0xb0, event.controller & 0x7f, event.value & 0x7f)

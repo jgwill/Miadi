@@ -148,3 +148,11 @@ test('the pitch detector imports nothing and touches no Node global, so a browse
   assert.equal(voice.yinPitch, detectPitch, 'the same function under the voice namespace')
   assert.deepEqual(Array.from(voice.NOTE_NAMES), NOTE_NAMES)
 });
+
+// Review of c7fb2a38, F2: a step that is not a positive whole number never ends, so it is refused.
+test('pitchFrames refuses a window or a step that is not a whole positive number of samples', () => {
+  const second = new Float32Array(44100)
+  for (const hopSize of [-2048, 0.001, 1.5]) assert.throws(() => voice.pitchFrames(second, 44100, { hopSize }), RangeError, `hop ${hopSize}`)
+  for (const bufferSize of [-4096, 1, 100.5]) assert.throws(() => voice.pitchFrames(second, 44100, { bufferSize }), RangeError, `buffer ${bufferSize}`)
+  assert.equal(voice.pitchFrames(second, 44100, { hopSize: 0 }).length, voice.pitchFrames(second, 44100).length, '0 is the default, as in nyro')
+})

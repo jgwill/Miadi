@@ -109,6 +109,9 @@ const round3 = (value: number) => Math.round(value * 1000) / 1000
 export function pitchFrames(samples: ArrayLike<number> & { subarray?: (start: number, end: number) => ArrayLike<number> }, sampleRate: number, options: PitchFrameOptions = {}): PitchFrame[] {
   const bufferSize = options.bufferSize || 4096
   const hopSize = options.hopSize || 2048
+  // A window and a step are whole samples; a step that is not positive never ends.
+  if (!Number.isInteger(bufferSize) || bufferSize < 2) throw new RangeError(`bufferSize must be a whole number of samples, at least 2 (got ${bufferSize})`)
+  if (!Number.isInteger(hopSize) || hopSize < 1) throw new RangeError(`hopSize must be a whole number of samples, at least 1 (got ${hopSize})`)
   const silenceThreshold = options.silenceThreshold || 0.01
   const minHz = options.minHz || 50
   const maxHz = options.maxHz || 2000

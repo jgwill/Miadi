@@ -44,7 +44,11 @@ export interface QuantiseOptions {
 }
 
 /** A note with a start and a length in seconds; `end` is derived when absent. Every other field travels through. */
-export type QuantisableNote = { start: number; duration: number; end?: number } & Record<string, unknown>
+export interface QuantisableNote {
+  start: number
+  duration: number
+  end?: number
+}
 
 /** New notes on the grid; the list handed in is never changed. */
 export function quantiseNotes<T extends QuantisableNote>(notes: readonly T[], options: QuantiseOptions = {}): T[] {
