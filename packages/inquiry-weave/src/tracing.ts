@@ -104,6 +104,8 @@ export interface UpsertEpisodeTracingResult {
   entry: EpisodeTracingEntry
   created: boolean
   filled: string[]
+  /** A held prompt moved to a newer pinned version. */
+  advanced?: { from: number; to: number }
   wrote: boolean
   dryRun: boolean
 }
@@ -139,6 +141,8 @@ const sameEntry = (a: EpisodeTracingEntry | null, b: EpisodeTracingEntry) => a !
 /**
  * Add a resource to `episode.yaml`'s `tracing:` list, or fill the keys an
  * existing entry lacks. Comments, key order and every other field survive.
+ * A held prompt moves to a newer pinned version, never to an older one: a
+ * revised prompt is a new version (miadi-run, jgwill/miadi-orchestration-kit#84).
  * Refuses a `tracing` key that is not a list.
  */
 export async function upsertEpisodeTracing(input: {
@@ -160,6 +164,7 @@ export async function upsertEpisodeTracing(input: {
   const list = doc.get("tracing", true)
   let created = false
   const filled: string[] = []
+  let advanced: { from: number; to: number } | undefined
   let entry: EpisodeTracingEntry
   if (list === undefined || list === null || (isScalar(list) && (list.value === null || list.value === undefined))) {
     created = true
@@ -193,14 +198,23 @@ export async function upsertEpisodeTracing(input: {
             filled.push(key)
           }
         }
+        // The older version's label goes with it unless the newer entry names one.
+        const held = Number(item.get("version"))
+        const pinned = input.entry.version
+        if (input.entry.resource === "prompt" && typeof pinned === "number" && Number.isInteger(held) && pinned > held) {
+          advanced = { from: held, to: pinned }
+          item.set("version", valueNode(doc, pinned))
+          if (input.entry.label) item.set("label", valueNode(doc, input.entry.label))
+          else item.delete("label")
+        }
         entry = toEpisodeTracingEntry(item.toJSON()) ?? input.entry
       }
     }
   }
 
-  const wrote = (created || filled.length > 0) && !input.dryRun
+  const wrote = (created || filled.length > 0 || advanced !== undefined) && !input.dryRun
   if (wrote) await writeFile(input.episodeYamlPath, doc.toString(), "utf8")
-  return { entry, created, filled, wrote, dryRun: input.dryRun === true }
+  return { entry, created, filled, ...(advanced ? { advanced } : {}), wrote, dryRun: input.dryRun === true }
 }
 
 // ── Wheel ───────────────────────────────────────────────────────────────────

@@ -1977,7 +1977,7 @@ export interface AttachTracingResult {
   dryRun: boolean
   identity: EpisodeIdentity
   entry: EpisodeTracingEntry
-  manifest: { created: boolean; filled: string[]; wrote: boolean }
+  manifest: { created: boolean; filled: string[]; advanced?: { from: number; to: number }; wrote: boolean }
   wheel: TracingProjection
   relationNote?: string
   landing?: LandEpisodeResult
@@ -2065,7 +2065,7 @@ export async function attachEpisodeTracing(
       dryRun: input.dryRun === true,
       identity,
       entry: upserted.entry,
-      manifest: { created: upserted.created, filled: upserted.filled, wrote: upserted.wrote },
+      manifest: { created: upserted.created, filled: upserted.filled, ...(upserted.advanced ? { advanced: upserted.advanced } : {}), wrote: upserted.wrote },
       wheel,
       ...(relationNote ? { relationNote } : {}),
       landing,

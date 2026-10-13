@@ -99,6 +99,27 @@ test("a prompt enters by fields with its version and label; its default relation
   assert.match(again.relationNote, /kept 'is-prompted-by'/)
 })
 
+test("a held prompt moves to a newer pinned version and drops the older version's label, and never moves back", async (t) => {
+  const { ctx } = await setup(t)
+  const ep = await mintEpisode(ctx, { title: "revised", goal: "g", references: REFS, number: 122 })
+  await attachEpisodeTracing(ctx, "ep122", { domain: "ceremony", resource: "prompt", id: PROMPT, version: "2", label: "draft" })
+
+  const revised = await attachEpisodeTracing(ctx, "ep122", { reference: `miadi-tracing:ceremony/prompt/${PROMPT}@3` })
+  assert.deepEqual(revised.manifest.advanced, { from: 2, to: 3 })
+  assert.equal(revised.manifest.wrote, true)
+  let held = (await manifestOf(ep.identity.dir)).tracing
+  assert.equal(held.length, 1)
+  assert.equal(held[0].version, 3)
+  assert.equal(held[0].label, undefined, "draft named version 2")
+  assert.equal(held[0].added, "2026-10-10T21:00:00.000Z")
+
+  const older = await attachEpisodeTracing(ctx, "ep122", { reference: `miadi-tracing:ceremony/prompt/${PROMPT}@2` })
+  assert.equal(older.manifest.wrote, false)
+  assert.equal(older.manifest.advanced, undefined)
+  held = (await manifestOf(ep.identity.dir)).tracing
+  assert.equal(held[0].version, 3)
+})
+
 test("a resource outside the vocabulary is refused before anything is touched", async (t) => {
   const { wheel, ctx } = await setup(t)
   await mintEpisode(ctx, { title: "no", goal: "g", references: REFS, number: 3 })
