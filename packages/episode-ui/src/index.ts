@@ -30,6 +30,14 @@ export {
   type SaveOutcome,
   type UploadOutcome,
 } from "./episode-files.js"
+export {
+  ancestorFolders,
+  buildFileTree,
+  folderPaths,
+  type FileTreeFile,
+  type FileTreeFolder,
+  type FileTreeNode,
+} from "./file-tree.js"
 export { httpEpisodeFiles, type HttpEpisodeFilesOptions } from "./http.js"
 export {
   EpisodeFiles,

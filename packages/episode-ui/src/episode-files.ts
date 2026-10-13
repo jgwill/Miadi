@@ -43,6 +43,7 @@ import {
   MEDIA_ORIGIN_KINDS,
   MEDIA_ROLES,
 } from "./types.js"
+import { ancestorFolders, buildFileTree, folderPaths, type FileTreeFolder } from "./file-tree.js"
 
 export interface SaveOutcome {
   ok: boolean
@@ -133,6 +134,12 @@ export interface EpisodeFilesOptions {
    * and in `open`.
    */
   layout?: "workspace" | "single"
+  /**
+   * `"tree"` (the default) draws the folders the paths name, every one open,
+   * so a reader sees which folder a file is in. `"flat"` lists every path one
+   * under another, as before.
+   */
+  listing?: "tree" | "flat"
   /**
    * The address of a file a markdown preview links to that `files` does not
    * hold, given its path resolved the same way (`episodeLinkTarget`). When it
@@ -299,6 +306,8 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
   let waiting = false
   let saveState: SaveState = "idle"
   let query = ""
+  // Folders the reader closed, by path. A tree opens fully; only a closed folder is remembered.
+  const collapsed = new Set<string>()
   let fullscreen = false
   // Images added here that the host's list does not hold yet. A React host
   // re-renders with its old list before its refetch lands; these stay shown
@@ -343,7 +352,8 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
   picker.multiple = true
   picker.accept = Object.keys(IMAGE_TYPES).join(",")
   picker.hidden = true
-  head.append(title, count, addButton, picker)
+  const foldButton = button("Collapse all", "episode-files-fold", () => foldAll())
+  head.append(title, count, foldButton, addButton, picker)
   const addStatus = el("p", "episode-files-add-status")
   addStatus.setAttribute("role", "status")
   addStatus.setAttribute("aria-live", "polite")
@@ -396,8 +406,122 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     count.textContent = `${total} ${total === 1 ? "file" : "files"}`
     notice.hidden = capabilities().read
     addButton.hidden = !canAdd()
+    renderFold()
     notice.textContent = "Sign in to read these files. What is here is listed for everyone; what it says is not."
     renderList()
+  }
+
+  /**
+   * One file as a row. In a tree it says its name and leaves the chevron's
+   * place empty, so a file's icon stands under its folder's; in a flat list it
+   * says the whole path.
+   */
+  function fileRow(file: EpisodeFileView, label: string, inTree: boolean): HTMLLIElement {
+    const row = el("li", "episode-files-row")
+    if (file.guidance) row.classList.add("is-guidance")
+    const selected = current?.relativePath === file.relativePath
+    if (selected) row.classList.add("is-selected")
+    const open = el("button", "episode-files-open")
+    open.type = "button"
+    open.dataset.path = file.relativePath
+    // A tree row says only the name; the whole path stays one hover away.
+    open.title = file.relativePath
+    open.disabled = !capabilities().read || (file.kind === "text" && !file.previewable)
+    if (selected) open.setAttribute("aria-current", "true")
+    const meta = [
+      formatBytes(file.size),
+      file.kind === "text" && !file.previewable ? "too large" : "",
+      file.editable && capabilities().edit ? "editable" : "",
+      file.kind === "document" ? "download" : "",
+      file.kind === "image" ? "image" : "",
+      file.guidance ? "guidance" : "",
+    ].filter(Boolean)
+    if (inTree) {
+      const gap = el("span", "episode-files-chevron")
+      gap.setAttribute("aria-hidden", "true")
+      open.append(gap)
+    }
+    open.append(
+      el("span", "episode-files-icon", iconFor(file)),
+      el("span", "episode-files-path", label),
+      el("span", "episode-files-meta", meta.join(" · ")),
+    )
+    open.addEventListener("click", () => {
+      const push = current?.relativePath !== file.relativePath
+      if (leave()) void openFile(file, { push })
+    })
+    row.append(open)
+    return row
+  }
+
+  /**
+   * A folder as a row with its children beneath it. While a filter is typed
+   * every folder on the way to a match is open and the toggles rest, so the
+   * matches are never hidden by a folder closed earlier.
+   */
+  function folderRow(folder: FileTreeFolder, filtering: boolean): HTMLLIElement {
+    const isOpen = filtering || !collapsed.has(folder.path)
+    const row = el("li", "episode-files-folder")
+    row.classList.toggle("is-collapsed", !isOpen)
+    const toggle = el("button", "episode-files-folder-toggle")
+    toggle.type = "button"
+    toggle.dataset.folder = folder.path
+    toggle.title = folder.path
+    toggle.setAttribute("aria-expanded", String(isOpen))
+    if (filtering) toggle.setAttribute("aria-disabled", "true")
+    const chevron = el("span", "episode-files-chevron", isOpen ? "▾" : "▸")
+    chevron.setAttribute("aria-hidden", "true")
+    toggle.append(
+      chevron,
+      el("span", "episode-files-icon", isOpen ? "📂" : "📁"),
+      el("span", "episode-files-folder-name", folder.name),
+      el("span", "episode-files-meta", `${folder.fileCount} ${folder.fileCount === 1 ? "file" : "files"}`),
+    )
+    toggle.addEventListener("click", () => {
+      if (filtering) return
+      if (!collapsed.delete(folder.path)) collapsed.add(folder.path)
+      renderList()
+      renderFold()
+      // The list was drawn again: keep the keyboard where it was.
+      list.querySelectorAll<HTMLElement>("[data-folder]").forEach((node) => {
+        if (node.dataset.folder === folder.path) node.focus()
+      })
+    })
+    row.append(toggle)
+    if (isOpen) {
+      const children = el("ul", "episode-files-children")
+      appendNodes(children, folder, filtering)
+      row.append(children)
+    }
+    return row
+  }
+
+  function appendNodes(parent: HTMLElement, folder: FileTreeFolder, filtering: boolean) {
+    for (const node of folder.children) {
+      parent.append(node.type === "folder" ? folderRow(node, filtering) : fileRow(node.file, node.name, true))
+    }
+  }
+
+  const allFolders = () =>
+    options.listing === "flat" || options.layout === "single" ? [] : folderPaths(buildFileTree(options.files))
+
+  /** "Collapse all" until every folder is closed, then "Expand all". Rests while a filter is typed. */
+  function renderFold() {
+    const folders = allFolders()
+    const allClosed = folders.length > 0 && folders.every((folder) => collapsed.has(folder))
+    foldButton.hidden = folders.length === 0
+    foldButton.disabled = Boolean(query.trim())
+    foldButton.textContent = allClosed ? "Expand all" : "Collapse all"
+    foldButton.title = allClosed ? "Open every folder" : "Close every folder"
+    foldButton.setAttribute("aria-label", foldButton.title)
+  }
+
+  function foldAll() {
+    const folders = allFolders()
+    if (folders.every((folder) => collapsed.has(folder))) collapsed.clear()
+    else folders.forEach((folder) => collapsed.add(folder))
+    renderList()
+    renderFold()
   }
 
   function renderList() {
@@ -417,35 +541,11 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
       )
       return
     }
-    for (const file of shown) {
-      const row = el("li", "episode-files-row")
-      if (file.guidance) row.classList.add("is-guidance")
-      const selected = current?.relativePath === file.relativePath
-      if (selected) row.classList.add("is-selected")
-      const open = el("button", "episode-files-open")
-      open.type = "button"
-      open.disabled = !capabilities().read || (file.kind === "text" && !file.previewable)
-      if (selected) open.setAttribute("aria-current", "true")
-      const meta = [
-        formatBytes(file.size),
-        file.kind === "text" && !file.previewable ? "too large" : "",
-        file.editable && capabilities().edit ? "editable" : "",
-        file.kind === "document" ? "download" : "",
-        file.kind === "image" ? "image" : "",
-        file.guidance ? "guidance" : "",
-      ].filter(Boolean)
-      open.append(
-        el("span", "episode-files-icon", iconFor(file)),
-        el("span", "episode-files-path", file.relativePath),
-        el("span", "episode-files-meta", meta.join(" · ")),
-      )
-      open.addEventListener("click", () => {
-        const push = current?.relativePath !== file.relativePath
-        if (leave()) void openFile(file, { push })
-      })
-      row.append(open)
-      list.append(row)
+    if (options.listing === "flat") {
+      for (const file of shown) list.append(fileRow(file, file.relativePath, false))
+      return
     }
+    appendNodes(list, buildFileTree(shown), Boolean(needle))
   }
 
   function renderStatus() {
@@ -543,7 +643,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     if (!file) return say(`${target} is not in this episode.`, "warning")
     if (!canOpen(file)) return say(`${target} is too large to open here.`, "warning")
     if (file === current || !leave()) return
-    void openFile(file, { push: true, mode: "preview", reveal: true })
+    void openFile(file, { push: true, mode: "preview", reveal: true, expandAncestors: true })
   }
 
   function setFullscreen(open: boolean) {
@@ -755,6 +855,8 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     /** A person opened a different file: the host may add a history entry. */
     push: boolean
     mode?: FileMode
+    /** Expand the file's folders for a host/link request or a newly added file. */
+    expandAncestors?: boolean
     /**
      * `true`: bring the viewer into view (the host asked for this file, so the
      * page was not looking at it). `false`: never, the host said so. Omitted: a
@@ -777,7 +879,11 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     preview.replaceChildren()
     media.replaceChildren()
     media.hidden = file.kind === "text"
+    if (how.expandAncestors) {
+      for (const folder of ancestorFolders(file.relativePath)) collapsed.delete(folder)
+    }
     renderList()
+    renderFold()
     report(how.push)
 
     if (file.kind !== "text") {
@@ -886,7 +992,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     addStatus.textContent = [done, ...refused].filter(Boolean).join(" ")
     addStatus.dataset.tone = refused.length ? "warning" : "info"
     const last = added[added.length - 1]
-    if (last && leave()) void openFile(last, { push: true, reveal: true })
+    if (last && leave()) void openFile(last, { push: true, reveal: true, expandAncestors: true })
   }
 
   function reload() {
@@ -970,7 +1076,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
       report(true, true)
       return
     }
-    void openFile(file, { push: false, mode: wanted.mode, reveal: wanted.reveal !== false })
+    void openFile(file, { push: false, mode: wanted.mode, reveal: wanted.reveal !== false, expandAncestors: true })
     report(false, keyOf(selection()) !== keyOf(wanted))
   }
 
@@ -978,6 +1084,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
   const onFilter = () => {
     query = filter.value
     renderList()
+    renderFold()
   }
   const onKey = (event: KeyboardEvent) => {
     if (event.key === "Escape" && fullscreen && !event.defaultPrevented) setFullscreen(false)

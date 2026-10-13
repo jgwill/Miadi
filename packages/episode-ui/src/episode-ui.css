@@ -317,7 +317,8 @@
   overflow-y: auto;
 }
 
-.episode-files-open {
+.episode-files-open,
+.episode-files-folder-toggle {
   width: 100%;
   display: flex;
   align-items: center;
@@ -333,7 +334,8 @@
   cursor: pointer;
 }
 
-.episode-files-open:hover:not(:disabled) {
+.episode-files-open:hover:not(:disabled),
+.episode-files-folder-toggle:hover {
   background: var(--episode-card);
   border-color: var(--episode-border);
 }
@@ -367,6 +369,66 @@
   font-family: var(--episode-mono);
   font-size: 10.5px;
   color: var(--episode-muted);
+}
+
+/* The tree: a folder is a row that opens its children, which sit one step in
+   behind a guide line, so a file's folder reads from the left edge. */
+.episode-files-folder {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.episode-files-folder-toggle {
+  font-weight: 600;
+}
+
+.episode-files-folder-toggle[aria-disabled="true"] {
+  cursor: default;
+}
+
+.episode-files-chevron {
+  flex: none;
+  width: 1ch;
+  color: var(--episode-muted);
+}
+
+.episode-files-folder-name {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.episode-files-children {
+  list-style: none;
+  margin: 0 0 0 17px;
+  padding: 0 0 0 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-left: 1px solid var(--episode-border);
+}
+
+.episode-files-fold {
+  margin-left: auto;
+  min-height: 36px;
+  padding: 4px 10px;
+  background: transparent;
+  color: var(--episode-text-dim);
+  border: 1px solid var(--episode-border);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* Fold and Add sit together on the right. */
+.episode-files-fold:not([hidden]) ~ .episode-files-add {
+  margin-left: 0;
+}
+
+.episode-files-fold:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .episode-files-empty,
@@ -597,6 +659,8 @@ body.episode-files-locked {
 }
 
 .episode-files-open:focus-visible,
+.episode-files-folder-toggle:focus-visible,
+.episode-files-fold:focus-visible,
 .episode-files-tools button:focus-visible,
 .episode-files-filter:focus-visible {
   outline: 2px solid var(--episode-accent);

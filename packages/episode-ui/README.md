@@ -47,7 +47,8 @@ A page with no bundler: serve `dist/browser/episode-files.js`
 
 ## What it does
 
-- A filterable file list, with guidance files dimmed and media and documents marked.
+- A filterable file tree: the folders the paths name, every one open, so a file's
+  folder is plain to see. Guidance files are dimmed and media and documents marked.
 - Markdown opens in a sanitised preview (`marked` + DOMPurify); `Source` shows CodeMirror.
 - CodeMirror 6 with markdown, JSON and YAML colouring, undo, search (Ctrl/Cmd-F),
   line wrapping, and Ctrl/Cmd-S to save.
@@ -68,6 +69,32 @@ A page with no bundler: serve `dist/browser/episode-files.js`
   the revision read) and **Use as cover** (`service.setCover`). `httpEpisodeFiles`
   offers them when the host passes `recordUrl` and `coverUrl`.
 - Leaving a file or the page with unsaved changes asks first.
+
+## The folders
+
+The vessel lists files, each with its path, and no folders. The workspace builds
+the folders from the paths and draws them as a tree:
+
+- Every folder is open to begin with. A folder closes and opens from its row, and
+  **Collapse all** / **Expand all** does every folder at once. Only a closed folder
+  is remembered, so a folder that arrives later opens.
+- A row says the file's name; its whole path is the row's tooltip, and
+  `data-path` carries it for a host or a test.
+- At each level a `README.md` comes first, then the folders by name, then the
+  files in the vessel's order (text, documents, guidance, images, media). Names
+  compare numerically: `chapter-2` comes before `chapter-10`.
+- A folder shows how many files are beneath it, at any depth.
+- Typing in the filter shows each match in its folders, every one open whatever was
+  closed before; clearing it brings back the folders as the reader left them.
+- A file opened from a link or an address opens the folders it sits in.
+- A list with no folder in it looks as it always did.
+
+`listing="flat"` keeps the old list of whole paths, for a host that wants it.
+
+The grouping is also exported, framework-free, for a host that draws its own:
+`buildFileTree(files)` returns the root folder (`children`, each a `file` or a
+`folder` with its `path` and `fileCount`), `ancestorFolders(path)` names the
+folders above a file and `folderPaths(tree)` every folder in the tree.
 
 ## The open file as an address
 
