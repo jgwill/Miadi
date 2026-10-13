@@ -6,15 +6,22 @@
  *
  * The review service signs the raw body with HMAC-SHA256 over the shared secret
  * `MIADI_FACTORY_WEBHOOK_SECRET` and sends it as `x-miadi-signature: sha256=<hex>`.
- * This module verifies it, keeps one record per review version, and queues a
- * brief for the Deep Diver owner. The factory intake
+ * The body carries `sent_at`, so a captured event is refused after
+ * `FRESH_SECONDS`. This module verifies it, keeps one brief per review version,
+ * and queues it for the Deep Diver owner. The factory intake
  * (`~/workspace/factory/intake`, every 5 minutes) delivers the brief once the
- * owner's session is idle and nobody is typing in it. The owner runs
- * `/deepdive <review>` or hands it to another seat.
+ * owner's session is idle and nobody is typing in it, and reports a brief it
+ * cannot deliver.
+ *
+ * The brief is typed to an agent that does what it says, so nothing the event
+ * carries as free text reaches it. The review page and the video are rebuilt
+ * from the review id and the video id. The marker's name must be a plain name.
+ * The title stays in the ledger.
  *
  * Files, under `MIADI_FACTORY_DIR` (default `~/.miadi/factory`):
- *   review-ready.jsonl                  one line per event received
- *   queue/diver-<review>-v<n>.md        the `<input>` block the intake delivers
+ *   review-ready.jsonl                   one line per event received
+ *   queue/diver-<review>-v<n>.md         the `<input>` block the intake delivers
+ *   queue/cancelled/                     briefs a person unmarked before delivery
  */
 
 import { createHmac, timingSafeEqual } from "node:crypto"
@@ -23,10 +30,16 @@ import os from "node:os"
 import path from "node:path"
 
 export const REVIEW_READY_EVENT = "review.ready_for_diver"
+export const REVIEW_UNREADY_EVENT = "review.diver_unready"
 export const DEFAULT_DEEPDIVER_SEAT = "deepdiver-owner-261009"
+export const DEFAULT_REVIEW_ORIGIN = "https://miadi-review-service.vercel.app"
 export const MAX_EVENT_BYTES = 16 * 1024
+/** How old `sent_at` may be, and how far ahead of this clock. */
+export const FRESH_SECONDS = 15 * 60
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+/** A person's or an agent's name: letters, digits, spaces, `.`, `_`, `'`, `-`. No punctuation that could start a sentence or a command. */
+const NAME = /^[\p{L}\p{N}][\p{L}\p{N} ._'-]{0,39}$/u
 
 export function factoryDir(env: NodeJS.ProcessEnv = process.env): string {
   return env.MIADI_FACTORY_DIR || path.join(os.homedir(), ".miadi", "factory")
@@ -38,6 +51,15 @@ export function deepdiverSeat(env: NodeJS.ProcessEnv = process.env): string {
   return seat && /^[A-Za-z0-9._:-]+$/.test(seat) ? seat : DEFAULT_DEEPDIVER_SEAT
 }
 
+function reviewOrigin(env: NodeJS.ProcessEnv = process.env): string {
+  try {
+    const url = new URL(env.MIADI_REVIEW_BASE_URL?.trim() || DEFAULT_REVIEW_ORIGIN)
+    return url.protocol === "https:" ? url.origin : DEFAULT_REVIEW_ORIGIN
+  } catch {
+    return DEFAULT_REVIEW_ORIGIN
+  }
+}
+
 /** True when `signature` is `sha256=<hex>` of `body` under `secret`. Constant time. */
 export function verifySignature(body: Uint8Array, signature: string | null, secret: string | undefined): boolean {
   if (!secret || !signature || !/^sha256=[a-f0-9]{64}$/.test(signature)) return false
@@ -46,147 +68,189 @@ export function verifySignature(body: Uint8Array, signature: string | null, secr
   return presented.length === expected.length && timingSafeEqual(expected, presented)
 }
 
+/** The body, or null as soon as it passes `limit` bytes; a chunked body is never held whole. */
+export async function readCapped(request: Request, limit = MAX_EVENT_BYTES): Promise<Uint8Array | null> {
+  const declared = Number.parseInt(request.headers.get("content-length") ?? "", 10)
+  if (Number.isFinite(declared) && declared > limit) return null
+  if (!request.body) return new Uint8Array()
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.byteLength
+    if (total > limit) {
+      await reader.cancel().catch(() => {})
+      return null
+    }
+    chunks.push(value)
+  }
+  const bytes = new Uint8Array(total)
+  let at = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, at)
+    at += chunk.byteLength
+  }
+  return bytes
+}
+
 export interface ReviewReadyEvent {
-  event: typeof REVIEW_READY_EVENT
-  review: { id: string; version: number; title?: string; url?: string; video_url?: string }
+  event: typeof REVIEW_READY_EVENT | typeof REVIEW_UNREADY_EVENT
+  review: { id: string; version: number; title?: string; video_id?: string }
   marked_by: { kind: "person" | "agent"; name: string }
   marked_at: string
+  sent_at: string
 }
 
-/** One line of plain text: no newlines, no angle brackets, at most `max` characters. */
-function line(value: unknown, max: number): string | undefined {
+/** A YouTube video id from a youtu.be or youtube.com URL, or nothing. */
+function youtubeId(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined
-  const clean = value.replace(/[\r\n\t]+/g, " ").replace(/[<>]/g, "").replace(/\s{2,}/g, " ").trim()
-  return clean ? clean.slice(0, max) : undefined
-}
-
-function httpsUrl(value: unknown): string | undefined {
-  const text = line(value, 500)
-  if (!text) return undefined
   try {
-    const url = new URL(text)
-    return url.protocol === "https:" ? url.toString() : undefined
+    const url = new URL(value)
+    const host = url.hostname.replace(/^www\.|^m\./, "")
+    const id = host === "youtu.be" ? url.pathname.slice(1) : host === "youtube.com" ? url.searchParams.get("v") ?? "" : ""
+    return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : undefined
   } catch {
     return undefined
   }
 }
 
-/** The event, or a reason it is refused. Text fields are reduced to one safe line. */
-export function parseReviewReadyEvent(raw: unknown): { event: ReviewReadyEvent } | { error: string } {
+function date(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > 40) return null
+  const ms = Date.parse(value)
+  return Number.isNaN(ms) ? null : new Date(ms).toISOString()
+}
+
+/** The event, or a reason it is refused. `now` is for tests. */
+export function parseReviewReadyEvent(raw: unknown, now = Date.now()): { event: ReviewReadyEvent } | { error: string } {
   const r = raw as Record<string, unknown> | null
-  if (!r || typeof r !== "object") return { error: "body must be a JSON object" }
-  if (r.event !== REVIEW_READY_EVENT) return { error: `event must be ${REVIEW_READY_EVENT}` }
+  if (!r || typeof r !== "object" || Array.isArray(r)) return { error: "body must be a JSON object" }
+  if (r.event !== REVIEW_READY_EVENT && r.event !== REVIEW_UNREADY_EVENT) {
+    return { error: `event must be ${REVIEW_READY_EVENT} or ${REVIEW_UNREADY_EVENT}` }
+  }
   const review = (r.review ?? {}) as Record<string, unknown>
   if (typeof review.id !== "string" || !UUID.test(review.id)) return { error: "review.id must be a review UUID" }
   if (typeof review.version !== "number" || !Number.isSafeInteger(review.version) || review.version < 1) {
     return { error: "review.version must be a positive integer" }
   }
+  const sent = date(r.sent_at)
+  if (!sent) return { error: "sent_at must be the date this event was sent" }
+  if (Math.abs(now - Date.parse(sent)) > FRESH_SECONDS * 1000) return { error: "sent_at is not recent: an event is accepted for 15 minutes" }
   const by = (r.marked_by ?? {}) as Record<string, unknown>
   const kind = by.kind === "person" || by.kind === "agent" ? by.kind : null
-  const name = line(by.name, 120)
-  if (!kind || !name) return { error: "marked_by needs kind (person or agent) and name" }
-  const at = line(r.marked_at, 40)
-  if (!at || Number.isNaN(Date.parse(at))) return { error: "marked_at must be a date" }
-  const title = line(review.title, 200)
-  const url = httpsUrl(review.url)
-  const video = httpsUrl(review.video_url)
+  if (!kind) return { error: "marked_by.kind must be person or agent" }
+  const name = typeof by.name === "string" && NAME.test(by.name.trim()) ? by.name.trim() : null
+  if (!name) return { error: "marked_by.name must be a plain name: letters, digits, spaces, . _ ' -, at most 40" }
+  const marked = date(r.marked_at)
+  if (!marked) return { error: "marked_at must be a date" }
+  const title = typeof review.title === "string" ? review.title.replace(/\s+/g, " ").trim().slice(0, 200) : ""
+  const video = youtubeId(review.video_url)
   return {
     event: {
-      event: REVIEW_READY_EVENT,
-      review: {
-        id: review.id.toLowerCase(),
-        version: review.version,
-        ...(title ? { title } : {}),
-        ...(url ? { url } : {}),
-        ...(video ? { video_url: video } : {}),
-      },
+      event: r.event,
+      review: { id: review.id.toLowerCase(), version: review.version, ...(title ? { title } : {}), ...(video ? { video_id: video } : {}) },
       marked_by: { kind, name },
-      marked_at: new Date(at).toISOString(),
+      marked_at: marked,
+      sent_at: sent,
     },
   }
 }
 
-export function queueFileName(event: ReviewReadyEvent): string {
+export function queueFileName(event: Pick<ReviewReadyEvent, "review">): string {
   return `diver-${event.review.id}-v${event.review.version}.md`
 }
 
-/** The `<input>` block the factory intake delivers to the seat, word for word. */
-export function diverBrief(event: ReviewReadyEvent, seat: string): string {
+/**
+ * The `<input>` block the factory intake delivers to the seat. Every value in it
+ * is a UUID, an integer, a checked name, a date, or a URL rebuilt here.
+ */
+export function diverBrief(event: ReviewReadyEvent, seat: string, env: NodeJS.ProcessEnv = process.env): string {
   const r = event.review
   const lines = [
     `<input to="${seat}" status="send" type="deepdive" review="${r.id}" version="${r.version}">`,
-    "A review was marked ready for Deep Diver.",
+    "A review was marked ready for Deep Diver in the review service.",
     "",
-    `- Review: miadi-review:${r.id}, version ${r.version}${r.title ? `, "${r.title}"` : ""}`,
-    `- Marked by ${event.marked_by.name} (${event.marked_by.kind}) at ${event.marked_at}`,
-    ...(r.url ? [`- Review page: ${r.url}`] : []),
-    ...(r.video_url ? [`- Video: ${r.video_url}`] : []),
+    `- Review: miadi-review:${r.id}, marked at version ${r.version}`,
+    `- Review page: ${reviewOrigin(env)}/review/${r.id}`,
+    ...(r.video_id ? [`- Video: https://youtu.be/${r.video_id}`] : []),
+    `- Marked by: ${event.marked_by.name} (${event.marked_by.kind}), ${event.marked_at}`,
     "",
     `Run \`/deepdive ${r.id}\`. It lands the notebook's media in the episode that holds the review. If no episode holds it, stop at NO EPISODE HOLDS and say which episode should.`,
+    `The pass reads the review's latest version. If that is newer than version ${r.version}, run it on the latest and say so in your reply.`,
     "You own Deep Diver: run it in this session, or hand it to the seat that should, and keep it on your open list in miadi-chronicle://251.",
     "Reply with the notebook id and where its media landed.",
     "",
-    "Queued by POST /api/factory/review-ready (jgwill/Miadi#775) and delivered by the factory intake.",
+    "Queued by POST /api/factory/review-ready (jgwill/Miadi#775), delivered by the factory intake.",
     "</input>",
   ]
   return `${lines.join("\n")}\n`
 }
 
-export interface QueueOutcome {
-  duplicate: boolean
-  queued?: string
-  seat: string
+export type QueueOutcome =
+  | { state: "queued"; file: string; seat: string; brief: string }
+  | { state: "already-queued"; file: string; seat: string; brief: string }
+  | { state: "cancelled" | "not-pending"; file: string; seat: string }
+
+function ledgerLine(dir: string, entry: Record<string, unknown>) {
+  fs.mkdirSync(dir, { recursive: true })
+  fs.appendFileSync(path.join(dir, "review-ready.jsonl"), `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`)
 }
 
 /**
- * Record the event and queue its brief, once per review version: a second event
- * for the same version is recorded as a duplicate and queues nothing. With
- * `dryRun`, nothing is written and the would-be brief is returned.
+ * Queue (or with an unready event, cancel) the brief of one review version.
+ *
+ * The queue file is the state: a version is "already queued" while its brief
+ * waits in `queue/` or was delivered (`queue/delivered/`). A brief cancelled
+ * before delivery can be queued again by a new mark. With `dryRun`, nothing is
+ * written.
  */
-export function queueReviewReady(
+export function handleReviewEvent(
   event: ReviewReadyEvent,
   { delivery, dryRun = false, env = process.env }: { delivery?: string; dryRun?: boolean; env?: NodeJS.ProcessEnv } = {},
-): QueueOutcome & { brief: string } {
+): QueueOutcome {
   const dir = factoryDir(env)
   const seat = deepdiverSeat(env)
-  const brief = diverBrief(event, seat)
-  const queuePath = path.join(dir, "queue", queueFileName(event))
-  const ledger = path.join(dir, "review-ready.jsonl")
-  let seen = fs.existsSync(ledger)
-    ? fs.readFileSync(ledger, "utf8").split("\n").some((row) => {
-        try {
-          const entry = JSON.parse(row)
-          return entry.review_id === event.review.id && entry.version === event.review.version && !entry.duplicate
-        } catch {
-          return false
-        }
-      })
-    : false
-  if (dryRun) return { duplicate: seen, seat, brief, ...(seen ? {} : { queued: queuePath }) }
-  fs.mkdirSync(path.dirname(queuePath), { recursive: true })
-  if (!seen) {
+  const file = queueFileName(event)
+  const queue = path.join(dir, "queue")
+  const pending = path.join(queue, file)
+  const record = {
+    delivery: delivery ?? null,
+    event: event.event,
+    review_id: event.review.id,
+    version: event.review.version,
+    title: event.review.title ?? null,
+    marked_by: event.marked_by,
+    marked_at: event.marked_at,
+    sent_at: event.sent_at,
+    seat,
+  }
+
+  if (event.event === REVIEW_UNREADY_EVENT) {
+    const waiting = fs.existsSync(pending)
+    if (dryRun) return { state: waiting ? "cancelled" : "not-pending", file, seat }
+    if (waiting) {
+      fs.mkdirSync(path.join(queue, "cancelled"), { recursive: true })
+      fs.renameSync(pending, path.join(queue, "cancelled", `${Date.now()}-${file}`))
+    }
+    ledgerLine(dir, { ...record, outcome: waiting ? "cancelled" : "not-pending" })
+    return { state: waiting ? "cancelled" : "not-pending", file, seat }
+  }
+
+  const brief = diverBrief(event, seat, env)
+  const known = fs.existsSync(pending) || fs.existsSync(path.join(queue, "delivered", file))
+  if (dryRun) return { state: known ? "already-queued" : "queued", file, seat, brief }
+  let state: "queued" | "already-queued" = known ? "already-queued" : "queued"
+  if (!known) {
+    fs.mkdirSync(queue, { recursive: true })
     try {
-      fs.writeFileSync(queuePath, brief, { flag: "wx", mode: 0o640 })
+      fs.writeFileSync(pending, brief, { flag: "wx", mode: 0o640 })
     } catch (error) {
       // The same version arriving twice at once: the second finds the first's brief.
       if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error
-      seen = true
+      state = "already-queued"
     }
   }
-  fs.appendFileSync(
-    ledger,
-    `${JSON.stringify({
-      at: new Date().toISOString(),
-      delivery: delivery ?? null,
-      review_id: event.review.id,
-      version: event.review.version,
-      title: event.review.title ?? null,
-      marked_by: event.marked_by,
-      marked_at: event.marked_at,
-      seat,
-      duplicate: seen,
-      ...(seen ? {} : { queued: queuePath }),
-    })}\n`,
-  )
-  return { duplicate: seen, seat, brief, ...(seen ? {} : { queued: queuePath }) }
+  ledgerLine(dir, { ...record, outcome: state })
+  return { state, file, seat, brief }
 }

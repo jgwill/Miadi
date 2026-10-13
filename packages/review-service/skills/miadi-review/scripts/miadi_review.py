@@ -399,7 +399,10 @@ def set_diver_ready(
     """
     if not REVIEW_ID_RE.fullmatch(review_id):
         raise ClientError("diver-ready requires a valid review UUID.")
-    payload: dict[str, Any] = {"ready": ready, "by": by or "agent (miadi-review client)"}
+    name = (by or "miadi-review client").strip()
+    if not re.fullmatch(r"[^\W_][\w .'-]{0,39}", name):
+        raise ClientError("--by must be a plain name: letters, digits, spaces, . _ ' -, at most 40.")
+    payload: dict[str, Any] = {"ready": ready, "by": name}
     if version is not None:
         if version < 1:
             raise ClientError("--version must be a positive integer.")
@@ -946,7 +949,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     diver_parser.add_argument("id", help="Review UUID.")
     diver_parser.add_argument("--version", type=int, help="The version that is ready (default: the latest).")
-    diver_parser.add_argument("--by", help="Who marks it, as the review will show it (default: 'agent (miadi-review client)').")
+    diver_parser.add_argument("--by", help="Who marks it, a plain name the review will show (default: 'miadi-review client').")
     diver_parser.add_argument("--off", action="store_true", help="Unmark it. A run already queued is not cancelled.")
 
     delete_parser = subparsers.add_parser(
