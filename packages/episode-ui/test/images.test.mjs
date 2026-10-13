@@ -114,7 +114,8 @@ async function fresh(files, capabilities, withUpload) {
   await page.evaluate(([f, c, u]) => window.mountWith(f, c, u), [files, capabilities, withUpload])
 }
 
-const openRow = (name) => page.locator(".episode-files-open", { hasText: name }).click()
+// A tree row says only the file's name, so a row is found by the path it carries.
+const openRow = (relativePath) => page.locator(`.episode-files-open[data-path="${relativePath}"]`).click()
 
 test("an image opens inline from the host's media address", { skip }, async () => {
   await fresh(FILES, { read: true }, false)
@@ -150,7 +151,7 @@ test("a host re-rendering with its old list does not drop images just added", { 
   await fresh(FILES, { read: true, upload: true }, true)
   await page.setInputFiles(".episode-files input[type=file]", [{ name: "late.png", mimeType: "image/png", buffer: PNG }])
   await page.waitForFunction(() => window.added.length === 1)
-  const rows = () => page.evaluate(() => [...document.querySelectorAll(".episode-files-path")].map((n) => n.textContent))
+  const rows = () => page.evaluate(() => [...document.querySelectorAll(".episode-files-open")].map((n) => n.dataset.path))
   await page.evaluate((files) => window.handle.update({ files }), FILES)
   assert.ok((await rows()).includes("images/late.png"), "kept while the host's list lags")
   const refreshed = [...FILES, view("images/late.png", "image")]
@@ -174,7 +175,7 @@ test("chosen images are added one by one, listed at once, and the last one opens
   const state = await page.evaluate(() => ({
     uploads: window.uploads.map((u) => u.relativePath),
     added: window.added,
-    rows: [...document.querySelectorAll(".episode-files-path")].map((n) => n.textContent),
+    rows: [...document.querySelectorAll(".episode-files-open")].map((n) => n.dataset.path),
     open: document.querySelector(".episode-files-name").textContent,
     status: document.querySelector(".episode-files-add-status").textContent,
   }))
