@@ -18,3 +18,29 @@ scores each line. Wrong predictions stay in this file.
 | P10 | ontology | CARE, OCAP and Local Contexts make the `story` domain's datasets a governance question (authority to control), and "tracing" is flagged for its surveillance sense. |
 | P11 | all | "Session" is flagged as ambiguous: a provider session, an agent's working session (jgwill/medicine-wheel#159) and a person's sitting are three things. |
 | P12 | all | The umbrella the lanes converge on is "provenance", with "trace" kept for the record of one run. I expect the coordinator to recommend two words, not one: the record (trace, session, observation, score) and the instruments (prompt, dataset, criterion). |
+
+## Scored after the lanes returned (2026-10-13)
+
+| code | result | what the lanes said |
+|---|---|---|
+| P1 | held, and exceeded | DQV carries scores (L1-F5, L5-F2). L1 added EARL, whose `mode` separates a person's judgment from an automatic one, and L5 added Web Annotation `oa:assessing`. |
+| P2 | held | XES trace is one case's events, closer to our session (L1-F2). |
+| P3 | held | Ten Langfuse observation types, and score, dataset item and dataset run have no address in our layer (L2-F1). |
+| P4 | half held | The instrument / act / result split held (L2-F2). The Stevens mapping holds only in part: text is not a scale and a 1-to-5 numeric score is ordinal (L2-F4). |
+| P5 | held | L3 verdict and L3-F1, L3-F10. |
+| P6 | held | Directive, *consigne*, fluid text with witnesses and variants (L3-F4, L3-F9). |
+| P7 | half wrong | The two concepts held (L3-F7, L4-F8). L4 recommends keeping one resource kind with a declared purpose per instance, not two resource kinds. |
+| P8 | held, and narrowed | Work and Expression held (L4-F4). `latest` maps exactly to `dcat:hasCurrentVersion`. `production` has no standard term (L4-G1). |
+| P9 | held | SKOS first, OWL deferred (L5-F10). Missed: competency questions come before the scheme. |
+| P10 | half held | The governance metadata held (L5-F6). The surveillance flag found no Indigenous-authored source on the word "tracing" (L5 cautions). |
+| P11 | held | L3-F11, L5-F4. |
+| P12 | wrong in shape | No convergence on "provenance" alone. L1 and L5 proposed "provenance and assessment", L2 three classes, L3 "dossier". The coordinator's two-word guess missed assessment as a class of its own. |
+
+Not predicted:
+
+- A prompt reference without a version cannot be revisited (L4-F1).
+- A record's information source, read as linguistic evidentiality (L3-F6).
+- Speech act types sort the resources (L3-F4).
+- "Witness" is a Musqueam practice and a false friend (L5-F9).
+- The author of a criterion is a governance fact (L5-F7).
+- `ocap:compliant` and `rel:accountabilityScore` in ontology-core (L5-F8).
