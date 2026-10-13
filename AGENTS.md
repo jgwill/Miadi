@@ -146,6 +146,9 @@ manifests. Provider shims own CLI/API invocation details and capability
 declarations. The `jgwill/miadi-orchestration-kit` repository owns reusable
 recipes, parity rules, handoff templates, and cross-provider workflow
 composition. Check it for existing work before building orchestration here.
+It is checked out at `$MIADI_ORCHESTRATION_KIT_ROOT`
+(`/workspace/repos/jgwill/miadi-orchestration-kit`), plugins under `claude/`,
+skills under `skills/`. Go there directly; never `find /` for it.
 
 Do not let Miadi routes become a hidden runtime. Do not let provider-specific
 behavior leak into product persistence. Do not promote A2A from historical
