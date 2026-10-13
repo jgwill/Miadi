@@ -44,8 +44,11 @@ through `ScoreReplaySource`.
   the source's own frame arrivals, and is null when idle or stale. The host
   passes the body (`createSource`: `TermuxSensorSource` on a phone,
   `OscListenerSource` on a server) and where a take goes after it is named
-  (a composition, through `@miadi/musical-composition`). A scores folder is
-  refused unless it sits inside a `scoresRoots` entry (default: home).
+  (a composition, through `@miadi/musical-composition`). A scores folder a
+  perform, replay or listing names is refused unless its real path, symlinks
+  followed, sits inside a `scoresRoots` entry (default: the scores folder
+  itself). One start and one stop at a time: a second perform or replay while
+  one runs is refused, and a stop called twice is one stop.
 - `SummaryAccumulator` — the honest reading: per-channel stats, acceleration
   and rotation magnitudes, and rate fields that keep partial performances
   truthful.

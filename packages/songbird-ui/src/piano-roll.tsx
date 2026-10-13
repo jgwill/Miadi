@@ -75,7 +75,7 @@ export function PianoRoll({ notes, rawNotes, bpm, aligned, width = 560, playhead
         {layout.blocks.map((block, i) => (
           <g key={`note-${i}`}>
             <rect
-              className={block.inTune ? "sbtc-note sbtc-in-tune" : "sbtc-note sbtc-off-tune"}
+              className={block.inTune ? "sbtc-block sbtc-in-tune" : "sbtc-block sbtc-off-tune"}
               x={block.x}
               y={block.y}
               width={block.w}

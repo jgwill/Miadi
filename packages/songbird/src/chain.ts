@@ -152,7 +152,8 @@ export async function runTakeChain(
 
   // 4. The transcription, as a .mid named after its voice
   try {
-    const bytes = eventsToMidiBytes(notesToMidiEvents(notes))
+    // An aligned take is written at its own tempo, so the grid it was snapped to is the file's beat.
+    const bytes = eventsToMidiBytes(notesToMidiEvents(notes), take.rawNotes ? { bpm: take.bpm } : {})
     const takeBase = take.voice.replace(/\.[^.]+$/, "")
     take.mid = (await transport.importFile(new Blob([bytes as BlobPart], { type: "audio/midi" }), "songbird-take.mid", "audio/midi", takeBase)).filename
   } catch (error) {

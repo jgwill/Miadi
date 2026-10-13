@@ -17,7 +17,6 @@
 
 import { createHash } from "node:crypto"
 import { promises as fs } from "node:fs"
-import os from "node:os"
 import path from "node:path"
 import { Recorder, TakeStore, type CompletedTake } from "@miadi/capture"
 
@@ -74,7 +73,11 @@ export interface MovementStudioOptions {
   onStatus?: (status: StudioStatus) => void
   /** A finished take, after it is named and recorded; a composition attach goes here. Its failure is reported, not thrown. */
   onTake?: (take: StudioTake & { completed: CompletedTake; summary: ScoreSummary | null }) => unknown
-  /** A folder a perform may write into must sit inside one of these. Default: this user's home. */
+  /**
+   * Folders a perform, a replay or a listing may name, besides `scoresDir`;
+   * each named folder must sit inside one, symlinks resolved. Default: the
+   * scores folder alone. gmtermux allowed the whole home (`[os.homedir()]`).
+   */
   scoresRoots?: string[]
   /** The practice written into a take's context. Default `ep083-landbase`. */
   practice?: string
@@ -109,6 +112,22 @@ export interface ListedTake {
 /** A movement take's tlid from its file name: `x_movement.jsonl` and `x.jsonl` are both `x`. */
 export const movementTakeTlid = (filename: string) => filename.replace(/_movement\.jsonl$/, "").replace(/\.jsonl$/, "")
 
+/** The real path of `target`, through its nearest ancestor that exists, so a symlink on the way is followed. */
+async function realOf(target: string): Promise<string> {
+  const rest: string[] = []
+  let current = target
+  for (;;) {
+    try {
+      return path.join(await fs.realpath(current), ...rest)
+    } catch {
+      const parent = path.dirname(current)
+      if (parent === current) return target
+      rest.unshift(path.basename(current))
+      current = parent
+    }
+  }
+}
+
 function contained(root: string, target: string): boolean {
   const relative = path.relative(root, target)
   return relative === "" || (!relative.startsWith(`..${path.sep}`) && relative !== ".." && !path.isAbsolute(relative))
@@ -129,11 +148,15 @@ export class MovementStudio {
   private replay: ScoreReplaySource | null = null
   /** The last 64 source frame arrivals, in nanoseconds. */
   private arrivals: bigint[] = []
+  /** A perform or a replay being started; nothing else starts until it settles. */
+  private starting: Promise<unknown> | null = null
+  /** The stop in flight; every caller during it gets this one. */
+  private stopping: Promise<StudioStatus> | null = null
 
   constructor(options: MovementStudioOptions) {
     if (typeof options?.createSource !== "function") throw new Error("MovementStudio needs a createSource")
     this.options = options
-    this.roots = (options.scoresRoots?.length ? options.scoresRoots : [os.homedir()]).map((root) => path.resolve(root))
+    this.roots = (options.scoresRoots?.length ? options.scoresRoots : [options.scoresDir]).map((root) => path.resolve(root))
   }
 
   private get defaultScoresDir(): string {
@@ -190,21 +213,44 @@ export class MovementStudio {
     return this.options.casting ? this.options.casting() : null
   }
 
-  /** The folder a perform may write into: the default, or one inside a scores root. */
-  resolveScoresDir(scoresDir?: string | null): string {
+  /** The folder a perform, replay or listing works in: the default, or one inside a scores root, symlinks resolved. */
+  async resolveScoresDir(scoresDir?: string | null): Promise<string> {
     if (!scoresDir) return this.defaultScoresDir
-    const resolved = path.resolve(String(scoresDir))
-    if (!this.roots.some((root) => contained(root, resolved))) {
+    const real = await realOf(path.resolve(String(scoresDir)))
+    const roots = await Promise.all(this.roots.map(realOf))
+    if (!roots.some((root) => contained(root, real))) {
       throw new Error("movement scoresDir must stay inside a scores root")
     }
-    return resolved
+    return real
   }
 
-  async perform({ host, port, fps, record, scoresDir }: PerformOptions = {}): Promise<StudioStatus> {
-    if (this.state !== "idle") throw new Error(`cannot perform while ${this.state}`)
+  /** What the studio is doing, for a refusal: its state, or `starting` / `stopping` between states. */
+  private get busyAs(): string {
+    if (this.stopping) return "stopping"
+    if (this.starting) return "starting"
+    return this.state
+  }
+
+  /** Run one start at a time: a second perform or replay while one is starting or running is refused. */
+  private async begin(kind: "perform" | "replay", start: () => Promise<StudioStatus>): Promise<StudioStatus> {
+    if (this.state !== "idle" || this.starting || this.stopping) throw new Error(`cannot ${kind} while ${this.busyAs}`)
+    const run = start()
+    this.starting = run
+    try {
+      return await run
+    } finally {
+      if (this.starting === run) this.starting = null
+    }
+  }
+
+  perform(options: PerformOptions = {}): Promise<StudioStatus> {
+    return this.begin("perform", () => this.performNow(options))
+  }
+
+  private async performNow({ host, port, fps, record, scoresDir }: PerformOptions): Promise<StudioStatus> {
     const target = host ? { host, port: Number(port) || this.options.defaultPort || 6448 } : undefined
     const tempo = Number(fps) || this.options.fps || 10
-    const activeScoresDir = this.resolveScoresDir(scoresDir)
+    const activeScoresDir = await this.resolveScoresDir(scoresDir)
     const tap = new LiveTap((frame) => this.options.onFrame?.(frame))
     const onError = (error: Error) => {
       this.lastError = error.message
@@ -242,10 +288,13 @@ export class MovementStudio {
   }
 
   /** Perform a listed take again onto Wekinator; the studio returns to idle when the take ends. */
-  async replayTake({ filename, host, port, scoresDir }: ReplayOptions): Promise<StudioStatus> {
-    if (this.state !== "idle") throw new Error(`cannot replay while ${this.state}`)
+  replayTake(options: ReplayOptions): Promise<StudioStatus> {
+    return this.begin("replay", () => this.replayNow(options))
+  }
+
+  private async replayNow({ filename, host, port, scoresDir }: ReplayOptions): Promise<StudioStatus> {
     if (!host) throw new Error("replay needs a target host")
-    const dir = this.resolveScoresDir(scoresDir)
+    const dir = await this.resolveScoresDir(scoresDir)
     const name = path.basename(String(filename ?? ""))
     if (!name.endsWith(".jsonl")) throw new Error("replay needs a movement score (.jsonl)")
     const filepath = path.join(dir, name)
@@ -273,9 +322,27 @@ export class MovementStudio {
     return this.status()
   }
 
-  /** End the perform or the replay. A recorded take is named `<tlid>_movement.jsonl`, recorded and handed to `onTake`. */
+  /**
+   * End the perform or the replay. A recorded take is named
+   * `<tlid>_movement.jsonl`, recorded and handed to `onTake`. One stop at a
+   * time: a caller during a stop gets that stop's answer, and a stop during a
+   * start waits for the start, then stops it.
+   */
   async stop(): Promise<StudioStatus> {
+    if (this.stopping) return this.stopping
+    if (this.starting) await this.starting.catch(() => undefined)
+    if (this.stopping) return this.stopping
     if (this.state === "idle") return this.status()
+    const run = this.stopNow()
+    this.stopping = run
+    return run
+  }
+
+  private async stopNow(): Promise<StudioStatus> {
+    // A replay that ends because of this stop must not stop the studio a second time.
+    this.replay = null
+    // Yield once, so `stop()` has recorded this stop before it can finish.
+    await Promise.resolve()
     try {
       if (this.recorder !== null) {
         const rawTake = await this.recorder.stop()
@@ -302,6 +369,8 @@ export class MovementStudio {
       this.replay = null
       this.state = "idle"
       this.detail = null
+      // Idle before anyone hears it, so a host may perform from its status callback.
+      this.stopping = null
       this.emitStatus()
     }
     return this.status()
@@ -326,7 +395,7 @@ export class MovementStudio {
 
   /** The takes in a scores folder, newest first, read from their summary sidecars. */
   async listTakes({ scoresDir }: { scoresDir?: string } = {}): Promise<ListedTake[]> {
-    const dir = this.resolveScoresDir(scoresDir)
+    const dir = await this.resolveScoresDir(scoresDir)
     let names: string[]
     try {
       names = await fs.readdir(dir)
@@ -363,7 +432,7 @@ export class MovementStudio {
   async takeAudit(tlid: string, { scoresDir }: { scoresDir?: string } = {}): Promise<{ tlid: string; filename: string; summary: unknown; sha256: string } | null> {
     const filename = await this.resolveTakeName(tlid, { scoresDir })
     if (filename === null) return null
-    const filepath = path.join(this.resolveScoresDir(scoresDir), filename)
+    const filepath = path.join(await this.resolveScoresDir(scoresDir), filename)
     let summary: unknown = null
     try {
       summary = JSON.parse(await fs.readFile(summaryPathFor(filepath), "utf8"))
@@ -388,7 +457,7 @@ export class MovementStudio {
     if (filename === null) return null
     let raw: string
     try {
-      raw = await fs.readFile(path.join(this.resolveScoresDir(scoresDir), filename), "utf8")
+      raw = await fs.readFile(path.join(await this.resolveScoresDir(scoresDir), filename), "utf8")
     } catch {
       return null
     }

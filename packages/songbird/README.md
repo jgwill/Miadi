@@ -19,14 +19,15 @@ const take = await runTakeChain(chunks, recorder.mimeType, {
   deferAttach: true,    // judge first, keep after
 }, (message, kind) => show(message, kind))
 
-// when the singer says keep
-await attachTake(take, "chanson-d-ete", "Chanson d'été", "verse two, softer")
+// when the singer says keep (null: nothing was recorded)
+if (take) await attachTake(take, "chanson-d-ete", "Chanson d'été", "verse two, softer")
 ```
 
 1. The voice is saved, first and always.
 2. It is transcribed from the saved file.
 3. The notes are aligned to the tempo, only when that was asked before the take began.
-4. The notes are written as a `.mid` named after the voice (`ava8-core`'s writer).
+4. The notes are written as a `.mid` named after the voice (`ava8-core`'s writer),
+   at the take's tempo when it was aligned, otherwise at 120 BPM.
 5. Both are attached to a composition, at once or when the singer keeps the take.
 
 Each step that fails leaves what was already saved and says what is missing.

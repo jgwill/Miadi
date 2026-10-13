@@ -70,6 +70,21 @@ test("the .mid the chain writes reads back as the sung notes", async () => {
   assert.deepEqual(midi.notes.map((n) => n.pitch), [57, 60, 64])
 })
 
+// Review of d526df7b, F6: an aligned take's file beats at the tempo it was aligned to.
+test("an aligned take is written at its tempo, so its notes sit on the file's sixteenths", async () => {
+  const calls = mockFetch()
+  await runTakeChain([new Blob(["x"])], "audio/mp4", { ext: ".m4a", deferAttach: true, bpm: 92, align: true })
+  const midi = read(new Uint8Array(await calls.filter((c) => c.url === "/import")[1].form.file.arrayBuffer()))
+  assert.equal(Math.round(midi.tempos[0].bpm), 92)
+  const sixteenth = midi.division / 4
+  for (const note of midi.notes) assert.equal(note.startTick % sixteenth, 0, `tick ${note.startTick}`)
+
+  const free = mockFetch()
+  await runTakeChain([new Blob(["x"])], "audio/mp4", { ext: ".m4a", deferAttach: true, bpm: 92 })
+  const unaligned = read(new Uint8Array(await free.filter((c) => c.url === "/import")[1].form.file.arrayBuffer()))
+  assert.equal(unaligned.tempos[0].bpm, 120, "a take sung freely keeps the default")
+})
+
 test("attachTake carries the written note into both labels", async () => {
   const calls = mockFetch()
   const take = {

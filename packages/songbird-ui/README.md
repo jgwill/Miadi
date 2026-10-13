@@ -11,6 +11,8 @@ React surface for a Songbird take, from `@miadi/songbird`.
 ```tsx
 import { SongbirdTakeCard } from "@miadi/songbird-ui"
 
+if (!take) return null            // nothing was recorded
+
 <SongbirdTakeCard
   take={take}                     // runTakeChain's answer
   bpm={92}
@@ -30,4 +32,5 @@ Audio for a host or a test.
 
 Colours are CSS variables with fallbacks: `--sbtc-edge`, `--sbtc-faint`,
 `--sbtc-good`, `--sbtc-off`, `--sbtc-ground`, `--sbtc-record`. Class names
-start with `sbtc-`.
+start with `sbtc-`: a note block is `sbtc-block` (with `sbtc-in-tune` or
+`sbtc-off-tune`), and `sbtc-note` is the singer's note field.

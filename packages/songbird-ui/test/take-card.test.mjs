@@ -40,12 +40,21 @@ test("the roll draws a row per pitch sung, a block per note, coloured by intonat
   const svg = view.container.querySelector("svg")
   assert.equal(svg.getAttribute("aria-label"), "Piano roll of the sung take")
   assert.deepEqual([...svg.querySelectorAll("text")].slice(0, 3).map((t) => t.textContent), ["E4", "C4", "A3"])
-  const notes = svg.querySelectorAll("rect.sbtc-note")
+  const notes = svg.querySelectorAll("rect.sbtc-block")
   assert.equal(notes.length, 3)
   assert.equal(svg.querySelectorAll("rect.sbtc-off-tune").length, 1, "C4 sung at 266 Hz is 29 cents sharp")
   assert.match(notes[1].querySelector("title").textContent, /C4 · \+29 cents · 0\.50s/)
   assert.equal(svg.querySelectorAll(".sbtc-beat").length, 0)
   assert.equal(svg.querySelector(".sbtc-playhead"), null)
+  await view.unmount()
+})
+
+// Review of d526df7b, F4: gmtermux's stylesheet sizes .sbtc-note, the note field; a block never carries that class.
+test("a note block and the note field never share a class", async () => {
+  const view = await mount(createElement(SongbirdTakeCard, { take: take(), noteField: true }))
+  assert.equal(view.container.querySelectorAll(".sbtc-note").length, 1)
+  assert.equal(view.container.querySelector(".sbtc-note").tagName, "INPUT")
+  assert.equal(view.container.querySelectorAll("rect.sbtc-block").length, 3)
   await view.unmount()
 })
 
@@ -88,7 +97,7 @@ test("play schedules one tone per note, a second press stops them, unmount close
   assert.ok(audio.log.oscillators.every((osc) => osc.stopped))
   assert.ok(!play.classList.contains("playing"))
 
-  await view.run(() => view.container.querySelector("rect.sbtc-note").dispatchEvent(new MouseEvent("click", { bubbles: true })))
+  await view.run(() => view.container.querySelector("rect.sbtc-block").dispatchEvent(new MouseEvent("click", { bubbles: true })))
   assert.equal(audio.log.oscillators.length, 4, "a pressed note is auditioned")
   assert.equal(audio.log.oscillators[3].frequency.value, 220)
   await view.unmount()
