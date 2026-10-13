@@ -10,6 +10,7 @@ import { currentMayWrite } from "@/lib/session"
 import { AudienceToggle } from "../components/AudienceToggle"
 import { chronicleRoot } from "../lib/getManifest"
 import { enrichManifest, enrichEntry } from "../lib/inference"
+import { toLineageWeb } from "../lib/lineageWeb"
 import { getEpisodeRoom, getVoicedEpisodes, type EpisodeRoom } from "../lib/episodeRoom"
 import { hasReferences, prepareReferences } from "../lib/references"
 import { episodeFileUrl, episodeImageComponent } from "../lib/episodeImage"
@@ -180,6 +181,7 @@ export default async function EpisodeRoomPage({
         compositions={compositions}
         documents={documents}
         catalog={enriched.map((e) => ({ name: e.name, number: e.number, title: e.title, date: e.date }))}
+        lineage={toLineageWeb(enriched)}
         media={media}
       />
     </main>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import type { ChronicleEntryView } from "../lib/types"
 import type { OpenAttention } from "../lib/attention"
@@ -54,6 +54,15 @@ export function ChronicleExplorer({
           (e.type ?? "").toLowerCase().includes(query)),
     )
   }, [entries, q, dir])
+
+  // A search selects what it found: the web lights the match's relations and the
+  // inspector shows it, not an episode chosen before the search. Picking a
+  // relative afterwards keeps that pick, since only a new result runs this.
+  useEffect(() => {
+    if (!q.trim() || filtered.length === 0) return
+    setSelected((current) => (filtered.some((e) => e.name === current) ? current : filtered[0].name))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtered])
 
   // The one search box serves both: episodes in the three index views, open
   // ATTENTION items in the fourth.
@@ -255,7 +264,14 @@ export function ChronicleExplorer({
 
       {/* ---- the active view ---- */}
       {view === "lineage" && (
-        <LineageWeb entries={filtered} selected={selected} onSelect={setSelected} />
+        // A search keeps its relatives on the web, from any direction: the web
+        // draws from every episode and marks what the search found.
+        <LineageWeb
+          entries={q.trim() ? entries : filtered}
+          found={q.trim() ? filtered : null}
+          selected={selected}
+          onSelect={setSelected}
+        />
       )}
       {view === "almanac" && <Almanac entries={filtered} selected={selected} onSelect={setSelected} />}
       {view === "console" && (

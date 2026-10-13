@@ -41,83 +41,83 @@ importers:
         specifier: ^3.9.1
         version: 3.10.0(react-hook-form@7.90.0(@types/react@19.2.17)(react@19.2.8))
       '@medicine-wheel/app':
-        specifier: ^0.17.6
-        version: 0.17.6(@babel/core@7.29.7(supports-color@8.1.1))(@cfworker/json-schema@4.1.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(@types/node@22.20.1)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(supports-color@8.1.1)
+        specifier: ^0.17.7
+        version: 0.17.7(@babel/core@7.29.7(supports-color@8.1.1))(@cfworker/json-schema@4.1.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(@types/node@22.20.1)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(supports-color@8.1.1)
       '@medicine-wheel/brainstorming':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/ceremonial-diary':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/ceremony-protocol':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/client':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/community-identity':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/community-review':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/consent-lifecycle':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/creative-problem-solving':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/data-store':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/data-store-postgres':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/fire-keeper':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/github-ceremony':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/graph-viz':
-        specifier: ^0.17.6
-        version: 0.17.6(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: ^0.17.7
+        version: 0.17.7(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@medicine-wheel/importance-unit':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/narrative-cluster':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/narrative-engine':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/ontology-core':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/perception-layer':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/prompt-decomposition':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/relational-index':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/relational-query':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/session-reader':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/storage-provider':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/transformation-tracker':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@medicine-wheel/ui-components':
-        specifier: ^0.17.6
-        version: 0.17.6(react@19.2.8)
+        specifier: ^0.17.7
+        version: 0.17.7(react@19.2.8)
       '@miadi/annotate-core':
         specifier: workspace:*
         version: link:packages/annotate-core
@@ -180,85 +180,85 @@ importers:
         version: 1.58.2
       '@radix-ui/react-accordion':
         specifier: latest
-        version: 1.3.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 1.3.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-alert-dialog':
         specifier: latest
-        version: 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-aspect-ratio':
         specifier: latest
         version: 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-avatar':
         specifier: latest
-        version: 1.3.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 1.3.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-checkbox':
         specifier: latest
-        version: 1.4.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 1.4.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-collapsible':
         specifier: latest
-        version: 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-context-menu':
         specifier: latest
-        version: 2.4.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 2.4.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-dialog':
         specifier: latest
-        version: 1.3.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 1.3.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-dropdown-menu':
         specifier: latest
-        version: 2.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 2.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-hover-card':
         specifier: latest
-        version: 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-label':
         specifier: latest
         version: 2.1.17(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-menubar':
         specifier: latest
-        version: 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-navigation-menu':
         specifier: latest
-        version: 1.4.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 1.4.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-popover':
         specifier: latest
-        version: 1.3.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 1.3.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-progress':
         specifier: latest
-        version: 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-radio-group':
         specifier: latest
-        version: 1.5.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 1.5.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-scroll-area':
         specifier: latest
         version: 1.4.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-select':
         specifier: latest
-        version: 2.4.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 2.4.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-separator':
         specifier: latest
         version: 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-slider':
         specifier: latest
-        version: 1.6.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 1.6.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-slot':
         specifier: latest
         version: 1.5.0(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-switch':
         specifier: latest
-        version: 1.4.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 1.4.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-tabs':
         specifier: latest
-        version: 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-toast':
         specifier: latest
-        version: 1.3.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 1.3.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-toggle':
         specifier: latest
-        version: 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-toggle-group':
         specifier: latest
-        version: 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-tooltip':
         specifier: latest
-        version: 1.4.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 1.4.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@tailwindcss/typography':
         specifier: latest
         version: 0.5.20(tailwindcss@3.4.19(yaml@2.9.0))
@@ -400,7 +400,7 @@ importers:
         version: 10.1.0(@types/react@19.2.17)(react@19.2.8)(supports-color@8.1.1)
       react-resizable-panels:
         specifier: latest
-        version: 4.14.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 4.14.5(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react-syntax-highlighter:
         specifier: latest
         version: 16.1.2(react@19.2.8)
@@ -448,8 +448,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@medicine-wheel/honcho':
-        specifier: ^0.17.6
-        version: 0.17.6
+        specifier: ^0.17.7
+        version: 0.17.7
       '@types/jest':
         specifier: ^29.0.0
         version: 29.5.14
@@ -3104,54 +3104,54 @@ packages:
   '@marijn/find-cluster-break@1.0.4':
     resolution: {integrity: sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ==}
 
-  '@medicine-wheel/app@0.17.6':
-    resolution: {integrity: sha512-xOhgJoAcwdwxn0E9lugVjJoMBbfB+GXty4wDolqgW5vp0tMm4I/6SpIZzSXht4lBEoUxWF2QGJJx84TkpERT1w==}
+  '@medicine-wheel/app@0.17.7':
+    resolution: {integrity: sha512-RrNkA4VR0jF7nPEJwsB0Mt81Fu1LJCGxZGu45V32dRUZ8LXl5reYrllZ7fg/BJDk4BMVDJlhg5SaIQUxthMm2A==}
     hasBin: true
 
-  '@medicine-wheel/brainstorming@0.17.6':
-    resolution: {integrity: sha512-Afgxndv4y+PwGVz7eW7wf+AfhhR0QH+hmlPjSkcfeR35cXB7UsRYvWOw/OR4lw4nDurs+UrCViHVbJn3GtQ1mA==}
+  '@medicine-wheel/brainstorming@0.17.7':
+    resolution: {integrity: sha512-7p1Qea1kN+5JE0XVBSL4g+rDS1rHdZWQpYl5biLmBIJ7mBPMjDs88zuXFvPqfghGPZnty3veu+jmOhgiichsLQ==}
 
-  '@medicine-wheel/ceremonial-diary@0.17.6':
-    resolution: {integrity: sha512-imtJdzf6bmArshtXWKc9RAzkUf2tpjrJn/j5Hp438D41o9vXqTT4lYqF5asS1Mfag2SWPqSmOFkIVb8w2Egh6w==}
+  '@medicine-wheel/ceremonial-diary@0.17.7':
+    resolution: {integrity: sha512-uKDH/AE06+vy+P1da7MDylxNaWXzWGqTdZRvQtVywqnRCnmqsE4Rzs5oHfShaSEKvdXYIMx0Zpuc8b+ez7tCUw==}
 
-  '@medicine-wheel/ceremony-protocol@0.17.6':
-    resolution: {integrity: sha512-fN8faSE2Vya80u/+wJty8w/TCvT9yaAvFYn2s0GSIqjbME2yh16PofKlDCwIz3sCDvEWtsQW0TIapKyWQiN8zw==}
+  '@medicine-wheel/ceremony-protocol@0.17.7':
+    resolution: {integrity: sha512-huxdEMEkwdtYAnbXdi5S6VI5wDo9nb4slYDlLNxkTqdOiCsEX8GHNHF0WNMUaVOpwEggdcCiR2fPxLoRa09SFA==}
 
-  '@medicine-wheel/client@0.17.6':
-    resolution: {integrity: sha512-EjFKRKNTESWfg1vwLJ/86xBPtoHV7xT/OdztWeL2uvJpNbuiDVmMojcon5jx3goDSC0JrOUucaU4p9yqGfOQAg==}
+  '@medicine-wheel/client@0.17.7':
+    resolution: {integrity: sha512-vwJJg8F2wKd0BdVxjDo0a6t+yovl7ujHopa8YVNDtEuaJYebXBd3XQqhsbxrro8n5lx+eB3N/8ZEazWiXgUCHA==}
 
-  '@medicine-wheel/community-identity@0.17.6':
-    resolution: {integrity: sha512-c0CaY/ltAnDZwLp/96KQPjNXoUbgaeoZyv7rYpgmoJ93u1piHSlBOEzcB5NeFEK3kW1hK/PNCHc/yGJ5v0dp3w==}
+  '@medicine-wheel/community-identity@0.17.7':
+    resolution: {integrity: sha512-pKcvuLC85y30yWQtom54XSsTz66vtgecvo5P2XCF93uWoHkuk2aBuQ6fH8FvsyR+pCvQiimphKvnROvswFWa4Q==}
 
-  '@medicine-wheel/community-review@0.17.6':
-    resolution: {integrity: sha512-o7Q8h30H6M6V5KaLR8ZqmjALyp3FqPfLCiNrRbryBwHvQxkhJtVv8t9NjVjMFMQE5KiBi5DPCbiLj2dU/JjhIg==}
+  '@medicine-wheel/community-review@0.17.7':
+    resolution: {integrity: sha512-nVtMTblCVTTG2Y9ChBenU44vCUd+RJzVzU4HXac8c29BIwBauMNn2WqQXLyoGjmt8DqrVvvixo3t+2Vr+aevmw==}
 
-  '@medicine-wheel/consent-lifecycle@0.17.6':
-    resolution: {integrity: sha512-W6MI3bKNdvH/vZOUB5Eds40ObslJCxKKcLeijVC3UMKzSr0UYLmucM7SeWBQW/NpB8hhxgbtbVTWgtahnG3NOw==}
+  '@medicine-wheel/consent-lifecycle@0.17.7':
+    resolution: {integrity: sha512-4tAWX0TZh2NaboReKeAQ8/LAewI8oJI+9lTpBc8EpSkXXpkRqmi+8unR4D3HjOqm3U4+ZjA5ITOO5KQZSlfCHg==}
 
-  '@medicine-wheel/creative-orientation@0.17.6':
-    resolution: {integrity: sha512-Fr4qT3M8wf4Qrp//i390Bbx9blbOV46ClGOeDDwecNzgH1iHF1RPbEVYXmJEgXA22H28hhm5zQD57RCCswXgpA==}
+  '@medicine-wheel/creative-orientation@0.17.7':
+    resolution: {integrity: sha512-b3c98hEXBH1n8sQ0wUPPQuSi3RBJm5mP06j4JTqIgWLUpurZQooBWbJjDHfhJI9s3Mza89g6LVYhKjfOWYQ4nQ==}
 
-  '@medicine-wheel/creative-problem-solving@0.17.6':
-    resolution: {integrity: sha512-+Y5PB1g0NDMIhBNIL9BzyocH6F5L7U58/se6BxdSHtNo8XKffHaFCDc0H6NAN4DhnJtmUh3FhY1Z2BPEsgVtbQ==}
+  '@medicine-wheel/creative-problem-solving@0.17.7':
+    resolution: {integrity: sha512-uoy66/n3EBUXXZLiOLjg81I8QIjbAINLUvBq4VUElKjJvINLCbv3l7bzbR5AH13UH7HfqBzgNnysCWDmjL9jAQ==}
 
-  '@medicine-wheel/data-store-postgres@0.17.6':
-    resolution: {integrity: sha512-BUXp8+WPDlENJnF6PVvmdkkfyHbXb8K+WZvjlV8doargXK3JQjKAJ5NuXj8oPh6u7MdnozxXCO+NmGusCMH/aA==}
+  '@medicine-wheel/data-store-postgres@0.17.7':
+    resolution: {integrity: sha512-n1YgUSoT96AuGJkyaRgl2+4fHqtvsgkxG9+zbx6Lx1GsTt+upBgxyVSrVbuPP/wPFyCMVeiMKdM8WvvxCJ2jqg==}
 
-  '@medicine-wheel/data-store@0.17.6':
-    resolution: {integrity: sha512-WC42B9GzRwU6VFuVxH0R7X017OtQhC4LCM+kVeMyWywpm8EjpauXeXs3hB0cs2VUWBeS0QRrS9fI1oqSX3yIqQ==}
+  '@medicine-wheel/data-store@0.17.7':
+    resolution: {integrity: sha512-IsJgsOqE/URm5fA7hqX5g/YlzzPwwCYgbE3E/EkEyrBF0OMjiUrrnnOUwFxg89F8xPb+PVwrh/0HV/j0/6H3xw==}
 
-  '@medicine-wheel/fire-keeper@0.17.6':
-    resolution: {integrity: sha512-txTY8JKm8boq4dSPxtnoQf1cGqzeQUonvCAVOhARTXEA1ZeVxrBsnAaHIV787Je1Cd75BEnZ9gTaIVPwygA1Sw==}
+  '@medicine-wheel/fire-keeper@0.17.7':
+    resolution: {integrity: sha512-DOMX8xzFcYZEAdnFYwwpjvvcSNyZm45JPLPCxXNCbpa3SVIi8sPDoupRr4FgU1r5BN4MrcCKKuvHEEvYX034+g==}
 
-  '@medicine-wheel/gap-analysis@0.17.6':
-    resolution: {integrity: sha512-PhJ7RS1NcwLgnkCuP4RJunWrKiLZQgdmmxFcrFGGw0gdxfHoXcjLNFNFTF5wj/vCVLQooPe2sRIi8NuSYw00rw==}
+  '@medicine-wheel/gap-analysis@0.17.7':
+    resolution: {integrity: sha512-Eb5hy8SPH/VpISolWVgtDn+KwzcS7M1SqrmNeJK+E+I5/1qLdq7W2OTuDAoVygFEeumgS1FwVsuA88bQgml/0Q==}
 
-  '@medicine-wheel/github-ceremony@0.17.6':
-    resolution: {integrity: sha512-quzuCbdGoqrTHe6I25YSk3RDOkunn6Rh+kbPTfIcEqcRunpExQTZ8QAZCLbjWoObZlgkvBQrwTdHI9SZwGXovw==}
+  '@medicine-wheel/github-ceremony@0.17.7':
+    resolution: {integrity: sha512-CzPcVt/6P91ZSO3CkWBsQA/aX++MhATa07FfpAemj3dzAkFlSXimSAnPnOjnfPAwtPZDgP90dsEHP0UGjgpI9A==}
 
-  '@medicine-wheel/graph-viz@0.17.6':
-    resolution: {integrity: sha512-ryTpPrTGU9CCAlhGG1OSQ9hFsxsodmBzIwwRbM3YddJMzPcKh1o9F+VEYuXsPxaW7I0v6tNLx/x0o3KxSTIECQ==}
+  '@medicine-wheel/graph-viz@0.17.7':
+    resolution: {integrity: sha512-1Ma/nCcbYRSb0NSFMpJ0CfNcODJovJS42m3I3wvhbslhj7V8kG+ooKyEHNP2KsAsbE9LmHsx3KGCJ+AY5zWxGw==}
     peerDependencies:
       '@xyflow/react': '>=12.0.0'
       react: '>=18.0.0'
@@ -3160,54 +3160,54 @@ packages:
       '@xyflow/react':
         optional: true
 
-  '@medicine-wheel/honcho@0.17.6':
-    resolution: {integrity: sha512-jGP9pqNc5KBmjM0/WR4MT45zG7TtepKWjgGirIGFqSYuoUY3FoVwmQl4e6rUsRLyDuQ7N8ydX8FsnmUURmQ0rA==}
+  '@medicine-wheel/honcho@0.17.7':
+    resolution: {integrity: sha512-T+6xS7GNHpYAAfS84Ys3ZXooaSJkUFdvHEbKWiyxFFqoQj11GyN9iKmevpzTUGBQxRfmL1YQqVkp68ik2F6ZRw==}
 
-  '@medicine-wheel/importance-unit@0.17.6':
-    resolution: {integrity: sha512-Q9KG/+4Gm3oyZhVSePDd4GT9CGVEEwOJC7g/ToT/H51YdUc2X/iyu8mKybdgwvFmXvMFVgdyg9nfZlZemoYxlA==}
+  '@medicine-wheel/importance-unit@0.17.7':
+    resolution: {integrity: sha512-ss4eKK5cV+t/YsE3M7fWcKJA42phxd7vD6c9VSoCzf+0+KS/Hdu7uk5AP8mAK215Bo28YgsxeDpDnIG2f5Q4tQ==}
 
-  '@medicine-wheel/infra@0.17.6':
-    resolution: {integrity: sha512-4NKYa+qcZKmAbb3YVLw7usYHQzQiEsVunH2EIe4G7hQa1q1jkN2U8CS8Cnx/3wT4zfy/3Usd8ccUmwetBPmqFw==}
+  '@medicine-wheel/infra@0.17.7':
+    resolution: {integrity: sha512-3QSMj02+flDAO7DdKCbwn4b6H7Sy4k86cKPqTnvG0b9zkywk0MxUXFFvXe1CVaTTsd5n8w+CH+7lKh5LUQBOXQ==}
 
-  '@medicine-wheel/mcp@4.17.6':
-    resolution: {integrity: sha512-jvKAsM/fxM1pbzcdrbV2BR1v1RsqR+C+Gj4r1B5VwI7KMniU+Y1zAp7kN0FS8+7qtnlVOX4PUK11XxhOdg0CCw==}
+  '@medicine-wheel/mcp@4.17.7':
+    resolution: {integrity: sha512-wMbkrqAoPfi6bdV5naiVClVc8VAUR1uzDsq8r+AjSbQci3LOsV0HaVe5xLN/XLLB6WKxfr3IuxHLzJmphrl2+w==}
     hasBin: true
 
-  '@medicine-wheel/memory@0.17.6':
-    resolution: {integrity: sha512-xAOMyUHTTKEPqaEGLoGAODyM20L7mbCtXuJKI6rMCjTuRZ6SBC6KzZCGRi6x0ee6nFezObXpBVwTg2TNdlkX6A==}
+  '@medicine-wheel/memory@0.17.7':
+    resolution: {integrity: sha512-/Jr4m5qJl4DMWhXioLnOnhCo3vbNlB3Kc0QaQGPmI9Q8I9UmF6Dcmsja7st+1zIqVqO6caaGTavzkx7C1jiBLw==}
 
-  '@medicine-wheel/narrative-cluster@0.17.6':
-    resolution: {integrity: sha512-4l7RS8Hy7K6FrgTkIJLKI5usJi+PW89e/xxO5X2bkBd9kUEmKF5ZGhClKHxJ0KVZrju/E7nFDIEiTz0PshmE+Q==}
+  '@medicine-wheel/narrative-cluster@0.17.7':
+    resolution: {integrity: sha512-uBBuyj4nV6k9AAAPUtislBTSxv5llulkPmApIUr3963V55Rg2nq0B2L2LyQHGCYHPaetz/wTSWrINgM1tcdZsQ==}
 
-  '@medicine-wheel/narrative-engine@0.17.6':
-    resolution: {integrity: sha512-q3oKjeV7tGAMjgFBaLreLiCl3q294JZ7OywGS6TwTXGTpO38fICgZKXA+jiu+otKoYUjEmeXw15jMN7UWVBd/Q==}
+  '@medicine-wheel/narrative-engine@0.17.7':
+    resolution: {integrity: sha512-wkG6CK99yQTsDsMcKchiuF6Ddum9xRGomVUKgfVtVnCD8AQ71MHuSdHdab6+xl/Q+ttRNSTVCNu3h9l9zvtcrA==}
 
-  '@medicine-wheel/ontology-core@0.17.6':
-    resolution: {integrity: sha512-dkwiKKI1E8XNlCzBz95elFdHuFWF/+m/dofj3vtUMAewCUp8dfNexFoPQTV8CveRcv7a2H/0ZN4RovupreHYig==}
+  '@medicine-wheel/ontology-core@0.17.7':
+    resolution: {integrity: sha512-M+VxpmZe6Fz0qXXfxFEsqfeyVDb/C0kE1jerG8fNr/zzul8NIganIQWbcQuG8NFbZhouYWw40UmKgp36HRnpaQ==}
 
-  '@medicine-wheel/perception-layer@0.17.6':
-    resolution: {integrity: sha512-Toj6HDf8h2YlODKg+nSYK3U5k0jwqaRsz5pAWl5AEjt6jI1zfqo/rcWUxsVSgZaYBBs83AVYhnUOm1VQtkV+Aw==}
+  '@medicine-wheel/perception-layer@0.17.7':
+    resolution: {integrity: sha512-FKVd/hpUNXXogJ8w7kaCrW6uFazwNoxV9YdYMnschE2MZIO6XZ9qbigQVAhsYLX8FQhRyhox2Egam6bKNtGneQ==}
 
-  '@medicine-wheel/prompt-decomposition@0.17.6':
-    resolution: {integrity: sha512-Xx8raS8PsR1MW4OM2Qp7y6hD9SiqKC0oL99J3tQuPm0OooNRckXe+80rxYOHcHNqshElyj8mnEtzCkfKTgp6Ww==}
+  '@medicine-wheel/prompt-decomposition@0.17.7':
+    resolution: {integrity: sha512-f9sIjXwh5nj0l/+B3Q/R6SrMRrTqBbx2Wf6pICeWmpUlZ9F2wlo13C9jxxE1eYt3eNGwsTeG7uvBFmK7yTeAoA==}
 
-  '@medicine-wheel/relational-index@0.17.6':
-    resolution: {integrity: sha512-C9ib/DRQ5AtS1qc7FSAy6ONlV6XvZIEETnueGAHnTiKdhEB3sSsaah3UVr/F/5mg+3R2fr0lw4xziMTz2Jax1w==}
+  '@medicine-wheel/relational-index@0.17.7':
+    resolution: {integrity: sha512-7iz1jDtjlLwIiw+YisCqaeZRDg2aZVQydToMdyvQ2QMSieIYR6teP1forPaCyb69YUMboCjTsIxCMpfNdDHzwg==}
 
-  '@medicine-wheel/relational-query@0.17.6':
-    resolution: {integrity: sha512-YEXzh2s4/Kg4vjfitv33NWyyovtR2i5RwurhfvBV82Kf+rtJaBaRnXAWD2HwbYReQA2AUPtAW7xEAzhi9aRTsA==}
+  '@medicine-wheel/relational-query@0.17.7':
+    resolution: {integrity: sha512-NYEa/+8NwiwRFcABssBrXZYn2zzXd+EBNPY8epL88flAZZYb2K3XDm3/FcdvWfFP7m6ws1mZOwQ1PSXc6BInOw==}
 
-  '@medicine-wheel/session-reader@0.17.6':
-    resolution: {integrity: sha512-kKC6SoCUuMFORgvUXe6vJMorsD182XOB6m9nOWDDrChMG3D/iRMOkXdCiTDP4IdGBr8WmDmRP11DlXN0dde2fg==}
+  '@medicine-wheel/session-reader@0.17.7':
+    resolution: {integrity: sha512-LVLWbxH5c8FfJJOFhWo4A6VbJ+Fw6l7Om60cBErmJJoGgQFLpK6Hh+uBspB/pIqDXT1jqFGL5BBUPCdEZZe7Nw==}
 
-  '@medicine-wheel/storage-provider@0.17.6':
-    resolution: {integrity: sha512-IIwMv8sPY6o0DFiUetNYx8HTfQB/yPJUC7stombXcmF3ODqTUX+GzDNJfhgj6bwb/JNMTURYFWcEN3aNKI57nw==}
+  '@medicine-wheel/storage-provider@0.17.7':
+    resolution: {integrity: sha512-U9IcDs5PD6duqCEb5N4MyB65WVDdtW2cE+KgX+EXJxLpzSadz/ersTVCrL0BKM7UZz/txZgu2Rnf4FSWlXx51Q==}
 
-  '@medicine-wheel/transformation-tracker@0.17.6':
-    resolution: {integrity: sha512-66Zik195V4T7ndgzhxT5ourmdiJ/spcVo1MduY1bdpzqiefYo4JQn5YaaGd5GLAqKJX4z0yaewvDqcX/TtMHwg==}
+  '@medicine-wheel/transformation-tracker@0.17.7':
+    resolution: {integrity: sha512-Aab2cHWv32UQIOQApbasQiwgCnCGhm0bCLXJIos/ISJ0RJbZaFfyUgdqpeaozi313WyLzbqOrZM2kv9Uye4QjQ==}
 
-  '@medicine-wheel/ui-components@0.17.6':
-    resolution: {integrity: sha512-UEycDXDHIslo30q16saDHTH442a0eVBGKBAJpfPhNC4jeEHmER3qa0F63jFfUoK9WyxyPFauss/+WyTxEapYzg==}
+  '@medicine-wheel/ui-components@0.17.7':
+    resolution: {integrity: sha512-Wp4WDjGp5yHzn+21Tj7LmDBGrWpOsMzr3d+kTSM7HHK9SKlx2g+XvrCpjI6UdkSsg0ZsneP/heM1g5+VHtwcfg==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
 
@@ -3265,16 +3265,16 @@ packages:
     resolution: {integrity: sha512-7sbB3DEoYILntWxdNsNno/DHgSwpB9rV37Sjza6+NIjI5z4jhiCJzmHxItbOOYUhc+hgGwHhM6+VFaaEZSPPAQ==}
     engines: {node: '>=20'}
 
-  '@miadi/episodic-memory-schema@0.15.1':
-    resolution: {integrity: sha512-C+6fQ6y4Yl8VIID0WCo9k9Khe3iyma3vfY+yD9oAaTY70N8V/kjRpc3e3s85IFI2wUT2xpb15a/JFMtshTrGJw==}
+  '@miadi/episodic-memory-schema@0.15.2':
+    resolution: {integrity: sha512-AhKMOfBUfMyqYHgbVWByhcBDyE4kCJc54X/nDaEWBdEYPZdlmUYwWxRRKx454CKBuDTIEVuG5O4UEMZlQfW0lw==}
     engines: {node: '>=18.17'}
 
   '@miadi/hooks-core@0.5.2':
     resolution: {integrity: sha512-enNjurtpf8bbv/EIWyQjbufiLlajtiNrBpeBUBZ54NRQAksJKvG2QJnI8cWceD95Uj2TbHZiAztfYrnRwGhvyw==}
     hasBin: true
 
-  '@miadi/inquiry-weave@0.17.1':
-    resolution: {integrity: sha512-FDfUvkkSqPjCwv7lbMcTjxych6zjOkPHjsNusM/5U3HIilO0SQyfUhDl5sYz0rMxT0AXjuMgjJhmG64aqkIZVA==}
+  '@miadi/inquiry-weave@0.17.3':
+    resolution: {integrity: sha512-1CaZIQ6++otOwAEFukDCoIDDs/k9YbtypxM53xI5e2MHjM91rrrygjpf8N2daBopsgZW4wVSy+bUsUzEQ6X0Nw==}
     hasBin: true
 
   '@miadi/musical-composition-to-episode@0.3.9':
@@ -3614,8 +3614,8 @@ packages:
   '@radix-ui/primitive@1.2.0':
     resolution: {integrity: sha512-KABY+VMIRPJL+Vyzv/335FEhXXD/xDv8BMb1kl48/aXJZMH0LtHCTx5ga5RnxaEP3nZHtmTLf1P9vanmFX46bw==}
 
-  '@radix-ui/react-accordion@1.3.0':
-    resolution: {integrity: sha512-fXMUup+0dkQwonCCriE5ITI8uPxAJCrfWB/oBDtSF2zKMAEgbkmWi4LixKddsyfhH+x8TlJQxmu3Sf4HLJnHag==}
+  '@radix-ui/react-accordion@1.3.1':
+    resolution: {integrity: sha512-lCZ6sbGS/7WO0j84yx4srIgOf0MRJ/sZ13RonADXxvKBym8xrxNCq5f6DibGcr38sIlwPk8/52uYdXeOPsbEDw==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -3627,8 +3627,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-alert-dialog@1.2.0':
-    resolution: {integrity: sha512-f6ozGN4sF5KEA/d/CAWnwLWyqS4ZsZ6GdhQN68U1BqbRnfQUzkjxjcU+Rq6vFq9FPpfkIKXE7LOyfEdxorirfw==}
+  '@radix-ui/react-alert-dialog@1.2.1':
+    resolution: {integrity: sha512-MWC4N7RY+qsbNrFNo7yQ9ZbdoZEW+B5DtpWxJfUnVCqcQxxqqg3qis3RMPTDbCNaTIdHJSn5XDkl9ZdVWXknLg==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -3666,8 +3666,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-avatar@1.3.0':
-    resolution: {integrity: sha512-+5qkmjyTW6z49NRiheyVGK8QVcGKBc0puL/B3+vW/LKy1UDESw2Dhw+pd33KA8KTinw9k1l3Oz8flNjBRa3CpQ==}
+  '@radix-ui/react-avatar@1.3.1':
+    resolution: {integrity: sha512-ssZOkfQNkFpYVmCPQlr978xSaU7moSrGXdwg4j2Xs2WlGl/1KsSZtfpK+WnLnx0Rwll1BAh6oUrAy/uR31SBvQ==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -3679,8 +3679,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-checkbox@1.4.0':
-    resolution: {integrity: sha512-SPKgf33lCk/ijvaat+S1ejZw+r9+s/BvhHLRMrKA0u/A3LNvTVFA+ftPNyNMdLEbxPp4k+wb6VZQLZmb8BXd1g==}
+  '@radix-ui/react-checkbox@1.4.1':
+    resolution: {integrity: sha512-KWtwhh+98ML3seZ9vO9yRY2OwaQG90dCiDAxjpSNY2AaZ3Hik3B0dsk6m0ILywo/no3A9/SozadyPMNweVT8yw==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -3692,8 +3692,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-collapsible@1.2.0':
-    resolution: {integrity: sha512-AHwGMRBV44I3z+5G/+uRNr/RedPKxzxvbynSfrjoE7xY/lK4Rk980MC/YAPiBJHO0+URFnfOvVZwtYPPRsH5tA==}
+  '@radix-ui/react-collapsible@1.2.1':
+    resolution: {integrity: sha512-fSzLb/qy1wuZSxQBcxpW0hNXYHDMWiIXDGyJGdA4+FSLknOWZsNRrTCUavxb4PI8b8lvHo/CysO6NVi5zLpo5g==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -3727,8 +3727,8 @@ packages:
       '@types/react':
         optional: true
 
-  '@radix-ui/react-context-menu@2.4.0':
-    resolution: {integrity: sha512-sJ+Bjq0KPMJUDyu7NuCq7oKm6xRLxTiw1ZWfK7OS4Tj6924nx4XtDMAlN2R99DdgjU/T4rJk9KO9QLZmHVwQMQ==}
+  '@radix-ui/react-context-menu@2.4.1':
+    resolution: {integrity: sha512-Pddn3Z8lio3/ChxyXaEP3jHTTo1LTHCWwF8+mG1chQlWijP+ttVHBKwezrQTiV6Mj670ojvumqvuGh+mdv33iQ==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -3749,8 +3749,8 @@ packages:
       '@types/react':
         optional: true
 
-  '@radix-ui/react-dialog@1.3.0':
-    resolution: {integrity: sha512-bQUKIf2+/vGpJFCmX2pkxnQVT2Od3gkGGURs+bWCIdQ5JbzyTsItcDL25Y5nlwn2T+m/6utZJL+sEs9g7NfR/Q==}
+  '@radix-ui/react-dialog@1.3.1':
+    resolution: {integrity: sha512-+0E4qvVTwjAWra9sEhJ+9BTsvHE00zkUuNw1VGh7S+Gc13dfYk+S1PVQdchWDj+XYHhAai7Z7IpzXVDCGsDplg==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -3771,8 +3771,8 @@ packages:
       '@types/react':
         optional: true
 
-  '@radix-ui/react-dismissable-layer@1.2.0':
-    resolution: {integrity: sha512-oO7RhkUS9cwOjK4DGOWU19g9mk1h9h0ErEcNlVg832rgpBq8PGtQn7xyUJnuIO6EEhw6AbXx6/CGfqNEG0LW0Q==}
+  '@radix-ui/react-dismissable-layer@1.2.1':
+    resolution: {integrity: sha512-KIfDcAsx+oVylFZ4xryVKusJUrLLhTQmfnJW4kwk4Km5myvhHCrj04hnWWUC166+xD4DHdH8tQGylwYX1h6+Pg==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -3784,8 +3784,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-dropdown-menu@2.2.0':
-    resolution: {integrity: sha512-9xH3a5pEetuwmAWTRYlHfUmeDAD4MgBHm6JnD7cUqeGwnGi05CwTyfMCPi4VAtzz0IFxmpHGIg1/WVcjspLYiw==}
+  '@radix-ui/react-dropdown-menu@2.2.1':
+    resolution: {integrity: sha512-XsHcmYG2AcqnvTqrOXXWcMrhquEIlqucizuDH1MV/qMRW+DndpBCMvNeTRXOxqmG1H5j89M/+I0/34Zdd+zDcQ==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -3806,8 +3806,8 @@ packages:
       '@types/react':
         optional: true
 
-  '@radix-ui/react-focus-scope@1.3.0':
-    resolution: {integrity: sha512-kWTz59QlCFoE5Q05juX/HljYia4IaKAj5Hdx+WWgEznSVUzw4qZrpRFmV6xvqd9xhqWAFVJ4zQI/Gr/QDblc7w==}
+  '@radix-ui/react-focus-scope@1.3.1':
+    resolution: {integrity: sha512-ugeMhbXt4y5S2T1GnIqbWDKEN962PDwnX1fN0eKOOgf5f63Dh2mn8F1FUySlgW0iF6GiVsRF32DzuDIWTUyQJg==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -3819,8 +3819,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-hover-card@1.2.0':
-    resolution: {integrity: sha512-MBsj35v9BJsLLmK2NjkYygpgi+D3lzeL3Ab9LQVSfu2R37wzSGwar3liRnsewSv8Pm36BTCGjmcrpMWscRuO9Q==}
+  '@radix-ui/react-hover-card@1.2.1':
+    resolution: {integrity: sha512-4QooHxgmpCKRjj1Pft+hETKidYcrbPKcVwMGtk2Oa5DcWY2IH1fHuQt9LG6q5hUQBBV2MhQxSvtx6B/C1xfiTw==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -3854,8 +3854,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-menu@2.2.0':
-    resolution: {integrity: sha512-I+EEFgEiyUq7krju8Nr8vzSXV/2yAbqBX2Xhz6ypTklz8CzqkGiOUfnnAoslGOsc++nx3Ym6qYRCpgqj6O3SjQ==}
+  '@radix-ui/react-menu@2.2.1':
+    resolution: {integrity: sha512-G34BsU90SBj5foYpz8pQqq/Q0Dlfyyl6KitWEfRwXC0QvfwhWNAwS49DWP2+rRJ0iwv20Z2Qx7Sk+T03bGo5JA==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -3867,8 +3867,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-menubar@1.2.0':
-    resolution: {integrity: sha512-LvIrB6oqt3hMPI/TS7y9uBsKZnF1YTlVIadSC96DeYpEpp86uX3CjjEe8UjtG2YgJEVRcr+YoH3VEjoqnQ+IyQ==}
+  '@radix-ui/react-menubar@1.2.1':
+    resolution: {integrity: sha512-bRTYtS9JITV2dUYqYZb7+N5SooQBkZrNRejfmyrSKe3Y57aXhKgx//kBUP0kY7pEpsWR/U1AHsAJRzjwCrK3PA==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -3880,8 +3880,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-navigation-menu@1.4.0':
-    resolution: {integrity: sha512-V8Q+n6681BrtUVuaWY0hHSbW2welxbrcMK++9pGyqNSHAgQwgCK+nbpwOhrZal7yyIWcRZcnz/1YFc7ck3Ma4w==}
+  '@radix-ui/react-navigation-menu@1.4.1':
+    resolution: {integrity: sha512-XPPZjkeyCSMNNvt0FyDv/PUauG7Ow4GwHQ/XZSwW36F/TS7rR4HFTsXH8ewLnXTOLn3x96/pmTPNQIVoTX/86g==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -3893,8 +3893,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-popover@1.3.0':
-    resolution: {integrity: sha512-rQ7ZgB0hhxHInjcvdnsXj4i9G+Cba+AZFztxDYdi5OXAK9qc5qBXnc3qsbVvnHmx/EP58mQ1QGZqmKvdUmBJOw==}
+  '@radix-ui/react-popover@1.3.1':
+    resolution: {integrity: sha512-ZNxvXRx5W2Wos4fXCXb5lpdqN0Z5chf+mStOUOTr4ik7d+62MRvoe9rzCA/eGNg36lxXqSrKEKmwuZEcUrIstw==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -3971,8 +3971,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-progress@1.2.0':
-    resolution: {integrity: sha512-HrBP6U3E7c+DgaeBOq/Qfgh1MZifKda5Evn0UXunSZvYTr0gf2nbTILLQ9ux7XZeoqKKh2YLm86cAhjVvHUbjw==}
+  '@radix-ui/react-progress@1.2.1':
+    resolution: {integrity: sha512-yQBiM6J3YM8Ums1orkEFpbznK47geKxa0igikzcaS1xHgdba3DdAQBsGbCTt5BVfR8zhEvgxQ0poGcINaD3lvw==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -3984,8 +3984,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-radio-group@1.5.0':
-    resolution: {integrity: sha512-/n8Z0nH/1IiJ3xYdeCKTloamVxzLS7XecvCqqPNDYfUWDuzoKcTOMHPT55GN1XLtfXKdps+eZfkp/1c1rceMCg==}
+  '@radix-ui/react-radio-group@1.5.1':
+    resolution: {integrity: sha512-QbyVT1ddnjqB9H+CUYKkNWdU9fIK3QHCYtjf7mS6ekSqiuXkWtWn5UZW9mhA8qtl3vrVyIsmR9gePstAtKrqkw==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -3997,8 +3997,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-roving-focus@1.2.0':
-    resolution: {integrity: sha512-gjVxnM4Y9U+8Lam0cybtPx27CwL4nkW2m1db7gJD3yvGOViKl/FAU3kiz8mfGsF5JPj036YOU3J3/PLUvTCEqw==}
+  '@radix-ui/react-roving-focus@1.2.1':
+    resolution: {integrity: sha512-UwraORzVUeEPMclhO1p0vz0qI+TbdDLO9i+FiOqhJyHKwdpCRCck9yVEscUnAMIzCiuNoQa8D4A9bIpOPXGt6Q==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -4023,8 +4023,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-select@2.4.0':
-    resolution: {integrity: sha512-MfylDcwPAdeD6lELhuv3s2kwgdQkEzXwvYGBIPifV/lMfUodW44a+KAgaG7LWR1X/rhYM5C/0za5llkMyLz0Yg==}
+  '@radix-ui/react-select@2.4.1':
+    resolution: {integrity: sha512-888ZwW0Md6GyptuqYABRX9nLKgoYfcooCyBBvVaX5Jp3e+8Jp2i4Zo/Uy50Hm+Ysn2JfloQXstW4U36w8teVtg==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -4049,8 +4049,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-slider@1.6.0':
-    resolution: {integrity: sha512-0WkXQfNMp6uyg4TLSN8FaF+vypphoLnCZDTF57In0TORWRaWOyRNSJbSqyfcwLi0ktDiBWSHfKI8Dncaf7+9MQ==}
+  '@radix-ui/react-slider@1.6.1':
+    resolution: {integrity: sha512-IRNRR90moPqxfwCJ0XbMJIxo70W0/1ZExT/sNCxEHMaPx0SF9HoQrcPEC75+H28cFKa0b+KH63anfLYJmwKacw==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -4080,8 +4080,8 @@ packages:
       '@types/react':
         optional: true
 
-  '@radix-ui/react-switch@1.4.0':
-    resolution: {integrity: sha512-QuLr6GSEYKPlr4vkZ+vrTVDaJ7IeFlEpIpE9jWHUrQ6GNiNUxUwezLQ4NdcMkHE6KJ/YgKrR+nrCLps+JZH1mw==}
+  '@radix-ui/react-switch@1.4.1':
+    resolution: {integrity: sha512-NpBGwc40rY02ZmSvuyeKk0Bvc8ZsNeTMi4qHvJ+ZH4EiYCv0zIXEgdCW4bVdzgIUeP9xxbLJSxKOUfqITYNmkA==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -4093,8 +4093,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-tabs@1.2.0':
-    resolution: {integrity: sha512-Jusj5fsLHgEgzTnBy0YB/ZnE21bn8kjOr8v9ZgqxAR0buLIGcTu/U/Q19gp/UL7Jz5COX2qfEXENF6I6wWMRPg==}
+  '@radix-ui/react-tabs@1.2.1':
+    resolution: {integrity: sha512-hRoJlode+hg5ZNlR+3tkfkUliIybdTpD5lkAvHQ9yaXseGf7XVO9Ib2GPEIOuaJJbo7YWYbNpDDRfo8Dhf6/xA==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -4106,8 +4106,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-toast@1.3.0':
-    resolution: {integrity: sha512-PFuYC+RK4cH22CD2xwNYmNdjE49SLmdYCHLNkCaelndLuAzldc0t7FYklElsLpigHUo5xjN+J4oSYN3JsRaS7w==}
+  '@radix-ui/react-toast@1.3.1':
+    resolution: {integrity: sha512-iQvL0J7XK4HtJNGkkWMyYrboNseI7vtotFeUkIno8YNxVA9oM7B6//fh0Mc6TSKI96+zioLWi98lQLso88yJmQ==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -4119,8 +4119,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-toggle-group@1.2.0':
-    resolution: {integrity: sha512-nbc90Rql9pu1L2UzS6MlvA7abUO3V9AOStKBzIqe5BzsEtP0amm++b+fNtZWSTXzUrAv/6oi0QhA+/UXDDdg4Q==}
+  '@radix-ui/react-toggle-group@1.2.1':
+    resolution: {integrity: sha512-O8Ldx5ao4p4KoW+DO8/PmkOe5mdKNi3F2SseqjVj88wvDGDHe60cUmO0Zm/uHsKrvNgQGV8Efpuh95Tht/h4vw==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -4132,8 +4132,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-toggle@1.2.0':
-    resolution: {integrity: sha512-/of2DdH8CyZBURA70jNEG5sEcliMX/hA8seXcUnqG7s7p3gNzrZJtJEQbiMmE8n+VAeuEW9DY5HyemqF8OfvOA==}
+  '@radix-ui/react-toggle@1.2.1':
+    resolution: {integrity: sha512-+3MUq+WyiBplXYqQ0EIYlq8R4sLQ0T5NbOK7DMdDLCKO93pe2uE0DUJTWWfTBprpJJXxfoF3eMW0xpakVZrYsg==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -4145,8 +4145,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@radix-ui/react-tooltip@1.4.0':
-    resolution: {integrity: sha512-cyPkPCqiagEam0LgqH0I/oPKdYzs2DylMDpvPbNA/Am12QaIfn4kSnXanjjqDPCQw17xY90GatufMek8XJEH8g==}
+  '@radix-ui/react-tooltip@1.4.1':
+    resolution: {integrity: sha512-NxLFGSFtZ78zVfcoOhTwR1xwqo5qx1Jh8Pw6FMZ9McCaqfRzz7/gIRahs2Oy5XlPgQ+8QkUcKbN5B0U44J/kCg==}
     peerDependencies:
       '@types/react': '*'
       '@types/react-dom': '*'
@@ -8096,8 +8096,8 @@ packages:
       '@types/react':
         optional: true
 
-  react-resizable-panels@4.14.4:
-    resolution: {integrity: sha512-VfM+JuqMcx0J0h+CDXbRWrAWdw+rlKEv5KXNM2z7E+PbZxhQ1ygDtjRgJy1ScxGCzpI0ZJ36pF4V8gO35spM1g==}
+  react-resizable-panels@4.14.5:
+    resolution: {integrity: sha512-AoHgoq3sGOfciPn2ahddFrBCqsitZLse8cJIYWblvE3kQ9z39IrhdlHCjnVRrDL8XcWqvA0u/t9nLZTfWePJ5A==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
@@ -11236,34 +11236,34 @@ snapshots:
 
   '@marijn/find-cluster-break@1.0.4': {}
 
-  '@medicine-wheel/app@0.17.6(@babel/core@7.29.7(supports-color@8.1.1))(@cfworker/json-schema@4.1.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(@types/node@22.20.1)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(supports-color@8.1.1)':
+  '@medicine-wheel/app@0.17.7(@babel/core@7.29.7(supports-color@8.1.1))(@cfworker/json-schema@4.1.1)(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(@types/node@22.20.1)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(supports-color@8.1.1)':
     dependencies:
-      '@medicine-wheel/ceremonial-diary': 0.17.6
-      '@medicine-wheel/ceremony-protocol': 0.17.6
-      '@medicine-wheel/community-identity': 0.17.6
-      '@medicine-wheel/community-review': 0.17.6
-      '@medicine-wheel/consent-lifecycle': 0.17.6
-      '@medicine-wheel/creative-orientation': 0.17.6
-      '@medicine-wheel/data-store': 0.17.6
-      '@medicine-wheel/data-store-postgres': 0.17.6
-      '@medicine-wheel/fire-keeper': 0.17.6
-      '@medicine-wheel/github-ceremony': 0.17.6
-      '@medicine-wheel/graph-viz': 0.17.6(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@medicine-wheel/honcho': 0.17.6
-      '@medicine-wheel/importance-unit': 0.17.6
-      '@medicine-wheel/mcp': 4.17.6(@cfworker/json-schema@4.1.1)(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(supports-color@8.1.1)(zod@3.25.76)
-      '@medicine-wheel/memory': 0.17.6
-      '@medicine-wheel/narrative-cluster': 0.17.6
-      '@medicine-wheel/narrative-engine': 0.17.6
-      '@medicine-wheel/ontology-core': 0.17.6
-      '@medicine-wheel/perception-layer': 0.17.6
-      '@medicine-wheel/prompt-decomposition': 0.17.6
-      '@medicine-wheel/relational-index': 0.17.6
-      '@medicine-wheel/relational-query': 0.17.6
-      '@medicine-wheel/session-reader': 0.17.6
-      '@medicine-wheel/storage-provider': 0.17.6
-      '@medicine-wheel/transformation-tracker': 0.17.6
-      '@medicine-wheel/ui-components': 0.17.6(react@19.3.0)
+      '@medicine-wheel/ceremonial-diary': 0.17.7
+      '@medicine-wheel/ceremony-protocol': 0.17.7
+      '@medicine-wheel/community-identity': 0.17.7
+      '@medicine-wheel/community-review': 0.17.7
+      '@medicine-wheel/consent-lifecycle': 0.17.7
+      '@medicine-wheel/creative-orientation': 0.17.7
+      '@medicine-wheel/data-store': 0.17.7
+      '@medicine-wheel/data-store-postgres': 0.17.7
+      '@medicine-wheel/fire-keeper': 0.17.7
+      '@medicine-wheel/github-ceremony': 0.17.7
+      '@medicine-wheel/graph-viz': 0.17.7(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@medicine-wheel/honcho': 0.17.7
+      '@medicine-wheel/importance-unit': 0.17.7
+      '@medicine-wheel/mcp': 4.17.7(@cfworker/json-schema@4.1.1)(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(supports-color@8.1.1)(zod@3.25.76)
+      '@medicine-wheel/memory': 0.17.7
+      '@medicine-wheel/narrative-cluster': 0.17.7
+      '@medicine-wheel/narrative-engine': 0.17.7
+      '@medicine-wheel/ontology-core': 0.17.7
+      '@medicine-wheel/perception-layer': 0.17.7
+      '@medicine-wheel/prompt-decomposition': 0.17.7
+      '@medicine-wheel/relational-index': 0.17.7
+      '@medicine-wheel/relational-query': 0.17.7
+      '@medicine-wheel/session-reader': 0.17.7
+      '@medicine-wheel/storage-provider': 0.17.7
+      '@medicine-wheel/transformation-tracker': 0.17.7
+      '@medicine-wheel/ui-components': 0.17.7(react@19.3.0)
       '@miadi/episode-vessel': 0.2.1
       '@neondatabase/serverless': 0.10.4
       '@xyflow/react': 12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -11293,126 +11293,126 @@ snapshots:
       - sass
       - supports-color
 
-  '@medicine-wheel/brainstorming@0.17.6':
+  '@medicine-wheel/brainstorming@0.17.7':
     dependencies:
-      '@medicine-wheel/creative-orientation': 0.17.6
+      '@medicine-wheel/creative-orientation': 0.17.7
 
-  '@medicine-wheel/ceremonial-diary@0.17.6':
+  '@medicine-wheel/ceremonial-diary@0.17.7':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.17.6
-      '@medicine-wheel/storage-provider': 0.17.6
+      '@medicine-wheel/ontology-core': 0.17.7
+      '@medicine-wheel/storage-provider': 0.17.7
 
-  '@medicine-wheel/ceremony-protocol@0.17.6':
+  '@medicine-wheel/ceremony-protocol@0.17.7':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ontology-core': 0.17.7
 
-  '@medicine-wheel/client@0.17.6':
+  '@medicine-wheel/client@0.17.7':
     dependencies:
-      '@medicine-wheel/memory': 0.17.6
-      '@medicine-wheel/ontology-core': 0.17.6
-      '@medicine-wheel/storage-provider': 0.17.6
+      '@medicine-wheel/memory': 0.17.7
+      '@medicine-wheel/ontology-core': 0.17.7
+      '@medicine-wheel/storage-provider': 0.17.7
 
-  '@medicine-wheel/community-identity@0.17.6':
+  '@medicine-wheel/community-identity@0.17.7':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ontology-core': 0.17.7
       zod: 3.25.76
 
-  '@medicine-wheel/community-review@0.17.6':
+  '@medicine-wheel/community-review@0.17.7':
     dependencies:
-      '@medicine-wheel/ceremony-protocol': 0.17.6
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ceremony-protocol': 0.17.7
+      '@medicine-wheel/ontology-core': 0.17.7
       zod: 3.25.76
 
-  '@medicine-wheel/consent-lifecycle@0.17.6':
+  '@medicine-wheel/consent-lifecycle@0.17.7':
     dependencies:
-      '@medicine-wheel/ceremony-protocol': 0.17.6
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ceremony-protocol': 0.17.7
+      '@medicine-wheel/ontology-core': 0.17.7
       zod: 3.25.76
 
-  '@medicine-wheel/creative-orientation@0.17.6': {}
+  '@medicine-wheel/creative-orientation@0.17.7': {}
 
-  '@medicine-wheel/creative-problem-solving@0.17.6':
+  '@medicine-wheel/creative-problem-solving@0.17.7':
     dependencies:
-      '@medicine-wheel/creative-orientation': 0.17.6
+      '@medicine-wheel/creative-orientation': 0.17.7
 
-  '@medicine-wheel/data-store-postgres@0.17.6':
+  '@medicine-wheel/data-store-postgres@0.17.7':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ontology-core': 0.17.7
       pg: 8.23.0
     transitivePeerDependencies:
       - pg-native
 
-  '@medicine-wheel/data-store@0.17.6':
+  '@medicine-wheel/data-store@0.17.7':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ontology-core': 0.17.7
       redis: 4.7.1
 
-  '@medicine-wheel/fire-keeper@0.17.6':
+  '@medicine-wheel/fire-keeper@0.17.7':
     dependencies:
-      '@medicine-wheel/ceremony-protocol': 0.17.6
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ceremony-protocol': 0.17.7
+      '@medicine-wheel/ontology-core': 0.17.7
 
-  '@medicine-wheel/gap-analysis@0.17.6':
+  '@medicine-wheel/gap-analysis@0.17.7':
     dependencies:
-      '@medicine-wheel/creative-orientation': 0.17.6
+      '@medicine-wheel/creative-orientation': 0.17.7
 
-  '@medicine-wheel/github-ceremony@0.17.6':
+  '@medicine-wheel/github-ceremony@0.17.7':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.17.6
-      '@medicine-wheel/storage-provider': 0.17.6
+      '@medicine-wheel/ontology-core': 0.17.7
+      '@medicine-wheel/storage-provider': 0.17.7
 
-  '@medicine-wheel/graph-viz@0.17.6(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@medicine-wheel/graph-viz@0.17.7(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ontology-core': 0.17.7
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
     optionalDependencies:
       '@xyflow/react': 12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
 
-  '@medicine-wheel/graph-viz@0.17.6(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@medicine-wheel/graph-viz@0.17.7(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ontology-core': 0.17.7
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
     optionalDependencies:
       '@xyflow/react': 12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
 
-  '@medicine-wheel/honcho@0.17.6':
+  '@medicine-wheel/honcho@0.17.7':
     dependencies:
-      '@medicine-wheel/memory': 0.17.6
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/memory': 0.17.7
+      '@medicine-wheel/ontology-core': 0.17.7
 
-  '@medicine-wheel/importance-unit@0.17.6':
+  '@medicine-wheel/importance-unit@0.17.7':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ontology-core': 0.17.7
       zod: 3.25.76
 
-  '@medicine-wheel/infra@0.17.6':
+  '@medicine-wheel/infra@0.17.7':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ontology-core': 0.17.7
       zod: 3.25.76
 
-  '@medicine-wheel/mcp@4.17.6(@cfworker/json-schema@4.1.1)(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(supports-color@8.1.1)(zod@3.25.76)':
+  '@medicine-wheel/mcp@4.17.7(@cfworker/json-schema@4.1.1)(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(supports-color@8.1.1)(zod@3.25.76)':
     dependencies:
-      '@medicine-wheel/ceremony-protocol': 0.17.6
-      '@medicine-wheel/community-review': 0.17.6
-      '@medicine-wheel/consent-lifecycle': 0.17.6
-      '@medicine-wheel/creative-orientation': 0.17.6
-      '@medicine-wheel/fire-keeper': 0.17.6
-      '@medicine-wheel/gap-analysis': 0.17.6
-      '@medicine-wheel/graph-viz': 0.17.6(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@medicine-wheel/honcho': 0.17.6
-      '@medicine-wheel/importance-unit': 0.17.6
-      '@medicine-wheel/infra': 0.17.6
-      '@medicine-wheel/memory': 0.17.6
-      '@medicine-wheel/narrative-engine': 0.17.6
-      '@medicine-wheel/ontology-core': 0.17.6
-      '@medicine-wheel/prompt-decomposition': 0.17.6
-      '@medicine-wheel/relational-index': 0.17.6
-      '@medicine-wheel/relational-query': 0.17.6
-      '@medicine-wheel/session-reader': 0.17.6
-      '@medicine-wheel/transformation-tracker': 0.17.6
-      '@medicine-wheel/ui-components': 0.17.6(react@19.3.0)
+      '@medicine-wheel/ceremony-protocol': 0.17.7
+      '@medicine-wheel/community-review': 0.17.7
+      '@medicine-wheel/consent-lifecycle': 0.17.7
+      '@medicine-wheel/creative-orientation': 0.17.7
+      '@medicine-wheel/fire-keeper': 0.17.7
+      '@medicine-wheel/gap-analysis': 0.17.7
+      '@medicine-wheel/graph-viz': 0.17.7(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@medicine-wheel/honcho': 0.17.7
+      '@medicine-wheel/importance-unit': 0.17.7
+      '@medicine-wheel/infra': 0.17.7
+      '@medicine-wheel/memory': 0.17.7
+      '@medicine-wheel/narrative-engine': 0.17.7
+      '@medicine-wheel/ontology-core': 0.17.7
+      '@medicine-wheel/prompt-decomposition': 0.17.7
+      '@medicine-wheel/relational-index': 0.17.7
+      '@medicine-wheel/relational-query': 0.17.7
+      '@medicine-wheel/session-reader': 0.17.7
+      '@medicine-wheel/transformation-tracker': 0.17.7
+      '@medicine-wheel/ui-components': 0.17.7(react@19.3.0)
       '@modelcontextprotocol/sdk': 1.30.0(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@3.25.76)
     transitivePeerDependencies:
       - '@cfworker/json-schema'
@@ -11422,58 +11422,58 @@ snapshots:
       - supports-color
       - zod
 
-  '@medicine-wheel/memory@0.17.6': {}
+  '@medicine-wheel/memory@0.17.7': {}
 
-  '@medicine-wheel/narrative-cluster@0.17.6':
+  '@medicine-wheel/narrative-cluster@0.17.7':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ontology-core': 0.17.7
 
-  '@medicine-wheel/narrative-engine@0.17.6':
+  '@medicine-wheel/narrative-engine@0.17.7':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ontology-core': 0.17.7
 
-  '@medicine-wheel/ontology-core@0.17.6':
+  '@medicine-wheel/ontology-core@0.17.7':
     dependencies:
       zod: 3.25.76
 
-  '@medicine-wheel/perception-layer@0.17.6':
+  '@medicine-wheel/perception-layer@0.17.7':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ontology-core': 0.17.7
 
-  '@medicine-wheel/prompt-decomposition@0.17.6':
+  '@medicine-wheel/prompt-decomposition@0.17.7':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ontology-core': 0.17.7
 
-  '@medicine-wheel/relational-index@0.17.6':
+  '@medicine-wheel/relational-index@0.17.7':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ontology-core': 0.17.7
 
-  '@medicine-wheel/relational-query@0.17.6':
+  '@medicine-wheel/relational-query@0.17.7':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ontology-core': 0.17.7
 
-  '@medicine-wheel/session-reader@0.17.6': {}
+  '@medicine-wheel/session-reader@0.17.7': {}
 
-  '@medicine-wheel/storage-provider@0.17.6':
+  '@medicine-wheel/storage-provider@0.17.7':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ontology-core': 0.17.7
       '@neondatabase/serverless': 0.10.4
       '@upstash/redis': 1.39.0
 
-  '@medicine-wheel/transformation-tracker@0.17.6':
+  '@medicine-wheel/transformation-tracker@0.17.7':
     dependencies:
-      '@medicine-wheel/ceremony-protocol': 0.17.6
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ceremony-protocol': 0.17.7
+      '@medicine-wheel/ontology-core': 0.17.7
       zod: 3.25.76
 
-  '@medicine-wheel/ui-components@0.17.6(react@19.2.8)':
+  '@medicine-wheel/ui-components@0.17.7(react@19.2.8)':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ontology-core': 0.17.7
       react: 19.2.8
 
-  '@medicine-wheel/ui-components@0.17.6(react@19.3.0)':
+  '@medicine-wheel/ui-components@0.17.7(react@19.3.0)':
     dependencies:
-      '@medicine-wheel/ontology-core': 0.17.6
+      '@medicine-wheel/ontology-core': 0.17.7
       react: 19.3.0
 
   '@mermaid-js/parser@2.0.1':
@@ -11532,19 +11532,19 @@ snapshots:
     dependencies:
       ignore: 7.0.10
 
-  '@miadi/episodic-memory-schema@0.15.1': {}
+  '@miadi/episodic-memory-schema@0.15.2': {}
 
   '@miadi/hooks-core@0.5.2': {}
 
-  '@miadi/inquiry-weave@0.17.1':
+  '@miadi/inquiry-weave@0.17.3':
     dependencies:
-      '@miadi/episodic-memory-schema': 0.15.1
+      '@miadi/episodic-memory-schema': 0.15.2
       yaml: 2.9.0
 
   '@miadi/musical-composition-to-episode@0.3.9':
     dependencies:
-      '@miadi/episodic-memory-schema': 0.15.1
-      '@miadi/inquiry-weave': 0.17.1
+      '@miadi/episodic-memory-schema': 0.15.2
+      '@miadi/inquiry-weave': 0.17.3
       yaml: 2.9.0
 
   '@miadi/ncp-story-studio@0.8.1(@neondatabase/serverless@1.0.2)(react@19.2.8)':
@@ -11561,7 +11561,7 @@ snapshots:
 
   '@miadi/transcription@0.3.5':
     dependencies:
-      '@miadi/episodic-memory-schema': 0.15.1
+      '@miadi/episodic-memory-schema': 0.15.2
 
   '@miadi/wampum-narrative-engine@0.1.1': {}
 
@@ -11909,10 +11909,10 @@ snapshots:
 
   '@radix-ui/primitive@1.2.0': {}
 
-  '@radix-ui/react-accordion@1.3.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-accordion@1.3.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
-      '@radix-ui/react-collapsible': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-collapsible': 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-collection': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-compose-refs': 1.1.5(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-context': 1.3.0(@types/react@19.2.17)(react@19.2.8)
@@ -11926,12 +11926,12 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-alert-dialog@1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-alert-dialog@1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-compose-refs': 1.1.5(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-context': 1.3.0(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/react-dialog': 1.3.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-dialog': 1.3.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-primitive': 2.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
@@ -11957,7 +11957,7 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-avatar@1.3.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-avatar@1.3.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-context': 1.3.0(@types/react@19.2.17)(react@19.2.8)
@@ -11971,7 +11971,7 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-checkbox@1.4.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-checkbox@1.4.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-compose-refs': 1.1.5(@types/react@19.2.17)(react@19.2.8)
@@ -11986,7 +11986,7 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-collapsible@1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-collapsible@1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-compose-refs': 1.1.5(@types/react@19.2.17)(react@19.2.8)
@@ -12021,11 +12021,11 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.17
 
-  '@radix-ui/react-context-menu@2.4.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-context-menu@2.4.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-context': 1.3.0(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/react-menu': 2.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-menu': 2.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-primitive': 2.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-use-controllable-state': 1.3.0(@types/react@19.2.17)(react@19.2.8)
       react: 19.2.8
@@ -12040,14 +12040,14 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.17
 
-  '@radix-ui/react-dialog@1.3.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-dialog@1.3.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-compose-refs': 1.1.5(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-context': 1.3.0(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/react-dismissable-layer': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-dismissable-layer': 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-focus-guards': 1.2.0(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/react-focus-scope': 1.3.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-focus-scope': 1.3.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-id': 1.1.4(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-portal': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-presence': 1.1.11(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -12069,7 +12069,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.17
 
-  '@radix-ui/react-dismissable-layer@1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-dismissable-layer@1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-compose-refs': 1.1.5(@types/react@19.2.17)(react@19.2.8)
@@ -12082,13 +12082,13 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-dropdown-menu@2.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-dropdown-menu@2.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-compose-refs': 1.1.5(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-context': 1.3.0(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-id': 1.1.4(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/react-menu': 2.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-menu': 2.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-primitive': 2.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-use-controllable-state': 1.3.0(@types/react@19.2.17)(react@19.2.8)
       react: 19.2.8
@@ -12103,7 +12103,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.17
 
-  '@radix-ui/react-focus-scope@1.3.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-focus-scope@1.3.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/react-compose-refs': 1.1.5(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-primitive': 2.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -12114,13 +12114,13 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-hover-card@1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-hover-card@1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-compose-refs': 1.1.5(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-context': 1.3.0(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/react-dismissable-layer': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@radix-ui/react-focus-scope': 1.3.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-dismissable-layer': 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-focus-scope': 1.3.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-popper': 1.4.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-portal': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-presence': 1.1.11(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -12148,22 +12148,22 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-menu@2.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-menu@2.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-collection': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-compose-refs': 1.1.5(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-context': 1.3.0(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-direction': 1.2.0(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/react-dismissable-layer': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-dismissable-layer': 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-focus-guards': 1.2.0(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/react-focus-scope': 1.3.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-focus-scope': 1.3.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-id': 1.1.4(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-popper': 1.4.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-portal': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-presence': 1.1.11(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-primitive': 2.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@radix-ui/react-roving-focus': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-roving-focus': 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-slot': 1.5.0(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-use-callback-ref': 1.1.5(@types/react@19.2.17)(react@19.2.8)
       aria-hidden: 1.2.6
@@ -12174,7 +12174,7 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-menubar@1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-menubar@1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-collection': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -12182,9 +12182,9 @@ snapshots:
       '@radix-ui/react-context': 1.3.0(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-direction': 1.2.0(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-id': 1.1.4(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/react-menu': 2.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-menu': 2.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-primitive': 2.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@radix-ui/react-roving-focus': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-roving-focus': 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-use-controllable-state': 1.3.0(@types/react@19.2.17)(react@19.2.8)
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
@@ -12192,14 +12192,14 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-navigation-menu@1.4.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-navigation-menu@1.4.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-collection': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-compose-refs': 1.1.5(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-context': 1.3.0(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-direction': 1.2.0(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/react-dismissable-layer': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-dismissable-layer': 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-id': 1.1.4(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-presence': 1.1.11(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-primitive': 2.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -12215,14 +12215,14 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-popover@1.3.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-popover@1.3.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-compose-refs': 1.1.5(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-context': 1.3.0(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/react-dismissable-layer': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-dismissable-layer': 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-focus-guards': 1.2.0(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/react-focus-scope': 1.3.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-focus-scope': 1.3.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-id': 1.1.4(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-popper': 1.4.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-portal': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -12294,7 +12294,7 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-progress@1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-progress@1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/react-context': 1.3.0(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-primitive': 2.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -12304,7 +12304,7 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-radio-group@1.5.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-radio-group@1.5.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-compose-refs': 1.1.5(@types/react@19.2.17)(react@19.2.8)
@@ -12312,7 +12312,7 @@ snapshots:
       '@radix-ui/react-direction': 1.2.0(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-presence': 1.1.11(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-primitive': 2.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@radix-ui/react-roving-focus': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-roving-focus': 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-use-controllable-state': 1.3.0(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-use-size': 1.1.5(@types/react@19.2.17)(react@19.2.8)
       react: 19.2.8
@@ -12321,7 +12321,7 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-roving-focus@1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-roving-focus@1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-collection': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -12358,7 +12358,7 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-select@2.4.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-select@2.4.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/number': 1.1.3
       '@radix-ui/primitive': 1.2.0
@@ -12366,9 +12366,9 @@ snapshots:
       '@radix-ui/react-compose-refs': 1.1.5(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-context': 1.3.0(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-direction': 1.2.0(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/react-dismissable-layer': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-dismissable-layer': 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-focus-guards': 1.2.0(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/react-focus-scope': 1.3.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-focus-scope': 1.3.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-id': 1.1.4(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-popper': 1.4.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-portal': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -12396,7 +12396,7 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-slider@1.6.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-slider@1.6.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/number': 1.1.3
       '@radix-ui/primitive': 1.2.0
@@ -12428,7 +12428,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.17
 
-  '@radix-ui/react-switch@1.4.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-switch@1.4.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-compose-refs': 1.1.5(@types/react@19.2.17)(react@19.2.8)
@@ -12442,7 +12442,7 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-tabs@1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-tabs@1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-context': 1.3.0(@types/react@19.2.17)(react@19.2.8)
@@ -12450,7 +12450,7 @@ snapshots:
       '@radix-ui/react-id': 1.1.4(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-presence': 1.1.11(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-primitive': 2.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@radix-ui/react-roving-focus': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-roving-focus': 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-use-controllable-state': 1.3.0(@types/react@19.2.17)(react@19.2.8)
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
@@ -12458,13 +12458,13 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-toast@1.3.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-toast@1.3.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-collection': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-compose-refs': 1.1.5(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-context': 1.3.0(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/react-dismissable-layer': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-dismissable-layer': 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-portal': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-presence': 1.1.11(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-primitive': 2.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -12478,14 +12478,14 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-toggle-group@1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-toggle-group@1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-context': 1.3.0(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-direction': 1.2.0(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-primitive': 2.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@radix-ui/react-roving-focus': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@radix-ui/react-toggle': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-roving-focus': 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-toggle': 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-use-controllable-state': 1.3.0(@types/react@19.2.17)(react@19.2.8)
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
@@ -12493,7 +12493,7 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-toggle@1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-toggle@1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-primitive': 2.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -12504,13 +12504,13 @@ snapshots:
       '@types/react': 19.2.17
       '@types/react-dom': 19.2.3(@types/react@19.2.17)
 
-  '@radix-ui/react-tooltip@1.4.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@radix-ui/react-tooltip@1.4.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@radix-ui/primitive': 1.2.0
       '@radix-ui/react-compose-refs': 1.1.5(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-context': 1.3.0(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/react-dismissable-layer': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@radix-ui/react-focus-scope': 1.3.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-dismissable-layer': 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-focus-scope': 1.3.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-id': 1.1.4(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-popper': 1.4.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-portal': 1.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -14172,7 +14172,7 @@ snapshots:
   cmdk@1.1.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
     dependencies:
       '@radix-ui/react-compose-refs': 1.1.5(@types/react@19.2.17)(react@19.2.8)
-      '@radix-ui/react-dialog': 1.3.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-dialog': 1.3.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/react-id': 1.1.4(@types/react@19.2.17)(react@19.2.8)
       '@radix-ui/react-primitive': 2.1.10(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react: 19.2.8
@@ -17543,7 +17543,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.17
 
-  react-resizable-panels@4.14.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
+  react-resizable-panels@4.14.5(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
     dependencies:
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
@@ -18708,7 +18708,7 @@ snapshots:
 
   vaul@1.1.2(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
     dependencies:
-      '@radix-ui/react-dialog': 1.3.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@radix-ui/react-dialog': 1.3.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
     transitivePeerDependencies:

@@ -26,6 +26,7 @@ import { EpisodeScreenwalks } from "./EpisodeScreenwalks"
 import { CoverBanner, ImagesCard, NotebooksCard } from "./EpisodeMedia"
 import type { EpisodeMediaView } from "../lib/episodeMedia"
 import { EpisodeLineage, type LineageCatalogEntry } from "./EpisodeLineage"
+import type { ChronicleLineage } from "../lib/lineageWeb"
 
 /** The reading column's tab for an open artefact; no episode panel uses this id. */
 const INQUIRY_TAB = "inquiry:open"
@@ -49,6 +50,7 @@ export function EpisodeRoomView({
   compositions,
   documents = {},
   catalog = [],
+  lineage,
   media,
 }: {
   entry: ChronicleEntryView
@@ -62,6 +64,8 @@ export function EpisodeRoomView({
   documents?: Record<string, ReactNode>
   /** Every catalogued episode, for choosing the other end of a new relation (jgwill/Miadi#702). */
   catalog?: LineageCatalogEntry[]
+  /** The chronicle's lineage web, drawn around this episode in its Lineage card. */
+  lineage?: ChronicleLineage
   /** The cover, images with their records, and cited notebooks (jgwill/Miadi#743). */
   media?: EpisodeMediaView
 }) {
@@ -357,7 +361,7 @@ export function EpisodeRoomView({
 
           {/* lineage */}
           <Card title="Lineage">
-            <EpisodeLineage episode={room.name} relations={entry.relations} catalog={catalog} />
+            <EpisodeLineage episode={room.name} relations={entry.relations} catalog={catalog} lineage={lineage} />
           </Card>
 
           {/* Every picture in the room by what it is for, and the notebooks the

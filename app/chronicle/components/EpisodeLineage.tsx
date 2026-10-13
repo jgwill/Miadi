@@ -12,7 +12,12 @@ import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import type { ChronicleRelationView } from "../lib/types"
+import type { ChronicleLineage } from "../lib/lineageWeb"
 import { PALETTE, FONT_MONO } from "../lib/theme"
+import { ChronicleWeb } from "./ChronicleWeb"
+
+// The panel is a column of the room: closer bands and less room for arcs than the explorer.
+const WEB_LAYOUT = { minWidth: 400, headroom: 90, bandGap: 84, footroom: 84, marginL: 52, marginR: 32 }
 
 export interface LineageCatalogEntry {
   name: string
@@ -56,12 +61,21 @@ export function EpisodeLineage({
   episode,
   relations,
   catalog,
+  lineage,
 }: {
   episode: string
   relations: ChronicleRelationView[]
   catalog: LineageCatalogEntry[]
+  /** The chronicle's lineage web, which this panel draws around the episode. */
+  lineage?: ChronicleLineage
 }) {
   const router = useRouter()
+  // The web opens on this episode; a tap on a relative re-centres it, a tap on the ground comes back.
+  const [focus, setFocus] = useState(episode)
+  const onWeb = useMemo(
+    () => Boolean(lineage?.edges.some((e) => e.from === episode || e.to === episode)),
+    [lineage, episode],
+  )
   const [canAdd, setCanAdd] = useState(false)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
@@ -168,6 +182,18 @@ export function EpisodeLineage({
           </div>
         ))}
       </div>
+
+      {lineage && onWeb && (
+        <div style={{ marginTop: 14 }}>
+          <ChronicleWeb
+            lineage={lineage}
+            selected={focus}
+            onSelect={(name) => setFocus(name ?? episode)}
+            defaultView={{ scope: "around" }}
+            layout={WEB_LAYOUT}
+          />
+        </div>
+      )}
 
       {canAdd && !open && (
         <button
