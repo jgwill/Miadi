@@ -643,7 +643,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     if (!file) return say(`${target} is not in this episode.`, "warning")
     if (!canOpen(file)) return say(`${target} is too large to open here.`, "warning")
     if (file === current || !leave()) return
-    void openFile(file, { push: true, mode: "preview", reveal: true })
+    void openFile(file, { push: true, mode: "preview", reveal: true, expandAncestors: true })
   }
 
   function setFullscreen(open: boolean) {
@@ -855,6 +855,8 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     /** A person opened a different file: the host may add a history entry. */
     push: boolean
     mode?: FileMode
+    /** Expand the file's folders for a host/link request or a newly added file. */
+    expandAncestors?: boolean
     /**
      * `true`: bring the viewer into view (the host asked for this file, so the
      * page was not looking at it). `false`: never, the host said so. Omitted: a
@@ -877,8 +879,9 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     preview.replaceChildren()
     media.replaceChildren()
     media.hidden = file.kind === "text"
-    // A file opened from a link or an address may sit in a folder closed earlier.
-    for (const folder of ancestorFolders(file.relativePath)) collapsed.delete(folder)
+    if (how.expandAncestors) {
+      for (const folder of ancestorFolders(file.relativePath)) collapsed.delete(folder)
+    }
     renderList()
     renderFold()
     report(how.push)
@@ -989,7 +992,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
     addStatus.textContent = [done, ...refused].filter(Boolean).join(" ")
     addStatus.dataset.tone = refused.length ? "warning" : "info"
     const last = added[added.length - 1]
-    if (last && leave()) void openFile(last, { push: true, reveal: true })
+    if (last && leave()) void openFile(last, { push: true, reveal: true, expandAncestors: true })
   }
 
   function reload() {
@@ -1073,7 +1076,7 @@ export function mountEpisodeFiles(root: HTMLElement, initial: EpisodeFilesOption
       report(true, true)
       return
     }
-    void openFile(file, { push: false, mode: wanted.mode, reveal: wanted.reveal !== false })
+    void openFile(file, { push: false, mode: wanted.mode, reveal: wanted.reveal !== false, expandAncestors: true })
     report(false, keyOf(selection()) !== keyOf(wanted))
   }
 

@@ -213,6 +213,10 @@ test("a filter shows its matches in their folders, whatever was closed", { skip 
     ["foundations/miaco-decompose", "true"],
   ])
   assert.equal(await page.evaluate(() => document.querySelector(".episode-files-fold").disabled), true, "fold rests while filtering")
+  await page.locator('[data-path="foundations/miaco-decompose/context-layer.md"]').click()
+  await page.waitForFunction(
+    () => document.querySelector(".episode-files-name")?.textContent === "foundations/miaco-decompose/context-layer.md",
+  )
   await page.fill(".episode-files-filter", "")
   assert.equal(await page.evaluate(() => document.querySelector(".episode-files-fold").disabled), false)
   assert.equal((await paths()).length, 5, "the folders closed before the filter are still closed")
