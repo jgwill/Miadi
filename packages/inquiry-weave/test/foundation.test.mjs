@@ -13,6 +13,7 @@ import {
   foundationRoute,
   listEpisodeFoundations,
   mintEpisode,
+  removeEpisodeFoundation,
   parseFoundationUri,
   parseMiadiChronicleUri,
   resolveFoundationRefForTerminal,
@@ -247,6 +248,69 @@ test("a wheel that is down leaves the edge pending and the manifest written", as
   assert.equal(result.wheel.edge.state, "pending")
   assert.equal(result.ok, false)
   assert.equal((await manifestOf(ep.identity.dir)).foundations[0].slug, SLUG)
+})
+
+test("a packet the episode wrote is held from its folder with the default relation, until a person removes it", async (t) => {
+  const { wheel, repos, ctx } = await setup(t)
+  const ep = await mintEpisode(ctx, { title: "folder", goal: "g", references: REFS, number: 5 })
+  for (const [topic, title] of [["miaco-decompose", "Miaco Decompose"], ["draft-notes", "Draft Notes"]]) {
+    await mkdir(join(ep.identity.dir, "foundations", topic), { recursive: true })
+    await writeFile(join(ep.identity.dir, "foundations", topic, "README.md"), `# ${title}\n`)
+  }
+  await writeFile(join(ep.identity.dir, "foundations", "loose.md"), "# not a packet\n")
+
+  const listed = await listEpisodeFoundations(ctx, "ep5")
+  assert.deepEqual(listed.foundations.map((f) => [f.slug, f.source, f.relation, f.declared]), [
+    ["draft-notes", "episode", "grounded-by", "folder"],
+    ["miaco-decompose", "episode", "grounded-by", "folder"],
+  ])
+  assert.deepEqual(listed.topics.map((p) => [p.slug, p.title]), [["draft-notes", "Draft Notes"], ["miaco-decompose", "Miaco Decompose"]])
+
+  const removed = await removeEpisodeFoundation(ctx, "ep5", { foundation: "draft-notes", source: "episode" })
+  assert.equal(removed.manifest.notHeld, true)
+  assert.equal(removed.wheel.state, "absent")
+  assert.deepEqual((await manifestOf(ep.identity.dir)).foundations_not_held, ["draft-notes"])
+  assert.match(git(repos.gitRoot, "log", "-1", "--format=%s"), /ep5: foundation draft-notes no longer held/)
+  assert.deepEqual((await listEpisodeFoundations(ctx, "ep5")).foundations.map((f) => f.slug), ["miaco-decompose"])
+  const again = await removeEpisodeFoundation(ctx, "ep5", { foundation: "draft-notes", source: "episode" })
+  assert.equal(again.manifest.wrote, false)
+
+  const held = await attachEpisodeFoundation(ctx, "ep5", { foundation: "draft-notes", source: "episode" })
+  assert.equal(held.entry.relation, "grounded-by")
+  assert.equal((await manifestOf(ep.identity.dir)).foundations_not_held, undefined)
+  assert.equal(wheel.store.edges.filter((e) => e.to_id === `foundation:${ep.identity.name}/draft-notes`).length, 1)
+})
+
+test("a person changes the relation in the manifest and on the edge; removing a packet takes its citation and its edge", async (t) => {
+  const { wheel, ctx } = await setup(t)
+  const ep = await mintEpisode(ctx, { title: "relate", goal: "g", references: [...REFS, `miadi-foundation:${SLUG}/synthesis.md`], number: 6 })
+  await attachEpisodeFoundation(ctx, "ep6", { foundation: SLUG })
+  const edgeOf = () => wheel.store.edges.find((e) => e.to_id === `foundation:${SLUG}` && e.from_id === `chronicle:${ep.identity.name}`)
+  assert.equal(edgeOf().relationship_type, "grounded-by")
+
+  await assert.rejects(
+    attachEpisodeFoundation(ctx, "ep6", { foundation: SLUG, replaceRelation: true }),
+    (error) => error instanceof EpisodeServiceError && error.code === "invalid_field",
+  )
+  const changed = await attachEpisodeFoundation(ctx, "ep6", { foundation: SLUG, relation: "argues-with", replaceRelation: true })
+  assert.deepEqual(changed.manifest.filled, [])
+  assert.equal(changed.manifest.wrote, true)
+  assert.equal(changed.entry.relation, "argues-with")
+  assert.equal(changed.relationNote, undefined)
+  assert.equal(changed.wheel.edge.state, "refreshed")
+  assert.equal(edgeOf().relationship_type, "argues-with")
+  assert.equal((await manifestOf(ep.identity.dir)).foundations[0].relation, "argues-with")
+
+  const removed = await removeEpisodeFoundation(ctx, "ep6", { foundation: `miadi-foundation:${SLUG}` })
+  assert.deepEqual(removed.manifest.removed.map((e) => e.slug), [SLUG])
+  assert.deepEqual(removed.manifest.references, [`miadi-foundation:${SLUG}/synthesis.md`])
+  assert.equal(removed.wheel.state, "deleted")
+  assert.equal(edgeOf(), undefined)
+  assert.ok(wheel.store.nodes.get(`foundation:${SLUG}`), "the packet node stays")
+  const manifest = await manifestOf(ep.identity.dir)
+  assert.deepEqual(manifest.foundations, [])
+  assert.deepEqual(manifest.references, REFS)
+  assert.deepEqual((await listEpisodeFoundations(ctx, "ep6")).foundations, [])
 })
 
 // ── Review findings (jgwill/Miadi#713) ───────────────────────────────────────

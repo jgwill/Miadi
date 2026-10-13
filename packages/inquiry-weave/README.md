@@ -326,6 +326,14 @@ and lands. `source: "episode"` holds the episode's own packet, which must alread
 packet lookup is the caller's (`foundationLookup` on the door context); without one the door reads
 `MIADI_FOUNDATIONS_ROOT`, else `GET <MIADI_WEB_URL>/api/foundations/<slug>`.
 
+`listEpisodeFoundations` also answers every packet the episode wrote under `foundations/<topic>/`
+that its manifest does not record (`declared: "folder"`, relation `grounded-by`): an episode holds
+its own packets without anyone holding them by hand. `attachEpisodeFoundation` with
+`replaceRelation` (HTTP `PATCH`) sets what the episode uses a packet for, in the manifest and on the
+edge. `removeEpisodeFoundation` (HTTP `DELETE`) takes the entry, its `miadi-foundation:` citations
+and the edge away; an episode's own packet keeps its folder and is listed under
+`foundations_not_held:` until it is held again.
+
 ## The address layer alone
 
 `@miadi/inquiry-weave/references` exports the parsers, the text scanner and the markdown

@@ -165,6 +165,12 @@ export async function makeWheel({ nodes = [], edges = [], down = false } = {}) {
         store.edges[at] = { ...store.edges[at], ...parsed }
         return json(200, { success: true, edge: store.edges[at] })
       }
+      if (request.method === "DELETE" && url.pathname === "/api/edges") {
+        const at = store.edges.findIndex((edge) => edge.from_id === url.searchParams.get("from") && edge.to_id === url.searchParams.get("to"))
+        if (at < 0) return json(404, { error: "No relation exists" })
+        store.edges.splice(at, 1)
+        return json(200, { success: true })
+      }
       if (request.method === "POST" && url.pathname === "/api/inquiry-weaves") {
         store.weaves.push(parsed)
         return json(201, { success: true })

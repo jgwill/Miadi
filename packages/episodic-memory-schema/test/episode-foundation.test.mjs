@@ -6,7 +6,9 @@ import {
   foundationSlugOf,
   isFoundationSlug,
   readEpisodeFoundations,
+  readFoundationsNotHeld,
   toEpisodeFoundationEntry,
+  withFolderFoundations,
 } from "../dist/index.js"
 
 const SLUG = "resource-addressing-and-terminal-hypermedia"
@@ -67,4 +69,19 @@ test("readEpisodeFoundations reads the list, then references, one per packet", (
     { slug: "lattice", source: "package", declared: "references" },
   ])
   assert.deepEqual(readEpisodeFoundations(null), [])
+})
+
+test("a topic folder the episode wrote is held without a record, unless foundations_not_held names it", () => {
+  const manifest = {
+    foundations: [{ slug: "screenwalk", source: "episode", relation: "extends" }],
+    foundations_not_held: ["draft-notes", "../etc", 7],
+  }
+  const notHeld = readFoundationsNotHeld(manifest)
+  assert.deepEqual(notHeld, ["draft-notes"])
+  const topics = [{ slug: "screenwalk", title: "Screenwalk" }, { slug: "draft-notes" }, { slug: "miaco-decompose", title: "Miaco Decompose" }, { slug: "../up" }]
+  assert.deepEqual(withFolderFoundations(readEpisodeFoundations(manifest), topics, notHeld), [
+    { slug: "screenwalk", source: "episode", path: "foundations/screenwalk", relation: "extends", declared: "foundations" },
+    { slug: "miaco-decompose", source: "episode", title: "Miaco Decompose", path: "foundations/miaco-decompose", relation: "grounded-by", declared: "folder" },
+  ])
+  assert.deepEqual(readFoundationsNotHeld({ foundations_not_held: "draft-notes" }), [])
 })

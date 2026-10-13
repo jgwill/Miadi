@@ -15,19 +15,29 @@
  * Rules kept from the review seam: the manifest entry is written once and
  * never overwritten (a later call fills missing keys only), one ordered node
  * pair is one edge so a hand-made edge keeps its relation, and the wheel
- * projection never throws — a wheel that is down answers `pending`.
+ * projection never throws — a wheel that is down answers `pending`. A person
+ * changing the relation is the one exception to "never overwritten": the
+ * relation they set replaces the recorded one and the edge's.
+ *
+ * Removing a packet takes its entry and its `miadi-foundation:` citations out
+ * of the manifest and its edge off the wheel. An episode's own packet keeps
+ * its folder: the topic is listed under `foundations_not_held:` so it is not
+ * held again from the folder.
  */
 
-import { readFile, writeFile, stat } from "node:fs/promises"
+import { readFile, readdir, writeFile, stat } from "node:fs/promises"
 import { existsSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { Scalar, isMap, isScalar, isSeq, parseDocument, type Document, type YAMLMap } from "yaml"
 import {
   DEFAULT_FOUNDATION_RELATION,
+  EPISODE_FOUNDATIONS_DIR,
   FOUNDATION_ENTRY_KEYS,
   FOUNDATION_NODE_KIND,
+  FOUNDATIONS_NOT_HELD_KEY,
   episodeFoundationPath,
   foundationNodeId,
+  foundationSlugOf,
   isFoundationSlug,
   toEpisodeFoundationEntry,
   type EpisodeFoundationEntry,
@@ -192,12 +202,29 @@ export async function readEpisodePacket(episodeDir: string, slug: string): Promi
   return { slug, title: title ?? slug }
 }
 
+/**
+ * Every packet the episode wrote: the directories under `foundations/` with a
+ * packet name, titled by their README, in name order. Empty when there are none.
+ */
+export async function listEpisodePacketTopics(episodeDir: string): Promise<FoundationPacket[]> {
+  let entries: Array<{ name: string; isDirectory(): boolean }>
+  try {
+    entries = await readdir(join(episodeDir, EPISODE_FOUNDATIONS_DIR), { withFileTypes: true })
+  } catch {
+    return []
+  }
+  const slugs = entries.filter((entry) => entry.isDirectory() && isFoundationSlug(entry.name)).map((entry) => entry.name).sort()
+  return Promise.all(slugs.map((slug) => readEpisodePacket(episodeDir, slug)))
+}
+
 // ── Manifest ────────────────────────────────────────────────────────────────
 
 export interface UpsertEpisodeFoundationResult {
   entry: EpisodeFoundationEntry
   created: boolean
   filled: string[]
+  /** Keys a person's value replaced (`relation`). */
+  replaced: string[]
   wrote: boolean
   dryRun: boolean
 }
@@ -224,6 +251,52 @@ function quoted(doc: Document, value: string): Scalar {
 
 const sameEntry = (a: EpisodeFoundationEntry | null, b: EpisodeFoundationEntry) => a !== null && a.slug === b.slug && a.source === b.source
 
+const itemEntry = (item: unknown) => toEpisodeFoundationEntry(isMap(item) ? item.toJSON() : (item as { value?: unknown })?.value ?? item)
+
+const emptyValue = (node: unknown) => node === undefined || node === null || (isScalar(node) && (node.value === null || node.value === undefined))
+
+async function readManifestDocument(episodeYamlPath: string): Promise<Document> {
+  if (!existsSync(episodeYamlPath)) {
+    throw new FoundationError("foundation_manifest_conflict", missingManifestRemedy(dirname(episodeYamlPath)))
+  }
+  const doc = parseDocument(await readFile(episodeYamlPath, "utf8"))
+  if (doc.errors.length > 0) {
+    throw new FoundationError("foundation_manifest_conflict", `unreadable episode.yaml ${episodeYamlPath}: ${doc.errors[0]!.message}`)
+  }
+  if (!isMap(doc.contents)) {
+    throw new FoundationError("foundation_manifest_conflict", `episode.yaml ${episodeYamlPath} is not a mapping`)
+  }
+  return doc
+}
+
+const namesTopic = (item: unknown, slug: string) => isScalar(item) && typeof item.value === "string" && item.value.trim() === slug
+
+/** Take a topic off `foundations_not_held:`. An emptied list is dropped. True when the list changed. */
+function takeOffNotHeld(doc: Document, slug: string): boolean {
+  const list = doc.get(FOUNDATIONS_NOT_HELD_KEY, true)
+  if (!isSeq(list) || !list.items.some((item) => namesTopic(item, slug))) return false
+  list.items = list.items.filter((item) => !namesTopic(item, slug))
+  if (list.items.length === 0) doc.delete(FOUNDATIONS_NOT_HELD_KEY)
+  return true
+}
+
+/** Put a topic on `foundations_not_held:`. True when the list changed. */
+function putOnNotHeld(doc: Document, slug: string, episodeYamlPath: string): boolean {
+  const list = doc.get(FOUNDATIONS_NOT_HELD_KEY, true)
+  if (isSeq(list)) {
+    if (list.items.some((item) => namesTopic(item, slug))) return false
+    list.items.push(quoted(doc, slug))
+    return true
+  }
+  if (!emptyValue(list)) {
+    throw new FoundationError("foundation_manifest_conflict", `${FOUNDATIONS_NOT_HELD_KEY} in ${episodeYamlPath} is not a list — refusing to overwrite`)
+  }
+  const seq = doc.createNode([]) as unknown as { items: unknown[] }
+  seq.items.push(quoted(doc, slug))
+  doc.set(FOUNDATIONS_NOT_HELD_KEY, seq)
+  return true
+}
+
 /**
  * Add a packet to `episode.yaml`'s `foundations:` list, or fill the keys an
  * existing entry lacks. Comments, key order and every other field survive.
@@ -232,24 +305,18 @@ const sameEntry = (a: EpisodeFoundationEntry | null, b: EpisodeFoundationEntry) 
 export async function upsertEpisodeFoundation(input: {
   episodeYamlPath: string
   entry: EpisodeFoundationEntry
+  /** A person set the relation: it replaces the recorded one. */
+  replaceRelation?: boolean
   dryRun?: boolean
 }): Promise<UpsertEpisodeFoundationResult> {
-  if (!existsSync(input.episodeYamlPath)) {
-    throw new FoundationError("foundation_manifest_conflict", missingManifestRemedy(dirname(input.episodeYamlPath)))
-  }
-  const doc = parseDocument(await readFile(input.episodeYamlPath, "utf8"))
-  if (doc.errors.length > 0) {
-    throw new FoundationError("foundation_manifest_conflict", `unreadable episode.yaml ${input.episodeYamlPath}: ${doc.errors[0]!.message}`)
-  }
-  if (!isMap(doc.contents)) {
-    throw new FoundationError("foundation_manifest_conflict", `episode.yaml ${input.episodeYamlPath} is not a mapping`)
-  }
+  const doc = await readManifestDocument(input.episodeYamlPath)
 
   const list = doc.get("foundations", true)
   let created = false
   const filled: string[] = []
+  const replaced: string[] = []
   let entry: EpisodeFoundationEntry
-  if (list === undefined || list === null || (isScalar(list) && (list.value === null || list.value === undefined))) {
+  if (emptyValue(list)) {
     created = true
     entry = input.entry
     const seq = doc.createNode([]) as unknown as { items: unknown[]; comment?: string | null }
@@ -260,16 +327,20 @@ export async function upsertEpisodeFoundation(input: {
   } else if (!isSeq(list)) {
     throw new FoundationError("foundation_manifest_conflict", `foundations in ${input.episodeYamlPath} is not a list — refusing to overwrite`)
   } else {
-    const index = list.items.findIndex((item) =>
-      sameEntry(toEpisodeFoundationEntry(isMap(item) ? item.toJSON() : (item as { value?: unknown })?.value ?? item), input.entry),
-    )
+    const index = list.items.findIndex((item) => sameEntry(itemEntry(item), input.entry))
     if (index < 0) {
       created = true
       entry = input.entry
       list.items.push(entryNode(doc, entry))
     } else {
       const item = list.items[index]
-      if (!isMap(item)) {
+      const relation = input.replaceRelation ? input.entry.relation : undefined
+      if (!isMap(item) && relation && itemEntry(item)?.relation !== relation) {
+        // A person's relation needs a map: `- lattice` becomes a full entry.
+        entry = { ...(itemEntry(item) ?? input.entry), ...input.entry }
+        list.items[index] = entryNode(doc, entry)
+        replaced.push("relation")
+      } else if (!isMap(item)) {
         // `- lattice` written by hand already holds the packet. It is left
         // as written: held, nothing to fill (#713 review, F7).
         entry = toEpisodeFoundationEntry(isScalar(item) ? item.value : item) ?? input.entry
@@ -281,16 +352,74 @@ export async function upsertEpisodeFoundation(input: {
           if (present === undefined || present === null || present === "") {
             item.set(key, quoted(doc, value))
             filled.push(key)
+          } else if (key === "relation" && relation && String(present) !== relation) {
+            item.set(key, quoted(doc, relation))
+            replaced.push(key)
           }
         }
         entry = toEpisodeFoundationEntry(item.toJSON()) ?? input.entry
       }
     }
   }
+  // Holding an episode's own packet again takes it off foundations_not_held.
+  const unmarked = input.entry.source === "episode" && takeOffNotHeld(doc, input.entry.slug)
 
-  const wrote = (created || filled.length > 0) && !input.dryRun
+  const wrote = (created || filled.length > 0 || replaced.length > 0 || unmarked) && !input.dryRun
   if (wrote) await writeFile(input.episodeYamlPath, doc.toString(), "utf8")
-  return { entry, created, filled, wrote, dryRun: input.dryRun === true }
+  return { entry, created, filled, replaced, wrote, dryRun: input.dryRun === true }
+}
+
+export interface RemoveEpisodeFoundationEntryResult {
+  /** The entries taken out of `foundations:`. */
+  removed: EpisodeFoundationEntry[]
+  /** The `miadi-foundation:` citations taken out of `references:`. */
+  references: string[]
+  /** True when the topic was put on `foundations_not_held:`. */
+  notHeld: boolean
+  wrote: boolean
+  dryRun: boolean
+}
+
+/**
+ * Take a packet out of `episode.yaml`: its `foundations:` entry, and for a
+ * distributed packet every `miadi-foundation:<slug>` citation in
+ * `references:`. `keepFolderOut` lists an episode's own topic under
+ * `foundations_not_held:` so its folder does not hold it again. Comments and
+ * every other field survive. Removing what is not held changes nothing.
+ */
+export async function removeEpisodeFoundationEntry(input: {
+  episodeYamlPath: string
+  slug: string
+  source: FoundationSource
+  keepFolderOut?: boolean
+  dryRun?: boolean
+}): Promise<RemoveEpisodeFoundationEntryResult> {
+  const doc = await readManifestDocument(input.episodeYamlPath)
+  const target: EpisodeFoundationEntry = { slug: input.slug, source: input.source }
+  const removed: EpisodeFoundationEntry[] = []
+  const list = doc.get("foundations", true)
+  if (isSeq(list)) {
+    list.items = list.items.filter((item) => {
+      const entry = itemEntry(item)
+      if (!sameEntry(entry, target)) return true
+      removed.push(entry!)
+      return false
+    })
+  }
+  const references: string[] = []
+  const cited = doc.get("references", true)
+  if (input.source === "package" && isSeq(cited)) {
+    cited.items = cited.items.filter((item) => {
+      const value = isScalar(item) ? item.value : item
+      if (foundationSlugOf(value) !== input.slug) return true
+      references.push(String(value))
+      return false
+    })
+  }
+  const notHeld = input.source === "episode" && input.keepFolderOut === true && putOnNotHeld(doc, input.slug, input.episodeYamlPath)
+  const wrote = (removed.length > 0 || references.length > 0 || notHeld) && !input.dryRun
+  if (wrote) await writeFile(input.episodeYamlPath, doc.toString(), "utf8")
+  return { removed, references, notHeld, wrote, dryRun: input.dryRun === true }
 }
 
 // ── Wheel ───────────────────────────────────────────────────────────────────
@@ -334,7 +463,8 @@ export async function projectEpisodeFoundation(
     source: FoundationSource
     relation: string
   },
-  options: { fetchImpl?: typeof fetch; dryRun?: boolean } = {},
+  /** `relationWins`: a person set the relation, so an edge holding another one is changed to it. */
+  options: { fetchImpl?: typeof fetch; dryRun?: boolean; relationWins?: boolean } = {},
 ): Promise<FoundationProjection> {
   const fetchImpl = options.fetchImpl ?? fetch
   const base = mwUrl.replace(/\/+$/, "")
@@ -409,7 +539,20 @@ export async function projectEpisodeFoundation(
   }
   const existing = edgesFrom(listing.body).find((edge) => String(edge.from_id) === input.episodeNodeId && String(edge.to_id) === nodeId)
   if (existing) {
-    projection.edge = { id: edgeId, state: "already-present", relationship_type: String(existing.relationship_type ?? input.relation) }
+    const current = String(existing.relationship_type ?? input.relation)
+    if (!options.relationWins || current === input.relation) {
+      projection.edge = { id: edgeId, state: "already-present", relationship_type: current }
+    } else if (options.dryRun) {
+      projection.edge.state = "skipped"
+    } else {
+      const patched = await wheelJson(fetchImpl, `${edgesUrl}?${pairQuery(input.episodeNodeId, nodeId)}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ relationship_type: input.relation }),
+      })
+      if (patched.ok) projection.edge.state = "refreshed"
+      else projection.edge = { id: edgeId, state: "pending", relationship_type: current, error: failure("PATCH", edgesUrl, patched) }
+    }
     return projection
   }
   if (options.dryRun) {
@@ -427,6 +570,34 @@ export async function projectEpisodeFoundation(
   else if (posted.status === 409) projection.edge.state = "already-present"
   else projection.edge.error = failure("POST", edgesUrl, posted)
   return projection
+}
+
+/** The wheel names one edge by its ordered pair. */
+const pairQuery = (from: string, to: string) => new URLSearchParams({ from, to }).toString()
+
+export interface FoundationEdgeRemoval {
+  id: string
+  /** `deleted`; `absent` when the wheel held no such edge; `pending` when the wheel did not answer. */
+  state: "deleted" | "absent" | "skipped" | "pending"
+  error?: string
+}
+
+/**
+ * Take the episode→foundation edge off the wheel. The packet node stays: it is
+ * the packet's record, and a distributed packet's node is shared. Never throws.
+ */
+export async function removeEpisodeFoundationEdge(
+  mwUrl: string,
+  input: { episodeNodeId: string; nodeId: string },
+  options: { fetchImpl?: typeof fetch; dryRun?: boolean } = {},
+): Promise<FoundationEdgeRemoval> {
+  const id = `${input.episodeNodeId}:${input.nodeId}`
+  const edgesUrl = `${mwUrl.replace(/\/+$/, "")}/api/edges`
+  if (options.dryRun) return { id, state: "skipped" }
+  const deleted = await wheelJson(options.fetchImpl ?? fetch, `${edgesUrl}?${pairQuery(input.episodeNodeId, input.nodeId)}`, { method: "DELETE" })
+  if (deleted.ok) return { id, state: "deleted" }
+  if (deleted.status === 404) return { id, state: "absent" }
+  return { id, state: "pending", error: failure("DELETE", edgesUrl, deleted) }
 }
 
 export { DEFAULT_FOUNDATION_RELATION }

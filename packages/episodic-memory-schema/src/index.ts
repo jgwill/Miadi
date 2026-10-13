@@ -92,6 +92,9 @@ export {
   episodeFoundationPath,
   toEpisodeFoundationEntry,
   readEpisodeFoundations,
+  FOUNDATIONS_NOT_HELD_KEY,
+  readFoundationsNotHeld,
+  withFolderFoundations,
 } from "./episode-foundation.js"
 export type { FoundationSource, EpisodeFoundationEntry, ObservedEpisodeFoundation } from "./episode-foundation.js"
 

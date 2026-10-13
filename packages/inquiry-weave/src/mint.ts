@@ -65,6 +65,8 @@ import {
   episodeFoundationPath,
   foundationNodeId,
   readEpisodeFoundations,
+  readFoundationsNotHeld,
+  withFolderFoundations,
   type EpisodeFoundationEntry,
   type FoundationSource,
   type ObservedEpisodeFoundation,
@@ -74,10 +76,14 @@ import {
   FoundationError,
   foundationLookupFromDir,
   foundationLookupFromFront,
+  listEpisodePacketTopics,
   projectEpisodeFoundation,
   readEpisodePacket,
+  removeEpisodeFoundationEdge,
+  removeEpisodeFoundationEntry,
   requireFoundationSlug,
   upsertEpisodeFoundation,
+  type FoundationEdgeRemoval,
   type FoundationLookup,
   type FoundationPacket,
   type FoundationProjection,
@@ -1278,6 +1284,11 @@ export interface AttachFoundationInput {
   source?: FoundationSource
   /** Completes "Episode <relation> Foundation" (default: grounded-by). */
   relation?: string
+  /**
+   * A person is setting the relation: it replaces the one the manifest and
+   * the wheel edge hold, instead of yielding to them. Needs `relation`.
+   */
+  replaceRelation?: boolean
   land?: boolean
   dryRun?: boolean
 }
@@ -1393,7 +1404,9 @@ function parseFoundationRelation(raw: unknown): string | undefined {
  * Hold a foundation packet in an episode: record it under `foundations:` in
  * `episode.yaml` with the version read, put the packet node and the
  * episode→foundation edge on the wheel, then land. Repeating the call adds
- * nothing. An episode's own packet must already sit under `foundations/<topic>/`.
+ * nothing. An episode's own packet must already sit under `foundations/<topic>/`;
+ * holding it takes it off `foundations_not_held:`. With `replaceRelation`,
+ * the call also changes the relation of a packet already held.
  */
 export async function attachEpisodeFoundation(
   context: EpisodeDoorContext,
@@ -1408,6 +1421,9 @@ export async function attachEpisodeFoundation(
     asFoundationDoorError(error)
   }
   const asked = parseFoundationRelation(input.relation)
+  if (input.replaceRelation && !asked) {
+    throw new EpisodeServiceError("invalid_field", `relation is required to change what the episode uses '${slug}' for`)
+  }
   const identity = await resolveDoorEpisode(context, ref)
   if (!hasEpisodeManifest(identity.dir)) {
     throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
@@ -1436,9 +1452,12 @@ export async function attachEpisodeFoundation(
     } catch {
       previous = undefined
     }
-    // One ordered pair is one edge on the wheel; a hand-made edge keeps its relation.
-    const onWheel = await existingFoundationRelation(context.wheelUrl, nodeEpisode, nodeId, { fetchImpl: context.fetchImpl })
-    const relation = onWheel ?? previous?.relation ?? asked ?? DEFAULT_FOUNDATION_RELATION
+    // One ordered pair is one edge on the wheel; a hand-made edge keeps its
+    // relation, unless a person is setting it.
+    const onWheel = input.replaceRelation
+      ? undefined
+      : await existingFoundationRelation(context.wheelUrl, nodeEpisode, nodeId, { fetchImpl: context.fetchImpl })
+    const relation = input.replaceRelation ? asked! : onWheel ?? previous?.relation ?? asked ?? DEFAULT_FOUNDATION_RELATION
     const relationNote =
       asked && asked !== relation
         ? `asked for '${asked}', kept '${relation}': ${onWheel ? "the wheel already holds that edge" : "the episode already recorded that relation"}`
@@ -1454,17 +1473,18 @@ export async function attachEpisodeFoundation(
         relation,
         added: nowOf(context).toISOString(),
       },
+      replaceRelation: input.replaceRelation,
       dryRun: input.dryRun,
     }).catch(asFoundationDoorError)
     const wheel = await projectEpisodeFoundation(
       context.wheelUrl,
       { episodeNodeId: nodeEpisode, episodeFolder: identity.name, packet, source, relation: upserted.entry.relation ?? relation },
-      { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+      { dryRun: input.dryRun, fetchImpl: context.fetchImpl, relationWins: input.replaceRelation },
     )
     let landing: LandEpisodeResult | undefined
     if (input.land !== false) {
       landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
-        subject: `ep${identity.number ?? "?"}: foundation ${packet.title}`,
+        subject: `ep${identity.number ?? "?"}: foundation ${packet.title}${upserted.replaced.length > 0 ? ` ${relation}` : ""}`,
         body: commitBody(
           `Foundation held through POST /api/chronicle/episodes/{ref}/foundations.\n\nFoundation: ` +
             (source === "episode" ? `${episodeFoundationPath(slug)} (the episode's own packet)` : `miadi-foundation:${slug}${packet.version ? ` (@miadi/foundations ${packet.version})` : ""}`),
@@ -1490,11 +1510,15 @@ export async function attachEpisodeFoundation(
   })
 }
 
-/** The foundations an episode holds, as its manifest records them. */
+/**
+ * The foundations an episode holds: what its manifest records, then every
+ * packet it wrote under `foundations/<topic>/` that `foundations_not_held:`
+ * does not name. `topics` is every packet the episode wrote, held or not.
+ */
 export async function listEpisodeFoundations(
   context: EpisodeDoorContext,
   ref: string,
-): Promise<{ identity: EpisodeIdentity; foundations: ObservedEpisodeFoundation[] }> {
+): Promise<{ identity: EpisodeIdentity; foundations: ObservedEpisodeFoundation[]; topics: FoundationPacket[] }> {
   const identity = await resolveDoorEpisode(context, ref)
   let manifest: unknown = null
   try {
@@ -1502,7 +1526,94 @@ export async function listEpisodeFoundations(
   } catch {
     manifest = null
   }
-  return { identity, foundations: readEpisodeFoundations(manifest) }
+  const topics = await listEpisodePacketTopics(identity.dir)
+  return { identity, foundations: withFolderFoundations(readEpisodeFoundations(manifest), topics, readFoundationsNotHeld(manifest)), topics }
+}
+
+export interface RemoveFoundationInput {
+  /** A packet slug or `miadi-foundation:<slug>`; for source `episode`, the topic under `foundations/`. */
+  foundation: string
+  source?: FoundationSource
+  land?: boolean
+  dryRun?: boolean
+}
+
+export interface RemoveFoundationResult {
+  ok: boolean
+  dryRun: boolean
+  identity: EpisodeIdentity
+  slug: string
+  source: FoundationSource
+  manifest: { removed: EpisodeFoundationEntry[]; references: string[]; notHeld: boolean; wrote: boolean }
+  wheel: FoundationEdgeRemoval
+  landing?: LandEpisodeResult
+  closing: ClosingReport["closing"]
+  drift: string[]
+  owedActions: string[]
+}
+
+/**
+ * Stop holding a foundation packet: take it out of `episode.yaml` and its
+ * episode→foundation edge off the wheel, then land. An episode's own packet
+ * keeps its folder and goes on `foundations_not_held:`; holding it again
+ * takes it off. Removing what the episode does not hold changes nothing.
+ */
+export async function removeEpisodeFoundation(
+  context: EpisodeDoorContext,
+  ref: string,
+  input: RemoveFoundationInput,
+): Promise<RemoveFoundationResult> {
+  const source: FoundationSource = input.source === "episode" ? "episode" : "package"
+  let slug: string
+  try {
+    slug = requireFoundationSlug(input.foundation)
+  } catch (error) {
+    asFoundationDoorError(error)
+  }
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) {
+    throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  }
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    const changed = await removeEpisodeFoundationEntry({
+      episodeYamlPath: join(identity.dir, "episode.yaml"),
+      slug,
+      source,
+      keepFolderOut: source === "episode" && existsSync(join(identity.dir, episodeFoundationPath(slug))),
+      dryRun: input.dryRun,
+    }).catch(asFoundationDoorError)
+    const wheel = await removeEpisodeFoundationEdge(
+      context.wheelUrl,
+      { episodeNodeId: episodeNodeId(identity.path), nodeId: foundationNodeId(slug, source === "episode" ? identity.name : undefined) },
+      { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+    )
+    let landing: LandEpisodeResult | undefined
+    if (input.land !== false && changed.wrote) {
+      landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
+        subject: `ep${identity.number ?? "?"}: foundation ${slug} no longer held`,
+        body: commitBody(
+          `Foundation removed through DELETE /api/chronicle/episodes/{ref}/foundations.\n\nFoundation: ` +
+            (source === "episode" ? `${episodeFoundationPath(slug)} (the episode's own packet, folder kept)` : `miadi-foundation:${slug}`),
+          [],
+        ),
+      })
+    }
+    const closing = await closingFor(context, identity.name)
+    return {
+      ok: closingIsProven(closing) && wheel.state !== "pending",
+      dryRun: input.dryRun === true,
+      identity,
+      slug,
+      source,
+      manifest: { removed: changed.removed, references: changed.references, notHeld: changed.notHeld, wrote: changed.wrote },
+      wheel,
+      landing,
+      closing: closing.closing,
+      drift: closing.drift,
+      owedActions: closing.owedActions,
+    }
+  })
 }
 
 // ── Notebooks (jgwill/miadi-orchestration-kit#80, A1) ────────────────────────
