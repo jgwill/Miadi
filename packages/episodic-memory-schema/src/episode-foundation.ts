@@ -29,12 +29,15 @@
  *       path: foundations/screenwalk-media-type
  *
  * A `miadi-foundation:<slug>` string in `references:` is read as a held
- * packet too. A topic folder the episode wrote under `foundations/` is held
- * without being recorded, unless `foundations_not_held:` names it: that list
- * is how a person removes an episode's own packet while its folder stays.
+ * packet too. A topic folder the episode wrote under `foundations/` (one with
+ * a README.md) is held without being recorded. `foundations_not_held:` is how
+ * a person removes a packet while what points at it stays: a topic names an
+ * episode's own folder, a `miadi-foundation:<slug>` names a distributed
+ * packet its `references:` still cite.
  *
  *   foundations_not_held:
  *     - draft-notes
+ *     - 'miadi-foundation:lattice'
  *
  * Pure — no fs, no fetch. Ref: jgwill/Miadi#713, jgwill/Miadi#548.
  */
@@ -56,6 +59,16 @@ export const DEFAULT_FOUNDATION_RELATION = "grounded-by"
 
 /** The manifest key listing the topic folders under `foundations/` the episode does not hold. */
 export const FOUNDATIONS_NOT_HELD_KEY = "foundations_not_held"
+
+/** How `foundations_not_held:` names a packet: the topic, or the address of a distributed one. */
+export function foundationNotHeldMark(slug: string, source: FoundationSource): string {
+  return source === "episode" ? slug : `${FOUNDATION_REFERENCE_PREFIX}${slug}`
+}
+
+function notHeldMarks(m: Record<string, unknown>): Set<string> {
+  const list = m[FOUNDATIONS_NOT_HELD_KEY]
+  return new Set(Array.isArray(list) ? list.filter((item): item is string => typeof item === "string").map((item) => item.trim()) : [])
+}
 
 /** `package`: a packet from `@miadi/foundations`. `episode`: a packet inside this episode's vessel. */
 export type FoundationSource = "package" | "episode"
@@ -151,13 +164,15 @@ const keyOf = (entry: EpisodeFoundationEntry) => `${entry.source}:${entry.slug}`
 /**
  * Every foundation a parsed `episode.yaml` holds: the structured
  * `foundations:` list first, then `miadi-foundation:` citations in
- * `references:` that the list does not already name. One entry per packet.
+ * `references:` that the list does not already name and
+ * `foundations_not_held:` does not set aside. One entry per packet.
  */
 export function readEpisodeFoundations(manifest: unknown): ObservedEpisodeFoundation[] {
   if (typeof manifest !== "object" || manifest === null) return []
   const m = manifest as Record<string, unknown>
   const out: ObservedEpisodeFoundation[] = []
   const seen = new Set<string>()
+  const notHeld = notHeldMarks(m)
   for (const item of Array.isArray(m.foundations) ? m.foundations : []) {
     const entry = toEpisodeFoundationEntry(item)
     if (!entry || seen.has(keyOf(entry))) continue
@@ -168,7 +183,7 @@ export function readEpisodeFoundations(manifest: unknown): ObservedEpisodeFounda
     const slug = foundationSlugOf(reference)
     if (!slug) continue
     const entry: EpisodeFoundationEntry = { slug, source: "package" }
-    if (seen.has(keyOf(entry))) continue
+    if (seen.has(keyOf(entry)) || notHeld.has(foundationNotHeldMark(slug, "package"))) continue
     seen.add(keyOf(entry))
     out.push({ ...entry, declared: "references" })
   }
@@ -178,9 +193,7 @@ export function readEpisodeFoundations(manifest: unknown): ObservedEpisodeFounda
 /** The topic folders a parsed `episode.yaml` says the episode does not hold. */
 export function readFoundationsNotHeld(manifest: unknown): string[] {
   if (typeof manifest !== "object" || manifest === null) return []
-  const list = (manifest as Record<string, unknown>)[FOUNDATIONS_NOT_HELD_KEY]
-  if (!Array.isArray(list)) return []
-  return [...new Set(list.map((item) => (typeof item === "string" ? item.trim() : "")).filter(isFoundationSlug))]
+  return [...notHeldMarks(manifest as Record<string, unknown>)].filter(isFoundationSlug)
 }
 
 /**

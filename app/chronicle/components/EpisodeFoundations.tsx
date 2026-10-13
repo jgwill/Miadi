@@ -291,7 +291,13 @@ export function EpisodeFoundations({ episode }: { episode: string }) {
               </select>
             ) : (
               <select required value={slug} onChange={(e) => setSlug(e.target.value)} style={input}>
-                <option value="">{freeTopics.length > 0 ? "Choose a topic…" : "Every packet this episode wrote is held"}</option>
+                <option value="">
+                  {freeTopics.length > 0
+                    ? "Choose a topic…"
+                    : topics.length > 0
+                      ? "Every packet this episode wrote is held"
+                      : "This episode wrote no packet under foundations/"}
+                </option>
                 {freeTopics.map((t) => (
                   <option key={t.slug} value={t.slug}>
                     {t.title === t.slug ? t.slug : `${t.title} (${t.slug})`}
@@ -307,7 +313,7 @@ export function EpisodeFoundations({ episode }: { episode: string }) {
           <div style={{ display: "flex", gap: 8 }}>
             <button
               type="submit"
-              disabled={busy}
+              disabled={busy || (source === "episode" && freeTopics.length === 0)}
               style={{ padding: "6px 12px", borderRadius: 7, fontSize: 12, fontWeight: 800, cursor: busy ? "wait" : "pointer", background: PALETTE.accent, color: PALETTE.bg, border: "none", fontFamily: "inherit" }}
             >
               {busy ? "Holding…" : "Hold the foundation"}

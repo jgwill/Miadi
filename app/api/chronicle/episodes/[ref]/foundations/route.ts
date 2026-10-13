@@ -5,7 +5,7 @@
  *   DELETE /api/chronicle/episodes/{ref}/foundations   { foundation, source?, land?, dryRun? }
  *
  * GET lists what the manifest records and every packet the episode wrote
- * under `foundations/<topic>/` it has not removed (`declared: "folder"`), and
+ * under `foundations/<topic>/` (a folder with a README.md) it has not removed (`declared: "folder"`), and
  * `topics`, every packet it wrote, for the form that holds one again.
  *
  * A POST records the packet under `foundations:` in episode.yaml with the
@@ -13,8 +13,9 @@
  * knowledge node and the episode→foundation edge on the wheel, and lands.
  * `source: "episode"` holds a packet the episode wrote under
  * `foundations/<topic>/`. PATCH sets what the episode uses a held packet for,
- * in the manifest and on the edge. DELETE stops holding it: manifest entry,
- * citations and edge go; an episode's own packet keeps its folder.
+ * in the manifest and on the edge. DELETE stops holding it: the manifest
+ * entry and the edge go; its folder and its `references:` citations stay, and
+ * `foundations_not_held:` names it.
  * Ref: jgwill/Miadi#713.
  */
 

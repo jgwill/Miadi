@@ -19,13 +19,13 @@
  * changing the relation is the one exception to "never overwritten": the
  * relation they set replaces the recorded one and the edge's.
  *
- * Removing a packet takes its entry and its `miadi-foundation:` citations out
- * of the manifest and its edge off the wheel. An episode's own packet keeps
- * its folder: the topic is listed under `foundations_not_held:` so it is not
- * held again from the folder.
+ * Removing a packet takes its entry out of the manifest and its edge off the
+ * wheel. What still points at it stays: an episode's own folder, a
+ * `miadi-foundation:` citation in `references:`. The packet is listed under
+ * `foundations_not_held:` so neither holds it again.
  */
 
-import { readFile, readdir, writeFile, stat } from "node:fs/promises"
+import { lstat, readFile, readdir, writeFile, stat } from "node:fs/promises"
 import { existsSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { Scalar, isMap, isScalar, isSeq, parseDocument, type Document, type YAMLMap } from "yaml"
@@ -37,6 +37,7 @@ import {
   FOUNDATIONS_NOT_HELD_KEY,
   episodeFoundationPath,
   foundationNodeId,
+  foundationNotHeldMark,
   foundationSlugOf,
   isFoundationSlug,
   toEpisodeFoundationEntry,
@@ -204,17 +205,33 @@ export async function readEpisodePacket(episodeDir: string, slug: string): Promi
 
 /**
  * Every packet the episode wrote: the directories under `foundations/` with a
- * packet name, titled by their README, in name order. Empty when there are none.
+ * packet name and a README.md, titled by it, in name order. A folder without a
+ * README holds files, not a packet. Nothing behind a symlink is read: the
+ * listing is public and must not name what lies outside the vessel.
  */
 export async function listEpisodePacketTopics(episodeDir: string): Promise<FoundationPacket[]> {
+  const root = join(episodeDir, EPISODE_FOUNDATIONS_DIR)
   let entries: Array<{ name: string; isDirectory(): boolean }>
   try {
-    entries = await readdir(join(episodeDir, EPISODE_FOUNDATIONS_DIR), { withFileTypes: true })
+    if (!(await lstat(root)).isDirectory()) return []
+    entries = await readdir(root, { withFileTypes: true })
   } catch {
     return []
   }
   const slugs = entries.filter((entry) => entry.isDirectory() && isFoundationSlug(entry.name)).map((entry) => entry.name).sort()
-  return Promise.all(slugs.map((slug) => readEpisodePacket(episodeDir, slug)))
+  const packets = await Promise.all(
+    slugs.map(async (slug): Promise<FoundationPacket | null> => {
+      const readme = join(root, slug, "README.md")
+      try {
+        // A folder can go between the listing and the read; it is then not listed.
+        if (!(await lstat(readme)).isFile()) return null
+        return { slug, title: readmeTitle(await readFile(readme, "utf8")) ?? slug }
+      } catch {
+        return null
+      }
+    }),
+  )
+  return packets.filter((packet): packet is FoundationPacket => packet !== null)
 }
 
 // ── Manifest ────────────────────────────────────────────────────────────────
@@ -269,30 +286,30 @@ async function readManifestDocument(episodeYamlPath: string): Promise<Document> 
   return doc
 }
 
-const namesTopic = (item: unknown, slug: string) => isScalar(item) && typeof item.value === "string" && item.value.trim() === slug
+const namesMark = (item: unknown, mark: string) => isScalar(item) && typeof item.value === "string" && item.value.trim() === mark
 
-/** Take a topic off `foundations_not_held:`. An emptied list is dropped. True when the list changed. */
-function takeOffNotHeld(doc: Document, slug: string): boolean {
+/** Take a packet off `foundations_not_held:`. An emptied list is dropped. True when the list changed. */
+function takeOffNotHeld(doc: Document, mark: string): boolean {
   const list = doc.get(FOUNDATIONS_NOT_HELD_KEY, true)
-  if (!isSeq(list) || !list.items.some((item) => namesTopic(item, slug))) return false
-  list.items = list.items.filter((item) => !namesTopic(item, slug))
+  if (!isSeq(list) || !list.items.some((item) => namesMark(item, mark))) return false
+  list.items = list.items.filter((item) => !namesMark(item, mark))
   if (list.items.length === 0) doc.delete(FOUNDATIONS_NOT_HELD_KEY)
   return true
 }
 
-/** Put a topic on `foundations_not_held:`. True when the list changed. */
-function putOnNotHeld(doc: Document, slug: string, episodeYamlPath: string): boolean {
+/** Put a packet on `foundations_not_held:`. True when the list changed. */
+function putOnNotHeld(doc: Document, mark: string, episodeYamlPath: string): boolean {
   const list = doc.get(FOUNDATIONS_NOT_HELD_KEY, true)
   if (isSeq(list)) {
-    if (list.items.some((item) => namesTopic(item, slug))) return false
-    list.items.push(quoted(doc, slug))
+    if (list.items.some((item) => namesMark(item, mark))) return false
+    list.items.push(quoted(doc, mark))
     return true
   }
   if (!emptyValue(list)) {
     throw new FoundationError("foundation_manifest_conflict", `${FOUNDATIONS_NOT_HELD_KEY} in ${episodeYamlPath} is not a list — refusing to overwrite`)
   }
   const seq = doc.createNode([]) as unknown as { items: unknown[] }
-  seq.items.push(quoted(doc, slug))
+  seq.items.push(quoted(doc, mark))
   doc.set(FOUNDATIONS_NOT_HELD_KEY, seq)
   return true
 }
@@ -335,9 +352,13 @@ export async function upsertEpisodeFoundation(input: {
     } else {
       const item = list.items[index]
       const relation = input.replaceRelation ? input.entry.relation : undefined
-      if (!isMap(item) && relation && itemEntry(item)?.relation !== relation) {
+      if (!isMap(item) && relation) {
         // A person's relation needs a map: `- lattice` becomes a full entry.
-        entry = { ...(itemEntry(item) ?? input.entry), ...input.entry }
+        // Its `added` is unknown, so none is written.
+        const kept = itemEntry(item) ?? { slug: input.entry.slug, source: input.entry.source }
+        const { added: _added, ...read } = input.entry
+        entry = { ...read, ...kept, relation }
+        for (const key of FOUNDATION_ENTRY_KEYS) if (key !== "relation" && entry[key] !== undefined && kept[key] === undefined) filled.push(key)
         list.items[index] = entryNode(doc, entry)
         replaced.push("relation")
       } else if (!isMap(item)) {
@@ -361,8 +382,8 @@ export async function upsertEpisodeFoundation(input: {
       }
     }
   }
-  // Holding an episode's own packet again takes it off foundations_not_held.
-  const unmarked = input.entry.source === "episode" && takeOffNotHeld(doc, input.entry.slug)
+  // Holding a packet again takes it off foundations_not_held.
+  const unmarked = takeOffNotHeld(doc, foundationNotHeldMark(input.entry.slug, input.entry.source))
 
   const wrote = (created || filled.length > 0 || replaced.length > 0 || unmarked) && !input.dryRun
   if (wrote) await writeFile(input.episodeYamlPath, doc.toString(), "utf8")
@@ -372,20 +393,19 @@ export async function upsertEpisodeFoundation(input: {
 export interface RemoveEpisodeFoundationEntryResult {
   /** The entries taken out of `foundations:`. */
   removed: EpisodeFoundationEntry[]
-  /** The `miadi-foundation:` citations taken out of `references:`. */
-  references: string[]
-  /** True when the topic was put on `foundations_not_held:`. */
+  /** True when the packet was put on `foundations_not_held:`. */
   notHeld: boolean
   wrote: boolean
   dryRun: boolean
 }
 
 /**
- * Take a packet out of `episode.yaml`: its `foundations:` entry, and for a
- * distributed packet every `miadi-foundation:<slug>` citation in
- * `references:`. `keepFolderOut` lists an episode's own topic under
- * `foundations_not_held:` so its folder does not hold it again. Comments and
- * every other field survive. Removing what is not held changes nothing.
+ * Take a packet out of `episode.yaml`: its `foundations:` entry. When
+ * something else would still hold it (an episode's own folder,
+ * `keepFolderOut`; a `miadi-foundation:<slug>` citation in `references:`),
+ * the packet goes on `foundations_not_held:` and that pointer stays as
+ * written. An emptied `foundations:` key is dropped. Comments and every other
+ * field survive. Removing what is not held changes nothing.
  */
 export async function removeEpisodeFoundationEntry(input: {
   episodeYamlPath: string
@@ -405,21 +425,17 @@ export async function removeEpisodeFoundationEntry(input: {
       removed.push(entry!)
       return false
     })
+    if (list.items.length === 0) doc.delete("foundations")
   }
-  const references: string[] = []
   const cited = doc.get("references", true)
-  if (input.source === "package" && isSeq(cited)) {
-    cited.items = cited.items.filter((item) => {
-      const value = isScalar(item) ? item.value : item
-      if (foundationSlugOf(value) !== input.slug) return true
-      references.push(String(value))
-      return false
-    })
-  }
-  const notHeld = input.source === "episode" && input.keepFolderOut === true && putOnNotHeld(doc, input.slug, input.episodeYamlPath)
-  const wrote = (removed.length > 0 || references.length > 0 || notHeld) && !input.dryRun
+  const stillPointed =
+    input.source === "episode"
+      ? input.keepFolderOut === true
+      : isSeq(cited) && cited.items.some((item) => foundationSlugOf(isScalar(item) ? item.value : item) === input.slug)
+  const notHeld = stillPointed && putOnNotHeld(doc, foundationNotHeldMark(input.slug, input.source), input.episodeYamlPath)
+  const wrote = (removed.length > 0 || notHeld) && !input.dryRun
   if (wrote) await writeFile(input.episodeYamlPath, doc.toString(), "utf8")
-  return { removed, references, notHeld, wrote, dryRun: input.dryRun === true }
+  return { removed, notHeld, wrote, dryRun: input.dryRun === true }
 }
 
 // ── Wheel ───────────────────────────────────────────────────────────────────
@@ -596,7 +612,9 @@ export async function removeEpisodeFoundationEdge(
   if (options.dryRun) return { id, state: "skipped" }
   const deleted = await wheelJson(options.fetchImpl ?? fetch, `${edgesUrl}?${pairQuery(input.episodeNodeId, input.nodeId)}`, { method: "DELETE" })
   if (deleted.ok) return { id, state: "deleted" }
-  if (deleted.status === 404) return { id, state: "absent" }
+  // The wheel answers a missing edge with a JSON error; any other 404 is a wheel without the door.
+  const said = (deleted.body as { error?: unknown } | null)?.error
+  if (deleted.status === 404 && typeof said === "string") return { id, state: "absent" }
   return { id, state: "pending", error: failure("DELETE", edgesUrl, deleted) }
 }
 

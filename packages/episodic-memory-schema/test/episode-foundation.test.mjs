@@ -5,6 +5,7 @@ import {
   foundationNodeId,
   foundationSlugOf,
   isFoundationSlug,
+  foundationNotHeldMark,
   readEpisodeFoundations,
   readFoundationsNotHeld,
   toEpisodeFoundationEntry,
@@ -84,4 +85,15 @@ test("a topic folder the episode wrote is held without a record, unless foundati
     { slug: "miaco-decompose", source: "episode", title: "Miaco Decompose", path: "foundations/miaco-decompose", relation: "grounded-by", declared: "folder" },
   ])
   assert.deepEqual(readFoundationsNotHeld({ foundations_not_held: "draft-notes" }), [])
+})
+
+test("a distributed packet set aside under foundations_not_held is not held from its references", () => {
+  assert.equal(foundationNotHeldMark("lattice", "package"), "miadi-foundation:lattice")
+  assert.equal(foundationNotHeldMark("draft-notes", "episode"), "draft-notes")
+  const manifest = {
+    references: ["miadi-foundation:lattice/sources.md#ledger", `miadi-foundation:${SLUG}`],
+    foundations_not_held: ["miadi-foundation:lattice"],
+  }
+  assert.deepEqual(readEpisodeFoundations(manifest).map((f) => f.slug), [SLUG])
+  assert.deepEqual(readFoundationsNotHeld(manifest), [])
 })

@@ -1299,7 +1299,8 @@ export interface AttachFoundationResult {
   identity: EpisodeIdentity
   packet: FoundationPacket
   entry: EpisodeFoundationEntry
-  manifest: { created: boolean; filled: string[]; wrote: boolean }
+  /** `replaced` names the keys a person's value replaced (`relation`). */
+  manifest: { created: boolean; filled: string[]; replaced: string[]; wrote: boolean }
   wheel: FoundationProjection
   /** Set when the caller's relation was not the one recorded, and why. */
   relationNote?: string
@@ -1499,7 +1500,7 @@ export async function attachEpisodeFoundation(
       identity,
       packet,
       entry: upserted.entry,
-      manifest: { created: upserted.created, filled: upserted.filled, wrote: upserted.wrote },
+      manifest: { created: upserted.created, filled: upserted.filled, replaced: upserted.replaced, wrote: upserted.wrote },
       wheel,
       ...(relationNote ? { relationNote } : {}),
       landing,
@@ -1544,7 +1545,7 @@ export interface RemoveFoundationResult {
   identity: EpisodeIdentity
   slug: string
   source: FoundationSource
-  manifest: { removed: EpisodeFoundationEntry[]; references: string[]; notHeld: boolean; wrote: boolean }
+  manifest: { removed: EpisodeFoundationEntry[]; notHeld: boolean; wrote: boolean }
   wheel: FoundationEdgeRemoval
   landing?: LandEpisodeResult
   closing: ClosingReport["closing"]
@@ -1554,9 +1555,10 @@ export interface RemoveFoundationResult {
 
 /**
  * Stop holding a foundation packet: take it out of `episode.yaml` and its
- * episode→foundation edge off the wheel, then land. An episode's own packet
- * keeps its folder and goes on `foundations_not_held:`; holding it again
- * takes it off. Removing what the episode does not hold changes nothing.
+ * episode→foundation edge off the wheel, then land. An episode's own folder
+ * and a `references:` citation stay; the packet goes on
+ * `foundations_not_held:`, and holding it again takes it off. Removing what
+ * the episode does not hold changes nothing.
  */
 export async function removeEpisodeFoundation(
   context: EpisodeDoorContext,
@@ -1606,7 +1608,7 @@ export async function removeEpisodeFoundation(
       identity,
       slug,
       source,
-      manifest: { removed: changed.removed, references: changed.references, notHeld: changed.notHeld, wrote: changed.wrote },
+      manifest: { removed: changed.removed, notHeld: changed.notHeld, wrote: changed.wrote },
       wheel,
       landing,
       closing: closing.closing,

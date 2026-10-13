@@ -93,6 +93,7 @@ export {
   toEpisodeFoundationEntry,
   readEpisodeFoundations,
   FOUNDATIONS_NOT_HELD_KEY,
+  foundationNotHeldMark,
   readFoundationsNotHeld,
   withFolderFoundations,
 } from "./episode-foundation.js"

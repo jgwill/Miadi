@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { parse } from "yaml"
@@ -258,6 +258,9 @@ test("a packet the episode wrote is held from its folder with the default relati
     await writeFile(join(ep.identity.dir, "foundations", topic, "README.md"), `# ${title}\n`)
   }
   await writeFile(join(ep.identity.dir, "foundations", "loose.md"), "# not a packet\n")
+  // A folder of files without a README is not a packet (#713 review, F1: ep026's foundations/gemini/).
+  await mkdir(join(ep.identity.dir, "foundations", "gemini"), { recursive: true })
+  await writeFile(join(ep.identity.dir, "foundations", "gemini", "STATUS.md"), "# status\n")
 
   const listed = await listEpisodeFoundations(ctx, "ep5")
   assert.deepEqual(listed.foundations.map((f) => [f.slug, f.source, f.relation, f.declared]), [
@@ -279,6 +282,18 @@ test("a packet the episode wrote is held from its folder with the default relati
   assert.equal(held.entry.relation, "grounded-by")
   assert.equal((await manifestOf(ep.identity.dir)).foundations_not_held, undefined)
   assert.equal(wheel.store.edges.filter((e) => e.to_id === `foundation:${ep.identity.name}/draft-notes`).length, 1)
+})
+
+test("nothing behind a symlinked foundations/ is listed (#713 review, F4)", async (t) => {
+  const { ctx } = await setup(t)
+  const ep = await mintEpisode(ctx, { title: "linked", goal: "g", references: REFS, number: 7 })
+  const outside = await mkdtemp(join(tmpdir(), "outside-"))
+  t.after(() => rm(outside, { recursive: true, force: true }))
+  await mkdir(join(outside, "secret"), { recursive: true })
+  await writeFile(join(outside, "secret", "README.md"), "# Outside title\n")
+  await symlink(outside, join(ep.identity.dir, "foundations"))
+  const listed = await listEpisodeFoundations(ctx, "ep7")
+  assert.deepEqual([listed.foundations, listed.topics], [[], []])
 })
 
 test("a person changes the relation in the manifest and on the edge; removing a packet takes its citation and its edge", async (t) => {
@@ -303,14 +318,33 @@ test("a person changes the relation in the manifest and on the edge; removing a 
 
   const removed = await removeEpisodeFoundation(ctx, "ep6", { foundation: `miadi-foundation:${SLUG}` })
   assert.deepEqual(removed.manifest.removed.map((e) => e.slug), [SLUG])
-  assert.deepEqual(removed.manifest.references, [`miadi-foundation:${SLUG}/synthesis.md`])
+  assert.equal(removed.manifest.notHeld, true)
   assert.equal(removed.wheel.state, "deleted")
   assert.equal(edgeOf(), undefined)
   assert.ok(wheel.store.nodes.get(`foundation:${SLUG}`), "the packet node stays")
+  // The citation of one file stays as written; the packet is set aside (#713 review, F2, F3).
   const manifest = await manifestOf(ep.identity.dir)
-  assert.deepEqual(manifest.foundations, [])
-  assert.deepEqual(manifest.references, REFS)
+  assert.equal(manifest.foundations, undefined)
+  assert.deepEqual(manifest.references, [...REFS, `miadi-foundation:${SLUG}/synthesis.md`])
+  assert.deepEqual(manifest.foundations_not_held, [`miadi-foundation:${SLUG}`])
   assert.deepEqual((await listEpisodeFoundations(ctx, "ep6")).foundations, [])
+
+  await attachEpisodeFoundation(ctx, "ep6", { foundation: SLUG })
+  const again = await manifestOf(ep.identity.dir)
+  assert.equal(again.foundations_not_held, undefined)
+  assert.equal(again.foundations.length, 1)
+  assert.equal(edgeOf().relationship_type, "grounded-by")
+})
+
+test("a wheel without the edge door is pending, not absent (#713 review, F7)", async (t) => {
+  const { ctx } = await setup(t)
+  const ep = await mintEpisode(ctx, { title: "old wheel", goal: "g", references: REFS, number: 8 })
+  await attachEpisodeFoundation(ctx, "ep8", { foundation: SLUG, land: false })
+  const html404 = async () => new Response("<html>404</html>", { status: 404, headers: { "content-type": "text/html" } })
+  const removed = await removeEpisodeFoundation({ ...ctx, fetchImpl: html404 }, "ep8", { foundation: SLUG, land: false })
+  assert.equal(removed.wheel.state, "pending")
+  assert.equal(removed.ok, false)
+  assert.equal((await manifestOf(ep.identity.dir)).foundations, undefined)
 })
 
 // ── Review findings (jgwill/Miadi#713) ───────────────────────────────────────
@@ -359,6 +393,13 @@ test("a packet listed by hand as a scalar is already held, and values are writte
   const result = await attachEpisodeFoundation(ctx, "ep5", { foundation: SLUG, land: false })
   assert.equal(result.manifest.created, false)
   assert.equal(result.manifest.wrote, false)
+  // A person's relation makes it a full entry, with no invented `added` (#713 review, F5).
+  const related = await attachEpisodeFoundation(ctx, "ep5", { foundation: SLUG, relation: "extends", replaceRelation: true, land: false })
+  assert.deepEqual(related.manifest.replaced, ["relation"])
+  assert.deepEqual(related.manifest.filled, ["version", "title"])
+  assert.deepEqual((await manifestOf(ep.identity.dir)).foundations, [
+    { slug: SLUG, source: "package", version: "0.1.6", title: "Resource Addressing & Terminal Hypermedia", relation: "extends" },
+  ])
 
   const other = await mintEpisode(ctx, { title: "quoted", goal: "g", references: REFS, number: 6 })
   const otherPath = join(other.identity.dir, "episode.yaml")
