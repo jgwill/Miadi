@@ -51,6 +51,7 @@ Use one of these actions:
 - **Read or store the transcript kept with a review**: `transcript`
 - **Report where several reviews stand**: `status`
 - **Apply several reviews to a job the prompt describes**: `apply` (an agent action, no client command of its own)
+- **Mark a review ready for Deep Diver**: `diver-ready REVIEW_ID [--version N] [--by NAME]`, `--off` to unmark. The service records it and calls the factory webhook, which queues `/deepdive` for the Deep Diver owner (jgwill/Miadi#775). Until the service ships the `/diver` route, this returns 404.
 - **Permanently delete a review and all versions**: `delete`
 - **Download all reviews into a local Markdown cache**: `download-all`
 

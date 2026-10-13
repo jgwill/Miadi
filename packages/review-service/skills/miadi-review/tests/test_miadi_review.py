@@ -125,6 +125,26 @@ class MiadiReviewTests(unittest.TestCase):
                 request.get_header("Authorization"), "Bearer test-token"
             )
 
+    def test_diver_ready_puts_the_flag_with_who_and_which_version(self):
+        review_id = "6a2b5b59-b04c-4068-886f-01b1797da455"
+        with mock.patch.dict(
+            os.environ, {"MIADI_REVIEW_TOKEN": "test-token"}, clear=True
+        ), mock.patch.object(
+            miadi_review.urllib.request,
+            "urlopen",
+            return_value=FakeResponse({"id": review_id, "diver_ready_version": 3}),
+        ) as urlopen:
+            result = miadi_review.set_diver_ready(
+                miadi_review.DEFAULT_BASE_URL, review_id, True, version=3, by="Kherix", timeout=10.0
+            )
+        self.assertEqual(result["diver_ready_version"], 3)
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.method, "PUT")
+        self.assertTrue(request.full_url.endswith(f"/api/reviews/{review_id}/diver"))
+        self.assertEqual(json.loads(request.data), {"ready": True, "by": "Kherix", "version": 3})
+        with self.assertRaises(miadi_review.ClientError):
+            miadi_review.set_diver_ready(miadi_review.DEFAULT_BASE_URL, "nope", True, version=None, by=None, timeout=1.0)
+
     def test_delete_requires_exact_confirmation_and_uses_delete_endpoint(self):
         review_id = "ed847495-ff08-43c0-905d-6ca6af43991f"
         with mock.patch.dict(

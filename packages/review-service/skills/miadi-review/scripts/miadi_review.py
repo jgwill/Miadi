@@ -383,6 +383,31 @@ def create_complete_review(
     raise ClientError("Review creation returned an unexpected response.")
 
 
+def set_diver_ready(
+    base_url: str,
+    review_id: str,
+    ready: bool,
+    *,
+    version: int | None,
+    by: str | None,
+    timeout: float,
+) -> dict[str, Any]:
+    """Mark a review ready (or no longer ready) for Deep Diver: PUT /api/reviews/<id>/diver.
+
+    The review service records the version and who marked it, then calls the factory
+    webhook, which queues a /deepdive brief for the Deep Diver owner (jgwill/Miadi#775).
+    """
+    if not REVIEW_ID_RE.fullmatch(review_id):
+        raise ClientError("diver-ready requires a valid review UUID.")
+    payload: dict[str, Any] = {"ready": ready, "by": by or "agent (miadi-review client)"}
+    if version is not None:
+        if version < 1:
+            raise ClientError("--version must be a positive integer.")
+        payload["version"] = version
+    safe_id = urllib.parse.quote(review_id, safe="")
+    return request_json(base_url, "PUT", f"/api/reviews/{safe_id}/diver", payload=payload, timeout=timeout)
+
+
 def delete_review(
     base_url: str,
     review_id: str,
@@ -915,6 +940,15 @@ def build_parser() -> argparse.ArgumentParser:
         "ids", nargs="+", help="Review UUIDs, separated by spaces or commas."
     )
 
+    diver_parser = subparsers.add_parser(
+        "diver-ready",
+        help="Mark a review ready for Deep Diver (the factory runs /deepdive on it), or --off to unmark it.",
+    )
+    diver_parser.add_argument("id", help="Review UUID.")
+    diver_parser.add_argument("--version", type=int, help="The version that is ready (default: the latest).")
+    diver_parser.add_argument("--by", help="Who marks it, as the review will show it (default: 'agent (miadi-review client)').")
+    diver_parser.add_argument("--off", action="store_true", help="Unmark it. A run already queued is not cancelled.")
+
     delete_parser = subparsers.add_parser(
         "delete", help="Permanently delete a review and all of its versions."
     )
@@ -1110,6 +1144,16 @@ def run(args: argparse.Namespace) -> Any:
             "POST",
             f"/api/reviews/{safe_id}/versions",
             payload=version_payload,
+            timeout=args.timeout,
+        )
+
+    if args.command == "diver-ready":
+        return set_diver_ready(
+            base_url,
+            args.id,
+            not args.off,
+            version=args.version,
+            by=args.by,
             timeout=args.timeout,
         )
 

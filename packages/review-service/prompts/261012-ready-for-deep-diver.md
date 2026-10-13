@@ -1,0 +1,85 @@
+# A review can be marked "Ready for Deep Diver", and the factory is told
+
+Ref: jgwill/Miadi#775 · 2026-10-12
+
+## Context
+
+A review is often the source of a Deep Diver pass. The Miadi factory turns the review and its
+video into a Gemini notebook, then lands the notebook's media in the chronicle episode that
+holds the review. Today nothing records that a review is ready for that pass, and nothing tells
+the factory. A small checkbox on the review means "this document is ready for the diver".
+Checking it calls the factory's webhook, and the factory starts the pass. An agent can set the
+same flag through the API.
+
+The factory side already exists. It is at
+`POST https://miadi.sanctuaireagentique.com/api/factory/review-ready`, verifies an HMAC
+signature, keeps one record per review version, and queues a `/deepdive <review id>` brief for
+the Deep Diver owner. This prompt is the review service's half.
+
+## Requirements
+
+1. **Store the flag.** Add nullable columns to `reviews`:
+   ```sql
+   ALTER TABLE reviews
+     ADD COLUMN IF NOT EXISTS diver_ready_version integer,
+     ADD COLUMN IF NOT EXISTS diver_ready_at timestamptz,
+     ADD COLUMN IF NOT EXISTS diver_ready_by text,
+     ADD COLUMN IF NOT EXISTS diver_webhook_status text,
+     ADD COLUMN IF NOT EXISTS diver_webhook_at timestamptz;
+   ```
+   A review is "ready" when `diver_ready_version` is not null. Add the five fields to
+   `ReviewRow` in `lib/db.ts` as optional.
+
+2. **An API for agents.** Add `PUT /api/reviews/[id]/diver` (new `app/api/reviews/[id]/diver/route.ts`),
+   protected by `checkToken` like every `/api/reviews` route. Body: `{ "ready": boolean, "version"?: number, "by"?: string }`.
+   - `ready: true` sets `diver_ready_version` to `version`, or to `latest_version` when omitted. The version must exist (404 otherwise). It also sets `diver_ready_at` to now and `diver_ready_by` to `by` (trimmed, at most 120 characters, default `"agent"`). Then it sends the webhook (requirement 4).
+   - `ready: false` clears the three `diver_ready_*` fields and sends nothing.
+   - Marking the same version again sends nothing and answers `200` with the current state.
+   - Answer `{ id, diver_ready_version, diver_ready_at, diver_ready_by, diver_webhook_status, diver_webhook_at }`.
+
+3. **A checkbox for a person.**
+   - On `/review/[id]`, show a checkbox labelled **Ready for Deep Diver** near "Copy markdown". Show it only when the request carries a valid portal session (`isValidPortalSession` on the `PORTAL_SESSION_COOKIE` cookie, checked on the server). A visitor without one sees nothing.
+   - Checking it calls a server action that runs `requirePortalAuthorization()`, then the same logic as requirement 2. Use `by: "Guillaume"`, the portal's one user. Unchecking clears it.
+   - Under the checkbox, one small line:
+     - ready and delivered: "Ready since v3 · marked by Guillaume, 12 Oct 13:05 · sent to the factory"
+     - not delivered: "Ready since v3 · not delivered (HTTP 503)" with a **Send again** button that resends the webhook
+   - Put the same checkbox in the review editor of `/review/manage`.
+
+4. **The webhook.** When a review becomes ready for a version (requirement 2 or 3), POST to `MIADI_FACTORY_WEBHOOK_URL` with this JSON body:
+   ```json
+   {
+     "event": "review.ready_for_diver",
+     "review": { "id": "<uuid>", "version": 3, "title": "<review title>",
+                 "url": "https://miadi-review-service.vercel.app/review/<uuid>", "video_url": "<video_url>" },
+     "marked_by": { "kind": "person", "name": "Guillaume" },
+     "marked_at": "2026-10-12T13:05:00.000Z"
+   }
+   ```
+   - `kind` is `"person"` from the checkbox and `"agent"` from the API.
+   - Headers:
+     - `content-type: application/json`
+     - `x-miadi-event: review.ready_for_diver`
+     - `x-miadi-delivery: <a new UUID>`
+     - `x-miadi-signature: sha256=<hex>`, the HMAC-SHA256 of the exact body bytes under `MIADI_FACTORY_WEBHOOK_SECRET` (`node:crypto` `createHmac`). Sign the string you send, not a re-serialised object.
+   - Use a 10-second timeout and do not retry automatically.
+   - Store the outcome in `diver_webhook_status` (`"delivered"` for 200 or 202, otherwise `"HTTP <code>"` or `"unreachable"`) and in `diver_webhook_at`.
+   - A failure never fails the user's action. The flag stays set, and **Send again** retries.
+   - When either variable is missing, store `"not configured"` and send nothing.
+
+5. **Show it to readers.**
+   - `/review/[id]/json` adds `diver_ready: { version, at, by } | null`.
+   - `GET /api/reviews/[id]` adds the five fields.
+   - `/review/[id]/raw` stays exactly as it is.
+
+6. **Environment** (Production and Preview):
+   - `MIADI_FACTORY_WEBHOOK_URL=https://miadi.sanctuaireagentique.com/api/factory/review-ready`
+   - `MIADI_FACTORY_WEBHOOK_SECRET=<the value Guillaume has; it is the same secret the factory checks>`
+
+7. **Do not** change how versions, imports or transcripts work, and add no other webhook. Never log the secret or the signature.
+
+## Done when
+
+- An agent's `PUT /api/reviews/<id>/diver {"ready": true}` answers with `diver_webhook_status: "delivered"`, and the factory answers `202 { queued }`.
+- A second PUT for the same version answers `200` and sends nothing.
+- The checkbox shows only under a portal session, and it reflects the same state.
+- With the secret wrong, the factory answers 401 and the review shows "not delivered (HTTP 401)".
