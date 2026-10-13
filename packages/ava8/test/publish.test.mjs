@@ -159,7 +159,7 @@ test('the README documents the breaking changes a 0.1.0 consumer will hit', asyn
 })
 
 test('the manifest carries the metadata a consumer looks for on the npm page', () => {
-  assert.equal(pkg.version, '0.4.0')
+  assert.match(pkg.version, /^\d+\.\d+\.\d+$/, 'a released version, not a literal this test must chase')
   assert.equal(pkg.sideEffects, false, 'nothing here runs on import, so a bundler may drop what is unused')
 
   assert.equal(typeof pkg.homepage, 'string')
@@ -176,14 +176,15 @@ test('the manifest carries the metadata a consumer looks for on the npm page', (
 })
 
 test('the tarball carries the documents the README names', async () => {
-  assert.deepEqual(pkg.files, ['dist', 'example', 'README.md', 'rispecs'])
+  // rispecs/ stays in the repo since jgwill/Miadi#685; the README names only what ships.
+  assert.deepEqual(pkg.files, ['dist', 'example', 'README.md'])
 
   const readme = await readReadme()
+  assert.doesNotMatch(readme, /\brispecs\//, 'the README names no document the tarball leaves out')
   for (const doc of [
-    'rispecs/ABSORPTION-CONTRACT.md',
-    'rispecs/ava8-umbrella.spec.md',
-    'rispecs/MIGRATION-from-Ava8-app.md',
     'example/README.md',
+    'example/vanilla/index.html',
+    'example/react/App.tsx',
   ]) {
     assert.match(readme, new RegExp(doc.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), `the README does not name ${doc}`)
     const bytes = await readFile(resolve(packageRoot, doc))

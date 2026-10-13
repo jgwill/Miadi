@@ -377,6 +377,39 @@ Writing the file is the caller's business: `fs.writeFile(path, bytes)` in node,
 `new Blob([bytes], { type: 'audio/midi' })` in a browser. Core does not touch
 `document` or `URL.createObjectURL`.
 
+## A take as a file, a phrase on a grid, a chord as pitches — `src/midi-events.ts`, `src/quantise.ts`, `src/chords.ts`
+
+Pure functions, no dependency, nothing loaded.
+
+```js
+import { eventsToMidiBytes, notesToMidiEvents, quantiseNotes, parseChordSymbol, chordToAbc } from '@miadi/ava8-core'
+
+// A played take: events at milliseconds, the sustain pedal among them. Format 0, TPQ 480, 120 BPM.
+const bytes = eventsToMidiBytes([
+  { type: 'noteOn', note: 60, velocity: 100, time: 0 },
+  { type: 'cc', controller: 64, value: 127, time: 1000 },
+  { type: 'noteOff', note: 60, time: 1000 },
+])
+
+// A sung phrase: transcribed notes (seconds), snapped to sixteenths at 92 BPM, as a file.
+const aligned = quantiseNotes(notes, { bpm: 92 })           // a note never shorter than a step, never overlapping
+const take = eventsToMidiBytes(notesToMidiEvents(aligned))
+
+parseChordSymbol('G/B')   // { notes: [67, 71, 74], bass: 59 }
+chordToAbc('G/B')         // a one-bar ABC tune an ABC player sounds
+```
+
+- `eventsToMidiBytes(events, { tpq, bpm })` writes events in the order given. An event
+  earlier than the one before it is written at the same tick.
+- `notesToMidiEvents(notes)` gives each note a note-on and a note-off at velocity 100, in
+  time order with a release first, at least 20 ms long. A pitch outside 0 to 127 is dropped.
+- `quantiseNotes(notes, { bpm, subdivision = 16 })` snaps start and end separately, so a
+  phrase keeps its shape. With no tempo, the notes come back as sung. `gridSeconds(bpm,
+  subdivision)` is one step.
+- `parseChordSymbol(symbol)` reads the 30 qualities in `CHORD_QUALITIES` (triads,
+  sevenths, sixths, ninths, suspended, power chords) and a slash bass. It voices them
+  around middle C and answers null for anything else.
+
 ## Instruments and tempo — `src/instruments.ts`, `src/tempo.ts`
 
 ```js

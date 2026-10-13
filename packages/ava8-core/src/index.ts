@@ -96,3 +96,12 @@ export { ava8Config, loadMusicData, resetMusicData, defaultMusicData } from './c
 
 export type { Symphony, SymphonyMovement } from './symphony.js'
 export { buildSymphony, symphonyToAbc, symphonyDurationBeats } from './symphony.js'
+
+export type { TimedMidiEvent, MidiEventsOptions, TimedNote } from './midi-events.js'
+export { eventsToMidiBytes, notesToMidiEvents } from './midi-events.js'
+
+export type { QuantiseOptions, QuantisableNote } from './quantise.js'
+export { quantiseNotes, gridSeconds } from './quantise.js'
+
+export type { ParsedChord, ChordAbcOptions } from './chords.js'
+export { CHORD_QUALITIES, parseChordSymbol, chordToAbc } from './chords.js'

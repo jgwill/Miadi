@@ -1,7 +1,7 @@
 {
   "name": "@miadi/capture-service",
-  "version": "0.3.3",
-  "description": "The capture deployable \u2014 @miadi/capture's Recorder and TakeStore behind HTTP: start/pause/resume/stop, ranged playback, Groq transcription sidecars, and one registration POST per take to the chronicle registry. A take is durable on disk before the registry ever hears of it; a failed registration queues and retries, never loses.",
+  "version": "0.3.4",
+  "description": "The capture deployable — @miadi/capture's Recorder and TakeStore behind HTTP: start/pause/resume/stop, ranged playback, Groq transcription sidecars, and one registration POST per take to the chronicle registry. A take is durable on disk before the registry ever hears of it; a failed registration queues and retries, never loses.",
   "publishConfig": {
     "access": "public"
   },
@@ -36,7 +36,8 @@
     "@miadi/episode-capture": "workspace:^",
     "@miadi/episodic-memory-schema": "workspace:^",
     "@miadi/node-service-kit": "workspace:^",
-    "@miadi/transcription": "workspace:^"
+    "@miadi/transcription": "workspace:^",
+    "music-tempo": "^1.0.3"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
