@@ -12,7 +12,7 @@ const browser = await (engine === "webkit" ? webkit : chromium).launch({ args: e
 
 async function look(ctx, label, width) {
   const page = await ctx.newPage()
-  await page.goto(room, { waitUntil: "networkidle", timeout: 120000 })
+  await page.goto(room, { waitUntil: "domcontentloaded", timeout: 120000 }); await page.locator("[data-companion-card]").waitFor({ timeout: 60000 })
   const voiceTracks = await page.locator("text=Voice").locator("xpath=ancestor::div[1]").locator("button").count()
   const card = page.locator("[data-companion-card]")
   out(label, width, "room: voice buttons", voiceTracks, "| companion card", await card.count(), "turns", await card.locator("[data-turn]").count())
@@ -22,7 +22,7 @@ async function look(ctx, label, width) {
   await page.screenshot({ path: `${S}/${engine}-${label}-${width}-room.png`, fullPage: true })
   await card.getByRole("link", { name: /whole conversation/ }).click()
   await page.waitForURL(/\/companion$/, { timeout: 60000 })
-  await page.waitForLoadState("networkidle")
+  await page.locator("[data-companion-dialogue]").waitFor({ timeout: 60000 })
   const dialogue = page.locator("[data-companion-dialogue]")
   out(label, width, "conversation: total", await dialogue.getAttribute("data-companion-dialogue"), "shown", await page.locator("[data-turn]").count(),
     "takes shown", await page.locator('[data-turn="take"]').count(), "| earlier:", await page.getByRole("button", { name: /earlier turn/ }).textContent().catch(() => "none"))
