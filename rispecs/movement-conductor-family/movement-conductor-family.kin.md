@@ -79,6 +79,22 @@ cited at the time:
 the grounding work could otherwise read as a correction of the building work. It
 is not. It is the building work finding out it was in a conversation.
 
+## Kin across repositories
+
+The packages this family specifies take part of their record from another repository. Written
+2026-10-14 as the reciprocal of miadisabelle/gmtermux
+`rispecs/movement-conductor/movement-conductor.kin.md` (jgwill/Miadi#783, guidance:
+jgwill/llms-txt `llms-rispecs-kinship.md`).
+
+| Relation | Kin | Where it lives | What it asks |
+|---|---|---|---|
+| upstream (specification of record) | `osc-wire`, `movement-conductor`, `termux-motion` specs | miadisabelle/gmtermux `rispecs/movement-conductor/` | A change there arrives here as an issue naming the section. The package changes and publishes, and the citation in `src/index.ts`/`AGENTS.md` follows any move |
+| downstream (consumer) | The Landbase Movement Studio | miadisabelle/gmtermux `bin/movement-studio`, `web/movement/` | After a publish of `osc`, `movement-conductor` or `termux-motion`, gmtermux bumps in a `[#N]` commit and delivers to ilex |
+| sibling | The gmtermux suite master | miadisabelle/gmtermux `rispecs/movement-conductor/movement-conductor-suite.spec.md` | Consumed, never restated. `06-osc-wire-and-the-studio.spec.md` is where the two families meet |
+
+The decisions below are held for both repositories. The gmtermux kin points here rather than
+restating them.
+
 ## What is held, and by whom
 
 | held | owner |

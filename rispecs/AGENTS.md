@@ -11,7 +11,7 @@ A rispec is not a task list. It holds structural tension between current reality
 | Pattern | Meaning |
 |---------|---------|
 | `*.spec.md` | RISE specification — what to build |
-| `*.kin.md` | Kinship/relational context — the why behind the spec |
+| `*.kin.md` | Kin: the spec's relations across folders, layers and repositories (ancestor, upstream, downstream, sibling, guardian, place) and what each asks of the agent. `<topic>.kin.md` speaks for the folder, `NN-<part>.kin.md` for one part |
 | `*.rispec.md` | Combined spec+kin in single file |
 | `SPEC.md` inside a subfolder | Master spec for that domain |
 | `STATUS.md` inside a subfolder | Current implementation state |
@@ -22,7 +22,7 @@ A rispec is not a task list. It holds structural tension between current reality
 - Archived files (`_archived_*`) are frozen history. If they contradict active specs, the active spec wins.
 - New specs belong in a topic subfolder (create one if the topic is new). The `rispecs/` root holds only `README.md` (the roadmap: every topic folder has a row) and this file. Layout, reading order and how to move a misplaced spec: jgwill/llms-txt `llms-rispecs-layout.md` (#782)
 - Moving a spec changes its folder, never its file name — code comments cite specs by name and `§`
-- Always pair a `.spec.md` with a `.kin.md` when relational context matters
+- A spec whose relations reach another folder, layer or repository has a `.kin.md`. Two duties: keep it true when a relation changes, and read it before acting — an upstream change begins upstream (issue there, publish, then bump here), downstream is told, a held decision goes to its holder. Guidance: jgwill/llms-txt `llms-rispecs-kinship.md` (#783)
 - A2A specs under `a2a/` are historical/reference only — do not treat as working substrate
 
 ## Active Domain Folders
