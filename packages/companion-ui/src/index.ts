@@ -1,0 +1,63 @@
+/**
+ * @miadi/companion-ui — an episode's companion seat, as React.
+ *
+ * - The conversation: `buildCompanionThread` joins the person's takes, the seat's
+ *   replies and the voices cut from them; `CompanionDialogue` shows it with each
+ *   turn's playback; `CompanionCard` is the short form an episode room shows.
+ * - The seat: `CompanionOpener` plans and opens a seat for an episode through a
+ *   transport the host gives it (`httpCompanionTransport`).
+ *
+ * Data and a transport in, intent out. No component holds a URL, a token or a
+ * chronicle root, and none decides who may hear a take or open a seat: the host
+ * decides, and passes or withholds. `@miadi/companion-ui/node` reads the files.
+ *
+ * The React modules are client modules. A server component imports the data from
+ * `@miadi/companion-ui/thread` and `@miadi/companion-ui/seat`, which hold no React.
+ */
+
+export {
+  COMPANION_VOICE_SOURCE,
+  buildCompanionThread,
+  isCompanionVoice,
+  personaLabel,
+  seatOfSession,
+  speakable,
+  stampOf,
+  takeOf,
+  type CompanionFeedback,
+  type CompanionRelated,
+  type CompanionReply,
+  type CompanionReplyTurn,
+  type CompanionTake,
+  type CompanionTakeTurn,
+  type CompanionThread,
+  type CompanionTurn,
+  type CompanionVoice,
+} from "./thread.js"
+export {
+  COMPANION_SEATS,
+  LISTENING,
+  NOTHING_TO_RUN,
+  companionSessionName,
+  httpCompanionTransport,
+  sayFault,
+  sayPlan,
+  seatLabel,
+  type CompanionAnswer,
+  type CompanionOpenRequest,
+  type CompanionPlan,
+  type CompanionTransport,
+} from "./seat.js"
+export {
+  COMPANION_THEME,
+  CompanionCard,
+  CompanionDialogue,
+  CompanionTurnView,
+  type CompanionCardProps,
+  type CompanionDialogueProps,
+  type CompanionLink,
+  type CompanionTheme,
+  type CompanionTurnOptions,
+  type CompanionTurnViewProps,
+} from "./dialogue.js"
+export { CompanionOpener, OPENER_THEME, type CompanionOpenerProps, type CompanionOpenerTheme } from "./opener.js"

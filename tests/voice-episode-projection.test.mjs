@@ -60,10 +60,11 @@ writeFileSync(
   readFileSync(emittedRoom, "utf8")
     .replace('from "react"', 'from "./react-stub.js"')
     .replace('from "@miadi/voice-client"', 'from "../../../packages/voice-client/src/index.js"')
+    .replace('from "@miadi/companion-ui/thread"', `from "${pathToFileURL(join(repoRoot, "packages/companion-ui/dist/thread.js")).href}"`)
     .replace('from "./getManifest"', 'from "./getManifest.js"'),
 )
 
-const { getEpisodeRoom, ledgerAudioTracks, computeVoicedEpisodes } = await import(
+const { getEpisodeRoom, ledgerAudioTracks, computeVoicedEpisodes, companionVoicesOf } = await import(
   pathToFileURL(emittedRoom).href
 )
 
@@ -199,6 +200,29 @@ await test("ledgerAudioTracks orders by timestamp and formats the published time
   ])
   assert.deepEqual(tracks.map((t) => t.id), ["earlier", "later"])
   assert.equal(tracks[0].label, "Nyro · 2026-08-13 09:05 UTC")
+})
+
+/* ── companion replies are a conversation, not the episode's recordings ── */
+
+await test("a voice the companion's phone page made goes to companionVoices, never to the Voice card", async () => {
+  const reply = spoken("cccc-companion-reply", {
+    persona: "mia",
+    source: "phone-capture",
+    timestamp: "2026-10-12T23:35:15.031841Z",
+    origin: { schemaVersion: 1, target: { multiplexer: "tmux", session: "episode-120-mia-companion", pane: "%12" } },
+  })
+  const room = await getEpisodeRoom(EP323, { episodeVoices: async () => [reply, spoken("dddd-other-voice")] })
+  assert.deepEqual(room.audioTracks.map((t) => t.id), ["dddd-other-voice"])
+  assert.deepEqual(room.companionVoices, [{
+    id: "cccc-companion-reply",
+    at: "2026-10-12T23:35:15.031841Z",
+    text: "the words that were said",
+    persona: "mia",
+    source: "phone-capture",
+    src: "/api/voice/audio/cccc-companion-reply.mp3",
+    session: "episode-120-mia-companion",
+  }])
+  assert.deepEqual(companionVoicesOf([spoken("eeee")]), [])
 })
 
 /* ── the voiced-episodes set: hasAudioHint's honest upstream ────────────── */

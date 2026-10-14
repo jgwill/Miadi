@@ -17,6 +17,8 @@ import { episodeFileUrl, episodeImageComponent } from "../lib/episodeImage"
 import { readEpisodeAttention } from "../lib/attention"
 import { readEpisodeCompositions } from "../lib/compositions"
 import { readEpisodeMedia } from "../lib/episodeMedia"
+import { companionLinks, readEpisodeCompanion } from "../lib/episodeCompanion"
+import { COMPANION_SEATS } from "@miadi/companion-ui/seat"
 import { EpisodeRoomView } from "../components/EpisodeRoom"
 import { PALETTE, FONT_SANS, PROSE_VARS } from "../lib/theme"
 import type { ChronicleEntryView } from "../lib/types"
@@ -167,6 +169,18 @@ export default async function EpisodeRoomPage({
   const documents = await referencedDocuments(room, entry.title)
   const media = await readEpisodeMedia(episode)
   const admin = await currentMayWrite()
+  // The conversation with the companion seat, not its voices one by one (jgwill/Miadi#781).
+  // The card carries the latest exchange; the conversation page carries the rest.
+  const { thread } = readEpisodeCompanion(episode, room.companionVoices, { mayWrite: admin })
+  const companion =
+    thread.turns.length > 0 || admin
+      ? {
+          thread: { ...thread, turns: thread.turns.slice(-2) },
+          mayWrite: admin,
+          links: admin ? await companionLinks(episode, room.number, thread) : [],
+          seats: COMPANION_SEATS,
+        }
+      : undefined
 
   return (
     <main style={{ background: PALETTE.bg, color: PALETTE.text, fontFamily: FONT_SANS, minHeight: "100vh" }}>
@@ -183,6 +197,7 @@ export default async function EpisodeRoomPage({
         catalog={enriched.map((e) => ({ name: e.name, number: e.number, title: e.title, date: e.date }))}
         lineage={toLineageWeb(enriched)}
         media={media}
+        companion={companion}
       />
     </main>
   )

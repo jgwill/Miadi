@@ -1,0 +1,93 @@
+# @miadi/companion-ui
+
+An episode's companion seat, as React: the conversation a person held with the seat, and
+the opener that plans and opens the seat for an episode.
+
+In the Miadi stack, a companion seat is an agent session bound to one Chronicle episode.
+The person speaks a take on the phone page, the seat answers, and the answer is voiced.
+This package shows that conversation in order (the person's takes, the seat's replies, each
+with its playback) and lets a page open the seat without going to the cockpit.
+
+```bash
+npm i @miadi/companion-ui
+```
+
+## The conversation
+
+```tsx
+import { buildCompanionThread, CompanionDialogue, CompanionCard } from "@miadi/companion-ui"
+
+const thread = buildCompanionThread({ takes, replies, voices })
+
+<CompanionDialogue thread={thread} takeSpeaker="William" takeAudioUrl={(take) => urlOf(take.audioPath)} />
+<CompanionCard thread={thread} conversationHref="/chronicle/ep/companion" links={[...]} />
+```
+
+- **takes**: `{ id, at, text, audioPath?, purpose? }`, one per recorded take. A take with
+  `purpose: "labelling"` belongs to something else and is left out.
+- **replies**: `{ id, take, text, seat, session?, at, related?, feedback? }`, one per reply.
+- **voices**: voice-ledger records reduced to `{ id, at, text, persona, source, src, session? }`.
+
+A reply is voiced in parts of at most 900 characters, each its own ledger record.
+`buildCompanionThread` finds each part in the text of the reply it was cut from and plays
+them in text order. A voice whose `source` is `phone-capture` is a companion reply
+(`isCompanionVoice`); a host lists every other voice as the episode's recordings. A
+companion voice that no reply record holds becomes a reply of its own, so a host without
+the reply records still shows what the seat said.
+
+`CompanionDialogue` shows the latest turns (`initialTurns`, default 12) and offers the
+earlier ones. Each turn plays from one audio element per surface; a reply plays its parts
+one after another. `CompanionCard` is the short form: the latest exchange, a link to the
+whole conversation, the host's links, and a slot for the opener.
+
+## The opener
+
+```tsx
+import { CompanionOpener, httpCompanionTransport } from "@miadi/companion-ui"
+
+<CompanionOpener transport={httpCompanionTransport("/api/tide/companion")} episode="120" seats={["mia"]} />
+```
+
+It asks for the plan first (`tide companion open --format json`), says it in words, and
+carries out that plan only when the gold button is pressed. Without `episode` it shows a
+number field. With more than one seat it offers a choice. The transport receives
+`{ episode, seat?, archive?, run? }` and answers tide's plan, or a refusal with `status` and
+`error`.
+
+## Reading the files: `@miadi/companion-ui/node`
+
+```ts
+import { readCompanionTakes, readCompanionReplies, readCompanionForks, companionRepliesDir } from "@miadi/companion-ui/node"
+
+readCompanionTakes(episodeDir)                       // captures/<12-digit take>/capture.json + its English transcript
+readCompanionReplies(companionRepliesDir(), episode) // <state>/replies/<episode>.jsonl + feedback/<episode>.jsonl
+readCompanionForks(episodeDir)                       // branches/<name>/ folders that hold a brief
+```
+
+Only the descriptor and transcript of a take are read, never its audio. A reply's origin
+(user, host, pane, working directory) and its loop record stay on the host.
+`companionRepliesDir` follows the phone page's own order: `MIADI_PHONE_CAPTURE_STATE_DIR`,
+`$XDG_STATE_HOME/miadi-phone-capture`, `~/.local/state/miadi-phone-capture`.
+
+## Entry points
+
+| import | holds | React |
+|---|---|---|
+| `@miadi/companion-ui` | everything below, and the components | yes (client modules) |
+| `@miadi/companion-ui/thread` | `buildCompanionThread`, `isCompanionVoice`, the types | no |
+| `@miadi/companion-ui/seat` | the plan types, `sayPlan`, `httpCompanionTransport`, `COMPANION_SEATS` | no |
+| `@miadi/companion-ui/node` | the file readers | no (Node) |
+
+A server component imports from `./thread` and `./seat`.
+
+## The contract
+
+No component fetches, holds a URL or a token, or knows a chronicle root. The host decides
+who hears a take (`takeAudioUrl` answers null) and who may open a seat (it renders the
+opener or not), and passes the transport.
+
+## Test
+
+```bash
+npm test
+```

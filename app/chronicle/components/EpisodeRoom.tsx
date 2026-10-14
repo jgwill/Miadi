@@ -26,6 +26,7 @@ import { EpisodeScreenwalks } from "./EpisodeScreenwalks"
 import { CoverBanner, ImagesCard, NotebooksCard } from "./EpisodeMedia"
 import type { EpisodeMediaView } from "../lib/episodeMedia"
 import { EpisodeLineage, type LineageCatalogEntry } from "./EpisodeLineage"
+import { EpisodeCompanionCard, type EpisodeCompanionProps } from "./EpisodeCompanion"
 import type { ChronicleLineage } from "../lib/lineageWeb"
 
 /** The reading column's tab for an open artefact; no episode panel uses this id. */
@@ -52,6 +53,7 @@ export function EpisodeRoomView({
   catalog = [],
   lineage,
   media,
+  companion,
 }: {
   entry: ChronicleEntryView
   room: EpisodeRoom
@@ -68,6 +70,8 @@ export function EpisodeRoomView({
   lineage?: ChronicleLineage
   /** The cover, images with their records, and cited notebooks (jgwill/Miadi#743). */
   media?: EpisodeMediaView
+  /** The latest exchange with the companion seat, and for a writer the seat itself (jgwill/Miadi#781). */
+  companion?: Omit<EpisodeCompanionProps, "episode">
 }) {
   const dm = DIRECTIONS[entry.direction]
   const tm = THEMES[entry.theme] ?? THEMES.chronicle
@@ -291,6 +295,10 @@ export function EpisodeRoomView({
         <div style={{ flex: "1 1 320px", minWidth: 280, maxWidth: 420, display: "flex", flexDirection: "column", gap: 14 }}>
           {/* the book — rendered only when this episode has a published story form */}
           {entry.books && <BookCard books={entry.books} />}
+
+          {/* The conversation with the companion seat: its replies are not in the Voice
+              card below, which keeps the episode's other recordings. jgwill/Miadi#781. */}
+          {companion && <EpisodeCompanionCard episode={room.name} {...companion} />}
 
           {/* voice */}
           {room.audioTracks.length > 0 && (

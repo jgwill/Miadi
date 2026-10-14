@@ -1,0 +1,58 @@
+import type { Metadata } from "next"
+import { notFound } from "next/navigation"
+import { accessDoor } from "@/components/community/access-door"
+import { episodeHiddenFromReader } from "@/lib/chronicle-audience"
+import { currentMayWrite } from "@/lib/session"
+import { COMPANION_SEATS } from "@miadi/companion-ui/seat"
+import { getEpisodeRoom } from "../../lib/episodeRoom"
+import { companionLinks, readEpisodeCompanion } from "../../lib/episodeCompanion"
+import { EpisodeConversation } from "../../components/EpisodeCompanion"
+import { PALETTE, FONT_SANS } from "../../lib/theme"
+
+export const dynamic = "force-dynamic"
+
+/**
+ * The whole conversation an episode held with its companion seat: the person's takes
+ * and the seat's replies in order, each with its playback, the seat, and the forks it
+ * drove. The room's Companion card links here (jgwill/Miadi#781).
+ */
+
+export async function generateMetadata({ params }: { params: Promise<{ episode: string }> }): Promise<Metadata> {
+  const episode = decodeURIComponent((await params).episode)
+  const room = await getEpisodeRoom(episode, { episodeVoices: async () => [] })
+  if (!room) return {}
+  return { title: `Conversation · E${room.number ?? ""} ${room.title ?? episode} — Miadi Chronicle` }
+}
+
+export default async function EpisodeConversationPage({ params }: { params: Promise<{ episode: string }> }) {
+  const episode = decodeURIComponent((await params).episode)
+
+  // The room's own door: an episode for the community asks a visitor to sign in (jgwill/Miadi#712).
+  if (await episodeHiddenFromReader(episode)) {
+    const door = await accessDoor("signed-in", "This episode is shared with the community; it is not public yet.")
+    if (door) return door
+  }
+
+  const room = await getEpisodeRoom(episode)
+  if (!room) notFound()
+
+  const mayWrite = await currentMayWrite()
+  const { thread, forks, takesWithheld } = readEpisodeCompanion(episode, room.companionVoices, { mayWrite })
+  const links = mayWrite ? await companionLinks(episode, room.number, thread) : []
+  const title = `E${room.number ?? ""} ${room.title ?? episode}`.trim()
+
+  return (
+    <main style={{ background: PALETTE.bg, color: PALETTE.text, fontFamily: FONT_SANS, minHeight: "100vh" }}>
+      <EpisodeConversation
+        episode={episode}
+        thread={thread}
+        mayWrite={mayWrite}
+        links={links}
+        seats={COMPANION_SEATS}
+        forks={forks}
+        takesWithheld={takesWithheld}
+        title={title}
+      />
+    </main>
+  )
+}

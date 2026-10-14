@@ -1,0 +1,350 @@
+{
+  "id": "44ac8196-b51d-43a7-9ca1-d54e235e6f86",
+  "timestamp": "2026-10-14T01:14:02.463Z",
+  "engine": "claude",
+  "model": "opus",
+  "prompt": "<prompt>\nWe have a chat UI from discussing with Mia \n`/workspace/repos/jgwill/miadi-orchestration-kit/claude/mia-episode-companion`\n\nexample `/srv/miadi/episodes/miadi-chronicle/2026-07-10-episode-120-relational-film-production-media-editor` we discussed with tmux session `episode-120-mia-companion` which forked herself into sessions that she drives\n\"\"\"\nep120-261009-fork-01-plot-threads:\nep120-261009-fork-02-marks:\nep120-261009-fork-03-jev:\nep120-261012-fork-01-ep339-relationship:\n\"\"\"\n\n2 quick things :\n\n* One sure thing is that  @app/chronicle/ has a bunch of playback [Image #2] and basically we just can't navigate to the other components.  THta part of the UI was created before we had worked on the interface with the plugin mia-episode-companion which presents messages and playback interestingly.  It feels you can get from that part to consider designing a reusable companent to show the dialogue that we had with a companion in the miadi-chronicle this example is miadi-chronicle://120 \n* * There might be other recording that the ones we had with the companion, they should be separated\n* Your components should be reusable like @packages/episode-ui or @packages/episode-vessel/  (or a new one given the nature of a card that presents the 'companion-ui' (or something like it) the goal being that we can navigate to the conversation port to start a companion  - maybe these's a relation with @app/api/tide/companion/  @app/tide  either ways we need to be capable when we are logged in to navigate there as well as being capable to start a companion from the episode directly (instead of having to navigate to  @app/tide [Image #3] (now supporting just 'mia' more coming soon like 'ava')\n</prompt>\n",
+  "result": {
+    "primary": {
+      "action": "design and build",
+      "target": "a reusable companion-dialogue component that shows an episode's conversation with its companion (messages with per-turn playback), modelled on the mia-episode-companion chat UI, first applied to miadi-chronicle://120",
+      "urgency": "session",
+      "confidence": 0.85
+    },
+    "secondary": [
+      {
+        "action": "fix",
+        "target": "the episode room in app/chronicle, where the long list of playback entries blocks navigation to the other room components",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "separate",
+        "target": "companion dialogue recordings from other recordings in an episode's captures/ folder (capture.json schema miadi.episode-capture.v1 carries no seat or session field today)",
+        "implicit": false,
+        "dependency": "a rule that identifies a capture as a companion dialogue",
+        "confidence": 0.8
+      },
+      {
+        "action": "package",
+        "target": "the component as reusable code in packages/episode-ui or a new package (working name companion-ui), following the episode-ui and episode-vessel pattern",
+        "implicit": false,
+        "dependency": "component design read from the kit's phone-capture chat UI",
+        "confidence": 0.75
+      },
+      {
+        "action": "link",
+        "target": "a companion card on the episode page to the companion's live conversation (its tmux pane in /tide, or the phone-capture chat port) for a logged-in person",
+        "implicit": false,
+        "dependency": "the companion card component",
+        "confidence": 0.7
+      },
+      {
+        "action": "add",
+        "target": "a start-companion action on the episode page that calls POST /api/tide/companion with plan first, then run, so a person does not need to go to /tide",
+        "implicit": false,
+        "dependency": "the gate in app/api/tide/companion/route.ts (writer tier or a named person on the tailnet)",
+        "confidence": 0.8
+      },
+      {
+        "action": "parameterize",
+        "target": "the companion seat (mia now, ava and others later) in the card and the start action",
+        "implicit": true,
+        "dependency": "the seat parameter already accepted by /api/tide/companion",
+        "confidence": 0.7
+      },
+      {
+        "action": "show",
+        "target": "the fork sessions a companion drives (ep120-261009-fork-01-plot-threads, ep120-261009-fork-02-marks, ep120-261009-fork-03-jev, ep120-261012-fork-01-ep339-relationship) beside the companion dialogue",
+        "implicit": true,
+        "dependency": "a source that relates fork sessions to their episode (terminal_bindings.jsonl or tide agents list)",
+        "confidence": 0.45
+      },
+      {
+        "action": "file",
+        "target": "a jgwill/Miadi issue that every commit for this work references, as the repo's Git Discipline requires",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.85
+      },
+      {
+        "action": "deploy",
+        "target": "the changed episode room to :3335, plus a package publish and miadi-delivery sweep if a package changes",
+        "implicit": true,
+        "dependency": "tests pass and the walk on :3335 succeeds",
+        "confidence": 0.8
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "/workspace/repos/jgwill/miadi-orchestration-kit/claude/mia-episode-companion/README.md",
+        "/workspace/repos/jgwill/miadi-orchestration-kit/claude/mia-episode-companion/phone-capture/public/index.html",
+        "/workspace/repos/jgwill/miadi-orchestration-kit/claude/mia-episode-companion/phone-capture/server.mjs",
+        "/workspace/repos/jgwill/miadi-orchestration-kit/claude/mia-episode-companion/skills/mia-episode-companion",
+        "/srv/miadi/episodes/miadi-chronicle/2026-07-10-episode-120-relational-film-production-media-editor/captures/*/capture.json",
+        "/srv/miadi/episodes/miadi-chronicle/2026-07-10-episode-120-relational-film-production-media-editor/captures/*/transcription.json",
+        "/srv/miadi/episodes/miadi-chronicle/2026-07-10-episode-120-relational-film-production-media-editor/captures/screenwalk-261009-001/screenwalk.json",
+        "/srv/miadi/episodes/miadi-chronicle/2026-07-10-episode-120-relational-film-production-media-editor/episode.yaml",
+        "app/chronicle/[episode]/page.tsx",
+        "app/chronicle/components/EpisodeRoom.tsx",
+        "app/chronicle/components/EpisodeMedia.tsx",
+        "app/chronicle/components/EpisodeFiles.tsx",
+        "app/chronicle/components/EpisodeScreenwalks.tsx",
+        "app/chronicle/components/EpisodeSessions.tsx",
+        "app/chronicle/lib/episodeMedia.ts",
+        "app/chronicle/lib/episodeSessions.ts",
+        "app/chronicle/lib/episodeRoom.ts",
+        "app/chronicle/[episode]/audio/[file]",
+        "app/api/tide/companion/route.ts",
+        "app/tide/page.tsx",
+        "app/tide/AGENTS.md",
+        "packages/episode-ui/src/index.ts",
+        "packages/episode-ui/src/room.tsx",
+        "packages/episode-ui/AGENTS.md",
+        "packages/episode-vessel/src/files.ts",
+        "packages/episode-vessel/AGENTS.md",
+        "/src/_sessiondata/data/terminal_bindings.jsonl"
+      ],
+      "tools_required": [
+        "Read",
+        "Bash",
+        "Edit",
+        "Write",
+        "gh (issue in jgwill/Miadi)",
+        "pnpm (package build, test, publish)",
+        "scripts/ops/miadi-mode.sh and the :3335 rebuild",
+        "scripts/ops/miadi-delivery.sh",
+        "tide agents list --json",
+        "Playwright browser walk at desktop and phone width"
+      ],
+      "assumptions": [
+        "The playback list in the app/chronicle episode room is what stops a reader from reaching the other components (Image #2 was not available to this decomposition)",
+        "The mia-episode-companion chat UI presents messages and playback in a form worth reusing",
+        "The captures in episode 120 include dialogues with the companion and other recordings, and the two can be told apart",
+        "The tmux session episode-120-mia-companion forked itself into the four ep120-* sessions and drives them",
+        "A logged-in person on the episode page is allowed to open a companion seat through /api/tide/companion",
+        "/tide currently supports only the mia seat, with ava and others to follow",
+        "packages/episode-ui and packages/episode-vessel are the right model for a reusable component"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "A companion dialogue component (messages with per-turn playback) in packages/episode-ui or a new package such as packages/companion-ui",
+        "A capture classifier that separates companion dialogues from other recordings, with tests",
+        "A companion card for the episode page: open the conversation, start a seat",
+        "A .pde/ vessel for this decomposition, committed with the work"
+      ],
+      "updates": [
+        "app/chronicle/components/EpisodeRoom.tsx",
+        "app/chronicle/components/EpisodeMedia.tsx or the component that renders the playback list",
+        "app/chronicle/lib/episodeMedia.ts",
+        "app/chronicle/[episode]/page.tsx",
+        "packages/episode-ui/src/index.ts",
+        "packages/episode-ui/package.json (version bump if changed)",
+        "Root package.json dependency on the new or bumped package",
+        "/workspace/repos/jgwill/miadi-orchestration-kit/claude/mia-episode-companion/phone-capture/public/index.html (only if it consumes the new package)"
+      ],
+      "communications": [
+        "jgwill/Miadi issue: reusable companion dialogue card in the chronicle episode room and starting a companion from the episode",
+        "A jgwill/miadi-orchestration-kit issue if the phone-capture chat UI is changed to consume the shared component",
+        "Report of the :3335 walk on /chronicle/120"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "A reader of miadi-chronicle://120 can reach every room component, and the companion dialogue is readable and playable as a conversation",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Companion dialogues appear apart from other recordings",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "A logged-in person can open the companion's conversation or start a companion directly from the episode, with mia now and other seats later",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "The component is reusable across Miadi hosts, in the same way episode-ui is",
+          "confidence": 0.75,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Read the kit's phone-capture chat UI to learn how it lays out messages and playback",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Survey the capture.json, transcription.json and screenwalk.json fields to find what identifies a companion dialogue",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Read the plan-then-run contract and the auth gate of /api/tide/companion",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Choose between extending packages/episode-ui and creating a new companion-ui package",
+          "confidence": 0.7,
+          "implicit": false
+        },
+        {
+          "text": "Find how fork sessions are related to their episode (binding line, tide agents list)",
+          "confidence": 0.45,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Unit tests for the capture classifier and the component in their package",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Walk /chronicle/120 on :3335 at desktop and phone width and confirm every room component is reachable",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Confirm the start action shows the plan first, opens the seat only on Run, and is hidden or refused when the person is not logged in",
+          "confidence": 0.8,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Build the companion dialogue component and the companion card",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Change the episode room so the playback list no longer blocks navigation",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Commit with the issue reference, publish any changed package, run miadi-delivery, rebuild :3335",
+          "confidence": 0.8,
+          "implicit": true
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Read the mia-episode-companion chat UI (phone-capture/public/index.html and server.mjs) to learn how it presents messages and playback",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Open /chronicle/120 on :3335 and name the component and markup that block navigation past the playback list",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Survey episode 120 captures/ (capture.json, transcription.json, screenwalk.json) to find what marks a companion dialogue versus another recording",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read app/api/tide/companion/route.ts and app/tide/page.tsx to learn the plan-then-run contract, the seat parameter and the auth gate",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Decide where the component lives: packages/episode-ui or a new companion-ui package",
+        "direction": "south",
+        "dependency": "Read the mia-episode-companion chat UI (phone-capture/public/index.html and server.mjs) to learn how it presents messages and playback",
+        "completed": false
+      },
+      {
+        "text": "File a jgwill/Miadi issue for the companion dialogue card and the start-companion action",
+        "direction": "north",
+        "dependency": "Decide where the component lives: packages/episode-ui or a new companion-ui package",
+        "completed": false
+      },
+      {
+        "text": "Add a capture classifier that separates companion dialogues from other recordings, with tests",
+        "direction": "north",
+        "dependency": "Survey episode 120 captures/ (capture.json, transcription.json, screenwalk.json) to find what marks a companion dialogue versus another recording",
+        "completed": false
+      },
+      {
+        "text": "Build the reusable companion dialogue component (messages with per-turn playback) in the chosen package",
+        "direction": "north",
+        "dependency": "File a jgwill/Miadi issue for the companion dialogue card and the start-companion action",
+        "completed": false
+      },
+      {
+        "text": "Collapse or group the playback list in the episode room so the other components stay reachable",
+        "direction": "north",
+        "dependency": "Open /chronicle/120 on :3335 and name the component and markup that block navigation past the playback list",
+        "completed": false
+      },
+      {
+        "text": "Add a companion card on the episode page that links to the live conversation and starts a seat through /api/tide/companion for a logged-in person",
+        "direction": "north",
+        "dependency": "Read app/api/tide/companion/route.ts and app/tide/page.tsx to learn the plan-then-run contract, the seat parameter and the auth gate",
+        "completed": false
+      },
+      {
+        "text": "Run the package tests, then walk /chronicle/120 on :3335 at desktop and phone width, logged in and logged out",
+        "direction": "west",
+        "dependency": "Add a companion card on the episode page that links to the live conversation and starts a seat through /api/tide/companion for a logged-in person",
+        "completed": false
+      },
+      {
+        "text": "Commit with the issue reference, publish the changed package, run scripts/ops/miadi-delivery.sh and rebuild :3335",
+        "direction": "north",
+        "dependency": "Run the package tests, then walk /chronicle/120 on :3335 at desktop and phone width, logged in and logged out",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "\"we just can't navigate to the other components\": Image #2 is not available, so the blocking element is unknown",
+        "suggestion": "Reproduce on /chronicle/120 at :3335 and name the component before changing it"
+      },
+      {
+        "text": "How companion recordings are told apart from other recordings: capture.json (miadi.episode-capture.v1) has no seat, session or source-kind field",
+        "suggestion": "Use an existing marker if the companion writes one, or add a field such as source.kind = companion with the seat and session id to the capture schema"
+      },
+      {
+        "text": "\"a new one given the nature of a card\": extend packages/episode-ui or create a new package",
+        "suggestion": "Default to a new companion-ui export inside episode-ui unless it needs dependencies episode-ui must not carry"
+      },
+      {
+        "text": "\"navigate to the conversation port\": the phone-capture server port, the tmux pane through /tide, or a new route",
+        "suggestion": "Link to the pane in /tide for a live seat and to the phone-capture page when its server is running"
+      },
+      {
+        "text": "Whether the card shows the forks a companion drives (the four ep120-* sessions)",
+        "suggestion": "List forks only if the binding line or tide relates them to the episode, otherwise leave them out of this pass"
+      },
+      {
+        "text": "\"when we are logged in\": which identity tier may start a seat from the episode page",
+        "suggestion": "Reuse the /api/tide/companion gate (writer tier or a named person on the tailnet) and hide the start action from everyone else"
+      },
+      {
+        "text": "\"2 quick things\" against a scope that covers a new package, a schema decision and an auth-gated action",
+        "suggestion": "Ship the navigation fix and the dialogue component first, then the start-companion action as a second commit under the same issue"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2610132114--44ac8196-b51d-43a7-9ca1-d54e235e6f86",
+  "pde_dir": "/a/src/Miadi-18/.pde/2610132114--44ac8196-b51d-43a7-9ca1-d54e235e6f86"
+}
