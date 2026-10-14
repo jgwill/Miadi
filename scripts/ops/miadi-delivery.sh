@@ -36,7 +36,7 @@ ILEX="${MIADI_DELIVERY_ILEX_HOST:-ilex}"
 TIDE_VENV="${MIADI_TIDE_VENV:-$HOME/.local/share/tide-runtime/venv}"
 JGI_PIP="${MIADI_DELIVERY_JGI_PIP:-/home/jgi/anaconda3/bin/pip}"
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/miadi-delivery"
-SCOPE='^(@miadi/|@medicine-wheel/|mia-co$|passages$)'
+SCOPE='^(@miadi/|@medicine-wheel/|mia-co$|passages$|coaiajs$)'
 
 DRY=0 ACCEPT=0 POST=1 ONLY=""
 while [ $# -gt 0 ]; do
