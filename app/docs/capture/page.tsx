@@ -54,7 +54,7 @@ export default function CapturePage() {
           packages now carry it: the lifecycle, the HTTP envelope, the deployable, and the record button
           written once.
         </p>
-        <SpecRef path="packages/capture/README.md · rispecs/capture-vocabulary.spec.md" />
+        <SpecRef path="packages/capture/README.md · rispecs/capture/capture-vocabulary.spec.md" />
       </header>
 
       <div className="mb-10 space-y-2 md:space-y-0 md:flex md:flex-wrap md:gap-2">

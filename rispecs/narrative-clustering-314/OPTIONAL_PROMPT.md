@@ -48,8 +48,8 @@ Start with:
 - `lib/ncp/docs/terminology/02.appreciations-of-narrative.md`
 - `lib/ncp/docs/terminology/03.narrative-functions.md`
 - `lib/ncp/__llms/llms-narrative-remixing.txt`
-- `rispecs/coaia-narrative-integration.spec.md`
-- `rispecs/coaia-narrative-integration.kin.md`
+- `rispecs/coaia-narrative-integration/coaia-narrative-integration.spec.md`
+- `rispecs/coaia-narrative-integration/coaia-narrative-integration.kin.md`
 - `rispecs/cross-attention-narrative-memory/00-cross-attention-narrative-memory.spec.md`
 - `rispecs/skills/mcp/03-narrative-creation.spec.md`
 - `rispecs/skills/mcp/05-github-narrative-bridge.spec.md`

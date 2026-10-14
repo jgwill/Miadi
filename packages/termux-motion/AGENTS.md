@@ -7,5 +7,5 @@ only. Pointers into this repo's issues, episodes and other repos live here. Conv
 jgwill/Miadi#685.
 
 - Succeeds `MotionSender`, the deprecated iOS app that carried the Episode 083 landbase
-  practice. Specification of record: `rispecs/termux-motion.spec.md` in miadisabelle/gmtermux.
+  practice. Specification of record: `rispecs/movement-conductor/termux-motion.spec.md` in miadisabelle/gmtermux.
 - Runs on ilex (Termux); the Wekinator host is gaia.

@@ -12,7 +12,7 @@
  * - GET /api/memory/spiral?stats={namespace} - Get statistics
  * 
  * @see lib/memory-spiral.ts
- * @see rispecs/Memory_Spiral_Architecture.spec.md
+ * @see rispecs/memory-spiral/Memory_Spiral_Architecture.spec.md
  * @indigenousWisdom Circular time, spiral patterns, seven-generation thinking
  */
 

@@ -1,7 +1,7 @@
 /**
  * Movement conducted into musical expression — one source, many listeners.
  *
- * Specification of record: `rispecs/movement-conductor.spec.md` in
+ * Specification of record: `rispecs/movement-conductor/movement-conductor.spec.md` in
  * miadisabelle/gmtermux. The practice it carries forward is Miadi Chronicle
  * Episode 083: body-worn device → `/wek/inputs` → Wekinator, 5–60 Hz, nine
  * channels — with the score kept as a take beside the audio takes.

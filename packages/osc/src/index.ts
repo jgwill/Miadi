@@ -3,7 +3,7 @@
  * 083 movement practice, extracted from a one-off capture script into the one
  * implementation.
  *
- * Specification of record: `rispecs/osc-wire.spec.md` in miadisabelle/gmtermux.
+ * Specification of record: `rispecs/movement-conductor/osc-wire.spec.md` in miadisabelle/gmtermux.
  *
  * @packageDocumentation
  */

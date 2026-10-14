@@ -11,7 +11,7 @@ jgwill/Miadi#685.
   `/srv/miadi/episodes/miadi-chronicle/2026-08-09-episode-318-a-folder-is-a-composition-the-capture-service-the-code-cannot-yet-hold/MIGRATION-MAP-compositions-to-chronicle-260809.md`.
 - The three roles were separated at the human's ruling that entangled, they "will always be
   confused".
-- The bin name follows `rispecs/capture-vocabulary.spec.md` §3 (the bare word `composition` is
+- The bin name follows `rispecs/capture/capture-vocabulary.spec.md` §3 (the bare word `composition` is
   over-broad by ruling).
 - Three episodes carry `source_composition.path:
   /data/data/com.termux/files/home/compositions-nyro/ep097-ceremony-agent-skills`; compositions

@@ -16,7 +16,7 @@ import { isInbox, type TakeBelonging } from "./belonging.js"
 export interface TakeView extends TakeBelonging {
   /**
    * The registry id, when this take has one. THE ID LAW
-   * (`rispecs/capture-vocabulary.spec.md` §6): the id assigned at first
+   * (`rispecs/capture/capture-vocabulary.spec.md` §6): the id assigned at first
    * registration is permanent — assignment later is an upsert carrying this
    * original id, never a new derived one. A host that wants assignment to
    * behave must pass the id it already knows.

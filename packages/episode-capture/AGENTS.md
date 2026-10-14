@@ -9,7 +9,7 @@ jgwill/Miadi#685.
 - jgwill/Miadi#644: this package is the address of the association ceremony.
 - jgwill/Miadi#622: three episodes carry `/data/data/com.termux/files/home/…` as provenance,
   which is why every recorded path is relative.
-- `rispecs/capture-vocabulary.spec.md` §6: an id the wheel minted is permanent.
+- `rispecs/capture/capture-vocabulary.spec.md` §6: an id the wheel minted is permanent.
 - Ancestor: miadisabelle/gmtermux `web/pixel/episodes/captures.js`.
 
 ### Why this package exists

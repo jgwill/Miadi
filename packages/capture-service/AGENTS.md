@@ -6,8 +6,8 @@
 only. Pointers into this repo's issues, episodes and other repos live here. Convention:
 jgwill/Miadi#685.
 
-- Specs: `rispecs/capture-service.spec.md` and the vocabulary law
-  `rispecs/capture-vocabulary.spec.md` (§3 transcription, §5 COPY vs RE-POINT on inbox
+- Specs: `rispecs/capture/capture-service.spec.md` and the vocabulary law
+  `rispecs/capture/capture-vocabulary.spec.md` (§3 transcription, §5 COPY vs RE-POINT on inbox
   assignment, §7 Android deployment UNKNOWN-HOLD, §8 the `/api/recordings` → `/api/captures`
   rename, §11 explicit unknowns).
 - Ancestor: miadisabelle/gmtermux `web/pixel/recorder.js` (the Pixel Recorder on ilex, port

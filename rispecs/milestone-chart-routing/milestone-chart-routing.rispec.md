@@ -1,7 +1,7 @@
 # Milestone-Aware Chart Routing — Rispec
 
 > RISE Framework Specification v1.0
-> Document: rispecs/milestone-chart-routing.rispec.md
+> Document: rispecs/milestone-chart-routing/milestone-chart-routing.rispec.md
 > Status: PROPOSED
 > Lineage: PDE 96e06066 (seed) → PDE 534a894e (descendant) → this rispec
 

@@ -143,7 +143,7 @@ Breaking changes to these types in coaia-narrative require corresponding updates
 ## 🔗 Related Components
 
 - **coaia-narrative submodule spec**: `/src/coaia-narrative/rispecs/miadi-submodule-integration.spec.md`
-- **Kinship companion**: `/src/Miadi-18/rispecs/coaia-narrative-integration.kin.md`
+- **Kinship companion**: `/src/Miadi-18/rispecs/coaia-narrative-integration/coaia-narrative-integration.kin.md`
 - **STC creation spec** (upstream): `/src/coaia-narrative/rispecs/structural_tension_chart_creation.spec.md`
 - **Narrative beat creation** (upstream): `/src/coaia-narrative/rispecs/narrative_beat_creation.spec.md`
 - **MCP tool interface** (upstream): `/src/coaia-narrative/rispecs/mcp_tool_interface.spec.md`
