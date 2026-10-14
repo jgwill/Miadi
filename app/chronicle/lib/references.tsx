@@ -238,11 +238,14 @@ export async function prepareReferences(texts: string[], options: ReferenceOptio
   const visibleNames = new Set(entries.map((e) => e.name))
   const artefactInfos = new Map<string, ArtefactInfo>()
   const lookups: Array<Promise<void>> = []
-  for (const uri of extractArtefactUris(joined)) {
+  const artefactUris = extractArtefactUris(joined)
+  // A decomposition's title is for signed-in readers (jgwill/Miadi#778); ask who reads only when one is cited.
+  const pdeReaderSignedIn = artefactUris.some((uri) => parseArtefactUri(uri)?.kind === "pde") ? (await viewerIdentity()) !== null : false
+  for (const uri of artefactUris) {
     const parsed = parseArtefactUri(uri)
     if (!parsed || artefactInfos.has(parsed.canonical)) continue
     artefactInfos.set(parsed.canonical, { kind: parsed.kind, id: parsed.id, exists: false })
-    lookups.push(artefactInfoOf(parsed, visibleNames).then((info) => void artefactInfos.set(parsed.canonical, info)))
+    lookups.push(artefactInfoOf(parsed, visibleNames, { signedIn: pdeReaderSignedIn }).then((info) => void artefactInfos.set(parsed.canonical, info)))
   }
   for (const uri of extractRiseUris(joined)) {
     const parsed = parseRiseUri(uri)
