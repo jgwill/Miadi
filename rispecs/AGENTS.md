@@ -11,7 +11,7 @@ A rispec is not a task list. It holds structural tension between current reality
 | Pattern | Meaning |
 |---------|---------|
 | `*.spec.md` | RISE specification — what to build |
-| `*.kin.md` | Kin: the spec's relations across folders, layers and repositories (ancestor, upstream, downstream, sibling, guardian, place) and what each asks of the agent. `<topic>.kin.md` speaks for the folder, `NN-<part>.kin.md` for one part |
+| `*.kin.md` | The kin file: who and what the spec is in relationship with (came from, we rely on, relies on us, walks beside, holds a decision), where each relative lives, and what each relationship asks of us. Every topic folder has one: `<topic>.kin.md` |
 | `*.rispec.md` | Combined spec+kin in single file |
 | `SPEC.md` inside a subfolder | Master spec for that domain |
 | `STATUS.md` inside a subfolder | Current implementation state |
@@ -22,7 +22,7 @@ A rispec is not a task list. It holds structural tension between current reality
 - Archived files (`_archived_*`) are frozen history. If they contradict active specs, the active spec wins.
 - New specs belong in a topic subfolder (create one if the topic is new). The `rispecs/` root holds only `README.md` (the roadmap: every topic folder has a row) and this file. Layout, reading order and how to move a misplaced spec: jgwill/llms-txt `llms-rispecs-layout.md` (#782)
 - Moving a spec changes its folder, never its file name — code comments cite specs by name and `§`
-- A spec whose relations reach another folder, layer or repository has a `.kin.md`. Two duties: keep it true when a relation changes, and read it before acting — an upstream change begins upstream (issue there, publish, then bump here), downstream is told, a held decision goes to its holder. Guidance: jgwill/llms-txt `llms-rispecs-kinship.md` (#783)
+- Every topic folder has a kin file. Write it when you write the folder's first spec, or before you change a spec in a folder that has none. Keep it true, and read it before acting: what we rely on, we change there first (issue there, publish, then bump here); what relies on us, we tell; a held decision goes to its keeper. *Relationship* here means relationality, not a database relation. Guidance: jgwill/llms-txt `llms-relationality.md`, `llms-rispecs-kinship.md` (#783)
 - A2A specs under `a2a/` are historical/reference only — do not treat as working substrate
 
 ## Active Domain Folders
