@@ -82,17 +82,16 @@ is not. It is the building work finding out it was in a conversation.
 ## Kin across repositories
 
 The packages this family specifies take part of their record from another repository. Written
-2026-10-14 as the reciprocal of miadisabelle/gmtermux
-`rispecs/movement-conductor/movement-conductor.kin.md` (jgwill/Miadi#783, guidance:
-jgwill/llms-txt `llms-rispecs-kinship.md`).
+2026-10-14 so that miadisabelle/gmtermux `rispecs/movement-conductor/movement-conductor.kin.md`
+is named from both sides (jgwill/Miadi#783). Guidance: jgwill/llms-txt `llms-rispecs-kinship.md`.
 
-| Relation | Kin | Where it lives | What it asks |
+| Relative | How we are related | Where it lives | What it asks of us |
 |---|---|---|---|
-| upstream (specification of record) | `osc-wire`, `movement-conductor`, `termux-motion` specs | miadisabelle/gmtermux `rispecs/movement-conductor/` | A change there arrives here as an issue naming the section. The package changes and publishes, and the citation in `src/index.ts`/`AGENTS.md` follows any move |
-| downstream (consumer) | The Landbase Movement Studio | miadisabelle/gmtermux `bin/movement-studio`, `web/movement/` | After a publish of `osc`, `movement-conductor` or `termux-motion`, gmtermux bumps in a `[#N]` commit and delivers to ilex |
-| sibling | The gmtermux suite master | miadisabelle/gmtermux `rispecs/movement-conductor/movement-conductor-suite.spec.md` | Consumed, never restated. `06-osc-wire-and-the-studio.spec.md` is where the two families meet |
+| The `osc-wire`, `movement-conductor` and `termux-motion` specs | we rely on. They are the packages' specification of record | miadisabelle/gmtermux `rispecs/movement-conductor/` | A change there arrives here as an issue naming the section. Change and publish the package, and keep the citation in `src/index.ts` and `AGENTS.md` current when a spec moves |
+| The Landbase Movement Studio | relies on us | miadisabelle/gmtermux `bin/movement-studio`, `web/movement/` | After publishing `osc`, `movement-conductor` or `termux-motion`, gmtermux bumps in a `[#N]` commit and delivers to ilex |
+| The gmtermux suite master | walks beside | miadisabelle/gmtermux `rispecs/movement-conductor/movement-conductor-suite.spec.md` | Use its words; do not restate them. The two families meet in `06-osc-wire-and-the-studio.spec.md` |
 
-The decisions below are held for both repositories. The gmtermux kin points here rather than
+The decisions below are held for both repositories. The gmtermux kin file points here rather than
 restating them.
 
 ## What is held, and by whom
