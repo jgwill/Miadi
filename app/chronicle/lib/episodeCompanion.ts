@@ -68,11 +68,17 @@ export function readEpisodeCompanion(
     dir = null
   }
   const hosts = ownHosts(env)
-  const replies: CompanionReply[] = readCompanionReplies(companionRepliesDir(env), episode).map((reply) =>
-    reply.related ? { ...reply, related: reply.related.map((card) => ({ ...card, href: localHref(card.href, hosts) })) } : reply,
-  )
+  const replies: CompanionReply[] = readCompanionReplies(companionRepliesDir(env), episode).map((record) => {
+    const reply = record.related ? { ...record, related: record.related.map((card) => ({ ...card, href: localHref(card.href, hosts) })) } : record
+    if (mayWrite) return reply
+    // A session's name is the operator's, not the public's (lib/episodeSessions.ts), and a thumb is
+    // William's ruling on the seat's work: a reader who may not write gets the words and the cards.
+    const { session: _session, feedback: _feedback, ...words } = reply
+    return { ...words, seat: "" }
+  })
+  const heard = mayWrite ? voices : voices.map(({ session: _session, ...voice }) => voice)
   return {
-    thread: buildCompanionThread({ takes: mayWrite && dir ? readCompanionTakes(dir) : [], replies, voices }),
+    thread: buildCompanionThread({ takes: mayWrite && dir ? readCompanionTakes(dir) : [], replies, voices: heard }),
     forks: dir ? readCompanionForks(dir) : [],
     takesWithheld: !mayWrite,
   }
