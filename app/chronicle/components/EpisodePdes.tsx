@@ -59,6 +59,7 @@ function whereOf(p: PdeView): string {
 
 export function EpisodePdes({ episode }: { episode: string }) {
   const [held, setHeld] = useState<PdeView[] | null>(null)
+  const [signedIn, setSignedIn] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [canAdd, setCanAdd] = useState(false)
   const [open, setOpen] = useState(false)
@@ -74,9 +75,10 @@ export function EpisodePdes({ episode }: { episode: string }) {
   const load = useCallback(async () => {
     try {
       const r = await fetch(api(episode), { credentials: "include", cache: "no-store" })
-      const body = (await r.json().catch(() => ({}))) as { pdes?: PdeView[]; message?: string; error?: string }
+      const body = (await r.json().catch(() => ({}))) as { pdes?: PdeView[]; signedIn?: boolean; message?: string; error?: string }
       if (!r.ok) return setError(body.message ?? body.error ?? `HTTP ${r.status}`)
       setHeld(body.pdes ?? [])
+      setSignedIn(body.signedIn !== false)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     }
@@ -135,6 +137,9 @@ export function EpisodePdes({ episode }: { episode: string }) {
       {error && <div style={{ fontSize: 12.5, color: PALETTE.muted }}>decompositions: {error}</div>}
       {held === null && !error && <div style={{ fontSize: 12.5, color: PALETTE.muted }}>Reading the decompositions…</div>}
       {held?.length === 0 && <div style={{ fontSize: 12.5, color: PALETTE.muted, fontStyle: "italic" }}>No decomposition in this episode yet.</div>}
+      {!signedIn && held !== null && held.length > 0 && (
+        <div style={{ fontSize: 12.5, color: PALETTE.muted, marginBottom: 8 }}>Sign in to read what each decomposition is about.</div>
+      )}
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {held?.map((p) => {
           const issueMatch = p.issue ? ISSUE_RE.exec(p.issue) : null

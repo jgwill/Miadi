@@ -5,7 +5,9 @@
  *   POST /api/chronicle/episodes/{ref}/pdes   { pde, repo?, path?, commit?, title?, engine?, model?,
  *                                               session?, issue?, relation?, land?, dryRun? }
  *
- * A PDE in the episode's own `.pde/` belongs to it without a POST. A POST
+ * A visitor gets each PDE's address, where it sits and when it was made; its
+ * title, engine and repository path are for signed-in readers (Guillaume,
+ * 2026-10-14). A PDE in the episode's own `.pde/` belongs to it without a POST. A POST
  * records one under `pdes:` in episode.yaml — a PDE kept in a repository
  * (repo + its path there, never an absolute path), or what a person adds
  * about one the folder already holds — and lands. Ref: jgwill/Miadi#778.
@@ -13,7 +15,7 @@
 
 import { attachEpisodePde, listEpisodePdes } from "@miadi/inquiry-weave";
 import { requireApiAccess } from "@/lib/api-access";
-import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
+import { episodeHiddenFromRequest, requestIsSignedIn } from "@/lib/chronicle-audience";
 import {
   doorContext,
   errorResponse,
@@ -35,7 +37,11 @@ export async function GET(request: Request, context: RefRouteContext) {
     if (await episodeHiddenFromRequest(request, identity.name)) {
       return noStore({ error: "episode_not_found", message: "No episode answers to that reference" }, 404);
     }
-    return noStore({ episode: { path: identity.name, number: identity.number }, pdes, count: pdes.length });
+    const signedIn = await requestIsSignedIn(request);
+    const shown = signedIn
+      ? pdes
+      : pdes.map(({ uuid, held, stamp, made, parent }) => ({ uuid, held, ...(stamp ? { stamp } : {}), ...(made ? { made } : {}), ...(parent ? { parent } : {}) }));
+    return noStore({ episode: { path: identity.name, number: identity.number }, pdes: shown, count: shown.length, signedIn });
   } catch (error) {
     return errorResponse(error);
   }

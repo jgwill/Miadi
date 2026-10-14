@@ -12,7 +12,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server"
-import { getVisibleManifestFor } from "@/lib/chronicle-audience"
+import { getVisibleManifestFor, requestIsSignedIn } from "@/lib/chronicle-audience"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
 import { canonicalWheelRef, parseArtefactUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
 import { artefactInfoOf, riseInfoOf } from "@/app/chronicle/lib/artefactRef"
@@ -88,7 +88,8 @@ export async function GET(request: NextRequest) {
       // The audience is unknown: nothing is visible, as the chronicle path below answers.
       visible = new Set()
     }
-    const info = artefact ? await artefactInfoOf(artefact, visible) : await riseInfoOf(rise!, visible)
+    const signedIn = artefact?.kind === "pde" ? await requestIsSignedIn(request) : false
+    const info = artefact ? await artefactInfoOf(artefact, visible, { signedIn }) : await riseInfoOf(rise!, visible)
     return NextResponse.json({ ok: info.exists, uri: (artefact ?? rise)!.uri, canonical: (artefact ?? rise)!.canonical, artefact: info })
   }
 

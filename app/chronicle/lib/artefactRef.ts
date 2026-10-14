@@ -97,15 +97,17 @@ const titleOf = (name: unknown): string | undefined => (typeof name === "string"
 /**
  * The info behind an artefact address. `visible` is the set of episode folders
  * the viewer may see: an artefact held by an episode outside it does not
- * resolve for that viewer (jgwill/Miadi#712).
+ * resolve for that viewer (jgwill/Miadi#712). A decomposition's title is
+ * answered only when `signedIn` (jgwill/Miadi#778).
  */
-export async function artefactInfoOf(parsed: ParsedArtefactUri, visible: ReadonlySet<string> | null): Promise<ArtefactInfo> {
+export async function artefactInfoOf(parsed: ParsedArtefactUri, visible: ReadonlySet<string> | null, options: { signedIn?: boolean } = {}): Promise<ArtefactInfo> {
   if (parsed.kind === "pde") {
+    // A decomposition's title is for signed-in readers; a visitor learns that it exists and where (Guillaume, 2026-10-14).
     const route = `/api/chronicle/open?uri=${encodeURIComponent(canonicalArtefactRef(parsed.kind, parsed.id))}`
     const pde = await pdeOf(parsed.id)
     const holder = episodeOf(pde.holder)
     if (holder && visible !== null && !visible.has(holder.name)) return { kind: "pde", id: parsed.id, route, exists: false }
-    return { kind: "pde", id: parsed.id, route, exists: pde.onDisk || holder !== undefined, ...(pde.title ? { title: pde.title } : {}), ...(holder ? { episode: holder } : {}) }
+    return { kind: "pde", id: parsed.id, route, exists: pde.onDisk || holder !== undefined, ...(pde.title && options.signedIn ? { title: pde.title } : {}), ...(holder ? { episode: holder } : {}) }
   }
   const node = await readNode(artefactNodeId(parsed))
   const holder = episodeOf(node?.metadata?.episode_path)
