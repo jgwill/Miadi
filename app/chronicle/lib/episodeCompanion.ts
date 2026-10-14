@@ -4,15 +4,22 @@
  *
  * The takes are recordings under `captures/`, which the room keeps from a reader
  * who may not write there (`@miadi/episode-vessel` `OUTSIDE_THE_ROOM`, jgwill/Miadi#712),
- * so they are read only for a writer. The seat's replies are already public as the
- * voices the room used to list one by one; they are read for every reader, with the
- * reply records of the companion's phone page when this host has them.
+ * so they are read only for a writer. A writer also reads every reply record the
+ * companion's phone page keeps. Any other reader sees the replies the seat voiced, as
+ * voiced: the room listed those voices one by one before, so they were already public.
  *
  * Server-only. `@miadi/companion-ui/node` reads the files.
  */
 
 import { execFile } from "node:child_process"
-import { buildCompanionThread, type CompanionReply, type CompanionThread, type CompanionVoice } from "@miadi/companion-ui/thread"
+import {
+  buildCompanionThread,
+  speakable,
+  type CompanionReply,
+  type CompanionThread,
+  type CompanionTurn,
+  type CompanionVoice,
+} from "@miadi/companion-ui/thread"
 import { COMPANION_SEATS, companionSessionName, seatLabel } from "@miadi/companion-ui/seat"
 import {
   companionRepliesDir,
@@ -59,7 +66,7 @@ export function localHref(href: string, hosts: Set<string>): string {
 export function readEpisodeCompanion(
   episode: string,
   voices: readonly CompanionVoice[],
-  { mayWrite, env = process.env }: { mayWrite: boolean; env?: NodeJS.ProcessEnv },
+  { mayWrite, voicesRead = true, env = process.env }: { mayWrite: boolean; voicesRead?: boolean; env?: NodeJS.ProcessEnv },
 ): EpisodeCompanionView {
   let dir: string | null = null
   try {
@@ -68,27 +75,50 @@ export function readEpisodeCompanion(
     dir = null
   }
   const hosts = ownHosts(env)
-  const replies: CompanionReply[] = readCompanionReplies(companionRepliesDir(env), episode).map((record) => {
-    const reply = record.related ? { ...record, related: record.related.map((card) => ({ ...card, href: localHref(card.href, hosts) })) } : record
-    if (mayWrite) return reply
-    // A session's name is the operator's, not the public's (lib/episodeSessions.ts), and a thumb is
-    // William's ruling on the seat's work: a reader who may not write gets the words and the cards.
-    const { session: _session, feedback: _feedback, ...words } = reply
-    return { ...words, seat: "" }
-  })
-  const heard = mayWrite ? voices : voices.map(({ session: _session, ...voice }) => voice)
+  const replies: CompanionReply[] = readCompanionReplies(companionRepliesDir(env), episode).map((reply) =>
+    reply.related ? { ...reply, related: reply.related.map((card) => ({ ...card, href: localHref(card.href, hosts) })) } : reply,
+  )
+  const thread = buildCompanionThread({ takes: mayWrite && dir ? readCompanionTakes(dir) : [], replies, voices })
   return {
-    thread: buildCompanionThread({ takes: mayWrite && dir ? readCompanionTakes(dir) : [], replies, voices: heard }),
+    thread: mayWrite ? thread : forReaders(thread, voicesRead),
     forks: dir ? readCompanionForks(dir) : [],
     takesWithheld: !mayWrite,
   }
 }
 
-let tailnetName: Promise<string | null> | null = null
+/**
+ * What a reader who may not write is shown: the replies the seat voiced, as they were voiced.
+ * That is what the voice ledger already made public. A reply never voiced stays with the phone
+ * page, a session name is the operator's (lib/episodeSessions.ts), a thumb is William's ruling,
+ * a take id names a recording, and a card leading off this Miadi can name a tailnet host. When
+ * the ledger could not be read, which replies were voiced is unknown, so none is shown.
+ */
+function forReaders(thread: CompanionThread, voicesRead: boolean): CompanionThread {
+  const turns: CompanionTurn[] = []
+  for (const turn of thread.turns) {
+    if (turn.kind !== "reply" || !voicesRead || turn.audio.length === 0) continue
+    const related = turn.related?.filter((card) => card.href.startsWith("/"))
+    turns.push({
+      kind: "reply",
+      id: turn.id,
+      take: null,
+      text: turn.fromVoices ? turn.text : speakable(turn.text),
+      seat: "",
+      at: turn.at,
+      persona: turn.persona,
+      audio: turn.audio.map(({ session: _session, ...voice }) => voice),
+      ...(related?.length ? { related } : {}),
+      ...(turn.fromVoices ? { fromVoices: true } : {}),
+    })
+  }
+  return { turns, takes: 0, replies: turns.length, sessions: [] }
+}
 
-/** This machine's tailnet name, asked of tailscale once per process, as the phone page's own ensure.sh does. */
-function machineTailnetName(): Promise<string | null> {
-  tailnetName ??= new Promise((resolve) => {
+let tailnetName: { at: number; name: Promise<string | null> } | null = null
+const RETRY_LOOKUP_MS = 60_000
+
+function lookUpTailnetName(): Promise<string | null> {
+  return new Promise((resolve) => {
     execFile("tailscale", ["status", "--json"], { timeout: 3000, maxBuffer: 8 * 1024 * 1024 }, (error, stdout) => {
       if (error) return resolve(null)
       try {
@@ -99,7 +129,16 @@ function machineTailnetName(): Promise<string | null> {
       }
     })
   })
-  return tailnetName
+}
+
+/** This machine's tailnet name, as the phone page's own ensure.sh finds it. A name is kept; a failed lookup is tried again after a minute. */
+async function machineTailnetName(): Promise<string | null> {
+  if (tailnetName) {
+    const name = await tailnetName.name
+    if (name || Date.now() - tailnetName.at < RETRY_LOOKUP_MS) return name
+  }
+  tailnetName = { at: Date.now(), name: lookUpTailnetName() }
+  return tailnetName.name
 }
 
 /**

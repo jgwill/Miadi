@@ -55,6 +55,8 @@ export interface CompanionTurnOptions {
   takeSpeaker?: string
   /** Where a related card leads; the card's own href when absent, text when it answers null. */
   relatedHref?: (href: string) => string | null
+  /** False when the host could not read the voices, so a reply without one is not called unvoiced. */
+  voicesRead?: boolean
   theme?: Partial<CompanionTheme>
 }
 
@@ -238,7 +240,7 @@ export function CompanionTurnView({ turn, answers, playing, onPlay, open = false
         <div style={{ fontSize: 11, color: t.muted }}>Shown from its voice: the reply's own record is not on this host.</div>
       )}
       {!take && srcs.length === 0 && !turn.fromVoices && (
-        <div style={{ fontSize: 11, color: t.muted }}>Not voiced.</div>
+        <div style={{ fontSize: 11, color: t.muted }}>{options.voicesRead === false ? "Its voice could not be read just now." : "Not voiced."}</div>
       )}
     </article>
   )

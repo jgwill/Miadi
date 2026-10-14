@@ -171,7 +171,7 @@ export default async function EpisodeRoomPage({
   const admin = await currentMayWrite()
   // The conversation with the companion seat, not its voices one by one (jgwill/Miadi#781).
   // The card carries the latest exchange; the conversation page carries the rest.
-  const { thread } = readEpisodeCompanion(episode, room.companionVoices, { mayWrite: admin })
+  const { thread } = readEpisodeCompanion(episode, room.companionVoices, { mayWrite: admin, voicesRead: !room.ledgerUnread })
   const companion =
     thread.turns.length > 0 || admin
       ? {
@@ -179,15 +179,19 @@ export default async function EpisodeRoomPage({
           mayWrite: admin,
           links: admin ? await companionLinks(episode, room.number, thread) : [],
           seats: COMPANION_SEATS,
+          voicesRead: !room.ledgerUnread,
         }
       : undefined
+  // The room is sent to the browser whole. Its companion voices name the operator's tmux
+  // sessions and are shown through `companion` only.
+  const roomView = { ...room, companionVoices: [] }
 
   return (
     <main style={{ background: PALETTE.bg, color: PALETTE.text, fontFamily: FONT_SANS, minHeight: "100vh" }}>
       {admin ? <AudienceToggle episode={episode} audience={readEpisodeAudience(episode, { root: chronicleRoot() })} /> : null}
       <EpisodeRoomView
         entry={entry}
-        room={room}
+        room={roomView}
         issues={issueLinks(room.issueRefs)}
         attention={attention?.items}
         attentionError={attention?.parseError}

@@ -48,6 +48,8 @@ export interface EpisodeCompanionProps {
   mayWrite: boolean
   links: CompanionLink[]
   seats: readonly string[]
+  /** False when the voice ledger could not be read for this page. */
+  voicesRead?: boolean
 }
 
 function takeAudio(episode: string, mayWrite: boolean) {
@@ -66,7 +68,7 @@ const opener = (episode: string, seats: readonly string[]) => (
 )
 
 /** The room's card: the latest exchange, the way to the whole conversation, and for a writer the seat. */
-export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats }: EpisodeCompanionProps) {
+export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, voicesRead = true }: EpisodeCompanionProps) {
   return (
     <div id="companion">
       <CompanionCard
@@ -76,6 +78,7 @@ export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats }
         takeSpeaker={TAKE_SPEAKER}
         takeAudioUrl={takeAudio(episode, mayWrite)}
         theme={CHRONICLE_THEME}
+        voicesRead={voicesRead}
         title={`Companion · ${seats.map(seatLabel).join(", ")}`}
       >
         {mayWrite ? opener(episode, seats) : null}
@@ -97,6 +100,7 @@ export function EpisodeConversation({
   forks,
   takesWithheld,
   title,
+  voicesRead = true,
 }: EpisodeCompanionProps & { forks: CompanionFork[]; takesWithheld: boolean; title: string }) {
   const fileHref = (path: string) => `/chronicle/${encodeURIComponent(episode)}?file=${encodeURIComponent(path)}`
   const who = seats.map(seatLabel).join(", ")
@@ -122,7 +126,11 @@ export function EpisodeConversation({
             takeSpeaker={TAKE_SPEAKER}
             takeAudioUrl={takeAudio(episode, mayWrite)}
             theme={CHRONICLE_THEME}
-            note={takesWithheld ? `${TAKE_SPEAKER}'s takes are recordings, and recordings stay outside the room for readers who do not write in it. ${who}'s replies are shown.` : undefined}
+            voicesRead={voicesRead}
+            note={[
+              takesWithheld ? `${TAKE_SPEAKER}'s takes are recordings, and recordings stay outside the room for readers who do not write in it. The replies ${who} voiced are shown.` : "",
+              voicesRead ? "" : "The voices could not be read just now, so the replies may be incomplete. Reload in a moment.",
+            ].filter(Boolean).join(" ") || undefined}
           />
         </div>
         <aside style={{ flex: "1 1 280px", minWidth: 260, maxWidth: 420, display: "flex", flexDirection: "column", gap: 14 }}>

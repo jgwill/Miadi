@@ -93,8 +93,11 @@ export interface EpisodeRoom {
   segments: RoomSegmentView[]
   docs: RoomDocView[]
   audioTracks: AudioTrackView[]
-  /** Ledger voices that are a companion's replies, oldest first; never in `audioTracks`. */
+  /** Ledger voices that are a companion's replies, oldest first; never in `audioTracks`.
+   *  Server-side only: it carries session names, so the page leaves it out of what it sends. */
   companionVoices: CompanionVoice[]
+  /** True when the voice ledger could not be read, so an empty corpus means unknown, not none. */
+  ledgerUnread?: boolean
   fileCount: number
 }
 
@@ -438,6 +441,7 @@ export async function getEpisodeRoom(
     room.companionVoices = companionVoicesOf(bound)
   } catch {
     /* ledger unreachable → the room stays folder-only */
+    room.ledgerUnread = true
   }
 
   // Folder tracks first (primary leading, then by segment stem), ledger tracks

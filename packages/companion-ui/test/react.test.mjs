@@ -54,3 +54,11 @@ test("the plan is said with the seat tide declares", () => {
   const said = sayPlan({ state: "create", session: "episode-7-ava-companion", seat: { key: "ava", plugin: "ava-companion", listener: "/ava-listen" } })
   assert.equal(said, "Creates tmux session episode-7-ava-companion in the episode folder, starts Ava with the ava-companion plugin, arms /ava-listen and sends the starter prompt.")
 })
+
+test("a reply without a voice is called unvoiced only when the voices were read", () => {
+  const bare = buildCompanionThread({ replies: [{ id: "r", take: null, text: "words", seat: "", at: "2026-10-12T15:00:00Z" }] })
+  assert.match(html(createElement(CompanionDialogue, { thread: bare })), /Not voiced\./)
+  const unknown = html(createElement(CompanionDialogue, { thread: bare, voicesRead: false }))
+  assert.doesNotMatch(unknown, /Not voiced\./)
+  assert.match(unknown, /could not be read just now/)
+})

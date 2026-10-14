@@ -19,6 +19,8 @@ export const dynamic = "force-dynamic"
 
 export async function generateMetadata({ params }: { params: Promise<{ episode: string }> }): Promise<Metadata> {
   const episode = decodeURIComponent((await params).episode)
+  // An episode for the community keeps its name from a visitor, as its room does (jgwill/Miadi#712).
+  if (await episodeHiddenFromReader(episode)) return {}
   const room = await getEpisodeRoom(episode, { episodeVoices: async () => [] })
   if (!room) return {}
   return { title: `Conversation · E${room.number ?? ""} ${room.title ?? episode} — Miadi Chronicle` }
@@ -37,7 +39,8 @@ export default async function EpisodeConversationPage({ params }: { params: Prom
   if (!room) notFound()
 
   const mayWrite = await currentMayWrite()
-  const { thread, forks, takesWithheld } = readEpisodeCompanion(episode, room.companionVoices, { mayWrite })
+  const voicesRead = !room.ledgerUnread
+  const { thread, forks, takesWithheld } = readEpisodeCompanion(episode, room.companionVoices, { mayWrite, voicesRead })
   const links = mayWrite ? await companionLinks(episode, room.number, thread) : []
   const title = `E${room.number ?? ""} ${room.title ?? episode}`.trim()
 
@@ -51,6 +54,7 @@ export default async function EpisodeConversationPage({ params }: { params: Prom
         seats={COMPANION_SEATS}
         forks={forks}
         takesWithheld={takesWithheld}
+        voicesRead={voicesRead}
         title={title}
       />
     </main>
