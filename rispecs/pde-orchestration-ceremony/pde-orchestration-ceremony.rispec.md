@@ -4,7 +4,7 @@
 **Framework**: RISE (Reverse Engineering, Intent, Specifications, Exportation)  
 **Scope**: Miadi platform + mia-co (miaco) CLI orchestration as integrated system  
 **Focus**: What this partnership enables users to create through distributed PDE decomposition and execution
-**STATUS**: Not sure of its relation with `./pde/` and `./pde-web-ui/` and `./miadi-code/pde` and is starting to be confusing to have many places.  All needs consolidations.
+**STATUS**: Not sure of its relation with `../pde/` and `../pde-web-ui/` and `../miadi-code/pde` and is starting to be confusing to have many places.  All needs consolidations.
 ---
 
 ## Creative Intent

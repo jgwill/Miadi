@@ -7,7 +7,7 @@ only. Pointers into this repo's issues, episodes and other repos live here. Conv
 jgwill/Miadi#685.
 
 - The `transcription` aspect of the composition-recorder suite
-  (miadisabelle/gmtermux `rispecs/composition-recorder-suite.spec.md`), and the partner of the
+  (miadisabelle/gmtermux `rispecs/composition-recorder/composition-recorder-suite.spec.md`), and the partner of the
   `transcription-decomposer`. Its own specs: `rispecs/transcription.spec.md` and the RISE pair
   (no longer shipped; the code cites them in comments only).
 - Legacy compositions are the five frozen gmtermux composition trees

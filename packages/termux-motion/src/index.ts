@@ -2,7 +2,7 @@
  * An Android phone in Termux takes the stage as the movement sender — the
  * succession of the deprecated iOS MotionSender.
  *
- * Specification of record: `rispecs/termux-motion.spec.md` in
+ * Specification of record: `rispecs/movement-conductor/termux-motion.spec.md` in
  * miadisabelle/gmtermux.
  *
  * @packageDocumentation

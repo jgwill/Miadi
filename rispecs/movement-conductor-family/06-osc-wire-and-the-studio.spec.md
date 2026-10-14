@@ -21,7 +21,7 @@ Confirmed absent across all four source files: **no bundle support, no time tags
 no blob (`b`) type, no SLIP framing, no `udp6`.** `src/listener.ts:47` creates a
 `udp4` socket, unconditionally.
 
-`src/index.ts` names its specification of record as `rispecs/osc-wire.spec.md` in
+`src/index.ts` names its specification of record as `rispecs/movement-conductor/osc-wire.spec.md` in
 `miadisabelle/gmtermux` — **a spec in a different repository**, which is itself
 worth noticing.
 
@@ -74,7 +74,7 @@ default anyone may assume.
 
 ### 6.A.4 — Move or mirror the spec of record (XS)
 
-`src/index.ts` points at `rispecs/osc-wire.spec.md` in `miadisabelle/gmtermux`.
+`src/index.ts` points at `rispecs/movement-conductor/osc-wire.spec.md` in `miadisabelle/gmtermux`.
 A package published from `jgwill/Miadi` whose specification lives in another repo
 is a provenance seam. Either mirror it here beside this file, or state in this
 family's `SPEC.md` that gmtermux holds the wire spec deliberately.

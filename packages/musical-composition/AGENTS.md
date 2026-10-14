@@ -12,7 +12,7 @@ jgwill/Miadi#685.
   musical elements to my film." It runs today in miadisabelle/gmtermux (branch
   `50-songbird-sung-capture` lineage), protected by the strangler rule: nothing that sings
   falls silent.
-- Vocabulary law: `rispecs/capture-vocabulary.spec.md` §3. The studio successor's shape was held
+- Vocabulary law: `rispecs/capture/capture-vocabulary.spec.md` §3. The studio successor's shape was held
   by the human (§11.2) until William answered it on 2026-10-10: jgwill/eury `apps/studio`, a
   Next app on gaia first (`9e90066a`, jgwill/Miadi#768).
 - jgwill/Miadi#768: `CompositionStore` and the manifest law, lifted from miadisabelle/gmtermux

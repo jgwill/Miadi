@@ -5,7 +5,7 @@
  * lists and never holds a service URL; the host passes its client instance in
  * and receives callbacks out.
  *
- * THE ID LAW (`rispecs/capture-vocabulary.spec.md` §6): assignment is a POST
+ * THE ID LAW (`rispecs/capture/capture-vocabulary.spec.md` §6): assignment is a POST
  * upsert carrying the take's ORIGINAL id. The registration built here always
  * travels with `take.id` when one exists — assigning a belonging never mints
  * a new identity, so the registry never holds two truths about one take.

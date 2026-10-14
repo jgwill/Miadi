@@ -7,5 +7,5 @@ only. Pointers into this repo's issues, episodes and other repos live here. Conv
 jgwill/Miadi#685.
 
 - Extracted from a one-off capture script of Episode 083 (body-worn device → `/wek/inputs` →
-  Wekinator on 6448). Specification of record: `rispecs/osc-wire.spec.md` in
+  Wekinator on 6448). Specification of record: `rispecs/movement-conductor/osc-wire.spec.md` in
   miadisabelle/gmtermux.

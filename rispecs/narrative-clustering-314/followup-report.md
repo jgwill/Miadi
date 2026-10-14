@@ -34,8 +34,8 @@ Traceability: jgwill/Miadi#314
 
 ### Specs/docs
 - `/home/runner/work/Miadi/Miadi/narrative-map.md`
-- `/home/runner/work/Miadi/Miadi/rispecs/coaia-narrative-integration.spec.md`
-- `/home/runner/work/Miadi/Miadi/rispecs/coaia-narrative-integration.kin.md`
+- `/home/runner/work/Miadi/Miadi/rispecs/coaia-narrative-integration/coaia-narrative-integration.spec.md`
+- `/home/runner/work/Miadi/Miadi/rispecs/coaia-narrative-integration/coaia-narrative-integration.kin.md`
 - `/home/runner/work/Miadi/Miadi/rispecs/cross-attention-narrative-memory/00-cross-attention-narrative-memory.spec.md`
 - `/home/runner/work/Miadi/Miadi/rispecs/skills/mcp/03-narrative-creation.spec.md`
 - `/home/runner/work/Miadi/Miadi/rispecs/skills/mcp/05-github-narrative-bridge.spec.md`

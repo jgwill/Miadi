@@ -67,7 +67,7 @@ Miadi Engine / Orchestration
 | `/src/Miadi/rispecs/pde/pde-consume-route.rispec.md` | Mino export is already modeled as non-blocking `mino_gist_url`; this proposal expands that into memory retrieval and relation capture. |
 | `/src/Miadi/rispecs/miadi-code/miadi-agent/SPEC.md` | Miadi-Agent needs continuity; Mino can supply session-memory context without owning the runtime. |
 | `/src/Miadi/rispecs/a2a/05-miadi-agent-runtime-extension.spec.md` | A2A can hand off session lineage; Mino can preserve and later retrieve lineage evidence. |
-| `/src/Miadi/rispecs/Memory_Spiral_Architecture.spec.md` | Mino records are a candidate external memory source to index into spiral memory keys. |
+| `/src/Miadi/rispecs/memory-spiral/Memory_Spiral_Architecture.spec.md` | Mino records are a candidate external memory source to index into spiral memory keys. |
 | `/src/Miadi/rispecs/github-hooks/MIGRATION.md` | North/Wisdom Keeper gaps align with Mino perspective generation after session or milestone closure. |
 | `rispecs/mino-md-processing-queue.rispec.md` in Mino | Existing queue convention can become an intake adapter for Miadi-side session artifacts. |
 | `rispecs/gist-relations.rispec.md` in Mino | Typed session relations give Miadi a navigable memory graph. |

@@ -20,7 +20,8 @@ A rispec is not a task list. It holds structural tension between current reality
 ## Key Decisions
 
 - Archived files (`_archived_*`) are frozen history. If they contradict active specs, the active spec wins.
-- New specs belong in a topic subfolder (create one if the topic is new)
+- New specs belong in a topic subfolder (create one if the topic is new). The `rispecs/` root holds only `README.md` (the roadmap: every topic folder has a row) and this file. Layout, reading order and how to move a misplaced spec: jgwill/llms-txt `llms-rispecs-layout.md` (#782)
+- Moving a spec changes its folder, never its file name — code comments cite specs by name and `§`
 - Always pair a `.spec.md` with a `.kin.md` when relational context matters
 - A2A specs under `a2a/` are historical/reference only — do not treat as working substrate
 

@@ -2,7 +2,7 @@
  * @miadi/musical-composition — the studio artifact domain home.
  *
  * The domain's vocabulary (its name, and the songwriting layer the vocabulary
- * law of rispecs/capture-vocabulary.spec.md §3 rules), and the law of a
+ * law of rispecs/capture/capture-vocabulary.spec.md §3 rules), and the law of a
  * composition folder (`CompositionStore`): the code that writes
  * `composition.json`, lifted from gmtermux now that the studio's shape is
  * answered (§11.2: jgwill/eury `apps/studio`).
@@ -12,7 +12,7 @@
  * does not record, and it does not yet consume `@miadi/capture-client`.
  */
 
-/** The domain name, as ruled 2026-08-09 (rispecs/capture-vocabulary.spec.md §3). */
+/** The domain name, as ruled 2026-08-09 (rispecs/capture/capture-vocabulary.spec.md §3). */
 export const MUSICAL_COMPOSITION_DOMAIN = "musical-composition" as const
 
 /**

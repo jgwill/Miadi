@@ -156,7 +156,7 @@ Informed by LangSmith Agent Builder surface analysis and honest assessment of wh
 **Assets**:
 - `lib/memory.ts` — Redis memory operations
 - `app/api/memory/` — memory API endpoints
-- `rispecs/Memory_Spiral_Architecture.spec.md` — spiral memory spec
+- `rispecs/memory-spiral/Memory_Spiral_Architecture.spec.md` — spiral memory spec
 - `rispecs/RAG_Vector_Store.spec.md` — vector search spec (unimplemented)
 **Spec needed**: `rispecs/agent-builder/08-miadi-data-store.spec.md`
 

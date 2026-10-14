@@ -3,7 +3,7 @@
  * belonging, each row offering assignment to an episode the host provides.
  *
  * An inbox take is whole — it lacks nothing; it is waiting for a choice,
- * not for a repair (`rispecs/capture-vocabulary.spec.md` §5). This view is
+ * not for a repair (`rispecs/capture/capture-vocabulary.spec.md` §5). This view is
  * where the choice happens: each row carries an
  * {@link AssignToEpisodePicker}, whose upsert travels with the take's
  * ORIGINAL id (the id law, §6).
