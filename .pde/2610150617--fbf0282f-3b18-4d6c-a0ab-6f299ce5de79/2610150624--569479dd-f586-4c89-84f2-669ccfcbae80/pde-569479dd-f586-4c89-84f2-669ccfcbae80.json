@@ -1,0 +1,290 @@
+{
+  "id": "569479dd-f586-4c89-84f2-669ccfcbae80",
+  "timestamp": "2026-10-15T10:24:20.476Z",
+  "engine": "claude",
+  "model": "opus",
+  "prompt": "# Guillaume, 2026-10-15 (third message, voice-transcribed), after the academic-fields survey AF1–AF8\n\nBasically, what I'm asking here is uh, potentially do could be the subject of an article in that you would draft uh, into @app/article/files/\nbe capable of uh, relating to uh, existing And given the fact that we are talking about uh, these resource addresses, and hypermedia thing, I'm expecting that inside of uh, the scaffolding for my new article, uh, based on your last message, uh, of uh, writing and working uh, in that article.\n\ncreate me a new uh, writing research issue. With that last message and the related foundation that we have and what is needed to navigate to them uh, inside of the user interface of the application, which I think we implemented recently.\n\n## The last message it refers to\n\nThe survey of eight academic fields (AF1 requirements engineering for agent prompts, AF2 software architecture, AF3 hypermedia and resource addressing, AF4 distributed systems and message security, AF5 provenance, AF6 multi-agent delegation, AF7 CSCW and HCI, AF8 Indigenous research paradigms), each mapped to a foundations/ packet or to none (AF1, AF4), with two naming options for a new packet (O1 requirements-engineering-for-agent-prompts, O2 specification-prompts-for-code-agents).\n",
+  "result": {
+    "primary": {
+      "action": "create",
+      "target": "a new writing-research GitHub issue that carries the academic-fields survey AF1–AF8, the foundations packets it maps to, and the UI routes and addresses that open them in the Miadi application",
+      "urgency": "session",
+      "confidence": 0.9
+    },
+    "secondary": [
+      {
+        "action": "scaffold",
+        "target": "a new article draft in app/articles/files/ (Guillaume wrote @app/article/files/), seeded from the survey, which Guillaume will write and work in",
+        "implicit": false,
+        "dependency": "reading existing article conventions in app/articles/files/",
+        "confidence": 0.8
+      },
+      {
+        "action": "relate",
+        "target": "the article to existing foundations packets and episodes through resource addresses (miadi-foundation:<slug>, miadi-chronicle:340, miadi-chronicle:552, miadi-review:<uuid>) that render as chips",
+        "implicit": true,
+        "dependency": "confirming that app/articles renders miadi-* addresses with @miadi/reference-ui",
+        "confidence": 0.75
+      },
+      {
+        "action": "verify",
+        "target": "that UI navigation to foundations exists and works (/foundations/<slug>, foundation chips), which Guillaume believes was implemented recently",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.7
+      },
+      {
+        "action": "hold",
+        "target": "the new packet name, O1 requirements-engineering-for-agent-prompts or O2 specification-prompts-for-code-agents, recorded in the issue as a proposed decision",
+        "implicit": true,
+        "dependency": "issue authored",
+        "confidence": 0.65
+      },
+      {
+        "action": "commit and push",
+        "target": "the article scaffold and this follow-up .pde vessel, path-limited, referencing the new issue number",
+        "implicit": true,
+        "dependency": "issue created",
+        "confidence": 0.85
+      },
+      {
+        "action": "rebuild and restart",
+        "target": ":3335 so the article is visible where Guillaume looks",
+        "implicit": true,
+        "dependency": "article committed",
+        "confidence": 0.75
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "app/articles/files/ (existing articles: naming and frontmatter conventions)",
+        "app/articles/ page and loader code (how a file becomes a route and how miadi-* addresses render)",
+        "app/foundations/ route code",
+        "foundations/README.md",
+        "foundations/bounded-contexts-and-integration-contracts/",
+        "foundations/resource-addressing-and-terminal-hypermedia/",
+        "foundations/knowledge-organization-archives-and-provenance/",
+        "foundations/delegation-and-adjustable-autonomy/",
+        "foundations/multi-agent-systems-and-software-orchestration/",
+        "foundations/human-computer-interaction-and-information-architecture/",
+        "foundations/annotation-as-coordination/",
+        "foundations/ritual-design-indigenous-research-paradigms/",
+        "packages/reference-ui/README.md (address forms and options such as show=card)",
+        "the survey message AF1–AF8 with O1/O2",
+        "parent .pde vessel fbf0282f-3b18-4d6c-a0ab-6f299ce5de79"
+      ],
+      "tools_required": [
+        "Read",
+        "Grep",
+        "Write",
+        "Bash (git, gh, curl)",
+        "skill: pde-vessel-ceremony",
+        "skill: structural-issue-authoring",
+        "skill: miadi-service-ops (rebuild :3335)"
+      ],
+      "assumptions": [
+        "The survey AF1–AF8 could be the subject of an article",
+        "app/article/files/ means the existing app/articles/files/ folder",
+        "The application UI already lets a reader navigate to foundations packets (\"which I think we implemented recently\"; memory jgwill/Miadi#713 says /foundations serves packets from the bundle, unverified today)",
+        "Articles in app/articles/files/ render miadi-* addresses as chips (unverified)",
+        "A \"writing research\" issue kind or label exists in jgwill/Miadi (unverified)",
+        "AF1 and AF4 have no foundations packet, so the article and issue mark them as open",
+        "app/articles/files/dummy-260825-202608251812.md carries someone else's unstaged change and is not part of this work",
+        "Advances parent: the parent's \"show the survey\" becomes a durable article and issue",
+        "Advances parent: the parent's held \"store the survey in foundations\" gets a tracking place (the issue), with O1/O2 held, without writing the packet",
+        "Diverges from parent: the article is a writing deliverable outside the parent's scope of v0 prompt upgrades, the miadi-review resolver, the reference-ui kind and the factory receiver",
+        "Depends on parent: miadi-review:<uuid> addresses in the article resolve only after the parent's resolver work lands"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "app/articles/files/<article slug and date per existing convention>.md (scaffold seeded from the survey)",
+        ".pde/<follow-up decomposition id>/ vessel nested under the parent's vessel"
+      ],
+      "updates": [],
+      "communications": [
+        "new GitHub issue in jgwill/Miadi: writing research for the article, with the five structural sections, the survey, the related packets, their routes and addresses, the article path, and O1/O2 held",
+        "response to Guillaume with the issue URL, the article route on :3335, and the held naming decision"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Desired outcome: an article draft exists that Guillaume can write in, every field links to its foundation packet, and an issue tracks the writing research",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Advances parent: turns the survey from a chat message into a lasting article and issue",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Diverges from parent: opens a writing track beside the prompt-upgrade and resolver work instead of advancing it",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Load structural-issue-authoring before writing the issue",
+          "confidence": 0.9,
+          "implicit": true
+        }
+      ],
+      "south": [
+        {
+          "text": "Learn article file naming, frontmatter and address rendering from app/articles",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Confirm the foundations UI routes and chip resolution for each packet the survey names",
+          "confidence": 0.75,
+          "implicit": false
+        },
+        {
+          "text": "Find the label and title form used for writing or research issues in jgwill/Miadi",
+          "confidence": 0.6,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Verify on :3335 that the article renders and each miadi-foundation: and miadi-chronicle: address opens its target",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "Commit only the article scaffold and the vessel, never the modified dummy article",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Keep O1/O2 as a proposed decision in the issue, not applied",
+          "confidence": 0.7,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Scaffold the article seeded from the survey",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Create the writing-research issue",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Commit, push, rebuild :3335, report the issue URL and article route",
+          "confidence": 0.8,
+          "implicit": true
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Read existing articles in app/articles/files/ and the app/articles loader to learn file naming, frontmatter and how miadi-* addresses render as chips",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Check on :3335 that /foundations/<slug> opens and that a miadi-foundation: chip resolves for every packet the survey maps",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read recent writing or research issues in jgwill/Miadi to learn their labels and title form",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Load the structural-issue-authoring and pde-vessel-ceremony skills",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Scaffold the article in app/articles/files/ with the survey AF1–AF8 as its seed, one section per field, miadi-foundation: addresses for mapped packets, miadi-chronicle:340 and miadi-chronicle:552, and AF1 and AF4 marked as having no packet",
+        "direction": "north",
+        "dependency": "Read existing articles in app/articles/files/ and the app/articles loader to learn file naming, frontmatter and how miadi-* addresses render as chips",
+        "completed": false
+      },
+      {
+        "text": "Author the writing-research issue with Context, Desired State, Action Steps, Structural Tension and Related: the survey, each packet with its UI route and address, the article path, O1/O2 held, and jgwill/Miadi#713, jgwill/Miadi#775, jgwill/Miadi#769",
+        "direction": "north",
+        "dependency": "Scaffold the article in app/articles/files/ with the survey AF1–AF8 as its seed, one section per field, miadi-foundation: addresses for mapped packets, miadi-chronicle:340 and miadi-chronicle:552, and AF1 and AF4 marked as having no packet",
+        "completed": false
+      },
+      {
+        "text": "Create the issue in jgwill/Miadi with gh issue create",
+        "direction": "north",
+        "dependency": "Author the writing-research issue with Context, Desired State, Action Steps, Structural Tension and Related: the survey, each packet with its UI route and address, the article path, O1/O2 held, and jgwill/Miadi#713, jgwill/Miadi#775, jgwill/Miadi#769",
+        "completed": false
+      },
+      {
+        "text": "Write the follow-up .pde vessel under the parent's vessel and commit it with the article scaffold in a path-limited commit referencing the new issue, then push",
+        "direction": "north",
+        "dependency": "Create the issue in jgwill/Miadi with gh issue create",
+        "completed": false
+      },
+      {
+        "text": "Rebuild and restart :3335 and verify the article page shows every address as a resolved chip that opens its packet or episode",
+        "direction": "west",
+        "dependency": "Write the follow-up .pde vessel under the parent's vessel and commit it with the article scaffold in a path-limited commit referencing the new issue, then push",
+        "completed": false
+      },
+      {
+        "text": "Report the issue URL, the article route and the held O1/O2 naming decision to Guillaume",
+        "direction": "north",
+        "dependency": "Rebuild and restart :3335 and verify the article page shows every address as a resolved chip that opens its packet or episode",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "\"@app/article/files/\": the folder in the repository is app/articles/files/",
+        "suggestion": "Use app/articles/files/ and say so in the read-back"
+      },
+      {
+        "text": "\"be capable of relating to existing\" ends without an object (voice transcription)",
+        "suggestion": "Read it as existing foundations packets and episodes, related through miadi-foundation: and miadi-chronicle: addresses"
+      },
+      {
+        "text": "\"writing research issue\": unclear whether this is a label, a title prefix or an issue kind",
+        "suggestion": "Reuse the label and title form of an existing writing or research issue in jgwill/Miadi; if none exists, use a plain title and no new label"
+      },
+      {
+        "text": "Repository for the issue is not named",
+        "suggestion": "Use jgwill/Miadi, where the article file and the survey's packets live"
+      },
+      {
+        "text": "How much of the article to draft: scaffolding only, or prose",
+        "suggestion": "Write headings, the survey as seed text per field, and addresses; leave the argument for Guillaume to write"
+      },
+      {
+        "text": "\"which I think we implemented recently\": the foundations navigation in the UI is assumed, not confirmed",
+        "suggestion": "Check the routes on :3335 before citing them in the issue and the article, and name any route that does not answer"
+      },
+      {
+        "text": "Whether the article should carry miadi-review:<uuid> addresses before the parent's resolver work lands",
+        "suggestion": "Include them only if they resolve at verification time; otherwise note them in the issue as pending the parent's resolver change"
+      },
+      {
+        "text": "Article file name and date format are not specified",
+        "suggestion": "Follow the pattern of existing files in app/articles/files/"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2610150624--569479dd-f586-4c89-84f2-669ccfcbae80",
+  "pde_dir": "/a/src/Miadi-18/.pde/2610150617--fbf0282f-3b18-4d6c-a0ab-6f299ce5de79/2610150624--569479dd-f586-4c89-84f2-669ccfcbae80",
+  "parent_pde_id": "fbf0282f-3b18-4d6c-a0ab-6f299ce5de79",
+  "child_kind": "follow-up"
+}
