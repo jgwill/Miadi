@@ -14,6 +14,7 @@ type ReviewTranscriptPanelProps = {
   onSelectTranscript: () => void
   initialTranscript: string | null
   initialSource: string | null
+  onTranscriptSaved?: () => void
 }
 
 const tabClass =
@@ -26,6 +27,7 @@ export function ReviewTranscriptPanel({
   onSelectTranscript,
   initialTranscript,
   initialSource,
+  onTranscriptSaved,
 }: ReviewTranscriptPanelProps) {
   const [transcript, setTranscript] = useState(initialTranscript)
   const [source, setSource] = useState(initialSource)
@@ -42,6 +44,7 @@ export function ReviewTranscriptPanel({
         if (result.ok) {
           setTranscript(result.transcript)
           setSource(result.source)
+          onTranscriptSaved?.()
           showReviewToast("success", "Transcript saved")
         } else {
           setError(result.error)

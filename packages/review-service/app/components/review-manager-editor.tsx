@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic"
 import Link from "next/link"
-import { Copy, ExternalLink, FileText, Loader2, Save, SquarePlay, Trash2 } from "lucide-react"
+import { Copy, ExternalLink, FileText, Loader2, Save, ScrollText, SquarePlay, Trash2 } from "lucide-react"
 import { CopyLinkButton } from "@/components/copy-link-button"
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react"
 import "@uiw/react-md-editor/markdown-editor.css"
@@ -36,6 +36,7 @@ export function ReviewManagerEditor({
   transcriptSource = null,
 }: ReviewManagerEditorProps) {
   const [tab, setTab] = useState<"edit" | "transcript">("edit")
+  const [hasTranscript, setHasTranscript] = useState(Boolean(initialTranscript))
   const [markdown, setMarkdown] = useState(initialMarkdown)
   const [title, setTitle] = useState(initialTitle)
   const [videoUrl, setVideoUrl] = useState(initialVideoUrl)
@@ -69,11 +70,17 @@ export function ReviewManagerEditor({
     const viewport = window.visualViewport
     if (!viewport) return
     const getEditor = () => document.querySelector<HTMLElement>(".w-md-editor-fullscreen")
+    // Leave a strip uncovered at the bottom while the keyboard is closed: iOS Safari
+    // only brings its collapsed tab bar back when a tap/swipe lands outside the editor.
+    const ESCAPE_STRIP_PX = 24
     const sync = () => {
       const editor = getEditor()
       if (!editor) return
+      const keyboardOpen = viewport.height < window.innerHeight - 120
+      const height = keyboardOpen ? viewport.height : viewport.height - ESCAPE_STRIP_PX
       editor.style.setProperty("top", `${viewport.offsetTop}px`, "important")
-      editor.style.setProperty("height", `${viewport.height}px`, "important")
+      editor.style.setProperty("height", `${height}px`, "important")
+      editor.style.setProperty("border-bottom", "1px solid var(--border)", "important")
     }
     const frame = requestAnimationFrame(sync)
     viewport.addEventListener("resize", sync)
@@ -85,6 +92,7 @@ export function ReviewManagerEditor({
       const editor = getEditor() ?? document.querySelector<HTMLElement>(".w-md-editor")
       editor?.style.removeProperty("top")
       editor?.style.removeProperty("height")
+      editor?.style.removeProperty("border-bottom")
     }
   }, [fullscreen])
 
@@ -209,6 +217,36 @@ export function ReviewManagerEditor({
                   <SquarePlay data-icon="inline-start" className="text-destructive" />
                   Watch video
                 </a>
+                {hasTranscript ? (
+                  <a
+                    href={`/review/${id}/transcript`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Open the transcript as plain text"
+                    aria-label="Open transcript"
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "icon",
+                      className: "size-11 sm:size-9",
+                    })}
+                  >
+                    <ScrollText />
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setTab("transcript")}
+                    title="No transcript yet — open the Transcript tab to fetch it"
+                    aria-label="Show transcript tab"
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "icon",
+                      className: "size-11 text-muted-foreground sm:size-9",
+                    })}
+                  >
+                    <ScrollText />
+                  </button>
+                )}
                 <CopyLinkButton value={videoUrl.trim()} label="Copy video link" />
               </div>
             )}
@@ -226,6 +264,7 @@ export function ReviewManagerEditor({
           onSelectTranscript={() => setTab("transcript")}
           initialTranscript={initialTranscript}
           initialSource={transcriptSource}
+          onTranscriptSaved={() => setHasTranscript(true)}
         />
         <div
           id="review-tabpanel-edit"
