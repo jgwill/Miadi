@@ -24,6 +24,7 @@
 import { hostname } from "node:os"
 import { readdir, stat, readFile } from "node:fs/promises"
 import { join } from "node:path"
+import { parse as parseYaml } from "yaml"
 import { resolveMwUrl } from "./env.js"
 import {
   parseMiadiChronicleUri,
@@ -171,6 +172,33 @@ export interface ArtifactTarget {
   path: string
   /** Other candidates the same reference matched — never hidden (SPEC §1). */
   alternates?: string[]
+  /** For `prototypes`: what episode.yaml holds, each with its published address.
+   *  The editing address lives on the wheel node only, so it is never here. */
+  prototypes?: HeldPrototype[]
+}
+
+export interface HeldPrototype {
+  id: string
+  title?: string
+  url: string
+}
+
+/** The `prototypes:` entries of an episode.yaml, by `id` (or the older `slug`). */
+async function heldPrototypes(episodeDir: string): Promise<HeldPrototype[]> {
+  try {
+    const doc = parseYaml(await readFile(join(episodeDir, "episode.yaml"), "utf8")) as { prototypes?: unknown }
+    if (!Array.isArray(doc?.prototypes)) return []
+    return doc.prototypes.flatMap((entry) => {
+      const p = entry as Record<string, unknown>
+      const id = typeof p.id === "string" ? p.id : typeof p.slug === "string" ? p.slug : undefined
+      const url = typeof p.url === "string" && /^https?:\/\//.test(p.url) ? p.url : undefined
+      if (!id || !url) return []
+      return [{ id, url, ...(typeof p.title === "string" ? { title: p.title } : {}) }]
+    })
+  } catch {
+    // no manifest, or not yaml — the episode holds no prototype we can name
+    return []
+  }
 }
 
 /**
@@ -237,7 +265,7 @@ function pickBase(bases: WebBases, order: BaseKind[]): { url: string; kind: Base
 
 /** One door. A reference has several; which one is right depends on the reader. */
 export interface Destination {
-  kind: "room" | "wheel-api" | "wheel-page" | "artifact-file" | "readme" | "vessel"
+  kind: "room" | "prototype" | "wheel-api" | "wheel-page" | "artifact-file" | "readme" | "vessel"
   /** Where the base came from, for the room kinds. */
   base?: BaseKind
   /** Short human label — what a terminal prints inside the anchor. */
@@ -373,6 +401,11 @@ export async function resolveArtifactTarget(
     const dir = name ? join(episodeDir, EPISODE_FOUNDATION_SEGMENT, name) : join(episodeDir, EPISODE_FOUNDATION_SEGMENT)
     if (name && (await exists(join(dir, "README.md")))) return { kind, path: join(dir, "README.md") }
     return (await exists(dir)) ? { kind, path: dir } : null
+  }
+  if (kind === "prototypes") {
+    // `120/prototypes` lists what episode.yaml holds; `120/prototypes/<id>` one of them (SPEC §11).
+    const held = (await heldPrototypes(episodeDir)).filter((p) => !name || p.id === name)
+    return held.length > 0 ? { kind, path: join(episodeDir, "episode.yaml"), prototypes: held } : null
   }
   if (kind === "inventory") {
     const path = join(episodeDir, "services-inventory.json")
@@ -556,6 +589,15 @@ export async function buildDestinations(
       }
     }
   }
+  // A prototype opens at its published address. One named prototype leads;
+  // the list follows the room, which shows the episode that holds them.
+  const prototypeDoors: Destination[] = (artifact?.prototypes ?? []).map((p) => ({
+    kind: "prototype",
+    label: `prototype·${p.id}`,
+    url: p.url,
+  }))
+  if (parsed.artifact === "prototypes" && parsed.artifactName) doors.unshift(...prototypeDoors)
+  else doors.push(...prototypeDoors)
   // The wheel: an artifact endpoint when one is asked for, then the three
   // page doors. Page doors are offered AFTER the room because they are
   // client-routed — see WHEEL_PAGE_DOORS: a 200 from them means nothing.
@@ -594,7 +636,8 @@ export async function buildDestinations(
     doors.sort((a, b) => Number(wanted(b)) - Number(wanted(a)))
   }
 
-  const shareable = doors.find((d) => d.base === "public")?.url
+  const shareable = (parsed.artifact === "prototypes" && parsed.artifactName ? prototypeDoors[0]?.url : undefined)
+    ?? doors.find((d) => d.base === "public")?.url
     ?? doors.find((d) => d.base === "internal")?.url
     ?? null
 

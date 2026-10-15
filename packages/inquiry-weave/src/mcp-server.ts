@@ -238,7 +238,7 @@ const TOOLS = [
   {
     name: "chronicle_resolve",
     description:
-      "Resolve one reference to every door it opens, the answer `inquiry-weave resolve --json` gives. miadi-chronicle:<episode>[/artifact] names an episode or what it holds (services-inventory, state-machine, captures, inquiry, plans, ceremonies, circles, foundations, foundations/<topic>). miadi-foundation:<slug>[/<file>] names a distributed foundation packet and answers with its page on each front, plus the file when MIADI_FOUNDATIONS_ROOT holds it. miadi-ceremony:<id> and miadi-circle:<id> answer with their page on each front and the wheel's record URL, never the record: the page shows a ceremony only to the people its circle admits. verify asks the wheel whether it holds the reference (a circle id must name a circle; a ceremony UUID prefix reports the whole id it names).",
+      "Resolve one reference to every door it opens, the answer `inquiry-weave resolve --json` gives. miadi-chronicle:<episode>[/artifact] names an episode or what it holds (services-inventory, state-machine, captures, inquiry, plans, ceremonies, circles, foundations, foundations/<topic>, prototypes, prototypes/<id>). miadi-foundation:<slug>[/<file>] names a distributed foundation packet and answers with its page on each front, plus the file when MIADI_FOUNDATIONS_ROOT holds it. miadi-ceremony:<id> and miadi-circle:<id> answer with their page on each front and the wheel's record URL, never the record: the page shows a ceremony only to the people its circle admits. verify asks the wheel whether it holds the reference (a circle id must name a circle; a ceremony UUID prefix reports the whole id it names).",
     inputSchema: {
       type: "object",
       properties: {

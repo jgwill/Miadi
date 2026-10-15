@@ -3,6 +3,7 @@
 > Status: **implemented v1** (2026-07-22) · Surface: `app/articles` → `app/chronicle`
 > v1.3 (2026-09-27): ceremonies and circles, §9 (jgwill/Miadi#680)
 > v1.4 (2026-10-02): foundations, §10; the parser and renderer leave the app (jgwill/Miadi#713)
+> v1.5 (2026-10-15): prototypes an episode holds, §11
 > Origin: miadi-dsl remote-control session; derived from the episodic-memory
 > Chronicle direction (jgwill/Miadi#506 catalog work).
 
@@ -537,4 +538,34 @@ token inside. A host passes a resolver: `createRemoteResolver({ origin })` asks 
 front's resolve door, `prepareReferenceViews(markdown, resolver, { linkBare })`
 folds directives, links bare mentions when asked, and resolves each href once.
 A front that cannot be asked renders an unresolved chip, never an error.
+
+## 11. Prototypes (v1.5)
+
+> Status: **implemented in `@miadi/inquiry-weave`** (2026-10-15): the CLI's
+> `resolve` and the MCP `chronicle_resolve`. The app's resolve door does not
+> answer it yet.
+
+`chronicle_episode_prototype` records a prototype under `prototypes:` in
+`episode.yaml` (`id`, `title`, `url`, `made_with`, `source`, `commit`, `issue`,
+`relation`, `reads`, `added`) and puts a `prototype:<id>` node on the wheel,
+with `metadata.kind: miadi_prototype`. Until v1.5 no reference could name what
+it wrote. On 2026-10-15 Episode 120's two Author's Desk prototypes were found
+only by reading the yaml by hand.
+
+```
+miadi-chronicle:<episode>/prototypes        the prototypes the episode holds
+miadi-chronicle:<episode>/prototypes/<id>   one of them, by its id
+```
+
+- `prototypes` is a reserved artifact segment (§7.1). Second to last, followed
+  by an id, it names one prototype, the way `foundations/<topic>` does (§10.1).
+  An id is `[A-Za-z0-9][A-Za-z0-9._-]{0,127}`, never `..`. An entry written
+  with `slug` instead of `id` is read the same way.
+- The list answers the episode's doors with a `prototype·<id>` door per entry,
+  after the room. The room leads, because it shows the episode that holds them.
+- One prototype leads with its published address, which is also `shareable`.
+- The editing address lives only in the wheel node's metadata, so no door
+  carries it.
+- A prototype asked for and not held answers `artifact: null` with modality
+  `standalone`, the partial answer of §7.2.
 

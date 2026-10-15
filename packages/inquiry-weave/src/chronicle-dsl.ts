@@ -76,10 +76,19 @@ export const ARTIFACT_SEGMENTS = {
   // packet the episode wrote itself under `foundations/<topic>/`. A packet
   // shared by many episodes has its own scheme, `miadi-foundation:<slug>`.
   foundations: "foundations",
+  // The prototypes an episode holds (SPEC §11): `120/prototypes` is the list
+  // under `prototypes:` in episode.yaml, `120/prototypes/<id>` names one.
+  // `chronicle_episode_prototype` wrote them since 0.16, and until this entry
+  // no reference could name what it wrote (2026-10-15, Episode 120's two
+  // Author's Desk prototypes, found only by reading the yaml by hand).
+  prototypes: "prototypes",
 } as const
 
 /** The reserved segment that, second to last, names one of an episode's own packets. */
 export const EPISODE_FOUNDATION_SEGMENT = "foundations"
+
+/** The reserved segment that, second to last, names one prototype an episode holds. */
+export const EPISODE_PROTOTYPE_SEGMENT = "prototypes"
 
 export type ArtifactKind = (typeof ARTIFACT_SEGMENTS)[keyof typeof ARTIFACT_SEGMENTS]
 
@@ -154,6 +163,7 @@ function safeDecode(s: string): string {
  */
 function artifactOf(segments: string[], options: Record<string, string>): ArtifactKind | null {
   if (namedFoundation(segments)) return "foundations"
+  if (namedPrototype(segments)) return "prototypes"
   const last = segments[segments.length - 1]
   if (segments.length > 1 && last !== undefined && reservedLast(segments)) {
     return ARTIFACT_SEGMENTS[last as keyof typeof ARTIFACT_SEGMENTS]
@@ -188,9 +198,23 @@ function namedFoundation(segments: string[]): string | undefined {
     : undefined
 }
 
+/** `<episode…>/prototypes/<id>`: the prototype id, or undefined. Ids are the
+ *  slugs `chronicle_episode_prototype` writes (`miadi-factory-author-s-desk-pto2-261012`). */
+function namedPrototype(segments: string[]): string | undefined {
+  const id = segments[segments.length - 1]
+  return segments.length >= 3 &&
+    segments[segments.length - 2] === EPISODE_PROTOTYPE_SEGMENT &&
+    id !== undefined &&
+    /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(id) &&
+    !id.includes("..")
+    ? id
+    : undefined
+}
+
 /** Strip a trailing reserved segment; what remains addresses an episode. */
 function episodeSegmentsOf(segments: string[]): string[] {
   if (namedFoundation(segments)) return segments.slice(0, -2)
+  if (namedPrototype(segments)) return segments.slice(0, -2)
   if (segments.length > 1 && reservedLast(segments)) return segments.slice(0, -1)
   return segments
 }
@@ -242,6 +266,7 @@ export function parseMiadiChronicleUri(uri: string): ParsedChronicleUri | null {
     episodeSegments: episodeSegmentsOf(segments),
     artifact: artifactOf(segments, options),
     ...(namedFoundation(segments) ? { artifactName: namedFoundation(segments) } : {}),
+    ...(namedPrototype(segments) ? { artifactName: namedPrototype(segments) } : {}),
     query,
     options,
     fragment,

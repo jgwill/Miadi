@@ -96,6 +96,7 @@ test("every reserved artifact segment is recognised and stripped", () => {
     "ceremonies",
     "circles",
     "foundations",
+    "prototypes",
   ])
   const inv = parseMiadiChronicleUri("miadi-chronicle:311/services-inventory")
   assert.equal(inv.artifact, "inventory")
@@ -348,6 +349,55 @@ test("the inventory artifact resolves to the census file", async () => {
     // The census file is offered as a door, but the room still leads.
     assert.equal(result.openKind, "room")
     assert.ok(result.destinations.some((d) => d.label === "file·inventory"))
+  } finally {
+    await roots.cleanup()
+  }
+})
+
+test("prototypes resolve to the published address each one holds in episode.yaml", async () => {
+  // Earned 2026-10-15: Episode 120 held two Author's Desk prototypes and no
+  // reference could name them. The editing address stays on the wheel node.
+  const roots = await seed()
+  try {
+    await makeEpisode(roots.chronicleRoot, "2026-07-10-episode-120-media-editor", {
+      episodeYaml: [
+        "episode: 120",
+        "prototypes:",
+        "  - id: 'miadi-factory-interface-analysis'",
+        "    title: 'Miadi Factory Interface Analysis'",
+        "    url: 'https://miadi-factory-interface-analysis.vercel.app/'",
+        "  - id: 'miadi-factory-author-s-desk-pto2-261012'",
+        "    title: 'The Author''s Desk Pto2'",
+        "    url: 'https://miadi-author-desk.ai.studio/'",
+        "",
+      ].join("\n"),
+    })
+    const parsed = parseMiadiChronicleUri("miadi-chronicle:120/prototypes/miadi-factory-author-s-desk-pto2-261012")
+    assert.equal(parsed.artifact, "prototypes")
+    assert.equal(parsed.artifactName, "miadi-factory-author-s-desk-pto2-261012")
+    assert.deepEqual(parsed.episodeSegments, ["120"])
+
+    const list = JSON.parse((await run(["resolve", "miadi-chronicle:120/prototypes", "--json"], { roots })).stdout)
+    assert.equal(list.artifact.kind, "prototypes")
+    assert.deepEqual(list.artifact.prototypes.map((p) => p.id), [
+      "miadi-factory-interface-analysis",
+      "miadi-factory-author-s-desk-pto2-261012",
+    ])
+    // The list follows the room, which shows the episode holding them.
+    assert.equal(list.openKind, "room")
+    assert.ok(list.destinations.some((d) => d.label === "prototype·miadi-factory-interface-analysis"))
+
+    const one = JSON.parse(
+      (await run(["resolve", "miadi-chronicle:120/prototypes/miadi-factory-author-s-desk-pto2-261012", "--json"], { roots })).stdout,
+    )
+    assert.equal(one.openKind, "prototype")
+    assert.equal(one.open, "https://miadi-author-desk.ai.studio/")
+    assert.equal(one.shareable, "https://miadi-author-desk.ai.studio/")
+
+    // Asked for and not held: a partial answer, reported.
+    const none = JSON.parse((await run(["resolve", "miadi-chronicle:120/prototypes/nope", "--json"], { roots })).stdout)
+    assert.equal(none.artifact, null)
+    assert.equal(none.modality, "standalone")
   } finally {
     await roots.cleanup()
   }
