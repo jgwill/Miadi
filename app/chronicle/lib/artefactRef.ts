@@ -52,6 +52,58 @@ async function readNode(id: string): Promise<{ name?: string; metadata?: Record<
   }
 }
 
+// ── Holders (review F10 of jgwill/Miadi#769) ───────────────────────────────
+
+const EPISODE_NODE_PREFIX = "chronicle:"
+const EDGES_TTL_MS = 10_000
+let edges: { at: number; rows: Array<{ from_id: string; to_id: string }> } | null = null
+
+/** The wheel's edges, read once per ten seconds; null when the wheel cannot be read. The wheel on ilex ignores `?to=`, so the filter is done here. */
+async function readEdges(): Promise<Array<{ from_id: string; to_id: string }> | null> {
+  if (edges && Date.now() - edges.at < EDGES_TTL_MS) return edges.rows
+  const wheelUrl = resolveDoorContext({ chronicleRoot: chronicleRoot() }).wheelUrl
+  try {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 4_000)
+    const response = await fetch(`${wheelUrl.replace(/\/+$/, "")}/api/edges?limit=all`, { headers: { accept: "application/json" }, signal: controller.signal, cache: "no-store" })
+    clearTimeout(timer)
+    if (!response.ok) return null
+    const body = (await response.json()) as unknown
+    const list = Array.isArray(body) ? body : ((body as { edges?: unknown; data?: unknown } | null)?.edges ?? (body as { data?: unknown } | null)?.data)
+    if (!Array.isArray(list)) return null
+    const rows = list
+      .map((e) => ({ from_id: String((e as { from_id?: unknown }).from_id ?? ""), to_id: String((e as { to_id?: unknown }).to_id ?? "") }))
+      .filter((e) => e.from_id && e.to_id)
+    edges = { at: Date.now(), rows }
+    return rows
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Every episode holding a node: the one that wrote it (`episode_path`) first,
+ * then every episode with an edge to it. A node attached to a second episode
+ * is judged by any holder the viewer may see, not only by the first (F10).
+ */
+async function holdersOf(nodeId: string, node: { metadata?: Record<string, unknown> } | null): Promise<string[]> {
+  const recorded = typeof node?.metadata?.episode_path === "string" && node.metadata.episode_path ? [node.metadata.episode_path as string] : []
+  const rows = await readEdges()
+  const related = rows ? rows.filter((e) => e.to_id === nodeId && e.from_id.startsWith(EPISODE_NODE_PREFIX)).map((e) => e.from_id.slice(EPISODE_NODE_PREFIX.length)) : []
+  return [...new Set([...recorded, ...related])]
+}
+
+/**
+ * The holder a viewer may see: the recorded one when visible, else the first
+ * visible one. `null` when every holder is outside the visible set (the
+ * artefact does not resolve for this viewer), `undefined` when nothing holds it.
+ */
+function visibleHolder(holders: string[], visible: ReadonlySet<string> | null): { name: string; number?: number } | null | undefined {
+  if (holders.length === 0) return undefined
+  const seen = visible === null ? holders[0] : holders.find((h) => visible.has(h))
+  return seen ? episodeOf(seen) : null
+}
+
 // ── Decompositions (jgwill/Miadi#778) ──────────────────────────────────────
 
 const DECLARED_TTL_MS = 10_000
@@ -109,9 +161,10 @@ export async function artefactInfoOf(parsed: ParsedArtefactUri, visible: Readonl
     if (holder && visible !== null && !visible.has(holder.name)) return { kind: "pde", id: parsed.id, route, exists: false }
     return { kind: "pde", id: parsed.id, route, exists: pde.onDisk || holder !== undefined, ...(pde.title && options.signedIn ? { title: pde.title } : {}), ...(holder ? { episode: holder } : {}) }
   }
-  const node = await readNode(artefactNodeId(parsed))
-  const holder = episodeOf(node?.metadata?.episode_path)
-  const hidden = holder !== undefined && visible !== null && !visible.has(holder.name)
+  const nodeId = artefactNodeId(parsed)
+  const node = await readNode(nodeId)
+  const holder = visibleHolder(await holdersOf(nodeId, node), visible)
+  const hidden = holder === null
   const base = { kind: parsed.kind, id: parsed.id, route: `/api/chronicle/open?uri=${encodeURIComponent(canonicalArtefactRef(parsed.kind, parsed.id))}` }
   if (hidden) return { ...base, exists: false }
   const title = titleOf(node?.name)
@@ -128,9 +181,10 @@ export async function artefactInfoOf(parsed: ParsedArtefactUri, visible: Readonl
 
 /** The info behind a spec address: the node when an episode holds it; the address resolves on GitHub regardless. */
 export async function riseInfoOf(parsed: ParsedRiseUri, visible: ReadonlySet<string> | null): Promise<ArtefactInfo> {
-  const node = await readNode(riseNodeId(parsed))
-  const holder = episodeOf(node?.metadata?.episode_path)
-  const hidden = holder !== undefined && visible !== null && !visible.has(holder.name)
+  const nodeId = riseNodeId(parsed)
+  const node = await readNode(nodeId)
+  const holder = visibleHolder(await holdersOf(nodeId, node), visible)
+  const hidden = holder === null
   const title = (typeof node?.metadata?.title === "string" ? (node.metadata.title as string) : undefined) ?? titleOf(node?.name)
   return {
     kind: "rise",
@@ -151,10 +205,12 @@ export async function artefactOpenLocation(parsed: ParsedArtefactUri, visible: R
     if (pde.onDisk) return `/pde/${encodeURIComponent(parsed.id)}`
     return pde.holder ? `/chronicle/${encodeURIComponent(pde.holder)}#pdes` : null
   }
-  const node = await readNode(artefactNodeId(parsed))
+  const nodeId = artefactNodeId(parsed)
+  const node = await readNode(nodeId)
   if (!node) return null
-  const holder = episodeOf(node.metadata?.episode_path)
-  if (holder && visible !== null && !visible.has(holder.name)) return null
+  // The room the reader lands in is a holder they may see (F10).
+  const holder = visibleHolder(await holdersOf(nodeId, node), visible)
+  if (holder === null) return null
   if (parsed.kind === "prototype") {
     const url = node.metadata?.public_url
     if (typeof url === "string" && /^https:\/\//.test(url)) return url

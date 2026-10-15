@@ -6,8 +6,9 @@
  * provider (`@miadi/tracing-langfuse` first) implements `TracingProvider`
  * and is handed to `createTracingService`. Three domains, each a project at
  * the provider with its own keys: `ceremony` (the research, the screenwalks,
- * the agents, the chronicle), `story` (what the author writes and the fiction
- * it becomes), `eng` (the engineering of the Factory itself). The reference
+ * the agents, the chronicle), `creative` (what we create: the stories, the
+ * fiction and the other creative projects), `eng` (the engineering of the
+ * Factory itself). The reference
  * `miadi-tracing:<domain>/<resource>/<id>[@version]` names the domain and the
  * resource, never the provider, so a later provider changes no episode.
  *

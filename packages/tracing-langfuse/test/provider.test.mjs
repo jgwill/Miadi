@@ -8,7 +8,7 @@ const env = {
   CEREMONY_LANGFUSE_PUBLIC_KEY: "pk-ceremony",
   CEREMONY_LANGFUSE_SECRET_KEY: "sk-ceremony",
   CEREMONY_LANGFUSE_BASE_URL: "https://cloud.langfuse.com/",
-  STORY_LANGFUSE_PUBLIC_KEY: "pk-story",
+  CREATIVE_LANGFUSE_PUBLIC_KEY: "pk-creative",
 }
 
 /** A fake SDK client shaped like `client.api.<resource>`, recording which keys built it. */
@@ -68,12 +68,12 @@ function fakeClient(keys, log) {
 test("keys are read per domain from <DOMAIN>_LANGFUSE_*, and a domain missing a key is not configured", () => {
   assert.deepEqual([...LANGFUSE_KEY_SUFFIXES], ["LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_BASE_URL"])
   assert.deepEqual(langfuseDomainKeys("ceremony", env), { publicKey: "pk-ceremony", secretKey: "sk-ceremony", baseUrl: "https://cloud.langfuse.com" })
-  assert.equal(langfuseDomainKeys("story", env), null, "story has a public key and no secret key")
+  assert.equal(langfuseDomainKeys("creative", env), null, "creative has a public key and no secret key")
   assert.equal(langfuseDomainKeys("eng", env), null)
   const provider = new LangfuseProvider({ env })
   assert.deepEqual(provider.keyNames("eng"), ["ENG_LANGFUSE_PUBLIC_KEY", "ENG_LANGFUSE_SECRET_KEY", "ENG_LANGFUSE_BASE_URL"])
   assert.equal(provider.configured("ceremony"), true)
-  assert.equal(provider.configured("story"), false)
+  assert.equal(provider.configured("creative"), false)
 })
 
 test("pages are built from the base URL and the project, per resource", () => {

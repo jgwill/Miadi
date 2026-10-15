@@ -13,6 +13,8 @@
 
 import { NextRequest, NextResponse } from "next/server"
 import { getVisibleManifestFor, requestIsSignedIn } from "@/lib/chronicle-audience"
+import { mayWrite } from "@/lib/api-access"
+import { riseLocalPath } from "@miadi/inquiry-weave"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
 import { canonicalWheelRef, parseArtefactUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
 import { artefactInfoOf, riseInfoOf } from "@/app/chronicle/lib/artefactRef"
@@ -90,7 +92,9 @@ export async function GET(request: NextRequest) {
     }
     const signedIn = artefact?.kind === "pde" ? await requestIsSignedIn(request) : false
     const info = artefact ? await artefactInfoOf(artefact, visible, { signedIn }) : await riseInfoOf(rise!, visible)
-    return NextResponse.json({ ok: info.exists, uri: (artefact ?? rise)!.uri, canonical: (artefact ?? rise)!.canonical, artefact: info })
+    // A spec's file on this host is for a viewer who may write, for their terminal; a reader never learns a host path (review F21).
+    const local = rise && (await mayWrite(request)) ? riseLocalPath(rise) : null
+    return NextResponse.json({ ok: info.exists, uri: (artefact ?? rise)!.uri, canonical: (artefact ?? rise)!.canonical, artefact: info, ...(local ? { host: { local_path: local } } : {}) })
   }
 
   const parsed = parseMiadiChronicleUri(uri)

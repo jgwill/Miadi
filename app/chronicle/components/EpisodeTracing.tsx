@@ -12,7 +12,7 @@ import { useCallback, useEffect, useState } from "react"
 import { PALETTE, FONT_MONO } from "../lib/theme"
 
 interface TracingView {
-  domain: "ceremony" | "story" | "eng"
+  domain: "ceremony" | "creative" | "eng"
   resource: "trace" | "prompt" | "session" | "dataset" | "score-config"
   id: string
   name?: string
@@ -29,7 +29,7 @@ interface TracingView {
 
 const api = (episode: string) => `/api/chronicle/episodes/${encodeURIComponent(episode)}/tracing`
 
-const DOMAIN_LABEL: Record<TracingView["domain"], string> = { ceremony: "ceremony", story: "story", eng: "engineering" }
+const DOMAIN_LABEL: Record<TracingView["domain"], string> = { ceremony: "ceremony", creative: "creative", eng: "engineering" }
 
 const input: React.CSSProperties = {
   width: "100%",
@@ -177,7 +177,7 @@ export function EpisodeTracing({ episode }: { episode: string }) {
             Domain
             <select value={domain} onChange={(e) => setDomain(e.target.value as TracingView["domain"])} style={input}>
               <option value="ceremony">ceremony (the research, the screenwalks, the agents)</option>
-              <option value="story">story (what the author writes, the fiction)</option>
+              <option value="creative">creative (what we create: the stories, the fiction, the creative projects)</option>
               <option value="eng">engineering (the Factory itself)</option>
             </select>
           </label>

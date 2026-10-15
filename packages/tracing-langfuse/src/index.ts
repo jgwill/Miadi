@@ -3,7 +3,7 @@
  *
  * One Langfuse project per domain, read through `<DOMAIN>_LANGFUSE_PUBLIC_KEY`,
  * `<DOMAIN>_LANGFUSE_SECRET_KEY` and `<DOMAIN>_LANGFUSE_BASE_URL` (`CEREMONY_`,
- * `STORY_`, `ENG_`). Answers the `@miadi/tracing` provider contract with
+ * `CREATIVE_`, `ENG_`). Answers the `@miadi/tracing` provider contract with
  * metadata only: a name, a version, a label, a session, a timestamp, a count,
  * the provider's page. Never a key, never a prompt body, never a trace's input
  * or output.

@@ -2,7 +2,7 @@
 
 Langfuse as a Miadi tracing provider. One Langfuse project per domain, read through
 `<DOMAIN>_LANGFUSE_PUBLIC_KEY`, `<DOMAIN>_LANGFUSE_SECRET_KEY` and `<DOMAIN>_LANGFUSE_BASE_URL`
-(`CEREMONY_`, `STORY_`, `ENG_`), answering the `@miadi/tracing` provider contract with metadata
+(`CEREMONY_`, `CREATIVE_`, `ENG_`), answering the `@miadi/tracing` provider contract with metadata
 only.
 
 In the Miadi stack, the app and the chronicle room import `@miadi/tracing` and hand it this

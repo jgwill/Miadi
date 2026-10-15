@@ -31,7 +31,7 @@ function fakeProvider(overrides = {}) {
 
 test("env names are <DOMAIN>_<SUFFIX>, and values are read without being echoed", () => {
   assert.equal(domainEnvName("ceremony", "LANGFUSE_PUBLIC_KEY"), "CEREMONY_LANGFUSE_PUBLIC_KEY")
-  const read = readDomainEnv("story", ["LANGFUSE_PUBLIC_KEY", "LANGFUSE_BASE_URL"], { STORY_LANGFUSE_PUBLIC_KEY: " pk ", STORY_LANGFUSE_BASE_URL: "" })
+  const read = readDomainEnv("creative", ["LANGFUSE_PUBLIC_KEY", "LANGFUSE_BASE_URL"], { CREATIVE_LANGFUSE_PUBLIC_KEY: " pk ", CREATIVE_LANGFUSE_BASE_URL: "" })
   assert.deepEqual(read, { LANGFUSE_PUBLIC_KEY: "pk", LANGFUSE_BASE_URL: undefined })
 })
 
@@ -54,14 +54,14 @@ test("the service answers only for configured domains, describes by reference, a
   assert.equal(prompt.version, 3)
   assert.deepEqual(prompt.labels, ["draft"])
   assert.equal(prompt.reference, tracingReference("ceremony", "prompt", "miadiPrototype-authors-desk-storytelling-pipeline-261010", 3))
-  assert.equal(await service.describe(`miadi-tracing:story/trace/${TRACE}`), null, "story is not configured")
+  assert.equal(await service.describe(`miadi-tracing:creative/trace/${TRACE}`), null, "creative is not configured")
   assert.equal(await service.describe("miadi-tracing:ceremony/trace/missing"), null)
   assert.equal(await service.describe("not a reference"), null)
 
   assert.equal(await service.uiUrl(`miadi-tracing:ceremony/trace/${TRACE}`), `https://provider.example/project/proj-1/trace/${TRACE}`)
   await service.uiUrl(`miadi-tracing:ceremony/prompt/x`)
   assert.equal(calls.filter((c) => c[0] === "project").length, 1, "the project is read once per domain")
-  assert.equal(await service.uiUrl(`miadi-tracing:story/trace/${TRACE}`), null)
+  assert.equal(await service.uiUrl(`miadi-tracing:creative/trace/${TRACE}`), null)
 })
 
 test("a provider failure answers empty or null, never a throw", async () => {
@@ -69,7 +69,7 @@ test("a provider failure answers empty or null, never a throw", async () => {
   const service = createTracingService(provider)
   assert.deepEqual(await service.listScoreConfigs("ceremony"), [])
   assert.equal(await service.describe("miadi-tracing:ceremony/score-config/cfg_1"), null)
-  assert.deepEqual(await service.listDatasets("story"), [])
+  assert.deepEqual(await service.listDatasets("creative"), [])
   const ds = await service.describe("miadi-tracing:ceremony/dataset/miadi-packages-planning-260823")
   assert.equal(ds.name, "miadi-packages-planning-260823")
   assert.deepEqual(parseTracingRef(ds.reference), { domain: "ceremony", resource: "dataset", id: "miadi-packages-planning-260823" })

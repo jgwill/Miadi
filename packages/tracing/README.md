@@ -14,7 +14,7 @@ This package is the other half: the contract a provider implements, and the serv
 | domain | what traces there | keys the provider reads |
 |---|---|---|
 | `ceremony` | the research, the screenwalks, the reviews, the agents, the chronicle | `CEREMONY_<PROVIDER>_*` |
-| `story` | what the author writes and the fiction it becomes | `STORY_<PROVIDER>_*` |
+| `creative` | what we create: the stories, the fiction and the other creative projects | `CREATIVE_<PROVIDER>_*` |
 | `eng` | the engineering of the Factory itself | `ENG_<PROVIDER>_*` |
 
 Each domain is one project at the provider with its own keys. The reference

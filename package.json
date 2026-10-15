@@ -132,7 +132,7 @@
     "express": "5.2.1",
     "flowise-embed": "latest",
     "flowise-embed-react": "^1.0.6",
-    "framer-motion": "latest",
+    "framer-motion": "^14.1.0",
     "fs": "latest",
     "gray-matter": "^4.0.3",
     "input-otp": "latest",

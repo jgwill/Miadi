@@ -40,6 +40,7 @@
  */
 
 import { readdirSync, readFileSync, existsSync } from "node:fs";
+import { TRACING_DOMAINS } from "@miadi/episodic-memory-schema"
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { mwUrlFromEnv } from "./env.js";
@@ -447,13 +448,13 @@ const TOOLS = [
   {
     name: "chronicle_episode_tracing",
     description:
-      "Hold a tracing resource (trace, prompt, session, dataset, score-config) in an episode: record it under tracing: in episode.yaml by domain (ceremony, story, eng) and resource, never by provider; put the tracing node (knowledge, kind tracing_resource with the provider in its metadata) and the episode→resource edge on the wheel, with the provider's page in the node only (never in episode.yaml); and land. Give a miadi-tracing:<domain>/<resource>/<id>[@version] reference, or domain, resource and id. Repeating the call adds nothing.",
+      "Hold a tracing resource (trace, prompt, session, dataset, score-config) in an episode: record it under tracing: in episode.yaml by domain (ceremony, creative, eng) and resource, never by provider; put the tracing node (knowledge, kind tracing_resource with the provider in its metadata) and the episode→resource edge on the wheel, with the provider's page in the node only (never in episode.yaml); and land. Give a miadi-tracing:<domain>/<resource>/<id>[@version] reference, or domain, resource and id. Repeating the call adds nothing.",
     inputSchema: {
       type: "object",
       properties: {
         episode: { type: "string", description: "Episode number, epNNN, or folder name." },
         reference: { type: "string", description: "miadi-tracing:<domain>/<resource>/<id>[@<version>]" },
-        domain: { type: "string", enum: ["ceremony", "story", "eng"] },
+        domain: { type: "string", enum: [...TRACING_DOMAINS] },
         resource: { type: "string", enum: ["trace", "prompt", "session", "dataset", "score-config"] },
         id: { type: "string", description: "The provider's id; a prompt's id is its name." },
         name: { type: "string", description: "The resource's name at the provider, so the room can show it without a key." },

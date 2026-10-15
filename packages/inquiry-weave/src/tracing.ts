@@ -311,7 +311,8 @@ export async function projectEpisodeTracing(
             domain,
             resource,
             resource_id: id,
-            address: tracingReference(domain, resource, id, input.entry.version),
+            // One node per resource (F2): its address never pins a version; the manifest entry does (review F10).
+            address: tracingReference(domain, resource, id),
             episode_path: input.episodeFolder,
             ...(input.entry.name ? { name: input.entry.name } : {}),
             ...(input.entry.version !== undefined ? { version: input.entry.version } : {}),

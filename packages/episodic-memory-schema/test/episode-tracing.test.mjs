@@ -19,7 +19,7 @@ const TRACE = "94e83f1094c14cc1aeaf3d3b2d94e120"
 const PROMPT = "miadi-ep120-fork-voice-layer-ingestion-261009"
 
 test("three domains, five resources, a default relation each, and no provider in the vocabulary", () => {
-  assert.deepEqual([...TRACING_DOMAINS], ["ceremony", "story", "eng"])
+  assert.deepEqual([...TRACING_DOMAINS], ["ceremony", "creative", "eng"])
   assert.deepEqual([...TRACING_RESOURCES], ["trace", "prompt", "session", "dataset", "score-config"])
   assert.equal(defaultTracingRelation("trace"), "is-traced-in")
   assert.equal(defaultTracingRelation("prompt"), "is-prompted-by")
@@ -32,7 +32,11 @@ test("three domains, five resources, a default relation each, and no provider in
 test("a reference is domain/resource/id with an optional prompt version, and the node id is its tail", () => {
   assert.deepEqual(parseTracingRef(`miadi-tracing:ceremony/trace/${TRACE}`), { domain: "ceremony", resource: "trace", id: TRACE })
   assert.deepEqual(parseTracingRef(`MIADI-TRACING://ceremony/prompt/${PROMPT}@2`), { domain: "ceremony", resource: "prompt", id: PROMPT, version: 2 })
-  assert.deepEqual(parseTracingRef(`tracing:story/score-config/cfg_1`), { domain: "story", resource: "score-config", id: "cfg_1" })
+  assert.deepEqual(parseTracingRef(`tracing:creative/score-config/cfg_1`), { domain: "creative", resource: "score-config", id: "cfg_1" })
+  // A prompt in folders keeps its slashes; the first two segments are the domain and the resource (F13).
+  assert.deepEqual(parseTracingRef("miadi-prompt:ceremony/miadi/ep120-fork@2"), { domain: "ceremony", resource: "prompt", id: "miadi/ep120-fork", version: 2 })
+  assert.deepEqual(parseTracingRef("miadi-tracing://ceremony/prompt/miadi/ep120-fork"), { domain: "ceremony", resource: "prompt", id: "miadi/ep120-fork" })
+  assert.equal(parseTracingRef("miadi-tracing:ceremony/prompt/miadi//ep120-fork"), null, "an empty segment is no id")
   assert.deepEqual(parseTracingRef(`eng/session/sess:abc`), { domain: "eng", resource: "session", id: "sess:abc" })
   assert.equal(parseTracingRef(`miadi-tracing:langfuse/trace/${TRACE}`), null, "the provider is not a domain")
   assert.equal(parseTracingRef(`miadi-tracing:ceremony/observation/${TRACE}`), null)
@@ -42,7 +46,11 @@ test("a reference is domain/resource/id with an optional prompt version, and the
   assert.equal(tracingNodeId("ceremony", "trace", TRACE), `tracing:ceremony/trace/${TRACE}`)
   assert.equal(tracingReference("ceremony", "prompt", PROMPT, 2), `miadi-tracing:ceremony/prompt/${PROMPT}@2`)
   assert.equal(isTracingId("a b"), false)
-  assert.equal(isTracingId("a/b"), false)
+  assert.equal(isTracingId("a/b"), true, "a folder prompt (F13)")
+  assert.equal(isTracingId("a//b"), false)
+  assert.equal(isTracingId("/a"), false)
+  assert.equal(isTracingId("a/"), false)
+  assert.equal(isTracingId("a".repeat(201)), false)
 })
 
 test("an entry keeps the manifest's keys; a prompt's id is its name; version reads as a number", () => {
@@ -56,8 +64,8 @@ test("an entry keeps the manifest's keys; a prompt's id is its name; version rea
     { domain: "ceremony", resource: "trace", id: TRACE, name: "Miadi Episode 120 | branching", session: "miadi-chronicle-documentation" },
   )
   assert.deepEqual(
-    toEpisodeTracingEntry({ domain: "story", resource: "prompt", id: "miadiStory-nfff-NarrativeBeatGalaxy", relation: "generates-with", backstage: ["miadi-chronicle://120", " "] }),
-    { domain: "story", resource: "prompt", id: "miadiStory-nfff-NarrativeBeatGalaxy", relation: "generates-with", backstage: ["miadi-chronicle://120"] },
+    toEpisodeTracingEntry({ domain: "creative", resource: "prompt", id: "miadiStory-nfff-NarrativeBeatGalaxy", relation: "generates-with", backstage: ["miadi-chronicle://120", " "] }),
+    { domain: "creative", resource: "prompt", id: "miadiStory-nfff-NarrativeBeatGalaxy", relation: "generates-with", backstage: ["miadi-chronicle://120"] },
   )
   assert.deepEqual(toEpisodeTracingEntry(`miadi-tracing:eng/trace/${TRACE}`), { domain: "eng", resource: "trace", id: TRACE })
   assert.equal(toEpisodeTracingEntry({ domain: "langfuse", resource: "trace", id: TRACE }), null)
@@ -87,8 +95,8 @@ test("readEpisodeTracing reads the list, then references, one per domain/resourc
 })
 
 test("the two aliases are read in references: (F5), a trace is never named by its name alone (F19)", () => {
-  const held = readEpisodeTracing({ references: ["miadi-prompt:ceremony/foo@2", "miadi-trace:eng/abc123", "miadi-prompt://story/bar"] })
-  assert.deepEqual(held.map((h) => [h.domain, h.resource, h.id, h.version]), [["ceremony", "prompt", "foo", 2], ["eng", "trace", "abc123", undefined], ["story", "prompt", "bar", undefined]])
+  const held = readEpisodeTracing({ references: ["miadi-prompt:ceremony/foo@2", "miadi-trace:eng/abc123", "miadi-prompt://creative/bar"] })
+  assert.deepEqual(held.map((h) => [h.domain, h.resource, h.id, h.version]), [["ceremony", "prompt", "foo", 2], ["eng", "trace", "abc123", undefined], ["creative", "prompt", "bar", undefined]])
   assert.equal(toEpisodeTracingEntry({ domain: "ceremony", resource: "trace", name: "ep120-run" }), null)
   assert.deepEqual(toEpisodeTracingEntry({ domain: "ceremony", resource: "prompt", name: "ep120-run" }), { domain: "ceremony", resource: "prompt", id: "ep120-run" })
 })

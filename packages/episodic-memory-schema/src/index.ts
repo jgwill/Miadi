@@ -230,7 +230,7 @@ export type { EpisodePdeEntry, ObservedEpisodePde } from "./episode-pde.js"
 /**
  * A tracing resource (trace, prompt, session, dataset, score config) held by an
  * episode — the `tracing:` list in `episode.yaml`, one flat list keyed by
- * domain (ceremony, story, eng) and resource, never by provider
+ * domain (ceremony, creative, eng) and resource, never by provider
  * (jgwill/Miadi#769, A3).
  */
 export {
@@ -273,5 +273,3 @@ export {
   readEpisodeRispecs,
 } from "./episode-rispec.js"
 export type { RiseRef, EpisodeRispecEntry, ObservedEpisodeRispec, HostPathRepository, RiseParseOptions } from "./episode-rispec.js"
-export { parseBindingLines, observeEpisodeSessions } from "./episode-sessions.js"
-export type { BindingLineInput, EpisodeSessionObservation } from "./episode-sessions.js"

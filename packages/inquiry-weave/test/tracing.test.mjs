@@ -74,15 +74,15 @@ test("a trace enters an episode by reference: manifest entry by domain and resou
   assert.equal(writer.tracing[0].ui_url, UI)
 })
 
-test("a prompt enters by fields with its version and label; its default relation is is-prompted-by and a story prompt may say generates-with", async (t) => {
+test("a prompt enters by fields with its version and label; its default relation is is-prompted-by and a creative prompt may say generates-with", async (t) => {
   const { wheel, ctx } = await setup(t)
   const ep = await mintEpisode(ctx, { title: "prompted", goal: "g", references: REFS, number: 121 })
   const prompt = await attachEpisodeTracing(ctx, "ep121", { domain: "ceremony", resource: "prompt", id: PROMPT, version: "2", label: "draft" })
   assert.deepEqual(prompt.entry, { domain: "ceremony", resource: "prompt", id: PROMPT, version: 2, label: "draft", relation: "is-prompted-by", added: "2026-10-10T21:00:00.000Z" })
-  assert.equal(wheel.store.nodes.get(`tracing:ceremony/prompt/${PROMPT}`).metadata.address, `miadi-tracing:ceremony/prompt/${PROMPT}@2`)
+  assert.equal(wheel.store.nodes.get(`tracing:ceremony/prompt/${PROMPT}`).metadata.address, `miadi-tracing:ceremony/prompt/${PROMPT}`, "the node's address never pins a version (F10)")
 
   const story = await attachEpisodeTracing(ctx, "ep121", {
-    domain: "story",
+    domain: "creative",
     resource: "prompt",
     id: "miadiStory-nfff-NarrativeBeatGalaxy",
     relation: "generates-with",
@@ -90,7 +90,7 @@ test("a prompt enters by fields with its version and label; its default relation
   })
   assert.equal(story.entry.relation, "generates-with")
   assert.deepEqual(story.entry.backstage, ["miadi-chronicle://120", `miadi-tracing:ceremony/trace/${TRACE}`])
-  assert.equal(wheel.store.edges.find((e) => e.to_id === "tracing:story/prompt/miadiStory-nfff-NarrativeBeatGalaxy").relationship_type, "generates-with")
+  assert.equal(wheel.store.edges.find((e) => e.to_id === "tracing:creative/prompt/miadiStory-nfff-NarrativeBeatGalaxy").relationship_type, "generates-with")
   assert.equal((await manifestOf(ep.identity.dir)).tracing.length, 2)
 
   const again = await attachEpisodeTracing(ctx, "ep121", { reference: `miadi-tracing:ceremony/prompt/${PROMPT}@2`, relation: "is-scored-by" })

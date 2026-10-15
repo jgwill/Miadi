@@ -4,8 +4,9 @@
  *
  * The Factory traces in three domains, each a project at the provider with
  * its own keys: `ceremony` (the research, the screenwalks, the reviews, the
- * agents and the chronicle), `story` (what the author writes and the fiction
- * it becomes) and `eng` (the engineering of the Factory itself). The provider
+ * agents and the chronicle), `creative` (what we create: the stories, the
+ * fiction and the other creative projects) and `eng` (the engineering of the
+ * Factory itself). The provider
  * is chosen when the Factory is set up (Langfuse first); the manifest and the
  * reference name the domain and the resource, never the provider, so a later
  * provider changes no episode.
@@ -31,7 +32,7 @@
  *       version: 2
  *       label: draft
  *       relation: is-prompted-by
- *     - domain: story
+ *     - domain: creative
  *       resource: prompt
  *       id: miadiStory-nfff-NarrativeBeatGalaxy
  *       relation: generates-with
@@ -41,7 +42,7 @@
  * file. The project id is read from the keys at request time and written nowhere. A prompt's
  * relation is `is-prompted-by` when nobody said; an episode may say
  * `is-scored-by` (an engineering prompt it scores) or `generates-with` (a
- * story prompt it writes with). Pure — no fs, no fetch.
+ * creative prompt it writes with). Pure — no fs, no fetch.
  * Ref: jgwill/Miadi#769 (A3), jgwill/miadi-orchestration-kit#80 (C1, D7).
  */
 
@@ -54,7 +55,7 @@ export const TRACING_NODE_PREFIX = "tracing:"
 /** The wheel metadata kind a tracing node carries; `metadata.provider` names the provider. */
 export const TRACING_NODE_KIND = "tracing_resource"
 
-export const TRACING_DOMAINS = ["ceremony", "story", "eng"] as const
+export const TRACING_DOMAINS = ["ceremony", "creative", "eng"] as const
 export type TracingDomain = (typeof TRACING_DOMAINS)[number]
 
 export const TRACING_RESOURCES = ["trace", "prompt", "session", "dataset", "score-config"] as const
@@ -73,7 +74,10 @@ export const DEFAULT_TRACING_RELATION: Record<TracingResource, string> = {
 export const TRACING_ENTRY_KEYS = ["domain", "resource", "id", "name", "version", "label", "session", "relation", "backstage", "added"] as const
 
 // A resource id: a trace id, a prompt name, a session id, a dataset name, a score config id.
-const ID = /^[A-Za-z0-9][A-Za-z0-9._:+-]{0,199}$/
+// A prompt name may live in folders (`miadi/ep120-fork`), so `/` joins segments; no segment is empty (review F13).
+const ID_SEGMENT = "[A-Za-z0-9][A-Za-z0-9._:+-]*"
+const ID = new RegExp(`^${ID_SEGMENT}(?:/${ID_SEGMENT})*$`)
+const ID_MAX = 200
 
 export function isTracingDomain(value: unknown): value is TracingDomain {
   return typeof value === "string" && (TRACING_DOMAINS as readonly string[]).includes(value)
@@ -84,7 +88,7 @@ export function isTracingResource(value: unknown): value is TracingResource {
 }
 
 export function isTracingId(value: unknown): value is string {
-  return typeof value === "string" && ID.test(value)
+  return typeof value === "string" && value.length <= ID_MAX && ID.test(value)
 }
 
 /** `<domain>/<resource>/<id>`: the tail every address shares. */
@@ -111,7 +115,8 @@ export interface TracingRef {
 /**
  * Read a tracing reference: `miadi-tracing:<domain>/<resource>/<id>[@<v>]`,
  * `tracing:<domain>/<resource>/<id>` (the node id) or the bare key. `//` is
- * accepted on input. Null for anything else.
+ * accepted on input; the id runs to the end, so a folder prompt keeps its
+ * slashes. Null for anything else.
  */
 export function parseTracingRef(input: unknown): TracingRef | null {
   if (typeof input !== "string") return null
@@ -127,7 +132,7 @@ export function parseTracingRef(input: unknown): TracingRef | null {
     }
   }
   raw = raw.replace(/^\/\//, "")
-  const m = /^([a-z]+)\/([a-z-]+)\/([^@\s/]+)(?:@(\d+))?$/.exec(raw)
+  const m = /^([a-z]+)\/([a-z-]+)\/([^@\s]+)(?:@(\d+))?$/.exec(raw)
   if (!m) return null
   const [, domain, resource, id, version] = m
   if (!isTracingDomain(domain) || !isTracingResource(resource) || !isTracingId(id)) return null
@@ -152,7 +157,7 @@ export interface EpisodeTracingEntry {
   session?: string
   /** What the episode does with it: completes "Episode <relation> Resource". */
   relation?: string
-  /** The doorway: what a story-domain resource drew on, as references the room can render. */
+  /** The doorway: what a creative-domain resource drew on, as references the room can render. */
   backstage?: string[]
   /** ISO timestamp the resource entered the episode. */
   added?: string
