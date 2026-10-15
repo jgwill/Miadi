@@ -460,7 +460,7 @@ export interface ReferenceHolder {
 }
 
 const EPISODE_FOLDER = /^[0-9]{4}-[0-9]{2}-[0-9]{2}-episode-[0-9]{1,5}(?:-[a-z0-9-]{0,200})?$/
-const RELATION = /^[a-z][a-z0-9-]{0,59}$/
+const RELATION = /^[a-z][a-z0-9-]{0,119}$/
 
 /**
  * The holders of a resolver's answer, each field checked: the answer is data

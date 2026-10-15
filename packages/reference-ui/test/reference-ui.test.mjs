@@ -320,6 +320,7 @@ test("a miadi-review: chip opens through the door and names the review; its hold
     holders: [
       { episode: "2026-10-10-episode-552-what-an-episode-holds", number: 552, relation: "discusses", version: 3 },
       { episode: "2026-08-27-episode-340-reviews-become-choices", number: 340, relation: "Not Kebab", version: -1 },
+      { episode: "2026-06-21-episode-076-plan-to-episode-pipeline", number: 76, relation: "decision-is-become-obvious-as-you-have-your-discussion-with-your-agent-adequate", version: 8 },
       { episode: "../../etc", number: 1 },
       "ep 9",
     ],
@@ -334,6 +335,7 @@ test("a miadi-review: chip opens through the door and names the review; its hold
   assert.deepEqual(referenceHolders(answer), [
     { episode: "2026-10-10-episode-552-what-an-episode-holds", number: 552, relation: "discusses", version: 3 },
     { episode: "2026-08-27-episode-340-reviews-become-choices", number: 340 },
+    { episode: "2026-06-21-episode-076-plan-to-episode-pipeline", number: 76, relation: "decision-is-become-obvious-as-you-have-your-discussion-with-your-agent-adequate", version: 8 },
   ])
   assert.deepEqual(referenceHolders(null), [])
   assert.equal(referenceKey(`miadi-review:${id.toUpperCase()}`), referenceKey(uri))
