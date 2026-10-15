@@ -214,6 +214,101 @@ export interface MilestoneChain {
   ghMilestoneCreatedAt?: string // ISO timestamp from GitHub's milestone.created_at
   createdAt: string
   updatedAt: string
+  // Compaction checkpoint (mia-code rispecs/miaco/epistemological-compaction/04, S5)
+  description?: string // the latest checkpoint's abstract, plus the leaves memory settled
+  checkpoints?: MilestoneCheckpoint[] // oldest first
+  leaves?: Record<string, MilestoneLeafEntry> // keyed by leaf ref ("open[2]", "next_action")
+  ceremonyId?: string // where turns land
+  circleId?: string
+  turns?: { posted: number; unposted: number }
+}
+
+// ---------------------------------------------------------------------------
+// Compaction handoff — what `miaco compact handoff --json` gives a milestone
+// (mia-code rispecs/miaco/epistemological-compaction/04, S3 and S4)
+// ---------------------------------------------------------------------------
+
+/** One source memory found for an item, as `miaco memory resolve` builds it. */
+export interface MemoryItemSource {
+  wheel_id: string
+  wheel_kind?: string
+  speaker?: string
+  speaker_name?: string
+  [key: string]: unknown
+}
+
+/** One question, answer or verdict from a step where memory is questioned (MQ1 to MQ8). */
+export interface CircleTurn {
+  schema?: "miaco.circle-turn/1"
+  id: string
+  exchange: string
+  step: string
+  role: "question" | "answer" | "verdict"
+  ts: string
+  speaker: { id: string; kind: "person" | "agent" | "wheel"; name?: string }
+  said: string
+  story: "verbatim" | "retold" | "experience" | "system"
+  spoken_in: "terminal" | "circle" | "phone-capture" | "notebook"
+  relayed_from: string | null
+  pde_id?: string | null
+  root_pde_id?: string | null
+  checkpoint?: string | null
+  ref?: string | null
+  sources?: MemoryItemSource[]
+}
+
+export type CompactionVerdictStatus = "pass" | "repair" | "unscored" | "unvalidated"
+
+export interface MilestoneCheckpoint {
+  id: string
+  address?: string
+  commit?: string
+  version: number
+  supersedes: string | null
+  schema?: string
+  root_pde_id?: string
+  boundary?: { kind: string; evidence?: string[] }
+  verdict?: { status: CompactionVerdictStatus; kept?: number; n?: number }
+  abstract?: string
+  circle?: { ceremony?: string; circle?: string }
+  delta?: { removed?: Array<{ id: string; why?: string }> }
+  attachedAt?: string
+}
+
+export type LeafBecomes = "settled" | "confirm" | "issue"
+
+export interface CompactionLeaf {
+  ref: string
+  what: string
+  owner?: string
+  memory?: { status: "answered" | "inferred" | "open" | "unasked"; sources?: MemoryItemSource[] }
+  becomes: LeafBecomes
+}
+
+export interface CompactionHandoff {
+  schema: "miaco.compaction-handoff/1"
+  checkpoint: MilestoneCheckpoint
+  leaves: CompactionLeaf[]
+  turns: CircleTurn[]
+}
+
+/** A leaf as the chain keeps it across checkpoint versions. */
+export interface MilestoneLeafEntry {
+  leaf: CompactionLeaf
+  status: "active" | "settled" | "removed"
+  checkpointId: string // the latest checkpoint that carried the leaf
+  changedIn?: string // the checkpoint that settled or removed it
+  why?: string
+  issueNumber?: number
+  childPdeId?: string
+}
+
+/** A turn record kept by turn id, with the beat id once posted. */
+export interface StoredCircleTurn {
+  turn: CircleTurn
+  beatId?: string
+  postedAt?: string
+  unposted?: string // why the last attempt to post it did not
 }
 
 // ---------------------------------------------------------------------------
