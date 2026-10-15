@@ -1,6 +1,6 @@
 # Render Miadi references in review markdown with `@miadi/reference-ui`
 
-Ref: jgwill/Miadi#713 · revised 2026-10-03 for `@miadi/reference-ui@0.1.2`
+Ref: jgwill/Miadi#713 · revised 2026-10-03 for `@miadi/reference-ui@latest`
 
 ## Context
 
