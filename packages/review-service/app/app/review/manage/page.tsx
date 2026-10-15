@@ -8,6 +8,7 @@ import { ReviewSaveToast } from "@/components/review-save-toast"
 import { getLatestVersion, getReview, listReviews } from "@/lib/reviews-store"
 import { searchReviews } from "@/lib/review-search"
 import { requirePortalAuthorization } from "@/lib/portal-auth"
+import { ensureDiverSchema } from "@/lib/diver"
 
 export const metadata = {
   title: "Review Manager | Miadi",
@@ -34,6 +35,7 @@ export default async function ReviewManagePage({
   }>
 }) {
   await requirePortalAuthorization()
+  await ensureDiverSchema()
 
   const query = await searchParams
   const searchTerm = (query.q ?? "").trim()
@@ -121,6 +123,7 @@ export default async function ReviewManagePage({
                   initialFullscreen={query.fullscreen === "1"}
                   initialTranscript={selected.transcript ?? null}
                   transcriptSource={selected.transcript_source ?? null}
+                  diverState={selected}
               />
             ) : (
               <section className="flex min-h-64 min-w-0 flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-card px-6 text-center">

@@ -18,6 +18,7 @@ import { extractFirstLineTitle, extractMarkdownTitle } from "@/lib/manual-import
 import { parseVideoId, findVideoIdInText, shortUrl } from "@/lib/youtube"
 import { requirePortalAuthorization } from "@/lib/portal-auth"
 import { attachTranscript } from "@/lib/transcript"
+import { setDiverReady } from "@/lib/diver"
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
@@ -272,6 +273,20 @@ export async function fetchReviewTranscript(
     return { ok: false, error: result.error }
   }
   return { ok: true, ...result.record }
+}
+
+export async function updateManagedDiver(formData: FormData) {
+  await requirePortalAuthorization()
+  const id = String(formData.get("id") ?? "")
+  const ready = formData.getAll("ready").at(-1) === "true"
+  await setDiverReady(id, {
+    ready,
+    by: "Guillaume",
+    kind: "person",
+    force: formData.get("retry") === "true",
+  })
+  revalidatePath("/review/manage")
+  revalidatePath(`/review/${id}`)
 }
 
 export async function deleteManagedReview(formData: FormData) {

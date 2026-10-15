@@ -8,7 +8,8 @@ import { useEffect, useRef, useState, useTransition, type FormEvent } from "reac
 import "@uiw/react-md-editor/markdown-editor.css"
 import { getExtraCommands } from "@uiw/react-md-editor/commands"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { deleteManagedReview, saveReviewEditInline } from "@/app/review/manage/actions"
+import { deleteManagedReview, saveReviewEditInline, updateManagedDiver } from "@/app/review/manage/actions"
+import { DiverReadyControl } from "@/components/diver-ready-control"
 import { showReviewToast } from "@/components/review-save-toast"
 import { ReviewTranscriptPanel } from "@/components/review-transcript-panel"
 
@@ -23,6 +24,12 @@ type ReviewManagerEditorProps = {
   initialFullscreen?: boolean
   initialTranscript?: string | null
   transcriptSource?: string | null
+  diverState: {
+    diver_ready_version?: number | null
+    diver_ready_at?: string | null
+    diver_ready_by?: string | null
+    diver_webhook_status?: string | null
+  }
 }
 
 export function ReviewManagerEditor({
@@ -34,6 +41,7 @@ export function ReviewManagerEditor({
   initialFullscreen = false,
   initialTranscript = null,
   transcriptSource = null,
+  diverState,
 }: ReviewManagerEditorProps) {
   const [tab, setTab] = useState<"edit" | "transcript">("edit")
   const [hasTranscript, setHasTranscript] = useState(Boolean(initialTranscript))
@@ -155,6 +163,13 @@ export function ReviewManagerEditor({
           </form>
         </div>
       </header>
+
+      <DiverReadyControl
+        id={id}
+        state={diverState}
+        action={updateManagedDiver}
+        className="rounded-lg border border-border bg-card p-3 text-foreground"
+      />
 
       <form
         id="review-edit-form"

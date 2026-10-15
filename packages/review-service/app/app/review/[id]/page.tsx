@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation"
+import { cookies } from "next/headers"
 import type { Metadata } from "next"
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown"
 import remarkGfm from "remark-gfm"
@@ -11,6 +12,10 @@ import {
 import { createReferenceLink } from "@miadi/reference-ui/react"
 import "@miadi/reference-ui/styles.css"
 import { getReview, getVersions } from "@/lib/reviews-store"
+import { getDiverReview } from "@/lib/diver"
+import { isValidPortalSession, PORTAL_SESSION_COOKIE } from "@/lib/portal-auth"
+import { updateDiverFromPortal } from "./actions"
+import { DiverReadyControl } from "@/components/diver-ready-control"
 import { CopyMarkdownButton } from "@/components/copy-markdown-button"
 
 export const runtime = "nodejs"
@@ -264,9 +269,13 @@ export default async function ReviewPage({
     redirect(`/review/${id}/json${v ? `?v=${v}` : ""}`)
   }
 
-  const review = await getReview(id)
+  const cookieStore = await cookies()
+  const hasPortalSession = isValidPortalSession(
+    cookieStore.get(PORTAL_SESSION_COOKIE)?.value,
+  )
+  const review = hasPortalSession ? await getDiverReview(id) : await getReview(id)
   if (!review) notFound()
-
+  
   const versions = await getVersions(id)
   if (versions.length === 0) {
     return (
@@ -372,6 +381,16 @@ export default async function ReviewPage({
             </a>
           ) : null}
         </div>
+
+        {hasPortalSession ? (
+          <DiverReadyControl
+            id={review.id}
+            state={review}
+            action={updateDiverFromPortal}
+            noHolders={holders.length === 0}
+            className="miadi-versions"
+          />
+        ) : null}
 
         {versions.length > 1 ? (
           <nav className="miadi-versions" aria-label="Review versions">

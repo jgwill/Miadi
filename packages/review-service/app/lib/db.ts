@@ -35,6 +35,11 @@ export type ReviewRow = {
   transcript?: string | null
   transcript_source?: string | null
   transcript_updated_at?: string | null
+  diver_ready_version?: number | null
+  diver_ready_at?: string | null
+  diver_ready_by?: string | null
+  diver_webhook_status?: string | null
+  diver_webhook_at?: string | null
 }
 
 export type ReviewVersionRow = {

@@ -48,6 +48,13 @@ export function buildReviewJson({ review, versions, current }: ResolvedPublicRev
     created_at: review.created_at,
     updated_at: review.updated_at,
     latest_version: review.latest_version,
+    diver_ready: review.diver_ready_version == null
+      ? null
+      : {
+          version: review.diver_ready_version,
+          at: review.diver_ready_at ?? null,
+          by: review.diver_ready_by ?? null,
+        },
     version: {
       version: current.version,
       model: current.model,
