@@ -11,6 +11,7 @@ the chronicle or its grounding:
 | `miadi-foundation:<slug>[/<file>][#place]` | a distributed foundation packet, or one file in it |
 | `miadi-ceremony:<id>`, `miadi-circle:<id>` | a ceremony or circle; its page asks the reader for a seat |
 | `miadi-notebook:<uuid>` | a Deep Diver notebook an episode holds |
+| `miadi-review:<uuid>` | a Miadi review; the resolve door also names the episodes holding it |
 | `miadi-prototype:<slug>` | a prototype made from an episode |
 | `miadi-tracing:<domain>/<resource>/<id>[@<v>]` | a trace, prompt, session, dataset or score config (`miadi-trace:<domain>/<id>` and `miadi-prompt:<domain>/<name>[@<v>]` are accepted) |
 | `rise://<owner>/<repo>/<path>[@<commit>]` | a specification file |
@@ -78,9 +79,19 @@ calls `GET <origin>/api/chronicle/resolve?uri=…`. A host that holds its own ca
 builds views directly with `episodeReferenceView`, `foundationReferenceView`,
 `episodeFoundationView`, `artefactReferenceView` and `wheelReferenceView`.
 
+A review address answers `holders` too: every episode the reader may see that holds
+the review, with the relation and the version it used. `referenceHolders(answer)`
+returns them with every field checked, so a review page can show where it is used:
+
+```ts
+const holders = referenceHolders(await resolver(`miadi-review:${id}`))
+const line = holders.map((h) => `miadi-chronicle:${h.number ?? h.episode}`).join(" · ")
+// prepare `line` with prepareReferenceViews like any other markdown
+```
+
 An artefact or spec chip points at the front's open door
 (`/api/chronicle/open?uri=…`), which redirects to the notebook, the published
-prototype, the room holding a trace, or the specification file. The chip never
+prototype, the room holding a trace, the review's page, or the specification file. The chip never
 carries a provider URL, a project id or an editing address.
 
 ## Styling

@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { findTextReferences, parseMiadiChronicleUri, parseFoundationUri, resolveChronicleRef } from "@miadi/inquiry-weave/references"
 import {
   createRemoteResolver,
+  referenceHolders,
   episodeReferenceView,
   referenceKey,
   safeHref,
@@ -308,4 +309,32 @@ test("a rise:// spec chip opens through the door and keys by repository, path an
   assert.match(renderReferenceHtml(view), /▧ spec · ep 552[\s\S]*RISE Framework for LLMs, v1\.3\.0/)
   assert.notEqual(referenceKey(uri), referenceKey("rise://jgwill/llms-txt/llms-rise-framework.txt"))
   assert.equal(viewFromAnswer("rise://jgwill/Miadi/.git/config", null), null)
+})
+
+test("a miadi-review: chip opens through the door and names the review; its holders are read field by field", () => {
+  const id = "4346d23a-5d83-408f-ab3f-1ac369cb1beb"
+  const uri = `miadi-review://${id}`
+  const answer = {
+    ok: true,
+    artefact: { kind: "review", id, exists: true, title: "Architecting the Inquiry-to-Publication Agentic Bridge", episode: { name: "2026-10-10-episode-552-what-an-episode-holds", number: 552 } },
+    holders: [
+      { episode: "2026-10-10-episode-552-what-an-episode-holds", number: 552, relation: "discusses", version: 3 },
+      { episode: "2026-08-27-episode-340-reviews-become-choices", number: 340, relation: "Not Kebab", version: -1 },
+      { episode: "../../etc", number: 1 },
+      "ep 9",
+    ],
+  }
+  const view = viewFromAnswer(uri, answer, { base: "https://front.example" })
+  assert.equal(view.kind, "artefact")
+  assert.equal(view.artefact, "review")
+  assert.equal(view.href, "https://front.example/api/chronicle/open?uri=" + encodeURIComponent(`miadi-review:${id}`))
+  assert.match(renderReferenceHtml(view), /▥ review · ep 552[\s\S]*Architecting the Inquiry-to-Publication Agentic Bridge/)
+  assert.equal(viewFromAnswer("miadi-review:3cf740b9", answer), null, "a short prefix is not an address")
+  assert.match(renderReferenceHtml(viewFromAnswer(uri, null)), /▥[\s\S]*4346d23a[\s\S]*unresolved/)
+  assert.deepEqual(referenceHolders(answer), [
+    { episode: "2026-10-10-episode-552-what-an-episode-holds", number: 552, relation: "discusses", version: 3 },
+    { episode: "2026-08-27-episode-340-reviews-become-choices", number: 340 },
+  ])
+  assert.deepEqual(referenceHolders(null), [])
+  assert.equal(referenceKey(`miadi-review:${id.toUpperCase()}`), referenceKey(uri))
 })

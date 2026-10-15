@@ -39,7 +39,7 @@ import { parseFoundationUri } from "./foundation-dsl.js"
 import { parseArtefactUri } from "./artefact-dsl.js"
 import { parseRiseUri } from "./rise-dsl.js"
 
-export type TextReferenceKind = "chronicle" | WheelRefKind | "foundation" | "notebook" | "prototype" | "pde" | "tracing" | "rise"
+export type TextReferenceKind = "chronicle" | WheelRefKind | "foundation" | "notebook" | "prototype" | "pde" | "review" | "tracing" | "rise"
 export type TextReferenceForm = "directive" | "link" | "autolink" | "bare"
 
 export interface TextReference {
@@ -67,7 +67,7 @@ export interface TextReference {
   href?: string
 }
 
-const SCHEMES = "(?:miadi-(?:chronicle|ceremony|circle|foundation|notebook|prototype|pde|tracing|trace|prompt)|rise)"
+const SCHEMES = "(?:miadi-(?:chronicle|ceremony|circle|foundation|notebook|prototype|pde|review|tracing|trace|prompt)|rise)"
 /** A link label: escaped characters, plain characters, or one level of nested brackets. */
 const LABEL = "(?:\\\\.|[^\\[\\]\\\\\\n]|\\[[^\\[\\]\\n]{0,200}\\]){0,500}"
 
@@ -80,7 +80,7 @@ const WHEEL_DIRECTIVE_RE =
 const FOUNDATION_DIRECTIVE_RE = /\{\{[ \t]*(?:miadi-)?foundation:([^|}\s]{1,512})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
 // `{{ miadi-pde:<uuid> }}`, `{{ miadi-prototype:<slug> }}`, `{{ miadi-tracing:… }}` and the
 // other artefact addresses, and `{{ rise://… }}` (jgwill/Miadi#778).
-const ARTEFACT_DIRECTIVE_RE = /\{\{[ \t]*((?:miadi-(?:notebook|prototype|pde|tracing|trace|prompt)|rise):(?:\/\/)?[^|}\s]{1,600})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
+const ARTEFACT_DIRECTIVE_RE = /\{\{[ \t]*((?:miadi-(?:notebook|prototype|pde|review|tracing|trace|prompt)|rise):(?:\/\/)?[^|}\s]{1,600})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
 /** Any brace span, closed or running to the end of its line: never a bare reference inside. */
 const BRACES_RE = /\{\{[^}\n]{0,1024}(?:\}\}|$)/gm
 const LINK_RE = new RegExp(
@@ -97,7 +97,7 @@ const BARE_CHRONICLE_RE = /(?<![\w/?=&%.~+:@#!-])miadi-chronicle:(?:\/\/)?[A-Za-
 const BARE_WHEEL_RE = /(?<![\w/?=&%.~+:@#!-])miadi-(?:ceremony|circle):(?:\/\/)?[A-Za-z0-9._~:?=&%#+-]{1,512}/gi
 const BARE_FOUNDATION_RE = /(?<![\w/?=&%.~+:@#!-])miadi-foundation:(?:\/\/)?[A-Za-z0-9._~/?=&%#+-]{1,512}/gi
 // An artefact address: a notebook, a prototype, a tracing resource (and the trace/prompt aliases).
-const BARE_ARTEFACT_RE = /(?<![\w/?=&%.~+:@#!-])miadi-(?:notebook|prototype|pde|tracing|trace|prompt):(?:\/\/)?[A-Za-z0-9._~:/?=&%#+@-]{1,512}/gi
+const BARE_ARTEFACT_RE = /(?<![\w/?=&%.~+:@#!-])miadi-(?:notebook|prototype|pde|review|tracing|trace|prompt):(?:\/\/)?[A-Za-z0-9._~:/?=&%#+@-]{1,512}/gi
 // A spec address: rise://<owner>/<repo>/<path>[@<commit>].
 const BARE_RISE_RE = /(?<![\w/?=&%.~+:@#!-])rise:(?:\/\/)?[A-Za-z0-9._~:/?=&%#+@-]{1,600}/gi
 const HEX_ID_RE = /^[0-9a-f][0-9a-f-]*$/i

@@ -51,7 +51,7 @@ const WHEEL_DIRECTIVE_RE =
 const FOUNDATION_DIRECTIVE_RE = /\{\{[ \t]*(?:miadi-)?foundation:([^|}\s]{1,512})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
 // [1]=an artefact or spec address [2]=opts: `{{ miadi-pde:<uuid> }}`, `{{ miadi-tracing:… }}`,
 // `{{ rise://… }}` (jgwill/Miadi#778).
-const ARTEFACT_DIRECTIVE_RE = /\{\{[ \t]*((?:miadi-(?:notebook|prototype|pde|tracing|trace|prompt)|rise):(?:\/\/)?[^|}\s]{1,600})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
+const ARTEFACT_DIRECTIVE_RE = /\{\{[ \t]*((?:miadi-(?:notebook|prototype|pde|review|tracing|trace|prompt)|rise):(?:\/\/)?[^|}\s]{1,600})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
 
 export interface DirectiveMatch {
   /** The whole `{{ … }}` source text. */
@@ -143,7 +143,7 @@ function rewriteArtefactDirective(raw: string, uri: string, optsGroup?: string):
   const options = parseOptionTail(optsGroup)
   const artefact = parseArtefactUri(uri)
   if (artefact) {
-    const short = artefact.kind === "pde" || artefact.kind === "notebook" ? artefact.id.slice(0, 8) : artefact.tracing ? artefact.tracing.id : artefact.id
+    const short = artefact.kind === "pde" || artefact.kind === "notebook" || artefact.kind === "review" ? artefact.id.slice(0, 8) : artefact.tracing ? artefact.tracing.id : artefact.id
     const fragmentPart = artefact.fragment ? `#${artefact.fragment}` : ""
     return `[${safeLabelOf(options.label || short)}](${canonicalArtefactRef(artefact.kind, artefact.id)}${optionQuery(artefact.query, { ...artefact.options, ...options })}${fragmentPart})`
   }

@@ -59,3 +59,15 @@ test("a versioned prompt address names the same node the door writes, without th
   assert.equal(artefactNodeId(parseArtefactUri("miadi-tracing:ceremony/prompt/miadi-ep120-fork")), "tracing:ceremony/prompt/miadi-ep120-fork")
   assert.equal(artefactNodeId(parseArtefactUri("miadi-prototype:miadi-factory-interface-analysis")), "prototype:miadi-factory-interface-analysis")
 })
+
+test("a miadi-review: address is a full review uuid, keyed to the review node, linked from bare text and from a directive", () => {
+  const REVIEW = "4346d23a-5d83-408f-ab3f-1ac369cb1beb"
+  const r = parseArtefactUri(`miadi-review://${REVIEW.toUpperCase()}?mc.show=card`)
+  assert.deepEqual([r.kind, r.id, r.options, r.canonical], ["review", REVIEW, { show: "card" }, `miadi-review:${REVIEW}?mc.show=card`])
+  assert.equal(artefactNodeId(r), `review:${REVIEW}`, "the node Episode 345 named review:<uuid>")
+  assert.equal(artefactOpenRoute(r), `/api/chronicle/open?uri=miadi-review%3A${REVIEW}`)
+  assert.equal(parseArtefactUri("miadi-review:3cf740b9"), null, "a short prefix names no review")
+  const text = `Held with miadi-review://${REVIEW}. Then {{ miadi-review:${REVIEW} | label="the bridge" }} and miadi-review:3cf740b9.`
+  assert.deepEqual(findTextReferences(text).map((x) => [x.kind, x.form]), [["review", "bare"], ["review", "directive"]])
+  assert.deepEqual(extractArtefactUris(text), [`miadi-review://${REVIEW}`, `miadi-review:${REVIEW}`], "each spelling as written; the short prefix is not one")
+})

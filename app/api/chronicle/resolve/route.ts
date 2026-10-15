@@ -17,7 +17,7 @@ import { mayWrite } from "@/lib/api-access"
 import { riseLocalPath } from "@miadi/inquiry-weave"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
 import { canonicalWheelRef, parseArtefactUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
-import { artefactInfoOf, riseInfoOf } from "@/app/chronicle/lib/artefactRef"
+import { artefactInfoOf, reviewHoldersFor, riseInfoOf } from "@/app/chronicle/lib/artefactRef"
 import { foundationInfoOf } from "@/lib/foundations"
 import { episodeOwnFoundation } from "@/app/chronicle/lib/episodeFoundations"
 import { wheelListKind, wheelListEpisodeSegments } from "@/app/chronicle/lib/wheelListRef"
@@ -36,7 +36,7 @@ import { loadEpisodeInventory } from "@/app/chronicle/lib/inventory"
 export const dynamic = "force-dynamic"
 
 const USAGE = {
-  usage: "GET /api/chronicle/resolve?uri=<url-encoded miadi-chronicle:, miadi-foundation:, miadi-ceremony: or miadi-circle: URI>",
+  usage: "GET /api/chronicle/resolve?uri=<url-encoded miadi-chronicle:, miadi-foundation:, miadi-ceremony:, miadi-circle:, miadi-notebook:, miadi-prototype:, miadi-pde:, miadi-review:, miadi-tracing: or rise:// URI>",
   example:
     "/api/chronicle/resolve?uri=" +
     encodeURIComponent("miadi-chronicle://092/126?mood=soft#scene=river"),
@@ -77,9 +77,10 @@ export async function GET(request: NextRequest) {
     })
   }
 
-  // An artefact (notebook, prototype, tracing resource) or a spec (jgwill/Miadi#769):
+  // An artefact (notebook, prototype, decomposition, review, tracing resource) or a spec (jgwill/Miadi#769):
   // the holder episode and a title for a viewer who may see that episode, and
   // the open door; never an editing address, a provider project id or a host path.
+  // A review also answers every holder the viewer may see, so its page can say where it is used (#713).
   const artefact = parseArtefactUri(uri)
   const rise = artefact ? null : parseRiseUri(uri)
   if (artefact || rise) {
@@ -94,7 +95,8 @@ export async function GET(request: NextRequest) {
     const info = artefact ? await artefactInfoOf(artefact, visible, { signedIn }) : await riseInfoOf(rise!, visible)
     // A spec's file on this host is for a viewer who may write, for their terminal; a reader never learns a host path (review F21).
     const local = rise && (await mayWrite(request)) ? riseLocalPath(rise) : null
-    return NextResponse.json({ ok: info.exists, uri: (artefact ?? rise)!.uri, canonical: (artefact ?? rise)!.canonical, artefact: info, ...(local ? { host: { local_path: local } } : {}) })
+    const holders = artefact?.kind === "review" ? reviewHoldersFor(artefact.id, visible) : undefined
+    return NextResponse.json({ ok: info.exists, uri: (artefact ?? rise)!.uri, canonical: (artefact ?? rise)!.canonical, artefact: info, ...(holders ? { holders } : {}), ...(local ? { host: { local_path: local } } : {}) })
   }
 
   const parsed = parseMiadiChronicleUri(uri)

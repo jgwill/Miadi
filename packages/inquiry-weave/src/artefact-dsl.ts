@@ -6,6 +6,7 @@
  *   miadi-notebook:<uuid>                          a Deep Diver notebook
  *   miadi-prototype:<slug>                         a prototype made from an episode
  *   miadi-pde:<uuid>                               a decomposition an episode holds (jgwill/Miadi#778)
+ *   miadi-review:<uuid>                            a Miadi review, held by the episodes that use it (jgwill/Miadi#713)
  *   miadi-tracing:<domain>/<resource>/<id>[@<v>]   a trace, prompt, session, dataset or score config
  *   miadi-trace:<domain>/<id>                      alias of miadi-tracing:<domain>/trace/<id>
  *   miadi-prompt:<domain>/<name>[@<v>]             alias of miadi-tracing:<domain>/prompt/<name>[@<v>]
@@ -21,6 +22,7 @@
 
 import {
   isPrototypeSlug,
+  isReviewId,
   parseNotebookRef,
   pdeUuidOf,
   parseTracingRef,
@@ -33,12 +35,13 @@ import { OPTION_PREFIX } from "./chronicle-dsl.js"
 export const MIADI_NOTEBOOK_SCHEME = "miadi-notebook:"
 export const MIADI_PROTOTYPE_SCHEME = "miadi-prototype:"
 export const MIADI_PDE_SCHEME = "miadi-pde:"
+export const MIADI_REVIEW_SCHEME = "miadi-review:"
 export const MIADI_TRACING_SCHEME = "miadi-tracing:"
 /** Input aliases, rewritten to the tracing scheme on parse. */
 export const MIADI_TRACE_ALIAS = "miadi-trace:"
 export const MIADI_PROMPT_ALIAS = "miadi-prompt:"
 
-export type ArtefactKind = "notebook" | "prototype" | "tracing" | "pde"
+export type ArtefactKind = "notebook" | "prototype" | "tracing" | "pde" | "review"
 
 export interface ParsedArtefactUri {
   /** The full original URI, exactly as given. */
@@ -46,7 +49,7 @@ export interface ParsedArtefactUri {
   /** The canonical spelling: the tracing scheme for the aliases, options and fragment preserved. */
   canonical: string
   kind: ArtefactKind
-  /** The identity: a notebook uuid, a prototype slug, a PDE uuid, or `<domain>/<resource>/<id>`. */
+  /** The identity: a notebook uuid, a prototype slug, a PDE or review uuid, or `<domain>/<resource>/<id>`. */
   id: string
   /** For a tracing address, its parts. */
   tracing?: TracingRef
@@ -58,10 +61,10 @@ export interface ParsedArtefactUri {
 }
 
 // [1]=scheme word [2]=path [3]=query [4]=fragment
-const ARTEFACT_URI_RE = /^miadi-(notebook|prototype|pde|tracing|trace|prompt):(?:\/\/)?([^?#\s\u0000-\u001f\u007f-\u009f]{1,400})\/?(?:\?([^#\u0000-\u001f\u007f-\u009f]*))?(?:#([^\u0000-\u001f\u007f-\u009f]*))?$/i
+const ARTEFACT_URI_RE = /^miadi-(notebook|prototype|pde|review|tracing|trace|prompt):(?:\/\/)?([^?#\s\u0000-\u001f\u007f-\u009f]{1,400})\/?(?:\?([^#\u0000-\u001f\u007f-\u009f]*))?(?:#([^\u0000-\u001f\u007f-\u009f]*))?$/i
 
 export function isArtefactUri(href: string | undefined): boolean {
-  return typeof href === "string" && /^miadi-(?:notebook|prototype|pde|tracing|trace|prompt):/i.test(href.trim())
+  return typeof href === "string" && /^miadi-(?:notebook|prototype|pde|review|tracing|trace|prompt):/i.test(href.trim())
 }
 
 function safeDecode(s: string): string {
@@ -74,7 +77,7 @@ function safeDecode(s: string): string {
 
 /** The canonical address of an artefact without options. */
 export function canonicalArtefactRef(kind: ArtefactKind, id: string): string {
-  return `${kind === "notebook" ? MIADI_NOTEBOOK_SCHEME : kind === "prototype" ? MIADI_PROTOTYPE_SCHEME : kind === "pde" ? MIADI_PDE_SCHEME : MIADI_TRACING_SCHEME}${id}`
+  return `${kind === "notebook" ? MIADI_NOTEBOOK_SCHEME : kind === "prototype" ? MIADI_PROTOTYPE_SCHEME : kind === "pde" ? MIADI_PDE_SCHEME : kind === "review" ? MIADI_REVIEW_SCHEME : MIADI_TRACING_SCHEME}${id}`
 }
 
 export function parseArtefactUri(uri: string): ParsedArtefactUri | null {
@@ -100,6 +103,11 @@ export function parseArtefactUri(uri: string): ParsedArtefactUri | null {
     if (!uuid) return null
     kind = "pde"
     id = uuid
+  } else if (scheme === "review") {
+    // The full uuid only: a short prefix names no review without asking the service.
+    if (!isReviewId(path)) return null
+    kind = "review"
+    id = path.toLowerCase()
   } else {
     // tracing, or an alias that names the resource by its scheme word
     const key = scheme === "trace" ? path.replace(/^([a-z]+)\//, "$1/trace/") : scheme === "prompt" ? path.replace(/^([a-z]+)\//, "$1/prompt/") : path
@@ -148,7 +156,7 @@ export function artefactNodeId(parsed: Pick<ParsedArtefactUri, "kind" | "id" | "
 export function extractArtefactUris(text: string): string[] {
   const seen = new Set<string>()
   const out: string[] = []
-  const re = /(?<![\w/?=&%.~+:@#!-])miadi-(?:notebook|prototype|pde|tracing|trace|prompt):(?:\/\/)?[A-Za-z0-9._~:/?=&%#+@-]{1,512}/gi
+  const re = /(?<![\w/?=&%.~+:@#!-])miadi-(?:notebook|prototype|pde|review|tracing|trace|prompt):(?:\/\/)?[A-Za-z0-9._~:/?=&%#+@-]{1,512}/gi
   // Code is not a reference: fences and spans are blanked before the scan.
   const prose = text.replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ")
   for (const m of prose.matchAll(re)) {

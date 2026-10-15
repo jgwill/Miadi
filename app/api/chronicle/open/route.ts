@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
   if (rise) {
     return new Response(null, { status: 302, headers: { Location: riseOpenLocation(rise), "Cache-Control": "no-store" } })
   }
-  // A notebook opens at its public page; a prototype at its published address;
+  // A notebook opens at its public page; a review at its service's page; a prototype at its published address;
   // a tracing resource in the room of the episode holding it, or at the
   // provider's page when no episode holds it and the reader is signed in.
   // Nothing a visitor may not see is named (jgwill/Miadi#712).

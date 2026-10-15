@@ -1,7 +1,7 @@
 /**
  * What a reader may know about an artefact address: a notebook, a prototype,
- * a decomposition, a tracing resource (`miadi-notebook:`, `miadi-prototype:`,
- * `miadi-pde:`, `miadi-tracing:`)
+ * a decomposition, a review, a tracing resource (`miadi-notebook:`, `miadi-prototype:`,
+ * `miadi-pde:`, `miadi-review:`, `miadi-tracing:`)
  * or a spec (`rise://`), read from the wheel node behind it and from this
  * host's checkouts (jgwill/Miadi#769). Server-only.
  *
@@ -20,8 +20,8 @@ import {
   type ParsedRiseUri,
 } from "@miadi/inquiry-weave/references"
 import { resolveDoorContext } from "@miadi/inquiry-weave"
-import { notebookUrl, pdeTitleOf, readEpisodePdes } from "@miadi/episodic-memory-schema"
-import type { ArtefactInfo } from "@miadi/reference-ui"
+import { notebookUrl, pdeTitleOf, readEpisodePdes, readEpisodeReviews, REVIEW_SERVICE_BASE_URL, reviewJsonUrl, reviewPageUrl } from "@miadi/episodic-memory-schema"
+import type { ArtefactInfo, ReferenceHolder } from "@miadi/reference-ui"
 import { createTracingService, parseTracingRef, type TracingService } from "@miadi/tracing"
 import { LangfuseProvider } from "@miadi/tracing-langfuse"
 import { existsSync, readFileSync, readdirSync } from "node:fs"
@@ -146,6 +146,87 @@ async function pdeOf(uuid: string): Promise<{ title?: string; holder?: string; o
   return { onDisk: found !== null, ...(title ? { title } : {}), ...(holder ? { holder } : {}) }
 }
 
+// ── Reviews (jgwill/Miadi#713, Episodes 340 and 552) ────────────────────────
+
+const REVIEWS_TTL_MS = 10_000
+let reviewHolders: { at: number; byId: Map<string, Array<ReferenceHolder & { title?: string }>> } | null = null
+
+/** The review service this host reads: `MIADI_REVIEW_BASE_URL` when it names an https origin. */
+export function reviewServiceBase(env: NodeJS.ProcessEnv = process.env): string {
+  try {
+    const url = new URL(env.MIADI_REVIEW_BASE_URL?.trim() || REVIEW_SERVICE_BASE_URL)
+    return url.protocol === "https:" ? url.origin : REVIEW_SERVICE_BASE_URL
+  } catch {
+    return REVIEW_SERVICE_BASE_URL
+  }
+}
+
+/** Every episode whose `reviews:` (or a `miadi-review:` reference) holds a review, newest episode first. */
+function reviewHoldersOf(id: string): Array<ReferenceHolder & { title?: string }> {
+  if (!reviewHolders || Date.now() - reviewHolders.at > REVIEWS_TTL_MS) {
+    const byId = new Map<string, Array<ReferenceHolder & { title?: string }>>()
+    const root = chronicleRoot()
+    let folders: string[] = []
+    try {
+      folders = readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory() && EPISODE_NUMBER.test(d.name)).map((d) => d.name)
+    } catch {
+      folders = []
+    }
+    for (const folder of folders.sort().reverse()) {
+      const file = join(root, folder, "episode.yaml")
+      if (!existsSync(file)) continue
+      try {
+        const text = readFileSync(file, "utf8")
+        if (!/(^|\n)reviews:|miadi-review:/.test(text)) continue
+        const number = episodeOf(folder)?.number
+        for (const r of readEpisodeReviews(loadYaml(text))) {
+          const list = byId.get(r.id) ?? []
+          list.push({ episode: folder, ...(number !== undefined ? { number } : {}), ...(r.relation ? { relation: r.relation } : {}), ...(r.version ? { version: r.version } : {}), ...(r.title ? { title: r.title } : {}) })
+          byId.set(r.id, list)
+        }
+      } catch {
+        // An unreadable manifest holds nothing.
+      }
+    }
+    reviewHolders = { at: Date.now(), byId }
+  }
+  return reviewHolders.byId.get(id) ?? []
+}
+
+/** The holders of a review a viewer may see. Titles stay here: the answer names episodes, relations and versions. */
+export function reviewHoldersFor(id: string, visible: ReadonlySet<string> | null): ReferenceHolder[] {
+  return reviewHoldersOf(id)
+    .filter((h) => visible === null || visible.has(h.episode))
+    .map(({ title: _title, ...holder }) => holder)
+}
+
+const PUBLIC_REVIEW_TTL_MS = 5 * 60_000
+const publicReviews = new Map<string, { at: number; title: string | null }>()
+
+/** The review's title as its service publishes it to anyone, or null when the service does not answer it. */
+async function publicReviewTitle(id: string): Promise<string | null> {
+  const cached = publicReviews.get(id)
+  if (cached && Date.now() - cached.at < PUBLIC_REVIEW_TTL_MS) return cached.title
+  let title: string | null = null
+  try {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 4_000)
+    const response = await fetch(reviewJsonUrl(id, reviewServiceBase()), { headers: { accept: "application/json" }, signal: controller.signal, cache: "no-store" })
+    clearTimeout(timer)
+    if (response.ok) {
+      const body = (await response.json()) as { title?: unknown } | null
+      title = typeof body?.title === "string" && body.title.trim() ? body.title.replace(/\s+/g, " ").trim().slice(0, 200) : ""
+    } else if (response.status !== 404) {
+      // A failing service is not an answer: ask again next time.
+      return null
+    }
+  } catch {
+    return null
+  }
+  publicReviews.set(id, { at: Date.now(), title })
+  return title
+}
+
 // ── The provider's page for a tracing resource no episode holds ─────────────
 
 let tracing: TracingService | null = null
@@ -171,6 +252,16 @@ const titleOf = (name: unknown): string | undefined => (typeof name === "string"
  * answered only when `signedIn` (jgwill/Miadi#778).
  */
 export async function artefactInfoOf(parsed: ParsedArtefactUri, visible: ReadonlySet<string> | null, options: { signedIn?: boolean } = {}): Promise<ArtefactInfo> {
+  if (parsed.kind === "review") {
+    // A review is public on its service; an episode holding it is named only to a reader who may see that episode.
+    const route = `/api/chronicle/open?uri=${encodeURIComponent(canonicalArtefactRef(parsed.kind, parsed.id))}`
+    const seen = reviewHoldersOf(parsed.id).filter((h) => visible === null || visible.has(h.episode))
+    const held = seen.find((h) => h.title)?.title
+    const published = held === undefined ? await publicReviewTitle(parsed.id) : null
+    const title = held ?? (published || undefined)
+    const holder = seen[0] ? episodeOf(seen[0].episode) : undefined
+    return { kind: "review", id: parsed.id, route, exists: seen.length > 0 || published !== null, ...(title ? { title } : {}), ...(holder ? { episode: holder } : {}) }
+  }
   if (parsed.kind === "pde") {
     // A decomposition's title is for signed-in readers; a visitor learns that it exists and where (Guillaume, 2026-10-14).
     const route = `/api/chronicle/open?uri=${encodeURIComponent(canonicalArtefactRef(parsed.kind, parsed.id))}`
@@ -218,6 +309,8 @@ export async function riseInfoOf(parsed: ParsedRiseUri, visible: ReadonlySet<str
 /** Where the open door sends a reader for an artefact address, or null when nothing can be opened. */
 export async function artefactOpenLocation(parsed: ParsedArtefactUri, visible: ReadonlySet<string> | null, options: { signedIn?: boolean } = {}): Promise<string | null> {
   if (parsed.kind === "notebook") return notebookUrl(parsed.id)
+  // A review's page is public; the service answers a review it does not hold.
+  if (parsed.kind === "review") return reviewPageUrl(parsed.id, reviewServiceBase())
   if (parsed.kind === "pde") {
     const pde = await pdeOf(parsed.id)
     if (pde.holder && visible !== null && !visible.has(pde.holder)) return null
