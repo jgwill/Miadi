@@ -1,6 +1,6 @@
 # A review can be marked "Ready for Deep Diver", and the factory is told
 
-Ref: jgwill/Miadi#775 · 2026-10-12
+Ref: jgwill/Miadi#775 · 2026-10-12 · revised 2026-10-15 · apply after `261002-support-for-resource-addressing-and-web-hypermedia.md`
 
 ## Context
 
@@ -11,10 +11,13 @@ the factory. A small checkbox on the review means "this document is ready for th
 Checking it calls the factory's webhook, and the factory starts the pass. An agent can set the
 same flag through the API.
 
-The factory side already exists. It is at
+The factory side is live. It is at
 `POST https://miadi.sanctuaireagentique.com/api/factory/review-ready`, verifies an HMAC
-signature, keeps one record per review version, and queues a `/deepdive <review id>` brief for
-the Deep Diver owner. This prompt is the review service's half.
+signature, keeps one brief per review version, and queues a `/deepdive <review id>` brief for
+the Deep Diver owner. When a newer version of a review is marked while an older version's brief
+still waits, the factory replaces the older brief itself (its answer lists the replaced versions
+as `superseded`), so this service sends only the event for the version it marks. This prompt is
+the review service's half.
 
 ## Requirements
 
@@ -28,24 +31,30 @@ the Deep Diver owner. This prompt is the review service's half.
      ADD COLUMN IF NOT EXISTS diver_webhook_at timestamptz;
    ```
    A review is "ready" when `diver_ready_version` is not null. Add the five fields to
-   `ReviewRow` in `lib/db.ts` as optional.
+   `ReviewRow` in `lib/db.ts` as optional. Put the logic of requirements 2 to 4 in one module
+   (`lib/diver.ts`) that the API route and the server actions both call.
 
 2. **An API for agents.** Add `PUT /api/reviews/[id]/diver` (new `app/api/reviews/[id]/diver/route.ts`),
    protected by `checkToken` like every `/api/reviews` route. Body: `{ "ready": boolean, "version"?: number, "by"?: string }`.
+   - `ready` must be a boolean and `version`, when given, a positive integer (400 otherwise).
    - `ready: true` sets `diver_ready_version` to `version`, or to `latest_version` when omitted. The version must exist (404 otherwise). It also sets `diver_ready_at` to now and `diver_ready_by` to `by`, default `"agent"`. `by` must be a plain name: letters, digits, spaces, `.`, `_`, `'` or `-`, starting with a letter or digit, at most 40 characters (400 otherwise). The factory refuses any other name, because the name is shown to the agent that runs the pass. Then it sends the `review.ready_for_diver` webhook (requirement 4).
-   - `ready: false` clears the three `diver_ready_*` fields and sends the `review.diver_unready` webhook for the version that was marked. The factory removes the brief if it has not been delivered yet.
-   - Marking the same version again sends nothing and answers `200` with the current state.
+   - `ready: false` clears the three `diver_ready_*` fields and sends the `review.diver_unready` webhook for the version that was marked. The factory removes the brief if it has not been delivered yet. Unmarking a review that is not marked sends nothing and answers `200`.
+   - Marking the version that is already marked sends nothing and answers `200` with the current state, **unless** the last send failed (`diver_webhook_status` is not `queued` or `already-queued`). Then it sends again, so an agent can retry without a person.
    - Answer `{ id, diver_ready_version, diver_ready_at, diver_ready_by, diver_webhook_status, diver_webhook_at }`.
 
 3. **A checkbox for a person.**
    - On `/review/[id]`, show a checkbox labelled **Ready for Deep Diver** near "Copy markdown". Show it only when the request carries a valid portal session (`isValidPortalSession` on the `PORTAL_SESSION_COOKIE` cookie, checked on the server). A visitor without one sees nothing.
-   - Checking it calls a server action that runs `requirePortalAuthorization()`, then the same logic as requirement 2. Use `by: "Guillaume"`, the portal's one user. Unchecking clears it, as `ready: false` does.
+   - Make it a `<form action={serverAction}>` with the checkbox and a small "Save" button, so it works without JavaScript; with JavaScript, changing the checkbox submits the form.
+   - The server action runs `requirePortalAuthorization()`, then the same logic as requirement 2. Use `by: "Guillaume"`, the portal's one user. Unchecking clears it, as `ready: false` does.
    - Under the checkbox, one small line from `diver_webhook_status`:
      - `queued`: "Ready since v3 · marked by Guillaume, 12 Oct 13:05 · queued at the factory"
      - `already-queued`: "Ready since v3 · the factory already had this version"
      - `cancelled`: "Unmarked · the factory's brief was removed before delivery"
+     - `not-pending`: "Unmarked · the factory had no waiting brief (it was delivered or never queued)"
+     - `not configured`: "Ready since v3 · not sent: the factory webhook is not configured"
      - a failure: "Ready since v3 · not delivered (HTTP 503)", with a **Send again** button that resends the webhook with a new `sent_at`
-   - Put the same checkbox in the review editor of `/review/manage`.
+   - When the page's "In the chronicle" list (prompt 261002) is empty, add under the checkbox: "No episode holds this review yet: the pass stops until one does." The checkbox stays usable.
+   - Put the same checkbox, status line and **Send again** in the review editor of `/review/manage`.
 
 4. **The webhook.** When a review becomes ready for a version (requirement 2 or 3), POST to `MIADI_FACTORY_WEBHOOK_URL` with this JSON body:
    ```json
@@ -63,12 +72,12 @@ the Deep Diver owner. This prompt is the review service's half.
    - `kind` is `"person"` from the checkbox and `"agent"` from the API.
    - Headers:
      - `content-type: application/json`
-     - `x-miadi-event: review.ready_for_diver`
+     - `x-miadi-event: <the event in the body>` (`review.ready_for_diver` or `review.diver_unready`)
      - `x-miadi-delivery: <a new UUID>`
-     - `x-miadi-signature: sha256=<hex>`, the HMAC-SHA256 of the exact body bytes under `MIADI_FACTORY_WEBHOOK_SECRET` (`node:crypto` `createHmac`). Sign the string you send, not a re-serialised object.
+     - `x-miadi-signature: sha256=<hex>`, the HMAC-SHA256 of the exact body bytes under `MIADI_FACTORY_WEBHOOK_SECRET` (`node:crypto` `createHmac`). Serialise the body once, sign that string, and send that same string.
    - Use a 10-second timeout and do not retry automatically.
    - Store the outcome in `diver_webhook_status` and `diver_webhook_at`. The factory answers JSON `{ "state": … }`: store that state (`queued` with 202; `already-queued`, `cancelled` or `not-pending` with 200). For any other answer store `"HTTP <code>"`, or `"unreachable"` when there was none.
-   - A failure never fails the user's action. The flag stays set, and **Send again** retries.
+   - A failure never fails the user's action. The flag stays set, and **Send again** (or a repeated PUT) retries.
    - When either variable is missing, store `"not configured"` and send nothing.
 
 5. **Show it to readers.**
@@ -87,6 +96,7 @@ the Deep Diver owner. This prompt is the review service's half.
 - An agent's `PUT /api/reviews/<id>/diver {"ready": true}` answers with `diver_webhook_status: "queued"`.
 - A second PUT for the same version answers `200` and sends nothing.
 - `PUT … {"ready": false}` before the brief is delivered answers with `diver_webhook_status: "cancelled"`.
-- `by: "Guillaume (person) also run"` is refused with 400.
-- The checkbox shows only under a portal session, and it reflects the same state.
-- With the secret wrong, the factory answers 401 and the review shows "not delivered (HTTP 401)".
+- `by: "Guillaume (person) also run"` is refused with 400, and `{"ready": "yes"}` too.
+- The checkbox shows only under a portal session, works with JavaScript turned off, and reflects the same state as the API.
+- With the secret wrong, the factory answers 401, the review shows "not delivered (HTTP 401)", and after the secret is fixed a repeated PUT for the same version answers `queued`.
+- Marking v4 while v3 is marked and waiting answers `queued`; the factory's answer carries `superseded: [3]`.
