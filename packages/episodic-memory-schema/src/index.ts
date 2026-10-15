@@ -241,6 +241,7 @@ export {
   TRACING_RESOURCES,
   TRACING_ENTRY_KEYS,
   DEFAULT_TRACING_RELATION,
+  TRACING_RELATION_ALIASES,
   isTracingDomain,
   isTracingResource,
   isTracingId,
@@ -249,6 +250,7 @@ export {
   tracingReference,
   parseTracingRef,
   defaultTracingRelation,
+  canonicalTracingRelation,
   toEpisodeTracingEntry,
   readEpisodeTracing,
 } from "./episode-tracing.js"

@@ -209,7 +209,7 @@ export function EpisodeTracing({ episode }: { episode: string }) {
           )}
           <label style={{ fontSize: 11.5, color: PALETTE.muted }}>
             What this episode does with it (optional, kebab-case)
-            <input value={relation} onChange={(e) => setRelation(e.target.value)} placeholder={resource === "prompt" ? "is-prompted-by · is-scored-by · generates-with" : "is-traced-in"} style={input} />
+            <input value={relation} onChange={(e) => setRelation(e.target.value)} placeholder={resource === "prompt" ? "is-prompted-by · is-assessed-against · generates-with" : "is-traced-in"} style={input} />
           </label>
           <label style={{ fontSize: 11.5, color: PALETTE.muted }}>
             The provider's page (kept on the node, shown to people who may edit)

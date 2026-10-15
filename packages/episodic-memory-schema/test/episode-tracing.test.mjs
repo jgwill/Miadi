@@ -7,6 +7,7 @@ import {
   TRACING_NODE_KIND,
   TRACING_RESOURCES,
   defaultTracingRelation,
+  canonicalTracingRelation,
   isTracingId,
   parseTracingRef,
   readEpisodeTracing,
@@ -23,8 +24,12 @@ test("three domains, five resources, a default relation each, and no provider in
   assert.deepEqual([...TRACING_RESOURCES], ["trace", "prompt", "session", "dataset", "score-config"])
   assert.equal(defaultTracingRelation("trace"), "is-traced-in")
   assert.equal(defaultTracingRelation("prompt"), "is-prompted-by")
-  assert.equal(defaultTracingRelation("score-config"), "is-scored-by")
+  assert.equal(defaultTracingRelation("score-config"), "is-assessed-against")
   assert.equal(TRACING_NODE_KIND, "tracing_resource")
+  // A metric does not judge: the earlier name reads as the current one, and other names pass through.
+  assert.equal(canonicalTracingRelation("is-scored-by"), "is-assessed-against")
+  assert.equal(canonicalTracingRelation("generates-with"), "generates-with")
+  assert.equal(toEpisodeTracingEntry({ domain: "eng", resource: "score-config", id: "faithfulness", relation: "is-scored-by" }).relation, "is-assessed-against")
   assert.equal(TRACING_ENTRY_KEYS.includes("provider"), false)
   assert.equal(TRACING_ENTRY_KEYS.includes("input"), false)
 })

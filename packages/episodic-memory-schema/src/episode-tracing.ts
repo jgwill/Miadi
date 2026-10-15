@@ -41,8 +41,10 @@
  * Keys, base URLs, trace input and output, provider user ids: never in this
  * file. The project id is read from the keys at request time and written nowhere. A prompt's
  * relation is `is-prompted-by` when nobody said; an episode may say
- * `is-scored-by` (an engineering prompt it scores) or `generates-with` (a
- * creative prompt it writes with). Pure — no fs, no fetch.
+ * `is-assessed-against` (a judge prompt or a metric its work is assessed
+ * against) or `generates-with` (a creative prompt it writes with). An entry
+ * written with the earlier `is-scored-by` reads as `is-assessed-against`.
+ * Pure — no fs, no fetch.
  * Ref: jgwill/Miadi#769 (A3), jgwill/miadi-orchestration-kit#80 (C1, D7).
  */
 
@@ -67,7 +69,21 @@ export const DEFAULT_TRACING_RELATION: Record<TracingResource, string> = {
   prompt: "is-prompted-by",
   session: "is-traced-in",
   dataset: "is-evaluated-with",
-  "score-config": "is-scored-by",
+  "score-config": "is-assessed-against",
+}
+
+/**
+ * Relation names an earlier release wrote, and the name each reads as now. A
+ * metric does not judge: the episode's work is assessed against it (Guillaume,
+ * 2026-10-15; `miadi-foundation:tracing-provider-vocabulary` A5).
+ */
+export const TRACING_RELATION_ALIASES: Readonly<Record<string, string>> = {
+  "is-scored-by": "is-assessed-against",
+}
+
+/** The current name of a relation, reading an earlier name as its replacement. */
+export function canonicalTracingRelation(relation: string): string {
+  return TRACING_RELATION_ALIASES[relation] ?? relation
 }
 
 /** The entry's keys in the order the manifest writes them. */
@@ -217,7 +233,7 @@ export function toEpisodeTracingEntry(raw: unknown): EpisodeTracingEntry | null 
   const session = text(r.session)
   if (session) entry.session = session
   const relation = text(r.relation)
-  if (relation) entry.relation = relation
+  if (relation) entry.relation = canonicalTracingRelation(relation)
   const backstage = strings(r.backstage)
   if (backstage) entry.backstage = backstage
   const added = r.added instanceof Date ? r.added.toISOString() : text(r.added)

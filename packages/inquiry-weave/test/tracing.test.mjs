@@ -93,7 +93,7 @@ test("a prompt enters by fields with its version and label; its default relation
   assert.equal(wheel.store.edges.find((e) => e.to_id === "tracing:creative/prompt/miadiStory-nfff-NarrativeBeatGalaxy").relationship_type, "generates-with")
   assert.equal((await manifestOf(ep.identity.dir)).tracing.length, 2)
 
-  const again = await attachEpisodeTracing(ctx, "ep121", { reference: `miadi-tracing:ceremony/prompt/${PROMPT}@2`, relation: "is-scored-by" })
+  const again = await attachEpisodeTracing(ctx, "ep121", { reference: `miadi-tracing:ceremony/prompt/${PROMPT}@2`, relation: "is-assessed-against" })
   assert.equal(again.manifest.wrote, false)
   assert.equal(again.entry.relation, "is-prompted-by")
   assert.match(again.relationNote, /kept 'is-prompted-by'/)
@@ -118,6 +118,17 @@ test("a held prompt moves to a newer pinned version and drops the older version'
   assert.equal(older.manifest.advanced, undefined)
   held = (await manifestOf(ep.identity.dir)).tracing
   assert.equal(held[0].version, 3)
+})
+
+test("a metric is assessed against by default, and the earlier is-scored-by is written as is-assessed-against", async (t) => {
+  const { wheel, ctx } = await setup(t)
+  const ep = await mintEpisode(ctx, { title: "assessed", goal: "g", references: REFS, number: 123 })
+  const metric = await attachEpisodeTracing(ctx, "ep123", { domain: "eng", resource: "score-config", id: "faithfulness" })
+  assert.equal(metric.entry.relation, "is-assessed-against")
+  const judge = await attachEpisodeTracing(ctx, "ep123", { domain: "eng", resource: "prompt", id: "judge-faithfulness", relation: "is-scored-by" })
+  assert.equal(judge.entry.relation, "is-assessed-against")
+  assert.equal(wheel.store.edges.find((e) => e.to_id === "tracing:eng/prompt/judge-faithfulness").relationship_type, "is-assessed-against")
+  assert.equal((await manifestOf(ep.identity.dir)).tracing.find((e) => e.id === "judge-faithfulness").relation, "is-assessed-against")
 })
 
 test("a resource outside the vocabulary is refused before anything is touched", async (t) => {

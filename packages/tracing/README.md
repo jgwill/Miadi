@@ -40,6 +40,8 @@ await tracing.describe("miadi-tracing:ceremony/trace/94e83f1094c14cc1aeaf3d3b2d9
 // → { ref, reference, name, session, timestamp, observations }
 await tracing.describe({ domain: "ceremony", resource: "prompt", id: "miadi-ep120-fork-voice-layer-ingestion-261009", version: 2 })
 // → { ref, reference, name, version, labels }
+await tracing.prompt("ceremony", "miadi-ep120-fork-voice-layer-ingestion-261009", { label: "production" })
+// → { name, version, labels }: the version a label names now, since a label moves and a version does not
 await tracing.uiUrl("miadi-tracing:ceremony/trace/94e83f…")      // the provider's page, for a viewer who may edit
 ```
 

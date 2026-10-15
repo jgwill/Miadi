@@ -8,10 +8,14 @@
  * a base URL or a provider), puts the `tracing:<domain>/<resource>/<id>`
  * knowledge node on the wheel with the provider and, when given, the
  * provider's page in its metadata, the episode→resource edge, and lands.
+ * A prompt given with a label and no version is held at the version that label
+ * names now, asked of the provider; the label stays as how it was chosen.
  * Ref: jgwill/Miadi#769 (A3).
  */
 
 import { attachEpisodeTracing, listEpisodeTracing } from "@miadi/inquiry-weave";
+import { isTracingDomain, parseTracingRef, tracingReference } from "@miadi/tracing";
+import { tracingService } from "@/app/chronicle/lib/artefactRef";
 import { mayWrite, requireApiAccess } from "@/lib/api-access";
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
 import {
@@ -42,6 +46,28 @@ export async function GET(request: Request, context: RefRouteContext) {
   }
 }
 
+/**
+ * A label moves and a version does not, so a prompt held by its label alone is
+ * pinned to the version the label names now (miadi-foundation:tracing-provider-vocabulary
+ * F5). Answers the reference and version to write; when the provider cannot answer,
+ * the body is written as given.
+ */
+async function pinLabelledPrompt(body: Record<string, unknown>): Promise<{ reference?: string; version?: number | string }> {
+  const reference = optionalString(body.reference);
+  const version = typeof body.version === "number" ? body.version : optionalString(body.version);
+  const label = optionalString(body.label);
+  const ref = reference ? parseTracingRef(reference) : null;
+  const domain = ref?.domain ?? optionalString(body.domain);
+  const resource = ref?.resource ?? optionalString(body.resource);
+  const id = ref?.id ?? optionalString(body.id);
+  if (!label || version !== undefined || ref?.version !== undefined || resource !== "prompt" || !id || !isTracingDomain(domain)) {
+    return { reference, version };
+  }
+  const pinned = (await tracingService().prompt(domain, id, { label }))?.version;
+  if (pinned === undefined) return { reference, version };
+  return ref ? { reference: tracingReference(domain, "prompt", id, pinned) } : { reference, version: pinned };
+}
+
 export async function POST(request: Request, context: RefRouteContext) {
   const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied;
@@ -49,13 +75,14 @@ export async function POST(request: Request, context: RefRouteContext) {
   if ("denied" in read) return read.denied;
   const body = read.body;
   try {
+    const pinned = await pinLabelledPrompt(body);
     const result = await attachEpisodeTracing(doorContext(), await refOf(context), {
-      reference: optionalString(body.reference),
+      reference: pinned.reference,
       domain: optionalString(body.domain),
       resource: optionalString(body.resource),
       id: optionalString(body.id),
       name: optionalString(body.name),
-      version: typeof body.version === "number" ? body.version : optionalString(body.version),
+      version: pinned.version,
       label: optionalString(body.label),
       session: optionalString(body.session),
       relation: optionalString(body.relation),

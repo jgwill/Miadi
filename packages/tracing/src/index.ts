@@ -145,6 +145,12 @@ export interface TracingService {
   describe(ref: TracingRef | string): Promise<ResourceSummary | null>
   /** The provider's page for one reference, or null. */
   uiUrl(ref: TracingRef | string): Promise<string | null>
+  /**
+   * The prompt version the provider answers for a label or a version, or null. A
+   * label moves, so an episode that holds a prompt by label alone records the
+   * version this answers (miadi-foundation:tracing-provider-vocabulary F5).
+   */
+  prompt(domain: TracingDomain, name: string, options?: { version?: number; label?: string }): Promise<PromptSummary | null>
   listTraces: TracingProvider["listTraces"]
   listPrompts: TracingProvider["listPrompts"]
   listDatasets: TracingProvider["listDatasets"]
@@ -227,6 +233,7 @@ export function createTracingService(provider: TracingProvider): TracingService 
       const p = await project(ref.domain)
       return p ? provider.uiUrl(ref.domain, ref, p) : null
     },
+    prompt: (domain, name, options = {}) => (provider.configured(domain) ? quiet(() => provider.getPrompt(domain, name, options), null) : Promise.resolve(null)),
     listTraces: (domain, options) => (provider.configured(domain) ? quiet(() => provider.listTraces(domain, options), []) : Promise.resolve([])),
     listPrompts: (domain, options) => (provider.configured(domain) ? quiet(() => provider.listPrompts(domain, options), []) : Promise.resolve([])),
     listDatasets: (domain) => (provider.configured(domain) ? quiet(() => provider.listDatasets(domain), []) : Promise.resolve([])),

@@ -126,6 +126,7 @@ import { RispecError, existingRispecRelation, projectEpisodeRispec, requireRiseR
 import { DEFAULT_RISPEC_RELATION, readEpisodeRispecs, riseNodeId, riseReference, type EpisodeRispecEntry, type ObservedEpisodeRispec } from "@miadi/episodic-memory-schema"
 import {
   defaultTracingRelation,
+  canonicalTracingRelation,
   readEpisodeTracing,
   tracingKey,
   tracingNodeId,
@@ -1371,7 +1372,8 @@ function parseTracingRelation(raw: unknown): string | undefined {
   if (!/^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$/.test(relation) || relation.length > 80) {
     throw new EpisodeServiceError("invalid_field", `relation '${String(raw)}' must be a kebab-case phrase completing "Episode <relation> Resource", e.g. is-traced-in`)
   }
-  return relation
+  // An earlier name (is-scored-by) is written as its replacement (is-assessed-against).
+  return canonicalTracingRelation(relation)
 }
 
 function parsePrototypeRelation(raw: unknown): string | undefined {

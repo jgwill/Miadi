@@ -461,7 +461,7 @@ const TOOLS = [
         version: { type: "number", description: "A prompt version." },
         label: { type: "string", description: "A prompt label (draft, production…)." },
         session: { type: "string", description: "The provider session a trace belongs to." },
-        relation: { type: "string", description: "Kebab-case phrase completing 'Episode <relation> Resource' (defaults: is-traced-in, is-prompted-by, is-evaluated-with, is-scored-by). A prompt may read is-scored-by or generates-with." },
+        relation: { type: "string", description: "Kebab-case phrase completing 'Episode <relation> Resource' (defaults: is-traced-in, is-prompted-by, is-evaluated-with, is-assessed-against). A prompt may read is-assessed-against (a judge prompt) or generates-with. The earlier is-scored-by is written as is-assessed-against." },
         backstage: { type: "array", items: { type: "string" }, description: "The doorway: what a story resource drew on, as references." },
         ui_url: { type: "string", description: "The provider's page for the resource (https), kept on the node and shown only to people who may edit." },
         land: { type: "boolean", default: true },

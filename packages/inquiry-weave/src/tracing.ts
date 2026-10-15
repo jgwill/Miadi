@@ -33,6 +33,8 @@ import {
   tracingReference,
   type EpisodeTracingEntry,
   type TracingRef,
+  TRACING_DOMAINS,
+  TRACING_RESOURCES,
 } from "@miadi/episodic-memory-schema"
 import { missingManifestRemedy } from "./episode.js"
 import { edgesFrom, failure, wheelJson } from "./review.js"
@@ -75,8 +77,8 @@ export function requireTracingRef(input: { reference?: unknown; domain?: unknown
   const domain = typeof input.domain === "string" ? input.domain.trim() : ""
   const resource = typeof input.resource === "string" ? input.resource.trim() : ""
   const id = typeof input.id === "string" ? input.id.trim() : ""
-  if (!isTracingDomain(domain)) throw new TracingError("invalid_tracing", `domain '${domain}' is not one of ceremony, story, eng`)
-  if (!isTracingResource(resource)) throw new TracingError("invalid_tracing", `resource '${resource}' is not one of trace, prompt, session, dataset, score-config`)
+  if (!isTracingDomain(domain)) throw new TracingError("invalid_tracing", `domain '${domain}' is not one of ${TRACING_DOMAINS.join(", ")}`)
+  if (!isTracingResource(resource)) throw new TracingError("invalid_tracing", `resource '${resource}' is not one of ${TRACING_RESOURCES.join(", ")}`)
   if (!isTracingId(id)) throw new TracingError("invalid_tracing", `id '${id}' is not a resource id (a trace id, a prompt name, a session id)`)
   const ref: TracingRef = { domain, resource, id }
   const version = typeof input.version === "number" ? input.version : typeof input.version === "string" && /^\d+$/.test(input.version.trim()) ? Number(input.version.trim()) : undefined

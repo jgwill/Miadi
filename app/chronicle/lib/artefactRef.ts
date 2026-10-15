@@ -230,7 +230,7 @@ async function publicReviewTitle(id: string): Promise<string | null> {
 // ── The provider's page for a tracing resource no episode holds ─────────────
 
 let tracing: TracingService | null = null
-const tracingService = (): TracingService => (tracing ??= createTracingService(new LangfuseProvider()))
+export const tracingService = (): TracingService => (tracing ??= createTracingService(new LangfuseProvider()))
 
 /**
  * A tracing address no episode holds opens at the provider's page, for a

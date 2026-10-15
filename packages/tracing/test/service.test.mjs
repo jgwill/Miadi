@@ -74,3 +74,19 @@ test("a provider failure answers empty or null, never a throw", async () => {
   assert.equal(ds.name, "miadi-packages-planning-260823")
   assert.deepEqual(parseTracingRef(ds.reference), { domain: "ceremony", resource: "dataset", id: "miadi-packages-planning-260823" })
 })
+
+test("a prompt label resolves to the version the provider answers; an unconfigured domain or a failing provider answers null", async () => {
+  const asked = []
+  const { provider } = fakeProvider({
+    getPrompt: async (domain, name, options) => {
+      asked.push(options)
+      if (name === "down") throw new Error("provider down")
+      return { name, version: options?.label === "production" ? 2 : 3, labels: [options?.label ?? "latest"] }
+    },
+  })
+  const service = createTracingService(provider)
+  assert.equal((await service.prompt("ceremony", "miadiRun-x", { label: "production" })).version, 2)
+  assert.deepEqual(asked, [{ label: "production" }])
+  assert.equal(await service.prompt("creative", "miadiRun-x", { label: "production" }), null)
+  assert.equal(await service.prompt("ceremony", "down", { label: "production" }), null)
+})
