@@ -1,6 +1,6 @@
 # A review can be marked "Ready for Deep Diver", and the factory is told
 
-Ref: jgwill/Miadi#775 · 2026-10-12 · revised 2026-10-15 · apply after `261002-support-for-resource-addressing-and-web-hypermedia.md`
+Ref: jgwill/Miadi#775 · 2026-10-12 · revised 2026-10-15 · builds on `261002-support-for-resource-addressing-and-web-hypermedia.md`, applied in `ced507b0`
 
 ## Context
 
@@ -30,14 +30,14 @@ the review service's half.
      ADD COLUMN IF NOT EXISTS diver_webhook_status text,
      ADD COLUMN IF NOT EXISTS diver_webhook_at timestamptz;
    ```
-   A review is "ready" when `diver_ready_version` is not null. Add the five fields to
-   `ReviewRow` in `lib/db.ts` as optional. Put the logic of requirements 2 to 4 in one module
+   Run it on the database before any code writes these columns. A review is "ready" when
+   `diver_ready_version` is not null. Add the five fields to `ReviewRow` in `lib/db.ts` as optional. Put the logic of requirements 2 to 4 in one module
    (`lib/diver.ts`) that the API route and the server actions both call.
 
 2. **An API for agents.** Add `PUT /api/reviews/[id]/diver` (new `app/api/reviews/[id]/diver/route.ts`),
    protected by `checkToken` like every `/api/reviews` route. Body: `{ "ready": boolean, "version"?: number, "by"?: string }`.
    - `ready` must be a boolean and `version`, when given, a positive integer (400 otherwise).
-   - `ready: true` sets `diver_ready_version` to `version`, or to `latest_version` when omitted. The version must exist (404 otherwise). It also sets `diver_ready_at` to now and `diver_ready_by` to `by`, default `"agent"`. `by` must be a plain name: letters, digits, spaces, `.`, `_`, `'` or `-`, starting with a letter or digit, at most 40 characters (400 otherwise). The factory refuses any other name, because the name is shown to the agent that runs the pass. Then it sends the `review.ready_for_diver` webhook (requirement 4).
+   - `ready: true` sets `diver_ready_version` to `version`, or to `latest_version` when omitted. The version must exist (404 otherwise). It also sets `diver_ready_at` to now and `diver_ready_by` to `by`, default `"agent"`. `by` must be a plain name: letters, digits, spaces, `.`, `_`, `'` or `-`, starting with a letter or digit, at most 40 characters (400 otherwise). Test it with exactly the factory's rule, `/^[\p{L}\p{N}][\p{L}\p{N} ._'-]{0,39}$/u`, after trimming. The factory refuses any other name, because the name is shown to the agent that runs the pass. Then it sends the `review.ready_for_diver` webhook (requirement 4).
    - `ready: false` clears the three `diver_ready_*` fields and sends the `review.diver_unready` webhook for the version that was marked. The factory removes the brief if it has not been delivered yet. Unmarking a review that is not marked sends nothing and answers `200`.
    - Marking the version that is already marked sends nothing and answers `200` with the current state, **unless** the last send failed (`diver_webhook_status` is not `queued` or `already-queued`). Then it sends again, so an agent can retry without a person.
    - Answer `{ id, diver_ready_version, diver_ready_at, diver_ready_by, diver_webhook_status, diver_webhook_at }`.
@@ -53,7 +53,7 @@ the review service's half.
      - `not-pending`: "Unmarked · the factory had no waiting brief (it was delivered or never queued)"
      - `not configured`: "Ready since v3 · not sent: the factory webhook is not configured"
      - a failure: "Ready since v3 · not delivered (HTTP 503)", with a **Send again** button that resends the webhook with a new `sent_at`
-   - When the page's "In the chronicle" list (prompt 261002) is empty, add under the checkbox: "No episode holds this review yet: the pass stops until one does." The checkbox stays usable.
+   - When `holders` in `page.tsx` (from prompt 261002) is empty, add under the checkbox: "No episode holds this review yet: the pass stops until one does." The checkbox stays usable.
    - Put the same checkbox, status line and **Send again** in the review editor of `/review/manage`.
 
 4. **The webhook.** When a review becomes ready for a version (requirement 2 or 3), POST to `MIADI_FACTORY_WEBHOOK_URL` with this JSON body:
@@ -76,7 +76,8 @@ the review service's half.
      - `x-miadi-delivery: <a new UUID>`
      - `x-miadi-signature: sha256=<hex>`, the HMAC-SHA256 of the exact body bytes under `MIADI_FACTORY_WEBHOOK_SECRET` (`node:crypto` `createHmac`). Serialise the body once, sign that string, and send that same string.
    - Use a 10-second timeout and do not retry automatically.
-   - Store the outcome in `diver_webhook_status` and `diver_webhook_at`. The factory answers JSON `{ "state": … }`: store that state (`queued` with 202; `already-queued`, `cancelled` or `not-pending` with 200). For any other answer store `"HTTP <code>"`, or `"unreachable"` when there was none.
+   - Store the outcome in `diver_webhook_status` and `diver_webhook_at`. The factory answers JSON `{ "state": … }` with 202 or 200: when `state` is `queued`, `already-queued`, `cancelled` or `not-pending`, store it. For any other answer store `"HTTP <code>"`, or `"unreachable"` when there was none.
+   - When `MIADI_FACTORY_DRY_RUN=1`, add the header `x-miadi-dry-run: 1`. The factory then checks the signature and answers the state it would reach, but queues nothing, so testing in Preview never starts a real Deep Diver run.
    - A failure never fails the user's action. The flag stays set, and **Send again** (or a repeated PUT) retries.
    - When either variable is missing, store `"not configured"` and send nothing.
 
@@ -88,8 +89,11 @@ the review service's half.
 6. **Environment** (Production and Preview):
    - `MIADI_FACTORY_WEBHOOK_URL=https://miadi.sanctuaireagentique.com/api/factory/review-ready`
    - `MIADI_FACTORY_WEBHOOK_SECRET=<the value Guillaume has; it is the same secret the factory checks>`
+   - `MIADI_FACTORY_DRY_RUN=1` in Preview only. Never set it in Production.
 
 7. **Do not** change how versions, imports or transcripts work, and add no other webhook. Never log the secret or the signature.
+
+8. **Report.** When you finish, add `V0-REPORT-261012.md` at the project root, under 30 lines: what you built, what you tested and how, and every place in this prompt where you had to guess. If something blocks you, stop, write the report with what you tried, and change nothing else.
 
 ## Done when
 
