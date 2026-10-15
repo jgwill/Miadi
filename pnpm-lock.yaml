@@ -637,6 +637,12 @@ importers:
         specifier: ^5.4.0
         version: 5.9.3
 
+  packages/authors-desk:
+    dependencies:
+      '@miadi/inquiry-weave':
+        specifier: workspace:^
+        version: link:../inquiry-weave
+
   packages/ava8:
     dependencies:
       '@miadi/ava8-abcjs':

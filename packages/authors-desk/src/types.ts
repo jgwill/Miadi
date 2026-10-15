@@ -1,0 +1,155 @@
+/**
+ * The Author's Desk model, reverse-engineered from three builds (Pto2 in AI
+ * Studio, the Codex v7 Sites build, the Episode 120 v0 interface analysis) and
+ * held to what reviews d7dcde0c and 61d8dab8 say the desk is. The rispec is
+ * `rispecs/authors-desk.rispec.md`. Ref: jgwill/Miadi#780.
+ */
+
+/** The six writing surfaces, in the order every build and review lists them. */
+export const SURFACES = [
+  { kind: "my-take", label: "My Take" },
+  { kind: "question", label: "A Question" },
+  { kind: "spark", label: "A Spark" },
+  { kind: "character", label: "A Character" },
+  { kind: "scene", label: "A Scene" },
+  { kind: "story-hook", label: "A Story Hook" },
+] as const
+
+export type SurfaceKind = (typeof SURFACES)[number]["kind"]
+
+/** The surfaces an agent may propose on: discoveries come to the desk as questions or sparks (review 61d8dab8, prompt v7 §3). */
+export const SUGGESTION_SURFACES = ["question", "spark"] as const satisfies readonly SurfaceKind[]
+export type SuggestionSurface = (typeof SUGGESTION_SURFACES)[number]
+
+/** A card's state, shared by all three builds. Only `selected` cards may be staged. */
+export const CARD_STATES = ["scratch", "draft", "selected"] as const
+export type CardState = (typeof CARD_STATES)[number]
+
+/** How far a cited claim has been checked (prompt v7 §1). Provenance shows origin, not truth. */
+export const CLAIM_STATUSES = ["verified", "agent-reported", "interpreted", "proposed", "unresolved"] as const
+export type ClaimStatus = (typeof CLAIM_STATUSES)[number]
+
+/**
+ * How the cited words relate to what was said, after the compaction checkpoint
+ * `miadi-chronicle:557/compaction/checkpoint-261015-01` (provisional there;
+ * Episode 558 owns the schema).
+ */
+export const STORY_LEVELS = ["verbatim", "retold", "experience"] as const
+export type StoryLevel = (typeof STORY_LEVELS)[number]
+
+/**
+ * Backstage material, cited by address and never copied. The address is one
+ * the chronicle's open door resolves: `miadi-chronicle:`, `miadi-review:<uuid>`,
+ * `miadi-tracing:` and the other forms `@miadi/inquiry-weave/references`
+ * parses. A citation has no field for the cited text.
+ */
+export interface Citation {
+  address: string
+  claimStatus?: ClaimStatus
+  storyLevel?: StoryLevel
+  /** The author's own words on why this source matters. Never the source's text. */
+  note?: string
+}
+
+/** One saved version of the author's words. Revisions are appended, never edited or removed. */
+export interface Revision {
+  /** 1, 2, 3, … in the order saved. */
+  n: number
+  text: string
+  title?: string
+  at: string
+}
+
+export interface Card {
+  id: string
+  surface: SurfaceKind
+  state: CardState
+  /** The author's text, oldest first. The current text is the last revision. */
+  revisions: Revision[]
+  cites?: Citation[]
+  tags?: string[]
+  /** Suggestions the author accepted onto this card, by id. Their text stays in the suggestion. */
+  promptedBy?: string[]
+  createdAt: string
+}
+
+export const DECISION_KINDS = ["accepted", "declined", "unresolved"] as const
+export type DecisionKind = (typeof DECISION_KINDS)[number]
+
+/** The author's decision on a suggestion. A suggestion with no decision is pending. */
+export interface Decision {
+  kind: DecisionKind
+  /** Always the desk's author. */
+  by: string
+  at: string
+  /** For `accepted`: the card the suggestion now prompts. */
+  cardId?: string
+  note?: string
+}
+
+/** An agent's proposal, kept as its own record beside the cards. */
+export interface Suggestion {
+  id: string
+  surface: SuggestionSurface
+  /** The agent's words. They never become a revision. */
+  text: string
+  /** The agent (or person) who proposed it. */
+  by: string
+  at: string
+  /** Where the idea came from. At least one. */
+  sources: Citation[]
+  rationale?: string
+  uncertainty?: string
+  /** Decisions, oldest first; the last one stands. Appended, never edited. */
+  decisions?: Decision[]
+}
+
+export type ActNumber = 1 | 2 | 3
+
+/** The three acts, as every build names them. */
+export const ACTS = [
+  { act: 1, label: "Setup" },
+  { act: 2, label: "Development" },
+  { act: 3, label: "Climax and Resolution" },
+] as const
+
+/** One card revision the author approved for the stage. The text is read from the pinned revision, not copied. */
+export interface StagedScene {
+  cardId: string
+  revision: number
+  approvedAt: string
+}
+
+export interface Act {
+  act: ActNumber
+  scenes: StagedScene[]
+}
+
+/** A Backstage address the author chose to show behind the story. */
+export interface DoorwayItem {
+  address: string
+  approvedAt: string
+  /** The author's own words for the reader. */
+  note?: string
+}
+
+export interface Onstage {
+  title?: string
+  /** Exactly three, acts 1, 2, 3 in order. */
+  acts: Act[]
+  /** Optional. When present, only the addresses the author approved. */
+  doorway?: DoorwayItem[]
+}
+
+/** A desk: one author's cards, the suggestions made to them, and what they staged. */
+export interface AuthorsDesk {
+  format: "miadi-authors-desk"
+  version: 1
+  /** The person whose words these are, and the only one who decides. */
+  author: string
+  /** The episode holding this desk's work, as a `miadi-chronicle:` address. */
+  episode?: string
+  cards: Card[]
+  suggestions: Suggestion[]
+  onstage?: Onstage
+}

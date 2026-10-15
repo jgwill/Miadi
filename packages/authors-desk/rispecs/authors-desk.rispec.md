@@ -1,0 +1,225 @@
+# RISE rispec: The Author's Desk, minimal package
+
+Package `packages/authors-desk` (`@miadi/authors-desk`, a provisional name, `private` until
+Guillaume settles it). Issue jgwill/Miadi#780. Held by `miadi-chronicle:120` and
+`miadi-chronicle:552`. Written 2026-10-15 by the seat `miadi-proto-2610150828-writers-authors-desk`
+from the brief of the coordinator seat `mino-2610150802-deepdiver-owner-261009-screenwalk-OOMRbYt5x58`.
+
+## Reverse Engineering (current reality)
+
+The desk exists as three builds. Each one keeps its model inside its own app state, and none
+of them is a library another host can load.
+
+**Sources read.** Reviews `miadi-review:d7dcde0c-8ab2-4cd7-98d6-a2a937ff28fd` v5 (Architecting
+The Author's Desk) and `miadi-review:61d8dab8-46ec-4d04-a267-ceb21445dbc8` v3 (From External
+Reference to Author's Desk Prototype Blueprint). The desk prompt v1 to v5 in
+`miadi-chronicle:552/inquiry/ep76-proposal-scoring-with-jev-261010-261010-0d54154e-d8cd-4c8e-8eb5-2368d3a1032b/`
+and its v7 in the tracing provider,
+`miadi-tracing:ceremony/prompt/miadiPrototype-authors-desk-storytelling-pipeline-261010@7`.
+Screenwalk review `miadi-review:5009e90a-480d-461e-8342-90d4359adf0a`, 47:13 to 50:00. The
+compaction inquiry miadisabelle/Etuaptmumk-RSM#272 and its worked checkpoint
+`miadi-chronicle:557/compaction/checkpoint-261015-01`.
+
+### Build 1: The Author's Desk Pto2 (AI Studio)
+
+Published at `https://miadi-author-desk.ai.studio/`, held by Episode 120 as
+`miadi-prototype:miadi-factory-author-s-desk-pto2-261012` (jgwill/Miadi#780). Source:
+`avadisabelle/miadi-factory-author-s-desk-pto2-261012` at `40974dc`, specs in
+`rispecs/the-authors-desk/`.
+
+Contributed:
+- The card model this package keeps: six surfaces, the states `scratch`, `draft` and `selected`,
+  and an `authorText` field kept apart from a verbatim quote and an AI suggestion (`src/types/index.ts`).
+- The five provenance states on a source: `verified`, `agent-reported`, `interpreted`, `proposed`,
+  `unresolved`.
+- A proposal that carries its observation, rationale and uncertainty, and the four decision paths:
+  Accept, Edit & Accept, Decline, Leave Unresolved.
+- Onstage reads only cards in state `selected`, sorted into three acts.
+
+Got wrong:
+- Accepting a proposal writes the agent's text into the new card's `authorText`
+  (`src/App.tsx:125` for an attention item, `src/components/desk/AuthorsDesk.tsx:206` for an
+  Episode 120 observation). The agent's words then stand as the author's, which the review's
+  doctrine excludes: "I don't want the robot to write for me."
+- The AI suggestion is a field inside the card (`aiSuggestion`), not a separate record.
+- A save replaces `authorText` (`AuthorsDesk.tsx:124`). Earlier words are not kept.
+- A source carries copied text (`excerpt`), and `sourceUri` mixes chronicle addresses, https URLs
+  (one names the Langfuse project id) and an invented `miadi-thread://` scheme.
+- Onstage reads the card's current text, so a later edit changes the stage without a new approval.
+
+### Build 2: Codex v7 Sites build (2026-10-13)
+
+`/home/mia/Documents/Codex/2026-10-13/create-a-new-site-with-sites/outputs/authors-desk/`
+(`Implementation-and-Gap-Report.md`, `dist/`). A private, unpublished Sites project with no
+published address. No episode holds it.
+
+Contributed:
+- Decisions on a suggestion are their own records (`state.decisions`), and accepting leaves the
+  writing canvas unchanged: "Accepted as a separate prompt. Your writing canvas is unchanged."
+- A scene enters the board only after an explicit "Approve scene copy", and a later card edit
+  does not revise the board.
+- Its report states what it did not have. It labels the Episode 120 suggestion as a paraphrase
+  because the observation text was not supplied, and claims no integration as live.
+
+Got wrong:
+- A save replaces the card's `authorText` (`Object.assign(old, c)` in `dist/app.js`), as in Pto2.
+- A decision stores the text left in the prompt box, not a reference to the suggestion. The agent's
+  original proposal is not kept.
+- Sources are https URLs with a paraphrased `text` field: copied material, not addresses.
+- An approved scene is a second copy of the author's text (`text: c.authorText`), which can drift
+  from the card. Every approved scene lands in Act I, an act the author did not choose.
+
+### Build 3: Miadi Factory Interface Analysis (v0)
+
+Published at `https://miadi-factory-interface-analysis.vercel.app/`, held by Episode 120 as
+`miadi-prototype:miadi-factory-interface-analysis` (jgwill/Miadi#757). Source:
+`packages/ep120-factory-interface-analysis/app`.
+
+Contributed:
+- Every evidence card says `Live` or `Demonstration` and falls back to demonstration when a key
+  is absent, so the page never claims a source it did not reach (`lib/episode-data.ts`).
+- The trace and the managed prompt are named by id and pinned version (prompt v2), and the prompt's
+  contents stay server-side: "only safe version metadata is shown". This is the root of this
+  package's rule that Ceremony material stays out of the doorway.
+- It is the research a doorway leads back to: screenwalk, Plot Threads, Marks, Jev, the evidence room.
+
+Got wrong, read as a desk:
+- It has no writing surface. "Hold this thought" keeps only a `drafted` flag and discards the text.
+- The trace id and prompt name are constants read through `@langfuse/client` with
+  `MIADI_LANGFUSE_*` keys. The platform reads through `@miadi/tracing` with domain keys.
+- Its evidence links are URLs, not addresses.
+
+### Where the desk sits
+
+In the screenwalk (47:13 to 50:00), Guillaume places the desk at the end of the compaction cycle,
+between backstage traces and onstage fiction. The review of that screenwalk records the threshold
+("between backstage development and onstage fictional storytelling") and says the desk is a
+design, not shown built. The compaction cycle comes from the coordinator's brief, since the review
+stores no transcript. A research cycle is compacted into three layers (human abstract, machine
+handoff, terminology ledger). The author reads them at the desk and writes, and only what the
+author approves goes onstage.
+
+## Intent
+
+An author sits down to write while the research stays around the writing and never takes its
+place. The robot repeats the author. It does not write for them. Agents bring questions and
+sparks with their sources, and the author decides. An audience reads fiction made of the author's
+approved words, and can open a doorway back to the research the author chose to show.
+
+The package makes this one model that any host can load, with its rules checked where a host
+saves. Its first host is the NCP studio (`app/ncp`, `@miadi/ncp-story-studio`), in later work.
+
+## Specifications (desired state)
+
+**Desk.** `AuthorsDesk` is `{ format: "miadi-authors-desk", version: 1, author, episode?, cards,
+suggestions, onstage? }`. `author` is the person whose words these are and the only one who
+decides. `episode` is a `miadi-chronicle:` address.
+
+**Surfaces.** `SURFACES` lists the six in order: My Take (`my-take`), A Question (`question`),
+A Spark (`spark`), A Character (`character`), A Scene (`scene`), A Story Hook (`story-hook`).
+
+**Cards and revisions.** A card has `surface`, `state` (`scratch`, `draft`, `selected`), `cites`,
+`tags`, `promptedBy` and `revisions`. A revision is `{ n, text, title?, at }`. Saving appends
+revision `n + 1` (`reviseCard`). Revisions are never edited or removed. `echo(desk, cardId, n?)`
+returns the exact text of the latest or the named revision.
+
+**Citations.** A citation is `{ address, claimStatus?, storyLevel?, note? }` and has no field for
+the source's text. `address` must parse with `@miadi/inquiry-weave/references`: `miadi-chronicle:`,
+`miadi-review:<uuid>` (with `?v=N` for a version), `miadi-tracing:<domain>/<resource>/<id>[@v]`
+and its aliases, and the other forms that layer parses (`miadi-ceremony:`, `miadi-circle:`,
+`miadi-foundation:`, `miadi-notebook:`, `miadi-prototype:`, `miadi-pde:`, `rise://`). A URL is
+refused. `claimStatus` takes the five provenance states. Provenance shows origin, not truth.
+`storyLevel` is `verbatim`, `retold` or `experience`. `note` is the author's own words.
+
+**A desk card pointing at a checkpoint layer.** A compaction checkpoint is a folder that is never
+overwritten (the next one gets a new id), so its address pins a version. A card cites a layer as
+`miadi-chronicle:<episode>/compaction/<checkpoint>/<layer>[#anchor]`:
+- `human-abstract.md` holds what was learned, for the author to read.
+- `terminology-ledger.md#<term>` holds a word the author takes from the cycle, with its status.
+- `machine-handoff.yaml#<claim>` holds the next cycle's state. A card may cite it, but a reader
+  doorway should show the abstract instead.
+
+The citation's `storyLevel` repeats the level the checkpoint gives the cited line. The desk never
+copies a layer's text into a card. `checkpointPointer(address)` reads the episode, checkpoint,
+layer and anchor. A file in a checkpoint that is not one of the three layers draws a warning.
+
+**Suggestions.** A suggestion is its own record: `{ id, surface, text, by, at, sources, rationale?,
+uncertainty?, decisions? }`. An agent proposes on `question` or `spark` only, with at least one
+source, and the suggestion arrives undecided (`proposeSuggestion`). Its text, author and time are
+never changed afterwards.
+
+**Decisions.** `decideSuggestion` appends `{ kind, by: author, at, cardId?, note? }`, where `kind`
+is `accepted`, `declined` or `unresolved`. No decision means pending. A later decision is
+appended, and the earlier ones stay. Accepting puts the suggestion beside a card as a prompt
+(`promptedBy`), on an existing card or on a new empty card on the suggestion's surface that
+carries the suggestion's sources. Accepting never writes a revision. Pto2's "Edit & Accept" is
+accept followed by the author's own `reviseCard`.
+
+**Onstage.** `onstage.acts` holds exactly three acts: Setup, Development, Climax and Resolution.
+A staged scene is `{ cardId, revision, approvedAt }`. It pins one revision of a `selected` card
+the author approved, and the text is read from that revision, never copied (`stageCard`). The act
+is always given by the author. There is no default. A card is staged at most once. A later
+revision does not change the stage until the author stages again. `manuscript(desk)` returns
+the staged revisions' text by act. That is what an audience reads.
+
+**Doorway.** `onstage.doorway` is optional. Each item is `{ address, approvedAt, note? }`, an
+address the author chose (`addToDoorway`). A `miadi-tracing:ceremony/…` address is refused,
+because Ceremony traces and prompts are private research. Server-side authorization of what a
+reader may open stays with the host and the chronicle's open door.
+
+**Validation.** `validateDesk(input)` returns `{ valid, issues, errors, warnings }`, with each
+issue's `path`, `code`, `severity` and `message`, in the shape of `@miadi/ncp-story-studio`'s
+validator. `validateDeskChange(before, after)` adds what a change did: `revision_overwritten`,
+`revision_removed`, `suggestion_overwritten`, `decision_overwritten`, `author_changed` (errors),
+`card_removed` and `suggestion_removed` before a decision (warnings, since deleting a card is the
+author's act). A host runs it before it persists. A revision saved after a suggestion, with that
+suggestion's text word for word, is the error `agent_text_as_author_text`, the check for Pto2's
+accept path. An agent repeating words the author wrote earlier is not flagged.
+
+## Structural Tension
+
+**Current reality.** Three builds each hold part of the desk. Two of them let a resave or an
+accepted suggestion replace the author's words. All three cite research by URL or by copied
+text, and none can be loaded by another host.
+
+**Desired outcome.** One model, loaded by any host, in which the author's words are kept
+revision by revision, an agent's proposal stays its own record until the author decides, research
+is cited by an address the chronicle opens, and the stage shows only revisions the author approved.
+
+The tension resolves at the save boundary. The rules are not left to each interface's care.
+`validateDeskChange` compares two saves and reports what was overwritten, so a host that saves
+through it cannot lose the author's text, rewrite an agent's proposal or erase a decision. The
+three decision paths are pure functions that make the right move the default one.
+
+## Exportation
+
+The package exports types (`AuthorsDesk`, `Card`, `Revision`, `Citation`, `Suggestion`,
+`Decision`, `Onstage`, the constant lists), the address layer (`parseCitationAddress`,
+`checkpointPointer`), the validators, and the paths (`createDesk`, `addCard`, `reviseCard`,
+`setCardState`, `echo`, `proposeSuggestion`, `decideSuggestion`, `stageCard`, `moveStagedCard`,
+`unstageCard`, `addToDoorway`, `manuscript`). It has no route, no storage and no fetch.
+`node --test` runs its tests after `tsc`.
+
+Invariants carried outward:
+1. A revision, once saved, is never edited or removed.
+2. An agent's text never becomes a revision.
+3. A suggestion's text, author and time are kept as proposed. Decisions are appended.
+4. Only the author decides, and only the author's approved revisions go onstage, into the act
+   the author names.
+5. Backstage material is cited by address. A citation, a staged scene and a doorway item hold no
+   copied text.
+6. The doorway never names a Ceremony trace or prompt.
+
+Relations:
+- Came from: the three builds above, the two reviews, the desk prompt v1 to v7.
+- Relies on: `@miadi/inquiry-weave/references` for every address it accepts. A new address form
+  arrives there first.
+- Will be relied on by: the NCP studio. Mapping a staged act to NCP story beats belongs to that
+  later work, as do storage, the attention inbox and the Story-domain tracing of v5.
+- Decisions held: the package name (Guillaume, before any publish); the `storyLevel` vocabulary
+  (Episode 558 owns the checkpoint schema); `miadi-tracing:` canonical against its short forms
+  (D-b, Guillaume).
+
+Deferred: a history of stage moves (the stage records approvals, not each reordering), voice
+readback, a server-side publication allowlist for the doorway, and the attention items that may
+carry a suggestion to the desk.
