@@ -177,7 +177,7 @@ export function diverBrief(event: ReviewReadyEvent, seat: string, env: NodeJS.Pr
     ...(r.video_id ? [`- Video: https://youtu.be/${r.video_id}`] : []),
     `- Marked by: ${event.marked_by.name} (${event.marked_by.kind}), ${event.marked_at}`,
     "",
-    `Run \`/deepdive ${r.id}\`. It lands the notebook's media in the episode that holds the review. If no episode holds it, stop at NO EPISODE HOLDS and say which episode should.`,
+    `Run \`/deepdive ${r.id}\`. It lands the notebook's media in the episode the review is about. If no episode holds it, stop at NO EPISODE HOLDS and say which episode should. If several hold it and /deepdive cannot tell which one the review is about, stop at SEVERAL EPISODES HOLD and name them.`,
     `The pass reads the review's latest version. If that is newer than version ${r.version}, run it on the latest and say so in your reply.`,
     "You own Deep Diver: run it in this session, or hand it to the seat that should, and keep it on your open list in miadi-chronicle://251.",
     "Reply with the notebook id and where its media landed.",
