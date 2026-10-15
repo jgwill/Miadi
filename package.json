@@ -77,6 +77,8 @@
     "@miadi/reference-ui": "workspace:*",
     "@miadi/tide": "workspace:*",
     "@miadi/tide-contract": "workspace:*",
+    "@miadi/tracing": "workspace:*",
+    "@miadi/tracing-langfuse": "workspace:*",
     "@miadi/wampum-narrative-engine": "^0.1.1",
     "@modelcontextprotocol/sdk": "^1.25.1",
     "@neondatabase/serverless": "1.0.2",

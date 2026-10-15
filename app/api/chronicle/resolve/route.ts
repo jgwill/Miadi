@@ -90,7 +90,7 @@ export async function GET(request: NextRequest) {
       // The audience is unknown: nothing is visible, as the chronicle path below answers.
       visible = new Set()
     }
-    const signedIn = artefact?.kind === "pde" ? await requestIsSignedIn(request) : false
+    const signedIn = artefact?.kind === "pde" || artefact?.kind === "tracing" ? await requestIsSignedIn(request) : false
     const info = artefact ? await artefactInfoOf(artefact, visible, { signedIn }) : await riseInfoOf(rise!, visible)
     // A spec's file on this host is for a viewer who may write, for their terminal; a reader never learns a host path (review F21).
     const local = rise && (await mayWrite(request)) ? riseLocalPath(rise) : null

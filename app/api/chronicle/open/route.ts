@@ -16,7 +16,7 @@
  */
 
 import { NextRequest } from "next/server"
-import { getVisibleManifestFor } from "@/lib/chronicle-audience"
+import { getVisibleManifestFor, requestIsSignedIn } from "@/lib/chronicle-audience"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
 import { foundationRoute, parseArtefactUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
 import { artefactOpenLocation, riseOpenLocation } from "@/app/chronicle/lib/artefactRef"
@@ -79,8 +79,9 @@ export async function GET(request: NextRequest) {
     return new Response(null, { status: 302, headers: { Location: riseOpenLocation(rise), "Cache-Control": "no-store" } })
   }
   // A notebook opens at its public page; a prototype at its published address;
-  // a tracing resource in the room of the episode holding it. Nothing a
-  // visitor may not see is named (jgwill/Miadi#712).
+  // a tracing resource in the room of the episode holding it, or at the
+  // provider's page when no episode holds it and the reader is signed in.
+  // Nothing a visitor may not see is named (jgwill/Miadi#712).
   const artefact = parseArtefactUri(uri)
   if (artefact) {
     let visible: Set<string> | null = null
@@ -90,7 +91,8 @@ export async function GET(request: NextRequest) {
       // The audience is unknown: nothing is visible, as the chronicle path below answers.
       visible = new Set()
     }
-    const location = await artefactOpenLocation(artefact, visible)
+    const signedIn = artefact.kind === "tracing" ? await requestIsSignedIn(request) : false
+    const location = await artefactOpenLocation(artefact, visible, { signedIn })
     if (!location) return page(404, "Artefact not found", `${artefact.canonical} names nothing this chronicle holds.`)
     return new Response(null, { status: 302, headers: { Location: location, "Cache-Control": "no-store" } })
   }

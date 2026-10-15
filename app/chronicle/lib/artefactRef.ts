@@ -22,6 +22,8 @@ import {
 import { resolveDoorContext } from "@miadi/inquiry-weave"
 import { notebookUrl, pdeTitleOf, readEpisodePdes } from "@miadi/episodic-memory-schema"
 import type { ArtefactInfo } from "@miadi/reference-ui"
+import { createTracingService, parseTracingRef, type TracingService } from "@miadi/tracing"
+import { LangfuseProvider } from "@miadi/tracing-langfuse"
 import { existsSync, readFileSync, readdirSync } from "node:fs"
 import { join } from "node:path"
 import { load as loadYaml } from "js-yaml"
@@ -144,6 +146,22 @@ async function pdeOf(uuid: string): Promise<{ title?: string; holder?: string; o
   return { onDisk: found !== null, ...(title ? { title } : {}), ...(holder ? { holder } : {}) }
 }
 
+// ── The provider's page for a tracing resource no episode holds ─────────────
+
+let tracing: TracingService | null = null
+const tracingService = (): TracingService => (tracing ??= createTracingService(new LangfuseProvider()))
+
+/**
+ * A tracing address no episode holds opens at the provider's page, for a
+ * signed-in reader only: the page's address names the provider project, which
+ * a visitor is never told (jgwill/Miadi#712). False when the domain has no keys.
+ */
+function providerOpens(parsed: ParsedArtefactUri, signedIn: boolean): boolean {
+  if (parsed.kind !== "tracing" || !signedIn) return false
+  const ref = parseTracingRef(parsed.canonical)
+  return ref !== null && tracingService().configured(ref.domain)
+}
+
 const titleOf = (name: unknown): string | undefined => (typeof name === "string" ? name.replace(/^(?:Notebook|Prototype|Trace|Prompt|Session|Dataset|Score config|Spec) — /, "") : undefined)
 
 /**
@@ -168,8 +186,9 @@ export async function artefactInfoOf(parsed: ParsedArtefactUri, visible: Readonl
   const base = { kind: parsed.kind, id: parsed.id, route: `/api/chronicle/open?uri=${encodeURIComponent(canonicalArtefactRef(parsed.kind, parsed.id))}` }
   if (hidden) return { ...base, exists: false }
   const title = titleOf(node?.name)
-  // A notebook opens by its id alone; a prototype and a tracing resource open through what the node holds.
-  const exists = parsed.kind === "notebook" ? true : node !== null
+  // A notebook opens by its id alone; a prototype and a tracing resource open through what the node holds,
+  // and a tracing resource no episode holds through the provider's page for a signed-in reader.
+  const exists = parsed.kind === "notebook" ? true : node !== null || (holder === undefined && providerOpens(parsed, options.signedIn === true))
   return {
     ...base,
     exists,
@@ -197,7 +216,7 @@ export async function riseInfoOf(parsed: ParsedRiseUri, visible: ReadonlySet<str
 }
 
 /** Where the open door sends a reader for an artefact address, or null when nothing can be opened. */
-export async function artefactOpenLocation(parsed: ParsedArtefactUri, visible: ReadonlySet<string> | null): Promise<string | null> {
+export async function artefactOpenLocation(parsed: ParsedArtefactUri, visible: ReadonlySet<string> | null, options: { signedIn?: boolean } = {}): Promise<string | null> {
   if (parsed.kind === "notebook") return notebookUrl(parsed.id)
   if (parsed.kind === "pde") {
     const pde = await pdeOf(parsed.id)
@@ -207,10 +226,11 @@ export async function artefactOpenLocation(parsed: ParsedArtefactUri, visible: R
   }
   const nodeId = artefactNodeId(parsed)
   const node = await readNode(nodeId)
-  if (!node) return null
   // The room the reader lands in is a holder they may see (F10).
   const holder = visibleHolder(await holdersOf(nodeId, node), visible)
   if (holder === null) return null
+  if (holder === undefined && providerOpens(parsed, options.signedIn === true)) return tracingService().uiUrl(parsed.canonical)
+  if (!node) return null
   if (parsed.kind === "prototype") {
     const url = node.metadata?.public_url
     if (typeof url === "string" && /^https:\/\//.test(url)) return url
