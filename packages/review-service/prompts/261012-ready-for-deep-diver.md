@@ -30,7 +30,12 @@ the review service's half.
      ADD COLUMN IF NOT EXISTS diver_webhook_status text,
      ADD COLUMN IF NOT EXISTS diver_webhook_at timestamptz;
    ```
-   Run it on the database before any code writes these columns. A review is "ready" when
+   Applied on 2026-10-15 from Miadi, after v0's Neon SQL tool failed (`V0-REPORT-261012.md`):
+   the five columns exist on the database the service's `DATABASE_URL` names. Do not use the
+   Neon SQL tool. In case a deployment reads another database, `lib/diver.ts` checks once per
+   process, before it reads or writes these columns, that all five exist
+   (`information_schema.columns`), and runs the `ALTER TABLE` above only when one is missing,
+   with the app's own `sql` client. A review is "ready" when
    `diver_ready_version` is not null. Add the five fields to `ReviewRow` in `lib/db.ts` as optional. Put the logic of requirements 2 to 4 in one module
    (`lib/diver.ts`) that the API route and the server actions both call.
 
