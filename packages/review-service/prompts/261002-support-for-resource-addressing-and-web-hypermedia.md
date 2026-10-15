@@ -27,7 +27,7 @@ shows them, so a reader of a review sees where the chronicle uses it.
 | --- | --- |
 | `miadi-chronicle://550` or `miadi-chronicle:550` | chip `⟐ ep 550 The Screenwalk as a Media Type`, linked to the episode page |
 | `miadi-foundation:resource-addressing-and-terminal-hypermedia` | chip `◇ foundation Resource Addressing & Terminal Hypermedia`, linked to the packet page |
-| `miadi-review://4346d23a-5d83-408f-ab3f-1ac369cb1beb` | chip `▥ review · ep 552 Architecting the Inquiry-to-Publication Agentic Bridge`, linked to that review |
+| `miadi-review://80f50d5b-d5f3-4c82-a6b5-5302db559f5a` | chip `▥ review · ep 552 System-1 Decision Engineering with Jev and TypeSafe AI` (the newest episode holding it, then the review's title), linked to that review through the front's open door |
 | `miadi-notebook:<uuid>`, `miadi-prototype:<slug>`, `miadi-pde:<uuid>`, `miadi-tracing:<domain>/<resource>/<id>`, `rise://<owner>/<repo>/<path>` | chips `▤ notebook`, `▣ prototype`, `⋔ PDE`, `⌁ trace`/`prompt`, `▧ spec`; each links to the Miadi front's open door, which redirects to what the reader may see |
 | `miadi-ceremony:<id>`, `miadi-circle:<id>` | chips `◆`, `○`; their page asks the reader for a seat |
 | `[the walk](miadi-chronicle:550)` | chip labelled "the walk" |
