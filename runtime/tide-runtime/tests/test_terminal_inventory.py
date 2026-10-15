@@ -98,12 +98,16 @@ def test_capture_target_uses_resolved_pane() -> None:
     ]
 
 
-def _tmux(alternate: str, screen: str):
+def _tmux(alternate: str, screen: str, attached: int = 1, pane_height: int = 32, window_height: int = 32):
     def run(command, **_kwargs):
         if command[1] == "display-message":
-            return MagicMock(returncode=0, stdout=f"{alternate}\n")
+            return MagicMock(returncode=0, stdout=f"{alternate} {attached} {pane_height} {window_height}\n")
         return MagicMock(returncode=0, stdout=screen)
     return run
+
+
+def _commands(run: MagicMock) -> list[list[str]]:
+    return [call.args[0] for call in run.call_args_list]
 
 
 def test_capture_pane_on_the_alternate_screen_reads_the_screen_only() -> None:
@@ -112,6 +116,28 @@ def test_capture_pane_on_the_alternate_screen_reads_the_screen_only() -> None:
 
     assert capture == PaneCapture("tui screen", alternate_screen=True)
     assert run.call_args.args[0] == ["tmux", "capture-pane", "-p", "-t", "%7"]
+    assert not any(command[1] == "resize-window" for command in _commands(run))
+
+
+def test_capture_pane_grows_a_detached_full_screen_pane_before_reading_it() -> None:
+    tmux = _tmux("1", "tui screen\n", attached=0, pane_height=30, window_height=32)
+    with patch("tide_runtime.terminal_inventory.subprocess.run", side_effect=tmux) as run, \
+            patch("tide_runtime.terminal_inventory.time.sleep"):
+        capture = capture_pane(_target(), "7", lines=150)
+
+    assert capture == PaneCapture("tui screen", alternate_screen=True)
+    commands = _commands(run)
+    assert ["tmux", "resize-window", "-t", "%7", "-y", "152"] in commands
+    assert ["tmux", "set-option", "-w", "-u", "-t", "%7", "window-size"] in commands
+    assert commands[-1] == ["tmux", "capture-pane", "-p", "-t", "%7"]
+
+
+def test_capture_pane_leaves_a_detached_pane_that_is_already_tall_enough() -> None:
+    tmux = _tmux("1", "tui screen\n", attached=0, pane_height=150, window_height=150)
+    with patch("tide_runtime.terminal_inventory.subprocess.run", side_effect=tmux) as run:
+        capture_pane(_target(), "7", lines=150)
+
+    assert not any(command[1] == "resize-window" for command in _commands(run))
 
 
 def test_capture_pane_on_the_normal_screen_reads_history() -> None:

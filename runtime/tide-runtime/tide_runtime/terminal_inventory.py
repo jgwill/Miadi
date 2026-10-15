@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import os
 import shlex
 import subprocess
+import time
 
 from tide_runtime.domain_detector import DomainDetector
 from tide_runtime.secret_sanitizer import sanitize_secrets
@@ -246,17 +247,74 @@ class PaneCapture:
     alternate_screen: bool = False
 
 
-def _on_alternate_screen(tmux_target: str) -> bool:
+@dataclass(frozen=True)
+class _PaneState:
+    alternate_screen: bool
+    session_attached: int
+    pane_height: int
+    window_height: int
+
+
+# How long a program gets to redraw after its pane grew, and how often it is read meanwhile.
+_REDRAW_WAIT_SECONDS = 2.0
+_REDRAW_POLL_SECONDS = 0.25
+
+
+def _tmux(command: list[str]) -> subprocess.CompletedProcess | None:
     try:
-        result = subprocess.run(
-            ["tmux", "display-message", "-p", "-t", tmux_target, "#{alternate_on}"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
+        return subprocess.run(command, capture_output=True, text=True, timeout=5)
     except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
+        return None
+
+
+def _pane_state(tmux_target: str) -> _PaneState | None:
+    result = _tmux([
+        "tmux", "display-message", "-p", "-t", tmux_target,
+        "#{alternate_on} #{session_attached} #{pane_height} #{window_height}",
+    ])
+    if result is None or result.returncode != 0:
+        return None
+    try:
+        alternate, attached, pane_height, window_height = result.stdout.split()
+        return _PaneState(alternate == "1", int(attached), int(pane_height), int(window_height))
+    except ValueError:
+        return None
+
+
+def _grow_detached_pane(tmux_target: str, state: _PaneState, rows: int) -> bool:
+    """Give a detached pane `rows` rows, so a full-screen program draws that many.
+
+    A detached session keeps the height of the last terminal that held it. A
+    full-screen program draws only that height, and tmux keeps nothing above
+    it, so a session last held by a 32-row terminal shows 32 rows. Attached
+    sessions are left alone: their height is the person's terminal.
+
+    `resize-window` sets the window's `window-size` to manual. Unsetting it
+    afterwards keeps the new height while detached and lets the next attach
+    take the terminal's size again.
+    """
+    if state.session_attached > 0 or state.pane_height >= rows:
         return False
-    return result.returncode == 0 and result.stdout.strip() == "1"
+    height = state.window_height + rows - state.pane_height
+    resized = _tmux(["tmux", "resize-window", "-t", tmux_target, "-y", str(height)])
+    if resized is None or resized.returncode != 0:
+        return False
+    _tmux(["tmux", "set-option", "-w", "-u", "-t", tmux_target, "window-size"])
+    return True
+
+
+def _capture_after_redraw(command: list[str]) -> subprocess.CompletedProcess | None:
+    """Read the pane until two reads agree, so the capture holds the redrawn screen."""
+    deadline = time.monotonic() + _REDRAW_WAIT_SECONDS
+    previous = None
+    while True:
+        time.sleep(_REDRAW_POLL_SECONDS)
+        result = _tmux(command)
+        if result is None or result.returncode != 0:
+            return result
+        if result.stdout == previous or time.monotonic() >= deadline:
+            return result
+        previous = result.stdout
 
 
 def capture_pane(
@@ -269,19 +327,23 @@ def capture_pane(
     A pane on the alternate screen (an agent TUI, an editor) gets its screen
     only. The history above that screen was written before the program took
     it, by the shell or by a tmux-resurrect restore, so returning it shows old
-    output as if it were the program's (jgwill/Miadi#774).
+    output as if it were the program's (jgwill/Miadi#774). When its session is
+    detached, the pane first grows to `lines` rows and the program redraws
+    into them.
     """
     tmux_target = target.pane_id if target is not None else raw_target
     safe_lines = max(1, min(lines, 500))
-    alternate = _on_alternate_screen(tmux_target)
+    state = _pane_state(tmux_target)
+    alternate = state is not None and state.alternate_screen
     command = ["tmux", "capture-pane", "-p", "-t", tmux_target]
     if not alternate:
         command += ["-S", f"-{safe_lines}"]
-    try:
-        result = subprocess.run(command, capture_output=True, text=True, timeout=5)
-    except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
-        return PaneCapture(None, alternate)
-    if result.returncode != 0:
+        result = _tmux(command)
+    elif _grow_detached_pane(tmux_target, state, safe_lines):
+        result = _capture_after_redraw(command)
+    else:
+        result = _tmux(command)
+    if result is None or result.returncode != 0:
         return PaneCapture(None, alternate)
     return PaneCapture(sanitize_secrets(result.stdout.rstrip()), alternate)
 
