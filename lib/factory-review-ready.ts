@@ -21,7 +21,8 @@
  * Files, under `MIADI_FACTORY_DIR` (default `~/.miadi/factory`):
  *   review-ready.jsonl                   one line per event received
  *   queue/diver-<review>-v<n>.md         the `<input>` block the intake delivers
- *   queue/cancelled/                     briefs a person unmarked before delivery
+ *   queue/cancelled/                     briefs a person unmarked before delivery, and
+ *                                        briefs a newer version of the same review replaced
  */
 
 import { createHmac, timingSafeEqual } from "node:crypto"
@@ -188,7 +189,7 @@ export function diverBrief(event: ReviewReadyEvent, seat: string, env: NodeJS.Pr
 }
 
 export type QueueOutcome =
-  | { state: "queued"; file: string; seat: string; brief: string }
+  | { state: "queued"; file: string; seat: string; brief: string; superseded?: number[] }
   | { state: "already-queued"; file: string; seat: string; brief: string }
   | { state: "cancelled" | "not-pending"; file: string; seat: string }
 
@@ -202,8 +203,10 @@ function ledgerLine(dir: string, entry: Record<string, unknown>) {
  *
  * The queue file is the state: a version is "already queued" while its brief
  * waits in `queue/` or was delivered (`queue/delivered/`). A brief cancelled
- * before delivery can be queued again by a new mark. With `dryRun`, nothing is
- * written.
+ * before delivery can be queued again by a new mark. Queuing a version moves
+ * every other version of the same review still waiting to `queue/cancelled/`:
+ * the pass reads the latest version, so two waiting briefs would run it twice.
+ * With `dryRun`, nothing is written.
  */
 export function handleReviewEvent(
   event: ReviewReadyEvent,
@@ -252,5 +255,28 @@ export function handleReviewEvent(
     }
   }
   ledgerLine(dir, { ...record, outcome: state })
-  return { state, file, seat, brief }
+  const superseded = state === "queued" ? supersedeOtherVersions(dir, queue, event, record) : []
+  return { state, file, seat, brief, ...(superseded.length > 0 ? { superseded } : {}) }
+}
+
+/** Move the briefs of the review's other versions still waiting to `queue/cancelled/`, and say which. */
+function supersedeOtherVersions(dir: string, queue: string, event: ReviewReadyEvent, record: Record<string, unknown>): number[] {
+  const prefix = `diver-${event.review.id}-v`
+  const versions: number[] = []
+  for (const name of fs.readdirSync(queue)) {
+    const m = name.startsWith(prefix) ? /^(\d+)\.md$/.exec(name.slice(prefix.length)) : null
+    const version = m ? Number(m[1]) : NaN
+    if (!Number.isSafeInteger(version) || version === event.review.version) continue
+    fs.mkdirSync(path.join(queue, "cancelled"), { recursive: true })
+    try {
+      fs.renameSync(path.join(queue, name), path.join(queue, "cancelled", `${Date.now()}-${name}`))
+    } catch (error) {
+      // The intake delivered it in between: it stays delivered.
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") continue
+      throw error
+    }
+    versions.push(version)
+    ledgerLine(dir, { ...record, version, outcome: "superseded", by_version: event.review.version })
+  }
+  return versions.sort((a, b) => a - b)
 }

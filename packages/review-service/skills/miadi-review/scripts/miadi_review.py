@@ -950,7 +950,7 @@ def build_parser() -> argparse.ArgumentParser:
     diver_parser.add_argument("id", help="Review UUID.")
     diver_parser.add_argument("--version", type=int, help="The version that is ready (default: the latest).")
     diver_parser.add_argument("--by", help="Who marks it, a plain name the review will show (default: 'miadi-review client').")
-    diver_parser.add_argument("--off", action="store_true", help="Unmark it. A run already queued is not cancelled.")
+    diver_parser.add_argument("--off", action="store_true", help="Unmark it. The factory removes the brief if it has not been delivered yet; a pass already delivered still runs.")
 
     delete_parser = subparsers.add_parser(
         "delete", help="Permanently delete a review and all of its versions."

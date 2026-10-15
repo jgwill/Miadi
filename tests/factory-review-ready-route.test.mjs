@@ -102,25 +102,28 @@ test("one brief per review version; the same version is already queued, a later 
   assert.equal(again.status, 200)
   assert.equal((await again.json()).state, "already-queued")
 
-  assert.equal((await post(event({}, { version: 4 }))).status, 202)
-  assert.deepEqual(pending(), [`diver-${REVIEW}-v3.md`, `diver-${REVIEW}-v4.md`])
+  const newer = await post(event({}, { version: 4 }))
+  assert.equal(newer.status, 202)
+  assert.deepEqual((await newer.json()).superseded, [3], "the pass reads the latest version: v3's waiting brief would run it twice")
+  assert.deepEqual(pending(), [`diver-${REVIEW}-v4.md`])
+  assert.equal(fs.readdirSync(path.join(queueDir(), "cancelled")).filter((n) => n.endsWith(`-diver-${REVIEW}-v3.md`)).length, 1)
 })
 
 test("unmarking cancels a brief not yet delivered; marking again queues it again; a delivered one stays delivered", async () => {
   const cancel = await post(event({ event: "review.diver_unready" }, { version: 4 }))
   assert.equal((await cancel.json()).state, "cancelled")
-  assert.deepEqual(pending(), [`diver-${REVIEW}-v3.md`])
+  assert.deepEqual(pending(), [])
   assert.equal((await (await post(event({ event: "review.diver_unready" }, { version: 4 }))).json()).state, "not-pending")
   assert.equal((await post(event({}, { version: 4 }))).status, 202, "marked again after a cancel")
 
   fs.mkdirSync(path.join(queueDir(), "delivered"), { recursive: true })
-  fs.renameSync(path.join(queueDir(), `diver-${REVIEW}-v3.md`), path.join(queueDir(), "delivered", `diver-${REVIEW}-v3.md`))
-  const delivered = await post(event())
+  fs.renameSync(path.join(queueDir(), `diver-${REVIEW}-v4.md`), path.join(queueDir(), "delivered", `diver-${REVIEW}-v4.md`))
+  const delivered = await post(event({}, { version: 4 }))
   assert.equal((await delivered.json()).state, "already-queued", "a delivered version is not run twice")
 
   const ledger = fs.readFileSync(path.join(dir, "review-ready.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l))
   assert.deepEqual(ledger.map((e) => [e.version, e.outcome]), [
-    [3, "queued"], [3, "already-queued"], [4, "queued"], [4, "cancelled"], [4, "not-pending"], [4, "queued"], [3, "already-queued"],
+    [3, "queued"], [3, "already-queued"], [4, "queued"], [3, "superseded"], [4, "cancelled"], [4, "not-pending"], [4, "queued"], [4, "already-queued"],
   ])
   assert.equal(ledger[0].delivery, "d-1")
 })

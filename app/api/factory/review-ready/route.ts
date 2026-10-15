@@ -7,7 +7,8 @@
  * and the signed body's `sent_at` must be within 15 minutes. Without the secret
  * configured, every request is refused (503).
  *
- *   202 { state: "queued" }          a brief waits for the factory intake
+ *   202 { state: "queued" }          a brief waits for the factory intake; `superseded` lists
+ *                                    the review's other versions whose waiting brief it replaced
  *   200 { state: "already-queued" }  this review version is queued or was delivered
  *   200 { state: "cancelled" }       review.diver_unready removed a brief not yet delivered
  *   200 { state: "not-pending" }     review.diver_unready found nothing waiting
@@ -54,7 +55,13 @@ export async function POST(request: Request) {
   const dryRun = request.headers.get("x-miadi-dry-run") === "1";
   const delivery = request.headers.get("x-miadi-delivery")?.replace(/[^A-Za-z0-9-]/g, "").slice(0, 64) || undefined;
   const outcome = handleReviewEvent(parsed.event, { delivery, dryRun });
-  const summary = { state: outcome.state, file: outcome.file, review: parsed.event.review.id, version: parsed.event.review.version };
+  const summary = {
+    state: outcome.state,
+    file: outcome.file,
+    review: parsed.event.review.id,
+    version: parsed.event.review.version,
+    ...("superseded" in outcome && outcome.superseded ? { superseded: outcome.superseded } : {}),
+  };
   if (dryRun) return answer({ dryRun: true, ...summary, ...("brief" in outcome ? { brief: outcome.brief } : {}) }, 200);
   return answer(summary, outcome.state === "queued" ? 202 : 200);
 }
