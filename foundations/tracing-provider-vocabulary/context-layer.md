@@ -8,7 +8,7 @@ whose shared types live in `@miadi/episodic-memory-schema` (`src/episode-tracing
 
 | term in the code | value |
 |---|---|
-| domains | `ceremony`, `story`, `eng` (one provider project each, own keys) |
+| domains | `ceremony`, `creative`, `eng` (one provider project each, own keys). `creative` was `story` until 2026-10-14 (jgwill/Miadi#769 D-c) |
 | resources | `trace`, `prompt`, `session`, `dataset`, `score-config` |
 | reference | `miadi-tracing:<domain>/<resource>/<id>[@<version>]`, a prompt's id is its name |
 | wheel node | id `tracing:<domain>/<resource>/<id>`, kind `tracing_resource`, provider in `metadata.provider` |
@@ -62,7 +62,7 @@ tracing except as a caution on connotation.
 - `knowledge-organization-archives-and-provenance/` (2026-05-19, training knowledge only): PROV,
   OAIS, FAIR at the level of the Storyweaver portal. L1 goes deeper on PROV and process mining.
 - `self-improving-agent-loops/`: metric validity and Goodhart's law. L2 cites it for scoring.
-- `universe-and-perspective-vocabulary/`: the ruling that `ceremony`, `story` and `eng` are
+- `universe-and-perspective-vocabulary/`: the ruling that `ceremony`, `story` (now `creative`) and `eng` are
   perspectives, named `domain` (William, 2026-09-22, D3). This packet keeps `domain` as decided.
 - `bounded-contexts-and-integration-contracts/`: the projection pattern. A tracing provider is a
   bounded context read through a contract, which is the same shape.

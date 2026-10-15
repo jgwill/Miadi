@@ -77,9 +77,9 @@ to the inference drawn from a score, so a criterion should say what it measures 
 (Messick, L2-F5), and declare its level of measurement (Stevens, L2-F4). A score-config today holds a
 name, a type and a range.
 
-**F10. `story` and `ceremony` datasets carry governance metadata first.** CARE E3, Te Mana Raraunga 2.1
+**F10. `creative` and `ceremony` datasets carry governance metadata first.** (`creative` was named `story` until Guillaume renamed it on 2026-10-14, jgwill/Miadi#769 D-c.) CARE E3, Te Mana Raraunga 2.1
 and Wilson ask for provenance, purpose, context, parties, consent and secondary-use limits. Training
-on a story dataset is a secondary use (L5-F6). Miadi may hold a Local Contexts Notice id and never mints
+on a creative dataset is a secondary use (L5-F6). Miadi may hold a Local Contexts Notice id and never mints
 a Label (L5-F5).
 
 ## The vocabulary
@@ -112,7 +112,7 @@ mapping properties.
 | none | score | score | score | note (FR) | A value given to a trace, an observation, a session or an evaluation run against a metric. | `dqv:QualityMeasurement` close (partial off datasets), `earl:TestResult` close, Langfuse Score exact, `gen_ai.evaluation.result` close | new resource (A2) |
 | none | judgment | judgment | jugement | appraisal | A person's assessment of a target against criteria, in their own words. | `oa:Annotation` + `oa:assessing` close, `earl:Assertion` with `earl:mode earl:manual` close | new (jgwill/medicine-wheel#161) |
 | none | information source | source | source | evidential (FR médiatif) | How a record knows what it says: captured, reported, inferred, given. | `earl:mode` close, OpenInference `annotator_kind` close, Langfuse score source partial | new key (A4) |
-| `domain` | domain | domain | domaine | perspective | One of `ceremony`, `story`, `eng`: a perspective with its own provider project and keys. | Langfuse Project close, OpenLineage namespace close, `dcat:Catalog` close | exists, ruled 2026-09-22 |
+| `domain` | domain | domain | domaine | perspective | One of `ceremony`, `creative`, `eng`: a perspective with its own provider project and keys. | Langfuse Project close, OpenLineage namespace close, `dcat:Catalog` close | exists, ruled 2026-09-22; `story` became `creative` 2026-10-14 |
 | `relation` | relation | relation | relation | role, qualifier | What an episode does with a resource. | `prov:hadRole` related, OCEL qualifier close | exists, one name changes (A5) |
 | none | question | question | question | trigger | The request that started the work. | `prov:wasStartedBy` close | jgwill/medicine-wheel#161 |
 
@@ -149,21 +149,58 @@ layer.
 
 Proposed, not filed. Each would be its own issue in the repository named.
 
-- **A1** (jgwill/Miadi, `@miadi/episodic-memory-schema`). An entry relating a prompt by `is-prompted-by`, `generates-with` or a scoring relation carries its resolved `version`. A `label` alone stays allowed as a record of how the version was chosen (F5).
+- **A1** Done 2026-10-15 in jgwill/Miadi `03685542` (`@miadi/tracing` 0.1.2 `TracingService.prompt`, the app route pins a label-only prompt to the version the label names, keeps the label, and writes the entry as given when the provider cannot answer). As proposed: an entry relating a prompt by `is-prompted-by`, `generates-with` or a scoring relation carries its resolved `version`. A `label` alone stays allowed as a record of how the version was chosen (F5).
 - **A2** (jgwill/Miadi). Add `observation` and `score` to `TRACING_RESOURCES` and to the provider contract, metadata only, as the rest (F2).
 - **A3** (jgwill/Miadi). Dataset entries carry `purpose` (`corpus`, `evaluation`, `exemplars`, `training`) and a `version`. The default relation follows the purpose: `is-evaluated-with` for evaluation, `generates-with` for the other three (F7).
 - **A4** (jgwill/Miadi). A `source` key with four values on scores and judgments, `captured`, `reported`, `inferred`, `given`, and a judge model named by model and prompt version when `inferred` (F4, L2-F7).
-- **A5** (jgwill/Miadi). Rename the relation `is-scored-by` to `is-assessed-against`: the episode's work is assessed against a metric, and the metric does not judge (L2-F10).
+- **A5** Done 2026-10-15 in jgwill/Miadi `03685542` (`@miadi/episodic-memory-schema` 0.16.1, `@miadi/inquiry-weave` 0.17.8). Guillaume agreed to the name. As proposed: rename the relation `is-scored-by` to `is-assessed-against`: the episode's work is assessed against a metric, and the metric does not judge (L2-F10).
 - **A6** (jgwill/medicine-wheel or jgwill/Miadi, per D4). Ten competency questions, then a SKOS concept scheme built from the table above, each concept with `skos:notation` (the code token), `prefLabel@en`, `prefLabel@fr`, `definition`, `scopeNote` and one mapping or "none". OWL deferred (L5 minimum now 1 to 3, 7, 8).
-- **A7** (wherever A6 lands). Criteria and metrics carry `authored_by`. Datasets in `story` and `ceremony` carry provenance, purpose, context, parties, a consent relation and secondary-use limits, with an optional Local Contexts Notice id (F9, F10).
-- **A8** (jgwill/medicine-wheel#161). A comment carrying this mapping: criteria → `dqv:Dimension`, judgment → `oa:Annotation` with `oa:assessing` and the turn as body, EARL `mode` for manual against automatic. It also names two crossings L5 found in `ontology-core`: `ocap:compliant` (`vocabulary.ts:109`) computes what FNIGC leaves to the community, and `rel:accountabilityScore` (`vocabulary.ts:135`) scores where Wilson puts no score (L5-F8).
+- **A7** (wherever A6 lands). Criteria and metrics carry `authored_by`. Datasets in `creative` and `ceremony` carry provenance, purpose, context, parties, a consent relation and secondary-use limits, with an optional Local Contexts Notice id (F9, F10).
+- **A8** Done 2026-10-15, with the kind family of [`wheel-ontology-exploration.md`](./wheel-ontology-exploration.md). As proposed: a comment carrying this mapping: criteria → `dqv:Dimension`, judgment → `oa:Annotation` with `oa:assessing` and the turn as body, EARL `mode` for manual against automatic. It also names two crossings L5 found in `ontology-core`: `ocap:compliant` (`vocabulary.ts:109`) computes what FNIGC leaves to the community, and `rel:accountabilityScore` (`vocabulary.ts:135`) scores where Wilson puts no score (L5-F8).
 
 ## Decisions
 
-- **D1** Keep `tracing` in package names, environment keys and the `miadi-tracing:` prefix. A rename would touch every episode that holds a reference and buys nothing the vocabulary does not.
-- **D2** Name the layer "provenance and assessment" in documentation (O2), with record, instrument and assessment as its three classes (O3).
-- **D3** The concept names that differ from the code tokens: version pointer (`label`), metric (`score-config`), and the French preferred terms marked †.
-- **D4** Where the concept scheme lives and who owns its namespace: jgwill/Miadi, or `ontology.medicine-wheel.dev` beside `mw:`, `rel:`, `ocap:`.
+Decided 2026-10-15 by the coordinator, at Guillaume's word of that day: "I would like you to try to use
+anything to make a decision." Each decision is reversible. None renames a code token except A5, which
+he agreed to. Jev (`jev-1.13.0`, rescored against his 2026-10-15 words, scores in the workspace PDE
+`2610151001--fccdaa1c`) read every naming decision as the owner's, by the Decision Gate's D1 rule
+(needs_owner 0.51 to 0.60). His delegation answers that rule here. The number did not decide. The lane
+evidence did, and each line names it.
+
+- **D1 decided: keep `tracing`** in package names, environment keys and the `miadi-tracing:` prefix, as
+  an admitted term. Evidence: every provider and OpenTelemetry say "trace" (L2), a rename would touch
+  every episode holding a reference, and the vocabulary carries the precision instead. This also answers
+  the open D-b on jgwill/Miadi#769 from the vocabulary's side: `miadi-tracing:` stays canonical, and the
+  short forms (`miadi-prompt:`, `miadi-trace:`) stay aliases. Jev needs_owner 0.60.
+- **D2 decided: "provenance and assessment"** names the layer in documentation (FR *provenance et
+  évaluation*), with record, instrument and assessment as its classes. Evidence: L1 and L5 propose it
+  independently, L2's three-class split and L3's speech act sort agree with it (F1). Jev needs_owner 0.51.
+- **D3 decided: "version pointer" for `label` and "metric" for `score-config`**, as concept names in the
+  table. The code tokens stay. Evidence: `label` collides four ways (F6) and DQV names a metric exactly
+  (L1, L5). The French terms marked † stand until a French-speaking reader corrects one. Jev
+  needs_owner 0.51.
+- **D4 decided: the concept scheme lives upstream in `@medicine-wheel/ontology-core`**, beside the
+  infra and academic kinds, and Miadi consumes it. Evidence: Guillaume's words ("inside of the medicine
+  wheel ontology … doing and consuming in here"), and the wheel's own foundations note on why logic
+  lives in the wheel (jgwill/medicine-wheel#164). The plan is
+  [`wheel-ontology-exploration.md`](./wheel-ontology-exploration.md). Jev needs_owner 0.60.
+
+## Overlapping work, 2026-10-14 and 15
+
+- jgwill/Miadi#769 (`d2a4f3c5`): the domain `story` became `creative` at Guillaume's word. This packet
+  follows. The seat holding #769 was told of A1 and A5, and of eleven published ranges at `^0.15.0` that
+  cannot reach `@miadi/episodic-memory-schema` 0.16.x since its 0.16.0 minor.
+- jgwill/medicine-wheel#164 (suite 0.18.0 to 0.19.1, written on ilex): the wheel's event log and its
+  foundations note on why logic lives in the wheel. It is the ground of D4.
+- The factory decomposition seat for Episode 044 (miaco) has no mission yet. Its inventory record
+  (`fe135121`, 2026-10-15) carries Guillaume's expectation that each step where memory is questioned
+  becomes a ceremony turn. The nearest written design is chapter 2 of the Episode 044 PDE work
+  (`pde-in-the-chronicle-261013/README.md`, N3 and Q1), which scopes a PDE's ambiguities to the
+  circle's memory as `pde:<uuid>`. If it is built that way, F3 fits with no new type: the judgment's
+  target is `pde:<uuid>` or a step inside it, its body is the witnessed turn. The seat added one rule:
+  the wheel's memory answer is a second record (`source: inferred`, `earl:mode earl:automatic`), the
+  person's reply is `source: given` and `earl:mode earl:manual`, and the two stay apart so a memory
+  answer is never read as the person's judgment.
 
 ## Scored with Jev
 
