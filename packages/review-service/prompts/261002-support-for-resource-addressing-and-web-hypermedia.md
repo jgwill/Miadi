@@ -172,3 +172,22 @@ markdown, prepare on the server and pass `{ markdown, views: Object.fromEntries(
 - `/raw`, `/json` and "Copy markdown" return the authored markdown unchanged.
 - `tsc --noEmit` passes (`next.config.mjs` sets `ignoreBuildErrors`, so the build does not
   check types).
+
+## Result, 2026-10-15
+
+Applied by v0 and committed from its zip in `ced507b0` (page) and `99f60bc7` (`package.json`,
+lockfile, `pnpm-workspace.yaml`). v0 wrote no report of its own. Checked against the live
+service the same day:
+
+| acceptance | result |
+| --- | --- |
+| `d64a2fdf` shows the ep 550 chip linking to its episode page | pass; "In the chronicle" also shows `used v5 · this page shows v7` |
+| `1e1ba57a` shows chips for 339, 344, 345, none unresolved | pass, 5 chips, 0 unresolved |
+| `b02ec47d` shows `miadi-review://80f50d5b-…` as a review chip, `miadi-tide://miadi-jev` as text | pass |
+| `4346d23a` "In the chronicle": ep 552 and ep 555, `used v3` | pass |
+| `29ce027b` shows no "In the chronicle" | pass |
+| a card and a foundation chip in a draft review | not run on the service (no draft created); the same code renders both locally |
+| without `MIADI_PUBLIC_URL`: 200, unresolved chips | not run on the service; covered by `@miadi/reference-ui` tests |
+| chip and card text ≥ 4.5:1 on `#fbfbf9` and `#0f1115` | pass, worst 5.24 light and 6.99 dark (measured from the package CSS) |
+| `/raw`, `/json`, "Copy markdown" keep the authored markdown | pass (`/raw` equals the `/json` markdown; the button receives `current.markdown`) |
+| `tsc --noEmit` | pass; `vitest run` 8/8 |
