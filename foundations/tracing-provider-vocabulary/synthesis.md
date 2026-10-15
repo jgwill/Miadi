@@ -193,8 +193,9 @@ evidence did, and each line names it.
 - jgwill/medicine-wheel#164 (suite 0.18.0 to 0.19.1, written on ilex): the wheel's event log and its
   foundations note on why logic lives in the wheel. It is the ground of D4.
 - The factory decomposition seat for Episode 044 (miaco) has no mission yet. Its inventory record
-  (`fe135121`, 2026-10-15) carries Guillaume's expectation that each step where memory is questioned
-  becomes a ceremony turn. The nearest written design is chapter 2 of the Episode 044 PDE work
+  (`fe135121`, 2026-10-15, written by the witness seat `1feb0b97`) reports that Guillaume expects each
+  step where memory is questioned to become a ceremony turn. Those are the witness seat's words about
+  his expectation, not his words (`source: reported`, F4). The nearest written design is chapter 2 of the Episode 044 PDE work
   (`pde-in-the-chronicle-261013/README.md`, N3 and Q1), which scopes a PDE's ambiguities to the
   circle's memory as `pde:<uuid>`. If it is built that way, F3 fits with no new type: the judgment's
   target is `pde:<uuid>` or a step inside it, its body is the witnessed turn. The seat added one rule:
