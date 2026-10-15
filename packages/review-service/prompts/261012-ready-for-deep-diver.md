@@ -109,3 +109,23 @@ the review service's half.
 - The checkbox shows only under a portal session, works with JavaScript turned off, and reflects the same state as the API.
 - With the secret wrong, the factory answers 401, the review shows "not delivered (HTTP 401)", and after the secret is fixed a repeated PUT for the same version answers `queued`.
 - Marking v4 while v3 is marked and waiting answers `queued`; the factory's answer carries `superseded: [3]`.
+
+## Result, 2026-10-15
+
+v0 first stopped at requirement 1, because its Neon SQL tool failed (`76f0c7eb`, report). The
+columns were added from Miadi, and v0 then built the rest in `01187221`, with
+`V0-REPORT-261012.md`. Checked on Production with the API, on review `29ce027b` (held by no
+episode), each mark undone within seconds:
+
+| done when | result |
+| --- | --- |
+| `PUT {"ready": true}` answers `queued` | pass: v7, a real brief in the factory queue |
+| a second PUT for the same version sends nothing | pass: one ledger line, `diver_webhook_at` unchanged |
+| `{"ready": false}` before delivery answers `cancelled` | pass: the brief moved to `queue/cancelled/` |
+| `by: "Guillaume (person) also run"` and `{"ready": "yes"}` refused with 400 | pass (an unknown version answers 404) |
+| marking v7 while v6 waits replaces v6's brief | pass: ledger `v6 superseded` |
+| checkbox only under a portal session, without JavaScript | not run here: v0 checked a visitor sees nothing; the form posts without JavaScript by construction |
+| wrong secret shows "not delivered (HTTP 401)", a repeated PUT retries | not run: needs a Vercel variable changed; the code stores `HTTP <code>` and resends on a failed status |
+
+The dry-run header reads `MIADI_FACTORY_DRY_RUN_2`, not `MIADI_FACTORY_DRY_RUN` (v0's guess).
+Production does not dry-run (the brief above was real).
