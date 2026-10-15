@@ -10,10 +10,15 @@
  *   202 { state: "queued" }          a brief waits for the factory intake; `superseded` lists
  *                                    the review's other versions whose waiting brief it replaced
  *   200 { state: "already-queued" }  this review version is queued or was delivered
+ *   202 { state: "updated" }         the same version marked again with another episode choice, still waiting
  *   200 { state: "cancelled" }       review.diver_unready removed a brief not yet delivered
  *   200 { state: "not-pending" }     review.diver_unready found nothing waiting
  *   200 { dryRun: true, … }          with `x-miadi-dry-run: 1`: verified, nothing written
  *   401 bad or missing signature · 400 not the event, or stale · 413 over 16 KiB
+ *
+ * The event may carry `episode`, chosen on the review page when no episode holds the review:
+ * { choice: "existing", ref: "<number or folder>", relation? } · { choice: "choose" } · { choice: "new" }.
+ * The brief tells the Deep Diver seat which; the seat does the episode door work.
  *
  * The rest lives in lib/factory-review-ready.ts.
  */
@@ -63,5 +68,8 @@ export async function POST(request: Request) {
     ...("superseded" in outcome && outcome.superseded ? { superseded: outcome.superseded } : {}),
   };
   if (dryRun) return answer({ dryRun: true, ...summary, ...("brief" in outcome ? { brief: outcome.brief } : {}) }, 200);
-  return answer(summary, outcome.state === "queued" ? 202 : 200);
+  return answer(
+    { ...summary, ...(parsed.event.episode ? { episode: parsed.event.episode } : {}) },
+    outcome.state === "queued" || outcome.state === "updated" ? 202 : 200,
+  );
 }

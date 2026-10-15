@@ -41,6 +41,10 @@ export const FRESH_SECONDS = 15 * 60
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 /** A person's or an agent's name: letters, digits, spaces, `.`, `_`, `'`, `-`. No punctuation that could start a sentence or a command. */
 const NAME = /^[\p{L}\p{N}][\p{L}\p{N} ._'-]{0,39}$/u
+// An episode named on the review page: its number, or its folder name.
+const EPISODE_REF = /^(?:\d{1,4}|\d{4}-\d{2}-\d{2}-episode-\d{1,4}-[a-z0-9]+(?:-[a-z0-9]+)*)$/
+// A relation completes "Episode <relation> Review", in kebab case.
+const RELATION = /^[a-z][a-z0-9]*(?:-[a-z0-9]+){0,7}$/
 
 export function factoryDir(env: NodeJS.ProcessEnv = process.env): string {
   return env.MIADI_FACTORY_DIR || path.join(os.homedir(), ".miadi", "factory")
@@ -96,12 +100,43 @@ export async function readCapped(request: Request, limit = MAX_EVENT_BYTES): Pro
   return bytes
 }
 
+/**
+ * Where the pass lands when no episode holds the review yet, chosen on the review
+ * page (miadi-chronicle://251, review-ready-episode-choice-261015.md):
+ *   existing  the episode the person named, by number or folder name
+ *   choose    the Deep Diver seat chooses, and says which and why
+ *   new       a new episode minted from the review
+ * Absent: the pass stops at NO EPISODE HOLDS, as before. The seat does the door
+ * work, so this receiver stays fast and the chronicle has one writer.
+ */
+export type EpisodeChoice =
+  | { choice: "existing"; ref: string; relation?: string }
+  | { choice: "choose" }
+  | { choice: "new" }
+
 export interface ReviewReadyEvent {
   event: typeof REVIEW_READY_EVENT | typeof REVIEW_UNREADY_EVENT
   review: { id: string; version: number; title?: string; video_id?: string }
   marked_by: { kind: "person" | "agent"; name: string }
   marked_at: string
   sent_at: string
+  episode?: EpisodeChoice
+}
+
+/** The episode choice, absent, or a reason it is refused. */
+export function parseEpisodeChoice(value: unknown): { episode?: EpisodeChoice } | { error: string } {
+  if (value === undefined || value === null) return {}
+  const v = value as Record<string, unknown>
+  if (typeof v !== "object" || Array.isArray(v)) return { error: "episode must be an object" }
+  if (v.choice === "choose" || v.choice === "new") return { episode: { choice: v.choice } }
+  if (v.choice !== "existing") return { error: "episode.choice must be existing, choose or new" }
+  const ref = typeof v.ref === "string" ? v.ref.trim() : ""
+  if (!EPISODE_REF.test(ref)) return { error: "episode.ref must be an episode number or folder name" }
+  if (v.relation === undefined || v.relation === null || v.relation === "") return { episode: { choice: "existing", ref } }
+  if (typeof v.relation !== "string" || v.relation.length > 60 || !RELATION.test(v.relation)) {
+    return { error: "episode.relation must be a kebab-case phrase of at most 60 characters" }
+  }
+  return { episode: { choice: "existing", ref, relation: v.relation } }
 }
 
 /** A YouTube video id from a youtu.be or youtube.com URL, or nothing. */
@@ -147,6 +182,8 @@ export function parseReviewReadyEvent(raw: unknown, now = Date.now()): { event: 
   if (!marked) return { error: "marked_at must be a date" }
   const title = typeof review.title === "string" ? review.title.replace(/\s+/g, " ").trim().slice(0, 200) : ""
   const video = youtubeId(review.video_url)
+  const choice = r.event === REVIEW_READY_EVENT ? parseEpisodeChoice(r.episode) : {}
+  if ("error" in choice) return { error: choice.error }
   return {
     event: {
       event: r.event,
@@ -154,6 +191,7 @@ export function parseReviewReadyEvent(raw: unknown, now = Date.now()): { event: 
       marked_by: { kind, name },
       marked_at: marked,
       sent_at: sent,
+      ...(choice.episode ? { episode: choice.episode } : {}),
     },
   }
 }
@@ -177,7 +215,7 @@ export function diverBrief(event: ReviewReadyEvent, seat: string, env: NodeJS.Pr
     ...(r.video_id ? [`- Video: https://youtu.be/${r.video_id}`] : []),
     `- Marked by: ${event.marked_by.name} (${event.marked_by.kind}), ${event.marked_at}`,
     "",
-    `Run \`/deepdive ${r.id}\`. It lands the notebook's media in the episode the review is about. If no episode holds it, stop at NO EPISODE HOLDS and say which episode should. If several hold it and /deepdive cannot tell which one the review is about, stop at SEVERAL EPISODES HOLD and name them.`,
+    ...runLines(event),
     `The pass reads the review's latest version. If that is newer than version ${r.version}, run it on the latest and say so in your reply.`,
     "You own Deep Diver: run it in this session, or hand it to the seat that should, and keep it on your open list in miadi-chronicle://251.",
     "Reply with the notebook id and where its media landed.",
@@ -188,9 +226,41 @@ export function diverBrief(event: ReviewReadyEvent, seat: string, env: NodeJS.Pr
   return `${lines.join("\n")}\n`
 }
 
+/** What the seat is told to run, from the episode choice made on the review page. */
+function runLines(event: ReviewReadyEvent): string[] {
+  const r = event.review
+  const who = event.marked_by.name
+  const choice = event.episode
+  if (!choice) {
+    return [
+      `Run \`/deepdive ${r.id}\`. It lands the notebook's media in the episode the review is about. If no episode holds it, stop at NO EPISODE HOLDS and say which episode should. If several hold it and /deepdive cannot tell which one the review is about, stop at SEVERAL EPISODES HOLD and name them.`,
+    ]
+  }
+  if (choice.choice === "existing") {
+    return [
+      `- Episode: ${who} chose miadi-chronicle://${choice.ref}${choice.relation ? `, relation ${choice.relation}` : ""}`,
+      "",
+      `Run \`/deepdive ${choice.ref} ${r.id}\`. If that episode does not hold the review yet, /deepdive puts it in through the episode door (relation ${choice.relation ?? "discusses"}, ceremony false), then lands the notebook's media there. If the episode does not resolve, or names more than one folder, stop and say so.`,
+    ]
+  }
+  if (choice.choice === "new") {
+    return [
+      `- Episode: ${who} asked for a new episode from this review`,
+      "",
+      `Mint the episode from the review through the episode door (chronicle-episode skill, S16 step 3: a dry run first, then POST /api/chronicle/episodes with the review), then run \`/deepdive <the new episode's folder name> ${r.id}\`. Say in your reply which title and goal the door took from the review.`,
+    ]
+  }
+  return [
+    `- Episode: ${who} asked Deep Diver to choose`,
+    "",
+    `Run \`/deepdive ${r.id}\`. If no episode holds the review, choose the episode it is about: a map of where reviews belong (Episode 555's review-episode-map.md), else the episode whose goal it serves. Put the review in through the episode door, run the pass there, and say in your reply which episode and why. If no episode fits, stop at NO EPISODE HOLDS and say so.`,
+  ]
+}
+
 export type QueueOutcome =
   | { state: "queued"; file: string; seat: string; brief: string; superseded?: number[] }
   | { state: "already-queued"; file: string; seat: string; brief: string }
+  | { state: "updated"; file: string; seat: string; brief: string }
   | { state: "cancelled" | "not-pending"; file: string; seat: string }
 
 function ledgerLine(dir: string, entry: Record<string, unknown>) {
@@ -226,6 +296,7 @@ export function handleReviewEvent(
     marked_by: event.marked_by,
     marked_at: event.marked_at,
     sent_at: event.sent_at,
+    episode: event.episode ?? null,
     seat,
   }
 
@@ -241,6 +312,13 @@ export function handleReviewEvent(
   }
 
   const brief = diverBrief(event, seat, env)
+  // The same version marked again with another episode choice, still waiting: the new choice wins.
+  if (fs.existsSync(pending) && fs.readFileSync(pending, "utf8") !== brief) {
+    if (dryRun) return { state: "updated", file, seat, brief }
+    fs.writeFileSync(pending, brief, { mode: 0o640 })
+    ledgerLine(dir, { ...record, outcome: "updated" })
+    return { state: "updated", file, seat, brief }
+  }
   const known = fs.existsSync(pending) || fs.existsSync(path.join(queue, "delivered", file))
   if (dryRun) return { state: known ? "already-queued" : "queued", file, seat, brief }
   let state: "queued" | "already-queued" = known ? "already-queued" : "queued"
