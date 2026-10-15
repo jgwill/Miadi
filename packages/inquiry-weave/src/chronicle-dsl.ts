@@ -82,6 +82,11 @@ export const ARTIFACT_SEGMENTS = {
   // no reference could name what it wrote (2026-10-15, Episode 120's two
   // Author's Desk prototypes, found only by reading the yaml by hand).
   prototypes: "prototypes",
+  // An episode's compaction checkpoints (SPEC §12): `557/compaction` is the
+  // folder, `557/compaction/<checkpoint>` one checkpoint, and
+  // `557/compaction/<checkpoint>/<layer>` one of its files. The Author's Desk
+  // cites a layer this way, and until this entry nothing opened it.
+  compaction: "compaction",
 } as const
 
 /** The reserved segment that, second to last, names one of an episode's own packets. */
@@ -89,6 +94,9 @@ export const EPISODE_FOUNDATION_SEGMENT = "foundations"
 
 /** The reserved segment that, second to last, names one prototype an episode holds. */
 export const EPISODE_PROTOTYPE_SEGMENT = "prototypes"
+
+/** The reserved segment that, second or third to last, names a compaction checkpoint or one of its layers. */
+export const EPISODE_COMPACTION_SEGMENT = "compaction"
 
 export type ArtifactKind = (typeof ARTIFACT_SEGMENTS)[keyof typeof ARTIFACT_SEGMENTS]
 
@@ -164,6 +172,7 @@ function safeDecode(s: string): string {
 function artifactOf(segments: string[], options: Record<string, string>): ArtifactKind | null {
   if (namedFoundation(segments)) return "foundations"
   if (namedPrototype(segments)) return "prototypes"
+  if (namedCompaction(segments)) return "compaction"
   const last = segments[segments.length - 1]
   if (segments.length > 1 && last !== undefined && reservedLast(segments)) {
     return ARTIFACT_SEGMENTS[last as keyof typeof ARTIFACT_SEGMENTS]
@@ -211,8 +220,24 @@ function namedPrototype(segments: string[]): string | undefined {
     : undefined
 }
 
+/** `<episode…>/compaction/<checkpoint>[/<layer>]`: `<checkpoint>` or
+ *  `<checkpoint>/<layer>`, or undefined. A checkpoint is a folder name, a layer
+ *  a file name in it (`human-abstract.md`); neither may be `..` or start with `.`. */
+function namedCompaction(segments: string[]): string | undefined {
+  const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
+  const ok = (s: string | undefined) => s !== undefined && NAME.test(s) && !s.includes("..")
+  const n = segments.length
+  if (n >= 3 && segments[n - 2] === EPISODE_COMPACTION_SEGMENT && ok(segments[n - 1])) return segments[n - 1]
+  if (n >= 4 && segments[n - 3] === EPISODE_COMPACTION_SEGMENT && ok(segments[n - 2]) && ok(segments[n - 1])) {
+    return `${segments[n - 2]}/${segments[n - 1]}`
+  }
+  return undefined
+}
+
 /** Strip a trailing reserved segment; what remains addresses an episode. */
 function episodeSegmentsOf(segments: string[]): string[] {
+  const compaction = namedCompaction(segments)
+  if (compaction) return segments.slice(0, -(compaction.split("/").length + 1))
   if (namedFoundation(segments)) return segments.slice(0, -2)
   if (namedPrototype(segments)) return segments.slice(0, -2)
   if (segments.length > 1 && reservedLast(segments)) return segments.slice(0, -1)
@@ -267,6 +292,7 @@ export function parseMiadiChronicleUri(uri: string): ParsedChronicleUri | null {
     artifact: artifactOf(segments, options),
     ...(namedFoundation(segments) ? { artifactName: namedFoundation(segments) } : {}),
     ...(namedPrototype(segments) ? { artifactName: namedPrototype(segments) } : {}),
+    ...(namedCompaction(segments) ? { artifactName: namedCompaction(segments) } : {}),
     query,
     options,
     fragment,

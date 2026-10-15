@@ -407,6 +407,11 @@ export async function resolveArtifactTarget(
     const held = (await heldPrototypes(episodeDir)).filter((p) => !name || p.id === name)
     return held.length > 0 ? { kind, path: join(episodeDir, "episode.yaml"), prototypes: held } : null
   }
+  if (kind === "compaction") {
+    // `557/compaction`, `557/compaction/<checkpoint>` or one layer file in it (SPEC §12).
+    const path = join(episodeDir, "compaction", ...(name ? name.split("/") : []))
+    return (await exists(path)) ? { kind, path } : null
+  }
   if (kind === "inventory") {
     const path = join(episodeDir, "services-inventory.json")
     return (await exists(path)) ? { kind, path } : null
@@ -565,10 +570,13 @@ export async function buildDestinations(
   const bases = options.bases ?? readWebBases()
   // An episode's own packet opens in the room on its README, the same `?file=`
   // door the room gives any vessel file.
+  // A compaction layer opens the same way, on its own file.
   const route =
     parsed.artifact === "foundations" && parsed.artifactName && resolution.target.route && artifact?.path.endsWith("README.md")
       ? withQuery(resolution.target.route, `file=${encodeURIComponent(`${EPISODE_FOUNDATION_SEGMENT}/${parsed.artifactName}/README.md`)}`)
-      : resolution.target.route
+      : parsed.artifact === "compaction" && parsed.artifactName?.includes("/") && resolution.target.route && artifact
+        ? withQuery(resolution.target.route, `file=${encodeURIComponent(`compaction/${parsed.artifactName}`)}`)
+        : resolution.target.route
   const ROOM_LABEL: Record<BaseKind, string> = {
     local: "room·local",
     internal: "room·tailnet",

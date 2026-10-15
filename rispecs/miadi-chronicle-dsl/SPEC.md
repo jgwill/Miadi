@@ -4,6 +4,7 @@
 > v1.3 (2026-09-27): ceremonies and circles, §9 (jgwill/Miadi#680)
 > v1.4 (2026-10-02): foundations, §10; the parser and renderer leave the app (jgwill/Miadi#713)
 > v1.5 (2026-10-15): prototypes an episode holds, §11
+> v1.6 (2026-10-15): compaction checkpoints and their layers, §12
 > Origin: miadi-dsl remote-control session; derived from the episodic-memory
 > Chronicle direction (jgwill/Miadi#506 catalog work).
 
@@ -568,4 +569,31 @@ miadi-chronicle:<episode>/prototypes/<id>   one of them, by its id
   carries it.
 - A prototype asked for and not held answers `artifact: null` with modality
   `standalone`, the partial answer of §7.2.
+
+## 12. Compaction checkpoints (v1.6)
+
+> Status: **implemented in `@miadi/inquiry-weave`** (2026-10-15): the CLI's
+> `resolve` and the MCP `chronicle_resolve`. The app's resolve door does not
+> answer it yet.
+
+The epistemological compaction cycle (miadisabelle/Etuaptmumk-RSM#272,
+jgwill/mia-code `rispecs/miaco/epistemological-compaction/`) writes each checkpoint
+as a folder under `compaction/` in the episode that holds it. Each folder holds
+the three layers (`human-abstract.md`, `machine-handoff.yaml`,
+`terminology-ledger.md`) and the checksum files. `@miadi/authors-desk` cites a
+layer by its address, and until v1.6 that address resolved to nothing.
+
+```
+miadi-chronicle:<episode>/compaction                          the episode's checkpoints
+miadi-chronicle:<episode>/compaction/<checkpoint>             one checkpoint folder
+miadi-chronicle:<episode>/compaction/<checkpoint>/<layer>     one file in it
+```
+
+- `compaction` is a reserved artifact segment (§7.1). Second to last, it is
+  followed by a checkpoint. Third to last, it is followed by a checkpoint and a
+  layer. A name is `[A-Za-z0-9][A-Za-z0-9._-]{0,127}`, and never `..`.
+- A layer opens in the room on its own file (`?file=compaction/<checkpoint>/<layer>`),
+  the door §10.1 gives an episode's own packet. A folder answers its path.
+- A checkpoint or layer that is asked for and not held answers `artifact: null`
+  with modality `standalone`.
 

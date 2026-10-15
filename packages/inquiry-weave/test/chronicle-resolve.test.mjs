@@ -97,6 +97,7 @@ test("every reserved artifact segment is recognised and stripped", () => {
     "circles",
     "foundations",
     "prototypes",
+    "compaction",
   ])
   const inv = parseMiadiChronicleUri("miadi-chronicle:311/services-inventory")
   assert.equal(inv.artifact, "inventory")
@@ -396,6 +397,41 @@ test("prototypes resolve to the published address each one holds in episode.yaml
 
     // Asked for and not held: a partial answer, reported.
     const none = JSON.parse((await run(["resolve", "miadi-chronicle:120/prototypes/nope", "--json"], { roots })).stdout)
+    assert.equal(none.artifact, null)
+    assert.equal(none.modality, "standalone")
+  } finally {
+    await roots.cleanup()
+  }
+})
+
+test("a compaction checkpoint and its layers resolve, and a layer opens in the room on its file", async () => {
+  // Earned 2026-10-15: the Author's Desk cites a checkpoint layer by this
+  // address, and it resolved to nothing.
+  const roots = await seed()
+  try {
+    const dir = await makeEpisode(roots.chronicleRoot, "2026-10-15-episode-557-article")
+    await mkdir(join(dir, "compaction", "checkpoint-261015-02"), { recursive: true })
+    await writeFile(join(dir, "compaction", "checkpoint-261015-02", "human-abstract.md"), "# abstract\n")
+
+    const layer = parseMiadiChronicleUri("miadi-chronicle:557/compaction/checkpoint-261015-02/human-abstract.md")
+    assert.equal(layer.artifact, "compaction")
+    assert.equal(layer.artifactName, "checkpoint-261015-02/human-abstract.md")
+    assert.deepEqual(layer.episodeSegments, ["557"])
+    assert.deepEqual(parseMiadiChronicleUri("miadi-chronicle:557/compaction/checkpoint-261015-02").episodeSegments, ["557"])
+    assert.deepEqual(parseMiadiChronicleUri("miadi-chronicle:557/compaction").episodeSegments, ["557"])
+    assert.equal(parseMiadiChronicleUri("miadi-chronicle:557/compaction/../x").artifactName, undefined)
+
+    const one = JSON.parse(
+      (await run(["resolve", "miadi-chronicle:557/compaction/checkpoint-261015-02/human-abstract.md", "--json"], { roots })).stdout,
+    )
+    assert.equal(one.artifact.kind, "compaction")
+    assert.ok(one.path.endsWith(join("compaction", "checkpoint-261015-02", "human-abstract.md")))
+    assert.ok(one.destinations.some((d) => d.kind === "room" && d.url.includes("file=compaction%2Fcheckpoint-261015-02%2Fhuman-abstract.md")))
+
+    const folder = JSON.parse((await run(["resolve", "miadi-chronicle:557/compaction/checkpoint-261015-02", "--json"], { roots })).stdout)
+    assert.ok(folder.path.endsWith("checkpoint-261015-02"))
+
+    const none = JSON.parse((await run(["resolve", "miadi-chronicle:557/compaction/checkpoint-nope", "--json"], { roots })).stdout)
     assert.equal(none.artifact, null)
     assert.equal(none.modality, "standalone")
   } finally {
