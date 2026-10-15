@@ -176,12 +176,14 @@ Source to check: Wilson 2008, *Research Is Ceremony*.
 ## Where these practices will live
 
 No packet in `foundations/` is named for prompt engineering or software
-architecture practice, and AF1 and AF4 have none. Two names are open for a new
-packet:
+architecture practice, and AF1 and AF4 have none. AF1 will open a new packet,
+`requirements-engineering-for-agent-prompts`, named like every other packet for
+a field of study and its object, so it can hold every prompt one agent writes
+for another. AF4 becomes a section of
+`bounded-contexts-and-integration-contracts`.
 
-- `requirements-engineering-for-agent-prompts`, with AF4 as a section of
-  `bounded-contexts-and-integration-contracts`;
-- `specification-prompts-for-code-agents`, the same split, named from the
-  artefact rather than the discipline.
+This article will itself get an address, `miadi-article:<slug>`, so the
+episode above can hold it the way it holds its packets and its decompositions
+(jgwill/Miadi#786).
 
-> **To write.** The conclusion, once the packet is named.
+> **To write.** The conclusion.
