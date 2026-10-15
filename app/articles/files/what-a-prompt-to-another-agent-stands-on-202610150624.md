@@ -40,7 +40,11 @@ The work serves two episodes:
 {{ miadi-chronicle:552 | show=card }}
 
 The address that connects a review to the episodes holding it,
-`miadi-review:<uuid>`, does not resolve yet.
+`miadi-review:<uuid>`, resolves since 2026-10-15 (jgwill/Miadi#713), and the
+resolve endpoint names the episodes that hold the review. This one is held by
+Episodes 552 and 555:
+
+{{ miadi-review:4346d23a-5d83-408f-ab3f-1ac369cb1beb | show=card }}
 
 > **To write.** Who are the three agents (the author of the prompt, v0, the
 > Deep Diver owner), and what does each one receive from the one before?
