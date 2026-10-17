@@ -11,6 +11,7 @@ import {
   observeEpisodeSessions,
   parseBindingLines,
   readInventoryRecord,
+  readInventoryRecords,
   readLiveSessions,
   sessionJoins,
   tmuxFromRegistry
@@ -161,6 +162,67 @@ test("an inventory record is read as a snapshot, and an id that is not a file na
     assert.equal(JSON.stringify(snapshot).includes("%113"), false, "the record's stored pane is not carried");
     assert.equal(readInventoryRecord(join(dir, "inventory"), "dabd7cfc-2"), null);
     assert.equal(readInventoryRecord(join(dir, "inventory"), "../inventory/50991d9b-1"), null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("an inventory record carries its meaning by title, never the keeper's descriptions", () => {
+  const dir = fixtureHost();
+  try {
+    writeFileSync(
+      join(dir, "inventory", "50991d9b-1.json"),
+      JSON.stringify({
+        session_id: "50991d9b-1",
+        status: "in_progress",
+        mission: "Builds the media editor for Episode 120.",
+        episode: { number: 120, title: "Relational film production", dated_path: EP, chronicle_uri: "miadi-chronicle://120" },
+        work_completed: [{ title: "Editor opened", description: "wrote /x/y.ts", related_files: ["/x/y.ts"] }, "Tests pass", 7],
+        held_decisions: [{ id: "H1", title: "The editor's name", decision_needed_from: "William" }],
+        next_steps: [{ title: "Wire the timeline", owner: "T6" }],
+        binding: { tmux: { pane_id: "%113" } }
+      })
+    );
+    const snapshot = readInventoryRecord(join(dir, "inventory"), "50991d9b-1")!;
+    assert.equal(snapshot.mission, "Builds the media editor for Episode 120.");
+    assert.deepEqual(snapshot.episode, { folder: EP, number: 120, title: "Relational film production" });
+    assert.deepEqual(snapshot.work_completed, [{ title: "Editor opened" }, { title: "Tests pass" }]);
+    assert.deepEqual(snapshot.held_decisions, [{ title: "The editor's name", waits_on: "William" }]);
+    assert.deepEqual(snapshot.next_steps, [{ title: "Wire the timeline", waits_on: "T6" }]);
+    assert.equal(JSON.stringify(snapshot).includes("/x/y.ts"), false, "descriptions and file lists stay in the record");
+    assert.deepEqual(readInventoryRecords(join(dir, "missing")), new Map());
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("with an inventory, an episode also holds the sessions whose record names it", () => {
+  const dir = fixtureHost();
+  const registries = [join(dir, "registry")];
+  const root = join(dir, "root");
+  const inventoryDir = join(dir, "inventory");
+  try {
+    // other-3's line carries only the declared fallback, so the line alone never binds it to EP.
+    writeFileSync(join(inventoryDir, "other-3.json"), JSON.stringify({ session_id: "other-3", status: "complete", episode: { dated_path: EP } }));
+    // remote-9 ran on another host: no line and no registry entry here, only its record.
+    writeFileSync(join(inventoryDir, "remote-9.json"), JSON.stringify({ session_id: "remote-9", status: "in_progress", mission: "Elsewhere.", episode: { dated_path: EP } }));
+    writeFileSync(join(inventoryDir, "notes.txt"), "not a record");
+    writeFileSync(join(inventoryDir, "torn.json"), "{torn");
+
+    assert.equal(readInventoryRecords(inventoryDir).size, 3);
+    const lineOnly = sessionJoins({ root, registries, episode: EP });
+    assert.deepEqual(lineOnly.map((j) => j.session_id), ["dabd7cfc-2", "50991d9b-1"], "without an inventory, only the line binds");
+
+    const withRecords = sessionJoins({ root, registries, episode: EP, inventoryDir });
+    assert.deepEqual(withRecords.map((j) => j.session_id), ["dabd7cfc-2", "50991d9b-1", "other-3", "remote-9"]);
+    const other = withRecords.find((j) => j.session_id === "other-3")!;
+    assert.deepEqual(other.episodes, [], "the record binds it; the line still does not");
+    assert.equal(other.inventory?.status, "complete");
+    const remote = withRecords.find((j) => j.session_id === "remote-9")!;
+    assert.deepEqual({ events: remote.events, ended: remote.ended, live: remote.live }, { events: 0, ended: false, live: null });
+    assert.equal(remote.inventory?.mission, "Elsewhere.");
+    assert.equal(sessionJoins({ root, registries, episode: EP, inventoryDir, liveOnly: true }).length, 0);
+    assert.deepEqual(sessionJoins({ root, registries, episode: EP, inventoryDir, sessionIds: ["remote-9"] }).map((j) => j.session_id), ["remote-9"]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

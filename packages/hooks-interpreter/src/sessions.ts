@@ -100,6 +100,19 @@ export interface LiveSession {
   updated_at?: string;
 }
 
+/** The episode an inventory record names. `folder` is its dated folder name. Since 0.6.0. */
+export interface InventoryEpisode {
+  folder?: string;
+  number?: number;
+  title?: string;
+}
+
+/** One entry of a record's list: its title, and whom it waits on when the record says. Since 0.6.0. */
+export interface InventoryItem {
+  title: string;
+  waits_on?: string;
+}
+
 /** The inventory record, read as a dated snapshot and never written. */
 export interface InventorySnapshot {
   path: string;
@@ -109,6 +122,12 @@ export interface InventorySnapshot {
   disposition?: unknown;
   /** the record's own `date` field */
   date?: string;
+  /** What the record holds for a reader, by title only: the keeper's descriptions stay in the file. Since 0.6.0. */
+  mission?: string;
+  episode?: InventoryEpisode;
+  work_completed?: InventoryItem[];
+  held_decisions?: InventoryItem[];
+  next_steps?: InventoryItem[];
   /** the file's modification time: the snapshot is no newer than this */
   modified_at: string;
 }
@@ -498,18 +517,42 @@ export function readLiveSessions(
   return out;
 }
 
-/** The inventory record of one session as a snapshot, or null when there is none. */
-export function readInventoryRecord(dir: string, sessionId: string): InventorySnapshot | null {
-  if (!/^[\w.-]+$/.test(sessionId)) return null;
-  const path = join(dir, `${sessionId}.json`);
-  let record: Record<string, unknown>;
-  let modified: Date;
-  try {
-    record = JSON.parse(readFileSync(path, "utf8"));
-    modified = statSync(path).mtime;
-  } catch {
-    return null;
+/** A record's `episode`: an object with `dated_path`, a bare number, or a folder name. */
+function inventoryEpisodeOf(value: unknown): InventoryEpisode | undefined {
+  if (typeof value === "number" && Number.isInteger(value)) return { number: value };
+  if (typeof value === "string") return text(value) ? { folder: text(value) } : undefined;
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+  const r = value as Record<string, unknown>;
+  const episode = defined<InventoryEpisode>({
+    folder: text(r.dated_path),
+    number: typeof r.number === "number" && Number.isInteger(r.number) ? r.number : undefined,
+    title: text(r.title)
+  });
+  return Object.keys(episode).length ? episode : undefined;
+}
+
+/**
+ * A record's list (`work_completed`, `held_decisions`, `next_steps`) as titles. The keepers
+ * wrote entries as strings or as objects with `title`, and who an entry waits on as
+ * `decision_needed_from` (a held decision) or `owner` (a next step).
+ */
+function inventoryItemsOf(value: unknown): InventoryItem[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const items: InventoryItem[] = [];
+  for (const entry of value) {
+    if (typeof entry === "string") {
+      if (text(entry)) items.push({ title: text(entry)! });
+      continue;
+    }
+    if (typeof entry !== "object" || entry === null) continue;
+    const r = entry as Record<string, unknown>;
+    const title = text(r.title) ?? text(r.id);
+    if (title) items.push(defined<InventoryItem>({ title, waits_on: text(r.decision_needed_from) ?? text(r.owner) }));
   }
+  return items.length ? items : undefined;
+}
+
+function inventorySnapshotOf(path: string, record: Record<string, unknown>, modified: Date): InventorySnapshot {
   return defined<InventorySnapshot>({
     path,
     status: text(record.status),
@@ -517,8 +560,50 @@ export function readInventoryRecord(dir: string, sessionId: string): InventorySn
     team_fit: record.team_fit,
     disposition: record.disposition,
     date: text(record.date),
+    mission: text(record.mission),
+    episode: inventoryEpisodeOf(record.episode),
+    work_completed: inventoryItemsOf(record.work_completed),
+    held_decisions: inventoryItemsOf(record.held_decisions),
+    next_steps: inventoryItemsOf(record.next_steps),
     modified_at: modified.toISOString()
   });
+}
+
+function readInventoryFile(path: string): InventorySnapshot | null {
+  try {
+    const record = JSON.parse(readFileSync(path, "utf8"));
+    if (typeof record !== "object" || record === null || Array.isArray(record)) return null;
+    return inventorySnapshotOf(path, record as Record<string, unknown>, statSync(path).mtime);
+  } catch {
+    return null;
+  }
+}
+
+/** The inventory record of one session as a snapshot, or null when there is none. */
+export function readInventoryRecord(dir: string, sessionId: string): InventorySnapshot | null {
+  if (!/^[\w.-]+$/.test(sessionId)) return null;
+  return readInventoryFile(join(dir, `${sessionId}.json`));
+}
+
+/**
+ * Every record in the inventory directory, keyed by the session id its file is named for.
+ * A file that is not `<id>.json` or does not parse is skipped. Since 0.6.0.
+ */
+export function readInventoryRecords(dir: string): Map<string, InventorySnapshot> {
+  const out = new Map<string, InventorySnapshot>();
+  let names: string[];
+  try {
+    names = readdirSync(dir);
+  } catch {
+    return out;
+  }
+  for (const name of names) {
+    const match = name.match(/^([\w.-]+)\.json$/);
+    if (!match) continue;
+    const snapshot = readInventoryFile(join(dir, name));
+    if (snapshot) out.set(match[1], snapshot);
+  }
+  return out;
 }
 
 export interface SessionJoinOptions {
@@ -530,7 +615,12 @@ export interface SessionJoinOptions {
   inventoryDir?: string;
   /** only these sessions */
   sessionIds?: readonly string[];
-  /** only the sessions the binding line ever bound to this episode folder */
+  /**
+   * only the sessions bound to this episode folder: by the binding line, or, with
+   * `inventoryDir`, by an inventory record that names the folder (since 0.6.0). A record
+   * reaches the sessions whose line carries only the `declared` fallback, and sessions
+   * the line on this host never saw.
+   */
   episode?: string;
   /** only the sessions running now */
   liveOnly?: boolean;
@@ -551,13 +641,26 @@ export function sessionJoins(options: SessionJoinOptions = {}): SessionJoin[] {
   }
   const live = readLiveSessions(options.registries);
   const wanted = options.sessionIds ? new Set(options.sessionIds) : null;
-  const joins = joinSessions({ lines, live }).filter(
-    (j) =>
-      (!wanted || wanted.has(j.session_id)) &&
-      (!options.episode || j.episodes.includes(options.episode)) &&
-      (!options.liveOnly || j.live !== null)
-  );
-  if (!options.inventoryDir) return joins;
+  const keep = (j: SessionJoin) => (!wanted || wanted.has(j.session_id)) && (!options.liveOnly || j.live !== null);
+  if (!options.inventoryDir) {
+    return joinSessions({ lines, live }).filter((j) => keep(j) && (!options.episode || j.episodes.includes(options.episode)));
+  }
   const dir = options.inventoryDir;
-  return joins.map((j) => ({ ...j, inventory: readInventoryRecord(dir, j.session_id) }));
+  if (!options.episode) {
+    return joinSessions({ lines, live })
+      .filter(keep)
+      .map((j) => ({ ...j, inventory: readInventoryRecord(dir, j.session_id) }));
+  }
+  const episode = options.episode;
+  const inventory = readInventoryRecords(dir);
+  const named = new Set([...inventory].filter(([, s]) => s.episode?.folder === episode).map(([id]) => id));
+  const all = joinSessions({ lines, live, inventory });
+  const joins = all.filter((j) => keep(j) && (j.episodes.includes(episode) || named.has(j.session_id)));
+  // A record can name a session no line or registry here knows: it joins with what the record holds.
+  const known = new Set(all.map((j) => j.session_id));
+  const recordOnly = [...named]
+    .filter((id) => !known.has(id))
+    .map((id): SessionJoin => ({ session_id: id, episodes: [], ended: false, events: 0, live: null, inventory: inventory.get(id)! }))
+    .filter(keep);
+  return [...joins, ...recordOnly].sort(byFirstSeen);
 }

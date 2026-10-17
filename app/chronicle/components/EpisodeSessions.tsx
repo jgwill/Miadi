@@ -26,6 +26,35 @@ interface SessionView {
   ended: boolean
   events: number
   live: { tmux_session?: string; pane_id?: string; status?: string } | null
+  record?: {
+    status?: string
+    mission?: string
+    work_completed?: Item[]
+    held_decisions?: Item[]
+    next_steps?: Item[]
+    date?: string
+  }
+}
+
+interface Item {
+  title: string
+  waits_on?: string
+}
+
+function ItemList({ label, items }: { label: string; items?: Item[] }) {
+  if (!items?.length) return null
+  return (
+    <div style={{ fontSize: 12, color: PALETTE.muted, lineHeight: 1.4 }}>
+      <span style={{ color: PALETTE.faint }}>{label}: </span>
+      {items.map((i, n) => (
+        <span key={n}>
+          {n > 0 && " · "}
+          {i.title}
+          {i.waits_on && <span style={{ color: PALETTE.faint }}> ({i.waits_on})</span>}
+        </span>
+      ))}
+    </div>
+  )
 }
 
 const api = (episode: string) => `/api/chronicle/episodes/${encodeURIComponent(episode)}/sessions`
@@ -76,11 +105,16 @@ export function EpisodeSessions({ episode }: { episode: string }) {
               {s.team && <span>{s.team.id === "unassigned" ? "no team" : s.team.id}</span>}
               {s.episode_source && <span>by {s.episode_source}</span>}
               <span>{s.events} events{s.last_event ? ` · last ${s.last_event.replace(/^session\./, "")}` : ""}</span>
+              {s.record?.status && <span style={{ color: PALETTE.text }}>record {s.record.status}{s.record.date ? ` · ${s.record.date.slice(0, 10)}` : ""}</span>}
             </div>
+            {s.record?.mission && <div style={{ fontSize: 12.5, color: PALETTE.text, lineHeight: 1.4 }}>{s.record.mission}</div>}
+            <ItemList label="completed" items={s.record?.work_completed} />
+            <ItemList label="held" items={s.record?.held_decisions} />
+            <ItemList label="next" items={s.record?.next_steps} />
           </div>
         ))}
       </div>
-      <div style={{ marginTop: 8, fontSize: 10.5, color: PALETTE.faint }}>Joined from the binding line and the live registry by @miadi/hooks-interpreter; sessions bound by the declared fallback are not counted.</div>
+      <div style={{ marginTop: 8, fontSize: 10.5, color: PALETTE.faint }}>Joined from the binding line, the live registry and the witness team&apos;s session inventory by @miadi/hooks-interpreter. A session bound only by the declared fallback is counted when its inventory record names this episode.</div>
     </Card>
   )
 }
