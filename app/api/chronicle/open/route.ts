@@ -16,6 +16,8 @@
  */
 
 import { NextRequest } from "next/server"
+import { mayWrite } from "@/lib/api-access"
+import { roomFileFor } from "@/app/chronicle/lib/roomFile"
 import { getVisibleManifestFor, requestIsSignedIn } from "@/lib/chronicle-audience"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
 import { foundationRoute, parseArtefactUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
@@ -109,7 +111,13 @@ export async function GET(request: NextRequest) {
     entries = enrichManifest(await getVisibleManifestFor(request)) // a visitor resolves only public episodes (#712)
   } catch {}
 
-  const route = openRouteFor(parsed, entries, episodeDiagramExists, (episode, topic) => episodeOwnFoundation(episode, topic).hasReadme)
+  const route = openRouteFor(
+    parsed,
+    entries,
+    episodeDiagramExists,
+    (episode, topic) => episodeOwnFoundation(episode, topic).hasReadme,
+    roomFileFor(await mayWrite(request)),
+  )
   if (!route) {
     return page(
       404,

@@ -1,0 +1,49 @@
+// POST /api/ncp/desk/<episode>/suggestions?author=<key>
+//      { surface: "question" | "spark", text, by?, sources: [{ address, ... }], rationale?, uncertainty? }
+//
+// An agent proposes a question or a spark to an author's desk. The suggestion
+// arrives as its own record, undecided; only the author decides on it, and its
+// text never becomes the author's. A person proposes under their own name, always;
+// only the shared writer token names the agent in `by`. Ref: jgwill/Miadi#780.
+import crypto from "node:crypto"
+import { proposeSuggestion, type Citation } from "@miadi/authors-desk"
+import { deskCaller, deskErrorResponse, noStore } from "@/app/ncp/desk/lib/caller"
+import { DeskError, resolveDeskEpisode, updateDesk } from "@/app/ncp/desk/lib/desk-store"
+
+export const dynamic = "force-dynamic"
+
+type Context = { params: Promise<{ episode: string }> }
+
+export async function POST(request: Request, { params }: Context) {
+  try {
+    const { episode: ref } = await params
+    const author = new URL(request.url).searchParams.get("author")
+    if (!author) throw new DeskError(400, "Name the desk the suggestion is for with ?author=<key>.")
+    const caller = await deskCaller(request, author)
+    if (!caller.suggest) throw new DeskError(403, "Suggestions take a writer, or a person who may ask the studio's agents.")
+    const episode = resolveDeskEpisode(ref)
+    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
+    if (!body) throw new DeskError(400, "Send the suggestion as JSON.")
+    const by = caller.person
+      ? caller.person.name
+      : caller.sharedWriter && typeof body.by === "string" && body.by.trim()
+        ? body.by.trim()
+        : null
+    if (!by) throw new DeskError(400, "Name the agent proposing it in `by`.")
+    const id = `sugg-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${crypto.randomBytes(3).toString("hex")}`
+    const suggestion = {
+      id,
+      surface: body.surface as "question" | "spark",
+      text: typeof body.text === "string" ? body.text : "",
+      by,
+      at: new Date().toISOString(),
+      sources: Array.isArray(body.sources) ? (body.sources as Citation[]) : [],
+      ...(typeof body.rationale === "string" ? { rationale: body.rationale } : {}),
+      ...(typeof body.uncertainty === "string" ? { uncertainty: body.uncertainty } : {}),
+    }
+    const stored = updateDesk(episode, author, (desk) => proposeSuggestion(desk, suggestion))
+    return noStore({ id, revision: stored.revision }, 201)
+  } catch (error) {
+    return deskErrorResponse(error)
+  }
+}

@@ -44,6 +44,8 @@ export function openRouteFor(
   diagramExists: (episodeName: string, diagram: string) => boolean,
   /** Whether an episode's own packet has a README to open; without it the room opens on itself (#713, V9). */
   packetReadmeExists: (episodeName: string, topic: string) => boolean = () => true,
+  /** The file inside an episode a path opens on, or null when it names nothing this reader may open. */
+  fileFor?: (episodeName: string, relativePath: string) => string | null,
 ): string | null {
   // No segments names no episode. Resolving [] would match an undefined
   // segment against the catalog, and a slugless entry would answer it.
@@ -82,6 +84,24 @@ export function openRouteFor(
     const episode = resolveChronicleRef({ ...parsed, segments }, entries).target
     if (episode.resolved && episode.name && diagramExists(episode.name, diagramName(parsed))) {
       return episode.route ?? null
+    }
+  }
+
+  // A path inside an episode (`120/threads.yaml#PT8`, `57/captures/<take>`,
+  // `557/compaction/<checkpoint>/<layer>`): the room, opened on the file the
+  // path names. `fileFor` decides which file a folder opens on and what this
+  // reader may see; without it, nothing past the episode opens (jgwill/Miadi#713).
+  if (fileFor) {
+    for (let split = parsed.segments.length - 1; split >= 1; split--) {
+      const episodeSegments = parsed.segments.slice(0, split)
+      const target = resolveChronicleRef({ ...parsed, segments: episodeSegments }, entries).target
+      if (!target.resolved || !target.route || !target.name) continue
+      const file = fileFor(target.name, parsed.segments.slice(split).join("/"))
+      if (!file) return null
+      const hash = target.route.indexOf("#")
+      const head = hash === -1 ? target.route : target.route.slice(0, hash)
+      const fragment = parsed.fragment ? `#${parsed.fragment}` : ""
+      return `${head}${head.includes("?") ? "&" : "?"}file=${encodeURIComponent(file)}${fragment}`
     }
   }
   return null

@@ -1,0 +1,771 @@
+"use client"
+
+// The Author's Desk. Every move the author makes is one of @miadi/authors-desk's
+// pure functions, applied here and saved over the revision this page was shown;
+// the server refuses any save that would overwrite what the desk keeps. The
+// robot repeats the author: nothing on this page writes a word in their place.
+// Ref: jgwill/Miadi#780.
+
+import Link from "next/link"
+import { useMemo, useState } from "react"
+import {
+  ACTS,
+  SURFACES,
+  addCard,
+  addToDoorway,
+  cite,
+  createDesk,
+  currentRevision,
+  decideSuggestion,
+  manuscript,
+  moveStagedCard,
+  parseCitationAddress,
+  removeFromDoorway,
+  reviseCard,
+  setCardState,
+  setStoryTitle,
+  stageCard,
+  uncite,
+  unstageCard,
+  type ActNumber,
+  type AuthorsDesk,
+  type Card,
+  type CardState,
+  type SurfaceKind,
+} from "@miadi/authors-desk"
+import type { BackstageItem } from "../lib/backstage"
+import type { DeskCrossing } from "../lib/crossing"
+import type { DeskEpisode } from "../lib/desk-store"
+import { Chip, Eyebrow, StudioButton, StudioInput, StudioSelect, StudioTextarea } from "../../components/ui"
+
+interface Props {
+  episode: DeskEpisode
+  authorKey: string
+  authorName: string | null
+  own: boolean
+  canWrite: boolean
+  initialDesk: AuthorsDesk | null
+  initialRevision: string | null
+  backstage: BackstageItem[]
+  initialCrossing: DeskCrossing | null
+}
+
+type Panel = "backstage" | "desk" | "onstage"
+type Status = { tone: "ok" | "error" | "info"; text: string; issues?: string[] } | null
+
+const now = () => new Date().toISOString()
+const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
+const doorOf = (address: string) => `/api/chronicle/open?uri=${encodeURIComponent(address)}`
+const labelOf = (kind: SurfaceKind) => SURFACES.find((s) => s.kind === kind)?.label ?? kind
+const firstLine = (text: string) => text.split(/\r?\n/).find((l) => l.trim())?.trim() ?? ""
+
+function AddressChip({ address, onRemove }: { address: string; onRemove?: () => void }) {
+  const kind = parseCitationAddress(address)?.kind ?? "address"
+  return (
+    <span className="inline-flex max-w-full items-center gap-1 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-300">
+      <span className="font-mono text-[10px] uppercase text-indigo-300">{kind}</span>
+      <a href={doorOf(address)} target="_blank" rel="noreferrer" className="truncate font-mono hover:text-white hover:underline" title={address}>
+        {address}
+      </a>
+      {onRemove && (
+        <button type="button" onClick={onRemove} className="ml-1 text-slate-400 hover:text-rose-300" aria-label={`Remove ${address}`}>
+          ×
+        </button>
+      )}
+    </span>
+  )
+}
+
+export function DeskClient(props: Props) {
+  const { episode, authorKey, own, canWrite, backstage } = props
+  const [desk, setDesk] = useState<AuthorsDesk | null>(props.initialDesk)
+  const [revision, setRevision] = useState<string | null>(props.initialRevision)
+  const [crossing, setCrossing] = useState<DeskCrossing | null>(props.initialCrossing)
+  const [status, setStatus] = useState<Status>(null)
+  const [busy, setBusy] = useState(false)
+  const [panel, setPanel] = useState<Panel>("desk")
+  const [surface, setSurface] = useState<SurfaceKind>("my-take")
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [draftTitle, setDraftTitle] = useState("")
+  const [draftText, setDraftText] = useState("")
+  const [echo, setEcho] = useState<{ n: number; text: string } | null>(null)
+  const [act, setAct] = useState<ActNumber | 0>(0)
+  const [manualAddress, setManualAddress] = useState("")
+  const [doorAddress, setDoorAddress] = useState("")
+  const [reading, setReading] = useState(false)
+
+  const authorName = desk?.author ?? props.authorName ?? authorKey
+  const query = own ? "" : `?author=${encodeURIComponent(authorKey)}`
+  const api = `/api/ncp/desk/${encodeURIComponent(episode.name)}`
+  const card: Card | undefined = desk?.cards.find((c) => c.id === openId)
+  const cards = useMemo(() => (desk?.cards ?? []).filter((c) => c.surface === surface), [desk, surface])
+  const pending = (desk?.suggestions ?? []).filter((s) => !s.decisions?.length)
+  const decided = (desk?.suggestions ?? []).filter((s) => s.decisions?.length)
+  const staged = new Set((desk?.onstage?.acts ?? []).flatMap((a) => a.scenes.map((s) => s.cardId)))
+  const draftChanged = card
+    ? draftText !== (currentRevision(card)?.text ?? "") || draftTitle !== (currentRevision(card)?.title ?? "")
+    : draftText.trim() !== ""
+
+  function open(c: Card | null) {
+    setOpenId(c?.id ?? null)
+    const rev = c ? currentRevision(c) : undefined
+    setDraftTitle(rev?.title ?? "")
+    setDraftText(rev?.text ?? "")
+    setEcho(null)
+    if (c) setSurface(c.surface)
+  }
+
+  /** Apply one move and save it over the revision this page holds. */
+  async function commit(move: (d: AuthorsDesk) => AuthorsDesk, done?: string): Promise<AuthorsDesk | null> {
+    if (!canWrite) return null
+    let next: AuthorsDesk
+    try {
+      next = move(desk ?? createDesk({ author: authorName, episode: episode.address }))
+    } catch (error) {
+      setStatus({ tone: "error", text: (error as Error).message })
+      return null
+    }
+    setBusy(true)
+    try {
+      const response = await fetch(`${api}${query}`, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ desk: next, expectedRevision: revision }),
+      })
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setStatus({
+          tone: "error",
+          text: body.message ?? body.error ?? `The save was refused (${response.status}).`,
+          issues: Array.isArray(body.issues) ? body.issues.map((i: { path: string; message: string }) => `${i.path}: ${i.message}`) : undefined,
+        })
+        return null
+      }
+      setDesk(body.desk)
+      setRevision(body.revision)
+      setStatus(done ? { tone: "ok", text: done } : null)
+      return body.desk as AuthorsDesk
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function reload() {
+    const response = await fetch(`${api}${query}`, { cache: "no-store" })
+    const body = await response.json()
+    if (response.ok) {
+      setDesk(body.desk)
+      setRevision(body.revision)
+      setCrossing(body.crossing)
+      setStatus({ tone: "info", text: "Reloaded the desk as it is saved. Your unsaved words are still in the editor." })
+    }
+  }
+
+  async function saveWords() {
+    if (card) {
+      const n = card.revisions.length + 1
+      const saved = await commit(
+        (d) => reviseCard(d, card.id, { text: draftText, at: now(), ...(draftTitle.trim() ? { title: draftTitle } : {}) }),
+        n === 1 ? "Saved as revision 1." : `Saved as revision ${n}. Revision ${n - 1} is kept as it was.`,
+      )
+      if (saved) setEcho(null)
+    } else {
+      const id = newId("card")
+      const saved = await commit(
+        (d) => addCard(d, { id, surface, at: now(), text: draftText, ...(draftTitle.trim() ? { title: draftTitle } : {}) }),
+        "Saved as revision 1.",
+      )
+      if (saved) setOpenId(id)
+    }
+  }
+
+  async function citeHere(address: string) {
+    if (!card) {
+      setStatus({ tone: "info", text: "Save a card first, then cite on it." })
+      return
+    }
+    await commit((d) => cite(d, card.id, { address }), `Cited on “${currentRevision(card)?.title ?? (firstLine(currentRevision(card)?.text ?? "") || labelOf(card.surface))}”.`)
+  }
+
+  async function runCrossing() {
+    setBusy(true)
+    try {
+      const response = await fetch(`${api}/crossing${query}`, { method: "POST" })
+      const body = await response.json()
+      if (!response.ok) setStatus({ tone: "error", text: body.message ?? body.error ?? "The crossing did not run." })
+      else {
+        setCrossing(body)
+        setStatus({ tone: "ok", text: "Carried through NCP onto a belt. Nothing was woven for you." })
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function takeUp(subject: string) {
+    const id = newId("card")
+    const address = `${episode.address}/desk/${authorKey}.crossing.json#${subject}`
+    const saved = await commit(
+      (d) => addCard(d, { id, surface: "question", at: now(), cites: [{ address, claimStatus: "proposed" }] }),
+      "An empty A Question card is open. It cites the crossing; the words are yours to write.",
+    )
+    if (saved) {
+      const c = saved.cards.find((x) => x.id === id) ?? null
+      open(c)
+      setPanel("desk")
+    }
+  }
+
+  const statusBox = status && (
+    <div
+      role="status"
+      className={`rounded border px-3 py-2 text-sm ${
+        status.tone === "error"
+          ? "border-rose-500/40 bg-rose-500/10 text-rose-200"
+          : status.tone === "ok"
+            ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
+            : "border-slate-700 bg-slate-900 text-slate-200"
+      }`}
+    >
+      <p>{status.text}</p>
+      {status.issues && (
+        <ul className="mt-1 list-disc pl-5 font-mono text-xs">
+          {status.issues.map((i) => (
+            <li key={i}>{i}</li>
+          ))}
+        </ul>
+      )}
+      {status.tone === "error" && /changed/.test(status.text) && (
+        <StudioButton className="mt-2" onClick={reload}>
+          Reload the saved desk
+        </StudioButton>
+      )}
+    </div>
+  )
+
+  // ── Backstage ─────────────────────────────────────────────────────────
+  const backstagePanel = (
+    <section aria-label="Backstage" className="space-y-3">
+      <header>
+        <Eyebrow>Backstage · {episode.address}</Eyebrow>
+        <p className="mt-1 text-sm text-slate-300">
+          What this episode holds. Read it here; cite it on a card by its address. Its words stay where they are.
+        </p>
+      </header>
+      {canWrite && (
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (manualAddress.trim()) void citeHere(manualAddress.trim()).then(() => setManualAddress(""))
+          }}
+        >
+          <StudioInput
+            value={manualAddress}
+            onChange={(e) => setManualAddress(e.target.value)}
+            placeholder="Cite any address: miadi-review:…, miadi-chronicle:…"
+            aria-label="Cite an address on the open card"
+          />
+          <StudioButton type="submit" disabled={!card || busy || !parseCitationAddress(manualAddress.trim())}>
+            Cite
+          </StudioButton>
+        </form>
+      )}
+      <ul className="space-y-2">
+        {backstage.map((item) => (
+          <li key={item.address} className="rounded-lg border border-slate-800 bg-slate-900 p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Chip tone={item.kind === "take" ? "amber" : item.kind === "thread" ? "emerald" : "indigo"}>{item.kind}</Chip>
+              <span className="text-sm font-semibold text-white">{item.label}</span>
+              {item.note && <span className="text-xs text-slate-400">{item.note}</span>}
+            </div>
+            {item.excerpt && <p className="mt-2 text-xs leading-relaxed text-slate-300">{item.excerpt}</p>}
+            {item.beats && item.beats.length > 0 && (
+              <details className="mt-2 text-xs text-slate-300">
+                <summary className="cursor-pointer text-slate-400">{item.beats.length} beats</summary>
+                <ol className="mt-1 list-decimal space-y-1 pl-5">
+                  {item.beats.map((b, i) => (
+                    <li key={`${b.ref}-${i}`}>
+                      {b.what} <span className="font-mono text-slate-500">{b.ref}</span>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            )}
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <a href={doorOf(item.address)} target="_blank" rel="noreferrer" className="font-mono text-[11px] text-slate-400 hover:text-white hover:underline">
+                {item.address}
+              </a>
+              {canWrite && (
+                <StudioButton onClick={() => citeHere(item.address)} disabled={!card || busy} title={card ? "Cite on the open card" : "Open a card first"}>
+                  Cite on the open card
+                </StudioButton>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+
+  // ── The desk ──────────────────────────────────────────────────────────
+  const deskPanel = (
+    <section aria-label="The Author's Desk" className="space-y-4">
+      <div role="tablist" aria-label="Writing surfaces" className="flex flex-wrap gap-1">
+        {SURFACES.map((s) => (
+          <button
+            key={s.kind}
+            role="tab"
+            aria-selected={surface === s.kind}
+            onClick={() => {
+              setSurface(s.kind)
+              if (card && card.surface !== s.kind) open(null)
+            }}
+            className={`min-h-10 rounded px-3 py-1.5 text-sm ${surface === s.kind ? "bg-indigo-600 text-white" : "border border-slate-700 text-slate-300 hover:text-white"}`}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <Eyebrow>{card ? `${labelOf(card.surface)} · revision ${card.revisions.length}` : `New · ${labelOf(surface)}`}</Eyebrow>
+          {card && (
+            <StudioButton onClick={() => open(null)} disabled={busy}>
+              New card
+            </StudioButton>
+          )}
+        </div>
+        <label className="mb-1 block text-xs text-slate-400" htmlFor="desk-title">
+          Title (yours, optional)
+        </label>
+        <StudioInput id="desk-title" value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} disabled={!canWrite} />
+        <label className="mb-1 mt-3 block text-xs text-slate-400" htmlFor="desk-text">
+          Your words
+        </label>
+        <StudioTextarea
+          id="desk-text"
+          rows={9}
+          value={draftText}
+          onChange={(e) => setDraftText(e.target.value)}
+          disabled={!canWrite}
+          placeholder="Start with what only you can say."
+        />
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {canWrite && (
+            <StudioButton variant="primary" onClick={saveWords} disabled={busy || !draftChanged}>
+              {card && card.revisions.length > 0 ? "Save as a new revision" : "Save my words"}
+            </StudioButton>
+          )}
+          {card && card.revisions.length > 0 && (
+            <StudioButton onClick={() => setEcho({ n: card.revisions.length, text: currentRevision(card)!.text })}>Echo my words</StudioButton>
+          )}
+          {card && canWrite && (
+            <StudioSelect
+              aria-label="Card state"
+              className="!w-auto"
+              value={card.state}
+              disabled={busy}
+              onChange={(e) => commit((d) => setCardState(d, card.id, e.target.value as CardState), `The card is ${e.target.value}.`)}
+            >
+              <option value="scratch">scratch</option>
+              <option value="draft">draft</option>
+              <option value="selected">selected</option>
+            </StudioSelect>
+          )}
+        </div>
+        {echo && (
+          <figure className="mt-3 rounded border border-slate-700 bg-slate-950 p-3">
+            <figcaption className="mb-1 text-xs text-slate-400">Echo of revision {echo.n}, exactly as you wrote it</figcaption>
+            <pre className="whitespace-pre-wrap font-serif text-sm text-slate-100">{echo.text}</pre>
+          </figure>
+        )}
+        {card && (
+          <div className="mt-3 space-y-2">
+            <Eyebrow>Cited on this card</Eyebrow>
+            <div className="flex flex-wrap gap-1">
+              {(card.cites ?? []).length === 0 && <span className="text-xs text-slate-400">Nothing yet. Cite from Backstage.</span>}
+              {(card.cites ?? []).map((c) => (
+                <AddressChip key={c.address} address={c.address} onRemove={canWrite ? () => commit((d) => uncite(d, card.id, c.address)) : undefined} />
+              ))}
+            </div>
+            {card.promptedBy && card.promptedBy.length > 0 && (
+              <p className="text-xs text-slate-400">Prompted by {card.promptedBy.length} suggestion(s) you accepted. Their words stay in the suggestion.</p>
+            )}
+            {card.revisions.length > 1 && (
+              <details className="text-xs text-slate-300">
+                <summary className="cursor-pointer text-slate-400">{card.revisions.length} revisions, every one kept</summary>
+                <ol className="mt-1 space-y-1">
+                  {card.revisions.map((r) => (
+                    <li key={r.n}>
+                      <button className="text-left hover:text-white" onClick={() => setEcho({ n: r.n, text: r.text })}>
+                        {r.n}. {new Date(r.at).toLocaleString()} · {r.title ?? firstLine(r.text).slice(0, 60)}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            )}
+            {canWrite && card.state === "selected" && !staged.has(card.id) && card.revisions.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 border-t border-slate-800 pt-2">
+                <StudioSelect aria-label="Act" className="!w-auto" value={act} onChange={(e) => setAct(Number(e.target.value) as ActNumber | 0)}>
+                  <option value={0}>Choose an act…</option>
+                  {ACTS.map((a) => (
+                    <option key={a.act} value={a.act}>
+                      Act {a.act} · {a.label}
+                    </option>
+                  ))}
+                </StudioSelect>
+                <StudioButton
+                  disabled={!act || busy}
+                  onClick={() => act && commit((d) => stageCard(d, { cardId: card.id, act, at: now() }), `Revision ${card.revisions.length} is onstage in act ${act}.`)}
+                >
+                  Approve this revision for the stage
+                </StudioButton>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div>
+        <Eyebrow>{labelOf(surface)} cards</Eyebrow>
+        <ul className="mt-2 space-y-1">
+          {cards.length === 0 && <li className="text-sm text-slate-400">None yet.</li>}
+          {cards.map((c) => {
+            const rev = currentRevision(c)
+            return (
+              <li key={c.id}>
+                <button
+                  onClick={() => open(c)}
+                  className={`w-full rounded border px-3 py-2 text-left text-sm ${c.id === openId ? "border-indigo-500 bg-slate-900" : "border-slate-800 hover:border-slate-700"}`}
+                >
+                  <span className="mr-2 font-mono text-[10px] uppercase text-slate-400">{c.state}</span>
+                  <span className="text-slate-100">{rev?.title ?? (rev ? firstLine(rev.text).slice(0, 80) : "Empty: waiting for your words")}</span>
+                  {staged.has(c.id) && <span className="ml-2 text-[10px] uppercase text-emerald-300">onstage</span>}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+
+      <div className="space-y-2">
+        <Eyebrow>Suggestions for you · {pending.length} waiting</Eyebrow>
+        {pending.length === 0 && <p className="text-sm text-slate-400">No agent has proposed anything.</p>}
+        {pending.map((s) => (
+          <article key={s.id} className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+              <Chip tone="amber">{labelOf(s.surface)}</Chip> from {s.by}
+            </div>
+            <p className="mt-2 text-sm text-slate-100">{s.text}</p>
+            {s.rationale && <p className="mt-1 text-xs text-slate-300">Why: {s.rationale}</p>}
+            {s.uncertainty && <p className="mt-1 text-xs text-slate-300">Uncertain: {s.uncertainty}</p>}
+            <div className="mt-2 flex flex-wrap gap-1">
+              {s.sources.map((c) => (
+                <AddressChip key={c.address} address={c.address} />
+              ))}
+            </div>
+            {canWrite && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                <StudioButton
+                  onClick={async () => {
+                    const cardId = newId("card")
+                    const saved = await commit(
+                      (d) => decideSuggestion(d, s.id, { kind: "accepted", at: now(), newCardId: cardId }),
+                      "Accepted. An empty card is open beside it; write your own words there.",
+                    )
+                    if (saved) open(saved.cards.find((c) => c.id === cardId) ?? null)
+                  }}
+                  disabled={busy}
+                >
+                  Accept into a new card
+                </StudioButton>
+                {card && (
+                  <StudioButton onClick={() => commit((d) => decideSuggestion(d, s.id, { kind: "accepted", at: now(), cardId: card.id }), "Accepted beside the open card.")} disabled={busy}>
+                    Accept beside the open card
+                  </StudioButton>
+                )}
+                <StudioButton onClick={() => commit((d) => decideSuggestion(d, s.id, { kind: "declined", at: now() }), "Declined. The suggestion and its sources are kept.")} disabled={busy}>
+                  Decline
+                </StudioButton>
+                <StudioButton onClick={() => commit((d) => decideSuggestion(d, s.id, { kind: "unresolved", at: now() }), "Left unresolved.")} disabled={busy}>
+                  Leave unresolved
+                </StudioButton>
+              </div>
+            )}
+          </article>
+        ))}
+        {decided.length > 0 && (
+          <details className="text-xs text-slate-300">
+            <summary className="cursor-pointer text-slate-400">{decided.length} decided</summary>
+            <ul className="mt-1 space-y-1">
+              {decided.map((s) => (
+                <li key={s.id}>
+                  {s.decisions!.at(-1)!.kind} · {s.text.slice(0, 90)} <span className="text-slate-500">({s.by})</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
+    </section>
+  )
+
+  // ── Onstage ───────────────────────────────────────────────────────────
+  const acts = desk ? manuscript(desk) : ACTS.map((a) => ({ ...a, scenes: [] }))
+  const noteSaysActsLost = crossing?.report.notes.some((n) => n.kind === "no_counterpart" && n.subject === "storytelling")
+  const onstagePanel = (
+    <section aria-label="Onstage" className="space-y-4">
+      <header className="space-y-2">
+        <Eyebrow>Onstage · only revisions you approved</Eyebrow>
+        {canWrite ? (
+          <StudioInput
+            defaultValue={desk?.onstage?.title ?? ""}
+            placeholder="Your story's title"
+            aria-label="Story title"
+            onBlur={(e) => e.target.value !== (desk?.onstage?.title ?? "") && commit((d) => setStoryTitle(d, e.target.value), "Title saved.")}
+          />
+        ) : (
+          <h2 className="text-lg font-bold text-white">{desk?.onstage?.title ?? "Untitled story"}</h2>
+        )}
+        <StudioButton onClick={() => setReading((r) => !r)}>{reading ? "Back to the board" : "Read it as an audience would"}</StudioButton>
+      </header>
+
+      {reading ? (
+        <article className="rounded-xl border border-slate-800 bg-slate-900 p-5 font-serif text-slate-100">
+          <h2 className="mb-4 text-xl">{desk?.onstage?.title ?? "Untitled story"}</h2>
+          {acts.map((a) =>
+            a.scenes.length === 0 ? null : (
+              <section key={a.act} className="mb-6">
+                <h3 className="mb-2 font-sans text-xs uppercase tracking-widest text-slate-400">
+                  Act {a.act} · {a.label}
+                </h3>
+                {a.scenes.map((s) => (
+                  <div key={s.cardId} className="mb-4">
+                    {s.title && <h4 className="mb-1 text-base font-semibold">{s.title}</h4>}
+                    <p className="whitespace-pre-wrap leading-relaxed">{s.text}</p>
+                  </div>
+                ))}
+              </section>
+            ),
+          )}
+          {acts.every((a) => a.scenes.length === 0) && <p className="text-sm text-slate-400">Nothing is onstage yet.</p>}
+          {(desk?.onstage?.doorway ?? []).length > 0 && (
+            <details className="mt-6 font-sans text-sm">
+              <summary className="cursor-pointer text-slate-300">Behind the story</summary>
+              <ul className="mt-2 space-y-1">
+                {desk!.onstage!.doorway!.map((d) => (
+                  <li key={d.address}>
+                    <a href={doorOf(d.address)} className="text-indigo-300 hover:underline" target="_blank" rel="noreferrer">
+                      {d.note ?? d.address}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </article>
+      ) : (
+        <div className="space-y-3">
+          {acts.map((a) => (
+            <div key={a.act} className="rounded-xl border border-slate-800 bg-slate-900 p-3">
+              <Eyebrow>
+                Act {a.act} · {a.label}
+              </Eyebrow>
+              {a.scenes.length === 0 && <p className="mt-2 text-sm text-slate-400">An open space for a scene.</p>}
+              <ol className="mt-2 space-y-2">
+                {a.scenes.map((s, index) => {
+                  const source = desk!.cards.find((c) => c.id === s.cardId)!
+                  const newer = source.revisions.length > s.revision
+                  return (
+                    <li key={s.cardId} className="rounded border border-slate-800 bg-slate-950 p-2 text-sm">
+                      <p className="text-slate-100">{s.title ?? firstLine(s.text)}</p>
+                      <p className="mt-1 text-xs text-slate-400">
+                        revision {s.revision}
+                        {newer && " · the card has a newer revision you have not approved for the stage"}
+                      </p>
+                      {canWrite && (
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {ACTS.filter((x) => x.act !== a.act).map((x) => (
+                            <StudioButton key={x.act} onClick={() => commit((d) => moveStagedCard(d, { cardId: s.cardId, act: x.act }))} disabled={busy}>
+                              To act {x.act}
+                            </StudioButton>
+                          ))}
+                          {index > 0 && (
+                            <StudioButton onClick={() => commit((d) => moveStagedCard(d, { cardId: s.cardId, act: a.act, index: index - 1 }))} disabled={busy}>
+                              Earlier
+                            </StudioButton>
+                          )}
+                          {newer && (
+                            <StudioButton
+                              onClick={() => commit((d) => stageCard(unstageCard(d, s.cardId), { cardId: s.cardId, act: a.act, at: now() }), `Revision ${source.revisions.length} replaces revision ${s.revision} onstage.`)}
+                              disabled={busy || source.state !== "selected"}
+                            >
+                              Approve the newer revision
+                            </StudioButton>
+                          )}
+                          <StudioButton variant="danger" onClick={() => commit((d) => unstageCard(d, s.cardId), "Taken off the stage. The card keeps every revision.")} disabled={busy}>
+                            Off the stage
+                          </StudioButton>
+                        </div>
+                      )}
+                    </li>
+                  )
+                })}
+              </ol>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-900 p-3">
+        <Eyebrow>Behind the story · optional doorway</Eyebrow>
+        <p className="text-xs text-slate-300">A reader who is not signed in sees only what you put here, and only what they can open.</p>
+        <div className="flex flex-wrap gap-1">
+          {(desk?.onstage?.doorway ?? []).map((d) => (
+            <AddressChip key={d.address} address={d.address} onRemove={canWrite ? () => commit((x) => removeFromDoorway(x, d.address)) : undefined} />
+          ))}
+        </div>
+        {canWrite && (
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (doorAddress.trim()) void commit((d) => addToDoorway(d, { address: doorAddress.trim(), at: now() }), "Added to the doorway.").then((ok) => ok && setDoorAddress(""))
+            }}
+          >
+            <StudioInput value={doorAddress} onChange={(e) => setDoorAddress(e.target.value)} placeholder="miadi-review:…" aria-label="Add an address to the doorway" />
+            <StudioButton type="submit" disabled={busy || !parseCitationAddress(doorAddress.trim())}>
+              Add
+            </StudioButton>
+          </form>
+        )}
+      </div>
+
+      <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900 p-3">
+        <Eyebrow>The belt · NCP and the Wampum bridge</Eyebrow>
+        <p className="text-xs text-slate-300">
+          Your staged scenes go through the NCP studio and onto a belt, with the report of what did not cross. Each scene is carried as an event-level beat
+          under its own words. Nothing is woven for you.
+        </p>
+        {canWrite && (
+          <StudioButton variant="primary" onClick={runCrossing} disabled={busy || !desk}>
+            Carry the three acts onto a belt
+          </StudioButton>
+        )}
+        {crossing && (
+          <div className="space-y-3 text-sm">
+            <p className="text-xs text-slate-400">
+              Ran {new Date(crossing.ranAt).toLocaleString()}
+              {crossing.deskRevision !== revision && " · the desk has changed since"}
+            </p>
+            {noteSaysActsLost && (
+              <p className="rounded border border-slate-700 bg-slate-950 p-2 text-slate-100">
+                Your three acts did not cross. A belt has no acts. Your scenes arrive as positions, and their order is kept as a note.
+              </p>
+            )}
+            <div>
+              <Eyebrow>
+                NCP · {crossing.ncp.errors.length} errors, {crossing.ncp.warnings.length} warnings
+              </Eyebrow>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-slate-300">
+                {[...crossing.ncp.errors, ...crossing.ncp.warnings].slice(0, 6).map((w, i) => (
+                  <li key={`${w.path}-${i}`}>{w.message}</li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <Eyebrow>
+                Belt · {crossing.belt.notation.rows} × {crossing.belt.notation.columns}, {crossing.belt.anchors.length} anchors, unwoven
+              </Eyebrow>
+              <div className="mt-1 overflow-x-auto">
+                <table className="border-collapse text-[11px]">
+                  <tbody>
+                    {Array.from({ length: crossing.belt.notation.rows }, (_, r) => (
+                      <tr key={r}>
+                        {Array.from({ length: crossing.belt.notation.columns }, (_, c) => {
+                          const anchor = crossing.belt.anchors.find((x) => x.row === r && x.col === c)
+                          return (
+                            <td
+                              key={c}
+                              title={anchor?.title}
+                              className={`h-12 w-24 max-w-24 border border-slate-800 p-1 align-top ${anchor ? "bg-indigo-500/10 text-slate-100" : "text-slate-600"}`}
+                            >
+                              {anchor ? <span className="line-clamp-3">{anchor.title}</span> : "·"}
+                            </td>
+                          )
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div>
+              <Eyebrow>What the bridge reports</Eyebrow>
+              <ul className="mt-1 space-y-2">
+                {crossing.report.notes.map((n, i) => (
+                  <li key={`${n.kind}-${n.subject}-${i}`} className="rounded border border-slate-800 bg-slate-950 p-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Chip tone={n.kind === "authoring_required" ? "amber" : n.kind === "no_counterpart" ? "rose" : "neutral"}>{n.kind}</Chip>
+                      <span className="font-mono text-xs text-slate-300">{n.subject}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-200">{n.message}</p>
+                    {n.kind === "authoring_required" && canWrite && (
+                      <StudioButton className="mt-2" onClick={() => takeUp(n.subject)} disabled={busy}>
+                        Take this up as A Question
+                      </StudioButton>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+
+  return (
+    <main className="min-h-screen bg-slate-950 text-slate-200">
+      <div className="mx-auto max-w-7xl space-y-4 px-4 py-4 sm:px-6">
+        <header className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-800 pb-3">
+          <div>
+            <Link href="/ncp" className="font-mono text-xs text-slate-400 hover:text-white">
+              ← story studio
+            </Link>
+            <h1 className="text-xl font-bold text-white">The Author&apos;s Desk</h1>
+            <p className="text-sm text-slate-300">
+              {authorName}&apos;s desk in{" "}
+              <a href={doorOf(episode.address)} className="text-indigo-300 hover:underline">
+                Episode {episode.number} · {episode.title}
+              </a>
+            </p>
+          </div>
+          <p className="max-w-md text-xs text-slate-400">
+            {canWrite
+              ? "Your words are kept revision by revision; nothing here writes in your place."
+              : own
+                ? "Reading only: this desk takes the studio's writer reach to save."
+                : "Reading another author's desk. Only its author writes and decides here."}
+          </p>
+        </header>
+        {statusBox}
+        <nav className="flex gap-1 lg:hidden" aria-label="Desk panels">
+          {(["backstage", "desk", "onstage"] as const).map((p) => (
+            <button key={p} onClick={() => setPanel(p)} className={`min-h-10 flex-1 rounded text-sm ${panel === p ? "bg-slate-800 text-white" : "text-slate-400"}`}>
+              {p === "backstage" ? "Backstage" : p === "desk" ? "Desk" : "Onstage"}
+            </button>
+          ))}
+        </nav>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1.15fr)]">
+          <div className={panel === "backstage" ? "" : "hidden lg:block"}>{backstagePanel}</div>
+          <div className={panel === "desk" ? "" : "hidden lg:block"}>{deskPanel}</div>
+          <div className={panel === "onstage" ? "" : "hidden lg:block"}>{onstagePanel}</div>
+        </div>
+      </div>
+    </main>
+  )
+}
