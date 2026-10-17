@@ -19,6 +19,8 @@ import { MemoryAsk } from "@/components/ceremony/memory-ask";
 import { EpisodeReviews } from "@/components/ceremony/episode-reviews";
 import { TurnComposer } from "@/components/ceremony/turn-composer";
 import { DiaryComposer } from "@/components/ceremony/diary-composer";
+import { TurnAnswers, type TurnAnswer } from "@/components/ceremony/turn-answers";
+import { RESPONSE_PRODUCER } from "@/lib/turn-response";
 
 /** A facilitator's revision or approval handed to the agent who spoke the post (lib/agent-handoff.ts). */
 type Handoff = { id: string; at: string; kind: "revision" | "publish"; turn_id: string; agent_name: string; status: "sent" | "off" | "no-door" | "failed"; detail: string; run_id?: string };
@@ -29,14 +31,15 @@ type View = {
   /** The node the ceremony gathers around, for a review its public page. #682 */
   subject?: { id: string; name: string; kind?: string; url?: string } | null;
   circle: { id: string; name: string; members: { person_id: string; role: string; name: string }[] } | null;
-  turns: TurnRecord[];
+  /** Each turn with the answers people gave it (lib/turn-response.ts). */
+  turns: (TurnRecord & { responses?: TurnAnswer[]; origin?: { producer?: string } })[];
   diary: Entry[];
   handoffs?: Handoff[];
   closing: { id: string; intentions: string[]; timestamp: string } | null;
   closed: boolean;
   names: Record<string, string>;
   me: { id: string; name: string; role: string; member: boolean; facilitator: boolean } | null;
-  can: { speak: boolean; witness: boolean; diary: boolean; close: boolean; ask: boolean };
+  can: { speak: boolean; witness: boolean; respond?: boolean; diary: boolean; close: boolean; ask: boolean };
 };
 
 export default function CeremonyPage() {
@@ -139,7 +142,10 @@ export default function CeremonyPage() {
                   pagePost={pagePostStatus(t)}
                   approves={!!me && seats.has(me.id)}
                   onRevise={can.speak && !closed ? () => revise(t) : undefined}
-                  footer={<HandoffLines records={(view.handoffs ?? []).filter((h) => h.turn_id === t.id)} />}
+                  footer={<>
+                    <HandoffLines records={(view.handoffs ?? []).filter((h) => h.turn_id === t.id)} />
+                    <TurnAnswers ceremonyId={id} turnId={t.id} answers={t.responses ?? []} canAnswer={!!can.respond && !closed && !!me && t.speaker !== me.id && t.origin?.producer !== RESPONSE_PRODUCER} onAnswered={load} />
+                  </>}
                 />
               </li>
             ))}

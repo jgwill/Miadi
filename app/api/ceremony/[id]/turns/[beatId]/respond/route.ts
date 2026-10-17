@@ -1,0 +1,67 @@
+import { NextResponse } from "next/server";
+import { circleFromNode, membersOf, personFromNode } from "@medicine-wheel/community-identity";
+import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
+import { isStance, RESPONSE_PRODUCER, responseOf, responseProse, STANCE_LABEL, STANCES } from "@/lib/turn-response";
+import { wheel } from "@/lib/wheel";
+
+export const runtime = "nodejs";
+type RouteContext = { params: Promise<{ id: string; beatId: string }> };
+
+/**
+ * Answer a turn: it makes sense, or it does not, with an optional note
+ * (lib/turn-response.ts). The answer is a turn spoken by the person, so it
+ * needs what speaking needs (turns/route.ts): `create_beats`, a seat in the
+ * circle, and the ceremony still open. A person does not answer their own turn
+ * or another answer.
+ *
+ *   POST { stance: "makes-sense" | "does-not-make-sense", note?: string }
+ */
+export async function POST(request: Request, context: RouteContext) {
+  const gate = await requireIdentity(request, { permission: "create_beats" });
+  if (gate.response) return gate.response;
+  const { id, beatId } = await context.params;
+  const me = gate.identity.person;
+  if (me.id.startsWith("system:")) return NextResponse.json({ error: "Sign in as a person to answer a turn" }, { status: 403 });
+  let body: { stance?: unknown; note?: unknown } = {};
+  try {
+    body = (await request.json()) ?? {};
+  } catch {
+    return NextResponse.json({ error: "Body must be JSON" }, { status: 400 });
+  }
+  if (!isStance(body.stance)) return NextResponse.json({ error: `stance is one of ${STANCES.join(", ")}` }, { status: 400 });
+  const stance = body.stance;
+  const note = typeof body.note === "string" && body.note.trim() ? body.note.trim() : undefined;
+  try {
+    const ceremony = await wheel().ceremonies.get(id);
+    if (!ceremony) return NextResponse.json({ error: `No ceremony ${id}` }, { status: 404 });
+    const closed = await wheel().ceremonies.list({ closes: id, limit: 1 });
+    if (closed.items.length) return NextResponse.json({ error: "The ceremony is closed" }, { status: 409 });
+    const circle = ceremony.circle_id ? circleFromNode(await wheel().nodes.get(ceremony.circle_id)) : null;
+    const members = ceremony.circle_id ? membersOf(ceremony.circle_id, (await wheel().edges.list({ limit: "all" })).items) : [];
+    const facilitates = members.some((m) => m.person_id === me.id && m.role === "facilitator") || circle?.facilitator_id === me.id;
+    const seated = ceremony.participants.includes(me.id) || me.role === "admin" || members.some((m) => m.person_id === me.id) || facilitates;
+    if (!seated) return NextResponse.json({ error: "Only those seated in the circle may answer a turn" }, { status: 403 });
+    const turn = await wheel().beats.get(beatId);
+    if (!turn || !turn.ceremonies?.includes(id)) return NextResponse.json({ error: `No turn ${beatId} in ceremony ${id}` }, { status: 404 });
+    if (responseOf(turn)) return NextResponse.json({ error: "That is an answer. Answer the turn it answers" }, { status: 409 });
+    if (turn.speaker === me.id) return NextResponse.json({ error: "You spoke this turn. Someone else answers it" }, { status: 409 });
+    const speakerName = turn.speaker ? (personFromNode(await wheel().nodes.get(turn.speaker).catch(() => null))?.name ?? undefined) : undefined;
+    const prose = responseProse(stance, speakerName, note);
+    const beat = await wheel().beats.create({
+      direction: ceremony.direction,
+      title: `${me.name}: ${STANCE_LABEL[stance].toLowerCase()}`,
+      description: prose.length > 240 ? `${prose.slice(0, 237)}…` : prose,
+      prose,
+      ceremonies: [id],
+      learnings: [],
+      relations_honored: [me.id, ...(turn.speaker && turn.speaker !== me.id ? [turn.speaker] : [])],
+      speaker: me.id,
+      origin: { producer: RESPONSE_PRODUCER, source_ref: beatId, method: stance },
+    });
+    // An answer is a turn spoken. The audit vocabulary (@medicine-wheel/community-identity) has no other name for it.
+    await audit(gate.identity, "turn.spoken", { type: "beat", id: beat.id }, { ceremony_id: id, turn_id: beatId, stance, speaker: turn.speaker ?? null }, request);
+    return NextResponse.json({ response: { ...responseOf(beat), speaker_name: me.name } }, { status: 201, headers: { "cache-control": "no-store" } });
+  } catch (err) {
+    return wheelFailure(err, "ceremony answer");
+  }
+}
