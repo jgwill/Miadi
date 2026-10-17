@@ -83,6 +83,25 @@ export function reviseCard(desk: AuthorsDesk, cardId: string, input: { text: str
   return next
 }
 
+/** Cite Backstage material on a card, by address. The address must be one the chronicle opens; it is kept in its canonical spelling. */
+export function cite(desk: AuthorsDesk, cardId: string, citation: Citation): AuthorsDesk {
+  const parsed = parseCitationAddress(citation.address)
+  if (!parsed) throw new DeskError("invalid_address", `${citation.address} is not an address the chronicle opens`)
+  const next = copy(desk)
+  const card = cardIn(next, cardId)
+  const cites = card.cites ?? []
+  if (!cites.some((c) => c.address === parsed.canonical)) card.cites = [...cites, { ...copy(citation), address: parsed.canonical }]
+  return next
+}
+
+/** Remove a citation from a card. Citations point at research; removing one changes no text. */
+export function uncite(desk: AuthorsDesk, cardId: string, address: string): AuthorsDesk {
+  const next = copy(desk)
+  const card = cardIn(next, cardId)
+  card.cites = (card.cites ?? []).filter((c) => c.address !== address)
+  return next
+}
+
 export function setCardState(desk: AuthorsDesk, cardId: string, state: CardState): AuthorsDesk {
   const next = copy(desk)
   cardIn(next, cardId).state = state
@@ -201,6 +220,21 @@ export function addToDoorway(desk: AuthorsDesk, input: { address: string; at: st
   const item: NonNullable<NonNullable<AuthorsDesk["onstage"]>["doorway"]>[number] = { address: parsed.canonical, approvedAt: input.at }
   if (input.note !== undefined) item.note = input.note
   next.onstage.doorway = [...(next.onstage.doorway ?? []), item]
+  return next
+}
+
+export function removeFromDoorway(desk: AuthorsDesk, address: string): AuthorsDesk {
+  const next = copy(desk)
+  if (next.onstage?.doorway) next.onstage.doorway = next.onstage.doorway.filter((item) => item.address !== address)
+  return next
+}
+
+/** The story's title, the author's own. An empty title removes it. */
+export function setStoryTitle(desk: AuthorsDesk, title: string): AuthorsDesk {
+  const next = copy(desk)
+  next.onstage ??= emptyOnstage()
+  if (title.trim()) next.onstage.title = title
+  else delete next.onstage.title
   return next
 }
 

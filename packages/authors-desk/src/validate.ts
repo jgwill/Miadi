@@ -69,6 +69,12 @@ export interface ValidationResult {
 const COPY_FIELDS = ["text", "excerpt", "quote", "content", "body", "markdown", "transcript", "summary", "verbatim"]
 const CITATION_FIELDS = ["address", "claimStatus", "storyLevel", "note"]
 const DOORWAY_FIELDS = ["address", "approvedAt", "note"]
+const CARD_FIELDS = ["id", "surface", "state", "revisions", "cites", "tags", "promptedBy", "createdAt"]
+/** A revision's `text` is the author's own words, the one place they are written. */
+const REVISION_FIELDS = ["n", "text", "title", "at"]
+/** A suggestion's `text` is the agent's proposal, kept in its own record. */
+const SUGGESTION_FIELDS = ["id", "surface", "text", "by", "at", "sources", "rationale", "uncertainty", "decisions"]
+const DECISION_FIELDS = ["kind", "by", "at", "cardId", "note"]
 const SURFACE_KINDS: readonly string[] = SURFACES.map((s) => s.kind)
 
 type Rec = Record<string, unknown>
@@ -209,6 +215,7 @@ export function validateDesk(input: unknown): ValidationResult {
   for (const [i, card] of (c.array(desk, "cards", "$") ?? []).entries()) {
     const path = `$.cards[${i}]`
     if (!c.record(card, path, "a card")) continue
+    c.onlyFields(card, path, CARD_FIELDS, "a card")
     const id = c.string(card, "id", path, { nonEmpty: true })
     if (id !== undefined && cards.has(id)) c.add(`${path}.id`, "duplicate_id", "error", `card id ${id} is used twice`)
     c.oneOf(card, "surface", path, SURFACE_KINDS, "surface is one of the six writing surfaces")
@@ -219,6 +226,7 @@ export function validateDesk(input: unknown): ValidationResult {
     for (const [j, rev] of (c.array(card, "revisions", path) ?? []).entries()) {
       const rpath = `${path}.revisions[${j}]`
       if (!c.record(rev, rpath, "a revision")) continue
+      c.onlyFields(rev, rpath, REVISION_FIELDS, "a revision")
       if (rev.n !== j + 1) c.add(`${rpath}.n`, "revision_sequence", "error", `revision ${j + 1} must have n = ${j + 1}; revisions are appended in order and never removed`, { received: rev.n })
       else numbers.add(j + 1)
       const text = c.string(rev, "text", rpath)
@@ -240,6 +248,7 @@ export function validateDesk(input: unknown): ValidationResult {
   for (const [i, s] of (c.array(desk, "suggestions", "$") ?? []).entries()) {
     const path = `$.suggestions[${i}]`
     if (!c.record(s, path, "a suggestion")) continue
+    c.onlyFields(s, path, SUGGESTION_FIELDS, "a suggestion")
     const id = c.string(s, "id", path, { nonEmpty: true })
     if (id !== undefined) {
       if (suggestionIds.has(id)) c.add(`${path}.id`, "duplicate_id", "error", `suggestion id ${id} is used twice`)
@@ -257,6 +266,7 @@ export function validateDesk(input: unknown): ValidationResult {
     for (const [j, d] of (c.array(s, "decisions", path, { optional: true }) ?? []).entries()) {
       const dpath = `${path}.decisions[${j}]`
       if (!c.record(d, dpath, "a decision")) continue
+      c.onlyFields(d, dpath, DECISION_FIELDS, "a decision")
       const kind = c.oneOf(d, "kind", dpath, DECISION_KINDS, "a decision is accepted, declined or unresolved")
       const by = c.string(d, "by", dpath, { nonEmpty: true })
       if (by !== undefined && author !== undefined && by !== author) {
@@ -387,7 +397,8 @@ export function validateDeskChange(before: AuthorsDesk | unknown, after: unknown
       continue
     }
     const path = `$.suggestions[${now.index}]`
-    if (now.rec.text !== s.text || now.rec.by !== s.by || now.rec.at !== s.at || now.rec.surface !== s.surface) {
+    const proposed = (x: Rec) => JSON.stringify([x.text, x.by, x.at, x.surface, x.sources, x.rationale, x.uncertainty])
+    if (proposed(now.rec) !== proposed(s)) {
       add(path, "suggestion_overwritten", "error", `suggestion ${s.id} changed; what the agent proposed stays as proposed`)
     }
     const is = Array.isArray(now.rec.decisions) ? now.rec.decisions : []

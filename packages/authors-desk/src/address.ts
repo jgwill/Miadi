@@ -82,14 +82,15 @@ export interface CheckpointPointer {
 export function checkpointPointer(address: string): CheckpointPointer | null {
   const parsed = parseMiadiChronicleUri(address)
   if (!parsed) return null
-  const segments = parsed.segments
-  if (segments.length < 3 || segments[1] !== "compaction" || !/^checkpoint-/.test(segments[2] ?? "")) return null
-  const pointer: CheckpointPointer = { episode: segments[0]!, checkpoint: segments[2]!, layer: null }
-  const file = segments[3]
+  // Since inquiry-weave 0.17.8, `compaction` is a reserved artifact segment
+  // (SPEC §12) and the parser names the checkpoint and layer itself.
+  if (parsed.artifact !== "compaction" || !parsed.artifactName) return null
+  const [checkpoint, file] = parsed.artifactName.split("/")
+  const pointer: CheckpointPointer = { episode: parsed.episodeSegments.join("/"), checkpoint: checkpoint!, layer: null }
   if (file !== undefined) {
     const layer = (CHECKPOINT_LAYERS as Record<string, CheckpointLayer>)[file]
     if (layer) pointer.layer = layer
-    else pointer.file = segments.slice(3).join("/")
+    else pointer.file = file
   }
   if (parsed.fragment) pointer.anchor = parsed.fragment
   return pointer

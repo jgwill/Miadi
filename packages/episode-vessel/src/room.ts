@@ -4,13 +4,16 @@
  * web room, its file routes, `/v`, and the terminal browser.
  *
  * A ceremony's notes (circle, intention, participants) under `ceremonies/` and
- * capture bundles (recordings) under `captures/` are not part of the room. A
- * listing leaves them out, and a reader who cannot write there is refused them.
+ * capture bundles (recordings) under `captures/` are not part of the room. Nor
+ * is an Author's Desk under `desk/`: an author's unpublished drafts, their
+ * revisions and the crossing they ran stay private until the author puts
+ * something behind the story (jgwill/Miadi#780). A listing leaves them out,
+ * and a reader who cannot write there is refused them.
  */
 
 import path from "node:path"
 
-export const OUTSIDE_THE_ROOM: readonly string[] = ["captures/", "ceremonies/"]
+export const OUTSIDE_THE_ROOM: readonly string[] = ["captures/", "ceremonies/", "desk/"]
 
 /**
  * Two kinds of file under `captures/` are not recordings, and the room shows

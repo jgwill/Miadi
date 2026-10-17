@@ -161,7 +161,7 @@ test("a bad limit is the default, a query is its first line, include refuses pat
   assert.equal((await searchVessels("talking circle\nanything", { root, engine: "node" })).hits.length, EXPECTED.length)
   const kept = await searchVessels("talking circle", { root, engine: "node", include: (file) => !isOutsideTheRoom(file) })
   assert.ok(!kept.hits.some((hit) => hit.file.startsWith("captures/") || hit.file.startsWith("ceremonies/")))
-  assert.deepEqual([...OUTSIDE_THE_ROOM], ["captures/", "ceremonies/"])
+  assert.deepEqual([...OUTSIDE_THE_ROOM], ["captures/", "ceremonies/", "desk/"])
 })
 
 test("an unreadable file makes the result partial instead of failing it", { skip: process.getuid?.() === 0 }, async () => {
@@ -221,4 +221,11 @@ test("under captures/, a notebook's media and a screenwalk's record are in the r
     "x/../captures/screenwalk-2610061207/transcription-gemini.txt",
     "ceremonies/abc/notes.md",
   ]) assert.equal(isOutsideTheRoom(outside), true, outside)
+})
+
+test("an Author's Desk is outside the room: its drafts and crossing are private writing (jgwill/Miadi#780)", () => {
+  for (const outside of ["desk/abc.desk.json", "desk/abc.crossing.json", "./desk/x.desk.json", "notes/../desk/x.desk.json"]) {
+    assert.equal(isOutsideTheRoom(outside), true, outside)
+  }
+  for (const inside of ["desk.md", "desks/readme.md", "script.md"]) assert.equal(isOutsideTheRoom(inside), false, inside)
 })

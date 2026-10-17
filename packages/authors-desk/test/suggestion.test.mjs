@@ -89,3 +89,16 @@ test("an agent proposes a question or a spark, with a source, undecided", () => 
   assert.ok(codes.includes("invalid_value"))
   assert.ok(codes.includes("suggestion_without_source"))
 })
+
+test("a suggestion's sources, rationale and uncertainty stay as proposed (review F6)", () => {
+  const before = sampleDesk()
+  for (const change of [
+    (s) => { s.sources = [{ address: "miadi-chronicle:120" }] },
+    (s) => { s.rationale = "A different reason." },
+    (s) => { delete s.uncertainty },
+  ]) {
+    const after = structuredClone(before)
+    change(after.suggestions[0])
+    assert.ok(validateDeskChange(before, after).errors.some((e) => e.code === "suggestion_overwritten"))
+  }
+})

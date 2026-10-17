@@ -78,3 +78,13 @@ test("the doorway is optional, holds the addresses the author chose, and keeps C
   leaked.onstage.doorway.push({ address: TRACE_120, approvedAt: "2026-10-15T10:00:00-04:00" })
   assert.ok(validateDesk(leaked).errors.some((e) => e.code === "private_trace_in_doorway"))
 })
+
+test("the story's title is the author's, and a doorway item can be taken back", async () => {
+  const { setStoryTitle, removeFromDoorway } = await import("../dist/index.js")
+  let desk = setStoryTitle(sampleDesk(), "The Empty Room")
+  assert.equal(desk.onstage.title, "The Empty Room")
+  assert.equal(setStoryTitle(desk, "  ").onstage.title, undefined)
+  desk = addToDoorway(desk, { address: REVIEW, at: "2026-10-16T10:00:00-04:00" })
+  assert.deepEqual(removeFromDoorway(desk, REVIEW).onstage.doorway, [])
+  assert.deepEqual(validateDesk(removeFromDoorway(desk, REVIEW)).errors, [])
+})

@@ -127,6 +127,9 @@ importers:
       '@miadi/attention-ui':
         specifier: workspace:*
         version: link:packages/attention-ui
+      '@miadi/authors-desk':
+        specifier: workspace:*
+        version: link:packages/authors-desk
       '@miadi/companion-ui':
         specifier: workspace:*
         version: link:packages/companion-ui
@@ -642,6 +645,16 @@ importers:
       '@miadi/inquiry-weave':
         specifier: workspace:^
         version: link:../inquiry-weave
+    devDependencies:
+      '@miadi/ncp-story-studio':
+        specifier: workspace:^
+        version: link:../ncp-story-studio
+      '@miadi/ncp-wampum-bridge':
+        specifier: workspace:^
+        version: link:../ncp-wampum-bridge
+      '@miadi/wampum-narrative-engine':
+        specifier: workspace:^
+        version: link:../wampum-narrative-engine
 
   packages/ava8:
     dependencies:

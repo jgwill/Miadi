@@ -63,6 +63,7 @@
     "@miadi/annotate-core": "workspace:*",
     "@miadi/annotate-ui": "workspace:*",
     "@miadi/attention-ui": "workspace:*",
+    "@miadi/authors-desk": "workspace:*",
     "@miadi/companion-ui": "workspace:*",
     "@miadi/episode-ui": "workspace:*",
     "@miadi/episode-vessel": "workspace:*",

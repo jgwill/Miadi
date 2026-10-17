@@ -4,6 +4,9 @@ Package `packages/authors-desk` (`@miadi/authors-desk`, a provisional name, `pri
 Guillaume settles it). Issue jgwill/Miadi#780. Held by `miadi-chronicle:120` and
 `miadi-chronicle:552`. Written 2026-10-15 by the seat `miadi-proto-2610150828-writers-authors-desk`
 from the brief of the coordinator seat `mino-2610150802-deepdiver-owner-261009-screenwalk-OOMRbYt5x58`.
+Revised 2026-10-16 for 0.2.0, at Guillaume's word ("something that works ... carefully created and
+reviewed and revised"): the `./ncp` step and the first host, the desk on :3335 at
+`/ncp/desk/<episode>`, read with the Episode 57 seat (`miadi-chronicle:57`).
 
 ## Reverse Engineering (current reality)
 
@@ -107,7 +110,8 @@ sparks with their sources, and the author decides. An audience reads fiction mad
 approved words, and can open a doorway back to the research the author chose to show.
 
 The package makes this one model that any host can load, with its rules checked where a host
-saves. Its first host is the NCP studio (`app/ncp`, `@miadi/ncp-story-studio`), in later work.
+saves. Its first host is the NCP studio (`app/ncp`): the desk at `/ncp/desk/<episode>`, whose
+staged acts the studio validates and the Wampum bridge carries onto a belt.
 
 ## Specifications (desired state)
 
@@ -176,6 +180,49 @@ author's act). A host runs it before it persists. A revision saved after a sugge
 suggestion's text word for word, is the error `agent_text_as_author_text`, the check for Pto2's
 accept path. An agent repeating words the author wrote earlier is not flagged.
 
+**From acts to a belt (`@miadi/authors-desk/ncp`).** `deskToNcp(desk)` writes the staged scenes as
+one NCP narrative and is the only file of the package that knows NCP; nothing in it knows a belt.
+Scenes keep the author's order, act by act, as storybeats with sequence 1 to n. A beat's `summary`
+is the author's own title for the revision, else its first line (`authorSummary`), because the
+bridge carries only the summary onto the belt; its `storytelling` is the whole text. Nothing is
+summarised for the author. Each scene is an `event`-level beat with the declared extension
+function `desk-scene`, since no canonical function says "a scene the author staged". Each act is a
+moment. No perspective is invented, so the studio's validator still says nobody has stated whose
+story it is. The card's citations travel beside the document as `provenance`.
+
+**Small moves.** `cite(desk, cardId, citation)` keeps a citation once, in its canonical spelling,
+and refuses what is not an address. `uncite` removes one; no text changes. `setStoryTitle` sets or
+clears the story's title. `removeFromDoorway` takes an address back from the doorway.
+
+**The first host, on :3335 (`app/ncp/desk/**`, `app/api/ncp/desk/**`).**
+- A desk is one file in the episode that holds the work, `<episode>/desk/<author-key>.desk.json`.
+  The key is the person's id made file-safe. A desk opens only in an episode that has its own
+  `episode.yaml`, so 066 and 067 get none.
+- Every save goes over the sha256 revision the writer was shown, and `validateDeskChange` runs
+  before the atomic write: 409 when the desk moved, 422 when the save would overwrite what the desk
+  keeps. The writer keeps their draft either way.
+- A person writes only their own desk. The shared writer token, in an Authorization header or in
+  the studio's own cookie, writes any desk, as it already writes any episode. Reading takes the
+  studio's reader reach.
+- Agents post suggestions to `POST …/suggestions` (the writer reach, or a person who may ask the
+  studio's agents). The author decides in the page.
+- Backstage lists only the desk's own episode: its threads (`…/threads.yaml#PTn`), takes
+  (`…/captures/<id>`), reviews, notebooks, prototypes, foundations, compaction layers and
+  crossings, each as an address with a little text to read.
+- A doorway item must be an address a reader who is not signed in can open. A community episode
+  (57, with the Renaud packet it holds), a take, a ceremony, a trace or a circle is refused, and
+  the page says why.
+- `POST …/crossing` runs `deskToNcp`, the studio's validator and the bridge's `projectNarrative`,
+  and keeps the result as `<episode>/desk/<author-key>.crossing.json`. The page shows the belt, the
+  report, and the acts' loss in the desk's words: "Your three acts did not cross. A belt has no acts.
+  Your scenes arrive as positions, and their order is kept as a note." Each `authoring_required`
+  note can be taken up as an empty A Question card citing the crossing by address. The page never
+  weaves the belt or chooses its category.
+- `desk/` is outside the room (`@miadi/episode-vessel` 0.4.3): a visitor never reads a desk file
+  through the room, `/v` or the open door. The door opens a path inside an episode on the room's
+  file (`?file=`), a checkpoint folder on its abstract, a take on its transcript, and names nothing
+  outside the room to a visitor.
+
 ## Structural Tension
 
 **Current reality.** Three builds each hold part of the desk. Two of them let a resave or an
@@ -196,9 +243,12 @@ three decision paths are pure functions that make the right move the default one
 The package exports types (`AuthorsDesk`, `Card`, `Revision`, `Citation`, `Suggestion`,
 `Decision`, `Onstage`, the constant lists), the address layer (`parseCitationAddress`,
 `checkpointPointer`), the validators, and the paths (`createDesk`, `addCard`, `reviseCard`,
-`setCardState`, `echo`, `proposeSuggestion`, `decideSuggestion`, `stageCard`, `moveStagedCard`,
-`unstageCard`, `addToDoorway`, `manuscript`). It has no route, no storage and no fetch.
-`node --test` runs its tests after `tsc`.
+`setCardState`, `echo`, `cite`, `uncite`, `proposeSuggestion`, `decideSuggestion`, `stageCard`,
+`moveStagedCard`, `unstageCard`, `addToDoorway`, `removeFromDoorway`, `setStoryTitle`, `manuscript`),
+and the subpath `@miadi/authors-desk/ncp` (`deskToNcp`, `authorSummary`), whose NCP types come from
+`@miadi/ncp-story-studio` as an optional peer. The package has no route, no storage and no fetch.
+`node --test` runs its tests after `tsc`, the NCP and belt steps against the studio's validator and
+the bridge itself.
 
 Invariants carried outward:
 1. A revision, once saved, is never edited or removed.
@@ -214,12 +264,19 @@ Relations:
 - Came from: the three builds above, the two reviews, the desk prompt v1 to v7.
 - Relies on: `@miadi/inquiry-weave/references` for every address it accepts. A new address form
   arrives there first.
-- Will be relied on by: the NCP studio. Mapping a staged act to NCP story beats belongs to that
-  later work, as do storage, the attention inbox and the Story-domain tracing of v5.
+- Relied on by: the NCP studio's desk on :3335. The bridge (`@miadi/ncp-wampum-bridge`) stays the
+  only package that knows both NCP and the belt (Episode 57, `authors-desk-and-wampum-2026-10-16.md`).
+- Read with: the Episode 57 seat, 2026-10-16. Its answers set the summary rule, the acts' loss
+  in the desk's words, "show the authoring notes, with one path out", and the doorway's holds.
+- Found while building: the bridge places anchors row by row in sequence order, so a three-row
+  field woven by the author puts each act on its own row only when the three acts hold the same
+  number of scenes. The page does not offer that field until the bridge can place by moment; the
+  finding went to the Episode 57 seat.
 - Decisions held: the package name (Guillaume, before any publish); the `storyLevel` vocabulary
   (Episode 558 owns the checkpoint schema); `miadi-tracing:` canonical against its short forms
   (D-b, Guillaume).
 
 Deferred: a history of stage moves (the stage records approvals, not each reordering), voice
-readback, a server-side publication allowlist for the doorway, and the attention items that may
-carry a suggestion to the desk.
+readback, a published audience page for the story (the reading view is the author's preview), the
+attention items that may carry a suggestion to the desk, and landing a desk file in the chronicle's
+git from the page (a save writes the file; a commit is made by name, by a seat).

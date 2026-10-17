@@ -57,3 +57,30 @@ test("a file in a checkpoint that is not one of its three layers is warned", () 
   assert.deepEqual(r.errors, [])
   assert.deepEqual(r.warnings.map((w) => w.code), ["unknown_checkpoint_layer"])
 })
+
+test("cite keeps the canonical address once; uncite removes it and no text changes", async () => {
+  const { cite, uncite, DeskError } = await import("../dist/index.js")
+  let desk = cite(sampleDesk(), "take-1", { address: "miadi-chronicle://316", storyLevel: "retold" })
+  desk = cite(desk, "take-1", { address: "miadi-chronicle:316" })
+  assert.deepEqual(desk.cards[0].cites.map((c) => c.address), [`${REVIEW}?v=5`, "miadi-chronicle:316"])
+  assert.throws(() => cite(desk, "take-1", { address: "https://example.org" }), (e) => e instanceof DeskError && e.code === "invalid_address")
+  const after = uncite(desk, "take-1", "miadi-chronicle:316")
+  assert.deepEqual(after.cards[0].cites.map((c) => c.address), [`${REVIEW}?v=5`])
+  assert.deepEqual(after.cards[0].revisions, desk.cards[0].revisions)
+})
+
+test("no card, revision, suggestion or decision carries copied material (review F5)", () => {
+  const desk = sampleDesk()
+  desk.cards[0].exactVerbatimQuote = undefined
+  desk.cards[0].quote = "I don't want the robot to write for me."
+  desk.cards[0].revisions[0].excerpt = "copied"
+  desk.suggestions[0].transcript = "copied"
+  desk.suggestions[0].decisions[0].quote = "copied"
+  const codes = validateDesk(desk).errors.map((e) => `${e.code}:${e.path}`)
+  assert.deepEqual(codes, [
+    "copied_material:$.cards[0].quote",
+    "copied_material:$.cards[0].revisions[0].excerpt",
+    "copied_material:$.suggestions[0].transcript",
+    "copied_material:$.suggestions[0].decisions[0].quote",
+  ])
+})
