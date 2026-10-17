@@ -126,7 +126,12 @@ for what each one is:
   only while its pid runs and is the same process (`procStart` equals the start time in
   `/proc/<pid>/stat`), so a reused pid never makes a dead session look live.
 - **The inventory**, `<dir>/<session_id>.json` with `--inventory <dir>`. It is read as a dated
-  snapshot (`modified_at`). Its stored pane is never used.
+  snapshot (`modified_at`). Its stored pane is never used. Since 0.6.0 the snapshot carries
+  what the record says by title: `mission`, `episode`, `work_completed`, `held_decisions` and
+  `next_steps`, each entry with whom it waits on when the record names one. The keeper's
+  descriptions and file lists stay in the record. With `episode` and `inventoryDir` together,
+  `sessionJoins` also returns the sessions whose record names that episode folder, including a
+  session whose line carries only the `declared` fallback and one no line on this host holds.
 
 The pane to steer or peek is `live.pane_id`. `recorded` stays beside it with the time it was
 written. A recorded pane is never promoted to a live one, because after a tmux restore
