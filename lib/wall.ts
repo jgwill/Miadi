@@ -5,11 +5,12 @@
  * what: the caller passes only the ceremonies the reader is seated in (the
  * `seatOnly` reader of lib/ceremony-access.ts).
  *
- * Dependency-free apart from lib/ceremony-view.ts, so tests/wall.test.mjs can
+ * Dependency-free apart from lib/ceremony-view.ts and lib/turn-response.ts, so tests/wall.test.mjs can
  * compile it alone, as tests/ceremony-view.test.mjs does.
  */
 
 import { ceremonyHeadline, episodeNumber, type CeremonyContext } from "./ceremony-view"
+import { RESPONSE_PRODUCER } from "./turn-response"
 
 export interface WallCeremonyRecord {
   id: string
@@ -33,6 +34,8 @@ export interface WallBeatRecord {
   speaker?: string
   witnesses?: string[]
   ceremonies?: string[]
+  /** How the beat entered the wheel; an answer to a turn names `miadi:turn-response`. */
+  origin?: { producer?: string }
 }
 
 export interface WallDiaryRecord {
@@ -93,6 +96,8 @@ export function wallItems(input: {
     }
   }
   for (const b of beats) {
+    // An answer to a turn (lib/turn-response.ts) is shown under that turn in the room, not as an item of its own.
+    if (b.origin?.producer === RESPONSE_PRODUCER) continue
     const ceremonyId = (b.ceremonies ?? []).find((id) => seated.has(id))
     if (ceremonyId) items.push({ kind: "turn", id: b.id, at: b.timestamp, ceremony_id: ceremonyId, turn: b })
   }

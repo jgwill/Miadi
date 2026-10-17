@@ -23,7 +23,7 @@ execSync(`npx tsc lib/wall.ts --outDir ${outDir} --module es2022 --target es2022
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
 // The app imports without an extension (bundler resolution); Node's ESM loader needs one.
 const compiled = join(outDir, "wall.js")
-writeFileSync(compiled, readFileSync(compiled, "utf8").replace(/from "\.\/ceremony-view"/g, 'from "./ceremony-view.js"'))
+writeFileSync(compiled, readFileSync(compiled, "utf8").replace(/from "\.\/(ceremony-view|turn-response)"/g, 'from "./$1.js"'))
 const { wallItems, wallPage, latestActivity, ceremonyView, displayTitle } = await import(pathToFileURL(join(outDir, "wall.js")).href)
 
 let passed = 0
@@ -56,6 +56,13 @@ test("only the seated ceremony's turns, diary, opening and closing reach the wal
   assert.deepEqual(items.map((i) => `${i.kind}:${i.id}`), ["closed:x-close", "diary:d3", "diary:d1", "turn:b1", "opened:c-seated"])
   assert.ok(items.every((i) => i.ceremony_id === "c-seated"))
   assert.deepEqual(items[0].learnings, ["We named it"])
+})
+
+test("an answer to a turn is not a wall item of its own (lib/turn-response.ts)", () => {
+  const answer = { id: "a1", title: "Guillaume: makes sense", prose: "On Mia's turn: makes sense.", timestamp: "2026-10-05T14:10:00Z", ceremonies: ["c-seated"], origin: { producer: "miadi:turn-response", source_ref: "b1", method: "makes-sense" } }
+  const items = wallItems({ ceremonies, beats: [...beats, answer], diary, seated })
+  assert.ok(!items.some((i) => i.id === "a1"))
+  assert.ok(items.some((i) => i.id === "b1"))
 })
 
 test("a beat that names no seated ceremony is left out", () => {
