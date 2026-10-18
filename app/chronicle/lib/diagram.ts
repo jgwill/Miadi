@@ -22,6 +22,35 @@ export interface EpisodeDiagram {
   path: string
   machineName?: string
   counts?: { states: number; events: number; transitions: number }
+  /**
+   * What people and agents said on the diagram (smcraft Spec 83): its marks,
+   * kept beside it in `<name>.smdf.marks.json`. `waiting` are a person's
+   * marks no agent has answered; `questions` are an agent's questions no
+   * person has answered. Absent when the diagram has no marks file.
+   */
+  marks?: { total: number; waiting: number; questions: number }
+}
+
+interface StoredMark {
+  status?: unknown
+  author?: { role?: unknown }
+}
+
+/** Count a diagram's marks from its sidecar. Never throws; no sidecar is no marks. */
+function readMarkCounts(file: string): EpisodeDiagram["marks"] {
+  const sidecar = file.replace(/\.json$/i, ".marks.json")
+  try {
+    const raw = JSON.parse(fs.readFileSync(sidecar, "utf-8"))
+    const marks: StoredMark[] = Array.isArray(raw?.marks) ? raw.marks : []
+    const open = marks.filter((m) => m?.status === "open")
+    return {
+      total: marks.length,
+      waiting: open.filter((m) => m?.author?.role !== "agent").length,
+      questions: open.filter((m) => m?.author?.role === "agent").length,
+    }
+  } catch {
+    return undefined
+  }
 }
 
 interface SmdfState {
@@ -58,11 +87,13 @@ export function loadEpisodeDiagram(episode: string, name: string): EpisodeDiagra
           0,
         )
       : 0
+    const marks = readMarkCounts(file)
     return {
       ...base,
       found: true,
       machineName: typeof def?.settings?.name === "string" ? def.settings.name : undefined,
       counts: { states, events, transitions },
+      ...(marks ? { marks } : {}),
     }
   } catch {
     // Missing or unreadable: the reference degrades; naming a missing diagram
