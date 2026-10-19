@@ -839,3 +839,88 @@ export function buildEpisodeSteerPlan(
     : buildSendKeysPlan(pane, message, submit)
   return { ...plan, lane_id: laneId }
 }
+
+// ── Session teams (jgwill/Miadi#817) ───────────────────────────────────────
+//
+// A session's team is declared by the tmux session option `@miadi-team`, the
+// option the binding line already reads (jgwill/miadi-orchestration-kit#56).
+// `sessionTeams` reads every session's declared team and first-pane folder in
+// one tmux call; `setSessionTeam` sets or clears the option on one session.
+// The rules that turn a session into a team live with teams.json, in Miadi's
+// lib/factory-teams.ts.
+
+export interface TmuxSessionTeam {
+  /** The tmux session name. */
+  session: string
+  /** The current folder of the session's first pane (lowest window, then lowest pane). */
+  cwd: string | null
+  /** The `@miadi-team` session option, or null when it is not set. */
+  declared: string | null
+}
+
+/** A team id the option may hold: a letter or digit, then letters, digits, `.`, `_`, `-`; at most 40. */
+export const SESSION_TEAM_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/
+
+// No tmux server is a host with no sessions, not a failure.
+const NO_TMUX_SERVER = /no server running|error connecting to|failed to connect to server/i
+
+/**
+ * Every live tmux session with its declared team and the folder of its first
+ * pane. `#{@miadi-team}` in a format resolves the session's user option, so one
+ * `list-panes -a` answers both; its rows come session by session, window and
+ * pane in index order, so the first row of a session is its first pane.
+ */
+export async function sessionTeams(opts: TideRunOptions = {}): Promise<TmuxSessionTeam[]> {
+  const bin = resolveTmuxBin()
+  let stdout: string
+  try {
+    ;({ stdout } = await pExecFile(
+      bin,
+      ["list-panes", "-a", "-F", "#{session_name}\t#{@miadi-team}\t#{pane_current_path}"],
+      { timeout: opts.timeoutMs ?? 10_000, cwd: opts.cwd, maxBuffer: 4 * 1024 * 1024 },
+    ))
+  } catch (err) {
+    const stderr = String((err as ExecFileFailure).stderr ?? "")
+    if (NO_TMUX_SERVER.test(stderr)) return []
+    const msg = err instanceof Error ? err.message : String(err)
+    throw new TideError(`tmux list-panes failed while reading session teams: ${msg}`, err)
+  }
+  const sessions = new Map<string, TmuxSessionTeam>()
+  for (const line of stdout.split("\n")) {
+    // The folder comes last, so a tab inside a path stays part of it.
+    const first = line.indexOf("\t")
+    const second = first < 0 ? -1 : line.indexOf("\t", first + 1)
+    if (first < 1 || second < 0) continue
+    const session = line.slice(0, first)
+    if (sessions.has(session)) continue
+    const declared = line.slice(first + 1, second).trim()
+    const cwd = line.slice(second + 1).trim()
+    sessions.set(session, { session, cwd: cwd || null, declared: declared || null })
+  }
+  return [...sessions.values()]
+}
+
+/**
+ * Declare `session`'s team (`tmux set-option @miadi-team <team>`), or clear the
+ * declaration with null (`-u`). The target is `=<session>:`, which tmux matches
+ * exactly: a bare name would also reach a session it is the prefix of.
+ */
+export async function setSessionTeam(session: string, team: string | null, opts: TideRunOptions = {}): Promise<void> {
+  const name = session.trim()
+  // tmux keeps `:` and `.` out of session names, so a name holding one is not a session's.
+  if (!name || name.length > 256 || /[:.\u0000-\u001f\u007f]/.test(name)) {
+    throw new TideError(`"${session}" is not a tmux session name`)
+  }
+  if (team !== null && !SESSION_TEAM_PATTERN.test(team)) {
+    throw new TideError(`"${team}" is not a team id: a letter or digit, then letters, digits, . _ -, at most 40`)
+  }
+  const target = `=${name}:`
+  const args =
+    team === null ? ["set-option", "-u", "-t", target, "@miadi-team"] : ["set-option", "-t", target, "@miadi-team", team]
+  try {
+    await pExecFile(resolveTmuxBin(), args, { timeout: opts.timeoutMs ?? 10_000, cwd: opts.cwd })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    throw new TideError(`tmux set-option @miadi-team on session ${name} failed: ${msg}`, err)
+  }
+}
