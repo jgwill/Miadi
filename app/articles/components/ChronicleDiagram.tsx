@@ -7,6 +7,8 @@
  * span-based markup — it renders inside a paragraph, like ChronicleInventory.
  * A resolved episode whose diagram is missing renders as an INVITATION, not
  * an error: naming a missing diagram is how an episode's first one is born.
+ * The marks people and agents left on the drawing (smcraft Spec 83) are
+ * counted under it; they are read and answered on the loom.
  */
 
 import Link from "next/link"
@@ -68,6 +70,13 @@ export function ChronicleDiagram({ parsed, resolution, diagram }: ChronicleDiagr
             ? `${diagram.counts.states} states · ${diagram.counts.events} events · ${diagram.counts.transitions} transitions`
             : "not yet drawn — naming it is how an episode's first diagram is born"}
         </span>
+        {diagram.marks && diagram.marks.total > 0 && (
+          <span className="mt-0.5 block text-xs text-gray-500" data-miadi-diagram-marks={diagram.marks.total}>
+            {diagram.marks.total} mark{diagram.marks.total === 1 ? "" : "s"} on the drawing
+            {diagram.marks.waiting > 0 && ` · ${diagram.marks.waiting} waiting for an agent`}
+            {diagram.marks.questions > 0 && ` · ${diagram.marks.questions} question${diagram.marks.questions === 1 ? "" : "s"} for a person`}
+          </span>
+        )}
       </span>
 
       <span className="block border-t border-gray-200 px-4 py-2 dark:border-gray-800">

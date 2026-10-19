@@ -128,7 +128,8 @@ for what each one is:
 - **The inventory**, `<dir>/<session_id>.json` with `--inventory <dir>`. It is read as a dated
   snapshot (`modified_at`). Its stored pane is never used. Since 0.6.0 the snapshot carries
   what the record says by title: `mission`, `episode`, `work_completed`, `held_decisions` and
-  `next_steps`, each entry with whom it waits on when the record names one. The keeper's
+  `next_steps`, each entry with whom it waits on when the record names one; since 0.7.0 also
+  `repo` (`owner/repo`), `tmux_session_name` and `evidence` (the refs of `links.evidence`). The keeper's
   descriptions and file lists stay in the record. With `episode` and `inventoryDir` together,
   `sessionJoins` also returns the sessions whose record names that episode folder, including a
   session whose line carries only the `declared` fallback and one no line on this host holds.
