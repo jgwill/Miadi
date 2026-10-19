@@ -358,3 +358,6 @@ function supersedeOtherVersions(dir: string, queue: string, event: ReviewReadyEv
   }
   return versions.sort((a, b) => a - b)
 }
+
+// Shared with lib/factory-review-workflow.ts (jgwill/Miadi#818), which receives the other review events.
+export { UUID as REVIEW_UUID, NAME as PLAIN_NAME, youtubeId, date as eventDate, reviewOrigin }
