@@ -34,7 +34,9 @@ components in other parts of the systems, like into jgwill/Miadi". The loom answ
 - Episode readers, who will see the drawing and its marks where they read the episode.
 - The seat working in an episode, which reads what a person marked here exactly as on the loom.
 
-## Holds a decision
+## Decided
 
-- **Guillaume** — whether the episode room draws the board inline or keeps the card and link;
-  which theme the board takes in the chronicle.
+- **Guillaume, 2026-10-19** — the room draws the board, with the stage and the conversation with
+  Mia on it: "it integrates Stateloom with the Miadi production factory … we are going to be able
+  to have a discussion with the actual agent when we are actually using the episode companion."
+  The board takes the Chronicle's palette.

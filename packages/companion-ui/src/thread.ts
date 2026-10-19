@@ -57,6 +57,22 @@ export interface CompanionReply {
   related?: CompanionRelated[]
   /** The person's ruling on the reply, when given. */
   feedback?: CompanionFeedback
+  /**
+   * A reply that walks the episode's diagrams (jgwill/smcraft Spec 84): each step names a
+   * drawing, what to light in it, and the words said there. A host with a board plays them.
+   */
+  steps?: CompanionStep[]
+}
+
+/** One step of a reply that walks a diagram. Element names are the loom's (`state:Published`). */
+export interface CompanionStep {
+  say: string
+  title?: string
+  /** The drawing, by absolute path. */
+  doc?: string
+  focus?: string
+  spotlight?: string[]
+  region?: { x: number; y: number; width: number; height: number }
 }
 
 /** One voice-ledger record, reduced to what the conversation needs. */

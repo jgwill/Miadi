@@ -19,6 +19,8 @@ import { readEpisodeCompositions } from "../lib/compositions"
 import { readEpisodeMedia } from "../lib/episodeMedia"
 import { companionLinks, readEpisodeCompanion } from "../lib/episodeCompanion"
 import { COMPANION_SEATS } from "@miadi/companion-ui/seat"
+import { companionRepliesDir, readCompanionReplies } from "@miadi/companion-ui/node"
+import { readEpisodeDrawings } from "../lib/drawings"
 import { EpisodeRoomView } from "../components/EpisodeRoom"
 import { PALETTE, FONT_SANS, PROSE_VARS } from "../lib/theme"
 import type { ChronicleEntryView } from "../lib/types"
@@ -182,6 +184,25 @@ export default async function EpisodeRoomPage({
           voicesRead: !room.ledgerUnread,
         }
       : undefined
+  // The episode's drawings, and where the loom's hub and canvas answer for a browser
+  // (jgwill/smcraft Specs 83–84). Without a hub the board still draws and takes marks.
+  const drawings = readEpisodeDrawings(episode)
+  const walkParam = (await searchParams)?.walk
+  const walkId = Array.isArray(walkParam) ? walkParam[0] : walkParam
+  const walk = walkId ? readCompanionReplies(companionRepliesDir(), episode).find((r) => r.id === walkId && r.steps?.length) : undefined
+  const diagrams = drawings && drawings.drawings.length > 0
+    ? {
+        drawings: drawings.drawings,
+        systems: drawings.systems,
+        places: {
+          bridgeUrl: process.env.STATELOOM_BROWSER_BRIDGE_URL?.trim() || null,
+          canvasUrl: process.env.STATELOOM_CANVAS_URL?.trim() || null,
+          stage: process.env.STATELOOM_STAGE?.trim() || "default",
+        },
+        ...(walk ? { walk: { id: walk.id, at: walk.at, steps: walk.steps! } } : {}),
+      }
+    : undefined
+
   // The room is sent to the browser whole. Its companion voices name the operator's tmux
   // sessions and are shown through `companion` only.
   const roomView = { ...room, companionVoices: [] }
@@ -202,6 +223,7 @@ export default async function EpisodeRoomPage({
         lineage={toLineageWeb(enriched)}
         media={media}
         companion={companion}
+        diagrams={diagrams}
       />
     </main>
   )

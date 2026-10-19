@@ -1,6 +1,6 @@
 # The stateloom stage in Miadi — a diagram an agent can present and a person can mark, inside the episode
 
-> Status: **planned** · the first part (marks counted on the diagram card) landed 2026-10-18
+> Status: **landed** 2026-10-19 · the marks counted on the diagram card landed 2026-10-18 (jgwill/Miadi#814)
 > Upstream: jgwill/smcraft Spec 83, *The Stage and the Marks* (`rispecs/83-stage-and-marks.spec.md`)
 > Kin: [`stateloom-stage-embed.kin.md`](./stateloom-stage-embed.kin.md)
 
@@ -65,6 +65,35 @@ marks on.
    article prose, where the card stays a card).
 6. **The seat hears it**: a mark made in Miadi is the same file the loom writes, so `read_marks`,
    `await_marks` and `smcx marks await` see it without anything else.
+
+## What landed (2026-10-19)
+
+- **The board in the room.** `app/chronicle/components/EpisodeDiagrams.tsx`, a full-width
+  section above the reading column, shown when `<episode>/diagrams/` holds a drawing. One chip per
+  drawing (a system's members first, in its order), the drawing drawn read-only with
+  `@miadi/stateloom-canvas` in the Chronicle's palette, fitted to the board; a machine drills into
+  its composite states. `app/chronicle/lib/drawings.ts` reads the drawings, their marks and the
+  systems on the server.
+- **Marks from the room.** Pins on what each mark names, a thread per mark, the list (Open | All).
+  A writer turns marking on, taps an element or drags around several, and says what the agent
+  should know. `app/api/chronicle/diagrams/marks/route.ts` writes the sidecar the loom writes
+  (`<name>.<kind>.marks.json`), so `read_marks`, `await_marks` and `smcx marks await` see it; the
+  page tells the hub, so the loom's canvases update at once. The author is the signed-in person,
+  else the tailnet's, else the name typed (`resolveAuthor`).
+- **The stage.** With `STATELOOM_BROWSER_BRIDGE_URL` set, the room joins the loom's stage
+  (`STATELOOM_STAGE`, else `default`): a step an agent shows on one of this episode's drawings
+  opens that drawing here, lit, with its words as a caption; steps on another episode's drawings
+  stay on the loom. The room tells the stage what it shows, so an agent's `read_marks` says what
+  the person is looking at.
+- **Mia's walk.** `@miadi/companion-ui` 0.2.0 keeps a reply's steps; the companion card offers
+  "Walk it on the diagram · N steps", and the board plays them, each step's voice served from the
+  phone page's files by `app/api/chronicle/companion/replies/[id]/steps/[n]/audio`. From the
+  conversation page the walk opens the room at `?walk=<reply>#diagrams`, paused until ▶.
+- **The card.** `ChronicleDiagram` links to the drawing in the room, and to the loom only when
+  `STATELOOM_CANVAS_URL` names it.
+
+Environment: `STATELOOM_BROWSER_BRIDGE_URL` (the hub as a browser reaches it), `STATELOOM_CANVAS_URL`
+(the loom), `STATELOOM_STAGE`. Unset, the board still draws and takes marks.
 
 ## Not in scope
 

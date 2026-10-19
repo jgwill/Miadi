@@ -69,6 +69,23 @@ test("replies keep what the conversation shows and leave the origin and the loop
   assert.deepEqual(readCompanionReplies(join(replies, "none"), EP), [])
 })
 
+test("a reply that walks the diagram keeps its steps, cleaned to what a board reads", () => {
+  const replies = mkdtempSync(join(tmpdir(), "companion-steps-"))
+  writeFileSync(join(replies, `${EP}.jsonl`), JSON.stringify({
+    id: "w", episode: EP, take: "261012150643", text: "Here. Then there.", seat: "claude-code@gaia", at: "2026-10-18T22:00:00Z",
+    steps: [
+      { say: "Here.", title: "Start", doc: "/srv/ep/diagrams/wave.smdf.json", spotlight: ["state:Reading", "Reading", 7], region: { x: 0, y: 0, width: 10, height: 20 } },
+      { say: "Then there.", doc: "relative.json", focus: "message:9", region: { x: 0, y: 0, width: 0, height: 5 } },
+      { say: "", focus: "state:Dropped" },
+    ],
+  }) + "\n")
+  const [reply] = readCompanionReplies(replies, EP)
+  assert.deepEqual(reply.steps, [
+    { say: "Here.", title: "Start", doc: "/srv/ep/diagrams/wave.smdf.json", spotlight: ["state:Reading"], region: { x: 0, y: 0, width: 10, height: 20 } },
+    { say: "Then there.", focus: "message:9" },
+  ])
+})
+
 test("the replies folder follows the phone page's own order", () => {
   assert.equal(companionRepliesDir({ MIADI_PHONE_CAPTURE_STATE_DIR: "/s" }, "/h"), "/s/replies")
   assert.equal(companionRepliesDir({ XDG_STATE_HOME: "/x" }, "/h"), "/x/miadi-phone-capture/replies")

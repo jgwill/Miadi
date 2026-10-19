@@ -47,7 +47,10 @@ export function ChronicleDiagram({ parsed, resolution, diagram }: ChronicleDiagr
 
   const dirClass = DIRECTION_CLASSES[target.direction ?? ""] ?? DIRECTION_CLASSES.east
   const epBadge = target.number !== undefined ? `ep ${String(target.number).padStart(3, "0")}` : target.name
-  const canvasUrl = `${process.env.STATELOOM_CANVAS_URL ?? "http://127.0.0.1:4598"}/?doc=${encodeURIComponent(diagram.path)}`
+  // The loom's address as a browser reaches it. Unset, there is no link to a loom: one on
+  // 127.0.0.1 opens only on the host, and the room draws the diagram for everyone else.
+  const loom = process.env.STATELOOM_CANVAS_URL?.trim().replace(/\/$/, "")
+  const canvasUrl = loom ? `${loom}/?doc=${encodeURIComponent(diagram.path)}` : null
 
   return (
     <span
@@ -87,7 +90,12 @@ export function ChronicleDiagram({ parsed, resolution, diagram }: ChronicleDiagr
       </span>
 
       <span className="block border-t border-gray-200 px-4 py-2 dark:border-gray-800">
-        {diagram.found && (
+        {diagram.found && target.route && (
+          <Link href={`${target.route}#diagrams`} className={`mr-4 text-xs no-underline hover:underline ${dirClass}`}>
+            see it drawn, with its marks →
+          </Link>
+        )}
+        {diagram.found && canvasUrl && (
           <a
             href={canvasUrl}
             className={`mr-4 text-xs no-underline hover:underline ${dirClass}`}
