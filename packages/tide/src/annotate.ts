@@ -720,6 +720,12 @@ export async function exportReview(doc: string): Promise<ReviewExport> {
 /** One mark as the store holds it. Marks made before attribution, or in the terminal TUI, answer null for their author. */
 export type MarkRecord = StoredMark
 
+/** The block index plannotator-tui stored with a mark (`anchor.plannotator_tui.block`), or null. */
+function blockIndexOf(anchor: unknown): number | null {
+  const block = (anchor as { plannotator_tui?: { block?: unknown } } | undefined)?.plannotator_tui?.block
+  return typeof block === "number" && Number.isSafeInteger(block) && block >= 0 ? block : null
+}
+
 /** The marks on a document with their authors, oldest first, so a reader can see whose each one is. */
 export async function listMarks(doc: string, storeRoot?: string): Promise<MarkRecord[]> {
   const file = await findStoreFile(doc, storeRoot)
@@ -736,6 +742,8 @@ export async function listMarks(doc: string, storeRoot?: string): Promise<MarkRe
       author_by_name: typeof a.author_by_name === "string" && a.author_by_name ? a.author_by_name : null,
       text: text(a.body),
       quote: text((a.anchor as { originalText?: unknown } | undefined)?.originalText),
+      // plannotator-tui records the block it anchored on; the words alone repeat across blocks.
+      block: blockIndexOf(a.anchor),
       created_at: typeof a.created_at === "string" ? a.created_at : null,
     }))
     .filter(m => m.id)

@@ -23,17 +23,22 @@ import type { CSSProperties, KeyboardEvent, ReactNode, Ref } from "react";
 import {
   EMPTY_AUTHOR,
   MARK_KINDS,
+  REACTIONS,
   attributionNote,
   canMark,
+  canReact,
   initialState,
   kindNeedsQuote,
   markCount,
   markRequest,
   previewQuote,
+  reactionRequest,
+  readerId,
   reduce,
   resolveLabels,
   resolveTheme,
   themeVars,
+  threadsOf,
   typedReady,
   type AnnotateTransport,
   type AnnotatorLabels,
@@ -43,8 +48,10 @@ import {
   type MarkAuthor,
   type MarkKind,
   type QuoteSelector,
+  type Reaction,
+  type StoredMark,
 } from "@miadi/annotate-core";
-import { authorMemory, autoGrow, captureSelection, type LoadOptions } from "@miadi/annotate-core/dom";
+import { SELECTION_SCOPE, authorMemory, autoGrow, captureSelection, type LoadOptions } from "@miadi/annotate-core/dom";
 
 export interface AnnotatorHandle {
   /** Ask the transport for the document. Resolves true when a document was applied. */
@@ -71,6 +78,23 @@ export interface AnnotatorProps {
   renderFooter?(state: AnnotatorState): ReactNode;
   className?: string;
   initialState?: Partial<AnnotatorState>;
+  /** Leave out the title, load button and block count: the host draws its own and drives `load` through the handle. */
+  hideHead?: boolean;
+}
+
+const REACTION_ORDER: readonly Reaction[] = ["up", "down"];
+
+/** One mark as a line, the markup core's renderer writes for it. */
+function MarkLine({ m, L, className, showQuote }: { m: StoredMark; L: AnnotatorLabels; className: string; showQuote: boolean }) {
+  const note = attributionNote(m, L);
+  return (
+    <div className={className}>
+      <span className={`annotate-mark-author${m.author_name ? "" : " is-unsigned"}`}>{m.author_name ?? L.unsigned}</span>
+      {note ? <span className="annotate-mark-by">{` (${note})`}</span> : null}
+      {` · ${m.text}`}
+      {m.quote && showQuote ? <span className="annotate-mark-quote">{` — “${previewQuote(m.quote)}”`}</span> : null}
+    </div>
+  );
 }
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -86,7 +110,7 @@ function browserStorage(): Storage | null {
 const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 
 export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, ref: Ref<AnnotatorHandle>) {
-  const { transport, signedAs = null, authorKey, graceMs, onDelivered, renderFooter, className } = props;
+  const { transport, signedAs = null, authorKey, graceMs, onDelivered, renderFooter, className, hideHead = false } = props;
   const L = resolveLabels(props.labels);
   const theme = resolveTheme(props.theme);
   const memory = useMemo(() => (authorKey ? authorMemory(browserStorage(), authorKey) : null), [authorKey]);
@@ -104,7 +128,7 @@ export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, re
 
   useEffect(() => {
     if (!rootRef.current) return;
-    const c = captureSelection(rootRef.current, { graceMs, within: "[data-annotate-blocks]" });
+    const c = captureSelection(rootRef.current, { graceMs, within: SELECTION_SCOPE });
     capture.current = c;
     return () => c.destroy();
   }, [graceMs]);
@@ -155,6 +179,22 @@ export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, re
     }
   }, [transport, signedAs, refreshMarks]);
 
+  const react = useCallback(
+    async (block: number, reaction: Reaction) => {
+      const s = latest.current;
+      if (!canReact(s)) return;
+      const request = reactionRequest(s, block, reaction, { signedAs });
+      dispatch({ type: "react:start" });
+      try {
+        dispatch({ type: "react:done", outcome: await transport.mark(request) });
+        void refreshMarks();
+      } catch (cause) {
+        dispatch({ type: "react:error", message: messageOf(cause) });
+      }
+    },
+    [transport, signedAs, refreshMarks],
+  );
+
   const deliver = useCallback(async () => {
     const s = latest.current;
     if (!transport.deliver || markCount(s) === 0 || s.delivering) return;
@@ -194,6 +234,8 @@ export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, re
   const doc = s.doc;
   const count = markCount(s);
   const footer = renderFooter?.(s);
+  const threads = doc ? threadsOf(doc.blocks, s.marks, readerId(s, signedAs)) : null;
+  const reactable = canReact(s);
   const onBlockKey = (index: number) => (event: KeyboardEvent) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
@@ -208,21 +250,23 @@ export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, re
       data-annotate-root=""
       style={themeVars(theme) as CSSProperties}
     >
-      <div className="annotate-head">
-        <span className="annotate-title">{L.title}</span>
-        <button
-          type="button"
-          className="annotate-btn annotate-btn-accent"
-          data-annotate-action="load"
-          disabled={s.loading}
-          onClick={() => void load()}
-        >
-          {s.loading ? L.loading : doc ? L.reload : L.load}
-        </button>
-        {doc ? (
-          <span className="annotate-meta">{`${L.blocks(doc.blocks.length)}${doc.note ? ` · ${doc.note}` : ""}`}</span>
-        ) : null}
-      </div>
+      {hideHead ? null : (
+        <div className="annotate-head">
+          <span className="annotate-title">{L.title}</span>
+          <button
+            type="button"
+            className="annotate-btn annotate-btn-accent"
+            data-annotate-action="load"
+            disabled={s.loading}
+            onClick={() => void load()}
+          >
+            {s.loading ? L.loading : doc ? L.reload : L.load}
+          </button>
+          {doc ? (
+            <span className="annotate-meta">{`${L.blocks(doc.blocks.length)}${doc.note ? ` · ${doc.note}` : ""}`}</span>
+          ) : null}
+        </div>
+      )}
       {s.errors.load ? (
         <div className="annotate-error" role="alert">
           {s.errors.load}
@@ -237,25 +281,74 @@ export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, re
       {doc ? (
         <>
           <div className="annotate-blocks" data-annotate-blocks="">
-            {doc.blocks.map((b) => (
-              <div
-                key={b.index}
-                className={`annotate-block${s.selected === b.index ? " is-selected" : ""}`}
-                role="button"
-                tabIndex={0}
-                aria-pressed={s.selected === b.index}
-                data-annotate-block={b.index}
-                onClick={() => dispatch({ type: "select", index: b.index })}
-                onKeyDown={onBlockKey(b.index)}
-              >
-                <div className="annotate-block-kind">
-                  <span>{`#${b.index}`}</span>
-                  <span>{b.kind}</span>
-                  <span>{L.line(b.row + 1)}</span>
+            {doc.blocks.map((b) => {
+              const thread = threads?.byBlock.get(b.index);
+              return (
+                <div key={b.index} className="annotate-part" data-annotate-part={b.index}>
+                  <div
+                    className={`annotate-block${s.selected === b.index ? " is-selected" : ""}`}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={s.selected === b.index}
+                    data-annotate-block={b.index}
+                    onClick={() => dispatch({ type: "select", index: b.index })}
+                    onKeyDown={onBlockKey(b.index)}
+                  >
+                    <div className="annotate-block-kind">
+                      <span>{`#${b.index}`}</span>
+                      <span>{b.kind}</span>
+                      <span>{L.line(b.row + 1)}</span>
+                    </div>
+                    <pre>{b.text}</pre>
+                  </div>
+                  <div className="annotate-thread" data-annotate-thread={b.index}>
+                    <div className="annotate-reactions">
+                      {REACTION_ORDER.map((r) => {
+                        const n = thread?.reactions[r] ?? 0;
+                        const mine = thread?.mine[r] ?? false;
+                        return (
+                          <button
+                            key={r}
+                            type="button"
+                            className="annotate-btn annotate-btn-small annotate-react"
+                            data-annotate-action="react"
+                            data-annotate-reaction={r}
+                            data-annotate-react-block={b.index}
+                            title={L.reactions[r]}
+                            aria-label={`${L.reactions[r]} (#${b.index})`}
+                            aria-pressed={mine}
+                            disabled={!reactable || mine}
+                            onClick={() => void react(b.index, r)}
+                          >
+                            {n > 0 ? `${REACTIONS[r]} ${n}` : REACTIONS[r]}
+                          </button>
+                        );
+                      })}
+                      {thread && thread.notes.length > 0 ? (
+                        <span className="annotate-thread-count">{L.thread(thread.notes.length)}</span>
+                      ) : null}
+                    </div>
+                    {/* Words marked inside the block are quoted; a mark on the whole block is not. */}
+                    {(thread?.notes ?? []).map((m) => (
+                      <MarkLine key={m.id} m={m} L={L} className="annotate-thread-mark" showQuote={m.quote.trim() !== b.text.trim()} />
+                    ))}
+                    <button
+                      type="button"
+                      className="annotate-btn annotate-btn-small annotate-reply"
+                      data-annotate-action="reply"
+                      data-annotate-reply-block={b.index}
+                      aria-label={`${L.reply} (#${b.index})`}
+                      onClick={() => {
+                        dispatch({ type: "select", index: b.index });
+                        noteRef.current?.focus();
+                      }}
+                    >
+                      {L.reply}
+                    </button>
+                  </div>
                 </div>
-                <pre>{b.text}</pre>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <div className="annotate-composer">
@@ -401,19 +494,10 @@ export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, re
                 {L.refreshMarks}
               </button>
             </div>
-            {s.marks.map((m) => {
-              const note = attributionNote(m, L);
-              return (
-                <div key={m.id} className="annotate-mark">
-                  <span className={`annotate-mark-author${m.author_name ? "" : " is-unsigned"}`}>
-                    {m.author_name ?? L.unsigned}
-                  </span>
-                  {note ? <span className="annotate-mark-by">{` (${note})`}</span> : null}
-                  {` · ${m.text}`}
-                  {m.quote ? <span className="annotate-mark-quote">{` — “${previewQuote(m.quote)}”`}</span> : null}
-                </div>
-              );
-            })}
+            {/* Marks no block holds; the others are in their block's thread. */}
+            {(threads?.unplaced ?? []).map((m) => (
+              <MarkLine key={m.id} m={m} L={L} className="annotate-mark" showQuote />
+            ))}
           </div>
 
           {s.review && s.review.count > 0 ? (

@@ -14,9 +14,11 @@ import {
   DEFAULT_GRACE_MS,
   EMPTY_AUTHOR,
   canMark,
+  canReact,
   initialState,
   markCount,
   markRequest,
+  reactionRequest,
   reduce,
   resolveLabels,
   typedReady,
@@ -32,6 +34,7 @@ import type {
   MarkAuthor,
   MarkKind,
   QuoteSelector,
+  Reaction,
 } from "./types.js";
 
 // ------------------------------------------------------------ selection --
@@ -188,7 +191,12 @@ export interface AnnotatorMountOptions {
   footerHtml?(state: AnnotatorState): string;
   className?: string;
   initialState?: Partial<AnnotatorState>;
+  /** Leave out the title, load button and block count: the host draws its own. */
+  hideHead?: boolean;
 }
+
+/** Selections count only inside a block's own text, never in the thread beside it. */
+export const SELECTION_SCOPE = "[data-annotate-block]";
 
 export interface LoadOptions {
   /** Leave the current document in place when the host answers with the same text. */
@@ -218,7 +226,7 @@ export function mountAnnotator(root: HTMLElement, initial: AnnotatorMountOptions
   const win = root.ownerDocument.defaultView;
   const memory = options.authorKey ? authorMemory(safeStorage(win), options.authorKey) : null;
   let state = initialState({ typed: memory?.load() ?? EMPTY_AUTHOR, ...(options.initialState ?? {}) });
-  let capture = captureSelection(root, { graceMs: options.graceMs, within: "[data-annotate-blocks]" });
+  let capture = captureSelection(root, { graceMs: options.graceMs, within: SELECTION_SCOPE });
 
   const dispatch = (action: AnnotatorAction) => {
     state = reduce(state, action);
@@ -245,6 +253,7 @@ export function mountAnnotator(root: HTMLElement, initial: AnnotatorMountOptions
       canDeliver: typeof options.transport.deliver === "function",
       footerHtml: options.footerHtml?.(state),
       className: options.className,
+      hideHead: options.hideHead,
     });
     const blocks = root.querySelector<HTMLElement>("[data-annotate-blocks]");
     if (blocks) blocks.scrollTop = scroll;
@@ -320,6 +329,21 @@ export function mountAnnotator(root: HTMLElement, initial: AnnotatorMountOptions
     }
   }
 
+  async function react(block: number, reaction: Reaction) {
+    if (!canReact(state)) return;
+    const request = reactionRequest(state, block, reaction, { signedAs: options.signedAs ?? null });
+    dispatch({ type: "react:start" });
+    render();
+    try {
+      dispatch({ type: "react:done", outcome: await options.transport.mark(request) });
+      render();
+      void refreshMarks();
+    } catch (cause) {
+      dispatch({ type: "react:error", message: cause instanceof Error ? cause.message : String(cause) });
+      render();
+    }
+  }
+
   async function deliver() {
     const send = options.transport.deliver;
     if (!send || markCount(state) === 0 || state.delivering) return;
@@ -377,6 +401,20 @@ export function mountAnnotator(root: HTMLElement, initial: AnnotatorMountOptions
         case "mark":
           void mark();
           return;
+        case "reply": {
+          const index = Number(trigger.dataset.annotateReplyBlock);
+          if (!Number.isInteger(index)) return;
+          dispatch({ type: "select", index });
+          patchSelection();
+          root.querySelector<HTMLTextAreaElement>('[data-annotate-field="note"]')?.focus();
+          return;
+        }
+        case "react": {
+          const block = Number(trigger.dataset.annotateReactBlock);
+          const reaction = trigger.dataset.annotateReaction;
+          if (Number.isInteger(block) && (reaction === "up" || reaction === "down")) void react(block, reaction);
+          return;
+        }
         case "refresh-marks":
           void refreshMarks();
           return;
@@ -467,7 +505,7 @@ export function mountAnnotator(root: HTMLElement, initial: AnnotatorMountOptions
       options = { ...options, ...next };
       if (graceChanged) {
         capture.destroy();
-        capture = captureSelection(root, { graceMs: options.graceMs, within: "[data-annotate-blocks]" });
+        capture = captureSelection(root, { graceMs: options.graceMs, within: SELECTION_SCOPE });
       }
       render();
     },

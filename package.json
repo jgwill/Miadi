@@ -76,6 +76,7 @@
     "@miadi/ncp-story-studio": "^0.8.1",
     "@miadi/ncp-wampum-bridge": "^0.1.1",
     "@miadi/reference-ui": "workspace:*",
+    "@miadi/relational-repository-mapper": "workspace:*",
     "@miadi/stateloom-canvas": "^0.1.6",
     "@miadi/stateloom-protocol": "^0.1.15",
     "@miadi/stateloom-react": "^0.1.8",

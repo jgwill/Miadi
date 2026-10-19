@@ -11,17 +11,20 @@
 
 import {
   canMark,
+  canReact,
   kindNeedsQuote,
   markCount,
   previewQuote,
+  readerId,
   resolveLabels,
   resolveTheme,
   themeVars,
+  threadsOf,
   typedReady,
 } from "./model.js";
 import { attributionNote } from "./author.js";
-import { MARK_KINDS } from "./types.js";
-import type { AnnotatorLabels, AnnotatorState, AnnotatorTheme, MarkAuthor } from "./types.js";
+import { MARK_KINDS, REACTIONS } from "./types.js";
+import type { AnnotatorLabels, AnnotatorState, AnnotatorTheme, MarkAuthor, Reaction, StoredMark } from "./types.js";
 
 export interface AnnotatorHtmlInput {
   state: AnnotatorState;
@@ -34,7 +37,27 @@ export interface AnnotatorHtmlInput {
   /** Host markup appended in the footer slot, trusted as given (the host escapes its own values). */
   footerHtml?: string;
   className?: string;
+  /** Leave out the title, load button and block count: the host draws its own. */
+  hideHead?: boolean;
 }
+
+/** One mark as a line: author, how they were known, the note, and the words it is on. */
+function markLine(m: StoredMark, L: AnnotatorLabels, className: string, showQuote: boolean): string {
+  let row = el(
+    "span",
+    { class: `annotate-mark-author${m.author_name ? "" : " is-unsigned"}` },
+    escapeHtml(m.author_name ?? L.unsigned),
+  );
+  const note = attributionNote(m, L);
+  if (note) row += el("span", { class: "annotate-mark-by" }, escapeHtml(` (${note})`));
+  row += escapeHtml(` · ${m.text}`);
+  if (m.quote && showQuote) {
+    row += el("span", { class: "annotate-mark-quote" }, escapeHtml(` — “${previewQuote(m.quote)}”`));
+  }
+  return el("div", { class: className }, row);
+}
+
+const REACTION_ORDER: readonly Reaction[] = ["up", "down"];
 
 export function escapeHtml(value: unknown): string {
   return String(value ?? "")
@@ -78,25 +101,29 @@ export function renderAnnotatorHtml(input: AnnotatorHtmlInput): string {
   const parts: string[] = [];
 
   // head
-  const loadLabel = s.loading ? L.loading : doc ? L.reload : L.load;
-  let head = el("span", { class: "annotate-title" }, escapeHtml(L.title));
-  head += button("load", "annotate-btn annotate-btn-accent", loadLabel, s.loading);
-  if (doc) {
-    head += el("span", { class: "annotate-meta" }, escapeHtml(`${L.blocks(doc.blocks.length)}${doc.note ? ` · ${doc.note}` : ""}`));
+  if (!input.hideHead) {
+    const loadLabel = s.loading ? L.loading : doc ? L.reload : L.load;
+    let head = el("span", { class: "annotate-title" }, escapeHtml(L.title));
+    head += button("load", "annotate-btn annotate-btn-accent", loadLabel, s.loading);
+    if (doc) {
+      head += el("span", { class: "annotate-meta" }, escapeHtml(`${L.blocks(doc.blocks.length)}${doc.note ? ` · ${doc.note}` : ""}`));
+    }
+    parts.push(el("div", { class: "annotate-head" }, head));
   }
-  parts.push(el("div", { class: "annotate-head" }, head));
   if (s.errors.load) parts.push(el("div", { class: "annotate-error", role: "alert" }, escapeHtml(s.errors.load)));
   if (s.notice) parts.push(el("div", { class: "annotate-notice", role: "status" }, escapeHtml(s.notice)));
 
   if (doc) {
-    // blocks
+    // blocks, each with its thread beside it
+    const { byBlock, unplaced } = threadsOf(doc.blocks, s.marks, readerId(s, input.signedAs ?? null));
+    const reactable = canReact(s);
     const blocks = doc.blocks
       .map((b) => {
         const kind =
           el("span", {}, escapeHtml(`#${b.index}`)) +
           el("span", {}, escapeHtml(b.kind)) +
           el("span", {}, escapeHtml(L.line(b.row + 1)));
-        return el(
+        const block = el(
           "div",
           {
             class: `annotate-block${s.selected === b.index ? " is-selected" : ""}`,
@@ -106,6 +133,48 @@ export function renderAnnotatorHtml(input: AnnotatorHtmlInput): string {
             "data-annotate-block": b.index,
           },
           el("div", { class: "annotate-block-kind" }, kind) + el("pre", {}, escapeHtml(b.text)),
+        );
+        const thread = byBlock.get(b.index);
+        let reactions = REACTION_ORDER.map((r) => {
+          const n = thread?.reactions[r] ?? 0;
+          const mine = thread?.mine[r] ?? false;
+          return el(
+            "button",
+            {
+              type: "button",
+              class: "annotate-btn annotate-btn-small annotate-react",
+              "data-annotate-action": "react",
+              "data-annotate-reaction": r,
+              "data-annotate-react-block": b.index,
+              title: L.reactions[r],
+              "aria-label": `${L.reactions[r]} (#${b.index})`,
+              "aria-pressed": String(mine),
+              disabled: !reactable || mine,
+            },
+            escapeHtml(n > 0 ? `${REACTIONS[r]} ${n}` : REACTIONS[r]),
+          );
+        }).join("");
+        if (thread && thread.notes.length > 0) {
+          reactions += el("span", { class: "annotate-thread-count" }, escapeHtml(L.thread(thread.notes.length)));
+        }
+        let aside = el("div", { class: "annotate-reactions" }, reactions);
+        // Words marked inside the block are quoted; a mark on the whole block is not.
+        for (const m of thread?.notes ?? []) aside += markLine(m, L, "annotate-thread-mark", m.quote.trim() !== b.text.trim());
+        aside += el(
+          "button",
+          {
+            type: "button",
+            class: "annotate-btn annotate-btn-small annotate-reply",
+            "data-annotate-action": "reply",
+            "data-annotate-reply-block": b.index,
+            "aria-label": `${L.reply} (#${b.index})`,
+          },
+          escapeHtml(L.reply),
+        );
+        return el(
+          "div",
+          { class: "annotate-part", "data-annotate-part": b.index },
+          block + el("div", { class: "annotate-thread", "data-annotate-thread": b.index }, aside),
         );
       })
       .join("");
@@ -191,18 +260,8 @@ export function renderAnnotatorHtml(input: AnnotatorHtmlInput): string {
       el("span", { class: "annotate-caption" }, escapeHtml(L.marks(s.marks.length))) +
         button("refresh-marks", "annotate-btn annotate-btn-small", L.refreshMarks),
     );
-    for (const m of s.marks) {
-      let row = el(
-        "span",
-        { class: `annotate-mark-author${m.author_name ? "" : " is-unsigned"}` },
-        escapeHtml(m.author_name ?? L.unsigned),
-      );
-      const note = attributionNote(m, L);
-      if (note) row += el("span", { class: "annotate-mark-by" }, escapeHtml(` (${note})`));
-      row += escapeHtml(` · ${m.text}`);
-      if (m.quote) row += el("span", { class: "annotate-mark-quote" }, escapeHtml(` — “${previewQuote(m.quote)}”`));
-      marks += el("div", { class: "annotate-mark" }, row);
-    }
+    // Marks no block holds; the others are in their block's thread.
+    for (const m of unplaced) marks += markLine(m, L, "annotate-mark", true);
     parts.push(el("div", { class: "annotate-box", "data-annotate-marks": "" }, marks));
 
     // the review as it stands

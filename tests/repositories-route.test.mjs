@@ -1,0 +1,99 @@
+/**
+ * GET /api/repositories and GET /api/repositories/{owner}/{name}: a repository's
+ * mapping rows beside the sessions that worked in it (P4 of the repository
+ * mapping, jgwill/medicine-wheel rispecs/developer-suite/repository-mapping/).
+ *
+ *   node --experimental-transform-types --test tests/repositories-route.test.mjs
+ */
+
+import { after, before, test } from "node:test"
+import assert from "node:assert/strict"
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { registerRouteTestHooks, importRoute } from "./helpers/next-route-harness.mjs"
+
+registerRouteTestHooks()
+
+const WRITER = "test-writer-token-jgwill-miadi-repositories-writer"
+const attribution = { statedBy: "claude-opus-5-5", statedAt: "2026-10-18T22:00:00Z", grounding: ["README.md"], revision: "pending" }
+
+let root
+let collection
+let one
+
+before(async () => {
+  root = mkdtempSync(join(tmpdir(), "miadi-repositories-route-"))
+  // A hub clone holding a meta mapping with one repository.
+  const hub = join(root, "jgwill")
+  const mapping = join(hub, ".miadi", "repository-mapping")
+  mkdirSync(mapping, { recursive: true })
+  writeFileSync(join(mapping, "manifest.json"), JSON.stringify({ schema: "medicine-wheel/repository-mapping", version: 1, owner: "jgwill", hub: "jgwill/jgwill", kind: "meta" }))
+  writeFileSync(
+    join(mapping, "repositories.jsonl"),
+    JSON.stringify({ nodeId: "repository:jgwill/Miadi", origin: "own", lifecycle: "maintained", purpose: "The Miadi platform.", status: "clear", fields: [], prototypes: [], ...attribution }) + "\n",
+  )
+  // Two records naming jgwill/Miadi (one in another case), one naming a repository no hub maps.
+  const inventory = join(root, "inventory")
+  mkdirSync(inventory)
+  const record = (id, body) => writeFileSync(join(inventory, `${id}.json`), JSON.stringify({ session_id: id, ...body }))
+  record("s1", { tmux_session_name: "review-261019", repo: "jgwill/miadi", date: "2026-10-19", status: "in_progress", team_fit: { team: { id: "T6" } }, disposition: { proposed: "c", decided: null } })
+  record("s2", { tmux_session_name: "older", repo: "JGWILL/Miadi", date: "2026-10-01", team: "T3" })
+  record("s3", { tmux_session_name: "episodes", repo: "jgwill/episodes", date: "2026-10-18" })
+
+  process.env.MIADI_API_TOKEN_WRITER = WRITER
+  delete process.env.MIADI_API_TOKEN_READER
+  delete process.env.MIADI_GATE_TRUST_LOOPBACK_HOST
+  delete process.env.MIADI_TRUST_TAILNET_SERVICE
+  process.env.MIADI_REPOSITORY_MAPPING_HUB = hub
+  process.env.MIADI_SESSION_INVENTORY_DIR = inventory
+  collection = await importRoute("app/api/repositories/route.ts")
+  one = await importRoute("app/api/repositories/[owner]/[name]/route.ts")
+})
+
+after(() => {
+  if (root) rmSync(root, { recursive: true, force: true })
+})
+
+const req = (path, token = WRITER) =>
+  new Request(`http://localhost:3335${path}`, { headers: token ? { authorization: `Bearer ${token}` } : {} })
+const ctx = (owner, name) => ({ params: Promise.resolve({ owner, name }) })
+
+test("a reader who may not write sees no sessions", async () => {
+  assert.equal((await collection.GET(req("/api/repositories", null))).status >= 401, true)
+  assert.equal((await one.GET(req("/api/repositories/jgwill/Miadi", null), ctx("jgwill", "Miadi"))).status >= 401, true)
+})
+
+test("the listing holds the mapped repository and the one only a record names", async () => {
+  const res = await collection.GET(req("/api/repositories"))
+  assert.equal(res.status, 200)
+  const body = await res.json()
+  assert.equal(body.hub.state, "read")
+  assert.deepEqual(
+    body.repositories.map((r) => [`${r.owner}/${r.name}`, r.sessions, r.mapped]),
+    [
+      ["jgwill/Miadi", 2, true],
+      ["jgwill/episodes", 1, false],
+    ],
+  )
+})
+
+test("one repository: its row, its git reading, and its sessions newest first, matched case-folded", async () => {
+  const res = await one.GET(req("/api/repositories/JGWill/miadi"), ctx("JGWill", "miadi"))
+  assert.equal(res.status, 200)
+  const { repository } = await res.json()
+  assert.equal(repository.nodeId, "repository:jgwill/Miadi")
+  assert.equal(repository.repository.lifecycle, "maintained")
+  assert.equal(repository.reading.drift, "unobserved")
+  assert.deepEqual(repository.sessions.map((s) => [s.session_id, s.team]), [["s1", "T6"], ["s2", "T3"]])
+  assert.deepEqual(repository.sessions[0].disposition, { proposed: "c" })
+})
+
+test("a repository no hub maps says so, and one nobody names is 404", async () => {
+  const episodes = await (await one.GET(req("/api/repositories/jgwill/episodes"), ctx("jgwill", "episodes"))).json()
+  assert.equal(episodes.repository.mapped, false)
+  assert.equal(episodes.repository.sessions.length, 1)
+  const missing = await one.GET(req("/api/repositories/jgwill/nowhere"), ctx("jgwill", "nowhere"))
+  assert.equal(missing.status, 404)
+  assert.equal((await missing.json()).error, "not_found")
+})

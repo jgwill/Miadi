@@ -5,7 +5,9 @@
  *   replies and the voices cut from them; `CompanionDialogue` shows it with each
  *   turn's playback; `CompanionCard` is the short form an episode room shows.
  * - The seat: `CompanionOpener` plans and opens a seat for an episode through a
- *   transport the host gives it (`httpCompanionTransport`).
+ *   transport the host gives it (`httpCompanionTransport`). `CompanionGlyphBar`
+ *   draws one glyph per agent with a seat, and the host shows the opener of the
+ *   one pressed.
  *
  * Data and a transport in, intent out. No component holds a URL, a token or a
  * chronicle root, and none decides who may hear a take or open a seat: the host
@@ -62,3 +64,4 @@ export {
   type CompanionTurnViewProps,
 } from "./dialogue.js"
 export { CompanionOpener, OPENER_THEME, type CompanionOpenerProps, type CompanionOpenerTheme } from "./opener.js"
+export { CompanionGlyphBar, seatAgents, type CompanionAgent, type CompanionGlyphBarProps } from "./glyphs.js"

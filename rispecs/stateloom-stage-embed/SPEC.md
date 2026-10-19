@@ -85,7 +85,7 @@ marks on.
   opens that drawing here, lit, with its words as a caption; steps on another episode's drawings
   stay on the loom. The room tells the stage what it shows, so an agent's `read_marks` says what
   the person is looking at.
-- **Mia's walk.** `@miadi/companion-ui` 0.2.0 keeps a reply's steps; the companion card offers
+- **Mia's walk.** `@miadi/companion-ui` 0.3.0 keeps a reply's steps; the companion card offers
   "Walk it on the diagram · N steps", and the board plays them, each step's voice served from the
   phone page's files by `app/api/chronicle/companion/replies/[id]/steps/[n]/audio`. From the
   conversation page the walk opens the room at `?walk=<reply>#diagrams`, paused until ▶.

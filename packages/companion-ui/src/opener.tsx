@@ -169,12 +169,13 @@ export function CompanionOpener({ transport, episode: fixedEpisode, seats = COMP
           <span style={{ color: t.accent, fontWeight: 700 }}>Open {who} for this episode</span>
         ) : (
           <>
-            <label htmlFor={fieldId} style={{ color: t.accent, fontWeight: 700 }}>Open {who} for episode</label>
+            {/* "for episode" went: a companion seat is always an episode's (review a425d070). */}
+            <label htmlFor={fieldId} style={{ color: t.accent, fontWeight: 700 }}>Open {who}</label>
             <input
               id={fieldId}
               value={typed}
               onChange={(e) => { setTyped(e.target.value); setRan(null) }}
-              placeholder="339"
+              placeholder="episode"
               inputMode="numeric"
               enterKeyHint="go"
               autoComplete="off"

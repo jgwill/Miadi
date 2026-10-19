@@ -1,7 +1,7 @@
 "use client"
 
 import "@miadi/annotate-ui/styles.css"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, type Ref } from "react"
 import { hasUndelivered } from "@miadi/annotate-core"
 import { httpAnnotateTransport } from "@miadi/annotate-core/http"
 import {
@@ -14,6 +14,7 @@ import {
   type MarkAuthor,
 } from "@miadi/annotate-ui"
 import { useTideAnnotateConfig } from "./annotate-config"
+import { useTideIdentity } from "./use-tide-identity"
 
 /**
  * Annotate the agent's last reply from the cockpit — the web client of the
@@ -34,13 +35,27 @@ import { useTideAnnotateConfig } from "./annotate-config"
  * 2026-09-13: delivering from the phone means steering the agent with it).
  *
  * tmux only: the review script has no herdr leg.
+ *
+ * Since jgwill/Miadi#817 the inspector drives it: "annotate" and "fetch again"
+ * sit under the send button, so the annotator draws no head of its own and the
+ * inspector calls `load` through the handle. Marks sit beside the part they
+ * are on, with 👍 / 👎 there (@miadi/annotate-ui). The Enter toggle after a
+ * delivery shows only to a person who holds `tide_submit`.
  */
+
+export interface ReplyAnnotatorHandle {
+  /** Fetch the reply; resolves with its block count once the annotator has rendered it (0 when nothing loaded). */
+  load(): Promise<number>
+  blocks(): number
+}
+
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
 const AUTHOR_KEY = "tide.annotate.author"
 const NEW_REPLY = "new reply from the agent — mark it below"
 const ANSWERED_UNDELIVERED = "the agent answered — deliver your marks, or fetch again for its new reply"
 
-export function ReplyAnnotator({
+export const ReplyAnnotator = forwardRef(function ReplyAnnotator({
   paneId, accent, onDelivered, replyEpoch = 0, following = false,
 }: {
   paneId: string
@@ -51,10 +66,22 @@ export function ReplyAnnotator({
   replyEpoch?: number
   /** True while the inspector is following a turn. */
   following?: boolean
-}) {
+}, ref: Ref<ReplyAnnotatorHandle>) {
   const { graceMs } = useTideAnnotateConfig()
   const handle = useRef<AnnotatorHandle>(null)
   const wrap = useRef<HTMLDivElement>(null)
+  // The annotator's state reaches its handle on the render after `load` resolves,
+  // so the block count is read once that render has happened (review F3).
+  useImperativeHandle(ref, () => ({
+    load: async () => {
+      for (let i = 0; i < 120 && !handle.current; i++) await nextFrame()
+      const h = handle.current
+      if (!h || !(await h.load())) return 0
+      for (let i = 0; i < 30 && !h.state().doc; i++) await nextFrame()
+      return h.state().doc?.blocks.length ?? 0
+    },
+    blocks: () => handle.current?.state().doc?.blocks.length ?? 0,
+  }), [])
 
   const transport = useMemo(
     () =>
@@ -82,19 +109,9 @@ export function ReplyAnnotator({
 
   // Signed in at /me: the mark route takes the author from that token, so the
   // typed fields are neither shown nor sent (a different typed author is refused).
-  const [signedAs, setSignedAs] = useState<MarkAuthor | null>(null)
-  useEffect(() => {
-    fetch("/api/identity/me", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((me) =>
-        setSignedAs(
-          !me?.error && !me?.system && me?.person?.id && me?.person?.name
-            ? { id: String(me.person.id), name: String(me.person.name) }
-            : null,
-        ),
-      )
-      .catch(() => setSignedAs(null))
-  }, [])
+  const identity = useTideIdentity()
+  const signedAs: MarkAuthor | null = identity.person
+  const maySubmit = identity.may("tide_submit")
 
   // The agent answered what was sent to it (the inspector watched the turn end).
   // Load its new reply so the next marks are on what it just said, and put it in
@@ -141,7 +158,8 @@ export function ReplyAnnotator({
       authorNamePlaceholder: "name",
       authorNeeded: "needed unless you arrive by tailnet",
       deliver: (n) => `deliver ${n} → ${paneId}`,
-      submitToggle: "⏎ press Enter after paste",
+      // Empty hides the toggle: a person without tide_submit cannot press Enter.
+      submitToggle: maySubmit ? "⏎ press Enter after paste" : "",
       delivered: (o) =>
         `✓ ${o.count} mark${o.count === 1 ? "" : "s"} pasted into ${paneId}` +
         (o.submitted
@@ -152,7 +170,7 @@ export function ReplyAnnotator({
       held: (o) => `held: pane is ${o.held}. Nothing written; the marks are safe.`,
       redeliver: "Re-deliver later:",
     }),
-    [paneId, following],
+    [paneId, following, maySubmit],
   )
   const theme = useMemo(() => ({ accent }), [accent])
 
@@ -175,9 +193,13 @@ export function ReplyAnnotator({
   )
 
   return (
-    <div ref={wrap} style={{ marginTop: 22, borderTop: "1px solid #1f1f1f", paddingTop: 14 }}>
-      <Annotator
+    <div ref={wrap} className="tide-annotate">
+      {/* Mounted once the identity is known, so a person who may not press Enter
+          starts with it off, and nothing fetched is lost to a remount (review F8). */}
+      {identity.loaded && <Annotator
         ref={handle}
+        hideHead
+        initialState={maySubmit ? undefined : { submit: false }}
         transport={transport}
         signedAs={signedAs}
         authorKey={AUTHOR_KEY}
@@ -186,7 +208,7 @@ export function ReplyAnnotator({
         theme={theme}
         onDelivered={delivered}
         renderFooter={renderFooter}
-      />
+      />}
     </div>
   )
-}
+})

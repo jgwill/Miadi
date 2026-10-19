@@ -7,6 +7,14 @@
 export type MarkKind = "comment" | "looks_good" | "delete";
 export const MARK_KINDS: readonly MarkKind[] = ["comment", "looks_good", "delete"];
 
+/**
+ * A quick mark on a whole block: thumbs up or down, no typed note. It is stored
+ * as an ordinary block mark whose text is the emoji, so every host and the
+ * terminal TUI read it without a new field.
+ */
+export type Reaction = "up" | "down";
+export const REACTIONS: Readonly<Record<Reaction, string>> = { up: "👍", down: "👎" };
+
 /** Who a mark is by. `id` is stable and filterable; `name` is what a reader sees. */
 export interface MarkAuthor {
   id: string;
@@ -79,6 +87,8 @@ export interface StoredMark {
   author_by_name?: string | null;
   text: string;
   quote: string;
+  /** The block the store anchored the mark on, when it records one. Words repeat across blocks; this does not. */
+  block?: number | null;
   created_at: string | null;
 }
 
@@ -158,6 +168,10 @@ export type AnnotatorAction =
   | { type: "mark:start" }
   | { type: "mark:done"; outcome: MarkOutcome }
   | { type: "mark:error"; message: string }
+  /** A reaction is a mark that leaves the draft (note, quote, kind) as it was. */
+  | { type: "react:start" }
+  | { type: "react:done"; outcome: MarkOutcome }
+  | { type: "react:error"; message: string }
   | { type: "marks"; marks: StoredMark[] }
   | { type: "submit"; on: boolean }
   | { type: "deliver:start" }
@@ -223,6 +237,12 @@ export interface AnnotatorLabels {
   mark: string;
   marking: string;
   kindNeedsQuote: string;
+  /** What each reaction button says to a screen reader and in its tooltip. */
+  reactions: Record<Reaction, string>;
+  /** Beside a block: how many notes its thread holds. */
+  thread: (count: number) => string;
+  /** In a block's thread: the button that points the note box at that block. */
+  reply: string;
   marks: (count: number) => string;
   refreshMarks: string;
   unsigned: string;

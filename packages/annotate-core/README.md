@@ -69,6 +69,19 @@ Write your own, or use `httpAnnotateTransport`. It sends `{ doc, ...request }`
 to the mark route and treats a JSON body carrying `error` as a failure. Without
 `deliver`, the deliver bar is not rendered.
 
+## Threads beside the parts, and reactions
+
+Each block renders with its thread beside it (`.annotate-part`, `[data-annotate-thread]`):
+the notes made on it, signed, and a 👍 and a 👎 that mark the whole block with no typed
+note. `threadsOf(blocks, marks)` places a stored mark on the first block whose text holds
+its quote, and counts reactions (`reactionOf`) instead of listing them. The marks box
+lists only marks no block holds, such as marks on an earlier reply. A reaction is an
+ordinary block mark whose text is the emoji, so any store and the terminal TUI read it.
+Choosing "looks good" on selected words needs no note (`LOOKS_GOOD_TEXT`). Selections
+count only inside a block's own text (`SELECTION_SCOPE`), never in a thread. Pass
+`hideHead: true` to the mount or the renderer when the host draws its own title and
+load button and calls `load()` itself. Ref: jgwill/Miadi#817.
+
 ## Selecting words on a phone
 
 iOS clears a text selection as soon as anything outside it is touched, so a

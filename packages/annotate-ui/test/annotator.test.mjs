@@ -142,3 +142,34 @@ test("use selected words with nothing captured says what to do", async () => {
   assert.match(q(container, ".annotate-composer .annotate-error").textContent, /select words inside the document/);
   act(() => root.unmount());
 });
+
+test("a thumbs down on a block marks it at once and keeps the draft; looks good needs no note", async () => {
+  const t = transport();
+  const { container, root, handle } = mount({ transport: t, signedAs: { id: "p", name: "William" }, hideHead: true });
+  assert.equal(q(container, ".annotate-head"), null, "the host draws its own head");
+  await act(async () => {
+    await handle.current.load();
+  });
+  await act(async () => click(q(container, '[data-annotate-block="0"]')));
+  await act(async () => type(q(container, '[data-annotate-field="note"]'), "half"));
+  await act(async () => click(q(container, '[data-annotate-reaction="down"][data-annotate-react-block="1"]')));
+  assert.deepEqual(t.calls.find((c) => c[0] === "mark")[1], { block: 1, text: "👎" });
+  assert.equal(handle.current.state().note, "half");
+  assert.equal(handle.current.state().marking, false);
+
+  await act(async () => type(q(container, '[data-annotate-field="note"]'), ""));
+  assert.equal(q(container, '[data-annotate-action="mark"]').disabled, true, "a comment needs its note");
+  act(() => root.unmount());
+});
+
+test("reply in a block's thread selects that block for the next note", async () => {
+  const t = transport();
+  const { container, root, handle } = mount({ transport: t, signedAs: { id: "p", name: "William" } });
+  await act(async () => {
+    await handle.current.load();
+  });
+  await act(async () => click(q(container, '[data-annotate-action="reply"][data-annotate-reply-block="1"]')));
+  assert.equal(handle.current.state().selected, 1);
+  assert.equal(q(container, ".annotate-target").textContent, "block #1");
+  act(() => root.unmount());
+});

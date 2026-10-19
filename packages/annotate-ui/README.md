@@ -33,8 +33,12 @@ const transport = httpAnnotateTransport({
   labels={{ title: "Annotate last reply" }}
   theme={{ accent: "#d4a843" }}
   renderFooter={(state) => <HostFooter state={state} />}
+  hideHead                         // the host draws the title and load button and calls load()
 />
 ```
+
+Each block shows its thread beside it, with a 👍 and a 👎 that mark the block without a
+note (`@miadi/annotate-core`, "Threads beside the parts").
 
 It holds no URL or token. Everything the component reads or writes goes through
 the `transport`.
