@@ -53,6 +53,7 @@ import {
   marksWaitingOn,
   parseFocus,
   sequenceElementBoxes,
+  unionBox,
   type Box,
   type ElementBox,
   type EntityRelationshipDefinition,
@@ -248,7 +249,17 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk }: Ep
     if (!rect?.width) return
     fittedAt.current = shownAt
     const tops = boxes.filter((b) => !b.focus.startsWith("attribute:") && !b.focus.startsWith("event:")).map((b) => b.box)
-    setViewport(fitToBoxes(tops.length ? tops : boxes.map((b) => b.box), rect.width, rect.height, { padding: 28, maxScale: 1 }))
+    const targets = tops.length ? tops : boxes.map((b) => b.box)
+    const fitted = fitToBoxes(targets, rect.width, rect.height, { padding: 28, maxScale: 1 })
+    // On a phone a whole drawing fitted to the board is too small to read: it opens legible
+    // instead, at its top and centred, and a pinch shows the rest.
+    const legible = rect.width < 600 ? 0.55 : 0
+    const all = unionBox(targets)
+    setViewport(
+      fitted.scale >= legible || !all
+        ? fitted
+        : { scale: legible, x: rect.width / 2 - (all.x + all.width / 2) * legible, y: 16 - all.y * legible },
+    )
   }, [boxes, shownAt, lit, drawing])
 
   // ── Who may mark, and as whom ────────────────────────────────────────
