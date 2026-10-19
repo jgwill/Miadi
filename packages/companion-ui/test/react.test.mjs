@@ -2,7 +2,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { CompanionCard, CompanionDialogue, CompanionOpener, buildCompanionThread, sayPlan } from "../dist/index.js"
+import { CompanionCard, CompanionDialogue, CompanionGlyphBar, CompanionOpener, buildCompanionThread, sayPlan, seatAgents } from "../dist/index.js"
 
 const takes = Array.from({ length: 5 }, (_, i) => ({ id: `26101215000${i}`, at: `2026-10-12T15:00:0${i}Z`, text: `take ${i}`, audioPath: `captures/x/${i}.m4a` }))
 const replies = takes.map((t, i) => ({ id: `r${i}`, take: t.id, text: `reply ${i}`, seat: "s", session: "episode-120-mia-companion", at: `2026-10-12T15:00:0${i}.5Z` }))
@@ -44,7 +44,8 @@ test("an opener given its episode asks no number; one without asks for it", () =
   assert.match(fixed, /Open Mia for this episode/)
   assert.doesNotMatch(fixed, /<input[^>]*inputmode="numeric"/i)
   const any = html(createElement(CompanionOpener, { transport }))
-  assert.match(any, /Open Mia for episode/)
+  assert.match(any, /Open Mia</)
+  assert.doesNotMatch(any, /for episode/)
   assert.match(any, /aria-label="episode number"/)
   const two = html(createElement(CompanionOpener, { transport, episode: "120", seats: ["mia", "ava"] }))
   assert.match(two, /<option value="ava">Ava<\/option>/)
@@ -61,4 +62,22 @@ test("a reply without a voice is called unvoiced only when the voices were read"
   const unknown = html(createElement(CompanionDialogue, { thread: bare, voicesRead: false }))
   assert.doesNotMatch(unknown, /Not voiced\./)
   assert.match(unknown, /could not be read just now/)
+})
+
+test("the glyph bar draws one pressable glyph per agent with a seat, pressed when its opener shows", () => {
+  const agents = [
+    { key: "mia", name: "Mia", glyph: "🧠", role: "Recursive DevOps Architect", seat: true },
+    { key: "miette", name: "Miette", glyph: "🌸", role: null, seat: false },
+    { key: "ava", name: "Ava", glyph: "", seat: true },
+  ]
+  assert.deepEqual(seatAgents(agents).map((a) => a.key), ["mia"], "no seat or no glyph: not drawn")
+  const closed = html(createElement(CompanionGlyphBar, { agents, open: null, onToggle: () => {} }))
+  assert.match(closed, /data-companion-glyph="mia"/)
+  assert.match(closed, /aria-pressed="false"/)
+  assert.match(closed, /aria-label="Open Mia"/)
+  assert.doesNotMatch(closed, /miette/)
+  const open = html(createElement(CompanionGlyphBar, { agents, open: "mia", onToggle: () => {} }))
+  assert.match(open, /aria-pressed="true"/)
+  assert.match(open, /aria-label="Hide Mia"/)
+  assert.equal(html(createElement(CompanionGlyphBar, { agents: agents.slice(1, 2), open: null, onToggle: () => {} })), "")
 })
