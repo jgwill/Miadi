@@ -7,7 +7,8 @@ import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible } f
 import { PaneInspector, PANE_INSPECTOR_CSS, type InspectorTarget } from "@/components/tide/pane-inspector"
 import { domainColor } from "@/components/tide/domain-badge"
 import { DragSheet, DRAG_SHEET_CSS } from "@/components/sheet/drag-sheet"
-import { CompanionOpener } from "@/components/tide/companion-opener"
+import { CompanionGlyphs, CompanionOpener, useFactoryAgents } from "@/components/tide/companion-opener"
+import type { TeamsAnswer } from "@/components/tide/team-badge"
 
 /**
  * The cockpit's own CSS, injected once alongside the two component sheets.
@@ -36,6 +37,7 @@ const TIDE_PAGE_CSS = `
 .tide-head__ts { font-family: monospace; font-size: 10px; color: #444; }
 .tide-head__refresh { display: inline-flex; align-items: center; justify-content: center; background: #1a1a1a; border: 1px solid #333; color: #d4a843; border-radius: 6px; padding: 6px 14px; cursor: pointer; font-family: monospace; font-size: 12px; }
 .tide-head__refresh:disabled { cursor: default; color: #8a7742; }
+.tide-head__glyphs { display: inline-flex; align-items: center; }
 .tide-head__break { display: none; }
 
 .tide-banner { margin: 16px 24px; padding: 10px 14px; border-radius: 8px; font-family: monospace; font-size: 12px; }
@@ -78,6 +80,8 @@ const TIDE_PAGE_CSS = `
 .tide-list { width: 100%; padding: 16px 24px; border-right: var(--tide-list-border, none); max-width: var(--tide-list-max, none); margin: var(--tide-list-margin, 0); }
 .tide-detail { padding: 16px 24px; position: sticky; top: 0; }
 .tide-scrim, .tide-sheet-handle { display: none; }
+/* The list folded away beside an open pane (the bar's ⇤): the conversation takes the width. Desktop only. */
+@media (min-width: 761px) { .tide-grid.is-list-collapsed .tide-list { display: none; } }
 
 @media (max-width: 760px) {
   .tide-head {
@@ -91,6 +95,7 @@ const TIDE_PAGE_CSS = `
      docs link and the snapshot time. \`__break\` is the forced wrap. */
   .tide-head__title { order: 1; }
   .tide-head__transport { order: 2; }
+  .tide-head__glyphs { order: 2; }
   .tide-head__spacer { order: 3; }
   .tide-head__refresh { order: 4; min-height: 44px; padding: 0 14px; }
   .tide-head__break { display: block; order: 5; flex: 0 0 100%; height: 0; }
@@ -523,6 +528,17 @@ export default function TideLivePage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<InspectorTarget | null>(null)
+  // Each session's team, from the orchestration kit's teams.json (jgwill/Miadi#817).
+  const [teams, setTeams] = useState<TeamsAnswer | null>(null)
+  const loadTeams = useCallback(() => {
+    tideFetch<TeamsAnswer>("/api/tide/teams").then(r => {
+      if (r.ok && r.data && typeof r.data.sessions === "object") setTeams(r.data)
+    })
+  }, [])
+  // The companions in the header, and whose opener is shown (none by default).
+  const agents = useFactoryAgents()
+  const [openSeat, setOpenSeat] = useState<string | null>(null)
+  const [listCollapsed, setListCollapsed] = useState(false)
   // Deep link from a voice card: /tide?mux=herdr&session=…&label=…&pane=…&from=<msgId>
   //
   // William's requirement was "immediately" — arriving must be enough, with no
@@ -769,6 +785,7 @@ export default function TideLivePage() {
         setTerminalsMeta(null)
       }
     })
+    loadTeams()
     const r = await tideFetch<ContextSnapshot>("/api/tide/context")
     if (r.ok && isContextSnapshot(r.data)) {
       setSnapshots(prev => ({ current: r.data, previous: prev.current }))
@@ -777,7 +794,7 @@ export default function TideLivePage() {
       setError(r.ok ? "the context route answered an unrecognised shape" : r.message)
     }
     setLoading(false)
-  }, [])
+  }, [loadTeams])
 
   useEffect(() => { loadContext() }, [loadContext])
 
@@ -863,6 +880,9 @@ export default function TideLivePage() {
           <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#d4a843", flexShrink: 0 }} />
           <span className="tide-head__name">tide · cockpit</span>
         </div>
+        <span className="tide-head__glyphs">
+          <CompanionGlyphs agents={agents} open={openSeat} onToggle={key => setOpenSeat(v => (v === key ? null : key))} />
+        </span>
         <div className="tide-head__spacer" />
         <TransportBadge health={health} />
         {snapshot && (
@@ -874,14 +894,16 @@ export default function TideLivePage() {
           onClick={loadContext}
           disabled={loading}
           className="tide-head__refresh"
+          title="Read the panes again"
+          aria-label="Read the panes again"
         >
-          {loading ? "loading…" : "↺ refresh"}
+          {loading ? "…" : "↻"}
         </button>
         {/* Forces the phone header's second line; display:none above 760px. */}
         <span className="tide-head__break" aria-hidden="true" />
       </div>
 
-      <CompanionOpener />
+      {openSeat && <CompanionOpener seat={openSeat} />}
 
       {error && (
         <div className="tide-banner" style={{ background: "#2a1a1a", border: "1px solid #5a1a1a", color: "#ef4444" }}>
@@ -940,9 +962,9 @@ export default function TideLivePage() {
           `gridTemplateColumns`, so the 760px block can collapse to one column
           without an inline style to out-shout. */}
       <div
-        className="tide-grid"
+        className={selected && listCollapsed ? "tide-grid is-list-collapsed" : "tide-grid"}
         style={{
-          "--tide-cols": selected ? "minmax(0,1fr) minmax(0,1fr)" : "minmax(0,1fr)",
+          "--tide-cols": selected && !listCollapsed ? "minmax(0,1fr) minmax(0,1fr)" : "minmax(0,1fr)",
           "--tide-list-border": selected ? "1px solid #1a1a1a" : "none",
           "--tide-list-max": selected ? "none" : "860px",
           "--tide-list-margin": selected ? "0" : "0 auto",
@@ -1223,7 +1245,14 @@ export default function TideLivePage() {
             scrimLabel="Close pane details"
             lockClassName="tide-sheet-open"
           >
-            <PaneInspector target={selected} onClose={() => setSelected(null)} />
+            <PaneInspector
+              target={selected}
+              onClose={() => setSelected(null)}
+              teams={teams}
+              onTeamsChanged={loadTeams}
+              listCollapsed={listCollapsed}
+              onToggleList={() => setListCollapsed(v => !v)}
+            />
           </DragSheet>
         )}
       </div>

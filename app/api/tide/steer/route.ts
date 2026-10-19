@@ -3,6 +3,8 @@ import { requireApiAccess, isWriterRequest } from "@/lib/api-access"
 import { NextRequest, NextResponse } from "next/server"
 import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATTERN, humanConsentSteerGate } from "@miadi/tide"
 import { normalizeSteerMessage } from "@/lib/tide-steer-message"
+import { identityOf, may } from "@/lib/identity"
+import { notHeld } from "@/lib/tide-annotate-access"
 
 /**
  * Writer gate. Same shape as `app/api/stc/steer`: enforced in EVERY
@@ -126,6 +128,17 @@ export async function POST(req: NextRequest) {
   try { body = await req.json() } catch { return NextResponse.json({ error: "invalid JSON" }, { status: 400 }) }
 
   const { pane, message, submit, preview, multiplexer, paneLabel, session } = body
+
+  // Pressing Enter in a pane is `tide_submit` for a signed-in person, the
+  // permission that already covers Enter after delivered marks. The cockpit
+  // hides the toggle from a person without it (jgwill/Miadi#817), and this
+  // refuses the same act from anywhere else. Typing the text without Enter
+  // stays open to them, and requests without a person (writer token, tailnet,
+  // loopback) are judged by the gate above as before.
+  if (submit !== false && preview !== true) {
+    const person = await identityOf(req).catch(() => null)
+    if (person && !person.system && !(await may(person, "tide_submit"))) return notHeld(person, "tide_submit")
+  }
 
   if (multiplexer !== undefined && multiplexer !== "tmux" && multiplexer !== "herdr") {
     return NextResponse.json({ error: `multiplexer must be "tmux" or "herdr"` }, { status: 400 })

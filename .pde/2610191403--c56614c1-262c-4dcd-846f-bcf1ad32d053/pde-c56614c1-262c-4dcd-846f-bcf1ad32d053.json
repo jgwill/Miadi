@@ -1,0 +1,478 @@
+{
+  "id": "c56614c1-262c-4dcd-846f-bcf1ad32d053",
+  "timestamp": "2026-10-19T18:03:57.192Z",
+  "engine": "claude",
+  "model": "opus",
+  "prompt": "# Input: review-261019 — Tide Cockpit UI spec from screenwalk review miadi-review:a425d070-fc40-43a1-8a26-024a290e8c95 (v2)\n\nGuillaume, 2026-10-19, session `review-261019-a425d070-fc40-43a1-8a26-024a290e8c95`, applicable to jgwill/Miadi.\n\n<draft>\nSpecification for UI changes:\n\n1. Top bar optimisation (yellow/blue areas):\n   - Current state: buttons for copy pane, copy session, attach, switch, select pane, dialogue, refresh, close, pane numbers, unknown element (possibly team indicator).\n   - Action: consume team definitions from orchestration kit in factory; if unavailable, package and publish for consumption; enable session classification by team; maintain audits/logs; aim for adequate nomenclature.\n   - Expectations: integrate team data; add full-screen toggle; simplify refresh icon; reduce space via button consolidation; ensure reusability.\n\n2. Agent panel (green/red areas – Mia's companion):\n   - Current state: full-width bar with \"archive existing session\", \"Open Mia for episode\".\n   - Action: collapse by default; show agent glyphs (e.g., Mia's brain) on top; use .agents folder in home; upgrade factory data folder (personas, capabilities, glyphs); create reusable components; support multiple agents.\n   - Expectations: save space; enable session opening via glyphs; integrate across factory.\n\n3. Chat/bottom component:\n   - Current state: send key to terminal (remove); text box; send button; send Enter after content; annotate last reply; status info; fetch again.\n   - Action: remove send key; make text box expand; fix chat at bottom in full screen; move send button left; replace send Enter after content with send Enter (conditional on factory permission); place fetch again and annotate below send Enter; integrate annotate nicely; add side thread for marks (Slack-like); add thumbs up/down on annotation parts; enable collapse via icon (not hamburger) to enlarge chat.\n   - Expectations: mimic chat window; ensure full-screen annotation experience; foster reusability; allow annotation from beyond cockpit; support multi-user marks and reactions.\n</draft>\n\nThe draft was produced by sending the screenwalk transcript to an LLM with this prompt:\n\"This is a transcript it's a team of agent responsible for actually working on the user experience and the user interface I need all of the key points of the actual action stuff that they need to take on the systems which will be a statement of probably where we are what we wanna do and what are we expecting for each of the changes so basically it's pretty much like we are drafting a specifications for some changes on the year interface on the platform that we are actually creating\"\n\nGuillaume's message (verbatim, dictated):\n\nWhat I would do with you is actually going through things. There's one part where I recorded myself doing the screen walk and actually describing what I want to change inside of the infrastructure, not inside of the infrastructure, inside of the application to have a better experience. And there's the second aspect where I took the actual transcript of the screen walk review and I actually sent it with a prompt for creating the specification draft that I just gave you.\n\nSo what I know, it could help. It might be completed. I don't even remember. But there are parts of this work which is going to help orchestrate and go through the workflow and revise it and make it work. And it's also, you know, there's a clear relationship with this type of review, you know, that is really like, I'm capturing my screen. I go through the user interface that we currently have, and I'm describing all of the changes that I will want to have. And there's the interesting aspect to say, okay, I'm passing this type of review, because basically we haven't really, I don't know if it's a type where we call that, but it's a categorization of, basically it defines, I know exactly where I'm going with this, it defines in which actual workflow that review is going to be passed through. And there are other ones that are actually obvious and others that needs more work. Therefore, this one is pretty obvious. There's really a need inside of the infrastructure for major enhancement and upgrade and maintenance and work with the adequate teams of agents to actually orchestrate and make this happen, which basically is something that I'm dropping you this on, so that you could advance and come back with actual result of implementation and everything that you did and that you envision that we will reach in terms of results. I'm expecting that you are going to apply these work to achieve what it would imply for this type of review, as well as in the future, we might want to have recommendations for both the review services to be upgraded or processed according to the type of review. You know, basically when we do some editing of the review, there's one part that says that it's ready for the deep diver, but there might be a little bit more control for who has the power to actually do some editing inside of the review. So it would call some workflow endpoints inside of the factory to actually trigger some work with the adequate agent that exists, or if it doesn't exist, it would be created. So do we need an endpoint to actually trigger some processing from or directions from the review services for some categorized workflow that are obvious, such as this one? I think we do. Therefore, I think you'll be able to act accordingly. And creating a prototype workflow endpoint to receive webhooks from the review services, as well as creating the prompt that we would send to the review services Vercel agent, would be also something acceptable in this complex mission that I'm giving you. But I'm pretty confident that you will make it happen until what we desire is achieved.\n\nSource review: https://miadi-review-service.vercel.app/review/a425d070-fc40-43a1-8a26-024a290e8c95 (video https://youtu.be/8C08qABRkhQ, \"MiadiRun-2610160920-tide-package-UI-Enhancements-Review-Revision\").\n",
+  "result": {
+    "primary": {
+      "action": "implement",
+      "target": "Tide Cockpit UI changes from screenwalk review a425d070 (top bar, agent panel, chat/bottom component), carried out with the UI/UX agent team, with a report back on what was implemented and what results to expect",
+      "urgency": "session",
+      "confidence": 0.85
+    },
+    "secondary": [
+      {
+        "action": "verify",
+        "target": "LLM draft v2 against the screenwalk transcript and video 8C08qABRkhQ, because the draft may have dropped or added requests",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.75
+      },
+      {
+        "action": "inventory",
+        "target": "which cockpit spec items already exist in app/tide, components/tide and app/api/tide ('It might be completed. I don't even remember')",
+        "implicit": true,
+        "dependency": "verify LLM draft v2 against the screenwalk transcript",
+        "confidence": 0.75
+      },
+      {
+        "action": "consume",
+        "target": "team definitions from jgwill/miadi-orchestration-kit teams/teams.json in the factory, packaging and publishing them if no consumable form exists",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.8
+      },
+      {
+        "action": "classify",
+        "target": "cockpit sessions by team, keeping audits/logs of the classification",
+        "implicit": false,
+        "dependency": "consume team definitions",
+        "confidence": 0.7
+      },
+      {
+        "action": "redesign",
+        "target": "top bar: team indicator, full-screen toggle, simpler refresh icon, consolidated buttons, reusable component",
+        "implicit": false,
+        "dependency": "consume team definitions",
+        "confidence": 0.85
+      },
+      {
+        "action": "identify",
+        "target": "the unknown top-bar element (possibly a team indicator)",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.55
+      },
+      {
+        "action": "redesign",
+        "target": "agent panel: collapsed by default, a row of agent glyphs (Mia's brain), a glyph opens a session, supports several agents",
+        "implicit": false,
+        "dependency": "upgrade factory agent data",
+        "confidence": 0.8
+      },
+      {
+        "action": "upgrade",
+        "target": "factory agent data (personas, capabilities, glyphs) sourced from the ~/.agents folder",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.65
+      },
+      {
+        "action": "redesign",
+        "target": "chat/bottom component: remove send key, text box grows with content, pinned to the bottom in full screen, send button on the left, send Enter gated by factory permission, fetch again and annotate under send Enter",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.85
+      },
+      {
+        "action": "add",
+        "target": "collapse icon (not a hamburger) that enlarges the chat",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.8
+      },
+      {
+        "action": "add",
+        "target": "Slack-like side thread for annotation marks, thumbs up/down on marked parts, marks from several users",
+        "implicit": false,
+        "dependency": "redesign chat/bottom component",
+        "confidence": 0.7
+      },
+      {
+        "action": "enable",
+        "target": "annotation from surfaces outside the cockpit via reusable annotate-ui components",
+        "implicit": false,
+        "dependency": "add Slack-like side thread",
+        "confidence": 0.55
+      },
+      {
+        "action": "define",
+        "target": "a review type (categorization) that decides which factory workflow a review is routed through",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.7
+      },
+      {
+        "action": "prototype",
+        "target": "factory workflow endpoint that receives review-service webhooks per review type and triggers the matching agent team, extending app/api/factory/review-ready",
+        "implicit": false,
+        "dependency": "define a review type",
+        "confidence": 0.8
+      },
+      {
+        "action": "route",
+        "target": "work to an existing agent team, or create the agent when none exists",
+        "implicit": false,
+        "dependency": "prototype factory workflow endpoint",
+        "confidence": 0.6
+      },
+      {
+        "action": "write",
+        "target": "v0 prompt for the review service: review type field, control over who may edit a review, webhook call to the factory workflow endpoint",
+        "implicit": false,
+        "dependency": "prototype factory workflow endpoint",
+        "confidence": 0.8
+      },
+      {
+        "action": "recommend",
+        "target": "review-service upgrades and processing per review type",
+        "implicit": false,
+        "dependency": "define a review type",
+        "confidence": 0.6
+      },
+      {
+        "action": "deploy",
+        "target": "cockpit changes to :3335 where Guillaume looks",
+        "implicit": true,
+        "dependency": "redesign chat/bottom component",
+        "confidence": 0.7
+      },
+      {
+        "action": "report",
+        "target": "implementation results, held decisions and expected outcomes to Guillaume",
+        "implicit": false,
+        "dependency": "deploy cockpit changes to :3335",
+        "confidence": 0.9
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "app/tide/page.tsx",
+        "app/tide/layout.tsx",
+        "app/tide/AGENTS.md",
+        "components/tide/pane-inspector.tsx",
+        "components/tide/companion-opener.tsx",
+        "app/api/tide/annotate",
+        "app/api/tide/steer",
+        "app/api/tide/companion",
+        "packages/tide/src/client.ts",
+        "packages/tide/src/steer-gate.ts",
+        "packages/tide/src/annotate.ts",
+        "packages/annotate-core",
+        "packages/annotate-ui",
+        "app/api/factory/review-ready/route.ts",
+        "packages/review-service/AGENTS.md",
+        "packages/review-service/prompts/261012-ready-for-deep-diver.md",
+        "/workspace/repos/jgwill/miadi-orchestration-kit/teams/teams.json",
+        "/workspace/repos/jgwill/miadi-orchestration-kit/teams/README.md",
+        "~/.agents/agents",
+        "review a425d070-fc40-43a1-8a26-024a290e8c95 transcript"
+      ],
+      "tools_required": [
+        "miadi-review skill (read review and transcript)",
+        "miaco / pde-vessel-ceremony",
+        "dispatch-discipline survey",
+        "structural-issue-authoring",
+        "pnpm test per package",
+        "browser walk on :3335 (Playwright, WebKit)",
+        "scripts/ops miadi-mode.sh / miadi-refresh",
+        "git with pathspec commits",
+        "gh CLI"
+      ],
+      "assumptions": [
+        "The LLM draft faithfully captures the screenwalk requests",
+        "Team definitions exist in the orchestration kit in a consumable form",
+        "~/.agents is the intended source for agent personas, capabilities and glyphs",
+        "This review belongs to an obvious category (UI enhancement routed to the UI/UX team)",
+        "Reviews need a type/categorization that selects a factory workflow",
+        "The factory needs a workflow endpoint to receive review-service webhooks",
+        "An adequate agent team exists, or can be created on demand",
+        "The review service's v0 agent will implement the prompt written for it",
+        "Some of the spec may already be implemented",
+        "A factory permission model exists that can gate send Enter"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        ".pde/ vessel for review-261019",
+        "prototype factory workflow route under app/api/factory/ receiving review-service webhooks by review type",
+        "packages/review-service/prompts/261019-review-type-workflow-webhook.md (v0 prompt)",
+        "reusable cockpit components: top bar, agent glyph bar, chat composer, annotation side thread",
+        "implementation report with screenshots under .mia/"
+      ],
+      "updates": [
+        "app/tide/page.tsx",
+        "components/tide/pane-inspector.tsx",
+        "components/tide/companion-opener.tsx",
+        "app/api/tide/annotate",
+        "packages/annotate-ui",
+        "packages/tide",
+        "app/api/factory/review-ready/route.ts",
+        "factory agent data folder (personas, capabilities, glyphs)"
+      ],
+      "communications": [
+        "jgwill/Miadi issue: Tide Cockpit UI changes from review a425d070",
+        "jgwill/Miadi issue: review type and factory workflow endpoint for review-service webhooks",
+        "v0 prompt handed to Guillaume for the review service",
+        "report to Guillaume with implemented results and held decisions"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Understand the three cockpit areas (top bar, agent panel, chat) as Guillaume described them in the screenwalk",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Envision the review type that routes an obvious review straight to its agent team",
+          "confidence": 0.7,
+          "implicit": false
+        },
+        {
+          "text": "Cockpit behaves as a chat window with full-screen annotation",
+          "confidence": 0.8,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Compare draft v2 with the transcript and the video",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "Survey current cockpit code and mark items already done",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "Read teams.json and ~/.agents to ground team and glyph data",
+          "confidence": 0.75,
+          "implicit": false
+        },
+        {
+          "text": "Study review-ready route and the deep-diver v0 prompt as the base for the workflow endpoint",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Survey running lanes before dispatching to the UI/UX team",
+          "confidence": 0.7,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Run package tests and walk the cockpit in a real browser on :3335",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Adversarial review pass on the shipped diff",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Check that send Enter respects the factory permission gate",
+          "confidence": 0.7,
+          "implicit": false
+        },
+        {
+          "text": "Verify the workflow endpoint with a signed test webhook",
+          "confidence": 0.65,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Implement top bar, agent panel and chat component changes",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Prototype factory workflow endpoint and write the v0 prompt",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Commit with issue references, push, rebuild :3335",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "Report results, held decisions and expected outcomes to Guillaume",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Open the PDE vessel for review-261019 in .pde/",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read review a425d070 transcript and compare it with draft v2",
+        "direction": "east",
+        "dependency": "Open the PDE vessel for review-261019 in .pde/",
+        "completed": false
+      },
+      {
+        "text": "Survey cockpit code in app/tide, components/tide and app/api/tide and mark spec items already done",
+        "direction": "south",
+        "dependency": "Read review a425d070 transcript and compare it with draft v2",
+        "completed": false
+      },
+      {
+        "text": "Read orchestration-kit teams/teams.json and decide how the factory consumes it",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Survey ~/.agents and the factory data folder for personas, capabilities and glyphs",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Study app/api/factory/review-ready/route.ts and the deep-diver v0 prompt as the base for a review workflow endpoint",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "File jgwill/Miadi issues for the cockpit spec and the review workflow endpoint",
+        "direction": "north",
+        "dependency": "Survey cockpit code in app/tide, components/tide and app/api/tide and mark spec items already done",
+        "completed": false
+      },
+      {
+        "text": "Run the dispatch-discipline survey before assigning lanes to the UI/UX team",
+        "direction": "south",
+        "dependency": "File jgwill/Miadi issues for the cockpit spec and the review workflow endpoint",
+        "completed": false
+      },
+      {
+        "text": "Implement top bar: team indicator, full-screen toggle, simpler refresh icon, consolidated buttons",
+        "direction": "north",
+        "dependency": "Read orchestration-kit teams/teams.json and decide how the factory consumes it",
+        "completed": false
+      },
+      {
+        "text": "Implement agent panel: collapsed by default, agent glyph row, glyph opens a session",
+        "direction": "north",
+        "dependency": "Survey ~/.agents and the factory data folder for personas, capabilities and glyphs",
+        "completed": false
+      },
+      {
+        "text": "Implement chat component: no send key, growing text box, bottom-pinned in full screen, send on left, permission-gated send Enter, fetch again and annotate below",
+        "direction": "north",
+        "dependency": "Run the dispatch-discipline survey before assigning lanes to the UI/UX team",
+        "completed": false
+      },
+      {
+        "text": "Add annotation side thread with thumbs up/down per marked part, reusable outside the cockpit",
+        "direction": "north",
+        "dependency": "Implement chat component: no send key, growing text box, bottom-pinned in full screen, send on left, permission-gated send Enter, fetch again and annotate below",
+        "completed": false
+      },
+      {
+        "text": "Prototype factory workflow endpoint that routes review-service webhooks by review type to an agent team",
+        "direction": "north",
+        "dependency": "Study app/api/factory/review-ready/route.ts and the deep-diver v0 prompt as the base for a review workflow endpoint",
+        "completed": false
+      },
+      {
+        "text": "Write the v0 prompt for review type, edit permissions and the webhook call",
+        "direction": "north",
+        "dependency": "Prototype factory workflow endpoint that routes review-service webhooks by review type to an agent team",
+        "completed": false
+      },
+      {
+        "text": "Run package tests and walk the cockpit in a real browser on :3335",
+        "direction": "west",
+        "dependency": "Add annotation side thread with thumbs up/down per marked part, reusable outside the cockpit",
+        "completed": false
+      },
+      {
+        "text": "Commit with pathspec and issue reference, push, rebuild and restart :3335",
+        "direction": "north",
+        "dependency": "Run package tests and walk the cockpit in a real browser on :3335",
+        "completed": false
+      },
+      {
+        "text": "Run an adversarial review pass on the shipped diff",
+        "direction": "west",
+        "dependency": "Commit with pathspec and issue reference, push, rebuild and restart :3335",
+        "completed": false
+      },
+      {
+        "text": "Report implemented results, held decisions and expected outcomes to Guillaume",
+        "direction": "north",
+        "dependency": "Run an adversarial review pass on the shipped diff",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "unknown element (possibly team indicator) in the top bar",
+        "suggestion": "Identify it from the video frame and the cockpit code before redesigning the top bar"
+      },
+      {
+        "text": "if unavailable, package and publish team definitions",
+        "suggestion": "teams.json exists in the orchestration kit; decide between reading it directly and publishing it as a package"
+      },
+      {
+        "text": "maintain audits/logs for session classification",
+        "suggestion": "Name the store: binding lines, Redis keys, or a JSONL ledger"
+      },
+      {
+        "text": "use .agents folder in home",
+        "suggestion": "~/.agents is a dotagents checkout (agents, commands); confirm it is the persona and glyph registry, or name the factory data folder"
+      },
+      {
+        "text": "send Enter conditional on factory permission",
+        "suggestion": "Name the permission and its owner (steer-gate, Forge:Open, or a person role)"
+      },
+      {
+        "text": "allow annotation from beyond cockpit",
+        "suggestion": "List the target surfaces (review service, chronicle, episode pages)"
+      },
+      {
+        "text": "support multi-user marks and reactions",
+        "suggestion": "Decide where marks and reactions persist and how people are identified"
+      },
+      {
+        "text": "I don't know if it's a type where we call that",
+        "suggestion": "Offer naming options for the review categorization before building on a name"
+      },
+      {
+        "text": "more control for who has the power to actually do some editing inside of the review",
+        "suggestion": "Define editor roles in the review service before writing the v0 prompt"
+      },
+      {
+        "text": "the adequate agent that exists, or if it doesn't exist, it would be created",
+        "suggestion": "Set a rule for when the endpoint may create an agent and who approves it"
+      },
+      {
+        "text": "It might be completed. I don't even remember",
+        "suggestion": "Inventory existing cockpit work before implementing"
+      },
+      {
+        "text": "send key to terminal (remove)",
+        "suggestion": "Confirm whether removal covers only the UI button or also the send-keys API that packages/tide tests cover"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2610191403--c56614c1-262c-4dcd-846f-bcf1ad32d053",
+  "pde_dir": "/a/src/Miadi-18/.pde/2610191403--c56614c1-262c-4dcd-846f-bcf1ad32d053"
+}
