@@ -83,7 +83,7 @@ async function main(): Promise<number> {
     console.error(hubLine(listing.hub));
     for (const r of listing.repositories) {
       const state = r.mapped ? `${r.lifecycle} · ${r.drift}` : "no mapping yet";
-      console.log(`${`${r.owner}/${r.name}`.padEnd(48)} ${String(r.sessions).padStart(4)} sessions  ${(r.last_session ?? "").padEnd(10)}  ${state.padEnd(24)} ${r.teams.join(",")}`);
+      console.log(`${`${r.owner}/${r.name}`.padEnd(48)} ${String(r.sessions).padStart(4)} sessions  ${(r.last_session ?? "").padEnd(10)}  ${state.padEnd(24)} ${r.teams.join(",") || "-"}`);
     }
     console.error(`${listing.repositories.length} repositories; ${listing.inventory.records} records read from ${listing.inventory.from}, ${listing.inventory.without_repo} without a repo`);
     return 0;

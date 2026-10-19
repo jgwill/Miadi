@@ -1,6 +1,6 @@
 {
   "name": "@miadi/relational-repository-mapper",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A repository as Miadi sees it: the rows its owner hub holds (@medicine-wheel/developer-repository-mapping) beside the agent sessions that worked in it (the witness team's session inventory), joined by owner/name.",
   "license": "MIT",
   "author": "Miadi",

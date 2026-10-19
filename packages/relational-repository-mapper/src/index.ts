@@ -12,6 +12,7 @@ export type {
 } from "./types";
 
 export {
+  dayOf,
   teamOf,
   dispositionOf,
   sessionOf,

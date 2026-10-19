@@ -13,7 +13,7 @@ that worked in it.
   `repository:<owner>/<name>`. Records without a `repo` are counted, not shown.
 
 Per session it carries `session_id`, `tmux_session_name`, `status`, the team
-(`team_fit.team.id`, else `team`), `mission`, `date`, the titles of `work_completed`, the
+(`team_fit.team.id`, else `team`), `mission`, `date` (as YYYY-MM-DD), the titles of `work_completed`, the
 ending (`disposition.proposed`, `disposition.decided`) and `links.evidence` refs. The
 keeper's descriptions and file lists stay in the record.
 
