@@ -80,3 +80,4 @@ branch's name. It is written into the `session-fork` skill once it has been used
   explained her closing. O2 recorded as `screenwalk-presence` 0.3 and `/close-screenwalk`. Review
   `89f51d13` v4 carries the closing as its Intent and corrects two claims of the generated text.
   O3 proposed.
+- **2026-10-19.** William corrects the frame of this page: "it's not about concluding them ... it's more like, how do you move from one cycle to the other". A screenwalk's last reply is the passage into its next cycle, so O2's "closing" is that passage. The Intent rule in O2 was replaced on 2026-10-08 (kit `bf9beb5`, `b624a73`): a review's Intent is how we intend to use the review for the Factory's next step, not the closing's description. The `/close-screenwalk` name still says "close". Its new name waits for William.
