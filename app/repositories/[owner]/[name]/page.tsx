@@ -1,0 +1,136 @@
+"use client"
+
+/**
+ * /repositories/{owner}/{name} — one repository: what its owner's hub says it
+ * is (lifecycle, purpose, git drift, features, relations), or "no mapping
+ * yet", and every session the inventory says worked in it, with its team, its
+ * ending and what it started from.
+ */
+
+import { useEffect, useState } from "react"
+import Link from "next/link"
+import { useParams } from "next/navigation"
+import type { HubState, InventoryState, RepositoryView } from "@miadi/relational-repository-mapper"
+import { PALETTE, FONT_MONO } from "@/app/chronicle/lib/theme"
+import { Card } from "@/app/chronicle/components/Card"
+import { Chip, COLUMN_STYLE, PAGE_STYLE, hubText, readApi } from "../../shared"
+
+type Detail = { hub: HubState; inventory: InventoryState; repository?: RepositoryView; message?: string }
+
+const line = { fontSize: 12.5, color: PALETTE.text, lineHeight: 1.45, margin: "2px 0" } as const
+const meta = { display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" } as const
+
+export default function RepositoryPage() {
+  const params = useParams<{ owner: string; name: string }>()
+  const owner = decodeURIComponent(params.owner)
+  const name = decodeURIComponent(params.name)
+  const [detail, setDetail] = useState<Detail | null>(null)
+  const [state, setState] = useState<{ denied?: boolean; error?: string }>({})
+
+  useEffect(() => {
+    readApi<Detail>(`/api/repositories/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`).then((r) => {
+      if (r.body) setDetail(r.body)
+      else setState({ denied: r.denied, error: r.error })
+    })
+  }, [owner, name])
+
+  const r = detail?.repository
+  return (
+    <main style={PAGE_STYLE}>
+      <div style={COLUMN_STYLE}>
+        <header style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <Link href="/repositories" style={{ fontSize: 12, color: PALETTE.accent, textDecoration: "none" }}>
+            ← Repositories
+          </Link>
+          <h1 style={{ fontSize: 22, margin: 0, wordBreak: "break-word" }}>
+            {r ? `${r.owner}/${r.name}` : `${owner}/${name}`}
+          </h1>
+          {r && (
+            <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: PALETTE.accent }}>
+              {r.url}
+            </a>
+          )}
+        </header>
+        {state.denied && <Card title="Repository">Seeing sessions needs write access to this Miadi.</Card>}
+        {state.error && <Card title="Repository">Could not read the repository: {state.error}</Card>}
+        {detail && !r && <Card title="Repository">{detail.message ?? "In no hub and no session record."}</Card>}
+        {r && (
+          <>
+            <Card title="Mapping">
+              {r.repository ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <div style={meta}>
+                    <Chip strong>{r.repository.lifecycle}</Chip>
+                    <Chip>{r.repository.origin}</Chip>
+                    <Chip>purpose {r.repository.status}</Chip>
+                    <Chip>{r.repository.revision}</Chip>
+                    {r.source && <Chip>from {r.source}</Chip>}
+                  </div>
+                  {r.repository.purpose && <p style={line}>{r.repository.purpose}</p>}
+                  {r.repository.horizon && <p style={{ ...line, color: PALETTE.textDim }}>Horizon: {r.repository.horizon}</p>}
+                  {r.reading && <p style={{ ...line, color: r.reading.drift === "drifted" ? PALETTE.accent : PALETTE.muted }}>Git: {r.reading.reason} ({r.reading.drift})</p>}
+                  {r.repository.fields.length > 0 && (
+                    <div style={meta}>
+                      {r.repository.fields.map((f) => (
+                        <Chip key={f}>{f.replace(/^research-field:/, "")}</Chip>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div style={{ fontSize: 12.5, color: PALETTE.muted }}>{detail ? hubText(detail.hub) : null}</div>
+              )}
+            </Card>
+            {r.features.length > 0 && (
+              <Card title={`Features (${r.features.length})`}>
+                {r.features.map((f) => (
+                  <div key={f.nodeId} style={{ padding: "6px 0", borderTop: `1px solid ${PALETTE.borderSubtle}` }}>
+                    <div style={meta}>
+                      <b style={{ fontSize: 13 }}>{f.name}</b>
+                      <Chip>{f.status}</Chip>
+                      {f.realizes && <Chip>realizes {f.realizes.replace(/^capability:/, "")}</Chip>}
+                    </div>
+                    {f.statement && <p style={line}>{f.statement}</p>}
+                    <div style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.faint }}>{f.nodeId}</div>
+                  </div>
+                ))}
+              </Card>
+            )}
+            {r.relations.length > 0 && (
+              <Card title={`Relations (${r.relations.length})`}>
+                {r.relations.map((x) => (
+                  <div key={`${x.from} ${x.type} ${x.to}`} style={{ fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.textDim, padding: "3px 0", wordBreak: "break-word" }}>
+                    {x.from} <span style={{ color: PALETTE.accent }}>{x.type}</span> {x.to}
+                  </div>
+                ))}
+              </Card>
+            )}
+            <Card title={`Sessions (${r.sessions.length})`}>
+              {!r.sessions.length && <div style={{ fontSize: 12.5, color: PALETTE.muted, fontStyle: "italic" }}>No session record names this repository.</div>}
+              {r.sessions.map((s) => (
+                <div key={s.session_id} data-session={s.session_id} style={{ display: "flex", flexDirection: "column", gap: 3, padding: "8px 0", borderTop: `1px solid ${PALETTE.borderSubtle}` }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, wordBreak: "break-word" }}>{s.tmux_session_name ?? s.session_id.slice(0, 8)}</div>
+                  <div style={meta}>
+                    <Chip>miadi-session:{s.session_id.slice(0, 8)}</Chip>
+                    {s.team && <Chip strong>{s.team === "unassigned" ? "no team" : s.team}</Chip>}
+                    {s.status && <Chip>{s.status}</Chip>}
+                    {s.date && <Chip>{s.date.slice(0, 10)}</Chip>}
+                    {s.disposition && <Chip strong>ending {s.disposition.decided ?? `${s.disposition.proposed} proposed`}</Chip>}
+                  </div>
+                  {s.mission && <p style={line}>{s.mission}</p>}
+                  {s.work_completed.length > 0 && (
+                    <div style={{ fontSize: 12, color: PALETTE.textDim }}>
+                      Completed: {s.work_completed.slice(0, 3).join(" · ")}
+                      {s.work_completed.length > 3 ? ` · and ${s.work_completed.length - 3} more` : ""}
+                    </div>
+                  )}
+                  {s.evidence && <div style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.faint, wordBreak: "break-all" }}>started from {s.evidence.join(", ")}</div>}
+                </div>
+              ))}
+            </Card>
+          </>
+        )}
+      </div>
+    </main>
+  )
+}

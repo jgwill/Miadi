@@ -174,17 +174,23 @@ test("an inventory record carries its meaning by title, never the keeper's descr
       join(dir, "inventory", "50991d9b-1.json"),
       JSON.stringify({
         session_id: "50991d9b-1",
+        tmux_session_name: "ep120-editor",
         status: "in_progress",
+        repo: "jgwill/Miadi",
         mission: "Builds the media editor for Episode 120.",
         episode: { number: 120, title: "Relational film production", dated_path: EP, chronicle_uri: "miadi-chronicle://120" },
         work_completed: [{ title: "Editor opened", description: "wrote /x/y.ts", related_files: ["/x/y.ts"] }, "Tests pass", 7],
         held_decisions: [{ id: "H1", title: "The editor's name", decision_needed_from: "William" }],
         next_steps: [{ title: "Wire the timeline", owner: "T6" }],
-        binding: { tmux: { pane_id: "%113" } }
+        binding: { tmux: { pane_id: "%113" } },
+        links: { evidence: [{ ref: "miadi-review://5ceaaf3e", note: "started from" }, { note: "no ref" }], trace: [] }
       })
     );
     const snapshot = readInventoryRecord(join(dir, "inventory"), "50991d9b-1")!;
+    assert.deepEqual(snapshot.evidence, ["miadi-review://5ceaaf3e"]);
     assert.equal(snapshot.mission, "Builds the media editor for Episode 120.");
+    assert.equal(snapshot.repo, "jgwill/Miadi");
+    assert.equal(snapshot.tmux_session_name, "ep120-editor");
     assert.deepEqual(snapshot.episode, { folder: EP, number: 120, title: "Relational film production" });
     assert.deepEqual(snapshot.work_completed, [{ title: "Editor opened" }, { title: "Tests pass" }]);
     assert.deepEqual(snapshot.held_decisions, [{ title: "The editor's name", waits_on: "William" }]);
