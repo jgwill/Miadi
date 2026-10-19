@@ -166,6 +166,9 @@ importers:
       '@miadi/reference-ui':
         specifier: workspace:*
         version: link:packages/reference-ui
+      '@miadi/relational-repository-mapper':
+        specifier: workspace:*
+        version: link:packages/relational-repository-mapper
       '@miadi/tide':
         specifier: workspace:*
         version: link:packages/tide
@@ -357,7 +360,7 @@ importers:
         version: 1.5.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       js-yaml:
         specifier: latest
-        version: 5.4.3
+        version: 5.5.0
       langfuse:
         specifier: 3.38.6
         version: 3.38.6
@@ -1257,6 +1260,22 @@ importers:
       react-dom:
         specifier: ^19
         version: 19.3.0(react@19.3.0)
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/relational-repository-mapper:
+    dependencies:
+      '@medicine-wheel/developer-repository-mapping':
+        specifier: ^0.21.0
+        version: 0.21.0
+      '@miadi/hooks-interpreter':
+        specifier: workspace:^
+        version: link:../hooks-interpreter
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.3
       typescript:
         specifier: ^5.4.0
         version: 5.9.3
@@ -3160,6 +3179,9 @@ packages:
   '@medicine-wheel/brainstorming@0.17.11':
     resolution: {integrity: sha512-ZtscK/al2pRber+dtnknG3nP6KGXF9VsTGcAnWaTAeLj/qqrxs/n1XQD/ZbjOV3mfSYDZgt6Ut+vW3EyNa0eOA==}
 
+  '@medicine-wheel/capabilities@0.21.0':
+    resolution: {integrity: sha512-hJRkEFRfuuHSh55UuCSj0pm2ukxCPsopRt/wCkAqaq/cpPheSRScXHOU5rlRTy102RldEZ99qYA+aiMlOt52WA==}
+
   '@medicine-wheel/ceremonial-diary@0.17.11':
     resolution: {integrity: sha512-XSLi5SzOd/uf3yO5XuNiKUkHv01kyYAMzAhieDNUT9qMebgPs8D9OXts2vxcjcdaK1/fvtBaC1d3GDNPNQINDA==}
 
@@ -3190,6 +3212,11 @@ packages:
   '@medicine-wheel/data-store@0.17.11':
     resolution: {integrity: sha512-MLuP9RSvytqXSA247hWNnVAroefzCDUX+lVv/q7BghmE8/RZUwTt0Ta+9vn/vstWo5Vcu4sWrS/lfJ5wl70jeA==}
 
+  '@medicine-wheel/developer-repository-mapping@0.21.0':
+    resolution: {integrity: sha512-ChGnJONxLWKH1wn06y/fUbP2q/xAmhVrRtlDkokqoxWFi04jyZf+rWvURKtMGGlH8gN9nrUJTBSIW/U/S6WFXw==}
+    engines: {node: '>=19'}
+    hasBin: true
+
   '@medicine-wheel/fire-keeper@0.17.11':
     resolution: {integrity: sha512-pl4IvBT1Uk0lzbDaPTCg4Jx4EPLY8xEdcMF6RV+yl3nzOU/uozTxjqtLLIMemo09hhmvDDnxq7LAl64ZvI2PoQ==}
 
@@ -3218,6 +3245,9 @@ packages:
   '@medicine-wheel/infra@0.17.11':
     resolution: {integrity: sha512-u2spFF9018LsnnmvvISsMLGolWyzJNz8qrpxerLe0kFfVT1BWUqimfnIRF/f+u51bLGQg98NPMCv3po1wh5o5g==}
 
+  '@medicine-wheel/infra@0.21.0':
+    resolution: {integrity: sha512-ytjj+A1SM6sMSIIYFN+wJBvIm0JZybNvGyyc/7eldigU03KpDnlefZzUjzy4lo3YXngvCPqvwZI45r8rma0kVg==}
+
   '@medicine-wheel/mcp@4.17.11':
     resolution: {integrity: sha512-NJwqRPACzYUc+GAQ5lX1UayU+jT7OZfEKw6/EnpKrHYvzqR4SgCLtLPXDMaifK5zHH/jP3FWx3rzKrU7VpGN2w==}
     hasBin: true
@@ -3233,6 +3263,9 @@ packages:
 
   '@medicine-wheel/ontology-core@0.17.11':
     resolution: {integrity: sha512-ago0N07fyx6Xmlp3InLa5rIr/rdJndZOOUII0RoUYYhyNKwVHo2tCkMb60JWXmw+WcP0k/62Z7ItbCUyhSa0yQ==}
+
+  '@medicine-wheel/ontology-core@0.21.0':
+    resolution: {integrity: sha512-l7WF1cyzth8LmScn5p5sF4t1y7nONF1iBYcaO9PRSmydCCv2colY4v2LOliZ51LV1y2VUPUsao1PhAi9dNBgAQ==}
 
   '@medicine-wheel/perception-layer@0.17.11':
     resolution: {integrity: sha512-JnfS4GLCJICWA6vMTLD121XihvHgLSItuIaSP0wtPp+cCSoe3ucJDduHUP3CLlJ26jhirP4qXKADTyvMLZS8tw==}
@@ -5122,6 +5155,9 @@ packages:
   argparse@2.0.1:
     resolution: {integrity: sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q==}
 
+  argparse@3.0.3:
+    resolution: {integrity: sha512-Sn98ftV3KfsO8xfLPHG6oT8y+b0yvbrLgZjgPDXsharNY15tTAjqIsIju4S32nl6/iEUNNE4v+yL2Zhm8ooP3w==}
+
   aria-hidden@1.2.6:
     resolution: {integrity: sha512-ik3ZgC9dY/lYVVM++OISsaYDeg1tb0VtP5uL3ouh1koGOaUMDPpbFIei4JkFimWUFPn90sbMNMXQAIVOlnYKJA==}
     engines: {node: '>=10'}
@@ -6891,8 +6927,8 @@ packages:
     resolution: {integrity: sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==}
     hasBin: true
 
-  js-yaml@5.4.3:
-    resolution: {integrity: sha512-yzzNtgczwgoVHNigCyKTXcQJU4Y8t/ikU4UxXW0BvrLfHTGWZhsNcOT2s/a7vn81/4KqVnNmHjaUEPlvWnNwVw==}
+  js-yaml@5.5.0:
+    resolution: {integrity: sha512-paNr4LFIFPjeeSmwNYdrb8FafLLG/Cr2Af3GjbsHJ5CxIjH4r0c2emlmRdAtpPAieP1gRVzk6buBbVP5gBMGAg==}
     hasBin: true
 
   jsdom@29.1.1:
@@ -11347,6 +11383,12 @@ snapshots:
     dependencies:
       '@medicine-wheel/creative-orientation': 0.17.11
 
+  '@medicine-wheel/capabilities@0.21.0':
+    dependencies:
+      '@medicine-wheel/infra': 0.21.0
+      '@medicine-wheel/ontology-core': 0.21.0
+      zod: 3.25.76
+
   '@medicine-wheel/ceremonial-diary@0.17.11':
     dependencies:
       '@medicine-wheel/ontology-core': 0.17.11
@@ -11397,6 +11439,12 @@ snapshots:
       '@medicine-wheel/ontology-core': 0.17.11
       redis: 4.7.1
 
+  '@medicine-wheel/developer-repository-mapping@0.21.0':
+    dependencies:
+      '@medicine-wheel/capabilities': 0.21.0
+      '@medicine-wheel/ontology-core': 0.21.0
+      zod: 3.25.76
+
   '@medicine-wheel/fire-keeper@0.17.11':
     dependencies:
       '@medicine-wheel/ceremony-protocol': 0.17.11
@@ -11442,6 +11490,11 @@ snapshots:
       '@medicine-wheel/ontology-core': 0.17.11
       zod: 3.25.76
 
+  '@medicine-wheel/infra@0.21.0':
+    dependencies:
+      '@medicine-wheel/ontology-core': 0.21.0
+      zod: 3.25.76
+
   '@medicine-wheel/mcp@4.17.11(@cfworker/json-schema@4.1.1)(@xyflow/react@12.11.6(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(supports-color@8.1.1)(zod@3.25.76)':
     dependencies:
       '@medicine-wheel/ceremony-protocol': 0.17.11
@@ -11483,6 +11536,10 @@ snapshots:
       '@medicine-wheel/ontology-core': 0.17.11
 
   '@medicine-wheel/ontology-core@0.17.11':
+    dependencies:
+      zod: 3.25.76
+
+  '@medicine-wheel/ontology-core@0.21.0':
     dependencies:
       zod: 3.25.76
 
@@ -13821,6 +13878,8 @@ snapshots:
       sprintf-js: 1.0.3
 
   argparse@2.0.1: {}
+
+  argparse@3.0.3: {}
 
   aria-hidden@1.2.6:
     dependencies:
@@ -16177,9 +16236,9 @@ snapshots:
     dependencies:
       argparse: 2.0.1
 
-  js-yaml@5.4.3:
+  js-yaml@5.5.0:
     dependencies:
-      argparse: 2.0.1
+      argparse: 3.0.3
 
   jsdom@29.1.1:
     dependencies:
