@@ -263,7 +263,7 @@ export function workflowBrief(
     `- Review page: ${origin}/review/${r.id}`,
     ...(r.video_id ? [`- Video: https://youtu.be/${r.video_id}`] : []),
     // The requester's name stays in the ledger: it is free text, and this block is read by an agent.
-    `- Requested by: a ${event.requested_by.kind} in the review service, ${event.requested_at}`,
+    `- Requested by: ${event.requested_by.kind === "agent" ? "an agent" : "a person"} in the review service, ${event.requested_at}`,
     `- Workflow: ${workflow.workflow}`,
     `- Team: ${team}`,
     "",

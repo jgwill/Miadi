@@ -106,7 +106,8 @@ export const PANE_INSPECTOR_CSS = `
 /* Beside the list (desktop) the panel fits the viewport like full screen does, so the
    composer stays in view; the scrollback takes the room that is left. */
 @media (min-width: 761px) {
-  .tide-inspector:not(.is-full) { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); }
+  /* 120px: the page header and the domain bar above the grid, so the composer is in view on arrival. */
+  .tide-inspector:not(.is-full) { max-height: calc(100vh - 120px); max-height: calc(100dvh - 120px); }
   .tide-inspector:not(.is-full) .tide-inspector__body { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
   .tide-inspector:not(.is-full) .tide-conv:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   .tide-inspector:not(.is-full) .tide-conv .tide-scrollback { flex: 1 1 auto; min-height: 120px; max-height: none; }

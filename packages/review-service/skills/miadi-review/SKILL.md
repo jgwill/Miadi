@@ -52,6 +52,7 @@ Use one of these actions:
 - **Report where several reviews stand**: `status`
 - **Apply several reviews to a job the prompt describes**: `apply` (an agent action, no client command of its own)
 - **Mark a review ready for Deep Diver**: `diver-ready REVIEW_ID [--version N] [--by NAME]`, `--off` to unmark. The service records it and calls the factory webhook, which queues `/deepdive` for the Deep Diver owner (jgwill/Miadi#775). Until the service ships the `/diver` route, this returns 404.
+- **Send a review into its kind's workflow**: `workflow REVIEW_ID --kind KIND [--version N] [--by NAME] [--dry-run]`, `--off` to withdraw. It signs `review.workflow_requested` straight to `$MIADI_FACTORY_URL/api/factory/review-workflow` (default :3335, secret `MIADI_FACTORY_WEBHOOK_SECRET`), and the factory queues a brief for the kind's seat. `GET` on that route lists the kinds. A `ui-screenwalk` seat drafts the spec and the issue, then waits for Guillaume (jgwill/Miadi#818). A real request opens or reaches a session within 5 minutes: use `--dry-run` unless that is wanted.
 - **Permanently delete a review and all versions**: `delete`
 - **Download all reviews into a local Markdown cache**: `download-all`
 
