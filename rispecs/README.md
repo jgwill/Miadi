@@ -265,6 +265,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`pde-web-ui/`](./pde-web-ui/) | PDE web UI dashboard |
 | [`plan-to-episode-pipeline/`](./plan-to-episode-pipeline/) | Plan-to-episode pipeline: episode registration |
 | [`pr-reviewer-flow/`](./pr-reviewer-flow/) | PR reviewer flow |
+| [`stateloom-stage-embed/`](./stateloom-stage-embed/) | The stateloom stage in Miadi: a diagram an agent presents and a person marks, inside the episode (plan; marks counted on the card) |
 | [`stc-bot-monitoring/`](./stc-bot-monitoring/) | STC bot monitoring |
 | [`stc-delegation/`](./stc-delegation/) | STC delegation |
 | [`stc-steering/`](./stc-steering/) | STC steering — Mino-Bimaadizi-Daa |
