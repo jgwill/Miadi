@@ -103,6 +103,46 @@
   align-items: center;
 }
 
+/* A block and its thread side by side, as a chat app opens a thread beside a
+   message. Below 760px the thread goes under its block. */
+.annotate-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 32%);
+  gap: 8px;
+  align-items: start;
+}
+
+.annotate-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 8px;
+  border-left: 1px solid var(--annotate-border);
+  font-size: 11px;
+  line-height: 1.5;
+  min-width: 0;
+}
+
+.annotate-reactions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.annotate-react {
+  min-width: 40px;
+}
+
+.annotate-thread-count {
+  font-size: 10px;
+  color: var(--annotate-muted);
+}
+
+.annotate-thread-mark {
+  word-break: break-word;
+}
+
 .annotate-composer {
   display: flex;
   flex-direction: column;
@@ -300,6 +340,13 @@ select.annotate-btn {
 @media (max-width: 760px) {
   .annotate-btn {
     min-height: 44px;
+  }
+  .annotate-part {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .annotate-thread {
+    padding-left: 0;
+    border-left: none;
   }
   .annotate-note,
   .annotate-input {

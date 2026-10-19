@@ -5,13 +5,17 @@
  * made or what a mark request carries.
  */
 
+import { REACTIONS } from "./types.js";
 import type {
+  AnnotateBlock,
   AnnotatorAction,
   AnnotatorLabels,
   AnnotatorState,
   AnnotatorTheme,
   MarkAuthor,
   MarkRequest,
+  Reaction,
+  StoredMark,
 } from "./types.js";
 
 /** How long a selection the phone just cleared can still be used, in milliseconds. */
@@ -67,6 +71,8 @@ export const DEFAULT_LABELS: AnnotatorLabels = {
   mark: "mark",
   marking: "marking…",
   kindNeedsQuote: "that kind needs selected words",
+  reactions: { up: "this part is good", down: "this part could be better" },
+  thread: (n) => plural(n, "note"),
   marks: (n) => `MARKS · ${n}`,
   refreshMarks: "refresh marks",
   unsigned: "unsigned",
@@ -164,6 +170,12 @@ export function reduce(s: AnnotatorState, a: AnnotatorAction): AnnotatorState {
       return { ...s, marking: false, review: a.outcome, note: "", quote: null, kind: "comment" };
     case "mark:error":
       return { ...s, marking: false, errors: { ...s.errors, mark: a.message } };
+    case "react:start":
+      return { ...s, marking: true, delivered: null, errors: { ...s.errors, mark: null } };
+    case "react:done":
+      return { ...s, marking: false, review: a.outcome };
+    case "react:error":
+      return { ...s, marking: false, errors: { ...s.errors, mark: a.message } };
     case "marks":
       return { ...s, marks: a.marks };
     case "submit":
@@ -188,10 +200,17 @@ export function kindNeedsQuote(s: AnnotatorState): boolean {
   return s.kind !== "comment" && !s.quote;
 }
 
+/**
+ * The text a "looks good" mark carries when the person typed nothing: choosing
+ * the kind already says it (Guillaume's screenwalk, 2026-10-16, review
+ * a425d070: "I should be able to click Mark").
+ */
+export const LOOKS_GOOD_TEXT = "👍 looks good";
+
 export function canMark(s: AnnotatorState): boolean {
   return (
     s.doc !== null &&
-    s.note.trim().length > 0 &&
+    (s.note.trim().length > 0 || s.kind === "looks_good") &&
     (s.selected !== null || s.quote !== null) &&
     !s.marking &&
     !kindNeedsQuote(s) &&
@@ -223,18 +242,93 @@ export function markRequest(
   s: AnnotatorState,
   identity: { signedAs: MarkAuthor | null; typed?: MarkAuthor },
 ): MarkRequest {
+  const text = s.note.trim().length === 0 && s.kind === "looks_good" ? LOOKS_GOOD_TEXT : s.note;
+  const request: MarkRequest = s.quote
+    ? { quote: s.quote, text, kind: s.kind }
+    : { block: s.selected ?? 0, text };
+  return signRequest(request, s, identity);
+}
+
+/** A thumbs up or down on one block, signed by the same rule as a mark. */
+export function reactionRequest(
+  s: AnnotatorState,
+  block: number,
+  reaction: Reaction,
+  identity: { signedAs: MarkAuthor | null; typed?: MarkAuthor },
+): MarkRequest {
+  return signRequest({ block, text: REACTIONS[reaction] }, s, identity);
+}
+
+function signRequest(
+  request: MarkRequest,
+  s: AnnotatorState,
+  identity: { signedAs: MarkAuthor | null; typed?: MarkAuthor },
+): MarkRequest {
   const typed = identity.typed ?? s.typed;
   const entering = identity.signedAs !== null && s.entering;
   const author =
     (!identity.signedAs || entering) && typed.id.trim() && typed.name.trim()
       ? { id: typed.id.trim(), name: typed.name.trim() }
       : undefined;
-  const request: MarkRequest = s.quote
-    ? { quote: s.quote, text: s.note, kind: s.kind }
-    : { block: s.selected ?? 0, text: s.note };
   if (author) request.author = author;
   if (author && entering) request.entered = true;
   return request;
+}
+
+/** Whether the person may react now: a document, no mark under way, and a finished name when entering one. */
+export function canReact(s: AnnotatorState): boolean {
+  return s.doc !== null && !s.marking && (!s.entering || typedReady(s));
+}
+
+/** The reaction a stored mark is, or null for a note. */
+export function reactionOf(mark: Pick<StoredMark, "text">): Reaction | null {
+  const text = mark.text.trim();
+  if (text === REACTIONS.up) return "up";
+  if (text === REACTIONS.down) return "down";
+  return null;
+}
+
+/**
+ * The block a stored mark sits on: the first block whose text holds the mark's
+ * quote (a block mark's quote is the block's own text, a word mark's is the
+ * words). Null when no block holds it, such as a mark on an earlier reply.
+ */
+export function blockOfMark(blocks: readonly AnnotateBlock[], mark: Pick<StoredMark, "quote">): number | null {
+  const quote = mark.quote.trim();
+  if (!quote) return null;
+  const found = blocks.find((b) => b.text.includes(quote)) ?? blocks.find((b) => quote.includes(b.text.trim()) && b.text.trim());
+  return found ? found.index : null;
+}
+
+export interface BlockThread {
+  /** Notes on the block, in the order the host listed them. */
+  notes: StoredMark[];
+  reactions: Record<Reaction, number>;
+}
+
+/**
+ * Every mark beside the block it is on, the thread a reader opens there, and
+ * the marks no block holds. Reactions are counted, not listed.
+ */
+export function threadsOf(
+  blocks: readonly AnnotateBlock[],
+  marks: readonly StoredMark[],
+): { byBlock: Map<number, BlockThread>; unplaced: StoredMark[] } {
+  const byBlock = new Map<number, BlockThread>();
+  const unplaced: StoredMark[] = [];
+  for (const m of marks) {
+    const index = blockOfMark(blocks, m);
+    if (index === null) {
+      unplaced.push(m);
+      continue;
+    }
+    const thread = byBlock.get(index) ?? { notes: [], reactions: { up: 0, down: 0 } };
+    const reaction = reactionOf(m);
+    if (reaction) thread.reactions[reaction] += 1;
+    else thread.notes.push(m);
+    byBlock.set(index, thread);
+  }
+  return { byBlock, unplaced };
 }
 
 /** CSS custom properties for the root element; the stylesheet reads them. */

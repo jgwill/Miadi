@@ -106,6 +106,23 @@ const cases = {
     }),
     transport: deliverer,
   },
+  "threads beside blocks: notes, word marks, reactions, unplaced": {
+    state: initialState({
+      doc,
+      marks: [
+        { id: "t1", author: "w", author_name: "William", text: "name the <route>", quote: "## Package the <annotator> & more", created_at: null },
+        { id: "t2", author: "m", author_name: "Mia", text: "👍", quote: "## Package the <annotator> & more", created_at: null },
+        { id: "t3", author: "a", author_name: "Ava", text: "👎", quote: "```ts\nmount(root)\n```", created_at: null },
+        { id: "t4", author: "m", author_name: "Mia", author_basis: "typed", author_by: "p", author_by_name: "William", text: "which types?", quote: "\"types\"", created_at: null },
+        { id: "t5", author: null, author_name: null, text: "elsewhere", quote: "not in this reply", created_at: null },
+      ],
+    }),
+    signedAs: { id: "p", name: "William" },
+  },
+  "head hidden, reacting under way": {
+    state: initialState({ doc, marking: true, selected: 2, note: "draft" }),
+    hideHead: true,
+  },
   "custom labels and theme, toggle hidden": {
     state: initialState({ doc, marks, review }),
     transport: deliverer,
@@ -131,6 +148,7 @@ for (const [name, input] of Object.entries(cases)) {
         theme: input.theme,
         className: input.className,
         initialState: input.state,
+        hideHead: input.hideHead,
       }),
     );
     const core = renderAnnotatorHtml({
@@ -140,6 +158,7 @@ for (const [name, input] of Object.entries(cases)) {
       theme: input.theme,
       className: input.className,
       canDeliver: typeof transport.deliver === "function",
+      hideHead: input.hideHead,
     });
     assert.equal(skeleton(react), skeleton(core));
   });
