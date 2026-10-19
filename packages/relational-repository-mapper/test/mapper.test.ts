@@ -1,0 +1,176 @@
+import { strict as assert } from "node:assert";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { initMappingDir, writeMappingDir } from "@medicine-wheel/developer-repository-mapping/node";
+import type { RepositoryFacet } from "@medicine-wheel/developer-repository-mapping";
+import { readInventoryRecords } from "@miadi/hooks-interpreter";
+import { listRepositories, repositoryDetail, repositoryKey, repositoryListing, sessionsByRepository } from "../src/index";
+
+const attribution = { statedBy: "claude-opus-5-5", statedAt: "2026-10-18T22:00:00Z", grounding: ["README.md"], revision: "pending" as const };
+const manifest = (owner: string, kind: "owner" | "meta" = "owner") => ({
+  schema: "medicine-wheel/repository-mapping" as const,
+  version: 1 as const,
+  owner,
+  hub: `${owner}/${owner}`,
+  kind,
+});
+const repo = (nodeId: string, over: Partial<RepositoryFacet> = {}): RepositoryFacet => ({
+  nodeId,
+  origin: "own",
+  lifecycle: "maintained",
+  purpose: "Holds the platform.",
+  status: "clear",
+  fields: [],
+  prototypes: [],
+  ...attribution,
+  ...over,
+});
+
+function record(dir: string, id: string, body: Record<string, unknown>): void {
+  writeFileSync(join(dir, `${id}.json`), JSON.stringify({ session_id: id, ...body }));
+}
+
+/** A meta hub (jgwill) registering one owner hub (miadisabelle), and an inventory of five records. */
+async function fixture(): Promise<{ root: string; hub: string; inventory: string }> {
+  const root = mkdtempSync(join(tmpdir(), "miadi-repomap-"));
+  const meta = join(root, "jgwill", ".miadi", "repository-mapping");
+  const owner = join(root, "miadisabelle", ".miadi", "repository-mapping");
+  await initMappingDir(meta, manifest("jgwill", "meta"));
+  await initMappingDir(owner, manifest("miadisabelle"));
+  await writeMappingDir(meta, {
+    manifest: manifest("jgwill", "meta"),
+    repositories: [repo("repository:jgwill/Miadi")],
+    features: [
+      {
+        nodeId: "feature:jgwill/Miadi#authors-desk",
+        repository: "repository:jgwill/Miadi",
+        name: "Author's desk",
+        statement: "A desk where an author writes beside agents.",
+        status: "clear",
+        ...attribution,
+      },
+    ],
+    capabilities: [],
+    relations: [],
+    owners: [{ owner: "miadisabelle", hub: "miadisabelle/miadisabelle", source: "../../../miadisabelle", registeredBy: "test", registeredAt: "2026-10-18T00:00:00Z" }],
+  });
+  await writeMappingDir(owner, {
+    manifest: manifest("miadisabelle"),
+    repositories: [repo("repository:miadisabelle/gmtermux", { lifecycle: "prototype" })],
+    features: [],
+    capabilities: [],
+    relations: [],
+    owners: [],
+  });
+  const inventory = join(root, "inventory");
+  mkdirSync(inventory);
+  record(inventory, "a1", {
+    tmux_session_name: "review-261019",
+    repo: "jgwill/miadi",
+    date: "2026-10-19",
+    status: "in_progress",
+    team: "unassigned",
+    team_fit: { team: { id: "T6" } },
+    mission: "Routes a review to a factory workflow.",
+    work_completed: [{ title: "Route signed", description: "kept in the record" }],
+    disposition: { proposed: "c", decided: null },
+    links: { evidence: [{ ref: "miadi-review://5ceaaf3e" }] },
+  });
+  record(inventory, "a2", { tmux_session_name: "older", repo: "JGWILL/Miadi", date: "2026-10-01", status: "complete", team: "T3", disposition: { proposed: "a", decided: "b" } });
+  record(inventory, "b1", { tmux_session_name: "episodes", repo: "jgwill/episodes", date: "2026-10-18", status: "in_progress" });
+  record(inventory, "c1", { tmux_session_name: "no-repo", date: "2026-10-18" });
+  record(inventory, "c2", { tmux_session_name: "bad-repo", repo: "not a repository" });
+  return { root, hub: join(root, "jgwill"), inventory };
+}
+
+test("a record's repo is matched case-folded to owner/name", () => {
+  assert.equal(repositoryKey("JGWill/Miadi"), "jgwill/miadi");
+  assert.equal(repositoryKey("jgwill/medicine-wheel.git"), "jgwill/medicine-wheel");
+  assert.equal(repositoryKey("not a repository"), undefined);
+  assert.equal(repositoryKey(undefined), undefined);
+});
+
+test("sessions group by repository, newest first, with team, ending and evidence", async () => {
+  const { root, inventory } = await fixture();
+  try {
+    const by = sessionsByRepository(readInventoryRecords(inventory));
+    assert.equal(by.records, 5);
+    assert.equal(by.withoutRepo, 2);
+    const miadi = by.sessions.get("jgwill/miadi")!;
+    assert.deepEqual(miadi.map((s) => s.session_id), ["a1", "a2"]);
+    assert.equal(miadi[0].team, "T6", "team_fit.team.id comes before team");
+    assert.equal(miadi[1].team, "T3");
+    assert.deepEqual(miadi[0].disposition, { proposed: "c" });
+    assert.deepEqual(miadi[1].disposition, { proposed: "a", decided: "b" });
+    assert.deepEqual(miadi[0].evidence, ["miadi-review://5ceaaf3e"]);
+    assert.deepEqual(miadi[0].work_completed, ["Route signed"]);
+    assert.equal(JSON.stringify(miadi).includes("kept in the record"), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a mapped repository shows its rows beside its sessions; an unmapped one says no mapping yet", async () => {
+  const { root, hub, inventory } = await fixture();
+  try {
+    const miadi = (await repositoryDetail("jgwill/miadi", { hub, inventory })).repository!;
+    assert.equal(miadi.nodeId, "repository:jgwill/Miadi", "the mapping's case wins");
+    assert.equal(miadi.mapped, true);
+    assert.equal(miadi.source, "jgwill/jgwill");
+    assert.equal(miadi.reading?.drift, "unobserved");
+    assert.deepEqual(miadi.features.map((f) => f.nodeId), ["feature:jgwill/Miadi#authors-desk"]);
+    assert.equal(miadi.sessions.length, 2);
+
+    const episodes = (await repositoryDetail("jgwill/episodes", { hub, inventory })).repository!;
+    assert.equal(episodes.mapped, false);
+    assert.equal(episodes.repository, undefined);
+    assert.equal(episodes.sessions.length, 1);
+
+    const gmtermux = (await repositoryDetail("miadisabelle/gmtermux", { hub, inventory })).repository!;
+    assert.equal(gmtermux.mapped, true, "read from the owner hub the meta hub registers");
+    assert.equal(gmtermux.source, "miadisabelle/miadisabelle");
+    assert.equal(gmtermux.sessions.length, 0);
+
+    assert.equal((await repositoryDetail("jgwill/nowhere", { hub, inventory })).repository, undefined);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the listing holds every repository a hub or a record names, most sessions first", async () => {
+  const { root, hub, inventory } = await fixture();
+  try {
+    const listing = await repositoryListing({ hub, inventory });
+    assert.equal(listing.hub.state, "read");
+    assert.equal(listing.hub.hubs.length, 2);
+    assert.deepEqual(listing.inventory, { from: inventory, records: 5, without_repo: 2 });
+    assert.deepEqual(
+      listing.repositories.map((r) => [`${r.owner}/${r.name}`, r.sessions, r.mapped, r.lifecycle ?? null, r.teams]),
+      [
+        ["jgwill/Miadi", 2, true, "maintained", ["T3", "T6"]],
+        ["jgwill/episodes", 1, false, null, []],
+        ["miadisabelle/gmtermux", 0, true, "prototype", []],
+      ],
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("with no hub configured, or a clone with no mapping folder, every repository says no mapping yet", async () => {
+  const { root, inventory } = await fixture();
+  try {
+    const none = await repositoryListing({ inventory });
+    assert.equal(none.hub.state, "no-hub");
+    assert.equal(none.repositories.every((r) => !r.mapped), true);
+    const clone = join(root, "empty-clone");
+    mkdirSync(clone);
+    const empty = await repositoryListing({ hub: clone, inventory });
+    assert.equal(empty.hub.state, "no-mapping-yet");
+    assert.deepEqual(listRepositories(undefined, sessionsByRepository(readInventoryRecords(inventory))).map((r) => r.sessions), [2, 1]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

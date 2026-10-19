@@ -1,0 +1,141 @@
+// The join, pure: inventory records grouped by the repository they name, and a
+// repository's mapping rows beside its sessions. The key is the record's
+// `repo` (owner/name), case-folded, matched to repository:<owner>/<name>:
+// GitHub names are case-insensitive, and records write them as they found them.
+
+import {
+  parseRepositoryNodeId,
+  reconcileLifecycle,
+  repositoryUrl,
+  toRepositoryNodeId,
+  type RepositoryMapping,
+} from "@medicine-wheel/developer-repository-mapping";
+import type { InventorySnapshot } from "@miadi/hooks-interpreter";
+import type { RepositorySession, RepositorySummary, RepositoryView } from "./types";
+
+const text = (value: unknown): string | undefined => (typeof value === "string" && value.trim() ? value : undefined);
+
+/** `team_fit.team.id` first: it is measured at inventory time and includes a team set later. Then `team`. */
+export function teamOf(snapshot: InventorySnapshot): string | undefined {
+  const fit = snapshot.team_fit as { team?: { id?: unknown } } | null | undefined;
+  return text(fit?.team?.id) ?? snapshot.team;
+}
+
+export function dispositionOf(snapshot: InventorySnapshot): RepositorySession["disposition"] {
+  const d = snapshot.disposition as { proposed?: unknown; decided?: unknown } | null | undefined;
+  const proposed = text(d?.proposed);
+  const decided = text(d?.decided);
+  return proposed || decided ? { ...(proposed ? { proposed } : {}), ...(decided ? { decided } : {}) } : undefined;
+}
+
+export function sessionOf(sessionId: string, snapshot: InventorySnapshot): RepositorySession {
+  const team = teamOf(snapshot);
+  const disposition = dispositionOf(snapshot);
+  return {
+    session_id: sessionId,
+    ...(snapshot.tmux_session_name ? { tmux_session_name: snapshot.tmux_session_name } : {}),
+    ...(snapshot.status ? { status: snapshot.status } : {}),
+    ...(team ? { team } : {}),
+    ...(snapshot.mission ? { mission: snapshot.mission } : {}),
+    ...(snapshot.date ? { date: snapshot.date } : {}),
+    work_completed: (snapshot.work_completed ?? []).map((item) => item.title),
+    ...(disposition ? { disposition } : {}),
+    ...(snapshot.evidence?.length ? { evidence: snapshot.evidence } : {}),
+    modified_at: snapshot.modified_at,
+  };
+}
+
+/** `owner/name`, case-folded, of a record's `repo`, or undefined when it names no repository. */
+export function repositoryKey(repo: string | undefined): string | undefined {
+  const id = repo ? toRepositoryNodeId(repo.trim().replace(/\.git$/, "")) : undefined;
+  return id ? id.slice("repository:".length).toLowerCase() : undefined;
+}
+
+const newestFirst = (a: RepositorySession, b: RepositorySession) =>
+  (b.date ?? "").localeCompare(a.date ?? "") || b.modified_at.localeCompare(a.modified_at);
+
+export interface SessionsByRepository {
+  /** case-folded owner/name → its sessions, newest first */
+  sessions: Map<string, RepositorySession[]>;
+  /** case-folded owner/name → the repo as the first record (newest) wrote it */
+  spelled: Map<string, string>;
+  records: number;
+  withoutRepo: number;
+}
+
+export function sessionsByRepository(records: ReadonlyMap<string, InventorySnapshot>): SessionsByRepository {
+  const sessions = new Map<string, RepositorySession[]>();
+  const spelled = new Map<string, string>();
+  let withoutRepo = 0;
+  for (const [id, snapshot] of records) {
+    const key = repositoryKey(snapshot.repo);
+    if (!key) {
+      withoutRepo += 1;
+      continue;
+    }
+    const list = sessions.get(key) ?? [];
+    list.push(sessionOf(id, snapshot));
+    sessions.set(key, list);
+    if (!spelled.has(key)) spelled.set(key, snapshot.repo!.trim().replace(/\.git$/, ""));
+  }
+  for (const list of sessions.values()) list.sort(newestFirst);
+  return { sessions, spelled, records: records.size, withoutRepo };
+}
+
+const keyOfNode = (nodeId: string) => nodeId.slice("repository:".length).toLowerCase();
+
+/**
+ * One repository: its rows when a hub holds them, and its sessions. Undefined
+ * when neither a hub nor any record names it.
+ */
+export function repositoryView(
+  repository: string,
+  mapping: RepositoryMapping | undefined,
+  bySessions: SessionsByRepository,
+  sources: Record<string, string> = {},
+): RepositoryView | undefined {
+  const key = repositoryKey(repository);
+  if (!key) return undefined;
+  const row = mapping?.repositories.find((r) => keyOfNode(r.nodeId) === key);
+  const sessions = bySessions.sessions.get(key) ?? [];
+  if (!row && !sessions.length) return undefined;
+  const nodeId = row?.nodeId ?? `repository:${bySessions.spelled.get(key) ?? key}`;
+  const { owner, name } = parseRepositoryNodeId(nodeId)!;
+  return {
+    nodeId,
+    owner,
+    name,
+    url: repositoryUrl(nodeId)!,
+    mapped: Boolean(row),
+    ...(row ? { repository: row, reading: reconcileLifecycle(row) } : {}),
+    ...(row && sources[row.nodeId] ? { source: sources[row.nodeId] } : {}),
+    features: row ? mapping!.features.filter((f) => f.repository === row.nodeId) : [],
+    relations: row ? mapping!.relations.filter((r) => r.from === row.nodeId || r.to === row.nodeId) : [],
+    sessions,
+  };
+}
+
+/** Every repository a hub holds or a record names, most sessions first. */
+export function listRepositories(
+  mapping: RepositoryMapping | undefined,
+  bySessions: SessionsByRepository,
+): RepositorySummary[] {
+  const keys = new Set<string>([...bySessions.sessions.keys(), ...(mapping?.repositories ?? []).map((r) => keyOfNode(r.nodeId))]);
+  return [...keys]
+    .map((key) => {
+      const view = repositoryView(key, mapping, bySessions)!;
+      const teams = [...new Set(view.sessions.flatMap((s) => (s.team ? [s.team] : [])))].sort();
+      return {
+        nodeId: view.nodeId,
+        owner: view.owner,
+        name: view.name,
+        mapped: view.mapped,
+        ...(view.repository ? { lifecycle: view.repository.lifecycle } : {}),
+        ...(view.reading ? { drift: view.reading.drift } : {}),
+        sessions: view.sessions.length,
+        ...(view.sessions[0]?.date ? { last_session: view.sessions[0].date } : {}),
+        teams,
+      };
+    })
+    .sort((a, b) => b.sessions - a.sessions || a.nodeId.toLowerCase().localeCompare(b.nodeId.toLowerCase()));
+}

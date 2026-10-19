@@ -122,6 +122,12 @@ export interface InventorySnapshot {
   disposition?: unknown;
   /** the record's own `date` field */
   date?: string;
+  /** `owner/repo` of the repository the session worked in, as the record says. Since 0.7.0. */
+  repo?: string;
+  /** the tmux session the record names. Since 0.7.0. */
+  tmux_session_name?: string;
+  /** `links.evidence[].ref`: what the session started from, a Miadi review among them. Since 0.7.0. */
+  evidence?: string[];
   /** What the record holds for a reader, by title only: the keeper's descriptions stay in the file. Since 0.6.0. */
   mission?: string;
   episode?: InventoryEpisode;
@@ -552,6 +558,13 @@ function inventoryItemsOf(value: unknown): InventoryItem[] | undefined {
   return items.length ? items : undefined;
 }
 
+function evidenceRefsOf(links: unknown): string[] | undefined {
+  const evidence = (links as { evidence?: unknown } | null)?.evidence;
+  if (!Array.isArray(evidence)) return undefined;
+  const refs = evidence.flatMap((e) => (typeof (e as { ref?: unknown })?.ref === "string" ? [(e as { ref: string }).ref] : []));
+  return refs.length ? refs : undefined;
+}
+
 function inventorySnapshotOf(path: string, record: Record<string, unknown>, modified: Date): InventorySnapshot {
   return defined<InventorySnapshot>({
     path,
@@ -560,6 +573,9 @@ function inventorySnapshotOf(path: string, record: Record<string, unknown>, modi
     team_fit: record.team_fit,
     disposition: record.disposition,
     date: text(record.date),
+    repo: text(record.repo),
+    tmux_session_name: text(record.tmux_session_name),
+    evidence: evidenceRefsOf(record.links),
     mission: text(record.mission),
     episode: inventoryEpisodeOf(record.episode),
     work_completed: inventoryItemsOf(record.work_completed),

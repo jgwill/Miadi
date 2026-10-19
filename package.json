@@ -76,6 +76,7 @@
     "@miadi/ncp-story-studio": "^0.8.1",
     "@miadi/ncp-wampum-bridge": "^0.1.1",
     "@miadi/reference-ui": "workspace:*",
+    "@miadi/relational-repository-mapper": "workspace:*",
     "@miadi/tide": "workspace:*",
     "@miadi/tide-contract": "workspace:*",
     "@miadi/tracing": "workspace:*",
