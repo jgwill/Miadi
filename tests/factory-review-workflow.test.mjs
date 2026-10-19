@@ -136,7 +136,11 @@ test("one brief per review version and kind; a newer version replaces the one st
   assert.equal(first.status, 202)
   assert.equal((await first.json()).state, "queued")
   const brief = fs.readFileSync(path.join(queueDir(), fileOf(2)), "utf8")
-  assert.match(brief, /- Requested by: Guillaume \(person\), 2026-10-19T18:00:00\.000Z/)
+  assert.match(brief, /- Requested by: a person in the review service, 2026-10-19T18:00:00\.000Z/)
+  assert.doesNotMatch(brief, /Guillaume \(person\)/, "the requester's name stays in the ledger")
+  assert.match(brief, /Stop there and reply with the spec/, "the seat waits for Guillaume before implementing")
+  const ledger = fs.readFileSync(path.join(path.dirname(queueDir()), "review-workflow.jsonl"), "utf8")
+  assert.match(ledger, /"name":"Guillaume"/)
   assert.match(brief, /- Video: https:\/\/youtu\.be\/8C08qABRkhQ/)
   assert.match(brief, /- Review page: https:\/\/miadi-review-service\.vercel\.app\/review\/a425d070/)
 
@@ -229,4 +233,13 @@ test("an existing session's brief carries no cwd; a new one carries the folder t
   const fresh = lib.workflowBrief(w, parsed.event, { to: `new:review-261019-${REVIEW}`, how: "new" }, {})
   assert.match(fresh, /cwd="\/a\/src\/Miadi-18">/)
   assert.match(fresh, /hand this brief to that session and stop/)
+})
+
+test("withdrawing names a version, and removes the brief of that review and kind still waiting, whatever its version", async () => {
+  const id = "0b5e6a5e-1f2b-4c3d-8e9f-a0b1c2d3e4f5"
+  assert.equal((await post(event({}, { id, version: 4 }))).status, 202)
+  // The client withdrew the latest version, 5, while version 4 waits.
+  const out = await (await post(event({ event: "review.workflow_withdrawn" }, { id, version: 5 }))).json()
+  assert.equal(out.state, "cancelled")
+  assert.equal(fs.existsSync(path.join(queueDir(), fileOf(4, "ui-screenwalk", id))), false)
 })

@@ -38,7 +38,7 @@ the review service's half.
      review_id uuid NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
      name text NOT NULL,
      key_hash text NOT NULL UNIQUE,
-     abilities text[] NOT NULL DEFAULT ARRAY['edit','kind','diver','workflow'],
+     abilities text[] NOT NULL DEFAULT ARRAY['edit'],
      added_by text NOT NULL,
      added_at timestamptz NOT NULL DEFAULT now(),
      revoked_at timestamptz
@@ -64,7 +64,9 @@ the review service's half.
    - An editor is a row of `review_editors`, for one review, with a name and abilities. The owner
      adds one from the review's editor in `/review/manage`: a name (the factory's rule,
      `/^[\p{L}\p{N}][\p{L}\p{N} ._'-]{0,39}$/u` after trimming, 400 otherwise) and the abilities
-     to give. The service makes a random key (32 bytes, base64url), stores only its SHA-256 as
+     to give, each a checkbox with only `edit` checked by default. Under `workflow` and `diver`
+     the form says "Starts work by an agent in the factory", because those two send the review
+     to a seat that acts on it. The service makes a random key (32 bytes, base64url), stores only its SHA-256 as
      `key_hash`, and shows the key once with the sentence "Give this key to <name>. It is shown
      once." The owner can revoke an editor (`revoked_at`), and the list shows each editor's name,
      abilities, who added them and when.
@@ -141,7 +143,10 @@ the review service's half.
 - The Kind select on review `a425d070-fc40-43a1-8a26-024a290e8c95` lists "Interface screenwalk"
   and "Deep Diver" from the factory, and saving "Interface screenwalk" survives a reload.
 - **Start workflow** on it, with the dry-run header set in Preview, answers `queued` and shows the state line.
-- A second Start for the same version answers `already-queued`; **Withdraw** answers `cancelled`.
+- Without the dry-run header, a second Start for the same version answers `already-queued`, and
+  **Withdraw** answers `cancelled`. Under the dry-run header the factory writes nothing, so a second
+  Start answers `queued` again; test this pair against Production with Guillaume's word only,
+  because a real Start queues a brief that a seat will work.
 - An editor added with only `kind` can change the kind and cannot start the workflow, save a
   version or delete; after revoking, the same cookie changes nothing.
 - A visitor sees no Kind select, no Start workflow and no editor list.
