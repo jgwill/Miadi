@@ -25,7 +25,11 @@ const thread = buildCompanionThread({ takes, replies, voices })
 
 - **takes**: `{ id, at, text, audioPath?, purpose? }`, one per recorded take. A take with
   `purpose: "labelling"` belongs to something else and is left out.
-- **replies**: `{ id, take, text, seat, session?, at, related?, feedback? }`, one per reply.
+- **replies**: `{ id, take, text, seat, session?, at, related?, feedback?, steps? }`, one per reply.
+  `steps` (0.3.0) is a reply that walks the episode's diagrams (jgwill/smcraft Spec 84):
+  `{ say, title?, doc?, focus?, spotlight?, region? }` each, element names as the loom writes
+  them. With `onWalk`, a turn that has steps offers "Walk it on the diagram" and hands the turn
+  to the host, which plays it on its board (Miadi's episode room does).
 - **voices**: voice-ledger records reduced to `{ id, at, text, persona, source, src, session? }`.
 
 A reply is voiced in parts of at most 900 characters, each its own ledger record.

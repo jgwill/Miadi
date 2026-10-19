@@ -57,6 +57,11 @@ export interface CompanionTurnOptions {
   relatedHref?: (href: string) => string | null
   /** False when the host could not read the voices, so a reply without one is not called unvoiced. */
   voicesRead?: boolean
+  /**
+   * Walk a reply's steps on the host's board (jgwill/smcraft Spec 84). Absent: a reply with
+   * steps reads as its words, and no walk is offered.
+   */
+  onWalk?: (turn: CompanionReplyTurn) => void
   theme?: Partial<CompanionTheme>
 }
 
@@ -221,6 +226,28 @@ export function CompanionTurnView({ turn, answers, playing, onPlay, open = false
           {expanded ? "Show less" : "Read all"}
         </button>
       )}
+
+      {!take && turn.steps?.length && options.onWalk ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <button
+            type="button"
+            onClick={() => options.onWalk?.(turn)}
+            title="Each step opens its drawing and lights what it is about while its voice plays"
+            style={{
+              alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", borderRadius: 999, cursor: "pointer",
+              border: `1px solid ${t.accent}`, background: "transparent", color: t.accent, fontSize: 12, fontWeight: 700, fontFamily: "inherit",
+            }}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10-6.5z" fill="currentColor" /></svg>
+            Walk it on the diagram · {turn.steps.length} step{turn.steps.length === 1 ? "" : "s"}
+          </button>
+          <ol style={{ margin: 0, paddingLeft: 18, fontSize: 11.5, color: t.textDim, lineHeight: 1.45 }}>
+            {turn.steps.map((step, i) => (
+              <li key={i}>{step.title ?? step.say.slice(0, 80)}</li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
 
       {!take && turn.related?.length ? (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>

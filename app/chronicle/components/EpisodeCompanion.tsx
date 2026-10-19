@@ -20,6 +20,7 @@ import {
   seatLabel,
   type CompanionLink,
   type CompanionPlan,
+  type CompanionReplyTurn,
   type CompanionTakeTurn,
   type CompanionThread,
 } from "@miadi/companion-ui"
@@ -27,6 +28,7 @@ import type { CompanionFork } from "@miadi/companion-ui/node"
 import { episodeFileUrl } from "../lib/episodeImage"
 import { CHRONICLE_THEME } from "@miadi/episode-ui/chronicle-theme"
 import { FONT_MONO, PALETTE } from "../lib/theme"
+import { WALK_EVENT, type WalkDetail } from "./EpisodeDiagrams"
 
 /** The person the seat speaks with, as the seat names them (mia-episode-companion's SKILL.md). */
 const TAKE_SPEAKER = "William"
@@ -50,6 +52,24 @@ export interface EpisodeCompanionProps {
   seats: readonly string[]
   /** False when the voice ledger could not be read for this page. */
   voicesRead?: boolean
+  /** The room draws the episode's diagrams: a reply with steps can walk them there. */
+  walkable?: boolean
+}
+
+/** Ask the room's board to walk a reply's steps (EpisodeDiagrams listens). */
+function walkHere(episode: string) {
+  return (turn: CompanionReplyTurn) => {
+    if (!turn.steps?.length) return
+    const detail: WalkDetail = { episode, reply: { id: turn.id, at: turn.at, steps: turn.steps } }
+    window.dispatchEvent(new CustomEvent(WALK_EVENT, { detail }))
+  }
+}
+
+/** From the conversation page, the walk happens in the room, where the board is. */
+function walkInRoom(episode: string) {
+  return (turn: CompanionReplyTurn) => {
+    window.location.href = `/chronicle/${encodeURIComponent(episode)}?walk=${encodeURIComponent(turn.id)}#diagrams`
+  }
 }
 
 function takeAudio(episode: string, mayWrite: boolean) {
@@ -68,7 +88,7 @@ const opener = (episode: string, seats: readonly string[]) => (
 )
 
 /** The room's card: the latest exchange, the way to the whole conversation, and for a writer the seat. */
-export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, voicesRead = true }: EpisodeCompanionProps) {
+export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, voicesRead = true, walkable = false }: EpisodeCompanionProps) {
   return (
     <div id="companion">
       <CompanionCard
@@ -79,6 +99,7 @@ export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, 
         takeAudioUrl={takeAudio(episode, mayWrite)}
         theme={CHRONICLE_THEME}
         voicesRead={voicesRead}
+        onWalk={walkable ? walkHere(episode) : undefined}
         title={`Companion · ${seats.map(seatLabel).join(", ")}`}
       >
         {mayWrite ? opener(episode, seats) : null}
@@ -127,6 +148,7 @@ export function EpisodeConversation({
             takeAudioUrl={takeAudio(episode, mayWrite)}
             theme={CHRONICLE_THEME}
             voicesRead={voicesRead}
+            onWalk={walkInRoom(episode)}
             note={[
               takesWithheld ? `${TAKE_SPEAKER}'s takes are recordings, and recordings stay outside the room for readers who do not write in it. The replies ${who} voiced are shown.` : "",
               voicesRead ? "" : "The voices could not be read just now, so the replies may be incomplete. Reload in a moment.",

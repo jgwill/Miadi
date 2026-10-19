@@ -169,6 +169,15 @@ importers:
       '@miadi/relational-repository-mapper':
         specifier: workspace:*
         version: link:packages/relational-repository-mapper
+      '@miadi/stateloom-canvas':
+        specifier: ^0.1.6
+        version: 0.1.6(react@19.2.8)
+      '@miadi/stateloom-protocol':
+        specifier: ^0.1.15
+        version: 0.1.15
+      '@miadi/stateloom-react':
+        specifier: ^0.1.8
+        version: 0.1.8(react@19.2.8)(supports-color@8.1.1)
       '@miadi/tide':
         specifier: workspace:*
         version: link:packages/tide
@@ -3382,6 +3391,26 @@ packages:
       '@miadi/ncp-story-studio': ^0.8.0
       '@miadi/wampum-narrative-engine': ^0.1.0
 
+  '@miadi/stateloom-canvas@0.1.6':
+    resolution: {integrity: sha512-Aso8Wh1nYbZdX7hlegKAGWJyd69fA9xwiEfeUY5VJPvx12LNCLRu5VtMzZ8CNWTEjbqac5pis4orbS51nycRYg==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      react: ^19
+
+  '@miadi/stateloom-client@0.1.4':
+    resolution: {integrity: sha512-YdCpPrybqYzXEvs7iBDM3jk+BSEK8HoeXGJy8ziBJdABY+U1GOHNfg8TNEDGavD7ekzBP3zurN05wIQGSyjsWA==}
+    engines: {node: '>=20'}
+
+  '@miadi/stateloom-protocol@0.1.15':
+    resolution: {integrity: sha512-Mq8l2ophg8BvlRtP2Lf8fxTkMoecVZTn7JQyXKtnoobgva8Iw8J+B3QuIMVeKXElUggQDFQDahwwIudCuYay3w==}
+    engines: {node: '>=20'}
+
+  '@miadi/stateloom-react@0.1.8':
+    resolution: {integrity: sha512-SLgzYRgmC8b29n1Q1JlzYA4S2ciUe11eGpcg2jM/dljUTUt+0Zj9yD5SnnJMIhcsPnwLmQz56VGOKsVUr8eBeg==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      react: ^19
+
   '@miadi/tide-contract@0.3.5':
     resolution: {integrity: sha512-w+6eYjh6e5u+t4GgJ64RnijYE7zzx34ApbkE//YVp2wdlaQaxQdzM5wZwq8LX23lun2jG2Mf5fzueyQlw6JnlA==}
 
@@ -4541,6 +4570,9 @@ packages:
   '@smithy/types@4.18.0':
     resolution: {integrity: sha512-CgB6HHWer/vrKps24ulRIbpcpb7K4xAU7SkZ7YHzBPlwHsvsrCJFEXK421s+cJzX+ZrqtA/TuU5w1HzI7k9N8A==}
     engines: {node: '>=18.0.0'}
+
+  '@socket.io/component-emitter@3.1.2':
+    resolution: {integrity: sha512-9BCxFwvbGg/RsZK9tjXd8s4UcwR0MWeFQ1XEKIQVVvAGJyINdrqKMcTRyLoK8Rse1GjzLV9cwjWV1olXRWEXVA==}
 
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
@@ -6017,6 +6049,13 @@ packages:
   encodeurl@2.0.0:
     resolution: {integrity: sha512-Q0n9HRi4m6JuGIV1eFlmvJB7ZEVxu93IrMyiMsGC0lrMJMWzRgx6WGquyfQgZVb31vhGgXnfmPNNXmxnOkRBrg==}
     engines: {node: '>= 0.8'}
+
+  engine.io-client@6.6.7:
+    resolution: {integrity: sha512-GyAvmPA7gnRCpDQbYACAy79Lg4ewevrmaPzySZz0OVvgyZc3gEfLLqPTYk8wVBScjOEpM9ZO4KryyFpVItjGEA==}
+
+  engine.io-parser@5.2.3:
+    resolution: {integrity: sha512-HqD3yTBfnBxIrbnM1DoD6Pcq8NECnh8d4As1Qgh0z5Gg3jRRIqijury0CL3ghu/edArpUYiYqQiDUQBIs4np3Q==}
+    engines: {node: '>=10.0.0'}
 
   enquirer@2.4.1:
     resolution: {integrity: sha512-rRqJg/6gd538VHvR3PSrdRBb/1Vy2YfzHqzvbhGIQpDRKIa4FgV/54b5Q1xYSxOOwKvjXweS26E0Q+nAMwp2pQ==}
@@ -8550,6 +8589,14 @@ packages:
     resolution: {integrity: sha512-aBY19bn/XA+hKOKX0qL7Z0UfdBsbQvc9hn993U8ALUjzxCvDcuZqLoRXjGJrUARWAlwMnsRVD9sw2AFNOYvalA==}
     engines: {node: '>=22'}
 
+  socket.io-client@4.8.4:
+    resolution: {integrity: sha512-7wjKAvVXYOJsbmUgkWbnhPD4bFpkqrUR0++XOjpGFmqDqsqV1CI93VTraeExLxpjxEqrWgFoSRZu1ihjLWfkAA==}
+    engines: {node: '>=10.0.0'}
+
+  socket.io-parser@4.2.7:
+    resolution: {integrity: sha512-IH/iSeO9T6gz1KkFleGDWkG9N3dl4jXVYUtMhIqH10Md0ttMer8nUNWiP1DKuNrybD2xBrixLJdCC9J6ECoYkg==}
+    engines: {node: '>=10.0.0'}
+
   solid-element@1.7.0:
     resolution: {integrity: sha512-VUMNqunL3acgtpqbiI9bbUwOyXyz9cAHvGy1Zki1znx+gZJYFgjzckpjpTb2u/Gxud8LSYL+LRTgMGIHdUY4bg==}
     peerDependencies:
@@ -9267,6 +9314,10 @@ packages:
 
   xmlchars@2.2.0:
     resolution: {integrity: sha512-JZnDKK8B0RCDw84FNdDAIpZK+JuJw+s7Lz8nksI7SIuU3UXJJslUthsi+uWBUYOwPFwW7W7PRLRfUKpxjtjFCw==}
+
+  xmlhttprequest-ssl@2.1.2:
+    resolution: {integrity: sha512-TEU+nJVUUnA4CYJFLvK5X9AOeH4KvDvhIfm0vV1GaQRtchnG0hgK5p8hw/xjv8cunWYCsiPCSDzObPyhEwq3KQ==}
+    engines: {node: '>=0.4.0'}
 
   xtend@4.0.2:
     resolution: {integrity: sha512-LKYU1iAXJXUgAXn9URjiu+MWhyUXHsvfp7mcuYm9dSUKK0/CjtrUwFAxD82/mCWbtLsGjFIad0wIsod4zrTAEQ==}
@@ -11664,6 +11715,32 @@ snapshots:
       '@miadi/ncp-story-studio': 0.8.1(@neondatabase/serverless@1.0.2)(react@19.2.8)
       '@miadi/wampum-narrative-engine': 0.1.1
 
+  '@miadi/stateloom-canvas@0.1.6(react@19.2.8)':
+    dependencies:
+      '@miadi/stateloom-protocol': 0.1.15
+      react: 19.2.8
+
+  '@miadi/stateloom-client@0.1.4(supports-color@8.1.1)':
+    dependencies:
+      '@miadi/stateloom-protocol': 0.1.15
+      socket.io-client: 4.8.4(supports-color@8.1.1)
+    transitivePeerDependencies:
+      - bufferutil
+      - supports-color
+      - utf-8-validate
+
+  '@miadi/stateloom-protocol@0.1.15': {}
+
+  '@miadi/stateloom-react@0.1.8(react@19.2.8)(supports-color@8.1.1)':
+    dependencies:
+      '@miadi/stateloom-client': 0.1.4(supports-color@8.1.1)
+      '@miadi/stateloom-protocol': 0.1.15
+      react: 19.2.8
+    transitivePeerDependencies:
+      - bufferutil
+      - supports-color
+      - utf-8-validate
+
   '@miadi/tide-contract@0.3.5': {}
 
   '@miadi/transcription@0.3.5':
@@ -12856,6 +12933,8 @@ snapshots:
   '@smithy/types@4.18.0':
     dependencies:
       tslib: 2.8.1
+
+  '@socket.io/component-emitter@3.1.2': {}
 
   '@standard-schema/spec@1.1.0': {}
 
@@ -14831,6 +14910,20 @@ snapshots:
   emoji-regex@9.2.2: {}
 
   encodeurl@2.0.0: {}
+
+  engine.io-client@6.6.7(supports-color@8.1.1):
+    dependencies:
+      '@socket.io/component-emitter': 3.1.2
+      debug: 4.4.3(supports-color@8.1.1)
+      engine.io-parser: 5.2.3
+      ws: 8.21.1
+      xmlhttprequest-ssl: 2.1.2
+    transitivePeerDependencies:
+      - bufferutil
+      - supports-color
+      - utf-8-validate
+
+  engine.io-parser@5.2.3: {}
 
   enquirer@2.4.1:
     dependencies:
@@ -18222,6 +18315,24 @@ snapshots:
       ansi-styles: 6.2.3
       is-fullwidth-code-point: 5.1.0
 
+  socket.io-client@4.8.4(supports-color@8.1.1):
+    dependencies:
+      '@socket.io/component-emitter': 3.1.2
+      debug: 4.4.3(supports-color@8.1.1)
+      engine.io-client: 6.6.7(supports-color@8.1.1)
+      socket.io-parser: 4.2.7(supports-color@8.1.1)
+    transitivePeerDependencies:
+      - bufferutil
+      - supports-color
+      - utf-8-validate
+
+  socket.io-parser@4.2.7(supports-color@8.1.1):
+    dependencies:
+      '@socket.io/component-emitter': 3.1.2
+      debug: 4.4.3(supports-color@8.1.1)
+    transitivePeerDependencies:
+      - supports-color
+
   solid-element@1.7.0(solid-js@1.9.15):
     dependencies:
       component-register: 0.8.8
@@ -19017,6 +19128,8 @@ snapshots:
   xml@1.0.1: {}
 
   xmlchars@2.2.0: {}
+
+  xmlhttprequest-ssl@2.1.2: {}
 
   xtend@4.0.2: {}
 

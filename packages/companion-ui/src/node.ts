@@ -20,7 +20,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
-import type { CompanionFeedback, CompanionRelated, CompanionReply, CompanionTake } from "./thread.js"
+import type { CompanionFeedback, CompanionRelated, CompanionReply, CompanionStep, CompanionTake } from "./thread.js"
 
 const TAKE_ID = /^\d{12}$/
 const EPISODE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
@@ -126,6 +126,34 @@ function related(value: unknown): CompanionRelated[] {
 }
 
 /** One episode's replies with the person's latest thumb on each, oldest first. */
+/** A reply's steps as the phone page keeps them (smcraft Spec 84), cleaned to what a board reads. */
+function steps(value: unknown): CompanionStep[] {
+  if (!Array.isArray(value)) return []
+  const out: CompanionStep[] = []
+  for (const raw of value.slice(0, 24)) {
+    const s = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>
+    const say = str(s.say)
+    if (!say) continue
+    const step: CompanionStep = { say }
+    const title = str(s.title)
+    if (title) step.title = title
+    const doc = str(s.doc)
+    if (doc && doc.startsWith("/")) step.doc = doc
+    const focus = str(s.focus)
+    if (focus && focus.includes(":")) step.focus = focus
+    if (Array.isArray(s.spotlight)) {
+      const lit = s.spotlight.filter((x): x is string => typeof x === "string" && x.includes(":")).slice(0, 24)
+      if (lit.length) step.spotlight = lit
+    }
+    const r = s.region as Record<string, unknown> | undefined
+    if (r && [r.x, r.y, r.width, r.height].every((v) => typeof v === "number" && Number.isFinite(v)) && (r.width as number) > 0 && (r.height as number) > 0) {
+      step.region = { x: r.x as number, y: r.y as number, width: r.width as number, height: r.height as number }
+    }
+    out.push(step)
+  }
+  return out
+}
+
 export function readCompanionReplies(repliesDir: string, episode: string): CompanionReply[] {
   if (!EPISODE_NAME.test(episode)) return []
   const thumbs = new Map<string, CompanionFeedback | "">()
@@ -144,6 +172,7 @@ export function readCompanionReplies(repliesDir: string, episode: string): Compa
     const take = str(r.take)
     const cards = related(r.related)
     const thumb = thumbs.get(id)
+    const walk = steps(r.steps)
     replies.push({
       id,
       take: take && TAKE_ID.test(take) ? take : null,
@@ -153,6 +182,7 @@ export function readCompanionReplies(repliesDir: string, episode: string): Compa
       at,
       ...(cards.length ? { related: cards } : {}),
       ...(thumb ? { feedback: thumb } : {}),
+      ...(walk.length ? { steps: walk } : {}),
     })
   }
   return replies.sort((a, b) => a.at.localeCompare(b.at))

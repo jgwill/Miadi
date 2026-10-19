@@ -30,6 +30,7 @@ export {
   type CompanionRelated,
   type CompanionReply,
   type CompanionReplyTurn,
+  type CompanionStep,
   type CompanionTake,
   type CompanionTakeTurn,
   type CompanionThread,
