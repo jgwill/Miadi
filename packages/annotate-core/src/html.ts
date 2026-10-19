@@ -15,6 +15,7 @@ import {
   kindNeedsQuote,
   markCount,
   previewQuote,
+  readerId,
   resolveLabels,
   resolveTheme,
   themeVars,
@@ -114,7 +115,7 @@ export function renderAnnotatorHtml(input: AnnotatorHtmlInput): string {
 
   if (doc) {
     // blocks, each with its thread beside it
-    const { byBlock, unplaced } = threadsOf(doc.blocks, s.marks);
+    const { byBlock, unplaced } = threadsOf(doc.blocks, s.marks, readerId(s, input.signedAs ?? null));
     const reactable = canReact(s);
     const blocks = doc.blocks
       .map((b) => {
@@ -136,6 +137,7 @@ export function renderAnnotatorHtml(input: AnnotatorHtmlInput): string {
         const thread = byBlock.get(b.index);
         let reactions = REACTION_ORDER.map((r) => {
           const n = thread?.reactions[r] ?? 0;
+          const mine = thread?.mine[r] ?? false;
           return el(
             "button",
             {
@@ -146,7 +148,8 @@ export function renderAnnotatorHtml(input: AnnotatorHtmlInput): string {
               "data-annotate-react-block": b.index,
               title: L.reactions[r],
               "aria-label": `${L.reactions[r]} (#${b.index})`,
-              disabled: !reactable,
+              "aria-pressed": String(mine),
+              disabled: !reactable || mine,
             },
             escapeHtml(n > 0 ? `${REACTIONS[r]} ${n}` : REACTIONS[r]),
           );
@@ -157,6 +160,17 @@ export function renderAnnotatorHtml(input: AnnotatorHtmlInput): string {
         let aside = el("div", { class: "annotate-reactions" }, reactions);
         // Words marked inside the block are quoted; a mark on the whole block is not.
         for (const m of thread?.notes ?? []) aside += markLine(m, L, "annotate-thread-mark", m.quote.trim() !== b.text.trim());
+        aside += el(
+          "button",
+          {
+            type: "button",
+            class: "annotate-btn annotate-btn-small annotate-reply",
+            "data-annotate-action": "reply",
+            "data-annotate-reply-block": b.index,
+            "aria-label": `${L.reply} (#${b.index})`,
+          },
+          escapeHtml(L.reply),
+        );
         return el(
           "div",
           { class: "annotate-part", "data-annotate-part": b.index },

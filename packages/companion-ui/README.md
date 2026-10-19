@@ -54,6 +54,17 @@ number field. With more than one seat it offers a choice. The transport receives
 `{ episode, seat?, archive?, run? }` and answers tide's plan, or a refusal with `status` and
 `error`.
 
+`CompanionGlyphBar` draws one glyph per agent that holds a seat (🧠 for Mia), and the host
+shows the opener of the one pressed, so the opener takes no room until it is wanted:
+
+```tsx
+<CompanionGlyphBar agents={agents} open={seat} onToggle={(key) => setSeat((s) => (s === key ? null : key))} />
+{seat && <CompanionOpener transport={transport} seats={[seat]} />}
+```
+
+`agents` is `{ key, name, glyph, role?, seat }[]`; Miadi serves it at `/api/factory/agents`.
+Ref: jgwill/Miadi#817.
+
 ## Reading the files: `@miadi/companion-ui/node`
 
 ```ts

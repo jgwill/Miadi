@@ -161,3 +161,15 @@ test("a thumbs down on a block marks it at once and keeps the draft; looks good 
   assert.equal(q(container, '[data-annotate-action="mark"]').disabled, true, "a comment needs its note");
   act(() => root.unmount());
 });
+
+test("reply in a block's thread selects that block for the next note", async () => {
+  const t = transport();
+  const { container, root, handle } = mount({ transport: t, signedAs: { id: "p", name: "William" } });
+  await act(async () => {
+    await handle.current.load();
+  });
+  await act(async () => click(q(container, '[data-annotate-action="reply"][data-annotate-reply-block="1"]')));
+  assert.equal(handle.current.state().selected, 1);
+  assert.equal(q(container, ".annotate-target").textContent, "block #1");
+  act(() => root.unmount());
+});

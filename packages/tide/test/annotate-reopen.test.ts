@@ -122,3 +122,15 @@ test("resolveStoreRoot: the binary's data-dir order, PLANNOTATOR_STORE_DIR over 
   assert.equal(resolveStoreRoot({ XDG_DATA_HOME: "relative" }, "/h", none), join("/h/.plannotator", tail))
   assert.equal(resolveStoreRoot({}, "/h", none), join("/h/.plannotator", tail))
 })
+
+test("listMarks: the block plannotator-tui anchored on comes with each mark", async () => {
+  const root = mkdtempSync(join(tmpdir(), "tide-reopen-"))
+  const store = mkdtempSync(join(tmpdir(), "tide-store-"))
+  const doc = vessel(root, "20260921-030000-bbbbbb", "%8", "Run the tests. Done.\n\nDone.")
+  marksOn(store, doc, [
+    { id: "b1", body: "👍", anchor: { originalText: "Done.", plannotator_tui: { kind: "comment", block: 1 } } },
+    { id: "b2", body: "older", anchor: { originalText: "Done." } },
+    { id: "b3", body: "bad", anchor: { plannotator_tui: { block: -2 } } },
+  ])
+  assert.deepEqual((await listMarks(doc, store)).map(m => [m.id, m.block]), [["b1", 1], ["b2", null], ["b3", null]])
+})

@@ -113,3 +113,34 @@ test("hideHead leaves out the title and load button, for a host with its own", (
   assert.equal(d.querySelector('[data-annotate-action="load"]'), null);
   assert.ok(d.querySelector("[data-annotate-blocks]"));
 });
+
+test("every thread has a reply button that names its block", () => {
+  const d = parse(renderAnnotatorHtml({ state: initialState({ doc, marks }) }));
+  const replies = d.querySelectorAll('[data-annotate-action="reply"]');
+  assert.equal(replies.length, 2);
+  assert.equal(replies[1].getAttribute("data-annotate-reply-block"), "1");
+  assert.equal(replies[1].getAttribute("aria-label"), "reply (#1)");
+});
+
+test("the block the store recorded wins over the first block holding the words", () => {
+  const blocks = [
+    { index: 0, kind: "Paragraph", row: 0, text: "Run the tests. Done." },
+    { index: 1, kind: "Paragraph", row: 2, text: "Done." },
+  ];
+  assert.equal(blockOfMark(blocks, { quote: "Done.", block: 1 }), 1);
+  assert.equal(blockOfMark(blocks, { quote: "Done." }), 0, "without a recorded block, the first holder");
+  assert.equal(blockOfMark(blocks, { quote: "Run the `tests`.", block: 0 }), 0, "a store's quote without the block's markup still stays put");
+  assert.equal(blockOfMark(blocks, { quote: "Run the tests.", block: 1 }), 0, "a recorded block that lost the words gives way to the one that has them");
+  assert.equal(blockOfMark(blocks, { quote: "x", block: 9 }), null);
+});
+
+test("a reader reacts once each way per block: their own reaction is pressed and disabled", () => {
+  const mine = [{ id: "r1", author: "p", author_name: "Guillaume", text: "👍", quote: "Mark the review.", block: 0, created_at: null }];
+  const d = parse(renderAnnotatorHtml({ state: initialState({ doc, marks: mine }), signedAs: { id: "p", name: "Guillaume" } }));
+  const up = d.querySelector('[data-annotate-reaction="up"][data-annotate-react-block="0"]');
+  assert.equal(up.getAttribute("aria-pressed"), "true");
+  assert.ok(up.hasAttribute("disabled"));
+  assert.ok(!d.querySelector('[data-annotate-reaction="down"][data-annotate-react-block="0"]').hasAttribute("disabled"));
+  const other = parse(renderAnnotatorHtml({ state: initialState({ doc, marks: mine }), signedAs: { id: "q", name: "Mia" } }));
+  assert.ok(!other.querySelector('[data-annotate-reaction="up"][data-annotate-react-block="0"]').hasAttribute("disabled"), "someone else may still react");
+});

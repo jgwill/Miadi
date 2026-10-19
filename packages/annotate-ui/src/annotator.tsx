@@ -33,6 +33,7 @@ import {
   markRequest,
   previewQuote,
   reactionRequest,
+  readerId,
   reduce,
   resolveLabels,
   resolveTheme,
@@ -233,7 +234,7 @@ export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, re
   const doc = s.doc;
   const count = markCount(s);
   const footer = renderFooter?.(s);
-  const threads = doc ? threadsOf(doc.blocks, s.marks) : null;
+  const threads = doc ? threadsOf(doc.blocks, s.marks, readerId(s, signedAs)) : null;
   const reactable = canReact(s);
   const onBlockKey = (index: number) => (event: KeyboardEvent) => {
     if (event.key === "Enter" || event.key === " ") {
@@ -304,6 +305,7 @@ export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, re
                     <div className="annotate-reactions">
                       {REACTION_ORDER.map((r) => {
                         const n = thread?.reactions[r] ?? 0;
+                        const mine = thread?.mine[r] ?? false;
                         return (
                           <button
                             key={r}
@@ -314,7 +316,8 @@ export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, re
                             data-annotate-react-block={b.index}
                             title={L.reactions[r]}
                             aria-label={`${L.reactions[r]} (#${b.index})`}
-                            disabled={!reactable}
+                            aria-pressed={mine}
+                            disabled={!reactable || mine}
                             onClick={() => void react(b.index, r)}
                           >
                             {n > 0 ? `${REACTIONS[r]} ${n}` : REACTIONS[r]}
@@ -329,6 +332,19 @@ export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, re
                     {(thread?.notes ?? []).map((m) => (
                       <MarkLine key={m.id} m={m} L={L} className="annotate-thread-mark" showQuote={m.quote.trim() !== b.text.trim()} />
                     ))}
+                    <button
+                      type="button"
+                      className="annotate-btn annotate-btn-small annotate-reply"
+                      data-annotate-action="reply"
+                      data-annotate-reply-block={b.index}
+                      aria-label={`${L.reply} (#${b.index})`}
+                      onClick={() => {
+                        dispatch({ type: "select", index: b.index });
+                        noteRef.current?.focus();
+                      }}
+                    >
+                      {L.reply}
+                    </button>
                   </div>
                 </div>
               );

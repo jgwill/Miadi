@@ -401,6 +401,14 @@ export function mountAnnotator(root: HTMLElement, initial: AnnotatorMountOptions
         case "mark":
           void mark();
           return;
+        case "reply": {
+          const index = Number(trigger.dataset.annotateReplyBlock);
+          if (!Number.isInteger(index)) return;
+          dispatch({ type: "select", index });
+          patchSelection();
+          root.querySelector<HTMLTextAreaElement>('[data-annotate-field="note"]')?.focus();
+          return;
+        }
         case "react": {
           const block = Number(trigger.dataset.annotateReactBlock);
           const reaction = trigger.dataset.annotateReaction;

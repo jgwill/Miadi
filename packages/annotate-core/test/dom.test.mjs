@@ -283,3 +283,16 @@ test("a thumbs up on a block marks it with the emoji, keeps the draft, and selec
   assert.ok(c.state().errors.mark, "the person is told to select inside the reply");
   c.destroy();
 });
+
+test("reply in a block's thread points the note box at that block", async () => {
+  const root = page();
+  const { mountAnnotator } = await import("../dist/dom.js");
+  const c = mountAnnotator(root, { transport: transport() });
+  await c.load();
+  await settle();
+  root.querySelector('[data-annotate-action="reply"][data-annotate-reply-block="1"]').click();
+  assert.equal(c.state().selected, 1);
+  assert.equal(root.querySelector(".annotate-target").textContent, "block #1");
+  assert.equal(document.activeElement, root.querySelector('[data-annotate-field="note"]'));
+  c.destroy();
+});

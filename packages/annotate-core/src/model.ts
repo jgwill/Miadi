@@ -73,6 +73,7 @@ export const DEFAULT_LABELS: AnnotatorLabels = {
   kindNeedsQuote: "that kind needs selected words",
   reactions: { up: "this part is good", down: "this part could be better" },
   thread: (n) => plural(n, "note"),
+  reply: "reply",
   marks: (n) => `MARKS · ${n}`,
   refreshMarks: "refresh marks",
   unsigned: "unsigned",
@@ -275,6 +276,12 @@ function signRequest(
   return request;
 }
 
+/** Who the reader's marks are signed as: the signed-in person, else the typed id. */
+export function readerId(s: AnnotatorState, signedAs: MarkAuthor | null): string | null {
+  if (signedAs && !s.entering) return signedAs.id;
+  return s.typed.id.trim() || null;
+}
+
 /** Whether the person may react now: a document, no mark under way, and a finished name when entering one. */
 export function canReact(s: AnnotatorState): boolean {
   return s.doc !== null && !s.marking && (!s.entering || typedReady(s));
@@ -289,12 +296,19 @@ export function reactionOf(mark: Pick<StoredMark, "text">): Reaction | null {
 }
 
 /**
- * The block a stored mark sits on: the first block whose text holds the mark's
- * quote (a block mark's quote is the block's own text, a word mark's is the
- * words). Null when no block holds it, such as a mark on an earlier reply.
+ * The block a stored mark sits on. The block the store recorded wins, when it
+ * names a block of this document and that block still holds the mark's words.
+ * Otherwise the first block whose text holds the quote (a block mark's quote is
+ * the block's own text, a word mark's is the words). Null when no block holds
+ * it, such as a mark on an earlier reply.
  */
-export function blockOfMark(blocks: readonly AnnotateBlock[], mark: Pick<StoredMark, "quote">): number | null {
+export function blockOfMark(blocks: readonly AnnotateBlock[], mark: Pick<StoredMark, "quote" | "block">): number | null {
   const quote = mark.quote.trim();
+  if (typeof mark.block === "number") {
+    const recorded = blocks.find((b) => b.index === mark.block);
+    // A store's quote can drop markup (backticks) the block keeps, so only a quote that fits nowhere moves it.
+    if (recorded && (!quote || recorded.text.includes(quote) || !blocks.some((b) => b.text.includes(quote)))) return recorded.index;
+  }
   if (!quote) return null;
   const found = blocks.find((b) => b.text.includes(quote)) ?? blocks.find((b) => quote.includes(b.text.trim()) && b.text.trim());
   return found ? found.index : null;
@@ -304,6 +318,8 @@ export interface BlockThread {
   /** Notes on the block, in the order the host listed them. */
   notes: StoredMark[];
   reactions: Record<Reaction, number>;
+  /** Reactions the reader already left here: one each per author, since a mark cannot be taken back. */
+  mine: Record<Reaction, boolean>;
 }
 
 /**
@@ -313,6 +329,7 @@ export interface BlockThread {
 export function threadsOf(
   blocks: readonly AnnotateBlock[],
   marks: readonly StoredMark[],
+  me: string | null = null,
 ): { byBlock: Map<number, BlockThread>; unplaced: StoredMark[] } {
   const byBlock = new Map<number, BlockThread>();
   const unplaced: StoredMark[] = [];
@@ -322,10 +339,12 @@ export function threadsOf(
       unplaced.push(m);
       continue;
     }
-    const thread = byBlock.get(index) ?? { notes: [], reactions: { up: 0, down: 0 } };
+    const thread = byBlock.get(index) ?? { notes: [], reactions: { up: 0, down: 0 }, mine: { up: false, down: false } };
     const reaction = reactionOf(m);
-    if (reaction) thread.reactions[reaction] += 1;
-    else thread.notes.push(m);
+    if (reaction) {
+      thread.reactions[reaction] += 1;
+      if (me && m.author === me) thread.mine[reaction] = true;
+    } else thread.notes.push(m);
     byBlock.set(index, thread);
   }
   return { byBlock, unplaced };

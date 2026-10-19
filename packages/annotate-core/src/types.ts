@@ -87,6 +87,8 @@ export interface StoredMark {
   author_by_name?: string | null;
   text: string;
   quote: string;
+  /** The block the store anchored the mark on, when it records one. Words repeat across blocks; this does not. */
+  block?: number | null;
   created_at: string | null;
 }
 
@@ -239,6 +241,8 @@ export interface AnnotatorLabels {
   reactions: Record<Reaction, string>;
   /** Beside a block: how many notes its thread holds. */
   thread: (count: number) => string;
+  /** In a block's thread: the button that points the note box at that block. */
+  reply: string;
   marks: (count: number) => string;
   refreshMarks: string;
   unsigned: string;

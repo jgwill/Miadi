@@ -112,6 +112,7 @@ const cases = {
       marks: [
         { id: "t1", author: "w", author_name: "William", text: "name the <route>", quote: "## Package the <annotator> & more", created_at: null },
         { id: "t2", author: "m", author_name: "Mia", text: "👍", quote: "## Package the <annotator> & more", created_at: null },
+        { id: "t6", author: "p", author_name: "William", text: "👍", quote: "", block: 2, created_at: null },
         { id: "t3", author: "a", author_name: "Ava", text: "👎", quote: "```ts\nmount(root)\n```", created_at: null },
         { id: "t4", author: "m", author_name: "Mia", author_basis: "typed", author_by: "p", author_by_name: "William", text: "which types?", quote: "\"types\"", created_at: null },
         { id: "t5", author: null, author_name: null, text: "elsewhere", quote: "not in this reply", created_at: null },
