@@ -7177,3 +7177,1196 @@ This issue is a **door into a research/documentation prototype** begun in a bran
 
 **Lan
 
+
+## issue #755 - The story studio has its own permissions: read, write, ask the agents, and reserved comment and developmental feedback
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-10T12:09:01Z
+- **Link**: https://github.com/jgwill/Miadi/issues/755
+
+### Current Reality
+## Context
+
+On 2026-10-10 Ava, signed in as `companion_ai`, opened `/ncp` and got "The studio's store is not open to your role". The NCP Story Studio knew only the API tiers (`lib/api-access.ts`):
+
+- reading the studio needed `read_public_api`, which opens every API route, not only the stories;
+- writing needed the admin's `*`;
+- a live agent turn (a model call at this host's expense) also needed the writer tier.
+
+So a person could be let into the stories only by being let into the whole API. Th
+
+
+## issue #756 - A bundled fixture seeds a JSON store as an editable story
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-10T12:38:40Z
+- **Link**: https://github.com/jgwill/Miadi/issues/756
+
+### Current Reality
+## Context
+
+- `@miadi/ncp-story-studio` 0.8.1 on npm. `fixtureProject(id)` in `packages/ncp-story-studio/src/fixtures/index.ts` returns the project with `read_only: true`.
+- `JsonStoryStore.save()` in `packages/ncp-story-studio/src/store/json.ts` writes that flag into the store's sidecar. The first save therefore makes the seeded project read-only in the store.
+- Reproduced with 0.8.1 installed from npm:
+
+```
+fixtureProject read_only: true
+stored read_only after first save: true
+second save fail
+
+
+## issue #757 - Miadi/packages/ep120-factory-interface-analysis/app
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-10T14:37:46Z
+- **Link**: https://github.com/jgwill/Miadi/issues/757
+
+### Current Reality
+miadi-chronicle://120 experiments the new format/genre or type that we are building in miadi-chronicle://550 
+
+- This is issued from a prototype in: https://v0.app/jgwills-projects/chat/miadi-factory-interface-analysis-g6dimPe7PBM account jgi@jgwill.com where the chatgpt conversation saved into /srv/miadi/episodes/miadi-chronicle/2026-07-10-episode-120-relational-film-production-media-editor/.mia/chatgpt-261009.txt has produced great diagrams, prompt to drive that and few miadi-reviews that matc
+
+
+## issue #766 - The episode vessel's file door and an episode's lineage live in the packages, so a second host serves them without copying Miadi
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-10T16:01:40Z
+- **Link**: https://github.com/jgwill/Miadi/issues/766
+
+### Current Reality
+## Context
+
+jgwill/eury now serves the Miadi Chronicle shelf and episode rooms from `/srv/miadi/episodes/miadi-chronicle` (branch `feature/apps-episodes-phase1`, commit `4dadbda`, app `apps/episodes` on `127.0.0.1:3341`). To do it, it copied three pieces of Miadi that no package holds yet:
+
+- The vessel file door: Miadi `app/api/chronicle/episodes/[ref]/files/{shared.ts,route.ts,[...path]/route.ts}` (475 lines). Reference resolution, the listing, the four file kinds (text with revision, document
+
+
+## issue #766 - The episode vessel's file door and an episode's lineage live in the packages, so a second host serves them without copying Miadi
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-10T16:50:55Z
+- **Link**: https://github.com/jgwill/Miadi/issues/766
+
+### Current Reality
+## Context
+
+jgwill/eury now serves the Miadi Chronicle shelf and episode rooms from `/srv/miadi/episodes/miadi-chronicle` (branch `feature/apps-episodes-phase1`, commit `4dadbda`, app `apps/episodes` on `127.0.0.1:3341`). To do it, it copied three pieces of Miadi that no package holds yet:
+
+- The vessel file door: Miadi `app/api/chronicle/episodes/[ref]/files/{shared.ts,route.ts,[...path]/route.ts}` (475 lines). Reference resolution, the listing, the four file kinds (text with revision, document
+
+
+## issue #767 - An episode's takes, its room gate and its masthead come from the packages, and the capture family stops pulling a stale schema
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-10T16:58:13Z
+- **Link**: https://github.com/jgwill/Miadi/issues/767
+
+### Current Reality
+## Context
+
+jgwill/eury's episode app (`apps/episodes`, branch `feature/apps-episodes-phase1`, commit `bf723a6`) now serves the file door and lineage from `@miadi/episode-vessel@0.4.1` and `@miadi/inquiry-weave@0.16.6` (jgwill/Miadi#766). Its note `rispecs/gmtermux-migration/episode-app-phase1.md` lists what it still holds by hand:
+
+- **Takes:** `lib/takes.ts` (81 lines) builds the takes view from `listEpisodeBundles` and reads each file itself, and `lib/duration.ts` (54 lines) runs ffprobe, bec
+
+
+## issue #768 - A composition's manifest is written by @miadi/musical-composition, so the studio in jgwill/eury is built on a package and not on gmtermux
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-10T17:38:48Z
+- **Link**: https://github.com/jgwill/Miadi/issues/768
+
+### Current Reality
+## Context
+
+- `@miadi/musical-composition@0.1.1` exports two constants (`MUSICAL_COMPOSITION_DOMAIN`, `SONGWRITING_LAYER`) and no code. Its `index.ts` held the studio's shape for the human (`rispecs/capture-vocabulary.spec.md` section 11, rows 1 and 2).
+- On 2026-10-10 William answered both rows to the coordinator session `miadi-eury-gmtermux-reactnextjs-eval`:
+  - the gmtermux trees migrate into jgwill/eury, each service as its own app under `apps/`, the episode service first and the compositio
+
+
+## issue #767 - An episode's takes, its room gate and its masthead come from the packages, and the capture family stops pulling a stale schema
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-10T17:55:10Z
+- **Link**: https://github.com/jgwill/Miadi/issues/767
+
+### Current Reality
+## Context
+
+jgwill/eury's episode app (`apps/episodes`, branch `feature/apps-episodes-phase1`, commit `bf723a6`) now serves the file door and lineage from `@miadi/episode-vessel@0.4.1` and `@miadi/inquiry-weave@0.16.6` (jgwill/Miadi#766). Its note `rispecs/gmtermux-migration/episode-app-phase1.md` lists what it still holds by hand:
+
+- **Takes:** `lib/takes.ts` (81 lines) builds the takes view from `listEpisodeBundles` and reads each file itself, and `lib/duration.ts` (54 lines) runs ffprobe, bec
+
+
+## issue #768 - A composition's manifest is written by @miadi/musical-composition, so the studio in jgwill/eury is built on a package and not on gmtermux
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-10T18:30:21Z
+- **Link**: https://github.com/jgwill/Miadi/issues/768
+
+### Current Reality
+## Context
+
+- `@miadi/musical-composition@0.1.1` exports two constants (`MUSICAL_COMPOSITION_DOMAIN`, `SONGWRITING_LAYER`) and no code. Its `index.ts` held the studio's shape for the human (`rispecs/capture-vocabulary.spec.md` section 11, rows 1 and 2).
+- On 2026-10-10 William answered both rows to the coordinator session `miadi-eury-gmtermux-reactnextjs-eval`:
+  - the gmtermux trees migrate into jgwill/eury, each service as its own app under `apps/`, the episode service first and the compositio
+
+
+## issue #769 - An episode holds its notebooks, prototype, tracing and specs as typed lists, and its room shows them
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-10T23:18:24Z
+- **Link**: https://github.com/jgwill/Miadi/issues/769
+
+### Current Reality
+## Context
+
+An episode records a Miadi review (`reviews:`, jgwill/Miadi#630, #682) and a foundation packet (`foundations:`, #713) as typed lists: a contract in `@miadi/episodic-memory-schema`, a door in `@miadi/inquiry-weave` that writes the manifest and the wheel in one landing, a route and a card in `app/chronicle`, an MCP tool in the kit. Four more kinds of thing an episode makes or draws on have no such list, measured on 2026-10-10:
+
+- Deep Diver notebooks: `notebooks:` written by hand in Ep
+
+
+## issue #770 - The milestone chain asks Jev where each PDE item belongs: author, circle or agent
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-11T01:48:17Z
+- **Link**: https://github.com/jgwill/Miadi/issues/770
+
+### Current Reality
+## Context
+
+**The milestone chain routes a PDE's items by status alone.** After a milestone's root decomposition, `.github-hooks/milestone` runs `miaco memory resolve` (C3, jgwill/Miadi#239, commit `31583d73`). Every item comes back answered, inferred or open. The chain drafted in miadi-chronicle://549 (`requirements-draft.md`) then sends inferred items to the milestone's circle as answers (C4) and every open item to the milestone's author (C5). Nothing reads what an item is about.
+
+**On milesto
+
+
+## issue #770 - The milestone chain asks Jev where each PDE item belongs: author, circle or agent
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-11T01:48:32Z
+- **Link**: https://github.com/jgwill/Miadi/issues/770
+
+### Current Reality
+## Context
+
+**The milestone chain routes a PDE's items by status alone.** After a milestone's root decomposition, `.github-hooks/milestone` runs `miaco memory resolve` (C3, jgwill/Miadi#239, commit `31583d73`). Every item comes back answered, inferred or open. The chain drafted in miadi-chronicle://549 (`requirements-draft.md`) then sends inferred items to the milestone's circle as answers (C4) and every open item to the milestone's author (C5). Nothing reads what an item is about.
+
+**On milesto
+
+
+## issue #771 - hooks-interpreter reads a session from its prompt to the files it wrote, what it published and the mission that started it
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-11T15:39:50Z
+- **Link**: https://github.com/jgwill/Miadi/issues/771
+
+### Current Reality
+## Context
+
+`@miadi/hooks-interpreter` 0.4.0 reads a session folder's hook ledgers. The session-observability capture (jgwill/miadi-orchestration-kit, plugin `miadi-session-observability`) now keeps three ledgers beside the hook stream:
+
+- `_terminal_binding.jsonl`: the session's own binding lines, with its pane, team, episode, name history and host. Since kit 0.1.12 they also name the miadi-run mission (the pinned tracing prompt and trace) that started the session.
+- `_claude_files_written.json
+
+
+## issue #772 - Mino receives its work as broker events it subscribes to, once Episode 548 chooses a broker
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-12T13:48:01Z
+- **Link**: https://github.com/jgwill/Miadi/issues/772
+
+### Current Reality
+## Context
+
+- A webhook mention reaches the stcbot seat (Mino) by a direct call, and no event is published: `.github-hooks/stc` posts to `/api/stc/steer`, `steer()` in `lib/stc/steering.ts` renders the prompt, and `tmux send-keys` types it into the pane that holds `claude`.
+- The fire in the forge gates that call (jgwill/Miadi#747): `Forge:Open` = 1 lets a webhook steer through, anything else refuses it.
+- 2026-10-12, with the fire lit, seven steers were refused as "no pane running claude": the 
+
+
+### 2026-10-12 13:52 UTC · `stcissue` triage of jgwill/Miadi#772 (Mino, `stcbot`)
+
+- **Verdict:** enhancement, gated on the broker choice in miadi-chronicle://548 · **chart:** chart_1791812879521 · **execute:** self
+- **Matter:** Mino receives its work only as text typed into its pane. Held, refused and done live in Redis keys, a ledger line and two scripts. The outcome is Mino receiving its work through a subscription.
+- **Move:** comment https://github.com/jgwill/Miadi/issues/772#issuecomment-6125647126. Recommends holding no-pane and session-down refusals on the held stack now, Redis Streams with one consumer group unless 548 must reach beyond gaia, the fire gating the subscription (Q1), a cap and no expiry (Q2), one topic with `host` in the envelope (Q3).
+- **Owner of the code step:** the session changing `lib/stc/steering.ts` today. The broker choice belongs to the circle of episode 548.
+- **Key:** `stc:triage:jgwill-Miadi:stcissue:772`
+
+## issue #773 - What could jgwill/smcraft (Stateloom) be called?
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-12T17:24:22Z
+- **Link**: https://github.com/jgwill/Miadi/issues/773
+
+### Current Reality
+Could that be `@miadi/blueprint` like services or something? 
+I am leaving this open because it is not now but soon that diagramming will be important in the  factory"
+
+
+## issue #774 - The tide inspector shows a pane's current output: 100+ lines, live, without pre-TUI history
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-12T17:51:02Z
+- **Link**: https://github.com/jgwill/Miadi/issues/774
+
+### Current Reality
+## Context
+
+The `/tide` inspector's screen view reads `/api/tide/peek?lines=40`, which runs `tide operator peek` → `tmux capture-pane -S -40`. Measured on gaia, 2026-10-12, with ironsilk 0.9.42:
+
+- A pane running an agent TUI is on the alternate screen (`alternate_on=1`, 60+ panes). tmux returns its history *above* the screen, and that history was written before the TUI took the screen: a tmux-resurrect restore or the shell before launch. On `%24` (pane height 17) the peek returned 57 lines: 4
+
+
+## issue #775 - A review marked ready for Deep Diver starts its pass: a checkbox, a signed webhook to the factory, the owner runs /deepdive
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-13T01:58:52Z
+- **Link**: https://github.com/jgwill/Miadi/issues/775
+
+### Current Reality
+## Context
+
+- Q3 of the episode images proposal (jgwill/Miadi#743, N3) asked whether a screenwalk review should start Deep Diver by itself. Guillaume answered on 2026-10-12. A small checkbox on the review means the document is ready for the diver. Checking it calls the factory webhook, and processing starts. An agent can turn the flag on too. This needs a small upgrade of the review service.
+- The Deep Diver owner (tmux `deepdiver-owner-261009`, episode 251 `owner/open-261009.md`, DD5) recorded 
+
+
+## issue #776 - The composition studio's sound, song and movement tools come from packages: MIDI writing, chords, pitch, tempo and key, paired capture, Songbird, the Movement Studio
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-13T02:10:00Z
+- **Link**: https://github.com/jgwill/Miadi/issues/776
+
+### Current Reality
+## Context
+
+- jgwill/eury's `apps/studio` is being written on `@miadi/musical-composition@0.1.2` (jgwill/Miadi#768), against seams for the rest of the composition surface.
+- The rest is still only in miadisabelle/gmtermux (`b9a8a4a`):
+  - the MIDI writer, the note quantiser and the chord preview (`web/lib/{midi-file-writer,note-quantiser,chord-preview}.js`);
+  - the Songbird capture chain and take card (`web/lib/songbird-{capture,take-card}.js`);
+  - the paired-capture controller (`web/lib/captu
+
+
+## issue #775 - A review marked ready for Deep Diver starts its pass: a checkbox, a signed webhook to the factory, the owner runs /deepdive
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-13T02:28:26Z
+- **Link**: https://github.com/jgwill/Miadi/issues/775
+
+### Current Reality
+## Context
+
+- Q3 of the episode images proposal (jgwill/Miadi#743, N3) asked whether a screenwalk review should start Deep Diver by itself. Guillaume answered on 2026-10-12. A small checkbox on the review means the document is ready for the diver. Checking it calls the factory webhook, and processing starts. An agent can turn the flag on too. This needs a small upgrade of the review service.
+- The Deep Diver owner (tmux `deepdiver-owner-261009`, episode 251 `owner/open-261009.md`, DD5) recorded 
+
+
+## issue #776 - The composition studio's sound, song and movement tools come from packages: MIDI writing, chords, pitch, tempo and key, paired capture, Songbird, the Movement Studio
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-13T03:52:56Z
+- **Link**: https://github.com/jgwill/Miadi/issues/776
+
+### Current Reality
+## Context
+
+- jgwill/eury's `apps/studio` is being written on `@miadi/musical-composition@0.1.2` (jgwill/Miadi#768), against seams for the rest of the composition surface.
+- The rest is still only in miadisabelle/gmtermux (`b9a8a4a`):
+  - the MIDI writer, the note quantiser and the chord preview (`web/lib/{midi-file-writer,note-quantiser,chord-preview}.js`);
+  - the Songbird capture chain and take card (`web/lib/songbird-{capture,take-card}.js`);
+  - the paired-capture controller (`web/lib/captu
+
+
+## issue #777 - Resource Addressing and ...
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-13T14:03:30Z
+- **Link**: https://github.com/jgwill/Miadi/issues/777
+
+### Current Reality
+Please edit this based on the commits associated with
+
+
+## issue #778 - An episode holds its decompositions: a PDE list in the room and a miadi-pde: address
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-13T16:26:29Z
+- **Link**: https://github.com/jgwill/Miadi/issues/778
+
+### Current Reality
+## Context
+
+- `lib/pde/fs-store.ts` already scans every `<MIADI_CHRONICLE_ROOT>/<episode>/.pde` and tags each decomposition with its episode folder, so `/pde` lists them under the workspace "miadi-chronicle".
+- Ten folders hold a `.pde/`: the chronicle root and episodes 040, 043, 044, 051, 076, 170, 339, 353, 554. Episode 044 holds two (`a9a728ee`, its root PDE, and `1c6d8629`, made 2026-10-13) and names the first by hand in a `root_pde:` field.
+- Nothing under `app/chronicle` reads a `.pde/`, s
+
+
+## issue #778 - An episode holds its decompositions: a PDE list in the room and a miadi-pde: address
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-13T17:14:23Z
+- **Link**: https://github.com/jgwill/Miadi/issues/778
+
+### Current Reality
+## Context
+
+- `lib/pde/fs-store.ts` already scans every `<MIADI_CHRONICLE_ROOT>/<episode>/.pde` and tags each decomposition with its episode folder, so `/pde` lists them under the workspace "miadi-chronicle".
+- Ten folders hold a `.pde/`: the chronicle root and episodes 040, 043, 044, 051, 076, 170, 339, 353, 554. Episode 044 holds two (`a9a728ee`, its root PDE, and `1c6d8629`, made 2026-10-13) and names the first by hand in a `root_pde:` field.
+- Nothing under `app/chronicle` reads a `.pde/`, s
+
+
+## issue #780 - miadi-chronicle://120 -relation-> plan-to-absorb:avadisabelle/miadi-factory-author-s-desk-pto2-261012
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-13T22:19:53Z
+- **Link**: https://github.com/jgwill/Miadi/issues/780
+
+### Current Reality
+* avadisabelle/miadi-factory-author-s-desk-pto2-261012#1 is a prototype and this issue relate to the code into /workspace/repos/avadisabelle/miadi-factory-author-s-desk-pto2-261012 where we will get inspired and absorbe into jgwill/Miadi when the time is right
+
+
+## issue #781 - An episode room shows its conversation with the companion seat apart from its recordings, and opens the seat from the episode
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-14T01:27:55Z
+- **Link**: https://github.com/jgwill/Miadi/issues/781
+
+### Current Reality
+## Context
+
+- The room of miadi-chronicle://120 (`/chronicle/<episode>`) lists 31 tracks in its Voice card: the full episode, then 30 voice-ledger records labelled `Mia · <time>`. The rail is so long that a reader cannot reach Lineage, Images, Notebooks or Prototypes below it.
+- All 30 records have `source: "phone-capture"`. They are Mia's replies to William's takes, voiced by the companion's phone page (jgwill/miadi-orchestration-kit `claude/mia-episode-companion/phone-capture`) in parts of at
+
+
+## issue #781 - An episode room shows its conversation with the companion seat apart from its recordings, and opens the seat from the episode
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-14T01:59:37Z
+- **Link**: https://github.com/jgwill/Miadi/issues/781
+
+### Current Reality
+## Context
+
+- The room of miadi-chronicle://120 (`/chronicle/<episode>`) lists 31 tracks in its Voice card: the full episode, then 30 voice-ledger records labelled `Mia · <time>`. The rail is so long that a reader cannot reach Lineage, Images, Notebooks or Prototypes below it.
+- All 30 records have `source: "phone-capture"`. They are Mia's replies to William's takes, voiced by the companion's phone page (jgwill/miadi-orchestration-kit `claude/mia-episode-companion/phone-capture`) in parts of at
+
+
+## issue #737 - The companion seat is one capability that any page embeds, any component calls, and an outside factory installs
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-14T01:59:49Z
+- **Link**: https://github.com/jgwill/Miadi/issues/737
+
+### Current Reality
+## Context
+
+Opening a companion seat for an episode works from `/tide` since db00273c: type a number,
+press Enter, read the plan, press the gold button. It is built as page code.
+
+- `components/tide/companion-opener.tsx` takes no props and hard-codes `/api/tide/companion`.
+- Two callers exist: that opener and `@miadi/chronicle-tui` 0.8.0 (`packages/chronicle-tui/src/tide.ts:63`).
+  The plan type is copied three times (opener, chronicle-tui, tide's `companion.py`).
+- `@miadi/tide` 0.6.1 on npm ha
+
+
+## issue #782 - rispecs/: the nine loose root specs move into topic folders
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-14T07:14:01Z
+- **Link**: https://github.com/jgwill/Miadi/issues/782
+
+### Current Reality
+## Desired outcome
+
+The `rispecs/` root holds only `README.md` (the roadmap) and `AGENTS.md`. Every spec lives in the folder of the surface it specifies, as laid out in jgwill/llms-txt#45 (`llms-rispecs-layout.md`).
+
+## Current reality
+
+Nine specs sit loose beside some fifty topic folders.
+
+## Moves (`git mv`, file names unchanged)
+
+| folder | files |
+|---|---|
+| `capture/` | `capture-vocabulary.spec.md`, `capture-service.spec.md` |
+| `storytelling/` | `Storytelling_Integration.spec.md`, `Storyt
+
+
+## issue #783 - rispecs: .kin.md names relations and what they ask; movement-conductor-family carries its reciprocal row
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-14T09:20:43Z
+- **Link**: https://github.com/jgwill/Miadi/issues/783
+
+### Current Reality
+## Desired outcome
+
+`rispecs/AGENTS.md` describes `.kin.md` as the specification's relations across folders, layers and repositories. For each relation it says what the relation asks of an agent, and it states the two duties: keep it true, follow it before acting. Before, it said "the why behind the spec".
+
+`movement-conductor-family.kin.md` gains the reciprocal of miadisabelle/gmtermux's new `rispecs/movement-conductor/movement-conductor.kin.md`, appended. Nothing authored is rewritten.
+
+Guidan
+
+
+## issue #784 - Every Miadi host loads AGENTS.md; the setup lives in the repo
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-14T17:22:35Z
+- **Link**: https://github.com/jgwill/Miadi/issues/784
+
+### Current Reality
+## Context
+
+- Miadi's `AGENTS.md` loads through the built-in plugin `cc-plugin-agents-md@builtin`. `claude plugin list` does not show this plugin, so that list cannot confirm it is active.
+- The plugin has one option, set only in settings JSON (no `/plugin` UI): `pluginConfigs["cc-plugin-agents-md@builtin"].options.instructionFiles = "claude-md-and-agents-md"`.
+- On gaia this key lives in `/etc/claude-code/managed-settings.json`, tracked in the `jgwill/etc-claude-code` repo.
+- Without the key, t
+
+
+## issue #785 - An article names the academic fields behind a prompt to another agent, and opens each one in its foundations packet
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T10:28:58Z
+- **Link**: https://github.com/jgwill/Miadi/issues/785
+
+### Current Reality
+## Context
+
+On 2026-10-15 the two v0 prompts in `packages/review-service/prompts/` were reviewed against what `packages/` and the Miadi app provide today:
+
+- `261002-support-for-resource-addressing-and-web-hypermedia.md`: the review service draws Miadi addresses as chips with `@miadi/reference-ui`.
+- `261012-ready-for-deep-diver.md`: a review marked "Ready for Deep Diver" sends a signed webhook to the factory.
+
+Both work against Miadi as it is. Run over the 56 live reviews, the 261002 rendering 
+
+
+## issue #786 - An episode holds the articles written from it, the way it holds foundation packets, stored in a repository, an episode vessel or the app's shelf
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T10:29:56Z
+- **Link**: https://github.com/jgwill/Miadi/issues/786
+
+### Current Reality
+## Context
+
+### What an episode holds today
+
+Episode 552 (`miadi-chronicle://552`, jgwill/Miadi#769) made the things an episode holds into typed lists, each with an address and an endpoint. Measured on 2026-10-15 under `app/api/chronicle/episodes/[ref]/`:
+
+| kind | list in `episode.yaml` | address | endpoint |
+|---|---|---|---|
+| foundation packet | `foundations:` (and the episode's own `foundations/<topic>/`) | `miadi-foundation:<slug>`, `miadi-chronicle:<ep>/foundations/<topic>` | `…/foundat
+
+
+## issue #785 - An article names the academic fields behind a prompt to another agent, and opens each one in its foundations packet
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T10:32:49Z
+- **Link**: https://github.com/jgwill/Miadi/issues/785
+
+### Current Reality
+## Context
+
+On 2026-10-15 the two v0 prompts in `packages/review-service/prompts/` were reviewed against what `packages/` and the Miadi app provide today:
+
+- `261002-support-for-resource-addressing-and-web-hypermedia.md`: the review service draws Miadi addresses as chips with `@miadi/reference-ui`.
+- `261012-ready-for-deep-diver.md`: a review marked "Ready for Deep Diver" sends a signed webhook to the factory.
+
+Both work against Miadi as it is. Run over the 56 live reviews, the 261002 rendering 
+
+
+## issue #786 - An episode holds the articles written from it, the way it holds foundation packets, stored in a repository, an episode vessel or the app's shelf
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T10:32:52Z
+- **Link**: https://github.com/jgwill/Miadi/issues/786
+
+### Current Reality
+## Context
+
+### What an episode holds today
+
+Episode 552 (`miadi-chronicle://552`, jgwill/Miadi#769) made the things an episode holds into typed lists, each with an address and an endpoint. Measured on 2026-10-15 under `app/api/chronicle/episodes/[ref]/`:
+
+| kind | list in `episode.yaml` | address | endpoint |
+|---|---|---|---|
+| foundation packet | `foundations:` (and the episode's own `foundations/<topic>/`) | `miadi-foundation:<slug>`, `miadi-chronicle:<ep>/foundations/<topic>` | `…/foundat
+
+
+## issue #786 - An episode holds the articles written from it, the way it holds foundation packets, stored in a repository, an episode vessel or the app's shelf
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T10:33:08Z
+- **Link**: https://github.com/jgwill/Miadi/issues/786
+
+### Current Reality
+## Context
+
+### What an episode holds today
+
+Episode 552 (`miadi-chronicle://552`, jgwill/Miadi#769) made the things an episode holds into typed lists, each with an address and an endpoint. Measured on 2026-10-15 under `app/api/chronicle/episodes/[ref]/`:
+
+| kind | list in `episode.yaml` | address | endpoint |
+|---|---|---|---|
+| foundation packet | `foundations:` (and the episode's own `foundations/<topic>/`) | `miadi-foundation:<slug>`, `miadi-chronicle:<ep>/foundations/<topic>` | `…/foundat
+
+
+## issue #785 - An article names the academic fields behind a prompt to another agent, and opens each one in its foundations packet
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T12:46:29Z
+- **Link**: https://github.com/jgwill/Miadi/issues/785
+
+### Current Reality
+## Context
+
+On 2026-10-15 the two v0 prompts in `packages/review-service/prompts/` were reviewed against what `packages/` and the Miadi app provide today:
+
+- `261002-support-for-resource-addressing-and-web-hypermedia.md`: the review service draws Miadi addresses as chips with `@miadi/reference-ui`.
+- `261012-ready-for-deep-diver.md`: a review marked "Ready for Deep Diver" sends a signed webhook to the factory.
+
+Both work against Miadi as it is. Run over the 56 live reviews, the 261002 rendering 
+
+
+## issue #786 - An episode holds the articles written from it, the way it holds foundation packets, stored in a repository, an episode vessel or the app's shelf
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T12:46:30Z
+- **Link**: https://github.com/jgwill/Miadi/issues/786
+
+### Current Reality
+## Context
+
+### What an episode holds today
+
+Episode 552 (`miadi-chronicle://552`, jgwill/Miadi#769) made the things an episode holds into typed lists, each with an address and an endpoint. Measured on 2026-10-15 under `app/api/chronicle/episodes/[ref]/`:
+
+| kind | list in `episode.yaml` | address | endpoint |
+|---|---|---|---|
+| foundation packet | `foundations:` (and the episode's own `foundations/<topic>/`) | `miadi-foundation:<slug>`, `miadi-chronicle:<ep>/foundations/<topic>` | `…/foundat
+
+
+## issue #787 - [MiadiRun · 261015] Screenwalk → epistemic handoff → semantic delegation (master mission)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T19:43:32Z
+- **Link**: https://github.com/jgwill/Miadi/issues/787
+
+### Current Reality
+# Mission entry — screenwalk review → epistemic handoff → bounded action
+
+**State:** source consolidation and audit only. **No production code change, session termination, public post, notebook trigger, or full M01–M08 delegation is authorized by this issue.**
+
+**One entry point for the terminal agent:** read this issue and its linked records, then execute **M00 (read-only truth / capability inventory)** under the MiadiRun mission prompt linked below. Return an evidence ledger, current-c
+
+
+## issue #788 - [MiadiRun · 261015 · SOURCE] Engineering audit & M00–M08 roadmap
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T19:43:55Z
+- **Link**: https://github.com/jgwill/Miadi/issues/788
+
+### Current Reality
+# Source record: README(1).md (earlier engineering audit)
+
+**Parent:** https://github.com/jgwill/Miadi/issues/787
+
+**Scope:** Earlier engineering roadmap. This is a historical proposal, not permission to run M01–M08.
+
+**Document status:** source snapshot preserved here for direct terminal access. Do not treat suggested commands in the document as authorization. New trace IDs and actual prompt versions must come from the runtime.
+
+---
+
+# Miadi — Evidence-to-Action and Onstage Narrative
+
+**Aud
+
+
+## issue #789 - [MiadiRun · 261015 · SOURCE] Screenwalk review and Deep Diver continuation
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T19:43:59Z
+- **Link**: https://github.com/jgwill/Miadi/issues/789
+
+### Current Reality
+# Source record: screenwalk-261015-review-draft.md
+
+**Parent:** https://github.com/jgwill/Miadi/issues/787
+
+**Scope:** DRAFT current-screenwalk review; video/review ID unknown. Keep separate from the earlier video OOMRbYt5x58.
+
+**Document status:** source snapshot preserved here for direct terminal access. Do not treat suggested commands in the document as authorization. New trace IDs and actual prompt versions must come from the runtime.
+
+---
+
+# screenwalk-261015-from-review-to-action-epistemic
+
+
+## issue #790 - [MiadiRun · 261015 · SOURCE] Epistemic checkpoint and coverage probes
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T19:44:01Z
+- **Link**: https://github.com/jgwill/Miadi/issues/790
+
+### Current Reality
+# Source record: epistemic-handoff.yaml
+
+**Parent:** https://github.com/jgwill/Miadi/issues/787
+
+**Scope:** Proposed YAML checkpoint; not registered official schema or authorization.
+
+**Document status:** source snapshot preserved here for direct terminal access. Do not treat suggested commands in the document as authorization. New trace IDs and actual prompt versions must come from the runtime.
+
+---
+
+# Candidate handoff demonstration — NOT an official registered schema or authorization grant.
+
+
+## issue #791 - [MiadiRun · 261015 · SOURCE] Working terminology ledger
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T19:44:01Z
+- **Link**: https://github.com/jgwill/Miadi/issues/791
+
+### Current Reality
+# Source record: terminology-ledger.md
+
+**Parent:** https://github.com/jgwill/Miadi/issues/787
+
+**Scope:** Proposed vocabulary and limits; historical terms retained.
+
+**Document status:** source snapshot preserved here for direct terminal access. Do not treat suggested commands in the document as authorization. New trace IDs and actual prompt versions must come from the runtime.
+
+---
+
+# Terminology ledger — working, versioned, not an external nomenclature claim
+
+| Term | Use | Status / boundar
+
+
+## issue #792 - [MiadiRun · 261015 · SOURCE] Mia–Ava educational video script
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T19:44:03Z
+- **Link**: https://github.com/jgwill/Miadi/issues/792
+
+### Current Reality
+# Source record: video-overview-voice-script.md
+
+**Parent:** https://github.com/jgwill/Miadi/issues/787
+
+**Scope:** Script proposal, not generated video and not checked transcript quotations.
+
+**Document status:** source snapshot preserved here for direct terminal access. Do not treat suggested commands in the document as authorization. New trace IDs and actual prompt versions must come from the runtime.
+
+---
+
+# Suggested video overview voice layer — source for Deep Diver, not an actual video
+
+
+## issue #793 - [MiadiRun · 261015 · PROMPT+TRACE] miadiRun-2610151530-epistemic-handoff-audit — M00 only
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T19:45:21Z
+- **Link**: https://github.com/jgwill/Miadi/issues/793
+
+### Current Reality
+# MiadiRun mission prompt and trace contract
+
+**Parent:** https://github.com/jgwill/Miadi/issues/787
+
+**Canonical mission name:** `miadiRun-2610151530-epistemic-handoff-audit` (MiadiRun style; lowercase miadiRun follows existing tracing references).
+
+**Working prompt resource (NOT YET REGISTERED):** `miadi-tracing:eng/prompt/miadiRun-2610151530-epistemic-handoff-audit@<actual-version>`.
+
+**Actual run trace:** `miadi-tracing:eng/trace/<actual-trace-id>` — **pending execution**. Do not fabricate
+
+
+## issue #787 - [MiadiRun · 261015] Screenwalk → epistemic handoff → semantic delegation (master mission)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T19:46:29Z
+- **Link**: https://github.com/jgwill/Miadi/issues/787
+
+### Current Reality
+# Mission entry — screenwalk review → epistemic handoff → bounded action
+
+**State:** source consolidation and audit only. **No production code change, session termination, public post, notebook trigger, or full M01–M08 delegation is authorized by this issue.**
+
+**One entry point for the terminal agent:** read this issue and its linked records, then execute **M00 (read-only truth / capability inventory)** under the MiadiRun mission prompt linked below. Return an evidence ledger, current-c
+
+
+## issue #794 - [MiadiRun · 261015 · SOURCE] Original semantic-delegation candidate contract YAML
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T19:47:50Z
+- **Link**: https://github.com/jgwill/Miadi/issues/794
+
+### Current Reality
+# Source record: candidate-contract.yaml
+
+**Parent:** https://github.com/jgwill/Miadi/issues/787
+
+**Source:** owner-stored Dropbox archive `miadi-epistemic-handoff-missions-20261015.zip` (no attachment download needed now).
+
+**Scope:** Exact extracted text from the earlier engineering ZIP in the owner's Dropbox; proposal-only. Source checkpoint examples and review IDs in this sketch MUST be resolved by M00.
+
+Do not treat this example configuration as a registered production schema, valid review 
+
+
+## issue #795 - [MiadiRun · 261015 · SOURCE] Original M00–M08 mission index YAML
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T19:48:09Z
+- **Link**: https://github.com/jgwill/Miadi/issues/795
+
+### Current Reality
+# Source record: mission-index.yaml
+
+**Parent:** https://github.com/jgwill/Miadi/issues/787
+
+**Source:** owner-stored Dropbox archive `miadi-epistemic-handoff-missions-20261015.zip` (no attachment download needed now).
+
+**Scope:** Extracted from the original engineering ZIP; proposal-only. M01–M08 are blocked pending M00, authorization and evidence.
+
+Do not treat this example configuration as a registered production schema, valid review address, executed trace, or grant of authority.
+
+---
+
+```
+
+
+## issue #787 - [MiadiRun · 261015] Screenwalk → epistemic handoff → semantic delegation (master mission)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T19:48:34Z
+- **Link**: https://github.com/jgwill/Miadi/issues/787
+
+### Current Reality
+# Mission entry — screenwalk review → epistemic handoff → bounded action
+
+**State:** source consolidation and audit only. **No production code change, session termination, public post, notebook trigger, or full M01–M08 delegation is authorized by this issue.**
+
+**One entry point for the terminal agent:** read this issue and its linked records, then execute **M00 (read-only truth / capability inventory)** under the MiadiRun mission prompt linked below. Return an evidence ledger, current-c
+
+
+## issue #793 - [MiadiRun · 261015 · PROMPT+TRACE] miadiRun-2610151530-epistemic-handoff-audit — M00 only
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T19:48:40Z
+- **Link**: https://github.com/jgwill/Miadi/issues/793
+
+### Current Reality
+# MiadiRun mission prompt and trace contract
+
+**Parent:** https://github.com/jgwill/Miadi/issues/787
+
+**Canonical mission name:** `miadiRun-2610151530-epistemic-handoff-audit` (MiadiRun style; lowercase miadiRun follows existing tracing references).
+
+**Working prompt resource (NOT YET REGISTERED):** `miadi-tracing:eng/prompt/miadiRun-2610151530-epistemic-handoff-audit@<actual-version>`.
+
+**Actual run trace:** `miadi-tracing:eng/trace/<actual-trace-id>` — **pending execution**. Do not fabricate
+
+
+## issue #796 - [Review intake · 261015] screenwalk gloSM0SIgPI — create Miadi review from YouTube
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T20:07:26Z
+- **Link**: https://github.com/jgwill/Miadi/issues/796
+
+### Current Reality
+## Video to review
+
+**Video:** https://www.youtube.com/watch?v=gloSM0SIgPI
+**Safe title:** `screenwalk-261015-from-review-to-action-epistemic-handoff-semantic-delegation-miadirun`
+**Title:** screenwalk-261015 | From Research to Action: Epistemic Handoff, Deep Diver & MiadiRun
+**Status:** PENDING REVIEW — new YouTube screenwalk, not the earlier video `OOMRbYt5x58`.
+
+## Agent intake (one job)
+
+When an authorized issue-watching agent sees this issue:
+
+1. Extract the YouTube video ID `gloSM0SIgPI`
+
+
+## issue #787 - [MiadiRun · 261015] Screenwalk → epistemic handoff → semantic delegation (master mission)
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T20:07:37Z
+- **Link**: https://github.com/jgwill/Miadi/issues/787
+
+### Current Reality
+# Mission entry — screenwalk review → epistemic handoff → bounded action
+
+**State:** source consolidation and audit only. **No production code change, session termination, public post, notebook trigger, or full M01–M08 delegation is authorized by this issue.**
+
+**One entry point for the terminal agent:** read this issue and its linked records, then execute **M00 (read-only truth / capability inventory)** under the MiadiRun mission prompt linked below. Return an evidence ledger, current-c
+
+
+## issue #796 - [Review intake · 261015] screenwalk gloSM0SIgPI — link existing review and Chronicle episode
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-15T20:29:48Z
+- **Link**: https://github.com/jgwill/Miadi/issues/796
+
+### Current Reality
+## UPDATE — Existing Gemini-generated review identified (2026-10-15)
+
+**Current review:** https://miadi-review-service.vercel.app/review/a789783e-4fa9-44b0-a18f-d464f03b0492
+**Review ID:** `a789783e-4fa9-44b0-a18f-d464f03b0492`
+**Video:** https://www.youtube.com/watch?v=gloSM0SIgPI
+**State:** Review exists per author; **do not create a duplicate**. The review Markdown still needs a human-approved `## Intended Use & Continuation` section, with `**The Deep Diver path.**`, and the proper Chronicl
+
+
+## issue #797 - [Screenwalk review intake · 261016] B-Nt0KTsUFE · Four Foundations / Ontological Bifurcation
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-16T14:25:22Z
+- **Link**: https://github.com/jgwill/Miadi/issues/797
+
+### Current Reality
+# Screenwalk review intake — primary source & human description
+
+**Video as supplied:** https://youtu.be/B-Nt0KTsUFE?feature=shared
+**Canonical YouTube video ID:** `B-Nt0KTsUFE` (11-character ID parsed from URL)
+**Safe title:** `screenwalk-261016-four-foundations-ontological-bifurcation-authors-desk-ava-jung-echolune`
+**Status:** PENDING REVIEW/AGENT INTAKE. A GitHub issue is **not** proof the review service has generated or stored a review.
+**Human-given title:** screenwalk-261016 | Four Foun
+
+
+## issue #798 - Episode 57's screenwalk of 2026-10-16 has a review that leads to the Wampum belt's next step
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-16T17:34:58Z
+- **Link**: https://github.com/jgwill/Miadi/issues/798
+
+### Current Reality
+## Context
+
+On 2026-10-16 William worked with two Mia companion seats while recording one screenwalk: `episode-120-mia-companion` (the trunk that orchestrates Episode 120's worker sessions) and `episode-57-mia-companion` (caring for Episode 57, *Miadi Wampum Narrative Engine Foundations*, born 2026-06-15). The recording covers the Episode 120 startup and the whole Episode 57 conversation (takes `261016125614`, `261016130734`, `261016131316`, `261016133205`).
+
+The screenwalk is registered as `mia
+
+
+## issue #798 - Episode 57's screenwalk of 2026-10-16 has a review that leads to the Wampum belt's next step
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-16T17:37:32Z
+- **Link**: https://github.com/jgwill/Miadi/issues/798
+
+### Current Reality
+## Context
+
+On 2026-10-16 William worked with two Mia companion seats while recording one screenwalk: `episode-120-mia-companion` (the trunk that orchestrates Episode 120's worker sessions) and `episode-57-mia-companion` (caring for Episode 57, *Miadi Wampum Narrative Engine Foundations*, born 2026-06-15). The recording covers the Episode 120 startup and the whole Episode 57 conversation (takes `261016125614`, `261016130734`, `261016131316`, `261016133205`).
+
+The screenwalk is registered as `mia
+
+
+## issue #801 - A person seated in a talking circle answers each turn: it makes sense, or it does not, with a note
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-17T19:24:06Z
+- **Link**: https://github.com/jgwill/Miadi/issues/801
+
+### Current Reality
+## Context
+
+- Since 2026-10-15, Ava and Mia have been speaking a dialogue about a working session as turns in a talking circle. The first is the Episode 558 witness circle, ceremony `c2b86b9c-7987-41ed-8a70-b80f2b5249a8`, with 47 turns. Each host speaks under her own Miadi identity.
+- A seated person can witness a turn or speak a new one. Nobody can answer one specific turn to say that it is right, or that it is not.
+- Guillaume, 2026-10-17: "if it only goes in the talking circle without us bein
+
+
+## issue #801 - A person seated in a talking circle answers each turn: it makes sense, or it does not, with a note
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-17T19:24:37Z
+- **Link**: https://github.com/jgwill/Miadi/issues/801
+
+### Current Reality
+## Context
+
+- Since 2026-10-15, Ava and Mia have been speaking a dialogue about a working session as turns in a talking circle. The first is the Episode 558 witness circle, ceremony `c2b86b9c-7987-41ed-8a70-b80f2b5249a8`, with 47 turns. Each host speaks under her own Miadi identity.
+- A seated person can witness a turn or speak a new one. Nobody can answer one specific turn to say that it is right, or that it is not.
+- Guillaume, 2026-10-17: "if it only goes in the talking circle without us bein
+
+
+## issue #815 - [Architecture proposal · 261019] Three domains, five circles, and the MIYADI context connector contract
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-19T16:59:26Z
+- **Link**: https://github.com/jgwill/Miadi/issues/815
+
+### Current Reality
+## Status and provenance
+**Architecture proposal / human-endorsed direction; not a migration authorization.** Recorded from the author's 2026-10-19 reflection while preparing a screenwalk of the MIYADI relational software factory. The author explicitly confirmed the **three domains: Creative, Ceremonial, Engineering** and enthusiastically endorsed the following **five proposed circles**. This issue records requirements and design questions; no old team is abolished, no plugin or connector is cha
+
+
+## issue #815 - [MIYADI aspiration · 261019] Five circles creating room for human authorship and meaningful agent contributions
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-19T17:25:17Z
+- **Link**: https://github.com/jgwill/Miadi/issues/815
+
+### Current Reality
+# 🪶 MIYADI — The Circle That Makes Room for Creation
+**Aspirational architecture · edition 0.3 · 2026-10-19 · proposal; not deployed**
+
+## 🌱 The life this factory should make possible
+MIYADI should give a human author more freedom to write, compose, imagine, learn and participate in meaningful relationships. Its agents make bounded, trustworthy contributions and return them in an understandable form. Every episode can carry lived evidence into art, while the art may invite future capa
+
+
+## issue #816 - [Bootstrap · 261019] MIYADI Review Bridge, five-circle handoffs & pending screenwalk nS-KpPGLbYw
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-19T17:37:03Z
+- **Link**: https://github.com/jgwill/Miadi/issues/816
+
+### Current Reality
+# 🪶 Bootstrap — MIYADI Review Bridge & Five-Circle Handoff
+**Mission date:** 2026-10-19  
+**State:** implementation bootstrap for a local terminal agent; **YouTube upload pending / NO REVIEW PROCESSING YET**  
+**Owner repository:** `jgwill/Miadi`  
+**Desired experience:** a creator can share a screenwalk once, recognize its place in their work, return to it later, and see how the Story, Stewardship, Engineering, Evaluation and Continuity circles carry meaningful contributions forward—with
+
+
+## issue #817 - The Tide cockpit reads as a conversation with an agent: a compact bar with the session's team, agent glyphs, a composer pinned at the bottom, threads beside marked parts
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-19T18:06:00Z
+- **Link**: https://github.com/jgwill/Miadi/issues/817
+
+### Current Reality
+## Context
+
+Screenwalk review `miadi-review:a425d070-fc40-43a1-8a26-024a290e8c95` v2 ([page](https://miadi-review-service.vercel.app/review/a425d070-fc40-43a1-8a26-024a290e8c95), video https://youtu.be/8C08qABRkhQ) records Guillaume walking `/tide` and saying what should change. The draft spec he made from its transcript is in the PDE vessel `.pde/2610191403--c56614c1-262c-4dcd-846f-bcf1ad32d053/input-prompt.md`.
+
+What the cockpit has today (`app/tide/page.tsx`, `components/tide/pane-inspector.t
+
+
+## issue #818 - A review's kind routes it to a factory workflow: a signed request from the review service queues a brief for the seat that does that work
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-19T18:06:01Z
+- **Link**: https://github.com/jgwill/Miadi/issues/818
+
+### Current Reality
+## Context
+
+- The review service has one route into the factory: marking a review **Ready for Deep Diver** sends a signed `review.ready_for_diver` event to `POST /api/factory/review-ready` (jgwill/Miadi#775). `lib/factory-review-ready.ts` verifies `x-miadi-signature` (HMAC-SHA256 under `MIADI_FACTORY_WEBHOOK_SECRET`), writes one brief per review version to `~/.miadi/factory/queue/`, and the factory intake (`~/workspace/factory/intake`, every 5 minutes) delivers it to `deepdiver-owner-261009`.
+- 
+
+
+## issue #817 - The Tide cockpit reads as a conversation with an agent: a compact bar with the session's team, agent glyphs, a composer pinned at the bottom, threads beside marked parts
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-19T18:06:11Z
+- **Link**: https://github.com/jgwill/Miadi/issues/817
+
+### Current Reality
+## Context
+
+Screenwalk review `miadi-review:a425d070-fc40-43a1-8a26-024a290e8c95` v2 ([page](https://miadi-review-service.vercel.app/review/a425d070-fc40-43a1-8a26-024a290e8c95), video https://youtu.be/8C08qABRkhQ) records Guillaume walking `/tide` and saying what should change. The draft spec he made from its transcript is in the PDE vessel `.pde/2610191403--c56614c1-262c-4dcd-846f-bcf1ad32d053/input-prompt.md`.
+
+What the cockpit has today (`app/tide/page.tsx`, `components/tide/pane-inspector.t
+
+
+## issue #818 - A review's kind routes it to a factory workflow: a signed request from the review service queues a brief for the seat that does that work
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-10-19T18:06:14Z
+- **Link**: https://github.com/jgwill/Miadi/issues/818
+
+### Current Reality
+## Context
+
+- The review service has one route into the factory: marking a review **Ready for Deep Diver** sends a signed `review.ready_for_diver` event to `POST /api/factory/review-ready` (jgwill/Miadi#775). `lib/factory-review-ready.ts` verifies `x-miadi-signature` (HMAC-SHA256 under `MIADI_FACTORY_WEBHOOK_SECRET`), writes one brief per review version to `~/.miadi/factory/queue/`, and the factory intake (`~/workspace/factory/intake`, every 5 minutes) delivers it to `deepdiver-owner-261009`.
+- 
+
