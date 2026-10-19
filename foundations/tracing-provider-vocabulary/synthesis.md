@@ -84,6 +84,10 @@ a Label (L5-F5).
 
 ## The vocabulary
 
+> **Superseded on 2026-10-19 by [`vocabulary.md`](./vocabulary.md)**, which adds the LLMOps name, the six
+> axes (domain, class, capability, circle, status, source) and the cost records. This table is kept as
+> the record of how the list began.
+
 A concept table in the form ISO 704 asks for: one concept per row, one preferred term per language,
 admitted terms, a definition, the standard it maps to (L3 ontology implications, L5 minimum now). The
 French preferred terms marked † are the coordinator's choice, not a lane's. Match types are SKOS

@@ -2,7 +2,8 @@ meta:
   packet: tracing-provider-vocabulary
   address: miadi-foundation:tracing-provider-vocabulary
   generated: '2026-10-13'
-  method: deep-research-foundations, five parallel lanes
+  updated: '2026-10-19'
+  method: deep-research-foundations, five parallel lanes (2026-10-13) and one wave-2 lane (L6, 2026-10-19)
   verification_status: mixed
   verification_note: >-
     Each lane checked DOIs on Crossref, ISBNs on Open Library and URLs by HTTP status on 2026-10-13. Claims about
@@ -15,8 +16,8 @@ meta:
     - jgwill/medicine-wheel#161
     - jgwill/medicine-wheel#159
   counts:
-    total: 90
-    verified: 88
+    total: 106
+    verified: 104
     by_lane:
       L1:
         total: 16
@@ -31,6 +32,9 @@ meta:
         total: 20
         verified: 20
       L5:
+        total: 16
+        verified: 16
+      L6:
         total: 16
         verified: 16
 sources:
@@ -1198,3 +1202,259 @@ sources:
     supports: Musqueam witness protocol, pp. 26-27
     verified: true
     verified_how: DataCite DOI resolves; PDF read
+  - id: L6-S1
+    lane: L6
+    field: software engineering
+    title: 'Machine Learning Operations (MLOps): Overview, Definition, and Architecture'
+    authors:
+      - Dominik Kreuzberger
+      - Niklas Kühl
+      - Sebastian Hirschl
+    year: 2023
+    url: https://arxiv.org/abs/2205.02302
+    doi: 10.1109/ACCESS.2023.3262138
+    isbn: null
+    supports: MLOps definition; P4, P7, P8; CI/CD and serving components
+    verified: true
+    verified_how: Crossref (IEEE Access 11, 31866-31879); arXiv PDF read
+  - id: L6-S2
+    lane: L6
+    field: software engineering
+    title: Hidden Technical Debt in Machine Learning Systems
+    authors:
+      - D. Sculley
+      - Gary Holt
+      - Daniel Golovin
+      - Eugene Davydov
+      - Todd Phillips
+      - Dietmar Ebner
+      - Vinay Chaudhary
+      - Michael Young
+      - Jean-François Crespo
+      - Dan Dennison
+    year: 2015
+    url: https://proceedings.neurips.cc/paper_files/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html
+    doi: null
+    isbn: null
+    supports: small fraction of ML code; monitoring in a changing world; no use of 'MLOps'
+    verified: true
+    verified_how: HTTP 200; PDF read, 0 matches for MLOps
+  - id: L6-S3
+    lane: L6
+    field: software engineering
+    title: 'Large Language Model Operations (LLMOps): Definition, Challenges, and Lifecycle Management'
+    authors:
+      - Josu Diaz-De-Arcaya
+      - Juan López-De-Armentia
+      - Raúl Miñón
+      - Iker Lasa Ojanguren
+      - Ana I. Torre-Bastida
+    year: 2024
+    url: null
+    doi: 10.23919/SpliTech61897.2024.10612341
+    isbn: null
+    supports: no agreed definition; reliance on non-peer-reviewed studies; eight stages
+    verified: true
+    verified_how: Crossref; abstract via Semantic Scholar; stages via L6-S5 table
+  - id: L6-S4
+    lane: L6
+    field: information systems
+    title: 'Transitioning from MLOps to LLMOps: Navigating the Unique Challenges of Large Language Models'
+    authors:
+      - Saurabh Pahune
+      - Zahid Akhtar
+    year: 2025
+    url: https://www.mdpi.com/2078-2489/16/2/87
+    doi: 10.3390/info16020087
+    isbn: null
+    supports: LLMOps definition; subcategory of MLOps; most cited
+    verified: true
+    verified_how: Crossref (64 citations); abstract via Semantic Scholar; MDPI returns 403 to scripts
+  - id: L6-S5
+    lane: L6
+    field: information systems
+    title: Towards a Standardized Business Process Model for LLMOps
+    authors:
+      - Maria Chernigovskaya
+      - Damanpreet Singh Walia
+      - Ksenia Neumann
+      - André Hardt
+      - Abdulrahman Nahhas
+      - Klaus Turowski
+    year: 2025
+    url: https://www.scitepress.org/Papers/2025/133777/133777.pdf
+    doi: 10.5220/0013377700003929
+    isbn: null
+    supports: extension of MLOps; scarcity; gray literature; table of stages by source incl. prompt tracking and lineage
+    verified: true
+    verified_how: Crossref; PDF read
+  - id: L6-S6
+    lane: L6
+    field: vendor (usage only)
+    title: 'Operationalizing Generative AI: How It Differs from MLOps (first published as FMOps/LLMOps)'
+    authors:
+      - Sokratis Kartakis
+      - Heiko Hotz
+      - Nicholas Moore
+      - Nishant Dhiman
+    year: 2023
+    url: https://aws.amazon.com/blogs/machine-learning/fmops-llmops-operationalize-generative-ai-and-differences-with-mlops/
+    doi: null
+    isbn: null
+    supports: vendor use from 2023-09-01; December 2025 rename to GenAIOps; prompt management and versioning
+    verified: true
+    verified_how: HTTP 200; page read; published_time 2023-09-01
+  - id: L6-S7
+    lane: L6
+    field: software engineering
+    title: >-
+      AgentOps: Enabling Observability of LLM Agents (v1: A Taxonomy of AgentOps for Enabling Observability of
+      Foundation Model based Agents)
+    authors:
+      - Liming Dong
+      - Qinghua Lu
+      - Liming Zhu
+    year: 2024
+    url: https://arxiv.org/abs/2411.05285
+    doi: null
+    isbn: null
+    supports: AgentOps definition; span types; duration and token metrics
+    verified: true
+    verified_how: arXiv abs v1 and v2 HTTP 200; v2 HTML read
+  - id: L6-S8
+    lane: L6
+    field: AIOps
+    title: 'A Survey on AgentOps: Categorization, Challenges, and Future Directions'
+    authors:
+      - Zexin Wang
+      - Jingjing Li
+      - Quan Zhou
+      - Haotian Si
+      - Yuanhao Liu
+      - Jianhui Li
+      - Gaogang Xie
+      - Fei Sun
+      - Dan Pei
+      - Changhua Pei
+    year: 2025
+    url: https://arxiv.org/abs/2508.02121
+    doi: null
+    isbn: null
+    supports: Agent System Operations; four stages; intra- and inter-agent anomalies
+    verified: true
+    verified_how: arXiv abs HTTP 200; abstract read
+  - id: L6-S9
+    lane: L6
+    field: observability standard
+    title: >-
+      Semantic Conventions for Generative AI: spans, metrics, token metrics, attribute registry (same source as L2
+      otel-genai-semconv-2026)
+    authors:
+      - OpenTelemetry Authors
+    year: 2026
+    url: https://github.com/open-telemetry/semantic-conventions-genai
+    doi: null
+    isbn: null
+    supports: >-
+      gen_ai.usage.* attributes; duration and time-to-first-chunk metrics; proxy for cost; no cost attribute;
+      Development status
+    verified: true
+    verified_how: >-
+      raw docs/gen-ai/gen-ai-spans.md, gen-ai-metrics.md, gen-ai-token-metrics.md, client-inference.md and registry read
+      2026-10-19
+  - id: L6-S10
+    lane: L6
+    field: FinOps
+    title: What is FinOps?
+    authors:
+      - FinOps Foundation Technical Advisory Council
+    year: 2026
+    url: https://www.finops.org/introduction/what-is-finops/
+    doi: null
+    isbn: null
+    supports: FinOps definition, updated March 2026; Linux Foundation project
+    verified: true
+    verified_how: HTTP 200; page read
+  - id: L6-S11
+    lane: L6
+    field: FinOps standard
+    title: FinOps Open Cost and Usage Specification (FOCUS) 1.4 and working draft
+    authors:
+      - FinOps Foundation FOCUS Working Group
+    year: 2026
+    url: https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS_Spec
+    doi: null
+    isbn: null
+    supports: cost and quantity columns; token glossary and AI model billing only in working draft
+    verified: true
+    verified_how: 'GitHub API: v1.4 released 2026-06-04; column files and glossary read on v1.4 and working_draft'
+  - id: L6-S12
+    lane: L6
+    field: ML evaluation
+    title: AI Agents That Matter
+    authors:
+      - Sayash Kapoor
+      - Benedikt Stroebl
+      - Zachary S. Siegel
+      - Nitya Nadgir
+      - Arvind Narayanan
+    year: 2024
+    url: https://arxiv.org/abs/2407.01502
+    doi: null
+    isbn: null
+    supports: cost and accuracy jointly optimized
+    verified: true
+    verified_how: arXiv abs HTTP 200; abstract read
+  - id: L6-S13
+    lane: L6
+    field: linguistics
+    title: Mood and Modality (2nd ed.)
+    authors:
+      - F. R. Palmer
+    year: 2001
+    url: https://doi.org/10.1017/CBO9781139167178
+    doi: 10.1017/CBO9781139167178
+    isbn: '9780521800358'
+    supports: modality as status of the proposition; realis/irrealis; propositional vs event modality
+    verified: true
+    verified_how: Crossref (2nd ed.); Open Library ISBN; Cambridge Core extracts of ch. 1, 2, 3, 6 read
+  - id: L6-S14
+    lane: L6
+    field: linguistics
+    title: 'Évidentialité, médiativité, modalité épistémique : une approche énonciative'
+    authors:
+      - Jean-Pierre Desclés
+      - Zlatka Guentchéva
+    year: 2024
+    url: https://hal.science/hal-04877914
+    doi: 10.1051/shsconf/202419112008
+    isbn: null
+    supports: French terms; constats perceptifs; contested relation of evidentiality and epistemic modality
+    verified: true
+    verified_how: Crossref; HAL PDF read
+  - id: L6-S15
+    lane: L6
+    field: linguistics
+    title: Les paradoxes du terme irréel
+    authors:
+      - Ernest Hounhouayenou-Toffa
+    year: 2016
+    url: https://shs.hal.science/halshs-01344507
+    doi: null
+    isbn: null
+    supports: irréel established in French grammar and narrower than irrealis; plan du fictif
+    verified: true
+    verified_how: HAL record and PDF read
+  - id: L6-S16
+    lane: L6
+    field: philosophy of language
+    title: The Logical Status of Fictional Discourse
+    authors:
+      - John R. Searle
+    year: 1975
+    url: https://doi.org/10.2307/468422
+    doi: 10.2307/468422
+    isbn: null
+    supports: fiction as pretended assertion
+    verified: true
+    verified_how: Crossref metadata only; text behind JSTOR, not reread
