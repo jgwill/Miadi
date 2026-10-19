@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { initMappingDir, writeMappingDir } from "@medicine-wheel/developer-repository-mapping/node";
 import type { RepositoryFacet } from "@medicine-wheel/developer-repository-mapping";
 import { readInventoryRecords } from "@miadi/hooks-interpreter";
-import { listRepositories, repositoryDetail, repositoryKey, repositoryListing, sessionsByRepository } from "../src/index";
+import { dayOf, listRepositories, repositoryDetail, repositoryKey, repositoryListing, sessionsByRepository } from "../src/index";
 
 const attribution = { statedBy: "claude-opus-5-5", statedAt: "2026-10-18T22:00:00Z", grounding: ["README.md"], revision: "pending" as const };
 const manifest = (owner: string, kind: "owner" | "meta" = "owner") => ({
@@ -79,11 +79,18 @@ async function fixture(): Promise<{ root: string; hub: string; inventory: string
     links: { evidence: [{ ref: "miadi-review://5ceaaf3e" }] },
   });
   record(inventory, "a2", { tmux_session_name: "older", repo: "JGWILL/Miadi", date: "2026-10-01", status: "complete", team: "T3", disposition: { proposed: "a", decided: "b" } });
-  record(inventory, "b1", { tmux_session_name: "episodes", repo: "jgwill/episodes", date: "2026-10-18", status: "in_progress" });
+  record(inventory, "b1", { tmux_session_name: "episodes", repo: "jgwill/episodes", date: "2026-09-19T01:40:19-04:00", status: "in_progress" });
   record(inventory, "c1", { tmux_session_name: "no-repo", date: "2026-10-18" });
   record(inventory, "c2", { tmux_session_name: "bad-repo", repo: "not a repository" });
   return { root, hub: join(root, "jgwill"), inventory };
 }
+
+test("a record's date reads as YYYY-MM-DD, a full timestamp included", () => {
+  assert.equal(dayOf("2026-09-19T01:40:19-04:00"), "2026-09-19");
+  assert.equal(dayOf("2026-09-27T05:33:17Z"), "2026-09-27");
+  assert.equal(dayOf("2026-10-19"), "2026-10-19");
+  assert.equal(dayOf("yesterday"), undefined);
+});
 
 test("a record's repo is matched case-folded to owner/name", () => {
   assert.equal(repositoryKey("JGWill/Miadi"), "jgwill/miadi");
@@ -125,6 +132,7 @@ test("a mapped repository shows its rows beside its sessions; an unmapped one sa
 
     const episodes = (await repositoryDetail("jgwill/episodes", { hub, inventory })).repository!;
     assert.equal(episodes.mapped, false);
+    assert.equal(episodes.sessions[0].date, "2026-09-19");
     assert.equal(episodes.repository, undefined);
     assert.equal(episodes.sessions.length, 1);
 

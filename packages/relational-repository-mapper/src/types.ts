@@ -20,6 +20,7 @@ export interface RepositorySession {
   /** `team_fit.team.id` (measured at inventory time), else `team` (the binding line's at session start). */
   team?: string;
   mission?: string;
+  /** the record's `date`, as YYYY-MM-DD */
   date?: string;
   /** titles of `work_completed` */
   work_completed: string[];

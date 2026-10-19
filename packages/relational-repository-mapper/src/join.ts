@@ -15,6 +15,12 @@ import type { RepositorySession, RepositorySummary, RepositoryView } from "./typ
 
 const text = (value: unknown): string | undefined => (typeof value === "string" && value.trim() ? value : undefined);
 
+/** A record's `date` as YYYY-MM-DD: older records write a full timestamp, newer ones the day. */
+export function dayOf(date: string | undefined): string | undefined {
+  const m = date ? /^(\d{4}-\d{2}-\d{2})/.exec(date.trim()) : null;
+  return m ? m[1] : undefined;
+}
+
 /** `team_fit.team.id` first: it is measured at inventory time and includes a team set later. Then `team`. */
 export function teamOf(snapshot: InventorySnapshot): string | undefined {
   const fit = snapshot.team_fit as { team?: { id?: unknown } } | null | undefined;
@@ -31,13 +37,14 @@ export function dispositionOf(snapshot: InventorySnapshot): RepositorySession["d
 export function sessionOf(sessionId: string, snapshot: InventorySnapshot): RepositorySession {
   const team = teamOf(snapshot);
   const disposition = dispositionOf(snapshot);
+  const date = dayOf(snapshot.date);
   return {
     session_id: sessionId,
     ...(snapshot.tmux_session_name ? { tmux_session_name: snapshot.tmux_session_name } : {}),
     ...(snapshot.status ? { status: snapshot.status } : {}),
     ...(team ? { team } : {}),
     ...(snapshot.mission ? { mission: snapshot.mission } : {}),
-    ...(snapshot.date ? { date: snapshot.date } : {}),
+    ...(date ? { date } : {}),
     work_completed: (snapshot.work_completed ?? []).map((item) => item.title),
     ...(disposition ? { disposition } : {}),
     ...(snapshot.evidence?.length ? { evidence: snapshot.evidence } : {}),
