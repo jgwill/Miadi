@@ -1,0 +1,37 @@
+writer-1440 glyphs in header: 1 | opener shown before press: 0
+writer-1440 opener after press: Open Mia
+writer-1440 opener after second press: 0
+writer-1440 heading 'Send keys to terminal' present: false
+writer-1440 'after content' present: false
+writer-1440 send Enter toggle shown: true
+writer-1440 copy chips in the bar (should be 0 until the menu opens): 0
+writer-1440 team badge: no team
+writer-1440 composer row order: Send + Enter | ⏎ send Enter |  | commands
+writer-1440 composer in view: true | bar height px: 47
+writer-1440 page overflow px: 0
+writer-1440 copy menu items: ⧉ pane · ⧉ session · ⧉ attach · ⧉ switch · ⧉ select pane
+writer-1440 team menu: review-261019-a425d070-fc40-43a1-8a26-024a290e8c95: no team, no rule in teams.json matches it. | teams listed: 7
+writer-1440 full screen composer: {"composerBottom":900,"viewport":900}
+writer-1440 full screen scrollback at its bottom: { scrolls: true, atBottom: true }
+writer-1440 after fetch, the row says: ← conversation ↺ fetch again 1 part · 👍 👎 beside each
+writer-1440 annotate: parts 1 | reaction buttons 2 | annotator head (should be 0) 0 | Enter-after-paste toggle 1
+writer-1440 annotate again, still loaded: 1 | reading: 0
+writer-1440 list visible after fold: false
+writer-390 glyphs in header: 1 | opener shown before press: 0
+writer-390 opener after press: Open Mia
+writer-390 opener after second press: 0
+writer-390 heading 'Send keys to terminal' present: false
+writer-390 'after content' present: false
+writer-390 send Enter toggle shown: true
+writer-390 copy chips in the bar (should be 0 until the menu opens): 0
+writer-390 team badge: no team
+writer-390 composer row order: Send + Enter | ⏎ send Enter |  | commands
+writer-390 composer in view: true | bar height px: 79
+writer-390 page overflow px: 0
+writer-390 copy menu items: ⧉ pane · ⧉ session · ⧉ attach · ⧉ switch · ⧉ select pane
+writer-390 team menu: review-261019-a425d070-fc40-43a1-8a26-024a290e8c95: no team, no rule in teams.json matches it. | teams listed: 7
+writer-390 full screen composer: {"composerBottom":844,"viewport":844}
+writer-390 full screen scrollback at its bottom: { scrolls: true, atBottom: true }
+writer-390 after fetch, the row says: ← conversation ↺ fetch again 1 part · 👍 👎 beside each
+writer-390 annotate: parts 1 | reaction buttons 2 | annotator head (should be 0) 0 | Enter-after-paste toggle 1
+writer-390 annotate again, still loaded: 1 | reading: 0

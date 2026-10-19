@@ -103,6 +103,17 @@ export const PANE_INSPECTOR_CSS = `
 /* Annotating: the reply's parts get the room. */
 .tide-annotate .annotate-blocks { max-height: 58vh; max-height: 58dvh; }
 /* Full screen: the panel is the page, the composer stays at the bottom. */
+/* Beside the list (desktop) the panel fits the viewport like full screen does, so the
+   composer stays in view; the scrollback takes the room that is left. */
+@media (min-width: 761px) {
+  /* 120px: the page header and the domain bar above the grid, so the composer is in view on arrival. */
+  .tide-inspector:not(.is-full) { max-height: calc(100vh - 120px); max-height: calc(100dvh - 120px); }
+  .tide-inspector:not(.is-full) .tide-inspector__body { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .tide-inspector:not(.is-full) .tide-conv:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .tide-inspector:not(.is-full) .tide-conv .tide-scrollback { flex: 1 1 auto; min-height: 120px; max-height: none; }
+  .tide-inspector:not(.is-full) .tide-annotate-wrap:not([hidden]) { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .tide-inspector:not(.is-full) .tide-annotate .annotate-blocks { max-height: none; overflow: visible; }
+}
 .tide-inspector.is-full { position: fixed; inset: 0; z-index: 60; border: none; border-radius: 0; background: #101010; }
 .tide-inspector.is-full .tide-inspector__head, .tide-inspector.is-full .tide-composer { border-radius: 0; }
 /* The scrollback stays the element that scrolls, filling the space between the
@@ -122,7 +133,9 @@ export const PANE_INSPECTOR_CSS = `
   .tide-inspector { border: none; border-radius: 0; background: transparent; }
   .tide-inspector__head, .tide-composer { border-radius: 0; }
   .tide-inspector__head { position: sticky; top: 26px; z-index: 2; padding: 6px 8px 6px 12px; gap: 6px; flex-wrap: wrap; }
-  .tide-inspector__cwd { display: none; }
+  /* One line of icons on a phone: the id and the domain are on the pane's card and in the copy menu. */
+  .tide-inspector__cwd, .tide-inspector__id, .tide-inspector__domain { display: none; }
+  .tide-inspector__title { flex: 1 1 100%; }
   .tide-inspector__body { padding: 10px 12px; }
   .tide-icon { min-width: 40px; height: 40px; }
   .tide-icon--list { display: none; }
@@ -412,11 +425,6 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
     if (!el) return
     stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 28
   }, [])
-  useEffect(() => {
-    const el = scrollRef.current
-    if (!el || !stickToBottom.current) return
-    el.scrollTop = el.scrollHeight
-  }, [peek, wrapPeek, dialogue, view])
 
   const [message, setMessage] = useState("")
   const steerInputRef = useRef<HTMLTextAreaElement>(null)
@@ -460,6 +468,13 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
     if (!annotating && !loaded) void fetchReply()
     setAnnotating(!annotating)
   }, [annotating, fetchReply])
+  // Follow the tail (declared above with stickToBottom). It runs again when full
+  // screen or annotating changes the scroller's size, so the newest line stays in view.
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el || !stickToBottom.current) return
+    el.scrollTop = el.scrollHeight
+  }, [peek, wrapPeek, dialogue, view, full, annotating])
   const [showPreview, setShowPreview] = useState(false)
   const [steerResult, setSteerResult] = useState<SteerResult | null>(null)
   const [steerLoading, setSteerLoading] = useState(false)
@@ -706,7 +721,9 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
         )}
         {target.kind === "tmux" && <TeamBadge session={session} answer={teams} onChanged={() => onTeamsChanged?.()} />}
         {target.kind === "tmux" && (
-          <DomainBadge domainId={target.pane.domain_id} confidence={target.pane.domain_confidence} />
+          <span className="tide-inspector__domain">
+            <DomainBadge domainId={target.pane.domain_id} confidence={target.pane.domain_confidence} />
+          </span>
         )}
         {target.kind === "herdr" && target.pane.label && (
           <span style={{
@@ -966,7 +983,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
             >
               {replyLoading ? "reading…" : replyBlocks > 0 ? "↺ fetch again" : "↺ fetch reply"}
             </button>
-            {annotating && replyBlocks > 0 && <span className="tide-viewrow__where">{replyBlocks} parts · 👍 👎 beside each</span>}
+            {annotating && replyBlocks > 0 && <span className="tide-viewrow__where">{replyBlocks === 1 ? "1 part" : `${replyBlocks} parts`} · 👍 👎 beside each</span>}
           </div>
         )}
 
