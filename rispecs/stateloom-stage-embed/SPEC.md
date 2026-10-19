@@ -24,7 +24,7 @@ episode reads it the same way it reads a mark made on the loom.
   `<StateMachineCanvas>`, `<EntityRelationshipCanvas>`, `<SequenceCanvas>`, and for the stage
   `<StageOverlay>`, `<StageCaption>`, `<MarkComposer>`, `<MarkThread>`, `<MarksPanel>`
   (`@miadi/stateloom-canvas` ≥ 0.1.6) and `useStage`, `browserVoice`, `browserDictation`
-  (`@miadi/stateloom-react` ≥ 0.1.7). They are versioned in smcraft and **not yet published**.
+  (`@miadi/stateloom-react` ≥ 0.1.7), published 2026-10-18.
 
 ## Structural tension
 
@@ -35,9 +35,12 @@ marks on.
 
 ## Action steps
 
-1. **Publish upstream first** (jgwill/smcraft, topological order: protocol, client, hub, react,
-   canvas, cli, mcp, skills, web) and verify the registry — `npm view @miadi/stateloom-canvas version`.
-   Nothing below starts against an unpublished version.
+1. **Publish upstream first** — done 2026-10-18: jgwill/smcraft `v0.4.0` published
+   `@miadi/stateloom-protocol` 0.1.15, `-client` 0.1.4, `@miadi/stateloom` 0.1.7, `-react` 0.1.7,
+   `-canvas` 0.1.6, `-cli` 0.1.5, `-mcp` 0.4.0, `-skills` 0.5.0, `-web` 0.3.0, and the loom on gaia
+   runs them with the Talk dock on. The card's "open on the loom" link already lands on the stage,
+   the marks and the conversation with Mia for that episode: the loom reads the episode from the
+   drawing's path. Steps 2–5 wait on Guillaume's word below (inline board, or card and link).
 2. **Declare the dependencies** in the root `package.json` as registry ranges (they are not
    workspace siblings): `@miadi/stateloom-canvas`, `@miadi/stateloom-react`,
    `@miadi/stateloom-protocol`. Load `miadi-package-truth` first; `pnpm install`; commit manifest
