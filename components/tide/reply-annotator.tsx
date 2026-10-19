@@ -44,9 +44,12 @@ import { useTideIdentity } from "./use-tide-identity"
  */
 
 export interface ReplyAnnotatorHandle {
-  load(): Promise<boolean>
+  /** Fetch the reply; resolves with its block count once the annotator has rendered it (0 when nothing loaded). */
+  load(): Promise<number>
   blocks(): number
 }
+
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
 const AUTHOR_KEY = "tide.annotate.author"
 const NEW_REPLY = "new reply from the agent — mark it below"
@@ -67,8 +70,16 @@ export const ReplyAnnotator = forwardRef(function ReplyAnnotator({
   const { graceMs } = useTideAnnotateConfig()
   const handle = useRef<AnnotatorHandle>(null)
   const wrap = useRef<HTMLDivElement>(null)
+  // The annotator's state reaches its handle on the render after `load` resolves,
+  // so the block count is read once that render has happened (review F3).
   useImperativeHandle(ref, () => ({
-    load: () => handle.current?.load() ?? Promise.resolve(false),
+    load: async () => {
+      for (let i = 0; i < 120 && !handle.current; i++) await nextFrame()
+      const h = handle.current
+      if (!h || !(await h.load())) return 0
+      for (let i = 0; i < 30 && !h.state().doc; i++) await nextFrame()
+      return h.state().doc?.blocks.length ?? 0
+    },
     blocks: () => handle.current?.state().doc?.blocks.length ?? 0,
   }), [])
 
@@ -183,10 +194,9 @@ export const ReplyAnnotator = forwardRef(function ReplyAnnotator({
 
   return (
     <div ref={wrap} className="tide-annotate">
-      <Annotator
-        // Remounted when the permission is known, so a person who may not press
-        // Enter starts with it off instead of on.
-        key={identity.loaded ? (maySubmit ? "submit" : "no-submit") : "reading"}
+      {/* Mounted once the identity is known, so a person who may not press Enter
+          starts with it off, and nothing fetched is lost to a remount (review F8). */}
+      {identity.loaded && <Annotator
         ref={handle}
         hideHead
         initialState={maySubmit ? undefined : { submit: false }}
@@ -198,7 +208,7 @@ export const ReplyAnnotator = forwardRef(function ReplyAnnotator({
         theme={theme}
         onDelivered={delivered}
         renderFooter={renderFooter}
-      />
+      />}
     </div>
   )
 })

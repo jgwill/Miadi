@@ -105,11 +105,15 @@ export const PANE_INSPECTOR_CSS = `
 /* Full screen: the panel is the page, the composer stays at the bottom. */
 .tide-inspector.is-full { position: fixed; inset: 0; z-index: 60; border: none; border-radius: 0; background: #101010; }
 .tide-inspector.is-full .tide-inspector__head, .tide-inspector.is-full .tide-composer { border-radius: 0; }
-.tide-inspector.is-full .tide-inspector__body { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
-.tide-inspector.is-full .tide-scrollback { max-height: none; }
+/* The scrollback stays the element that scrolls, filling the space between the
+   bar and the composer, so following the newest line still works (review F5).
+   :not([hidden]) because a display rule would otherwise show a hidden view. */
+.tide-inspector.is-full .tide-inspector__body { display: flex; flex-direction: column; overflow: hidden; }
+.tide-inspector.is-full .tide-conv:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 1100px; margin: 0 auto; }
+.tide-inspector.is-full .tide-conv .tide-scrollback { flex: 1 1 auto; min-height: 0; max-height: none; }
+.tide-inspector.is-full .tide-annotate-wrap:not([hidden]) { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; width: 100%; max-width: 1100px; margin: 0 auto; }
 .tide-inspector.is-full .tide-annotate .annotate-blocks { max-height: none; overflow: visible; }
 .tide-inspector.is-full .tide-composer { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
-.tide-inspector.is-full .tide-inspector__body > div > .tide-scrollback, .tide-inspector.is-full .tide-annotate-wrap { max-width: 1100px; margin: 0 auto; }
 @media (prefers-reduced-motion: reduce) { .tide-follow__dot, .tide-spin { animation: none; } }
 @media (max-width: 760px) {
   /* Inside the sheet the panel is the sheet: its own frame would double the
@@ -133,7 +137,12 @@ export const PANE_INSPECTOR_CSS = `
   .tide-steer-opt { min-height: 44px; }
   .tide-send { min-height: 44px; }
   .tide-inspector.is-full .tide-inspector__head { top: 0; }
-  .tide-pop__panel--start { left: auto; right: auto; }
+  /* iOS Safari's tab bar floats over the bottom of the page: the same room the
+     phone sheet keeps under its last controls (app/tide/page.tsx, .tide-detail). */
+  .tide-inspector.is-full .tide-composer { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
+  /* A bar menu spans the screen on a phone, so it never runs past the edge (review F12). */
+  .tide-pop { position: static; }
+  .tide-pop__panel, .tide-pop__panel--start, .tide-pop__panel--end { position: fixed; left: 12px; right: 12px; top: 96px; max-width: none; }
 }
 `
 
@@ -441,16 +450,16 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
   const fetchReply = useCallback(async () => {
     if (!annotator.current) return
     setReplyLoading(true)
-    await annotator.current.load()
-    setReplyBlocks(annotator.current.blocks())
+    setReplyBlocks(await annotator.current.load())
     setReplyLoading(false)
   }, [])
+  // Opening annotate fetches only when no reply is loaded yet: a second fetch
+  // would start a fresh review and drop a draft (review F3). Read live.
   const toggleAnnotate = useCallback(() => {
-    setAnnotating((on) => {
-      if (!on && replyBlocks === 0) void fetchReply()
-      return !on
-    })
-  }, [replyBlocks, fetchReply])
+    const loaded = (annotator.current?.blocks() ?? 0) > 0
+    if (!annotating && !loaded) void fetchReply()
+    setAnnotating(!annotating)
+  }, [annotating, fetchReply])
   const [showPreview, setShowPreview] = useState(false)
   const [steerResult, setSteerResult] = useState<SteerResult | null>(null)
   const [steerLoading, setSteerLoading] = useState(false)
@@ -771,7 +780,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
       <div className="tide-inspector__body">
         {/* Conversation: the agent's dialogue or the pane's screen. Hidden, not
             removed, while annotating, so its scroll position is kept. */}
-        <div hidden={annotating}>
+        <div hidden={annotating} className="tide-conv">
           <div className="tide-viewrow">
             {isHerdr ? (
               <span className="tide-viewrow__label">Scrollback</span>

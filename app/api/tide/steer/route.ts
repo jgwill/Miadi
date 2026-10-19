@@ -1,5 +1,5 @@
 import { isTrustedTailnetRequest } from "@/lib/api-gate"
-import { requireApiAccess, isWriterRequest } from "@/lib/api-access"
+import { requireApiAccess, isWriterRequest, personAccess } from "@/lib/api-access"
 import { NextRequest, NextResponse } from "next/server"
 import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATTERN, humanConsentSteerGate } from "@miadi/tide"
 import { normalizeSteerMessage } from "@/lib/tide-steer-message"
@@ -135,9 +135,15 @@ export async function POST(req: NextRequest) {
   // refuses the same act from anywhere else. Typing the text without Enter
   // stays open to them, and requests without a person (writer token, tailnet,
   // loopback) are judged by the gate above as before.
+  // The person is found the way the gate found them: a token that resolves to
+  // nobody (a stray bearer beside the /me cookie) falls back to `personAccess`,
+  // so it cannot skip the check. A system token is the writer: no person to ask.
   if (submit !== false && preview !== true) {
-    const person = await identityOf(req).catch(() => null)
-    if (person && !person.system && !(await may(person, "tide_submit"))) return notHeld(person, "tide_submit")
+    const presented = await identityOf(req).catch(() => null)
+    const person = presented
+      ? (presented.system ? null : presented)
+      : ((await personAccess(req).catch(() => null))?.identity ?? null)
+    if (person && !(await may(person, "tide_submit"))) return notHeld(person, "tide_submit")
   }
 
   if (multiplexer !== undefined && multiplexer !== "tmux" && multiplexer !== "herdr") {
