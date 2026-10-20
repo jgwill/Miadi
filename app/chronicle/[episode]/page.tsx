@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import type { Metadata } from "next"
 import { headers } from "next/headers"
 import { notFound } from "next/navigation"
+import { pageTitle } from "@/lib/page-title"
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { accessDoor } from "@/components/community/access-door"
 import { readEpisodeAudience, readEpisodeSummary } from "@miadi/episode-vessel"
@@ -86,8 +87,10 @@ export async function generateMetadata({ params }: { params: Promise<{ episode: 
   } catch {
     return {}
   }
+  // The tab names the episode by its number; the link preview carries its title.
+  const tab: Metadata = { title: pageTitle(`E${summary.numberLabel}`) }
   const title = `E${summary.numberLabel} ${summary.title} — Miadi Chronicle`
-  if (summary.audience !== "public" || !summary.cover || /(^|\/)\.\.(\/|$)/.test(summary.cover)) return {}
+  if (summary.audience !== "public" || !summary.cover || /(^|\/)\.\.(\/|$)/.test(summary.cover)) return tab
   const head = await headers()
   // A proxy may send a list ("a, b"); the first is the one the reader used. A
   // value that is not a host leaves the preview without a base, never a 500.
@@ -103,6 +106,7 @@ export async function generateMetadata({ params }: { params: Promise<{ episode: 
   }
   const image = episodeFileUrl(episode, summary.cover)
   return {
+    ...tab,
     ...(base ? { metadataBase: base } : {}),
     openGraph: { title, ...(summary.goal ? { description: summary.goal } : {}), images: [{ url: image }] },
     twitter: { card: "summary_large_image", title, images: [image] },

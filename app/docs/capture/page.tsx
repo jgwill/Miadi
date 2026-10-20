@@ -13,9 +13,10 @@ import {
   TRANSCRIBED_ON,
   UI_EXPORTS,
 } from "./_data"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata: Metadata = {
-  title: "Capture — Docs",
+  title: pageTitle("Capture"),
   description:
     "The capture family: a take lifecycle over a pluggable device driver, one TLID rule, provenance that survives the process, and a take that is durable before it belongs to anything.",
 }

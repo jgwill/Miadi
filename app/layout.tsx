@@ -6,6 +6,7 @@ import "./globals.css"
 import "@miadi/reference-ui/styles.css"
 import { Redis } from "@upstash/redis"
 import { SiteChrome } from "@/components/site-chrome"
+import { pageTitle, SITE_NAME } from "@/lib/page-title"
 
 // Force dynamic rendering
 export const dynamic = 'force-dynamic'
@@ -13,7 +14,8 @@ export const dynamic = 'force-dynamic'
 const inter = Inter({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
-  title: "Narrative Group Database",
+  // "<place> - Miadi Factory" on every page that names itself (lib/page-title.ts).
+  title: pageTitle(SITE_NAME),
   description: "Narrative computing hub for distributed systems",
   generator: "v0.dev",
   other: {

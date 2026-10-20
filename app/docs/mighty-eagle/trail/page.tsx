@@ -5,9 +5,10 @@ import { DIAGRAM_SHAPE_SHIFT } from "./_diagrams"
 import { SHAPE_SHIFT, TRAIL_ENTRIES, TRAIL_ISSUE_REFS } from "./_data"
 import { EP141_COMMITS, PIN } from "../_lib/phase-data"
 import { accessDoor } from "@/components/community/access-door"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata = {
-  title: "Issue Trail — MightyEagle Docs",
+  title: pageTitle("Issue Trail"),
   description: "The commits and issues of the MightyEagle phase, and the shape the platform now holds.",
 }
 

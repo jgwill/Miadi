@@ -1,4 +1,8 @@
 import { AccessDoor } from "@/components/community/access-door"
+import type { Metadata } from "next"
+import { pageTitle } from "@/lib/page-title"
+
+export const metadata: Metadata = { title: pageTitle("GPT API") }
 
 export const dynamic = "force-dynamic"
 

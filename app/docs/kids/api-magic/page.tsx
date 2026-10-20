@@ -1,8 +1,9 @@
 import type { Metadata } from "next"
 import ApiMagicClientPage from "./ApiMagicClientPage"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata: Metadata = {
-  title: "API Magic for Kids | Magic Garden",
+  title: pageTitle("API Magic"),
   description: "Learn about APIs in a fun, kid-friendly way!",
 }
 

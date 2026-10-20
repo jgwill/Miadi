@@ -5,6 +5,10 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import Link from 'next/link';
 import { prepareReferences } from '@/app/chronicle/lib/references';
+import type { Metadata } from 'next';
+import { pageTitle } from '@/lib/page-title';
+
+export const metadata: Metadata = { title: pageTitle('Article') };
 
 export const dynamic = 'force-dynamic';
 

@@ -3,9 +3,10 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Code, IssuePill, Section } from "../mighty-eagle/_components/ui"
 import { Box, GuideShell } from "../asterion/_ui"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata: Metadata = {
-  title: "The fire in the forge — Docs",
+  title: pageTitle("Forge Fire"),
   description:
     "The fire in the forge: a fire a firekeeper lights or banks, the reflection that named it on 2026-10-08, and the three phases it opens.",
 }

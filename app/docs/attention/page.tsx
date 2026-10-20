@@ -21,9 +21,10 @@ import {
   TRANSCRIBED_ON,
   VERBS,
 } from "./_data";
+import { pageTitle } from "@/lib/page-title";
 
 export const metadata: Metadata = {
-  title: "What Needs a Human — Docs",
+  title: pageTitle("Attention"),
   description:
     "The chronicle ATTENTION loop: agents store what needs a human inside the episode, the board renders it first, and a badge shows exactly when the file and the wheel disagree.",
 };

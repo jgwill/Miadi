@@ -1,8 +1,9 @@
 import Link from "next/link"
 import { accessDoor } from "@/components/community/access-door"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata = {
-  title: "Tide Cockpit — Miadi-Agent",
+  title: pageTitle("Tide Docs"),
   description: "Read, answer and review the agents working in tmux and herdr panes, and bring them back after a reboot",
 }
 

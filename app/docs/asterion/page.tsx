@@ -2,9 +2,10 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Code, IssuePill, Section } from "../mighty-eagle/_components/ui"
 import { Arrow, Box, Figure, GuideIssues, GuideShell } from "./_ui"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata: Metadata = {
-  title: "Asterion — Docs",
+  title: pageTitle("Asterion"),
   description:
     "Asterion, miadisabelle/asterion: the website and database that show the Miadi factory's charts, events and threads, each record a copy that names where it came from.",
 }

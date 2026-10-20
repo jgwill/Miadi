@@ -14,9 +14,10 @@ import {
 } from "./_data"
 import { PIN } from "../_lib/phase-data"
 import { accessDoor } from "@/components/community/access-door"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata = {
-  title: "Topology — MightyEagle Docs",
+  title: pageTitle("Topology"),
   description: "Installing, verifying, standing down, and re-arming a MightyEagle-class hermes-agent daemon.",
 }
 

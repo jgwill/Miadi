@@ -1,5 +1,9 @@
 import { SignInPrompt } from "@/components/community/page-shell"
 import { currentIdentity } from "@/lib/session"
+import type { Metadata } from "next"
+import { pageTitle } from "@/lib/page-title"
+
+export const metadata: Metadata = { title: pageTitle("Memory") }
 
 export const dynamic = "force-dynamic"
 

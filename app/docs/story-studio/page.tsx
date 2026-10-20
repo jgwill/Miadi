@@ -18,11 +18,12 @@ import {
   PHASES,
   TRANSCRIBED_ON,
 } from "./_data"
+import { pageTitle } from "@/lib/page-title"
 
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "Story Studio — Docs",
+  title: pageTitle("Studio Docs"),
   description:
     "The Narrative Context Protocol story studio: what it holds right now, the modules it is made of, and what the next phases add.",
 }

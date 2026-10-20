@@ -11,9 +11,10 @@ import {
   RECEIPTS,
 } from "./_data"
 import { accessDoor } from "@/components/community/access-door"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata = {
-  title: "Delegation — MightyEagle Docs",
+  title: pageTitle("Delegation"),
   description: "How herd-mates call each other and route work — receipts, retry, correlation, herdr landing strips.",
 }
 

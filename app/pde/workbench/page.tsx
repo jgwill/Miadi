@@ -1,8 +1,9 @@
 import "./workbench.css"
 import { PdeWorkbench } from "@/components/pde-workbench/pde-workbench"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata = {
-  title: "PDE Workbench — Miadi",
+  title: pageTitle("Workbench"),
   description: "Interactive prompt-decomposition workbench for PDE sessions",
 }
 

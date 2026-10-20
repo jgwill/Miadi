@@ -3,13 +3,14 @@ import { circleFromNode } from "@medicine-wheel/community-identity"
 import { Wall } from "@/components/wall/wall"
 import { SignedOutArrival, type PublicCircle, type PublicEpisode } from "@/components/wall/signed-out-arrival"
 import { getVisibleManifest } from "@/lib/chronicle-audience"
+import { SITE_NAME } from "@/lib/page-title"
 import { currentIdentity } from "@/lib/session"
 import { wheel } from "@/lib/wheel"
 
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "Miadi",
+  title: { absolute: SITE_NAME },
   description: "Miadi Factory: agent-made work you can inspect and revisit, held in talking circles and a public chronicle.",
 }
 

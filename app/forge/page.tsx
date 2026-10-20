@@ -1,8 +1,8 @@
 import { Redis } from "@upstash/redis"
 import { MarkdownContent } from "@/app/components/markdown-content"
 import AutoRefreshIndicator from "@/components/auto-refresh-indicator"
-import { extractTitle } from "@/lib/extract-title"
 import type { Metadata } from "next"
+import { pageTitle } from "@/lib/page-title"
 
 // Force dynamic rendering
 export const dynamic = 'force-dynamic'
@@ -13,34 +13,7 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-// Generate metadata for the page
-export async function generateMetadata(): Promise<Metadata> {
-  try {
-    // Check if the forge is open
-    const forgeOpenValue = await redis.get("Forge:Open")
-    const isForgeOpen = forgeOpenValue === 1 || forgeOpenValue === "1"
-
-    // Determine which content key to use
-    const contentKey = isForgeOpen ? "Current:Thread" : "Forge:Closed.Content"
-
-    // Fetch the appropriate content
-    const content = (await redis.get(contentKey)) as string | null
-
-    if (content) {
-      const title = extractTitle(content, contentKey)
-      return {
-        title: `EdgeHub: ${title}`,
-      }
-    }
-  } catch (err) {
-    console.error(`Error generating metadata: ${err}`)
-  }
-
-  // Default title if we couldn't extract one
-  return {
-    title: "EdgeHub.Click",
-  }
-}
+export const metadata: Metadata = { title: pageTitle("Forge") }
 
 /**
  * The Forge thread: the Markdown that `Forge:Open` selects in Redis, as the

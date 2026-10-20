@@ -13,9 +13,10 @@ import {
   TOOLS_ISSUE_REFS,
 } from "./_data"
 import { accessDoor } from "@/components/community/access-door"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata = {
-  title: "Tool Surface — MightyEagle Docs",
+  title: pageTitle("Tool Surface"),
   description: "The hermes plugin that gives the daemon its Miadi hands — eight tools across two capability tiers.",
 }
 

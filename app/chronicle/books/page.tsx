@@ -21,11 +21,12 @@ import {
 } from "../lib/storyShelf"
 import { PALETTE, FONT_SANS, FONT_MONO } from "../lib/theme"
 import type { BookFormView } from "../lib/types"
+import { pageTitle } from "@/lib/page-title"
 
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "The Book Shelf — Chronicle",
+  title: pageTitle("Book Shelf"),
   description:
     "Every published interactive book in the Miadi Chronicle, by episode and beyond it.",
 }

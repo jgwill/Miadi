@@ -16,9 +16,10 @@ import {
   TERMINAL_FILES,
   TRANSCRIBED_ON,
 } from "./_data"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata: Metadata = {
-  title: "The Chronicle, Addressed — Docs",
+  title: pageTitle("Addressing"),
   description:
     "miadi-chronicle: — one reference, resolved into every door it opens: the episode room, the medicine wheel, the bytes on this disk. The terminal, the HTTP route and article prose all ask the same resolver.",
 }

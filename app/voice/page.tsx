@@ -6,12 +6,13 @@ import { sanitizePwd } from "@miadi/voice";
 import { accessDoor } from "@/components/community/access-door";
 
 import VoicePortal from "./components/VoicePortal";
+import { pageTitle } from "@/lib/page-title";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Miadi Voice — Listening Portal",
+  title: pageTitle("Voice"),
 };
 
 export default async function VoicePage() {

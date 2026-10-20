@@ -1,8 +1,9 @@
 import Link from "next/link"
 import { MermaidRenderer } from "@/components/mermaid-renderer"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata = {
-  title: "Miadi-Agent — Docs",
+  title: pageTitle("Miadi-Agent"),
   description: "Agentic runtime for the Miadi service boundary",
 }
 

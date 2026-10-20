@@ -4,9 +4,10 @@ import { CONTRACT_VERSION, CREATING_PHASES, ENTITY_TYPES } from "coaia-narrative
 import coaiaPkg from "coaia-narrative/package.json"
 import { Code, Section } from "../../mighty-eagle/_components/ui"
 import { Arrow, Box, Figure, Flow, GuideIssues, GuideShell, TONE } from "../_ui"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata: Metadata = {
-  title: "coaia-narrative — Asterion — Docs",
+  title: pageTitle("Chart Bridge"),
   description:
     "coaia-narrative, the package jgwill/Miadi and Asterion both consume: chart memories written as JSONL, and the bridge that carries them into Asterion as tensions, beats and chart threads.",
 }

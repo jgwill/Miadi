@@ -7,6 +7,10 @@ import { backstageOf } from "../lib/backstage"
 import { AGENT_PREFIX, deskCaller } from "../lib/caller"
 import { DeskError, readCrossing, readDesk, resolveDeskEpisode } from "../lib/desk-store"
 import { DeskClient } from "./desk-client"
+import type { Metadata } from "next"
+import { pageTitle } from "@/lib/page-title"
+
+export const metadata: Metadata = { title: pageTitle("Author Desk") }
 
 export const dynamic = "force-dynamic"
 

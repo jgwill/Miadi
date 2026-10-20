@@ -4,9 +4,10 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Code, IssuePill, Section } from "../../mighty-eagle/_components/ui"
 import { Arrow, Box, Dots, Figure, Flow, GuideIssues, GuideShell, TONE, type Tone } from "../_ui"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata: Metadata = {
-  title: "Threads — Asterion — Docs",
+  title: pageTitle("Threads"),
   description:
     "Threads in the Miadi factory, as decided on 2026-10-07: a thread is a concern a reader follows, kept by one source, with a wanted result and one of six states. A ceremony is a room whose turns form a discussion.",
 }

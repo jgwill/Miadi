@@ -5,9 +5,10 @@ import { OutcomeExplorer } from "../_components/outcome-explorer"
 import { DIAGRAM_DISPATCH_DECISION, DIAGRAM_INGRESS_SEQUENCE } from "./_diagrams"
 import { HMAC_RECIPE, INGRESS_ISSUE_REFS, OUTCOMES, ROUTE_CONFIG, TRIGGERS, TWO_GATEWAYS } from "./_data"
 import { accessDoor } from "@/components/community/access-door"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata = {
-  title: "Ingress — MightyEagle Docs",
+  title: pageTitle("Ingress"),
   description: "How GitHub events reach the MightyEagle daemon — signing, dedup, triggers, fallback.",
 }
 

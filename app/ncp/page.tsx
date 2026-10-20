@@ -6,11 +6,12 @@ import { Chip } from "./components/ui"
 import { NcpReadDoor } from "./components/read-door"
 import { canRead, credential } from "./lib/auth"
 import { bundledStoryCount, resolveStore } from "./lib/store"
+import { pageTitle } from "@/lib/page-title"
 
 export const dynamic = "force-dynamic"
 
 export const metadata = {
-  title: "NCP Story Studio | Miadi",
+  title: pageTitle("Story Studio"),
   description: "Narrative Context Protocol story projects: structure, validate, and read a story lattice",
 }
 

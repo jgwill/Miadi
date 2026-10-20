@@ -2,9 +2,10 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { FACTORY_GROUND, TRANSCRIBED_FROM } from "./_data"
 import { ASTERION } from "./mino-ritual/wheel/_data"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata: Metadata = {
-  title: "Docs — Miadi",
+  title: pageTitle("Docs"),
   description:
     "Miadi — relational software factory: film-media as knowledge practice, chronicle episodic memory system.",
 }

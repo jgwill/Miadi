@@ -2,6 +2,10 @@ import type { ReactNode } from "react"
 import { AccessDoor } from "@/components/community/access-door"
 import { TideAnnotateConfigProvider } from "@/components/tide/annotate-config"
 import { readTideAnnotateGraceMs, TIDE_ANNOTATE_GRACE_ENV } from "@/lib/tide-annotate-config"
+import type { Metadata } from "next"
+import { pageTitle } from "@/lib/page-title"
+
+export const metadata: Metadata = { title: pageTitle("Tide") }
 
 // Read the environment per request, so a restart (not a rebuild) changes it.
 export const dynamic = "force-dynamic"

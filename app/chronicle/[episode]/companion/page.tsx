@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { accessDoor } from "@/components/community/access-door"
 import { episodeHiddenFromReader } from "@/lib/chronicle-audience"
+import { pageTitle } from "@/lib/page-title"
 import { currentMayWrite } from "@/lib/session"
 import { COMPANION_SEATS } from "@miadi/companion-ui/seat"
 import { getEpisodeRoom } from "../../lib/episodeRoom"
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ episode: 
   if (await episodeHiddenFromReader(episode)) return {}
   const room = await getEpisodeRoom(episode, { episodeVoices: async () => [] })
   if (!room) return {}
-  return { title: `Conversation · E${room.number ?? ""} ${room.title ?? episode} — Miadi Chronicle` }
+  return { title: pageTitle(room.number !== undefined ? `E${String(room.number).padStart(3, "0")} Talk` : "Conversation") }
 }
 
 export default async function EpisodeConversationPage({ params }: { params: Promise<{ episode: string }> }) {

@@ -6,9 +6,10 @@ import { Code, DiagramCard, Pill, Section, SpecRef } from "../../mighty-eagle/_c
 import { DIAGRAM_MINO_STEERING_DAY } from "./_diagrams"
 import { ASTERION, MACHINE_ID, OPEN_GATES, STATES, VERIFIED_ON, WHEEL_STATUS } from "./_data"
 import { accessDoor } from "@/components/community/access-door"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata: Metadata = {
-  title: "The Steering Day, as a Machine — Docs",
+  title: pageTitle("Steering Day"),
   description:
     "The MinoSteeringDay state machine: 14 states and 24 events pulled from the live definition — the seat's constitution rendered as something a browser can walk.",
 }
