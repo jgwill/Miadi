@@ -135,6 +135,12 @@ class NavigatorDaemon:
             self._cleanup_stale(pid_file)
             return
 
+        # The pid file can name this very process: a container restarted from the same image, or a
+        # host after a reboot, starts the daemon at the same pid the file kept from the last run.
+        if existing_pid == os.getpid():
+            self._cleanup_stale(pid_file)
+            return
+
         # Check if the process is live and belongs to us
         try:
             os.kill(existing_pid, 0)

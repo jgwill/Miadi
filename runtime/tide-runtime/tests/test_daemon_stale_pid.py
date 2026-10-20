@@ -72,3 +72,17 @@ def test_a_running_tide_daemon_still_blocks_the_start(tmp_path: Path) -> None:
     finally:
         fake.kill()
         fake.wait()
+
+
+def test_its_own_pid_from_a_previous_run_is_stale(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """2026-10-20: the swarm container restarted, its daemon started at pid 13 again, read 13
+    from the pid file the last container left, and refused to start beside itself."""
+    import os
+
+    import tide_runtime.daemon as daemon_module
+
+    monkeypatch.setattr(daemon_module, "_is_tide_daemon_process", lambda pid: True)
+    daemon = _daemon(tmp_path)
+    (tmp_path / "daemon.pid").write_text(str(os.getpid()))
+    daemon._check_single_instance()
+    assert not (tmp_path / "daemon.pid").exists()
