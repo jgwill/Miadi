@@ -5,7 +5,9 @@
 # requirements-draft.md): C10 refuses an empty decomposition, C3 asks the
 # medicine wheel's memory about the PDE's open items.
 #
-# Sourced by .github-hooks/milestone. Ref: jgwill/Miadi#239
+# Sourced by .github-hooks/milestone. Ref: jgwill/Miadi#239, jgwill/Miadi#770
+
+MILESTONE_CHAIN_HELPERS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Print the path of a PDE's JSON record, or nothing when it is not on disk.
 # Folders are named <uuid> or YYMMDDHHmm--<uuid>.
@@ -57,6 +59,46 @@ episodes_named_in() {
     } | sort -u
 }
 
+# C12. Print the chronicle episodes whose manifest names what a text names, one
+# directory name per line: issue references (owner/repo#N), repositories (owner/repo,
+# when the chronicle already references that owner), npm packages (@scope/name), PyPI
+# projects and UUIDs such as a review's. The milestone's own repository is left out as
+# a bare name, since most episodes about its work name it. Episodes are ranked by how
+# many distinct names they share with the text, newest first on a tie, and at most
+# MILESTONE_SCOPE_MAX (default 8) are printed. A milestone's own circle is new and holds
+# nothing about its subject, so this is where the subject's memory is found.
+# Usage: episodes_about <text> [own owner/repo]
+episodes_about() {
+    local text="$1" own_repo="${2:-}"
+    local root="${MIADI_CHRONICLE_ROOT:-}"
+    [ -n "$root" ] && [ -d "$root" ] || return 0
+    local max="${MILESTONE_SCOPE_MAX:-8}"
+    local owners names
+    owners=$(cat "$root"/*/episode.yaml 2>/dev/null \
+        | grep -oE '[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+#[0-9]+' | cut -d/ -f1 | sort -u)
+    names=$(
+        {
+            printf '%s\n' "$text" | grep -oE '[A-Za-z0-9_-]+/[A-Za-z0-9_.-]*[A-Za-z0-9_-](#[0-9]+)?' \
+              | while IFS= read -r ref; do
+                    case "$ref" in
+                        *#*) printf '%s\n' "$ref" ;;
+                        *) printf '%s\n' "$owners" | grep -qxF "${ref%%/*}" && printf '%s\n' "$ref" ;;
+                    esac
+                done
+            printf '%s\n' "$text" | grep -oE '@[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9._-]*[a-z0-9]'
+            printf '%s\n' "$text" | grep -oE 'pypi\.org/project/[A-Za-z0-9._-]*[A-Za-z0-9]' | sed 's#.*/##'
+            printf '%s\n' "$text" | grep -oiE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+        } | sort -u | grep -vixF -- "${own_repo:-/}"
+    )
+    [ -n "$names" ] || return 0
+    printf '%s\n' "$names" | while IFS= read -r name; do
+        local pattern
+        pattern=$(printf '%s' "$name" | sed 's/[.]/\\./g')
+        grep -liE "(^|[^A-Za-z0-9_.@/-])${pattern}([^A-Za-z0-9_-]|$)" "$root"/*/episode.yaml 2>/dev/null \
+          | while IFS= read -r f; do basename "$(dirname "$f")"; done
+    done | sort | uniq -c | sort -k1,1nr -k2,2r | head -n "$max" | awk '{print $2}'
+}
+
 # C3. Ask the wheel about each open item of a PDE. miaco reads MW_API_URL,
 # Miadi's environment names the chronicle wheel MIADI_CHRONICLE_MW_URL, so it
 # is handed over on this one command and never exported.
@@ -90,13 +132,16 @@ pde_memory_counts() {
 
 # C3 as the milestone hook runs it after "✅ Root PDE", and as anyone can run
 # it by hand on an existing root: scope from the episodes the description
-# names, resolve, log the counts.
-# Usage: milestone_memory_step <miaco bin> <workspace> <uuid> <description> <log file>
+# names and (C12) the episodes about what it names, resolve, log the counts.
+# Usage: milestone_memory_step <miaco bin> <workspace> <uuid> <description> <log file> [own owner/repo]
 milestone_memory_step() {
-    local miaco_bin="$1" workspace_path="$2" uuid="$3" description="$4" log_file="$5"
-    local within=()
-    mapfile -t within < <(episodes_named_in "$description")
-    echo "   🪶 Memory resolve for $uuid within: ${within[*]:-no episode named in the description}" | tee -a "$log_file"
+    local miaco_bin="$1" workspace_path="$2" uuid="$3" description="$4" log_file="$5" own_repo="${6:-}"
+    local named=() about=() within=()
+    mapfile -t named < <(episodes_named_in "$description")
+    mapfile -t about < <(episodes_about "$description" "$own_repo")
+    mapfile -t within < <(printf '%s\n' "${named[@]}" "${about[@]}" | grep . | awk '!seen[$0]++')
+    echo "   🪶 Memory resolve for $uuid within: ${named[*]:-no episode named in the description}" | tee -a "$log_file"
+    echo "   🪶 Scope widened (C12) with episodes about what it names: ${about[*]:-none found}" | tee -a "$log_file"
     local out rc counts
     out=$(run_pde_memory_resolve "$miaco_bin" "$workspace_path" "$uuid" "${within[@]}" 2>&1)
     rc=$?
@@ -107,4 +152,27 @@ milestone_memory_step() {
     echo "   ⚠️  Memory resolve failed for $uuid (exit $rc)" | tee -a "$log_file"
     echo "   📄 miaco output: $out" >> "$log_file"
     return 1
+}
+
+# C3b. Ask Jev who can settle each inferred or open item of a PDE's memory
+# resolution (author, circle or agent) and whether each inference is about the
+# milestone's subject. milestone_routing.mjs writes memory-routing.json beside
+# memory-resolution.json; with no key, no decider or no resolution it writes
+# nothing and the step is logged as skipped. Ref: jgwill/Miadi#770
+# Usage: milestone_routing_step <workspace> <uuid> <title> <description> <log file>
+milestone_routing_step() {
+    local workspace_path="$1" uuid="$2" title="$3" description="$4" log_file="$5"
+    local json resolution out rc
+    json=$(pde_json_path "$workspace_path" "$uuid")
+    resolution="${json:+$(dirname "$json")/memory-resolution.json}"
+    out=$(MILESTONE_TITLE="$title" MILESTONE_DESCRIPTION="$description" \
+        "${MIADI_NODE_BIN:-node}" "$MILESTONE_CHAIN_HELPERS_DIR/milestone_routing.mjs" \
+        --resolution "${resolution:-none}" 2>&1)
+    rc=$?
+    case "$rc" in
+        0) echo "   🧭 Routing for $uuid: $out" ;;
+        3|4|5) echo "   ⏭️  Routing for $uuid $out" ;;
+        *) echo "   ⚠️  Routing failed for $uuid (exit $rc): $out" ;;
+    esac | tee -a "$log_file"
+    return "$rc"
 }

@@ -1,0 +1,44 @@
+{
+  "about": "The typed questions Jev answers about each item of a milestone's memory resolution, in the request shape of lane-check's decider (jgwill/smcraft examples/decision-gate/lane-check). The state is { milestone: { title, description }, item: { ref, section, text, status, answer, sources } }. The D1 rule is written into needs_owner's own instructions and not sent as state: on 2026-10-19 a `rule` key in the state that named the author moved who_settles to `author` on 16 of 27 items of milestone 1 (22 author answers against 6 without it). Step C3b of episode 549's chain: after `miaco memory resolve`, each inferred or open item is routed to the milestone's author, its circle or an agent. From the experiment of 2026-10-10 (miadi-chronicle 549, jev-experiment-261010); before_work was dropped because it scored 0.15 to 0.49 on all 27 items and separated nothing. Ref: jgwill/Miadi#770",
+  "version": "0.1.0",
+  "model": "jev-1.13.0",
+  "policy": {
+    "act_at": 0.8,
+    "owner_at": 0.5,
+    "on_subject_at": 0.8,
+    "set_by": "Guillaume, spoken 2026-10-09: act when his word and the engine agree at 0.8 or above, come back otherwise. owner_at is the kit's proposal-scoring value (skills/proposal-visualization/scoring/policy.json). Nothing here is calibrated from rulings yet; the first rulings are Guillaume's answers on milestone 1's uncertain items."
+  },
+  "rule": "Decision Gate D1: decisions about relationships, names, deletions, money and anything reaching people outside the circle are never settled by a number; they go to the milestone's author with the evidence.",
+  "questions": {
+    "who_settles": {
+      "class": "who_settles",
+      "type": "choice",
+      "instructions": "Who can settle `item` so that it is no longer open?",
+      "criteria": {
+        "author": "Only the milestone's author can settle it: it asks what they meant, want or decided, and nothing already written elsewhere can say that for them.",
+        "agent": "An agent can settle it without asking anyone, by reading the repositories, packages, chronicle episodes or reviews that `milestone` names.",
+        "circle": "The people working the milestone must agree or commit: ownership, assignment, a schedule or a checkpoint."
+      }
+    },
+    "needs_owner": {
+      "class": "needs_owner",
+      "type": "noul",
+      "instructions": "Does settling `item` name something new (a package, a repository, a public title), delete something, publish or reach people outside those working the milestone, spend money, or settle a relationship between people? Under the Decision Gate's D1 rule such a choice is never settled by a number.",
+      "criteria": {
+        "true": "Settling it does at least one of those things.",
+        "false": "Settling it does none of those things."
+      }
+    }
+  },
+  "inferred_questions": {
+    "on_subject": {
+      "class": "on_subject",
+      "type": "noul",
+      "instructions": "Do the excerpts in `item.sources` concern the milestone's subject (`milestone.title`, `milestone.description`), rather than the coordination of the agents preparing the milestone, and does `item.answer` follow from them?",
+      "criteria": {
+        "true": "The sources speak about the milestone's subject and support the answer.",
+        "false": "The sources are about coordinating the work, or do not support the answer."
+      }
+    }
+  }
+}
