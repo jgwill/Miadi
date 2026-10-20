@@ -617,6 +617,59 @@ export function buildSendKeysPlan(
 }
 
 /**
+ * The keys a person may press in a pane from the cockpit, one at a time: enough to
+ * answer an agent's question (move through its choices, confirm one). Nothing else
+ * is reachable this way. Tab and Shift-Tab in particular stay out: in a Claude
+ * prompt they change the permission mode (jgwill/Miadi#817).
+ */
+export const PANE_KEYS = ["Up", "Down", "Enter"] as const
+export type PaneKey = (typeof PANE_KEYS)[number]
+
+const TMUX_KEY_NAME: Record<PaneKey, string> = { Up: "Up", Down: "Down", Enter: "C-m" }
+
+export function isPaneKey(value: unknown): value is PaneKey {
+  return typeof value === "string" && (PANE_KEYS as readonly string[]).includes(value)
+}
+
+/** The exact `tmux send-keys` argv for one key, without executing it. */
+export function buildPaneKeyPlan(pane: string, key: PaneKey): { target: string; key: PaneKey; command: string[] } {
+  const target = normalizePaneTarget(pane)
+  return { target, key, command: ["send-keys", "-t", target, TMUX_KEY_NAME[key]] }
+}
+
+/**
+ * Press one key in a tmux pane, exactly once: no literal text and no repeated
+ * Enter (sendKeys repeats its Enter for a pasted message; for a menu that would
+ * answer the next question too). Steer-gated like sendKeys. tmux only.
+ */
+export async function sendPaneKey(
+  pane: string,
+  key: PaneKey,
+  opts: Pick<SendKeysOptions, "timeoutMs" | "cwd" | "gate"> = {},
+): Promise<{ target: string; key: PaneKey; command: string[]; sent_at: string }> {
+  if (!isPaneKey(key)) throw new TideError(`key must be one of ${PANE_KEYS.join(", ")}`)
+  if (HERDR_PANE_ID_PATTERN.test(pane.trim())) {
+    throw new TideError(`"${pane.trim()}" is a herdr pane id: keys are sent to tmux panes only`)
+  }
+  const plan = buildPaneKeyPlan(pane, key)
+  const bin = resolveTmuxBin()
+  const runOpts = { timeout: opts.timeoutMs ?? 10_000, cwd: opts.cwd }
+  const gate = acceptGateOverrides(opts.gate)
+  await requireSteerGate({
+    ...gate,
+    target: plan.target,
+    resolveTarget: gate.resolveTarget ?? (() => tmuxTargetResolved(plan.target, bin, runOpts)),
+  })
+  try {
+    await pExecFile(bin, plan.command, runOpts)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    throw new TideError(`tmux send-keys ${plan.command[3]} to ${plan.target} failed: ${msg}`, err)
+  }
+  return { ...plan, sent_at: new Date().toISOString() }
+}
+
+/**
  * Operator cockpit — steer a pane by typing `message` into it via `tmux send-keys`.
  * Robust and simple: no shell, no Python spawn, no reviewed-proposal artifact.
  * Set `submit: false` to type the content without pressing Enter.

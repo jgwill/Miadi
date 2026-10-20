@@ -89,6 +89,10 @@ export const PANE_INSPECTOR_CSS = `
 .tide-composer__spacer { flex: 1; }
 .tide-composer__status { flex: 1 1 0; min-width: 0; text-align: right; font-size: 11px; color: #63c077; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tide-composer__status.is-error { color: #ef4444; }
+.tide-keys { display: inline-flex; gap: 4px; }
+.tide-key { min-width: 34px; height: 28px; padding: 0 8px; background: #101010; border: 1px solid #3a3a3a; color: #e0e0e0; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 14px; line-height: 1; }
+.tide-key:hover { border-color: #d4a84380; }
+.tide-key:disabled { opacity: .6; cursor: default; }
 .tide-steer-input { width: 100%; box-sizing: border-box; background: #0e0e0e; border: 1px solid #333; border-radius: 10px; color: #f0f0f0; font-family: monospace; font-size: 13px; line-height: 1.45; padding: 9px 12px; resize: none; outline: none; min-height: 40px; }
 .tide-steer-input:focus { border-color: #d4a84366; }
 .tide-send { border: none; border-radius: 8px; padding: 7px 16px; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; background: #2a2a2a; color: #8a8a8a; }
@@ -150,6 +154,7 @@ export const PANE_INSPECTOR_CSS = `
   .tide-steer-input { font-size: 16px !important; }
   .tide-steer-opt { min-height: 44px; }
   .tide-send { min-height: 44px; }
+  .tide-key { min-width: 44px; height: 40px; font-size: 16px; }
   .tide-inspector.is-full .tide-composer { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
   html[data-tide-keyboard] .tide-inspector.is-full .tide-composer { padding-bottom: 8px; }
   /* A bar menu spans the screen on a phone, so it never runs past the edge (review F12). */
@@ -228,6 +233,10 @@ interface DialogueData {
 }
 
 const HUMAN_LABEL: Record<string, string> = { prompt: "you", queued: "you · while it worked", command: "command" }
+
+/** The keys the cockpit can press in a tmux pane: @miadi/tide's PANE_KEYS, mirrored for the browser bundle. */
+type PaneKeyName = "Up" | "Down" | "Enter"
+const KEY_GLYPH: Record<PaneKeyName, string> = { Up: "↑", Down: "↓", Enter: "⏎" }
 
 /**
  * The agent's conversation as the transcript holds it. The screen view cannot
@@ -651,6 +660,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
       const data = await r.json()
       if (data.error) throw new Error(data.error)
       setSteerResult(data)
+      setKeyNote(null)
       setMessage("")
       if (submitEnter) beginFollow()
     } catch (e) {
@@ -659,6 +669,50 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
       setSteerLoading(false)
     }
   }, [isHerdr, paneParam, herdrLabel, message, submitEnter, beginFollow])
+
+  // One key at a time, to answer an agent's question: ↑ and ↓ move through its
+  // choices, ⏎ confirms (jgwill/Miadi#817). The arrows show the screen, where the
+  // agent draws its choices and their cursor; the dialogue does not have them.
+  const [keyBusy, setKeyBusy] = useState<PaneKeyName | null>(null)
+  const [keyNote, setKeyNote] = useState<string | null>(null)
+  const sendKey = useCallback(async (key: PaneKeyName) => {
+    if (isHerdr) return
+    setKeyBusy(key)
+    setSteerError(null)
+    try {
+      const r = await fetch("/api/tide/steer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pane: paneParam, key }),
+      })
+      const data = await r.json().catch(() => null)
+      if (!r.ok || !data || data.error) throw new Error(data?.error ?? data?.message ?? `the key was not sent (${r.status})`)
+      setSteerResult(null)
+      setKeyNote(`${KEY_GLYPH[key]} pressed · ${data.result?.target ?? ""}`)
+      if (key === "Enter") beginFollow()
+      else {
+        stickToBottom.current = true
+        setView("screen")
+        setTimeout(() => void loadPeek(), 250)
+      }
+    } catch (e) {
+      setSteerError(e instanceof Error ? e.message : "the key was not sent")
+    } finally {
+      setKeyBusy(null)
+    }
+  }, [isHerdr, paneParam, beginFollow, loadPeek])
+
+  // A keyboard sends on Enter, as a chat window does; Shift+Enter adds a line.
+  // On a touch screen Enter stays a new line and the Send button sends. The steer
+  // route turns line breaks into spaces either way.
+  const [keyboard, setKeyboard] = useState(false)
+  useEffect(() => {
+    const q = window.matchMedia("(pointer: fine)")
+    setKeyboard(q.matches)
+    const on = () => setKeyboard(q.matches)
+    q.addEventListener("change", on)
+    return () => q.removeEventListener("change", on)
+  }, [])
 
   // The two peek wire shapes never share keys: herdr carries `multiplexer`/`text`,
   // tmux carries `resolved`/`content`. Branch — the tmux `peek.content` guard
@@ -689,7 +743,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
 
   const session = target.kind === "tmux" ? (resolved?.session_name ?? target.pane.session_name ?? null) : null
   const sendLabel = steerLoading ? "sending…" : submitEnter ? "Send + Enter" : "Send"
-  const placeholder = `Message ${displayTitle ?? displayId}…  ⌘/Ctrl + Enter sends`
+  const placeholder = `Message ${displayTitle ?? displayId}…${keyboard ? "  Enter sends · Shift+Enter adds a line" : ""}`
 
   return (
     <div className={full ? "tide-inspector is-full" : "tide-inspector"} data-tide-inspector={full ? "full" : "panel"}>
@@ -935,7 +989,8 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
               value={message}
               onChange={e => setMessage(e.target.value)}
               onKeyDown={e => {
-                if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                if (e.key !== "Enter" || e.nativeEvent.isComposing) return
+                if (e.metaKey || e.ctrlKey || (keyboard && !e.shiftKey)) {
                   e.preventDefault()
                   sendSteer()
                 }
@@ -1018,6 +1073,25 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
               </button>
             </>
           )}
+          {/* Answer an agent's question: move through its choices, then confirm.
+              ⏎ is Enter, so it shows only to a person who may press it. */}
+          {target.kind === "tmux" && !annotating && (
+            <span className="tide-keys" role="group" aria-label="Keys for the agent's question">
+              {(["Up", "Down", ...(maySubmit ? ["Enter"] : [])] as PaneKeyName[]).map(k => (
+                <button
+                  key={k}
+                  type="button"
+                  className="tide-key tide-inspector__tap"
+                  disabled={keyBusy !== null}
+                  onClick={() => void sendKey(k)}
+                  title={k === "Enter" ? "Press Enter in the pane: confirm the agent's choice" : `Press ${k === "Up" ? "↑" : "↓"} in the pane: move through the agent's choices`}
+                  aria-label={k === "Enter" ? "Press Enter" : k === "Up" ? "Press arrow up" : "Press arrow down"}
+                >
+                  {keyBusy === k ? "…" : KEY_GLYPH[k]}
+                </button>
+              ))}
+            </span>
+          )}
           <span
             className={`tide-composer__status${!annotating && steerError ? " is-error" : ""}`}
             role="status"
@@ -1034,9 +1108,11 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
               ? (replyBlocks > 0 ? `${replyBlocks === 1 ? "1 part" : `${replyBlocks} parts`} · 👍 👎 beside each` : "")
               : steerError
                 ? steerError
-                : steerResult
-                  ? `${steerResult.result.submitted === false ? "✓ sent, no Enter" : "✓ sent + Enter"} · ${steerResult.result.target ?? ""}`
-                  : ""}
+                : keyNote
+                  ? keyNote
+                  : steerResult
+                    ? `${steerResult.result.submitted === false ? "✓ sent, no Enter" : "✓ sent + Enter"} · ${steerResult.result.target ?? ""}`
+                    : ""}
           </span>
         </div>
       </div>
