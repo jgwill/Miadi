@@ -95,6 +95,16 @@ export interface WalkDetail {
   reply: { id: string; at: string; steps: WalkStep[] }
 }
 
+/** The event the companion card sends to open a mark on the board: its drawing, with its thread. */
+export const MARK_EVENT = "miadi:stateloom-mark"
+
+export interface MarkDetail {
+  episode: string
+  /** The mark's drawing, by absolute path (or the same file under this episode's `diagrams/`). */
+  doc: string
+  id: string
+}
+
 export interface WalkStep {
   say: string
   title?: string
@@ -119,6 +129,8 @@ export interface EpisodeDiagramsProps {
   places: StateloomPlaces
   /** A reply to walk, named by the page's `?walk=`: shown paused at its first step, ▶ plays it. */
   walk?: WalkDetail["reply"]
+  /** A mark to open, named by the page's `?mark=`: its drawing opens on its thread. */
+  mark?: { file: string; id: string }
   /** Whether a Mia seat listens in this episode, as the server read it; the board asks again. */
   presence?: CompanionPresence
   /** The companion card's opener for this episode, given to a reader who may write. */
@@ -414,8 +426,10 @@ function replyTour(episode: string, reply: WalkDetail["reply"]): TourDefinition 
   }
 }
 
-export function EpisodeDiagrams({ episode, drawings, systems, places, walk, presence: presenceAtLoad, opener }: EpisodeDiagramsProps) {
-  const [active, setActive] = useState(drawings[0]?.file ?? "")
+export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark: markAtLoad, presence: presenceAtLoad, opener }: EpisodeDiagramsProps) {
+  const [active, setActive] = useState(
+    markAtLoad && drawings.some((d) => d.file === markAtLoad.file) ? markAtLoad.file : (drawings[0]?.file ?? ""),
+  )
   const drawing = drawings.find((d) => d.file === active) ?? drawings[0]
   const [marksByFile, setMarksByFile] = useState<Record<string, Mark[]>>(() => Object.fromEntries(drawings.map((d) => [d.file, d.marks])))
   const marks = marksByFile[drawing?.file ?? ""] ?? []
@@ -546,8 +560,13 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, pres
   }, [machine, erd, sequence, layout, path, machinePositions, erdPositions])
 
   // A new drawing opens at its top level.
-  const openOn = useRef<string | null>(null)
+  const openOn = useRef<string | null>(markAtLoad && drawings.some((d) => d.file === markAtLoad.file) ? markAtLoad.id : null)
+  // The drawing these resets were made for: React's development mount runs an effect twice,
+  // and the second run would close the thread a `?mark=` opened on the first.
+  const openedFile = useRef<string | null>(null)
   useEffect(() => {
+    if (openedFile.current === active) return
+    openedFile.current = active
     setPath([])
     // A notice tapped on another drawing opens that drawing on its thread.
     setSelected(openOn.current)
@@ -708,6 +727,26 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, pres
     return () => window.removeEventListener(WALK_EVENT, onWalk)
   }, [episode, present, herVoice])
 
+  // A mark opened from the companion card: that drawing, that thread. One the board does not
+  // draw (a drawing in a subfolder, another episode's) leaves the board as it is.
+  const openMarkRef = useRef<(detail: MarkDetail) => void>(() => {})
+  useEffect(() => {
+    const onMark = (event: Event) => {
+      const detail = (event as CustomEvent<MarkDetail>).detail
+      if (!detail || detail.episode !== episode || !detail.id) return
+      openMarkRef.current(detail)
+    }
+    window.addEventListener(MARK_EVENT, onMark)
+    return () => window.removeEventListener(MARK_EVENT, onMark)
+  }, [episode])
+
+  // Opened from the conversation page on one mark: the board comes into view with its thread.
+  useEffect(() => {
+    if (!markAtLoad || !drawings.some((d) => d.file === markAtLoad.file)) return
+    const t = setTimeout(() => document.getElementById("diagrams")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120)
+    return () => clearTimeout(t)
+  }, [markAtLoad, drawings])
+
   // Opened from the conversation page to walk one reply: shown paused, since a phone plays
   // a voice only after a tap. ▶ on the caption walks it.
   const walked = useRef(false)
@@ -839,6 +878,21 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, pres
     }
     openOn.current = notice.id
     setActive(notice.file)
+  }
+
+  openMarkRef.current = (detail: MarkDetail) => {
+    const target = drawingOf(drawings, episode, detail.doc)
+    if (!target) return
+    document.getElementById("diagrams")?.scrollIntoView({ behavior: "smooth", block: "start" })
+    setNotice(null)
+    setDockOpen(false)
+    setAsking(false)
+    if (target.file === drawing?.file) {
+      openThread(detail.id)
+      return
+    }
+    openOn.current = detail.id
+    setActive(target.file)
   }
 
   // A take recorded here carries what the board shows: the drawing, the area in view, the

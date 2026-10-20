@@ -8,6 +8,12 @@
  * companion's phone page keeps. Any other reader sees the replies the seat voiced, as
  * voiced: the room listed those voices one by one before, so they were already public.
  *
+ * The marks on the episode's drawings, with the threads the seat answered in, reach every
+ * reader of the room: they live in `diagrams/`, and the room's Diagrams section already
+ * shows each drawing with its marks and threads to the same readers (`lib/drawings.ts`,
+ * `GET /api/chronicle/diagrams/marks`, which follows the episode's audience). The thread
+ * carries a mark's author and repliers by name and role only, never their ids.
+ *
  * Server-only. `@miadi/companion-ui/node` reads the files.
  */
 
@@ -24,6 +30,7 @@ import { COMPANION_SEATS, companionSessionName, seatLabel } from "@miadi/compani
 import {
   companionRepliesDir,
   readCompanionForks,
+  readCompanionMarks,
   readCompanionReplies,
   readCompanionTakes,
   type CompanionFork,
@@ -78,7 +85,12 @@ export function readEpisodeCompanion(
   const replies: CompanionReply[] = readCompanionReplies(companionRepliesDir(env), episode).map((reply) =>
     reply.related ? { ...reply, related: reply.related.map((card) => ({ ...card, href: localHref(card.href, hosts) })) } : reply,
   )
-  const thread = buildCompanionThread({ takes: mayWrite && dir ? readCompanionTakes(dir) : [], replies, voices })
+  const thread = buildCompanionThread({
+    takes: mayWrite && dir ? readCompanionTakes(dir) : [],
+    replies,
+    voices,
+    marks: dir ? readCompanionMarks(dir) : [],
+  })
   return {
     thread: mayWrite ? thread : forReaders(thread, voicesRead),
     forks: dir ? readCompanionForks(dir) : [],
@@ -92,11 +104,19 @@ export function readEpisodeCompanion(
  * page, a session name is the operator's (lib/episodeSessions.ts), a thumb is William's ruling,
  * a take id names a recording, and a card leading off this Miadi can name a tailnet host. When
  * the ledger could not be read, which replies were voiced is unknown, so none is shown.
+ * The marks stay, as the room's drawings show them; a mark lists only the voiced replies kept.
  */
 function forReaders(thread: CompanionThread, voicesRead: boolean): CompanionThread {
   const turns: CompanionTurn[] = []
+  const kept = new Set(
+    thread.turns.filter((t) => t.kind === "reply" && voicesRead && t.audio.length > 0).map((t) => t.id),
+  )
   for (const turn of thread.turns) {
-    if (turn.kind !== "reply" || !voicesRead || turn.audio.length === 0) continue
+    if (turn.kind === "mark") {
+      turns.push({ ...turn, voiced: turn.voiced.filter((id) => kept.has(id)) })
+      continue
+    }
+    if (turn.kind !== "reply" || !kept.has(turn.id)) continue
     const related = turn.related?.filter((card) => card.href.startsWith("/"))
     turns.push({
       kind: "reply",
@@ -109,9 +129,17 @@ function forReaders(thread: CompanionThread, voicesRead: boolean): CompanionThre
       audio: turn.audio.map(({ session: _session, ...voice }) => voice),
       ...(related?.length ? { related } : {}),
       ...(turn.fromVoices ? { fromVoices: true } : {}),
+      ...(turn.mark ? { mark: turn.mark } : {}),
     })
   }
-  return { turns, takes: 0, replies: turns.length, sessions: [] }
+  return {
+    turns,
+    takes: 0,
+    replies: turns.filter((t) => t.kind === "reply").length,
+    marks: thread.marks,
+    markCounts: thread.markCounts,
+    sessions: [],
+  }
 }
 
 let tailnetName: { at: number; name: Promise<string | null> } | null = null

@@ -1,9 +1,9 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs"
+import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { companionRepliesDir, readCompanionForks, readCompanionReplies, readCompanionTakes } from "../dist/node.js"
+import { companionRepliesDir, readCompanionForks, readCompanionMarks, readCompanionReplies, readCompanionTakes } from "../dist/node.js"
 
 const EP = "2026-07-10-episode-120-relational-film-production-media-editor"
 
@@ -98,4 +98,112 @@ test("forks are the branch folders that hold a brief, with their latest report",
     { name: "jev", brief: "branches/jev/brief.md", report: "branches/jev/report-2.md" },
     { name: "marks", brief: "branches/marks/brief.md" },
   ])
+})
+
+test("a reply that answers a mark keeps its mark, only when the id is the loom's and the drawing an absolute .json path", () => {
+  const replies = mkdtempSync(join(tmpdir(), "companion-mark-ref-"))
+  const line = (id, mark) => JSON.stringify({ id, episode: EP, take: null, text: `reply ${id}`, seat: "s", at: `2026-10-20T03:3${id.length}:00Z`, mark })
+  writeFileSync(join(replies, `${EP}.jsonl`), [
+    line("a", { id: "m-0mvg4iw5pd4sg", doc: "/srv/ep/diagrams/screenwalk.smdf.json" }),
+    line("bb", { id: "M-NOT", doc: "/srv/ep/diagrams/screenwalk.smdf.json" }),
+    line("ccc", { id: "m-0mvg4iw5pd4sg", doc: "diagrams/screenwalk.smdf.json" }),
+    line("dddd", { id: "m-0mvg4iw5pd4sg", doc: "/srv/ep/../etc/passwd.json" }),
+    line("eeeee", { id: "m-0mvg4iw5pd4sg", doc: "/srv/ep/diagrams/screenwalk.smdf.yaml" }),
+  ].join("\n"))
+  const read = readCompanionReplies(replies, EP)
+  assert.deepEqual(read.map((r) => [r.id, r.mark ?? null]), [
+    ["a", { id: "m-0mvg4iw5pd4sg", doc: "/srv/ep/diagrams/screenwalk.smdf.json" }],
+    ["bb", null],
+    ["ccc", null],
+    ["dddd", null],
+    ["eeeee", null],
+  ])
+})
+
+function markFixture() {
+  const dir = join(mkdtempSync(join(tmpdir(), "companion-marks-")), EP)
+  const diagrams = join(dir, "diagrams")
+  mkdirSync(join(diagrams, "checkable-handoff", "a", "b"), { recursive: true })
+  const person = { id: "node:human:1", name: "Guillaume", role: "person" }
+  const mia = { id: "mia", name: "Mia", role: "agent" }
+  writeFileSync(join(diagrams, "screenwalk.smdf.json"), JSON.stringify({ stateMachine: { settings: { name: "Screenwalk" }, state: { name: "Root" } } }))
+  writeFileSync(join(diagrams, "screenwalk.smdf.marks.json"), JSON.stringify({
+    doc: "screenwalk.smdf.json",
+    marks: [
+      {
+        id: "m-0mvg4iw5pd4sg", kind: "comment", elements: ["state:Witnessing", 7], level: "Root", text: "One more machine in between?",
+        author: person, at: "2026-10-20T03:28:41.292Z", status: "answered",
+        replies: [
+          { author: person, text: "Are you replying to me here", at: "2026-10-20T03:29:46.215Z" },
+          { author: mia, text: "Yes, I answer here now.", at: "2026-10-20T03:33:32.210Z" },
+          { author: { name: "Nobody" }, text: "no role", at: "2026-10-20T03:34:00Z" },
+        ],
+      },
+      { id: "m-0mvg4lhv40b6v", text: "x".repeat(5000), author: person, at: "2026-10-20T03:30:00Z", status: "resolved", region: { x: 1, y: 2, width: 30, height: 40 } },
+      { id: "bad id", text: "dropped", author: person, at: "2026-10-20T03:31:00Z" },
+      { id: "m-0mvg4zzzzzzzz", text: "", author: person, at: "2026-10-20T03:31:00Z" },
+    ],
+  }))
+  writeFileSync(join(diagrams, "screenwalk.erdf.marks.json"), "{ torn")
+  writeFileSync(join(diagrams, "checkable-handoff", "record.erdf.marks.json"), JSON.stringify({
+    marks: [{ id: "m-0mvg524za8vur", elements: ["entity:Screenwalk"], text: "What is this?", author: person, at: "2026-10-20T03:43:39.190Z", status: "open" }],
+  }))
+  writeFileSync(join(diagrams, "checkable-handoff", "a", "b", "deep.smdf.marks.json"), JSON.stringify({
+    marks: [{ id: "m-0mvg600000001", text: "three folders down", author: person, at: "2026-10-20T04:00:00Z" }],
+  }))
+  mkdirSync(join(diagrams, "checkable-handoff", "a", "b", "c"), { recursive: true })
+  writeFileSync(join(diagrams, "checkable-handoff", "a", "b", "c", "deeper.smdf.marks.json"), JSON.stringify({
+    marks: [{ id: "m-0mvg600000002", text: "four folders down", author: person, at: "2026-10-20T04:00:00Z" }],
+  }))
+  mkdirSync(join(diagrams, ".hidden"), { recursive: true })
+  writeFileSync(join(diagrams, ".hidden", "h.smdf.marks.json"), JSON.stringify({
+    marks: [{ id: "m-0mvg600000003", text: "hidden", author: person, at: "2026-10-20T04:00:00Z" }],
+  }))
+  symlinkSync(join(diagrams, "checkable-handoff"), join(diagrams, "linked"))
+  return { dir, diagrams }
+}
+
+test("marks are read from the drawings' sidecars, three folders deep at most, each with its drawing and thread", () => {
+  const { dir, diagrams } = markFixture()
+  const marks = readCompanionMarks(dir)
+  assert.deepEqual(marks.map((m) => [m.id, m.drawing, m.title ?? null]), [
+    ["m-0mvg4iw5pd4sg", "screenwalk.smdf.json", "Screenwalk"],
+    ["m-0mvg4lhv40b6v", "screenwalk.smdf.json", "Screenwalk"],
+    ["m-0mvg524za8vur", "checkable-handoff/record.erdf.json", null],
+    ["m-0mvg600000001", "checkable-handoff/a/b/deep.smdf.json", null],
+  ], "the torn sidecar, a mark without an id or words, a fourth folder, a hidden folder and a link are left out")
+  const [first, second, third] = marks
+  assert.deepEqual(first, {
+    id: "m-0mvg4iw5pd4sg",
+    doc: join(diagrams, "screenwalk.smdf.json"),
+    drawing: "screenwalk.smdf.json",
+    title: "Screenwalk",
+    elements: ["state:Witnessing"],
+    text: "One more machine in between?",
+    author: { name: "Guillaume", role: "person" },
+    at: "2026-10-20T03:28:41.292Z",
+    lastAt: "2026-10-20T03:33:32.210Z",
+    status: "answered",
+    replies: [
+      { author: { name: "Guillaume", role: "person" }, text: "Are you replying to me here", at: "2026-10-20T03:29:46.215Z" },
+      { author: { name: "Mia", role: "agent" }, text: "Yes, I answer here now.", at: "2026-10-20T03:33:32.210Z" },
+    ],
+  }, "no author id leaves the module")
+  assert.equal(second.text.length, 4000)
+  assert.equal(second.area, true)
+  assert.equal(second.lastAt, second.at)
+  assert.equal(third.status, "open")
+  assert.deepEqual(readCompanionMarks(join(dir, "nowhere")), [])
+})
+
+test("an episode with many marks gives its latest forty", () => {
+  const dir = join(mkdtempSync(join(tmpdir(), "companion-marks-many-")), EP)
+  mkdirSync(join(dir, "diagrams"), { recursive: true })
+  const person = { name: "Guillaume", role: "person" }
+  const marks = Array.from({ length: 45 }, (_, i) => ({ id: `m-${String(i).padStart(4, "0")}`, text: `mark ${i}`, author: person, at: `2026-10-20T03:${String(i).padStart(2, "0")}:00Z` }))
+  writeFileSync(join(dir, "diagrams", "wave.smdf.marks.json"), JSON.stringify({ marks }))
+  const read = readCompanionMarks(dir)
+  assert.equal(read.length, 40)
+  assert.equal(read[0].id, "m-0005")
+  assert.equal(read.at(-1).id, "m-0044")
 })

@@ -312,7 +312,14 @@ export function EpisodeRoomView({
 
           {/* The conversation with the companion seat: its replies are not in the Voice
               card below, which keeps the episode's other recordings. jgwill/Miadi#781. */}
-          {companion && <EpisodeCompanionCard episode={room.name} {...companion} walkable={!!diagrams?.drawings.length} />}
+          {companion && (
+            <EpisodeCompanionCard
+              episode={room.name}
+              {...companion}
+              walkable={!!diagrams?.drawings.length}
+              drawingFiles={diagrams?.drawings.map((d) => d.file)}
+            />
+          )}
 
           {/* voice */}
           {room.audioTracks.length > 0 && (

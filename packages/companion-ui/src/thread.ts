@@ -1,7 +1,7 @@
 /**
  * The conversation a person holds with an episode's companion seat, as data.
  *
- * Three sources meet here and nowhere else:
+ * Four sources meet here and nowhere else:
  *
  * - **takes**: what the person said, a recorded take filed in the episode under
  *   `captures/<take>/` with its English transcript;
@@ -9,7 +9,10 @@
  *   phone page keeps them (`replies/<episode>.jsonl` in its state directory);
  * - **voices**: the voice ledger's records of those replies. A reply is voiced
  *   in parts of at most 900 characters, each its own record, so one reply can be
- *   several voices.
+ *   several voices;
+ * - **marks**: what the person pointed at on the episode's drawings and wrote there, with
+ *   the thread the seat answered in, as each drawing's sidecar keeps them. A voiced reply
+ *   that answers a mark names it (`mark: { id, doc }`).
  *
  * A voice whose `source` is `phone-capture` is a companion reply. Those voices
  * belong to the conversation, not to the episode's other recordings, and
@@ -62,6 +65,56 @@ export interface CompanionReply {
    * drawing, what to light in it, and the words said there. A host with a board plays them.
    */
   steps?: CompanionStep[]
+  /** The mark this reply answers, when the seat answered a mark by voice (kit 0.5.4). */
+  mark?: CompanionMarkRef
+}
+
+/** A mark named from elsewhere: its id and its drawing, by absolute path. */
+export interface CompanionMarkRef {
+  /** `m-<time><random>`, the loom's id. */
+  id: string
+  /** The drawing the mark is on, by absolute path. */
+  doc: string
+}
+
+/** Who wrote a mark or a word in its thread. */
+export interface CompanionMarkAuthor {
+  name: string
+  role: "person" | "agent"
+}
+
+/** One word in a mark's thread, as the drawing's sidecar keeps it. */
+export interface CompanionMarkReply {
+  author: CompanionMarkAuthor
+  text: string
+  at: string
+}
+
+/**
+ * A mark a person (or an agent) left on one of the episode's drawings, with its thread, as
+ * the drawing's sidecar keeps it (`<name>.<kind>.marks.json`, jgwill/smcraft Spec 83).
+ */
+export interface CompanionMark {
+  id: string
+  /** The drawing, by absolute path. */
+  doc: string
+  /** The drawing, relative to the episode's `diagrams/` folder: `screenwalk.smdf.json`. */
+  drawing: string
+  /** The drawing's own name (`settings.name`), when it says one. */
+  title?: string
+  /** What the mark points at, in the loom's names (`state:Witnessing`). Empty for an area or the whole drawing. */
+  elements: string[]
+  /** True when the mark points at an area of the drawing. */
+  area?: boolean
+  text: string
+  author: CompanionMarkAuthor
+  /** When the mark was made. */
+  at: string
+  /** When its thread last moved: its latest reply, else `at`. */
+  lastAt: string
+  /** `open` waits on the side that did not write last; `answered` was answered; `resolved` is closed. */
+  status: "open" | "answered" | "resolved"
+  replies: CompanionMarkReply[]
 }
 
 /** One step of a reply that walks a diagram. Element names are the loom's (`state:Published`). */
@@ -102,13 +155,37 @@ export interface CompanionReplyTurn extends CompanionReply {
   fromVoices?: boolean
 }
 
-export type CompanionTurn = CompanionTakeTurn | CompanionReplyTurn
+export interface CompanionMarkTurn extends CompanionMark {
+  kind: "mark"
+  /** The ids of the voiced replies that answer this mark, oldest first. */
+  voiced: string[]
+}
+
+export type CompanionTurn = CompanionTakeTurn | CompanionReplyTurn | CompanionMarkTurn
+
+/** The marks on one drawing, counted, so a host that shows a few turns can still say what exists. */
+export interface CompanionMarkCount {
+  /** The drawing, relative to `diagrams/`. */
+  drawing: string
+  title?: string
+  marks: number
+  /** Open marks whose last word is an agent's. */
+  answered: number
+  /** Open marks whose last word is a person's: they wait on an agent. */
+  waiting: number
+  resolved: number
+  /** The agents who answered on this drawing, by name. */
+  answeredBy: string[]
+}
 
 export interface CompanionThread {
-  /** Takes and replies in the order they happened. */
+  /** Takes, replies and marks in the order they happened. */
   turns: CompanionTurn[]
   takes: number
   replies: number
+  marks: number
+  /** The marks counted per drawing, in the order of their first mark. */
+  markCounts: CompanionMarkCount[]
   /** Sessions that wrote replies, newest last. */
   sessions: string[]
 }
@@ -171,6 +248,8 @@ export function buildCompanionThread(input: {
   takes?: readonly CompanionTake[]
   replies?: readonly CompanionReply[]
   voices?: readonly CompanionVoice[]
+  /** The marks on the episode's drawings, with their threads (`readCompanionMarks`). */
+  marks?: readonly CompanionMark[]
 }): CompanionThread {
   const takes = (input.takes ?? []).filter((take) => !take.purpose || !NOT_CONVERSATION.has(take.purpose))
   const replies = [...(input.replies ?? [])].sort((a, b) => time(a.at) - time(b.at))
@@ -226,6 +305,11 @@ export function buildCompanionThread(input: {
       fromVoices: true,
     })
   }
+  const marks = [...(input.marks ?? [])].sort((a, b) => time(a.at) - time(b.at))
+  for (const mark of marks) {
+    const voiced = replies.filter((r) => r.mark && answersMark(r.mark, mark)).map((r) => r.id)
+    turns.push({ kind: "mark", ...mark, voiced })
+  }
   turns.sort((a, b) => time(a.at) - time(b.at))
 
   const sessions: string[] = []
@@ -239,8 +323,106 @@ export function buildCompanionThread(input: {
     turns,
     takes: turns.filter((t) => t.kind === "take").length,
     replies: turns.filter((t) => t.kind === "reply").length,
+    marks: marks.length,
+    markCounts: countMarks(marks),
     sessions,
   }
+}
+
+/** True when a reply's mark names this mark: the same id, on the same drawing (the same path, or the same file under an episode's `diagrams/`). */
+function answersMark(ref: CompanionMarkRef, mark: CompanionMark): boolean {
+  return ref.id === mark.id && (ref.doc === mark.doc || ref.doc.endsWith(`/diagrams/${mark.drawing}`))
+}
+
+/** Where a mark stands: closed, answered (the last word is an agent's), or waiting on an agent. */
+export function markState(mark: Pick<CompanionMark, "status" | "author" | "replies">): "resolved" | "answered" | "waiting" | "asks" {
+  if (mark.status === "resolved") return "resolved"
+  const last = mark.replies.at(-1)?.author ?? mark.author
+  if (last.role === "person") return "waiting"
+  // An agent's own mark with no answer yet is a question to the person.
+  return mark.replies.length === 0 ? "asks" : "answered"
+}
+
+/** The agent who last answered in a mark's thread, by name. */
+export function markAnswerer(mark: Pick<CompanionMark, "replies">): string | undefined {
+  for (let i = mark.replies.length - 1; i >= 0; i--) {
+    const r = mark.replies[i]!
+    if (r.author.role === "agent" && r.author.name) return r.author.name
+  }
+  return undefined
+}
+
+function countMarks(marks: readonly CompanionMark[]): CompanionMarkCount[] {
+  const counts = new Map<string, CompanionMarkCount>()
+  for (const mark of marks) {
+    let c = counts.get(mark.drawing)
+    if (!c) {
+      c = { drawing: mark.drawing, ...(mark.title ? { title: mark.title } : {}), marks: 0, answered: 0, waiting: 0, resolved: 0, answeredBy: [] }
+      counts.set(mark.drawing, c)
+    }
+    c.marks++
+    const state = markState(mark)
+    if (state === "resolved") c.resolved++
+    else if (state === "answered") c.answered++
+    else if (state === "waiting") c.waiting++
+    const by = markAnswerer(mark)
+    if (by && !c.answeredBy.includes(by)) c.answeredBy.push(by)
+  }
+  return [...counts.values()]
+}
+
+/** `screenwalk.smdf.json` → `screenwalk`: a drawing's name when it carries none. */
+export function drawingLabel(mark: { drawing: string; title?: string }): string {
+  return mark.title || mark.drawing.replace(/^.*\//, "").replace(/\.(smdf|erdf|sqdf)\.json$/i, "")
+}
+
+/** `a`, `a and b`, `a, b and c`. */
+function listed(items: readonly string[]): string {
+  return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`
+}
+
+/**
+ * What a mark points at, as a person reads it: `state:Witnessing` → `Witnessing`, an
+ * attribute under its entity only when the entity is not named too, four names at most
+ * and then how many more; `an area` or `the drawing` when it names no element.
+ */
+export function markElementNames(mark: Pick<CompanionMark, "elements" | "area">): string {
+  const parsed = mark.elements
+    .map((e) => {
+      const at = e.indexOf(":")
+      return at > 0 ? { kind: e.slice(0, at), name: e.slice(at + 1).trim() } : { kind: "", name: e.trim() }
+    })
+    .filter((e) => e.name)
+  const entities = new Set(parsed.filter((e) => e.kind === "entity").map((e) => e.name))
+  const names: string[] = []
+  for (const e of parsed) {
+    if (e.kind === "attribute" && entities.has(e.name.split(".")[0]!)) continue
+    const name = e.kind === "message" && /^\d+$/.test(e.name) ? `message ${e.name}` : e.name
+    if (!names.includes(name)) names.push(name)
+  }
+  if (names.length === 0) return mark.area ? "an area" : "the drawing"
+  if (names.length <= 4) return listed(names)
+  return `${names.slice(0, 3).join(", ")} and ${names.length - 3} more`
+}
+
+/**
+ * The marks in one line, for a host that shows only the latest turns:
+ * `7 marks on Screenwalk: 6 answered by Mia, 1 resolved · 1 mark on ScreenwalkRecords: answered by Mia`.
+ * Empty when there are none. `waitsFor` names who a waiting mark waits on (default `Mia`).
+ */
+export function sayMarks(thread: Pick<CompanionThread, "markCounts">, waitsFor = "Mia"): string {
+  return thread.markCounts
+    .map((c) => {
+      const head = `${c.marks} mark${c.marks === 1 ? "" : "s"} on ${drawingLabel(c)}`
+      const by = listed(c.answeredBy) || "an agent"
+      const parts = [
+        c.answered ? (c.answered === c.marks ? `answered by ${by}` : `${c.answered} answered by ${by}`) : "",
+        c.waiting ? (c.waiting === c.marks ? `waiting for ${waitsFor}` : `${c.waiting} waiting for ${waitsFor}`) : "",
+        c.resolved ? (c.resolved === c.marks ? "resolved" : `${c.resolved} resolved`) : "",
+      ].filter(Boolean)
+      return parts.length ? `${head}: ${parts.join(", ")}` : head
+    })
+    .join(" · ")
 }
 
 function groupVoices(voices: readonly CompanionVoice[]): CompanionVoice[][] {
@@ -252,6 +434,12 @@ function groupVoices(voices: readonly CompanionVoice[]): CompanionVoice[][] {
     else groups.push([voice])
   }
   return groups
+}
+
+/** The mark a reply answers, when it is in the thread. */
+export function markOf(thread: Pick<CompanionThread, "turns">, reply: CompanionReplyTurn): CompanionMarkTurn | undefined {
+  const ref = reply.mark
+  return ref ? (thread.turns.find((t) => t.kind === "mark" && answersMark(ref, t)) as CompanionMarkTurn | undefined) : undefined
 }
 
 /** The take a reply answers, when it is in the thread. */

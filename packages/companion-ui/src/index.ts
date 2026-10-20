@@ -2,8 +2,9 @@
  * @miadi/companion-ui — an episode's companion seat, as React.
  *
  * - The conversation: `buildCompanionThread` joins the person's takes, the seat's
- *   replies and the voices cut from them; `CompanionDialogue` shows it with each
- *   turn's playback; `CompanionCard` is the short form an episode room shows.
+ *   replies, the voices cut from them and the marks on the episode's drawings with
+ *   their threads; `CompanionDialogue` shows it with each turn's playback;
+ *   `CompanionCard` is the short form an episode room shows.
  * - The seat: `CompanionOpener` plans and opens a seat for an episode through a
  *   transport the host gives it (`httpCompanionTransport`). `CompanionGlyphBar`
  *   draws one glyph per agent with a seat, and the host shows the opener of the
@@ -20,13 +21,25 @@
 export {
   COMPANION_VOICE_SOURCE,
   buildCompanionThread,
+  drawingLabel,
   isCompanionVoice,
+  markAnswerer,
+  markElementNames,
+  markOf,
+  markState,
   personaLabel,
+  sayMarks,
   seatOfSession,
   speakable,
   stampOf,
   takeOf,
   type CompanionFeedback,
+  type CompanionMark,
+  type CompanionMarkAuthor,
+  type CompanionMarkCount,
+  type CompanionMarkRef,
+  type CompanionMarkReply,
+  type CompanionMarkTurn,
   type CompanionRelated,
   type CompanionReply,
   type CompanionReplyTurn,

@@ -191,6 +191,10 @@ export default async function EpisodeRoomPage({
   const walkParam = (await searchParams)?.walk
   const walkId = Array.isArray(walkParam) ? walkParam[0] : walkParam
   const walk = walkId ? readCompanionReplies(companionRepliesDir(), episode).find((r) => r.id === walkId && r.steps?.length) : undefined
+  // A mark opened from the conversation page (`?mark=<id>`): its drawing opens on its thread.
+  const markParam = (await searchParams)?.mark
+  const markId = Array.isArray(markParam) ? markParam[0] : markParam
+  const markOn = markId ? drawings?.drawings.find((d) => d.marks.some((m) => m.id === markId)) : undefined
   const diagrams = drawings && drawings.drawings.length > 0
     ? {
         drawings: drawings.drawings,
@@ -204,6 +208,7 @@ export default async function EpisodeRoomPage({
         // board asks again while it is open (/api/chronicle/companion/presence).
         presence: readCompanionPresence(companionStateDir(), room.name),
         ...(walk ? { walk: { id: walk.id, at: walk.at, steps: walk.steps! } } : {}),
+        ...(markOn && markId ? { mark: { file: markOn.file, id: markId } } : {}),
       }
     : undefined
 
