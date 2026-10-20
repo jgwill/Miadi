@@ -158,6 +158,7 @@ test("discovery documents name the authorization server and the protected resour
   assert.equal(as.authorization_endpoint, `${base}/authorize`);
   assert.equal(as.registration_endpoint, `${base}/register`);
   assert.deepEqual(as.scopes_supported, ["miadi:read", "miadi:contribute"]);
+  assert.equal(as.authorization_response_iss_parameter_supported, true, "RFC 9207, for ChatGPT's stable callback");
   const pr = await (await fetch(`${base}/.well-known/oauth-protected-resource/mcp`)).json();
   assert.equal(pr.resource, `${base}/mcp`);
 });
@@ -174,6 +175,8 @@ test("ChatGPT signs a person in with their Miadi token: code, PKCE exchange, ref
   const loc = new URL(confirm.headers.get("location"));
   assert.equal(loc.origin + loc.pathname, "https://chatgpt.com/connector_platform_oauth_redirect");
   assert.equal(loc.searchParams.get("state"), "xyz");
+  const as = await (await fetch(`${base}/.well-known/oauth-authorization-server`)).json();
+  assert.equal(loc.searchParams.get("iss"), as.issuer, "iss is the issuer exactly as the metadata states it (RFC 9207)");
   const code = loc.searchParams.get("code");
   const bad = await exchange(client, code, "wrong-verifier-wrong-verifier-wrong-verifier-123");
   assert.equal(bad.status, 400, "a wrong PKCE verifier is refused");
@@ -211,6 +214,7 @@ test("an unknown person token re-renders the page; a refusal returns access_deni
   const deny = await fetch(`${base}/authorize/confirm`, { method: "POST", body: new URLSearchParams({ request_id: requestId, decision: "deny" }), redirect: "manual" });
   assert.equal(deny.status, 302);
   assert.equal(new URL(deny.headers.get("location")).searchParams.get("error"), "access_denied");
+  assert.ok(new URL(deny.headers.get("location")).searchParams.get("iss"), "an error response carries iss too");
 });
 
 test("a sign-in without contributions cannot write", async () => {

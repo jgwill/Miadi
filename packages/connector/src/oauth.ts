@@ -77,6 +77,12 @@ export class MiadiOAuthProvider implements OAuthServerProvider {
   constructor(
     private readonly state: JsonFile<OAuthState>,
     private readonly identify: Identify,
+    /**
+     * The issuer as the metadata states it. It goes back on every authorization
+     * response as `iss` (RFC 9207), which ChatGPT requires to use its stable
+     * callback URL.
+     */
+    private readonly issuer?: string,
     private readonly confirmPath = "/authorize/confirm",
   ) {}
 
@@ -128,6 +134,7 @@ export class MiadiOAuthProvider implements OAuthServerProvider {
     const client = s.clients[pending.client_id];
     const redirect = new URL(pending.params.redirectUri);
     if (pending.params.state) redirect.searchParams.set("state", pending.params.state);
+    if (this.issuer) redirect.searchParams.set("iss", this.issuer);
 
     if (body.decision === "deny") {
       this.state.update((st) => delete st.pending[body.request_id]);

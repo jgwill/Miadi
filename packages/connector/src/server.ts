@@ -12,7 +12,7 @@
 import express from "express";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { mcpAuthRouter, getOAuthProtectedResourceMetadataUrl } from "@modelcontextprotocol/sdk/server/auth/router.js";
+import { mcpAuthRouter, createOAuthMetadata, getOAuthProtectedResourceMetadataUrl } from "@modelcontextprotocol/sdk/server/auth/router.js";
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
 import { MiadiOAuthProvider, SCOPES, emptyOAuthState, type OAuthState } from "./oauth.js";
 import type { MiadiPerson } from "./people.js";
@@ -38,7 +38,9 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
   const paths = statePaths(config.stateDir);
   const oauthState = new JsonFile<OAuthState>(paths.oauth, emptyOAuthState);
   const ledger = new Ledger<ConnectorRecord>(paths.ledger);
-  const provider = new MiadiOAuthProvider(oauthState, deps.identify);
+  // The issuer string exactly as the metadata states it (URL.href, so with its trailing slash).
+  const issuer = new URL(config.publicUrl).href;
+  const provider = new MiadiOAuthProvider(oauthState, deps.identify, issuer);
   const miadi = new MiadiClient(config.miadiUrl, deps.fetchImpl);
   const reviews = new ReviewClient(config.reviewUrl, config.reviewToken, deps.fetchImpl);
 
@@ -52,6 +54,22 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
 
   app.get("/health", (_req, res) => {
     res.json({ ok: true, service: "@miadi/connector", version: VERSION });
+  });
+
+  // The SDK's metadata, plus RFC 9207: authorization responses carry `iss`.
+  // Served before the SDK router so this document is the one clients read.
+  const asMetadata = {
+    ...createOAuthMetadata({
+      provider,
+      issuerUrl: publicUrl,
+      baseUrl: publicUrl,
+      scopesSupported: SCOPES,
+      serviceDocumentationUrl: new URL("https://github.com/jgwill/Miadi/tree/main/packages/connector"),
+    }),
+    authorization_response_iss_parameter_supported: true,
+  };
+  app.get("/.well-known/oauth-authorization-server", (_req, res) => {
+    res.set("cache-control", "no-store").json(asMetadata);
   });
 
   app.use(
