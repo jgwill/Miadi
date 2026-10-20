@@ -16,7 +16,7 @@ import { httpEpisodeFiles, imageUploadPath } from "../dist/index.js"
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const bundle = readFileSync(path.join(here, "..", "dist", "browser", "episode-files.js"), "utf8")
-const css = readFileSync(path.join(here, "..", "src", "episode-ui.css"), "utf8")
+const css = readFileSync(path.join(here, "..", "dist", "episode-ui.css"), "utf8")
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 
 test("a chosen image gets a safe, unused path under images/", () => {
