@@ -121,11 +121,11 @@ export const PANE_INSPECTOR_CSS = `
 .tide-annotate .annotate-box { max-height: 18vh; overflow-y: auto; }
 /* The marks a part holds are beside it; an empty list box under the note only takes room. */
 .tide-annotate .annotate-box[data-annotate-marks]:not(:has(.annotate-mark)) { display: none; }
-/* Beside the list (desktop) the panel has a fixed height, so the composer does
-   not move when the conversation is short or a view changes. 120px: the page
-   header and the domain bar above the grid. */
+/* Beside the list (desktop) the panel's height is set by where it starts
+   (--tide-avail, app/tide/page.tsx useDetailFit), never by its content, so the
+   composer does not move when the conversation is short or a view changes. */
 @media (min-width: 761px) {
-  .tide-inspector:not(.is-full) { height: calc(100vh - 120px); height: calc(100dvh - 120px); min-height: 420px; }
+  .tide-inspector:not(.is-full) { height: calc(100vh - 120px); height: var(--tide-avail, calc(100dvh - 120px)); min-height: 420px; }
 }
 .tide-inspector.is-full { position: fixed; left: 0; right: 0; bottom: auto; z-index: 60; top: var(--tide-vvtop, 0px); height: 100vh; height: var(--tide-vvh, 100dvh); border: none; border-radius: 0; background: #101010; }
 .tide-inspector.is-full .tide-inspector__head, .tide-inspector.is-full .tide-composer { border-radius: 0; }

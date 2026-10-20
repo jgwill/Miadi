@@ -545,6 +545,41 @@ function useVisibleViewport(active: boolean) {
   }, [active])
 }
 
+/**
+ * Beside the list (desktop), the inspector ends at the bottom of the window
+ * wherever the panel starts: below the header and any banner at first, at the
+ * top once the page has scrolled and the column sticks. `--tide-avail` on the
+ * detail column is the height left, so the composer always sits at the bottom
+ * of the screen, as a chat input does (jgwill/Miadi#817).
+ */
+function useDetailFit(active: boolean) {
+  useEffect(() => {
+    if (!active) return
+    let frame = 0
+    const fit = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const el = document.querySelector<HTMLElement>(".tide-detail")
+        if (!el) return
+        const top = Math.max(0, el.getBoundingClientRect().top)
+        // 16px: the column's own top padding; 16px left under the panel.
+        el.style.setProperty("--tide-avail", `${Math.max(420, Math.round(window.innerHeight - top - 32))}px`)
+      })
+    }
+    fit()
+    document.addEventListener("scroll", fit, { capture: true, passive: true })
+    window.addEventListener("resize", fit)
+    const watch = new ResizeObserver(fit)
+    watch.observe(document.body)
+    return () => {
+      cancelAnimationFrame(frame)
+      document.removeEventListener("scroll", fit, { capture: true })
+      window.removeEventListener("resize", fit)
+      watch.disconnect()
+    }
+  }, [active])
+}
+
 export default function TideLivePage() {
   const [snapshots, setSnapshots] = useState<{
     current: ContextSnapshot | null
@@ -574,6 +609,7 @@ export default function TideLivePage() {
   const [openSeat, setOpenSeat] = useState<string | null>(null)
   const [listCollapsed, setListCollapsed] = useState(false)
   useVisibleViewport(selected !== null)
+  useDetailFit(selected !== null)
   // Deep link from a voice card: /tide?mux=herdr&session=…&label=…&pane=…&from=<msgId>
   //
   // William's requirement was "immediately" — arriving must be enough, with no
