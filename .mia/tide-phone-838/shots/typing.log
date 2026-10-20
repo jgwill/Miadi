@@ -10,3 +10,8 @@ webkit-after resting {"sheet":836,"handle":20,"head":47,"viewrow":0,"conversatio
 webkit-after typing {"sheet":836,"handle":0,"head":47,"viewrow":0,"conversation":616,"composer":160,"composerBottomGap":-434,"conversationShare":74,"keyboardFlag":true}
 webkit-after conversation keeps >= 45% while typing: true
 webkit-after conversation scrolls while typing: true (1114 → 914) | field still focused: true
+chromium-after2 resting {"sheet":836,"handle":20,"head":47,"viewrow":0,"conversation":667,"composer":101,"composerBottomGap":0,"conversationShare":80,"keyboardFlag":false}
+chromium-after2 typing {"sheet":402,"handle":0,"head":47,"viewrow":0,"conversation":251,"composer":103,"composerBottomGap":0,"conversationShare":62,"keyboardFlag":true}
+chromium-after2 conversation keeps >= 45% while typing: true
+chromium-after2 conversation scrolls while typing: true (3514 → 3314) | field still focused: true
+chromium-after2 text box empty: {"h":44,"scrolls":"hidden"} | long: {"h":90,"scrolls":"auto"} | one line empty, at most three: true

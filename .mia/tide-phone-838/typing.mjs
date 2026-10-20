@@ -60,5 +60,17 @@ const top1 = await p.evaluate(() => document.querySelector(".tide-conv .tide-scr
 log("conversation scrolls while typing:", top0 !== top1, `(${Math.round(top0)} → ${Math.round(top1)})`,
   "| field still focused:", await p.evaluate(() => document.activeElement?.classList.contains("tide-steer-input") ?? false))
 await p.screenshot({ path: `${S}/${tag}-2-typing.png` })
+// The text box: one line empty, three at most however long the message (second pass).
+const box = () => p.evaluate(() => {
+  const t = document.querySelector(".tide-steer-input")
+  return t ? { h: Math.round(t.getBoundingClientRect().height), scrolls: getComputedStyle(t).overflowY } : null
+})
+await p.locator(".tide-steer-input").fill("")
+const empty = await box()
+await p.locator(".tide-steer-input").fill("line one of a long dictated message to the agent ".repeat(8))
+await p.waitForTimeout(200)
+const long = await box()
+log("text box empty:", JSON.stringify(empty), "| long:", JSON.stringify(long), "| one line empty, at most three:", (empty?.h ?? 99) <= 46 && (long?.h ?? 999) <= 92 && long?.scrolls === "auto")
+await p.screenshot({ path: `${S}/${tag}-3-long-text.png` })
 await p.locator(".tide-steer-input").fill("")
 await browser.close()

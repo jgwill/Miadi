@@ -15,7 +15,12 @@ export function useAutoGrow(ref: RefObject<HTMLTextAreaElement | null>, value: s
     el.style.height = "auto"
     // Of the visible viewport: with the keyboard up that is what is left above
     // it, so a dictated paragraph does not take the conversation's room (jgwill/Miadi#838).
-    const max = Math.round((window.visualViewport?.height ?? window.innerHeight) * (maxVh / 100))
+    // A CSS max-height (a line count) caps it lower still, and the box must know, or it would not scroll.
+    const cssMax = parseFloat(getComputedStyle(el).maxHeight)
+    const max = Math.min(
+      Math.round((window.visualViewport?.height ?? window.innerHeight) * (maxVh / 100)),
+      Number.isFinite(cssMax) ? cssMax : Infinity,
+    )
     // +2: the box is border-box, and scrollHeight does not count the 1px border.
     const needed = el.scrollHeight + 2
     el.style.height = `${Math.min(needed, max)}px`

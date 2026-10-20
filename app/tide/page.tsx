@@ -4,7 +4,7 @@ import { useState, useCallback, useEffect, useRef, type CSSProperties } from "re
 import Link from "next/link"
 import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, PANE_CARD_CSS, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
 import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible } from "@/lib/tide-pane-identity"
-import { chromeRoom, isIOS, hasFloatingAccessory } from "@/lib/tide-viewport"
+import { chromeRoom, isIOS } from "@/lib/tide-viewport"
 import { PaneInspector, PANE_INSPECTOR_CSS, type InspectorTarget } from "@/components/tide/pane-inspector"
 import { domainColor } from "@/components/tide/domain-badge"
 import { DragSheet, DRAG_SHEET_CSS } from "@/components/sheet/drag-sheet"
@@ -163,6 +163,10 @@ const TIDE_PAGE_CSS = `
     box-shadow: 0 -14px 40px rgba(0, 0, 0, .7);
     animation: tide-sheet-in .18s ease-out;
   }
+  /* While typing, the visible viewport ends above the keyboard's AutoFill
+     pills, and the strip they float on showed the list behind the sheet. A
+     second shadow in the composer's colour paints that strip (jgwill/Miadi#838). */
+  html[data-tide-keyboard] .tide-detail { box-shadow: 0 -14px 40px rgba(0, 0, 0, .7), 0 160px 0 0 #151515; }
   /* Page behind an open sheet stays still: a drag that reached the list
      scrolled it and moved Safari's toolbar, which resized the sheet. */
   html.tide-sheet-open, html.tide-sheet-open body { overflow: hidden; overscroll-behavior: none; }
@@ -532,7 +536,6 @@ function useVisibleViewport(active: boolean) {
     const root = document.documentElement
     const touch = window.matchMedia("(pointer: coarse)")
     const ios = isIOS(navigator.userAgent, navigator.maxTouchPoints)
-    const floatingAccessory = ios && hasFloatingAccessory(navigator.userAgent)
     const standalone =
       window.matchMedia("(display-mode: standalone)").matches ||
       (navigator as Navigator & { standalone?: boolean }).standalone === true
@@ -551,7 +554,6 @@ function useVisibleViewport(active: boolean) {
           vvHeight: vv.height,
           typing: typingNow(),
           ios,
-          iosFloatingAccessory: floatingAccessory,
           standalone,
         })
         root.style.setProperty("--tide-vvh", `${Math.round(vv.height)}px`)

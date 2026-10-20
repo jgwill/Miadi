@@ -93,9 +93,12 @@ an error) is `.tide-toast` over the top of the conversation and takes no room.
 
 `useVisibleViewport` asks `lib/tide-viewport.ts` (`chromeRoom`, tested in
 `tests/tide-viewport.test.mjs`) what covers the bottom: a focused field on a touch
-screen is the keyboard (on iOS 26 the heights never said so), Safari's AutoFill pills
-float over the last 64px while typing, and the 96px for a bottom tab bar is kept only
-when the address bar is at the bottom. `.mia/tide-phone-838/typing.mjs` measures it.
+screen is the keyboard (on iOS 26 and 27 the heights never said so), and the 96px for
+a bottom tab bar is kept only when the address bar is at the bottom. The visible
+viewport ends above the keyboard's AutoFill pills; the strip they float on is painted
+by a second shadow on `.tide-detail` (and `.is-full`), or it shows the list behind.
+On a phone the conversation has no frame of its own, and the text box is one line
+empty and three at most. `.mia/tide-phone-838/typing.mjs` measures it.
 
 ## Dialogue, not scrollback (jgwill/Miadi#726)
 

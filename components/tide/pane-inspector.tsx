@@ -147,13 +147,17 @@ export const PANE_INSPECTOR_CSS = `
   .tide-inspector__head { padding: 4px 8px 4px 12px; gap: 6px; flex-wrap: nowrap; }
   .tide-inspector__cwd, .tide-inspector__id, .tide-inspector__domain, .tide-wide-only { display: none; }
   .tide-inspector__title { flex: 1 1 auto; }
-  .tide-inspector__body { padding: 6px 8px; }
+  /* The sheet is the frame: the conversation runs edge to edge, with no border
+     or margin of its own, in the sheet and in full screen (jgwill/Miadi#838). */
+  .tide-inspector__body { padding: 0; }
+  .tide-annotate-wrap:not([hidden]) { padding: 6px 8px; }
   .tide-icon { min-width: 38px; height: 38px; }
   .tide-icon--list { display: none; }
   .tide-pill { min-height: 32px; }
   .tide-inspector__tap { min-height: 38px; }
-  .tide-scrollback { padding: 8px 10px; }
-  .tide-toast { top: 12px; right: 16px; max-width: calc(100% - 32px); }
+  .tide-scrollback { padding: 8px 12px; border: none; border-radius: 0; }
+  .tide-alert { margin: 6px 8px; }
+  .tide-toast { top: 8px; right: 10px; max-width: calc(100% - 20px); }
   /* Locked at the bottom of the sheet, with exactly the room that something
      floats over (data-tide-room, lib/tide-viewport.ts): the home indicator
      alone when the address bar is on top, Safari's tab bar when it is at the
@@ -161,12 +165,14 @@ export const PANE_INSPECTOR_CSS = `
   .tide-composer { padding: 6px 10px calc(env(safe-area-inset-bottom) + 6px); gap: 6px; }
   html[data-tide-room="tab-bar"] .tide-composer { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
   html[data-tide-keyboard] .tide-composer { padding-bottom: 6px; }
-  html[data-tide-keyboard][data-tide-room="accessory"] .tide-composer { padding-bottom: 64px; }
+  /* Full screen paints the strip under the keyboard's AutoFill pills as the sheet does (app/tide/page.tsx). */
+  html[data-tide-keyboard] .tide-inspector.is-full { box-shadow: 0 160px 0 0 #151515; }
   /* While typing, the composer is the text and Send: the keys and the menus
      wait under the keyboard, and the conversation keeps the room. */
   html[data-tide-keyboard] .tide-composer__row--sub { display: none; }
-  /* < 16px in a focused field is what makes iOS Safari zoom the whole page. */
-  .tide-steer-input { font-size: 16px !important; }
+  /* < 16px in a focused field is what makes iOS Safari zoom the whole page.
+     One line when empty, three at most as it grows, then it scrolls inside. */
+  .tide-steer-input { font-size: 16px !important; min-height: 44px; max-height: calc(3 * 1.45em + 20px); }
   .tide-send { height: 44px; }
   .tide-enter { height: 38px; }
   .tide-key { min-width: 40px; height: 38px; font-size: 16px; }
@@ -783,7 +789,8 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
 
   const session = target.kind === "tmux" ? (resolved?.session_name ?? target.pane.session_name ?? null) : null
   const sendLabel = steerLoading ? "…" : submitEnter ? "Send ⏎" : "Send"
-  const placeholder = `Message ${displayTitle ?? displayId}…${keyboard ? "  Enter sends · Shift+Enter adds a line" : ""}`
+  // A phone's placeholder fits one line: the bar already names the pane.
+  const placeholder = keyboard ? `Message ${displayTitle ?? displayId}…  Enter sends · Shift+Enter adds a line` : "Message…"
   const reading = peekLoading || dialogueLoading
   const readAgain = () => { loadPeek(); if (view === "dialogue") loadDialogue() }
   // While the agent works the toast counts the seconds; an error still comes first.
