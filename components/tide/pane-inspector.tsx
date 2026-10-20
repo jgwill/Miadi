@@ -43,6 +43,7 @@ export const PANE_INSPECTOR_CSS = `
 .tide-pop__panel { position: absolute; top: calc(100% + 6px); z-index: 70; min-width: 220px; max-width: min(360px, 86vw); background: #141414; border: 1px solid #3a3a3a; border-radius: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.6); padding: 8px; }
 .tide-pop__panel--end { right: 0; }
 .tide-pop__panel--start { left: 0; }
+.tide-pop__panel--up { top: auto; bottom: calc(100% + 6px); }
 .tide-pop__list { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
 .tide-pop__item { text-align: left; background: none; border: 1px solid #2a2a2a; color: #d0d0d0; border-radius: 6px; padding: 6px 9px; cursor: pointer; font-family: inherit; font-size: 11px; }
 .tide-pop__item[aria-pressed="true"] { border-color: #8fb0c880; color: #a9c4d8; }
@@ -86,6 +87,8 @@ export const PANE_INSPECTOR_CSS = `
 .tide-composer__row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .tide-composer__row--sub { gap: 8px; }
 .tide-composer__spacer { flex: 1; }
+.tide-composer__status { flex: 1 1 0; min-width: 0; text-align: right; font-size: 11px; color: #63c077; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tide-composer__status.is-error { color: #ef4444; }
 .tide-steer-input { width: 100%; box-sizing: border-box; background: #0e0e0e; border: 1px solid #333; border-radius: 10px; color: #f0f0f0; font-family: monospace; font-size: 13px; line-height: 1.45; padding: 9px 12px; resize: none; outline: none; min-height: 40px; }
 .tide-steer-input:focus { border-color: #d4a84366; }
 .tide-send { border: none; border-radius: 8px; padding: 7px 16px; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; background: #2a2a2a; color: #8a8a8a; }
@@ -98,41 +101,36 @@ export const PANE_INSPECTOR_CSS = `
 .tide-preview pre { margin: 0; font-size: 10px; color: #9fc6a8; white-space: pre-wrap; word-break: break-word; }
 .tide-preview__label { font-size: 9px; letter-spacing: .08em; color: #555; margin-bottom: 4px; }
 .tide-preview__note { font-size: 10px; color: #8a8a8a; margin-top: 6px; }
-.tide-sent { font-size: 11px; color: #63c077; }
-.tide-sent span { color: #6c6c6c; }
-/* Annotating: the reply's parts get the room. */
-.tide-annotate .annotate-blocks { max-height: 58vh; max-height: 58dvh; }
-/* Full screen: the panel is the page, the composer stays at the bottom. */
-/* Beside the list (desktop) the panel fits the viewport like full screen does, so the
-   composer stays in view; the scrollback takes the room that is left. */
+/* One shell in every mode (review a425d070, second pass): the bar at the top,
+   the composer locked at the bottom, and between them the conversation, the only
+   part that scrolls. Dragging the agent's words scrolls them, and nothing else
+   moves. :not([hidden]) because a display rule would otherwise show a hidden view. */
+.tide-inspector__body { display: flex; flex-direction: column; overflow: hidden; }
+.tide-conv:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.tide-conv .tide-scrollback { flex: 1 1 auto; min-height: 0; max-height: none; }
+.tide-annotate-wrap:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+/* Annotating is a chat too: the reply's parts scroll, the note box and deliver stay under them. */
+.tide-annotate { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.tide-annotate .annotate { flex: 1 1 auto; min-height: 0; }
+.tide-annotate .annotate > * { flex: 0 0 auto; }
+.tide-annotate .annotate-blocks { flex: 1 1 auto; min-height: 64px; max-height: none; overflow-y: auto; }
+.tide-annotate .annotate-box { max-height: 18vh; overflow-y: auto; }
+/* Beside the list (desktop) the panel has a fixed height, so the composer does
+   not move when the conversation is short or a view changes. 120px: the page
+   header and the domain bar above the grid. */
 @media (min-width: 761px) {
-  /* 120px: the page header and the domain bar above the grid, so the composer is in view on arrival. */
-  .tide-inspector:not(.is-full) { max-height: calc(100vh - 120px); max-height: calc(100dvh - 120px); }
-  .tide-inspector:not(.is-full) .tide-inspector__body { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-  .tide-inspector:not(.is-full) .tide-conv:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-  .tide-inspector:not(.is-full) .tide-conv .tide-scrollback { flex: 1 1 auto; min-height: 120px; max-height: none; }
-  .tide-inspector:not(.is-full) .tide-annotate-wrap:not([hidden]) { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-  .tide-inspector:not(.is-full) .tide-annotate .annotate-blocks { max-height: none; overflow: visible; }
+  .tide-inspector:not(.is-full) { height: calc(100vh - 120px); height: calc(100dvh - 120px); min-height: 420px; }
 }
-.tide-inspector.is-full { position: fixed; inset: 0; z-index: 60; border: none; border-radius: 0; background: #101010; }
+.tide-inspector.is-full { position: fixed; left: 0; right: 0; bottom: auto; z-index: 60; top: var(--tide-vvtop, 0px); height: 100vh; height: var(--tide-vvh, 100dvh); border: none; border-radius: 0; background: #101010; }
 .tide-inspector.is-full .tide-inspector__head, .tide-inspector.is-full .tide-composer { border-radius: 0; }
-/* The scrollback stays the element that scrolls, filling the space between the
-   bar and the composer, so following the newest line still works (review F5).
-   :not([hidden]) because a display rule would otherwise show a hidden view. */
-.tide-inspector.is-full .tide-inspector__body { display: flex; flex-direction: column; overflow: hidden; }
-.tide-inspector.is-full .tide-conv:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 1100px; margin: 0 auto; }
-.tide-inspector.is-full .tide-conv .tide-scrollback { flex: 1 1 auto; min-height: 0; max-height: none; }
-.tide-inspector.is-full .tide-annotate-wrap:not([hidden]) { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; width: 100%; max-width: 1100px; margin: 0 auto; }
-.tide-inspector.is-full .tide-annotate .annotate-blocks { max-height: none; overflow: visible; }
+.tide-inspector.is-full .tide-conv:not([hidden]), .tide-inspector.is-full .tide-annotate-wrap:not([hidden]) { width: 100%; max-width: 1100px; margin: 0 auto; }
 .tide-inspector.is-full .tide-composer { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) { .tide-follow__dot, .tide-spin { animation: none; } }
 @media (max-width: 760px) {
-  /* Inside the sheet the panel is the sheet: its own frame would double the
-     border, and its \`overflow: hidden\` would make the sticky header inert
-     (an overflow container that cannot scroll never scrolls its sticky child). */
-  .tide-inspector { border: none; border-radius: 0; background: transparent; }
+  /* Inside the sheet the panel is the sheet and fills it: its own frame would double the border. */
+  .tide-inspector { flex: 1 1 auto; min-height: 0; border: none; border-radius: 0; background: transparent; }
   .tide-inspector__head, .tide-composer { border-radius: 0; }
-  .tide-inspector__head { position: sticky; top: 26px; z-index: 2; padding: 6px 8px 6px 12px; gap: 6px; flex-wrap: wrap; }
+  .tide-inspector__head { padding: 6px 8px 6px 12px; gap: 6px; flex-wrap: wrap; }
   /* One line of icons on a phone: the id and the domain are on the pane's card and in the copy menu. */
   .tide-inspector__cwd, .tide-inspector__id, .tide-inspector__domain { display: none; }
   .tide-inspector__title { flex: 1 1 100%; }
@@ -141,21 +139,20 @@ export const PANE_INSPECTOR_CSS = `
   .tide-icon--list { display: none; }
   .tide-pill { min-height: 32px; }
   .tide-inspector__tap { min-height: 40px; }
-  /* Scrollback is the headline on a phone: give it the room, keep the
-     composer reachable by thumb underneath. */
-  .tide-scrollback { max-height: 46vh; max-height: 46dvh; padding: 8px 10px; }
-  .tide-composer { position: sticky; bottom: 0; z-index: 2; padding: 8px 12px; }
+  .tide-scrollback { padding: 8px 10px; }
+  /* Locked at the bottom of the sheet, above the room Safari's floating tab bar
+     covers; while the keyboard is up it takes that room instead. */
+  .tide-composer { padding: 8px 12px calc(env(safe-area-inset-bottom) + 96px); }
+  html[data-tide-keyboard] .tide-composer { padding-bottom: 8px; }
   /* < 16px in a focused field is what makes iOS Safari zoom the whole page. */
   .tide-steer-input { font-size: 16px !important; }
   .tide-steer-opt { min-height: 44px; }
   .tide-send { min-height: 44px; }
-  .tide-inspector.is-full .tide-inspector__head { top: 0; }
-  /* iOS Safari's tab bar floats over the bottom of the page: the same room the
-     phone sheet keeps under its last controls (app/tide/page.tsx, .tide-detail). */
   .tide-inspector.is-full .tide-composer { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
+  html[data-tide-keyboard] .tide-inspector.is-full .tide-composer { padding-bottom: 8px; }
   /* A bar menu spans the screen on a phone, so it never runs past the edge (review F12). */
   .tide-pop { position: static; }
-  .tide-pop__panel, .tide-pop__panel--start, .tide-pop__panel--end { position: fixed; left: 12px; right: 12px; top: 96px; max-width: none; }
+  .tide-pop__panel, .tide-pop__panel--start, .tide-pop__panel--end { position: fixed; left: 12px; right: 12px; top: 96px; bottom: auto; max-width: none; }
 }
 `
 
@@ -370,7 +367,6 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
   // Durable herdr label: always sent along so steering survives herdr restarts.
   const herdrLabel = isHerdr ? target.pane.label : undefined
   const accent = isHerdr ? HERDR_ACCENT : "#d4a843"
-  const binName = isHerdr ? "herdr" : "tmux"
 
   const [peek, setPeek] = useState<PeekData | HerdrPeekData | null>(null)
   const [peekLoading, setPeekLoading] = useState(false)
@@ -463,11 +459,20 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
   }, [])
   // Opening annotate fetches only when no reply is loaded yet: a second fetch
   // would start a fresh review and drop a draft (review F3). Read live.
+  // Annotating opens in full screen ("to annotate full screen", review a425d070),
+  // and going back to the conversation gives back the mode it came from.
+  const fullBeforeAnnotate = useRef(false)
   const toggleAnnotate = useCallback(() => {
     const loaded = (annotator.current?.blocks() ?? 0) > 0
-    if (!annotating && !loaded) void fetchReply()
+    if (!annotating) {
+      fullBeforeAnnotate.current = full
+      setFull(true)
+      if (!loaded) void fetchReply()
+    } else {
+      setFull(fullBeforeAnnotate.current)
+    }
     setAnnotating(!annotating)
-  }, [annotating, fetchReply])
+  }, [annotating, full, fetchReply])
   // Follow the tail (declared above with stickToBottom). It runs again when full
   // screen or annotating changes the scroller's size, so the newest line stays in view.
   useEffect(() => {
@@ -475,7 +480,6 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
     if (!el || !stickToBottom.current) return
     el.scrollTop = el.scrollHeight
   }, [peek, wrapPeek, dialogue, view, full, annotating])
-  const [showPreview, setShowPreview] = useState(false)
   const [steerResult, setSteerResult] = useState<SteerResult | null>(null)
   const [steerLoading, setSteerLoading] = useState(false)
   const [steerError, setSteerError] = useState<string | null>(null)
@@ -751,6 +755,13 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
               {target.kind === "tmux" && (
                 <>
                   <CopyChip label="pane" value={target.pane.tmux_pane} title="Copy the tmux pane id" />
+                  {annotator.current?.docId() && (
+                    <CopyChip
+                      label="review in a terminal"
+                      value={`11-plannotator-tmux-review.sh ${target.pane.tmux_pane} --from-file ${annotator.current.docId()}`}
+                      title="Finish the same review in a terminal"
+                    />
+                  )}
                   {resolved ? (
                     <>
                       <CopyChip label="session" value={resolved.session_name} title="Copy the tmux session name" />
@@ -950,71 +961,80 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
                 </label>
               )}
               <span className="tide-composer__spacer" />
-              <label className="tide-steer-opt tide-steer-opt--quiet" title="Show the tmux or herdr commands a send runs">
-                <input type="checkbox" checked={showPreview} onChange={e => setShowPreview(e.target.checked)} />
-                commands
-              </label>
-              {message && (
-                <button onClick={() => setMessage("")} disabled={steerLoading} className="tide-viewtab tide-inspector__tap">
-                  clear
-                </button>
-              )}
+              {/* Opens above its button, so showing the commands never moves the controls. */}
+              <PopMenu label="⌘" title="The commands a send runs" ariaLabel="Commands a send runs" buttonClassName="tide-viewtab tide-inspector__tap" drop="up">
+                {() => (
+                  <div className="tide-preview">
+                    <div className="tide-preview__label">{isHerdr ? "HERDR COMMANDS" : "TMUX COMMANDS"}</div>
+                    <pre>{previewCommands.join("\n")}</pre>
+                    {isHerdr && herdrLabel && (
+                      <div className="tide-preview__note">
+                        label “{herdrLabel}” is re-resolved to the current pane id at send time.
+                      </div>
+                    )}
+                    {!submitEnter && (
+                      <div className="tide-preview__note" style={{ color: "#d4a843" }}>
+                        Enter is off: the text is typed into the pane and not submitted.
+                      </div>
+                    )}
+                  </div>
+                )}
+              </PopMenu>
+              {/* Always in place, so typing the first letter does not shift the row. */}
+              <button onClick={() => setMessage("")} disabled={steerLoading || !message} className="tide-viewtab tide-inspector__tap">
+                clear
+              </button>
             </div>
           </>
         )}
 
-        {target.kind === "tmux" && (
-          <div className="tide-composer__row tide-composer__row--sub">
-            <button
-              type="button"
-              onClick={toggleAnnotate}
-              aria-pressed={annotating}
-              className="tide-viewtab tide-inspector__tap"
-              title={annotating ? "Back to the conversation; your marks stay" : "Mark the agent's last reply, part by part"}
-            >
-              {annotating ? "← conversation" : "✎ annotate"}
-            </button>
-            <button
-              type="button"
-              onClick={() => { if (!annotating) setAnnotating(true); void fetchReply() }}
-              disabled={replyLoading}
-              className="tide-viewtab tide-inspector__tap"
-              title="Read the agent's last reply from its transcript"
-            >
-              {replyLoading ? "reading…" : replyBlocks > 0 ? "↺ fetch again" : "↺ fetch reply"}
-            </button>
-            {annotating && replyBlocks > 0 && <span className="tide-viewrow__where">{replyBlocks === 1 ? "1 part" : `${replyBlocks} parts`} · 👍 👎 beside each</span>}
-          </div>
-        )}
-
-        {!annotating && showPreview && (
-          <div className="tide-preview">
-            <div className="tide-preview__label">{isHerdr ? "HERDR COMMANDS" : "TMUX COMMANDS"}</div>
-            <pre>{previewCommands.join("\n")}</pre>
-            {isHerdr && herdrLabel && (
-              <div className="tide-preview__note">
-                label “{herdrLabel}” is re-resolved to the current pane id at send time.
-              </div>
-            )}
-            {!submitEnter && (
-              <div className="tide-preview__note" style={{ color: "#d4a843" }}>
-                Enter is off: the text is typed into the pane and not submitted.
-              </div>
-            )}
-          </div>
-        )}
-
-        {!annotating && steerError && <div className="tide-alert">{steerError}</div>}
-
-        {!annotating && steerResult && (
-          <div className="tide-sent" role="status" title={
-            `${resultBin} ` + (steerResult.result.literal_command ?? []).join(" ") +
-            (steerResult.result.submit_command ? `\n${resultBin} ` + steerResult.result.submit_command.join(" ") : "")
-          }>
-            {steerResult.result.submitted === false ? "✓ sent, no Enter" : "✓ sent + Enter"}
-            <span> · {steerResult.result.target}</span>
-          </div>
-        )}
+        {/* The second row never changes shape: annotate and fetch on the left,
+            and one status line on the right in place of the boxes that used to
+            appear under the composer and push its buttons around. */}
+        <div className="tide-composer__row tide-composer__row--sub">
+          {target.kind === "tmux" && (
+            <>
+              <button
+                type="button"
+                onClick={toggleAnnotate}
+                aria-pressed={annotating}
+                className="tide-viewtab tide-inspector__tap"
+                title={annotating ? "Back to the conversation; your marks stay" : "Mark the agent's last reply, part by part, in full screen"}
+              >
+                {annotating ? "← conversation" : "✎ annotate"}
+              </button>
+              <button
+                type="button"
+                onClick={() => { if (!annotating) toggleAnnotate(); else void fetchReply() }}
+                disabled={replyLoading}
+                className="tide-viewtab tide-inspector__tap"
+                title="Read the agent's last reply from its transcript"
+              >
+                {replyLoading ? "reading…" : replyBlocks > 0 ? "↺ fetch again" : "↺ fetch reply"}
+              </button>
+            </>
+          )}
+          <span
+            className={`tide-composer__status${!annotating && steerError ? " is-error" : ""}`}
+            role="status"
+            aria-live="polite"
+            title={
+              !annotating && steerError ? steerError
+                : !annotating && steerResult
+                  ? `${resultBin} ` + (steerResult.result.literal_command ?? []).join(" ") +
+                    (steerResult.result.submit_command ? `\n${resultBin} ` + steerResult.result.submit_command.join(" ") : "")
+                  : undefined
+            }
+          >
+            {annotating
+              ? (replyBlocks > 0 ? `${replyBlocks === 1 ? "1 part" : `${replyBlocks} parts`} · 👍 👎 beside each` : "")
+              : steerError
+                ? steerError
+                : steerResult
+                  ? `${steerResult.result.submitted === false ? "✓ sent, no Enter" : "✓ sent + Enter"} · ${steerResult.result.target ?? ""}`
+                  : ""}
+          </span>
+        </div>
       </div>
     </div>
   )

@@ -145,19 +145,18 @@ const TIDE_PAGE_CSS = `
      sheet over it. \`position: fixed\` takes it out of the grid entirely, so the
      list keeps the full width underneath. */
   .tide-detail {
-    position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 50;
-    /* Bottom room: iOS Safari's tab bar floats over the page, and the last
-       controls (mark, deliver, send) sat under it with nothing left to scroll.
-       scroll-padding keeps a focused field above the bar as well. */
-    padding: 0 0 calc(env(safe-area-inset-bottom) + 96px);
-    scroll-padding-bottom: calc(env(safe-area-inset-bottom) + 96px);
-    /* The whole screen but 8px, from the first frame. A max-height let the
-       sheet open at its content's height and jump to full once the scrollback
-       arrived, seconds later and often under the finger. At 86% the page's
-       chips and find box also stayed visible above it, doing nothing. */
+    /* A shell, not a scroller (review a425d070, second pass): the sheet holds the
+       handle and the inspector, and only the conversation inside scrolls. When the
+       whole sheet scrolled, dragging the agent's words moved everything, and the
+       composer rode up and down with it. Sized to the visible viewport
+       (--tide-vvtop, --tide-vvh, set by useVisibleViewport below), so Safari's
+       toolbar and the keyboard cannot push the composer out of reach. */
+    position: fixed; left: 0; right: 0; bottom: auto; z-index: 50;
+    top: calc(var(--tide-vvtop, 0px) + 8px);
     height: calc(100vh - 8px);
-    height: calc(100dvh - 8px);
-    overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    height: calc(var(--tide-vvh, 100dvh) - 8px);
+    display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: none;
+    padding: 0;
     background: #0e0e0e; border-top: 1px solid #3a3a3a;
     border-radius: 14px 14px 0 0;
     box-shadow: 0 -14px 40px rgba(0, 0, 0, .7);
@@ -182,8 +181,8 @@ const TIDE_PAGE_CSS = `
      because the gesture is ours — the browser must not scroll the sheet or
      pull-to-refresh the page out from under it. */
   .tide-sheet-handle {
-    display: flex; align-items: center; justify-content: center;
-    position: sticky; top: 0; z-index: 3;
+    display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    position: relative; z-index: 3;
     width: 100%; height: 34px; padding: 0; border: 0;
     background: #0e0e0e; cursor: grab;
     touch-action: none; -webkit-tap-highlight-color: transparent;
@@ -511,6 +510,41 @@ function panesWithDrift(
   return [...livePanes, ...stalePanes]
 }
 
+/**
+ * The visible part of the viewport as CSS variables on <html>, while a pane is
+ * open: --tide-vvh (its height), --tide-vvtop (its offset) and
+ * `data-tide-keyboard` when the on-screen keyboard takes the bottom. The phone
+ * sheet and full screen size themselves with them, so the composer stays above
+ * the keyboard and Safari's toolbar instead of floating behind either.
+ */
+function useVisibleViewport(active: boolean) {
+  useEffect(() => {
+    const vv = typeof window === "undefined" ? null : window.visualViewport
+    if (!active || !vv) return
+    const root = document.documentElement
+    let frame = 0
+    const apply = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        root.style.setProperty("--tide-vvh", `${Math.round(vv.height)}px`)
+        root.style.setProperty("--tide-vvtop", `${Math.round(vv.offsetTop)}px`)
+        root.toggleAttribute("data-tide-keyboard", window.innerHeight - vv.height > 120)
+      })
+    }
+    apply()
+    vv.addEventListener("resize", apply)
+    vv.addEventListener("scroll", apply)
+    return () => {
+      cancelAnimationFrame(frame)
+      vv.removeEventListener("resize", apply)
+      vv.removeEventListener("scroll", apply)
+      root.style.removeProperty("--tide-vvh")
+      root.style.removeProperty("--tide-vvtop")
+      root.removeAttribute("data-tide-keyboard")
+    }
+  }, [active])
+}
+
 export default function TideLivePage() {
   const [snapshots, setSnapshots] = useState<{
     current: ContextSnapshot | null
@@ -539,6 +573,7 @@ export default function TideLivePage() {
   const agents = useFactoryAgents()
   const [openSeat, setOpenSeat] = useState<string | null>(null)
   const [listCollapsed, setListCollapsed] = useState(false)
+  useVisibleViewport(selected !== null)
   // Deep link from a voice card: /tide?mux=herdr&session=…&label=…&pane=…&from=<msgId>
   //
   // William's requirement was "immediately" — arriving must be enough, with no

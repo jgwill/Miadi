@@ -9,7 +9,6 @@ import {
   type AnnotateBlock,
   type AnnotatorHandle,
   type AnnotatorLabels,
-  type AnnotatorState,
   type DeliverOutcome,
   type MarkAuthor,
 } from "@miadi/annotate-ui"
@@ -24,8 +23,8 @@ import { useTideIdentity } from "./use-tide-identity"
  * (jgwill/Miadi#683): blocks, selected words, signed marks, everyone's marks,
  * the review and the deliver bar. This wrapper holds only what belongs to a
  * tmux pane: the routes it talks to, who is signed in, the Enter toggle's
- * wording, following the agent's next turn, and the terminal command that
- * finishes the same review.
+ * wording, and following the agent's next turn. The terminal command that
+ * finishes the same review is in the inspector's copy menu (`docId`).
  *
  * Fetch reads the reply from the agent's TRANSCRIPT (not the screen: a Claude
  * TUI draws on the alternate screen, so scrollback holds one screenful). Marks
@@ -47,6 +46,8 @@ export interface ReplyAnnotatorHandle {
   /** Fetch the reply; resolves with its block count once the annotator has rendered it (0 when nothing loaded). */
   load(): Promise<number>
   blocks(): number
+  /** The vessel document of the loaded reply, for the terminal command in the copy menu. */
+  docId(): string | null
 }
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
@@ -81,6 +82,7 @@ export const ReplyAnnotator = forwardRef(function ReplyAnnotator({
       return h.state().doc?.blocks.length ?? 0
     },
     blocks: () => handle.current?.state().doc?.blocks.length ?? 0,
+    docId: () => handle.current?.state().doc?.id ?? null,
   }), [])
 
   const transport = useMemo(
@@ -174,17 +176,6 @@ export const ReplyAnnotator = forwardRef(function ReplyAnnotator({
   )
   const theme = useMemo(() => ({ accent }), [accent])
 
-  const renderFooter = useCallback(
-    (s: AnnotatorState) =>
-      s.doc ? (
-        <>
-          {`vessel ${s.doc.id} · finish in a terminal: `}
-          <code>{`11-plannotator-tmux-review.sh ${paneId} --from-file ${s.doc.id}`}</code>
-        </>
-      ) : null,
-    [paneId],
-  )
-
   const delivered = useCallback(
     (o: DeliverOutcome) => {
       if (o.delivered && o.submitted) onDelivered?.()
@@ -207,7 +198,6 @@ export const ReplyAnnotator = forwardRef(function ReplyAnnotator({
         labels={labels}
         theme={theme}
         onDelivered={delivered}
-        renderFooter={renderFooter}
       />}
     </div>
   )

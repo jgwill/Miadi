@@ -14,6 +14,7 @@ export function PopMenu({
   ariaLabel,
   buttonClassName = "tide-icon tide-inspector__tap",
   align = "end",
+  drop = "down",
   children,
 }: {
   label: ReactNode
@@ -22,6 +23,8 @@ export function PopMenu({
   buttonClassName?: string
   /** Which edge of the button the panel lines up with. */
   align?: "start" | "end"
+  /** "up" opens the panel above the button, for a button at the bottom of the screen. */
+  drop?: "down" | "up"
   children: (close: () => void) => ReactNode
 }) {
   const [open, setOpen] = useState(false)
@@ -56,7 +59,7 @@ export function PopMenu({
         {label}
       </button>
       {open && (
-        <div className={`tide-pop__panel tide-pop__panel--${align}`} role="dialog" aria-label={ariaLabel ?? title}>
+        <div className={`tide-pop__panel tide-pop__panel--${align}${drop === "up" ? " tide-pop__panel--up" : ""}`} role="dialog" aria-label={ariaLabel ?? title}>
           {children(() => setOpen(false))}
         </div>
       )}
