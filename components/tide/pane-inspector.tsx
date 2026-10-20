@@ -115,6 +115,8 @@ export const PANE_INSPECTOR_CSS = `
 .tide-annotate .annotate > * { flex: 0 0 auto; }
 .tide-annotate .annotate-blocks { flex: 1 1 auto; min-height: 64px; max-height: none; overflow-y: auto; }
 .tide-annotate .annotate-box { max-height: 18vh; overflow-y: auto; }
+/* The marks a part holds are beside it; an empty list box under the note only takes room. */
+.tide-annotate .annotate-box[data-annotate-marks]:not(:has(.annotate-mark)) { display: none; }
 /* Beside the list (desktop) the panel has a fixed height, so the composer does
    not move when the conversation is short or a view changes. 120px: the page
    header and the domain bar above the grid. */
@@ -151,6 +153,8 @@ export const PANE_INSPECTOR_CSS = `
   .tide-inspector.is-full .tide-composer { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
   html[data-tide-keyboard] .tide-inspector.is-full .tide-composer { padding-bottom: 8px; }
   /* A bar menu spans the screen on a phone, so it never runs past the edge (review F12). */
+  /* On a phone the reply's parts keep at least 40% of the panel above the note box. */
+  .tide-annotate .annotate-blocks { min-height: 40%; }
   .tide-pop { position: static; }
   .tide-pop__panel, .tide-pop__panel--start, .tide-pop__panel--end { position: fixed; left: 12px; right: 12px; top: 96px; bottom: auto; max-width: none; }
 }

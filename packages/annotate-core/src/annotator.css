@@ -238,8 +238,19 @@
   min-width: 104px;
 }
 
+/* Drawn by the stylesheet, not the platform: iOS Safari ignores a background on a
+   native select and showed a white control on the dark annotator. */
 select.annotate-btn {
-  background: var(--annotate-surface);
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: var(--annotate-surface);
+  background-image: linear-gradient(45deg, transparent 50%, var(--annotate-muted) 50%),
+    linear-gradient(135deg, var(--annotate-muted) 50%, transparent 50%);
+  background-position: calc(100% - 13px) 50%, calc(100% - 8px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 24px;
+  color: var(--annotate-text);
 }
 
 .annotate-check {
