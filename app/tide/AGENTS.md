@@ -26,7 +26,9 @@ This page talks directly to the tide daemon. Two transport paths exist: Unix soc
 - `page.tsx` — Single-file cockpit; the only file in this dir
 - `@/components/tide/pane-card.tsx` — `DomainGroup`, `PaneData`, `PaneDrift` types and component
 - `@/components/tide/pane-inspector.tsx` — Pane detail panel
-- `@/components/tide/reply-annotator.tsx` — Annotate the agent's last reply and deliver the review (tmux only; mounted by the inspector)
+- `@/components/tide/reply-annotator.tsx` — Annotate the agent's last reply and deliver the review (tmux only; mounted by the inspector, driven from its composer)
+- `@/components/tide/team-badge.tsx`, `pop-menu.tsx`, `use-tide-identity.ts` — the session's team (`/api/tide/teams`), the bar's menus, who is looking and what they may do (jgwill/Miadi#817)
+- `@/components/tide/companion-opener.tsx` — the header's companion glyphs (`/api/factory/agents`) and the opener they show
 - `@/lib/tide-pane-identity.ts` — `paneTitle`, `paneSearchText`, `herdrPaneSearchText`, `withPaneTitles`, `isGroupVisible`; tests in `tests/tide-pane-identity.test.mjs`
 - `@/components/sheet/drag-sheet.tsx` — `DragSheet` + `DRAG_SHEET_CSS`: the bottom sheet's scrim, handle, scroll lock and exit. Shared, not tide's
 - `@/components/sheet/use-drag-dismiss.ts` — the headless gesture, for a surface that already has its own DOM
@@ -64,6 +66,22 @@ own DOM and styling conventions; this cockpit injects a plain stylesheet and has
 no Radix in it. `components/sheet` is the gesture alone, for surfaces like this
 one.
 
+## The inspector is a shell (jgwill/Miadi#817)
+
+Bar on top, composer locked at the bottom, and between them the conversation, the
+only part that scrolls. On a phone the sheet (`.tide-detail`) does not scroll: it is
+sized to the visible viewport (`useVisibleViewport` sets `--tide-vvh`, `--tide-vvtop`,
+`data-tide-keyboard`), so Safari's toolbar and the keyboard cannot move the composer.
+Beside the list, the panel's height comes from where it starts (`useDetailFit`,
+`--tide-avail`), never from its content. Guillaume could not drag the agent's words
+while the whole sheet scrolled, and the controls floated. `.mia/tide-cockpit-817/lock.mjs`
+measures it: drag the conversation, nothing else may move.
+
+The composer's second row has one status line and ↑ ↓ ⏎, which press one key each
+(`{ pane, key }` on `/api/tide/steer`, `PANE_KEYS` in `@miadi/tide`) to answer an
+agent's question. Enter is `tide_submit`. Never add Tab or Shift-Tab: they change a
+Claude prompt's permission mode.
+
 ## Dialogue, not scrollback (jgwill/Miadi#726)
 
 An agent's TUI draws on the alternate screen, so `/api/tide/peek` returns one screenful whatever `lines` asks for. Raising the line limit never brings the conversation back. The inspector's Dialogue view reads `/api/tide/transcript` (`tide operator transcript`, ironsilk ≥ 0.9.38), which parses the agent's transcript. Messages typed while the agent works are `queued_command` attachments there, and the reader keeps them.
@@ -93,3 +111,5 @@ no-ops once every daemon carries them.
 | A phone affordance that only looks interactive | If it looks like a grabber it has to move. `DragSheet` gives the handle both a drag and a tap |
 | Re-implementing the sheet gesture here | It is `@/components/sheet` now, and shared. Tune it with the `gesture` prop, not a fork |
 | Styling the drag phases with class names | The hook publishes `data-sheet-touched` / `-dragging` / `-settling` / `-leaving`; style those |
+| Letting the sheet or the page scroll the inspector | The conversation is the only scroller; a display rule on a `hidden` view needs `:not([hidden])` |
+| A status box that appears under the composer | The second row's status line; anything that appears and pushes the buttons makes them float |
