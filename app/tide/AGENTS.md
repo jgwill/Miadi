@@ -77,10 +77,25 @@ Beside the list, the panel's height comes from where it starts (`useDetailFit`,
 while the whole sheet scrolled, and the controls floated. `.mia/tide-cockpit-817/lock.mjs`
 measures it: drag the conversation, nothing else may move.
 
-The composer's second row has one status line and ↑ ↓ ⏎, which press one key each
+The composer's second row has `+ Enter`, ↑ ↓ ⏎, which press one key each
 (`{ pane, key }` on `/api/tide/steer`, `PANE_KEYS` in `@miadi/tide`) to answer an
-agent's question. Enter is `tide_submit`. Never add Tab or Shift-Tab: they change a
-Claude prompt's permission mode.
+agent's question, ✎ annotate and a ⋯ for clear and the commands. Enter is
+`tide_submit`. Never add Tab or Shift-Tab: they change a Claude prompt's permission mode.
+
+## Typing on a phone keeps the conversation (jgwill/Miadi#838)
+
+With the keyboard up an iPhone leaves about 410px. The bar is one line (name, team,
+⋯, full screen, close), the grabber is 20px and steps aside while typing, and the
+composer is the text and Send alone, so the conversation keeps about half of it and
+scrolls under the finger. How the output is shown (dialogue / screen, wrap), reading
+again and the copy targets are in the bar's ⋯. Status (sent, agent working, answered,
+an error) is `.tide-toast` over the top of the conversation and takes no room.
+
+`useVisibleViewport` asks `lib/tide-viewport.ts` (`chromeRoom`, tested in
+`tests/tide-viewport.test.mjs`) what covers the bottom: a focused field on a touch
+screen is the keyboard (on iOS 26 the heights never said so), Safari's AutoFill pills
+float over the last 64px while typing, and the 96px for a bottom tab bar is kept only
+when the address bar is at the bottom. `.mia/tide-phone-838/typing.mjs` measures it.
 
 ## Dialogue, not scrollback (jgwill/Miadi#726)
 
@@ -112,4 +127,5 @@ no-ops once every daemon carries them.
 | Re-implementing the sheet gesture here | It is `@/components/sheet` now, and shared. Tune it with the `gesture` prop, not a fork |
 | Styling the drag phases with class names | The hook publishes `data-sheet-touched` / `-dragging` / `-settling` / `-leaving`; style those |
 | Letting the sheet or the page scroll the inspector | The conversation is the only scroller; a display rule on a `hidden` view needs `:not([hidden])` |
-| A status box that appears under the composer | The second row's status line; anything that appears and pushes the buttons makes them float |
+| A status box that appears under the composer | `say()` puts it in `.tide-toast` over the conversation; anything that appears and pushes the buttons makes them float |
+| A row of controls that stays on screen while typing on a phone | Put it in the composer's second row (hidden under `data-tide-keyboard`) or in a ⋯ menu |

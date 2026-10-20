@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useRef, type CSSProperties } from "re
 import Link from "next/link"
 import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, PANE_CARD_CSS, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
 import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible } from "@/lib/tide-pane-identity"
+import { chromeRoom, isIOS, hasFloatingAccessory } from "@/lib/tide-viewport"
 import { PaneInspector, PANE_INSPECTOR_CSS, type InspectorTarget } from "@/components/tide/pane-inspector"
 import { domainColor } from "@/components/tide/domain-badge"
 import { DragSheet, DRAG_SHEET_CSS } from "@/components/sheet/drag-sheet"
@@ -176,23 +177,26 @@ const TIDE_PAGE_CSS = `
 
      A rounded bar at the top of a bottom sheet is a promise every phone has
      already made, so the old tap-only button read as a dead end: thumbs pulled
-     it, nothing moved, and the list looked unreachable. 34px because a drag
-     needs a target a thumb can land on, not just a tap. \`touch-action: none\`
-     because the gesture is ours — the browser must not scroll the sheet or
-     pull-to-refresh the page out from under it. */
+     it, nothing moved, and the list looked unreachable. 20px: the top edge of
+     the sheet is where a thumb pulls from, and every pixel above the bar is a
+     pixel the conversation does not get (jgwill/Miadi#838). While the keyboard
+     is up the sheet is not closed by a drag, so the grabber steps aside.
+     \`touch-action: none\` because the gesture is ours — the browser must not
+     scroll the sheet or pull-to-refresh the page out from under it. */
   .tide-sheet-handle {
     display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
     position: relative; z-index: 3;
-    width: 100%; height: 34px; padding: 0; border: 0;
+    width: 100%; height: 20px; padding: 0; border: 0;
     background: #0e0e0e; cursor: grab;
     touch-action: none; -webkit-tap-highlight-color: transparent;
   }
   .tide-sheet-handle:active { cursor: grabbing; }
   .tide-sheet-handle span {
-    width: 48px; height: 5px; border-radius: 3px; background: #5a5a5a;
+    width: 44px; height: 4px; border-radius: 2px; background: #5a5a5a;
     transition: background .15s ease, width .15s ease;
   }
   .tide-sheet-handle:active span { background: #8a8a8a; width: 56px; }
+  html[data-tide-keyboard] .tide-sheet-handle { display: none; }
 }
 
 @keyframes tide-sheet-in { from { transform: translateY(16px); opacity: .5 } to { transform: none; opacity: 1 } }
@@ -512,35 +516,66 @@ function panesWithDrift(
 
 /**
  * The visible part of the viewport as CSS variables on <html>, while a pane is
- * open: --tide-vvh (its height), --tide-vvtop (its offset) and
- * `data-tide-keyboard` when the on-screen keyboard takes the bottom. The phone
- * sheet and full screen size themselves with them, so the composer stays above
- * the keyboard and Safari's toolbar instead of floating behind either.
+ * open: --tide-vvh (its height), --tide-vvtop (its offset), `data-tide-keyboard`
+ * when the on-screen keyboard is up, and `data-tide-room` for what floats over
+ * the bottom of the page (lib/tide-viewport.ts). The phone sheet and full screen
+ * size themselves with them, so the composer sits just above the keyboard or
+ * Safari's bar, with no empty band under it (jgwill/Miadi#838).
+ *
+ * A focused field on a touch screen is the keyboard: on iOS 26 the heights
+ * alone never said so, and the conversation lost all its room to the composer.
  */
 function useVisibleViewport(active: boolean) {
   useEffect(() => {
     const vv = typeof window === "undefined" ? null : window.visualViewport
     if (!active || !vv) return
     const root = document.documentElement
+    const touch = window.matchMedia("(pointer: coarse)")
+    const ios = isIOS(navigator.userAgent, navigator.maxTouchPoints)
+    const floatingAccessory = ios && hasFloatingAccessory(navigator.userAgent)
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true
+    const typingNow = () => {
+      const el = document.activeElement
+      if (!touch.matches || !(el instanceof HTMLElement) || !el.closest(".tide-detail, .tide-inspector")) return false
+      return el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !["checkbox", "radio", "button", "submit"].includes(el.type))
+    }
     let frame = 0
     const apply = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
+        const room = chromeRoom({
+          innerHeight: window.innerHeight,
+          screenHeight: window.screen.height,
+          vvHeight: vv.height,
+          typing: typingNow(),
+          ios,
+          iosFloatingAccessory: floatingAccessory,
+          standalone,
+        })
         root.style.setProperty("--tide-vvh", `${Math.round(vv.height)}px`)
         root.style.setProperty("--tide-vvtop", `${Math.round(vv.offsetTop)}px`)
-        root.toggleAttribute("data-tide-keyboard", window.innerHeight - vv.height > 120)
+        root.toggleAttribute("data-tide-keyboard", room.keyboard)
+        if (room.bottom === "none") root.removeAttribute("data-tide-room")
+        else root.setAttribute("data-tide-room", room.bottom)
       })
     }
     apply()
     vv.addEventListener("resize", apply)
     vv.addEventListener("scroll", apply)
+    document.addEventListener("focusin", apply)
+    document.addEventListener("focusout", apply)
     return () => {
       cancelAnimationFrame(frame)
       vv.removeEventListener("resize", apply)
       vv.removeEventListener("scroll", apply)
+      document.removeEventListener("focusin", apply)
+      document.removeEventListener("focusout", apply)
       root.style.removeProperty("--tide-vvh")
       root.style.removeProperty("--tide-vvtop")
       root.removeAttribute("data-tide-keyboard")
+      root.removeAttribute("data-tide-room")
     }
   }, [active])
 }
