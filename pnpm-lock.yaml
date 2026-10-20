@@ -1152,6 +1152,19 @@ importers:
         specifier: ^5.4.0
         version: 5.9.3
 
+  packages/llmops:
+    dependencies:
+      '@miadi/tracing':
+        specifier: workspace:^
+        version: link:../tracing
+      '@miadi/tracing-langfuse':
+        specifier: workspace:^
+        version: link:../tracing-langfuse
+    devDependencies:
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
   packages/miette-echo:
     devDependencies:
       '@types/node':
