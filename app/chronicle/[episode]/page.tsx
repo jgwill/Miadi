@@ -21,6 +21,7 @@ import { companionLinks, readEpisodeCompanion } from "../lib/episodeCompanion"
 import { COMPANION_SEATS } from "@miadi/companion-ui/seat"
 import { companionRepliesDir, readCompanionReplies } from "@miadi/companion-ui/node"
 import { readEpisodeDrawings } from "../lib/drawings"
+import { companionStateDir, readCompanionPresence } from "../lib/companionPresence"
 import { EpisodeRoomView } from "../components/EpisodeRoom"
 import { PALETTE, FONT_SANS, PROSE_VARS } from "../lib/theme"
 import type { ChronicleEntryView } from "../lib/types"
@@ -199,6 +200,9 @@ export default async function EpisodeRoomPage({
           canvasUrl: process.env.STATELOOM_CANVAS_URL?.trim() || null,
           stage: process.env.STATELOOM_STAGE?.trim() || "default",
         },
+        // Whether a Mia seat listens here, so a mark says whether it will be heard; the
+        // board asks again while it is open (/api/chronicle/companion/presence).
+        presence: readCompanionPresence(companionStateDir(), room.name),
         ...(walk ? { walk: { id: walk.id, at: walk.at, steps: walk.steps! } } : {}),
       }
     : undefined
