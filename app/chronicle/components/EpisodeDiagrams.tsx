@@ -14,14 +14,18 @@
  * - the stage: when the loom's hub is configured, what an agent shows (`show_step`,
  *   `play_tour`) opens here too, lit, with its words as a caption;
  * - Mia's replies that walk the diagram: the companion card's "Walk it on the diagram"
- *   plays a reply's steps here, each step's drawing opened and lit while its voice plays.
+ *   plays a reply's steps here, each step's drawing opened and lit while its voice plays;
+ * - whether a Mia seat listens in this episode (lib/companionPresence.ts), in the header and
+ *   under a thread that waits on her, asked again every twenty seconds and on focus; when
+ *   nobody listens, a reader who may write opens her seat from here with the companion
+ *   card's own opener, plan first.
  *
  * Data in, intent out: the server reads the drawings (lib/drawings.ts) and the hub's and the
  * loom's addresses; the board holds no root and no token.
  */
 
 import "@miadi/stateloom-canvas/styles.css"
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import {
   EntityRelationshipCanvas,
   MarkComposer,
@@ -64,6 +68,7 @@ import {
   type StateMachineDefinition,
   type TourDefinition,
 } from "@miadi/stateloom-protocol"
+import type { CompanionPresence } from "../lib/companionPresence"
 import type { DrawingKind, EpisodeDrawing, EpisodeSystem } from "../lib/drawings"
 import { FONT_MONO, PALETTE } from "../lib/theme"
 
@@ -99,6 +104,10 @@ export interface EpisodeDiagramsProps {
   places: StateloomPlaces
   /** A reply to walk, named by the page's `?walk=`: shown paused at its first step, ▶ plays it. */
   walk?: WalkDetail["reply"]
+  /** Whether a Mia seat listens in this episode, as the server read it; the board asks again. */
+  presence?: CompanionPresence
+  /** The companion card's opener for this episode, given to a reader who may write. */
+  opener?: (onOpened: () => void) => ReactNode
 }
 
 /** The loom's dark surface in the Chronicle's palette: gold where the loom is blue. */
@@ -123,6 +132,42 @@ const THEME: Partial<CanvasTheme> = {
 }
 
 const KIND_LABEL: Record<DrawingKind, string> = { machine: "state machine", erd: "data", sequence: "scenario" }
+
+const PRESENCE_STATES: readonly CompanionPresence[] = ["listening", "answering", "answered", "away"]
+const PRESENCE_POLL_MS = 20_000
+const LISTENING_GREEN = "#7fb685"
+
+/** What the room says about the seat, in one line. */
+function presenceLine(state: CompanionPresence, mayWrite: boolean): string {
+  switch (state) {
+    case "listening":
+      return "Mia is listening in this episode: she answers here"
+    case "answering":
+      return "Mia is answering"
+    case "answered":
+      return "Mia has just answered: she listens again in a moment"
+    default:
+      return mayWrite ? "No seat listens in this episode: your mark waits until one does" : "No seat listens in this episode: a mark waits until one does"
+  }
+}
+
+/** A drawn dot, never a glyph: filled while a seat is there, a ring when nobody is. */
+function PresenceDot({ state }: { state: CompanionPresence }) {
+  const color = state === "listening" ? LISTENING_GREEN : state === "away" ? PALETTE.muted : PALETTE.accent
+  return (
+    <span
+      aria-hidden
+      style={{ flex: "none", width: 7, height: 7, marginTop: 5, borderRadius: 999, border: `1.5px solid ${color}`, background: state === "away" ? "transparent" : color }}
+    />
+  )
+}
+
+/** The last word on a mark is a person's, and it is not closed: it waits on an agent. */
+function waitsOnAgent(mark: Mark): boolean {
+  if (mark.status === "resolved") return false
+  const last = mark.replies?.length ? mark.replies[mark.replies.length - 1].author : mark.author
+  return last.role === "person"
+}
 const AUTHOR_KEY = "miadi.diagrams.author"
 const VOICE_KEY = "miadi.diagrams.voice"
 
@@ -186,7 +231,7 @@ function replyTour(episode: string, reply: WalkDetail["reply"]): TourDefinition 
   }
 }
 
-export function EpisodeDiagrams({ episode, drawings, systems, places, walk }: EpisodeDiagramsProps) {
+export function EpisodeDiagrams({ episode, drawings, systems, places, walk, presence: presenceAtLoad, opener }: EpisodeDiagramsProps) {
   const [active, setActive] = useState(drawings[0]?.file ?? "")
   const drawing = drawings.find((d) => d.file === active) ?? drawings[0]
   const [marksByFile, setMarksByFile] = useState<Record<string, Mark[]>>(() => Object.fromEntries(drawings.map((d) => [d.file, d.marks])))
@@ -203,6 +248,8 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk }: Ep
   const [writer, setWriter] = useState<{ mayWrite: boolean; author: { id: string; name: string } | null }>({ mayWrite: false, author: null })
   const [typedName, setTypedName] = useState("")
   const [voiceOn, setVoiceOn] = useState(false)
+  const [presence, setPresence] = useState<CompanionPresence | null>(presenceAtLoad ?? null)
+  const [asking, setAsking] = useState(false)
   const board = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -283,6 +330,32 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk }: Ep
     window.addEventListener("focus", again)
     return () => window.removeEventListener("focus", again)
   }, [drawing, loadMarks])
+
+  // ── Whether a Mia seat listens here ──────────────────────────────────
+  // Asked every twenty seconds while the page is in view, and on focus: one small file read.
+  const loadPresence = useCallback(() => {
+    fetch(`/api/chronicle/companion/presence?episode=${encodeURIComponent(episode)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && PRESENCE_STATES.includes(data.state)) setPresence(data.state)
+      })
+      .catch(() => {})
+  }, [episode])
+  const askedAtLoad = presenceAtLoad !== undefined
+  useEffect(() => {
+    if (!askedAtLoad) loadPresence()
+    const inView = () => {
+      if (document.visibilityState === "visible") loadPresence()
+    }
+    const timer = setInterval(inView, PRESENCE_POLL_MS)
+    window.addEventListener("focus", loadPresence)
+    document.addEventListener("visibilitychange", inView)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener("focus", loadPresence)
+      document.removeEventListener("visibilitychange", inView)
+    }
+  }, [loadPresence, askedAtLoad])
 
   // ── The stage: what an agent shows, and Mia's walks ──────────────────
   const voice = useMemo(() => (voiceOn ? browserVoice() : null), [voiceOn])
@@ -418,6 +491,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk }: Ep
       setMarksByFile((m) => ({ ...m, [drawing.file]: data.marks }))
       // The loom's canvases and agents on the stage hear it at once; the sidecar is already written.
       stage.sendMarks({ docId: drawing.path, marks: data.marks, change: data.change })
+      loadPresence()
       return true
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -447,6 +521,11 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk }: Ep
   const selectedMark = marks.find((m) => m.id === selected) ?? null
   const loomHref = places.canvasUrl ? `${places.canvasUrl.replace(/\/$/, "")}/?doc=${encodeURIComponent(drawing.path)}` : null
   const systemOf = systems.find((s) => s.members.includes(drawing.file))
+  const askButton = (presence === "away" && opener) || asking ? (
+    <button type="button" aria-expanded={asking} onClick={() => setAsking((a) => !a)} style={askStyle}>
+      {asking ? "close" : "Ask Mia to listen"}
+    </button>
+  ) : null
 
   return (
     <section id="diagrams" aria-label="Diagrams" style={section}>
@@ -465,7 +544,18 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk }: Ep
             open on the loom ⇄
           </a>
         )}
+        {presence && (
+          <div role="status" style={presenceRow}>
+            <span style={{ ...presencePair, color: presence === "away" ? PALETTE.muted : PALETTE.textDim2 }}>
+              <PresenceDot state={presence} />
+              <span style={{ minWidth: 0 }}>{presenceLine(presence, writer.mayWrite || !!opener)}</span>
+            </span>
+            {askButton}
+          </div>
+        )}
       </header>
+
+      {asking && opener && <div style={askBox}>{opener(loadPresence)}</div>}
 
       {/* One row that scrolls sideways on a phone, so the board stays near the top. */}
       <nav aria-label="Drawings" style={{ display: "flex", flexWrap: "nowrap", overflowX: "auto", gap: 6, marginBottom: 10, paddingBottom: 2 }}>
@@ -601,6 +691,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk }: Ep
                 }}
               />
             ) : selectedMark ? (
+              <>
               <MarkThread
                 mark={selectedMark}
                 number={marks.indexOf(selectedMark) + 1}
@@ -608,6 +699,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk }: Ep
                 busy={busy}
                 error={error}
                 theme={THEME}
+                style={{ maxWidth: "100%" }}
                 onClose={() => setSelected(null)}
                 onReply={writer.mayWrite ? (text) => void write({ action: "reply", id: selectedMark.id, text }) : undefined}
                 onResolve={writer.mayWrite ? () => void write({ action: "resolve", id: selectedMark.id }) : undefined}
@@ -620,6 +712,27 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk }: Ep
                     : undefined
                 }
               />
+              {presence && waitsOnAgent(selectedMark) && (
+                <div role="status" style={threadNote}>
+                  <span style={presencePair}>
+                    <PresenceDot state={presence} />
+                    <span style={{ minWidth: 0 }}>{presenceLine(presence, writer.mayWrite || !!opener)}</span>
+                  </span>
+                  {presence === "away" && opener && !asking && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAsking(true)
+                        document.getElementById("diagrams")?.scrollIntoView({ behavior: "smooth", block: "start" })
+                      }}
+                      style={askStyle}
+                    >
+                      Ask Mia to listen
+                    </button>
+                  )}
+                </div>
+              )}
+              </>
             ) : (
               <MarksPanel
                 marks={marks}
@@ -700,4 +813,25 @@ const hint: CSSProperties = {
   border: `1px solid ${PALETTE.accent}77`, background: "rgb(21 21 21 / 0.92)", color: PALETTE.accentHover, fontSize: 12, textAlign: "center",
 }
 
-const card: CSSProperties = { position: "absolute", top: 50, right: 8, left: "auto", zIndex: 25, maxWidth: "calc(100% - 16px)" }
+const card: CSSProperties = {
+  position: "absolute", top: 50, right: 8, left: "auto", zIndex: 25, maxWidth: "calc(100% - 16px)",
+  display: "flex", flexDirection: "column", alignItems: "stretch", gap: 6,
+}
+
+const presenceRow: CSSProperties = { flexBasis: "100%", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 10px", fontSize: 12, lineHeight: 1.4 }
+
+/** The dot and its words stay together and wrap inside on a phone; the button goes under them. */
+const presencePair: CSSProperties = { display: "flex", alignItems: "flex-start", gap: 8, flex: "0 1 auto", minWidth: 0 }
+
+const threadNote: CSSProperties = {
+  display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 10px", padding: "7px 10px", borderRadius: 8,
+  border: `1px solid ${PALETTE.border}`, background: "rgb(28 28 28 / 0.96)", color: PALETTE.textDim2, fontSize: 12, lineHeight: 1.4,
+}
+
+const askStyle: CSSProperties = {
+  padding: "3px 10px", minHeight: 26, borderRadius: 999, border: `1px solid ${PALETTE.accent}`, background: "transparent",
+  color: PALETTE.accent, fontSize: 12, fontFamily: "inherit", cursor: "pointer",
+}
+
+/** The opener draws its own frame. */
+const askBox: CSSProperties = { marginBottom: 10 }

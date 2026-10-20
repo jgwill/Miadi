@@ -76,16 +76,22 @@ function takeAudio(episode: string, mayWrite: boolean) {
   return (take: CompanionTakeTurn) => (mayWrite && take.audioPath ? episodeFileUrl(episode, take.audioPath) : null)
 }
 
-const opener = (episode: string, seats: readonly string[]) => (
+const opener = (episode: string, seats: readonly string[], onOpened?: (plan: CompanionPlan) => void) => (
   <CompanionOpener
     transport={transport}
     episode={episode}
     seats={seats}
     paneHref={paneHref}
+    onOpened={onOpened}
     theme={{ background: PALETTE.panelAlt, field: PALETTE.bg, text: PALETTE.textStrong, textDim: PALETTE.textDim2 }}
     style={{ fontSize: 12.5 }}
   />
 )
+
+/** The same opener the card holds, for another place in the room (the diagrams, when no seat listens). */
+export function EpisodeCompanionOpener({ episode, seats, onOpened }: { episode: string; seats: readonly string[]; onOpened?: (plan: CompanionPlan) => void }) {
+  return opener(episode, seats, onOpened)
+}
 
 /** The room's card: the latest exchange, the way to the whole conversation, and for a writer the seat. */
 export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, voicesRead = true, walkable = false }: EpisodeCompanionProps) {

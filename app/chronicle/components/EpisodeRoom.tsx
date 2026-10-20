@@ -26,7 +26,7 @@ import { EpisodeScreenwalks } from "./EpisodeScreenwalks"
 import { CoverBanner, ImagesCard, NotebooksCard } from "./EpisodeMedia"
 import type { EpisodeMediaView } from "../lib/episodeMedia"
 import { EpisodeLineage, type LineageCatalogEntry } from "./EpisodeLineage"
-import { EpisodeCompanionCard, type EpisodeCompanionProps } from "./EpisodeCompanion"
+import { EpisodeCompanionCard, EpisodeCompanionOpener, type EpisodeCompanionProps } from "./EpisodeCompanion"
 import { EpisodeDiagrams, type EpisodeDiagramsProps } from "./EpisodeDiagrams"
 import type { ChronicleLineage } from "../lib/lineageWeb"
 
@@ -75,7 +75,7 @@ export function EpisodeRoomView({
   /** The latest exchange with the companion seat, and for a writer the seat itself (jgwill/Miadi#781). */
   companion?: Omit<EpisodeCompanionProps, "episode">
   /** The episode's drawings, drawn with the loom's canvases (jgwill/Miadi#593). */
-  diagrams?: Omit<EpisodeDiagramsProps, "episode">
+  diagrams?: Omit<EpisodeDiagramsProps, "episode" | "opener">
 }) {
   const dm = DIRECTIONS[entry.direction]
   const tm = THEMES[entry.theme] ?? THEMES.chronicle
@@ -229,7 +229,13 @@ export function EpisodeRoomView({
 
       {/* The episode's drawings, wide enough to read, with the marks and the stage on them.
           Mia's replies that walk the diagram play here (the companion card asks). */}
-      {diagrams && diagrams.drawings.length > 0 && <EpisodeDiagrams episode={room.name} {...diagrams} />}
+      {diagrams && diagrams.drawings.length > 0 && (
+        <EpisodeDiagrams
+          episode={room.name}
+          {...diagrams}
+          opener={companion?.mayWrite ? (onOpened) => <EpisodeCompanionOpener episode={room.name} seats={companion.seats} onOpened={onOpened} /> : undefined}
+        />
+      )}
 
       <div style={{ display: "flex", gap: 16, marginTop: 20, alignItems: "flex-start", flexWrap: "wrap" }}>
         {/* main reading column */}
