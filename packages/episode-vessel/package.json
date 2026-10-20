@@ -1,7 +1,7 @@
 {
   "name": "@miadi/episode-vessel",
-  "version": "0.4.3",
-  "description": "The file law of a chronicle episode folder, written once: bounded contained listing, text read and revision-guarded atomic write, ceremony notes and ceremony file attachments. No HTTP, no React, no service URL — a phone, a Next.js route and a test open the same vessel the same way.",
+  "version": "0.5.0",
+  "description": "The file law of a chronicle episode folder, re-exported from @medicine-wheel/episode-vessel: bounded contained listing, text read and revision-guarded atomic write, ceremony notes and attachments, ./permissions and ./http. The same entry points as before; the law is written in jgwill/medicine-wheel.",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -61,6 +61,6 @@
     "url": "https://github.com/jgwill/Miadi/issues"
   },
   "dependencies": {
-    "ignore": "^7.0.10"
+    "@medicine-wheel/episode-vessel": "^0.25.0"
   }
 }

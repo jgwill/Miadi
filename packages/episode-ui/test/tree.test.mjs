@@ -17,7 +17,7 @@ import { ancestorFolders, buildFileTree, folderPaths } from "../dist/index.js"
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const bundle = readFileSync(path.join(here, "..", "dist", "browser", "episode-files.js"), "utf8")
-const css = readFileSync(path.join(here, "..", "src", "episode-ui.css"), "utf8")
+const css = readFileSync(path.join(here, "..", "dist", "episode-ui.css"), "utf8")
 
 const view = (relativePath, kind = "text", extra = {}) => ({
   relativePath,

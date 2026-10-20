@@ -2,6 +2,12 @@
 
 ## Relations — issues, repos, episodes, grounding
 
+### Where the code lives (from 0.5.0)
+- jgwill/medicine-wheel#166: the source moved to jgwill/medicine-wheel `src/episode-vessel` and is published as
+  `@medicine-wheel/episode-vessel` in the suite (0.25.0). This package re-exports it with the same entry
+  points. Change the code there. The tests here stay as conformance tests of the re-export.
+  Rule and academic grounding: `skills/medicine-wheel-upstream-delivery` ("The direction").
+
 `README.md` is published to npm with the package, so it describes behaviour and configuration
 only. Pointers into this repo's issues, episodes and other repos live here. Convention:
 jgwill/Miadi#685.
