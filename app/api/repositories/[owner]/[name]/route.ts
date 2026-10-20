@@ -15,7 +15,7 @@ export const runtime = "nodejs";
 type Context = { params: Promise<{ owner: string; name: string }> };
 
 export async function GET(request: Request, context: Context) {
-  const denied = await requireApiAccess(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true, readOnly: true });
   if (denied) return denied;
   const { owner, name } = await context.params;
   const headers = { "cache-control": "no-store" };

@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET(request: Request, context: RefRouteContext) {
-  const denied = await requireApiAccess(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true, readOnly: true });
   if (denied) return denied;
   try {
     const identity = await resolveDoorEpisode(doorContext(), await refOf(context));

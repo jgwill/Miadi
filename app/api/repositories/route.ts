@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
-  const denied = await requireApiAccess(request, { write: true });
+  const denied = await requireApiAccess(request, { write: true, readOnly: true });
   if (denied) return denied;
   try {
     return NextResponse.json(await repositoryListing(), { headers: { "cache-control": "no-store" } });
