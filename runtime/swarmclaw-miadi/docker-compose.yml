@@ -11,6 +11,11 @@ services:
     ports:
       - "3456:3456"
       - "3457:3457"
+      # The swarm's sshd (miadi-swarm-entrypoint): ssh -p 2222 mia@gaia, with a key listed in
+      # /srv/miadi/swarmclaw/home/.ssh/authorized_keys.
+      - "2222:2222"
+    # docker-init as PID 1 reaps what ssh sessions and agent runs leave behind; node does not.
+    init: true
     volumes:
       - /srv/miadi/swarmclaw/data:/app/data
       - /a/src/Miadi-18:/a/src/Miadi

@@ -1,0 +1,24 @@
+# The swarm's sshd, run as mia by miadi-swarm-entrypoint. A non-root sshd can only log in the
+# user it runs as, so it serves mia alone, with a key. The port comes only from the command line
+# (-o Port=, from MIADI_SWARM_SSH_PORT, 2222 by default): a Port line here would add a second
+# listener instead of being replaced.
+HostKey /home/mia/.config/miadi-swarm/sshd/ssh_host_ed25519_key
+PidFile /tmp/miadi-swarm-sshd.pid
+
+AllowUsers mia
+PermitRootLogin no
+AuthorizedKeysFile .ssh/authorized_keys
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+UsePAM no
+# mia's home is the mounted /srv/miadi/swarmclaw/home, mia:bears 0770 like every Miadi mount.
+# StrictModes refuses a group-writable home, so it is off; the bears members who can write there
+# already reach the container from the host.
+StrictModes no
+
+AllowTcpForwarding yes
+X11Forwarding no
+PrintMotd no
+AcceptEnv LANG LC_*
+Subsystem sftp /usr/lib/openssh/sftp-server

@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+# What the swarm holds, checked from inside the container. Changes nothing outside a temporary
+# directory it removes. rebuild.sh runs it after a recreate.
+#   miadi-swarm-check          every check, one line each; exits 1 when any fails
+#   miadi-swarm-check -q       only the failures
+set -uo pipefail
+
+quiet=0
+[ "${1:-}" = -q ] && quiet=1
+fails=0
+ok() { [ "$quiet" = 1 ] || echo "ok    $*"; }
+bad() { echo "FAIL  $*"; fails=$((fails + 1)); }
+section() { [ "$quiet" = 1 ] || echo "== $*"; }
+# runs CMD... with a time limit; ok with its first output line, or FAIL with its last
+probe() {
+  local label=$1 out
+  shift
+  if out=$(timeout 30 "$@" </dev/null 2>&1); then
+    ok "$label: $(printf '%s\n' "$out" | grep -m1 . | cut -c1-100)"
+  else
+    bad "$label: $(printf '%s\n' "$out" | tail -n1 | cut -c1-160)"
+  fi
+}
+
+tmp=$(mktemp -d)
+trap 'kill "$(cat "$tmp/sshd.pid" 2>/dev/null)" 2>/dev/null; rm -rf "$tmp"' EXIT
+
+section "tools"
+missing=()
+for c in curl wget ping dig nslookup traceroute mtr ip ss netstat nc socat tcpdump telnet rsync \
+  vim nano less htop tree file lsof rg zip unzip xz jq sqlite3 git gh man ssh scp sftp ssh-keygen; do
+  command -v "$c" >/dev/null || missing+=("$c")
+done
+[ ${#missing[@]} = 0 ] && ok "network, editing and terminal tools on PATH" || bad "not on PATH: ${missing[*]}"
+probe "dns" getent hosts github.com
+
+section "ssh"
+port=${MIADI_SWARM_SSH_PORT:-2222}
+probe "client" ssh -V
+[ -s "$HOME/.ssh/id_ed25519.pub" ] && ok "mia's client key: $HOME/.ssh/id_ed25519.pub" \
+  || bad "mia has no client key (miadi-swarm-entrypoint makes it)"
+banner=$(timeout 5 bash -c "exec 3<>/dev/tcp/127.0.0.1/$port && head -n1 <&3" 2>/dev/null | tr -d '\r')
+case $banner in
+  SSH-2.0-*) ok "sshd answers on $port: $banner" ;;
+  *) bad "nothing answers ssh on $port (see ~/.config/miadi-swarm/sshd/sshd.log)" ;;
+esac
+# A key login through the same config, on a spare port with a throwaway key, so the running
+# daemon and ~/.ssh/authorized_keys stay untouched.
+ssh-keygen -q -t ed25519 -N '' -f "$tmp/key"
+spare=$((20000 + RANDOM % 20000))
+if /usr/sbin/sshd -f /etc/ssh/miadi-swarm.sshd_config -o "Port=$spare" -o "ListenAddress=127.0.0.1" \
+  -o "AuthorizedKeysFile=$tmp/key.pub" -o "PidFile=$tmp/sshd.pid" -E "$tmp/sshd.log"; then
+  got=$(timeout 20 ssh -i "$tmp/key" -p "$spare" -o BatchMode=yes -o StrictHostKeyChecking=no \
+    -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR mia@127.0.0.1 \
+    'bash -lc "printf \"%s %s\" \"\$(id -un)\" \"\${MIADI_DATA_DIR:-unset}\""' 2>&1)
+  case $got in
+    "mia /"*) ok "key login as mia through the swarm's sshd config; its login shell has MIADI_DATA_DIR=${got#mia }" ;;
+    *) bad "key login through the swarm's sshd config: $got" ;;
+  esac
+else
+  bad "sshd with the swarm's config does not start: $(tail -n1 "$tmp/sshd.log")"
+fi
+
+section "factory packages (apt.sanctuaireagentique.com)"
+for p in miadi miadi-config miadi-terminal miadi-tide miadi-tmux miadi-perms miadi-node \
+  miadi-chronicle-server miadi-chronicle-client; do
+  v=$(dpkg-query -W -f='${db:Status-Abbrev}${Version}' "$p" 2>/dev/null)
+  case $v in
+    "ii "*) ok "$p ${v#ii }" ;;
+    *) bad "$p is not installed${v:+ ($v)}" ;;
+  esac
+done
+
+section "factory commands"
+probe "miadi-config" miadi-config get MIADI_DATA_DIR
+probe "tmux" tmux -V
+[ "$(command -v tmux)" = /usr/bin/tmux ] || bad "tmux on PATH is $(command -v tmux), not miadi-tmux's /usr/bin/tmux"
+probe "tide" tide --help
+v=$(/usr/lib/miadi-tide/tide-runtime/bin/python -c 'import importlib.metadata as m; print(m.version("ironsilk"))' 2>&1) \
+  && ok "tide runtime: ironsilk $v" || bad "tide runtime venv: $v"
+probe "plannotator-tui" plannotator-tui --version
+for c in tan plannotator-tmux-review miadi-terminal miadi-chronicle-open miadi-perms; do
+  command -v "$c" >/dev/null && ok "$c on PATH" || bad "$c not on PATH"
+done
+# The chronicle's commands. A copy earlier on PATH (an npm -g install) runs instead of the
+# factory's /usr/bin one; the check names which copy runs and whether its version is the factory's.
+for c in inquiry-weave passages mkepisode inquiry-weave-mcp miadi-voice-mcp medicine-wheel-mcp \
+  miadi-capture-service miadi-episode-capture miadi-transcription miadi-hooks miadi-hooks-interpret \
+  plan-insight-register; do
+  where=$(command -v "$c") || { bad "$c not on PATH"; continue; }
+  if [ "$where" = "/usr/bin/$c" ]; then ok "$c: the factory's"; else bad "$c runs $where, not the factory's /usr/bin/$c"; fi
+done
+# The version each factory command runs, from the package the factory installed.
+for half in miadi-chronicle-client miadi-chronicle-server; do
+  for pj in /usr/lib/$half/node_modules/{@miadi/*,@medicine-wheel/mcp,passages}/package.json; do
+    [ -f "$pj" ] && grep -q '"bin"' "$pj" || continue
+    lib=${pj#/usr/lib/$half/node_modules/}
+    ok "$half: ${lib%/package.json} $(sed -n 's/^  "version": "\(.*\)",$/\1/p' "$pj")"
+  done
+done
+# A chronicle reference resolved against the mounted chronicle and the wheel.
+got=$(timeout 30 inquiry-weave resolve miadi-chronicle:316 2>&1 | grep -m1 'matched by' | sed 's/^ *//')
+[ -n "$got" ] && ok "inquiry-weave resolves miadi-chronicle:316: ${got:0:90}" \
+  || bad "inquiry-weave resolve miadi-chronicle:316 found no episode"
+
+section "factory settings"
+got=$(env -i HOME="$HOME" PATH=/usr/bin:/bin bash -lc 'printf %s "${MIADI_CHRONICLE_ROOT:-}"')
+[ -n "$got" ] && ok "a login shell carries MIADI_* (MIADI_CHRONICLE_ROOT=$got)" || bad "a login shell has no MIADI_CHRONICLE_ROOT"
+for v in MIADI_SRC MIADI_CHRONICLE_ROOT MIADI_STORIES_ROOT; do
+  d=$(miadi-config get "$v" 2>/dev/null)
+  if [ -n "$d" ] && [ -d "$d" ]; then ok "$v=$d is here"; else bad "$v=${d:-unset} is not a directory here"; fi
+done
+
+section "factory services"
+# tide's context daemon, started by miadi-swarm-entrypoint where a host's systemd would start
+# tide-runtime.service.
+sock=$HOME/.miadi/navigator/daemon.sock
+for _ in $(seq 30); do [ -S "$sock" ] && break; sleep 1; done  # a fresh container's first tick
+if pgrep -u "$(id -u)" -f 'tide daemon' >/dev/null && [ -S "$sock" ]; then
+  ok "tide daemon runs, socket $sock"
+else
+  bad "tide daemon is not running or has no socket at $sock (see ~/.miadi/navigator/daemon.log)"
+fi
+# The capture service is installed and not started on every host; a user turns it on.
+probe "miadi-capture-service installed, not started (as on a host)" test -x /usr/bin/miadi-capture-service
+
+section "reach"
+mw=${MIADI_CHRONICLE_MW_URL:-$(miadi-config get MIADI_CHRONICLE_MW_URL)}
+probe "chronicle wheel $mw" curl -fsS -m 10 -o /dev/null -w '%{http_code}' "$mw/api/nodes"
+api=${MIADI_API_URL:-$(miadi-config get MIADI_API_URL)}
+[ -n "$api" ] && probe "Miadi $api" curl -sS -m 10 -o /dev/null -w '%{http_code}' "$api" || bad "MIADI_API_URL is not set"
+
+[ "$quiet" = 1 ] || echo
+if [ "$fails" = 0 ]; then echo "miadi-swarm-check: all checks pass"; else echo "miadi-swarm-check: $fails failed"; fi
+[ "$fails" = 0 ]
