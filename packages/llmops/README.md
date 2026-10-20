@@ -1,0 +1,81 @@
+# @miadi/llmops
+
+The LLMOps layer of the Miadi Factory. It holds the records, instruments and assessments of
+language-model operations: the traces of what agents ran, the prompts they ran with, the datasets and
+metrics their work is tested against. It holds them across three domains, Creative, Ceremonial and
+Engineering, behind a provider it never names. It does not perform the operations (deployment,
+fine-tuning, serving).
+
+Guillaume named it on 2026-10-19: "I did not like the word tracing for a package, because it involved
+like prompt management systems. It involves other parts of it." Tracing is one of its capabilities.
+
+Its vocabulary is `miadi-foundation:tracing-provider-vocabulary/vocabulary.md` in jgwill/Miadi.
+
+## What 0.1.0 holds
+
+- **The vocabulary as types.** Six axes, each with its own values and an English and French label:
+  domain (Creative, Ceremonial, Engineering), class (record, instrument, assessment), capability
+  (tracing, prompt management, dataset management, evaluation, usage accounting), circle (Story,
+  Stewardship, Engineering, Evaluation, Continuity), status (fact, hypothesis, envisioned, fiction,
+  from jgwill/Miadi#815) and source (captured, given, reported, retrieved, inferred, assumed). Each
+  resource an address names sits on class and capability: a `score-config` is a metric, an instrument
+  of evaluation.
+- **The address grammar.** `parseAddress`, `canonicalAddress`, `formatAddress`.
+- **A delayed step's session reference** (jgwill/Miadi#824, Episode 297): `resolveSessionRef` gives the
+  session's trace and the pinned prompt version that rehydrates it.
+- **The service over the first provider.** `createLlmopsService()` is `@miadi/tracing`'s service over
+  `@miadi/tracing-langfuse`. Each domain reads its own keys, `<DOMAIN>_LANGFUSE_PUBLIC_KEY`,
+  `_SECRET_KEY` and `_BASE_URL`. It answers metadata only, never a key, a prompt body or a trace's
+  input and output.
+
+0.1.0 builds on `@miadi/tracing` and `@miadi/tracing-langfuse` and does not replace them.
+
+## Addresses
+
+```text
+miadi-tracing:<domain>/<resource>/<id>[@<v>]   canonical, every resource (trace, prompt, session, dataset, score-config)
+miadi-trace:<domain>/<id>                      tracing     → miadi-tracing:<domain>/trace/<id>
+miadi-prompt:<domain>/<name>[@<v>]             prompts     → miadi-tracing:<domain>/prompt/<name>[@<v>]
+miadi-score:<domain>/<id>                      evaluation  → miadi-tracing:<domain>/score-config/<id>
+```
+
+An address names the domain, the resource, the id and the version, and never the provider. A form
+without a domain names nothing. Every `miadi-tracing:` address an episode already holds keeps
+resolving: the canonical form is read by the same `parseTracingRef` the app and the chronicle use.
+
+```js
+import { parseAddress, resolveSessionRef } from "@miadi/llmops"
+
+parseAddress("miadi-score:eng/faithfulness").canonical
+// "miadi-tracing:eng/score-config/faithfulness"
+
+resolveSessionRef({ mission: "miadiRun-2610121041-pde-into-miadi-chronicle.v3" }, { domain: "ceremony" })
+// { trace: null,
+//   rehydrate_with: "miadi-tracing:ceremony/prompt/miadiRun-2610121041-pde-into-miadi-chronicle@3",
+//   mission: "miadiRun-2610121041-pde-into-miadi-chronicle.v3" }
+```
+
+A mission is `<prompt-name>.v<N>`, as the `miadi-run` skill spells it. A bare trace id or a mission
+names no domain, so it resolves only when a domain is given. A prompt that is not pinned to a version
+cannot rehydrate a session.
+
+From a terminal:
+
+```bash
+npx @miadi/llmops address miadi-trace:ceremony/d87a4c119eb24fb4a718c29e130bd642
+npx @miadi/llmops rehydrate --domain ceremony --mission miadiRun-x.v2
+```
+
+## Left for later
+
+- **What marks a Ceremony prompt ready for Creative** (Q4). The author decides
+  (`miadi-review:4804bd57-7d6d-4d24-8863-31a59bdea7c9` §1.3, §2.3). The mark is not chosen; the
+  recommendation is a version pointer (a Langfuse label) the author sets.
+- **Moving prompts from Ceremony to Creative.** Written once the mark is chosen.
+- **The wheel direction of each circle and artefact kind** (Q1 of the vocabulary).
+- **The wheel seat for judgments**, jgwill/medicine-wheel#161.
+- **Moving the app's doors** from `@miadi/tracing` to `@miadi/llmops`. Until then the :3335 open
+  and resolve doors read addresses through `@miadi/inquiry-weave`, which does not read `miadi-score:`.
+- **Short forms for sessions and datasets.** Not chosen; they are addressed in the canonical form.
+
+Ref: jgwill/Miadi#824, jgwill/Miadi#769.
