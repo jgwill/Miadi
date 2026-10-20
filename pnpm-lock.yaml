@@ -1284,8 +1284,8 @@ importers:
   packages/relational-repository-mapper:
     dependencies:
       '@medicine-wheel/developer-repository-mapping':
-        specifier: ^0.21.0
-        version: 0.21.0
+        specifier: ^0.25.0
+        version: 0.25.0
       '@miadi/hooks-interpreter':
         specifier: workspace:^
         version: link:../hooks-interpreter
@@ -3040,8 +3040,8 @@ packages:
   '@medicine-wheel/brainstorming@0.25.0':
     resolution: {integrity: sha512-z1R8GVuXkpGuIdRjYSsVw0sU++DAr116xxqti46LfCOCpOr3xzH/pGQgI6cj3dBXFZtnQHhhZs37IQkd8ZiAKA==}
 
-  '@medicine-wheel/capabilities@0.21.0':
-    resolution: {integrity: sha512-hJRkEFRfuuHSh55UuCSj0pm2ukxCPsopRt/wCkAqaq/cpPheSRScXHOU5rlRTy102RldEZ99qYA+aiMlOt52WA==}
+  '@medicine-wheel/capabilities@0.25.0':
+    resolution: {integrity: sha512-NvYyPX+7Fz/Pwn/G14Z7Ql6Puy4YodD3MqzvkLp7mEPVHUZ8etjndTSJmruYd3P1MTrd5NxR/XLjGTnv+HytxQ==}
 
   '@medicine-wheel/ceremonial-diary@0.25.0':
     resolution: {integrity: sha512-1jLvEilV6hJTH8oE1zFQvxJ3uHPQpWpIzgWQhHjFNk0ET0NAuiOnppJiLfkwuDbIw696keX8mi7gd3dKlKbf6A==}
@@ -3073,8 +3073,8 @@ packages:
   '@medicine-wheel/data-store@0.25.0':
     resolution: {integrity: sha512-ehGJpxNQ2sz7UuXdLSXgWOh+ZQ/We/iueitHzmCxXA4pTJqcFpCHV+zgnpe5tHi8IgSrGFARIGrRj82D4j4oxQ==}
 
-  '@medicine-wheel/developer-repository-mapping@0.21.0':
-    resolution: {integrity: sha512-ChGnJONxLWKH1wn06y/fUbP2q/xAmhVrRtlDkokqoxWFi04jyZf+rWvURKtMGGlH8gN9nrUJTBSIW/U/S6WFXw==}
+  '@medicine-wheel/developer-repository-mapping@0.25.0':
+    resolution: {integrity: sha512-uApFo02wU+RxJB76rl6F0ct3829wpPT/cM1Q1h43GAH8ywjPeLsI1E/QVAw5dpNWKkwRSiHelqy5tFadxoqkVw==}
     engines: {node: '>=19'}
     hasBin: true
 
@@ -3124,9 +3124,6 @@ packages:
   '@medicine-wheel/importance-unit@0.25.0':
     resolution: {integrity: sha512-VtcRl8dM7YK4Nk531TlcQUF8n2xXeXZCvrig9NDN7xvH/KPpp6GEm2DJi8PhvsRmUhXtkdR+36rPvdNY0gnRkQ==}
 
-  '@medicine-wheel/infra@0.21.0':
-    resolution: {integrity: sha512-ytjj+A1SM6sMSIIYFN+wJBvIm0JZybNvGyyc/7eldigU03KpDnlefZzUjzy4lo3YXngvCPqvwZI45r8rma0kVg==}
-
   '@medicine-wheel/infra@0.25.0':
     resolution: {integrity: sha512-Tyj3F0mGJIgUdwxN4y6xX2Llxc7feMjp3jEtOQUseW99Yo/GX3UirLZybHpRX3FLMkE+5SmszNrg8irTmbmF5A==}
 
@@ -3142,9 +3139,6 @@ packages:
 
   '@medicine-wheel/narrative-engine@0.25.0':
     resolution: {integrity: sha512-+ukjHXoR2Ayz55JwCfdvhcYO0hDO2uIqTx2SNIDcSpML6mtiGVcK5SUvMOT/1viM/O2TB8pfHPbNj60krvuKzQ==}
-
-  '@medicine-wheel/ontology-core@0.21.0':
-    resolution: {integrity: sha512-l7WF1cyzth8LmScn5p5sF4t1y7nONF1iBYcaO9PRSmydCCv2colY4v2LOliZ51LV1y2VUPUsao1PhAi9dNBgAQ==}
 
   '@medicine-wheel/ontology-core@0.25.0':
     resolution: {integrity: sha512-CxWa1vSkifJwboqP5DLeGmX/4l74SiDmVHIgHAQQ87PuAnV8GNK+jbUxzt4ac2LjkXP95+iw1ECONIg/lxAu+Q==}
@@ -11222,10 +11216,10 @@ snapshots:
     dependencies:
       '@medicine-wheel/creative-orientation': 0.25.0
 
-  '@medicine-wheel/capabilities@0.21.0':
+  '@medicine-wheel/capabilities@0.25.0':
     dependencies:
-      '@medicine-wheel/infra': 0.21.0
-      '@medicine-wheel/ontology-core': 0.21.0
+      '@medicine-wheel/infra': 0.25.0
+      '@medicine-wheel/ontology-core': 0.25.0
       zod: 3.25.76
 
   '@medicine-wheel/ceremonial-diary@0.25.0':
@@ -11278,10 +11272,10 @@ snapshots:
       '@medicine-wheel/ontology-core': 0.25.0
       redis: 4.7.1
 
-  '@medicine-wheel/developer-repository-mapping@0.21.0':
+  '@medicine-wheel/developer-repository-mapping@0.25.0':
     dependencies:
-      '@medicine-wheel/capabilities': 0.21.0
-      '@medicine-wheel/ontology-core': 0.21.0
+      '@medicine-wheel/capabilities': 0.25.0
+      '@medicine-wheel/ontology-core': 0.25.0
       zod: 3.25.76
 
   '@medicine-wheel/episode-ui@0.25.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
@@ -11346,11 +11340,6 @@ snapshots:
       '@medicine-wheel/ontology-core': 0.25.0
       zod: 3.25.76
 
-  '@medicine-wheel/infra@0.21.0':
-    dependencies:
-      '@medicine-wheel/ontology-core': 0.21.0
-      zod: 3.25.76
-
   '@medicine-wheel/infra@0.25.0':
     dependencies:
       '@medicine-wheel/ontology-core': 0.25.0
@@ -11396,10 +11385,6 @@ snapshots:
   '@medicine-wheel/narrative-engine@0.25.0':
     dependencies:
       '@medicine-wheel/ontology-core': 0.25.0
-
-  '@medicine-wheel/ontology-core@0.21.0':
-    dependencies:
-      zod: 3.25.76
 
   '@medicine-wheel/ontology-core@0.25.0':
     dependencies:
