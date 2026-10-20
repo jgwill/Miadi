@@ -30,6 +30,9 @@ const api = (episode: string) => `/api/chronicle/episodes/${encodeURIComponent(e
 
 const ISSUE_RE = /^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)#(\d+)$/
 
+/** An editing address a browser opens; an ssh address is shown to copy into a terminal. */
+const WEB_RE = /^https?:\/\//i
+
 const input: React.CSSProperties = {
   width: "100%",
   padding: "7px 10px",
@@ -145,10 +148,15 @@ export function EpisodePrototypes({ episode }: { episode: string }) {
                     Open the prototype
                   </a>
                 )}
-                {p.editor && (
+                {p.editor && WEB_RE.test(p.editor) && (
                   <a href={p.editor} target="_blank" rel="noreferrer" style={{ color: PALETTE.accent }} data-reach="edit">
                     Edit it
                   </a>
+                )}
+                {p.editor && !WEB_RE.test(p.editor) && (
+                  <span style={{ color: PALETTE.textDim }} data-reach="edit">
+                    Edit it at <code style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.accent, userSelect: "all" }}>{p.editor}</code>
+                  </span>
                 )}
                 {issueMatch && (
                   <a href={`https://github.com/${issueMatch[1]}/issues/${issueMatch[2]}`} target="_blank" rel="noreferrer" style={{ color: PALETTE.textDim }}>
@@ -193,7 +201,7 @@ export function EpisodePrototypes({ episode }: { episode: string }) {
           </label>
           <label style={{ fontSize: 11.5, color: PALETTE.muted }}>
             Editing address (kept on the node, shown to people who may edit)
-            <input value={editor} onChange={(e) => setEditor(e.target.value)} placeholder="https://v0.app/…" style={input} />
+            <input value={editor} onChange={(e) => setEditor(e.target.value)} placeholder="https://v0.app/… or mia@gaia:/workspace/repos/…" style={input} />
           </label>
           <label style={{ fontSize: 11.5, color: PALETTE.muted }}>
             Issue (owner/repo#N, optional)

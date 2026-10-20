@@ -7,7 +7,8 @@
  * `episode.yaml`'s `prototypes:` list.
  *
  * Two addresses, two reaches. The published address goes in the manifest
- * and on the node (`public_url`). The editing address (a v0 chat, say) goes
+ * and on the node (`public_url`). The editing address (a v0 chat, or a
+ * checkout reached by ssh such as `mia@gaia:/workspace/repos/x`) goes
  * in the node's metadata only (`editor_url`) and is handed out by the door to
  * a viewer who may edit the episode; it is never written in `episode.yaml`,
  * which is served to every reader of the episode. Rules kept from the other
@@ -79,12 +80,29 @@ export function assertDistinctPrototypeAddresses(url: string, editor: string | u
   if (editor && editor === url) throw new PrototypeError("invalid_prototype", "the editing address equals the published address; a reader would be handed the editor")
 }
 
-/** The editing address, when given: https, kept off the manifest. */
+/** `user@host:path`, the address ssh, scp and git take for a checkout (`mia@gaia:/workspace/repos/x`). */
+const SCP_ADDRESS_RE = /^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:(?!\/\/)\S+$/
+
+/**
+ * The editing address, when given, kept off the manifest. A prototype is
+ * edited in a web editor (http or https) or in a checkout reached by ssh
+ * (`ssh://user@host/path` or `user@host:path`). A password is refused in
+ * every form.
+ */
 export function optionalEditorUrl(raw: unknown): string | undefined {
   if (raw === undefined || raw === null || raw === "") return undefined
-  const url = prototypeUrlOf(raw)
-  if (url) return url
-  throw new PrototypeError("invalid_prototype", `editing address '${String(raw)}' must be an https URL`)
+  const text = typeof raw === "string" ? raw.trim() : ""
+  if (SCP_ADDRESS_RE.test(text)) return text
+  let url: URL | null = null
+  try {
+    url = new URL(text)
+  } catch {
+    url = null
+  }
+  if (url && !url.password && (url.protocol === "ssh:" || ((url.protocol === "https:" || url.protocol === "http:") && !url.username))) {
+    return url.toString()
+  }
+  throw new PrototypeError("invalid_prototype", `editing address '${String(raw)}' must be an http, https or ssh address (ssh://user@host/path or user@host:path)`)
 }
 
 // ── Manifest ────────────────────────────────────────────────────────────────

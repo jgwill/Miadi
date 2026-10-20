@@ -108,9 +108,31 @@ test("a prototype without an https address, or with a bad slug, is refused befor
     attachEpisodePrototype(ctx, "ep3", { prototype: "../x", url: URL }),
     (error) => error instanceof EpisodeServiceError && error.code === "invalid_prototype",
   )
-  await assert.rejects(
-    attachEpisodePrototype(ctx, "ep3", { prototype: SLUG, url: URL, editor: "ftp://x" }),
-    (error) => error instanceof EpisodeServiceError && error.code === "invalid_prototype",
-  )
+  for (const editor of ["ftp://x", "ssh://mia:secret@gaia/workspace", "https://mia:secret@v0.app/chat/x", "gaia:/workspace/x", "mia@gaia://x", "not an address"]) {
+    await assert.rejects(
+      attachEpisodePrototype(ctx, "ep3", { prototype: SLUG, url: URL, editor }),
+      (error) => error instanceof EpisodeServiceError && error.code === "invalid_prototype",
+      editor,
+    )
+  }
   assert.equal(wheel.store.nodes.has(`prototype:${SLUG}`), false)
+})
+
+test("an editing address may be a checkout reached by ssh, or an http editor", async (t) => {
+  const { wheel, ctx } = await setup(t)
+  await mintEpisode(ctx, { title: "ssh", goal: "g", references: REFS, number: 4 })
+  const cases = [
+    ["scp-form", "mia@gaia:/workspace/repos/miadisabelle/asterion", "mia@gaia:/workspace/repos/miadisabelle/asterion"],
+    ["git-form", "git@github.com:miadisabelle/asterion.git", "git@github.com:miadisabelle/asterion.git"],
+    ["ssh-url", "ssh://mia@gaia.tail3b11eb.ts.net:22/workspace/repos/miadisabelle/asterion", "ssh://mia@gaia.tail3b11eb.ts.net:22/workspace/repos/miadisabelle/asterion"],
+    ["http-editor", "http://gaia:3335/ncp/desk/ep4", "http://gaia:3335/ncp/desk/ep4"],
+  ]
+  for (const [slug, editor, kept] of cases) {
+    const result = await attachEpisodePrototype(ctx, "ep4", { prototype: slug, url: `https://${slug}.vercel.app/`, editor: `  ${editor} ` })
+    assert.equal(result.ok, true, slug)
+    assert.equal(wheel.store.nodes.get(`prototype:${slug}`).metadata.editor_url, kept, slug)
+    assert.equal(JSON.stringify(await manifestOf(result.identity.dir)).includes(kept), false, `${slug}: the editing address never reaches the manifest`)
+  }
+  const writer = await listEpisodePrototypes(ctx, "ep4", { includeEditor: true })
+  assert.equal(writer.prototypes.find((p) => p.id === "scp-form").editor, "mia@gaia:/workspace/repos/miadisabelle/asterion")
 })

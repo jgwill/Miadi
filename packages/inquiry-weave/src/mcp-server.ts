@@ -408,7 +408,7 @@ const TOOLS = [
         prototype: { type: "string", description: "Slug or miadi-prototype:<slug>." },
         url: { type: "string", description: "The published address (https), for every reader." },
         title: { type: "string" },
-        editor: { type: "string", description: "The editing address (https), kept on the wheel node and shown only to people who may edit." },
+        editor: { type: "string", description: "The editing address (http, https, ssh://user@host/path or user@host:path), kept on the wheel node and shown only to people who may edit." },
         made_with: { type: "string", description: "The tool it was made with, e.g. v0." },
         source: { type: "string", description: "Where its code lives, owner/repo:path." },
         commit: { type: "string" },
