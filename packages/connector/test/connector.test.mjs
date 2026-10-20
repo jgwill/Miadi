@@ -1,0 +1,338 @@
+import test, { before, after } from "node:test";
+import assert from "node:assert/strict";
+import { createHash, randomBytes } from "node:crypto";
+import { existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { createConnectorApp } from "../dist/index.js";
+
+const ADMIN = "person-token-admin-0123456789abcdef";
+const READER = "person-token-reader-0123456789abcdef";
+const PEOPLE = {
+  [ADMIN]: { id: "person:guillaume", name: "Guillaume", role: "admin", api_tier: "write", permissions: ["*"] },
+  [READER]: { id: "person:contributor", name: "A contributor", role: "participant", api_tier: "read", permissions: [] },
+};
+const REVIEW = "4804bd57-7d6d-4d24-8863-31a59bdea7c9";
+
+let server;
+let base;
+let state;
+let factory;
+const miadiCalls = [];
+
+async function identify(token) {
+  const p = PEOPLE[token];
+  return p ? { ...p, token } : null;
+}
+
+// Miadi and the review service, as the connector's fetch sees them.
+async function fakeFetch(url, init = {}) {
+  const u = new URL(String(url));
+  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  if (u.host === "miadi.test") {
+    miadiCalls.push({ path: u.pathname + u.search, method: init.method ?? "GET", auth: init.headers?.authorization });
+    if (u.pathname === "/api/identity/me") return json(200, { person: { id: "x" } });
+    if (u.pathname === "/api/session") return json(200, { sessions: [{ session_id: "s1" }], count: 1, total: 1 });
+    if (u.pathname.startsWith("/api/chronicle/resolve")) return json(200, { ok: true, holders: [{ episode: "2026-10-19-episode-560" }] });
+    return json(404, { error: "not_found" });
+  }
+  if (u.host === "reviews.test") {
+    if (u.pathname === `/review/${REVIEW}/json`) {
+      return json(200, {
+        id: REVIEW,
+        title: "Refactoring Agent Loops into Accountable Circles",
+        video_id: "nS-KpPGLbYw",
+        video_url: "https://youtu.be/nS-KpPGLbYw",
+        latest_version: 4,
+        diver_ready: null,
+        version: { version: 4, model: "manual-edit", created_at: "2026-10-19T19:11:59Z", markdown: "# Refactoring", data: {} },
+        versions: [{ version: 4 }, { version: 3 }],
+      });
+    }
+    if (u.pathname === "/api/reviews/search") {
+      assert.equal(init.headers.authorization, "Bearer review-token");
+      return json(200, { reviews: [{ id: REVIEW, title: "Refactoring Agent Loops", video_id: "nS-KpPGLbYw", latest_version: 4 }] });
+    }
+    return json(404, { error: "not_found" });
+  }
+  return fetch(url, init);
+}
+
+before(async () => {
+  state = mkdtempSync(join(tmpdir(), "miadi-connector-state-"));
+  factory = mkdtempSync(join(tmpdir(), "miadi-connector-factory-"));
+  const config = {
+    publicUrl: "http://127.0.0.1:0",
+    host: "127.0.0.1",
+    port: 0,
+    miadiUrl: "http://miadi.test",
+    miadiPublicUrl: "https://miadi.example",
+    reviewUrl: "http://reviews.test",
+    reviewToken: "review-token",
+    stateDir: state,
+  };
+  // The public URL must be known before the app is built: listen first on a fixed free port.
+  server = await new Promise((resolve) => {
+    const probe = createConnectorApp({ ...config }, { identify, fetchImpl: fakeFetch, factoryDir: factory, tmuxSessions: () => ["existing-seat"] }).app.listen(0, "127.0.0.1", function () {
+      resolve(this);
+    });
+  });
+  const port = server.address().port;
+  await new Promise((r) => server.close(r));
+  config.publicUrl = `http://127.0.0.1:${port}`;
+  config.port = port;
+  const { app } = createConnectorApp(config, { identify, fetchImpl: fakeFetch, factoryDir: factory, tmuxSessions: () => ["existing-seat"] });
+  server = await new Promise((resolve) => {
+    const s = app.listen(port, "127.0.0.1", () => resolve(s));
+  });
+  base = config.publicUrl;
+});
+
+after(() => new Promise((r) => server.close(r)));
+
+let rpcId = 0;
+async function rpc(token, method, params = {}) {
+  const res = await fetch(`${base}/mcp`, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${token}` },
+    body: JSON.stringify({ jsonrpc: "2.0", id: ++rpcId, method, params }),
+  });
+  return { status: res.status, headers: res.headers, body: res.status === 200 ? await res.json() : await res.text() };
+}
+
+async function call(token, name, args = {}) {
+  const r = await rpc(token, "tools/call", { name, arguments: args });
+  assert.equal(r.status, 200, `tools/call ${name}: ${r.status} ${typeof r.body === "string" ? r.body : ""}`);
+  const result = r.body.result;
+  return { isError: Boolean(result.isError), data: JSON.parse(result.content[0].text) };
+}
+
+function pkce() {
+  const verifier = randomBytes(32).toString("base64url");
+  const challenge = createHash("sha256").update(verifier).digest("base64url");
+  return { verifier, challenge };
+}
+
+async function signIn(token, { contribute = true } = {}) {
+  const reg = await fetch(`${base}/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ client_name: "ChatGPT", redirect_uris: ["https://chatgpt.com/connector_platform_oauth_redirect"], token_endpoint_auth_method: "none" }),
+  });
+  assert.equal(reg.status, 201);
+  const client = await reg.json();
+  const { verifier, challenge } = pkce();
+  const auth = new URL(`${base}/authorize`);
+  auth.search = new URLSearchParams({
+    response_type: "code",
+    client_id: client.client_id,
+    redirect_uri: "https://chatgpt.com/connector_platform_oauth_redirect",
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    state: "xyz",
+    scope: "miadi:read miadi:contribute",
+  }).toString();
+  const page = await fetch(auth, { redirect: "manual" });
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /Sign in to Miadi/);
+  assert.match(html, /ChatGPT/);
+  const requestId = html.match(/name="request_id" value="([^"]+)"/)[1];
+  const form = new URLSearchParams({ request_id: requestId, person_token: token, decision: "allow", ...(contribute ? { contribute: "on" } : {}) });
+  const confirm = await fetch(`${base}/authorize/confirm`, { method: "POST", body: form, redirect: "manual" });
+  return { client, verifier, confirm, requestId };
+}
+
+async function exchange(client, code, verifier) {
+  const res = await fetch(`${base}/token`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "authorization_code", code, code_verifier: verifier, client_id: client.client_id, redirect_uri: "https://chatgpt.com/connector_platform_oauth_redirect" }),
+  });
+  return { status: res.status, body: await res.json() };
+}
+
+test("discovery documents name the authorization server and the protected resource", async () => {
+  const as = await (await fetch(`${base}/.well-known/oauth-authorization-server`)).json();
+  assert.equal(as.authorization_endpoint, `${base}/authorize`);
+  assert.equal(as.registration_endpoint, `${base}/register`);
+  assert.deepEqual(as.scopes_supported, ["miadi:read", "miadi:contribute"]);
+  const pr = await (await fetch(`${base}/.well-known/oauth-protected-resource/mcp`)).json();
+  assert.equal(pr.resource, `${base}/mcp`);
+});
+
+test("without a token /mcp answers 401 pointing at the resource metadata", async () => {
+  const res = await fetch(`${base}/mcp`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+  assert.equal(res.status, 401);
+  assert.match(res.headers.get("www-authenticate") ?? "", /resource_metadata=/);
+});
+
+test("ChatGPT signs a person in with their Miadi token: code, PKCE exchange, refresh", async () => {
+  const { client, verifier, confirm } = await signIn(ADMIN);
+  assert.equal(confirm.status, 302);
+  const loc = new URL(confirm.headers.get("location"));
+  assert.equal(loc.origin + loc.pathname, "https://chatgpt.com/connector_platform_oauth_redirect");
+  assert.equal(loc.searchParams.get("state"), "xyz");
+  const code = loc.searchParams.get("code");
+  const bad = await exchange(client, code, "wrong-verifier-wrong-verifier-wrong-verifier-123");
+  assert.equal(bad.status, 400, "a wrong PKCE verifier is refused");
+  const again = await signIn(ADMIN);
+  const code2 = new URL(again.confirm.headers.get("location")).searchParams.get("code");
+  const tok = await exchange(again.client, code2, again.verifier);
+  assert.equal(tok.status, 200);
+  assert.ok(tok.body.access_token && tok.body.refresh_token);
+  assert.equal(tok.body.scope, "miadi:read miadi:contribute");
+  const caps = await call(tok.body.access_token, "get_capabilities");
+  assert.equal(caps.data.signed_in_as.name, "Guillaume");
+  assert.equal(caps.data.signed_in_as.miadi_api_tier, "write");
+  assert.equal(caps.data.can_contribute, true);
+  // The stored state never holds the issued tokens themselves.
+  const stored = readFileSync(join(state, "oauth.json"), "utf8");
+  assert.ok(!stored.includes(tok.body.access_token) && !stored.includes(tok.body.refresh_token));
+  const refreshed = await fetch(`${base}/token`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: tok.body.refresh_token, client_id: again.client.client_id }),
+  });
+  assert.equal(refreshed.status, 200);
+  const reused = await fetch(`${base}/token`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: tok.body.refresh_token, client_id: again.client.client_id }),
+  });
+  assert.equal(reused.status, 400, "a refresh token is used once");
+});
+
+test("an unknown person token re-renders the page; a refusal returns access_denied", async () => {
+  const { confirm, requestId } = await signIn("not-a-real-token-at-all-000");
+  assert.equal(confirm.status, 401);
+  assert.match(await confirm.text(), /did not recognise/);
+  const deny = await fetch(`${base}/authorize/confirm`, { method: "POST", body: new URLSearchParams({ request_id: requestId, decision: "deny" }), redirect: "manual" });
+  assert.equal(deny.status, 302);
+  assert.equal(new URL(deny.headers.get("location")).searchParams.get("error"), "access_denied");
+});
+
+test("a sign-in without contributions cannot write", async () => {
+  const { client, verifier, confirm } = await signIn(READER, { contribute: false });
+  const tok = await exchange(client, new URL(confirm.headers.get("location")).searchParams.get("code"), verifier);
+  assert.equal(tok.body.scope, "miadi:read");
+  const r = await call(tok.body.access_token, "append_observation", { text: "x", claim_category: "observed" });
+  assert.equal(r.isError, true);
+  assert.equal(r.data.error, "insufficient_scope");
+});
+
+test("a Miadi person token works directly as a Bearer token", async () => {
+  const list = await rpc(ADMIN, "tools/list");
+  assert.equal(list.status, 200);
+  const names = list.body.result.tools.map((t) => t.name);
+  for (const n of ["get_capabilities", "list_sessions", "review_lookup", "record_handoff", "request_authorized_run", "search", "fetch"]) assert.ok(names.includes(n), n);
+  assert.equal(names.length, 31);
+  const ro = list.body.result.tools.find((t) => t.name === "review_lookup");
+  assert.equal(ro.annotations.readOnlyHint, true);
+});
+
+test("sessions need Miadi's write tier and are read as the person", async () => {
+  const denied = await call(READER, "list_sessions");
+  assert.equal(denied.isError, true);
+  assert.equal(denied.data.error, "forbidden");
+  const ok = await call(ADMIN, "list_sessions", { live_only: true });
+  assert.equal(ok.isError, false);
+  assert.equal(ok.data.total, 1);
+  const last = miadiCalls.filter((c) => c.path.startsWith("/api/session")).pop();
+  assert.equal(last.auth, `Bearer ${ADMIN}`);
+  assert.match(last.path, /live=1/);
+});
+
+test("review_lookup finds a review by id, by URL and by video id, never creating one", async () => {
+  const byId = await call(READER, "review_lookup", { query: `miadi-review:${REVIEW}` });
+  assert.equal(byId.data.state, "found");
+  assert.equal(byId.data.review.latest_version, 4);
+  assert.equal(byId.data.review.video_id, "nS-KpPGLbYw");
+  assert.deepEqual(byId.data.holders, [{ episode: "2026-10-19-episode-560" }]);
+  const byVideo = await call(READER, "review_lookup", { query: "https://youtu.be/nS-KpPGLbYw?feature=shared" });
+  assert.equal(byVideo.data.state, "found");
+  assert.equal(byVideo.data.reviews[0].review_id, REVIEW);
+  const versions = await call(READER, "review_versions", { review_id: REVIEW });
+  assert.equal(versions.data.selected.version, 4);
+  const missing = await call(READER, "review_versions", { review_id: "00000000-0000-4000-8000-000000000000" });
+  assert.equal(missing.data.state, "not_found");
+});
+
+test("contributions carry the person, the claim category and are idempotent by key", async () => {
+  const a = await call(READER, "append_observation", { text: "The five circles are named at 21:00.", claim_category: "observed", refs: [`miadi-review:${REVIEW}`], circle: "continuity", idempotency_key: "obs-1" });
+  const b = await call(READER, "append_observation", { text: "again", claim_category: "observed", idempotency_key: "obs-1" });
+  assert.equal(a.data.id, b.data.id);
+  assert.equal(a.data.actor.name, "A contributor");
+  assert.equal(a.data.claim_category, "observed");
+  const beat = await call(READER, "propose_narrative_beat", { title: "The circle learns to end", text: "…", claim_category: "fiction", source_refs: [`miadi-review:${REVIEW}`] });
+  assert.equal(beat.data.circle, "story");
+  const beats = await call(READER, "get_narrative_beats", {});
+  assert.equal(beats.data.candidate_beats.length, 1);
+  assert.equal(beats.data.candidate_beats[0].claim_category, "fiction");
+});
+
+test("a handoff moves through its states and keeps its history", async () => {
+  const h = await call(READER, "record_handoff", {
+    source_ref: "jgwill/Miadi#816",
+    from_circle: "continuity",
+    to_circle: "engineering",
+    desired_contribution: "A tested read-only review_lookup",
+    next_action: "Implement and test",
+    evidence_refs: [`miadi-review:${REVIEW}`],
+  });
+  assert.equal(h.data.state, "pending");
+  const moved = await call(ADMIN, "update_handoff", { record_id: h.data.id, state: "completed", completion_receipt: { commit: "abc1234" } });
+  assert.equal(moved.data.state, "completed");
+  assert.equal(moved.data.history.length, 1);
+  const status = await call(READER, "handoff_status", { circle: "engineering" });
+  assert.equal(status.data.handoffs.find((x) => x.id === h.data.id).state, "completed");
+});
+
+test("a run request waits; only a write-tier person on the approval page queues it", async () => {
+  const r = await call(READER, "request_authorized_run", { task: "Run the session-route tests and report.", circle: "engineering", refs: ["jgwill/Miadi#746"] });
+  assert.equal(r.data.approval_state, "awaiting_approval");
+  assert.ok(r.data.approval_url.endsWith(`/approve/${encodeURIComponent(r.data.id)}`));
+  assert.equal(readdirSync(factory).length, 0, "nothing queued before approval");
+  const page = await fetch(r.data.approval_url);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /Approve and run/);
+  const asReader = await fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: READER, decision: "approve" }) });
+  assert.equal(asReader.status, 403);
+  const asAdmin = await fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
+  assert.equal(asAdmin.status, 200);
+  const result = await call(READER, "get_run_result", { record_id: r.data.id });
+  assert.equal(result.data.record.approval_state, "approved");
+  assert.equal(result.data.queue.state, "queued");
+  const brief = readFileSync(join(factory, "queue", result.data.queue.file), "utf8");
+  assert.match(brief, /^<input to="new:connector-\d{6}-[0-9a-f]{8}" status="send" type="connector-run"/);
+  assert.match(brief, /Approved by: Guillaume/);
+  assert.match(brief, /<task>\nRun the session-route tests and report.\n<\/task>/);
+  const twice = await fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
+  assert.equal(twice.status, 409, "a request runs once");
+});
+
+test("a declined request records the refusal and runs nothing", async () => {
+  const r = await call(READER, "propose_session_completion", { session_id: "11111111-2222-4333-8444-555555555555", ending: "exit", reason: "Its receipt is on #746." });
+  const res = await fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "decline", note: "Not yet" }) });
+  assert.equal(res.status, 200);
+  const rec = await call(READER, "list_records", { kind: "session_completion_proposal" });
+  assert.equal(rec.data.records[0].approval_state, "declined");
+  assert.equal(rec.data.records[0].completion_receipt.note, "Not yet");
+});
+
+test("a calendar event is a draft with an .ics text", async () => {
+  const r = await call(READER, "prepare_calendar_event", { title: "Five circles, first walk", start: "2026-10-21T14:00:00-04:00", attendees: ["a@example.org"], agenda: "Walk #815; decide, then go" });
+  assert.equal(r.data.approval_state, "not_required");
+  assert.match(r.data.ics, /BEGIN:VEVENT\r\nUID:/);
+  assert.match(r.data.ics, /DTSTART:20261021T180000Z/);
+  assert.match(r.data.ics, /SUMMARY:Five circles\\, first walk/);
+});
+
+test("search and fetch return reviews and records for ChatGPT", async () => {
+  const s = await call(READER, "search", { query: "circle" });
+  assert.ok(s.data.results.some((x) => x.id === `miadi-review:${REVIEW}`));
+  const f = await call(READER, "fetch", { id: `miadi-review:${REVIEW}` });
+  assert.equal(f.data.text, "# Refactoring");
+  assert.ok(existsSync(join(state, "ledger.jsonl")));
+});

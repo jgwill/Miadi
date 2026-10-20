@@ -1,0 +1,126 @@
+/**
+ * The connector's HTTP surface:
+ *
+ *   /.well-known/oauth-*        OAuth discovery (MCP authorization spec)
+ *   /authorize /token /register /revoke, /authorize/confirm   sign-in
+ *   /mcp                        the MCP endpoint (streamable HTTP, stateless)
+ *   /health                     liveness, no data
+ *
+ * Every MCP request carries the signed-in person, and each tool call runs
+ * as that person (see tools.ts).
+ */
+import express from "express";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { mcpAuthRouter, getOAuthProtectedResourceMetadataUrl } from "@modelcontextprotocol/sdk/server/auth/router.js";
+import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
+import { MiadiOAuthProvider, SCOPES, emptyOAuthState, type OAuthState } from "./oauth.js";
+import type { MiadiPerson } from "./people.js";
+import { registerApprovalRoutes } from "./approve.js";
+import { JsonFile, Ledger, ensureStateDir, statePaths } from "./store.js";
+import type { ConnectorRecord } from "./records.js";
+import { registerTools, type ToolContext } from "./tools.js";
+import { MiadiClient } from "./miadi.js";
+import { ReviewClient } from "./reviews.js";
+import type { ConnectorConfig } from "./config.js";
+import { VERSION } from "./version.js";
+
+export interface ConnectorDeps {
+  identify: (token: string) => Promise<MiadiPerson | null>;
+  fetchImpl?: typeof fetch;
+  /** The factory directory holding queue/ (default ~/.miadi/factory). */
+  factoryDir?: string;
+  tmuxSessions?: () => string[];
+}
+
+export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps) {
+  ensureStateDir(config.stateDir);
+  const paths = statePaths(config.stateDir);
+  const oauthState = new JsonFile<OAuthState>(paths.oauth, emptyOAuthState);
+  const ledger = new Ledger<ConnectorRecord>(paths.ledger);
+  const provider = new MiadiOAuthProvider(oauthState, deps.identify);
+  const miadi = new MiadiClient(config.miadiUrl, deps.fetchImpl);
+  const reviews = new ReviewClient(config.reviewUrl, config.reviewToken, deps.fetchImpl);
+
+  const publicUrl = new URL(config.publicUrl);
+  const mcpUrl = new URL("/mcp", publicUrl);
+
+  const app = express();
+  app.disable("x-powered-by");
+  // cloudflared reaches the connector over loopback; only that hop is trusted for the client address.
+  app.set("trust proxy", "loopback");
+
+  app.get("/health", (_req, res) => {
+    res.json({ ok: true, service: "@miadi/connector", version: VERSION });
+  });
+
+  app.use(
+    mcpAuthRouter({
+      provider,
+      issuerUrl: publicUrl,
+      baseUrl: publicUrl,
+      resourceServerUrl: mcpUrl,
+      scopesSupported: SCOPES,
+      resourceName: "Miadi",
+      serviceDocumentationUrl: new URL("https://github.com/jgwill/Miadi/tree/main/packages/connector"),
+    }),
+  );
+  app.post("/authorize/confirm", express.urlencoded({ extended: false, limit: "16kb" }), (req, res, next) => {
+    provider.confirm(req, res).catch(next);
+  });
+  registerApprovalRoutes(app, {
+    config,
+    ledger,
+    miadi,
+    identify: deps.identify,
+    fetchImpl: deps.fetchImpl,
+    factoryDir: deps.factoryDir,
+    tmuxSessions: deps.tmuxSessions,
+  });
+
+  const auth = requireBearerAuth({
+    verifier: provider,
+    requiredScopes: ["miadi:read"],
+    resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(mcpUrl),
+  });
+
+  const handle = async (req: express.Request, res: express.Response) => {
+    const ctx: ToolContext = { config, miadi, reviews, ledger, oauthState, factoryDir: deps.factoryDir };
+    const server = new McpServer({ name: "miadi", version: VERSION }, { instructions: INSTRUCTIONS });
+    registerTools(server, ctx);
+    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+    res.on("close", () => {
+      transport.close().catch(() => {});
+      server.close().catch(() => {});
+    });
+    try {
+      await server.connect(transport);
+      await transport.handleRequest(req, res, req.body);
+    } catch (error) {
+      if (!res.headersSent) {
+        res.status(500).json({ jsonrpc: "2.0", error: { code: -32603, message: "Internal error" }, id: null });
+      }
+      console.error("[connector] /mcp", error);
+    }
+  };
+
+  app.post("/mcp", auth, express.json({ limit: "4mb" }), handle);
+  app.get("/mcp", auth, (_req, res) => {
+    res.status(405).set("Allow", "POST").json({ jsonrpc: "2.0", error: { code: -32000, message: "Method not allowed" }, id: null });
+  });
+  app.delete("/mcp", auth, (_req, res) => {
+    res.status(405).set("Allow", "POST").json({ jsonrpc: "2.0", error: { code: -32000, message: "Method not allowed" }, id: null });
+  });
+
+  return { app, provider, ledger };
+}
+
+export const INSTRUCTIONS = `Miadi is a relational software factory: agent sessions, Miadi reviews of screenwalks, Chronicle episodes, talking circles and the five accountable circles (Story, Stewardship, Engineering, Evaluation, Continuity) across three domains (Creative, Ceremonial, Engineering).
+
+Start with get_capabilities: it says who you are signed in as, which tools are live, and which return not_implemented.
+
+Rules every tool keeps:
+- Every record names the person who made it, with a claim category: observed, hypothesis, desired_future, fiction or verified_implementation. Keep fiction and desired futures apart from what was observed.
+- Requests (runs, review operations, Deep Diver, review-to-episode links, session completion, calendar events) are recorded as awaiting_approval. Nothing runs, publishes or closes until a person approves it in Miadi.
+- An unknown id is answered as not found, never invented. A missing backing service is answered as unavailable.
+- Use the miadi-review:<uuid>, miadi-chronicle://<n>, owner/repo#n and session:<uuid> reference forms.`;

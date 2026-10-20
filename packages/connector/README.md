@@ -1,0 +1,70 @@
+# @miadi/connector
+
+One remote MCP service through which a person reaches Miadi from ChatGPT, Claude or any MCP client. Each person signs in with their own Miadi person token. They read agent sessions, Miadi reviews, Chronicle episodes and circles, and record observations, inquiries, handoffs and proposals. Every record carries the person's name.
+
+The contract comes from jgwill/Miadi#815 (Connector v2: three domains, five accountable circles) and jgwill/Miadi#816 (Review Bridge). The session reads use Miadi's `GET /api/session` and `GET /api/session/{id}` (jgwill/Miadi#746).
+
+## Connect
+
+| client | how |
+|---|---|
+| ChatGPT | Add a custom connector (an app with an MCP server) with the URL `https://mcp.sanctuaireagentique.com/mcp` and OAuth authentication. ChatGPT registers itself; the sign-in page then asks for your Miadi person token once. |
+| Claude Code | `claude mcp add --transport http miadi https://mcp.sanctuaireagentique.com/mcp --header "Authorization: Bearer <your Miadi person token>"` |
+| any MCP client | Streamable HTTP at `/mcp`, OAuth 2.1 with dynamic client registration and PKCE, or a Miadi person token as Bearer. |
+
+A person token comes from `/me` on Miadi (or an admin, under /admin → People).
+
+## What it can do
+
+Call `get_capabilities` first. It names the signed-in person, their Miadi API tier, their scopes, and the status of every tool.
+
+| kind | tools |
+|---|---|
+| reads | `get_capabilities` `get_context` `list_circles` `get_circle` `list_sessions` `get_session` `get_evidence` `get_evaluations` `get_narrative_beats` `review_lookup` `review_versions` `handoff_status` `list_records` `get_run_result` `search` `fetch` |
+| contributions | `append_observation` `open_inquiry` `link_records` `propose_narrative_beat` `record_evaluation` `register_source_intent` `record_handoff` `update_handoff` `prepare_calendar_event` |
+| requests (approved by a person) | `propose_work` `propose_session_completion` `request_authorized_run` `request_review_operation` `request_deep_diver` `link_review_to_episode` |
+
+- **Reads** stay within the person's Miadi tier. Sessions need the write tier, because a session's name and pane are operator data.
+- **Contributions** need the `miadi:contribute` scope, chosen at sign-in. They append a record to the ledger and change nothing else.
+- **Requests** append a record that waits for approval. The answer gives an `approval_url`. A person with Miadi's write tier opens it in a browser, signs in, and approves or declines. Only that page runs the request, once, as that person:
+  - a run becomes a brief in the factory queue, which the intake delivers to a session;
+  - a review operation calls the review service;
+  - Deep Diver marks the review version ready;
+  - an episode link goes through Miadi's episode door;
+  - a session ending is recorded, and no pane is closed.
+
+The model that asked cannot approve its own request.
+
+Every record has a claim category: `observed`, `hypothesis`, `desired_future`, `fiction` or `verified_implementation`. Witnessed fact, envisioned features and fiction stay apart.
+
+## Run it
+
+```bash
+pnpm --filter @miadi/connector build
+MIADI_CONNECTOR_PUBLIC_URL=https://mcp.sanctuaireagentique.com node packages/connector/dist/bin.js
+```
+
+| variable | default | meaning |
+|---|---|---|
+| `MIADI_CONNECTOR_PUBLIC_URL` | `http://127.0.0.1:<port>` | the address clients use; the OAuth issuer |
+| `MIADI_CONNECTOR_PORT` / `MIADI_CONNECTOR_HOST` | `3337` / `127.0.0.1` | where it listens |
+| `MIADI_CONNECTOR_MIADI_URL` | `http://127.0.0.1:3335` | the Miadi app it calls, as the person |
+| `MIADI_CONNECTOR_STATE_DIR` | `/srv/miadi/connector` | `oauth.json` (token digests, clients) and `ledger.jsonl` (records), mode 0700 |
+| `MIADI_REVIEW_BASE_URL` | `https://miadi-review-service.vercel.app` | the review service |
+| `MIADI_REVIEW_TOKEN` | read from `~/.env` | review search and approved review operations |
+| `MIADI_FACTORY_DIR` | `~/.miadi/factory` | the queue approved runs are written to |
+
+On gaia it runs as the user service `miadi-connector.service`, and the Cloudflare tunnel `gaia` routes `mcp.sanctuaireagentique.com` to it.
+
+## Security
+
+- No Miadi token reaches the MCP client. After sign-in, the client holds only connector tokens. The connector stores sha256 digests of those tokens. It keeps the person's Miadi token in a 0700 directory so it can call Miadi as that person.
+- Access tokens last 8 hours, and refresh tokens last 90 days and work once each.
+- Miadi decides who a token belongs to (`GET /api/identity/me`). The connector applies the tier Miadi returns.
+- Only the loopback hop (cloudflared) is trusted for the client address. The OAuth endpoints are rate limited.
+
+## Test
+
+```bash
+pnpm --filter @miadi/connector test
+```

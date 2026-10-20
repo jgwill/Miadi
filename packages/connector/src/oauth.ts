@@ -1,0 +1,317 @@
+/**
+ * OAuth 2.1 for the connector, so ChatGPT (and any MCP client that speaks
+ * the MCP authorization spec) can sign a person in.
+ *
+ * There is no password: a person proves who they are with the Miadi person
+ * token they already hold. The sign-in page asks for it once, Miadi says
+ * whose it is, and from then on the client holds connector tokens only. A
+ * Miadi person token sent directly as a Bearer token is also accepted, so a
+ * terminal client (Claude Code, curl) needs no OAuth dance.
+ */
+import type { Request, Response } from "express";
+import type { OAuthServerProvider, AuthorizationParams } from "@modelcontextprotocol/sdk/server/auth/provider.js";
+import type { OAuthRegisteredClientsStore } from "@modelcontextprotocol/sdk/server/auth/clients.js";
+import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
+import type { OAuthClientInformationFull, OAuthTokens, OAuthTokenRevocationRequest } from "@modelcontextprotocol/sdk/shared/auth.js";
+import { InvalidGrantError, InvalidTokenError } from "@modelcontextprotocol/sdk/server/auth/errors.js";
+import { escapeHtml } from "@miadi/node-service-kit/format";
+import { digest, JsonFile, newSecret } from "./store.js";
+
+export const SCOPE_READ = "miadi:read";
+export const SCOPE_CONTRIBUTE = "miadi:contribute";
+export const SCOPES = [SCOPE_READ, SCOPE_CONTRIBUTE];
+
+/** Who a Miadi person token belongs to, as Miadi itself answers. */
+export interface Person {
+  id: string;
+  name: string;
+  /** The Miadi person token, so calls to Miadi are made as this person. */
+  token: string;
+}
+
+export type Identify = (token: string) => Promise<Person | null>;
+
+interface Pending {
+  client_id: string;
+  params: { state?: string; scopes?: string[]; codeChallenge: string; redirectUri: string; resource?: string };
+  created_at: number;
+}
+
+interface Grant {
+  client_id: string;
+  person: Person;
+  scopes: string[];
+  expires_at: number; // seconds
+  resource?: string;
+}
+
+interface CodeGrant extends Grant {
+  codeChallenge: string;
+  redirectUri: string;
+}
+
+interface TokenGrant extends Grant {
+  kind: "access" | "refresh";
+}
+
+export interface OAuthState {
+  clients: Record<string, OAuthClientInformationFull>;
+  pending: Record<string, Pending>;
+  codes: Record<string, CodeGrant>;
+  tokens: Record<string, TokenGrant>;
+}
+
+export const emptyOAuthState = (): OAuthState => ({ clients: {}, pending: {}, codes: {}, tokens: {} });
+
+const ACCESS_TTL = 8 * 3600;
+const REFRESH_TTL = 90 * 24 * 3600;
+const CODE_TTL = 600;
+const PENDING_TTL = 1800;
+const DIRECT_TTL = 300;
+
+const now = () => Math.floor(Date.now() / 1000);
+
+export class MiadiOAuthProvider implements OAuthServerProvider {
+  private readonly direct = new Map<string, { person: Person; until: number }>();
+
+  constructor(
+    private readonly state: JsonFile<OAuthState>,
+    private readonly identify: Identify,
+    private readonly confirmPath = "/authorize/confirm",
+  ) {}
+
+  get clientsStore(): OAuthRegisteredClientsStore {
+    return {
+      getClient: (id: string) => this.state.read().clients[id],
+      registerClient: (client) => {
+        const full = {
+          ...client,
+          client_id: `miadi-${newSecret(12)}`,
+          client_id_issued_at: now(),
+        } as OAuthClientInformationFull;
+        this.state.update((s) => {
+          s.clients[full.client_id] = full;
+        });
+        return full;
+      },
+    };
+  }
+
+  async authorize(client: OAuthClientInformationFull, params: AuthorizationParams, res: Response): Promise<void> {
+    const requestId = newSecret(18);
+    this.state.update((s) => {
+      prune(s);
+      s.pending[requestId] = {
+        client_id: client.client_id,
+        params: {
+          state: params.state,
+          scopes: params.scopes,
+          codeChallenge: params.codeChallenge,
+          redirectUri: params.redirectUri,
+          resource: params.resource?.href,
+        },
+        created_at: now(),
+      };
+    });
+    res.status(200).type("html").send(signInPage({ requestId, client, scopes: wanted(params.scopes), action: this.confirmPath }));
+  }
+
+  /** POST from the sign-in page: the person's token, or a refusal. */
+  async confirm(req: Request, res: Response): Promise<void> {
+    const body = (req.body ?? {}) as Record<string, string>;
+    const s = this.state.read();
+    const pending = s.pending[body.request_id ?? ""];
+    if (!pending || now() - pending.created_at > PENDING_TTL) {
+      res.status(400).type("html").send(page("Sign-in expired", "<p>This sign-in request has expired. Start again from your client.</p>"));
+      return;
+    }
+    const client = s.clients[pending.client_id];
+    const redirect = new URL(pending.params.redirectUri);
+    if (pending.params.state) redirect.searchParams.set("state", pending.params.state);
+
+    if (body.decision === "deny") {
+      this.state.update((st) => delete st.pending[body.request_id]);
+      redirect.searchParams.set("error", "access_denied");
+      res.redirect(302, redirect.href);
+      return;
+    }
+
+    const person = await this.identify(String(body.person_token ?? "").trim());
+    if (!person) {
+      res
+        .status(401)
+        .type("html")
+        .send(
+          signInPage({
+            requestId: body.request_id,
+            client,
+            scopes: wanted(pending.params.scopes),
+            action: this.confirmPath,
+            error: "Miadi did not recognise that person token.",
+          }),
+        );
+      return;
+    }
+
+    let scopes = wanted(pending.params.scopes);
+    if (body.contribute !== "on") scopes = scopes.filter((x) => x !== SCOPE_CONTRIBUTE);
+
+    const code = newSecret(24);
+    this.state.update((st) => {
+      delete st.pending[body.request_id];
+      st.codes[digest(code)] = {
+        client_id: pending.client_id,
+        person,
+        scopes,
+        expires_at: now() + CODE_TTL,
+        resource: pending.params.resource,
+        codeChallenge: pending.params.codeChallenge,
+        redirectUri: pending.params.redirectUri,
+      };
+    });
+    redirect.searchParams.set("code", code);
+    res.redirect(302, redirect.href);
+  }
+
+  async challengeForAuthorizationCode(_client: OAuthClientInformationFull, code: string): Promise<string> {
+    const grant = this.state.read().codes[digest(code)];
+    if (!grant) throw new InvalidGrantError("Unknown authorization code");
+    return grant.codeChallenge;
+  }
+
+  async exchangeAuthorizationCode(client: OAuthClientInformationFull, code: string): Promise<OAuthTokens> {
+    let grant: CodeGrant | undefined;
+    this.state.update((s) => {
+      grant = s.codes[digest(code)];
+      delete s.codes[digest(code)];
+    });
+    if (!grant || grant.client_id !== client.client_id || grant.expires_at < now()) {
+      throw new InvalidGrantError("Authorization code is invalid or expired");
+    }
+    return this.issue(grant);
+  }
+
+  async exchangeRefreshToken(client: OAuthClientInformationFull, refreshToken: string, scopes?: string[]): Promise<OAuthTokens> {
+    let grant: TokenGrant | undefined;
+    this.state.update((s) => {
+      const key = digest(refreshToken);
+      grant = s.tokens[key];
+      if (grant?.kind === "refresh") delete s.tokens[key];
+    });
+    if (!grant || grant.kind !== "refresh" || grant.client_id !== client.client_id || grant.expires_at < now()) {
+      throw new InvalidGrantError("Refresh token is invalid or expired");
+    }
+    const narrowed = scopes?.length ? grant.scopes.filter((x) => scopes.includes(x)) : grant.scopes;
+    return this.issue({ ...grant, scopes: narrowed });
+  }
+
+  async verifyAccessToken(token: string): Promise<AuthInfo> {
+    const grant = this.state.read().tokens[digest(token)];
+    if (grant && grant.kind === "access") {
+      if (grant.expires_at < now()) throw new InvalidTokenError("Access token expired");
+      return info(token, grant.client_id, grant.scopes, grant.expires_at, grant.person, grant.resource);
+    }
+    // A Miadi person token used directly (terminal clients).
+    const cached = this.direct.get(digest(token));
+    if (cached && cached.until > now()) {
+      return info(token, "direct", SCOPES, cached.until, cached.person);
+    }
+    const person = await this.identify(token);
+    if (!person) throw new InvalidTokenError("Unknown token");
+    const until = now() + DIRECT_TTL;
+    this.direct.set(digest(token), { person, until });
+    return info(token, "direct", SCOPES, until, person);
+  }
+
+  async revokeToken(_client: OAuthClientInformationFull, request: OAuthTokenRevocationRequest): Promise<void> {
+    this.state.update((s) => {
+      delete s.tokens[digest(request.token)];
+    });
+  }
+
+  private issue(grant: Grant): OAuthTokens {
+    const access = newSecret();
+    const refresh = newSecret();
+    this.state.update((s) => {
+      prune(s);
+      const base = { client_id: grant.client_id, person: grant.person, scopes: grant.scopes, resource: grant.resource };
+      s.tokens[digest(access)] = { ...base, kind: "access", expires_at: now() + ACCESS_TTL };
+      s.tokens[digest(refresh)] = { ...base, kind: "refresh", expires_at: now() + REFRESH_TTL };
+    });
+    return {
+      access_token: access,
+      token_type: "bearer",
+      expires_in: ACCESS_TTL,
+      refresh_token: refresh,
+      scope: grant.scopes.join(" "),
+    };
+  }
+}
+
+function info(token: string, clientId: string, scopes: string[], expiresAt: number, person: Person, resource?: string): AuthInfo {
+  return {
+    token,
+    clientId,
+    scopes,
+    expiresAt,
+    resource: resource ? new URL(resource) : undefined,
+    extra: { person },
+  };
+}
+
+function wanted(scopes?: string[]): string[] {
+  const asked = (scopes ?? []).filter((x) => SCOPES.includes(x));
+  return asked.length ? asked : [...SCOPES];
+}
+
+function prune(s: OAuthState): void {
+  const t = now();
+  for (const [k, v] of Object.entries(s.pending)) if (t - v.created_at > PENDING_TTL) delete s.pending[k];
+  for (const [k, v] of Object.entries(s.codes)) if (v.expires_at < t) delete s.codes[k];
+  for (const [k, v] of Object.entries(s.tokens)) if (v.expires_at < t) delete s.tokens[k];
+}
+
+function page(title: string, body: string): string {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeHtml(title)}</title>
+<style>
+:root{color-scheme:light dark;--bg:#fbfaf7;--fg:#1d1b18;--muted:#5b5650;--line:#d9d4cc;--accent:#7a4a00}
+@media (prefers-color-scheme:dark){:root{--bg:#141311;--fg:#ece8e1;--muted:#b3ada4;--line:#3a3631;--accent:#ffd700}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:34rem;margin:0 auto;padding:2rem 1rem}
+h1{font-size:1.4rem;margin:0 0 .5rem}
+p,li{color:var(--muted)}
+label{display:block;margin:1rem 0 .3rem;font-weight:600}
+input[type=password]{width:100%;box-sizing:border-box;padding:.6rem;border:1px solid var(--line);border-radius:.4rem;background:transparent;color:var(--fg);font:inherit}
+.row{display:flex;gap:.6rem;margin-top:1.2rem;flex-wrap:wrap}
+button{padding:.6rem 1.1rem;border-radius:.4rem;border:1px solid var(--line);background:transparent;color:var(--fg);font:inherit;cursor:pointer}
+button.primary{border-color:var(--accent);outline:1px solid var(--accent)}
+.err{color:#b00020}
+@media (prefers-color-scheme:dark){.err{color:#ff8a80}}
+</style></head><body><main>${body}</main></body></html>`;
+}
+
+function signInPage(o: { requestId: string; client?: OAuthClientInformationFull; scopes: string[]; action: string; error?: string }): string {
+  const name = o.client?.client_name || o.client?.client_id || "An MCP client";
+  const contribute = o.scopes.includes(SCOPE_CONTRIBUTE);
+  return page(
+    "Sign in to Miadi",
+    `<h1>Sign in to Miadi</h1>
+<p><strong>${escapeHtml(name)}</strong> asks to use Miadi as you.</p>
+<ul>
+<li>Read sessions, reviews, episodes, circles and the records people contributed.</li>
+${contribute ? "<li>Contribute in your name: observations, inquiries, links, handoffs and proposals. Nothing it proposes runs, publishes or closes without a person's approval.</li>" : ""}
+</ul>
+${o.error ? `<p class="err" role="alert">${escapeHtml(o.error)}</p>` : ""}
+<form method="post" action="${escapeHtml(o.action)}">
+<input type="hidden" name="request_id" value="${escapeHtml(o.requestId)}">
+<label for="person_token">Your Miadi person token</label>
+<input id="person_token" name="person_token" type="password" autocomplete="off" required>
+${contribute ? '<label><input type="checkbox" name="contribute" checked> Allow contributions in my name</label>' : ""}
+<div class="row">
+<button class="primary" type="submit" name="decision" value="allow">Sign in</button>
+<button type="submit" name="decision" value="deny" formnovalidate>Refuse</button>
+</div>
+</form>`,
+  );
+}
