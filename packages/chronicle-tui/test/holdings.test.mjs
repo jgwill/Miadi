@@ -11,7 +11,7 @@ const NB = "6c3f477f-3606-47bf-871c-29bf66a3988e"
 
 test("a notebook, prototype, trace or RISE spec is a chip of its own, never a circle (0.10 showed ○ and opened a circle)", () => {
   const view = fileView(
-    `Notes in miadi-notebook:${NB}, built miadi-prototype:ep550-walk, traced at miadi-tracing:ceremony/trace/4b1c and ran miadi-prompt:story/miadiRun-2610121030-mia-walk@3 under rise://jgwill/Miadi/rispecs/x.spec.md`,
+    `Notes in miadi-notebook:${NB}, built miadi-prototype:ep550-walk, traced at miadi-tracing:ceremony/trace/4b1c and ran miadi-prompt:creative/miadiRun-2610121030-mia-walk@3 under rise://jgwill/Miadi/rispecs/x.spec.md`,
     200,
   )
   assert.deepEqual(view.refs.map((r) => r.kind), ["notebook", "prototype", "tracing", "tracing", "rise"])
@@ -31,8 +31,8 @@ test("each opens through the app's open door on every front, and a RISE spec on 
     ["notebook·local", `http://127.0.0.1:3335/api/chronicle/open?uri=${encodeURIComponent(`miadi-notebook:${NB}`)}`],
     ["notebook·tailnet", `https://miadi.tail.example/api/chronicle/open?uri=${encodeURIComponent(`miadi-notebook:${NB}`)}`],
   ])
-  const prompt = artefactDoors("miadi-prompt:story/miadiRun-2610121030-mia-walk@3")
-  assert.match(prompt.doors[0].url, /uri=miadi-tracing%3Astory%2Fprompt%2FmiadiRun-2610121030-mia-walk/)
+  const prompt = artefactDoors("miadi-prompt:creative/miadiRun-2610121030-mia-walk@3")
+  assert.match(prompt.doors[0].url, /uri=miadi-tracing%3Acreative%2Fprompt%2FmiadiRun-2610121030-mia-walk/)
   const rise = artefactDoors("rise://jgwill/Miadi/rispecs/x.spec.md")
   assert.deepEqual(rise.doors.map((d) => d.label), ["rise·local", "rise·tailnet", "rise·github"])
   assert.match(rise.doors[2].url, /^https:\/\/github\.com\/jgwill\/Miadi\/blob\/.+\/rispecs\/x\.spec\.md$/)
