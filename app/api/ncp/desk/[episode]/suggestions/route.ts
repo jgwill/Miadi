@@ -6,9 +6,9 @@
 // text never becomes the author's. A person proposes under their own name, always;
 // only the shared writer token names the agent in `by`. Ref: jgwill/Miadi#780.
 import crypto from "node:crypto"
-import { proposeSuggestion, type Citation } from "@miadi/authors-desk"
-import { deskCaller, deskErrorResponse, noStore } from "@/app/ncp/desk/lib/caller"
-import { DeskError, resolveDeskEpisode, updateDesk } from "@/app/ncp/desk/lib/desk-store"
+import { createDesk, proposeSuggestion, type Citation } from "@miadi/authors-desk"
+import { deskCaller, deskErrorResponse, noStore, personForDeskKey } from "@/app/ncp/desk/lib/caller"
+import { DeskError, readDesk, resolveDeskEpisode, saveDesk, updateDesk } from "@/app/ncp/desk/lib/desk-store"
 
 export const dynamic = "force-dynamic"
 
@@ -41,7 +41,16 @@ export async function POST(request: Request, { params }: Context) {
       ...(typeof body.rationale === "string" ? { rationale: body.rationale } : {}),
       ...(typeof body.uncertainty === "string" ? { uncertainty: body.uncertainty } : {}),
     }
-    const stored = updateDesk(episode, author, (desk) => proposeSuggestion(desk, suggestion))
+    // A person who has not opened their desk in this episode yet still receives
+    // it: the desk is made to hold the suggestion, with their name and no word of theirs.
+    let stored
+    if (readDesk(episode, author).desk === null) {
+      const person = await personForDeskKey(author)
+      if (!person) throw new DeskError(404, `There is no desk for ${author} in ${episode.name}, and no person holds that key.`)
+      stored = saveDesk(episode, author, proposeSuggestion(createDesk({ author: person.name, episode: episode.address }), suggestion), null)
+    } else {
+      stored = updateDesk(episode, author, (desk) => proposeSuggestion(desk, suggestion))
+    }
     return noStore({ id, revision: stored.revision }, 201)
   } catch (error) {
     return deskErrorResponse(error)

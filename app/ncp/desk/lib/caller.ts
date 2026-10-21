@@ -12,7 +12,8 @@
 import { NextResponse } from "next/server"
 import { tierOfIdentity } from "@/lib/api-access"
 import { bearerToken, isReaderToken, isWriterToken } from "@/lib/api-tokens"
-import { identityFromToken, type Identity } from "@/lib/identity"
+import { personFromNode } from "@medicine-wheel/community-identity"
+import { identityFromToken, seatHolderNodes, type Identity } from "@/lib/identity"
 import { NCP_SESSION_COOKIE } from "@/app/ncp/lib/auth"
 import { reachOfIdentity, reachOfRequest } from "@/app/ncp/lib/reach"
 import { rank } from "@/app/ncp/lib/reach-rule"
@@ -31,6 +32,16 @@ export function personDeskKey(personId: string): string | null {
 export function agentDeskKey(name: string): string | null {
   const key = authorKeyOf(`${AGENT_PREFIX}${name}`)
   return key && key.startsWith(AGENT_PREFIX) ? key : null
+}
+
+/** The person whose desk this key is, or null. A suggestion may reach a person's desk before they open it. */
+export async function personForDeskKey(key: string): Promise<Identity["person"] | null> {
+  if (!key.startsWith(PERSON_PREFIX)) return null
+  for (const node of await seatHolderNodes()) {
+    const person = personFromNode(node)
+    if (person && personDeskKey(person.id) === key) return person
+  }
+  return null
 }
 
 export interface DeskCaller {
