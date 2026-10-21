@@ -17,3 +17,7 @@ Nothing delivered yet.
 | U5 | `/tide` | The conversation view gives no sign that a reply has marks; they show only after the annotation (pen) button. | A small red dot on that button when the reply carries marks. |
 | U6 | chronicle-tui | Marks on block 4 show `block ?` though the route returns `block: 4`. `loadMarks` (`packages/chronicle-tui/src/marks.ts:95`) drops `block`, and `marks.ts:153` finds the block by the quote's first 80 characters; the stored quote has its backticks removed (`into miadisabelle/…`), the block text keeps them (``into `miadisabelle/…``). | Use the `block` the route returns. |
 | U7 | `/api/tide/annotate/export` | The review a delivery pastes names no author: "Annotation 1 … 4" read as one voice, though the marks route returns `author_name` for each. The agent cannot tell Guillaume's marks from Mia's. | Put the author beside each annotation in the export. |
+| U8 | chronicle-tui | Pane 2's marks window kept "2 marks" after Guillaume (`/tide`) and Mia (second TUI) added three more; only `D` showed 5. | Read the marks again while the window is open, as the circles view does every 10 s. |
+| U9 | delivery into Claude Code | The delivered review lands in `%148` as `[Pasted text #3 +22 lines]`: the person at that pane sees no word of it before pressing Enter. | Say in the TUI and `/tide` that Claude Code folds the paste, and how to read it there ("paste again to expand"). |
+
+Delivered 2026-10-21 09:17 EDT from pane 2 as Guillaume: 5 marks (4 Guillaume, 1 Mia), Enter not pressed.
