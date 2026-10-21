@@ -20,7 +20,7 @@
  */
 
 import { attachEpisodeFoundation, listEpisodeFoundations, removeEpisodeFoundation } from "@miadi/inquiry-weave";
-import { requireApiAccess } from "@/lib/api-access";
+import { requireHolding } from "@/lib/chronicle-holdings";
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
 import { getFoundationSummary } from "@/lib/foundations";
 import {
@@ -64,7 +64,7 @@ export async function PATCH(request: Request, context: RefRouteContext) {
 }
 
 export async function DELETE(request: Request, context: RefRouteContext) {
-  const denied = await requireApiAccess(request, { write: true });
+  const denied = await requireHolding(request, "foundation");
   if (denied) return denied;
   const read = await readJsonBody(request);
   if ("denied" in read) return read.denied;
@@ -84,7 +84,7 @@ export async function DELETE(request: Request, context: RefRouteContext) {
 
 /** POST holds a packet; PATCH also replaces the relation it is held with. */
 async function hold(request: Request, context: RefRouteContext, replaceRelation: boolean) {
-  const denied = await requireApiAccess(request, { write: true });
+  const denied = await requireHolding(request, "foundation");
   if (denied) return denied;
   const read = await readJsonBody(request);
   if ("denied" in read) return read.denied;

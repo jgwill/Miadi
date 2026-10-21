@@ -87,7 +87,7 @@ export function EpisodeReviews({ episode }: { episode: string }) {
     // The episode door says whether this reader may write, before offering a form that POSTs.
     fetch("/api/chronicle/episodes", { credentials: "include", cache: "no-store" })
       .then((r) => r.json())
-      .then((body: { capabilities?: { mint?: boolean } }) => setCanAdd(body.capabilities?.mint === true))
+      .then((body: { capabilities?: { hold?: { review?: boolean } } }) => setCanAdd(body.capabilities?.hold?.review === true))
       .catch(() => setCanAdd(false))
   }, [load])
 

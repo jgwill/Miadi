@@ -88,7 +88,7 @@ export function EpisodePdes({ episode }: { episode: string }) {
     void load()
     fetch("/api/chronicle/episodes", { credentials: "include", cache: "no-store" })
       .then((r) => r.json())
-      .then((body: { capabilities?: { mint?: boolean } }) => setCanAdd(body.capabilities?.mint === true))
+      .then((body: { capabilities?: { hold?: { pde?: boolean } } }) => setCanAdd(body.capabilities?.hold?.pde === true))
       .catch(() => setCanAdd(false))
   }, [load])
 

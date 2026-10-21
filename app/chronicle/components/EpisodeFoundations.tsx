@@ -97,7 +97,7 @@ export function EpisodeFoundations({ episode }: { episode: string }) {
     void load()
     fetch("/api/chronicle/episodes", { credentials: "include", cache: "no-store" })
       .then((r) => r.json())
-      .then((body: { capabilities?: { mint?: boolean } }) => setCanAdd(body.capabilities?.mint === true))
+      .then((body: { capabilities?: { hold?: { foundation?: boolean } } }) => setCanAdd(body.capabilities?.hold?.foundation === true))
       .catch(() => setCanAdd(false))
   }, [load])
 

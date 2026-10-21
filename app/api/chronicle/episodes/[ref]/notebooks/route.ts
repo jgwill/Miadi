@@ -10,7 +10,7 @@
  */
 
 import { attachEpisodeNotebook, listEpisodeNotebooks } from "@miadi/inquiry-weave";
-import { requireApiAccess } from "@/lib/api-access";
+import { requireHolding } from "@/lib/chronicle-holdings";
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
 import {
   doorContext,
@@ -40,7 +40,7 @@ export async function GET(request: Request, context: RefRouteContext) {
 }
 
 export async function POST(request: Request, context: RefRouteContext) {
-  const denied = await requireApiAccess(request, { write: true });
+  const denied = await requireHolding(request, "notebook");
   if (denied) return denied;
   const read = await readJsonBody(request);
   if ("denied" in read) return read.denied;

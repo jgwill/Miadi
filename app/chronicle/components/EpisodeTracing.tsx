@@ -3,9 +3,11 @@
 /**
  * The tracing resources an episode holds (traces, prompts, sessions, datasets,
  * score configs), by domain, and the form that holds one. A reader sees the
- * domain, the resource, its id and name; a viewer who may write also sees the
- * provider's page, which comes from the wheel node through the route and never
- * from the manifest (jgwill/Miadi#769, A3; proposal "What an Episode Holds", C1, D7).
+ * domain, the resource, its id and name; a viewer who may manage prompts or
+ * traces also sees the provider's page for that kind, which comes from the wheel
+ * node through the route and never from the manifest (jgwill/Miadi#769, A3;
+ * proposal "What an Episode Holds", C1, D7). The form offers the resources the
+ * viewer may hold: a prompt, or every other resource (jgwill/Miadi#830).
  */
 
 import { useCallback, useEffect, useState } from "react"
@@ -51,7 +53,8 @@ export function EpisodeTracing({ episode }: { episode: string }) {
   const [held, setHeld] = useState<TracingView[] | null>(null)
   const [provider, setProvider] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [canAdd, setCanAdd] = useState(false)
+  const [holds, setHolds] = useState({ prompt: false, trace: false })
+  const canAdd = holds.prompt || holds.trace
   const [open, setOpen] = useState(false)
   const [domain, setDomain] = useState<TracingView["domain"]>("ceremony")
   const [resource, setResource] = useState<TracingView["resource"]>("trace")
@@ -79,8 +82,12 @@ export function EpisodeTracing({ episode }: { episode: string }) {
     void load()
     fetch("/api/chronicle/episodes", { credentials: "include", cache: "no-store" })
       .then((r) => r.json())
-      .then((body: { capabilities?: { mint?: boolean } }) => setCanAdd(body.capabilities?.mint === true))
-      .catch(() => setCanAdd(false))
+      .then((body: { capabilities?: { hold?: { prompt?: boolean; trace?: boolean } } }) => {
+        const next = { prompt: body.capabilities?.hold?.prompt === true, trace: body.capabilities?.hold?.trace === true }
+        setHolds(next)
+        if (next.prompt && !next.trace) setResource("prompt")
+      })
+      .catch(() => setHolds({ prompt: false, trace: false }))
   }, [load])
 
   async function add(event: React.FormEvent) {
@@ -184,11 +191,11 @@ export function EpisodeTracing({ episode }: { episode: string }) {
           <label style={{ fontSize: 11.5, color: PALETTE.muted }}>
             Resource
             <select value={resource} onChange={(e) => setResource(e.target.value as TracingView["resource"])} style={input}>
-              <option value="trace">trace</option>
-              <option value="prompt">prompt</option>
-              <option value="session">session</option>
-              <option value="dataset">dataset</option>
-              <option value="score-config">score config</option>
+              {holds.trace && <option value="trace">trace</option>}
+              {holds.prompt && <option value="prompt">prompt</option>}
+              {holds.trace && <option value="session">session</option>}
+              {holds.trace && <option value="dataset">dataset</option>}
+              {holds.trace && <option value="score-config">score config</option>}
             </select>
           </label>
           <label style={{ fontSize: 11.5, color: PALETTE.muted }}>

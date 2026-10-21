@@ -20,6 +20,7 @@ import {
   type EpisodeDoorContext,
 } from "@miadi/inquiry-weave";
 import { mayWrite } from "@/lib/api-access";
+import { holdingCapabilities } from "@/lib/chronicle-holdings";
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest";
 
 export function noStore(body: unknown, status = 200) {
@@ -34,11 +35,14 @@ export function doorContext(): EpisodeDoorContext {
   return resolveDoorContext({ chronicleRoot: chronicleRoot() });
 }
 
+/**
+ * What this caller may do at the door. `mint` makes episodes and stays with
+ * writers; `hold.<kind>` says which kinds of holding they may attach, change
+ * or remove (lib/chronicle-holdings.ts, jgwill/Miadi#830).
+ */
 export async function capabilities(request: Request) {
-  return {
-    view: true,
-    mint: await mayWrite(request),
-  };
+  const mint = await mayWrite(request);
+  return { view: true, mint, hold: await holdingCapabilities(request, mint) };
 }
 
 const STATUS_BY_CODE: Record<EpisodeServiceError["code"], number> = {

@@ -275,3 +275,11 @@ export {
   readEpisodeRispecs,
 } from "./episode-rispec.js"
 export type { RiseRef, EpisodeRispecEntry, ObservedEpisodeRispec, HostPathRepository, RiseParseOptions } from "./episode-rispec.js"
+
+/**
+ * What an episode holds, every kind in one list: a host offers, gates or
+ * counts holdings from it, and a kind added here reaches all of them
+ * (jgwill/Miadi#830).
+ */
+export { EPISODE_HOLDING_KINDS, EPISODE_HOLDINGS, isEpisodeHoldingKind, tracingHoldingKind } from "./episode-holdings.js"
+export type { EpisodeHoldingKind, EpisodeHolding } from "./episode-holdings.js"

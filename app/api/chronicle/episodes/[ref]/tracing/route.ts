@@ -1,6 +1,7 @@
 /**
  *   GET  /api/chronicle/episodes/{ref}/tracing   the tracing resources an episode holds, by domain and resource (public);
- *                                                a viewer who may write also gets each resource's page at the provider
+ *                                                a viewer who may manage prompts gets each prompt's page at the
+ *                                                provider, one who may manage traces every other resource's
  *   POST /api/chronicle/episodes/{ref}/tracing   { reference | domain+resource+id, name?, version?, label?, session?,
  *                                                  relation?, backstage?, ui_url?, land?, dryRun? }
  *
@@ -10,13 +11,16 @@
  * provider's page in its metadata, the episode→resource edge, and lands.
  * A prompt given with a label and no version is held at the version that label
  * names now, asked of the provider; the label stays as how it was chosen.
+ * A prompt is managed under "What episodes hold → Prompts", every other
+ * resource under "Traces" (jgwill/Miadi#830).
  * Ref: jgwill/Miadi#769 (A3).
  */
 
+import { isTracingResource, tracingHoldingKind } from "@miadi/episodic-memory-schema";
 import { attachEpisodeTracing, listEpisodeTracing } from "@miadi/inquiry-weave";
 import { isTracingDomain, parseTracingRef, tracingReference } from "@miadi/tracing";
 import { tracingService } from "@/app/chronicle/lib/artefactRef";
-import { mayWrite, requireApiAccess } from "@/lib/api-access";
+import { mayHold, requireHolding } from "@/lib/chronicle-holdings";
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
 import {
   doorContext,
@@ -34,12 +38,18 @@ export const runtime = "nodejs";
 
 export async function GET(request: Request, context: RefRouteContext) {
   try {
-    const links = await mayWrite(request);
-    const { identity, tracing, provider } = await listEpisodeTracing(doorContext(), await refOf(context), { includeLinks: links });
+    const [prompts, traces] = await Promise.all([mayHold(request, "prompt"), mayHold(request, "trace")]);
+    const links = prompts || traces;
+    const listed = await listEpisodeTracing(doorContext(), await refOf(context), { includeLinks: links });
+    const { identity, provider } = listed;
     // A community episode is not named to a visitor (jgwill/Miadi#712).
     if (await episodeHiddenFromRequest(request, identity.name)) {
       return noStore({ error: "episode_not_found", message: "No episode answers to that reference" }, 404);
     }
+    // A link to the provider goes only to a viewer who may manage that kind.
+    const tracing = listed.tracing.map(({ ui_url, ...entry }) =>
+      ui_url && (tracingHoldingKind(entry.resource) === "prompt" ? prompts : traces) ? { ...entry, ui_url } : entry,
+    );
     return noStore({ episode: { path: identity.name, number: identity.number }, tracing, count: tracing.length, provider, links });
   } catch (error) {
     return errorResponse(error);
@@ -68,12 +78,19 @@ async function pinLabelledPrompt(body: Record<string, unknown>): Promise<{ refer
   return ref ? { reference: tracingReference(domain, "prompt", id, pinned) } : { reference, version: pinned };
 }
 
+/** The kind this POST holds: a prompt, or (for every other resource, and a body that names none) a trace. */
+function holdingKindOf(body: Record<string, unknown>): "prompt" | "trace" {
+  const reference = optionalString(body.reference);
+  const resource = (reference ? parseTracingRef(reference)?.resource : undefined) ?? optionalString(body.resource);
+  return isTracingResource(resource) ? tracingHoldingKind(resource) : "trace";
+}
+
 export async function POST(request: Request, context: RefRouteContext) {
-  const denied = await requireApiAccess(request, { write: true });
-  if (denied) return denied;
   const read = await readJsonBody(request);
   if ("denied" in read) return read.denied;
   const body = read.body;
+  const denied = await requireHolding(request, holdingKindOf(body));
+  if (denied) return denied;
   try {
     const pinned = await pinLabelledPrompt(body);
     const result = await attachEpisodeTracing(doorContext(), await refOf(context), {

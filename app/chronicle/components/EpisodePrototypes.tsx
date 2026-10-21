@@ -73,7 +73,7 @@ export function EpisodePrototypes({ episode }: { episode: string }) {
     void load()
     fetch("/api/chronicle/episodes", { credentials: "include", cache: "no-store" })
       .then((r) => r.json())
-      .then((body: { capabilities?: { mint?: boolean } }) => setCanAdd(body.capabilities?.mint === true))
+      .then((body: { capabilities?: { hold?: { prototype?: boolean } } }) => setCanAdd(body.capabilities?.hold?.prototype === true))
       .catch(() => setCanAdd(false))
   }, [load])
 

@@ -16,11 +16,21 @@
  * "miadi"` and is checked with `may(identity, "<id>")`. The admin page lists
  * whatever this catalog holds.
  *
+ * WHAT EPISODES HOLD. One permission per kind an episode holds, and one for
+ * all of them, built from `EPISODE_HOLDINGS` in @miadi/episodic-memory-schema,
+ * so a kind added there gets its permission here. They carry `group:
+ * "episode"`, and the admin menu nests the kinds beside the permission for all
+ * of them. The doors that write them check `lib/chronicle-holdings.ts`
+ * (jgwill/Miadi#830).
+ *
  * NOT HERE. `manage_people` stays with admins: whoever holds it can change any
  * role, including their own to admin, so granting it one person at a time
- * would be admin under another name. `*` is never grantable. This module has
- * no imports so the admin page can use it in the browser.
+ * would be admin under another name. `*` is never grantable. This module
+ * imports nothing but the schema's list, which is browser-safe, so the admin
+ * page can use it in the browser.
  */
+
+import { EPISODE_HOLDINGS, type EpisodeHoldingKind } from "@miadi/episodic-memory-schema";
 
 export type PermissionSource = "community" | "miadi";
 
@@ -31,7 +41,58 @@ export interface PermissionEntry {
   source: PermissionSource;
   /** True when no feature checks it yet: it can be given ahead of the feature, and the admin page says so. */
   reserved?: boolean;
+  /** `episode` for what episodes hold: the admin menu nests these. */
+  group?: "episode";
 }
+
+/** Manage every kind an episode holds, including a kind added later. */
+export const EPISODE_HOLDINGS_PERMISSION = "episode_holdings";
+
+/** The permission for one kind an episode holds: `episode_hold_review`, `episode_hold_prompt`, … */
+export function holdingPermission(kind: EpisodeHoldingKind): string {
+  return `episode_hold_${kind}`;
+}
+
+/** What each kind's permission lets a person do. Every kind in the schema's list must be described. */
+const HOLDING_DESCRIPTIONS: Record<EpisodeHoldingKind, string> = {
+  review: "Hold a Miadi review in an episode from the room's Reviews card or POST …/reviews. The talking circle about it opens in their name when their seat in a circle of the episode lets them open one, and is recorded as owed otherwise.",
+  prototype: "Record a prototype an episode made, with its published and editing addresses, and see the editing address of the prototypes an episode holds.",
+  prompt: "Hold a prompt from the tracing provider in an episode, pinned to a version or to the version a label names, and see its link in the provider.",
+  trace: "Hold a trace, a session, a dataset or a score config from the tracing provider in an episode, and see its link in the provider.",
+  foundation: "Add a foundation packet to an episode, change what the episode does with it, or remove it.",
+  notebook: "Record a Deep Diver notebook an episode cites.",
+  rispec: "Hold a RISE specification (rise://) in an episode.",
+  pde: "Hold a prompt decomposition in an episode.",
+  lineage: "Relate an episode to another one: continues from, relates to.",
+  inquiry: "Weave an inquiry artefact from the server's shelf with an episode and record its issue.",
+  media: "Describe an episode's images and choose its cover. The files workspace offers these only with editing files, so nothing checks this yet.",
+};
+
+/** How a permission is named in a toast or a refusal: a kind carries the menu it sits in. */
+export function permissionTitle(perm: PermissionEntry): string {
+  return perm.group === "episode" && perm.id !== EPISODE_HOLDINGS_PERMISSION ? `What episodes hold → ${perm.label}` : perm.label;
+}
+
+/** Kinds no door checks yet: listed so they can be given ahead of the feature. */
+const RESERVED_HOLDINGS: ReadonlySet<EpisodeHoldingKind> = new Set(["media"]);
+
+const EPISODE_HOLDING_ENTRIES: PermissionEntry[] = [
+  {
+    id: EPISODE_HOLDINGS_PERMISSION,
+    source: "miadi",
+    group: "episode",
+    label: "Full management of what episodes hold",
+    description: "Attach, change and remove everything an episode holds: every kind in \"What episodes hold\", and any kind added later. Each change lands in the chronicle as a writer's would. Making episodes, editing their files and choosing who sees them stay with writers.",
+  },
+  ...EPISODE_HOLDINGS.map((h): PermissionEntry => ({
+    id: holdingPermission(h.kind),
+    source: "miadi",
+    group: "episode",
+    label: h.label,
+    description: HOLDING_DESCRIPTIONS[h.kind],
+    ...(RESERVED_HOLDINGS.has(h.kind) ? { reserved: true } : {}),
+  })),
+];
 
 export const PERMISSION_CATALOG: readonly PermissionEntry[] = [
   { id: "tide_annotate", source: "miadi", label: "Annotate agent replies", description: "Fetch an agent's last reply in the Tide cockpit and mark it. Each mark carries this person's name, taken from their own token. Delivering the review and pressing Enter are not included." },
@@ -45,6 +106,7 @@ export const PERMISSION_CATALOG: readonly PermissionEntry[] = [
   { id: "ncp_agent", source: "miadi", label: "Ask the story agents", description: "An agent turn in the studio calls the model with this host's key, which costs money. Without this permission the turn returns the prompt it would send. Includes reading the studio." },
   { id: "ncp_comment", source: "miadi", reserved: true, label: "Comment on stories", description: "Leave comments on a story project, its beats and its elements, each carrying this person's name. Includes reading the studio. The studio has no comments yet." },
   { id: "ncp_developmental_feedback", source: "miadi", reserved: true, label: "Give developmental editor feedback", description: "Write developmental editor feedback on a story: premise, throughlines, character arcs, structure and pacing, recorded beside the story for its author and never as an edit to it. Includes reading the studio. The studio does not record this feedback yet." },
+  ...EPISODE_HOLDING_ENTRIES,
   { id: "create_beats", source: "community", label: "Speak in circles", description: "Speak turns and write diary entries in a ceremony they are seated in." },
   { id: "join_circles", source: "community", label: "Join circles", description: "Join a circle they are invited to." },
   { id: "witness", source: "community", label: "Witness turns", description: "Witness another participant's turn." },

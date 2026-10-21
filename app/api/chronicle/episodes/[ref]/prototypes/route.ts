@@ -1,6 +1,6 @@
 /**
  *   GET  /api/chronicle/episodes/{ref}/prototypes   the prototypes an episode holds (public); a viewer who may
- *                                                   write also gets each prototype's editing address, from the node
+ *                                                   manage prototypes also gets each one's editing address, from the node
  *   POST /api/chronicle/episodes/{ref}/prototypes   { prototype, url, title?, editor?, made_with?, source?, commit?,
  *                                                     issue?, relation?, reads?, land?, dryRun? }
  *
@@ -13,7 +13,7 @@
  */
 
 import { attachEpisodePrototype, listEpisodePrototypes } from "@miadi/inquiry-weave";
-import { mayWrite, requireApiAccess } from "@/lib/api-access";
+import { mayHold, requireHolding } from "@/lib/chronicle-holdings";
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
 import {
   doorContext,
@@ -31,7 +31,7 @@ export const runtime = "nodejs";
 
 export async function GET(request: Request, context: RefRouteContext) {
   try {
-    const editor = await mayWrite(request);
+    const editor = await mayHold(request, "prototype");
     const { identity, prototypes } = await listEpisodePrototypes(doorContext(), await refOf(context), { includeEditor: editor });
     // A community episode is not named to a visitor (jgwill/Miadi#712).
     if (await episodeHiddenFromRequest(request, identity.name)) {
@@ -44,7 +44,7 @@ export async function GET(request: Request, context: RefRouteContext) {
 }
 
 export async function POST(request: Request, context: RefRouteContext) {
-  const denied = await requireApiAccess(request, { write: true });
+  const denied = await requireHolding(request, "prototype");
   if (denied) return denied;
   const read = await readJsonBody(request);
   if ("denied" in read) return read.denied;

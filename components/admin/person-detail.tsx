@@ -19,9 +19,14 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TokenDialog } from "@/components/community/token-dialog";
 import { api, relTime, ROLE_GLYPH, ROLE_LABELS, ROLES, type AuditRecord, type Circle, type PersonDetail as Detail, type Role } from "@/lib/community/client";
-import { PERMISSION_CATALOG } from "@/lib/community/permissions";
+import { EPISODE_HOLDINGS_PERMISSION, PERMISSION_CATALOG, permissionTitle, type PermissionEntry } from "@/lib/community/permissions";
 
 type Props = { personId: string | null; meId: string; refreshKey?: number; onChanged: () => void; onClosed?: () => void };
+
+/** Additional permissions outside what episodes hold, then the one for all of it, then each kind (jgwill/Miadi#830). */
+const OWN_PERMISSIONS = PERMISSION_CATALOG.filter((perm) => perm.group !== "episode");
+const ALL_HOLDINGS = PERMISSION_CATALOG.find((perm) => perm.id === EPISODE_HOLDINGS_PERMISSION)!;
+const HOLDING_KINDS = PERMISSION_CATALOG.filter((perm) => perm.group === "episode" && perm.id !== EPISODE_HOLDINGS_PERMISSION);
 
 export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }: Props) {
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -115,6 +120,23 @@ export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }
   const rolePerms = person.role_permissions ?? [];
   const openCircles = circles.filter((c) => c.active && !seatedIds.has(c.id));
 
+  /** One permission's switch. Held through the role, or through `coveredBy` when that is given, it is on and cannot be turned off here. */
+  function grantRow(perm: PermissionEntry, coveredBy?: PermissionEntry) {
+    const byRole = rolePerms.includes("*") || rolePerms.includes(perm.id);
+    const given = grants.includes(perm.id);
+    const covered = !byRole && !given && coveredBy !== undefined && grants.includes(coveredBy.id);
+    const next = given ? grants.filter((g) => g !== perm.id) : [...grants, perm.id];
+    return (
+      <li key={perm.id} className="flex items-start gap-2">
+        <Switch id={`pd-grant-${perm.id}`} checked={byRole || given || covered} disabled={byRole || covered} onCheckedChange={() => patch({ grants: next }, given ? `${person.name} no longer has "${permissionTitle(perm)}"` : `${person.name} may now: ${permissionTitle(perm)}`)} />
+        <div className="leading-tight">
+          <Label htmlFor={`pd-grant-${perm.id}`}>{perm.label}{byRole && <span className="ml-1 text-xs font-normal text-muted-foreground">(from role)</span>}{covered && <span className="ml-1 text-xs font-normal text-muted-foreground">(with full management)</span>}{perm.reserved && <span className="ml-1 text-xs font-normal text-muted-foreground">(feature not built yet)</span>}</Label>
+          <p className="text-xs text-muted-foreground">{perm.description}</p>
+        </div>
+      </li>
+    );
+  }
+
   return (
     <Card data-person-detail={person.id}>
       <CardHeader className="pb-2">
@@ -161,20 +183,12 @@ export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }
           <summary className="cursor-pointer text-sm font-medium">Additional permissions{grants.length > 0 && <span className="ml-1 text-xs font-normal text-muted-foreground">({grants.length} given)</span>}</summary>
           <p className="pt-1 text-xs text-muted-foreground">On top of the {ROLE_LABELS[person.role]} role, for {person.name} only. Managing people stays with admins.</p>
           <ul className="mt-2 space-y-2">
-            {PERMISSION_CATALOG.map((perm) => {
-              const byRole = rolePerms.includes("*") || rolePerms.includes(perm.id);
-              const given = grants.includes(perm.id);
-              const next = given ? grants.filter((g) => g !== perm.id) : [...grants, perm.id];
-              return (
-                <li key={perm.id} className="flex items-start gap-2">
-                  <Switch id={`pd-grant-${perm.id}`} checked={byRole || given} disabled={byRole} onCheckedChange={() => patch({ grants: next }, given ? `${person.name} no longer has "${perm.label}"` : `${person.name} may now: ${perm.label}`)} />
-                  <div className="leading-tight">
-                    <Label htmlFor={`pd-grant-${perm.id}`}>{perm.label}{byRole && <span className="ml-1 text-xs font-normal text-muted-foreground">(from role)</span>}{perm.reserved && <span className="ml-1 text-xs font-normal text-muted-foreground">(feature not built yet)</span>}</Label>
-                    <p className="text-xs text-muted-foreground">{perm.description}</p>
-                  </div>
-                </li>
-              );
-            })}
+            {grantRow(ALL_HOLDINGS)}
+            <li>
+              <p className="text-xs font-medium text-muted-foreground">What episodes hold, one kind at a time</p>
+              <ul className="mt-1.5 space-y-2 border-l pl-3">{HOLDING_KINDS.map((perm) => grantRow(perm, ALL_HOLDINGS))}</ul>
+            </li>
+            {OWN_PERMISSIONS.map((perm) => grantRow(perm))}
           </ul>
         </details>
 
