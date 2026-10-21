@@ -3,6 +3,8 @@
 import { useMemo, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import type { ChronicleEntryView, EpisodeBooksView } from "../lib/types"
+import type { BeltData } from "@miadi/wampum-ui"
+import { EpisodeBelts } from "./EpisodeBelts"
 import type { AudioTrackView, EpisodeRoom } from "../lib/episodeRoom"
 import type { AttentionItem } from "../lib/attention"
 import type { EpisodeCompositions } from "../lib/compositions"
@@ -56,6 +58,7 @@ export function EpisodeRoomView({
   media,
   companion,
   diagrams,
+  belts = [],
 }: {
   entry: ChronicleEntryView
   room: EpisodeRoom
@@ -76,6 +79,8 @@ export function EpisodeRoomView({
   companion?: Omit<EpisodeCompanionProps, "episode">
   /** The episode's drawings, drawn with the loom's canvases (jgwill/Miadi#593). */
   diagrams?: Omit<EpisodeDiagramsProps, "episode" | "opener">
+  /** The belts the episode's crossings hold, for reading (jgwill/Miadi#780). */
+  belts?: BeltData[]
 }) {
   const dm = DIRECTIONS[entry.direction]
   const tm = THEMES[entry.theme] ?? THEMES.chronicle
@@ -460,6 +465,14 @@ export function EpisodeRoomView({
                   ),
                 )}
               </div>
+            </Card>
+          )}
+
+          {/* The belts the bridge made from this episode's records: as drawn, and
+              by thread as a reading view. Read here, never woven (jgwill/Miadi#780). */}
+          {belts.length > 0 && (
+            <Card title="Belt" id="belt">
+              <EpisodeBelts belts={belts} />
             </Card>
           )}
 

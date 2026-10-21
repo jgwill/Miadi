@@ -193,6 +193,9 @@ importers:
       '@miadi/wampum-narrative-engine':
         specifier: ^0.1.1
         version: 0.1.1
+      '@miadi/wampum-ui':
+        specifier: workspace:*
+        version: link:packages/wampum-ui
       '@modelcontextprotocol/sdk':
         specifier: ^1.25.1
         version: 1.30.0(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.7)
@@ -1467,6 +1470,19 @@ importers:
       typescript:
         specifier: ^5.4.0
         version: 5.9.3
+
+  packages/wampum-ui:
+    dependencies:
+      '@miadi/wampum-narrative-engine':
+        specifier: workspace:^
+        version: link:../wampum-narrative-engine
+    devDependencies:
+      '@types/react':
+        specifier: ^19
+        version: 19.2.17
+      react:
+        specifier: ^19
+        version: 19.2.8
 
   packages/webweave:
     devDependencies:

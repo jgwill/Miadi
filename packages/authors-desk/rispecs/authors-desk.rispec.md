@@ -252,6 +252,10 @@ Decided:
 - **P7.** A belt is woven by a person. Agents show previews and report what did not cross, and
   weave nothing. The bridge marks notation, shape and category as `authoring_required`, and the
   Two Row Wampum is not a generic software metaphor (jgwill/Miadi#815).
+- **P8.** One address per thread: `miadi-chronicle:<episode>/threads.yaml#<code>`, for example
+  `miadi-chronicle:120/threads.yaml#PT6`, and a card cites the thread by it. It parses with
+  `parseCitationAddress` and the open door opens it in the room. This answers Q2 (William, design page thread
+  `3fdaaa48`, 2026-10-21: "Yes, one address per thread, that makes sense").
 
 Open:
 
@@ -259,8 +263,6 @@ Open:
   thread, and the author's story crosses by act, one row per act. Both need the bridge to place
   beads by moment, because `projectNarrative` places them row-major (jgwill/Miadi#438, Episode 57
   correction `2bac3cd6`).
-- **Q2.** An address for one thread, so a card can cite PT6 instead of all of
-  `miadi-chronicle:120`. `parseCitationAddress` has no thread form yet.
 - **Q3.** The secured store that keeps the desk in the Factory, so P6 holds on every host.
   Episode 560 builds the desk, and jgwill/Miadi#769 holds its design.
 - **Q4.** The package's name, and whether it is published.

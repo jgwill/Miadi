@@ -37,6 +37,9 @@ import type { BackstageItem } from "../lib/backstage"
 import type { DeskCrossing } from "../lib/crossing"
 import type { DeskEpisode } from "../lib/desk-store"
 import type { ProposalFile, ProposedGroup } from "../lib/proposals"
+import type { BeltData } from "@miadi/wampum-ui"
+import { BeltViews } from "@miadi/wampum-ui/react"
+import "@miadi/wampum-ui/styles.css"
 import { Chip, Eyebrow, StudioButton, StudioInput, StudioSelect, StudioTextarea } from "../../components/ui"
 
 interface Props {
@@ -61,7 +64,10 @@ const doorOf = (address: string) => `/api/chronicle/open?uri=${encodeURIComponen
 const labelOf = (kind: SurfaceKind) => SURFACES.find((s) => s.kind === kind)?.label ?? kind
 const firstLine = (text: string) => text.split(/\r?\n/).find((l) => l.trim())?.trim() ?? ""
 
-function AddressChip({ address, onRemove }: { address: string; onRemove?: () => void }) {
+const isThreadAddress = (address: string) => /^miadi-chronicle:[^#]+\/threads\.ya?ml#/.test(address)
+const POSITIONS_LABEL = "the engine's four seeded positions; no episode has registered its own yet (Episode 560, O2)"
+
+function AddressChip({ address, onRemove, onBelt }: { address: string; onRemove?: () => void; onBelt?: () => void }) {
   const kind = parseCitationAddress(address)?.kind ?? "address"
   return (
     <span className="inline-flex max-w-full items-center gap-1 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-300">
@@ -69,6 +75,11 @@ function AddressChip({ address, onRemove }: { address: string; onRemove?: () => 
       <a href={doorOf(address)} target="_blank" rel="noreferrer" className="truncate font-mono hover:text-white hover:underline" title={address}>
         {address}
       </a>
+      {onBelt && (
+        <button type="button" onClick={onBelt} className="ml-1 rounded border border-slate-700 px-1 text-[10px] text-amber-200 hover:text-white" title="Open the belts made from this thread, with it lit">
+          belt
+        </button>
+      )}
       {onRemove && (
         <button type="button" onClick={onRemove} className="ml-1 text-slate-400 hover:text-rose-300" aria-label={`Remove ${address}`}>
           ×
@@ -95,6 +106,7 @@ export function DeskClient(props: Props) {
   const [manualAddress, setManualAddress] = useState("")
   const [doorAddress, setDoorAddress] = useState("")
   const [reading, setReading] = useState(false)
+  const [belts, setBelts] = useState<{ title: string; list: BeltData[]; lit: string | null; index: number } | null>(null)
 
   const authorName = desk?.author ?? props.authorName ?? authorKey
   const query = own ? "" : `?author=${encodeURIComponent(authorKey)}`
@@ -206,6 +218,26 @@ export function DeskClient(props: Props) {
       setDesk(body.desk)
       setRevision(body.revision)
       setStatus({ tone: "ok", text: body.message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  /** Open belts on demand, for reading beside the writing; the desk stays as it is underneath. */
+  async function openBelts(what: string, title: string) {
+    setBusy(true)
+    try {
+      const response = await fetch(`${api}/belts?for=${encodeURIComponent(what)}${own ? "" : `&author=${encodeURIComponent(authorKey)}`}`, { cache: "no-store" })
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok || !Array.isArray(body.belts)) {
+        setStatus({ tone: "error", text: body.message ?? body.error ?? "No belt could be opened." })
+        return
+      }
+      if (body.belts.length === 0) {
+        setStatus({ tone: "info", text: "No belt has been made from this yet." })
+        return
+      }
+      setBelts({ title, list: body.belts, lit: body.lit ?? null, index: body.belts.length - 1 })
     } finally {
       setBusy(false)
     }
@@ -325,6 +357,11 @@ export function DeskClient(props: Props) {
                   Cite on the open card
                 </StudioButton>
               )}
+              {item.kind === "crossing" && (
+                <StudioButton onClick={() => openBelts(item.address, item.label)} disabled={busy}>
+                  Open the belt
+                </StudioButton>
+              )}
             </div>
           </li>
         ))}
@@ -411,7 +448,12 @@ export function DeskClient(props: Props) {
             <div className="flex flex-wrap gap-1">
               {(card.cites ?? []).length === 0 && <span className="text-xs text-slate-400">Nothing yet. Cite from Backstage.</span>}
               {(card.cites ?? []).map((c) => (
-                <AddressChip key={c.address} address={c.address} onRemove={canWrite ? () => commit((d) => uncite(d, card.id, c.address)) : undefined} />
+                <AddressChip
+                  key={c.address}
+                  address={c.address}
+                  onRemove={canWrite ? () => commit((d) => uncite(d, card.id, c.address)) : undefined}
+                  onBelt={isThreadAddress(c.address) ? () => openBelts(c.address, `Belts made from ${c.address.split("#")[1]}'s record`) : undefined}
+                />
               ))}
             </div>
             {card.promptedBy && card.promptedBy.length > 0 && (
@@ -755,6 +797,9 @@ export function DeskClient(props: Props) {
         )}
         {crossing && (
           <div className="space-y-3 text-sm">
+            <StudioButton onClick={() => openBelts("own", "Your three acts on a belt")} disabled={busy}>
+              Open it in the belt views
+            </StudioButton>
             <p className="text-xs text-slate-400">
               Ran {new Date(crossing.ranAt).toLocaleString()}
               {crossing.deskRevision !== revision && " · the desk has changed since"}
@@ -864,6 +909,32 @@ export function DeskClient(props: Props) {
           <div className={panel === "onstage" ? "" : "hidden lg:block"}>{onstagePanel}</div>
         </div>
       </div>
+      {belts && (
+        <div role="dialog" aria-modal="true" aria-label={belts.title} className="fixed inset-0 z-50 overflow-y-auto bg-black/70 p-2 sm:p-6">
+          <div className="mx-auto max-w-6xl space-y-3 rounded-xl border border-slate-700 bg-slate-950 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-white">{belts.title}</h2>
+              <div className="flex flex-wrap gap-1">
+                {belts.list.length > 1 &&
+                  belts.list.map((b, i) => (
+                    <StudioButton key={b.key} onClick={() => setBelts({ ...belts, index: i })} className={i === belts.index ? "!border-indigo-500" : ""}>
+                      {b.caption?.split(" · ")[1]?.split(",")[0] ?? `belt ${i + 1}`}
+                    </StudioButton>
+                  ))}
+                <StudioButton onClick={() => setBelts(null)}>Back to the desk</StudioButton>
+              </div>
+            </div>
+            <BeltViews
+              key={belts.list[belts.index]!.key}
+              data={belts.list[belts.index]!}
+              tone="dark"
+              initialView={belts.lit ? "moments" : "drawn"}
+              initialLit={belts.lit}
+              positionsLabel={POSITIONS_LABEL}
+            />
+          </div>
+        </div>
+      )}
     </main>
   )
 }

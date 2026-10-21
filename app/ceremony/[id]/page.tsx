@@ -17,6 +17,7 @@ import { WhenLabel } from "@/components/ceremony/ceremony-parts";
 import { parsePagePost } from "@/lib/page-post";
 import { MemoryAsk } from "@/components/ceremony/memory-ask";
 import { EpisodeReviews } from "@/components/ceremony/episode-reviews";
+import { EpisodeBelts } from "@/components/ceremony/episode-belts";
 import { TurnComposer } from "@/components/ceremony/turn-composer";
 import { DiaryComposer } from "@/components/ceremony/diary-composer";
 import { TurnAnswers, type TurnAnswer } from "@/components/ceremony/turn-answers";
@@ -155,6 +156,8 @@ export default function CeremonyPage() {
       </section>
 
       {episode && <EpisodeReviews episodePath={episode.episode_path} episodeNumber={episode.episode_number} ceremonyId={ceremony.id} />}
+
+      {episode && <EpisodeBelts episodePath={episode.episode_path} episodeNumber={episode.episode_number} />}
 
       {can.ask && <MemoryAsk ceremonyId={ceremony.id} inCircle={!!circle} subject={subject ? { id: subject.id, name: subject.name } : null} />}
 

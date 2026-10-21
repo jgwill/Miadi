@@ -85,6 +85,7 @@
     "@miadi/tracing": "workspace:*",
     "@miadi/tracing-langfuse": "workspace:*",
     "@miadi/wampum-narrative-engine": "^0.1.1",
+    "@miadi/wampum-ui": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.25.1",
     "@neondatabase/serverless": "1.0.2",
     "@playwright/test": "1.58.2",

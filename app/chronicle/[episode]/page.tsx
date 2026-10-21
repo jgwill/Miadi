@@ -24,6 +24,7 @@ import { companionRepliesDir, readCompanionReplies } from "@miadi/companion-ui/n
 import { readEpisodeDrawings } from "../lib/drawings"
 import { companionStateDir, readCompanionPresence } from "../lib/companionPresence"
 import { EpisodeRoomView } from "../components/EpisodeRoom"
+import { crossingBeltsOf } from "../lib/belts"
 import { PALETTE, FONT_SANS, PROSE_VARS } from "../lib/theme"
 import type { ChronicleEntryView } from "../lib/types"
 import type { EpisodeManifestEntry } from "@miadi/episodic-memory-schema"
@@ -237,6 +238,7 @@ export default async function EpisodeRoomPage({
         media={media}
         companion={companion}
         diagrams={diagrams}
+        belts={crossingBeltsOf(episode)}
       />
     </main>
   )
