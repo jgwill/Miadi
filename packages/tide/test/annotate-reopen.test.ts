@@ -11,7 +11,16 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import { findMarkedVessel, listMarks, resolveStoreRoot, SOURCE_FILE, WEB_VESSEL_SUBDIR } from "../src/annotate"
+import {
+  DEFAULT_REVIEW_SCRIPT,
+  findMarkedVessel,
+  listMarks,
+  PACKAGED_REVIEW_SCRIPT,
+  resolveReviewScript,
+  resolveStoreRoot,
+  SOURCE_FILE,
+  WEB_VESSEL_SUBDIR,
+} from "../src/annotate"
 
 function vessel(root: string, run: string, paneId: string, text: string): string {
   const dir = join(root, WEB_VESSEL_SUBDIR, run, "260921-000000-pane")
@@ -133,4 +142,13 @@ test("listMarks: the block plannotator-tui anchored on comes with each mark", as
     { id: "b3", body: "bad", anchor: { plannotator_tui: { block: -2 } } },
   ])
   assert.deepEqual((await listMarks(doc, store)).map(m => [m.id, m.block]), [["b1", 1], ["b2", null], ["b3", null]])
+})
+
+test("resolveReviewScript: the env names it, else the miadi-tide package's copy, else gaia's", () => {
+  const all = () => true
+  const none = () => false
+  assert.equal(resolveReviewScript({ PLANNOTATOR_TMUX_REVIEW_SCRIPT: "/x/review.sh" }, all), "/x/review.sh")
+  assert.equal(resolveReviewScript({}, all), PACKAGED_REVIEW_SCRIPT)
+  assert.equal(resolveReviewScript({}, none), DEFAULT_REVIEW_SCRIPT)
+  assert.equal(resolveReviewScript({ PLANNOTATOR_TMUX_REVIEW_SCRIPT: "  " }, none), DEFAULT_REVIEW_SCRIPT)
 })

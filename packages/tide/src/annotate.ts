@@ -2,7 +2,7 @@
 // review into its tmux pane — the web leg of the plannotator review loop.
 //
 // This module owns NO resolution and NO delivery logic of its own. Both belong
-// to /opt/gaia/linux_migration/11-plannotator-tmux-review.sh (jgwill/gaia#80),
+// to the review script (jgwill/gaia#80; installed by miadi-tide in /usr/lib/miadi-tide),
 // which already proves the reply belongs to the pane, keeps every run in a
 // durable vessel, refuses to paste while a human is typing, and pastes with
 // bracketed paste so a multi-line review does not submit itself line by line.
@@ -53,6 +53,9 @@ import type {
 
 const pExecFile = promisify(execFile)
 
+/** The copy the miadi-tide package installs, beside its pane-write guard. */
+export const PACKAGED_REVIEW_SCRIPT = "/usr/lib/miadi-tide/plannotator-tmux-review.sh"
+/** The source checkout on gaia, used when the package is not installed. */
 export const DEFAULT_REVIEW_SCRIPT = "/opt/gaia/linux_migration/11-plannotator-tmux-review.sh"
 export const REVIEW_SCRIPT_ENV = "PLANNOTATOR_TMUX_REVIEW_SCRIPT"
 /** The script's own override for where run vessels live. Same name, same meaning. */
@@ -150,8 +153,12 @@ export interface DeliverResult extends DeliverOutcome {
   log: string[]
 }
 
-export function resolveReviewScript(env: NodeJS.ProcessEnv = process.env): string {
-  return env[REVIEW_SCRIPT_ENV]?.trim() || DEFAULT_REVIEW_SCRIPT
+/** `$PLANNOTATOR_TMUX_REVIEW_SCRIPT` → the miadi-tide package's copy → gaia's checkout. */
+export function resolveReviewScript(
+  env: NodeJS.ProcessEnv = process.env,
+  exists: (p: string) => boolean = existsSync,
+): string {
+  return env[REVIEW_SCRIPT_ENV]?.trim() || (exists(PACKAGED_REVIEW_SCRIPT) ? PACKAGED_REVIEW_SCRIPT : DEFAULT_REVIEW_SCRIPT)
 }
 
 /** Mirrors the script: `$PLANNOTATOR_TMUX_REVIEW_DIR` → `$XDG_STATE_HOME/…` → `~/.local/state/…`. */
