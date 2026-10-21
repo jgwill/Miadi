@@ -124,3 +124,24 @@ test("listTraces answers one summary per trace, filtered on the trace's name and
   assert.deepEqual(tagged.map((t) => t.id), [TRACE])
   assert.equal("observations" in tagged[0], false, "a listing does not claim a count it did not read")
 })
+
+test("the optional write door: a new text version under a name, and one version's labels (jgwill/Miadi#780, proposed)", async () => {
+  const calls = []
+  const client = {
+    api: {
+      prompts: { create: async (request) => (calls.push(["create", request]), { name: request.name, version: 3, type: "text", labels: request.labels, tags: request.tags ?? [] }) },
+      promptVersion: { update: async (name, version, request) => (calls.push(["label", name, version, request]), { name, version, type: "text", labels: request.newLabels }) },
+    },
+  }
+  const writeEnv = { CREATIVE_LANGFUSE_PUBLIC_KEY: "pk-c", CREATIVE_LANGFUSE_SECRET_KEY: "sk-c" }
+  const service = createTracingService(new LangfuseProvider({ env: writeEnv, clientFactory: () => client }))
+  assert.equal(service.writable("creative"), true)
+  assert.equal(service.writable("ceremony"), false, "a domain without keys is not writable")
+  const made = await service.createPrompt("creative", { name: "miadiDesk-x", text: "the text", labels: ["accepted"], tags: ["authors-desk"], config: { source: "miadi-chronicle:120" } })
+  assert.deepEqual(made, { name: "miadiDesk-x", version: 3, type: "text", labels: ["accepted"], tags: ["authors-desk"] })
+  assert.deepEqual(calls[0], ["create", { name: "miadiDesk-x", prompt: "the text", type: "text", labels: ["accepted"], tags: ["authors-desk"], config: { source: "miadi-chronicle:120" } }])
+  const labelled = await service.labelPrompt("creative", "miadiDesk-x", 3, ["withdrawn"])
+  assert.deepEqual(labelled.labels, ["withdrawn"])
+  assert.deepEqual(calls[1], ["label", "miadiDesk-x", 3, { newLabels: ["withdrawn"] }])
+  await assert.rejects(service.createPrompt("ceremony", { name: "x", text: "t" }), /no keys/)
+})

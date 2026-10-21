@@ -102,7 +102,26 @@ export interface NamedSummary {
   updatedAt?: string
 }
 
-/** What a provider must answer. Every method is metadata only. */
+/**
+ * A new version of a prompt, written whole. A provider makes a new version under
+ * `name` each time; nothing is overwritten (jgwill/Miadi#780, proposed).
+ */
+export interface PromptDraft {
+  name: string
+  /** The prompt's full text. */
+  text: string
+  labels?: string[]
+  tags?: string[]
+  /** Where the version came from, by address: the records it cites, who made it. */
+  config?: Record<string, unknown>
+  commitMessage?: string
+}
+
+/**
+ * What a provider must answer. Every read method is metadata only. The two
+ * write methods are optional: a provider without them is read-only, as every
+ * provider was before 2026-10-21, and the service says so (`writable`).
+ */
 export interface TracingProvider {
   /** The provider's name, kept in the wheel node's metadata (`langfuse`). */
   readonly name: string
@@ -121,6 +140,10 @@ export interface TracingProvider {
   listScoreConfigs(domain: TracingDomain): Promise<NamedSummary[]>
   /** The provider's own page for a resource, when the project is known. */
   uiUrl(domain: TracingDomain, ref: TracingRef, project: ProviderProject): string | null
+  /** Optional: write a new version of a prompt. */
+  createPrompt?(domain: TracingDomain, draft: PromptDraft): Promise<PromptSummary>
+  /** Optional: set the labels of one version (a label names one version of a prompt at a time). */
+  labelPrompt?(domain: TracingDomain, name: string, version: number, labels: string[]): Promise<PromptSummary>
 }
 
 /** One resource as the service describes it to a host, whatever its kind. */
@@ -151,6 +174,12 @@ export interface TracingService {
    * version this answers (miadi-foundation:tracing-provider-vocabulary F5).
    */
   prompt(domain: TracingDomain, name: string, options?: { version?: number; label?: string }): Promise<PromptSummary | null>
+  /** Whether this service can write prompt versions in a domain: its provider writes, and the domain has keys. */
+  writable(domain: TracingDomain): boolean
+  /** Write a new version of a prompt. Throws when the domain is not writable or the provider refuses: a write never fails quietly. */
+  createPrompt(domain: TracingDomain, draft: PromptDraft): Promise<PromptSummary>
+  /** Set the labels of one version. Throws as `createPrompt` does. */
+  labelPrompt(domain: TracingDomain, name: string, version: number, labels: string[]): Promise<PromptSummary>
   listTraces: TracingProvider["listTraces"]
   listPrompts: TracingProvider["listPrompts"]
   listDatasets: TracingProvider["listDatasets"]
@@ -195,8 +224,25 @@ export function createTracingService(provider: TracingProvider): TracingService 
       return fallback
     }
   }
+  const writable = (domain: TracingDomain) =>
+    provider.configured(domain) && typeof provider.createPrompt === "function" && typeof provider.labelPrompt === "function"
+  const refuse = (domain: TracingDomain) =>
+    new Error(
+      provider.configured(domain)
+        ? `the ${provider.name} provider does not write prompts`
+        : `the ${domain} domain has no keys for ${provider.name}: set ${provider.keyNames(domain).slice(0, 2).join(" and ")}`,
+    )
   return {
     provider: provider.name,
+    writable,
+    async createPrompt(domain, draft) {
+      if (!writable(domain)) throw refuse(domain)
+      return provider.createPrompt!(domain, draft)
+    },
+    async labelPrompt(domain, name, version, labels) {
+      if (!writable(domain)) throw refuse(domain)
+      return provider.labelPrompt!(domain, name, version, labels)
+    },
     domains: () => TRACING_DOMAINS.filter((d) => provider.configured(d)),
     configured: (domain) => provider.configured(domain),
     project,

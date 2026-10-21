@@ -90,3 +90,11 @@ test("a prompt label resolves to the version the provider answers; an unconfigur
   assert.equal(await service.prompt("creative", "miadiRun-x", { label: "production" }), null)
   assert.equal(await service.prompt("ceremony", "down", { label: "production" }), null)
 })
+
+test("a provider without the write methods is read-only, and a write never fails quietly (jgwill/Miadi#780, proposed)", async () => {
+  const { provider } = fakeProvider()
+  const service = createTracingService(provider)
+  assert.equal(service.writable("ceremony"), false)
+  await assert.rejects(service.createPrompt("ceremony", { name: "x", text: "t" }), /does not write prompts/)
+  await assert.rejects(service.labelPrompt("ceremony", "x", 1, ["withdrawn"]), /does not write prompts/)
+})

@@ -18,6 +18,7 @@ import { LangfuseClient } from "@langfuse/client"
 import {
   readDomainEnv,
   type NamedSummary,
+  type PromptDraft,
   type PromptSummary,
   type ProviderProject,
   type SessionSummary,
@@ -175,6 +176,30 @@ export class LangfuseProvider implements TracingProvider {
       this.clients.set(domain, client)
     }
     return client
+  }
+
+  /** A new version of a prompt, as a text prompt. Langfuse makes the next version under the name. */
+  async createPrompt(domain: TracingDomain, draft: PromptDraft): Promise<PromptSummary> {
+    const created = promptSummary(
+      await this.client(domain).api.prompts.create({
+        name: draft.name,
+        prompt: draft.text,
+        type: "text",
+        labels: draft.labels ?? [],
+        ...(draft.tags ? { tags: draft.tags } : {}),
+        ...(draft.config ? { config: draft.config } : {}),
+        ...(draft.commitMessage ? { commitMessage: draft.commitMessage } : {}),
+      } as Parameters<LangfuseClient["api"]["prompts"]["create"]>[0]),
+    )
+    if (!created) throw new Error(`langfuse answered no version for ${draft.name}`)
+    return created
+  }
+
+  /** The labels of one version. A label names one version at a time; `latest` is Langfuse's own. */
+  async labelPrompt(domain: TracingDomain, name: string, version: number, labels: string[]): Promise<PromptSummary> {
+    const labelled = promptSummary(await this.client(domain).api.promptVersion.update(name, version, { newLabels: labels }))
+    if (!labelled) throw new Error(`langfuse answered no version for ${name}@${version}`)
+    return labelled
   }
 
   async project(domain: TracingDomain): Promise<ProviderProject | null> {
