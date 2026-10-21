@@ -33,6 +33,9 @@ import {
   type CardState,
   type SurfaceKind,
 } from "@miadi/authors-desk"
+import { readThreadRecord } from "@miadi/squares-ui"
+import { Squares } from "@miadi/squares-ui/react"
+import "@miadi/squares-ui/styles.css"
 import type { BackstageItem } from "../lib/backstage"
 import type { DeskCrossing } from "../lib/crossing"
 import type { DeskEpisode } from "../lib/desk-store"
@@ -114,6 +117,7 @@ export function DeskClient(props: Props) {
   const [doorAddress, setDoorAddress] = useState("")
   const [reading, setReading] = useState(false)
   const [belts, setBelts] = useState<{ title: string; list: BeltData[]; lit: string | null; index: number } | null>(null)
+  const [backstageView, setBackstageView] = useState<"list" | "squares">("list")
 
   const authorName = desk?.author ?? props.authorName ?? authorKey
   const query = own ? "" : `?author=${encodeURIComponent(authorKey)}`
@@ -309,6 +313,28 @@ export function DeskClient(props: Props) {
   )
 
   // ── Backstage ─────────────────────────────────────────────────────────
+  // The episode's threads as squares: open one onto its beats, light the latest
+  // day or one thread across sessions (@miadi/squares-ui). Read only; citing is
+  // the same act as in the list.
+  const threadRecord = useMemo(
+    () =>
+      readThreadRecord(
+        {
+          threads: backstage
+            .filter((item) => item.kind === "thread")
+            .map((item) => ({
+              code: item.address.split("#")[1] ?? item.label,
+              thread: item.label.split(" · ").slice(1).join(" · ") || item.label,
+              state: item.note,
+              beats: item.beats ?? [],
+            })),
+        },
+        { episodeAddress: episode.address },
+      ),
+    [backstage, episode.address],
+  )
+  const citedHere = useMemo(() => (desk?.cards ?? []).flatMap((c) => (c.cites ?? []).map((x) => x.address)), [desk])
+
   const backstagePanel = (
     <section aria-label="Backstage" className="space-y-3">
       <header>
@@ -316,7 +342,42 @@ export function DeskClient(props: Props) {
         <p className="mt-1 text-sm text-slate-300">
           What this episode holds. Read it here; cite it on a card by its address. Its words stay where they are.
         </p>
+        {threadRecord.threads.length > 0 && (
+          <div className="mt-2 flex gap-2" role="group" aria-label="Show Backstage as">
+            {(["list", "squares"] as const).map((v) => (
+              <StudioButton key={v} variant={backstageView === v ? "primary" : "ghost"} aria-pressed={backstageView === v} onClick={() => setBackstageView(v)}>
+                {v === "list" ? "List" : "Threads as squares"}
+              </StudioButton>
+            ))}
+          </div>
+        )}
       </header>
+      {backstageView === "squares" && (
+        <Squares
+          record={threadRecord}
+          by={threadRecord.sessions.length ? "choose" : "thread"}
+          cited={citedHere}
+          theme="msq-theme-chronicle"
+          actions={(square) => {
+            const address = square.address
+            if (!address) return null
+            return (
+              <>
+                {canWrite && (
+                  <StudioButton onClick={() => citeHere(address)} disabled={!card || busy} title={card ? "Cite on the open card" : "Open a card first"}>
+                    Cite on the open card
+                  </StudioButton>
+                )}
+                {isThreadAddress(address) && (
+                  <StudioButton onClick={() => openBelts(address, `Belts made from ${square.label}'s record`)} disabled={busy} title="Open the belts made from this thread, with it lit">
+                    Open its belts
+                  </StudioButton>
+                )}
+              </>
+            )
+          }}
+        />
+      )}
       {canWrite && (
         <form
           className="flex gap-2"
@@ -336,7 +397,7 @@ export function DeskClient(props: Props) {
           </StudioButton>
         </form>
       )}
-      <ul className="space-y-2">
+      <ul className={backstageView === "squares" ? "hidden" : "space-y-2"}>
         {backstage.map((item) => (
           <li key={item.address} className="rounded-lg border border-slate-800 bg-slate-900 p-3">
             <div className="flex flex-wrap items-center gap-2">

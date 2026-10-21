@@ -1,3 +1,5 @@
+import fs from "node:fs"
+import Link from "next/link"
 import type { ReactNode } from "react"
 import type { Metadata } from "next"
 import { headers } from "next/headers"
@@ -12,7 +14,7 @@ import { AudienceToggle } from "../components/AudienceToggle"
 import { chronicleRoot } from "../lib/getManifest"
 import { enrichManifest, enrichEntry } from "../lib/inference"
 import { toLineageWeb } from "../lib/lineageWeb"
-import { getEpisodeRoom, getVoicedEpisodes, type EpisodeRoom } from "../lib/episodeRoom"
+import { getEpisodeRoom, getVoicedEpisodes, resolveWithinRoot, type EpisodeRoom } from "../lib/episodeRoom"
 import { hasReferences, prepareReferences } from "../lib/references"
 import { episodeFileUrl, episodeImageComponent } from "../lib/episodeImage"
 import { readEpisodeAttention } from "../lib/attention"
@@ -220,10 +222,20 @@ export default async function EpisodeRoomPage({
   // The room is sent to the browser whole. Its companion voices name the operator's tmux
   // sessions and are shown through `companion` only.
   const roomView = { ...room, companionVoices: [] }
+  // An episode that keeps plot threads can be walked as squares (/chronicle/<episode>/squares).
+  const threadsFile = resolveWithinRoot(episode, "threads.yaml")
+  const hasThreads = !!threadsFile && fs.existsSync(threadsFile)
 
   return (
     <main style={{ background: PALETTE.bg, color: PALETTE.text, fontFamily: FONT_SANS, minHeight: "100vh" }}>
       {admin ? <AudienceToggle episode={episode} audience={readEpisodeAudience(episode, { root: chronicleRoot() })} /> : null}
+      {hasThreads ? (
+        <nav style={{ maxWidth: 1400, margin: "0 auto", padding: "12px 16px 0", fontSize: 13 }}>
+          <Link href={`/chronicle/${encodeURIComponent(episode)}/squares`} style={{ color: PALETTE.accent }}>
+            Walk this episode’s threads as squares →
+          </Link>
+        </nav>
+      ) : null}
       <EpisodeRoomView
         entry={entry}
         room={roomView}

@@ -67,6 +67,7 @@ listed, read them from the manifest. Folders with no `package.json` at their roo
 | `@miadi/plan-insight` | Capability-injected plan interpretation and relational carriage for existing Miette perspective files. |
 | `@miadi/reference-ui` | Render Miadi references — miadi-chronicle:<episode>, miadi-foundation:<slug>, miadi-ceremony:<id>, miadi-circle:<id> — as chips and cards in any host. |
 | `@miadi/rispecs-builder` | Compile a repository's RISE specifications into deterministic Markdown context for humans and agents. |
+| `@miadi/squares-ui` | Move through an episode's record non-linearly: squares side by side, one per thread or per session, that open onto their beats in date order, lights that brighten every square a thread, a state, a day or a citation touches, the parallel perspectives on one beat, and someone's proposed grouping of the beats for the author to accept or rearrange. |
 | `@miadi/stcbots` | Experimental stub: the four GitHub handles (@stcgoal, @stcissue, @stcmastery, @stckin) for contributing to a structural tension chart, as a shared vocabulary. |
 | `@miadi/termux-motion` | An Android phone in Termux takes the stage as the movement sender — the succession of the deprecated iOS MotionSender. |
 | `@miadi/tide` | Typed client boundary for the ironsilk `tide` runtime. |
@@ -75,6 +76,7 @@ listed, read them from the manifest. Folders with no `package.json` at their roo
 | `@miadi/voice` | Miadi voice layer — Edge-TTS producer, persona/voice map, KV-backed ledger, and the #457 channel adapter (Assembly-Voice absorption). |
 | `@miadi/voice-client` | HTTP access to the Miadi voice layer — the /api/voice envelope, the two-name token tier, and a dependency-free fetch client. |
 | `@miadi/voice-mcp` | MCP server fronting the Miadi voice layer with episode addressing — play, find, publish and mint episode-bound voice from an agent's tool surface. |
+| `@miadi/wampum-belt-ui` | The belt as an interface over @miadi/wampum-narrative-engine, rebuilt from the Android Wampum prototype: BeltLoom draws a belt's field and answers where an anchor is placed, BeltSelector moves between the belts an episode holds, and AnchorReadings sets an anchor's readings side by side, none ranked above another, with the machine notice and the engine's refusals shown. |
 | `@miadi/wampum-narrative-engine` | The belt as a narrative model: an authored W/P notation field, narrative anchors placed at (row, col) each holding several co-valid readings, a renewable commitment log, and an open registry of relational reading positions. |
 | `@miadi/webweave` | TypeScript facade over Miadi Webweave. |
 
