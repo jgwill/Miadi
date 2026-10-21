@@ -177,6 +177,93 @@ export function readTeamsReadme(catalog: TeamsCatalog): string | undefined {
   }
 }
 
+/**
+ * A team's own words for what it is for: the first sentence of its README
+ * section's "Desired outcome", without the date and the quotes around it, at
+ * most `max` characters.
+ */
+export function teamSummary(section: string | undefined, max = 160): string | undefined {
+  const line = section?.split("\n").find((l) => /^\s*-\s*\*\*Desired outcome/i.test(l))
+  if (!line) return undefined
+  let text = line
+    .replace(/^\s*-\s*\*\*Desired outcome[^*]*\*\*\s*/i, "")
+    .replace(/^\d{4}-\d{2}-\d{2},?\s*/, "")
+    .replace(/[`*]/g, "")
+    .replace(/^["“]\s*/, "")
+  const end = /[.?!](?=["”]?(\s|$))/.exec(text)
+  if (end) text = text.slice(0, end.index + 1)
+  text = text.replace(/["”]+\.?$/, "").replace(/["”]+$/, "").trim()
+  if (!text) return undefined
+  if (text.length > max) text = `${text.slice(0, text.lastIndexOf(" ", max - 1)).replace(/[,;:]$/, "")}…`
+  return text
+}
+
+/** `text` in lines of at most `width`, each after `indent`. */
+function wrap(text: string, width: number, indent: string): string[] {
+  const lines: string[] = []
+  let line = ""
+  for (const word of text.split(/\s+/)) {
+    if (line && line.length + 1 + word.length > width) {
+      lines.push(indent + line)
+      line = word
+    } else line = line ? `${line} ${word}` : word
+  }
+  if (line) lines.push(indent + line)
+  return lines
+}
+
+/** Every team in a few lines each: its id, name and level, then what it is for in its own words. */
+export function formatTeamList(catalog: TeamsCatalog, readme?: string): string {
+  if (catalog.error) return `No teams list (${catalog.error}${catalog.file ? `: ${catalog.file}` : ""}). Name it with MIADI_TEAMS_FILE or MIADI_ORCHESTRATION_KIT_ROOT.\n`
+  const out = ["Teams (mct <id> reads one in full):", ""]
+  for (const team of catalog.teams) {
+    out.push(`${team.id.padEnd(4)}${team.name ?? "unnamed"}${team.level ? ` · ${team.level}` : ""}`)
+    const summary = teamSummary(readme ? teamSection(readme, team.id) : undefined)
+    if (summary) out.push(...wrap(summary, 84, "    "))
+  }
+  return `${out.join("\n")}\n`
+}
+
+/** Where miadi-run keeps its missions: `MIADI_RUN_HOME`, else ~/.miadi/missions. */
+export function missionsHome(env: NodeJS.ProcessEnv = process.env): string {
+  return env.MIADI_RUN_HOME?.trim() || path.join(os.homedir(), ".miadi", "missions")
+}
+
+/** The miadi-run script of the orchestration kit: `MIADI_RUN_SCRIPT`, else skills/miadi-run/miadi-run.mjs in the kit. */
+export function miadiRunScript(env: NodeJS.ProcessEnv = process.env): string {
+  return env.MIADI_RUN_SCRIPT?.trim() || path.join(env.MIADI_ORCHESTRATION_KIT_ROOT?.trim() || DEFAULT_KIT_ROOT, "skills", "miadi-run", "miadi-run.mjs")
+}
+
+/** A mission id as miadi-run writes it: `<prompt>.v<N>`, one folder name. */
+export const MISSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.v\d+$/
+
+export interface PreparedMission {
+  id: string
+  brief: string
+  reference: string | null
+}
+
+/** A mission miadi-run prepared and nobody has launched or given yet; it refuses anything else. */
+export function loadMission(env: NodeJS.ProcessEnv, id: string): PreparedMission {
+  if (!MISSION_ID.test(id)) throw new Error(`${JSON.stringify(id)} is not a mission id: <prompt>.v<N>, as miadi-run prepare names it`)
+  const file = path.join(missionsHome(env), id, "mission.json")
+  let mission: { state?: string; prompt?: { brief?: string; reference?: string } }
+  try {
+    mission = JSON.parse(fs.readFileSync(file, "utf8"))
+  } catch {
+    throw new Error(`No prepared mission ${id} (${file}). Prepare it first: miadi-run prepare --prompt <name> --version <N> --trace <trace-id> --episode <ref>`)
+  }
+  if (mission.state !== "prepared") throw new Error(`Mission ${id} is ${mission.state ?? "unreadable"}: a mission is launched or given once, a new run is a new prompt version.`)
+  const brief = mission.prompt?.brief
+  if (!brief || !fs.existsSync(brief)) throw new Error(`Mission ${id} names no brief that exists (${brief ?? "none"}).`)
+  return { id, brief, reference: mission.prompt?.reference ?? null }
+}
+
+/** The seat's first prompt, as tide's companion opener words it: the brief names the pinned version and the command that reads it. */
+export function missionPrimer(brief: string): string {
+  return `Read ${brief} whole first; it says why you are opened.`
+}
+
 function tmux(args: string[], env: NodeJS.ProcessEnv): Promise<string> {
   return new Promise((resolve, reject) => {
     execFile("tmux", args, { env, timeout: 10_000, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
@@ -263,6 +350,8 @@ export function planNewSession(
     name?: boolean
     remote?: boolean
     primerFile?: string | null
+    /** Exported for the agent alone, so its binding line names the mission (MIADI_RUN_MISSION). */
+    agentEnv?: Record<string, string>
   },
 ): NewSessionPlan {
   if (catalog.error) throw new Error(`No teams list (${catalog.error}${catalog.file ? `: ${catalog.file}` : ""}). Name it with MIADI_TEAMS_FILE or MIADI_ORCHESTRATION_KIT_ROOT.`)
@@ -287,8 +376,13 @@ export function planNewSession(
     if (options.name !== false) words.push("-n", shellQuote(options.session))
     if (options.remote) words.push("--remote-control", shellQuote(options.session))
     agent = words.join(" ")
+    // Set for the agent and unset before the shell that follows it, so an agent started by hand later is not the mission's.
+    const names = Object.keys(options.agentEnv ?? {})
+    for (const key of names) if (!/^[A-Z_][A-Z0-9_]*$/.test(key)) throw new Error(`Not an environment name: ${key}`)
+    const exports = names.map((key) => `export ${key}=${shellQuote(options.agentEnv![key]!)}; `).join("")
+    const unsets = names.length ? `; unset ${names.join(" ")}` : ""
     const shell = options.shell ?? launchShell()
-    commands.push(["tmux", "respawn-pane", "-k", "-t", target, "-c", options.cwd, `${shell} -ic ${shellQuote(`${agent}; exec ${shell} -i`)}`])
+    commands.push(["tmux", "respawn-pane", "-k", "-t", target, "-c", options.cwd, `${shell} -ic ${shellQuote(`${exports}${agent}${unsets}; exec ${shell} -i`)}`])
   }
   return { team, session: options.session, cwd: options.cwd, launch, agent, primerFile, commands }
 }
@@ -426,10 +520,40 @@ export async function primeWhenReady(options: PrimeOptions): Promise<{ sent: boo
   return finish(false, `the agent was not ready after ${Math.round(timeoutMs / 1000)}s`)
 }
 
-/** Start the primer's helper apart from this process, so `mct new -d` returns at once and the primer still arrives. */
-export function spawnPrimer(session: string, file: string, since: number, env: NodeJS.ProcessEnv = process.env): void {
+/**
+ * Start the primer's helper apart from this process, so `mct new -d` returns at
+ * once and the primer still arrives. It keeps the person's environment: a
+ * mission's `given` reads its keys from there or from the .env it names.
+ */
+export function spawnPrimer(
+  session: string,
+  file: string,
+  since: number,
+  env: NodeJS.ProcessEnv = process.env,
+  mission?: { id: string; authorizedBy: string },
+): void {
   const bin = fileURLToPath(new URL("./mct.js", import.meta.url))
-  spawn(process.execPath, [bin, "prime", session, file, String(since)], { detached: true, stdio: "ignore", env: tmuxEnv(env) }).unref()
+  const args = [bin, "prime", session, file, String(since), ...(mission ? ["--mission", mission.id, "--authorized-by", mission.authorizedBy] : [])]
+  spawn(process.execPath, args, { detached: true, stdio: "ignore", env }).unref()
+}
+
+/**
+ * Record that the seat received the mission: `miadi-run given <mission> --session
+ * <tmux session> --authorized-by <who>`, which checks the pinned version against
+ * the provider and adds the execution observation. Its output is kept in
+ * `<primer>.given`.
+ */
+export function recordGiven(env: NodeJS.ProcessEnv, file: string, session: string, mission: string, authorizedBy: string): boolean {
+  const ran = spawnSync(process.execPath, [miadiRunScript(env), "given", mission, "--session", session, "--authorized-by", authorizedBy], {
+    env,
+    encoding: "utf8",
+    timeout: 120_000,
+  })
+  const tail = `${ran.stdout ?? ""}${ran.stderr ?? ""}`.trim().split("\n").slice(-12).join("\n")
+  try {
+    fs.writeFileSync(`${file}.given`, `${new Date().toISOString()} exit ${ran.status ?? ran.error?.message}\n${tail}\n`)
+  } catch {}
+  return ran.status === 0
 }
 
 const teamLabel = (team: Pick<TeamDefinition, "id" | "name">) => (team.name ? `${team.id} · ${team.name}` : team.id)
@@ -478,8 +602,10 @@ export function formatTeam(team: TeamDefinition, live: { session: string; team: 
 
 export const TEAMS_USAGE = `miadi-chronicle teams                       every team, its leads and its live tmux sessions
 miadi-chronicle teams <id>                  one team: its rules, its live sessions, its README section
-miadi-chronicle teams new <id> <session> [--cwd <dir>] [--launch <command> | --no-launch]
-                          [--remote] [--prompt <text> | --prompt-file <file>] [--no-name] [-d] [--dry-run]
+miadi-chronicle teams list                  every team in two or three lines: what it is for, in its own words
+miadi-chronicle teams new <id> <session> ["primer prompt"] [--cwd <dir>] [--launch <command> | --no-launch]
+                          [--remote] [--prompt <text> | --prompt-file <file>]
+                          [--mission <prompt>.v<N> --authorized-by <who>] [--no-name] [-a | -d] [--dry-run]
 
 A team is a group of agent sessions with a human lead and an agent lead, named
 in jgwill/miadi-orchestration-kit: teams/teams.json for machines, teams/README.md
@@ -503,6 +629,7 @@ new        Start a tmux session on a team, with an agent in it:
   --launch <command>    what starts the agent, run in an interactive shell so
                         aliases work (default: $MIADI_TEAM_LAUNCH, else claude)
   --no-launch           a shell alone, no agent
+  -a, --attach          attach once it starts (the default; it wins over an earlier -d)
   -d, --detached        do not attach: the session starts and you stay here
   --dry-run             print the commands, run nothing
 
@@ -520,6 +647,16 @@ new        Start a tmux session on a team, with an agent in it:
                         <primer>.sent or <primer>.failed beside it. It is never
                         on the agent's command line, so tide's restore after a
                         reboot does not send it again. Any agent takes it.
+                        Words after the session name are a primer too.
+  --mission <prompt>.v<N>
+                        start the seat on a mission miadi-run prepared: the
+                        agent runs with MIADI_RUN_MISSION, so its binding line
+                        names the mission; its primer is "Read <brief> whole
+                        first", and the brief has it read the pinned prompt
+                        version from the tracing provider. Once that is pasted,
+                        miadi-run given records the seat (<primer>.given).
+  --authorized-by <who> the person whose word starts the mission, as miadi-run
+                        records it. Needed with --mission, never assumed.
 
 The list is MIADI_TEAMS_FILE, else $MIADI_ORCHESTRATION_KIT_ROOT/teams/teams.json,
 else ${DEFAULT_KIT_ROOT}/teams/teams.json.
@@ -530,7 +667,7 @@ same launcher. Plugins per team are step P5 in the kit's teams/README.md.
 
 export interface TeamsIO {
   /** Start the primer's helper (tests replace it). */
-  prime?: (session: string, file: string, since: number) => void
+  prime?: (session: string, file: string, since: number, mission?: { id: string; authorizedBy: string }) => void
   out: (text: string) => void
   err: (text: string) => void
   env?: NodeJS.ProcessEnv
@@ -541,23 +678,32 @@ export interface TeamsIO {
 /** `miadi-chronicle teams …`. Returns the exit code: 0 ok, 1 failed, 2 usage. */
 export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
   const env = io.env ?? process.env
-  if (argv.includes("--help") || argv.includes("-h")) {
-    io.out(TEAMS_USAGE)
-    return 0
-  }
   const catalog = loadTeams(env)
   const tenv = tmuxEnv(env)
+  if (argv.includes("--help") || argv.includes("-h")) {
+    io.out(`${TEAMS_USAGE}\n${formatTeamList(catalog, readTeamsReadme(catalog))}`)
+    return 0
+  }
+  if (argv[0] === "list") {
+    io.out(formatTeamList(catalog, readTeamsReadme(catalog)))
+    return catalog.error ? 1 : 0
+  }
 
   // `mct prime <session> <file> [since]`: the helper `new` starts for a primer.
   if (argv[0] === "prime") {
     const [, session, file, since] = argv
-    if (!session || !file) {
-      io.err("usage: mct prime <session> <primer file> [since ms]\n")
+    const flag = (name: string) => (argv.indexOf(name) > 0 ? argv[argv.indexOf(name) + 1] : undefined)
+    const mission = flag("--mission")
+    const authorizedBy = flag("--authorized-by")
+    if (!session || !file || (mission && !authorizedBy)) {
+      io.err("usage: mct prime <session> <primer file> [since ms] [--mission <id> --authorized-by <who>]\n")
       return 2
     }
-    const outcome = await primeWhenReady({ session, file, env, since: since ? Number(since) : undefined })
+    const outcome = await primeWhenReady({ session, file, env, since: since && /^\d+$/.test(since) ? Number(since) : undefined })
     ;(outcome.sent ? io.out : io.err)(`${outcome.reason}\n`)
-    return outcome.sent ? 0 : 1
+    if (!outcome.sent) return 1
+    if (mission && authorizedBy) return recordGiven(env, file, session, mission, authorizedBy) ? 0 : 1
+    return 0
   }
 
   if (argv[0] === "new") {
@@ -570,6 +716,8 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
     let remote = false
     let prompt: string | null = null
     let promptFile: string | null = null
+    let missionId: string | null = null
+    let authorizedBy: string | null = null
     for (let index = 1; index < argv.length; index++) {
       const arg = argv[index]!
       if (arg === "--cwd") cwd = path.resolve(argv[++index] ?? "")
@@ -579,33 +727,51 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
       else if (arg === "--remote") remote = true
       else if (arg === "--prompt") prompt = argv[++index] ?? ""
       else if (arg === "--prompt-file") promptFile = argv[++index] ?? ""
+      else if (arg === "--mission") missionId = argv[++index] ?? ""
+      else if (arg === "--authorized-by") authorizedBy = argv[++index] ?? ""
       else if (arg === "-d" || arg === "--detached") detached = true
+      else if (arg === "-a" || arg === "--attach") detached = false
       else if (arg === "--dry-run") dryRun = true
       else if (arg.startsWith("-")) {
         io.err(`Unknown option ${arg}\n\n${TEAMS_USAGE}`)
         return 2
       } else positional.push(arg)
     }
-    if (positional.length !== 2) {
+    if (positional.length < 2) {
       io.err(`teams new needs a team id and a session name.\n\n${TEAMS_USAGE}`)
       return 2
     }
     let plan: NewSessionPlan
     let primer: string | null = null
+    let mission: PreparedMission | null = null
     try {
       if (!fs.statSync(cwd, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`Not a folder: ${cwd}`)
-      if (prompt !== null && promptFile !== null) throw new Error("--prompt or --prompt-file, not both.")
-      primer = promptFile !== null ? fs.readFileSync(path.resolve(io.cwd ?? process.cwd(), promptFile), "utf8") : prompt
+      const words = positional.slice(2).join(" ")
+      const sources = [prompt !== null, promptFile !== null, words !== "", missionId !== null].filter(Boolean).length
+      if (sources > 1) throw new Error("One start: --prompt, --prompt-file, words after the session name, or --mission.")
+      if (missionId !== null) {
+        authorizedBy = authorizedBy?.trim() || null
+        if (!authorizedBy) throw new Error("--mission needs --authorized-by <who>: the person whose word starts it. It is never assumed.")
+        mission = loadMission(env, missionId)
+        primer = missionPrimer(mission.brief)
+      } else if (authorizedBy !== null) throw new Error("--authorized-by goes with --mission.")
+      else primer = promptFile !== null ? fs.readFileSync(path.resolve(io.cwd ?? process.cwd(), promptFile), "utf8") : prompt ?? (words || null)
       if (primer !== null && !primer.trim()) throw new Error("The primer prompt is empty.")
       const session = positional[1]!
       const primerFile = primer !== null ? primerPath(primersDir(env), session) : null
-      plan = planNewSession(catalog, { team: positional[0]!, session, cwd, launch, shell: launchShell(env), name, remote, primerFile })
+      const agentEnv: Record<string, string> = mission ? { MIADI_RUN_MISSION: mission.id, ...(env.MIADI_RUN_HOME?.trim() ? { MIADI_RUN_HOME: env.MIADI_RUN_HOME.trim() } : {}) } : {}
+      plan = planNewSession(catalog, { team: positional[0]!, session, cwd, launch, shell: launchShell(env), name, remote, primerFile, agentEnv })
     } catch (error) {
       io.err(`${(error as Error).message}\n`)
       return 2
     }
     if (dryRun) {
-      io.out(`${planText(plan)}\n${plan.primerFile ? `# then the primer, written to ${plan.primerFile}, is pasted once the agent is ready\n` : ""}`)
+      io.out(
+        `${planText(plan)}\n` +
+          (plan.primerFile ? `# then the primer, written to ${plan.primerFile}, is pasted once the agent is ready: ${JSON.stringify(primer)}\n` : "") +
+          (mission ? `# then: miadi-run given ${mission.id} --session ${plan.session} --authorized-by ${JSON.stringify(authorizedBy)}\n` : "") +
+          (detached ? `# it stays detached: tmux attach -t ${plan.session}\n` : "# then it attaches\n"),
+      )
       return 0
     }
     try {
@@ -616,7 +782,11 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
       }
       const since = Date.now()
       await runNewSession(plan, tenv)
-      if (plan.primerFile) (io.prime ?? ((s, f, t) => spawnPrimer(s, f, t, env)))(plan.session, plan.primerFile, since)
+      if (plan.primerFile) {
+        const given = mission && authorizedBy ? { id: mission.id, authorizedBy } : undefined
+        if (io.prime) io.prime(plan.session, plan.primerFile, since, given)
+        else spawnPrimer(plan.session, plan.primerFile, since, env, given)
+      }
     } catch (error) {
       io.err(`${(error as Error).message}\n`)
       return 1
@@ -626,7 +796,8 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
         `Its binding line will say "team": {"id": "${plan.team.id}", "source": "declared"}.\n` +
         (plan.agent && name ? `The agent is named ${plan.session}.\n` : "") +
         (remote ? `Remote Control is on, named ${plan.session}: the Claude app lists it once the agent is up.\n` : "") +
-        (plan.primerFile ? `The primer (${plan.primerFile}) is pasted once the agent is ready; ${path.basename(plan.primerFile)}.sent says when.\n` : ""),
+        (plan.primerFile ? `The primer (${plan.primerFile}) is pasted once the agent is ready; ${path.basename(plan.primerFile)}.sent says when.\n` : "") +
+        (mission ? `It starts mission ${mission.id}; ${path.basename(plan.primerFile ?? "")}.given keeps what miadi-run given recorded.\n` : ""),
     )
     if (detached || io.tty === false) {
       io.out(`Attach: tmux attach -t ${plan.session}\n`)

@@ -63,12 +63,14 @@ starts a tmux session on a team.
 
 ```bash
 mct                                    # every team, its leads, its live tmux sessions
+mct list                               # every team in two or three lines: what it is for, in its own words
 mct T1                                 # one team: how a session joins it, its live sessions, its README section
-mct new T1 t1-tide-url-return          # a tmux session on T1 in this folder, Claude waiting for your prompt
-mct new T1 t1-tide-url-return --cwd /a/src/Miadi --launch claudeyolo -d
-mct new T1 t1-tide-url-return --dry-run    # the tmux commands, nothing run
-mct new T1 t1-tide-url-return --remote -d --prompt "Read app/tide/AGENTS.md, then wait for me."
-mct --help
+mct new T1 t1-url-return               # a tmux session on T1 in this folder, Claude waiting for your prompt
+mct new T1 t1-url-return --cwd ~/src/app --launch claude -d
+mct new T1 t1-url-return --dry-run     # the tmux commands, nothing run
+mct new T1 t1-url-return --remote -d "Read the AGENTS.md here, then wait for me."
+mct new T1 t1-url-return --mission <prompt>.v2 --authorized-by <who> -a
+mct --help                             # the options, then the team list
 ```
 
 `new` creates the session, declares its team with the tmux session option
@@ -76,8 +78,9 @@ mct --help
 binding line reads the team once, when it starts. The agent runs in an
 interactive shell, so aliases work, and the pane keeps a shell after it
 exits. It attaches (inside tmux, it switches to the session) unless `-d`, and
-never touches a session that already exists. The launch is `--launch`, else
-`MIADI_TEAM_LAUNCH`, else `claude`.
+never touches a session that already exists (`-a` attaches even after an
+earlier `-d`, so a wrapper that defaults to `-d` can be overridden). The launch
+is `--launch`, else `MIADI_TEAM_LAUNCH`, else `claude`.
 
 Three options make a session ready for the Claude app on a phone without
 anyone waiting at the terminal. The agent starts with `-n <session>`, what
@@ -87,10 +90,22 @@ does. `--prompt <text>` or `--prompt-file <file>` is a primer: it is kept in
 `MIADI_PRIMERS_DIR` (default `~/.miadi/primers`), and a detached helper waits
 until the agent has started (its binding line) and its screen holds still,
 then pastes it and presses Enter, and writes `<primer>.sent` or
-`<primer>.failed` beside it. The primer is never on the agent's command line,
-because a launcher such as `claude "$@" --dangerously-skip-permissions` puts
-its own flags after the arguments it is given, and tide's restore relaunches
-that command line after a reboot.
+`<primer>.failed` beside it. Words after the session name are a primer too.
+The primer is never on the agent's command line, because a launcher such as
+`claude "$@" --dangerously-skip-permissions` puts its own flags after the
+arguments it is given, and tide's restore relaunches that command line after a
+reboot.
+
+`--mission <prompt>.v<N> --authorized-by <who>` starts the seat on a mission
+that `miadi-run prepare` pinned (its record under `MIADI_RUN_HOME`, default
+`~/.miadi/missions`). The agent runs with `MIADI_RUN_MISSION`, so its binding
+line names the mission. Its primer is `Read <brief> whole first; it says why
+you are opened.`, and the brief has it read the pinned prompt version from the
+tracing provider. Once that is pasted, `miadi-run given <mission> --session
+<session> --authorized-by <who>` records the seat, and its output is kept in
+`<primer>.given`. A mission already launched or given is refused, and the
+person's name is never assumed. The script is `MIADI_RUN_SCRIPT`, else
+`skills/miadi-run/miadi-run.mjs` in the orchestration kit.
 
 A session's team, in this order: declared (the tmux option, or `MIADI_TEAM`
 in the agent's environment), its name in a team's `sessions`, the longest of

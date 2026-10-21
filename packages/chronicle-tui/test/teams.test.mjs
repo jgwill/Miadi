@@ -7,6 +7,7 @@ import path from "node:path"
 import {
   agentStarted,
   formatTeam,
+  formatTeamList,
   loadTeams,
   parseSessionFacts,
   parseTeams,
@@ -15,6 +16,7 @@ import {
   resolveTeam,
   runNewSession,
   teamSection,
+  teamSummary,
   teamsFile,
   teamsMain,
   tmuxEnv,
@@ -105,6 +107,63 @@ test("an agent has started in a session when its binding line says so, after the
   fs.rmSync(dir, { recursive: true, force: true })
 })
 
+test("a team in a line or two: the first sentence of its desired outcome, without date or quotes", () => {
+  assert.equal(teamSummary(`- **Level:** the machine.\n- **Desired outcome, in William's words (2026-09-28):** "Picture that I'm rebooting my computer. I should not even know."`), "Picture that I'm rebooting my computer.")
+  assert.equal(teamSummary(`- **Desired outcome, in William's words:** 2026-10-03, "it's a factory … because this is a factory. And more"`), "it's a factory … because this is a factory.")
+  assert.equal(teamSummary("- **Desired outcome:** Miadi knows which events travel."), "Miadi knows which events travel.")
+  assert.equal(teamSummary("- **Level:** the machine."), undefined)
+  const long = teamSummary(`- **Desired outcome:** ${"word ".repeat(60)}end.`)
+  assert.ok(long.length <= 161 && long.endsWith("…"), long)
+  const readme = "## T1 · Session continuity\n\n- **Desired outcome:** All sessions come back.\n\n## T2 · Event path\n\n- **Level:** the application.\n"
+  assert.equal(formatTeamList(catalog, readme), "Teams (mct <id> reads one in full):\n\nT1  Session continuity · the machine\n    All sessions come back.\nT2  Event path\n")
+})
+
+test("a mission's agent gets MIADI_RUN_MISSION for itself alone, unset before the shell that follows it", () => {
+  const plan = planNewSession(catalog, { team: "T1", session: "t1-m", cwd: "/w", launch: "miadia2", shell: "bash", agentEnv: { MIADI_RUN_MISSION: "miadiRun-2610211800-t1-m-x.v2" } })
+  assert.equal(plan.commands[2][7], "bash -ic 'export MIADI_RUN_MISSION=miadiRun-2610211800-t1-m-x.v2; miadia2 -n t1-m; unset MIADI_RUN_MISSION; exec bash -i'")
+  assert.throws(() => planNewSession(catalog, { team: "T1", session: "s", cwd: "/", launch: "x", agentEnv: { "A;B": "1" } }), /Not an environment name/)
+})
+
+test("one way to start: a mission needs the person's name, words after the session are a primer, -a wins over -d", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "chronicle-tui-mission-"))
+  const list = path.join(dir, "teams.json")
+  fs.writeFileSync(list, JSON.stringify(LIST))
+  const out = []
+  const err = []
+  const io = (env) => ({ out: (t) => out.push(t), err: (t) => err.push(t), env: { MIADI_TEAMS_FILE: list, MIADI_RUN_HOME: path.join(dir, "missions"), MIADI_PRIMERS_DIR: path.join(dir, "p"), SHELL: "/bin/bash", ...env }, cwd: dir })
+  const id = "miadiRun-2610211800-t1-m-x.v2"
+  assert.equal(await teamsMain(["new", "T1", "s", "--mission", id], io()), 2)
+  assert.match(err.join(""), /--mission needs --authorized-by/)
+  assert.equal(await teamsMain(["new", "T1", "s", "--authorized-by", "Guillaume"], io()), 2)
+  assert.equal(await teamsMain(["new", "T1", "s", "--mission", id, "--authorized-by", "Guillaume"], io()), 2)
+  assert.match(err.join(""), /No prepared mission/)
+  assert.equal(await teamsMain(["new", "T1", "s", "two", "words", "--prompt", "x"], io()), 2)
+  assert.match(err.join(""), /One start/)
+
+  fs.mkdirSync(path.join(dir, "missions", id), { recursive: true })
+  const brief = path.join(dir, "missions", id, "brief.md")
+  fs.writeFileSync(brief, "# brief\n")
+  const mission = { id, state: "launched", prompt: { brief, reference: "miadi-tracing:eng/prompt/x@2" } }
+  fs.writeFileSync(path.join(dir, "missions", id, "mission.json"), JSON.stringify(mission))
+  assert.equal(await teamsMain(["new", "T1", "s", "--mission", id, "--authorized-by", "Guillaume"], io()), 2)
+  assert.match(err.join(""), /is launched: a mission is launched or given once/)
+  fs.writeFileSync(path.join(dir, "missions", id, "mission.json"), JSON.stringify({ ...mission, state: "prepared" }))
+
+  out.length = 0
+  assert.equal(await teamsMain(["new", "T1", "t1-m", "--mission", id, "--authorized-by", "Guillaume", "-d", "--dry-run"], io()), 0)
+  const dry = out.join("")
+  assert.match(dry, /export MIADI_RUN_MISSION=miadiRun-2610211800-t1-m-x\.v2; /)
+  assert.ok(dry.includes(JSON.stringify(`Read ${brief} whole first; it says why you are opened.`)), dry)
+  assert.match(dry, /# then: miadi-run given miadiRun-2610211800-t1-m-x\.v2 --session t1-m --authorized-by "Guillaume"/)
+  assert.match(dry, /# it stays detached/)
+
+  out.length = 0
+  assert.equal(await teamsMain(["new", "T1", "t1-w", "Read", "the", "AGENTS.md", "-d", "-a", "--dry-run"], io()), 0)
+  assert.match(out.join(""), /"Read the AGENTS\.md"/)
+  assert.match(out.join(""), /# then it attaches/)
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
 test("usage errors exit 2 and print the usage", async () => {
   const err = []
   const io = { out: () => {}, err: (t) => err.push(t), env: { MIADI_TEAMS_FILE: "/nonexistent" } }
@@ -184,6 +243,31 @@ test("teams new starts the session, declares its team where the binding line rea
     assert.match(fs.readFileSync(sent, "utf8"), /sent on a still screen/)
     for (let i = 0; i < 50 && !(fs.existsSync(got) && fs.readFileSync(got, "utf8")); i++) await new Promise((resolve) => setTimeout(resolve, 100))
     assert.equal(fs.readFileSync(got, "utf8"), primer)
+
+    // A prepared mission: the agent sees MIADI_RUN_MISSION, receives the brief line, then miadi-run given records the seat.
+    const id = "miadiRun-2610211800-t1-mission-x.v1"
+    const home = path.join(dir, "missions")
+    fs.mkdirSync(path.join(home, id), { recursive: true })
+    const brief = path.join(home, id, "brief.md")
+    fs.writeFileSync(brief, "# brief\n")
+    fs.writeFileSync(path.join(home, id, "mission.json"), JSON.stringify({ id, state: "prepared", prompt: { brief, reference: "miadi-tracing:eng/prompt/x@1" } }))
+    const givenLog = path.join(dir, "given.log")
+    const fakeRun = path.join(dir, "miadi-run.mjs")
+    fs.writeFileSync(fakeRun, `import { appendFileSync } from "node:fs"\nappendFileSync(${JSON.stringify(givenLog)}, JSON.stringify(process.argv.slice(2)) + "\\n")\nconsole.log("given recorded")\n`)
+    const seat = path.join(dir, "seat")
+    const missionEnv = { ...primedEnv, MIADI_RUN_HOME: home, MIADI_RUN_SCRIPT: fakeRun }
+    const started = await teamsMain(["new", "T1", "t1-mission", "--cwd", dir, "--launch", `IFS= read -r line; printf '%s|%s' "$MIADI_RUN_MISSION" "$line" > ${seat}`, "--no-name", "--mission", id, "--authorized-by", "Guillaume", "-d"], {
+      out: (t) => out.push(t),
+      err: (t) => out.push(t),
+      env: missionEnv,
+    })
+    assert.equal(started, 0, out.join(""))
+    const missionPrimer = fs.readdirSync(primers).find((f) => f.startsWith("t1-mission-") && f.endsWith(".md"))
+    const givenFile = path.join(primers, `${missionPrimer}.given`)
+    for (let i = 0; i < 200 && !fs.existsSync(givenFile); i++) await new Promise((resolve) => setTimeout(resolve, 100))
+    assert.equal(fs.readFileSync(seat, "utf8"), `${id}|Read ${brief} whole first; it says why you are opened.`)
+    assert.deepEqual(JSON.parse(fs.readFileSync(givenLog, "utf8")), ["given", id, "--session", "t1-mission", "--authorized-by", "Guillaume"])
+    assert.match(fs.readFileSync(givenFile, "utf8"), /exit 0\ngiven recorded/)
   } finally {
     try {
       run("kill-server")
