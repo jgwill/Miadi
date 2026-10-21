@@ -193,9 +193,6 @@ importers:
       '@miadi/tracing-langfuse':
         specifier: workspace:*
         version: link:packages/tracing-langfuse
-      '@miadi/wampum-belt-ui':
-        specifier: workspace:*
-        version: link:packages/wampum-belt-ui
       '@miadi/wampum-narrative-engine':
         specifier: ^0.1.1
         version: 0.1.1
@@ -1488,31 +1485,6 @@ importers:
       typescript:
         specifier: ^5.4.0
         version: 5.7.3
-
-  packages/wampum-belt-ui:
-    dependencies:
-      '@miadi/wampum-narrative-engine':
-        specifier: workspace:*
-        version: link:../wampum-narrative-engine
-    devDependencies:
-      '@types/node':
-        specifier: ^22
-        version: 22.20.3
-      '@types/react':
-        specifier: ^19
-        version: 19.2.17
-      '@types/react-dom':
-        specifier: ^19
-        version: 19.2.3(@types/react@19.2.17)
-      react:
-        specifier: ^19
-        version: 19.3.0
-      react-dom:
-        specifier: ^19
-        version: 19.3.0(react@19.3.0)
-      typescript:
-        specifier: ^5.4.0
-        version: 5.9.3
 
   packages/wampum-narrative-engine:
     devDependencies:

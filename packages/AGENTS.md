@@ -76,7 +76,6 @@ listed, read them from the manifest. Folders with no `package.json` at their roo
 | `@miadi/voice` | Miadi voice layer — Edge-TTS producer, persona/voice map, KV-backed ledger, and the #457 channel adapter (Assembly-Voice absorption). |
 | `@miadi/voice-client` | HTTP access to the Miadi voice layer — the /api/voice envelope, the two-name token tier, and a dependency-free fetch client. |
 | `@miadi/voice-mcp` | MCP server fronting the Miadi voice layer with episode addressing — play, find, publish and mint episode-bound voice from an agent's tool surface. |
-| `@miadi/wampum-belt-ui` | The belt as an interface over @miadi/wampum-narrative-engine, rebuilt from the Android Wampum prototype: BeltLoom draws a belt's field and answers where an anchor is placed, BeltSelector moves between the belts an episode holds, and AnchorReadings sets an anchor's readings side by side, none ranked above another, with the machine notice and the engine's refusals shown. |
 | `@miadi/wampum-narrative-engine` | The belt as a narrative model: an authored W/P notation field, narrative anchors placed at (row, col) each holding several co-valid readings, a renewable commitment log, and an open registry of relational reading positions. |
 | `@miadi/webweave` | TypeScript facade over Miadi Webweave. |
 

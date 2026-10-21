@@ -23,7 +23,8 @@ session that touched it, or the beats a scene could grow from. Every square open
 - A writer follows one thread across the sessions that worked on it, and sees which sessions did.
 - A writer opens a thread, reads its beats as dated facts, and cites the thread on a card in the same place,
   without copying a word of it.
-- The same component serves a ceremony room and a writing desk, each in its own look, from the same record.
+- The same component serves a ceremony room and a writing desk from the same record; its stylesheet has a light
+  look and a dark one, and both hosts use the dark one today.
 - An agent that never saw this code can rebuild each component from its section below.
 
 **Why it is valuable:** an episode's record grows by many hands: the companion seat, its branches, other seats.
@@ -49,8 +50,8 @@ over it with one stylesheet themed for both places, and two mounts. Each piece i
 ## Components (as built)
 
 The root entry is framework-free and holds the behaviour. `@miadi/squares-ui/react` renders it.
-`@miadi/squares-ui/styles.css` styles it through `--msq-*` custom properties: the light desk by default,
-`msq-theme-chronicle` for the ceremony room's dark ground and gold.
+`@miadi/squares-ui/styles.css` styles it through `--msq-*` custom properties: a light look by default, and
+`msq-theme-chronicle` for a dark ground and gold, which both hosts use.
 
 ### The record (`readThreadRecord`)
 
@@ -63,8 +64,9 @@ beat belonging to both (Episode 120's `aea25394` serves PT2 and PT5).
 ### SquareStrip
 
 **Does:** the squares side by side, one per thread (`squaresByThread`) or one per session (`squaresBySession`). A
-square shows its label (a thread code, or a session's role), its title, how many beats it holds, the thread's state
-or the threads a session touched, and a `cited` tag when a card at the desk cites its address.
+square shows its label (a thread code; for a session, its role when the host gives one, else "session", and
+"unnamed" for beats no session claims), its title, how many beats it holds, the thread's state or the threads a
+session touched, and a `cited` tag when a card at the desk cites its address.
 **Holds:** one tab stop; arrow keys, Home and End move between squares; Enter or Space opens. A dimmed square stays
 focusable and openable. When the open square changes from outside the strip, it becomes the tab stop and scrolls
 into view, but never on the first render. Overflow scrolls inside the strip, never the page.
@@ -72,8 +74,8 @@ into view, but never on the first render. Overflow scrolls inside the strip, nev
 ### LightChips (`lightsFor`, `isLit`)
 
 **Does:** offers the lights worth offering for the squares at hand: All; **Latest day · YYYY-MM-DD** when beats are
-dated; each thread state present; each thread, when squares are sessions; **Cited at the desk** when anything is
-cited. It counts what is lit ("2 of 5 lit").
+dated; each thread state present; each thread, when squares are sessions or no thread carries a state; **Cited at the
+desk** when anything is cited. It counts what is lit ("2 of 5 lit").
 **Holds:** a light brightens and dims. It never reorders or hides a square. Inside an open square, a day or a
 thread light dims the beats it does not touch (`beatIsLit`).
 
@@ -96,8 +98,9 @@ is the Episode 57 prototype's parallel perspectives, as Mia's Squares board drew
 
 **Does:** someone's grouping of the same beats, read across sessions. Each group shows who proposed it, why, and its
 beats; the writer accepts a group, takes it back, or moves a beat to another group.
-**Holds:** moving a beat takes back the acceptance of both groups it touched. The board keeps no decision itself: the
-host receives `onAccept`, `onTakeBack` and `onMove` and keeps them (at the desk, as a suggestion and the author's
+**Holds:** a move reports the groups it touched (`onMove(placement, unsettled)`), so the host takes back their
+acceptance. The board keeps no decision itself: the host receives `onAccept`, `onTakeBack` and `onMove` and keeps
+them (at the desk, as a suggestion and the author's
 decision, `@miadi/authors-desk` 0.3.0).
 
 ### Squares
@@ -118,8 +121,9 @@ decision, `@miadi/authors-desk` 0.3.0).
 ## Hosts (first surfaces)
 
 - **The desk**, `/ncp/desk/<episode>` on :3335: Backstage offers **List** or **Threads as squares**, in the
-  `msq-theme-chronicle` look. "Cite on the open card" works as it does in the list. Backstage now passes each beat's
-  date and session through (`app/ncp/desk/lib/backstage.ts`).
+  `msq-theme-chronicle` look. An open thread square carries the desk's own two acts: **Cite on the open card**, as in
+  the list, and **Open its belts**, which opens the belts made from that thread with it lit (the desk's belt dialog,
+  `@miadi/wampum-ui`). Backstage now passes each beat's date and session through (`app/ncp/desk/lib/backstage.ts`).
 - **The ceremony room**, `/chronicle/<episode>/squares`: reads `threads.yaml` and nothing else, behind the room's own
   door; the room links to it when the episode keeps the file, and it links on to `/ncp/desk/<N>`.
 
@@ -130,7 +134,7 @@ decision, `@miadi/authors-desk` 0.3.0).
 **User Intent**: See what was added since the writer last sat down, without reading the episode from the top.
 **Current Reality**: The episode's companion seat and its branches recorded beats over several days.
 **Natural Progression Steps**:
-  1. At the desk, Backstage shows **Threads as squares**.
+  1. At the desk, the writer switches Backstage from List to **Threads as squares**.
   2. The writer taps **Latest day**. The squares that recorded something that day light; the rest dim.
   3. They open a lit square. Its beats from that day stand out, each with its commit or take.
 **Achieved Outcome**: The writer knows what moved, and where, in a few taps.
@@ -141,7 +145,7 @@ decision, `@miadi/authors-desk` 0.3.0).
 **User Intent**: See who worked on a thread and in what order.
 **Current Reality**: A thread's beats were recorded by the trunk session and two branches.
 **Natural Progression Steps**:
-  1. The writer chooses **By session**.
+  1. The writer chooses **By session** (offered when the record names each beat's session).
   2. They light one thread. Every session that touched it lights.
   3. They open each lit session in turn; the thread's beats stand out among that session's others.
 **Achieved Outcome**: The thread's path through the work is visible, session by session.
@@ -188,7 +192,7 @@ decision, `@miadi/authors-desk` 0.3.0).
   dates stay strings).
 - **Relied on by:** the desk (`app/ncp/desk/[episode]/desk-client.tsx`) and the ceremony room
   (`app/chronicle/[episode]/squares/page.tsx`).
-- **Walks beside:** `@miadi/wampum-belt-ui` (the woven belt; these squares are not a belt and imitate no wampum
-  design, P7, jgwill/Miadi#815), `packages/authors-desk/rispecs/authors-desk.rispec.md`.
+- **Walks beside:** `@miadi/wampum-ui` (the belt, by the desk seat, `315b927`; these squares are not a belt and imitate
+  no wampum design, P7, jgwill/Miadi#815), `packages/authors-desk/rispecs/authors-desk.rispec.md`.
 - **Decisions held:** the package's name and publication (Guillaume, as for the desk, Q4); a session address (S1);
   where "since you last opened" is kept (with Q3, the desk's storage).

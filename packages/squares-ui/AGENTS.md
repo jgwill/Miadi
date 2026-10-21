@@ -16,8 +16,8 @@ here (convention: jgwill/Miadi#685).
   "Proposed groupings". Spec board: "Specification draft: the belt navigator" (Episode 560).
 - Held by Episode 560 (the desk), continuing Episode 120 (the plot threads PT1 to PT8, `threads.yaml`).
 - Named "squares", not "belt": a belt is woven by a person (P7 on the canvas, jgwill/Miadi#815), and
-  these squares move through records and imitate no wampum design. The woven belt's interface is
-  `@miadi/wampum-belt-ui`.
+  these squares move through records and imitate no wampum design. The belt's interface is
+  `@miadi/wampum-ui` (the desk seat, `315b927`); an open thread square opens its belts through the desk.
 - `private` until Guillaume names and publishes it (Q4 of the desk).
 - RISE spec: `rispecs/squares-ui.rispec.md` (held by Episode 560). Handoff for the Deep Diver's writers' explainer:
   `docs/handoffs/2026-10-21-threads-to-scenes-at-the-desk.md`.
