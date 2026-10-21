@@ -114,6 +114,12 @@ export function DeskClient(props: Props) {
   const [manualAddress, setManualAddress] = useState("")
   const [doorAddress, setDoorAddress] = useState("")
   const [reading, setReading] = useState(false)
+  /** The act a new card's first save goes onstage in, when the author started it from an open act. */
+  const [stageAct, setStageAct] = useState<ActNumber | null>(null)
+  /** The proposal the author is asking to revise, and how. */
+  const [reviseFor, setReviseFor] = useState<{ source: string; group: string; mode: "ask" | "minor" } | null>(null)
+  const [instruction, setInstruction] = useState("")
+  const [recorder, setRecorder] = useState<MediaRecorder | null>(null)
   const [belts, setBelts] = useState<{ title: string; list: BeltData[]; lit: string | null; index: number; selected: string | null } | null>(null)
   const [backView, setBackView] = useState<"latest" | "episode">("latest")
   const [latest, setLatest] = useState<{ now: string; lastOpened: string | null; rows: LatestRow[] } | null>(null)
@@ -200,11 +206,86 @@ export function DeskClient(props: Props) {
       if (saved) setEcho(null)
     } else {
       const id = newId("card")
+      const into = stageAct
       const saved = await commit(
-        (d) => addCard(d, { id, surface, at: now(), text: draftText, ...(draftTitle.trim() ? { title: draftTitle } : {}) }),
-        "Saved as revision 1.",
+        (d) => {
+          const added = addCard(d, { id, surface, at: now(), text: draftText, ...(draftTitle.trim() ? { title: draftTitle } : {}) })
+          return into ? stageCard(setCardState(added, id, "selected"), { cardId: id, act: into, at: now() }) : added
+        },
+        into ? `Saved as revision 1, onstage in act ${into}.` : "Saved as revision 1.",
       )
-      if (saved) setOpenId(id)
+      if (saved) {
+        setOpenId(id)
+        setStageAct(null)
+      }
+    }
+  }
+
+  /** Ask for a revision of a proposal, or accept it with a minor one; or decide a revision that arrived. */
+  async function reviseAct(payload: Record<string, unknown>) {
+    setBusy(true)
+    try {
+      const response = await fetch(`${api}/proposals/revise${query}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setStatus({ tone: "error", text: body.message ?? body.error ?? `Refused (${response.status}).` })
+        return false
+      }
+      setDesk(body.desk)
+      setRevision(body.revision)
+      const landed = landingNote(body.landing)
+      setStatus({ tone: landed.owed ? "info" : "ok", text: [body.message, landed.text].filter(Boolean).join(" ") })
+      return true
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function sendRevision() {
+    if (!reviseFor || !instruction.trim()) return
+    setStatus({ tone: "info", text: reviseFor.mode === "minor" ? "Revising, then accepting…" : "Asking for a revision…" })
+    const ok = await reviseAct({ action: reviseFor.mode, source: reviseFor.source, group: reviseFor.group, instruction })
+    if (ok) {
+      setReviseFor(null)
+      setInstruction("")
+    }
+  }
+
+  /** Record the instruction; when the recording stops it is transcribed into the box, to read and correct before sending. */
+  async function toggleRecording() {
+    if (recorder) {
+      recorder.stop()
+      return
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const chunks: Blob[] = []
+      const next = new MediaRecorder(stream)
+      next.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data)
+      next.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop())
+        setRecorder(null)
+        const form = new FormData()
+        form.append("audio", new Blob(chunks, { type: next.mimeType || "audio/webm" }))
+        setStatus({ tone: "info", text: "Transcribing…" })
+        const response = await fetch(`${api}/transcribe${query}`, { method: "POST", body: form })
+        const body = await response.json().catch(() => ({}))
+        if (!response.ok || typeof body.text !== "string") {
+          setStatus({ tone: "error", text: body.message ?? "The recording could not be transcribed. Type the instruction instead." })
+          return
+        }
+        setInstruction((prior) => (prior.trim() ? `${prior.trim()} ${body.text}` : body.text))
+        setStatus({ tone: "ok", text: "Transcribed. Read it, correct it, then send." })
+      }
+      next.start()
+      setRecorder(next)
+      setStatus({ tone: "info", text: "Recording. Press Stop when you have said it." })
+    } catch {
+      setStatus({ tone: "error", text: "The microphone is not available here. Type the instruction instead." })
     }
   }
 
@@ -602,8 +683,11 @@ export function DeskClient(props: Props) {
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {canWrite && (
             <StudioButton variant="primary" onClick={saveWords} disabled={busy || !draftChanged}>
-              {card && card.revisions.length > 0 ? "Save as a new revision" : "Save my words"}
+              {card && card.revisions.length > 0 ? "Save as a new revision" : stageAct && !card ? `Save my words into act ${stageAct}` : "Save my words"}
             </StudioButton>
+          )}
+          {stageAct && !card && (
+            <StudioButton onClick={() => setStageAct(null)}>Keep it off the stage</StudioButton>
           )}
           {card && card.revisions.length > 0 && (
             <StudioButton onClick={() => setEcho({ n: card.revisions.length, text: currentRevision(card)!.text })}>Echo my words</StudioButton>
@@ -810,6 +894,58 @@ export function DeskClient(props: Props) {
                       <summary className="cursor-pointer text-slate-400">The Creative version accepting makes</summary>
                       <pre className="mt-1 whitespace-pre-wrap rounded border border-slate-800 bg-slate-950 p-2 font-mono text-[11px] text-slate-200">{group.promptText}</pre>
                     </details>
+                    {(desk?.suggestions ?? [])
+                      .filter((r) => r.id.startsWith(`${group.suggestionId}-revision-`))
+                      .map((r) => {
+                        const decided = r.decisions?.at(-1)?.kind
+                        return (
+                          <div key={r.id} className={`mt-2 rounded border p-2 text-xs ${decided === "accepted" ? "border-emerald-500/40" : decided === "declined" ? "border-slate-800 opacity-80" : "border-indigo-500/50"}`}>
+                            <p className="text-slate-400">
+                              Revision {r.id.split("-revision-")[1]} · {decided ?? "waiting for you"} · {r.rationale}
+                            </p>
+                            <p className="mt-1 whitespace-pre-wrap text-sm text-slate-100">{r.text}</p>
+                            <p className="mt-1 text-slate-400">{r.by}. Its words stay the reviser&apos;s until you cite them on a card.</p>
+                            {canWrite && !decided && (
+                              <div className="mt-2 flex flex-wrap gap-2">
+                                <StudioButton variant="primary" onClick={() => reviseAct({ action: "accept", source: file.address, group: group.id, revision: r.id })} disabled={busy}>
+                                  Accept this revision
+                                </StudioButton>
+                                <StudioButton onClick={() => reviseAct({ action: "decline", source: file.address, group: group.id, revision: r.id })} disabled={busy}>
+                                  Set it aside
+                                </StudioButton>
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })}
+                    {canWrite && reviseFor?.source === file.address && reviseFor.group === group.id && (
+                      <div className="mt-2 space-y-2 rounded border border-indigo-500/50 bg-slate-950 p-2">
+                        <p className="text-xs text-slate-300">
+                          {reviseFor.mode === "minor"
+                            ? "Say or write the minor revision. The desk's reviser applies it with what is on your desk, and it is accepted with the proposal. You can take it back after."
+                            : "Say or write what the revision should do. It comes back as a separate suggestion for you to accept or set aside."}
+                        </p>
+                        <textarea
+                          aria-label="Revision instruction"
+                          value={instruction}
+                          onChange={(e) => setInstruction(e.target.value)}
+                          rows={3}
+                          placeholder="Accept it, but leave out the technical details so it fits the story on my desk."
+                          className="w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm text-slate-100"
+                        />
+                        <div className="flex flex-wrap gap-2">
+                          <StudioButton onClick={toggleRecording} disabled={busy} aria-pressed={!!recorder}>
+                            {recorder ? "Stop" : "Record it"}
+                          </StudioButton>
+                          <StudioButton variant="primary" onClick={sendRevision} disabled={busy || !!recorder || !instruction.trim()}>
+                            {reviseFor.mode === "minor" ? "Revise and accept" : "Ask for the revision"}
+                          </StudioButton>
+                          <StudioButton onClick={() => setReviseFor(null)} disabled={!!recorder}>
+                            Cancel
+                          </StudioButton>
+                        </div>
+                      </div>
+                    )}
                     {canWrite && (
                       <div className="mt-2 flex flex-wrap gap-2">
                         {!accepted && (
@@ -817,6 +953,14 @@ export function DeskClient(props: Props) {
                             Accept this group
                           </StudioButton>
                         )}
+                        {!accepted && (
+                          <StudioButton onClick={() => setReviseFor({ source: file.address, group: group.id, mode: "minor" })} disabled={busy}>
+                            Accept with a minor revision
+                          </StudioButton>
+                        )}
+                        <StudioButton onClick={() => setReviseFor({ source: file.address, group: group.id, mode: "ask" })} disabled={busy}>
+                          Ask for a revision
+                        </StudioButton>
                         {accepted && !standing?.prompt && (
                           <StudioButton onClick={() => proposalAct("accept", file, group)} disabled={busy}>
                             Make its Creative version
@@ -852,32 +996,35 @@ export function DeskClient(props: Props) {
             placeholder="Your story's title"
             aria-label="Story title"
             onBlur={(e) => e.target.value !== (desk?.onstage?.title ?? "") && commit((d) => setStoryTitle(d, e.target.value), "Title saved.")}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
           />
         ) : (
           <h2 className="text-lg font-bold text-white">{desk?.onstage?.title ?? "Untitled story"}</h2>
         )}
-        <StudioButton onClick={() => setReading((r) => !r)}>{reading ? "Back to the board" : "Read it as an audience would"}</StudioButton>
+        <StudioButton onClick={() => setReading((r) => !r)}>{reading ? "Back to arranging the acts" : "Read it as an audience would"}</StudioButton>
       </header>
 
       {reading ? (
         <article className="rounded-xl border border-slate-800 bg-slate-900 p-5 font-serif text-slate-100">
           <h2 className="mb-4 text-xl">{desk?.onstage?.title ?? "Untitled story"}</h2>
-          {acts.map((a) =>
-            a.scenes.length === 0 ? null : (
-              <section key={a.act} className="mb-6">
-                <h3 className="mb-2 font-sans text-xs uppercase tracking-widest text-slate-400">
-                  Act {a.act} · {a.label}
-                </h3>
-                {a.scenes.map((s) => (
-                  <div key={s.cardId} className="mb-4">
-                    {s.title && <h4 className="mb-1 text-base font-semibold">{s.title}</h4>}
-                    <p className="whitespace-pre-wrap leading-relaxed">{s.text}</p>
-                  </div>
-                ))}
-              </section>
-            ),
-          )}
-          {acts.every((a) => a.scenes.length === 0) && <p className="text-sm text-slate-400">Nothing is onstage yet.</p>}
+          {acts.map((a) => (
+            <section key={a.act} className="mb-6">
+              <h3 className="mb-2 font-sans text-xs uppercase tracking-widest text-slate-400">
+                Act {a.act} · {a.label}
+              </h3>
+              {a.scenes.length === 0 && (
+                <p className="font-sans text-sm italic text-slate-400">
+                  This act is still open. A reader sees nothing here until you approve a scene for it.
+                </p>
+              )}
+              {a.scenes.map((s) => (
+                <div key={s.cardId} className="mb-4">
+                  {s.title && <h4 className="mb-1 text-base font-semibold">{s.title}</h4>}
+                  <p className="whitespace-pre-wrap leading-relaxed">{s.text}</p>
+                </div>
+              ))}
+            </section>
+          ))}
           {(desk?.onstage?.doorway ?? []).length > 0 && (
             <details className="mt-6 font-sans text-sm">
               <summary className="cursor-pointer text-slate-300">Behind the story</summary>
@@ -901,6 +1048,48 @@ export function DeskClient(props: Props) {
                 Act {a.act} · {a.label}
               </Eyebrow>
               {a.scenes.length === 0 && <p className="mt-2 text-sm text-slate-400">An open space for a scene.</p>}
+              {canWrite && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <StudioButton
+                    onClick={() => {
+                      open(null)
+                      setSurface("scene")
+                      setStageAct(a.act)
+                      setPanel("desk")
+                      setStatus({ tone: "info", text: `Write the scene. Saving it puts revision 1 onstage in act ${a.act}.` })
+                    }}
+                    disabled={busy}
+                  >
+                    Write a scene for this act
+                  </StudioButton>
+                  {(desk?.cards ?? []).some((c) => !staged.has(c.id) && c.revisions.length > 0) && (
+                    <StudioSelect
+                      aria-label={`Put a card in act ${a.act}`}
+                      className="!w-auto"
+                      value=""
+                      onChange={(e) => {
+                        const id = e.target.value
+                        const chosen = desk?.cards.find((c) => c.id === id)
+                        if (!chosen) return
+                        commit(
+                          (d) => stageCard(chosen.state === "selected" ? d : setCardState(d, id, "selected"), { cardId: id, act: a.act, at: now() }),
+                          `Revision ${chosen.revisions.length} is onstage in act ${a.act}.`,
+                        )
+                      }}
+                      disabled={busy}
+                    >
+                      <option value="">Put one of your cards here…</option>
+                      {(desk?.cards ?? [])
+                        .filter((c) => !staged.has(c.id) && c.revisions.length > 0)
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {labelOf(c.surface)} · {currentRevision(c)?.title ?? firstLine(currentRevision(c)?.text ?? "").slice(0, 60)}
+                          </option>
+                        ))}
+                    </StudioSelect>
+                  )}
+                </div>
+              )}
               <ol className="mt-2 space-y-2">
                 {a.scenes.map((s, index) => {
                   const source = desk!.cards.find((c) => c.id === s.cardId)!

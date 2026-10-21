@@ -24,7 +24,7 @@ type Context = { params: Promise<{ episode: string }> }
 
 interface PromptWriter {
   writable(domain: "creative"): boolean
-  createPrompt(domain: "creative", draft: ReturnType<typeof draftOfGroup>): Promise<{ name: string; version: number }>
+  createPrompt(domain: "creative", draft: ReturnType<typeof draftOfGroup> & { config: Record<string, unknown> }): Promise<{ name: string; version: number }>
   labelPrompt(domain: "creative", name: string, version: number, labels: string[]): Promise<unknown>
 }
 
@@ -69,7 +69,10 @@ export async function POST(request: Request, { params }: Context) {
       // The version first: a write that fails leaves the desk as it was.
       let prompt: string | undefined
       if (writer) {
-        const made = await writer.createPrompt("creative", draftOfGroup(file, group, { address: deskAddress, acceptedBy: author }))
+        // A revision the author accepted is what the version holds (proposals/revise).
+        const revised = current?.suggestions.filter((s) => s.id.startsWith(`${group.suggestionId}-revision-`) && standingDecision(s)?.kind === "accepted").at(-1)
+        const draft = draftOfGroup(file, group, { address: deskAddress, acceptedBy: author })
+        const made = await writer.createPrompt("creative", revised ? { ...draft, text: revised.text, config: { ...draft.config, revised_from: revised.id } } : draft)
         prompt = `miadi-tracing:creative/prompt/${made.name}@${made.version}`
       }
       const accept = (desk: AuthorsDesk) => {

@@ -45,7 +45,7 @@ export interface DeskEpisode {
   address: string
 }
 
-const CODES = { 400: "bad_request", 403: "forbidden", 404: "not_found", 409: "conflict", 422: "refused", 500: "desk_unreadable" } as const
+const CODES = { 400: "bad_request", 403: "forbidden", 404: "not_found", 409: "conflict", 422: "refused", 500: "desk_unreadable", 502: "upstream_failed", 503: "unavailable" } as const
 
 export class DeskError extends Error {
   readonly code: string
