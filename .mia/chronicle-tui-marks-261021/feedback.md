@@ -19,5 +19,22 @@ Nothing delivered yet.
 | U7 | `/api/tide/annotate/export` | The review a delivery pastes names no author: "Annotation 1 … 4" read as one voice, though the marks route returns `author_name` for each. The agent cannot tell Guillaume's marks from Mia's. | Put the author beside each annotation in the export. |
 | U8 | chronicle-tui | Pane 2's marks window kept "2 marks" after Guillaume (`/tide`) and Mia (second TUI) added three more; only `D` showed 5. | Read the marks again while the window is open, as the circles view does every 10 s. |
 | U9 | delivery into Claude Code | The delivered review lands in `%148` as `[Pasted text #3 +22 lines]`: the person at that pane sees no word of it before pressing Enter. | Say in the TUI and `/tide` that Claude Code folds the paste, and how to read it there ("paste again to expand"). |
+| U10 | chronicle-tui | Deliver pasted the review and did not send it. Guillaume expects a delivery to press Enter. The route already does it with `submit: true` for a reader holding `tide_submit` (`app/api/tide/annotate/deliver/route.ts:67`), and `/tide` offers "press Enter after paste", checked (shot 04). The TUI always sends `submit: false` (`packages/chronicle-tui/src/marks.ts:134`), and its README still calls Enter "not built yet". | Deliver with Enter for a reader who holds `tide_submit`, as `/tide` does; keep the guard refusals (`COMPOSING`, `BUSY`). |
+| U11 | chronicle-tui | The delivery preview showed Annotation 1 of 5; the other four were out of view (shot 05). | Show every annotation before `y`, scrolling when the window is shorter. |
 
-Delivered 2026-10-21 09:17 EDT from pane 2 as Guillaume: 5 marks (4 Guillaume, 1 Mia), Enter not pressed.
+Delivered 2026-10-21 09:17 EDT from pane 2 as Guillaume: 5 marks (4 Guillaume, 1 Mia). The TUI did not press Enter; Mia pressed it in `%148` through tmux at 09:20 EDT, on Guillaume's word that a delivery sends.
+
+## Guillaume's question
+
+**Q4** (shot 03): "Does that go into a Talking Circle when I am marking and discussing like that?"
+Today, no. A mark is written beside the reply, under `~/.local/state/plannotator-tmux-review/`; neither the mark route nor `packages/tide/src/annotate.ts` writes a ceremony or a circle turn. Whether marks and their replies should land in a circle is open for the revision.
+
+## Screenshots
+
+| shot | what it shows |
+|---|---|
+| `shots/01-tide-conversation-no-sign-of-marks.png` | `/tide` conversation view. Callout 1 points at the annotation (pen) button: nothing says the reply has marks (U5). |
+| `shots/02-tide-annotate-block-2-notes.png` | `/tide` annotation view. Callouts 2 and 3: Guillaume's two notes beside block 2, each quoting only the block's first words (U1). |
+| `shots/03-tide-annotate-q4-talking-circle.png` | Guillaume writing his block 4 note, with callout 4 asking Q4. |
+| `shots/04-tide-annotate-two-authors.png` | Block 4 with Guillaume's note and Mia's, each named; "deliver 4 → %148" with "press Enter after paste" checked (U7, U10). |
+| `shots/05-tui-deliver-preview.png` | The TUI's delivery preview: "pressing Enter is a separate act, not done here", one annotation of five in view (U10, U11). |
