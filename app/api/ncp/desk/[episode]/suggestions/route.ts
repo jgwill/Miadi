@@ -30,6 +30,12 @@ export async function POST(request: Request, { params }: Context) {
         ? body.by.trim()
         : null
     if (!by) throw new DeskError(400, "Name the agent proposing it in `by`.")
+    // Every suggestion becomes a pushed commit that is never rewound (P9): its size is bounded (review F3).
+    for (const field of ["text", "rationale", "uncertainty"] as const) {
+      if (typeof body[field] === "string" && (body[field] as string).length > 4000) throw new DeskError(400, `\`${field}\` is longer than 4000 characters.`)
+    }
+    if (by.length > 200) throw new DeskError(400, "`by` is longer than 200 characters.")
+    if (Array.isArray(body.sources) && body.sources.length > 20) throw new DeskError(400, "A suggestion cites at most 20 sources.")
     const id = `sugg-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${crypto.randomBytes(3).toString("hex")}`
     const suggestion = {
       id,
@@ -51,7 +57,7 @@ export async function POST(request: Request, { params }: Context) {
     } else {
       stored = updateDesk(episode, author, (desk) => proposeSuggestion(desk, suggestion))
     }
-    const landing = await landDesk(episode, author, stored.desk?.author ?? author, stored.revision)
+    const landing = await landDesk(episode, author, { author: stored.desk?.author ?? author, act: `${by} suggested a ${suggestion.surface}` })
     return noStore({ id, revision: stored.revision, landing }, 201)
   } catch (error) {
     return deskErrorResponse(error)

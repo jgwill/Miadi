@@ -8,12 +8,13 @@
 // find no error between the two saves: no revision edited or removed, no
 // suggestion rewritten, no decision erased, no author replaced. The write is
 // atomic. Ref: jgwill/Miadi#780.
+import { execFile } from "node:child_process"
 import crypto from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
 import { listEpisodes, parseEpisodeFolder, readEpisodeSummary, resolveEpisodeDir } from "@miadi/episode-vessel"
 import { validateDesk, validateDeskChange, type AuthorsDesk, type ValidationIssue } from "@miadi/authors-desk"
-import { chronicleGitRoot, landPaths, withChronicleLock } from "@miadi/inquiry-weave"
+import { chronicleGitRoot, landPaths, preflightChronicle, withChronicleLock } from "@miadi/inquiry-weave"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
 
 export const DESK_FOLDER = "desk"
@@ -229,31 +230,62 @@ export interface DeskLanding {
   observed: string
 }
 
+/** What a landing says happened, for the commit's subject: who acted, and how. */
+export interface DeskAct {
+  /** The desk's author, whose desk this is. */
+  author: string
+  /** The act, said with its actor: "Guillaume saved revision 1a2b3c4d", "Mia suggested a spark". */
+  act: string
+}
+
+function git(gitRoot: string, args: string[]): Promise<{ ok: boolean; out: string }> {
+  return new Promise((resolve) =>
+    execFile("git", ["-C", gitRoot, ...args], { timeout: 30_000 }, (error, stdout, stderr) =>
+      resolve({ ok: !error, out: `${stdout}${stderr}`.trim() }),
+    ),
+  )
+}
+
 /**
  * Land one desk file in the chronicle's git: integrate origin, stage and commit
  * exactly that file, push main (`landPaths`, the episode door's own landing).
  * Every host then holds every revision (P6, rispec Q3). Nothing else is staged
  * or committed, and a landing that cannot be made leaves the save on disk as it
  * is; the next save lands both. Never throws.
+ *
+ * The shared checkout is left as it was found (review F1, F2): a landing starts
+ * only on main with no merge, rebase or cherry-pick in flight, and a merge with
+ * origin that conflicts is aborted rather than left with its markers.
  */
-export async function landDesk(episode: DeskEpisode, key: string, author: string, revision: string | null): Promise<DeskLanding> {
+export async function landDesk(episode: DeskEpisode, key: string, what: DeskAct): Promise<DeskLanding> {
+  const owed = (observed: string): DeskLanding => {
+    console.warn(`[desk] landing owed for ${episode.address}/${DESK_FOLDER}/${key}.desk.json: ${observed}`)
+    return { state: "owed", observed }
+  }
   try {
     const gitRoot = await chronicleGitRoot(chronicleRoot())
     const file = path.relative(gitRoot, path.join(episodeDir(episode), DESK_FOLDER, `${key}.desk.json`))
-    const result = await withChronicleLock(gitRoot, () =>
-      landPaths({
+    return await withChronicleLock(gitRoot, async () => {
+      const preflight = await preflightChronicle(gitRoot)
+      if (!preflight.ok) return owed(preflight.message ?? `the chronicle checkout is not ready (${preflight.code ?? preflight.branch})`)
+      const result = await landPaths({
         gitRoot,
         paths: [file],
-        subject: `ep${episode.number} desk: ${author} saved revision ${revision ? revision.slice(0, 8) : "?"}`,
-        body: `The Author's Desk keeps every save in the chronicle (P6, rispec Q3): ${episode.address}/${DESK_FOLDER}/${key}.desk.json, and nothing else.\n\nRef: jgwill/Miadi#780`,
-      }),
-    )
-    const committed = result.commit.state === "committed" || /nothing to commit|no changes/i.test(result.commit.observed)
-    if (committed && result.push.state === "pushed") {
-      return { state: "landed", ...(result.commit.sha ? { sha: result.commit.sha } : {}), observed: `${result.commit.observed}; ${result.push.observed}` }
-    }
-    return { state: "owed", ...(result.commit.sha ? { sha: result.commit.sha } : {}), observed: `${result.integration.state}: ${result.commit.observed}; ${result.push.observed}` }
+        subject: `ep${episode.number} desk of ${what.author}: ${what.act}`,
+        body: `The Author's Desk keeps every save in the chronicle (P6, rispec Q3): ${episode.address}/${DESK_FOLDER}/${key}.desk.json, and nothing else. A save landing at the same moment may be in this commit too.\n\nRef: jgwill/Miadi#780`,
+      })
+      const gitDir = await git(gitRoot, ["rev-parse", "--absolute-git-dir"])
+      if (gitDir.ok && fs.existsSync(path.join(gitDir.out, "MERGE_HEAD"))) {
+        const abort = await git(gitRoot, ["merge", "--abort"])
+        return owed(`the merge with origin/main conflicted and was aborted (${abort.ok ? "the checkout is as it was" : abort.out}); ${result.integration.observed}`)
+      }
+      const committed = result.commit.state === "committed" || /nothing to commit|no changes/i.test(result.commit.observed)
+      if (committed && result.push.state === "pushed") {
+        return { state: "landed", ...(result.commit.sha ? { sha: result.commit.sha } : {}), observed: `${result.commit.observed}; ${result.push.observed}` }
+      }
+      return { ...owed(`${result.integration.state}: ${result.commit.observed}; ${result.push.observed}`), ...(result.commit.sha ? { sha: result.commit.sha } : {}) }
+    })
   } catch (error) {
-    return { state: "owed", observed: (error as Error).message }
+    return owed((error as Error).message)
   }
 }

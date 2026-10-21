@@ -38,6 +38,7 @@ import type { DeskCrossing } from "../lib/crossing"
 import type { DeskEpisode } from "../lib/desk-store"
 import type { ProposalFile, ProposedGroup } from "../lib/proposals"
 import type { LatestRow } from "../lib/latest"
+import { Translated } from "./translated"
 import type { BeltData } from "@miadi/wampum-ui"
 import { BeltViews } from "@miadi/wampum-ui/react"
 import "@miadi/wampum-ui/styles.css"
@@ -119,7 +120,10 @@ export function DeskClient(props: Props) {
   /** The proposal the author is asking to revise, and how. */
   const [reviseFor, setReviseFor] = useState<{ source: string; group: string; mode: "ask" | "minor" } | null>(null)
   const [instruction, setInstruction] = useState("")
+  /** The language the reviser writes in: the instruction's, or the one the author names. */
+  const [reviseLanguage, setReviseLanguage] = useState<"instruction" | "fr" | "en">("instruction")
   const [recorder, setRecorder] = useState<MediaRecorder | null>(null)
+  const [transcribing, setTranscribing] = useState(false)
   const [belts, setBelts] = useState<{ title: string; list: BeltData[]; lit: string | null; index: number; selected: string | null } | null>(null)
   const [backView, setBackView] = useState<"latest" | "episode">("latest")
   const [latest, setLatest] = useState<{ now: string; lastOpened: string | null; rows: LatestRow[] } | null>(null)
@@ -133,8 +137,10 @@ export function DeskClient(props: Props) {
   const api = `/api/ncp/desk/${encodeURIComponent(episode.name)}`
   const card: Card | undefined = desk?.cards.find((c) => c.id === openId)
   const cards = useMemo(() => (desk?.cards ?? []).filter((c) => c.surface === surface), [desk, surface])
-  const pending = (desk?.suggestions ?? []).filter((s) => !s.decisions?.length)
-  const decided = (desk?.suggestions ?? []).filter((s) => s.decisions?.length)
+  // A proposal's record and its revisions are decided in the proposal's card, never as loose suggestions (review F6).
+  const loose = (desk?.suggestions ?? []).filter((s) => !s.id.startsWith("proposal-"))
+  const pending = loose.filter((s) => !s.decisions?.length)
+  const decided = loose.filter((s) => s.decisions?.length)
   const staged = new Set((desk?.onstage?.acts ?? []).flatMap((a) => a.scenes.map((s) => s.cardId)))
   const draftChanged = card
     ? draftText !== (currentRevision(card)?.text ?? "") || draftTitle !== (currentRevision(card)?.title ?? "")
@@ -245,10 +251,16 @@ export function DeskClient(props: Props) {
     }
   }
 
+  /** The instruction belongs to the proposal it was written for: opening another, or cancelling, starts empty (review F13). */
+  function openRevise(next: { source: string; group: string; mode: "ask" | "minor" } | null) {
+    if (!next || next.source !== reviseFor?.source || next.group !== reviseFor?.group) setInstruction("")
+    setReviseFor(next)
+  }
+
   async function sendRevision() {
     if (!reviseFor || !instruction.trim()) return
     setStatus({ tone: "info", text: reviseFor.mode === "minor" ? "Revising, then accepting…" : "Asking for a revision…" })
-    const ok = await reviseAct({ action: reviseFor.mode, source: reviseFor.source, group: reviseFor.group, instruction })
+    const ok = await reviseAct({ action: reviseFor.mode, source: reviseFor.source, group: reviseFor.group, instruction, language: reviseLanguage })
     if (ok) {
       setReviseFor(null)
       setInstruction("")
@@ -272,14 +284,19 @@ export function DeskClient(props: Props) {
         const form = new FormData()
         form.append("audio", new Blob(chunks, { type: next.mimeType || "audio/webm" }))
         setStatus({ tone: "info", text: "Transcribing…" })
-        const response = await fetch(`${api}/transcribe${query}`, { method: "POST", body: form })
-        const body = await response.json().catch(() => ({}))
+        setTranscribing(true)
+        const body = await fetch(`${api}/transcribe${query}`, { method: "POST", body: form })
+          .then(async (r) => ({ ok: r.ok, ...(await r.json().catch(() => ({}))) }))
+          .catch(() => ({ ok: false }))
+          .finally(() => setTranscribing(false))
+        const response = { ok: body.ok }
         if (!response.ok || typeof body.text !== "string") {
           setStatus({ tone: "error", text: body.message ?? "The recording could not be transcribed. Type the instruction instead." })
           return
         }
         setInstruction((prior) => (prior.trim() ? `${prior.trim()} ${body.text}` : body.text))
-        setStatus({ tone: "ok", text: "Transcribed. Read it, correct it, then send." })
+        const heard = body.language ? ` Heard in ${String(body.language).replace(/^./, (c: string) => c.toUpperCase())}.` : ""
+        setStatus({ tone: "ok", text: `Transcribed.${heard} Read it, correct it, then send.` })
       }
       next.start()
       setRecorder(next)
@@ -501,6 +518,7 @@ export function DeskClient(props: Props) {
                       <span className="text-xs text-slate-400">Episode {row.episode.number}</span>
                     </div>
                     <p className="mt-1 text-slate-100">{row.what}</p>
+                    <Translated text={row.what} api={api} query={query} enabled={canWrite} />
                     <p className="mt-1 text-xs text-slate-400">
                       {row.recordedBy ? `recorded by ${row.recordedBy}` : `not recorded per beat; the thread is carried by ${row.thread.carriedBy ?? "nobody named"}, the file kept by ${row.thread.keeper ?? "nobody named"}`}
                       {" · "}
@@ -526,6 +544,7 @@ export function DeskClient(props: Props) {
                       <span className="text-xs text-slate-400">{row.state}</span>
                     </div>
                     <p className="mt-1 text-slate-100">{row.text}</p>
+                    <Translated text={row.text} api={api} query={query} enabled={canWrite} />
                     <StudioButton className="mt-2" onClick={() => showElement(`suggestion-${row.id}`)}>
                       Show it at the desk
                     </StudioButton>
@@ -796,6 +815,7 @@ export function DeskClient(props: Props) {
               <Chip tone="amber">{labelOf(s.surface)}</Chip> from {s.by}
             </div>
             <p className="mt-2 text-sm text-slate-100">{s.text}</p>
+            <Translated text={s.text} api={api} query={query} enabled={canWrite} />
             {s.rationale && <p className="mt-1 text-xs text-slate-300">Why: {s.rationale}</p>}
             {s.uncertainty && <p className="mt-1 text-xs text-slate-300">Uncertain: {s.uncertainty}</p>}
             <div className="mt-2 flex flex-wrap gap-1">
@@ -880,6 +900,12 @@ export function DeskClient(props: Props) {
                         </li>
                       ))}
                     </ol>
+                    <Translated
+                      text={[group.name, group.why, ...group.beats.map((b, i) => `${i + 1}. ${b.what ?? "(not in the thread record)"}`)].filter(Boolean).join("\n")}
+                      api={api}
+                      query={query}
+                      enabled={canWrite}
+                    />
                     {standing?.prompt && (
                       <div className="mt-2 flex flex-wrap items-center gap-1 text-xs text-slate-300">
                         {accepted ? "Creative version:" : "Withdrawn version:"} <AddressChip address={standing.prompt} />
@@ -904,6 +930,7 @@ export function DeskClient(props: Props) {
                               Revision {r.id.split("-revision-")[1]} · {decided ?? "waiting for you"} · {r.rationale}
                             </p>
                             <p className="mt-1 whitespace-pre-wrap text-sm text-slate-100">{r.text}</p>
+                            <Translated text={r.text} api={api} query={query} enabled={canWrite} />
                             <p className="mt-1 text-slate-400">{r.by}. Its words stay the reviser&apos;s until you cite them on a card.</p>
                             {canWrite && !decided && (
                               <div className="mt-2 flex flex-wrap gap-2">
@@ -933,14 +960,19 @@ export function DeskClient(props: Props) {
                           placeholder="Accept it, but leave out the technical details so it fits the story on my desk."
                           className="w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm text-slate-100"
                         />
+                        <StudioSelect aria-label="Language of the revision" className="!w-auto" value={reviseLanguage} onChange={(e) => setReviseLanguage(e.target.value as "instruction" | "fr" | "en")}>
+                          <option value="instruction">Write it in the language of my instruction</option>
+                          <option value="fr">Écrire la révision en français</option>
+                          <option value="en">Write the revision in English</option>
+                        </StudioSelect>
                         <div className="flex flex-wrap gap-2">
                           <StudioButton onClick={toggleRecording} disabled={busy} aria-pressed={!!recorder}>
                             {recorder ? "Stop" : "Record it"}
                           </StudioButton>
-                          <StudioButton variant="primary" onClick={sendRevision} disabled={busy || !!recorder || !instruction.trim()}>
+                          <StudioButton variant="primary" onClick={sendRevision} disabled={busy || !!recorder || transcribing || !instruction.trim()}>
                             {reviseFor.mode === "minor" ? "Revise and accept" : "Ask for the revision"}
                           </StudioButton>
-                          <StudioButton onClick={() => setReviseFor(null)} disabled={!!recorder}>
+                          <StudioButton onClick={() => openRevise(null)} disabled={!!recorder || transcribing}>
                             Cancel
                           </StudioButton>
                         </div>
@@ -954,11 +986,11 @@ export function DeskClient(props: Props) {
                           </StudioButton>
                         )}
                         {!accepted && (
-                          <StudioButton onClick={() => setReviseFor({ source: file.address, group: group.id, mode: "minor" })} disabled={busy}>
+                          <StudioButton onClick={() => openRevise({ source: file.address, group: group.id, mode: "minor" })} disabled={busy || !!recorder || transcribing}>
                             Accept with a minor revision
                           </StudioButton>
                         )}
-                        <StudioButton onClick={() => setReviseFor({ source: file.address, group: group.id, mode: "ask" })} disabled={busy}>
+                        <StudioButton onClick={() => openRevise({ source: file.address, group: group.id, mode: "ask" })} disabled={busy || !!recorder || transcribing}>
                           Ask for a revision
                         </StudioButton>
                         {accepted && !standing?.prompt && (

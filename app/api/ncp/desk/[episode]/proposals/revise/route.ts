@@ -19,7 +19,6 @@
 import Anthropic from "@anthropic-ai/sdk"
 import { currentRevision, decideSuggestion, proposeSuggestion, standingDecision, SURFACES, type AuthorsDesk, type Suggestion } from "@miadi/authors-desk"
 import { apiKey, liveDisabled } from "@/app/ncp/lib/agent-turn"
-import { reachOfRequest } from "@/app/ncp/lib/reach"
 import { deskCaller, deskErrorResponse, noStore } from "@/app/ncp/desk/lib/caller"
 import { DeskError, landDesk, readDesk, resolveDeskEpisode, updateDesk } from "@/app/ncp/desk/lib/desk-store"
 import { proposalsFor, suggestionOfGroup, type ProposalFile, type ProposedGroup } from "@/app/ncp/desk/lib/proposals"
@@ -29,6 +28,7 @@ export const dynamic = "force-dynamic"
 type Context = { params: Promise<{ episode: string }> }
 
 const MODEL = process.env.NCP_DESK_REVISER_MODEL ?? "claude-sonnet-5-5"
+const CONTEXT_LIMIT = 30_000
 
 /** The suggestions holding the revisions of one group, oldest first. */
 function revisionsOf(desk: AuthorsDesk | null, group: ProposedGroup): Suggestion[] {
@@ -53,10 +53,19 @@ function deskContext(desk: AuthorsDesk | null): string {
     lines.push("\nSuggestions the author accepted (not the author's words):")
     for (const s of accepted) lines.push(`- ${s.text.trim().slice(0, 600)}`)
   }
-  return lines.join("\n")
+  // The reviser reads at most CONTEXT_LIMIT characters of the desk (review F9); what is left out is said.
+  const all = lines.join("\n")
+  return all.length <= CONTEXT_LIMIT ? all : `${all.slice(0, CONTEXT_LIMIT)}\n(The rest of the desk, ${all.length - CONTEXT_LIMIT} characters, is left out.)`
 }
 
-async function revise(input: { desk: AuthorsDesk | null; file: ProposalFile; group: ProposedGroup; instruction: string; minor: boolean; previous?: string }) {
+const LANGUAGE_RULES = {
+  instruction: "Write in the language of the author's instruction unless it asks for another.",
+  fr: "Write the revision in French, as written in Québec, whatever the language of the proposal or the instruction.",
+  en: "Write the revision in English, whatever the language of the proposal or the instruction.",
+} as const
+type RevisionLanguage = keyof typeof LANGUAGE_RULES
+
+async function revise(input: { desk: AuthorsDesk | null; file: ProposalFile; group: ProposedGroup; instruction: string; minor: boolean; previous?: string; language: RevisionLanguage }) {
   const system = [
     "You revise a proposal that arrived at an author's desk, at the author's instruction.",
     "The author is writing a story. The desk below holds what they wrote; use it to make the proposal fit their story.",
@@ -65,7 +74,8 @@ async function revise(input: { desk: AuthorsDesk | null; file: ProposalFile; gro
       : "Apply the instruction fully; the author will read the result and decide.",
     "Never write in the author's voice or claim their words. Invent no event, person or fact that is not in the proposal or the desk.",
     "The proposal's \"Beats, as the Ceremonial record keeps them\" list and its \"Proposed by\" line are its provenance, which the desk keeps beside the revision: leave them out of the revised text.",
-    "Write in the language of the author's instruction unless it asks for another. Return only the revised text: no preface, no notes, no markdown heading.",
+    LANGUAGE_RULES[input.language],
+    "Return only the revised text: no preface, no notes, no markdown heading.",
   ].join(" ")
   const prompt = [
     "THE DESK",
@@ -124,23 +134,26 @@ export async function POST(request: Request, { params }: Context) {
         const decided = decideSuggestion(withRecord(desk), id, { kind: "accepted", at: now, promptName: group.promptName })
         return acceptGroup(decided, `Accepted as revised (${id}).`)
       })
-      const landing = await landDesk(episode, caller.key, author, stored.revision)
+      const landing = await landDesk(episode, caller.key, { author, act: `${author} ${action === "accept" ? "accepted" : "set aside"} a revision of "${group.name}"` })
       return noStore({ ...stored, landing, message: action === "accept" ? "The revision is accepted, and the proposal with it." : "Set aside. The revision is kept as declined." })
     }
 
     const instruction = typeof body?.instruction === "string" ? body.instruction.trim() : ""
     if (!instruction) throw new DeskError(400, "Say or write what the revision should do.")
     if (instruction.length > 4000) throw new DeskError(400, "The instruction is longer than 4000 characters.")
-    const reach = await reachOfRequest(request)
     if (liveDisabled()) throw new DeskError(503, "Model calls are turned off here (NCP_AGENT_DISABLED).")
     if (!apiKey()) throw new DeskError(503, "No model key is configured (NCP_ANTHROPIC_KEY or ANTHROPIC_API_KEY).")
-    if (!reach.agentLive && !caller.sharedWriter) throw new DeskError(403, "A revision calls a model: it needs a person holding “Ask the story agents”, or the writer token.")
+    if (!caller.agentLive && !caller.sharedWriter) throw new DeskError(403, "A revision calls a model: it needs a person holding “Ask the story agents”, or the writer token.")
 
     const existing = revisionsOf(current, group)
     const previous = existing.filter((s) => standingDecision(s)?.kind !== "declined").at(-1)
-    const text = await revise({ desk: current, file, group, instruction, minor: action === "minor", previous: previous?.text })
-    const id = `${group.suggestionId}-revision-${existing.length + 1}`
+    const language: RevisionLanguage = body?.language === "fr" || body?.language === "en" ? body.language : "instruction"
+    const text = await revise({ desk: current, file, group, instruction, minor: action === "minor", previous: previous?.text, language })
+    // The id comes from the desk as it is when the revision is kept, so a concurrent ask never collides (review F5).
+    let id = ""
     const stored = updateDesk(episode, caller.key, (desk) => {
+      const highest = Math.max(0, ...revisionsOf(desk, group).map((s) => Number(s.id.split("-revision-")[1]) || 0))
+      id = `${group.suggestionId}-revision-${highest + 1}`
       let next = proposeSuggestion(withRecord(desk), {
         id,
         surface: "spark",
@@ -156,7 +169,10 @@ export async function POST(request: Request, { params }: Context) {
       }
       return next
     })
-    const landing = await landDesk(episode, caller.key, author, stored.revision)
+    const landing = await landDesk(episode, caller.key, {
+      author,
+      act: action === "minor" ? `${author} accepted "${group.name}" with a minor revision by the desk's reviser` : `${author} asked the desk's reviser for a revision of "${group.name}"`,
+    })
     return noStore({
       ...stored,
       landing,

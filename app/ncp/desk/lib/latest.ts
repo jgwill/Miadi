@@ -131,21 +131,36 @@ function seenFile(): string {
   return path.join(os.homedir(), ".local", "state", "miadi", "desk-opened.json")
 }
 
-function readSeen(): Record<string, string> {
+/** Per author and episode: the last opening, and the one before it that the panel reads from. */
+type Seen = Record<string, { last: string; before: string | null } | string>
+
+function readSeen(): Seen {
   try {
     const value = JSON.parse(fs.readFileSync(seenFile(), "utf8"))
-    return isRec(value) ? (value as Record<string, string>) : {}
+    return isRec(value) ? (value as Seen) : {}
   } catch {
     return {}
   }
 }
 
-/** When this author last opened their desk in this episode, before now; and now is recorded. */
+function entry(value: Seen[string] | undefined): { last: string; before: string | null } | null {
+  if (!value) return null
+  return typeof value === "string" ? { last: value, before: null } : value
+}
+
+/** Openings closer together than this are one visit: a reload, a second tab, React running an effect twice (review F11). */
+const ONE_VISIT_MS = 10 * 60 * 1000
+
+/** When this author last opened their desk in this episode, before this visit; and this opening is recorded. */
 export function markOpened(episode: DeskEpisode, key: string, now: string): string | null {
   const seen = readSeen()
   const id = `${episode.name}|${key}`
-  const previous = seen[id] ?? null
-  seen[id] = now
+  const known = entry(seen[id])
+  if (known && Date.parse(now) - Date.parse(known.last) < ONE_VISIT_MS) {
+    seen[id] = { last: now, before: known.before }
+  } else {
+    seen[id] = { last: now, before: known?.last ?? null }
+  }
   try {
     const file = seenFile()
     fs.mkdirSync(path.dirname(file), { recursive: true })
@@ -155,9 +170,9 @@ export function markOpened(episode: DeskEpisode, key: string, now: string): stri
   } catch {
     // An unrecorded opening only means the panel starts at "today" next time.
   }
-  return previous
+  return (seen[id] as { before: string | null }).before
 }
 
 export function lastOpened(episode: DeskEpisode, key: string): string | null {
-  return readSeen()[`${episode.name}|${key}`] ?? null
+  return entry(readSeen()[`${episode.name}|${key}`])?.before ?? null
 }

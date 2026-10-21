@@ -26,6 +26,7 @@ try {
   await group.getByLabel("Revision instruction").fill("Garde l'idée, mais retire les détails techniques et les références de commits pour que ça tienne dans l'histoire de mon bureau, en trois phrases.")
   await group.getByRole("button", { name: "Ask for the revision" }).click()
   await group.getByRole("button", { name: "Accept this revision" }).waitFor()
+  out.push(`F6: proposal records listed as loose suggestions: ${await p.locator('[id^="suggestion-proposal-"]').count()}`)
   out.push(`ask: a revision waits — "${(await group.locator("p.whitespace-pre-wrap").first().innerText()).slice(0, 140)}…"`)
   await group.screenshot({ path: `${OUT}/2-revision-waiting.png` })
   await group.getByRole("button", { name: "Set it aside" }).click()

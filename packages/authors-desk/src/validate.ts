@@ -366,7 +366,10 @@ export function validateDesk(input: unknown): ValidationResult {
 }
 
 const sameRevision = (a: Rec, b: Rec) => a.n === b.n && a.text === b.text && a.title === b.title && a.at === b.at
-const sameDecision = (a: Rec, b: Rec) => a.kind === b.kind && a.by === b.by && a.at === b.at && a.cardId === b.cardId && a.note === b.note
+// promptName and prompt are part of what an acceptance made: rewriting either would move a later
+// "take back" onto another version (review F14).
+const sameDecision = (a: Rec, b: Rec) =>
+  a.kind === b.kind && a.by === b.by && a.at === b.at && a.cardId === b.cardId && a.note === b.note && a.promptName === b.promptName && a.prompt === b.prompt
 
 /**
  * Validate a change from one save to the next. Everything `validateDesk(after)`

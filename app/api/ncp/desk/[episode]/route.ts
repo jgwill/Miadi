@@ -72,7 +72,7 @@ export async function PUT(request: Request, { params }: Context) {
     }
     const stored = saveDesk(episode, caller.key, next, expected)
     // Every save lands in the chronicle's git, so every host holds it (P6, rispec Q3).
-    const landing = await landDesk(episode, caller.key, next.author, stored.revision)
+    const landing = await landDesk(episode, caller.key, { author: next.author, act: `${caller.person?.name ?? next.author} saved revision ${stored.revision ? stored.revision.slice(0, 8) : "?"}` })
     return noStore({ ...stored, episode, landing })
   } catch (error) {
     return deskErrorResponse(error)

@@ -86,7 +86,7 @@ export async function POST(request: Request, { params }: Context) {
         if (prompt) throw new DeskError(409, `The version ${prompt} was made, but the desk could not keep the acceptance: ${(error as Error).message}`)
         throw error
       }
-      const landing = await landDesk(episode, caller.key, author, stored.revision)
+      const landing = await landDesk(episode, caller.key, { author, act: `${author} accepted the proposal "${group.name}"` })
       return noStore({ ...stored, landing, prompt: prompt ?? null, message: prompt ? `Accepted. ${prompt} is made.` : WAITING })
     }
 
@@ -100,7 +100,7 @@ export async function POST(request: Request, { params }: Context) {
       await writer.labelPrompt("creative", group.promptName, Number(standing.prompt.slice(at + 1)), ["withdrawn"])
     }
     const stored = updateDesk(episode, caller.key, (desk) => decideSuggestion(desk, group.suggestionId, { kind: "withdrawn", at: now }))
-    const landing = await landDesk(episode, caller.key, current.author, stored.revision)
+    const landing = await landDesk(episode, caller.key, { author: current.author, act: `${current.author} took back the proposal "${group.name}"` })
     return noStore({
       ...stored,
       landing,
