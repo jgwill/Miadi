@@ -223,6 +223,48 @@ clears the story's title. `removeFromDoorway` takes an address back from the doo
   file (`?file=`), a checkpoint folder on its abstract, a take on its transcript, and names nothing
   outside the room to a visitor.
 
+### Threads become scenes: from the Ceremonial domain to the Creative
+
+Gathered on 2026-10-21 by Mia, the Episode 120 companion seat, at William's request ("make sure
+that the principle we are talking about and decisions regarding this are documented and
+reproduceable"). The design to comment on is the canvas "Threads to Scenes at the Desk"
+(https://claude.ai/artifact/U1bByfTB7nT12KW2smUSDS). The codes below match its cards.
+
+Decided:
+
+- **P1.** A thread is a concern someone opens and others can follow until it ends. It names a
+  wanted result, carries a state, and one source keeps it. Its beats are what happened about it,
+  in order. (Asterion D12, adopted in Episode 120, `branches/plot-threads/definition.md`.)
+- **P2.** A thread is a Ceremonial record. Its beats are dated facts, and the seat that keeps it
+  writes them (Episode 120, `threads.yaml`, PT1 to PT8).
+- **P3.** A thread enters the Creative domain only by the author's act: a card cites it by its
+  address. Its words are never copied onto the card, and the card's words are the author's. This
+  is the backstage rule above, applied to threads.
+- **P4.** Ceremonial prompts surround the desk. Writing at the desk makes Creative prompts, each
+  naming the Ceremonial records and prompts it was written with by their addresses
+  (`@miadi/llmops` 0.1.1, Q4 answered 2026-10-20).
+- **P5.** Witnessed fact, hypothesis, envisioned feature and fictional scene keep separate statuses
+  and traceable links (jgwill/Miadi#815). A thread's beats are facts. A scene is fiction.
+- **P6.** What the author writes is saved, kept revision by revision, and secured: only the author
+  writes their desk, and an agent can only suggest. Where it is stored is the Factory's job, not
+  the author's (William, 2026-10-21). `validateDeskChange` already refuses an overwrite. The store
+  that persists every save on every host is Q3.
+- **P7.** A belt is woven by a person. Agents show previews and report what did not cross, and
+  weave nothing. The bridge marks notation, shape and category as `authoring_required`, and the
+  Two Row Wampum is not a generic software metaphor (jgwill/Miadi#815).
+
+Open:
+
+- **Q1 (D2).** Belt placement. Proposal: the ceremony's record crosses by thread, one row per
+  thread, and the author's story crosses by act, one row per act. Both need the bridge to place
+  beads by moment, because `projectNarrative` places them row-major (jgwill/Miadi#438, Episode 57
+  correction `2bac3cd6`).
+- **Q2.** An address for one thread, so a card can cite PT6 instead of all of
+  `miadi-chronicle:120`. `parseCitationAddress` has no thread form yet.
+- **Q3.** The secured store that keeps the desk in the Factory, so P6 holds on every host.
+  Episode 560 builds the desk, and jgwill/Miadi#769 holds its design.
+- **Q4.** The package's name, and whether it is published.
+
 ## Structural Tension
 
 **Current reality.** Three builds each hold part of the desk. Two of them let a resave or an
