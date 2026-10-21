@@ -191,11 +191,17 @@ def infer_launcher(argv: list[str], launchers: list[Launcher]) -> tuple[Launcher
 
 
 def strip_resume_flags(args: list[str]) -> list[str]:
-    """Drop the flags that pick a conversation, so the resume can pick its own."""
+    """Drop the flags that pick a conversation, so the resume can pick its own.
+
+    ``--`` and every word after it are a first prompt (``mct new --prompt`` launches
+    ``claude … -- "<prompt>"``): a restore must not send an old prompt again.
+    """
     kept: list[str] = []
     index = 0
     while index < len(args):
         arg = args[index]
+        if arg == "--":
+            break
         if arg in _DROP_FLAGS or arg.startswith(("--resume=", "--session-id=")):
             index += 1
             continue

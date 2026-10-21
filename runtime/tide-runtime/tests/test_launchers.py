@@ -91,6 +91,14 @@ def test_strip_resume_flags_drops_every_way_of_choosing_a_conversation() -> None
         "--model", "haiku"]
 
 
+def test_a_first_prompt_after_double_dash_is_not_sent_again_on_resume() -> None:
+    # mct new --remote --prompt: claude … -n <session> --remote-control <session> -- "<prompt>"
+    args = ["--plugin-dir", "/kit/a", "-n", "t1-x", "--remote-control", "t1-x", "--", "Read app/tide/AGENTS.md", "-c"]
+    assert strip_resume_flags(args) == ["--plugin-dir", "/kit/a", "-n", "t1-x", "--remote-control", "t1-x"]
+    agent = {"session_id": "s", "argv": ["claude", "--model", "haiku", "--", "primer"]}
+    assert resume_argv(agent, [])[0] == ["claude", "--model", "haiku", "--resume", "s"]
+
+
 HERMES = ["/home/mia/.hermes/hermes-agent/venv/bin/python3", "/home/mia/.hermes/hermes-agent/venv/bin/hermes"]
 PI = ["/home/mia/.nvm/versions/node/v24.18.0/bin/node", "/home/mia/.nvm/versions/node/v24.18.0/bin/pi"]
 
