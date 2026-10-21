@@ -141,6 +141,7 @@ function TeamsDocsPage() {
               <li><C>--launch claudeyolochronicle</C> what starts the agent, run in an interactive shell so aliases work (default: <C>MIADI_TEAM_LAUNCH</C>, else <C>claude</C>)</li>
               <li><C>--no-launch</C> a shell alone · <C>-d</C> do not attach · <C>--dry-run</C> print the tmux commands, run nothing</li>
               <li><C>--no-name</C> leave out <C>-n &lt;session&gt;</C>, for an agent that is not Claude Code</li>
+              <li><C>-a</C> attach once it starts, even after an earlier <C>-d</C></li>
             </ul>
           </div>
         </section>
@@ -167,17 +168,29 @@ function TeamsDocsPage() {
               so a launcher&apos;s own flags still apply and tide&apos;s restore after a reboot does not send it again.
             </li>
           </ul>
-          <Block>{`mct new T1 t1-tide-url-return-261021 --remote -d --prompt "Read app/tide/AGENTS.md, then wait for me."`}</Block>
+          <Block>{`mct new T1 t1-tide-url-return-261021 --remote -d "Read app/tide/AGENTS.md, then wait for me."`}</Block>
+          <p className="text-sm leading-6 text-neutral-300">
+            A mission prepared with <C>/miadi-run</C> starts the session instead of a primer:{" "}
+            <C>--mission &lt;prompt&gt;.v&lt;N&gt; --authorized-by &lt;who&gt;</C>. The agent runs with{" "}
+            <C>MIADI_RUN_MISSION</C>, so its binding line names the mission. Its first prompt is the brief, which has it
+            read the pinned prompt version from the tracing provider. Once that is pasted, <C>miadi-run given</C>{" "}
+            records the seat on the mission&apos;s trace. Your name is never assumed, so an agent starting a mission has
+            to say whose word it acts on.
+          </p>
+          <Block>{`mct new T1 t1-x-261021 --remote --mission miadiRun-2610211800-t1-x.v2 --authorized-by Guillaume`}</Block>
           <p className="text-sm leading-6 text-neutral-300">
             On gaia, <C>scripts/fn_miadi.sh</C> sets <C>MIADI_TEAM_LAUNCH=miadia2</C> (Claude with every plugin) and
-            has two shortcuts: <C>mctgo &lt;team&gt; &lt;session&gt; [primer…]</C> does all of the above and leaves you
-            where you are, and <C>mctsh &lt;team&gt; &lt;session&gt;</C> opens a shell alone on the team.
+            has two shortcuts. <C>mctgo [-a] &lt;team&gt; &lt;session&gt; [&quot;primer&quot;]</C> does all of the above
+            and leaves you where you are (<C>-a</C> attaches); it takes <C>--mission</C> too.{" "}
+            <C>mctsh &lt;team&gt; &lt;session&gt;</C> opens a shell alone on the team. Both say what they do and list
+            the teams with <C>--help</C>.
           </p>
         </section>
 
         <section className="mt-8 space-y-4 border-t border-neutral-800 pt-6">
           <p className="text-sm leading-6 text-neutral-300">
-            <C>mct</C> lists every team with its live sessions. <C>mct T1</C> prints one team: how a session joins
+            <C>mct list</C> says what each team is for, in a line or two of its own words. <C>mct</C> lists every
+            team with its live sessions. <C>mct T1</C> prints one team: how a session joins
             it, its live sessions, and its section of the kit&apos;s <C>teams/README.md</C> (what it makes, uses, and
             needs next). <C>mct --help</C> says all of this in the terminal. In the cockpit, the{" "}
             <C>＋ session on a team</C> button in the header copies each team&apos;s command.

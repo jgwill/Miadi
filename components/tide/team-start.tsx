@@ -45,7 +45,7 @@ export function TeamStart({ answer }: { answer: TeamsAnswer | null }) {
           )}
           <div className="tide-pop__note">
             Add <code>--remote</code> to take it from the Claude app on a phone, <code>--prompt &quot;…&quot;</code> to
-            have the agent start on a primer, <code>-d</code> to stay where you are. <code>mct</code> lists the teams,{" "}
+            have the agent start on a primer, <code>-d</code> to stay where you are. <code>mct list</code> says what each team is for,{" "}
             <code>mct T1</code> reads one. Install: <code>npm i -g @miadi/chronicle-tui</code>.
           </div>
           <Link href={TEAMS_GUIDE} className="tide-pop__link">
