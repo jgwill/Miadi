@@ -7,7 +7,7 @@
 // Ref: jgwill/Miadi#780.
 
 import Link from "next/link"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import {
   ACTS,
   SURFACES,
@@ -37,6 +37,7 @@ import type { BackstageItem } from "../lib/backstage"
 import type { DeskCrossing } from "../lib/crossing"
 import type { DeskEpisode } from "../lib/desk-store"
 import type { ProposalFile, ProposedGroup } from "../lib/proposals"
+import type { LatestRow } from "../lib/latest"
 import type { BeltData } from "@miadi/wampum-ui"
 import { BeltViews } from "@miadi/wampum-ui/react"
 import "@miadi/wampum-ui/styles.css"
@@ -113,7 +114,13 @@ export function DeskClient(props: Props) {
   const [manualAddress, setManualAddress] = useState("")
   const [doorAddress, setDoorAddress] = useState("")
   const [reading, setReading] = useState(false)
-  const [belts, setBelts] = useState<{ title: string; list: BeltData[]; lit: string | null; index: number } | null>(null)
+  const [belts, setBelts] = useState<{ title: string; list: BeltData[]; lit: string | null; index: number; selected: string | null } | null>(null)
+  const [backView, setBackView] = useState<"latest" | "episode">("latest")
+  const [latest, setLatest] = useState<{ now: string; lastOpened: string | null; rows: LatestRow[] } | null>(null)
+  const [latestMode, setLatestMode] = useState<"since" | "today" | "all">("since")
+  const [filterThread, setFilterThread] = useState("")
+  const [filterSource, setFilterSource] = useState("")
+  const [filterDay, setFilterDay] = useState("")
 
   const authorName = desk?.author ?? props.authorName ?? authorKey
   const query = own ? "" : `?author=${encodeURIComponent(authorKey)}`
@@ -233,7 +240,7 @@ export function DeskClient(props: Props) {
   }
 
   /** Open belts on demand, for reading beside the writing; the desk stays as it is underneath. */
-  async function openBelts(what: string, title: string) {
+  async function openBelts(what: string, title: string, selected: string | null = null) {
     setBusy(true)
     try {
       const response = await fetch(`${api}/belts?for=${encodeURIComponent(what)}${own ? "" : `&author=${encodeURIComponent(authorKey)}`}`, { cache: "no-store" })
@@ -246,7 +253,7 @@ export function DeskClient(props: Props) {
         setStatus({ tone: "info", text: "No belt has been made from this yet." })
         return
       }
-      setBelts({ title, list: body.belts, lit: body.lit ?? null, index: body.belts.length - 1 })
+      setBelts({ title, list: body.belts, lit: body.lit ?? null, index: body.belts.length - 1, selected })
     } finally {
       setBusy(false)
     }
@@ -308,9 +315,177 @@ export function DeskClient(props: Props) {
     </div>
   )
 
+  // ── Latest ────────────────────────────────────────────────────────────
+  // Opening the desk loads what arrived lately; the call records this opening for the desk's author.
+  useEffect(() => {
+    let live = true
+    fetch(`${api}/latest${query}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body) => {
+        if (!live || !body || !Array.isArray(body.rows)) return
+        setLatest(body)
+        if (!body.lastOpened) setLatestMode("today")
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [api, query])
+
+  const today = (latest?.now ?? new Date().toISOString()).slice(0, 10)
+  const since = latest?.lastOpened ?? null
+  const shownRows = (latest?.rows ?? []).filter((row) => {
+    if (latestMode === "today" && row.day !== today) return false
+    if (latestMode === "since" && since) {
+      // A beat is dated by day; a suggestion or a proposal to the minute.
+      if (row.at.length > 10 ? row.at <= since : row.day < since.slice(0, 10)) return false
+    }
+    if (filterSource && row.kind !== filterSource) return false
+    if (filterThread && (row.kind !== "beat" || row.thread.address !== filterThread)) return false
+    if (filterDay && row.day !== filterDay) return false
+    return true
+  })
+  const latestThreads = [...new Map((latest?.rows ?? []).flatMap((r) => (r.kind === "beat" ? [[r.thread.address, r] as const] : []))).values()]
+  const latestDays = [...new Set((latest?.rows ?? []).map((r) => r.day))]
+  const byDay = shownRows.reduce<Record<string, LatestRow[]>>((acc, row) => {
+    ;(acc[row.day] ??= []).push(row)
+    return acc
+  }, {})
+  const showElement = (id: string) => {
+    setPanel("desk")
+    setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "center" }), 50)
+  }
+
+  const latestPanel = (
+    <div className="space-y-3">
+      <p className="text-xs text-slate-300">
+        What arrived lately: the beats of the thread records, and what reached this desk. None of it is your writing until you cite it on a card.
+      </p>
+      <div role="group" aria-label="Which rows" className="flex flex-wrap gap-1">
+        {since && (
+          <StudioButton onClick={() => setLatestMode("since")} className={latestMode === "since" ? "!border-indigo-500" : ""} aria-pressed={latestMode === "since"}>
+            Since you last opened ({new Date(since).toLocaleString()})
+          </StudioButton>
+        )}
+        <StudioButton onClick={() => setLatestMode("today")} className={latestMode === "today" ? "!border-indigo-500" : ""} aria-pressed={latestMode === "today"}>
+          Today
+        </StudioButton>
+        <StudioButton onClick={() => setLatestMode("all")} className={latestMode === "all" ? "!border-indigo-500" : ""} aria-pressed={latestMode === "all"}>
+          All
+        </StudioButton>
+      </div>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <StudioSelect aria-label="Filter by thread" value={filterThread} onChange={(e) => setFilterThread(e.target.value)}>
+          <option value="">Every thread</option>
+          {latestThreads.map((r) =>
+            r.kind === "beat" ? (
+              <option key={r.thread.address} value={r.thread.address}>
+                {r.thread.code} · {r.thread.name}
+              </option>
+            ) : null,
+          )}
+        </StudioSelect>
+        <StudioSelect aria-label="Filter by source" value={filterSource} onChange={(e) => setFilterSource(e.target.value)}>
+          <option value="">Every source</option>
+          <option value="beat">A thread&apos;s beat</option>
+          <option value="suggestion">A suggestion</option>
+          <option value="proposal">A proposal</option>
+        </StudioSelect>
+        <StudioSelect aria-label="Filter by day" value={filterDay} onChange={(e) => setFilterDay(e.target.value)}>
+          <option value="">Every day</option>
+          {latestDays.map((d) => (
+            <option key={d} value={d}>
+              {d}
+            </option>
+          ))}
+        </StudioSelect>
+      </div>
+      {!latest && <p className="text-sm text-slate-400">Reading what arrived…</p>}
+      {latest && shownRows.length === 0 && (
+        <p className="text-sm text-slate-400">{latestMode === "since" ? "Nothing new since you last opened the desk." : latestMode === "today" ? "Nothing yet today." : "Nothing here."}</p>
+      )}
+      {Object.entries(byDay).map(([day, rows]) => (
+        <div key={day} className="space-y-2">
+          <Eyebrow>{day === today ? `Today · ${day}` : day}</Eyebrow>
+          <ul className="space-y-2">
+            {rows.map((row, i) => (
+              <li key={`${row.kind}-${i}-${row.at}`} className="rounded-lg border border-slate-800 bg-slate-900 p-3 text-sm">
+                {row.kind === "beat" && (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Chip tone="emerald">beat</Chip>
+                      <a href={doorOf(row.thread.address)} target="_blank" rel="noreferrer" className="font-mono text-xs text-indigo-300 hover:underline">
+                        {row.thread.code} · {row.thread.name}
+                      </a>
+                      <span className="text-xs text-slate-400">Episode {row.episode.number}</span>
+                    </div>
+                    <p className="mt-1 text-slate-100">{row.what}</p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      {row.recordedBy ? `recorded by ${row.recordedBy}` : `not recorded per beat; the thread is carried by ${row.thread.carriedBy ?? "nobody named"}, the file kept by ${row.thread.keeper ?? "nobody named"}`}
+                      {" · "}
+                      <span className="font-mono">{row.ref}</span>
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <StudioButton onClick={() => openBelts(row.thread.address, `${row.thread.code} on the belt`, row.anchorId)} disabled={busy}>
+                        On the belt
+                      </StudioButton>
+                      {canWrite && (
+                        <StudioButton onClick={() => citeHere(row.thread.address)} disabled={!card || busy} title={card ? "Cite the thread on the open card" : "Open a card first"}>
+                          Cite the thread on the open card
+                        </StudioButton>
+                      )}
+                    </div>
+                  </>
+                )}
+                {row.kind === "suggestion" && (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Chip tone="amber">{row.surface}</Chip>
+                      <span className="text-xs text-slate-300">from {row.by}</span>
+                      <span className="text-xs text-slate-400">{row.state}</span>
+                    </div>
+                    <p className="mt-1 text-slate-100">{row.text}</p>
+                    <StudioButton className="mt-2" onClick={() => showElement(`suggestion-${row.id}`)}>
+                      Show it at the desk
+                    </StudioButton>
+                  </>
+                )}
+                {row.kind === "proposal" && (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Chip tone="indigo">proposal</Chip>
+                      <span className="text-xs text-slate-300">by {row.proposer}</span>
+                      <span className="text-xs text-slate-400">{row.state}</span>
+                    </div>
+                    <p className="mt-1 text-slate-100">
+                      {row.name} <span className="text-xs text-slate-400">({row.beats} beats)</span>
+                    </p>
+                    <StudioButton className="mt-2" onClick={() => showElement(`proposal-${row.group}`)}>
+                      Show it at the desk
+                    </StudioButton>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  )
+
   // ── Backstage ─────────────────────────────────────────────────────────
   const backstagePanel = (
     <section aria-label="Backstage" className="space-y-3">
+      <div role="tablist" aria-label="Backstage views" className="flex gap-1">
+        <button role="tab" aria-selected={backView === "latest"} onClick={() => setBackView("latest")} className={`min-h-10 rounded px-3 py-1.5 text-sm ${backView === "latest" ? "bg-indigo-600 text-white" : "border border-slate-700 text-slate-300 hover:text-white"}`}>
+          Latest
+        </button>
+        <button role="tab" aria-selected={backView === "episode"} onClick={() => setBackView("episode")} className={`min-h-10 rounded px-3 py-1.5 text-sm ${backView === "episode" ? "bg-indigo-600 text-white" : "border border-slate-700 text-slate-300 hover:text-white"}`}>
+          This episode
+        </button>
+      </div>
+      {backView === "latest" ? latestPanel : (
+      <>
       <header>
         <Eyebrow>Backstage · {episode.address}</Eyebrow>
         <p className="mt-1 text-sm text-slate-300">
@@ -375,6 +550,8 @@ export function DeskClient(props: Props) {
           </li>
         ))}
       </ul>
+      </>
+      )}
     </section>
   )
 
@@ -530,7 +707,7 @@ export function DeskClient(props: Props) {
         <Eyebrow>Suggestions for you · {pending.length} waiting</Eyebrow>
         {pending.length === 0 && <p className="text-sm text-slate-400">No agent has proposed anything.</p>}
         {pending.map((s) => (
-          <article key={s.id} className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
+          <article key={s.id} id={`suggestion-${s.id}`} className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
               <Chip tone="amber">{labelOf(s.surface)}</Chip> from {s.by}
             </div>
@@ -577,7 +754,7 @@ export function DeskClient(props: Props) {
             <summary className="cursor-pointer text-slate-400">{decided.length} decided</summary>
             <ul className="mt-1 space-y-1">
               {decided.map((s) => (
-                <li key={s.id}>
+                <li key={s.id} id={`suggestion-${s.id}`}>
                   {s.decisions!.at(-1)!.kind} · {s.text.slice(0, 90)} <span className="text-slate-500">({s.by})</span>
                 </li>
               ))}
@@ -600,7 +777,7 @@ export function DeskClient(props: Props) {
                 const standing = record?.decisions?.at(-1)
                 const accepted = standing?.kind === "accepted"
                 return (
-                  <article key={group.id} className={`rounded-lg border p-3 ${accepted ? "border-emerald-500/40 bg-emerald-500/5" : "border-slate-800 bg-slate-900"}`}>
+                  <article key={group.id} id={`proposal-${group.id}`} className={`rounded-lg border p-3 ${accepted ? "border-emerald-500/40 bg-emerald-500/5" : "border-slate-800 bg-slate-900"}`}>
                     <div className="flex flex-wrap items-center gap-2">
                       <Chip tone={accepted ? "emerald" : standing?.kind === "withdrawn" ? "rose" : "amber"}>
                         {accepted ? `accepted by ${authorName}` : standing?.kind === "withdrawn" ? "taken back" : `proposed by ${file.proposer}`}
@@ -939,6 +1116,7 @@ export function DeskClient(props: Props) {
               tone="dark"
               initialView={belts.lit ? "moments" : "drawn"}
               initialLit={belts.lit}
+              initialSelected={belts.selected}
               positionsLabel={POSITIONS_LABEL}
             />
           </div>
