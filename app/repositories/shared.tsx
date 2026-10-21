@@ -1,5 +1,5 @@
 import type React from "react"
-import type { HubState } from "@miadi/relational-repository-mapper"
+import type { HubState } from "@miadi/relational-git-repository-mapper"
 import { PALETTE, FONT_MONO, FONT_SANS } from "@/app/chronicle/lib/theme"
 
 /** Why a repository shows no rows: said once, in words a reader can act on. */

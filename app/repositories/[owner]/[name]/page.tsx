@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
-import type { HubState, InventoryState, RepositoryView } from "@miadi/relational-repository-mapper"
+import type { HubState, InventoryState, RepositoryView } from "@miadi/relational-git-repository-mapper"
 import { PALETTE, FONT_MONO } from "@/app/chronicle/lib/theme"
 import { Card } from "@/app/chronicle/components/Card"
 import { Chip, COLUMN_STYLE, PAGE_STYLE, hubText, readApi } from "../../shared"
