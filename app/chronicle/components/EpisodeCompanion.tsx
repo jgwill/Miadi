@@ -6,6 +6,10 @@
  *
  * The person's takes, their audio and the opener reach only a reader who may write; the
  * server leaves the takes out of the thread for anyone else (lib/episodeCompanion.ts).
+ * The marks on the episode's drawings are in the thread for every reader of the room, each
+ * with "See it on the drawing" when the room's board draws that drawing: in the room the
+ * board opens it on the mark's thread (`MARK_EVENT`), from the conversation page the room
+ * opens with `?mark=`.
  * Opening a seat goes through `/api/tide/companion`, plan first, as on `/tide`
  * (jgwill/Miadi#714, jgwill/Miadi#737).
  */
@@ -17,8 +21,10 @@ import {
   CompanionDialogue,
   CompanionOpener,
   httpCompanionTransport,
+  sayMarks,
   seatLabel,
   type CompanionLink,
+  type CompanionMarkTurn,
   type CompanionPlan,
   type CompanionReplyTurn,
   type CompanionTakeTurn,
@@ -28,7 +34,7 @@ import type { CompanionFork } from "@miadi/companion-ui/node"
 import { episodeFileUrl } from "../lib/episodeImage"
 import { CHRONICLE_THEME } from "@miadi/episode-ui/chronicle-theme"
 import { FONT_MONO, PALETTE } from "../lib/theme"
-import { WALK_EVENT, type WalkDetail } from "./EpisodeDiagrams"
+import { MARK_EVENT, WALK_EVENT, type MarkDetail, type WalkDetail } from "./EpisodeDiagrams"
 
 /** The person the seat speaks with, as the seat names them (mia-episode-companion's SKILL.md). */
 const TAKE_SPEAKER = "William"
@@ -54,6 +60,29 @@ export interface EpisodeCompanionProps {
   voicesRead?: boolean
   /** The room draws the episode's diagrams: a reply with steps can walk them there. */
   walkable?: boolean
+  /** The drawings the room's board draws (file names in `diagrams/`): a mark on one of them can be opened there. */
+  drawingFiles?: readonly string[]
+}
+
+/** Ask the room's board to open a mark's drawing on its thread (EpisodeDiagrams listens). */
+function openMarkHere(episode: string) {
+  return (turn: CompanionMarkTurn) => {
+    const detail: MarkDetail = { episode, doc: turn.doc, id: turn.id }
+    window.dispatchEvent(new CustomEvent(MARK_EVENT, { detail }))
+  }
+}
+
+/** From the conversation page, the mark opens in the room, where the board is. */
+function openMarkInRoom(episode: string) {
+  return (turn: CompanionMarkTurn) => {
+    window.location.href = `/chronicle/${encodeURIComponent(episode)}?mark=${encodeURIComponent(turn.id)}#diagrams`
+  }
+}
+
+/** A mark can be opened when the room's board draws its drawing. */
+function onBoard(drawingFiles: readonly string[] | undefined) {
+  const files = new Set(drawingFiles ?? [])
+  return (turn: CompanionMarkTurn) => files.has(turn.drawing)
 }
 
 /** Ask the room's board to walk a reply's steps (EpisodeDiagrams listens). */
@@ -94,7 +123,7 @@ export function EpisodeCompanionOpener({ episode, seats, onOpened }: { episode: 
 }
 
 /** The room's card: the latest exchange, the way to the whole conversation, and for a writer the seat. */
-export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, voicesRead = true, walkable = false }: EpisodeCompanionProps) {
+export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, voicesRead = true, walkable = false, drawingFiles }: EpisodeCompanionProps) {
   return (
     <div id="companion">
       <CompanionCard
@@ -106,6 +135,10 @@ export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, 
         theme={CHRONICLE_THEME}
         voicesRead={voicesRead}
         onWalk={walkable ? walkHere(episode) : undefined}
+        onOpenMark={drawingFiles?.length ? openMarkHere(episode) : undefined}
+        canOpenMark={onBoard(drawingFiles)}
+        readerMarks={mayWrite}
+        companionName={seatLabel(seats[0] ?? "mia")}
         title={`Companion · ${seats.map(seatLabel).join(", ")}`}
       >
         {mayWrite ? opener(episode, seats) : null}
@@ -128,6 +161,7 @@ export function EpisodeConversation({
   takesWithheld,
   title,
   voicesRead = true,
+  drawingFiles,
 }: EpisodeCompanionProps & { forks: CompanionFork[]; takesWithheld: boolean; title: string }) {
   const fileHref = (path: string) => `/chronicle/${encodeURIComponent(episode)}?file=${encodeURIComponent(path)}`
   const who = seats.map(seatLabel).join(", ")
@@ -140,6 +174,7 @@ export function EpisodeConversation({
       <div style={{ fontSize: 13, color: PALETTE.textDim2 }}>
         {thread.takes > 0 && `${thread.takes} take${thread.takes === 1 ? "" : "s"} · `}
         {thread.replies} repl{thread.replies === 1 ? "y" : "ies"}
+        {thread.marks > 0 && ` · ${sayMarks(thread, seatLabel(seats[0] ?? "mia"))}`}
         {thread.sessions.length > 0 && (
           <> · seat <span style={{ fontFamily: FONT_MONO }}>{thread.sessions.join(", ")}</span></>
         )}
@@ -155,6 +190,10 @@ export function EpisodeConversation({
             theme={CHRONICLE_THEME}
             voicesRead={voicesRead}
             onWalk={walkInRoom(episode)}
+            onOpenMark={openMarkInRoom(episode)}
+            canOpenMark={onBoard(drawingFiles)}
+            readerMarks={mayWrite}
+            companionName={seatLabel(seats[0] ?? "mia")}
             note={[
               takesWithheld ? `${TAKE_SPEAKER}'s takes are recordings, and recordings stay outside the room for readers who do not write in it. The replies ${who} voiced are shown.` : "",
               voicesRead ? "" : "The voices could not be read just now, so the replies may be incomplete. Reload in a moment.",

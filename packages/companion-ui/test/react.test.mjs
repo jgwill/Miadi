@@ -81,3 +81,62 @@ test("the glyph bar draws one pressable glyph per agent with a seat, pressed whe
   assert.match(open, /aria-label="Hide Mia"/)
   assert.equal(html(createElement(CompanionGlyphBar, { agents: agents.slice(1, 2), open: null, onToggle: () => {} })), "")
 })
+
+const person = { name: "Guillaume", role: "person" }
+const mia = { name: "Mia", role: "agent" }
+const markThread = buildCompanionThread({
+  replies: [{ id: "rv", take: null, text: "Said aloud.", seat: "s", at: "2026-10-20T03:35:00Z", mark: { id: "m-1", doc: "/srv/ep/diagrams/screenwalk.smdf.json" } }],
+  voices: [{ id: "v", at: "2026-10-20T03:35:01Z", text: "Said aloud.", persona: "mia", source: "phone-capture", src: "/a/v.mp3" }],
+  marks: [
+    {
+      id: "m-1", doc: "/srv/ep/diagrams/screenwalk.smdf.json", drawing: "screenwalk.smdf.json", title: "Screenwalk",
+      elements: ["state:Recorded", "event:Upload", "state:Published"], text: "Where does it go public?", author: person,
+      at: "2026-10-20T03:28:00Z", lastAt: "2026-10-20T03:33:00Z", status: "answered",
+      replies: [{ author: mia, text: "At Published, after Upload.", at: "2026-10-20T03:33:00Z" }],
+    },
+    {
+      id: "m-2", doc: "/srv/ep/diagrams/screenwalk.erdf.json", drawing: "screenwalk.erdf.json", title: "ScreenwalkRecords",
+      elements: [], area: true, text: "And this?", author: person, at: "2026-10-20T03:44:00Z", lastAt: "2026-10-20T03:44:00Z", status: "open", replies: [],
+    },
+  ],
+})
+
+test("a mark is drawn with what it points at, its words, Mia's thread and where it stands, never with a play button or thumbs", () => {
+  const out = html(createElement(CompanionDialogue, { thread: markThread, initialTurns: 0, readerMarks: true }))
+  assert.equal((out.match(/data-turn="mark"/g) ?? []).length, 2)
+  assert.match(out, /<strong[^>]*>You<\/strong> marked <strong>Recorded, Upload and Published<\/strong> on <strong>Screenwalk<\/strong>/)
+  assert.match(out, /Where does it go public\?/)
+  assert.match(out, /At Published, after Upload\./)
+  assert.match(out, /data-mark-standing=""[^>]*>answered</)
+  assert.match(out, /data-mark-standing=""[^>]*>waits for Mia</)
+  assert.match(out, /marked <strong>an area<\/strong> on <strong>ScreenwalkRecords<\/strong>/)
+  assert.match(out, /href="#turn-rv"[^>]*>also answered by voice/)
+  assert.doesNotMatch(out, /See it on the drawing/, "no host handler, no button")
+  const marks = out.split('data-turn="mark"').slice(1).map((part) => part.split("<article")[0])
+  for (const part of marks) {
+    assert.doesNotMatch(part, /aria-label="(Play|Pause)/)
+    assert.doesNotMatch(part, /👍|👎/u)
+    assert.doesNotMatch(part, /\p{Extended_Pictographic}/u, "drawn icons only")
+  }
+})
+
+test("a reply that answers a mark says so, and a mark offers the drawing when the host can open it", () => {
+  const out = html(createElement(CompanionDialogue, { thread: markThread, initialTurns: 0, readerMarks: true, onOpenMark: () => {}, canOpenMark: (m) => m.drawing !== "screenwalk.erdf.json" }))
+  assert.match(out, /data-answers-mark="m-1"[^>]*>.*answers your mark on Recorded, Upload and Published/)
+  assert.equal((out.match(/See it on the drawing/g) ?? []).length, 1)
+  const reader = html(createElement(CompanionDialogue, { thread: markThread, initialTurns: 0 }))
+  assert.match(reader, /<strong[^>]*>Guillaume<\/strong> marked/)
+  assert.match(reader, /answers Guillaume&#x27;s mark on/)
+})
+
+test("the card says what the drawings hold, even when it shows only the latest turns", () => {
+  const out = html(createElement(CompanionCard, { thread: { ...markThread, turns: markThread.turns.slice(-1) }, latest: 2 }))
+  assert.match(out, /1 reply · 2 marks/)
+  assert.match(out, /data-companion-marks="2"/)
+  assert.match(out, /1 mark on Screenwalk: answered by Mia · 1 mark on ScreenwalkRecords: waiting for Mia/)
+  assert.doesNotMatch(out, /No conversation with a companion yet/)
+  const empty = html(createElement(CompanionCard, { thread: { ...markThread, turns: [] } }))
+  assert.doesNotMatch(empty, /No conversation with a companion yet/)
+  assert.match(empty, /1 mark on Screenwalk/)
+  assert.match(html(createElement(CompanionCard, { thread: buildCompanionThread({}) })), /No conversation with a companion yet/)
+})

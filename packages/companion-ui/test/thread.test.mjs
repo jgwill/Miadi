@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { buildCompanionThread, isCompanionVoice, seatOfSession, speakable, stampOf } from "../dist/index.js"
+import { buildCompanionThread, isCompanionVoice, markElementNames, markOf, markState, sayMarks, seatOfSession, speakable, stampOf } from "../dist/index.js"
 
 const reply = (id, at, text, take = null, session = "episode-120-mia-companion") => ({ id, at, text, take, seat: "claude-code@gaia", session })
 const voice = (id, at, text, extra = {}) => ({ id, at, text, persona: "mia", source: "phone-capture", src: `/api/voice/audio/${id}.mp3`, session: "episode-120-mia-companion", ...extra })
@@ -70,4 +70,60 @@ test("a reply voiced twice keeps one voice per part", () => {
 
 test("times read the same everywhere", () => {
   assert.equal(stampOf("2026-10-12T23:35:14.008Z"), "2026-10-12 23:35 UTC")
+})
+
+const person = { name: "Guillaume", role: "person" }
+const mia = { name: "Mia", role: "agent" }
+const mark = (id, at, extra = {}) => ({
+  id, doc: `/srv/ep/diagrams/${extra.drawing ?? "screenwalk.smdf.json"}`, drawing: "screenwalk.smdf.json", title: "Screenwalk",
+  elements: ["state:Witnessing"], text: `mark ${id}`, author: person, at, lastAt: at, status: "answered",
+  replies: [{ author: mia, text: "answered", at }], ...extra,
+})
+
+test("marks take their place among takes and replies by when they were made, and a voiced reply that answers one is linked to it", () => {
+  const thread = buildCompanionThread({
+    takes: [{ id: "261020032000", at: "2026-10-20T03:20:00Z", text: "a take" }],
+    replies: [
+      { ...reply("r1", "2026-10-20T03:35:00Z", "by voice"), mark: { id: "m-1", doc: "/elsewhere/ep/diagrams/screenwalk.smdf.json" } },
+      { ...reply("r2", "2026-10-20T03:36:00Z", "not this one"), mark: { id: "m-1", doc: "/srv/ep/diagrams/other.smdf.json" } },
+    ],
+    marks: [mark("m-2", "2026-10-20T03:40:00Z", { status: "resolved" }), mark("m-1", "2026-10-20T03:28:00Z")],
+  })
+  assert.deepEqual(thread.turns.map((t) => `${t.kind}:${t.id}`), ["take:261020032000", "mark:m-1", "reply:r1", "reply:r2", "mark:m-2"])
+  assert.equal(thread.marks, 2)
+  const m1 = thread.turns[1]
+  assert.deepEqual(m1.voiced, ["r1"], "the same id on the same file under another root is the same mark; another drawing is not")
+  assert.equal(markOf(thread, thread.turns[2]), m1)
+  assert.equal(markOf(thread, thread.turns[3]), undefined)
+  assert.deepEqual(thread.markCounts, [{ drawing: "screenwalk.smdf.json", title: "Screenwalk", marks: 2, answered: 1, waiting: 0, resolved: 1, answeredBy: ["Mia"] }])
+})
+
+test("a mark says where it stands from its last word", () => {
+  assert.equal(markState({ status: "answered", author: person, replies: [{ author: mia, text: "a", at: "x" }] }), "answered")
+  assert.equal(markState({ status: "open", author: person, replies: [] }), "waiting")
+  assert.equal(markState({ status: "open", author: person, replies: [{ author: mia, text: "a", at: "x" }, { author: person, text: "b", at: "y" }] }), "waiting")
+  assert.equal(markState({ status: "resolved", author: person, replies: [] }), "resolved")
+  assert.equal(markState({ status: "open", author: mia, replies: [] }), "asks")
+})
+
+test("a mark's elements read as a person reads them", () => {
+  assert.equal(markElementNames({ elements: ["state:Witnessing"] }), "Witnessing")
+  assert.equal(markElementNames({ elements: ["state:Recorded", "event:Upload", "state:Published"] }), "Recorded, Upload and Published")
+  assert.equal(markElementNames({ elements: ["entity:Screenwalk", "attribute:Screenwalk.state", "attribute:Review.review_id"] }), "Screenwalk and Review.review_id")
+  assert.equal(markElementNames({ elements: ["state:A", "state:B", "state:C", "event:D", "event:E", "event:F"] }), "A, B, C and 3 more")
+  assert.equal(markElementNames({ elements: ["message:9"] }), "message 9")
+  assert.equal(markElementNames({ elements: [], area: true }), "an area")
+  assert.equal(markElementNames({ elements: [] }), "the drawing")
+})
+
+test("the marks are said in one line per drawing", () => {
+  const thread = buildCompanionThread({
+    marks: [
+      ...Array.from({ length: 6 }, (_, i) => mark(`m-a${i}`, `2026-10-20T03:2${i}:00Z`)),
+      mark("m-r", "2026-10-20T03:27:00Z", { status: "resolved" }),
+      mark("m-w", "2026-10-20T03:44:00Z", { drawing: "screenwalk.erdf.json", title: "ScreenwalkRecords", status: "open", replies: [] }),
+    ],
+  })
+  assert.equal(sayMarks(thread), "7 marks on Screenwalk: 6 answered by Mia, 1 resolved · 1 mark on ScreenwalkRecords: waiting for Mia")
+  assert.equal(sayMarks(buildCompanionThread({})), "")
 })

@@ -6,6 +6,7 @@ import { pageTitle } from "@/lib/page-title"
 import { currentMayWrite } from "@/lib/session"
 import { COMPANION_SEATS } from "@miadi/companion-ui/seat"
 import { getEpisodeRoom } from "../../lib/episodeRoom"
+import { readEpisodeDrawings } from "../../lib/drawings"
 import { companionLinks, readEpisodeCompanion } from "../../lib/episodeCompanion"
 import { EpisodeConversation } from "../../components/EpisodeCompanion"
 import { PALETTE, FONT_SANS } from "../../lib/theme"
@@ -44,6 +45,8 @@ export default async function EpisodeConversationPage({ params }: { params: Prom
   const { thread, forks, takesWithheld } = readEpisodeCompanion(episode, room.companionVoices, { mayWrite, voicesRead })
   const links = mayWrite ? await companionLinks(episode, room.number, thread) : []
   const title = `E${room.number ?? ""} ${room.title ?? episode}`.trim()
+  // The drawings the room's board draws: a mark on one of them opens there.
+  const drawingFiles = thread.marks > 0 ? (readEpisodeDrawings(episode)?.drawings.map((d) => d.file) ?? []) : []
 
   return (
     <main style={{ background: PALETTE.bg, color: PALETTE.text, fontFamily: FONT_SANS, minHeight: "100vh" }}>
@@ -57,6 +60,7 @@ export default async function EpisodeConversationPage({ params }: { params: Prom
         takesWithheld={takesWithheld}
         voicesRead={voicesRead}
         title={title}
+        drawingFiles={drawingFiles}
       />
     </main>
   )
