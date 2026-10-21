@@ -96,6 +96,8 @@ await p.screenshot({ path: `${S}/${engine}-4-header-start.png` })
 await p.goto(`${base}/docs/miadi-agent/teams`, { waitUntil: "domcontentloaded", timeout: 120000 })
 const cards = await Promise.all(["T1", "T2", "T3", "T4", "T5", "T6", "T7"].map((t) => p.locator(`[id='${t}']`).count()))
 check("the guide lists every team", cards.every((n) => n === 1), JSON.stringify(cards))
+const guide = await p.locator("main").innerText()
+check("the guide says how to start for the road, from a mission, and what mct list does", ["--remote", "--mission", "--authorized-by", "mct list", "mctgo"].every((w) => guide.includes(w)))
 await p.screenshot({ path: `${S}/${engine}-5-guide.png`, fullPage: true })
 
 // 11. A phone keeps the team's id alone on the bar, and the header's helper as one glyph.

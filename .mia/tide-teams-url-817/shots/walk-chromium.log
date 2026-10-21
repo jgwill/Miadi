@@ -36,3 +36,23 @@ PASS the header links the guide
 PASS the guide lists every team · [1,1,1,1,1,1,1]
 PASS a phone shows the team's id alone · "T1"
 0 failed
+PASS full=1 opens the pane in full screen
+PASS full=1 stays in the URL · http://127.0.0.1:3335/tide?mux=tmux&session=t1-probe-walk-261021&pane=%25224&full=1
+PASS the bar names the team · "T1\n · Session continuity"
+PASS the team menu says who leads it
+PASS the team menu offers another session on the team
+PASS the team menu links the guide
+PASS leaving full screen clears full · http://127.0.0.1:3335/tide?mux=tmux&session=t1-probe-walk-261021&pane=%25224
+PASS annotate=1 opens annotating in full screen
+PASS part=1 is selected
+PASS annotate and part stay in the URL · http://127.0.0.1:3335/tide?mux=tmux&session=t1-probe-walk-261021&pane=%25224&annotate=1&part=1
+PASS tapping part 2 writes part=2 · http://127.0.0.1:3335/tide?mux=tmux&session=t1-probe-walk-261021&pane=%25224&annotate=1&part=2
+PASS a reload comes back to part 2 · http://127.0.0.1:3335/tide?mux=tmux&session=t1-probe-walk-261021&pane=%25224&annotate=1&part=2
+PASS back to the conversation keeps full screen only · http://127.0.0.1:3335/tide?mux=tmux&session=t1-probe-walk-261021&pane=%25224&full=1
+PASS closing the pane clears the view · http://127.0.0.1:3335/tide
+PASS the header offers a session on each team
+PASS the header links the guide
+PASS the guide lists every team · [1,1,1,1,1,1,1]
+PASS the guide says how to start for the road, from a mission, and what mct list does
+PASS a phone shows the team's id alone · "T1"
+0 failed
