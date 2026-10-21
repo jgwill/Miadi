@@ -61,6 +61,31 @@ alias miadiclaudeallplugins2="claudeyolochronicle --plugin-dir $MIADI_ORCHESTRAT
 alias miadicp2=miadiclaudeallplugins2
 alias miadia2=miadicp2
 
+# ── Sessions on a team: mct (@miadi/chronicle-tui), guide at /docs/miadi-agent/teams ──
+# mct new starts its agent with MIADI_TEAM_LAUNCH: Claude with every plugin, as miadia2 has them.
+export MIADI_TEAM_LAUNCH="${MIADI_TEAM_LAUNCH:-miadia2}"
+
+# mctgo <team> <session> [primer prompt…] — for the road. A tmux session on the team with
+# Claude in it, named after the session and open to Remote Control so the Claude app on the
+# phone can take it, and the primer sent once Claude is ready. You stay where you are.
+#   mctgo T1 t1-tide-url-return-261021 "Read app/tide/AGENTS.md, then wait for me."
+mctgo() {
+	[ $# -ge 2 ] || { echo "usage: mctgo <team> <session> [primer prompt…]" >&2; return 2; }
+	local team="$1" session="$2"
+	shift 2
+	if [ $# -gt 0 ]; then
+		mct new "$team" "$session" --remote -d --prompt "$*"
+	else
+		mct new "$team" "$session" --remote -d
+	fi
+}
+
+# mctsh <team> <session> — a shell alone on the team, attached: start the agent yourself.
+mctsh() {
+	[ $# -eq 2 ] || { echo "usage: mctsh <team> <session>" >&2; return 2; }
+	mct new "$1" "$2" --no-launch
+}
+
 
 ~
 ~
