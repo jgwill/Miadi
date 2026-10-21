@@ -73,7 +73,8 @@ export interface Card {
   createdAt: string
 }
 
-export const DECISION_KINDS = ["accepted", "declined", "unresolved"] as const
+/** `withdrawn` takes back an acceptance; it follows an `accepted` decision and keeps it in the record. */
+export const DECISION_KINDS = ["accepted", "declined", "unresolved", "withdrawn"] as const
 export type DecisionKind = (typeof DECISION_KINDS)[number]
 
 /** The author's decision on a suggestion. A suggestion with no decision is pending. */
@@ -84,6 +85,14 @@ export interface Decision {
   at: string
   /** For `accepted`: the card the suggestion now prompts. */
   cardId?: string
+  /**
+   * For `accepted` (and the `withdrawn` that takes it back): the Creative-domain
+   * prompt the acceptance makes a version of. The version's address is in
+   * `prompt` once it exists; an acceptance naming only `promptName` waits for it.
+   */
+  promptName?: string
+  /** `miadi-tracing:creative/prompt/<name>@<version>`, the version this acceptance made. */
+  prompt?: string
   note?: string
 }
 

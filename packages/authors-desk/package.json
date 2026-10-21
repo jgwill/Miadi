@@ -1,6 +1,6 @@
 {
   "name": "@miadi/authors-desk",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "The Author's Desk as a library: six writing surfaces where the author's text is kept revision by revision and never overwritten, an agent's suggestion is a separate record the author decides on, Backstage material is cited by address and never copied, and Onstage stages author-approved revisions into three acts with an optional doorway back to the research. Types, a validator for a desk and for a change between two saves, and the three decision paths as pure functions. No route, no storage, no fetch.",
   "type": "module",

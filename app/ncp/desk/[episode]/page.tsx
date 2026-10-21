@@ -6,6 +6,7 @@ import { canRead } from "../../lib/auth"
 import { backstageOf } from "../lib/backstage"
 import { AGENT_PREFIX, deskCaller } from "../lib/caller"
 import { DeskError, readCrossing, readDesk, resolveDeskEpisode } from "../lib/desk-store"
+import { proposalsFor } from "../lib/proposals"
 import { DeskClient } from "./desk-client"
 import type { Metadata } from "next"
 import { pageTitle } from "@/lib/page-title"
@@ -80,6 +81,7 @@ export default async function DeskPage({ params, searchParams }: PageProps) {
       initialDesk={stored.desk}
       initialRevision={stored.revision}
       backstage={backstageOf(episode, { transcripts: caller.transcripts })}
+      proposals={proposalsFor(episode)}
       initialCrossing={readCrossing(episode, caller.key) as never}
     />
   )

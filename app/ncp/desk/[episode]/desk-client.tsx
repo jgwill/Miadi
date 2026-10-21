@@ -36,6 +36,7 @@ import {
 import type { BackstageItem } from "../lib/backstage"
 import type { DeskCrossing } from "../lib/crossing"
 import type { DeskEpisode } from "../lib/desk-store"
+import type { ProposalFile, ProposedGroup } from "../lib/proposals"
 import { Chip, Eyebrow, StudioButton, StudioInput, StudioSelect, StudioTextarea } from "../../components/ui"
 
 interface Props {
@@ -47,6 +48,7 @@ interface Props {
   initialDesk: AuthorsDesk | null
   initialRevision: string | null
   backstage: BackstageItem[]
+  proposals: ProposalFile[]
   initialCrossing: DeskCrossing | null
 }
 
@@ -77,7 +79,7 @@ function AddressChip({ address, onRemove }: { address: string; onRemove?: () => 
 }
 
 export function DeskClient(props: Props) {
-  const { episode, authorKey, own, canWrite, backstage } = props
+  const { episode, authorKey, own, canWrite, backstage, proposals } = props
   const [desk, setDesk] = useState<AuthorsDesk | null>(props.initialDesk)
   const [revision, setRevision] = useState<string | null>(props.initialRevision)
   const [crossing, setCrossing] = useState<DeskCrossing | null>(props.initialCrossing)
@@ -185,6 +187,28 @@ export function DeskClient(props: Props) {
       return
     }
     await commit((d) => cite(d, card.id, { address }), `Cited on “${currentRevision(card)?.title ?? (firstLine(currentRevision(card)?.text ?? "") || labelOf(card.surface))}”.`)
+  }
+
+  /** Accept or take back a proposed group: the desk keeps it, and the provider makes or labels its Creative version. */
+  async function proposalAct(action: "accept" | "withdraw", file: ProposalFile, group: ProposedGroup) {
+    setBusy(true)
+    try {
+      const response = await fetch(`${api}/proposals${query}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action, source: file.address, group: group.id }),
+      })
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setStatus({ tone: "error", text: body.message ?? body.error ?? `Refused (${response.status}).` })
+        return
+      }
+      setDesk(body.desk)
+      setRevision(body.revision)
+      setStatus({ tone: "ok", text: body.message })
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function runCrossing() {
@@ -510,6 +534,80 @@ export function DeskClient(props: Props) {
           </details>
         )}
       </div>
+
+      {proposals.length > 0 && (
+        <div className="space-y-2">
+          <Eyebrow>Proposals · groups of beats an agent proposed</Eyebrow>
+          {proposals.map((file) => (
+            <div key={file.address} className="space-y-2">
+              <p className="text-xs text-slate-400">
+                From <AddressChip address={file.address} /> · proposed by {file.proposedBy}
+                {file.proposedAt ? `, ${file.proposedAt}` : ""}
+              </p>
+              {file.groups.map((group) => {
+                const record = desk?.suggestions.find((s) => s.id === group.suggestionId)
+                const standing = record?.decisions?.at(-1)
+                const accepted = standing?.kind === "accepted"
+                return (
+                  <article key={group.id} className={`rounded-lg border p-3 ${accepted ? "border-emerald-500/40 bg-emerald-500/5" : "border-slate-800 bg-slate-900"}`}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Chip tone={accepted ? "emerald" : standing?.kind === "withdrawn" ? "rose" : "amber"}>
+                        {accepted ? `accepted by ${authorName}` : standing?.kind === "withdrawn" ? "taken back" : `proposed by ${file.proposer}`}
+                      </Chip>
+                      <span className="text-sm font-semibold text-white">{group.name}</span>
+                    </div>
+                    {group.why && <p className="mt-1 text-xs text-slate-300">{group.why}</p>}
+                    <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs text-slate-200">
+                      {group.beats.map((beat, i) => (
+                        <li key={`${beat.ref}-${i}`}>
+                          {beat.what ?? <span className="text-rose-300">not in the thread record</span>}{" "}
+                          <a href={doorOf(beat.threadAddress)} target="_blank" rel="noreferrer" className="font-mono text-slate-400 hover:text-white">
+                            {beat.thread}
+                          </a>{" "}
+                          <span className="font-mono text-slate-500">{beat.ref}</span>
+                        </li>
+                      ))}
+                    </ol>
+                    {standing?.prompt && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1 text-xs text-slate-300">
+                        {accepted ? "Creative version:" : "Withdrawn version:"} <AddressChip address={standing.prompt} />
+                      </div>
+                    )}
+                    {accepted && !standing?.prompt && (
+                      <p className="mt-2 text-xs text-amber-200">
+                        Kept at your desk. Its Creative version, {group.promptName}, waits for the tracing provider&apos;s write door.
+                      </p>
+                    )}
+                    <details className="mt-2 text-xs text-slate-300">
+                      <summary className="cursor-pointer text-slate-400">The Creative version accepting makes</summary>
+                      <pre className="mt-1 whitespace-pre-wrap rounded border border-slate-800 bg-slate-950 p-2 font-mono text-[11px] text-slate-200">{group.promptText}</pre>
+                    </details>
+                    {canWrite && (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {!accepted && (
+                          <StudioButton variant="primary" onClick={() => proposalAct("accept", file, group)} disabled={busy}>
+                            Accept this group
+                          </StudioButton>
+                        )}
+                        {accepted && !standing?.prompt && (
+                          <StudioButton onClick={() => proposalAct("accept", file, group)} disabled={busy}>
+                            Make its Creative version
+                          </StudioButton>
+                        )}
+                        {accepted && (
+                          <StudioButton variant="danger" onClick={() => proposalAct("withdraw", file, group)} disabled={busy}>
+                            Take back
+                          </StudioButton>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                )
+              })}
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   )
 

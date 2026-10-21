@@ -146,14 +146,26 @@ export function proposeSuggestion(desk: AuthorsDesk, suggestion: Omit<Suggestion
 export function decideSuggestion(
   desk: AuthorsDesk,
   suggestionId: string,
-  input: { kind: DecisionKind; at: string; note?: string; cardId?: string; newCardId?: string },
+  input: { kind: DecisionKind; at: string; note?: string; cardId?: string; newCardId?: string; promptName?: string; prompt?: string },
 ): AuthorsDesk {
   const next = copy(desk)
   const suggestion = next.suggestions.find((s) => s.id === suggestionId)
   if (!suggestion) throw new DeskError("unknown_suggestion", `no suggestion ${suggestionId}`)
   const decision: NonNullable<Suggestion["decisions"]>[number] = { kind: input.kind, by: next.author, at: input.at }
   if (input.note !== undefined) decision.note = input.note
-  if (input.kind === "accepted") {
+  if (input.kind === "withdrawn") {
+    // Taking back keeps the acceptance in the record and names what it had made.
+    const standing = standingDecision(suggestion)
+    if (standing?.kind !== "accepted") throw new DeskError("invalid_suggestion", "only an acceptance can be taken back")
+    if (standing.promptName !== undefined) decision.promptName = standing.promptName
+    const prompt = input.prompt ?? standing.prompt
+    if (prompt !== undefined) decision.prompt = prompt
+    if (standing.cardId !== undefined) decision.cardId = standing.cardId
+  } else if (input.kind === "accepted" && input.promptName !== undefined && input.cardId === undefined) {
+    // An acceptance that makes a Creative prompt version, with no card of its own.
+    decision.promptName = input.promptName
+    if (input.prompt !== undefined) decision.prompt = input.prompt
+  } else if (input.kind === "accepted") {
     let card: Card
     if (input.cardId !== undefined) {
       card = cardIn(next, input.cardId)
@@ -168,6 +180,11 @@ export function decideSuggestion(
   }
   suggestion.decisions = [...(suggestion.decisions ?? []), decision]
   return next
+}
+
+/** The decision that stands on a suggestion: its last, or undefined while it is pending. */
+export function standingDecision(suggestion: Suggestion): NonNullable<Suggestion["decisions"]>[number] | undefined {
+  return suggestion.decisions?.[suggestion.decisions.length - 1]
 }
 
 function emptyOnstage(): NonNullable<AuthorsDesk["onstage"]> {

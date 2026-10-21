@@ -4,6 +4,7 @@
  * Result shape follows `@miadi/ncp-story-studio`'s validator.
  */
 
+import { parseArtefactUri } from "@miadi/inquiry-weave/references"
 import { checkpointPointer, parseCitationAddress } from "./address.js"
 import {
   CARD_STATES,
@@ -39,6 +40,7 @@ export type IssueCode =
   | "staged_card_not_selected"
   | "duplicate_staging"
   | "private_trace_in_doorway"
+  | "withdrawn_without_acceptance"
   // a change between two saves
   | "author_changed"
   | "revision_overwritten"
@@ -74,7 +76,7 @@ const CARD_FIELDS = ["id", "surface", "state", "revisions", "cites", "tags", "pr
 const REVISION_FIELDS = ["n", "text", "title", "at"]
 /** A suggestion's `text` is the agent's proposal, kept in its own record. */
 const SUGGESTION_FIELDS = ["id", "surface", "text", "by", "at", "sources", "rationale", "uncertainty", "decisions"]
-const DECISION_FIELDS = ["kind", "by", "at", "cardId", "note"]
+const DECISION_FIELDS = ["kind", "by", "at", "cardId", "promptName", "prompt", "note"]
 const SURFACE_KINDS: readonly string[] = SURFACES.map((s) => s.kind)
 
 type Rec = Record<string, unknown>
@@ -267,7 +269,7 @@ export function validateDesk(input: unknown): ValidationResult {
       const dpath = `${path}.decisions[${j}]`
       if (!c.record(d, dpath, "a decision")) continue
       c.onlyFields(d, dpath, DECISION_FIELDS, "a decision")
-      const kind = c.oneOf(d, "kind", dpath, DECISION_KINDS, "a decision is accepted, declined or unresolved")
+      const kind = c.oneOf(d, "kind", dpath, DECISION_KINDS, "a decision is accepted, declined, unresolved or withdrawn")
       const by = c.string(d, "by", dpath, { nonEmpty: true })
       if (by !== undefined && author !== undefined && by !== author) {
         c.add(`${dpath}.by`, "decision_not_by_author", "error", `only the author (${author}) decides on a suggestion`, { received: by })
@@ -276,7 +278,25 @@ export function validateDesk(input: unknown): ValidationResult {
       c.string(d, "note", dpath, { optional: true })
       const cardId = c.string(d, "cardId", dpath, { optional: true })
       if (cardId !== undefined && !cards.has(cardId)) c.add(`${dpath}.cardId`, "unknown_card", "error", `no card ${cardId}`)
-      if (kind === "accepted" && cardId === undefined) c.add(`${dpath}.cardId`, "missing_field", "error", "an accepted suggestion names the card it prompts")
+      const promptName = c.string(d, "promptName", dpath, { optional: true, nonEmpty: true })
+      const prompt = c.string(d, "prompt", dpath, { optional: true })
+      if (prompt !== undefined) {
+        const parsed = parseArtefactUri(prompt)
+        if (!parsed?.tracing || parsed.tracing.domain !== "creative" || parsed.tracing.resource !== "prompt" || parsed.tracing.version === undefined) {
+          c.add(`${dpath}.prompt`, "invalid_address", "error", "a decision's prompt is a Creative prompt version: miadi-tracing:creative/prompt/<name>@<version>", { received: prompt })
+        } else if (promptName !== undefined && parsed.tracing.id !== promptName) {
+          c.add(`${dpath}.prompt`, "invalid_value", "error", `the version belongs to ${parsed.tracing.id}, not ${promptName}`)
+        }
+      }
+      if (kind === "accepted" && cardId === undefined && promptName === undefined) {
+        c.add(`${dpath}.cardId`, "missing_field", "error", "an accepted suggestion names the card it prompts or the Creative prompt it makes")
+      }
+      if (kind === "withdrawn") {
+        const previous = j > 0 ? (Array.isArray(s.decisions) ? (s.decisions as unknown[])[j - 1] : undefined) : undefined
+        if (!isRec(previous) || previous.kind !== "accepted") {
+          c.add(`${dpath}.kind`, "withdrawn_without_acceptance", "error", "only an acceptance can be taken back")
+        }
+      }
     }
     // An agent repeating words the author wrote earlier is the desk working; the
     // author saving the agent's words after it proposed them is not.

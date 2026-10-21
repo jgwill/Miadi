@@ -11,6 +11,7 @@ import { backstageOf } from "@/app/ncp/desk/lib/backstage"
 import { AGENT_PREFIX, agentDeskKey, deskCaller, deskErrorResponse, noStore } from "@/app/ncp/desk/lib/caller"
 import { DeskError, readCrossing, readDesk, resolveDeskEpisode, saveDesk } from "@/app/ncp/desk/lib/desk-store"
 import { visitorCanOpen } from "@/app/ncp/desk/lib/doorway"
+import { proposalsFor } from "@/app/ncp/desk/lib/proposals"
 
 export const dynamic = "force-dynamic"
 
@@ -29,6 +30,7 @@ export async function GET(request: Request, { params }: Context) {
       canWrite: caller.write,
       ...stored,
       backstage: backstageOf(episode, { transcripts: caller.transcripts }),
+      proposals: proposalsFor(episode),
       crossing: readCrossing(episode, caller.key),
     })
   } catch (error) {

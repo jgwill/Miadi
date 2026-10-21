@@ -291,6 +291,27 @@ address). A Creative prompt made from the writing needs a write door that `@miad
 reference prompt's text needs a body read it does not have either; both land upstream first. The doorway keeps
 refusing prompt addresses, because a visitor cannot open them.
 
+### Proposals, and an acceptance that makes a Creative prompt version (0.3.0)
+
+Built 2026-10-21 at William's word on the design page (thread `9caa1fb2`): "if I click accept this group, I get a
+version of a prompt for creating in the creative domain being created."
+
+- **Proposals.** An agent proposes groups of an episode's beats in that episode's `proposals/<name>.yaml`, naming
+  the desk's episode with `for: miadi-chronicle:<N>` (Episode 120's `beat-groupings-261021.yaml` is the first). The
+  desk lists each group as proposed by the file's `proposed_by`, with each beat's text read from `threads.yaml` by
+  thread and ref. The file stays the proposal; the desk never writes to it.
+- **Accept.** The desk keeps the acceptance as a suggestion record made from the file (its `#group` address and each
+  thread's address as sources) and the author's decision `accepted`, naming the Creative prompt it makes in
+  `promptName` (`miadiDesk-ep<N>-<file>-<group>`) and, once made, its version in `prompt`
+  (`miadi-tracing:creative/prompt/<name>@<v>`). An accepted decision names a card or a prompt.
+- **The version.** Its text is the group's name and reason, then each beat's text with its thread address and ref.
+  Its config names the file, the proposer, who accepted, the desk and the threads. It is made only through the
+  tracing provider's write door, which `main` does not have yet: the door is proposed on branch
+  `feature/tracing-prompt-write-780` and waits for the llmops owner's yes (jgwill/Miadi#769). Until then the
+  acceptance is kept as waiting, and "Make its Creative version" makes it once the door exists.
+- **Take back.** A `withdrawn` decision follows an acceptance and names what it had made. The version is labelled
+  `withdrawn` at the provider and never deleted.
+
 ## Structural Tension
 
 **Current reality.** Three builds each hold part of the desk. Two of them let a resave or an

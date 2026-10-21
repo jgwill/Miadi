@@ -102,3 +102,35 @@ test("a suggestion's sources, rationale and uncertainty stay as proposed (review
     assert.ok(validateDeskChange(before, after).errors.some((e) => e.code === "suggestion_overwritten"))
   }
 })
+
+test("an acceptance can make a Creative prompt version instead of a card, and be taken back", async () => {
+  const { standingDecision } = await import("../dist/index.js")
+  let desk = proposeSuggestion(sampleDesk(), proposal({ id: "group-check" }))
+  const before = desk
+  desk = decideSuggestion(desk, "group-check", { kind: "accepted", at: "2026-10-21T10:00:00-04:00", promptName: "miadiDesk-ep120-261021-check" })
+  assert.equal(desk.cards.length, before.cards.length, "no card is made")
+  assert.deepEqual(standingDecision(desk.suggestions[1]), { kind: "accepted", by: AUTHOR, at: "2026-10-21T10:00:00-04:00", promptName: "miadiDesk-ep120-261021-check" })
+  assert.deepEqual(validateDeskChange(before, desk).errors, [])
+
+  // the version arrives: a later acceptance names it
+  const made = decideSuggestion(desk, "group-check", { kind: "accepted", at: "2026-10-21T10:01:00-04:00", promptName: "miadiDesk-ep120-261021-check", prompt: "miadi-tracing:creative/prompt/miadiDesk-ep120-261021-check@1" })
+  assert.deepEqual(validateDeskChange(desk, made).errors, [])
+
+  const back = decideSuggestion(made, "group-check", { kind: "withdrawn", at: "2026-10-21T11:00:00-04:00" })
+  const last = standingDecision(back.suggestions[1])
+  assert.deepEqual([last.kind, last.promptName, last.prompt], ["withdrawn", "miadiDesk-ep120-261021-check", "miadi-tracing:creative/prompt/miadiDesk-ep120-261021-check@1"])
+  assert.equal(back.suggestions[1].decisions.length, 3, "the acceptance stays in the record")
+  assert.deepEqual(validateDeskChange(made, back).errors, [])
+})
+
+test("only an acceptance is taken back, and a decision's prompt is a Creative version", () => {
+  const desk = proposeSuggestion(sampleDesk(), proposal({ id: "group-x" }))
+  assert.throws(() => decideSuggestion(desk, "group-x", { kind: "withdrawn", at: "2026-10-21T11:00:00-04:00" }), (e) => e instanceof DeskError)
+  const raw = structuredClone(desk)
+  raw.suggestions[1].decisions = [{ kind: "withdrawn", by: AUTHOR, at: "2026-10-21T11:00:00-04:00" }]
+  assert.ok(validateDesk(raw).errors.some((e) => e.code === "withdrawn_without_acceptance"))
+  raw.suggestions[1].decisions = [{ kind: "accepted", by: AUTHOR, at: "2026-10-21T11:00:00-04:00", promptName: "p", prompt: "miadi-tracing:ceremony/prompt/p@1" }]
+  assert.ok(validateDesk(raw).errors.some((e) => e.code === "invalid_address"), "a Ceremonial prompt is not what an acceptance makes")
+  raw.suggestions[1].decisions = [{ kind: "accepted", by: AUTHOR, at: "2026-10-21T11:00:00-04:00" }]
+  assert.ok(validateDesk(raw).errors.some((e) => e.code === "missing_field"), "an acceptance names a card or a prompt")
+})
