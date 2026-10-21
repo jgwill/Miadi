@@ -56,6 +56,28 @@ test("an answered turn is not busy", () => {
   assert.equal(isAgentBusy("● PONG\n✻ Crunched for 2s · done 1:35 AM\n❯ "), false)
 })
 
+test("a pane too narrow for the status line is busy by its spinner", () => {
+  // 57 columns, 2026-10-21: the hint is cut to "esc …" while the turn runs.
+  const narrow = [
+    "❯ Run the Bash command: sleep 10. Then reply ok.",
+    "✽ Cerebrating… (running UserPromptSubmit hooks… 3/4 · 3s)",
+    "─────────────────────────────────────────────────────────",
+    "❯ ",
+    "  ⏵⏵ bypass permissions on (shift+tab to cycle) · esc …",
+  ].join("\n")
+  assert.equal(isAgentBusy(narrow), true)
+  assert.equal(isAgentBusy("· Beaming… (16s · ↓ 1.1k tokens · thinking with xhigh effort)"), true)
+  // 40 columns: the spinner wraps, its first line still starts the same way.
+  assert.equal(isAgentBusy("✽ Cerebrating… (running\n UserPromptSubmit hooks… 3/4 · 3s)"), true)
+})
+
+test("an answered turn on a narrow pane is not busy", () => {
+  assert.equal(isAgentBusy("✻ Cooked for 18s · done 7:36 PM · 1 shell still running\n❯ \n  ⏵⏵ bypass permissions on · 1 shell · ← 1 agent · ↓ to ma…"), false)
+  assert.equal(isAgentBusy("✻ Cogitated for 5m 31s · d…"), false)
+  // Ellipses inside the agent's words are not a spinner.
+  assert.equal(isAgentBusy("● Running 1 shell command…\n  ⎿  Running…\n  · see below…"), false)
+})
+
 test("case does not matter, and nothing is not busy", () => {
   assert.equal(isAgentBusy("Working (Esc to interrupt)"), true)
   assert.equal(isAgentBusy(""), false)
