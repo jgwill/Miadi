@@ -28,6 +28,7 @@
   "files": [
     "dist",
     "src",
+    "rispecs",
     "README.md"
   ],
   "scripts": {

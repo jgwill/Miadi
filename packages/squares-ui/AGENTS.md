@@ -19,3 +19,5 @@ here (convention: jgwill/Miadi#685).
   these squares move through records and imitate no wampum design. The woven belt's interface is
   `@miadi/wampum-belt-ui`.
 - `private` until Guillaume names and publishes it (Q4 of the desk).
+- RISE spec: `rispecs/squares-ui.rispec.md` (held by Episode 560). Handoff for the Deep Diver's writers' explainer:
+  `docs/handoffs/2026-10-21-threads-to-scenes-at-the-desk.md`.

@@ -19,3 +19,5 @@ here (convention: jgwill/Miadi#685).
 - The engine stays dependency-free and is a `workspace:*` dependency here; the boundary in
   `packages/AGENTS.md` (`ncp-story-studio ← ncp-wampum-bridge → wampum-narrative-engine`) is untouched.
 - `private` until Guillaume names and publishes it.
+- RISE spec: `rispecs/wampum-belt-ui.rispec.md` (held by Episode 560). Handoff for the Deep Diver's writers'
+  explainer: `docs/handoffs/2026-10-21-threads-to-scenes-at-the-desk.md`.

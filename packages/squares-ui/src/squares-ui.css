@@ -60,7 +60,7 @@
 
 .msq-strip {
   display: flex; gap: 10px; padding: 16px; border-radius: 16px; background: var(--msq-strip);
-  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 16px;
 }
 .msq-square {
   flex: 0 0 152px; min-height: 132px; padding: 10px; border-radius: 8px; cursor: pointer; text-align: left;

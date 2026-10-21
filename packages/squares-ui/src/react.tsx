@@ -4,7 +4,7 @@
  * the stylesheet (`@miadi/squares-ui/styles.css`), themed by CSS custom
  * properties so a ceremony room and a writing desk can each wear their own.
  */
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import {
   LIGHT_ALL,
   beatIsLit,
@@ -52,6 +52,17 @@ export function SquareStrip({ squares, light = LIGHT_ALL, openId, onOpen, label 
   const openIndex = Math.max(0, squares.findIndex((s) => s.id === openId))
   const [focus, setFocus] = useState(openIndex)
   const tabIndexAt = Math.min(focus, squares.length - 1)
+
+  // When the open square changes from outside the strip (previous, next, a light, a
+  // host), it becomes the tab stop and scrolls into the strip's view. Not on the
+  // first render: opening the page must not move it.
+  const shown = useRef(openId)
+  useEffect(() => {
+    if (shown.current === openId) return
+    shown.current = openId
+    setFocus(openIndex)
+    refs.current[openIndex]?.scrollIntoView?.({ block: "nearest", inline: "nearest" })
+  }, [openId, openIndex])
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const last = squares.length - 1
