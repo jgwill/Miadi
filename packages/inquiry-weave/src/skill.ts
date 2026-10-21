@@ -16,12 +16,12 @@ export const SKILL_NAME = "inquiry-weave"
 
 const SKILL_MD = `---
 name: inquiry-weave
-description: Use inquiry-weave to relate artefacts and episodes (the three-identity weave), author episode-to-episode lineage edges, build the chronicle catalog, and enumerate the Twine story library (MIADI_STORIES_ROOT).
+description: Use inquiry-weave to open an artefact folder as an inquiry (two GitHub issues - the inquiry labelled 'inquiry' and its actions labelled by type - woven into an episode and pushed), relate artefacts and episodes (the three-identity weave), author episode-to-episode lineage edges, build the chronicle catalog, and enumerate the Twine story library (MIADI_STORIES_ROOT).
 license: MIT
-compatibility: Requires the inquiry-weave CLI from @miadi/inquiry-weave.
+compatibility: Requires the inquiry-weave CLI from @miadi/inquiry-weave 0.18 or later.
 metadata:
   author: Guillaume D. Isabelle
-  version: "0.9.0"
+  version: "0.10.0"
   kin:
     - miaco
     - passages
@@ -38,6 +38,50 @@ inquiry content.
 ## Status
 
 !\`inquiry-weave --help >/dev/null 2>&1 && echo "inquiry-weave available" || echo "Not installed: npm install -g @miadi/inquiry-weave"\`
+
+## Opening a folder as an inquiry (\`open\`)
+
+Invoked on a folder (\`.\` or a path) that holds documents and no issue yet, the
+work is two issues, the weave, and both pushes. Invoking the skill on the folder
+is the consent for all of it. Never rename the folder.
+
+1. Read the folder: \`inquiry-weave status --artefact <folder>\`, then every
+   document in it.
+2. The episode. \`open\` takes the obvious one by itself: the episode the folder
+   is already woven into, else the number of its \`ep<N>-\` prefix. When neither
+   exists, search \`$MIADI_CHRONICLE_ROOT\` (episode titles, \`labelling/\`,
+   \`inquiry/\`, lineage) for the subject and pass \`--episode <N>\`, or
+   \`--new-episode "<title>"\` when nothing fits. Only when two episodes are
+   equally plausible, ask the person in at most four lines and stop.
+3. Write the actions issue into a file outside the folder: a first line
+   \`# <title stating what will exist>\`, then Context, Desired State, Action
+   Steps, Structural Tension, Related. Context holds facts read from the
+   documents. Every reference is \`owner/repo#N\` or \`miadi-chronicle://N\`. The
+   package never writes this text; the agent who read the folder does.
+4. Label it by its type from the repository's own labels
+   (\`gh label list -R <repo>\`): \`enhancement\` for a capability to build,
+   \`documentation\`, \`story\`, \`prototype\`, … The inquiry issue is labelled
+   \`inquiry\` by the tool.
+5. Title the inquiry issue with \`--title\`: the inquiry in plain words. Left out,
+   it is the documents' first \`# heading\`, which for an exported conversation is
+   often a fragment of the first question.
+6. Dry run, then the run:
+
+\`\`\`bash
+inquiry-weave open --artefact <folder> --title "<the inquiry>" --actions-file <file> --actions-label <label> --dry-run
+inquiry-weave open --artefact <folder> --title "<the inquiry>" --actions-file <file> --actions-label <label>
+\`\`\`
+
+7. Exit 0: the inquiry issue (the folder's documents as its body) and the
+   actions issue exist and name each other, \`.weave.yaml\` records them
+   (\`issue\`, \`related_issues\`), the episode door related, synced and
+   registered the weave and pushed the chronicle, and the folder is committed
+   and pushed in the shelf's repository. Exit 1 lists what is owed; run the same
+   command again once it is cleared (recorded issues are reused, never doubled).
+8. When the shelf is the IAIP repository, finish its production as its
+   CLAUDE.md says: \`scripts/ops/iaip-prod-rebuild.sh --pull\`, the health check,
+   and the Vercel production build of the pushed commit.
+9. Report in a few lines: both issue links, the episode, the two commits.
 
 ## Lineage authoring (cycle two)
 
@@ -72,7 +116,11 @@ inquiry-weave register --episode <ref> [--dry-run]
 
 \`inquire --artefact .\` uses the current folder's documents as the issue body,
 adds the required \`ep<number>-\` prefix when absent, and can allocate, sync, and
-register a new Chronicle episode with \`--new-episode <slug>\`.
+register a new Chronicle episode with \`--new-episode <slug>\`. Prefer \`open\`,
+which keeps the folder's name and opens both issues.
+
+\`--artefact .\` names the working directory in every command (before 0.18 it
+named the whole shelf in \`relate\`, \`sync\`, \`status\` and \`register\`).
 
 ## The two catalogs (cycle three seam)
 

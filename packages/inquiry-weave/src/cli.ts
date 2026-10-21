@@ -56,6 +56,9 @@ import { artefactStatus, episodeStatus } from "./status.js"
 import { commentOnArtefactIssue, openArtefactIssue, viewArtefactIssue } from "./artefact-issue.js"
 import { registerArtefact, registerEpisode, type RegisterResult } from "./register.js"
 import { readArtefactWeave, readEpisodeWeave, WeaveError } from "./weave.js"
+import { openInquiry, type OpenedIssue, type OpenInquiryResult } from "./open.js"
+import { EpisodeServiceError } from "./mint.js"
+import type { LandPathsResult } from "./git-landing.js"
 
 export interface CliStreams {
   stdout: { write(chunk: string): unknown }
@@ -93,6 +96,21 @@ Commands:
            already names its issue is left as it is. --issue records an issue
            that already exists. An artefact whose .hch/issue_<N>.env (issue_add)
            names an issue is refused unless --issue or --force is given.
+           [--label <a,b>] labels the created issue (the repository must have them).
+  open     [--artefact <name|path>] [--episode <ref> | --new-episode <title> [--goal <text>]]
+           [--title <t>] [--label <a,b>]
+           [--actions-file <path> --actions-label <a,b> [--actions-title <t>] [--actions-relation <text>]]
+           [--no-land] [--dry-run]
+           Opens an artefact folder (default: the current folder) as an inquiry
+           followed in two issues: the inquiry issue, whose body is the folder's
+           documents (label: inquiry), and the actions issue, read from
+           --actions-file (a first line '# <title>' is its title), labelled by its
+           type. Records both in .weave.yaml (issue, related_issues), weaves the
+           folder into the episode through the episode door (relate, sync,
+           register, land), and commits and pushes the folder in the shelf's own
+           repository. Without --episode the episode is the one the folder is
+           already woven into, else the number its ep<N>- prefix carries.
+           Re-running reuses the issues already recorded.
   issue view [--artefact <name|path>] [--json]
            The artefact's recorded issue: title, state, body, comments, and the
            episodes the artefact is woven into.
@@ -161,6 +179,12 @@ const VALUE_FLAGS = new Set([
   "base",
   "bin-path",
   "default-base",
+  "label",
+  "goal",
+  "actions-file",
+  "actions-title",
+  "actions-label",
+  "actions-relation",
 ])
 const BOOLEAN_FLAGS = new Set([
   "no-issue",
@@ -177,6 +201,7 @@ const BOOLEAN_FLAGS = new Set([
   "local",
   "verify",
   "enable",
+  "no-land",
 ])
 
 interface ParsedArgs {
@@ -222,6 +247,11 @@ function parseArgs(argv: string[]): ParsedArgs {
 function stringFlag(flags: ParsedArgs["flags"], name: string): string | undefined {
   const value = flags.get(name)
   return typeof value === "string" ? value : undefined
+}
+
+/** A comma-separated flag value as a list; absent or empty gives []. */
+function listFlag(flags: ParsedArgs["flags"], name: string): string[] {
+  return (stringFlag(flags, name) ?? "").split(",").map((item) => item.trim()).filter(Boolean)
 }
 
 function requireFlag(flags: ParsedArgs["flags"], name: string): string {
@@ -541,6 +571,9 @@ async function commandStatus(context: CommandContext): Promise<number> {
     for (const inquiry of report.inquiries) {
       lines.push(`  inquiry: ${inquiry.artefact}`)
       lines.push(`    issue:     ${inquiry.issue ?? "(none woven)"}`)
+      for (const related of inquiry.related_issues ?? []) {
+        lines.push(`    related:   ${related.issue}${related.kind ? ` (${related.kind})` : ""}`)
+      }
       lines.push(`    freshness: ${inquiry.freshness}`)
       if (!inquiry.artefactExists) lines.push("    note: source artefact missing under inquiry root")
       for (const diagnostic of inquiry.diagnostics) lines.push(`    note: ${diagnostic}`)
@@ -554,6 +587,9 @@ async function commandStatus(context: CommandContext): Promise<number> {
   const lines = [
     `artefact: ${report.artefact}`,
     `  issue: ${report.issue ?? "(none woven)"}`,
+    ...(report.related_issues ?? []).map(
+      (related) => `  related: ${related.issue}${related.kind ? ` (${related.kind})` : ""}`,
+    ),
   ]
   for (const episode of report.episodes) {
     lines.push(`  episode: ${episode.path}`)
@@ -1162,6 +1198,7 @@ async function commandIssue(context: CommandContext): Promise<number> {
     title: stringFlag(context.flags, "title"),
     body: bodyFile !== undefined ? await readFile(resolve(bodyFile), "utf8") : body,
     issue: stringFlag(context.flags, "issue"),
+    labels: listFlag(context.flags, "label"),
     force: context.flags.get("force") === true,
     dryRun: context.flags.get("dry-run") === true,
     env: context.processEnv,
@@ -1185,9 +1222,88 @@ async function commandIssue(context: CommandContext): Promise<number> {
   return 0
 }
 
+function openedLine(label: string, opened: OpenedIssue): string {
+  const ref = opened.issue ?? "(not yet created)"
+  const labels = opened.labels.length ? ` labels: ${opened.labels.join(", ")}` : ""
+  const size = opened.bodyChars !== undefined ? ` · ${opened.bodyChars} chars` : ""
+  return `  ${label} ${ref} [${opened.state}]${labels}${size}${opened.title ? ` — ${opened.title}` : ""}`
+}
+
+/** What a landing left owed, or undefined when it pushed. */
+function owedLanding(name: string, landing: LandPathsResult | null | undefined): string | undefined {
+  if (!landing) return undefined
+  if (landing.push.state === "pushed" || landing.push.state === "would-push") return undefined
+  return `${name}: commit ${landing.commit.state}, push ${landing.push.state} — ${landing.push.observed}`
+}
+
+function openLines(result: OpenInquiryResult): string[] {
+  const episode = result.episode
+  const lines = [
+    `${result.dryRun ? "would open" : "opened"}: ${result.artefact}`,
+    `  episode:  ${episode.name ?? episode.ref}${episode.number !== undefined ? ` (miadi-chronicle:${episode.number})` : ""} [${episode.source}]`,
+    openedLine("inquiry: ", result.inquiry),
+    ...(result.actions ? [openedLine("actions: ", result.actions)] : []),
+  ]
+  const door = result.weave?.inquiry ?? result.mint?.inquiry ?? undefined
+  if (door) {
+    lines.push(`  weave:    ${door.related.dryRun ? "would relate" : "related"}, ${door.synced.status} (${door.synced.manifest.file_count} files)`)
+    if (door.registered) lines.push(`  wheel:    registered ${door.registered.registered.length} weave(s)`)
+    if (door.registerError) lines.push(`  wheel:    not registered — ${door.registerError}`)
+  }
+  if (result.mint) lines.push(`  episode registration: ${result.mint.registration.state}`)
+  const chronicle = result.weave?.landing?.landing ?? result.mint?.landing ?? undefined
+  if (chronicle) {
+    lines.push(`  chronicle: ${chronicle.commit.sha ?? chronicle.commit.state}, push ${chronicle.push.state}`)
+  }
+  lines.push(`  shelf:    ${result.shelf.state}${result.shelf.path ? ` ${result.shelf.path}` : ""} — ${result.shelf.observed}`)
+  for (const line of result.inquiryFooter) {
+    lines.push(`  ${result.dryRun ? "would append" : "appended"} to the inquiry issue: ${line}`)
+  }
+  for (const note of result.notes) lines.push(`  note: ${note}`)
+  return lines
+}
+
+async function commandOpen(context: CommandContext): Promise<number> {
+  const artefact = resolveArtefact(context.env.inquiryRoot, stringFlag(context.flags, "artefact") ?? ".")
+  const actionsFile = stringFlag(context.flags, "actions-file")
+  const actionsLabels = listFlag(context.flags, "actions-label")
+  if (actionsFile !== undefined && actionsLabels.length === 0) {
+    throw new UsageError("--actions-file needs --actions-label: the label naming the actions issue's type (e.g. enhancement)")
+  }
+  const newEpisode = stringFlag(context.flags, "new-episode")
+  const result = await openInquiry({
+    env: context.env,
+    artefact,
+    episode: stringFlag(context.flags, "episode"),
+    newEpisode: newEpisode !== undefined ? { title: newEpisode, goal: stringFlag(context.flags, "goal") } : undefined,
+    inquiryTitle: stringFlag(context.flags, "title"),
+    inquiryLabels: listFlag(context.flags, "label"),
+    actions:
+      actionsFile !== undefined
+        ? {
+            body: await readFile(resolve(actionsFile), "utf8"),
+            title: stringFlag(context.flags, "actions-title"),
+            labels: actionsLabels,
+            relation: stringFlag(context.flags, "actions-relation"),
+          }
+        : undefined,
+    land: context.flags.get("no-land") !== true,
+    dryRun: context.flags.get("dry-run") === true,
+    now: context.now,
+    processEnv: context.processEnv,
+  })
+  const owed = [
+    owedLanding("chronicle", result.weave?.landing?.landing ?? result.mint?.landing),
+    result.shelf.state === "owed" ? `shelf: ${result.shelf.observed}` : undefined,
+  ].filter((line): line is string => line !== undefined)
+  emit(context, { ...result, owed }, [...openLines(result), ...owed.map((line) => `  owed: ${line}`)])
+  return owed.length === 0 ? 0 : 1
+}
+
 const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
   relate: commandRelate,
   issue: commandIssue,
+  open: commandOpen,
   weave: commandPromote,
   promote: commandPromote,
   inquire: commandInquire,
@@ -1260,7 +1376,8 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
       error instanceof IssueCreationError ||
       error instanceof LineageError ||
       error instanceof SkillInstallError ||
-      error instanceof TerminalMovedError
+      error instanceof TerminalMovedError ||
+      error instanceof EpisodeServiceError
     ) {
       stderr.write(`inquiry-weave: ${error.message}\n`)
       return 1

@@ -35,6 +35,8 @@ export interface OpenArtefactIssueInput {
   body?: string
   /** An issue that already exists (owner/repo#N): recorded, nothing is created. */
   issue?: string
+  /** Labels for a created issue (`inquiry` is the house label for an artefact's own issue). */
+  labels?: string[]
   /** Create even when a CLI side file names an issue for this artefact. */
   force?: boolean
   dryRun?: boolean
@@ -98,7 +100,14 @@ export async function openArtefactIssue(input: OpenArtefactIssueInput): Promise<
   const bodyBytes = Buffer.byteLength(body, "utf8")
   if (input.dryRun) return { ...base, status: "dry-run", bodyBytes }
 
-  const created = await createIssue({ title, body, repo: input.repo, cwd: input.artefact.dir, env: input.env })
+  const created = await createIssue({
+    title,
+    body,
+    repo: input.repo,
+    labels: input.labels,
+    cwd: input.artefact.dir,
+    env: input.env,
+  })
   const next = weave ?? newArtefactWeave(input.artefact.dir)
   next.issue = created.issue
   next.issue_url = created.issue_url

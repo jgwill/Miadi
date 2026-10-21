@@ -20,10 +20,23 @@ export interface LastSync {
   bytes_total: number
 }
 
+/**
+ * An issue that follows from the artefact's own issue without being it — the
+ * actions an inquiry implies, kept in a second issue (kind `actions`). The
+ * artefact's `issue` stays the inquiry: the issue whose body is the folder.
+ */
+export interface RelatedIssue {
+  issue: string
+  issue_url?: string
+  kind?: string
+  relation?: string
+}
+
 export interface InquiryEntry {
   artefact: string
   issue?: string
   issue_url?: string
+  related_issues?: RelatedIssue[]
   related_at: string
   last_sync?: LastSync
 }
@@ -51,6 +64,7 @@ export interface ArtefactWeave {
   artefact: string
   issue?: string
   issue_url?: string
+  related_issues?: RelatedIssue[]
   episodes: ArtefactEpisodeLink[]
 }
 
@@ -135,6 +149,24 @@ export function upsertInquiry(weave: EpisodeWeave, entry: InquiryEntry): Inquiry
   existing.issue = entry.issue ?? existing.issue
   existing.issue_url = entry.issue_url ?? existing.issue_url
   existing.last_sync = entry.last_sync ?? existing.last_sync
+  for (const related of entry.related_issues ?? []) upsertRelatedIssue(existing, related)
+  return existing
+}
+
+/** Merge a related issue by its reference; a field given replaces the one recorded. */
+export function upsertRelatedIssue(
+  holder: { related_issues?: RelatedIssue[] },
+  related: RelatedIssue,
+): RelatedIssue {
+  holder.related_issues ??= []
+  const existing = holder.related_issues.find((entry) => entry.issue === related.issue)
+  if (!existing) {
+    holder.related_issues.push({ ...related })
+    return related
+  }
+  existing.issue_url = related.issue_url ?? existing.issue_url
+  existing.kind = related.kind ?? existing.kind
+  existing.relation = related.relation ?? existing.relation
   return existing
 }
 

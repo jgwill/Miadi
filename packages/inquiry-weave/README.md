@@ -63,6 +63,39 @@ only when it is unset.
   `weave` (CLI), the episode door and the room's Inquiries card all do it. `relate`
   is its first half (the records without the copy). `promote` is its older name.
 
+## Open a folder as an inquiry: two issues, the weave, both pushes
+
+```bash
+cd "$MIADI_INQUIRY_DIR/ep295-a-question-261021-…"
+inquiry-weave open --actions-file actions.md --actions-label enhancement --dry-run
+inquiry-weave open --actions-file actions.md --actions-label enhancement
+```
+
+`open` turns a folder of documents with no issue into:
+
+1. **the inquiry issue**: the folder's documents as its body, titled by their
+   first `# heading`, labelled `inquiry` (`--label` replaces it, `--title` names it);
+2. **the actions issue**: the text of `--actions-file` (its first line
+   `# <title>` is the title), labelled by its type with `--actions-label`. Whoever
+   read the folder writes it; this package never does. Its `## Related` section
+   gets the inquiry issue as its first line, and the inquiry issue gets a last
+   line naming the actions issue;
+3. both recorded in the artefact's `.weave.yaml`: `issue` (the inquiry) and
+   `related_issues` (`kind: actions`). `relate`, `status`, `register` and the
+   episode door carry `related_issues` to the episode's `inquiry/weave.yaml` and
+   the wheel;
+4. the weave through the episode door: relate, sync, register, and the chronicle
+   landed on `main`. The episode is `--episode <ref>`, else the one the folder is
+   already woven into, else the number of its `ep<N>-` prefix.
+   `--new-episode "<title>"` mints one (`--goal` optional, the issues are its
+   references);
+5. the folder committed (path-limited) and pushed in the shelf's own repository.
+   `--no-land` leaves both repositories as they are.
+
+Exit `0` when both landings pushed, `1` with each owed landing named. Running it
+again reuses the recorded issues and creates nothing twice. `--artefact` defaults
+to the working directory.
+
 ## Give an artefact its issue, before any episode
 
 ```bash
@@ -205,6 +238,11 @@ opening GitHub.
 ## Command surface
 
 ```text
+inquiry-weave open     [--artefact <path>] [--episode <ref> | --new-episode <title> [--goal <text>]]
+                       [--title <text>] [--label <a,b>]
+                       [--actions-file <path> --actions-label <a,b> [--actions-title <t>]]
+                       [--no-land] [--dry-run]
+inquiry-weave issue    [create|view|comment] [--artefact <path>] [--label <a,b>] …
 inquiry-weave inquire  (--episode <ref> | --new-episode <slug>)
                        (--artefact <path> | --slug <new-artefact-slug>)
                        [--title <text>] [--body <text> | --body-file <path>]
