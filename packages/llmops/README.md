@@ -68,10 +68,12 @@ npx @miadi/llmops rehydrate --domain ceremony --mission miadiRun-x.v2
 
 ## Left for later
 
-- **What marks a Ceremony prompt ready for Creative** (Q4). The author decides
-  (`miadi-review:4804bd57-7d6d-4d24-8863-31a59bdea7c9` §1.3, §2.3). The mark is not chosen; the
-  recommendation is a version pointer (a Langfuse label) the author sets.
-- **Moving prompts from Ceremony to Creative.** Written once the mark is chosen.
+- **Ceremonial prompts around the Author's Desk, Creative prompts from its surface** (Q4, answered
+  by Guillaume on 2026-10-20). No prompt is marked ready for Creative, and none is moved. The story,
+  writing and creative prompts of the Ceremonial domain surround the desk. The author writes fiction
+  at its center, and that writing makes prompts in the Creative domain, each able to name the
+  Ceremonial prompts it was written with by their addresses. The desk is built in Episode 560;
+  jgwill/Miadi#769 holds the design and what is open.
 - **The wheel direction of each circle and artefact kind** (Q1 of the vocabulary).
 - **The wheel seat for judgments**, jgwill/medicine-wheel#161.
 - **Moving the app's doors** from `@miadi/tracing` to `@miadi/llmops`. Until then the :3335 open
