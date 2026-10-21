@@ -265,6 +265,32 @@ Open:
   Episode 560 builds the desk, and jgwill/Miadi#769 holds its design.
 - **Q4.** The package's name, and whether it is published.
 
+### What the desk takes from the Android Wampum prototype, and from the prompt side
+
+Recorded 2026-10-21 from Episode 57's component spec
+(`rispecs/wampum-narrative-engine/android-prototype-components.rispec.md`, jgwill/Miadi `92956c32`), at William's
+request on the design page (thread `a1e606c6`). The full reading, with what the desk has and lacks for each, is held
+by Episode 560: `miadi-chronicle:560/desk-takes-from-the-wampum-prototype-and-llmops-261021.md`. None of it is built.
+
+Taken, as components over `@miadi/wampum-narrative-engine` types, in a belt UI package beside the engine and never
+in this package, so the desk still never learns a belt:
+- **W1 BeltLoom** over the crossing's belt; **W2 BeltSelector** between the crossing's belt and the author's own
+  weave; **W3 AnchorReadings** from registered positions, empty where nobody with standing has written;
+  **W4 CommitmentView**, renewed only by a signed-in signatory; **W5 BeadLoomEditor** for the author's own belt,
+  its weave kept beside the desk (`<episode>/desk/<key>.weave.json`) and passed to `projectNarrative(…, { notation })`;
+  **W6 FieldReader** in Backstage, read from `@miadi/foundations-wampum-narrative-engine` with its governance notice.
+- **W7**, the settings toggles, as an invariant: no desk component calls a model on its own.
+
+Not carried, because the desk already holds their intent: OralJournal (takes cited by address), PlaceBinding (the
+episode is the place), SovereigntyAudit (the audience gate, the doorway's visitor rule, the governance notice),
+DialogueLounge (suggestions the author decides on). The prototype's preset belts, preset readings, one-tap renewal
+and site bindings are not carried, as the spec says.
+
+The prompt side (L1 to L6, Q4): the Ceremonial ring is read through `@miadi/llmops` (metadata only, citable by
+address). A Creative prompt made from the writing needs a write door that `@miadi/tracing` does not have yet, and a
+reference prompt's text needs a body read it does not have either; both land upstream first. The doorway keeps
+refusing prompt addresses, because a visitor cannot open them.
+
 ## Structural Tension
 
 **Current reality.** Three builds each hold part of the desk. Two of them let a resave or an
