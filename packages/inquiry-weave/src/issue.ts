@@ -116,13 +116,14 @@ export async function viewIssue(ref: string, options: { cwd: string; env?: NodeJ
 export async function appendToIssueBody(
   ref: string,
   line: string,
-  options: { cwd: string; env?: NodeJS.ProcessEnv },
+  options: { cwd: string; env?: NodeJS.ProcessEnv; unlessIncludes?: string },
 ): Promise<boolean> {
   const parsed = parseIssueRef(ref)
   if (!parsed) throw new IssueCreationError(`invalid issue reference '${ref}' — expected owner/repo#N`)
   const view = await viewIssue(ref, options)
   const body = (view.body ?? "").trimEnd()
   if (body.includes(line.trim())) return false
+  if (options.unlessIncludes && body.includes(options.unlessIncludes)) return false
   await runGh(
     ["issue", "edit", String(parsed.number), "--repo", `${parsed.owner}/${parsed.repo}`, "--body", `${body}\n${line}\n`],
     options.cwd,

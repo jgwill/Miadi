@@ -79,7 +79,9 @@ inquiry-weave open --actions-file actions.md --actions-label enhancement
    `# <title>` is the title), labelled by its type with `--actions-label`. Whoever
    read the folder writes it; this package never does. Its `## Related` section
    gets the inquiry issue as its first line, and the inquiry issue gets a last
-   line naming the actions issue;
+   line naming the actions issue. Each issue that does not already name the
+   episode ends with `Woven into miadi-chronicle://<N> (<episode folder>)`, and the
+   output's `woven:` line names the episode and both issues;
 3. both recorded in the artefact's `.weave.yaml`: `issue` (the inquiry) and
    `related_issues` (`kind: actions`). `relate`, `status`, `register` and the
    episode door carry `related_issues` to the episode's `inquiry/weave.yaml` and

@@ -124,6 +124,8 @@ test("open: two issues, both recorded, woven into the episode its ep<N>- prefix 
   const opened = await run(["open", "--artefact", name, "--actions-file", actionsFile, "--actions-label", "enhancement"])
   assert.equal(opened.code, 0, opened.out + opened.err)
   assert.match(opened.out, /\[prefix\]/)
+  assert.match(opened.out, /^ {2}woven: {4}miadi-chronicle:\/\/295 <- inquiry owner\/shelf#100, actions owner\/shelf#101$/m)
+  assert.match(opened.out, /owner\/shelf#100 \[created\] https:\/\/github\.com\/owner\/shelf\/issues\/100 labels: inquiry/)
 
   const state = await gh.read()
   const inquiry = state.issues[100]
@@ -133,7 +135,9 @@ test("open: two issues, both recorded, woven into the episode its ep<N>- prefix 
   assert.match(inquiry.body, /The discussion\./)
   assert.match(inquiry.body, /The document\./)
   assert.match(inquiry.body, /Chronicle episode: `2026-\d\d-\d\d-episode-295-parallel-code`/)
-  assert.match(inquiry.body, /Actions that follow from this inquiry: owner\/shelf#101\n$/)
+  assert.match(inquiry.body, /\nWoven into miadi-chronicle:\/\/295 \(2026-\d\d-\d\d-episode-295-parallel-code\)\nActions that follow from this inquiry: owner\/shelf#101\n$/)
+  // The actions file already names miadi-chronicle://295, so no line is added to it.
+  assert.doesNotMatch(actions.body, /Woven into/)
   assert.equal(actions.title, "The desktop UI exists as a parallel code surface")
   assert.deepEqual(actions.labels, ["enhancement"])
   assert.doesNotMatch(actions.body, /^# /m)
@@ -165,6 +169,7 @@ test("open: two issues, both recorded, woven into the episode its ep<N>- prefix 
   assert.equal((await gh.read()).next, 102)
   assert.match(again.out, /owner\/shelf#100 \[existing\]/)
   assert.match(again.out, /owner\/shelf#101 \[existing\]/)
+  assert.doesNotMatch(again.out, /appended:/)
 })
 
 test("open --new-episode mints the episode through the door and names it in the inquiry issue", async (t) => {
@@ -184,8 +189,10 @@ test("open --new-episode mints the episode through the door and names it in the 
   assert.equal(opened.code, 0, opened.out + opened.err)
   assert.match(opened.out, /\[new\]/)
   const state = await gh.read()
-  assert.match(state.issues[100].body, /Chronicle episode: miadi-chronicle:\d+\n/)
+  assert.match(state.issues[100].body, /Woven into miadi-chronicle:\/\/\d+ \(\d{4}-\d\d-\d\d-episode-\d+-wave-labelling\)\n/)
   assert.match(state.issues[101].body, /## Related\n\n- owner\/shelf#100 /)
+  assert.match(state.issues[101].body, /Woven into miadi-chronicle:\/\/\d+ /)
+  assert.match(opened.out, /woven: {4}miadi-chronicle:\/\/\d+ <- inquiry owner\/shelf#100, actions owner\/shelf#101/)
   const woven = parse(await readFile(join(dir, ".weave.yaml"), "utf8"))
   assert.equal(woven.episodes.length, 1)
   assert.match(woven.episodes[0].path, /-wave-labelling$/)

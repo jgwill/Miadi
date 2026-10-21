@@ -1224,9 +1224,10 @@ async function commandIssue(context: CommandContext): Promise<number> {
 
 function openedLine(label: string, opened: OpenedIssue): string {
   const ref = opened.issue ?? "(not yet created)"
+  const url = opened.issue_url ? ` ${opened.issue_url}` : ""
   const labels = opened.labels.length ? ` labels: ${opened.labels.join(", ")}` : ""
   const size = opened.bodyChars !== undefined ? ` · ${opened.bodyChars} chars` : ""
-  return `  ${label} ${ref} [${opened.state}]${labels}${size}${opened.title ? ` — ${opened.title}` : ""}`
+  return `  ${label} ${ref} [${opened.state}]${url}${labels}${size}${opened.title ? ` — ${opened.title}` : ""}`
 }
 
 /** What a landing left owed, or undefined when it pushed. */
@@ -1238,9 +1239,14 @@ function owedLanding(name: string, landing: LandPathsResult | null | undefined):
 
 function openLines(result: OpenInquiryResult): string[] {
   const episode = result.episode
+  const issues = [
+    result.inquiry.issue && `inquiry ${result.inquiry.issue}`,
+    result.actions?.issue && `actions ${result.actions.issue}`,
+  ].filter(Boolean)
   const lines = [
     `${result.dryRun ? "would open" : "opened"}: ${result.artefact}`,
-    `  episode:  ${episode.name ?? episode.ref}${episode.number !== undefined ? ` (miadi-chronicle:${episode.number})` : ""} [${episode.source}]`,
+    `  woven:    ${result.woven ?? "a new episode"}${issues.length ? ` <- ${issues.join(", ")}` : ""}${result.dryRun ? " (dry run: nothing written)" : ""}`,
+    `  episode:  ${result.woven ? `${result.woven} ` : ""}${episode.name ?? episode.ref} [${episode.source}]`,
     openedLine("inquiry: ", result.inquiry),
     ...(result.actions ? [openedLine("actions: ", result.actions)] : []),
   ]
@@ -1256,8 +1262,8 @@ function openLines(result: OpenInquiryResult): string[] {
     lines.push(`  chronicle: ${chronicle.commit.sha ?? chronicle.commit.state}, push ${chronicle.push.state}`)
   }
   lines.push(`  shelf:    ${result.shelf.state}${result.shelf.path ? ` ${result.shelf.path}` : ""} — ${result.shelf.observed}`)
-  for (const line of result.inquiryFooter) {
-    lines.push(`  ${result.dryRun ? "would append" : "appended"} to the inquiry issue: ${line}`)
+  for (const line of result.appended) {
+    lines.push(`  ${result.dryRun ? "would append" : "appended"}: ${line}`)
   }
   for (const note of result.notes) lines.push(`  note: ${note}`)
   return lines

@@ -95,11 +95,13 @@ export interface OpenInquiryResult {
   artefact: string
   artefactDir: string
   dryRun: boolean
+  /** `miadi-chronicle://<N>`, the address both issues name; absent until a new episode is minted. */
+  woven?: string
   episode: { source: EpisodeSource; ref: string; number?: number; name?: string }
   inquiry: OpenedIssue
   actions?: OpenedIssue
-  /** Lines appended to the inquiry issue's body (episode, actions). */
-  inquiryFooter: string[]
+  /** Lines appended to the issues' bodies, each `<issue>: <line>`, only those a body lacked. */
+  appended: string[]
   weave?: WeaveInquiryResult
   mint?: MintEpisodeResult
   shelf: ShelfLanding
@@ -204,7 +206,7 @@ async function landShelf(
     gitRoot,
     path,
     state: landed && landing.push.state === "pushed" ? "landed" : "owed",
-    observed: `${landing.commit.observed}; ${landing.push.observed}`,
+    observed: `${landing.commit.observed}; ${landing.push.observed}`.replace(/\s*\n\s*/g, " "),
     landing,
   }
 }
@@ -331,16 +333,27 @@ export async function openInquiry(input: OpenInquiryInput): Promise<OpenInquiryR
     })
   }
 
-  // ── The inquiry issue names its episode and its actions ──────────────────
-  const inquiryFooter: string[] = []
-  if (identity?.number !== undefined && source === "new") {
-    inquiryFooter.push(`Chronicle episode: miadi-chronicle:${identity.number}`)
+  // ── Both issues name the episode they are woven into; the inquiry names its actions ──
+  const woven = identity?.number !== undefined ? `miadi-chronicle://${identity.number}` : undefined
+  const wovenLine = woven ? `Woven into ${woven} (${identity!.name})` : undefined
+  const footers: Array<{ issue?: string; line: string; unlessIncludes?: string }> = []
+  if (wovenLine) footers.push({ issue: inquiry.issue, line: wovenLine, unlessIncludes: woven })
+  if (actions?.issue || actions?.state === "would-create") {
+    footers.push({ issue: inquiry.issue, line: `Actions that follow from this inquiry: ${actions.issue ?? "(the actions issue)"}` })
   }
-  if (actions?.issue) inquiryFooter.push(`Actions that follow from this inquiry: ${actions.issue}`)
-  if (!dryRun && inquiry.issue) {
-    for (const line of inquiryFooter) {
-      await appendToIssueBody(inquiry.issue, line, { cwd: artefact.dir, env: processEnv })
+  if (wovenLine && actions) footers.push({ issue: actions.issue, line: wovenLine, unlessIncludes: woven })
+  const appended: string[] = []
+  for (const footer of footers) {
+    if (dryRun || !footer.issue) {
+      appended.push(`${footer.issue ?? "(to create)"}: ${footer.line} (if absent)`)
+      continue
     }
+    const changed = await appendToIssueBody(footer.issue, footer.line, {
+      cwd: artefact.dir,
+      env: processEnv,
+      unlessIncludes: footer.unlessIncludes,
+    })
+    if (changed) appended.push(`${footer.issue}: ${footer.line}`)
   }
 
   // ── The shelf's own repository ───────────────────────────────────────────
@@ -360,6 +373,7 @@ export async function openInquiry(input: OpenInquiryInput): Promise<OpenInquiryR
     artefact: artefact.name,
     artefactDir: artefact.dir,
     dryRun,
+    woven,
     episode: {
       source,
       ref: identity ? identity.name : input.newEpisode!.title,
@@ -368,7 +382,7 @@ export async function openInquiry(input: OpenInquiryInput): Promise<OpenInquiryR
     },
     inquiry,
     actions,
-    inquiryFooter,
+    appended,
     weave: weaveResult,
     mint: mintResult,
     shelf,

@@ -21,7 +21,7 @@ license: MIT
 compatibility: Requires the inquiry-weave CLI from @miadi/inquiry-weave 0.18 or later.
 metadata:
   author: Guillaume D. Isabelle
-  version: "0.10.0"
+  version: "0.10.1"
   kin:
     - miaco
     - passages
@@ -55,9 +55,11 @@ is the consent for all of it. Never rename the folder.
    equally plausible, ask the person in at most four lines and stop.
 3. Write the actions issue into a file outside the folder: a first line
    \`# <title stating what will exist>\`, then Context, Desired State, Action
-   Steps, Structural Tension, Related. Context holds facts read from the
-   documents. Every reference is \`owner/repo#N\` or \`miadi-chronicle://N\`. The
-   package never writes this text; the agent who read the folder does.
+   Steps, Structural Tension, Related. Context holds what the documents
+   establish for the work ahead. A defect of the export itself (a section cut
+   off, a formatting fault) is not context and not a step. Every reference is
+   \`owner/repo#N\` or \`miadi-chronicle://N\`. The package never writes this
+   text; the agent who read the folder does.
 4. Label it by its type from the repository's own labels
    (\`gh label list -R <repo>\`): \`enhancement\` for a capability to build,
    \`documentation\`, \`story\`, \`prototype\`, … The inquiry issue is labelled
@@ -73,7 +75,9 @@ inquiry-weave open --artefact <folder> --title "<the inquiry>" --actions-file <f
 \`\`\`
 
 7. Exit 0: the inquiry issue (the folder's documents as its body) and the
-   actions issue exist and name each other, \`.weave.yaml\` records them
+   actions issue exist and name each other, both end with \`Woven into
+   miadi-chronicle://<N>\`, the \`woven:\` line of the output names the episode
+   and both issues, \`.weave.yaml\` records them
    (\`issue\`, \`related_issues\`), the episode door related, synced and
    registered the weave and pushed the chronicle, and the folder is committed
    and pushed in the shelf's repository. Exit 1 lists what is owed; run the same
@@ -81,7 +85,17 @@ inquiry-weave open --artefact <folder> --title "<the inquiry>" --actions-file <f
 8. When the shelf is the IAIP repository, finish its production as its
    CLAUDE.md says: \`scripts/ops/iaip-prod-rebuild.sh --pull\`, the health check,
    and the Vercel production build of the pushed commit.
-9. Report in a few lines: both issue links, the episode, the two commits.
+9. Reply with the result and nothing else, in this shape (the address on its
+   own so a terminal makes it clickable):
+
+\`\`\`text
+<folder> is woven into miadi-chronicle://<N>
+- inquiry: <issue url> (inquiry)
+- actions: <issue url> (<label>)
+- pushed: chronicle <sha>, shelf <sha>
+\`\`\`
+
+   What the documents say belongs in the actions issue, not in the reply.
 
 ## Lineage authoring (cycle two)
 
