@@ -42,3 +42,27 @@ alias miadi_forge='miadi_fire'
 alias forgestatus='miadi_fire status'
 alias forgeopen='miadi_fire light'
 alias forgeclose='miadi_fire bank'
+
+vifnmiadi() # vi the fn_miadi.sh and commit its changes 
+{                                                                                                      
+        vi $MIADI_SRC/scripts/fn_miadi.sh && \
+		(cd $MIADI_SRC/scripts && git commit fn_miadi.sh -m 'edited fn_miadi.sh' && git push) 
+}
+
+
+# Migrating from /opt/binscripts/etc/bash_aliases_common
+alias miadiclaudeallplugins="claudeyolochronicle --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/miadi-stateloom --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/miadi-storyweaver-orchestration-kit/ --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/miadi-witness/ --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/mia-episode-companion/ " #TODO Migrate all alias such as this one into /opt/binscripts/scripts/fn_llm.sh
+
+alias miadicp=miadiclaudeallplugins
+alias miadia=miadicp
+
+# @stcgoal An agent within the miadi-factory that is capable to deal with choosing which orchestration kit each team needs or if we dont know when starting the session, there could be handling of exiting and resuming with adequate kit; there would also be part of the process to see in cases a session will be forked for pivoting in other directions or simply to work in parallel to grow the same tree how plugins could be added by that agent responsible of forking... I will look at that with agents but if you read this and no work was done for helping that, we shall...
+alias miadiclaudeallplugins2="claudeyolochronicle --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/miadi-stateloom --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/miadi-storyweaver-orchestration-kit/ --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/miadi-witness/ --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/mia-episode-companion/ --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/miadi-deepdiver --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/operator-desk --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/ava-companion" #TODO Migrate all alias such as this one into /opt/binscripts/scripts/fn_llm.sh
+alias miadicp2=miadiclaudeallplugins2
+alias miadia2=miadicp2
+
+
+~
+~
+
+
