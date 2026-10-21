@@ -36,7 +36,7 @@ export function TeamStart({ answer }: { answer: TeamsAnswer | null }) {
           {answer?.teams.length ? (
             answer.teams.map((t) => (
               <div key={t.id} className="tide-pop__start">
-                <span><span className="tide-pop__key">{t.id}</span> {t.name}</span>
+                <span title={t.name}><span className="tide-pop__key">{t.id}</span> {t.name}</span>
                 <CopyChip label={startCommand(t.id)} value={startCommand(t.id)} title={`Copy: ${startCommand(t.id)} (then type the rest of the name)`} />
               </div>
             ))
@@ -44,8 +44,9 @@ export function TeamStart({ answer }: { answer: TeamsAnswer | null }) {
             <div className="tide-pop__note">The teams list did not load here; the guide has the commands.</div>
           )}
           <div className="tide-pop__note">
-            <code>mct</code> lists the teams and their live sessions, <code>mct T1</code> reads one. Install it with{" "}
-            <code>npm i -g @miadi/chronicle-tui</code>.
+            Add <code>--remote</code> to take it from the Claude app on a phone, <code>--prompt &quot;…&quot;</code> to
+            have the agent start on a primer, <code>-d</code> to stay where you are. <code>mct</code> lists the teams,{" "}
+            <code>mct T1</code> reads one. Install: <code>npm i -g @miadi/chronicle-tui</code>.
           </div>
           <Link href={TEAMS_GUIDE} className="tide-pop__link">
             Guide: start a session on a team ↗

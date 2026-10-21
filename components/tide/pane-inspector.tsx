@@ -41,7 +41,7 @@ export const PANE_INSPECTOR_CSS = `
 .tide-pill { display: inline-flex; align-items: center; flex-shrink: 0; padding: 2px 9px; border-radius: 999px; border: 1px dashed #3a4a58; background: none; color: #7d93a6; font-family: inherit; font-size: 11px; cursor: pointer; }
 .tide-pill.is-set { border-style: solid; border-color: #8fb0c866; background: #8fb0c814; color: #a9c4d8; }
 /* The team's name beside its id where the bar has room; a phone keeps the id alone (jgwill/Miadi#838). */
-.tide-team__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 16ch; }
+.tide-team__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 26ch; }
 @media (max-width: 760px) { .tide-team__name { display: none; } }
 /* The panel under a bar button (copy targets, team). */
 .tide-pop { position: relative; display: inline-flex; flex-shrink: 0; }
@@ -59,6 +59,9 @@ export const PANE_INSPECTOR_CSS = `
 .tide-pop__link { font-size: 11px; color: #d4a843; text-decoration: none; padding: 2px 0; }
 .tide-pop__link:hover { text-decoration: underline; }
 .tide-pop__start { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: #d0d0d0; }
+.tide-pop__start > span:first-child { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tide-pop__list[data-tide-team-start] { width: min(400px, 86vw); }
+.tide-pop__panel:has([data-tide-team-start]) { max-width: min(420px, 92vw); }
 .tide-pop__note code { color: #c9b27a; }
 /* The bar's ⋯ menu: how the output is shown, read again, copy (jgwill/Miadi#838). */
 .tide-pop__label { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #6c6c6c; margin-top: 2px; }

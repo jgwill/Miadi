@@ -140,8 +140,42 @@ function TeamsDocsPage() {
               <li><C>--cwd &lt;dir&gt;</C> where the session works (default: the current folder)</li>
               <li><C>--launch claudeyolochronicle</C> what starts the agent, run in an interactive shell so aliases work (default: <C>MIADI_TEAM_LAUNCH</C>, else <C>claude</C>)</li>
               <li><C>--no-launch</C> a shell alone · <C>-d</C> do not attach · <C>--dry-run</C> print the tmux commands, run nothing</li>
+              <li><C>--no-name</C> leave out <C>-n &lt;session&gt;</C>, for an agent that is not Claude Code</li>
             </ul>
           </div>
+        </section>
+
+        <section className="mt-8 space-y-4 border-t border-neutral-800 pt-6">
+          <SectionTitle id="road">Start it here, take it on the road</SectionTitle>
+          <p className="text-sm leading-6 text-neutral-300">
+            Three things make a session ready for the Claude app on a phone without anyone waiting at the terminal:
+          </p>
+          <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-neutral-300">
+            <li>
+              Its name. Claude starts with <C>-n &lt;session&gt;</C>, what <C>/rename</C> does, so the tmux session, the
+              Claude session, the cockpit and the binding line all say the same name.
+            </li>
+            <li>
+              <C>--remote</C> starts Claude with <C>--remote-control &lt;session&gt;</C>, what <C>/remote-control</C>{" "}
+              does. The Claude app lists the session under that name once it is up.
+            </li>
+            <li>
+              <C>--prompt &quot;…&quot;</C> or <C>--prompt-file &lt;file&gt;</C> is a primer. A helper waits until the
+              agent has started (its binding line) and its screen holds still, pastes the primer and presses Enter.
+              The primer is kept in <C>~/.miadi/primers/</C>, and <C>&lt;primer&gt;.sent</C> or{" "}
+              <C>&lt;primer&gt;.failed</C> beside it says what happened. It is never on the agent&apos;s command line,
+              so a launcher&apos;s own flags still apply and tide&apos;s restore after a reboot does not send it again.
+            </li>
+          </ul>
+          <Block>{`mct new T1 t1-tide-url-return-261021 --remote -d --prompt "Read app/tide/AGENTS.md, then wait for me."`}</Block>
+          <p className="text-sm leading-6 text-neutral-300">
+            On gaia, <C>scripts/fn_miadi.sh</C> sets <C>MIADI_TEAM_LAUNCH=miadia2</C> (Claude with every plugin) and
+            has two shortcuts: <C>mctgo &lt;team&gt; &lt;session&gt; [primer…]</C> does all of the above and leaves you
+            where you are, and <C>mctsh &lt;team&gt; &lt;session&gt;</C> opens a shell alone on the team.
+          </p>
+        </section>
+
+        <section className="mt-8 space-y-4 border-t border-neutral-800 pt-6">
           <p className="text-sm leading-6 text-neutral-300">
             <C>mct</C> lists every team with its live sessions. <C>mct T1</C> prints one team: how a session joins
             it, its live sessions, and its section of the kit&apos;s <C>teams/README.md</C> (what it makes, uses, and

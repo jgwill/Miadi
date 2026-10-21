@@ -91,7 +91,7 @@ export function TeamBadge({
         assigned ? (
           <>
             {current.id}
-            {current.name && <span className="tide-team__name"> · {current.name}</span>}
+            {current.name && <span className="tide-team__name">{"\u00a0·\u00a0"}{current.name}</span>}
           </>
         ) : (
           "no team"
@@ -109,17 +109,17 @@ export function TeamBadge({
           </div>
           {team && (team.level || team.human_lead || team.agent_lead) && (
             <div className="tide-pop__note">
-              {team.level && <>Works at {team.level}. </>}
+              {team.level && <>Level: {team.level}. </>}
               {(team.human_lead || team.agent_lead) && (
                 <>Led by {[team.human_lead, team.agent_lead && `${team.agent_lead} (agent)`].filter(Boolean).join(" and ")}.</>
               )}
             </div>
           )}
           {assigned && (
-            <div className="tide-pop__start">
-              <span>another session on {current.id}</span>
+            <>
+              <div className="tide-pop__label">another session on {current.id}</div>
               <CopyChip label={startCommand(current.id)} value={startCommand(current.id)} title={`Copy: ${startCommand(current.id)} (then type the rest of the name)`} />
-            </div>
+            </>
           )}
           {answer.teams.map((t) => (
             <button
