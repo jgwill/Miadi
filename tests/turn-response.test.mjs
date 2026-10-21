@@ -21,7 +21,7 @@ execSync(`npx tsc lib/turn-response.ts --outDir ${outDir} --module es2022 --targ
   stdio: "inherit",
 })
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
-const { RESPONSE_PRODUCER, isStance, responseOf, responseProse, noteOf, splitResponses } = await import(
+const { RESPONSE_PRODUCER, isStance, isKind, responseOf, responseProse, noteOf, splitResponses } = await import(
   pathToFileURL(join(outDir, "turn-response.js")).href
 )
 
@@ -94,6 +94,18 @@ test("an answer to an answer stays a turn, so it is not lost", () => {
   ])
   assert.deepEqual(turns.map((t) => t.id), ["t1", "a2"])
   assert.deepEqual(responses.t1.map((r) => r.id), ["a1"])
+})
+
+test("a reply is a kind of answer, not a judgment", () => {
+  assert.equal(isStance("reply"), false)
+  assert.equal(isKind("reply"), true)
+  assert.equal(isKind("makes-sense"), true)
+  assert.equal(responseProse("reply", "Mia", "Mino's seat did the inventory."), "Reply on Mia's turn: Mino's seat did the inventory.")
+  assert.equal(noteOf("Reply on Mia's turn: Mino's seat did the inventory."), "Mino's seat did the inventory.")
+  const r = responseOf(answer("r1", 7, "t1", "reply", "Reply on Mia's turn: Because the rule says so."))
+  assert.deepEqual([r.stance, r.note], ["reply", "Because the rule says so."])
+  const { responses } = splitResponses([turn("t1", 1, "node:mia"), answer("a1", 2, "t1", "makes-sense", "On Mia's turn: makes sense. Why?"), answer("r1", 3, "t1", "reply", "Reply on Mia's turn: Because.")])
+  assert.deepEqual(responses.t1.map((x) => x.stance), ["makes-sense", "reply"])
 })
 
 rmSync(outDir, { recursive: true, force: true })

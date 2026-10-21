@@ -1,7 +1,8 @@
 /**
  * A person's answer to one turn of a talking circle: it makes sense, or it
- * does not, with an optional note (Episode 553, Ava and Mia speak the session
- * as it works).
+ * does not, with an optional note, or a reply that judges nothing (Episode 553,
+ * Ava and Mia speak the session as it works). The voices that spoke a turn reply
+ * under it too, so an exchange about one turn stays under that turn.
  *
  * When agents such as Ava and Mia speak in a circle, the people seated there
  * need a way to reinforce a turn that is right and to correct one that is not,
@@ -12,7 +13,7 @@
  *
  *   origin.producer   "miadi:turn-response"
  *   origin.source_ref the id of the turn it answers
- *   origin.method     the stance, "makes-sense" or "does-not-make-sense"
+ *   origin.method     "makes-sense", "does-not-make-sense" or "reply"
  *
  * The ceremony room shows answers under the turn they answer. This file is
  * dependency-free so tests can compile it alone (tests/turn-response.test.mjs).
@@ -20,12 +21,18 @@
 
 export const RESPONSE_PRODUCER = "miadi:turn-response";
 
+/** The two judgments a person gives a turn. */
 export const STANCES = ["makes-sense", "does-not-make-sense"] as const;
 export type Stance = (typeof STANCES)[number];
 
-export const STANCE_LABEL: Record<Stance, string> = {
+/** A judgment, or a reply that judges nothing (2026-10-20, Guillaume: "I need a place where I will … just relate"). */
+export const KINDS = [...STANCES, "reply"] as const;
+export type AnswerKind = (typeof KINDS)[number];
+
+export const STANCE_LABEL: Record<AnswerKind, string> = {
   "makes-sense": "Makes sense",
   "does-not-make-sense": "Does not make sense",
+  reply: "Reply",
 };
 
 /** The beat fields this file reads. A wheel `NarrativeBeat` satisfies it. */
@@ -43,8 +50,8 @@ export interface TurnResponse {
   id: string;
   /** The turn this answers. */
   turn_id: string;
-  stance: Stance;
-  /** The note, when the person gave one. */
+  stance: AnswerKind;
+  /** The note, when the person gave one. A reply always has one. */
   note?: string;
   speaker?: string;
   timestamp: string;
@@ -54,28 +61,33 @@ export function isStance(value: unknown): value is Stance {
   return typeof value === "string" && (STANCES as readonly string[]).includes(value);
 }
 
+export function isKind(value: unknown): value is AnswerKind {
+  return typeof value === "string" && (KINDS as readonly string[]).includes(value);
+}
+
 /** A beat that answers another turn, or null when it is an ordinary turn. */
 export function responseOf(beat: BeatLike): TurnResponse | null {
   const o = beat.origin;
-  if (o?.producer !== RESPONSE_PRODUCER || !o.source_ref || !isStance(o.method)) return null;
+  if (o?.producer !== RESPONSE_PRODUCER || !o.source_ref || !isKind(o.method)) return null;
   const note = noteOf(beat.prose ?? beat.description ?? "");
   return { id: beat.id, turn_id: o.source_ref, stance: o.method, ...(note ? { note } : {}), speaker: beat.speaker, timestamp: beat.timestamp };
 }
 
 /**
  * What the answer says, spoken in full so it reads well where turns are listed
- * without their answers: "On Mia's turn: does not make sense. The rename was mine."
+ * without their answers: "On Mia's turn: does not make sense. The rename was mine.",
+ * or for a reply "Reply on Mia's turn: The rename was mine."
  */
-export function responseProse(stance: Stance, turnSpeakerName: string | undefined, note: string | undefined): string {
-  const who = turnSpeakerName ? `On ${turnSpeakerName}'s turn` : "On that turn";
-  const head = `${who}: ${STANCE_LABEL[stance].toLowerCase()}.`;
+export function responseProse(kind: AnswerKind, turnSpeakerName: string | undefined, note: string | undefined): string {
+  const turn = turnSpeakerName ? `${turnSpeakerName}'s turn` : "that turn";
   const body = note?.trim();
+  const head = kind === "reply" ? `Reply on ${turn}:` : `On ${turn}: ${STANCE_LABEL[kind].toLowerCase()}.`;
   return body ? `${head} ${body}` : head;
 }
 
-/** The note inside an answer's prose, without the "On X's turn: …." head. */
+/** The note inside an answer's prose, without its head ("On X's turn: …." or "Reply on X's turn:"). */
 export function noteOf(prose: string): string | undefined {
-  const m = prose.match(/^On (?:.+?'s turn|that turn): (?:makes sense|does not make sense)\.\s*([\s\S]*)$/);
+  const m = prose.match(/^(?:On (?:.+?'s turn|that turn): (?:makes sense|does not make sense)\.|Reply on (?:.+?'s turn|that turn):)\s*([\s\S]*)$/);
   const rest = (m ? m[1] : prose).trim();
   return rest || undefined;
 }
