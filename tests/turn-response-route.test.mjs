@@ -88,3 +88,14 @@ test("a closed ceremony takes no answer", async () => {
   assert.equal((await answer(GUILLAUME, "t1", { stance: "makes-sense" })).status, 409)
   assert.equal(globalThis.__ceremonyTest.created.length, 0)
 })
+
+test("the voice that spoke a turn replies under it, and a reply needs a note", async () => {
+  const res = await answer(MIA, "t1", { stance: "reply", note: "Mino's seat did the inventory." })
+  assert.equal(res.status, 201)
+  const [beat] = globalThis.__ceremonyTest.created
+  assert.deepEqual(beat.origin, { producer: "miadi:turn-response", source_ref: "t1", method: "reply" })
+  assert.equal(beat.prose, "Reply on Mia's turn: Mino's seat did the inventory.")
+  assert.deepEqual(beat.relations_honored, [MIA])
+  assert.equal((await answer(GUILLAUME, "t1", { stance: "reply" })).status, 400)
+  assert.equal((await answer(GUILLAUME, "t1", { stance: "reply", note: "Just relating." })).status, 201)
+})

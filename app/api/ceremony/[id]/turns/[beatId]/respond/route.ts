@@ -1,20 +1,21 @@
 import { NextResponse } from "next/server";
 import { circleFromNode, membersOf, personFromNode } from "@medicine-wheel/community-identity";
 import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
-import { isStance, RESPONSE_PRODUCER, responseOf, responseProse, STANCE_LABEL, STANCES } from "@/lib/turn-response";
+import { isKind, KINDS, RESPONSE_PRODUCER, responseOf, responseProse, STANCE_LABEL } from "@/lib/turn-response";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string; beatId: string }> };
 
 /**
- * Answer a turn: it makes sense, or it does not, with an optional note
- * (lib/turn-response.ts). The answer is a turn spoken by the person, so it
- * needs what speaking needs (turns/route.ts): `create_beats`, a seat in the
- * circle, and the ceremony still open. A person does not answer their own turn
- * or another answer.
+ * Answer a turn: it makes sense, or it does not, with an optional note, or a
+ * reply with a note and no judgment (lib/turn-response.ts). The answer is a turn
+ * spoken by the person, so it needs what speaking needs (turns/route.ts):
+ * `create_beats`, a seat in the circle, and the ceremony still open. Nobody
+ * judges their own turn. A reply is allowed on one's own turn, so Mia and Ava
+ * answer under the turn a person answered. Nothing answers an answer.
  *
- *   POST { stance: "makes-sense" | "does-not-make-sense", note?: string }
+ *   POST { stance: "makes-sense" | "does-not-make-sense" | "reply", note?: string }
  */
 export async function POST(request: Request, context: RouteContext) {
   const gate = await requireIdentity(request, { permission: "create_beats" });
@@ -28,9 +29,10 @@ export async function POST(request: Request, context: RouteContext) {
   } catch {
     return NextResponse.json({ error: "Body must be JSON" }, { status: 400 });
   }
-  if (!isStance(body.stance)) return NextResponse.json({ error: `stance is one of ${STANCES.join(", ")}` }, { status: 400 });
+  if (!isKind(body.stance)) return NextResponse.json({ error: `stance is one of ${KINDS.join(", ")}` }, { status: 400 });
   const stance = body.stance;
   const note = typeof body.note === "string" && body.note.trim() ? body.note.trim() : undefined;
+  if (stance === "reply" && !note) return NextResponse.json({ error: "A reply needs a note: what you say" }, { status: 400 });
   try {
     const ceremony = await wheel().ceremonies.get(id);
     if (!ceremony) return NextResponse.json({ error: `No ceremony ${id}` }, { status: 404 });
@@ -44,12 +46,12 @@ export async function POST(request: Request, context: RouteContext) {
     const turn = await wheel().beats.get(beatId);
     if (!turn || !turn.ceremonies?.includes(id)) return NextResponse.json({ error: `No turn ${beatId} in ceremony ${id}` }, { status: 404 });
     if (responseOf(turn)) return NextResponse.json({ error: "That is an answer. Answer the turn it answers" }, { status: 409 });
-    if (turn.speaker === me.id) return NextResponse.json({ error: "You spoke this turn. Someone else answers it" }, { status: 409 });
+    if (turn.speaker === me.id && stance !== "reply") return NextResponse.json({ error: "You spoke this turn. Someone else judges it, and you may reply" }, { status: 409 });
     const speakerName = turn.speaker ? (personFromNode(await wheel().nodes.get(turn.speaker).catch(() => null))?.name ?? undefined) : undefined;
     const prose = responseProse(stance, speakerName, note);
     const beat = await wheel().beats.create({
       direction: ceremony.direction,
-      title: `${me.name}: ${STANCE_LABEL[stance].toLowerCase()}`,
+      title: stance === "reply" ? `${me.name} replies` : `${me.name}: ${STANCE_LABEL[stance].toLowerCase()}`,
       description: prose.length > 240 ? `${prose.slice(0, 237)}…` : prose,
       prose,
       ceremonies: [id],
