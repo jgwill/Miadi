@@ -275,18 +275,35 @@ export async function fetchReviewTranscript(
   return { ok: true, ...result.record }
 }
 
-export async function updateManagedDiver(formData: FormData) {
+export async function updateManagedDiver(
+  _previousState: unknown,
+  formData: FormData,
+) {
   await requirePortalAuthorization()
   const id = String(formData.get("id") ?? "")
   const ready = formData.getAll("ready").at(-1) === "true"
-  await setDiverReady(id, {
-    ready,
-    by: "Guillaume",
-    kind: "person",
-    force: formData.get("retry") === "true",
-  })
-  revalidatePath("/review/manage")
-  revalidatePath(`/review/${id}`)
+  try {
+    const state = await setDiverReady(id, {
+      ready,
+      by: "Guillaume",
+      kind: "person",
+      force: formData.get("retry") === "true",
+    })
+    revalidatePath("/review/manage")
+    revalidatePath(`/review/${id}`)
+    return {
+      ok: true as const,
+      state,
+      message: ready
+        ? `Saved · factory response: ${state.diver_webhook_status ?? "recorded"}`
+        : `Removed · factory response: ${state.diver_webhook_status ?? "recorded"}`,
+    }
+  } catch (error) {
+    return {
+      ok: false as const,
+      message: error instanceof Error ? error.message : "Could not save Deep Diver status.",
+    }
+  }
 }
 
 export async function deleteManagedReview(formData: FormData) {

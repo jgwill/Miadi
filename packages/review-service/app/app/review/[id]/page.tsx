@@ -17,6 +17,7 @@ import { isValidPortalSession, PORTAL_SESSION_COOKIE } from "@/lib/portal-auth"
 import { updateDiverFromPortal } from "./actions"
 import { DiverReadyControl } from "@/components/diver-ready-control"
 import { CopyMarkdownButton } from "@/components/copy-markdown-button"
+import { stripMarkdownComments } from "@/lib/markdown-comments"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -29,7 +30,7 @@ const referenceResolver = createRemoteResolver({
 })
 const urlTransform = referenceUrlTransform(defaultUrlTransform)
 const prepare = (markdown: string) =>
-  prepareReferenceViews(markdown, referenceResolver, {
+  prepareReferenceViews(stripMarkdownComments(markdown), referenceResolver, {
     base: MIADI_PUBLIC_URL,
     linkBare: true,
   })
@@ -86,7 +87,13 @@ const READER_CSS = `
   padding: 0;
 }
 .miadi-meta span { color: #1a1a1a; }
-.miadi-actions { margin: 0 0 1.5rem; }
+.miadi-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1.5rem;
+}
 .miadi-actions a,
 .miadi-btn {
   display: inline-block;
@@ -96,10 +103,16 @@ const READER_CSS = `
   font-family: Georgia, serif;
   font-size: 0.95rem;
   text-decoration: none;
+  min-height: 44px;
   padding: 0.55rem 0.9rem;
-  margin: 0 0.5rem 0.5rem 0;
+  margin: 0;
   border-radius: 4px;
   cursor: pointer;
+}
+.miadi-actions .miadi-edit {
+  margin-inline-start: auto;
+  font-family: "Courier New", Courier, monospace;
+  font-weight: 700;
 }
 .miadi-versions {
   border-top: 1px solid #e2e0d8;
@@ -378,6 +391,15 @@ export default async function ReviewPage({
               rel="noreferrer"
             >
               View transcript
+            </a>
+          ) : null}
+          {hasPortalSession ? (
+            <a
+              href={`/review/manage?selected=${review.id}#editor`}
+              className="miadi-edit"
+              aria-label={`Edit ${current.title ?? review.title ?? "review"}`}
+            >
+              Edit
             </a>
           ) : null}
         </div>
