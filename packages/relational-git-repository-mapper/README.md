@@ -1,7 +1,16 @@
-# @miadi/relational-repository-mapper
+# @miadi/relational-git-repository-mapper
 
-A repository as Miadi sees it: the rows its owner's hub holds, beside the agent sessions
-that worked in it.
+A git repository as Miadi sees it: the rows its owner's hub holds, beside the agent
+sessions that worked in it.
+
+**"Repository" in this package always means a git repository**: a project such as
+`jgwill/Miadi`, cloned, committed to, pushed. It never means a database repository: not
+the DDD Repository pattern, not a Data Mapper, not a persistence layer. Nothing here
+stores records in a database. The name leaves out GitHub on purpose: today the owners
+and names are GitHub's, and the mapping is meant to hold other git hosts too.
+
+Formerly `@miadi/relational-repository-mapper` (0.1.x, deprecated on npm in favour of this
+package). The CLI keeps its name, `miadi-repomap`.
 
 - **The rows** come from a repository mapping hub, read with
   [`@medicine-wheel/developer-repository-mapping`](https://www.npmjs.com/package/@medicine-wheel/developer-repository-mapping):

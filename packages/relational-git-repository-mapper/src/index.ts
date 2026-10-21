@@ -1,5 +1,7 @@
-// @miadi/relational-repository-mapper — a repository as Miadi sees it: the rows
-// its owner hub holds beside the agent sessions that worked in it.
+// @miadi/relational-git-repository-mapper — a git repository as Miadi sees it:
+// the rows its owner hub holds beside the agent sessions that worked in it.
+// "Repository" here is always a git repository, never the DDD Repository or a
+// Data Mapper. Formerly @miadi/relational-repository-mapper (deprecated).
 
 export type {
   RepositorySession,

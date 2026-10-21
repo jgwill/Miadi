@@ -6,7 +6,7 @@
  */
 
 import { NextResponse } from "next/server";
-import { repositoryDetail } from "@miadi/relational-repository-mapper";
+import { repositoryDetail } from "@miadi/relational-git-repository-mapper";
 import { requireApiAccess } from "@/lib/api-access";
 
 export const dynamic = "force-dynamic";

@@ -9,7 +9,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import type { RepositoryListing } from "@miadi/relational-repository-mapper"
+import type { RepositoryListing } from "@miadi/relational-git-repository-mapper"
 import { PALETTE, FONT_MONO } from "@/app/chronicle/lib/theme"
 import { Card } from "@/app/chronicle/components/Card"
 import { Chip, COLUMN_STYLE, PAGE_STYLE, hubText, readApi } from "./shared"

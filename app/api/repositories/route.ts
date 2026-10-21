@@ -10,7 +10,7 @@
  */
 
 import { NextResponse } from "next/server";
-import { repositoryListing } from "@miadi/relational-repository-mapper";
+import { repositoryListing } from "@miadi/relational-git-repository-mapper";
 import { requireApiAccess } from "@/lib/api-access";
 
 export const dynamic = "force-dynamic";
