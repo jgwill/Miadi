@@ -13,6 +13,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { listEpisodes, parseEpisodeFolder, readEpisodeSummary, resolveEpisodeDir } from "@miadi/episode-vessel"
 import { validateDesk, validateDeskChange, type AuthorsDesk, type ValidationIssue } from "@miadi/authors-desk"
+import { chronicleGitRoot, landPaths, withChronicleLock } from "@miadi/inquiry-weave"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
 
 export const DESK_FOLDER = "desk"
@@ -219,4 +220,40 @@ export function writeCrossing(episode: DeskEpisode, key: string, crossing: unkno
   const file = path.join(dir, `${key}.crossing.json`)
   const current = readText(file)
   writeAtomic(file, `${JSON.stringify(crossing, null, 2)}\n`, current === null ? null : sha256(current))
+}
+
+export interface DeskLanding {
+  /** `landed`: committed and pushed on the chronicle's main. `owed`: kept on disk, the next save lands it. */
+  state: "landed" | "owed"
+  sha?: string
+  observed: string
+}
+
+/**
+ * Land one desk file in the chronicle's git: integrate origin, stage and commit
+ * exactly that file, push main (`landPaths`, the episode door's own landing).
+ * Every host then holds every revision (P6, rispec Q3). Nothing else is staged
+ * or committed, and a landing that cannot be made leaves the save on disk as it
+ * is; the next save lands both. Never throws.
+ */
+export async function landDesk(episode: DeskEpisode, key: string, author: string, revision: string | null): Promise<DeskLanding> {
+  try {
+    const gitRoot = await chronicleGitRoot(chronicleRoot())
+    const file = path.relative(gitRoot, path.join(episodeDir(episode), DESK_FOLDER, `${key}.desk.json`))
+    const result = await withChronicleLock(gitRoot, () =>
+      landPaths({
+        gitRoot,
+        paths: [file],
+        subject: `ep${episode.number} desk: ${author} saved revision ${revision ? revision.slice(0, 8) : "?"}`,
+        body: `The Author's Desk keeps every save in the chronicle (P6, rispec Q3): ${episode.address}/${DESK_FOLDER}/${key}.desk.json, and nothing else.\n\nRef: jgwill/Miadi#780`,
+      }),
+    )
+    const committed = result.commit.state === "committed" || /nothing to commit|no changes/i.test(result.commit.observed)
+    if (committed && result.push.state === "pushed") {
+      return { state: "landed", ...(result.commit.sha ? { sha: result.commit.sha } : {}), observed: `${result.commit.observed}; ${result.push.observed}` }
+    }
+    return { state: "owed", ...(result.commit.sha ? { sha: result.commit.sha } : {}), observed: `${result.integration.state}: ${result.commit.observed}; ${result.push.observed}` }
+  } catch (error) {
+    return { state: "owed", observed: (error as Error).message }
+  }
 }

@@ -64,6 +64,13 @@ const doorOf = (address: string) => `/api/chronicle/open?uri=${encodeURIComponen
 const labelOf = (kind: SurfaceKind) => SURFACES.find((s) => s.kind === kind)?.label ?? kind
 const firstLine = (text: string) => text.split(/\r?\n/).find((l) => l.trim())?.trim() ?? ""
 
+/** Where a save went: landed in the chronicle's git (every host has it), or kept on disk to land with the next save. */
+function landingNote(landing: { state?: string; sha?: string; observed?: string } | undefined): { text: string; owed: boolean } {
+  if (!landing) return { text: "", owed: false }
+  if (landing.state === "landed") return { text: landing.sha ? `Kept in the chronicle (${landing.sha.slice(0, 8)}).` : "Kept in the chronicle.", owed: false }
+  return { text: "Saved here; it reaches the chronicle with the next save.", owed: true }
+}
+
 const isThreadAddress = (address: string) => /^miadi-chronicle:[^#]+\/threads\.ya?ml#/.test(address)
 const POSITIONS_LABEL = "the engine's four seeded positions; no episode has registered its own yet (Episode 560, O2)"
 
@@ -157,7 +164,8 @@ export function DeskClient(props: Props) {
       }
       setDesk(body.desk)
       setRevision(body.revision)
-      setStatus(done ? { tone: "ok", text: done } : null)
+      const landed = landingNote(body.landing)
+      setStatus(done || landed.owed ? { tone: landed.owed ? "info" : "ok", text: [done, landed.text].filter(Boolean).join(" ") } : null)
       return body.desk as AuthorsDesk
     } finally {
       setBusy(false)
@@ -217,7 +225,8 @@ export function DeskClient(props: Props) {
       }
       setDesk(body.desk)
       setRevision(body.revision)
-      setStatus({ tone: "ok", text: body.message })
+      const landed = landingNote(body.landing)
+      setStatus({ tone: landed.owed ? "info" : "ok", text: [body.message, landed.text].filter(Boolean).join(" ") })
     } finally {
       setBusy(false)
     }

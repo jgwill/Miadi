@@ -15,7 +15,7 @@ import { createDesk, decideSuggestion, proposeSuggestion, standingDecision, type
 import { createTracingService, type TracingService } from "@miadi/tracing"
 import { LangfuseProvider } from "@miadi/tracing-langfuse"
 import { deskCaller, deskErrorResponse, noStore } from "@/app/ncp/desk/lib/caller"
-import { DeskError, deskFile, readDesk, resolveDeskEpisode, saveDesk, updateDesk } from "@/app/ncp/desk/lib/desk-store"
+import { DeskError, deskFile, landDesk, readDesk, resolveDeskEpisode, saveDesk, updateDesk } from "@/app/ncp/desk/lib/desk-store"
 import { draftOfGroup, proposalsFor, suggestionOfGroup } from "@/app/ncp/desk/lib/proposals"
 
 export const dynamic = "force-dynamic"
@@ -83,7 +83,8 @@ export async function POST(request: Request, { params }: Context) {
         if (prompt) throw new DeskError(409, `The version ${prompt} was made, but the desk could not keep the acceptance: ${(error as Error).message}`)
         throw error
       }
-      return noStore({ ...stored, prompt: prompt ?? null, message: prompt ? `Accepted. ${prompt} is made.` : WAITING })
+      const landing = await landDesk(episode, caller.key, author, stored.revision)
+      return noStore({ ...stored, landing, prompt: prompt ?? null, message: prompt ? `Accepted. ${prompt} is made.` : WAITING })
     }
 
     // withdraw
@@ -96,8 +97,10 @@ export async function POST(request: Request, { params }: Context) {
       await writer.labelPrompt("creative", group.promptName, Number(standing.prompt.slice(at + 1)), ["withdrawn"])
     }
     const stored = updateDesk(episode, caller.key, (desk) => decideSuggestion(desk, group.suggestionId, { kind: "withdrawn", at: now }))
+    const landing = await landDesk(episode, caller.key, current.author, stored.revision)
     return noStore({
       ...stored,
+      landing,
       prompt: standing.prompt ?? null,
       message: standing.prompt
         ? `Taken back. ${standing.prompt} stays in the provider's history${writer ? ', labelled "withdrawn"' : ""}.`

@@ -256,6 +256,13 @@ Decided:
   `miadi-chronicle:120/threads.yaml#PT6`, and a card cites the thread by it. It parses with
   `parseCitationAddress` and the open door opens it in the room. This answers Q2 (William, design page thread
   `3fdaaa48`, 2026-10-21: "Yes, one address per thread, that makes sense").
+- **P9.** The store that keeps P6 on every host is the chronicle's git. The desk file stays the record
+  (`<episode>/desk/<key>.desk.json`, its revision and `validateDeskChange` checks unchanged), and every save
+  lands a commit of that one file on the chronicle's `main` and pushes it (`landDesk` over the episode door's
+  `landPaths`, under its lock; the subject names the author and the revision). A landing that cannot be made
+  leaves the save on disk, and the next save lands it. Prompts stay in Langfuse through `@miadi/llmops` (P4),
+  threads are cited by address (P8), belts stay in their crossing files, and there is no database. This answers
+  Q3 (proposed by the Episode 120 seat to William on the design page, thread `32f740a7`, 2026-10-21).
 
 Open:
 
@@ -263,8 +270,6 @@ Open:
   thread, and the author's story crosses by act, one row per act. Both need the bridge to place
   beads by moment, because `projectNarrative` places them row-major (jgwill/Miadi#438, Episode 57
   correction `2bac3cd6`).
-- **Q3.** The secured store that keeps the desk in the Factory, so P6 holds on every host.
-  Episode 560 builds the desk, and jgwill/Miadi#769 holds its design.
 - **Q4.** The package's name, and whether it is published.
 
 ### What the desk takes from the Android Wampum prototype, and from the prompt side

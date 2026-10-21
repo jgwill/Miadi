@@ -9,7 +9,7 @@
 import { validateDesk, type AuthorsDesk } from "@miadi/authors-desk"
 import { backstageOf } from "@/app/ncp/desk/lib/backstage"
 import { AGENT_PREFIX, agentDeskKey, deskCaller, deskErrorResponse, noStore } from "@/app/ncp/desk/lib/caller"
-import { DeskError, readCrossing, readDesk, resolveDeskEpisode, saveDesk } from "@/app/ncp/desk/lib/desk-store"
+import { DeskError, landDesk, readCrossing, readDesk, resolveDeskEpisode, saveDesk } from "@/app/ncp/desk/lib/desk-store"
 import { visitorCanOpen } from "@/app/ncp/desk/lib/doorway"
 import { proposalsFor } from "@/app/ncp/desk/lib/proposals"
 
@@ -70,7 +70,10 @@ export async function PUT(request: Request, { params }: Context) {
       const verdict = await visitorCanOpen(item.address)
       if (!verdict.ok) throw new DeskError(422, `The doorway shows what a visitor can open, and ${item.address} is not that: ${verdict.reason}.`)
     }
-    return noStore({ ...saveDesk(episode, caller.key, next, expected), episode })
+    const stored = saveDesk(episode, caller.key, next, expected)
+    // Every save lands in the chronicle's git, so every host holds it (P6, rispec Q3).
+    const landing = await landDesk(episode, caller.key, next.author, stored.revision)
+    return noStore({ ...stored, episode, landing })
   } catch (error) {
     return deskErrorResponse(error)
   }

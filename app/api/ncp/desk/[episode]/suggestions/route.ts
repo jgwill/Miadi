@@ -8,7 +8,7 @@
 import crypto from "node:crypto"
 import { createDesk, proposeSuggestion, type Citation } from "@miadi/authors-desk"
 import { deskCaller, deskErrorResponse, noStore, personForDeskKey } from "@/app/ncp/desk/lib/caller"
-import { DeskError, readDesk, resolveDeskEpisode, saveDesk, updateDesk } from "@/app/ncp/desk/lib/desk-store"
+import { DeskError, landDesk, readDesk, resolveDeskEpisode, saveDesk, updateDesk } from "@/app/ncp/desk/lib/desk-store"
 
 export const dynamic = "force-dynamic"
 
@@ -51,7 +51,8 @@ export async function POST(request: Request, { params }: Context) {
     } else {
       stored = updateDesk(episode, author, (desk) => proposeSuggestion(desk, suggestion))
     }
-    return noStore({ id, revision: stored.revision }, 201)
+    const landing = await landDesk(episode, author, stored.desk?.author ?? author, stored.revision)
+    return noStore({ id, revision: stored.revision, landing }, 201)
   } catch (error) {
     return deskErrorResponse(error)
   }
