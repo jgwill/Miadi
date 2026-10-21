@@ -65,25 +65,37 @@ alias miadia2=miadicp2
 # mct new starts its agent with MIADI_TEAM_LAUNCH: Claude with every plugin, as miadia2 has them.
 export MIADI_TEAM_LAUNCH="${MIADI_TEAM_LAUNCH:-miadia2}"
 
-# mctgo <team> <session> [primer prompt…] — for the road. A tmux session on the team with
-# Claude in it, named after the session and open to Remote Control so the Claude app on the
-# phone can take it, and the primer sent once Claude is ready. You stay where you are.
-#   mctgo T1 t1-tide-url-return-261021 "Read app/tide/AGENTS.md, then wait for me."
-mctgo() {
-	[ $# -ge 2 ] || { echo "usage: mctgo <team> <session> [primer prompt…]" >&2; return 2; }
-	local team="$1" session="$2"
-	shift 2
-	if [ $# -gt 0 ]; then
-		mct new "$team" "$session" --remote -d --prompt "$*"
-	else
-		mct new "$team" "$session" --remote -d
-	fi
+# The wrappers' help: what they do, then every team in a line or two (mct list).
+_mct_wrapper_help() {  # <usage> <what it does>
+	printf 'usage: %s\n\n%s\n\nEvery option of `mct new` works here too: mct --help.\n\n' "$1" "$2"
+	mct list
 }
 
-# mctsh <team> <session> — a shell alone on the team, attached: start the agent yourself.
+# mctgo [-a] [--mission <prompt>.v<N> --authorized-by <who>] <team> <session> ["primer prompt"]
+# For the road: a tmux session on the team with Claude in it, named after the session and open
+# to Remote Control so the Claude app on the phone can take it, the primer pasted once Claude is
+# ready, or a prepared miadi-run mission. It stays detached; -a attaches.
+#   mctgo T1 t1-tide-url-return-261021 "Read app/tide/AGENTS.md, then wait for me."
+#   mctgo -a --mission miadiRun-2610211800-t1-x.v2 --authorized-by Guillaume T1 t1-x-261021
+mctgo() {
+	local usage='mctgo [-a] [--mission <prompt>.v<N> --authorized-by <who>] <team> <session> ["primer prompt"]'
+	local what='A tmux session on the team with Claude in it ($MIADI_TEAM_LAUNCH), named after the session and open to Remote Control, so the Claude app on a phone can take it. A primer is pasted once Claude is ready; a mission miadi-run prepared starts it instead, and miadi-run given records the seat. It stays detached; -a attaches.'
+	case "${1:-}" in
+		-h|--help) _mct_wrapper_help "$usage" "$what"; return 0 ;;
+		"") _mct_wrapper_help "$usage" "$what" >&2; return 2 ;;
+	esac
+	mct new --remote -d "$@"
+}
+
+# mctsh [-d] <team> <session> — a shell alone on the team, attached: start the agent yourself.
 mctsh() {
-	[ $# -eq 2 ] || { echo "usage: mctsh <team> <session>" >&2; return 2; }
-	mct new "$1" "$2" --no-launch
+	local usage='mctsh [-d] <team> <session>'
+	local what='A tmux session on the team with a shell alone, attached (-d stays here). The team is declared on the session, so an agent you start in it is on that team.'
+	case "${1:-}" in
+		-h|--help) _mct_wrapper_help "$usage" "$what"; return 0 ;;
+		"") _mct_wrapper_help "$usage" "$what" >&2; return 2 ;;
+	esac
+	mct new --no-launch "$@"
 }
 
 
