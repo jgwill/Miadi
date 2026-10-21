@@ -18,9 +18,11 @@
  * option once, when the agent's session starts.
  */
 
-import { execFile, spawnSync } from "node:child_process"
+import { execFile, spawn, spawnSync } from "node:child_process"
 import fs from "node:fs"
+import os from "node:os"
 import path from "node:path"
+import { fileURLToPath } from "node:url"
 import { insideTmux, tmuxEnv } from "./sessions.js"
 
 /** The kit's checkout on gaia, used only when no variable names the list and the path exists. */
@@ -212,7 +214,22 @@ export interface NewSessionPlan {
   cwd: string
   /** What the pane runs, or null for a shell alone. */
   launch: string | null
+  /** The launch with the session's name and Remote Control, as the pane's shell runs it. */
+  agent: string | null
+  /** The file the primer prompt is pasted from once the agent is ready, when there is one. */
+  primerFile: string | null
   commands: string[][]
+}
+
+/** Where primer prompts are kept, one file per session started: `MIADI_PRIMERS_DIR`, else ~/.miadi/primers. */
+export function primersDir(env: NodeJS.ProcessEnv = process.env): string {
+  return env.MIADI_PRIMERS_DIR?.trim() || path.join(os.homedir(), ".miadi", "primers")
+}
+
+/** `<session>-<yyyyMMddHHmmss>.md` in `dir`, so a name used again keeps the earlier primer. */
+export function primerPath(dir: string, session: string, now: Date = new Date()): string {
+  const stamp = now.toISOString().replace(/[-:T]/g, "").slice(0, 14)
+  return path.join(dir, `${session}-${stamp}.md`)
 }
 
 const shellQuote = (s: string) => (/^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`)
@@ -227,10 +244,26 @@ export function launchShell(env: NodeJS.ProcessEnv = process.env): string {
  * The tmux commands that start `session` on `teamId`: the session, its team
  * declared, then the agent started in its pane. The pane keeps a shell after
  * the agent exits, so its last screen stays readable.
+ *
+ * The agent options are Claude Code's own launch flags, appended to the launch:
+ * `-n <session>` (what /rename does, unless `name` is false) and
+ * `--remote-control <session>` (what /remote-control does). The primer is not
+ * on the command line: a launcher such as `claude "$@" --dangerously-skip-permissions`
+ * would put its own flags after it, and tide's restore relaunches the command
+ * line. `primeWhenReady` pastes it once the agent is up.
  */
 export function planNewSession(
   catalog: TeamsCatalog,
-  options: { team: string; session: string; cwd: string; launch: string | null; shell?: string },
+  options: {
+    team: string
+    session: string
+    cwd: string
+    launch: string | null
+    shell?: string
+    name?: boolean
+    remote?: boolean
+    primerFile?: string | null
+  },
 ): NewSessionPlan {
   if (catalog.error) throw new Error(`No teams list (${catalog.error}${catalog.file ? `: ${catalog.file}` : ""}). Name it with MIADI_TEAMS_FILE or MIADI_ORCHESTRATION_KIT_ROOT.`)
   const team = catalog.teams.find((t) => t.id === options.team)
@@ -246,11 +279,18 @@ export function planNewSession(
     ["tmux", "set-option", "-t", target, "@miadi-team", team.id],
   ]
   const launch = options.launch?.trim() || null
+  const primerFile = options.primerFile ?? null
+  if (!launch && (options.remote || primerFile)) throw new Error("Remote Control and a primer prompt need an agent: leave out --no-launch.")
+  let agent: string | null = null
   if (launch) {
+    const words = [launch]
+    if (options.name !== false) words.push("-n", shellQuote(options.session))
+    if (options.remote) words.push("--remote-control", shellQuote(options.session))
+    agent = words.join(" ")
     const shell = options.shell ?? launchShell()
-    commands.push(["tmux", "respawn-pane", "-k", "-t", target, "-c", options.cwd, `${shell} -ic ${shellQuote(`${launch}; exec ${shell} -i`)}`])
+    commands.push(["tmux", "respawn-pane", "-k", "-t", target, "-c", options.cwd, `${shell} -ic ${shellQuote(`${agent}; exec ${shell} -i`)}`])
   }
-  return { team, session: options.session, cwd: options.cwd, launch, commands }
+  return { team, session: options.session, cwd: options.cwd, launch, agent, primerFile, commands }
 }
 
 /** The commands as a person would type them. */
@@ -271,6 +311,125 @@ export async function sessionExists(session: string, env: NodeJS.ProcessEnv = tm
 export async function runNewSession(plan: NewSessionPlan, env: NodeJS.ProcessEnv = tmuxEnv()): Promise<void> {
   if (await sessionExists(plan.session, env)) throw new Error(`tmux session ${plan.session} already exists`)
   for (const [, ...args] of plan.commands) await tmux(args, env)
+}
+
+/** The binding line: the capture root as the hooks resolve it, then `data/terminal_bindings.jsonl`. */
+export function bindingsFile(env: NodeJS.ProcessEnv = process.env): string {
+  for (const name of ["CLAUDE_SESSIONDATA_ROOT", "MIADI_SESSION_DIR", "MIADI_SESSIONDATA_ROOT", "SESSION_DATA_ROOT"]) {
+    const value = env[name]?.trim()
+    if (value) return path.join(value, "data", "terminal_bindings.jsonl")
+  }
+  return "/src/_sessiondata/data/terminal_bindings.jsonl"
+}
+
+/** An agent session started in tmux session `session` at or after `since` (ms), by the binding line's last 512 KB. */
+export function agentStarted(file: string, session: string, since: number): boolean {
+  let text: string
+  try {
+    const fd = fs.openSync(file, "r")
+    try {
+      const size = fs.fstatSync(fd).size
+      const length = Math.min(size, 512 * 1024)
+      const buf = Buffer.alloc(length)
+      fs.readSync(fd, buf, 0, length, size - length)
+      text = buf.toString("utf8")
+    } finally {
+      fs.closeSync(fd)
+    }
+  } catch {
+    return false
+  }
+  for (const line of text.split("\n")) {
+    if (!line.includes(session)) continue
+    try {
+      const entry = JSON.parse(line) as { event?: string; at?: string; tmux?: { session?: string } | null }
+      if (entry.event === "session.start" && entry.tmux?.session === session && Date.parse(entry.at ?? "") >= since) return true
+    } catch {}
+  }
+  return false
+}
+
+export interface PrimeOptions {
+  session: string
+  /** The primer, pasted whole. */
+  file: string
+  env?: NodeJS.ProcessEnv
+  /** When the session was started (ms); an agent start before it is someone else's. */
+  since?: number
+  /** How long to wait for the binding line before trusting the screen alone, for an agent without the capture hooks. */
+  bindingWaitMs?: number
+  /** How long the screen must hold still. */
+  stableMs?: number
+  timeoutMs?: number
+  pollMs?: number
+}
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/**
+ * Paste the primer into the session's agent once it is ready, and press Enter.
+ * Ready: its binding line says an agent session started there (or
+ * `bindingWaitMs` passed), then its screen held still for `stableMs`, digits
+ * aside, so a clock or a token count does not keep it waiting. The paste is
+ * bracketed, so a line break in the primer does not send it early. The outcome
+ * is written beside the primer, `<file>.sent` or `<file>.failed`, with when and why.
+ */
+export async function primeWhenReady(options: PrimeOptions): Promise<{ sent: boolean; reason: string }> {
+  const env = options.env ?? process.env
+  const tenv = tmuxEnv(env)
+  const since = options.since ?? Date.now()
+  const bindingWaitMs = options.bindingWaitMs ?? (Number(env.MIADI_PRIMER_BINDING_WAIT_MS) || 90_000)
+  const stableMs = options.stableMs ?? 2500
+  const timeoutMs = options.timeoutMs ?? 300_000
+  const pollMs = options.pollMs ?? 500
+  const target = `=${options.session}:`
+  const bindings = bindingsFile(env)
+  const finish = (sent: boolean, reason: string) => {
+    try {
+      fs.writeFileSync(`${options.file}.${sent ? "sent" : "failed"}`, `${new Date().toISOString()} ${reason}\n`)
+    } catch {}
+    return { sent, reason }
+  }
+  const begun = Date.now()
+  let started = false
+  let last = ""
+  let stableSince = Date.now()
+  while (Date.now() - begun < timeoutMs) {
+    await pause(pollMs)
+    if (!(await sessionExists(options.session, tenv))) return finish(false, "the session is gone")
+    // A few seconds of slack: the hook's clock and this one are read apart.
+    started ||= agentStarted(bindings, options.session, since - 5000)
+    if (!started && Date.now() - begun < bindingWaitMs) continue
+    let screen: string
+    try {
+      screen = (await tmux(["capture-pane", "-p", "-t", target], tenv)).replace(/\d/g, "")
+    } catch {
+      continue
+    }
+    if (screen !== last) {
+      last = screen
+      stableSince = Date.now()
+      continue
+    }
+    if (Date.now() - stableSince < stableMs) continue
+    try {
+      const buffer = `mct-primer-${options.session}`
+      await tmux(["load-buffer", "-b", buffer, options.file], tenv)
+      await tmux(["paste-buffer", "-p", "-d", "-b", buffer, "-t", target], tenv)
+      await pause(800)
+      await tmux(["send-keys", "-t", target, "Enter"], tenv)
+    } catch (error) {
+      return finish(false, `tmux refused the paste: ${(error as Error).message}`)
+    }
+    return finish(true, started ? "sent after the agent started" : "sent on a still screen, no binding line seen")
+  }
+  return finish(false, `the agent was not ready after ${Math.round(timeoutMs / 1000)}s`)
+}
+
+/** Start the primer's helper apart from this process, so `mct new -d` returns at once and the primer still arrives. */
+export function spawnPrimer(session: string, file: string, since: number, env: NodeJS.ProcessEnv = process.env): void {
+  const bin = fileURLToPath(new URL("./mct.js", import.meta.url))
+  spawn(process.execPath, [bin, "prime", session, file, String(since)], { detached: true, stdio: "ignore", env: tmuxEnv(env) }).unref()
 }
 
 const teamLabel = (team: Pick<TeamDefinition, "id" | "name">) => (team.name ? `${team.id} · ${team.name}` : team.id)
@@ -319,7 +478,8 @@ export function formatTeam(team: TeamDefinition, live: { session: string; team: 
 
 export const TEAMS_USAGE = `miadi-chronicle teams                       every team, its leads and its live tmux sessions
 miadi-chronicle teams <id>                  one team: its rules, its live sessions, its README section
-miadi-chronicle teams new <id> <session> [--cwd <dir>] [--launch <command> | --no-launch] [-d] [--dry-run]
+miadi-chronicle teams new <id> <session> [--cwd <dir>] [--launch <command> | --no-launch]
+                          [--remote] [--prompt <text> | --prompt-file <file>] [--no-name] [-d] [--dry-run]
 
 A team is a group of agent sessions with a human lead and an agent lead, named
 in jgwill/miadi-orchestration-kit: teams/teams.json for machines, teams/README.md
@@ -332,19 +492,34 @@ environment, or the tmux session option @miadi-team), then the session's name
 in a team's sessions, then its folder (the longest of a team's folders it is
 in or below), then a team's name_patterns. Otherwise unassigned.
 
-new        Start a tmux session on a team, with an agent waiting for your prompt:
+new        Start a tmux session on a team, with an agent in it:
              tmux new-session -d -s <session> -c <dir>
              tmux set-option -t =<session>: @miadi-team <id>
-             tmux respawn-pane -k -t =<session>: "$SHELL -ic '<launch>; exec $SHELL -i'"
+             tmux respawn-pane -k -t =<session>: "$SHELL -ic '<launch> -n <session>; exec $SHELL -i'"
            The team is declared before the agent starts, because the binding
            line reads it once, at the start. Then it attaches (inside tmux, it
            switches to it). An existing session is never touched.
-  --cwd <dir>         where it works (default: this folder)
-  --launch <command>  what starts the agent, run in an interactive shell so
-                      aliases work (default: $MIADI_TEAM_LAUNCH, else claude)
-  --no-launch         a shell alone
-  -d, --detached      do not attach
-  --dry-run           print the commands, run nothing
+  --cwd <dir>           where it works (default: this folder)
+  --launch <command>    what starts the agent, run in an interactive shell so
+                        aliases work (default: $MIADI_TEAM_LAUNCH, else claude)
+  --no-launch           a shell alone, no agent
+  -d, --detached        do not attach: the session starts and you stay here
+  --dry-run             print the commands, run nothing
+
+  Claude Code's own launch flags, appended to the launch:
+  -n <session>          always: the agent is named after its tmux session, as
+                        /rename would (--no-name leaves it out, for an agent
+                        that is not Claude Code)
+  --remote              --remote-control <session>: open the session to Remote
+                        Control, as /remote-control would, so the Claude app
+                        on a phone can take it
+  --prompt <text>       a primer: the first prompt, kept in $MIADI_PRIMERS_DIR
+  --prompt-file <file>  (default ~/.miadi/primers). A helper waits until the
+                        agent has started (its binding line) and its screen
+                        holds still, pastes it and presses Enter, then writes
+                        <primer>.sent or <primer>.failed beside it. It is never
+                        on the agent's command line, so tide's restore after a
+                        reboot does not send it again. Any agent takes it.
 
 The list is MIADI_TEAMS_FILE, else $MIADI_ORCHESTRATION_KIT_ROOT/teams/teams.json,
 else ${DEFAULT_KIT_ROOT}/teams/teams.json.
@@ -354,6 +529,8 @@ same launcher. Plugins per team are step P5 in the kit's teams/README.md.
 `
 
 export interface TeamsIO {
+  /** Start the primer's helper (tests replace it). */
+  prime?: (session: string, file: string, since: number) => void
   out: (text: string) => void
   err: (text: string) => void
   env?: NodeJS.ProcessEnv
@@ -371,17 +548,37 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
   const catalog = loadTeams(env)
   const tenv = tmuxEnv(env)
 
+  // `mct prime <session> <file> [since]`: the helper `new` starts for a primer.
+  if (argv[0] === "prime") {
+    const [, session, file, since] = argv
+    if (!session || !file) {
+      io.err("usage: mct prime <session> <primer file> [since ms]\n")
+      return 2
+    }
+    const outcome = await primeWhenReady({ session, file, env, since: since ? Number(since) : undefined })
+    ;(outcome.sent ? io.out : io.err)(`${outcome.reason}\n`)
+    return outcome.sent ? 0 : 1
+  }
+
   if (argv[0] === "new") {
     const positional: string[] = []
     let cwd = io.cwd ?? process.cwd()
     let launch: string | null = env.MIADI_TEAM_LAUNCH?.trim() || "claude"
     let detached = false
     let dryRun = false
+    let name = true
+    let remote = false
+    let prompt: string | null = null
+    let promptFile: string | null = null
     for (let index = 1; index < argv.length; index++) {
       const arg = argv[index]!
       if (arg === "--cwd") cwd = path.resolve(argv[++index] ?? "")
       else if (arg === "--launch") launch = argv[++index] ?? ""
       else if (arg === "--no-launch") launch = null
+      else if (arg === "--no-name") name = false
+      else if (arg === "--remote") remote = true
+      else if (arg === "--prompt") prompt = argv[++index] ?? ""
+      else if (arg === "--prompt-file") promptFile = argv[++index] ?? ""
       else if (arg === "-d" || arg === "--detached") detached = true
       else if (arg === "--dry-run") dryRun = true
       else if (arg.startsWith("-")) {
@@ -394,26 +591,42 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
       return 2
     }
     let plan: NewSessionPlan
+    let primer: string | null = null
     try {
       if (!fs.statSync(cwd, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`Not a folder: ${cwd}`)
-      plan = planNewSession(catalog, { team: positional[0]!, session: positional[1]!, cwd, launch, shell: launchShell(env) })
+      if (prompt !== null && promptFile !== null) throw new Error("--prompt or --prompt-file, not both.")
+      primer = promptFile !== null ? fs.readFileSync(path.resolve(io.cwd ?? process.cwd(), promptFile), "utf8") : prompt
+      if (primer !== null && !primer.trim()) throw new Error("The primer prompt is empty.")
+      const session = positional[1]!
+      const primerFile = primer !== null ? primerPath(primersDir(env), session) : null
+      plan = planNewSession(catalog, { team: positional[0]!, session, cwd, launch, shell: launchShell(env), name, remote, primerFile })
     } catch (error) {
       io.err(`${(error as Error).message}\n`)
       return 2
     }
     if (dryRun) {
-      io.out(`${planText(plan)}\n`)
+      io.out(`${planText(plan)}\n${plan.primerFile ? `# then the primer, written to ${plan.primerFile}, is pasted once the agent is ready\n` : ""}`)
       return 0
     }
     try {
+      if (plan.primerFile && primer !== null) {
+        fs.mkdirSync(path.dirname(plan.primerFile), { recursive: true })
+        // No last line break: pasted, it would sit in the prompt box after the text.
+        fs.writeFileSync(plan.primerFile, primer.replace(/\s+$/, ""), { mode: 0o600 })
+      }
+      const since = Date.now()
       await runNewSession(plan, tenv)
+      if (plan.primerFile) (io.prime ?? ((s, f, t) => spawnPrimer(s, f, t, env)))(plan.session, plan.primerFile, since)
     } catch (error) {
       io.err(`${(error as Error).message}\n`)
       return 1
     }
     io.out(
-      `${plan.session} is on ${teamLabel(plan.team)}, in ${plan.cwd}${plan.launch ? `, running ${plan.launch}` : ""}.\n` +
-        `Its binding line will say "team": {"id": "${plan.team.id}", "source": "declared"}.\n`,
+      `${plan.session} is on ${teamLabel(plan.team)}, in ${plan.cwd}${plan.agent ? `, running ${plan.launch}` : ", a shell alone"}.\n` +
+        `Its binding line will say "team": {"id": "${plan.team.id}", "source": "declared"}.\n` +
+        (plan.agent && name ? `The agent is named ${plan.session}.\n` : "") +
+        (remote ? `Remote Control is on, named ${plan.session}: the Claude app lists it once the agent is up.\n` : "") +
+        (plan.primerFile ? `The primer (${plan.primerFile}) is pasted once the agent is ready; ${path.basename(plan.primerFile)}.sent says when.\n` : ""),
     )
     if (detached || io.tty === false) {
       io.out(`Attach: tmux attach -t ${plan.session}\n`)

@@ -67,6 +67,7 @@ mct T1                                 # one team: how a session joins it, its l
 mct new T1 t1-tide-url-return          # a tmux session on T1 in this folder, Claude waiting for your prompt
 mct new T1 t1-tide-url-return --cwd /a/src/Miadi --launch claudeyolo -d
 mct new T1 t1-tide-url-return --dry-run    # the tmux commands, nothing run
+mct new T1 t1-tide-url-return --remote -d --prompt "Read app/tide/AGENTS.md, then wait for me."
 mct --help
 ```
 
@@ -77,6 +78,19 @@ interactive shell, so aliases work, and the pane keeps a shell after it
 exits. It attaches (inside tmux, it switches to the session) unless `-d`, and
 never touches a session that already exists. The launch is `--launch`, else
 `MIADI_TEAM_LAUNCH`, else `claude`.
+
+Three options make a session ready for the Claude app on a phone without
+anyone waiting at the terminal. The agent starts with `-n <session>`, what
+`/rename` does (`--no-name` leaves it out for an agent that is not Claude
+Code). `--remote` adds `--remote-control <session>`, what `/remote-control`
+does. `--prompt <text>` or `--prompt-file <file>` is a primer: it is kept in
+`MIADI_PRIMERS_DIR` (default `~/.miadi/primers`), and a detached helper waits
+until the agent has started (its binding line) and its screen holds still,
+then pastes it and presses Enter, and writes `<primer>.sent` or
+`<primer>.failed` beside it. The primer is never on the agent's command line,
+because a launcher such as `claude "$@" --dangerously-skip-permissions` puts
+its own flags after the arguments it is given, and tide's restore relaunches
+that command line after a reboot.
 
 A session's team, in this order: declared (the tmux option, or `MIADI_TEAM`
 in the agent's environment), its name in a team's `sessions`, the longest of
