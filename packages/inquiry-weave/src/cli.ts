@@ -1259,7 +1259,10 @@ function openLines(result: OpenInquiryResult): string[] {
   if (result.mint) lines.push(`  episode registration: ${result.mint.registration.state}`)
   const chronicle = result.weave?.landing?.landing ?? result.mint?.landing ?? undefined
   if (chronicle) {
-    lines.push(`  chronicle: ${chronicle.commit.sha ?? chronicle.commit.state}, push ${chronicle.push.state}`)
+    const commit =
+      chronicle.commit.sha ??
+      (/already committed/.test(chronicle.commit.observed) ? "already committed" : chronicle.commit.state)
+    lines.push(`  chronicle: ${commit}, push ${chronicle.push.state}`)
   }
   lines.push(`  shelf:    ${result.shelf.state}${result.shelf.path ? ` ${result.shelf.path}` : ""} — ${result.shelf.observed}`)
   for (const line of result.appended) {

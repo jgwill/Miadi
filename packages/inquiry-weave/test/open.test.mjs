@@ -177,7 +177,8 @@ test("open: two issues, both recorded, woven into the episode its ep<N>- prefix 
   // A second run reuses both issues, creates nothing, and has nothing owed.
   const again = await run(["open", "--artefact", name, "--actions-file", actionsFile, "--actions-label", "enhancement"])
   assert.equal(again.code, 0, again.out + again.err)
-  assert.doesNotMatch(again.out, /owed:/)
+  assert.doesNotMatch(again.out, /owed/)
+  assert.match(again.out, /chronicle: already committed, push pushed/)
   assert.match(again.out, /shelf: {4}landed /)
   assert.equal((await gh.read()).next, 102)
   assert.match(again.out, /owner\/shelf#100 \[existing\]/)
