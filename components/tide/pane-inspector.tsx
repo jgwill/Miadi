@@ -8,6 +8,8 @@ import { ReplyAnnotator, type ReplyAnnotatorHandle } from "./reply-annotator"
 import { useAutoGrow } from "./use-autogrow"
 import { PopMenu } from "./pop-menu"
 import { TeamBadge, type TeamsAnswer } from "./team-badge"
+import { CopyChip } from "./copy-chip"
+import type { InspectorView } from "@/lib/tide-view-url"
 import { useTideIdentity } from "./use-tide-identity"
 import { isAgentBusy, startFollow, nextFollow, isFollowing, FOLLOW_POLL_MS, FOLLOW_TIMEOUT_MS, type FollowState } from "@/lib/tide-agent-activity"
 
@@ -38,6 +40,9 @@ export const PANE_INSPECTOR_CSS = `
 @keyframes tide-spin { to { transform: rotate(360deg) } }
 .tide-pill { display: inline-flex; align-items: center; flex-shrink: 0; padding: 2px 9px; border-radius: 999px; border: 1px dashed #3a4a58; background: none; color: #7d93a6; font-family: inherit; font-size: 11px; cursor: pointer; }
 .tide-pill.is-set { border-style: solid; border-color: #8fb0c866; background: #8fb0c814; color: #a9c4d8; }
+/* The team's name beside its id where the bar has room; a phone keeps the id alone (jgwill/Miadi#838). */
+.tide-team__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 16ch; }
+@media (max-width: 760px) { .tide-team__name { display: none; } }
 /* The panel under a bar button (copy targets, team). */
 .tide-pop { position: relative; display: inline-flex; flex-shrink: 0; }
 .tide-pop__panel { position: absolute; top: calc(100% + 6px); z-index: 70; min-width: 220px; max-width: min(360px, 86vw); background: #141414; border: 1px solid #3a3a3a; border-radius: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.6); padding: 8px; }
@@ -51,6 +56,10 @@ export const PANE_INSPECTOR_CSS = `
 .tide-pop__key { color: #8fb0c8; }
 .tide-pop__note { font-size: 10px; color: #8a8a8a; line-height: 1.5; word-break: break-word; }
 .tide-pop__fault { font-size: 11px; color: #ef4444; }
+.tide-pop__link { font-size: 11px; color: #d4a843; text-decoration: none; padding: 2px 0; }
+.tide-pop__link:hover { text-decoration: underline; }
+.tide-pop__start { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: #d0d0d0; }
+.tide-pop__note code { color: #c9b27a; }
 /* The bar's ⋯ menu: how the output is shown, read again, copy (jgwill/Miadi#838). */
 .tide-pop__label { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #6c6c6c; margin-top: 2px; }
 .tide-pop__row { display: flex; gap: 6px; }
@@ -322,72 +331,6 @@ interface Notice {
 /** A notice that is not an error leaves after this long. */
 const NOTICE_MS = 4000
 
-/** Best-effort clipboard copy with a legacy execCommand fallback (file:// / http origins). */
-async function copyText(text: string): Promise<boolean> {
-  try {
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text)
-      return true
-    }
-  } catch {
-    // fall through to legacy path
-  }
-  try {
-    const ta = document.createElement("textarea")
-    ta.value = text
-    ta.style.position = "fixed"
-    ta.style.opacity = "0"
-    document.body.appendChild(ta)
-    ta.select()
-    const ok = document.execCommand("copy")
-    document.body.removeChild(ta)
-    return ok
-  } catch {
-    return false
-  }
-}
-
-/**
- * Small copy-to-clipboard chip that flashes its result.
- *
- * Three states, not two. `copyText` already had a failure return that nothing
- * read: on a phone over a non-secure origin the clipboard API is absent AND the
- * execCommand fallback is blocked, so a tap did nothing and said nothing. A
- * silent no-op reads as "copied" to the person holding the phone, which is the
- * same species of lie as a 401 rendered as an empty list. It says so now.
- */
-function CopyChip({ label, value, title }: { label: string; value: string | undefined; title?: string }) {
-  const [state, setState] = useState<"idle" | "done" | "failed">("idle")
-  if (!value) return null
-  const done = state === "done"
-  const failed = state === "failed"
-  const tone = done ? "#4a9e5c" : failed ? "#ef4444" : null
-  return (
-    <button
-      className="tide-copychip"
-      title={title ?? value}
-      onClick={async () => {
-        const ok = await copyText(value)
-        setState(ok ? "done" : "failed")
-        setTimeout(() => setState("idle"), ok ? 1600 : 2600)
-      }}
-      style={{
-        display: "inline-flex", alignItems: "center", justifyContent: "center",
-        background: tone ? `${tone}22` : "#1a1a1a",
-        border: `1px solid ${tone ? `${tone}80` : "#333"}`,
-        color: tone ?? "#959595",
-        borderRadius: 6, padding: "3px 9px", cursor: "pointer",
-        fontFamily: "monospace", fontSize: 11, whiteSpace: "nowrap",
-        transition: "background .15s, border-color .15s, color .15s",
-      }}
-    >
-      <span aria-live="polite">
-        {done ? "✓ copied" : failed ? "copy blocked" : `⧉ ${label}`}
-      </span>
-    </button>
-  )
-}
-
 export interface PaneInspectorProps {
   target: InspectorTarget
   onClose: () => void
@@ -397,9 +340,13 @@ export interface PaneInspectorProps {
   /** The page's pane list beside the inspector: the bar's first icon hides or shows it (desktop). */
   listCollapsed?: boolean
   onToggleList?: () => void
+  /** The view a bookmark asked for (lib/tide-view-url.ts), applied once, to the pane it arrived with. */
+  initialView?: InspectorView | null
+  /** Full screen, annotating and the reply part in focus, each time one changes, so the page keeps them in its URL. */
+  onViewChange?: (view: InspectorView) => void
 }
 
-export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, listCollapsed = false, onToggleList }: PaneInspectorProps) {
+export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, listCollapsed = false, onToggleList, initialView = null, onViewChange }: PaneInspectorProps) {
   const isHerdr = target.kind === "herdr"
   // tmux steers by numeric index (id without "%"); herdr ids go verbatim — NEVER stripped.
   const paneParam = isHerdr ? target.pane.pane_id : target.pane.tmux_pane.replace("%", "")
@@ -495,6 +442,8 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
   const [annotating, setAnnotating] = useState(false)
   const [replyLoading, setReplyLoading] = useState(false)
   const [replyBlocks, setReplyBlocks] = useState(0)
+  // The reply part a person last tapped while annotating: the URL's `part`.
+  const [part, setPart] = useState<number | null>(null)
   const fetchReply = useCallback(async () => {
     if (!annotator.current) return
     setReplyLoading(true)
@@ -514,9 +463,20 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
       if (!loaded) void fetchReply()
     } else {
       setFull(fullBeforeAnnotate.current)
+      setPart(null)
     }
     setAnnotating(!annotating)
   }, [annotating, full, fetchReply])
+
+  // A bookmark's view, held until the pane-change reset below applies it, and the
+  // page told of every view after that (lib/tide-view-url.ts). This effect sits
+  // above that reset, so on the first render it still sees the view pending and
+  // keeps quiet instead of reporting the closed view the page would write over it.
+  const pendingView = useRef<InspectorView | null>(initialView)
+  useEffect(() => {
+    if (pendingView.current) return
+    onViewChange?.({ full, annotate: annotating, part: annotating ? part : null })
+  }, [full, annotating, part, onViewChange])
   // Follow the tail (declared above with stickToBottom). It runs again when full
   // screen or annotating changes the scroller's size, so the newest line stays in view.
   useEffect(() => {
@@ -674,6 +634,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
   useEffect(() => {
     setPeek(null)
     setAnnotating(false)
+    setPart(null)
     setReplyBlocks(0)
     setNotice(null)
     setFollow(null)
@@ -684,7 +645,24 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
     setView(isHerdr ? "screen" : "dialogue")
     loadPeek()
     loadDialogue()
-  }, [paneParam, isHerdr, loadPeek, loadDialogue])
+    // Back where the bookmark was: full screen, or annotating with its part in view.
+    // The reply is the agent's last one; when it has answered since, its part may not exist.
+    const linked = pendingView.current
+    pendingView.current = null
+    if (linked?.annotate && !isHerdr) {
+      fullBeforeAnnotate.current = true
+      setFull(true)
+      setAnnotating(true)
+      setPart(linked.part)
+      void (async () => {
+        await fetchReply()
+        await new Promise(resolve => requestAnimationFrame(resolve))
+        if (linked.part !== null && !annotator.current?.focusPart(linked.part)) setPart(null)
+      })()
+    } else if (linked?.full) {
+      setFull(true)
+    }
+  }, [paneParam, isHerdr, loadPeek, loadDialogue, fetchReply])
 
   // Single direct steer — no proposal/confirm dance. `submit` carries the Enter toggle.
   const sendSteer = useCallback(async () => {
@@ -1010,6 +988,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
               onDelivered={beginFollow}
               replyEpoch={replyEpoch}
               following={isFollowing(follow)}
+              onPartChange={setPart}
             />
           </div>
         )}

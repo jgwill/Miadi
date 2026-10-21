@@ -29,6 +29,9 @@ This page talks directly to the tide daemon. Two transport paths exist: Unix soc
 - `@/components/tide/reply-annotator.tsx` — Annotate the agent's last reply and deliver the review (tmux only; mounted by the inspector, driven from its composer)
 - `@/components/tide/team-badge.tsx`, `pop-menu.tsx`, `use-tide-identity.ts` — the session's team (`/api/tide/teams`), the bar's menus, who is looking and what they may do (jgwill/Miadi#817)
 - `@/components/tide/companion-opener.tsx` — the header's companion glyphs (`/api/factory/agents`) and the opener they show
+- `@/components/tide/team-start.tsx` — the header's `＋ session on a team`: each team's `mct new` command (@miadi/chronicle-tui) and the guide, `/docs/miadi-agent/teams`
+- `@/components/tide/copy-chip.tsx` — `CopyChip`, `copyText`: every copy in the cockpit
+- `@/lib/tide-view-url.ts` — full screen, annotating and the reply part in the URL; tests in `tests/tide-view-url.test.mjs`
 - `@/lib/tide-pane-identity.ts` — `paneTitle`, `paneSearchText`, `herdrPaneSearchText`, `withPaneTitles`, `isGroupVisible`; tests in `tests/tide-pane-identity.test.mjs`
 - `@/components/sheet/drag-sheet.tsx` — `DragSheet` + `DRAG_SHEET_CSS`: the bottom sheet's scrim, handle, scroll lock and exit. Shared, not tide's
 - `@/components/sheet/use-drag-dismiss.ts` — the headless gesture, for a surface that already has its own DOM
@@ -81,6 +84,15 @@ The composer's second row has `+ Enter`, ↑ ↓ ⏎, which press one key each
 (`{ pane, key }` on `/api/tide/steer`, `PANE_KEYS` in `@miadi/tide`) to answer an
 agent's question, ✎ annotate and a ⋯ for clear and the commands. Enter is
 `tide_submit`. Never add Tab or Shift-Tab: they change a Claude prompt's permission mode.
+
+## A bookmark comes back to the view (jgwill/Miadi#817)
+
+The URL holds the open pane (`mux`, `session`, `pane`, `label`) and what it shows:
+`full=1`, or `annotate=1` with `part=<n>`, the reply part last tapped. The page reads
+them with the pane and hands them to that pane's inspector once (`initialView`); the
+inspector reports every change after (`onViewChange`) and the page writes it with
+`replaceState`. The reply is the agent's last one, so when it has answered since,
+the bookmark opens annotating its newer reply and drops a `part` it does not have.
 
 ## Typing on a phone keeps the conversation (jgwill/Miadi#838)
 

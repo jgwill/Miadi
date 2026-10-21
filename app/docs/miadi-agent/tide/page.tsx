@@ -36,6 +36,7 @@ const PARTS = [
 
 const MOMENTS = [
   ["See every pane and its domain", "tide context", "the pane list"],
+  ["Start an agent session on a team", "mct new T1 t1-<topic>", "＋ session on a team, in the header"],
   ["Read what an agent just said", "tide operator peek <pane>", "open a pane"],
   ["Answer an agent", "tide operator send <pane> --message \"…\" --run", "the reply box"],
   ["Review a long reply before answering", "tan <pane>", "the annotator under the scrollback"],
@@ -201,6 +202,7 @@ function TideDocsPage() {
         <section className="mt-8 space-y-4 border-t border-neutral-800 pt-6">
           <SectionTitle>Read more</SectionTitle>
           <ul className="space-y-2 text-sm leading-6 text-neutral-300">
+            <li>Teams, and starting a session on one: <Link href="/docs/miadi-agent/teams" className="text-amber-300 hover:underline">/docs/miadi-agent/teams</Link></li>
             <li>How the parts fit: <C>runtime/tide-runtime/docs/how-tide-helps-the-work.md</C></li>
             <li>Runtime behaviour: <C>runtime/tide-runtime/README.md</C></li>
             <li>Specifications: <C>rispecs/tide-runtime/STATUS.md</C>, <C>15-agent-continuity.spec.md</C>, <C>16-steering-clients-and-cockpit.spec.md</C></li>

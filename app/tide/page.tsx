@@ -10,6 +10,8 @@ import { domainColor } from "@/components/tide/domain-badge"
 import { DragSheet, DRAG_SHEET_CSS } from "@/components/sheet/drag-sheet"
 import { CompanionGlyphs, CompanionOpener, useFactoryAgents } from "@/components/tide/companion-opener"
 import type { TeamsAnswer } from "@/components/tide/team-badge"
+import { TeamStart } from "@/components/tide/team-start"
+import { EMPTY_VIEW, readInspectorView, writeInspectorView, type InspectorView } from "@/lib/tide-view-url"
 
 /**
  * The cockpit's own CSS, injected once alongside the two component sheets.
@@ -39,6 +41,8 @@ const TIDE_PAGE_CSS = `
 .tide-head__refresh { display: inline-flex; align-items: center; justify-content: center; background: #1a1a1a; border: 1px solid #333; color: #d4a843; border-radius: 6px; padding: 6px 14px; cursor: pointer; font-family: monospace; font-size: 12px; }
 .tide-head__refresh:disabled { cursor: default; color: #8a7742; }
 .tide-head__glyphs { display: inline-flex; align-items: center; }
+.tide-head__start { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; background: none; border: 1px dashed #3a4a58; color: #8fb0c8; border-radius: 999px; padding: 4px 11px; font-family: monospace; font-size: 11px; cursor: pointer; }
+.tide-head__start:hover { border-style: solid; color: #a9c4d8; }
 .tide-head__break { display: none; }
 
 .tide-banner { margin: 16px 24px; padding: 10px 14px; border-radius: 8px; font-family: monospace; font-size: 12px; }
@@ -110,6 +114,7 @@ const TIDE_PAGE_CSS = `
   .tide-head.is-condensed .tide-head__ts,
   .tide-head.is-condensed .tide-head__break { display: none; }
   .tide-head.is-condensed .tide-head__name { font-size: 12px; }
+  .tide-head.is-condensed .tide-head__start-text { display: none; }
 
   .tide-banner { margin: 10px 12px; }
   .tide-fault { margin: 6px 12px; }
@@ -702,6 +707,11 @@ export default function TideLivePage() {
     source?: "herdr" | "tmux"
   } | null>(null)
   const [steerApplied, setSteerApplied] = useState(false)
+  // What the open pane shows (full screen, annotating, the part in focus), kept in
+  // the URL beside it. `linkedView` is what the arriving link asked for, handed to
+  // the inspector of that pane only, once (lib/tide-view-url.ts).
+  const [paneView, setPaneView] = useState<InspectorView>(EMPTY_VIEW)
+  const [linkedView, setLinkedView] = useState<{ pane: string; view: InspectorView } | null>(null)
 
   // Any 401/403 on a surface an arrival depends on. Checked BEFORE the mux
   // branches, because it explains them: an inventory we were refused is not an
@@ -740,6 +750,8 @@ export default function TideLivePage() {
         setSteerMiss({ kind: "gone", addr, source: "herdr" }); setSteerApplied(true); return
       }
       setSelected({ kind: "herdr", pane: hit })
+      setLinkedView({ pane: hit.pane_id, view: readInspectorView(q) })
+      setPaneView(readInspectorView(q))
       setSteerFrom(q.get("from"))
       // State B: the durable label won, and it points somewhere else now. herdr's
       // client deliberately does not re-validate a label-resolved id, so this is
@@ -781,7 +793,10 @@ export default function TideLivePage() {
         (session ? terminals.find(t => t.session_name === session && t.pane_active) : undefined) ??
         (session ? terminals.find(t => t.session_name === session) : undefined)
       if (!hit) { setSteerMiss({ kind: "gone", addr, source: "tmux" }); setSteerApplied(true); return }
-      setSelected({ kind: "tmux", pane: terminalToPane(hit) })
+      const pane = terminalToPane(hit)
+      setSelected({ kind: "tmux", pane })
+      setLinkedView({ pane: pane.tmux_pane, view: readInspectorView(q) })
+      setPaneView(readInspectorView(q))
       setSteerFrom(q.get("from"))
       // Same disclosure the herdr branch makes: the link named one address and a
       // different one answered. Say both rather than resolve it quietly.
@@ -816,11 +831,19 @@ export default function TideLivePage() {
       q.set("pane", selected.pane.pane_id)
       if (selected.pane.label) q.set("label", selected.pane.label)
     }
+    writeInspectorView(q, selected ? paneView : EMPTY_VIEW)
     // `from` names the voice message that linked here; it stops being true
     // once a different pane is open, or none.
     if (!selected || q.get("pane") !== linkedPane) q.delete("from")
     if (q.toString() !== before) window.history.replaceState(window.history.state, "", url)
-  }, [selected, steerApplied])
+  }, [selected, steerApplied, paneView])
+
+  // The link's view belongs to the pane it named: once another pane, or none, is
+  // open, it is spent, so reopening a pane later starts from the conversation.
+  const selectedKey = selected ? (selected.kind === "tmux" ? selected.pane.tmux_pane : selected.pane.pane_id) : null
+  useEffect(() => {
+    if (linkedView && linkedView.pane !== selectedKey) setLinkedView(null)
+  }, [selectedKey, linkedView])
 
   const [domainFilter, setDomainFilter] = useState<string | null>(null)
   const [showUnknown, setShowUnknown] = useState(false)
@@ -991,6 +1014,7 @@ export default function TideLivePage() {
         <span className="tide-head__glyphs">
           <CompanionGlyphs agents={agents} open={openSeat} onToggle={key => setOpenSeat(v => (v === key ? null : key))} />
         </span>
+        <TeamStart answer={teams} />
         <div className="tide-head__spacer" />
         <TransportBadge health={health} />
         {snapshot && (
@@ -1360,6 +1384,8 @@ export default function TideLivePage() {
               onTeamsChanged={loadTeams}
               listCollapsed={listCollapsed}
               onToggleList={() => setListCollapsed(v => !v)}
+              initialView={linkedView && linkedView.pane === selectedKey ? linkedView.view : null}
+              onViewChange={setPaneView}
             />
           </DragSheet>
         )}

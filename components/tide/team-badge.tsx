@@ -1,7 +1,10 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
+import { CopyChip } from "./copy-chip"
 import { PopMenu } from "./pop-menu"
+import { TEAMS_GUIDE, startCommand } from "./team-start"
 
 /**
  * The team a tmux session belongs to, and choosing it (jgwill/Miadi#817).
@@ -17,7 +20,9 @@ import { PopMenu } from "./pop-menu"
 export interface TeamSummary {
   id: string
   name: string
-  level?: string
+  level?: string | null
+  human_lead?: string | null
+  agent_lead?: string | null
 }
 
 export interface TeamAssignment {
@@ -58,6 +63,7 @@ export function TeamBadge({
   const current = answer.sessions[session] ?? { id: "unassigned", name: null, source: "no rule matched" }
   const assigned = current.id !== "unassigned"
   const how = HOW_FOUND[current.source] ?? current.source
+  const team = assigned ? answer.teams.find((t) => t.id === current.id) : undefined
 
   async function choose(team: string | null, close: () => void) {
     setBusy(true)
@@ -81,7 +87,16 @@ export function TeamBadge({
 
   return (
     <PopMenu
-      label={assigned ? current.id : "no team"}
+      label={
+        assigned ? (
+          <>
+            {current.id}
+            {current.name && <span className="tide-team__name"> · {current.name}</span>}
+          </>
+        ) : (
+          "no team"
+        )
+      }
       title={`Team: ${assigned ? `${current.id} ${current.name ?? ""}`.trim() : "none"} (${how})`}
       ariaLabel="Team of this session"
       buttonClassName={`tide-pill tide-inspector__tap${assigned ? " is-set" : ""}`}
@@ -92,6 +107,20 @@ export function TeamBadge({
           <div className="tide-pop__note">
             <span translate="no">{session}</span>: {assigned ? `${current.id} · ${current.name ?? ""}` : "no team"}, {how}.
           </div>
+          {team && (team.level || team.human_lead || team.agent_lead) && (
+            <div className="tide-pop__note">
+              {team.level && <>Works at {team.level}. </>}
+              {(team.human_lead || team.agent_lead) && (
+                <>Led by {[team.human_lead, team.agent_lead && `${team.agent_lead} (agent)`].filter(Boolean).join(" and ")}.</>
+              )}
+            </div>
+          )}
+          {assigned && (
+            <div className="tide-pop__start">
+              <span>another session on {current.id}</span>
+              <CopyChip label={startCommand(current.id)} value={startCommand(current.id)} title={`Copy: ${startCommand(current.id)} (then type the rest of the name)`} />
+            </div>
+          )}
           {answer.teams.map((t) => (
             <button
               key={t.id}
@@ -113,6 +142,9 @@ export function TeamBadge({
           <div className="tide-pop__note">
             Every change is recorded in the factory&apos;s team ledger. {answer.file ? "" : "No teams.json on this host."}
           </div>
+          <Link href={assigned ? `${TEAMS_GUIDE}#${current.id}` : TEAMS_GUIDE} className="tide-pop__link">
+            {assigned ? `${current.id} in the teams guide ↗` : "Teams guide ↗"}
+          </Link>
         </div>
       )}
     </PopMenu>
