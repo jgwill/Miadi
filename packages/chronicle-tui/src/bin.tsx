@@ -10,6 +10,7 @@
  *   miadi-chronicle --env ~/.env.miadi      load the tokens, the root and the app's address first
  *   miadi-chronicle --attention             open on the chronicle's attention board
  *   miadi-chronicle --url https://miadi.tail3b11eb.ts.net   act through this app
+ *   miadi-chronicle teams …                 the factory's teams, and a tmux session on one (also `mct`)
  *
  * Exit codes: 0 ok, 2 usage (no root, no terminal).
  */
@@ -19,8 +20,10 @@ import { readFileSync } from "node:fs"
 import { render } from "ink"
 import { App } from "./App.js"
 import { ENV_FILE_KEYS, PERSON_TOKEN_ENV, TOKEN_ENV, loadEnvFile } from "./api.js"
+import { teamsMain } from "./teams.js"
 
 const USAGE = `miadi-chronicle [episode] [--root <dir>] [--search <text>] [--filter <text>] [--attention] [--env <file>] [--url <url>]
+miadi-chronicle teams [<id> | new <id> <session>]   the factory's teams (also: mct; teams --help)
 
 Browse the Miadi Chronicle: list and filter episodes, search their text, read a
 vessel's files, and open the room, the wheel or the vessel.
@@ -106,5 +109,21 @@ function main(argv: string[]): number {
   return 0
 }
 
-const code = main(process.argv.slice(2))
-if (code !== 0) process.exitCode = code
+const argv = process.argv.slice(2)
+if (argv[0] === "teams") {
+  // `miadi-chronicle teams T1 | head`: the reader left, nothing is wrong.
+  process.stdout.on("error", (error: NodeJS.ErrnoException) => {
+    if (error.code === "EPIPE") process.exit(0)
+    throw error
+  })
+  teamsMain(argv.slice(1), {
+    out: (text) => process.stdout.write(text),
+    err: (text) => process.stderr.write(text),
+    tty: Boolean(process.stdin.isTTY && process.stdout.isTTY),
+  }).then((code) => {
+    if (code !== 0) process.exitCode = code
+  })
+} else {
+  const code = main(argv)
+  if (code !== 0) process.exitCode = code
+}

@@ -55,6 +55,38 @@ tmux drops OSC 8 links unless `hyperlinks` is in `terminal-features`
 (`set -as terminal-features ',*:hyperlinks'`), so every door also prints its
 full address.
 
+## Teams
+
+The factory groups agent sessions into teams, each with a human lead and an
+agent lead. `miadi-chronicle teams`, or `mct` for short, reads the list and
+starts a tmux session on a team.
+
+```bash
+mct                                    # every team, its leads, its live tmux sessions
+mct T1                                 # one team: how a session joins it, its live sessions, its README section
+mct new T1 t1-tide-url-return          # a tmux session on T1 in this folder, Claude waiting for your prompt
+mct new T1 t1-tide-url-return --cwd /a/src/Miadi --launch claudeyolo -d
+mct new T1 t1-tide-url-return --dry-run    # the tmux commands, nothing run
+mct --help
+```
+
+`new` creates the session, declares its team with the tmux session option
+`@miadi-team`, then starts the agent in its pane, in that order: the agent's
+binding line reads the team once, when it starts. The agent runs in an
+interactive shell, so aliases work, and the pane keeps a shell after it
+exits. It attaches (inside tmux, it switches to the session) unless `-d`, and
+never touches a session that already exists. The launch is `--launch`, else
+`MIADI_TEAM_LAUNCH`, else `claude`.
+
+A session's team, in this order: declared (the tmux option, or `MIADI_TEAM`
+in the agent's environment), its name in a team's `sessions`, the longest of
+a team's `folders` it works in, a team's `name_patterns`. The list is
+`MIADI_TEAMS_FILE`, else `$MIADI_ORCHESTRATION_KIT_ROOT/teams/teams.json`.
+Each team's text is its section of `teams/README.md` beside that file.
+
+A team does not change what the agent loads yet: every team starts with the
+same launcher.
+
 ## Acting through the Miadi app
 
 Reading needs no one. Anything that depends on who is reading, and every
