@@ -336,23 +336,21 @@ export async function openInquiry(input: OpenInquiryInput): Promise<OpenInquiryR
   // ── Both issues name the episode they are woven into; the inquiry names its actions ──
   const woven = identity?.number !== undefined ? `miadi-chronicle://${identity.number}` : undefined
   const wovenLine = woven ? `Woven into ${woven} (${identity!.name})` : undefined
-  const footers: Array<{ issue?: string; line: string; unlessIncludes?: string }> = []
-  if (wovenLine) footers.push({ issue: inquiry.issue, line: wovenLine, unlessIncludes: woven })
+  // Every issue ends with the same woven line, whatever else its body says: the
+  // line is the claim a reader looks for. Only that exact line is never repeated.
+  const footers: Array<{ issue?: string; line: string }> = []
+  if (wovenLine) footers.push({ issue: inquiry.issue, line: wovenLine })
   if (actions?.issue || actions?.state === "would-create") {
     footers.push({ issue: inquiry.issue, line: `Actions that follow from this inquiry: ${actions.issue ?? "(the actions issue)"}` })
   }
-  if (wovenLine && actions) footers.push({ issue: actions.issue, line: wovenLine, unlessIncludes: woven })
+  if (wovenLine && actions) footers.push({ issue: actions.issue, line: wovenLine })
   const appended: string[] = []
   for (const footer of footers) {
     if (dryRun || !footer.issue) {
       appended.push(`${footer.issue ?? "(to create)"}: ${footer.line} (if absent)`)
       continue
     }
-    const changed = await appendToIssueBody(footer.issue, footer.line, {
-      cwd: artefact.dir,
-      env: processEnv,
-      unlessIncludes: footer.unlessIncludes,
-    })
+    const changed = await appendToIssueBody(footer.issue, footer.line, { cwd: artefact.dir, env: processEnv })
     if (changed) appended.push(`${footer.issue}: ${footer.line}`)
   }
 

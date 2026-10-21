@@ -289,6 +289,21 @@ export async function landPaths(input: LandPathsInput): Promise<LandPathsResult>
     }
   }
 
+  // Nothing to commit for these paths is asked of git, not read from its message:
+  // the message lists every other dirty file in the tree first, and observeGit keeps
+  // only 500 characters, so on a busy tree "no changes added to commit" was cut off
+  // and an already-landed vessel was reported as a refused commit.
+  const pending = await observeGit(gitRoot, ["diff", "--cached", "--quiet", "--", ...staged])
+  if (pending.ok) {
+    const commit: CommitOutcome = {
+      state: "owed",
+      subject: input.subject,
+      observed: `nothing to commit for ${staged.join(" ")} (already committed)`,
+    }
+    if (!wantPush) return { integration, staged, skipped, commit, push: { state: "owed", observed: "push not requested" } }
+    return { integration, staged, skipped, commit, push: await pushMain(gitRoot) }
+  }
+
   const committed = await observeGit(gitRoot, [
     "commit",
     "--quiet",

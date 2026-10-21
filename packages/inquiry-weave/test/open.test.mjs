@@ -136,8 +136,8 @@ test("open: two issues, both recorded, woven into the episode its ep<N>- prefix 
   assert.match(inquiry.body, /The document\./)
   assert.match(inquiry.body, /Chronicle episode: `2026-\d\d-\d\d-episode-295-parallel-code`/)
   assert.match(inquiry.body, /\nWoven into miadi-chronicle:\/\/295 \(2026-\d\d-\d\d-episode-295-parallel-code\)\nActions that follow from this inquiry: owner\/shelf#101\n$/)
-  // The actions file already names miadi-chronicle://295, so no line is added to it.
-  assert.doesNotMatch(actions.body, /Woven into/)
+  // The woven line ends the actions issue too, though its Related section already names the episode.
+  assert.match(actions.body, /\nWoven into miadi-chronicle:\/\/295 \(2026-\d\d-\d\d-episode-295-parallel-code\)\n$/)
   assert.equal(actions.title, "The desktop UI exists as a parallel code surface")
   assert.deepEqual(actions.labels, ["enhancement"])
   assert.doesNotMatch(actions.body, /^# /m)
@@ -163,9 +163,22 @@ test("open: two issues, both recorded, woven into the episode its ep<N>- prefix 
   assert.match(git(shelf.origin, "show", "--stat", "--format=", "main"), /00-disc\.md/)
   assert.match(git(repos.origin, "show", "--stat", "--format=", "main"), /inquiry\/weave\.yaml/)
 
-  // A second run reuses both issues and creates nothing.
+  // Both trees are busy with other seats' edits: git's "nothing to commit" message
+  // lists them first and runs past the 500 characters observeGit keeps.
+  for (const root of [shelf.root, repos.gitRoot]) {
+    const busy = Array.from({ length: 30 }, (_, i) => `another-seat-is-editing-this-file-with-a-long-name-${i}.md`)
+    for (const file of busy) await writeFile(join(root, file), "draft\n")
+    git(root, "add", "--", ...busy)
+    git(root, "commit", "-q", "-m", "other seats' files")
+    git(root, "push", "-q", "origin", "main")
+    for (const file of busy) await writeFile(join(root, file), "draft, edited\n")
+  }
+
+  // A second run reuses both issues, creates nothing, and has nothing owed.
   const again = await run(["open", "--artefact", name, "--actions-file", actionsFile, "--actions-label", "enhancement"])
   assert.equal(again.code, 0, again.out + again.err)
+  assert.doesNotMatch(again.out, /owed:/)
+  assert.match(again.out, /shelf: {4}landed /)
   assert.equal((await gh.read()).next, 102)
   assert.match(again.out, /owner\/shelf#100 \[existing\]/)
   assert.match(again.out, /owner\/shelf#101 \[existing\]/)
