@@ -43,3 +43,7 @@ Today, no. The marks are written to plannotator-tui's data dir in the OS user's 
 | `shots/05-tui-deliver-preview.png` | The TUI's delivery preview: "pressing Enter is a separate act, not done here", one annotation of five in view (U10, U11). |
 | `shots/06-tide-annotate-review-panel.png` | `/tide` annotation view. Callout 1: the notes beside the blocks. Callout 2: the review panel under them, shown by default (U13). |
 | `shots/07-tide-review-annotation-without-author.png` | Callout 3: Annotation 4 in the review is Mia's, and nothing in it says so (U7). |
+
+## Done
+
+- **U14** (2026-10-21, jgwill/miadi-orchestration-kit#96): `miadi-config` 0.2.4 and `miadi-tide` 0.1.9 put each user's replies and marks in `$MIADI_DATA_DIR/tide/reviews/<user>/` and `annotations/<user>/`, inside the folders the daily backup carries; installed on gaia. The app unit sets the same two folders for `mia`. Mia's 94 marks on replies were copied with their paths and keys rewritten, each location checked against `plannotator-tui`; 6 marks on files outside the review folder are kept as they were. `~/.local/state/plannotator-tmux-review/` and `~/.plannotator/` are still in place.
