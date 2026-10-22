@@ -99,7 +99,5 @@ mctsh() {
 }
 
 
-~
-~
-
+alias cdmiadis="cd $MIADI_SRC/runtime/swarmclaw-miadi && ls -ltra"
 
