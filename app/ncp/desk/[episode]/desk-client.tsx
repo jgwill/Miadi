@@ -39,6 +39,7 @@ import type { DeskEpisode } from "../lib/desk-store"
 import type { ProposalFile, ProposedGroup } from "../lib/proposals"
 import type { LatestRow } from "../lib/latest"
 import { Translated } from "./translated"
+import { MemoryPanel } from "./memory-panel"
 import type { BeltData } from "@miadi/wampum-ui"
 import { BeltViews } from "@miadi/wampum-ui/react"
 import "@miadi/wampum-ui/styles.css"
@@ -125,7 +126,7 @@ export function DeskClient(props: Props) {
   const [recorder, setRecorder] = useState<MediaRecorder | null>(null)
   const [transcribing, setTranscribing] = useState(false)
   const [belts, setBelts] = useState<{ title: string; list: BeltData[]; lit: string | null; index: number; selected: string | null } | null>(null)
-  const [backView, setBackView] = useState<"latest" | "episode">("latest")
+  const [backView, setBackView] = useState<"latest" | "episode" | "memory">("latest")
   const [latest, setLatest] = useState<{ now: string; lastOpened: string | null; rows: LatestRow[] } | null>(null)
   const [latestMode, setLatestMode] = useState<"since" | "today" | "all">("since")
   const [filterThread, setFilterThread] = useState("")
@@ -576,15 +577,22 @@ export function DeskClient(props: Props) {
   // ── Backstage ─────────────────────────────────────────────────────────
   const backstagePanel = (
     <section aria-label="Backstage" className="space-y-3">
-      <div role="tablist" aria-label="Backstage views" className="flex gap-1">
+      <div role="tablist" aria-label="Backstage views" className="flex flex-wrap gap-1">
         <button role="tab" aria-selected={backView === "latest"} onClick={() => setBackView("latest")} className={`min-h-10 rounded px-3 py-1.5 text-sm ${backView === "latest" ? "bg-indigo-600 text-white" : "border border-slate-700 text-slate-300 hover:text-white"}`}>
           Latest
         </button>
         <button role="tab" aria-selected={backView === "episode"} onClick={() => setBackView("episode")} className={`min-h-10 rounded px-3 py-1.5 text-sm ${backView === "episode" ? "bg-indigo-600 text-white" : "border border-slate-700 text-slate-300 hover:text-white"}`}>
           This episode
         </button>
+        {canWrite && (
+          <button role="tab" aria-selected={backView === "memory"} onClick={() => setBackView("memory")} className={`min-h-10 rounded px-3 py-1.5 text-sm ${backView === "memory" ? "bg-indigo-600 text-white" : "border border-slate-700 text-slate-300 hover:text-white"}`}>
+            Circle memory
+          </button>
+        )}
       </div>
-      {backView === "latest" ? latestPanel : (
+      {backView === "memory" ? (
+        <MemoryPanel api={api} query={query} canCite={canWrite && !!card} onCite={citeHere} />
+      ) : backView === "latest" ? latestPanel : (
       <>
       <header>
         <Eyebrow>Backstage · {episode.address}</Eyebrow>
@@ -960,7 +968,7 @@ export function DeskClient(props: Props) {
                           placeholder="Accept it, but leave out the technical details so it fits the story on my desk."
                           className="w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm text-slate-100"
                         />
-                        <StudioSelect aria-label="Language of the revision" className="!w-auto" value={reviseLanguage} onChange={(e) => setReviseLanguage(e.target.value as "instruction" | "fr" | "en")}>
+                        <StudioSelect aria-label="Language of the revision" className="w-full min-w-0" value={reviseLanguage} onChange={(e) => setReviseLanguage(e.target.value as "instruction" | "fr" | "en")}>
                           <option value="instruction">Write it in the language of my instruction</option>
                           <option value="fr">Écrire la révision en français</option>
                           <option value="en">Write the revision in English</option>
@@ -1081,8 +1089,9 @@ export function DeskClient(props: Props) {
               </Eyebrow>
               {a.scenes.length === 0 && <p className="mt-2 text-sm text-slate-400">An open space for a scene.</p>}
               {canWrite && (
-                <div className="mt-2 flex flex-wrap gap-2">
+                <div className="mt-2 flex min-w-0 flex-col gap-2">
                   <StudioButton
+                    className="self-start"
                     onClick={() => {
                       open(null)
                       setSurface("scene")
@@ -1097,7 +1106,7 @@ export function DeskClient(props: Props) {
                   {(desk?.cards ?? []).some((c) => !staged.has(c.id) && c.revisions.length > 0) && (
                     <StudioSelect
                       aria-label={`Put a card in act ${a.act}`}
-                      className="!w-auto"
+                      className="w-full min-w-0 max-w-full truncate"
                       value=""
                       onChange={(e) => {
                         const id = e.target.value
@@ -1115,7 +1124,7 @@ export function DeskClient(props: Props) {
                         .filter((c) => !staged.has(c.id) && c.revisions.length > 0)
                         .map((c) => (
                           <option key={c.id} value={c.id}>
-                            {labelOf(c.surface)} · {currentRevision(c)?.title ?? firstLine(currentRevision(c)?.text ?? "").slice(0, 60)}
+                            {labelOf(c.surface)} · {(currentRevision(c)?.title ?? firstLine(currentRevision(c)?.text ?? "")).slice(0, 48)}
                           </option>
                         ))}
                     </StudioSelect>
