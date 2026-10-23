@@ -144,7 +144,7 @@ test("listMarks: the block plannotator-tui anchored on comes with each mark", as
   assert.deepEqual((await listMarks(doc, store)).map(m => [m.id, m.block]), [["b1", 1], ["b2", null], ["b3", null]])
 })
 
-test("resolveReviewScript: the env names it, else the miadi-tide package's copy, else gaia's", () => {
+test("resolveReviewScript: env override, installed package, then canonical Miadi source", () => {
   const all = () => true
   const none = () => false
   assert.equal(resolveReviewScript({ PLANNOTATOR_TMUX_REVIEW_SCRIPT: "/x/review.sh" }, all), "/x/review.sh")

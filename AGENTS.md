@@ -212,6 +212,7 @@ issue, currently `#263` and follow-up orchestration issue `#264`.
 | `skills/miadi-factory-delivery` | after any publish (npm, PyPI, apt): `scripts/ops/miadi-delivery.sh` carries it to :3335, the kit plugins' MCP pins, global CLIs, the ilex wheel, the tide daemon and the apt hosts, and lists what is held (jgwill/Miadi#724) |
 | `skills/chronicle-episode-kit-plugin` | publishing `@miadi/inquiry-weave`, `@miadi/voice-mcp` or `@medicine-wheel/mcp`, editing the kit plugin's `.mcp.json`, moving `MWCV`, or an agent lacks the chronicle's MCP tools |
 | `skills/miadi-python-env` | before running any python in the Miadi ecosystem: resolves the interpreter and makes a fallback visible |
+| `skills/miadi-annotation-ownership` | Tide, chronicle-tui marks, tan, or apt annotation work: trace the shared backend and avoid retired Gaia runtime paths |
 | `skills/deep-research-foundations` | creating or maintaining a `foundations/<topic>/` packet |
 | `skills/deep-research` | multi-agent research that produces a research document, not a quick lookup |
 | `skills/discrepancy-becomes-skill` | what was asked and what was done disagree: turn the discrepancy into a skill in the same turn |

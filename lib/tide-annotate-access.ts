@@ -15,8 +15,8 @@ import { PERMISSION_CATALOG } from "@/lib/community/permissions"
  * their own id and name. This is how a companion such as Mia annotates
  * without being an admin (Episode 339, 2026-09-21).
  *
- * Any other request passes the writer-tier gate exactly as before: writer
- * token, loopback, tailnet. Its author is then asserted by the tailnet
+ * Any other request needs the writer-tier token, including over loopback.
+ * Its author is then asserted by the tailnet
  * identity or the request body.
  *
  * /deliver asks for `tide_deliver` the same way, and a person pressing Enter
