@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import socket
 import sqlite3
+import subprocess
 import tempfile
 import unittest
 
@@ -17,6 +18,18 @@ OTHER = '22222222-2222-4222-8222-222222222222'
 
 
 class Sessions(unittest.TestCase):
+    def test_delivery_guard_sees_codex_and_pi_composers(self):
+        guard = Path(__file__).resolve().parents[1] / 'scripts/pane-write-guard.sh'
+        for screen, expected in [
+            ('An earlier reply\n› Ask Codex to do anything\n\n  GPT-6.1-Sol · /project\n', 0),
+            ('An earlier reply\n› preserve this human draft\n\n  GPT-6.1-Sol · /project\n', 1),
+            ('Working (esc to interrupt)\n› Ask Codex to do anything\n', 2),
+            ('────────────────────\npreserve this Pi draft\n────────────────────\nmodel\n', 1),
+        ]:
+            with self.subTest(screen=screen):
+                result = subprocess.run(['bash', str(guard), '-', '--quiet'], input=screen, text=True, capture_output=True)
+                self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+
     def test_native_abbreviation_requires_one_full_identity(self):
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)

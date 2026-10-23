@@ -884,7 +884,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
                   {annotator.current?.docId() && (
                     <CopyChip
                       label="review in a terminal"
-                      value={`11-plannotator-tmux-review.sh ${target.pane.tmux_pane} --from-file ${annotator.current.docId()}`}
+                      value={`plannotator-tmux-review ${target.pane.tmux_pane} --from-file ${annotator.current.docId()}`}
                       title="Finish the same review in a terminal"
                     />
                   )}

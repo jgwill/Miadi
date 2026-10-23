@@ -63,6 +63,17 @@ else
 fi
 
 # Extract the region BETWEEN the last two horizontal rules.
+if printf '%s\n' "$PANE" | grep -q '^›'; then
+  # Codex has no horizontal-rule composer. Its last › row is the live input;
+  # the native placeholder proves emptiness. Blank/unknown prompts stay held.
+  INPUT=$(printf '%s\n' "$PANE" | awk '/^›/ { input = $0 } END { print input }' \
+    | sed 's/^›[[:space:]]*//; s/[[:space:]]*$//')
+  if [ "$INPUT" = 'Ask Codex to do anything' ]; then
+    INPUT=''
+  elif [ -z "$INPUT" ]; then
+    INPUT='Codex composer has no visible empty-input placeholder'
+  fi
+else
 INPUT=$(printf '%s\n' "$PANE" | awk '
   { line[NR] = $0; if ($0 ~ /[─━]{10,}/) rule[++r] = NR }
   END {
@@ -76,6 +87,7 @@ INPUT=$(printf '%s\n' "$PANE" | awk '
   | grep -viE 'bypass permissions|esc to interrupt|shift\+tab|for agents|^/rc$|ctrl\+' \
   | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' \
   | grep -v '^$')
+fi
 
 if [ -n "$INPUT" ]; then
   say "COMPOSING  $TARGET has text at its prompt — someone is writing."
