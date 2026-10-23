@@ -22,7 +22,7 @@ const DOC = "/home/mia/.local/state/plannotator-tmux-review/vessels/agent-x-2610
 /** The four annotate routes and the export, as the app answered them on 2026-10-12; `exportRoute: false` is an app without it. */
 async function fakeApp({ exportRoute = true, held = null } = {}) {
   const seen = []
-  const marks = [{ id: "m0", author: "node:mia", author_name: "Mia", author_basis: "signed", text: "Name the state.", quote: "A state, an event", created_at: "2026-10-12T16:47:00Z" }]
+  const marks = [{ id: "m0", block: 0, author: "node:mia", author_name: "Mia", author_basis: "signed", text: "Name the state.", quote: "A state, an event", created_at: "2026-10-12T16:47:00Z" }]
   const server = http.createServer((request, response) => {
     let body = ""
     request.on("data", (chunk) => (body += chunk))
@@ -88,6 +88,15 @@ test("a mark names its block, and a session's last time is the latest of its tim
   assert.equal(latestTime(undefined, null), undefined)
 })
 
+test("native anchor indices attach Markdown and repeated quotes to the exact block", () => {
+  const blocks = [{ index: 0, kind: "p", text: "**The same words.**" }, { index: 1, kind: "p", text: "**The same words.**" }]
+  const mark = { id: "native", block: 1, text: "Here", quote: "The same words." }
+  assert.equal(blockOf(mark, blocks), 1)
+  assert.deepEqual(marksOn(blocks[0], [mark]), [])
+  assert.deepEqual(marksOn(blocks[1], [mark]), [mark])
+  assert.equal(blockOf({ ...mark, block: 9 }, blocks), undefined)
+})
+
 test("every marks call is the person's own: the person's token alone, and a delivery never presses Enter", async () => {
   const app = await fakeApp()
   try {
@@ -95,6 +104,7 @@ test("every marks call is the person's own: the person's token alone, and a deli
     const vessel = await fetchReply(api, "%6")
     assert.deepEqual([vessel.doc, vessel.pane, vessel.blocks.length, vessel.agent], [DOC, "%6", 2, "claude"])
     assert.equal((await readMarks(api, DOC))[0].author, "Mia")
+    assert.equal((await readMarks(api, DOC))[0].block, 0)
     assert.deepEqual(await addMark(api, DOC, 1, "Say which state."), { count: 2, author: "Guillaume", basis: "signed" })
     assert.equal((await previewDelivery(api, DOC)).count, 2)
     assert.deepEqual(await deliverMarks(api, "%6", DOC), { delivered: true, submitted: false, count: 2 })

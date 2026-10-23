@@ -63,6 +63,8 @@ export interface ReplyVessel {
 
 export interface Mark {
   id: string
+  /** Native anchor block index, supplied by Tide; quotes can repeat or render differently. */
+  block?: number
   author?: string
   /** signed, asserted or typed: how the app knew the author. */
   basis?: string
@@ -92,11 +94,12 @@ export async function fetchReply(api: MiadiApi, pane: string): Promise<ReplyVess
 }
 
 export async function readMarks(api: MiadiApi, doc: string): Promise<Mark[]> {
-  const answer = await api.get<{ marks?: Array<{ id: string; author_name?: string | null; author?: string | null; author_basis?: string | null; text?: string; quote?: string; created_at?: string | null }> }>(
+  const answer = await api.get<{ marks?: Array<{ id: string; block?: number | null; author_name?: string | null; author?: string | null; author_basis?: string | null; text?: string; quote?: string; created_at?: string | null }> }>(
     `/api/tide/annotate/marks?doc=${encodeURIComponent(doc)}`,
   )
   return (answer.marks ?? []).map((mark) => ({
     id: mark.id,
+    ...(Number.isInteger(mark.block) && mark.block! >= 0 ? { block: mark.block! } : {}),
     ...(mark.author_name || mark.author ? { author: cleanLine(mark.author_name ?? mark.author ?? "") } : {}),
     ...(mark.author_basis ? { basis: cleanLine(mark.author_basis) } : {}),
     text: clean(mark.text ?? ""),
@@ -144,11 +147,12 @@ export function deliveryMessage(result: Delivery, where: string): string {
 
 /** The block a mark is anchored in: the first whose text holds its quoted words. */
 export function blockOf(mark: Mark, blocks: readonly ReplyBlock[]): number | undefined {
+  if (mark.block !== undefined) return blocks.some((block) => block.index === mark.block) ? mark.block : undefined
   return blocks.find((block) => marksOn(block, [mark]).length > 0)?.index
 }
 
 /** The marks anchored in a block: their quoted words are in its text. */
 export function marksOn(block: ReplyBlock, marks: readonly Mark[]): Mark[] {
   const text = block.text.replace(/\s+/g, " ")
-  return marks.filter((mark) => mark.quote && text.includes(mark.quote.replace(/\s+/g, " ").slice(0, 80)))
+  return marks.filter((mark) => mark.block !== undefined ? mark.block === block.index : mark.quote && text.includes(mark.quote.replace(/\s+/g, " ").slice(0, 80)))
 }
