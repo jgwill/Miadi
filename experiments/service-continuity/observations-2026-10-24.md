@@ -19,10 +19,28 @@ The public requests used unauthenticated `curl` with an eight-second limit and
 discarded response bodies. No service, DNS, tunnel, or routing configuration was
 changed. The fixture used no production data.
 
+## Route records found after the requests
+
+[jgwill/gaia#83](https://github.com/jgwill/gaia/issues/83) records that, on
+2026-09-08, the `sanctuaireagentique.com` zone was served by a Cloudflare Tunnel
+on `gaia`, with ingress maintained in the Cloudflare dashboard. The checked-in
+[`gaia` operations README](https://github.com/jgwill/gaia/blob/main/linux_migration/sanctuaireagentique.com/README.md)
+lists `chronicle.` and `swarm.` but not `miadi.`. Later
+[jgwill/Miadi#731](https://github.com/jgwill/Miadi/issues/731) reports the
+`miadi.` front working on 2026-10-06. The README's route table is therefore
+insufficient to establish today's `miadi.` ingress or its tunnel membership.
+
+**Inference to test:** if today's `miadi.` entry point still depends on a
+connector running only on `gaia`, that connector cannot serve a notice from
+`hu` when `gaia` is unavailable. A separate route or independently reachable
+origin would be needed. Confirm current ingress and ownership before choosing
+the mechanism.
+
 ## Next observations needed
 
-1. Identify who controls the main domain and what route or tunnel it currently
-   uses. The Cloudflare header alone does not prove the origin topology.
+1. Identify who controls the main domain and inspect its current dashboard
+   ingress and tunnel connectors. The Cloudflare header and older route table
+   do not prove today's origin topology.
 2. Observe the public domain and any proposed status address from an independent
    network, then compare with a direct, authorized main-host health check.
 3. Verify how an approved snapshot reaches the fallback host, its age, and the
