@@ -82,6 +82,8 @@ The first proof is a reproducible local fixture and a table of observed outcomes
 
 **Public access observation (2026-10-24):** the [access ledger](../../experiments/service-continuity/observations-2026-10-24.md) records HTTP `530` from the documented main domain through Cloudflare, and `404` from the historical ngrok address, as seen from `hu`. This is a time-bound access result, not an origin diagnosis or proof of failover behavior.
 
+The [public route shortlist](../../experiments/service-continuity/route-options.md) separates an independent status address from automatic notice delivery on the main hostname. The first is the smaller experiment; the second needs current ingress ownership and an explicit route test. Neither is deployed by this brief.
+
 ## Talking-circle route
 
 Use [#855](https://github.com/jgwill/Miadi/issues/855) as the common record. Keep one accountable circle per bounded follow-up, with references back to the issue and this brief:
