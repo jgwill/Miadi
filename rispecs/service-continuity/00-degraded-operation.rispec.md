@@ -79,6 +79,8 @@ The first proof is a reproducible local fixture and a table of observed outcomes
 
 **First local observation (2026-10-24):** [`experiments/service-continuity`](../../experiments/service-continuity/README.md) serves a clearly marked fixture through the host's BusyBox on loopback. HTML and JSON files both answered `200 OK`; the JSON file lacked a `Content-Type` header. This proves a small server can run locally without the app process, but no main-service stop, route switch, or external observer was exercised.
 
+**Public access observation (2026-10-24):** the [access ledger](../../experiments/service-continuity/observations-2026-10-24.md) records HTTP `530` from the documented main domain through Cloudflare, and `404` from the historical ngrok address, as seen from `hu`. This is a time-bound access result, not an origin diagnosis or proof of failover behavior.
+
 ## Talking-circle route
 
 Use [#855](https://github.com/jgwill/Miadi/issues/855) as the common record. Keep one accountable circle per bounded follow-up, with references back to the issue and this brief:
