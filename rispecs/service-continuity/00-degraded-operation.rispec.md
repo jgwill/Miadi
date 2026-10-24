@@ -84,6 +84,8 @@ The first proof is a reproducible local fixture and a table of observed outcomes
 
 The [public route shortlist](../../experiments/service-continuity/route-options.md) separates an independent status address from automatic notice delivery on the main hostname. The first is the smaller experiment; the second needs current ingress ownership and an explicit route test. Neither is deployed by this brief.
 
+The [source ledger](../../experiments/service-continuity/source-ledger.md) records the four reviews supplied for this inquiry and distinguishes public outage continuity from protected session suspension and later return. [#857](https://github.com/jgwill/Miadi/issues/857) carries that second experiment: an explicit session record, drift check and human disposition before any resume, branch or closure. Review claims about exact context preservation are design hypotheses, not proof from the fixture. A Storymind-inspired beat can be drafted offline while the Author's Desk is unavailable; it is not part of the public notice payload.
+
 ## Talking-circle route
 
 Use [#855](https://github.com/jgwill/Miadi/issues/855) as the common record. Keep one accountable circle per bounded follow-up, with references back to the issue and this brief:
