@@ -27,6 +27,14 @@ The system explicitly distinguishes an application stop, a host loss, a public r
 
 Guillaume reports that the Codex session-observability plugin from `jgwill/miadi-orchestration-kit` is not configured on this host and that any existing configuration may be old. This is a user report, not a verified finding. Before an experiment depends on it, schedule a separate check of the installed plugin and configuration, the upgrade path and cadence, and the delivery owner. Relate that upgrade decision to [#724](https://github.com/jgwill/Miadi/issues/724). This brief records the topic without inspecting or changing the host configuration.
 
+### What remains readable without the Factory connector
+
+Guillaume reports that the machine serving the main Factory also serves the connector. Its capability handshake still returned an internal error on a later attempt. This establishes the observed access failure; the connector's deployment and the precise cause remain unverified. Record each unavailable capability as it is encountered rather than assuming that all Factory data is lost.
+
+The local orchestration-kit checkout has [`teams/README.md`](https://github.com/jgwill/miadi-orchestration-kit/blob/main/teams/README.md) and [`teams/teams.json`](https://github.com/jgwill/miadi-orchestration-kit/blob/main/teams/teams.json). The JSON is a versioned rule set for assigning agent sessions to **T1–T8 teams**; the README names their practices and leads. T1 owns session continuity and observability, T7 is the operator desk, and T8 holds shared application/package development and delivery. These files remain readable from this host when the Factory connector fails, subject to checkout freshness. They are not a mirror of the **five accountable circles** (Story, Stewardship, Engineering, Evaluation, Continuity) or their live handoffs.
+
+The kit also contains [`codex/miadi-session-observability`](https://github.com/jgwill/miadi-orchestration-kit/tree/main/codex/miadi-session-observability). Its [2026-10-22 cutover record](https://github.com/jgwill/miadi-orchestration-kit/blob/main/codex/miadi-session-observability-cutover-2026-10-22.md) verifies an installation for `mia` on `gaia`; it does not establish this host's installed state. If the connector is unavailable, a local issue or draft handoff can name its intended circle and remain explicitly **pending synchronization**. On recovery, reconcile it against the live circle records before claiming that a circle received it.
+
 ## Failure levels to test
 
 | State | What may remain available | Required dependency and honest result |
