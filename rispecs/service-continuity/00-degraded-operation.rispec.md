@@ -77,6 +77,8 @@ The notice service should consume a prebuilt static payload and have its own sta
 
 The first proof is a reproducible local fixture and a table of observed outcomes for all four states. A working backup archive or a successful local HTTP response alone is insufficient evidence of public failover.
 
+**First local observation (2026-10-24):** [`experiments/service-continuity`](../../experiments/service-continuity/README.md) serves a clearly marked fixture through the host's BusyBox on loopback. HTML and JSON files both answered `200 OK`; the JSON file lacked a `Content-Type` header. This proves a small server can run locally without the app process, but no main-service stop, route switch, or external observer was exercised.
+
 ## Talking-circle route
 
 Use [#855](https://github.com/jgwill/Miadi/issues/855) as the common record. Keep one accountable circle per bounded follow-up, with references back to the issue and this brief:
