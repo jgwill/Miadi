@@ -23,6 +23,10 @@ The system explicitly distinguishes an application stop, a host loss, a public r
 - The local `jgwill/miadi-orchestration-kit` checkout was clean against its locally recorded `origin/main` at commit `508ca5a` (2026-10-23). Its current GitHub head and the freshness of other local repositories and installed packages have **not** been verified.
 - The Factory Chimera capability handshake returned an internal error during this survey. No talking-circle record or handoff was created through it. [#816](https://github.com/jgwill/Miadi/issues/816) documents the five accountable circles and the rule of one accountable circle per handoff.
 
+### Deferred prerequisite: Codex session observability
+
+Guillaume reports that the Codex session-observability plugin from `jgwill/miadi-orchestration-kit` is not configured on this host and that any existing configuration may be old. This is a user report, not a verified finding. Before an experiment depends on it, schedule a separate check of the installed plugin and configuration, the upgrade path and cadence, and the delivery owner. Relate that upgrade decision to [#724](https://github.com/jgwill/Miadi/issues/724). This brief records the topic without inspecting or changing the host configuration.
+
 ## Failure levels to test
 
 | State | What may remain available | Required dependency and honest result |
