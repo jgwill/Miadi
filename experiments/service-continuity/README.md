@@ -2,6 +2,10 @@
 
 Tracking: [jgwill/Miadi#855](https://github.com/jgwill/Miadi/issues/855).
 
+The [source ledger](source-ledger.md) records the four user-supplied Miadi Reviews,
+their distinct relevance to session return and the Author's Desk, and the
+limits of using generated reviews as implementation evidence.
+
 This is an isolated proof that `hu` can serve a small, prebuilt notice without the
 Miadi application, Node, pnpm, Redis, or the Factory connector. It serves only
 fixture text and binds to loopback. It does not switch traffic, report live
