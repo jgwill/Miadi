@@ -19,6 +19,17 @@ The public requests used unauthenticated `curl` with an eight-second limit and
 discarded response bodies. No service, DNS, tunnel, or routing configuration was
 changed. The fixture used no production data.
 
+## After Guillaume reported booting Gaia
+
+At about 2026-10-24 21:50 UTC, unauthenticated requests from `hu` to the Miadi
+root and `/api/health` each returned HTTP `200` through Cloudflare over IPv6.
+This is later than the `530` responses above and establishes recovery of those
+public paths at that moment. It does not establish the current ingress design
+or behavior during a future outage. Factory Chimera's capability handshake
+also succeeded. Restored session state was not verified, and no session was
+resumed or modified. The [bootstrap issue #858](https://github.com/jgwill/Miadi/issues/858)
+provides a route through the related work.
+
 ## Route records found after the requests
 
 [jgwill/gaia#83](https://github.com/jgwill/gaia/issues/83) records that, on
