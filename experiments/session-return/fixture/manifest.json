@@ -1,0 +1,66 @@
+{
+  "schema_version": "miadi.session-return.manifest.v0",
+  "source": {
+    "ref": "jgwill/Miadi#857",
+    "recorded_at": "2026-10-24T21:00:00-04:00",
+    "recorded_by": "synthetic fixture"
+  },
+  "session": {
+    "id": "synthetic-session-857",
+    "origin_host": "gaia",
+    "team": "T1",
+    "accountable_circle": "continuity",
+    "last_known_status": {
+      "work": "in_progress",
+      "runtime": "ended",
+      "closure": "open"
+    }
+  },
+  "authorial_context": {
+    "intent": "Examine how an old session could be inspected before a human decides its future.",
+    "corrections": [
+      "A successful file check does not prove that a provider can recover its prior internal context."
+    ]
+  },
+  "environment": {
+    "checkout": {
+      "repository": "jgwill/Miadi",
+      "revision": "fixture-revision-a"
+    },
+    "provider": {
+      "id": "synthetic-provider",
+      "version": "fixture-v1"
+    },
+    "launch_reference": "synthetic-only; no executable command"
+  },
+  "access": {
+    "classification": "protected",
+    "consent": "synthetic fixture only"
+  },
+  "proposed_disposition": "defer",
+  "evidence": [
+    {
+      "id": "conversation",
+      "kind": "sanitized conversation excerpt",
+      "path": "evidence/conversation.txt",
+      "sha256": "167333fb8f5b7b8d566090d89744bb9a1d22f9242b495d8b85249ba83edfc1de"
+    },
+    {
+      "id": "trace",
+      "kind": "tool trace excerpt",
+      "path": "evidence/trace.txt",
+      "sha256": "48956c2429223a8f0365f2f150db75e19471fb01727ed27bd6eb04c6578dbf98"
+    },
+    {
+      "id": "handoff",
+      "kind": "operator handoff",
+      "path": "evidence/handoff.txt",
+      "sha256": "efd19c0f27644b342b97ad051b029f3c7bcbae45419ffe8e51e2be89c9b91ef1"
+    }
+  ],
+  "verification_receipt": {
+    "method": "SHA-256 over each synthetic evidence file",
+    "scope": "file bytes only",
+    "limitation": "No live provider, process, or conversation was captured."
+  }
+}

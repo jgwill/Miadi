@@ -1,0 +1,12 @@
+{
+  "schema_version": "miadi.session-return.current.v0",
+  "observed_at": "2026-10-24T22:00:00-04:00",
+  "host": "hu",
+  "session_runtime_status": "not_running",
+  "checkout": {
+    "repository": "jgwill/Miadi",
+    "revision": "fixture-revision-a"
+  },
+  "available_providers": ["synthetic-provider"],
+  "evidence_locations": {}
+}

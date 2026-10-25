@@ -1,0 +1,1 @@
+SYNTHETIC TRACE: read issue 857; no live session was stopped.
