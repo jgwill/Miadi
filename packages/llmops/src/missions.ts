@@ -255,7 +255,8 @@ export function fromMiadiRun(record: MissionRecord, options: { sessions?: Missio
     prompt: { reference: record.prompt.reference, name: record.prompt.name, version: record.prompt.version },
     trace: record.trace?.reference,
     authorizedBy: record.launch?.authorized_by ?? null,
-    via: record.launch?.via ?? null,
+    // a record from before miadi-run 0.5.0 has no `via`, but a tide launch kept tide's session row
+    via: record.launch?.via ?? (record.launch?.tide_session_id ? "tide" : null),
   }
 }
 

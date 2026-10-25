@@ -62,6 +62,8 @@ test("a miadi-run record maps into the view in SwarmClaw's words, keeping its ow
   assert.deepEqual(v.milestones.map((m) => m.kind), ["check_in", "started", "subgoal_done", "completed"])
   assert.equal(v.milestones.at(-1).summary, "recorded again as a generation")
   assert.equal(v.endedAt, "2026-10-14T09:40:53.181Z")
+  const { via, ...before050 } = LAUNCHED.launch
+  assert.equal(fromMiadiRun({ ...LAUNCHED, launch: { ...before050, tide_session_id: "2e5fd253" } }).via, "tide", "a record from before 0.5.0 still reads as a tide launch")
   assert.deepEqual(v.sessions, [
     { id: "a39a6bb8-0000-4000-8000-000000000000", how: "received" },
     { id: "cd40efdf-0000-4000-8000-000000000000", how: "signed" },
