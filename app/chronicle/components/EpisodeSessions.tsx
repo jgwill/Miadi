@@ -10,6 +10,7 @@
 import { useEffect, useState } from "react"
 import { PALETTE, FONT_MONO } from "../lib/theme"
 import { Card } from "./Card"
+import { howWords } from "./MissionRow"
 
 interface SessionView {
   session_id: string
@@ -26,6 +27,7 @@ interface SessionView {
   ended: boolean
   events: number
   live: { tmux_session?: string; pane_id?: string; status?: string } | null
+  missions?: Array<{ id: string; how: string; of?: string }>
   record?: {
     status?: string
     mission?: string
@@ -107,7 +109,21 @@ export function EpisodeSessions({ episode }: { episode: string }) {
               <span>{s.events} events{s.last_event ? ` · last ${s.last_event.replace(/^session\./, "")}` : ""}</span>
               {s.record?.status && <span style={{ color: PALETTE.text }}>record {s.record.status}{s.record.date ? ` · ${s.record.date.slice(0, 10)}` : ""}</span>}
             </div>
-            {s.record?.mission && <div style={{ fontSize: 12.5, color: PALETTE.text, lineHeight: 1.4 }}>{s.record.mission}</div>}
+            {s.missions?.length ? (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {s.missions.map((m) => (
+                  <a key={m.id} href="#missions" style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.text, border: `1px solid ${PALETTE.border}`, borderRadius: 6, padding: "2px 8px", textDecoration: "none", overflowWrap: "anywhere" }}>
+                    <span style={{ color: PALETTE.accent }}>mission</span> {m.id.replace(/^miadiRun-\d{10}-/, "")} · {howWords(m.how, m.of)}
+                  </a>
+                ))}
+              </div>
+            ) : null}
+            {s.record?.mission && (
+              <div style={{ fontSize: 12.5, color: PALETTE.text, lineHeight: 1.4 }}>
+                <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.faint, marginRight: 6 }}>purpose</span>
+                {s.record.mission}
+              </div>
+            )}
             <ItemList label="completed" items={s.record?.work_completed} />
             <ItemList label="held" items={s.record?.held_decisions} />
             <ItemList label="next" items={s.record?.next_steps} />

@@ -23,6 +23,7 @@ import { EpisodePdes } from "./EpisodePdes"
 import { EpisodeTracing } from "./EpisodeTracing"
 import { EpisodeRispecs } from "./EpisodeRispecs"
 import { EpisodeSessions } from "./EpisodeSessions"
+import { EpisodeMissions } from "./EpisodeMissions"
 import { Card } from "./Card"
 import { EpisodeScreenwalks } from "./EpisodeScreenwalks"
 import { CoverBanner, ImagesCard, NotebooksCard } from "./EpisodeMedia"
@@ -424,6 +425,10 @@ export function EpisodeRoomView({
           <Card title="Traces and prompts" id="tracing">
             <EpisodeTracing episode={room.name} />
           </Card>
+
+          {/* The missions that belong to this episode, from miadi-run and SwarmClaw, with every
+              session that did their work. For a viewer who may write. jgwill/Miadi#868. */}
+          <EpisodeMissions episode={room.name} />
 
           {/* The reviews this episode holds and the talking circle each opened.
               jgwill/Miadi#682. */}

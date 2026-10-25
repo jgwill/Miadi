@@ -20,6 +20,7 @@ import {
   Home,
   ScrollText,
   Search,
+  Target,
   Users,
   Volume2,
   type LucideIcon,
@@ -62,8 +63,18 @@ export const STORY_STUDIO_ITEM: NavItem = {
   Icon: Feather,
 }
 
+/* Missions are the factory's work in flight, from miadi-run and SwarmClaw, across episodes
+ * (jgwill/Miadi#868). A page reached from the map and from each episode's Missions card, not
+ * from the bar. Future, like Agents: orchestration. */
+export const MISSIONS_ITEM: NavItem = {
+  href: "/missions",
+  label: "Missions",
+  color: "var(--mw-node-future)",
+  Icon: Target,
+}
+
 /** Everywhere you can go, for the surfaces that show the whole map at once. */
-export const ALL_DESTINATIONS: NavItem[] = [...WHEEL_ITEMS, VOICE_ITEM, STORY_STUDIO_ITEM]
+export const ALL_DESTINATIONS: NavItem[] = [...WHEEL_ITEMS, VOICE_ITEM, STORY_STUDIO_ITEM, MISSIONS_ITEM]
 
 const pick = (hrefs: string[]): NavItem[] =>
   hrefs.map((href) => ALL_DESTINATIONS.find((item) => item.href === href)!)

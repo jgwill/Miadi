@@ -72,6 +72,7 @@
     "@miadi/github-actions": "workspace:^",
     "@miadi/hooks-interpreter": "workspace:*",
     "@miadi/inquiry-weave": "workspace:*",
+    "@miadi/llmops": "workspace:*",
     "@miadi/musical-composition-to-episode": "workspace:*",
     "@miadi/ncp-story-studio": "^0.8.1",
     "@miadi/ncp-wampum-bridge": "^0.1.1",

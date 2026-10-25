@@ -1,0 +1,111 @@
+"use client"
+
+/**
+ * /missions — every mission on this host, from miadi-run and from SwarmClaw, as one view
+ * (`MissionView`, @miadi/llmops/missions): by status, with its team, its episodes and every
+ * session that did its work. Read only: a SwarmClaw mission links to SwarmClaw's own page, a
+ * miadi-run mission names its `miadi-run show` command. For a viewer who may write. jgwill/Miadi#868.
+ */
+
+import { useEffect, useMemo, useState } from "react"
+import type { MissionView } from "@miadi/llmops/missions"
+import { PALETTE } from "@/app/chronicle/lib/theme"
+import { Card } from "@/app/chronicle/components/Card"
+import { MissionRow } from "@/app/chronicle/components/MissionRow"
+import { Chip, COLUMN_STYLE, PAGE_STYLE, readApi } from "@/app/repositories/shared"
+
+interface MissionsListing {
+  missions: MissionView[]
+  episode_folders?: Record<string, string>
+  notes: string[]
+  read_at: string
+  count: number
+  swarmclaw_page?: string
+}
+
+const STATUS_ORDER = ["running", "paused", "draft", "completed", "failed", "cancelled", "budget_exhausted"] as const
+type SourceFilter = "all" | "miadi-run" | "swarmclaw"
+
+export default function MissionsPage() {
+  const [listing, setListing] = useState<MissionsListing | null>(null)
+  const [state, setState] = useState<{ denied?: boolean; error?: string }>({})
+  const [source, setSource] = useState<SourceFilter>("all")
+  const [query, setQuery] = useState("")
+
+  useEffect(() => {
+    readApi<MissionsListing>("/api/missions").then((r) => {
+      if (r.body) setListing(r.body)
+      else setState({ denied: r.denied, error: r.error })
+    })
+  }, [])
+
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return (listing?.missions ?? []).filter(
+      (m) =>
+        (source === "all" || m.source === source) &&
+        (!q || `${m.title} ${m.id} ${m.teams.join(" ")} ${m.episodes.map((n) => `miadi-chronicle://${n}`).join(" ")} ${m.sessions.map((s) => `${s.id} ${s.tmux ?? ""}`).join(" ")}`.toLowerCase().includes(q))
+    )
+  }, [listing, source, query])
+
+  const count = (s: SourceFilter) => (listing?.missions ?? []).filter((m) => s === "all" || m.source === s).length
+
+  return (
+    <main style={PAGE_STYLE}>
+      <div style={COLUMN_STYLE}>
+        <header>
+          <h1 style={{ fontSize: 22, margin: "0 0 4px" }}>Missions</h1>
+          <div style={{ fontSize: 12.5, color: PALETTE.faint }}>
+            Every mission on this host, from miadi-run and from SwarmClaw: its status, team, episodes and the sessions that did its work.
+          </div>
+        </header>
+        {state.denied && <Card title="Missions">Seeing missions needs write access to this Miadi.</Card>}
+        {state.error && <Card title="Missions">Could not read /api/missions: {state.error}</Card>}
+        {listing && (
+          <>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }} role="group" aria-label="Filter by source">
+              {(["all", "miadi-run", "swarmclaw"] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={source === s}
+                  onClick={() => setSource(s)}
+                  style={{ fontSize: 12, padding: "6px 12px", minHeight: 36, borderRadius: 8, cursor: "pointer", background: "none", color: PALETTE.text, border: `1px solid ${source === s ? PALETTE.accent : PALETTE.border}` }}
+                >
+                  {s === "swarmclaw" ? "SwarmClaw" : s} · {count(s)}
+                </button>
+              ))}
+            </div>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search title, team, miadi-chronicle://, session"
+              style={{ background: PALETTE.panel, color: PALETTE.text, border: `1px solid ${PALETTE.border}`, borderRadius: 8, padding: "8px 10px", fontSize: 14 }}
+            />
+            {STATUS_ORDER.map((status) => {
+              const group = rows.filter((m) => m.status === status)
+              if (!group.length) return null
+              return (
+                <Card key={status} title={`${status} · ${group.length}`}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                    {group.map((m) => (
+                      <MissionRow key={`${m.source}:${m.id}`} mission={m} swarmclawPage={listing.swarmclaw_page} folders={listing.episode_folders} />
+                    ))}
+                  </div>
+                </Card>
+              )
+            })}
+            {!rows.length && <div style={{ fontSize: 12.5, color: PALETTE.faint, fontStyle: "italic" }}>No mission matches.</div>}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, fontSize: 11, color: PALETTE.faint }}>
+              <Chip>read {listing.read_at.slice(0, 16).replace("T", " ")} UTC</Chip>
+              {listing.notes.map((n) => (
+                <Chip key={n}>{n}</Chip>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </main>
+  )
+}

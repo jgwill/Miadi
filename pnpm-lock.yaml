@@ -154,6 +154,9 @@ importers:
       '@miadi/inquiry-weave':
         specifier: workspace:*
         version: link:packages/inquiry-weave
+      '@miadi/llmops':
+        specifier: workspace:*
+        version: link:packages/llmops
       '@miadi/musical-composition-to-episode':
         specifier: workspace:*
         version: link:packages/musical-composition-to-episode
