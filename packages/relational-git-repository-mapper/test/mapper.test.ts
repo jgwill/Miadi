@@ -6,7 +6,21 @@ import { test } from "node:test";
 import { initMappingDir, writeMappingDir } from "@medicine-wheel/developer-repository-mapping/node";
 import type { RepositoryFacet } from "@medicine-wheel/developer-repository-mapping";
 import { readInventoryRecords } from "@miadi/hooks-interpreter";
-import { dayOf, listRepositories, repositoryDetail, repositoryKey, repositoryListing, sessionsByRepository } from "../src/index";
+import {
+  SHIPPED_LINEAGE_JSONL,
+  SHIPPED_LINEAGE_SOURCE,
+  dayOf,
+  lineageGraph,
+  lineageOf,
+  listRepositories,
+  parseLineage,
+  readLineage,
+  repositoryDetail,
+  repositoryKey,
+  repositoryLineage,
+  repositoryListing,
+  sessionsByRepository,
+} from "../src/index";
 
 const attribution = { statedBy: "claude-opus-5-5", statedAt: "2026-10-18T22:00:00Z", grounding: ["README.md"], revision: "pending" as const };
 const manifest = (owner: string, kind: "owner" | "meta" = "owner") => ({
@@ -159,6 +173,10 @@ test("the listing holds every repository a hub or a record names, most sessions 
       [
         ["jgwill/Miadi", 2, true, "maintained", ["T3", "T6"]],
         ["jgwill/episodes", 1, false, null, []],
+        // named only by the lineage this package ships
+        ["avadisabelle/coaia-narrative", 0, false, null, []],
+        ["jgwill/coaiajs", 0, false, null, []],
+        ["jgwill/medicine-wheel", 0, false, null, []],
         ["miadisabelle/gmtermux", 0, true, "prototype", []],
       ],
     );
@@ -178,6 +196,76 @@ test("with no hub configured, or a clone with no mapping folder, every repositor
     const empty = await repositoryListing({ hub: clone, inventory });
     assert.equal(empty.hub.state, "no-mapping-yet");
     assert.deepEqual(listRepositories(undefined, sessionsByRepository(readInventoryRecords(inventory))).map((r) => r.sessions), [2, 1]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+const lineageRow = (from: string, to: string, over: Record<string, unknown> = {}) =>
+  JSON.stringify({ from: `repository:${from}`, to: `repository:${to}`, type: "learned-from", ...attribution, ...over });
+
+test("the shipped lineage reads clean and answers what the medicine wheel learned from", () => {
+  const { edges, issues } = parseLineage([{ text: SHIPPED_LINEAGE_JSONL, source: SHIPPED_LINEAGE_SOURCE }]);
+  assert.deepEqual(issues, []);
+  assert.equal(edges.length, 3);
+  const wheel = lineageOf("JGWill/Medicine-Wheel", edges);
+  assert.deepEqual(wheel.learned_from.map((l) => l.repository), ["repository:avadisabelle/coaia-narrative", "repository:jgwill/coaiajs"]);
+  assert.deepEqual(wheel.taught, []);
+  assert.deepEqual(lineageOf("avadisabelle/coaia-narrative", edges).taught.map((l) => l.repository), ["repository:jgwill/coaiajs", "repository:jgwill/medicine-wheel"]);
+  assert.equal(edges.every((e) => e.revision === "pending"), true, "William has not read the rows yet");
+  assert.deepEqual(lineageGraph(edges).nodes, ["repository:avadisabelle/coaia-narrative", "repository:jgwill/coaiajs", "repository:jgwill/medicine-wheel"]);
+});
+
+test("a lineage row is refused when it learns from itself, names another type, or describes in more than 55 words", () => {
+  const long = Array.from({ length: 56 }, () => "word").join(" ");
+  const { edges, issues } = parseLineage([
+    {
+      text: [
+        lineageRow("jgwill/a", "jgwill/A"),
+        lineageRow("jgwill/a", "jgwill/b", { type: "consumes" }),
+        lineageRow("jgwill/a", "jgwill/c", { description: long }),
+        lineageRow("jgwill/a", "jgwill/d"),
+      ].join("\n"),
+      source: "host.jsonl",
+    },
+  ]);
+  assert.deepEqual(edges.map((e) => e.to), ["repository:jgwill/d"]);
+  assert.deepEqual(issues.map((i) => i.line), [1, 2, 3]);
+});
+
+test("a host's lineage file speaks first; the shipped row on the same pair is skipped and reported", () => {
+  const dir = mkdtempSync(join(tmpdir(), "miadi-lineage-"));
+  try {
+    const file = join(dir, "lineage.jsonl");
+    writeFileSync(file, lineageRow("jgwill/medicine-wheel", "jgwill/coaiajs", { description: "The host's own reading." }) + "\n" + lineageRow("jgwill/medicine-wheel", "jgwill/Miadi") + "\n");
+    const read = readLineage(file);
+    assert.deepEqual(read.from, [file, SHIPPED_LINEAGE_SOURCE]);
+    const wheel = lineageOf("jgwill/medicine-wheel", read.edges);
+    assert.deepEqual(wheel.learned_from.map((l) => [l.repository, l.source]), [
+      ["repository:avadisabelle/coaia-narrative", SHIPPED_LINEAGE_SOURCE],
+      ["repository:jgwill/coaiajs", file],
+      ["repository:jgwill/Miadi", file],
+    ]);
+    assert.equal(wheel.learned_from[1].description, "The host's own reading.");
+    assert.equal(read.issues.length, 1);
+    assert.match(read.issues[0].message, /already read from/);
+    assert.equal(readLineage(join(dir, "missing.jsonl")).issues[0].severity, "error");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a repository named only by a lineage has a view: no mapping, no session, its lineage", async () => {
+  const { root, hub, inventory } = await fixture();
+  try {
+    const narrative = (await repositoryDetail("avadisabelle/coaia-narrative", { hub, inventory })).repository!;
+    assert.equal(narrative.mapped, false);
+    assert.equal(narrative.sessions.length, 0);
+    assert.deepEqual(narrative.lineage.taught.map((l) => l.repository), ["repository:jgwill/coaiajs", "repository:jgwill/medicine-wheel"]);
+    const answer = repositoryLineage("jgwill/medicine-wheel");
+    assert.equal(answer.repository, "repository:jgwill/medicine-wheel");
+    assert.equal(answer.lineage!.learned_from.length, 2);
+    assert.equal(repositoryLineage().graph!.edges.length, 3);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

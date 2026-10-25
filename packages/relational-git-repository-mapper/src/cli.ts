@@ -1,24 +1,36 @@
 #!/usr/bin/env node
 // miadi-repomap — a repository's mapping rows beside the sessions that worked in it.
 //
-//   miadi-repomap list [--hub <path>] [--inventory <dir>] [--json]
-//   miadi-repomap show <owner/name> [--hub <path>] [--inventory <dir>] [--json]
+//   miadi-repomap list [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]
+//   miadi-repomap show <owner/name> [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]
+//   miadi-repomap lineage [<owner/name>] [--lineage <file>] [--json]
 //
+// `lineage <owner/name>` answers "what did this repository learn from", and
+// who learned from it; with no repository it prints every lineage. A lineage
+// is not a dependency: `learned-from` names what a repository took from
+// another that it carries on its own. --lineage adds a host's JSONL before
+// the rows this package ships (default MIADI_REPOSITORY_LINEAGE).
 // --hub defaults to MIADI_REPOSITORY_MAPPING_HUB (a jgwill/jgwill clone, or a
 // mapping folder); --inventory to MIADI_SESSION_INVENTORY_DIR, else
 // ~/workspace/.mino/session-inventory. Read-only.
 //
-// Exit codes: 0 done, 1 the repository is in no hub and no record, 2 usage error.
+// Exit codes: 0 done, 1 `show`: the repository is in no hub, no record and no lineage, 2 usage error.
 
-import { repositoryDetail, repositoryListing } from "./read";
+import { repositoryDetail, repositoryLineage, repositoryListing } from "./read";
+import type { LineageLink } from "./lineage";
 import type { HubState, RepositorySession } from "./types";
 
 const USAGE = [
-  "usage: miadi-repomap list [--hub <path>] [--inventory <dir>] [--json]",
-  "       miadi-repomap show <owner/name> [--hub <path>] [--inventory <dir>] [--json]",
+  "usage: miadi-repomap list [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]",
+  "       miadi-repomap show <owner/name> [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]",
+  "       miadi-repomap lineage [<owner/name>] [--lineage <file>] [--json]",
 ].join("\n");
 
-const FLAGS: Record<string, readonly string[]> = { list: ["hub", "inventory", "json"], show: ["hub", "inventory", "json"] };
+const FLAGS: Record<string, readonly string[]> = {
+  list: ["hub", "inventory", "lineage", "json"],
+  show: ["hub", "inventory", "lineage", "json"],
+  lineage: ["lineage", "json"],
+};
 
 class UsageError extends Error {}
 
@@ -61,6 +73,12 @@ function hubLine(hub: HubState): string {
   }
 }
 
+const short = (id: string) => id.replace(/^repository:/, "");
+
+function linkLines(links: readonly LineageLink[]): string[] {
+  return links.map((l) => `    ${short(l.repository)}${l.description ? ` — ${l.description}` : ""}  [${l.revision}]`);
+}
+
 function sessionLine(s: RepositorySession): string {
   const ending = s.disposition ? ` ending ${s.disposition.decided ?? `${s.disposition.proposed} (proposed)`}` : "";
   return `    ${s.date ?? "?"}  ${(s.tmux_session_name ?? s.session_id).padEnd(36)} ${(s.team ?? "-").padEnd(10)} ${s.status ?? "-"}${ending}  ${s.session_id}`;
@@ -73,7 +91,29 @@ async function main(): Promise<number> {
     console.log(USAGE);
     return 0;
   }
-  const options = { hub: value(flags, "hub"), inventory: value(flags, "inventory") };
+  const options = { hub: value(flags, "hub"), inventory: value(flags, "inventory"), lineage: value(flags, "lineage") };
+  if (command === "lineage") {
+    const answer = repositoryLineage(positional[1], { lineage: options.lineage });
+    for (const i of answer.issues) console.error(`${i.severity} ${i.file ?? ""}${i.line ? `:${i.line}` : ""} — ${i.message}`);
+    if (flags.json) {
+      console.log(JSON.stringify(answer, null, 2));
+      return 0;
+    }
+    if (answer.graph) {
+      for (const e of answer.graph.edges) console.log(`${short(e.from)} learned from ${short(e.to)}${e.description ? ` — ${e.description}` : ""}`);
+      console.error(`${answer.graph.edges.length} lineages among ${answer.graph.nodes.length} repositories, read from ${answer.from.join(", ")}`);
+      return 0;
+    }
+    const l = answer.lineage!;
+    const lines = [
+      `${short(answer.repository!)} learned from (${l.learned_from.length}):`,
+      ...(l.learned_from.length ? linkLines(l.learned_from) : ["    no lineage recorded"]),
+      `${short(answer.repository!)} taught (${l.taught.length}):`,
+      ...(l.taught.length ? linkLines(l.taught) : ["    no lineage recorded"]),
+    ];
+    console.log(lines.join("\n"));
+    return 0;
+  }
   if (command === "list") {
     const listing = await repositoryListing(options);
     if (flags.json) {
@@ -111,6 +151,10 @@ async function main(): Promise<number> {
       ...r.features.map((f) => `    ${f.nodeId} [${f.status}]${f.statement ? ` ${f.statement}` : ""}`),
       r.relations.length ? `  relations (${r.relations.length}):` : "",
       ...r.relations.map((x) => `    ${x.from} ${x.type} ${x.to}`),
+      r.lineage.learned_from.length ? `  learned from (${r.lineage.learned_from.length}):` : "",
+      ...linkLines(r.lineage.learned_from),
+      r.lineage.taught.length ? `  taught (${r.lineage.taught.length}):` : "",
+      ...linkLines(r.lineage.taught),
       `  sessions (${r.sessions.length}):`,
       ...r.sessions.map(sessionLine),
     ];

@@ -21,6 +21,7 @@ const attribution = { statedBy: "claude-opus-5-5", statedAt: "2026-10-18T22:00:0
 let root
 let collection
 let one
+let lineage
 
 before(async () => {
   root = mkdtempSync(join(tmpdir(), "miadi-repositories-route-"))
@@ -49,6 +50,7 @@ before(async () => {
   process.env.MIADI_SESSION_INVENTORY_DIR = inventory
   collection = await importRoute("app/api/repositories/route.ts")
   one = await importRoute("app/api/repositories/[owner]/[name]/route.ts")
+  lineage = await importRoute("app/api/repositories/lineage/route.ts")
 })
 
 after(() => {
@@ -74,6 +76,9 @@ test("the listing holds the mapped repository and the one only a record names", 
     [
       ["jgwill/Miadi", 2, true],
       ["jgwill/episodes", 1, false],
+      ["avadisabelle/coaia-narrative", 0, false],
+      ["jgwill/coaiajs", 0, false],
+      ["jgwill/medicine-wheel", 0, false],
     ],
   )
 })
@@ -96,4 +101,17 @@ test("a repository no hub maps says so, and one nobody names is 404", async () =
   const missing = await one.GET(req("/api/repositories/jgwill/nowhere"), ctx("jgwill", "nowhere"))
   assert.equal(missing.status, 404)
   assert.equal((await missing.json()).error, "not_found")
+})
+
+test("what did the medicine wheel learn from: the lineage route answers, and the repository view carries it", async () => {
+  const res = await lineage.GET(req("/api/repositories/lineage?repository=jgwill/medicine-wheel"))
+  assert.equal(res.status, 200)
+  const body = await res.json()
+  assert.deepEqual(body.lineage.learned_from.map((l) => l.repository), ["repository:avadisabelle/coaia-narrative", "repository:jgwill/coaiajs"])
+  const all = await (await lineage.GET(req("/api/repositories/lineage"))).json()
+  assert.equal(all.graph.edges.length, 3)
+  assert.equal(all.graph.edges.every((e) => e.type === "learned-from"), true)
+  const wheel = await (await one.GET(req("/api/repositories/jgwill/medicine-wheel"), ctx("jgwill", "medicine-wheel"))).json()
+  assert.equal(wheel.repository.lineage.learned_from.length, 2)
+  assert.equal(wheel.repository.mapped, false)
 })

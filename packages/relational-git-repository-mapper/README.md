@@ -29,26 +29,51 @@ keeper's descriptions and file lists stay in the record.
 When no hub is configured, or the hub clone holds no mapping folder yet, every repository
 reads "no mapping yet" and still lists its sessions.
 
+## Lineage: which git repository learned from which
+
+A lineage is not a dependency. `learned-from` says that one repository took what another
+explored and carries it on its own, sometimes with another way of knowing, without
+importing it. Dependencies (`consumes`) stay in the owner hubs.
+
+```bash
+miadi-repomap lineage jgwill/medicine-wheel   # what did the medicine wheel learn from?
+miadi-repomap lineage                          # every lineage, the whole forest
+```
+
+The rows this package ships come from William's word in Episode 297
+(screenwalk 2610221013, 10:03–11:21): `jgwill/coaiajs` learned from
+`avadisabelle/coaia-narrative`, and `jgwill/medicine-wheel` learned from both. None
+depends on another. Every row is `pending` until William reads it. A host adds or corrects
+rows with a JSONL file (`--lineage <file>` or `MIADI_REPOSITORY_LINEAGE`), read first: the
+first file to name a pair speaks for it. Each row carries the attribution of
+`@medicine-wheel/capabilities`, a `description` of at most 55 words, and
+`"type": "learned-from"`.
+
+In the app: `GET /api/repositories/lineage[?repository=owner/name]`, and the `lineage`
+field of `GET /api/repositories/{owner}/{name}`, shown as a Lineage card on its page.
+
 ## Configuration
 
 | variable | default | |
 |---|---|---|
 | `MIADI_REPOSITORY_MAPPING_HUB` | none | a hub clone (`…/jgwill/jgwill`) or its mapping folder |
 | `MIADI_SESSION_INVENTORY_DIR` | `~/workspace/.mino/session-inventory` | the inventory records |
+| `MIADI_REPOSITORY_LINEAGE` | none | a lineage JSONL read before the shipped rows |
 
 ## CLI
 
 ```bash
-miadi-repomap list [--hub <path>] [--inventory <dir>] [--json]
-miadi-repomap show <owner/name> [--hub <path>] [--inventory <dir>] [--json]
+miadi-repomap list [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]
+miadi-repomap show <owner/name> [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]
+miadi-repomap lineage [<owner/name>] [--lineage <file>] [--json]
 ```
 
-Exit codes: 0 done, 1 the repository is in no hub and no record, 2 usage error.
+Exit codes: 0 done, 1 `show`: the repository is in no hub, no record and no lineage, 2 usage error.
 
 ## Library
 
 ```ts
-import { repositoryListing, repositoryDetail, sessionsByRepository, repositoryView } from "@miadi/relational-repository-mapper"
+import { repositoryListing, repositoryDetail, sessionsByRepository, repositoryView } from "@miadi/relational-git-repository-mapper"
 ```
 
 `sessionsByRepository`, `repositoryView` and `listRepositories` are pure;

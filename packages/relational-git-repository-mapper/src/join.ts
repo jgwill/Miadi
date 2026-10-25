@@ -11,6 +11,7 @@ import {
   type RepositoryMapping,
 } from "@medicine-wheel/developer-repository-mapping";
 import type { InventorySnapshot } from "@miadi/hooks-interpreter";
+import { lineageOf, type LineageEdge } from "./lineage";
 import type { RepositorySession, RepositorySummary, RepositoryView } from "./types";
 
 const text = (value: unknown): string | undefined => (typeof value === "string" && value.trim() ? value : undefined);
@@ -92,21 +93,24 @@ export function sessionsByRepository(records: ReadonlyMap<string, InventorySnaps
 const keyOfNode = (nodeId: string) => nodeId.slice("repository:".length).toLowerCase();
 
 /**
- * One repository: its rows when a hub holds them, and its sessions. Undefined
- * when neither a hub nor any record names it.
+ * One repository: its rows when a hub holds them, its sessions, and its
+ * lineage. Undefined when no hub, no record and no lineage names it.
  */
 export function repositoryView(
   repository: string,
   mapping: RepositoryMapping | undefined,
   bySessions: SessionsByRepository,
   sources: Record<string, string> = {},
+  lineageEdges: readonly LineageEdge[] = [],
 ): RepositoryView | undefined {
   const key = repositoryKey(repository);
   if (!key) return undefined;
   const row = mapping?.repositories.find((r) => keyOfNode(r.nodeId) === key);
   const sessions = bySessions.sessions.get(key) ?? [];
-  if (!row && !sessions.length) return undefined;
-  const nodeId = row?.nodeId ?? `repository:${bySessions.spelled.get(key) ?? key}`;
+  const lineage = lineageOf(key, lineageEdges);
+  const named = lineageEdges.flatMap((e) => [e.from, e.to]).find((id) => keyOfNode(id) === key);
+  if (!row && !sessions.length && !named) return undefined;
+  const nodeId = row?.nodeId ?? named ?? `repository:${bySessions.spelled.get(key) ?? key}`;
   const { owner, name } = parseRepositoryNodeId(nodeId)!;
   return {
     nodeId,
@@ -119,18 +123,24 @@ export function repositoryView(
     features: row ? mapping!.features.filter((f) => f.repository === row.nodeId) : [],
     relations: row ? mapping!.relations.filter((r) => r.from === row.nodeId || r.to === row.nodeId) : [],
     sessions,
+    lineage,
   };
 }
 
-/** Every repository a hub holds or a record names, most sessions first. */
+/** Every repository a hub holds, a record names or a lineage names, most sessions first. */
 export function listRepositories(
   mapping: RepositoryMapping | undefined,
   bySessions: SessionsByRepository,
+  lineageEdges: readonly LineageEdge[] = [],
 ): RepositorySummary[] {
-  const keys = new Set<string>([...bySessions.sessions.keys(), ...(mapping?.repositories ?? []).map((r) => keyOfNode(r.nodeId))]);
+  const keys = new Set<string>([
+    ...bySessions.sessions.keys(),
+    ...(mapping?.repositories ?? []).map((r) => keyOfNode(r.nodeId)),
+    ...lineageEdges.flatMap((e) => [keyOfNode(e.from), keyOfNode(e.to)]),
+  ]);
   return [...keys]
     .map((key) => {
-      const view = repositoryView(key, mapping, bySessions)!;
+      const view = repositoryView(key, mapping, bySessions, {}, lineageEdges)!;
       const teams = [...new Set(view.sessions.flatMap((s) => (s.team ? [s.team] : [])))].sort();
       return {
         nodeId: view.nodeId,
