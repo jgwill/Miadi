@@ -16,6 +16,8 @@ export interface EpisodeWheelCircle {
   member: boolean
   /** The circle was opened for this episode (`episode_path`). */
   opened_for: boolean
+  /** The episode's main circle (`episode_role: 'main'`), where its person and agent-spirits talk (jgwill/Miadi#867). */
+  main: boolean
   /** The circle's node is no longer on the wheel (deleted); its ceremonies remain. */
   gone: boolean
   /** Ceremonies of this episode held in the circle, and how many are still open. */
@@ -41,6 +43,13 @@ export interface EpisodeWheelView {
   circles: EpisodeWheelCircle[]
   hosts: EpisodeWheelHost[]
   can: { register: boolean; create_circle: boolean; freestanding: boolean }
+  /**
+   * The episode's main circle as this reader may see it, with the default name
+   * and its variations: its facilitator or an admin may rename it to one
+   * (`rename`). `null`: none yet, or not the reader's to see. `open`: the reader
+   * may open it now (POST …/circle). jgwill/Miadi#867
+   */
+  main: { circle_id: string | null; names: { key: string; name: string }[]; rename: boolean; open: boolean }
   truncated: boolean
 }
 
@@ -65,6 +74,7 @@ export const episodeWheelHref = {
   newCircle: (episode: string) => `/circles/new${q({ episode_path: episode })}`,
   ceremonies: (episode: string) => `/ceremony/ceremonies${q({ episode_path: episode })}`,
   circle: (circleId: string, episode?: string) => `/circles/${encodeURIComponent(circleId)}${q({ episode_path: episode })}`,
+  mainCircle: (episode: string) => `/api/chronicle/episodes/${encodeURIComponent(episode)}/circle`,
 }
 
 /** "Episode 303 · State diagrams as the design surface", or the folder name. */

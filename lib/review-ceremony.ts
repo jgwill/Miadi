@@ -6,7 +6,8 @@
  * ceremony, because a circle is opened by a person and the library holds no
  * identity. The rules are those of `POST /api/circles` and
  * `POST /api/circles/[id]/ceremonies`: the circle is the one named, else one
- * opened for this episode where this person may hold a ceremony, else a new
+ * opened for this episode where this person may hold a ceremony (its main
+ * circle first, jgwill/Miadi#867), else a new
  * "Episode <N> review circle" when their role carries `create_circles`.
  * Whatever cannot open is answered as owed, with the reason, and never thrown.
  */
@@ -83,7 +84,13 @@ export async function openReviewCeremony(identity: Identity | null, input: Revie
   } else {
     circle = circles
       .filter((c) => c.active && c.episode_path === input.episodePath && mayHold(c))
-      .sort((a, b) => Number(b.facilitator_id === me.id) - Number(a.facilitator_id === me.id) || Date.parse(a.created_at) - Date.parse(b.created_at))[0];
+      // The episode's main circle first: its reviews are talked about where its people already talk (jgwill/Miadi#867).
+      .sort(
+        (a, b) =>
+          Number(b.episode_role === "main") - Number(a.episode_role === "main") ||
+          Number(b.facilitator_id === me.id) - Number(a.facilitator_id === me.id) ||
+          Date.parse(a.created_at) - Date.parse(b.created_at),
+      )[0];
   }
 
   if (!circle) {

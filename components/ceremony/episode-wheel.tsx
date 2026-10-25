@@ -76,13 +76,13 @@ export function EpisodeWheel({ episode, tone = "auto" }: EpisodeWheelProps) {
       ) : state.status === "error" ? (
         <p className={styles.error}>wheel: {state.message}</p>
       ) : (
-        <Body view={state.view} tone={tone} registering={registering} onRegister={register} />
+        <Body view={state.view} tone={tone} registering={registering} onRegister={register} onChanged={reload} />
       )}
     </div>
   )
 }
 
-function Body({ view, tone, registering, onRegister }: { view: EpisodeWheelView; tone: "auto" | "night"; registering: string | null; onRegister: (path: string) => void }) {
+function Body({ view, tone, registering, onRegister, onChanged }: { view: EpisodeWheelView; tone: "auto" | "night"; registering: string | null; onRegister: (path: string) => void; onChanged: () => Promise<void> }) {
   const { episode, registered, reader, ceremonies, circles, hosts, can } = view
   const path = episode.path
   const held = ceremonies.filter((c) => c.type !== "closing").length
@@ -154,6 +154,7 @@ function Body({ view, tone, registering, onRegister }: { view: EpisodeWheelView;
                       <span className={styles.circleBody}>
                         <span className={styles.circleName}>{c.name}</span>
                         <span className={styles.circleMeta}>
+                          {c.main && "the episode's circle · "}
                           {c.ceremonies > 0 ? countLabel(c.ceremonies, c.open) : "opened for this episode"}
                           {c.member && " · you sit here"}
                           {!c.active && " · inactive"}
@@ -184,6 +185,7 @@ function Body({ view, tone, registering, onRegister }: { view: EpisodeWheelView;
                 )}
               </ul>
             )}
+            <MainCircle view={view} onChanged={onChanged} />
           </section>
 
           <div className={styles.actions}>
@@ -209,6 +211,69 @@ function Body({ view, tone, registering, onRegister }: { view: EpisodeWheelView;
         </>
       )}
     </>
+  )
+}
+
+/**
+ * The episode's main circle, where its person and agent-spirits talk: its
+ * facilitator chooses its name among the variations of the default, and a
+ * person who may open circles opens it for an episode born without one.
+ * jgwill/Miadi#867
+ */
+function MainCircle({ view, onChanged }: { view: EpisodeWheelView; onChanged: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const main = view.main
+  const current = main?.circle_id ? view.circles.find((c) => c.id === main.circle_id) : undefined
+
+  async function send(url: string, method: "PATCH" | "POST", body: object) {
+    setBusy(true)
+    setError(null)
+    try {
+      const r = await fetch(url, { method, credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      const answer = (await r.json().catch(() => ({}))) as { error?: string; message?: string; mainCircle?: { state?: string; reason?: string } }
+      if (!r.ok) return setError(answer.message ?? answer.error ?? `HTTP ${r.status}`)
+      if (answer.mainCircle?.state === "owed") return setError(answer.mainCircle.reason ?? "The circle could not open")
+      await onChanged()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!main) return null
+  if (!current) {
+    if (!main.open) return null
+    return (
+      <div className={styles.mainCircle}>
+        <button type="button" className={styles.smallButton} disabled={busy} onClick={() => send(episodeWheelHref.mainCircle(view.episode.path), "POST", {})}>
+          {busy ? "Opening…" : `Open ${main.names[0]?.name ?? "the episode's circle"}`}
+        </button>
+        {error && <p className={styles.error}>{error}</p>}
+      </div>
+    )
+  }
+  if (!main.rename) return null
+  return (
+    <div className={styles.mainCircle} role="group" aria-label="Name of the episode's circle">
+      <p className={styles.quiet}>Its name:</p>
+      <div className={styles.nameChoices}>
+        {main.names.map((n) => (
+          <button
+            key={n.key}
+            type="button"
+            className={styles.smallButton}
+            aria-pressed={n.name === current.name}
+            disabled={busy || n.name === current.name}
+            onClick={() => send(`/api/circles/${encodeURIComponent(current.id)}`, "PATCH", { name: n.name })}
+          >
+            {n.name}
+          </button>
+        ))}
+      </div>
+      {error && <p className={styles.error}>{error}</p>}
+    </div>
   )
 }
 
