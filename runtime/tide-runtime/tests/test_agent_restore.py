@@ -220,3 +220,29 @@ def test_execute_closes_a_session_of_shells_and_leaves_one_that_started_somethin
             close=closed.append, sleep=lambda s: None)
     assert closed == ["$idle"]
     assert [s.done for s in steps] == ["closed", "skipped: the session runs claude"]
+
+
+def test_a_server_that_slept_since_it_started_is_still_young(tmp_path: Path, monkeypatch) -> None:
+    """2026-10-25: tmux started at boot, gaia slept 5 hours, and the restore must still run."""
+    from tide_runtime import agent_restore
+
+    now = 1792932000.0
+    monkeypatch.setattr(agent_restore.time, "time", lambda: now)
+    monkeypatch.setattr(agent_restore, "tmux_server", lambda: ("/tmp/tmux-1007/default", now - 17497))
+    monkeypatch.setattr(agent_restore, "snapshot_before", lambda *a, **k: None)
+    said: list[str] = []
+    monkeypatch.setattr(agent_restore, "seconds_asleep", lambda: 17378.0)
+    agent_restore.restore(tmp_path, tmp_path / "index.sqlite3", lambda: [], echo=said.append)
+    assert not any("nothing restored" in line for line in said)
+    assert any("no tide snapshot" in line for line in said)
+    said.clear()
+    monkeypatch.setattr(agent_restore, "seconds_asleep", lambda: 0.0)
+    monkeypatch.setattr(agent_restore, "tmux_server", lambda: ("/tmp/tmux-1007/default", now - 17496))
+    agent_restore.restore(tmp_path, tmp_path / "index.sqlite3", lambda: [], echo=said.append)
+    assert said == ["tmux started 17496 s ago; nothing restored (use --force)"]
+
+
+def test_seconds_asleep_is_never_negative() -> None:
+    from tide_runtime.agent_restore import seconds_asleep
+
+    assert seconds_asleep() >= 0.0

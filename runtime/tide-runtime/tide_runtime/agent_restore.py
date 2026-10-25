@@ -149,6 +149,18 @@ def snapshot_before(index_path: Path, before_epoch: float, max_age: float = SNAP
     return None
 
 
+def seconds_asleep() -> float:
+    """Seconds this machine has spent suspended since it booted.
+
+    CLOCK_BOOTTIME counts the time asleep and CLOCK_MONOTONIC does not. The tmux server starts
+    seconds after boot, so this is, close enough, the time asleep since it started.
+    """
+    try:
+        return max(0.0, time.clock_gettime(time.CLOCK_BOOTTIME) - time.clock_gettime(time.CLOCK_MONOTONIC))
+    except (AttributeError, OSError):
+        return 0.0
+
+
 def claim(marker: Path) -> bool:
     """Take the one restore allowed per tmux server start; False when another run has it.
 
@@ -449,7 +461,10 @@ def restore(
 ) -> list[RestoreStep]:
     """The whole restore for the running tmux server. Returns the steps it planned or ran."""
     socket_path, started = tmux_server()
-    age = time.time() - started
+    # The age is counted awake: on 2026-10-25 gaia suspended 23 s after a boot with its lid closed,
+    # tmux finished its restore on waking 5 hours later, and a wall-clock age of 17497 s turned
+    # the restore away, so no agent came back.
+    age = max(0.0, time.time() - started - seconds_asleep())
     marker = state_dir / "restore" / f"agents-{int(started)}.done"
     if not dry_run:
         if not force and age > max_server_age:
