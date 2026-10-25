@@ -154,7 +154,7 @@ function Body({ view, tone, registering, onRegister, onChanged }: { view: Episod
                       <span className={styles.circleBody}>
                         <span className={styles.circleName}>{c.name}</span>
                         <span className={styles.circleMeta}>
-                          {c.main && "the episode's circle · "}
+                          {c.main && "root circle · "}
                           {c.ceremonies > 0 ? countLabel(c.ceremonies, c.open) : "opened for this episode"}
                           {c.member && " · you sit here"}
                           {!c.active && " · inactive"}
@@ -215,7 +215,7 @@ function Body({ view, tone, registering, onRegister, onChanged }: { view: Episod
 }
 
 /**
- * The episode's main circle, where its person and agent-spirits talk: its
+ * The episode's root circle (its main circle), where its person and agent-spirits talk: its
  * facilitator chooses its name among the variations of the default, and a
  * person who may open circles opens it for an episode born without one.
  * jgwill/Miadi#867
@@ -248,7 +248,7 @@ function MainCircle({ view, onChanged }: { view: EpisodeWheelView; onChanged: ()
     return (
       <div className={styles.mainCircle}>
         <button type="button" className={styles.smallButton} disabled={busy} onClick={() => send(episodeWheelHref.mainCircle(view.episode.path), "POST", {})}>
-          {busy ? "Opening…" : `Open ${main.names[0]?.name ?? "the episode's circle"}`}
+          {busy ? "Opening…" : `Open ${main.names[0]?.name ?? "the episode's root circle"}`}
         </button>
         {error && <p className={styles.error}>{error}</p>}
       </div>
@@ -256,7 +256,7 @@ function MainCircle({ view, onChanged }: { view: EpisodeWheelView; onChanged: ()
   }
   if (!main.rename) return null
   return (
-    <div className={styles.mainCircle} role="group" aria-label="Name of the episode's circle">
+    <div className={styles.mainCircle} role="group" aria-label="Name of the episode's root circle">
       <p className={styles.quiet}>Its name:</p>
       <div className={styles.nameChoices}>
         {main.names.map((n) => (
