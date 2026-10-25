@@ -70,9 +70,17 @@ test("a miadi-run record maps into the view in SwarmClaw's words, keeping its ow
   ])
 })
 
-test("teams come from the sessions a host links, never 'unassigned'", () => {
+test("teams come from the sessions that did the work, never 'unassigned'", () => {
   const v = fromMiadiRun(LAUNCHED, { sessions: [{ id: "a", how: "received", team: "witness" }, { id: "b", how: "fork-of", of: "a", team: "unassigned" }, { id: "c", how: "named-after", team: "witness" }] })
   assert.deepEqual(v.teams, ["witness"])
+})
+
+test("a session that only signed lends no team: the T1 tide clock lane given by the witness seat", () => {
+  // miadiRun-2610250054-t1-tide-clock-…-l5.v1 on 2026-10-25: received by 841d49fe (unassigned), signed by 5adae6db (T3)
+  const v = fromMiadiRun(LAUNCHED, { sessions: [{ id: "841d49fe", how: "received", team: "unassigned" }, { id: "5adae6db", how: "signed", team: "T3" }] })
+  assert.deepEqual(v.teams, [], "no working session has a team, so none is named")
+  const forked = fromMiadiRun(LAUNCHED, { sessions: [{ id: "x", how: "received", team: "unassigned" }, { id: "y", how: "fork-of", of: "x", team: "T6" }, { id: "5adae6db", how: "signed", team: "T3" }] })
+  assert.deepEqual(forked.teams, ["T6"])
 })
 
 test("a SwarmClaw mission maps with its root and milestone sessions and the episodes its goal names", () => {

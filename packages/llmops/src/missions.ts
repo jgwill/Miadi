@@ -193,8 +193,12 @@ export function episodeAddressesIn(text: string): string[] {
 }
 
 const iso = (ms: number | null | undefined): string | null => (typeof ms === "number" && Number.isFinite(ms) ? new Date(ms).toISOString() : null)
+// A mission's team is the team of the sessions that did its work: received, forked, named after.
+// A session that only signed (recorded a hand-off, wrote a return for another) lends no team; when
+// no working session has one, the view names none (Mino seat, 2026-10-25: a weaker true word beats
+// a stronger wrong one).
 const teamsOf = (sessions: MissionSessionLink[]): string[] =>
-  [...new Set(sessions.map((s) => s.team).filter((t): t is string => !!t && t !== "unassigned"))]
+  [...new Set(sessions.filter((s) => s.how !== "signed").map((s) => s.team).filter((t): t is string => !!t && t !== "unassigned"))]
 
 /**
  * The sessions a record names by itself: the seat it was given to, then every session that

@@ -74,7 +74,7 @@ npx @miadi/llmops rehydrate --domain ceremony --mission miadiRun-x.v2
 - SwarmClaw's `Mission`, the fields the view reads;
 - `MissionView`, one read-only view of both.
 
-The view uses SwarmClaw's field names wherever the meaning is the same (`title`, `goal`, `successCriteria`, `rootSessionId`, `agentIds`, `status`, `milestones`, `createdAt`, `startedAt`, `endedAt`), so a later sync writes to fields that already line up. It adds Miadi's own fields: `sessions` (how each session belongs: received, signed, fork-of, named-after, root, milestone), `teams`, `episodes` (numbers), and for miadi-run the pinned `prompt` and its `trace`.
+The view uses SwarmClaw's field names wherever the meaning is the same (`title`, `goal`, `successCriteria`, `rootSessionId`, `agentIds`, `status`, `milestones`, `createdAt`, `startedAt`, `endedAt`), so a later sync writes to fields that already line up. It adds Miadi's own fields: `sessions` (how each session belongs: received, signed, fork-of, named-after, root, milestone), `teams` (from the sessions that did the work, never from one that only signed), `episodes` (numbers), and for miadi-run the pinned `prompt` and its `trace`.
 
 ```js
 import { fromMiadiRun, fromSwarmclaw, readMissionRecords } from "@miadi/llmops/missions"
