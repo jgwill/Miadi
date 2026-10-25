@@ -38,6 +38,7 @@ import sys
 from pathlib import Path
 
 from tide_runtime.audit import AuditLogger
+from tide_runtime import clock
 from tide_runtime.config import NavigatorConfig, load_config, save_config
 from tide_runtime.context_engine import ContextEngine
 from tide_runtime.models import NavigatorMode
@@ -316,6 +317,22 @@ class NavigatorDaemon:
         return server
 
     # ------------------------------------------------------------------
+    # The clock of delayed resolution (tide_runtime/clock.py)
+    # ------------------------------------------------------------------
+
+    async def _run_clock(self) -> None:
+        """Tick the clock until cancelled. clock.yml is read again at each tick; a failing tick is logged, never fatal."""
+        while True:
+            interval = clock.DEFAULT_INTERVAL_SECONDS
+            try:
+                config = clock.load_clock_config()
+                interval = config.interval_seconds
+                await asyncio.to_thread(clock.tick, config, log=self._audit.log_daemon_event)
+            except Exception as error:
+                self._audit.log_daemon_event("clock.error", error=f"{type(error).__name__}: {error}")
+            await asyncio.sleep(max(interval, 1.0))
+
+    # ------------------------------------------------------------------
     # Main run loop
     # ------------------------------------------------------------------
 
@@ -347,11 +364,12 @@ class NavigatorDaemon:
                     self._engine.start_continuous(interval)
                 )
                 server_task = asyncio.create_task(server.serve_forever())
+                clock_task = asyncio.create_task(self._run_clock())
                 shutdown_task = asyncio.create_task(shutdown_event.wait())
 
                 try:
                     done, _ = await asyncio.wait(
-                        {engine_task, server_task, shutdown_task},
+                        {engine_task, server_task, clock_task, shutdown_task},
                         return_when=asyncio.FIRST_COMPLETED,
                     )
                     # Re-raise unexpected task failures (not triggered by shutdown)
@@ -359,12 +377,13 @@ class NavigatorDaemon:
                         for task in done:
                             task.result()
                 finally:
-                    for task in (engine_task, server_task, shutdown_task):
+                    for task in (engine_task, server_task, clock_task, shutdown_task):
                         if not task.done():
                             task.cancel()
                     await asyncio.gather(
                         engine_task,
                         server_task,
+                        clock_task,
                         shutdown_task,
                         return_exceptions=True,
                     )

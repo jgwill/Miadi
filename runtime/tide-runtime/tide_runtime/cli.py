@@ -685,6 +685,53 @@ def agents_resume(target: str | None, print_only: bool) -> None:
 
 
 @main.group()
+@click.option("--config", "config_path", type=click.Path(path_type=Path), default=None,
+              help="A clock.yml other than <state root>/clock.yml.")
+@click.pass_context
+def clock(ctx: click.Context, config_path: Path | None) -> None:
+    """The clock of delayed resolution: a delay's event and its circle, shortly before its date."""
+    from tide_runtime.clock import load_clock_config
+
+    ctx.obj["clock_config"] = load_clock_config(config_path)
+
+
+@clock.command("list")
+@click.option("--json", "as_json", is_flag=True, default=False, help="One JSON object per delay.")
+@click.pass_context
+def clock_list(ctx: click.Context, as_json: bool) -> None:
+    """Every open delay the clock reads, by date: waiting, due, or owed, and whether it was announced."""
+    from datetime import datetime, timezone
+
+    from tide_runtime.clock import announced, is_due, read_delays
+
+    config = ctx.obj["clock_config"]
+    now = datetime.now(timezone.utc)
+    seen = announced(config.state_dir)
+    for delay in read_delays(config):
+        state = "owed" if now >= delay.resolve_by else "due" if is_due(delay, now, config.lead_minutes) else "waiting"
+        prompt = (delay.follow_up_prompt or {}).get("address")
+        if as_json:
+            click.echo(json.dumps({"delay": delay.key, "resolve_by": delay.resolve_by.isoformat(),
+                                   "state": state, "announced": delay.announcement in seen,
+                                   "title": delay.title, "follow_up_prompt": prompt,
+                                   "sources": delay.sources}, ensure_ascii=False))
+        else:
+            mark = "announced" if delay.announcement in seen else "-"
+            click.echo(f"{delay.resolve_by.astimezone():%Y-%m-%d %H:%M}  {state:<7} {mark:<9}  "
+                       f"{delay.title[:70]}  {prompt or '(no follow-up prompt)'}")
+
+
+@clock.command("tick")
+@click.pass_context
+def clock_tick(ctx: click.Context) -> None:
+    """Run one tick now, as the daemon does: announce what is due and open its circle."""
+    from tide_runtime.clock import tick
+
+    for event in tick(ctx.obj["clock_config"], log=AuditLogger().log_daemon_event):
+        click.echo(json.dumps(event, ensure_ascii=False))
+
+
+@main.group()
 def operator() -> None:
     """Operator-facing prototype commands."""
 

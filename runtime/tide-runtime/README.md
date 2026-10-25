@@ -301,6 +301,39 @@ Agents that had exited get their command typed without Enter. Claude and hermes
 resume with `--resume <id>`, pi with `--session <id>`. It runs once per tmux server start
 (jgwill/Miadi#691, jgwill/gaia#89).
 
+### Clock (delayed resolution)
+
+```bash
+tide clock list          # every open delay, by date: waiting, due or owed, and whether announced
+tide clock list --json
+tide clock tick          # one tick now, as the daemon runs it every interval_seconds
+```
+
+The daemon reads `~/.miadi/navigator/clock.yml` at each tick. Without that file
+the clock does nothing.
+
+```yaml
+lead_minutes: 60            # the event fires this long before a delay's date
+interval_seconds: 60
+stores:                     # coaia-narrative stores: steps with metadata.delayedResolution
+  - /path/to/chart.jsonl
+session_inventory:          # folders of session records with status "suspended"
+  - ~/workspace/.mino/session-inventory
+circle:
+  url: http://127.0.0.1:3335
+  token_env: MIADI_CLOCK_TOKEN   # the variable holding a credential with create_circles
+witness:
+  seat: mino-261019-inventory    # its inbox defaults to clock/inbox/<seat>.jsonl
+```
+
+A delay is announced once, when its date minus `lead_minutes` has passed. A date
+already past is announced as `owed`. A delay that has ended is never announced. A chart
+step and the suspended session it names count as one delay. The event `clock.delay_due`
+goes to `audit/daemon.ndjson` and to the witness inbox. The clock then opens a one-time
+talking circle with `POST /api/circles`, holding the delay's follow-up prompt. Without a
+credential that carries `create_circles`, or when Miadi refuses it, the circle is written
+to `clock/circles-owed.jsonl` with the request that opens it.
+
 ### Context (R2)
 
 ```bash
