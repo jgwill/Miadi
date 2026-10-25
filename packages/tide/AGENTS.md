@@ -44,6 +44,7 @@ Verb surface (`getContext`, `peek`, `steerProposal`, `send`, etc.) is the stable
 |---------|-----|
 | `exec("tide " + args)` in app routes | Import from `@miadi/tide` and call typed verb |
 | Choosing transport in caller code | Caller uses verbs; transport is internal to this package |
+| Sending `C-m` as an alias for Enter | Use tmux's `Enter` key name. Under Pi's modifyOtherKeys mode, Ctrl-M is a distinct key and does not submit (jgwill/Miadi#859). The real-PTY regression is `test/tmux-enter.test.ts` |
 
 ## Relations — issues, repos, episodes, grounding
 

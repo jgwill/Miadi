@@ -544,7 +544,7 @@ export function normalizePaneTarget(pane: string): string {
 
 export interface SendKeysOptions extends TideRunOptions {
   /**
-   * Append a trailing Enter (`C-m`) after typing the literal text. Default true.
+   * Append a trailing Enter after typing the literal text. Default true.
    * When false the text is left on the pane's prompt unsubmitted, so a human can
    * review and press Enter — the "send Enter after content" cockpit toggle.
    */
@@ -612,7 +612,9 @@ export function buildSendKeysPlan(
     submitted: submit,
     // `-l` types the bytes literally (no tmux key-name interpretation).
     literal_command: ["send-keys", "-l", "-t", target, message],
-    submit_command: submit ? ["send-keys", "-t", target, "C-m"] : null,
+    // Enter and Ctrl-M diverge under tmux extended keys (Pi enables this).
+    // Send the semantic key, not its legacy control-character alias.
+    submit_command: submit ? ["send-keys", "-t", target, "Enter"] : null,
   }
 }
 
@@ -625,8 +627,6 @@ export function buildSendKeysPlan(
 export const PANE_KEYS = ["Up", "Down", "Enter"] as const
 export type PaneKey = (typeof PANE_KEYS)[number]
 
-const TMUX_KEY_NAME: Record<PaneKey, string> = { Up: "Up", Down: "Down", Enter: "C-m" }
-
 export function isPaneKey(value: unknown): value is PaneKey {
   return typeof value === "string" && (PANE_KEYS as readonly string[]).includes(value)
 }
@@ -634,7 +634,7 @@ export function isPaneKey(value: unknown): value is PaneKey {
 /** The exact `tmux send-keys` argv for one key, without executing it. */
 export function buildPaneKeyPlan(pane: string, key: PaneKey): { target: string; key: PaneKey; command: string[] } {
   const target = normalizePaneTarget(pane)
-  return { target, key, command: ["send-keys", "-t", target, TMUX_KEY_NAME[key]] }
+  return { target, key, command: ["send-keys", "-t", target, key] }
 }
 
 /**
@@ -674,8 +674,7 @@ export async function sendPaneKey(
  * Robust and simple: no shell, no Python spawn, no reviewed-proposal artifact.
  * Set `submit: false` to type the content without pressing Enter.
  *
- * Two tmux invocations when submitting: the literal text is typed first, then a
- * separate `C-m` submits it. If the literal step succeeds but the submit step
+ * The literal text is typed first, then a separate `Enter` submits it. If the literal step succeeds but the submit step
  * fails, the text is already on the pane's prompt (unsubmitted) — the thrown
  * `TideError` names which step failed so the caller can surface that partial state.
  *

@@ -764,7 +764,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
     }
     const t = target.pane.tmux_pane
     const literal = `tmux send-keys -l -t ${t} ${JSON.stringify(message || "…")}`
-    const submit = `tmux send-keys -t ${t} C-m`
+    const submit = `tmux send-keys -t ${t} Enter`
     return submitEnter ? [literal, submit] : [literal]
   })()
 

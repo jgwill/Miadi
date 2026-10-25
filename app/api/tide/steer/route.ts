@@ -63,7 +63,7 @@ function humanConsentGate() {
  *   pane         tmux: numeric pane index (without `%`)   required (tmux)
  *                herdr: session-scoped pane id ("w1:p2")  required unless paneLabel
  *   message      literal text to type into the pane       required, ≤2000 chars
- *   submit       send Enter (C-m / Enter) after the text  optional, default true
+ *   submit       send Enter after the text  optional, default true
  *   preview      build the command plan but DO NOT send   optional, default false
  *   multiplexer  "tmux" (default when absent) | "herdr"   optional
  *   key          one key instead of a message: Up | Down | optional
