@@ -48,6 +48,9 @@ export interface PermissionEntry {
 /** Manage every kind an episode holds, including a kind added later. */
 export const EPISODE_HOLDINGS_PERMISSION = "episode_holdings";
 
+/** Answer an episode's Attention items; the door is app/api/chronicle/attention. */
+export const ADDRESS_ATTENTION_PERMISSION = "address_episode_attention";
+
 /** The permission for one kind an episode holds: `episode_hold_review`, `episode_hold_prompt`, … */
 export function holdingPermission(kind: EpisodeHoldingKind): string {
   return `episode_hold_${kind}`;
@@ -107,6 +110,7 @@ export const PERMISSION_CATALOG: readonly PermissionEntry[] = [
   { id: "ncp_comment", source: "miadi", reserved: true, label: "Comment on stories", description: "Leave comments on a story project, its beats and its elements, each carrying this person's name. Includes reading the studio. The studio has no comments yet." },
   { id: "ncp_developmental_feedback", source: "miadi", reserved: true, label: "Give developmental editor feedback", description: "Write developmental editor feedback on a story: premise, throughlines, character arcs, structure and pacing, recorded beside the story for its author and never as an edit to it. Includes reading the studio. The studio does not record this feedback yet." },
   ...EPISODE_HOLDING_ENTRIES,
+  { id: ADDRESS_ATTENTION_PERMISSION, source: "miadi", label: "Address Episode Attention", description: "Answer the questions an episode raises in its Attention panel, in the episode's room or on the chronicle board. The answer moves the item from open to answered in the episode and on the wheel. Reading Attention needs no permission." },
   { id: "create_beats", source: "community", label: "Speak in circles", description: "Speak turns and write diary entries in a ceremony they are seated in." },
   { id: "join_circles", source: "community", label: "Join circles", description: "Join a circle they are invited to." },
   { id: "witness", source: "community", label: "Witness turns", description: "Witness another participant's turn." },

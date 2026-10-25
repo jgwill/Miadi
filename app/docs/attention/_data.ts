@@ -91,7 +91,7 @@ export const OWNERS: Owner[] = [
   },
   {
     owner: "app/chronicle",
-    owns: "The Miadi host adapters: Chronicle root, public read/writer-gated answer transport, capability discovery, palette, credential carrier, router refresh, aggregate board, and episode placement.",
+    owns: "The Miadi host adapters: Chronicle root, public read/answer transport gated to writers and the Address Episode Attention permission, capability discovery, palette, credential carrier, router refresh, aggregate board, and episode placement.",
     file: "app/api/chronicle/attention/route.ts · app/chronicle",
   },
 ];

@@ -87,7 +87,7 @@ export async function answerAttentionItem(input: {
 }
 
 export const READ_ONLY_LABEL =
-  "View only — this public room can witness the question and context. Answering requires localhost, an allowlisted TailScale identity, or a writer credential.";
+  "View only — this public room can witness the question and context. Answering requires localhost, an allowlisted TailScale identity, a writer credential, or the \"Address Episode Attention\" permission.";
 
 /** One chronicle palette for both attention surfaces. */
 export const ATTENTION_THEME = {
