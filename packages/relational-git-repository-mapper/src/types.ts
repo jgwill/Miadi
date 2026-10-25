@@ -11,6 +11,7 @@ import type {
   RepositoryFacet,
 } from "@medicine-wheel/developer-repository-mapping";
 import type { HubStatus } from "@medicine-wheel/developer-repository-mapping/node";
+import type { RepositoryLineage } from "./lineage";
 
 /** One session that worked in a repository, as its inventory record says it, by title. */
 export interface RepositorySession {
@@ -67,6 +68,8 @@ export interface RepositoryView {
   relations: RelationRow[];
   /** newest first */
   sessions: RepositorySession[];
+  /** what it learned from, and who learned from it */
+  lineage: RepositoryLineage;
 }
 
 export interface RepositorySummary {

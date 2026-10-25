@@ -105,6 +105,35 @@ export default function RepositoryPage() {
                 ))}
               </Card>
             )}
+            {(r.lineage.learned_from.length > 0 || r.lineage.taught.length > 0) && (
+              <Card title="Lineage">
+                <div style={{ fontSize: 12, color: PALETTE.muted, marginBottom: 6 }}>Which repository learned from which. A lineage is not a dependency.</div>
+                {(
+                  [
+                    ["Learned from", r.lineage.learned_from],
+                    ["Taught", r.lineage.taught],
+                  ] as const
+                ).map(([label, links]) =>
+                  links.length ? (
+                    <div key={label} style={{ padding: "4px 0" }}>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: PALETTE.textDim }}>{label}</div>
+                      {links.map((l) => {
+                        const [lo, ln] = l.repository.replace(/^repository:/, "").split("/")
+                        return (
+                          <div key={l.repository} style={{ padding: "5px 0", borderTop: `1px solid ${PALETTE.borderSubtle}` }}>
+                            <Link href={`/repositories/${encodeURIComponent(lo)}/${encodeURIComponent(ln)}`} style={{ fontSize: 13, fontWeight: 700, color: PALETTE.accent, textDecoration: "none" }}>
+                              {lo}/{ln}
+                            </Link>{" "}
+                            <Chip>{l.revision}</Chip>
+                            {l.description && <p style={line}>{l.description}</p>}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  ) : null,
+                )}
+              </Card>
+            )}
             <Card title={`Sessions (${r.sessions.length})`}>
               {!r.sessions.length && <div style={{ fontSize: 12.5, color: PALETTE.muted, fontStyle: "italic" }}>No session record names this repository.</div>}
               {r.sessions.map((s) => (

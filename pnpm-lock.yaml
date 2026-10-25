@@ -1286,12 +1286,18 @@ importers:
 
   packages/relational-git-repository-mapper:
     dependencies:
+      '@medicine-wheel/capabilities':
+        specifier: ^0.25.0
+        version: 0.25.0
       '@medicine-wheel/developer-repository-mapping':
         specifier: ^0.25.0
         version: 0.25.0
       '@miadi/hooks-interpreter':
         specifier: workspace:^
         version: link:../hooks-interpreter
+      zod:
+        specifier: ^3.23.0
+        version: 3.25.76
     devDependencies:
       '@types/node':
         specifier: ^22.0.0

@@ -26,12 +26,30 @@ export {
 } from "./join";
 
 export {
+  LineageRowSchema,
+  parseLineage,
+  lineageOf,
+  lineageGraph,
+  type LineageRow,
+  type LineageEdge,
+  type LineageLink,
+  type RepositoryLineage,
+  type LineageGraph,
+} from "./lineage";
+
+export { SHIPPED_LINEAGE_JSONL, SHIPPED_LINEAGE_SOURCE } from "./shipped-lineage";
+
+export {
   inventoryDir,
   hubPath,
   readHubState,
   readMapper,
   repositoryListing,
   repositoryDetail,
+  readLineage,
+  repositoryLineage,
   type ReadOptions,
   type MapperRead,
+  type LineageRead,
+  type LineageAnswer,
 } from "./read";
