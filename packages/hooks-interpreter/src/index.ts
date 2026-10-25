@@ -136,6 +136,7 @@ export {
   bindingLinePath,
   isRegisteredProcess,
   joinSessions,
+  linkMissions,
   liveSessionOf,
   observeEpisodeSessions,
   parseBindingLines,
@@ -158,7 +159,10 @@ export {
   type RecordedPane,
   type SessionJoin,
   type SessionJoinOptions,
-  type SessionMission
+  type SessionMission,
+  type MissionLinkHow,
+  type MissionLinkInput,
+  type SessionMissionLink
 } from "./sessions";
 
 // Ceremony entry

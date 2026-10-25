@@ -1,6 +1,6 @@
 {
   "name": "@miadi/llmops",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "The LLMOps layer of the Miadi Factory: the records, instruments and assessments of language-model operations across three domains (Creative, Ceremonial, Engineering), behind a provider it never names. 0.1.0 holds the vocabulary as types, the address grammar (miadi-tracing: canonical, miadi-trace:, miadi-prompt: and miadi-score: per capability), and the resolution of a delayed step's session reference. It builds on @miadi/tracing and @miadi/tracing-langfuse and does not replace them yet.",
   "license": "MIT",
   "publishConfig": {
@@ -17,6 +17,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./missions": {
+      "types": "./dist/missions.d.ts",
+      "import": "./dist/missions.js",
+      "default": "./dist/missions.js"
     },
     "./package.json": "./package.json"
   },

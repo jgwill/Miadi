@@ -134,6 +134,19 @@ for what each one is:
   `sessionJoins` also returns the sessions whose record names that episode folder, including a
   session whose line carries only the `declared` fallback and one no line on this host holds.
 
+**Missions (0.8.0, jgwill/Miadi#868).** `linkMissions(joins, missions)` gives each session the
+missions it belongs to, in `missions: [{ id, how, of? }]`. `sessionJoins` does the same when you
+pass `missions` (what a host reads from miadi-run's records: `id`, `promptName`, `seats`,
+`signers`). `how` is one of four values, strongest first:
+
+- `received`: its `session.mission` line, or the record's seat.
+- `signed`: it wrote one of the mission's events.
+- `fork-of`: it was launched with `--resume <id> --fork-session` from a session that belongs, and `of` names that session. The join keeps only the parent id, as `fork_of`, never argv.
+- `named-after`: its name or tmux session begins with the prompt's name.
+
+The links are made over every session before an episode filter, so a fork's parent outside the
+episode still counts.
+
 The pane to steer or peek is `live.pane_id`. `recorded` stays beside it with the time it was
 written. A recorded pane is never promoted to a live one, because after a tmux restore
 another occupant may hold it. An episode whose `source` is `declared` is the exported

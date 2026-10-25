@@ -54,6 +54,8 @@ export interface BindingLineInput {
   launch_alias?: unknown;
   host?: unknown;
   mission?: unknown;
+  /** read only for the parent of a `--resume <id> --fork-session` launch; never kept. Since 0.8.0. */
+  argv?: unknown;
 }
 
 /**
@@ -73,6 +75,33 @@ export interface SessionMission {
   trace?: string;
   episode?: string;
   source?: string;
+}
+
+/**
+ * How a session belongs to a mission (jgwill/Miadi#868). `received`: the seat it was given to,
+ * from its `session.mission` line or the record's seat. `signed`: it wrote one of the mission's
+ * events. `fork-of`: a fork (`--resume … --fork-session`) of a session that belongs; `of` names
+ * the parent. `named-after`: its name or tmux session begins with the prompt's name, the
+ * convention of trace d87a4c11 (William, 2026-10-25: such a session belongs). Since 0.8.0.
+ */
+export type MissionLinkHow = "received" | "signed" | "fork-of" | "named-after";
+
+export interface SessionMissionLink {
+  /** the mission, `<prompt-name>.v<N>` */
+  id: string;
+  how: MissionLinkHow;
+  of?: string;
+}
+
+/** What a host knows of a mission from its record (miadi-run's `mission.json`). Since 0.8.0. */
+export interface MissionLinkInput {
+  id: string;
+  /** the prompt's name, `miadiRun-<yyMMddHHmm>-…` */
+  promptName?: string;
+  /** the sessions it was given to */
+  seats?: readonly string[];
+  /** the sessions that wrote its events */
+  signers?: readonly string[];
 }
 
 export interface Labelled {
@@ -151,6 +180,10 @@ export interface SessionJoin {
   launch_alias?: string;
   /** the pinned tracing prompt that started it, when a miadi-run mission did. Since 0.5.0. */
   mission?: SessionMission;
+  /** the session this one forked from (`--resume <id> --fork-session`). Since 0.8.0. */
+  fork_of?: string;
+  /** the missions it belongs to and how, when `missions` were given or a line names one. Since 0.8.0. */
+  missions?: SessionMissionLink[];
   /** absent for a session the registry knows and the binding line does not */
   first_seen?: string;
   last_seen?: string;
@@ -261,6 +294,7 @@ type Fold = {
   episodes: string[];
   launch_alias?: string;
   mission?: SessionMission;
+  fork_of?: string;
   first_seen: string;
   last_seen: string;
   last_event: string;
@@ -292,6 +326,13 @@ function missionOf(value: unknown): SessionMission | undefined {
   return mission;
 }
 
+/** The parent of a `--resume <id> --fork-session` launch; nothing else of argv is read. */
+function forkOf(argv: unknown): string | undefined {
+  if (!Array.isArray(argv) || !argv.includes("--fork-session")) return undefined;
+  const i = argv.indexOf("--resume");
+  return i >= 0 ? text(argv[i + 1]) : undefined;
+}
+
 function foldLine(current: Fold | undefined, line: BindingLineInput, sessionId: string, at: string): Fold {
   const event = text(line.event) ?? "unknown";
   const newest = !current || at >= current.last_seen;
@@ -312,6 +353,7 @@ function foldLine(current: Fold | undefined, line: BindingLineInput, sessionId: 
     episodes: episode && !episodes.includes(episode.id) ? [...episodes, episode.id] : episodes,
     launch_alias: pick(text(line.launch_alias), current?.launch_alias),
     mission: pick(missionOf(line.mission), current?.mission),
+    fork_of: current?.fork_of ?? forkOf(line.argv),
     first_seen: current && current.first_seen < at ? current.first_seen : at,
     last_seen: newest ? at : current!.last_seen,
     last_event: newest ? event : current!.last_event,
@@ -436,6 +478,7 @@ export function joinSessions({ lines, live = [], inventory = new Map() }: JoinIn
         episodes: f?.episodes ?? [],
         launch_alias: f?.launch_alias,
         mission: f?.mission,
+        fork_of: f?.fork_of,
         first_seen: f?.first_seen,
         last_seen: f?.last_seen,
         last_event: f?.last_event,
@@ -447,6 +490,59 @@ export function joinSessions({ lines, live = [], inventory = new Map() }: JoinIn
       });
     })
     .sort(byFirstSeen);
+}
+
+/**
+ * Each session's missions, and how it belongs to each (jgwill/Miadi#868). Read over every session
+ * of the line, before any filter, so a fork's parent is always in view. The order of strength:
+ * received and signed (records), then fork-of (argv), then named-after (a naming convention). A
+ * session named after two prompts, one the prefix of the other, takes the longer. Since 0.8.0.
+ */
+export function linkMissions(joins: SessionJoin[], missions: readonly MissionLinkInput[] = []): SessionJoin[] {
+  const prompts = new Map<string, string>();
+  for (const m of missions) if (m.promptName) prompts.set(m.id, m.promptName);
+  for (const j of joins) if (j.mission?.id && j.mission.name && !prompts.has(j.mission.id)) prompts.set(j.mission.id, j.mission.name);
+
+  const strong = new Map<string, SessionMissionLink[]>();
+  const named = new Map<string, SessionMissionLink[]>();
+  const forks = new Map<string, SessionMissionLink[]>();
+  const has = (m: Map<string, SessionMissionLink[]>, sid: string, id: string) => (m.get(sid) ?? []).some((l) => l.id === id);
+  const add = (m: Map<string, SessionMissionLink[]>, sid: string, link: SessionMissionLink) => {
+    if (!has(m, sid, link.id)) m.set(sid, [...(m.get(sid) ?? []), link]);
+  };
+
+  for (const j of joins) if (j.mission?.id) add(strong, j.session_id, { id: j.mission.id, how: "received" });
+  for (const m of missions) for (const sid of m.seats ?? []) add(strong, sid, { id: m.id, how: "received" });
+  for (const m of missions) for (const sid of m.signers ?? []) if (!has(strong, sid, m.id)) add(strong, sid, { id: m.id, how: "signed" });
+
+  for (const j of joins) {
+    const names = [j.name, j.recorded?.tmux?.split(":")[0], j.live?.tmux_session].filter((n): n is string => !!n);
+    let best: [string, string] | undefined;
+    for (const [id, prompt] of prompts) {
+      if (!names.some((n) => n === prompt || n.startsWith(`${prompt}-`))) continue;
+      if (!best || prompt.length > best[1].length) best = [id, prompt];
+    }
+    if (best) add(named, j.session_id, { id: best[0], how: "named-after" });
+  }
+
+  const belongs = (sid: string) => [...(strong.get(sid) ?? []), ...(forks.get(sid) ?? []), ...(named.get(sid) ?? [])];
+  for (let changed = true, rounds = 0; changed && rounds < 8; rounds += 1) {
+    changed = false;
+    for (const j of joins) {
+      if (!j.fork_of) continue;
+      for (const parent of belongs(j.fork_of)) {
+        if (has(strong, j.session_id, parent.id) || has(forks, j.session_id, parent.id)) continue;
+        add(forks, j.session_id, { id: parent.id, how: "fork-of", of: j.fork_of });
+        changed = true;
+      }
+    }
+  }
+
+  return joins.map((j) => {
+    const links: SessionMissionLink[] = [];
+    for (const l of belongs(j.session_id)) if (!links.some((x) => x.id === l.id)) links.push(l);
+    return links.length ? { ...j, missions: links } : j;
+  });
 }
 
 // ---------- reading on this host ----------
@@ -640,6 +736,8 @@ export interface SessionJoinOptions {
   episode?: string;
   /** only the sessions running now */
   liveOnly?: boolean;
+  /** the missions known from their records, to link sessions to them (`linkMissions`). Since 0.8.0. */
+  missions?: readonly MissionLinkInput[];
 }
 
 /** Read the three sources on this host and join them. */
@@ -658,19 +756,20 @@ export function sessionJoins(options: SessionJoinOptions = {}): SessionJoin[] {
   const live = readLiveSessions(options.registries);
   const wanted = options.sessionIds ? new Set(options.sessionIds) : null;
   const keep = (j: SessionJoin) => (!wanted || wanted.has(j.session_id)) && (!options.liveOnly || j.live !== null);
+  const linked = (joins: SessionJoin[]) => linkMissions(joins, options.missions);
   if (!options.inventoryDir) {
-    return joinSessions({ lines, live }).filter((j) => keep(j) && (!options.episode || j.episodes.includes(options.episode)));
+    return linked(joinSessions({ lines, live })).filter((j) => keep(j) && (!options.episode || j.episodes.includes(options.episode)));
   }
   const dir = options.inventoryDir;
   if (!options.episode) {
-    return joinSessions({ lines, live })
+    return linked(joinSessions({ lines, live }))
       .filter(keep)
       .map((j) => ({ ...j, inventory: readInventoryRecord(dir, j.session_id) }));
   }
   const episode = options.episode;
   const inventory = readInventoryRecords(dir);
   const named = new Set([...inventory].filter(([, s]) => s.episode?.folder === episode).map(([id]) => id));
-  const all = joinSessions({ lines, live, inventory });
+  const all = linked(joinSessions({ lines, live, inventory }));
   const joins = all.filter((j) => keep(j) && (j.episodes.includes(episode) || named.has(j.session_id)));
   // A record can name a session no line or registry here knows: it joins with what the record holds.
   const known = new Set(all.map((j) => j.session_id));

@@ -21,6 +21,7 @@ import { LangfuseProvider, type LangfuseProviderOptions } from "@miadi/tracing-l
 export * from "./vocabulary.js"
 export * from "./address.js"
 export * from "./rehydrate.js"
+export * from "./missions.js"
 
 export { createTracingService, parseTracingRef, tracingReference } from "@miadi/tracing"
 export type { ProviderProject, PromptSummary, ResourceSummary, TraceSummary, TracingProvider, TracingRef, TracingService } from "@miadi/tracing"

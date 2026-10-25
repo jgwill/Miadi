@@ -66,6 +66,25 @@ npx @miadi/llmops address miadi-trace:ceremony/d87a4c119eb24fb4a718c29e130bd642
 npx @miadi/llmops rehydrate --domain ceremony --mission miadiRun-x.v2
 ```
 
+## Missions (0.2.0)
+
+`@miadi/llmops/missions` holds three things (jgwill/Miadi#868):
+
+- the record miadi-run keeps for a mission (`MissionRecord`, schema `miadi-run/mission@1`), with `readMissionRecords()` over `$MIADI_RUN_HOME` or `~/.miadi/missions`;
+- SwarmClaw's `Mission`, the fields the view reads;
+- `MissionView`, one read-only view of both.
+
+The view uses SwarmClaw's field names wherever the meaning is the same (`title`, `goal`, `successCriteria`, `rootSessionId`, `agentIds`, `status`, `milestones`, `createdAt`, `startedAt`, `endedAt`), so a later sync writes to fields that already line up. It adds Miadi's own fields: `sessions` (how each session belongs: received, signed, fork-of, named-after, root, milestone), `teams`, `episodes` (numbers), and for miadi-run the pinned `prompt` and its `trace`.
+
+```js
+import { fromMiadiRun, fromSwarmclaw, readMissionRecords } from "@miadi/llmops/missions"
+
+readMissionRecords().map((r) => fromMiadiRun(r))   // status in SwarmClaw's words; sourceStatus keeps miadi-run's
+fromSwarmclaw(mission)                              // episodes from the miadi-chronicle:// addresses in its goal
+```
+
+`fromMiadiRun()` lists the seat and the sessions that signed the record. A host that reads the binding line passes forks and named sessions as `sessions` (`@miadi/hooks-interpreter` `linkMissions`). A miadi-run `returned` reads as `completed`, and `sourceStatus` keeps the original.
+
 ## Left for later
 
 - **Ceremonial prompts around the Author's Desk, Creative prompts from its surface** (Q4, answered
