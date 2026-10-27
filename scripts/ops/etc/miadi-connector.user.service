@@ -28,6 +28,8 @@ Environment=MIADI_CONNECTOR_PORT=3337
 Environment=MIADI_CONNECTOR_MIADI_URL=http://127.0.0.1:3335
 Environment=MIADI_CONNECTOR_STATE_DIR=/srv/miadi/connector
 Environment=MIADI_PUBLIC_URL=https://miadi.sanctuaireagentique.com
+Environment=MIADI_INQUIRY_DIR=/a/src/IAIP/prototypes/artefacts
+Environment=MIADI_INQUIRY_GITHUB_REPO=miadisabelle/Etuaptmumk-RSM
 # MIADI_REVIEW_TOKEN is read from ~/.env by the connector itself (one literal
 # key, never sourced), as the miadi-review skill reads it.
 Restart=on-failure
