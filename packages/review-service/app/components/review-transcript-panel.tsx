@@ -111,12 +111,12 @@ export function ReviewTranscriptPanel({
         </button>
       </div>
 
-      {active && (
-        <div
+      <div
           id="review-tabpanel-transcript"
           role="tabpanel"
           aria-labelledby="review-tab-transcript"
           aria-busy={isTranscribing}
+          hidden={!active}
           className="flex flex-col gap-3"
         >
           {transcript ? (
@@ -186,7 +186,6 @@ export function ReviewTranscriptPanel({
             </div>
           )}
         </div>
-      )}
     </>
   )
 }
