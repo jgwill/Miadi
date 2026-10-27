@@ -945,6 +945,9 @@ importers:
 
   packages/connector:
     dependencies:
+      '@miadi/inquiry-weave':
+        specifier: workspace:*
+        version: link:../inquiry-weave
       '@miadi/node-service-kit':
         specifier: workspace:*
         version: link:../node-service-kit

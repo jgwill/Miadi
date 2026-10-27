@@ -1,7 +1,8 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -19,7 +20,44 @@ let server;
 let base;
 let state;
 let factory;
+let shelf;
 const miadiCalls = [];
+
+// The inquiry shelf: its own origin and clone, and a gh that numbers issues from 500.
+function makeShelf() {
+  const dir = mkdtempSync(join(tmpdir(), "miadi-connector-shelf-"));
+  const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+  const origin = join(dir, "shelf.git");
+  const root = join(dir, "shelf");
+  execFileSync("git", ["init", "--bare", "--initial-branch=main", origin], { stdio: "ignore" });
+  execFileSync("git", ["clone", "--quiet", origin, root], { stdio: "ignore" });
+  git(root, "config", "user.name", "shelf-test");
+  git(root, "config", "user.email", "shelf-test@example.invalid");
+  git(root, "checkout", "-q", "-b", "main");
+  const inquiryRoot = join(root, "prototypes", "artefacts");
+  mkdirSync(inquiryRoot, { recursive: true });
+  writeFileSync(join(root, "README.md"), "shelf\n");
+  git(root, "add", "--", "README.md");
+  git(root, "commit", "-q", "-m", "shelf fixture");
+  git(root, "push", "-q", "-u", "origin", "main");
+  const gh = join(dir, "fake-gh");
+  const ghState = join(dir, "fake-gh.json");
+  writeFileSync(
+    gh,
+    `#!/usr/bin/env node
+const fs = require("fs")
+const s = fs.existsSync(${JSON.stringify(ghState)}) ? JSON.parse(fs.readFileSync(${JSON.stringify(ghState)}, "utf8")) : { next: 500, issues: {} }
+const a = process.argv.slice(2), f = (n) => a[a.indexOf(n) + 1]
+const n = s.next++
+s.issues[n] = { title: f("--title"), body: f("--body") }
+fs.writeFileSync(${JSON.stringify(ghState)}, JSON.stringify(s))
+process.stdout.write("https://github.com/" + f("--repo") + "/issues/" + n + "\\n")
+`,
+  );
+  chmodSync(gh, 0o755);
+  process.env.INQUIRY_WEAVE_GH_BIN = gh;
+  return { origin, inquiryRoot, git, issues: () => JSON.parse(readFileSync(ghState, "utf8")).issues };
+}
 
 async function identify(token) {
   const p = PEOPLE[token];
@@ -35,6 +73,10 @@ async function fakeFetch(url, init = {}) {
     if (u.pathname === "/api/identity/me") return json(200, { person: { id: "x" } });
     if (u.pathname === "/api/session") return json(200, { sessions: [{ session_id: "s1" }], count: 1, total: 1 });
     if (u.pathname.startsWith("/api/chronicle/resolve")) return json(200, { ok: true, holders: [{ episode: "2026-10-19-episode-560" }] });
+    if (init.method === "POST" && /^\/api\/chronicle\/episodes(\/[^/]+\/inquiry)?$/.test(u.pathname)) {
+      miadiCalls[miadiCalls.length - 1].body = JSON.parse(init.body);
+      return json(200, { ok: true, woven: "miadi-chronicle://880" });
+    }
     return json(404, { error: "not_found" });
   }
   if (u.host === "reviews.test") {
@@ -62,6 +104,7 @@ async function fakeFetch(url, init = {}) {
 before(async () => {
   state = mkdtempSync(join(tmpdir(), "miadi-connector-state-"));
   factory = mkdtempSync(join(tmpdir(), "miadi-connector-factory-"));
+  shelf = makeShelf();
   const config = {
     publicUrl: "http://127.0.0.1:0",
     host: "127.0.0.1",
@@ -71,6 +114,8 @@ before(async () => {
     reviewUrl: "http://reviews.test",
     reviewToken: "review-token",
     stateDir: state,
+    inquiryRoot: shelf.inquiryRoot,
+    inquiryRepo: "owner/shelf",
   };
   // The public URL must be known before the app is built: listen first on a fixed free port.
   server = await new Promise((resolve) => {
@@ -231,7 +276,7 @@ test("a Miadi person token works directly as a Bearer token", async () => {
   assert.equal(list.status, 200);
   const names = list.body.result.tools.map((t) => t.name);
   for (const n of ["get_capabilities", "list_sessions", "review_lookup", "record_handoff", "request_authorized_run", "search", "fetch"]) assert.ok(names.includes(n), n);
-  assert.equal(names.length, 31);
+  assert.equal(names.length, 33);
   const ro = list.body.result.tools.find((t) => t.name === "review_lookup");
   assert.equal(ro.annotations.readOnlyHint, true);
 });
@@ -339,4 +384,66 @@ test("search and fetch return reviews and records for ChatGPT", async () => {
   const f = await call(READER, "fetch", { id: `miadi-review:${REVIEW}` });
   assert.equal(f.data.text, "# Refactoring");
   assert.ok(existsSync(join(state, "ledger.jsonl")));
+});
+
+const REPORT = "# Decolonizing Data\n\nJacqueline M. Quinless (UTP, 2022), https://doi.org/10.3138/9781487530099\n";
+
+test("save_research saves the report on the shelf, opens its issue, pushes it, and is private to its owner", async () => {
+  const r = await call(ADMIN, "save_research", { title: "Quinless — Decolonizing Data", markdown: REPORT, refs: ["inquiry:f928d93e-474f-4a41-bc77-91fa7d293327"] });
+  assert.equal(r.isError, false, JSON.stringify(r.data));
+  assert.equal(r.data.kind, "research_artifact");
+  assert.equal(r.data.saved, "saved");
+  assert.equal(r.data.actor.person_id, "person:guillaume");
+  assert.equal(r.data.body.visibility, "private");
+  assert.equal(r.data.body.issue, "owner/shelf#500");
+  assert.equal(r.data.body.shelf.state, "landed");
+  assert.equal(r.data.state, "completed");
+  const name = r.data.body.artefact;
+  assert.equal(readFileSync(join(shelf.inquiryRoot, name, "report.md"), "utf8"), REPORT);
+  assert.match(shelf.git(shelf.origin, "show", `main:prototypes/artefacts/${name}/report.md`), /Quinless/);
+  assert.ok(r.data.refs.includes(`inquiry-artefact:${name}`));
+  assert.ok(r.data.refs.includes("inquiry:f928d93e-474f-4a41-bc77-91fa7d293327"));
+
+  const again = await call(ADMIN, "save_research", { title: "Quinless — Decolonizing Data", markdown: REPORT });
+  assert.equal(again.data.id, r.data.id, "the same report returns the record already made");
+  assert.equal(Object.keys(shelf.issues()).length, 1);
+
+  const shared = await call(ADMIN, "save_research", { title: "Another", markdown: "# Another\n", visibility: "circle" });
+  assert.equal(shared.isError, true);
+  assert.equal(shared.data.error, "invalid_input");
+});
+
+test("an inquiry is woven into an episode, or starts one, only once a write-tier person approves", async () => {
+  const saved = await call(ADMIN, "save_research", { title: "Weave me", markdown: "# Weave me\n" });
+  const name = saved.data.body.artefact;
+
+  const both = await call(ADMIN, "request_inquiry_episode", { artefact: name, episode: "560", new_episode_title: "x" });
+  assert.equal(both.data.error, "invalid_input");
+  const notMine = await call(READER, "request_inquiry_episode", { artefact: name, episode: "560" });
+  assert.equal(notMine.data.error, "forbidden");
+  const missing = await call(ADMIN, "request_inquiry_episode", { artefact: "no-such-folder", episode: "560" });
+  assert.equal(missing.data.error, "not_found");
+
+  const r = await call(ADMIN, "request_inquiry_episode", { artefact: name, new_episode_title: "Decolonizing data, a first reading", goal: "Read Quinless with the circle" });
+  assert.equal(r.data.approval_state, "awaiting_approval");
+  assert.equal(r.data.body.visibility, "private");
+  const before = miadiCalls.filter((c) => c.method === "POST").length;
+  const page = await fetch(r.data.approval_url);
+  assert.match(await page.text(), /private/);
+  assert.equal(miadiCalls.filter((c) => c.method === "POST").length, before, "nothing runs before approval");
+
+  const res = await fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
+  assert.equal(res.status, 200);
+  const mint = miadiCalls.filter((c) => c.method === "POST").at(-1);
+  assert.equal(mint.path, "/api/chronicle/episodes");
+  assert.equal(mint.auth, `Bearer ${ADMIN}`);
+  assert.deepEqual(mint.body, { title: "Decolonizing data, a first reading", goal: "Read Quinless with the circle", inquiry: { artefact: name, issue: saved.data.body.issue } });
+  const after = await call(ADMIN, "list_records", { kind: "inquiry_episode_request" });
+  assert.equal(after.data.records[0].completion_receipt.outcome, "minted_and_woven");
+
+  const weave = await call(ADMIN, "request_inquiry_episode", { artefact: name, episode: "miadi-chronicle://560" });
+  await fetch(weave.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
+  const door = miadiCalls.filter((c) => c.method === "POST").at(-1);
+  assert.equal(door.path, "/api/chronicle/episodes/560/inquiry");
+  assert.equal(door.body.artefact, name);
 });

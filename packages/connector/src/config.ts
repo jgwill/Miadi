@@ -1,3 +1,4 @@
+import { resolveEnv } from "@miadi/inquiry-weave";
 import { reviewToken } from "./reviews.js";
 
 export interface ConnectorConfig {
@@ -12,10 +13,15 @@ export interface ConnectorConfig {
   reviewUrl: string;
   reviewToken?: string;
   stateDir: string;
+  /** The inquiry shelf research reports are saved on (MIADI_INQUIRY_DIR). */
+  inquiryRoot?: string;
+  /** owner/repo a saved report's inquiry issue is opened in (MIADI_INQUIRY_GITHUB_REPO). */
+  inquiryRepo?: string;
 }
 
 export function configFromEnv(env: NodeJS.ProcessEnv = process.env): ConnectorConfig {
   const port = Number(env.MIADI_CONNECTOR_PORT || 3337);
+  const shelf = resolveEnv({}, env);
   return {
     publicUrl: (env.MIADI_CONNECTOR_PUBLIC_URL || `http://127.0.0.1:${port}`).replace(/\/$/, ""),
     host: env.MIADI_CONNECTOR_HOST || "127.0.0.1",
@@ -25,5 +31,7 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): ConnectorCo
     reviewUrl: (env.MIADI_REVIEW_BASE_URL || "https://miadi-review-service.vercel.app").replace(/\/$/, ""),
     reviewToken: reviewToken(env),
     stateDir: env.MIADI_CONNECTOR_STATE_DIR || "/srv/miadi/connector",
+    inquiryRoot: shelf.inquiryRoot,
+    inquiryRepo: shelf.repo,
   };
 }

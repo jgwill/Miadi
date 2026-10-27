@@ -1,7 +1,7 @@
 /**
  * The approval door. A request made through the connector (a run, a review
- * operation, Deep Diver, a review-to-episode link, a work proposal, a session
- * ending) waits here until a person with Miadi's write tier opens
+ * operation, Deep Diver, a review-to-episode link, an inquiry-to-episode weave,
+ * a work proposal, a session ending) waits here until a person with Miadi's write tier opens
  * /approve/<record id>, signs in with their Miadi person token and approves or
  * declines it. The model that asked cannot approve: the page is a browser form
  * outside the MCP channel.
@@ -40,6 +40,7 @@ const APPROVABLE = new Set([
   "review_episode_link_request",
   "work_proposal",
   "session_completion_proposal",
+  "inquiry_episode_request",
 ]);
 
 export function factoryDir(env: NodeJS.ProcessEnv = process.env): string {
@@ -171,6 +172,25 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
           ...(b.relation ? { relation: b.relation } : {}),
         });
         return { outcome: "linked", response: res };
+      } catch (e) {
+        if (e instanceof MiadiError) return { outcome: "failed", status: e.status, response: e.body };
+        throw e;
+      }
+    }
+    case "inquiry_episode_request": {
+      // A new episode is minted with the inquiry woven in one call; an existing one goes through its inquiry door.
+      const inquiry = { artefact: b.artefact, ...(b.issue ? { issue: b.issue } : {}) };
+      try {
+        if (b.new_episode) {
+          const res = await deps.miadi.request(approver.token, "POST", "/api/chronicle/episodes", {
+            title: b.new_episode.title,
+            ...(b.new_episode.goal ? { goal: b.new_episode.goal } : {}),
+            inquiry,
+          });
+          return { outcome: "minted_and_woven", response: res };
+        }
+        const res = await deps.miadi.request(approver.token, "POST", `/api/chronicle/episodes/${encodeURIComponent(b.episode)}/inquiry`, inquiry);
+        return { outcome: "woven", response: res };
       } catch (e) {
         if (e instanceof MiadiError) return { outcome: "failed", status: e.status, response: e.body };
         throw e;

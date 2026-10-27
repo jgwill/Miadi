@@ -69,6 +69,8 @@ export const RECORD_KINDS = [
   "review_episode_link_request",
   "calendar_event_draft",
   "session_completion_proposal",
+  "research_artifact",
+  "inquiry_episode_request",
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 

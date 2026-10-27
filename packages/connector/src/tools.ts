@@ -35,6 +35,8 @@ import {
 } from "./records.js";
 import { VERSION } from "./version.js";
 import { readQueueState } from "./approve.js";
+import { join } from "node:path";
+import { artefactVisibility, readArtefactWeave, saveResearchArtefact } from "@miadi/inquiry-weave";
 
 export interface ToolContext {
   config: ConnectorConfig;
@@ -1078,6 +1080,114 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       return { ...r, approval_url: approvalUrl(r.id) };
     }),
   );
+
+  // ── research on the inquiry shelf (jgwill/Miadi#879) ───────────────────
+
+  server.registerTool(
+    "save_research",
+    {
+      title: "Save a research report on the inquiry shelf",
+      description:
+        "Save a finished research report (for example a Deep Research export) in your name: a new folder on Miadi's inquiry shelf holding the Markdown exactly as given, its inquiry issue, and the folder committed and pushed in the shelf's repository. Private to you unless shared with a circle; publishing goes through the public-inquiry route, never here. The same report saved again returns the folder already saved. Weave it into an episode afterwards with request_inquiry_episode.",
+      inputSchema: {
+        title: z.string().min(1).max(200),
+        markdown: z.string().min(1).max(1_000_000).describe("The whole report, as Markdown. Saved byte-for-byte."),
+        refs: refs.describe("Records and sources the report answers: a connector inquiry id, a DOI or URL, owner/repo#n."),
+        visibility: z.enum(["private", "circle"]).default("private"),
+        circle: circle.optional().describe("The circle it is shared with, when visibility is circle."),
+        ...base,
+      },
+      annotations: WRITE,
+    },
+    wrap(async (a: any, extra) => {
+      const { person, auth } = personOf(extra);
+      requireContribute(auth);
+      if (!config.inquiryRoot || !config.inquiryRepo) throw new ToolRefusal("unavailable", "This connector host has no inquiry shelf configured.");
+      if (a.visibility === "circle" && !a.circle) throw new ToolRefusal("invalid_input", "Name the circle the report is shared with.");
+      const saved = await saveResearchArtefact({
+        inquiryRoot: config.inquiryRoot,
+        repo: config.inquiryRepo,
+        title: a.title,
+        markdown: a.markdown,
+        owner: { person_id: person.id, name: person.name },
+        visibility: a.visibility,
+        circle: a.circle,
+        via: "miadi-connector",
+        refs: a.refs,
+      });
+      const r = append("research_artifact", person, auth, {
+        circle: a.circle ?? "stewardship",
+        refs: [`inquiry-artefact:${saved.artefact}`, ...(saved.issue ? [saved.issue] : []), ...a.refs],
+        intention: a.intention,
+        role: a.role,
+        idempotency_key: a.idempotency_key ?? `research:${saved.sha256}`,
+        claim_category: "observed",
+        state: saved.shelf.state === "landed" ? "completed" : "blocked",
+        next_action: "request_inquiry_episode to weave it into an episode or start one",
+        body: {
+          title: a.title,
+          artefact: saved.artefact,
+          issue: saved.issue,
+          issue_url: saved.issue_url,
+          sha256: saved.sha256,
+          bytes: saved.bytes,
+          visibility: saved.visibility,
+          circle: a.circle,
+          shelf: { state: saved.shelf.state, observed: saved.shelf.observed },
+        },
+      });
+      return { ...r, saved: saved.status, research_url: `${config.miadiPublicUrl}/research` };
+    }),
+  );
+
+  server.registerTool(
+    "request_inquiry_episode",
+    {
+      title: "Request that an inquiry be woven into an episode, or start one",
+      description:
+        "Ask that a folder on the inquiry shelf (from save_research) be woven into a Chronicle episode, or that a new episode be started from it. Weaving copies the folder into the episode, so the approval page shows its visibility. Waits for a person's approval; on approval it runs once through Miadi's episode doors.",
+      inputSchema: {
+        artefact: z.string().min(1).max(300).describe("The shelf folder name save_research returned."),
+        episode: z.string().min(1).optional().describe("An existing episode: miadi-chronicle://<n>, a number or a folder."),
+        new_episode_title: z.string().min(1).max(200).optional().describe("Start a new episode with this title instead."),
+        goal: z.string().max(2000).optional().describe("The new episode's goal."),
+        ...base,
+      },
+      annotations: WRITE,
+    },
+    wrap(async (a: any, extra) => {
+      const { person, auth } = personOf(extra);
+      requireContribute(auth);
+      if (Boolean(a.episode) === Boolean(a.new_episode_title)) {
+        throw new ToolRefusal("invalid_input", "Name either an existing episode or a new episode title, not both.");
+      }
+      if (!config.inquiryRoot) throw new ToolRefusal("unavailable", "This connector host has no inquiry shelf configured.");
+      const name = String(a.artefact).trim();
+      if (!/^[\w.-]+$/.test(name)) throw new ToolRefusal("invalid_ref", "Give the bare shelf folder name.");
+      const weave = await readArtefactWeave(join(config.inquiryRoot, name)).catch(() => undefined);
+      if (!weave) throw new ToolRefusal("not_found", `No folder ${name} on the inquiry shelf.`);
+      if (weave.owner && weave.owner.person_id !== person.id && person.api_tier !== "write") {
+        throw new ToolRefusal("forbidden", "That folder belongs to another person.");
+      }
+      const episode = a.episode ? String(a.episode).replace(/^miadi-chronicle:(\/\/)?/, "").trim() : undefined;
+      const r = append("inquiry_episode_request", person, auth, {
+        circle: "continuity",
+        refs: [`inquiry-artefact:${name}`, ...(weave.issue ? [weave.issue] : []), ...(episode ? [`miadi-chronicle://${episode}`] : [])],
+        intention: a.intention,
+        role: a.role,
+        idempotency_key: a.idempotency_key ?? `${name}:${episode ?? `new:${a.new_episode_title}`}`,
+        approval_state: "awaiting_approval",
+        body: {
+          artefact: name,
+          issue: weave.issue,
+          visibility: artefactVisibility(weave),
+          owner: weave.owner?.name ?? weave.owner?.person_id ?? "no owner recorded",
+          ...(episode ? { episode } : { new_episode: { title: a.new_episode_title, ...(a.goal ? { goal: a.goal } : {}) } }),
+        },
+      });
+      return { ...r, approval_url: approvalUrl(r.id) };
+    }),
+  );
 }
 
 function asState(e: unknown) {
@@ -1158,4 +1268,6 @@ export const TOOL_STATUS: Record<string, string> = {
   request_review_operation: "live, contribute, needs_approval",
   request_deep_diver: "live, contribute, needs_approval",
   link_review_to_episode: "live, contribute, needs_approval",
+  save_research: "live, contribute (saves on the inquiry shelf, opens its issue, pushes; private by default)",
+  request_inquiry_episode: "live, contribute, needs_approval (weaves a shelf folder into an episode or starts one)",
 };
