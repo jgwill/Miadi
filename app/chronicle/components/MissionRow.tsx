@@ -27,6 +27,10 @@ const META = { display: "flex", flexWrap: "wrap" as const, gap: 8, fontFamily: F
 export const howWords = (how: string, of?: string) => (how === "fork-of" ? `fork of ${(of ?? "").slice(0, 8)}` : how.replace("-", " "))
 /** A Claude session id reads by its first 8 characters; SwarmClaw's ids are words and read whole. */
 const shortId = (id: string) => (/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(id) ? id.slice(0, 8) : id)
+/** A Claude session id, the only kind a session's door opens. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+/** The session door on this host, as the witness notes name it (WAITING-ON-WILLIAM.md). */
+const SESSION_DOOR = "/home/mia/workspace/.mino/bin/session-door"
 
 const day = (iso: string | null) => (iso ? `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC` : null)
 
@@ -118,12 +122,7 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
                 </button>
               )
             }
-            // On /missions the session is read in its episode's room, under Sessions.
-            return episodeFolder ? (
-              <Link key={s.id} href={`/chronicle/${encodeURIComponent(episodeFolder)}#sessions`} style={style}>
-                {label}
-              </Link>
-            ) : (
+            return (
               <span key={s.id} style={style}>
                 {label}
               </span>
@@ -131,6 +130,15 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
           })}
         </div>
       )}
+      {/* A session the Sessions card does not list has no row to jump to: its door is the line to copy. */}
+      {m.sessions.filter((s) => !sessionsHere?.has(s.id) && UUID.test(s.id)).map((s) => {
+        const door = `${SESSION_DOOR} ${s.id} --open`
+        return (
+          <div key={s.id} data-session-door={s.id}>
+            <Reference address={door} />
+          </div>
+        )
+      })}
       {noted.length > 0 && (
         <div data-session-notes style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           {noted.map((s) => {
