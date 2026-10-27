@@ -133,6 +133,9 @@ importers:
       '@miadi/companion-ui':
         specifier: workspace:*
         version: link:packages/companion-ui
+      '@miadi/connector':
+        specifier: workspace:*
+        version: link:packages/connector
       '@miadi/episode-ui':
         specifier: workspace:*
         version: link:packages/episode-ui
@@ -173,14 +176,14 @@ importers:
         specifier: workspace:*
         version: link:packages/relational-git-repository-mapper
       '@miadi/stateloom-canvas':
-        specifier: ^0.1.6
-        version: 0.1.6(react@19.2.8)
+        specifier: ^0.1.9
+        version: 0.1.9(react@19.2.8)
       '@miadi/stateloom-protocol':
-        specifier: ^0.1.15
-        version: 0.1.15
+        specifier: ^0.1.16
+        version: 0.1.16
       '@miadi/stateloom-react':
-        specifier: ^0.1.8
-        version: 0.1.8(react@19.2.8)(supports-color@8.1.1)
+        specifier: ^0.1.10
+        version: 0.1.10(react@19.2.8)(supports-color@8.1.1)
       '@miadi/tide':
         specifier: workspace:*
         version: link:packages/tide
@@ -332,8 +335,8 @@ importers:
         specifier: latest
         version: 1.1.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       coaia-narrative:
-        specifier: ^0.23.0
-        version: 0.23.0(coaia-memory@2.3.3)
+        specifier: ^0.26.1
+        version: 0.26.1(coaia-memory@2.3.3)
       commander:
         specifier: 14.0.3
         version: 14.0.3
@@ -3269,16 +3272,16 @@ packages:
       react-dom:
         optional: true
 
-  '@miadi/episodic-memory-schema@0.16.1':
-    resolution: {integrity: sha512-iyzdBdBrydujVubJz0IvirDaXYqhnY7DRrR1cqp/DraoISqWZLEYdvkMRtnffZPOyOWY2MeWLcxVbG+Mk/vHpQ==}
+  '@miadi/episodic-memory-schema@0.16.2':
+    resolution: {integrity: sha512-ZZlMtL0kCRw6/JtWvRMpVvclNe+KtfyeLDU80tDeL/Z7RqqwuwmtbT2MuRePqzNNNUqLZE3nYD3oB46xsFL0qA==}
     engines: {node: '>=18.17'}
 
   '@miadi/hooks-core@0.5.2':
     resolution: {integrity: sha512-enNjurtpf8bbv/EIWyQjbufiLlajtiNrBpeBUBZ54NRQAksJKvG2QJnI8cWceD95Uj2TbHZiAztfYrnRwGhvyw==}
     hasBin: true
 
-  '@miadi/inquiry-weave@0.17.9':
-    resolution: {integrity: sha512-4iHSfgD9kOiAhOoozi9EGPsQuqMubwXItkEY5c7QbZvBOBcbvTs1dBct+pD5QRr5UtRLU6vWE7AOxxmrExJqkA==}
+  '@miadi/inquiry-weave@0.17.10':
+    resolution: {integrity: sha512-mXKgojdWuSAvNyTpRQiMvjm3gaH40SwKi6i3hmDx26e9D3Ugmx0r0tzseDRt6VKS4x2SDLIqd/PdE74uuPWccQ==}
     hasBin: true
 
   '@miadi/musical-composition-to-episode@0.3.10':
@@ -3304,8 +3307,8 @@ packages:
       '@miadi/ncp-story-studio': ^0.8.0
       '@miadi/wampum-narrative-engine': ^0.1.0
 
-  '@miadi/stateloom-canvas@0.1.6':
-    resolution: {integrity: sha512-Aso8Wh1nYbZdX7hlegKAGWJyd69fA9xwiEfeUY5VJPvx12LNCLRu5VtMzZ8CNWTEjbqac5pis4orbS51nycRYg==}
+  '@miadi/stateloom-canvas@0.1.9':
+    resolution: {integrity: sha512-JiLX/EBcUyVI+dIRMQJzwEp/qq9E8ysJyFlHgYN4CXx22N5k2ayz++Vi1rKuUke9XXAEaPIZgKC5FjNmGj7Pxw==}
     engines: {node: '>=20'}
     peerDependencies:
       react: ^19
@@ -3314,12 +3317,12 @@ packages:
     resolution: {integrity: sha512-YdCpPrybqYzXEvs7iBDM3jk+BSEK8HoeXGJy8ziBJdABY+U1GOHNfg8TNEDGavD7ekzBP3zurN05wIQGSyjsWA==}
     engines: {node: '>=20'}
 
-  '@miadi/stateloom-protocol@0.1.15':
-    resolution: {integrity: sha512-Mq8l2ophg8BvlRtP2Lf8fxTkMoecVZTn7JQyXKtnoobgva8Iw8J+B3QuIMVeKXElUggQDFQDahwwIudCuYay3w==}
+  '@miadi/stateloom-protocol@0.1.16':
+    resolution: {integrity: sha512-2NGJJEmwGI1Du4yg6748sK14+6NW2WsDSHW4vYUaqjni1iUahlNhul6POnlGI9HDYXmAOwa6chx12L8D8JXB7w==}
     engines: {node: '>=20'}
 
-  '@miadi/stateloom-react@0.1.8':
-    resolution: {integrity: sha512-SLgzYRgmC8b29n1Q1JlzYA4S2ciUe11eGpcg2jM/dljUTUt+0Zj9yD5SnnJMIhcsPnwLmQz56VGOKsVUr8eBeg==}
+  '@miadi/stateloom-react@0.1.10':
+    resolution: {integrity: sha512-eDY3t7UhH+ZFXwzv8zGoR0k9rnt93Nhr44vVAGsAs5bHhUPWDOjTqO6StUfGrUcHS3AgWWTAdVXT0I7sKQrCgA==}
     engines: {node: '>=20'}
     peerDependencies:
       react: ^19
@@ -5423,8 +5426,8 @@ packages:
     resolution: {integrity: sha512-0NWLlLQvIr8oRhDx2h1UuRd+sn57t5U5SEqdxA6P+TJkY9TpWrdZzT1aDdFQSzy7sjvEm02cArdDeiFcxSWWfQ==}
     hasBin: true
 
-  coaia-narrative@0.23.0:
-    resolution: {integrity: sha512-WK+MvNUzbj66Qza1/kK8qVfxdH3urJDLrxp1d0ftTGlQ78qqEsZZUL3fLbFJfmnn4SRUyIzKeDQ5OXLNKT+lJg==}
+  coaia-narrative@0.26.1:
+    resolution: {integrity: sha512-01xQMW9bOcBu8p6sRrF+4ENjbvEw0cVzwHBX8tHpN7PaDQirRAj4fXoJfx6jxi1b6QlVz1RaRR6wIxqP5T0lTA==}
     engines: {node: '>=18.0.0'}
     hasBin: true
     peerDependencies:
@@ -11563,19 +11566,19 @@ snapshots:
       - '@noble/hashes'
       - canvas
 
-  '@miadi/episodic-memory-schema@0.16.1': {}
+  '@miadi/episodic-memory-schema@0.16.2': {}
 
   '@miadi/hooks-core@0.5.2': {}
 
-  '@miadi/inquiry-weave@0.17.9':
+  '@miadi/inquiry-weave@0.17.10':
     dependencies:
-      '@miadi/episodic-memory-schema': 0.16.1
+      '@miadi/episodic-memory-schema': 0.16.2
       yaml: 2.9.0
 
   '@miadi/musical-composition-to-episode@0.3.10':
     dependencies:
-      '@miadi/episodic-memory-schema': 0.16.1
-      '@miadi/inquiry-weave': 0.17.9
+      '@miadi/episodic-memory-schema': 0.16.2
+      '@miadi/inquiry-weave': 0.17.10
       yaml: 2.9.0
 
   '@miadi/ncp-story-studio@0.8.1(@neondatabase/serverless@1.0.2)(react@19.2.8)':
@@ -11588,26 +11591,26 @@ snapshots:
       '@miadi/ncp-story-studio': 0.8.1(@neondatabase/serverless@1.0.2)(react@19.2.8)
       '@miadi/wampum-narrative-engine': 0.1.1
 
-  '@miadi/stateloom-canvas@0.1.6(react@19.2.8)':
+  '@miadi/stateloom-canvas@0.1.9(react@19.2.8)':
     dependencies:
-      '@miadi/stateloom-protocol': 0.1.15
+      '@miadi/stateloom-protocol': 0.1.16
       react: 19.2.8
 
   '@miadi/stateloom-client@0.1.4(supports-color@8.1.1)':
     dependencies:
-      '@miadi/stateloom-protocol': 0.1.15
+      '@miadi/stateloom-protocol': 0.1.16
       socket.io-client: 4.8.4(supports-color@8.1.1)
     transitivePeerDependencies:
       - bufferutil
       - supports-color
       - utf-8-validate
 
-  '@miadi/stateloom-protocol@0.1.15': {}
+  '@miadi/stateloom-protocol@0.1.16': {}
 
-  '@miadi/stateloom-react@0.1.8(react@19.2.8)(supports-color@8.1.1)':
+  '@miadi/stateloom-react@0.1.10(react@19.2.8)(supports-color@8.1.1)':
     dependencies:
       '@miadi/stateloom-client': 0.1.4(supports-color@8.1.1)
-      '@miadi/stateloom-protocol': 0.1.15
+      '@miadi/stateloom-protocol': 0.1.16
       react: 19.2.8
     transitivePeerDependencies:
       - bufferutil
@@ -11618,7 +11621,7 @@ snapshots:
 
   '@miadi/transcription@0.3.6':
     dependencies:
-      '@miadi/episodic-memory-schema': 0.16.1
+      '@miadi/episodic-memory-schema': 0.16.2
 
   '@miadi/wampum-narrative-engine@0.1.1': {}
 
@@ -14248,7 +14251,7 @@ snapshots:
       '@modelcontextprotocol/sdk': 1.0.1
       minimist: 1.2.8
 
-  coaia-narrative@0.23.0(coaia-memory@2.3.3):
+  coaia-narrative@0.26.1(coaia-memory@2.3.3):
     dependencies:
       '@modelcontextprotocol/sdk': 0.6.1
       coaia-memory: 2.3.3
