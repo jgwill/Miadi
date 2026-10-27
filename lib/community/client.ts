@@ -27,7 +27,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 
 export type PersonStatus = "active" | "deactivated";
 /** `being`: what holds the seat, a person (`human`) or an agent (`agent`), jgwill/medicine-wheel#152. */
-export interface Person { id: string; name: string; role: Role; being?: "human" | "agent"; status: PersonStatus; api_access: boolean; role_label?: string; email?: string; grants?: string[]; role_permissions?: string[]; created_at: string; updated_at?: string; live_tokens?: number; last_seen?: string; circles?: number }
+export interface Person { id: string; name: string; role: Role; being?: "human" | "agent"; status: PersonStatus; api_access: boolean; role_label?: string; email?: string; github_handle?: string; grants?: string[]; role_permissions?: string[]; created_at: string; updated_at?: string; live_tokens?: number; last_seen?: string; circles?: number }
 export interface Me { person: Person; role_label: string; permissions: string[]; credential?: { id: string; label: string }; system?: "writer" | "reader"; circles: { circle_id: string; role: string; since: string; name: string; intention: string }[] }
 export interface Token { id: string; label: string; created_at: string; last_used_at?: string; revoked_at?: string }
 export type CircleType = "ongoing" | "seasonal" | "one_time";

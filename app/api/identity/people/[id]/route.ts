@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { apiAccessPatch, circleFromNode, circlesOf, deactivatePatch, isRole, permissionsFor, personFromNode, publicCredential, reactivatePatch, roleGrant, ROLE_LABELS } from "@medicine-wheel/community-identity";
+import { apiAccessPatch, circleFromNode, circlesOf, deactivatePatch, githubHandlePatch, isRole, normalizeGithubHandle, permissionsFor, personFromNode, publicCredential, reactivatePatch, roleGrant, ROLE_LABELS } from "@medicine-wheel/community-identity";
 import { isGrantable, personGrantsOf } from "@/lib/community/permissions";
-import { audit, auditLog, communityConfig, credentials, personByEmail, requireIdentity, wheelFailure } from "@/lib/identity";
+import { audit, auditLog, communityConfig, credentials, personByEmail, personByGithubHandle, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -28,12 +28,12 @@ export async function GET(request: Request, context: RouteContext) {
   }
 }
 
-/** Deactivate or reactivate, rename, change email. Admin only. A deactivated person's tokens open nothing. */
+/** Deactivate or reactivate, rename, change email or GitHub handle. Admin only. A deactivated person's tokens open nothing. */
 export async function PATCH(request: Request, context: RouteContext) {
   const gate = await requireIdentity(request, { permission: "manage_people" });
   if (gate.response) return gate.response;
   const { id } = await context.params;
-  let body: { status?: unknown; name?: unknown; email?: unknown; api_access?: unknown; role?: unknown; grants?: unknown; agent?: unknown } = {};
+  let body: { status?: unknown; name?: unknown; email?: unknown; github_handle?: unknown; api_access?: unknown; role?: unknown; grants?: unknown; agent?: unknown } = {};
   try {
     body = (await request.json()) ?? {};
   } catch {
@@ -53,6 +53,9 @@ export async function PATCH(request: Request, context: RouteContext) {
   if (body.grants !== undefined && (!Array.isArray(body.grants) || !body.grants.every(isGrantable))) {
     return NextResponse.json({ error: "grants must be a list of permissions from the catalog" }, { status: 400 });
   }
+  // "" or null removes the handle (jgwill/Miadi#874).
+  const github = body.github_handle === null || body.github_handle === "" ? null : typeof body.github_handle === "string" ? normalizeGithubHandle(body.github_handle) ?? false : undefined;
+  if (github === false) return NextResponse.json({ error: "github_handle is not a GitHub handle" }, { status: 400 });
   if (body.status === "deactivated" && id === gate.identity.person.id) {
     return NextResponse.json({ error: "You cannot deactivate yourself" }, { status: 409 });
   }
@@ -75,6 +78,10 @@ export async function PATCH(request: Request, context: RouteContext) {
       if (body.email.trim() === "") delete metadata.email;
       else metadata.email = body.email.trim();
     }
+    if (github && (await personByGithubHandle(github, id))) {
+      return NextResponse.json({ error: `@${github} already belongs to another person on the wheel` }, { status: 409 });
+    }
+    if (github !== undefined) metadata = githubHandlePatch(github, metadata);
     const name = typeof body.name === "string" && body.name.trim() ? body.name.trim().slice(0, 120) : undefined;
     // What holds the seat: an agent is an `agent` node, a person a `human` one (jgwill/medicine-wheel#152).
     // The id stays as minted; only the type says what the node is.
@@ -93,6 +100,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     if (being && before.being !== being) await audit(gate.identity, "person.updated", { type: "person", id }, { name: person.name, being_from: before.being, being_to: being }, request);
     if (isRole(body.role) && before.role !== body.role) await audit(gate.identity, "person.role_changed", { type: "person", id }, { name: person.name, from: before.role, to: body.role }, request);
     if (name || typeof body.email === "string") await audit(gate.identity, "person.updated", { type: "person", id }, { name: person.name, email: person.email ?? null }, request);
+    if (github !== undefined && (before.github_handle ?? null) !== github) await audit(gate.identity, "person.updated", { type: "person", id }, { name: person.name, github_handle: github }, request);
     const added = grantsAfter.filter((g) => !grantsBefore.includes(g));
     const removed = grantsBefore.filter((g) => !grantsAfter.includes(g));
     if (added.length || removed.length) await audit(gate.identity, "person.updated", { type: "person", id }, { name: person.name, grants_added: added, grants_removed: removed }, request);
