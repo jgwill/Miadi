@@ -135,7 +135,7 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
         const door = `${SESSION_DOOR} ${s.id} --open`
         return (
           <div key={s.id} data-session-door={s.id}>
-            <Reference address={door} />
+            <Reference address={door} door={door} />
           </div>
         )
       })}
