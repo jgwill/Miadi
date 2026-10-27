@@ -950,6 +950,43 @@
       },
       "createdAt": "2026-09-06T02:18:21.608Z",
       "updatedAt": "2026-09-06T02:18:21.609Z"
+    },
+    {
+      "id": "miadisabelle-mia-retext",
+      "repository": "miadisabelle/mia-retext",
+      "localPath": "/workspace/repos/miadisabelle/mia-retext",
+      "description": "Similar than the miadisabelle/mia-parallel-code we would distribute our own 'retext' and will make few changes to interact with agents as scratchpad...",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md",
+          "STCKIN.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stckin": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-10-20T08:40:00.052Z",
+      "updatedAt": "2026-10-20T08:40:00.052Z"
     }
   ],
   "defaults": {
