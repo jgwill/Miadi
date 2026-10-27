@@ -19,7 +19,7 @@ import {
 } from "@miadi/inquiry-weave";
 import { requireApiAccess } from "@/lib/api-access";
 import { openReviewCeremony, PERSON_REQUIRED, reviewPerson } from "@/lib/review-ceremony";
-import { mainCircleNames, openEpisodeMainCircle, type MainCircleHold } from "@/lib/episode-main-circle";
+import { actsAsFactory, episodeAuthor, mainCircleNames, NO_AUTHOR, openEpisodeMainCircle, type MainCircleHold } from "@/lib/episode-main-circle";
 import { titleOf } from "@/lib/episode-title";
 import {
   capabilities,
@@ -45,7 +45,8 @@ const USAGE = {
       reviewRelation: "optional kebab-case contribution, default discusses",
       intention: "optional: what the review's talking circle holds, in the person's words",
       circle_id: "optional: hold the review's talking circle in this circle (default: the episode's main circle)",
-      mainCircle: "default true: the episode is born with its main circle and main ceremony, opened by the person (x-miadi-person-token beside the writer token, or the bearer or cookie of the person); without a person it is owed (jgwill/Miadi#867)",
+      mainCircle: "default true: the episode is born with its main circle and main ceremony, opened by the person (x-miadi-person-token beside the writer token, or the bearer or cookie of the person); with the writer token alone, by the Miadi Factory for the episode's author (jgwill/Miadi#867, K12)",
+      author: "optional: the episode's author, by person id or exact name, whom the Factory seats as the circle's facilitator; absent, MIADI_EPISODE_AUTHOR",
       circle_name: "optional: the main circle's name; absent, the default of mainCircle.names, which the person may choose from later",
       circle_intention: "optional: what the main ceremony holds, in the person's words; absent, the episode's goal",
       spirits: ["optional: agent-spirits seated in the main circle, by person id or exact name; absent, MIADI_EPISODE_SPIRITS"],
@@ -159,6 +160,7 @@ export async function POST(request: Request) {
       name: optionalString(body.circle_name),
       intention: optionalString(body.circle_intention),
       spirits,
+      author: optionalString(body.author),
       request,
     }).catch((error: unknown): MainCircleHold => ({
       state: "owed",
@@ -207,9 +209,12 @@ export async function POST(request: Request) {
     if (!wantsMain) return noStore(result, result.dryRun ? 200 : 201);
     if (result.dryRun) {
       const names = mainCircleNames({ path: result.identity.name, number: result.identity.number, title: optionalString(body.title) });
-      const wouldOpenMainCircle = person && !person.person.id.startsWith("system:")
-        ? { expect: "opens", reason: `as ${person.person.name}, facilitator of the episode's main circle`, names }
-        : { expect: "owed", reason: PERSON_REQUIRED, names };
+      const author = actsAsFactory(person) ? await episodeAuthor(optionalString(body.author)) : null;
+      const wouldOpenMainCircle = author
+        ? { expect: "opens", reason: `as Miadi Factory, for ${author.name}, facilitator of the episode's main circle`, names }
+        : person && !person.person.id.startsWith("system:")
+          ? { expect: "opens", reason: `as ${person.person.name}, facilitator of the episode's main circle`, names }
+          : { expect: "owed", reason: actsAsFactory(person) ? NO_AUTHOR : PERSON_REQUIRED, names };
       return noStore({ ...result, wouldOpenMainCircle }, 200);
     }
     const title = optionalString(body.title) ?? (await titleOf(result.identity.dir).catch(() => undefined)) ?? undefined;

@@ -1,16 +1,18 @@
 /**
  *   GET  /api/chronicle/episodes/{ref}/circle   the episode's main circle, its main ceremony and the name variations
- *   POST /api/chronicle/episodes/{ref}/circle   { name?, intention?, spirits?, land?, dryRun? }
+ *   POST /api/chronicle/episodes/{ref}/circle   { name?, intention?, spirits?, author?, land?, dryRun? }
  *
  * The main circle is where an episode's person and agent-spirits talk as it
  * develops (`episode_role: 'main'`, jgwill/medicine-wheel#168), and the main
  * ceremony is the talking circle in it held about the episode. The mint door
  * opens both when an episode is born for a person; this door opens them for
  * an episode born without them (before jgwill/Miadi#867, or with no person
- * present), and answers what is already there. A circle is opened by a
- * person: the cookie, the person's bearer, or `x-miadi-person-token` beside
- * the writer token. The ceremony's note is landed for a writer; otherwise it
- * waits in the vessel and `owedActions` names the land door.
+ * present), and answers what is already there. A person opens it with the
+ * cookie, the person's bearer, or `x-miadi-person-token` beside the writer
+ * token. The writer token alone is the Factory, which opens it for the
+ * episode's author (`author`, else MIADI_EPISODE_AUTHOR; K12). The ceremony's
+ * note is landed for a writer; otherwise it waits in the vessel and
+ * `owedActions` names the land door.
  */
 
 import { circleFromNode, mainCeremonyOf, mainCircleOf, membersOf } from "@medicine-wheel/community-identity";
@@ -20,8 +22,8 @@ import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest";
 import { titleOf } from "@/lib/episode-title";
 import { identityOf, wheelFailure } from "@/lib/identity";
-import { mainCircleNames, openEpisodeMainCircle } from "@/lib/episode-main-circle";
-import { reviewPerson } from "@/lib/review-ceremony";
+import { actsAsFactory, episodeAuthor, mainCircleNames, NO_AUTHOR, openEpisodeMainCircle } from "@/lib/episode-main-circle";
+import { PERSON_REQUIRED, reviewPerson } from "@/lib/review-ceremony";
 import { wheel } from "@/lib/wheel";
 import {
   doorContext,
@@ -99,8 +101,10 @@ export async function POST(request: Request, context: RefRouteContext) {
   const spirits = Array.isArray(body.spirits) ? body.spirits.filter((s): s is string => typeof s === "string") : undefined;
   if (optionalBoolean(body.dryRun, false)) {
     const names = mainCircleNames(episode);
-    const opens = person && !person.person.id.startsWith("system:");
-    return noStore({ episode, dryRun: true, expect: opens ? "opens" : "owed", ...(opens ? { as: person.person.name } : {}), names, name: optionalString(body.name) ?? names[0].name });
+    const author = actsAsFactory(person) ? await episodeAuthor(optionalString(body.author)) : null;
+    const as = author ? `Miadi Factory, for ${author.name}` : person && !person.person.id.startsWith("system:") ? person.person.name : null;
+    const reason = actsAsFactory(person) ? NO_AUTHOR : PERSON_REQUIRED;
+    return noStore({ episode, dryRun: true, expect: as ? "opens" : "owed", ...(as ? { as } : { reason }), names, name: optionalString(body.name) ?? names[0].name });
   }
   try {
     const main = await openEpisodeMainCircle(person, {
@@ -110,6 +114,7 @@ export async function POST(request: Request, context: RefRouteContext) {
       name: optionalString(body.name),
       intention: optionalString(body.intention),
       spirits,
+      author: optionalString(body.author),
       request,
     });
     const owedActions: string[] = [];
