@@ -136,6 +136,9 @@ importers:
       '@miadi/connector':
         specifier: workspace:*
         version: link:packages/connector
+      '@miadi/connector':
+        specifier: workspace:*
+        version: link:packages/connector
       '@miadi/episode-ui':
         specifier: workspace:*
         version: link:packages/episode-ui
