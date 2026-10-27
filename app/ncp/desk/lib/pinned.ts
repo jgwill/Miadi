@@ -119,7 +119,11 @@ async function followUps(): Promise<PinnedPrompt[]> {
       session: {
         id: String(record.session_id ?? file.replace(/\.json$/, "")),
         name: record.tmux_session_name ?? record.claude_session_name ?? null,
-        episode: typeof record.episode === "string" ? record.episode : record.episode?.path ?? null,
+        // The inventory writes the episode as { number, chronicle_uri, status } (SCHEMA.md); older records as a string.
+        episode:
+          typeof record.episode === "string"
+            ? record.episode
+            : (record.episode?.chronicle_uri ?? (record.episode?.number != null ? `miadi-chronicle:${record.episode.number}` : null)),
         resumeBy: record.suspension?.resume_by ?? null,
         wakeWhen: record.suspension?.wake_when ?? null,
       },

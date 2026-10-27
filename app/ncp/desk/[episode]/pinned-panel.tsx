@@ -81,8 +81,12 @@ export function PinnedPanel({ api, query, canWrite }: { api: string; query: stri
               <p className="mt-1 text-xs text-slate-300">
                 {p.session.name ?? p.session.id}
                 {p.session.resumeBy ? ` · resume by ${p.session.resumeBy}` : ""}
-                {p.session.episode ? ` · ${p.session.episode}` : ""}
               </p>
+            )}
+            {p.session?.episode && (
+              <div className="mt-1">
+                <Reference address={addressOf(p.session.episode)} />
+              </div>
             )}
             {p.session?.wakeWhen && <p className="mt-1 text-xs text-slate-400">Wakes when: {p.session.wakeWhen}</p>}
             <div className="mt-2">
