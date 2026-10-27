@@ -59,6 +59,32 @@ export interface ArtefactEpisodeLink {
   related_at: string
 }
 
+/**
+ * Who may see an artefact. Absent means `private`. `published` is reached only
+ * through the public-inquiry route (jgwill/Miadi#809), never by this package.
+ */
+export const ARTEFACT_VISIBILITIES = ["private", "circle", "proposed", "published"] as const
+export type ArtefactVisibility = (typeof ARTEFACT_VISIBILITIES)[number]
+
+/** The person an artefact belongs to, as the server that saved it resolved them. */
+export interface ArtefactOwner {
+  person_id: string
+  name?: string
+}
+
+/** The document an artefact was saved from, byte-for-byte in `file`. */
+export interface ArtefactSource {
+  kind: string
+  file: string
+  sha256: string
+  bytes: number
+  saved_at: string
+  /** What saved it, e.g. `miadi-connector`. */
+  via?: string
+  /** Records the source came from, e.g. a connector inquiry id. */
+  refs?: string[]
+}
+
 export interface ArtefactWeave {
   weave: number
   artefact: string
@@ -66,6 +92,17 @@ export interface ArtefactWeave {
   issue_url?: string
   related_issues?: RelatedIssue[]
   episodes: ArtefactEpisodeLink[]
+  owner?: ArtefactOwner
+  visibility?: ArtefactVisibility
+  /** The circle an artefact is shared with when `visibility` is `circle`. */
+  circle?: string
+  source?: ArtefactSource
+}
+
+/** An artefact's visibility, `private` when none is recorded. */
+export function artefactVisibility(weave: Pick<ArtefactWeave, "visibility"> | undefined): ArtefactVisibility {
+  const v = weave?.visibility
+  return v && (ARTEFACT_VISIBILITIES as readonly string[]).includes(v) ? v : "private"
 }
 
 /**

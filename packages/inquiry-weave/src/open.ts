@@ -181,7 +181,8 @@ function recordedActions(related: RelatedIssue[] | undefined): RelatedIssue | un
   return related?.find((entry) => entry.kind === ACTIONS_KIND)
 }
 
-async function landShelf(
+/** Commit and push one artefact folder in the shelf's own repository, path-limited. */
+export async function landShelf(
   artefact: ArtefactIdentity,
   subject: string,
   body: string,

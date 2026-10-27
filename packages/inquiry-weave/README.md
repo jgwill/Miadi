@@ -98,6 +98,26 @@ Exit `0` when both landings pushed, `1` with each owed landing named. Running it
 again reuses the recorded issues and creates nothing twice. `--artefact` defaults
 to the working directory.
 
+## Save a research report as an artefact
+
+```js
+import { saveResearchArtefact } from "@miadi/inquiry-weave"
+
+const saved = await saveResearchArtefact({
+  inquiryRoot, repo, title: "Decolonizing Data", markdown,
+  owner: { person_id, name },          // resolved by the caller's server, never from a request body
+  visibility: "private",               // or "circle" with `circle`; "published" is refused
+})
+// saved.artefact, saved.issue_url, saved.shelf.state === "landed"
+```
+
+Creates a folder `<slug>-<YYMMDD>-<uuid>` on the shelf holding `report.md` exactly as given,
+records `owner`, `visibility` and `source` (kind, sha256, bytes, saved_at) in its `.weave.yaml`,
+opens its inquiry issue (the report as body, or its opening when longer than an issue holds),
+and commits and pushes the folder in the shelf's repository. The same owner saving the same
+bytes gets the folder already saved. The folder is woven into an episode afterwards like any
+other artefact. A `.weave.yaml` with no `visibility` reads as `private` (`artefactVisibility`).
+
 ## Give an artefact its issue, before any episode
 
 ```bash
