@@ -35,7 +35,7 @@ export function ReviewWorkflowControl({ review, action }: { review: ReviewRow; a
   const status = review.workflow_status ?? ""
   const failedWithdraw = status.startsWith("withdraw ·")
   const version = review.workflow_version ?? review.latest_version
-  let line = status ? `v${version} · not sent (${status})` : "No workflow requested yet."
+  let line = status ? status.startsWith("not sent") ? `v${version} · ${status}` : `v${version} · not sent (${status})` : "No workflow requested yet."
   if (status === "queued") line = `v${version} sent by ${review.workflow_requested_by} · queued at the factory`
   if (status === "updated") line = `v${version} sent again · the factory updated its waiting brief`
   if (status === "already-queued") line = `v${version} · the factory already had this version`

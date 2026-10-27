@@ -3,7 +3,7 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import { authenticateEditor, createEditorToken, EDITOR_COOKIE, EDITOR_MAX_AGE, requireChange } from "@/lib/review-editors"
-import { getWorkflowReview, setReviewKind, setReviewWorkflow } from "@/lib/workflow"
+import { ensureWorkflowSchema, getWorkflowReview, setReviewKind, setReviewWorkflow } from "@/lib/workflow"
 import { setDiverReady } from "@/lib/diver"
 import { getLatestVersion, storeEditedVersion, updateReviewVideo } from "@/lib/reviews-store"
 import { extractMarkdownTitle } from "@/lib/manual-import"
@@ -12,6 +12,7 @@ import type { InlineSaveResult } from "@/app/review/manage/actions"
 function refresh(id: string) { revalidatePath(`/review/${id}`); revalidatePath(`/review/${id}/editor`); revalidatePath("/review/manage") }
 export async function signInEditor(_previous: unknown, form: FormData) {
   const id = String(form.get("id"))
+  await ensureWorkflowSchema()
   await getWorkflowReview(id)
   const editorId = await authenticateEditor(id, String(form.get("key") ?? "").trim())
   if (!editorId) return { error: "That key opens nothing here." }
@@ -20,18 +21,21 @@ export async function signInEditor(_previous: unknown, form: FormData) {
 }
 export async function saveEditorKind(form: FormData) {
   const id = String(form.get("id"))
+  await ensureWorkflowSchema()
   await requireChange(id, "kind")
   await setReviewKind(id, form.get("kind") || null)
   refresh(id)
 }
 export async function sendEditorWorkflow(form: FormData) {
   const id = String(form.get("id"))
+  await ensureWorkflowSchema()
   const actor = await requireChange(id, "workflow")
   await setReviewWorkflow(id, { start: form.get("start") === "true", version: form.get("version") ? Number(form.get("version")) : undefined, by: actor.name, kind: "person" })
   refresh(id)
 }
 export async function updateEditorDiver(_previous: unknown, form: FormData) {
   const id = String(form.get("id"))
+  await ensureWorkflowSchema()
   const actor = await requireChange(id, "diver")
   try {
     const state = await setDiverReady(id, { ready: form.getAll("ready").at(-1) === "true", by: actor.name, kind: "person", force: form.get("retry") === "true" })
@@ -41,6 +45,7 @@ export async function updateEditorDiver(_previous: unknown, form: FormData) {
 }
 export async function saveEditorReview(form: FormData): Promise<InlineSaveResult> {
   const id = String(form.get("id"))
+  await ensureWorkflowSchema()
   await requireChange(id, "edit")
   const review = await getWorkflowReview(id)
   const markdown = String(form.get("markdown") ?? "")

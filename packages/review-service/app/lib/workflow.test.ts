@@ -50,3 +50,23 @@ describe("workflow recovery", () => {
     await expect(setReviewKind(id, "ui-screenwalk")).rejects.toMatchObject({ status: 409 })
   })
 })
+describe("v3 corrections (lane K7a2)", () => {
+  it("clears a suggestion with null, without a confidence or a name", async () => {
+    const { setKindSuggestion } = await import("./workflow")
+    mocks.sql.mockResolvedValueOnce([{ id }]).mockResolvedValueOnce([{ id, kind_suggestion: null }])
+    const result = await setKindSuggestion(id, null, undefined, undefined)
+    expect(result.kind_suggestion).toBeNull()
+    expect(mocks.sql.mock.calls[1].slice(1, 5)).toEqual([null, null, null, null])
+  })
+  it("still refuses a suggested kind without a confidence", async () => {
+    const { setKindSuggestion } = await import("./workflow")
+    await expect(setKindSuggestion(id, "ui-screenwalk", undefined, "Jev")).rejects.toThrow("Confidence must be between 0 and 1.")
+  })
+  it("names the owner by PORTAL_USER only when the factory accepts that name", async () => {
+    const { ownerName } = await import("./workflow")
+    vi.stubEnv("PORTAL_USER", "miadi")
+    expect(ownerName()).toBe("miadi")
+    vi.stubEnv("PORTAL_USER", "jgi@jgwill.com")
+    expect(ownerName()).toBe("Guillaume")
+  })
+})
