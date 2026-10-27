@@ -40,6 +40,7 @@ import type { ProposalFile, ProposedGroup } from "../lib/proposals"
 import type { LatestRow } from "../lib/latest"
 import { Translated } from "./translated"
 import { MemoryPanel } from "./memory-panel"
+import { PinnedPanel } from "./pinned-panel"
 import type { BeltData } from "@miadi/wampum-ui"
 import { BeltViews } from "@miadi/wampum-ui/react"
 import "@miadi/wampum-ui/styles.css"
@@ -876,6 +877,8 @@ export function DeskClient(props: Props) {
           </details>
         )}
       </div>
+
+      <PinnedPanel api={api} query={query} canWrite={canWrite} />
 
       {proposals.length > 0 && (
         <div className="space-y-2">
