@@ -85,10 +85,32 @@ fromSwarmclaw(mission)                              // episodes from the miadi-c
 
 `fromMiadiRun()` lists the seat and the sessions that signed the record. A host that reads the binding line passes forks and named sessions as `sessions` (`@miadi/hooks-interpreter` `linkMissions`). A miadi-run `returned` reads as `completed`, and `sourceStatus` keeps the original.
 
+## Prompt labels (0.3.0)
+
+A provider labels prompt versions (`production`, `latest`, any name a person gives). The factory gives
+meaning to its own labels and leaves the provider's alone. The first is `creative-ready`: a Ceremonial
+prompt version ready to steer the Author's Desk (D4, decided as E2 of the factory's next-step plan,
+2026-10-26). A person sets it, or the seat sets it when its reading of the prompt finds it ready. A label
+is reversible, and the prompt stays in its domain.
+
+`promptLabelsOf(ref)` reads the labels of a prompt reference in any of its three shapes: `labels` (a
+provider's `PromptSummary`, a `ResourceSummary`, a `MissionView`'s prompt), `labels_at_prepare` (a
+miadi-run record's prompt) and `label` (an episode's tracing entry). `isCreativeReady(ref)` and
+`factoryLabelsOf(ref)` recognise the factory's labels. A miadi-run mission view's `prompt.labels` now
+carries the labels the version had when it was pinned.
+
+```js
+import { isCreativeReady, promptLabelsOf } from "@miadi/llmops"
+
+promptLabelsOf({ labels: ["production", "creative-ready"] })  // ["production", "creative-ready"]
+isCreativeReady({ label: "creative-ready" })                   // true, an episode's tracing entry
+```
+
 ## Left for later
 
 - **Ceremonial prompts around the Author's Desk, Creative prompts from its surface** (Q4, answered
-  by Guillaume on 2026-10-20). No prompt is marked ready for Creative, and none is moved. The story,
+  by Guillaume on 2026-10-20). No prompt is moved; since 0.3.0 a Ceremonial prompt the desk may use
+  carries `creative-ready`. The story,
   writing and creative prompts of the Ceremonial domain surround the desk. The author writes fiction
   at its center, and that writing makes prompts in the Creative domain, each able to name the
   Ceremonial prompts it was written with by their addresses. The desk is built in Episode 560;

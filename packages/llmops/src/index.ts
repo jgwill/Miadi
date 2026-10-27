@@ -10,6 +10,8 @@
  * 0.1.0 holds the vocabulary as types, the address grammar, the resolution of
  * a delayed step's session reference, and the service over the first
  * provider. It builds on `@miadi/tracing` and `@miadi/tracing-langfuse`.
+ * 0.3.0 reads the labels a prompt reference carries and recognises the
+ * factory's `creative-ready` (`./labels.js`).
  *
  * Ref: jgwill/Miadi#824, jgwill/Miadi#769. Vocabulary:
  * `miadi-foundation:tracing-provider-vocabulary/vocabulary.md`.
@@ -21,6 +23,7 @@ import { LangfuseProvider, type LangfuseProviderOptions } from "@miadi/tracing-l
 export * from "./vocabulary.js"
 export * from "./address.js"
 export * from "./rehydrate.js"
+export * from "./labels.js"
 export * from "./missions.js"
 
 export { createTracingService, parseTracingRef, tracingReference } from "@miadi/tracing"

@@ -14,6 +14,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
+import { promptLabelsOf } from "./labels.js"
 
 // ---------- miadi-run's record ----------
 
@@ -165,8 +166,8 @@ export interface MissionView {
   endedAt: string | null
   /** episode numbers, as `miadi-chronicle://<n>` names them */
   episodes: string[]
-  /** miadi-run only */
-  prompt?: { reference: string; name: string; version: number }
+  /** miadi-run only. `labels` are the version's labels when it was pinned (`labels_at_prepare`), set only when the record kept them. */
+  prompt?: { reference: string; name: string; version: number; labels?: string[] }
   trace?: string
   authorizedBy?: string | null
   via?: string | null
@@ -256,7 +257,12 @@ export function fromMiadiRun(record: MissionRecord, options: { sessions?: Missio
     startedAt: record.launch?.at ?? null,
     endedAt: record.state === "returned" && lastReturn >= 0 ? done[lastReturn].at : null,
     episodes: episode ? [episode] : [],
-    prompt: { reference: record.prompt.reference, name: record.prompt.name, version: record.prompt.version },
+    prompt: {
+      reference: record.prompt.reference,
+      name: record.prompt.name,
+      version: record.prompt.version,
+      ...(Array.isArray(record.prompt.labels_at_prepare) ? { labels: promptLabelsOf({ labels_at_prepare: record.prompt.labels_at_prepare }) } : {}),
+    },
     trace: record.trace?.reference,
     authorizedBy: record.launch?.authorized_by ?? null,
     // a record from before miadi-run 0.5.0 has no `via`, but a tide launch kept tide's session row
