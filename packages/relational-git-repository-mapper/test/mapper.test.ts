@@ -270,3 +270,125 @@ test("a repository named only by a lineage has a view: no mapping, no session, i
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ── K7c: capabilities ───────────────────────────────────────────────────────
+
+import { execFileSync } from "node:child_process";
+import {
+  capabilityId,
+  capabilityRows,
+  kindOf,
+  mergeCapabilityRows,
+  packageManifests,
+  parsePackageJson,
+  parseSkillFrontMatter,
+  providesEdges,
+  repositoryCapabilities,
+  scanRepository,
+  skillFiles,
+  workspaceGlobs,
+  SHIPPED_CAPABILITIES,
+} from "../src/index";
+
+test("a package.json names its package, description and CLIs; a SKILL.md its name and description", () => {
+  assert.deepEqual(parsePackageJson(JSON.stringify({ name: "@miadi/x", description: "Does x.", bin: "dist/cli.js" })), { name: "@miadi/x", description: "Does x.", bins: ["x"] });
+  assert.deepEqual(parsePackageJson(JSON.stringify({ name: "coaiajs", bin: { coaia: "a.js", "coaiajs-mcp": "b.js" } })).bins, ["coaia", "coaiajs-mcp"]);
+  assert.deepEqual(parsePackageJson("{not json"), { bins: [] });
+  assert.deepEqual(parseSkillFrontMatter("---\nname: git-recovery\ndescription: >\n  Non-destructive recovery\n  of lost work.\n---\n# body"), { name: "git-recovery", description: "Non-destructive recovery of lost work." });
+  assert.deepEqual(parseSkillFrontMatter('---\nname: "q"\ndescription: \'Quoted.\'\n---'), { name: "q", description: "Quoted." });
+  assert.deepEqual(parseSkillFrontMatter("# no front matter"), {});
+});
+
+test("declared packages come from workspaces or pnpm-workspace.yaml; archived and vendored skills are left out", () => {
+  assert.deepEqual(workspaceGlobs(JSON.stringify({ workspaces: ["src/a", "mcp"] })), [".", "src/a", "mcp"]);
+  assert.deepEqual(workspaceGlobs(JSON.stringify({ name: "root" }), "packages:\n  - '.'\n  - 'packages/*'\n  - mcp_server # the server\n\nallowBuilds:\n"), [".", "packages/*", "mcp_server"]);
+  const files = ["package.json", "packages/a/package.json", "packages/a/test/fixture/package.json", "mcp_server/package.json", "other/package.json"];
+  assert.deepEqual(packageManifests([".", "packages/*", "mcp_server"], files), ["mcp_server/package.json", "package.json", "packages/a/package.json"]);
+  assert.deepEqual(
+    skillFiles(["skills/a/SKILL.md", "archives/rispecs/skills/b/SKILL.md", ".agents/archived-skills/c/SKILL.md", "node_modules/x/skills/d/SKILL.md", "packages/p/skills/e/SKILL.md"]),
+    ["packages/p/skills/e/SKILL.md", "skills/a/SKILL.md"],
+  );
+});
+
+test("a capability row keeps its statement only within 55 words, and two files naming one skill are one row", () => {
+  const long = Array.from({ length: 56 }, () => "word").join(" ");
+  const rows = capabilityRows(
+    [
+      { kind: "package", name: "@miadi/x", description: "Does x.", path: "packages/x/package.json" },
+      { kind: "package", name: "@miadi/long", description: long, path: "packages/long/package.json" },
+      { kind: "skill", name: "same", description: "One skill.", path: "skills/same/SKILL.md" },
+      { kind: "skill", name: "same", description: "One skill.", path: ".agents/skills/same/SKILL.md" },
+    ],
+    { repository: "repository:jgwill/Miadi", commit: "0123456789abcdef", observedBy: "test", observedAt: "2026-10-27T00:00:00Z" },
+  );
+  assert.deepEqual(rows.map((r) => [r.nodeId, r.status, r.statement ?? null]), [
+    ["capability:package-miadi-x", "clear", "Does x."],
+    ["capability:package-miadi-long", "needs-resolution", null],
+    ["capability:skill-same", "clear", "One skill."],
+  ]);
+  assert.deepEqual(rows[2].grounding, ["jgwill/Miadi@0123456789ab:skills/same/SKILL.md", "jgwill/Miadi@0123456789ab:.agents/skills/same/SKILL.md"]);
+  assert.equal(rows.every((r) => r.revision === "pending"), true);
+  assert.equal(capabilityId("cli", "mw-repomap"), "capability:cli-mw-repomap");
+  assert.equal(kindOf("capability:skill-same"), "skill");
+  assert.equal(kindOf("capability:draw-a-specification"), undefined);
+});
+
+test("a capability two repositories provide is one row with two providers and two provides edges", () => {
+  const ctx = (repository: string) => ({ repository, commit: "abc", observedBy: "test", observedAt: "2026-10-27T00:00:00Z" });
+  const merged = mergeCapabilityRows([
+    ...capabilityRows([{ kind: "skill", name: "chronicle-episode", path: "skills/a/SKILL.md" }], ctx("repository:jgwill/Miadi")),
+    ...capabilityRows([{ kind: "skill", name: "chronicle-episode", path: "skills/b/SKILL.md" }], ctx("repository:jgwill/miadi-orchestration-kit")),
+  ]);
+  assert.equal(merged.length, 1);
+  assert.deepEqual(merged[0].providedBy, ["repository:jgwill/Miadi", "repository:jgwill/miadi-orchestration-kit"]);
+  assert.deepEqual(providesEdges(merged).map((e) => [e.from, e.type, e.to]), [
+    ["repository:jgwill/Miadi", "provides", "capability:skill-chronicle-episode"],
+    ["repository:jgwill/miadi-orchestration-kit", "provides", "capability:skill-chronicle-episode"],
+  ]);
+});
+
+test("a scan reads the commit, not the working tree", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "miadi-scan-"));
+  const git = (...args: string[]) => execFileSync("git", ["-C", dir, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...args]);
+  try {
+    git("init", "-q", "-b", "main");
+    mkdirSync(join(dir, "packages", "tool"), { recursive: true });
+    mkdirSync(join(dir, "skills", "helper"), { recursive: true });
+    mkdirSync(join(dir, "archives", "skills", "old"), { recursive: true });
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "root-app", workspaces: ["packages/*"] }));
+    writeFileSync(join(dir, "packages", "tool", "package.json"), JSON.stringify({ name: "@x/tool", description: "A tool.", bin: { tool: "cli.js" } }));
+    writeFileSync(join(dir, "skills", "helper", "SKILL.md"), "---\nname: helper\ndescription: Helps.\n---\n");
+    writeFileSync(join(dir, "archives", "skills", "old", "SKILL.md"), "---\nname: old\n---\n");
+    git("add", "package.json", "packages", "skills", "archives");
+    git("commit", "-q", "-m", "init");
+    // an edit nobody committed is not what the repository provides
+    writeFileSync(join(dir, "packages", "tool", "package.json"), JSON.stringify({ name: "@x/renamed" }));
+    const result = await scanRepository(dir, { repository: "jgwill/scan-test", observedBy: "test", now: new Date("2026-10-27T00:00:00Z") });
+    assert.equal(result.ref, "HEAD");
+    assert.match(result.commit, /^[0-9a-f]{40}$/);
+    assert.deepEqual(result.capabilities.map((c) => c.nodeId).sort(), [
+      "capability:cli-tool",
+      "capability:package-root-app",
+      "capability:package-x-tool",
+      "capability:skill-helper",
+    ]);
+    assert.equal(result.capabilities.find((c) => c.nodeId === "capability:package-root-app")!.status, "needs-resolution");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the shipped capabilities read clean and answer what the medicine wheel provides", () => {
+  assert.ok(SHIPPED_CAPABILITIES.length > 100);
+  const answer = repositoryCapabilities("JGWill/Medicine-Wheel");
+  assert.deepEqual(answer.issues, []);
+  const ids = answer.capabilities.map((c) => c.nodeId);
+  for (const id of ["capability:package-medicine-wheel-app", "capability:package-medicine-wheel-developer-repository-mapping", "capability:cli-mw-repomap"]) {
+    assert.ok(ids.includes(id), id);
+  }
+  assert.equal(answer.provides.length, answer.capabilities.length);
+  assert.equal(answer.provides.every((e) => e.from === "repository:jgwill/medicine-wheel" && e.type === "provides"), true);
+  assert.equal(answer.capabilities.every((c) => c.revision === "pending"), true);
+  const lineage = ["avadisabelle/coaia-narrative", "jgwill/coaiajs", "jgwill/Miadi"].map((r) => repositoryCapabilities(r).capabilities.length);
+  assert.equal(lineage.every((n) => n > 0), true);
+});

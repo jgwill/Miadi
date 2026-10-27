@@ -4,10 +4,13 @@
 
 import { readFileSync } from "node:fs";
 import { SHIPPED_LINEAGE_JSONL, SHIPPED_LINEAGE_SOURCE } from "./shipped-lineage";
+import { SHIPPED_CAPABILITIES, SHIPPED_CAPABILITIES_SCANS, SHIPPED_CAPABILITIES_SOURCE } from "./shipped-capabilities";
+import { CapabilityFacetSchema, type CapabilityFacet } from "@medicine-wheel/capabilities";
+import { capabilitiesOf, kindOf, providesEdges, type CapabilityKind, type ProvidesEdge } from "./capabilities";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { findMappingDir, readHub } from "@medicine-wheel/developer-repository-mapping/node";
-import type { MappingIssue, MergedMapping } from "@medicine-wheel/developer-repository-mapping";
+import { parseJsonl, type MappingIssue, type MergedMapping } from "@medicine-wheel/developer-repository-mapping";
 import { readInventoryRecords } from "@miadi/hooks-interpreter";
 import { listRepositories, repositoryView, sessionsByRepository, type SessionsByRepository } from "./join";
 import { lineageGraph, lineageOf, parseLineage, type LineageEdge, type LineageGraph, type RepositoryLineage } from "./lineage";
@@ -32,6 +35,86 @@ export interface ReadOptions {
   inventory?: string;
   /** a lineage JSONL read before the shipped one; default `MIADI_REPOSITORY_LINEAGE` */
   lineage?: string;
+  /** a capability JSONL read before the shipped rows; default `MIADI_REPOSITORY_CAPABILITIES` */
+  capabilities?: string;
+}
+
+export interface CapabilitiesRead {
+  /** the sources read, in precedence order */
+  from: string[];
+  /** the commits the shipped rows were scanned at */
+  scans: typeof SHIPPED_CAPABILITIES_SCANS;
+  capabilities: CapabilityFacet[];
+  issues: MappingIssue[];
+}
+
+/**
+ * The capabilities: a host's own JSONL first (`--capabilities` or
+ * `MIADI_REPOSITORY_CAPABILITIES`), then the rows this package ships, scanned
+ * from the repositories' default branches. The first source to name a
+ * capability speaks for it; a later row on the same id is reported and skipped.
+ */
+export function readCapabilities(
+  path: string | undefined = process.env.MIADI_REPOSITORY_CAPABILITIES?.trim() || undefined,
+): CapabilitiesRead {
+  const issues: MappingIssue[] = [];
+  const sources: { rows: unknown[]; source: string }[] = [];
+  if (path) {
+    try {
+      const parsed = parseJsonl(readFileSync(path, "utf8"), CapabilityFacetSchema, path);
+      issues.push(...parsed.issues);
+      sources.push({ rows: parsed.rows, source: path });
+    } catch (error) {
+      issues.push({ severity: "error", file: path, message: `capabilities not read: ${(error as Error).message}` });
+    }
+  }
+  sources.push({ rows: [...SHIPPED_CAPABILITIES], source: SHIPPED_CAPABILITIES_SOURCE });
+  const capabilities: CapabilityFacet[] = [];
+  const seen = new Map<string, string>();
+  for (const { rows, source } of sources) {
+    rows.forEach((row, index) => {
+      const parsed = CapabilityFacetSchema.safeParse(row);
+      if (!parsed.success) {
+        issues.push({ severity: "error", file: source, line: index + 1, message: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") });
+        return;
+      }
+      const earlier = seen.get(parsed.data.nodeId);
+      if (earlier) {
+        issues.push({ severity: "warning", file: source, nodeId: parsed.data.nodeId, message: `${parsed.data.nodeId} is already read from ${earlier}; skipped` });
+        return;
+      }
+      seen.set(parsed.data.nodeId, source);
+      capabilities.push(parsed.data);
+    });
+  }
+  return { from: sources.map((s) => s.source), scans: SHIPPED_CAPABILITIES_SCANS, capabilities, issues };
+}
+
+export interface CapabilitiesAnswer {
+  from: string[];
+  scans: typeof SHIPPED_CAPABILITIES_SCANS;
+  issues: MappingIssue[];
+  /** with a repository: the one asked about */
+  repository?: string;
+  /** how many of each kind */
+  counts: Record<CapabilityKind | "other", number>;
+  capabilities: (CapabilityFacet & { kind?: CapabilityKind })[];
+  provides: ProvidesEdge[];
+}
+
+/** "What does this repository provide?", or with no repository, every capability. Reads no hub and no inventory. */
+export function repositoryCapabilities(repository?: string, options: Pick<ReadOptions, "capabilities"> = {}): CapabilitiesAnswer {
+  const read = readCapabilities(options.capabilities);
+  const id = repository ? (repository.startsWith("repository:") ? repository : `repository:${repository}`) : undefined;
+  const rows = id ? capabilitiesOf(id, read.capabilities) : read.capabilities;
+  const counts: Record<CapabilityKind | "other", number> = { package: 0, cli: 0, skill: 0, other: 0 };
+  const capabilities = rows.map((c) => {
+    const kind = kindOf(c.nodeId);
+    counts[kind ?? "other"] += 1;
+    return kind ? { ...c, kind } : { ...c };
+  });
+  const provides = providesEdges(rows).filter((e) => !id || e.from.toLowerCase() === id.toLowerCase());
+  return { from: read.from, scans: read.scans, issues: read.issues, ...(id ? { repository: id } : {}), counts, capabilities, provides };
 }
 
 export interface LineageRead {
@@ -79,6 +162,7 @@ export interface MapperRead {
   inventory: InventoryState;
   sessions: SessionsByRepository;
   lineage: LineageRead;
+  capabilities: CapabilitiesRead;
 }
 
 export async function readMapper(options: ReadOptions = {}): Promise<MapperRead> {
@@ -91,12 +175,17 @@ export async function readMapper(options: ReadOptions = {}): Promise<MapperRead>
     inventory: { from, records: sessions.records, without_repo: sessions.withoutRepo },
     sessions,
     lineage: readLineage(options.lineage),
+    capabilities: readCapabilities(options.capabilities),
   };
 }
 
 export async function repositoryListing(options: ReadOptions = {}): Promise<RepositoryListing> {
   const read = await readMapper(options);
-  return { hub: read.hub, inventory: read.inventory, repositories: listRepositories(read.mapping, read.sessions, read.lineage.edges) };
+  return {
+    hub: read.hub,
+    inventory: read.inventory,
+    repositories: listRepositories(read.mapping, read.sessions, read.lineage.edges, read.capabilities.capabilities),
+  };
 }
 
 export async function repositoryDetail(
@@ -104,7 +193,7 @@ export async function repositoryDetail(
   options: ReadOptions = {},
 ): Promise<{ hub: HubState; inventory: InventoryState; repository?: RepositoryView }> {
   const read = await readMapper(options);
-  const view = repositoryView(repository, read.mapping, read.sessions, read.mapping?.sources, read.lineage.edges);
+  const view = repositoryView(repository, read.mapping, read.sessions, read.mapping?.sources, read.lineage.edges, read.capabilities.capabilities);
   return { hub: read.hub, inventory: read.inventory, ...(view ? { repository: view } : {}) };
 }
 

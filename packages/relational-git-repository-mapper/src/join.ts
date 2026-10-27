@@ -11,6 +11,8 @@ import {
   type RepositoryMapping,
 } from "@medicine-wheel/developer-repository-mapping";
 import type { InventorySnapshot } from "@miadi/hooks-interpreter";
+import type { CapabilityFacet } from "@medicine-wheel/capabilities";
+import { capabilitiesOf, kindOf } from "./capabilities";
 import { lineageOf, type LineageEdge } from "./lineage";
 import type { RepositorySession, RepositorySummary, RepositoryView } from "./types";
 
@@ -102,13 +104,16 @@ export function repositoryView(
   bySessions: SessionsByRepository,
   sources: Record<string, string> = {},
   lineageEdges: readonly LineageEdge[] = [],
+  capabilityRows: readonly CapabilityFacet[] = [],
 ): RepositoryView | undefined {
   const key = repositoryKey(repository);
   if (!key) return undefined;
   const row = mapping?.repositories.find((r) => keyOfNode(r.nodeId) === key);
   const sessions = bySessions.sessions.get(key) ?? [];
   const lineage = lineageOf(key, lineageEdges);
-  const named = lineageEdges.flatMap((e) => [e.from, e.to]).find((id) => keyOfNode(id) === key);
+  const named =
+    lineageEdges.flatMap((e) => [e.from, e.to]).find((id) => keyOfNode(id) === key) ??
+    capabilityRows.flatMap((c) => c.providedBy).find((id) => id.startsWith("repository:") && keyOfNode(id) === key);
   if (!row && !sessions.length && !named) return undefined;
   const nodeId = row?.nodeId ?? named ?? `repository:${bySessions.spelled.get(key) ?? key}`;
   const { owner, name } = parseRepositoryNodeId(nodeId)!;
@@ -124,6 +129,10 @@ export function repositoryView(
     relations: row ? mapping!.relations.filter((r) => r.from === row.nodeId || r.to === row.nodeId) : [],
     sessions,
     lineage,
+    capabilities: capabilitiesOf(nodeId, capabilityRows).map((c) => {
+      const kind = kindOf(c.nodeId);
+      return kind ? { ...c, kind } : { ...c };
+    }),
   };
 }
 
@@ -132,15 +141,17 @@ export function listRepositories(
   mapping: RepositoryMapping | undefined,
   bySessions: SessionsByRepository,
   lineageEdges: readonly LineageEdge[] = [],
+  capabilityRows: readonly CapabilityFacet[] = [],
 ): RepositorySummary[] {
   const keys = new Set<string>([
     ...bySessions.sessions.keys(),
     ...(mapping?.repositories ?? []).map((r) => keyOfNode(r.nodeId)),
     ...lineageEdges.flatMap((e) => [keyOfNode(e.from), keyOfNode(e.to)]),
+    ...capabilityRows.flatMap((c) => c.providedBy.filter((p) => p.startsWith("repository:")).map(keyOfNode)),
   ]);
   return [...keys]
     .map((key) => {
-      const view = repositoryView(key, mapping, bySessions, {}, lineageEdges)!;
+      const view = repositoryView(key, mapping, bySessions, {}, lineageEdges, capabilityRows)!;
       const teams = [...new Set(view.sessions.flatMap((s) => (s.team ? [s.team] : [])))].sort();
       return {
         nodeId: view.nodeId,
@@ -150,6 +161,7 @@ export function listRepositories(
         ...(view.repository ? { lifecycle: view.repository.lifecycle } : {}),
         ...(view.reading ? { drift: view.reading.drift } : {}),
         sessions: view.sessions.length,
+        capabilities: view.capabilities.length,
         ...(view.sessions[0]?.date ? { last_session: view.sessions[0].date } : {}),
         teams,
       };

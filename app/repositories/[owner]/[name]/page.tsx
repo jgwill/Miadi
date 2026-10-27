@@ -105,9 +105,9 @@ export default function RepositoryPage() {
                 ))}
               </Card>
             )}
-            {(r.lineage.learned_from.length > 0 || r.lineage.taught.length > 0) && (
+            {(r.lineage.learned_from.length > 0 || r.lineage.taught.length > 0 || r.capabilities.length > 0) && (
               <Card title="Lineage">
-                <div style={{ fontSize: 12, color: PALETTE.muted, marginBottom: 6 }}>Which repository learned from which. A lineage is not a dependency.</div>
+                <div style={{ fontSize: 12, color: PALETTE.muted, marginBottom: 6 }}>Which repository learned from which, and what it provides. A lineage is not a dependency.</div>
                 {(
                   [
                     ["Learned from", r.lineage.learned_from],
@@ -131,6 +131,30 @@ export default function RepositoryPage() {
                       })}
                     </div>
                   ) : null,
+                )}
+                {r.capabilities.length > 0 && (
+                  <div style={{ padding: "4px 0" }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: PALETTE.textDim }}>Provides ({r.capabilities.length})</div>
+                    {(["package", "cli", "skill"] as const).map((kind) => {
+                      const of = r.capabilities.filter((c) => c.kind === kind)
+                      if (!of.length) return null
+                      return (
+                        <div key={kind} style={{ padding: "5px 0", borderTop: `1px solid ${PALETTE.borderSubtle}` }}>
+                          <div style={{ fontSize: 11.5, color: PALETTE.muted, marginBottom: 4 }}>
+                            {kind === "package" ? "Packages" : kind === "cli" ? "CLIs" : "Skills"} ({of.length})
+                          </div>
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                            {of.map((c) => (
+                              <span key={c.nodeId} title={c.statement ?? `${c.status}: no statement within 55 words`}>
+                                <Chip strong={c.status === "clear"}>{c.name}</Chip>
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )
+                    })}
+                    <div style={{ fontSize: 11, color: PALETTE.faint, marginTop: 4 }}>Read from the default branch by miadi-repomap scan; pending until read by a person.</div>
+                  </div>
                 )}
               </Card>
             )}

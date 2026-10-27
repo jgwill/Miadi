@@ -22,6 +22,7 @@ let root
 let collection
 let one
 let lineage
+let capabilities
 
 before(async () => {
   root = mkdtempSync(join(tmpdir(), "miadi-repositories-route-"))
@@ -51,6 +52,7 @@ before(async () => {
   collection = await importRoute("app/api/repositories/route.ts")
   one = await importRoute("app/api/repositories/[owner]/[name]/route.ts")
   lineage = await importRoute("app/api/repositories/lineage/route.ts")
+  capabilities = await importRoute("app/api/repositories/capabilities/route.ts")
 })
 
 after(() => {
@@ -114,4 +116,23 @@ test("what did the medicine wheel learn from: the lineage route answers, and the
   const wheel = await (await one.GET(req("/api/repositories/jgwill/medicine-wheel"), ctx("jgwill", "medicine-wheel"))).json()
   assert.equal(wheel.repository.lineage.learned_from.length, 2)
   assert.equal(wheel.repository.mapped, false)
+})
+
+test("what does the medicine wheel provide: capability nodes, each with a provides edge, and the repository view lists them", async () => {
+  const res = await capabilities.GET(req("/api/repositories/capabilities?repository=jgwill/medicine-wheel"))
+  assert.equal(res.status, 200)
+  const body = await res.json()
+  const ids = body.capabilities.map((c) => c.nodeId)
+  assert.ok(ids.includes("capability:package-medicine-wheel-app"))
+  assert.ok(ids.includes("capability:cli-mw-repomap"))
+  assert.equal(body.provides.length, body.capabilities.length)
+  assert.equal(body.provides.every((e) => e.from === "repository:jgwill/medicine-wheel" && e.type === "provides"), true)
+  const all = await (await capabilities.GET(req("/api/repositories/capabilities"))).json()
+  assert.ok(all.capabilities.length > body.capabilities.length)
+  for (const r of ["jgwill/Miadi", "avadisabelle/coaia-narrative", "jgwill/coaiajs"]) {
+    const one = await (await capabilities.GET(req(`/api/repositories/capabilities?repository=${r}`))).json()
+    assert.ok(one.capabilities.length > 0, r)
+  }
+  const wheel = await (await one.GET(req("/api/repositories/jgwill/medicine-wheel"), ctx("jgwill", "medicine-wheel"))).json()
+  assert.equal(wheel.repository.capabilities.length, body.capabilities.length)
 })

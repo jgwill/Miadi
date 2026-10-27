@@ -40,6 +40,28 @@ export {
 export { SHIPPED_LINEAGE_JSONL, SHIPPED_LINEAGE_SOURCE } from "./shipped-lineage";
 
 export {
+  CAPABILITY_KINDS,
+  capabilityId,
+  kindOf,
+  parsePackageJson,
+  parseSkillFrontMatter,
+  workspaceGlobs,
+  packageManifests,
+  skillFiles,
+  capabilityRows,
+  mergeCapabilityRows,
+  providesEdges,
+  capabilitiesOf,
+  type CapabilityKind,
+  type Artefact,
+  type CapabilityRowContext,
+  type ProvidesEdge,
+} from "./capabilities";
+
+export { SHIPPED_CAPABILITIES, SHIPPED_CAPABILITIES_SCANS, SHIPPED_CAPABILITIES_SOURCE } from "./shipped-capabilities";
+export { scanRepository, type ScanOptions, type ScanResult } from "./scan";
+
+export {
   inventoryDir,
   hubPath,
   readHubState,
@@ -48,8 +70,12 @@ export {
   repositoryDetail,
   readLineage,
   repositoryLineage,
+  readCapabilities,
+  repositoryCapabilities,
   type ReadOptions,
   type MapperRead,
   type LineageRead,
   type LineageAnswer,
+  type CapabilitiesRead,
+  type CapabilitiesAnswer,
 } from "./read";

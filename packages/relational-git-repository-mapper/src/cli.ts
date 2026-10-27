@@ -4,19 +4,31 @@
 //   miadi-repomap list [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]
 //   miadi-repomap show <owner/name> [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]
 //   miadi-repomap lineage [<owner/name>] [--lineage <file>] [--json]
+//   miadi-repomap capabilities [<owner/name>] [--capabilities <file>] [--json]
+//   miadi-repomap scan <clone>... [--ref <ref>] [--repository <owner/name>] [--by <who>]
 //
 // `lineage <owner/name>` answers "what did this repository learn from", and
 // who learned from it; with no repository it prints every lineage. A lineage
 // is not a dependency: `learned-from` names what a repository took from
 // another that it carries on its own. --lineage adds a host's JSONL before
 // the rows this package ships (default MIADI_REPOSITORY_LINEAGE).
+//
+// `capabilities <owner/name>` answers what a repository provides: its
+// packages, CLIs and skills as capability nodes, each with a `provides` edge.
+// `scan` reads a clone's default branch from git objects (never its working
+// tree) and prints those rows as JSONL, pending until a person reads them.
+// --capabilities adds a host's JSONL before the shipped rows (default
+// MIADI_REPOSITORY_CAPABILITIES).
 // --hub defaults to MIADI_REPOSITORY_MAPPING_HUB (a jgwill/jgwill clone, or a
 // mapping folder); --inventory to MIADI_SESSION_INVENTORY_DIR, else
 // ~/workspace/.mino/session-inventory. Read-only.
 //
 // Exit codes: 0 done, 1 `show`: the repository is in no hub, no record and no lineage, 2 usage error.
 
-import { repositoryDetail, repositoryLineage, repositoryListing } from "./read";
+import * as os from "node:os";
+import { mergeCapabilityRows } from "./capabilities";
+import { repositoryCapabilities, repositoryDetail, repositoryLineage, repositoryListing } from "./read";
+import { scanRepository } from "./scan";
 import type { LineageLink } from "./lineage";
 import type { HubState, RepositorySession } from "./types";
 
@@ -24,12 +36,16 @@ const USAGE = [
   "usage: miadi-repomap list [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]",
   "       miadi-repomap show <owner/name> [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]",
   "       miadi-repomap lineage [<owner/name>] [--lineage <file>] [--json]",
+  "       miadi-repomap capabilities [<owner/name>] [--capabilities <file>] [--json]",
+  "       miadi-repomap scan <clone>... [--ref <ref>] [--repository <owner/name>] [--by <who>]",
 ].join("\n");
 
 const FLAGS: Record<string, readonly string[]> = {
-  list: ["hub", "inventory", "lineage", "json"],
-  show: ["hub", "inventory", "lineage", "json"],
+  list: ["hub", "inventory", "lineage", "capabilities", "json"],
+  show: ["hub", "inventory", "lineage", "capabilities", "json"],
   lineage: ["lineage", "json"],
+  capabilities: ["capabilities", "json"],
+  scan: ["ref", "repository", "by"],
 };
 
 class UsageError extends Error {}
@@ -91,7 +107,41 @@ async function main(): Promise<number> {
     console.log(USAGE);
     return 0;
   }
-  const options = { hub: value(flags, "hub"), inventory: value(flags, "inventory"), lineage: value(flags, "lineage") };
+  const options = {
+    hub: value(flags, "hub"),
+    inventory: value(flags, "inventory"),
+    lineage: value(flags, "lineage"),
+    capabilities: value(flags, "capabilities"),
+  };
+  if (command === "scan") {
+    const clones = positional.slice(1);
+    if (!clones.length) throw new UsageError("scan needs at least one clone");
+    if (clones.length > 1 && value(flags, "repository")) throw new UsageError("--repository names one clone's repository: scan one clone with it");
+    const observedBy = value(flags, "by") ?? `miadi-repomap scan (${os.userInfo().username}@${os.hostname()})`;
+    const rows = [];
+    for (const clone of clones) {
+      const result = await scanRepository(clone, { ref: value(flags, "ref"), repository: value(flags, "repository"), observedBy });
+      console.error(`${result.repository.replace(/^repository:/, "")} @ ${result.commit.slice(0, 12)} (${result.ref}): ${result.capabilities.length} capabilities`);
+      rows.push(...result.capabilities);
+    }
+    for (const row of mergeCapabilityRows(rows)) console.log(JSON.stringify(row));
+    return 0;
+  }
+  if (command === "capabilities") {
+    const answer = repositoryCapabilities(positional[1], { capabilities: options.capabilities });
+    for (const i of answer.issues) console.error(`${i.severity} ${i.file ?? ""}${i.line ? `:${i.line}` : ""} — ${i.message}`);
+    if (flags.json) {
+      console.log(JSON.stringify(answer, null, 2));
+      return 0;
+    }
+    const subject = answer.repository ? short(answer.repository) : "every repository";
+    console.log(`${subject} provides ${answer.capabilities.length}: ${answer.counts.package} packages, ${answer.counts.cli} CLIs, ${answer.counts.skill} skills`);
+    for (const c of answer.capabilities) {
+      const by = answer.repository ? "" : `  (${c.providedBy.map(short).join(", ")})`;
+      console.log(`    ${(c.kind ?? "other").padEnd(8)} ${c.name}${by}${c.statement ? ` — ${c.statement}` : ` [${c.status}]`}`);
+    }
+    return 0;
+  }
   if (command === "lineage") {
     const answer = repositoryLineage(positional[1], { lineage: options.lineage });
     for (const i of answer.issues) console.error(`${i.severity} ${i.file ?? ""}${i.line ? `:${i.line}` : ""} — ${i.message}`);
@@ -155,6 +205,8 @@ async function main(): Promise<number> {
       ...linkLines(r.lineage.learned_from),
       r.lineage.taught.length ? `  taught (${r.lineage.taught.length}):` : "",
       ...linkLines(r.lineage.taught),
+      r.capabilities.length ? `  provides (${r.capabilities.length}):` : "",
+      ...r.capabilities.map((c) => `    ${(c.kind ?? "other").padEnd(8)} ${c.name}${c.statement ? ` — ${c.statement}` : ` [${c.status}]`}`),
       `  sessions (${r.sessions.length}):`,
       ...r.sessions.map(sessionLine),
     ];

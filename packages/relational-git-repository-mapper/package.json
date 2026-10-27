@@ -1,7 +1,7 @@
 {
   "name": "@miadi/relational-git-repository-mapper",
-  "version": "0.3.0",
-  "description": "A git repository as Miadi sees it (git, never a database Repository or Data Mapper): the rows its owner hub holds (@medicine-wheel/developer-repository-mapping) beside the agent sessions that worked in it (the witness team's session inventory), joined by owner/name; and which git repository learned from which (a lineage, never a dependency).",
+  "version": "0.4.0",
+  "description": "A git repository as Miadi sees it (git, never a database Repository or Data Mapper): the rows its owner hub holds (@medicine-wheel/developer-repository-mapping) beside the agent sessions that worked in it (the witness team's session inventory), joined by owner/name; which git repository learned from which (a lineage, never a dependency); and what each provides, its packages, CLIs and skills as capability nodes.",
   "license": "MIT",
   "author": "Miadi",
   "homepage": "https://github.com/jgwill/Miadi/tree/main/packages/relational-git-repository-mapper",
@@ -53,6 +53,7 @@
     "miadi",
     "git-repository",
     "lineage",
+    "capabilities",
     "repository-mapping",
     "session-inventory",
     "medicine-wheel",
