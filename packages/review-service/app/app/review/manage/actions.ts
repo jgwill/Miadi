@@ -285,7 +285,7 @@ export async function updateManagedDiver(
   try {
     const state = await setDiverReady(id, {
       ready,
-      by: "Guillaume",
+      by: process.env.PORTAL_USER!,
       kind: "person",
       force: formData.get("retry") === "true",
     })

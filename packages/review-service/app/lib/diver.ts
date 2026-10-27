@@ -1,4 +1,4 @@
-import { createHmac, randomUUID } from "node:crypto"
+import { sendFactoryWebhook } from "@/lib/factory-webhook"
 import { sql, type ReviewRow } from "@/lib/db"
 
 const DIVER_COLUMNS = [
@@ -100,35 +100,7 @@ async function sendWebhook(args: {
     sent_at: new Date().toISOString(),
   }
   const body = JSON.stringify(bodyValue)
-  const signature = createHmac("sha256", secret).update(body).digest("hex")
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), 10_000)
-
-  try {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-miadi-event": args.event,
-        "x-miadi-delivery": randomUUID(),
-        "x-miadi-signature": `sha256=${signature}`,
-        ...(process.env.MIADI_FACTORY_DRY_RUN_2 === "1"
-          ? { "x-miadi-dry-run": "1" }
-          : {}),
-      },
-      body,
-      signal: controller.signal,
-      cache: "no-store",
-    })
-    const payload = await response.json().catch(() => null) as { state?: string } | null
-    return response.ok && payload?.state && SUCCESS_STATES.has(payload.state)
-      ? payload.state
-      : `HTTP ${response.status}`
-  } catch {
-    return "unreachable"
-  } finally {
-    clearTimeout(timeout)
-  }
+  return sendFactoryWebhook(url, args.event, body, SUCCESS_STATES)
 }
 
 export async function getDiverReview(id: string) {

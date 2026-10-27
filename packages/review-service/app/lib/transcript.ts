@@ -3,6 +3,8 @@ import { sql, type ReviewRow } from "./db"
 import { googleProvider, REVIEW_MODEL } from "./review"
 import { getReview } from "./reviews-store"
 
+export { parseTranscript } from "./transcript-parser"
+
 export type TranscriptRecord = {
   transcript: string
   source: string

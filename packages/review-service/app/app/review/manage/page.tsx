@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { BookOpen, FilePenLine } from "lucide-react"
 import { ReviewManagerCreate } from "@/components/review-manager-create"
+import { ReviewOwnerControls } from "@/components/review-owner-controls"
 import { ReviewManagerEditor } from "@/components/review-manager-editor"
 import { ReviewManagerListItem } from "@/components/review-manager-list-item"
 import { ReviewManagerSearch } from "@/components/review-manager-search"
@@ -124,6 +125,8 @@ export default async function ReviewManagePage({
                   initialTranscript={selected.transcript ?? null}
                   transcriptSource={selected.transcript_source ?? null}
                   diverState={selected}
+              initialSpeakers={selected.transcript_speakers}
+              controls={<ReviewOwnerControls review={selected} manage />}
               />
             ) : (
               <section className="flex min-h-64 min-w-0 flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-card px-6 text-center">

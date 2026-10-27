@@ -23,7 +23,8 @@ export async function GET(
     })
   }
 
-  return Response.json(buildReviewJson(resolved), {
+  const { transcript, ...withoutTranscript } = buildReviewJson(resolved)
+  return Response.json(url.searchParams.get("transcript") === "0" ? withoutTranscript : { ...withoutTranscript, transcript }, {
     headers: { "Cache-Control": "no-store" },
   })
 }

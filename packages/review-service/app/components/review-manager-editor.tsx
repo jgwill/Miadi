@@ -42,6 +42,12 @@ const insertMetadataCommentCommand: ICommand = {
 }
 
 type ReviewManagerEditorProps = {
+  controls?: React.ReactNode
+  saveAction?: typeof saveReviewEditInline
+  diverAction?: typeof updateManagedDiver
+  editorOnly?: boolean
+  allowDiver?: boolean
+  initialSpeakers?: import("@/lib/transcript-parser").SpeakerNames | null
   id: string
   title: string
   version: number
@@ -59,6 +65,12 @@ type ReviewManagerEditorProps = {
 }
 
 export function ReviewManagerEditor({
+  controls,
+  saveAction = saveReviewEditInline,
+  diverAction = updateManagedDiver,
+  editorOnly = false,
+  allowDiver = true,
+  initialSpeakers,
   id,
   title: initialTitle,
   version,
@@ -85,7 +97,7 @@ export function ReviewManagerEditor({
     formData.set("markdown", markdown)
     startSaving(async () => {
       try {
-        const result = await saveReviewEditInline(formData)
+        const result = await saveAction(formData)
         showReviewToast(result.tone, result.message)
       } catch {
         showReviewToast("error", "Save failed — check your connection")
@@ -226,7 +238,7 @@ export function ReviewManagerEditor({
             </Link>
             <CopyLinkButton value={`/review/${id}`} label="Copy review link" />
           </div>
-          <form
+          {!editorOnly && <form
             action={deleteManagedReview}
             onSubmit={(event) => {
               if (!window.confirm(`Permanently delete “${title}” and all versions?`)) {
@@ -239,16 +251,17 @@ export function ReviewManagerEditor({
               <Trash2 data-icon="inline-start" />
               Delete
             </Button>
-          </form>
+          </form>}
         </div>
       </header>
 
-      <DiverReadyControl
+      {controls}
+      {allowDiver && <DiverReadyControl
         id={id}
         state={diverState}
-        action={updateManagedDiver}
+        action={diverAction}
         className="rounded-lg border border-border bg-card p-3 text-foreground"
-      />
+      />}
 
       <form
         id="review-edit-form"
@@ -326,7 +339,7 @@ export function ReviewManagerEditor({
                   >
                     <ScrollText />
                   </a>
-                ) : (
+                ) : !editorOnly ? (
                   <button
                     type="button"
                     onClick={() => setTab("transcript")}
@@ -340,7 +353,7 @@ export function ReviewManagerEditor({
                   >
                     <ScrollText />
                   </button>
-                )}
+                ) : null}
                 <CopyLinkButton value={videoUrl.trim()} label="Copy video link" />
               </div>
             )}
@@ -351,7 +364,8 @@ export function ReviewManagerEditor({
             without creating a new version.
           </p>
         </div>
-        <ReviewTranscriptPanel
+        {!editorOnly && <ReviewTranscriptPanel
+          initialSpeakers={initialSpeakers}
           reviewId={id}
           active={tab === "transcript"}
           onSelectEdit={() => setTab("edit")}
@@ -359,7 +373,7 @@ export function ReviewManagerEditor({
           initialTranscript={initialTranscript}
           initialSource={transcriptSource}
           onTranscriptSaved={() => setHasTranscript(true)}
-        />
+        />}
         <div
           id="review-tabpanel-edit"
           role="tabpanel"
