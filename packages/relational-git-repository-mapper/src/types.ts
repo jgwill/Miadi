@@ -11,6 +11,8 @@ import type {
   RepositoryFacet,
 } from "@medicine-wheel/developer-repository-mapping";
 import type { HubStatus } from "@medicine-wheel/developer-repository-mapping/node";
+import type { CapabilityFacet } from "@medicine-wheel/capabilities";
+import type { CapabilityKind } from "./capabilities";
 import type { RepositoryLineage } from "./lineage";
 
 /** One session that worked in a repository, as its inventory record says it, by title. */
@@ -70,6 +72,8 @@ export interface RepositoryView {
   sessions: RepositorySession[];
   /** what it learned from, and who learned from it */
   lineage: RepositoryLineage;
+  /** what it provides: its packages, CLIs and skills */
+  capabilities: (CapabilityFacet & { kind?: CapabilityKind })[];
 }
 
 export interface RepositorySummary {
@@ -80,6 +84,8 @@ export interface RepositorySummary {
   lifecycle?: string;
   drift?: string;
   sessions: number;
+  /** how many capabilities it provides */
+  capabilities: number;
   /** the newest session's date */
   last_session?: string;
   /** distinct teams of its sessions, sorted */

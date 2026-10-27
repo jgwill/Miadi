@@ -52,6 +52,36 @@ first file to name a pair speaks for it. Each row carries the attribution of
 In the app: `GET /api/repositories/lineage[?repository=owner/name]`, and the `lineage`
 field of `GET /api/repositories/{owner}/{name}`, shown as a Lineage card on its page.
 
+## Capabilities: what a git repository provides
+
+Each repository's packages, CLIs and skills are `capability` nodes of
+`@medicine-wheel/capabilities` (`capability:package-…`, `capability:cli-…`,
+`capability:skill-…`), and the repository `provides` each one.
+
+```bash
+miadi-repomap capabilities jgwill/medicine-wheel   # what does the medicine wheel provide?
+miadi-repomap capabilities                          # every capability, and who provides it
+miadi-repomap scan <clone>... --by "<who>"          # read a clone's default branch, print JSONL rows
+```
+
+`scan` reads a repository's default branch (`origin/HEAD`) from git objects, never its
+working tree, so a clone on another branch or with edits of its own reads the same. It reads
+the packages the repository declares (`workspaces`, or `pnpm-workspace.yaml`), each
+package's `bin`, and every `SKILL.md` outside `node_modules` and archives. A statement is the
+file's own description, kept only within 55 words; longer, the row is `needs-resolution`
+without one. Every row names the commit it was read at and stays `pending` until a person
+reads it.
+
+The package ships a scan of `jgwill/Miadi` and the three lineages (`avadisabelle/coaia-narrative`,
+`jgwill/coaiajs`, `jgwill/medicine-wheel`), regenerated with
+`node scripts/ship-capabilities.mjs <scan.jsonl> <scan.log>`. A host's JSONL
+(`--capabilities` or `MIADI_REPOSITORY_CAPABILITIES`) is read first; the first source to name
+a capability speaks for it.
+
+In the app: `GET /api/repositories/capabilities[?repository=owner/name]` answers with the
+capabilities and their `provides` edges, `GET /api/repositories/{owner}/{name}` carries them,
+and the repository page's Lineage card lists them by kind.
+
 ## Configuration
 
 | variable | default | |
@@ -59,6 +89,7 @@ field of `GET /api/repositories/{owner}/{name}`, shown as a Lineage card on its 
 | `MIADI_REPOSITORY_MAPPING_HUB` | none | a hub clone (`…/jgwill/jgwill`) or its mapping folder |
 | `MIADI_SESSION_INVENTORY_DIR` | `~/workspace/.mino/session-inventory` | the inventory records |
 | `MIADI_REPOSITORY_LINEAGE` | none | a lineage JSONL read before the shipped rows |
+| `MIADI_REPOSITORY_CAPABILITIES` | none | a capability JSONL read before the shipped rows |
 
 ## CLI
 
@@ -66,6 +97,8 @@ field of `GET /api/repositories/{owner}/{name}`, shown as a Lineage card on its 
 miadi-repomap list [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]
 miadi-repomap show <owner/name> [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]
 miadi-repomap lineage [<owner/name>] [--lineage <file>] [--json]
+miadi-repomap capabilities [<owner/name>] [--capabilities <file>] [--json]
+miadi-repomap scan <clone>... [--ref <ref>] [--repository <owner/name>] [--by <who>]
 ```
 
 Exit codes: 0 done, 1 `show`: the repository is in no hub, no record and no lineage, 2 usage error.
