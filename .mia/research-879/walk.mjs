@@ -15,6 +15,8 @@ try {
   // A stranger: no token.
   const anon = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const ap = await anon.newPage();
+  const decide = await ap.request.post(`${BASE}/api/research/decisions/run_request%3Ad43b3a98-e6c0-4021-8b72-f08fb50ee1b5`, { data: { decision: "approve" } });
+  check(decide.status() === 401, `signed out, deciding answers ${decide.status()}`);
   const api = await ap.request.get(`${BASE}/api/research`);
   check(api.status() === 401, `signed out, /api/research answers ${api.status()}`);
   check(!(await api.text()).includes("inquiry:"), "signed out, no record id in the answer");
@@ -46,9 +48,16 @@ try {
   check(!reading.decisions.some((d) => d.kind === "inquiry" || d.kind === "handoff"), "no inquiry or handoff is listed as a decision");
   check(await page.getByText("Research pending, no approval needed").first().isVisible(), "the inquiry reads 'Research pending, no approval needed'");
   check(await page.getByText("Waiting for engineering to accept").first().isVisible(), "the handoff reads 'Waiting for engineering to accept'");
-  const approval = page.getByRole("link", { name: "Open the approval page" }).first();
-  check((await approval.getAttribute("href"))?.startsWith("https://mcp.sanctuaireagentique.com/approve/"), "decisions link to the connector's approval page");
-  check((await page.getByRole("button", { name: /approve/i }).count()) === 0, "no approve button on the page");
+  check((await page.getByRole("link", { name: /approval page/i }).count()) === 0, "no link sends you to the connector's approval page");
+  check((await page.getByRole("button", { name: "Approve" }).count()) === 0, "Approve is not shown until a request is opened");
+  await page.getByText("Read and decide").first().click();
+  check(await page.getByRole("button", { name: "Approve" }).first().isVisible(), "an opened request shows Approve");
+  check(await page.getByRole("button", { name: "Decline" }).first().isVisible(), "an opened request shows Decline");
+  check(await page.getByText(/^Approving /).first().isVisible(), "each request says what approving does");
+  const refused = await page.evaluate(async () => (await fetch("/api/research/decisions/run_request%3A00000000-0000-4000-8000-000000000000", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ decision: "approve" }) })).status);
+  check(refused === 404, `deciding an unknown request answers 404 (${refused})`);
+  const done = await page.evaluate(async () => (await fetch("/api/research/decisions/review_operation_request%3A5b52422d-4f77-43e9-af22-ed85b19e760e", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ decision: "approve" }) })).status);
+  check(done === 409, `deciding a request already decided is refused (${done})`);
   await page.screenshot({ path: `${SHOTS}/research-1280.png`, fullPage: false });
 
   for (const width of [360, 390, 768]) {
