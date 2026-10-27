@@ -40,6 +40,9 @@ export interface ResearchItem {
   standing: "waiting" | "open" | "done" | "stopped"
   visibility?: string
   links: Array<{ label: string; href: string }>
+  /** A shelf folder's name and its inquiry issue, for the episode doors. */
+  artefact?: string
+  issue?: string
 }
 
 export interface ResearchThread {
@@ -278,6 +281,8 @@ export async function readResearch(
       ref,
       kind: "inquiry-artefact",
       title: f.name,
+      artefact: f.name,
+      issue: f.weave.issue,
       at: f.weave.source?.saved_at ?? "",
       by: f.weave.owner?.name,
       status: episodes.length ? `On the shelf, woven into ${episodes.map((n) => `miadi-chronicle://${n}`).join(", ")}` : "On the shelf, episode not assigned",

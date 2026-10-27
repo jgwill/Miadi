@@ -45,6 +45,10 @@ test("a person sees only their own records and folders, joined into one thread",
   assert.equal(r.threads[0].visibility, "private")
   assert.equal(r.threads[0].items.length, 5)
   assert.deepEqual(r.unowned, [], "folders with no owner are listed only for people who may approve")
+  const folder = r.threads[0].items.find((i) => i.kind === "inquiry-artefact")!
+  assert.equal(folder.artefact, "quinless-261027-x", "a shelf folder carries its name for the episode doors")
+  assert.equal(folder.issue, "owner/shelf#9")
+  assert.equal(folder.status, "On the shelf, episode not assigned")
 })
 
 test("decisions: every awaiting request for an approver, only one's own otherwise", async () => {
