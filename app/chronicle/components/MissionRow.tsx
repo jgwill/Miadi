@@ -3,13 +3,24 @@
 /**
  * One mission, as the room's Missions card and /missions show it (jgwill/Miadi#868): its status in
  * SwarmClaw's words with the source's own beside it, how it reached its seat, who authorized it,
- * what came back, its team, its episodes, and every session with how it belongs. Read only: the
- * controls stay where the mission lives.
+ * what came back (every return, in the words the lane wrote), its team, its episodes, and every
+ * session with what that session set out to do. Its addresses are drawn by `Reference`, and a
+ * person can say something about it to the episode's root circle (`SaySomething`). The controls
+ * that change the mission stay where the mission lives.
  */
 
 import Link from "next/link"
 import type { MissionView } from "@miadi/llmops/missions"
 import { PALETTE, FONT_MONO } from "../lib/theme"
+import { Reference, addressOf } from "./Reference"
+import { SaySomething } from "./SaySomething"
+
+/** What a session's record says it set out to do and did, for a row that lists the session. */
+export interface SessionNote {
+  purpose?: string
+  completed: string[]
+  next: string[]
+}
 
 const META = { display: "flex", flexWrap: "wrap" as const, gap: 8, fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.faint, minWidth: 0, overflowWrap: "anywhere" as const, wordBreak: "break-word" as const }
 /** "fork of 7c63efd7", "named after": the link in words. */
@@ -26,7 +37,7 @@ function howOf(m: MissionView): string {
   return "miadi-run"
 }
 
-export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere, folders }: {
+export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere, folders, providers, sessionNotes }: {
   mission: MissionView
   swarmclawPage?: string
   /** episode number → the folder its room opens at (a bare number opens no room) */
@@ -35,11 +46,20 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
   onSession?: (id: string) => void
   /** the sessions listed on this page, so a seat that worked elsewhere says so */
   sessionsHere?: ReadonlySet<string>
+  /** the provider's page of each address, given to a viewer who may manage it */
+  providers?: Record<string, string>
+  /** what each session's record says, by session id, when the page holds it */
+  sessionNotes?: Record<string, SessionNote>
 }) {
+  const returned = m.milestones.filter((x) => (x.kind === "completed" || x.kind === "subgoal_done") && x.summary)
   const returns = m.milestones.filter((x) => x.kind === "completed" || x.kind === "subgoal_done").length
-  const last = [...m.milestones].reverse().find((x) => x.summary)
+  const episodeNumber = m.episodes.find((n) => folders?.[n])
+  const episodeFolder = episodeNumber ? folders?.[episodeNumber] : undefined
+  const addresses = [m.prompt?.reference, m.trace].filter((x): x is string => !!x).map(addressOf)
+  const noted = m.sessions.filter((s) => sessionNotes?.[s.id])
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 4 }} data-mission={m.id}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 6 }} data-mission={m.id}>
       <div style={{ fontSize: 13, fontWeight: 700, color: PALETTE.text, lineHeight: 1.3, overflowWrap: "anywhere" }}>{m.title}</div>
       <div style={META}>
         <span style={{ color: m.status === "running" ? PALETTE.accent : PALETTE.text }}>
@@ -64,7 +84,18 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
           )
         )}
       </div>
-      {last?.summary && <div style={{ fontSize: 12.5, color: PALETTE.textDim, lineHeight: 1.45 }}>{last.summary.length > 320 ? `${last.summary.slice(0, 320)}…` : last.summary}</div>}
+
+      {returned.length > 0 && (
+        <div data-returns style={{ display: "flex", flexDirection: "column", gap: 5, borderLeft: `2px solid ${PALETTE.accent}`, paddingLeft: 10 }}>
+          {returned.map((r, i) => (
+            <div key={`${r.at}:${i}`} style={{ fontSize: 12.5, color: PALETTE.textDim, lineHeight: 1.45, overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>
+              {day(r.at) && <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.faint, marginRight: 8 }}>{day(r.at)}</span>}
+              {r.summary}
+            </div>
+          ))}
+        </div>
+      )}
+
       {m.sessions.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
           {m.sessions.map((s) => {
@@ -79,11 +110,19 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
                 {s.tmux ? ` · ${s.tmux}` : ""}
               </>
             )
-            const style = { fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.text, border: `1px solid ${PALETTE.border}`, background: "none", borderRadius: 6, padding: "2px 8px", minHeight: 26, overflowWrap: "anywhere" as const, textAlign: "left" as const }
-            return here && onSession ? (
-              <button key={s.id} type="button" onClick={() => onSession(s.id)} style={{ ...style, cursor: "pointer" }}>
+            const style = { fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.text, border: `1px solid ${PALETTE.border}`, background: "none", borderRadius: 6, padding: "2px 8px", minHeight: 26, overflowWrap: "anywhere" as const, textAlign: "left" as const, textDecoration: "none" }
+            if (here && onSession) {
+              return (
+                <button key={s.id} type="button" onClick={() => onSession(s.id)} style={{ ...style, cursor: "pointer" }}>
+                  {label}
+                </button>
+              )
+            }
+            // On /missions the session is read in its episode's room, under Sessions.
+            return episodeFolder ? (
+              <Link key={s.id} href={`/chronicle/${encodeURIComponent(episodeFolder)}#sessions`} style={style}>
                 {label}
-              </button>
+              </Link>
             ) : (
               <span key={s.id} style={style}>
                 {label}
@@ -92,17 +131,36 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
           })}
         </div>
       )}
-      <div style={META}>
-        {m.prompt && <span style={{ wordBreak: "break-all" }}>{m.prompt.reference}</span>}
-        {m.trace && <span style={{ wordBreak: "break-all" }}>{m.trace}</span>}
+      {noted.length > 0 && (
+        <div data-session-notes style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          {noted.map((s) => {
+            const note = sessionNotes?.[s.id]
+            if (!note) return null
+            return (
+              <div key={s.id} style={{ fontSize: 12, color: PALETTE.textDim, lineHeight: 1.4, overflowWrap: "anywhere" }}>
+                <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.faint, marginRight: 6 }}>{shortId(s.id)}</span>
+                {note.purpose ?? "no purpose recorded"}
+                {note.completed.length > 0 && <span style={{ color: PALETTE.muted }}> · done: {note.completed.join(" · ")}</span>}
+                {note.next.length > 0 && <span style={{ color: PALETTE.muted }}> · next: {note.next.join(" · ")}</span>}
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        {m.prompt && <Reference address={addressOf(m.prompt.reference)} providerUrl={providers?.[m.prompt.reference]} />}
+        {m.trace && <Reference address={addressOf(m.trace)} providerUrl={providers?.[m.trace]} />}
         {m.source === "miadi-run" ? (
-          <span style={{ wordBreak: "break-all" }}>miadi-run show {m.id}</span>
+          <Reference address={`miadi-run show ${m.id}`} door={`miadi-run show ${m.id}`} />
         ) : swarmclawPage ? (
-          <a href={swarmclawPage} target="_blank" rel="noreferrer" style={{ color: PALETTE.accent, textDecoration: "none" }}>
+          <a href={swarmclawPage} target="_blank" rel="noreferrer" style={{ color: PALETTE.accent, textDecoration: "none", fontSize: 12 }}>
             open in SwarmClaw
           </a>
         ) : null}
       </div>
+
+      {m.source === "miadi-run" && episodeFolder && <SaySomething episode={episodeFolder} addresses={addresses} label="Say something about this mission" />}
     </div>
   )
 }

@@ -8,6 +8,7 @@
  * Read only: controls stay where each mission lives. Server only: the key never leaves here.
  */
 
+import { requireTracingRef, tracingUiUrl } from "@miadi/inquiry-weave"
 import { sessionJoins, type SessionJoin } from "@miadi/hooks-interpreter"
 import {
   fromMiadiRun,
@@ -144,4 +145,39 @@ export function missionsOfEpisode(
   return missions.filter((m) =>
     m.source === "miadi-run" ? !!m.prompt && held.has(`${m.prompt.name}@${m.prompt.version}`) : !!number && m.episodes.includes(number)
   )
+}
+
+const PROVIDER_TTL_MS = 5 * 60_000
+const providerPages = new Map<string, { url: string | null; at: number }>()
+
+/**
+ * The provider's page of each tracing address the missions name (a pinned prompt, a trace), keyed by
+ * the reference as written. A viewer who may write gets them; a reference the wheel does not hold a
+ * page for is left out. Answers are kept five minutes, so the missions page reads the wheel once.
+ */
+export async function providerUrlsOf(missions: MissionView[], wheelUrl: string, fetchImpl: typeof fetch = fetch): Promise<Record<string, string>> {
+  const references = new Set<string>()
+  for (const m of missions) {
+    if (m.prompt?.reference) references.add(m.prompt.reference)
+    if (m.trace) references.add(m.trace)
+  }
+  const out: Record<string, string> = {}
+  await Promise.all(
+    [...references].map(async (reference) => {
+      const hit = providerPages.get(reference)
+      let url: string | null
+      if (hit && Date.now() - hit.at < PROVIDER_TTL_MS) {
+        url = hit.url
+      } else {
+        try {
+          url = (await tracingUiUrl(wheelUrl, requireTracingRef({ reference }), { fetchImpl })) ?? null
+        } catch {
+          url = null
+        }
+        providerPages.set(reference, { url, at: Date.now() })
+      }
+      if (url) out[reference] = url
+    })
+  )
+  return out
 }

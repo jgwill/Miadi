@@ -7,7 +7,8 @@
  */
 import { NextResponse } from "next/server";
 import { requireApiAccess } from "@/lib/api-access";
-import { readMissions, swarmclawPage } from "@/lib/missions";
+import { doorContext } from "@/app/api/chronicle/episodes/shared";
+import { providerUrlsOf, readMissions, swarmclawPage } from "@/lib/missions";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -17,7 +18,9 @@ export async function GET(request: Request) {
   if (denied) return denied;
   try {
     const reading = await readMissions();
-    return NextResponse.json({ ...reading, count: reading.missions.length, swarmclaw_page: swarmclawPage() }, { headers: { "cache-control": "no-store" } });
+    // Writers only, so the provider pages are theirs to open (K7d).
+    const provider_urls = await providerUrlsOf(reading.missions, doorContext().wheelUrl);
+    return NextResponse.json({ ...reading, count: reading.missions.length, swarmclaw_page: swarmclawPage(), provider_urls }, { headers: { "cache-control": "no-store" } });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : String(error) }, { status: 500, headers: { "cache-control": "no-store" } });
   }

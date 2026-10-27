@@ -2,9 +2,10 @@
 
 /**
  * /missions — every mission on this host, from miadi-run and from SwarmClaw, as one view
- * (`MissionView`, @miadi/llmops/missions): by status, with its team, its episodes and every
- * session that did its work. Read only: a SwarmClaw mission links to SwarmClaw's own page, a
- * miadi-run mission names its `miadi-run show` command. For a viewer who may write. jgwill/Miadi#868.
+ * (`MissionView`, @miadi/llmops/missions): by status, with its team, its episodes, what came back and
+ * every session that did its work. A SwarmClaw mission links to SwarmClaw's own page; a miadi-run
+ * mission's addresses open at their provider, and its `miadi-run show` line is ready to copy. For a
+ * viewer who may write. jgwill/Miadi#868.
  */
 
 import { useEffect, useMemo, useState } from "react"
@@ -21,6 +22,7 @@ interface MissionsListing {
   read_at: string
   count: number
   swarmclaw_page?: string
+  provider_urls?: Record<string, string>
 }
 
 const STATUS_ORDER = ["running", "paused", "draft", "completed", "failed", "cancelled", "budget_exhausted"] as const
@@ -90,7 +92,7 @@ export default function MissionsPage() {
                 <Card key={status} title={`${status} · ${group.length}`}>
                   <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                     {group.map((m) => (
-                      <MissionRow key={`${m.source}:${m.id}`} mission={m} swarmclawPage={listing.swarmclaw_page} folders={listing.episode_folders} />
+                      <MissionRow key={`${m.source}:${m.id}`} mission={m} swarmclawPage={listing.swarmclaw_page} folders={listing.episode_folders} providers={listing.provider_urls} />
                     ))}
                   </div>
                 </Card>

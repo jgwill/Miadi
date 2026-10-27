@@ -8,7 +8,7 @@
  */
 import { listEpisodeTracing } from "@miadi/inquiry-weave";
 import { requireApiAccess } from "@/lib/api-access";
-import { missionsOfEpisode, readMissions, swarmclawPage } from "@/lib/missions";
+import { missionsOfEpisode, providerUrlsOf, readMissions, swarmclawPage } from "@/lib/missions";
 import { doorContext, errorResponse, noStore, refOf, type RefRouteContext } from "../../shared";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +21,8 @@ export async function GET(request: Request, context: RefRouteContext) {
     const { identity, tracing } = await listEpisodeTracing(doorContext(), await refOf(context), { includeLinks: false });
     const reading = await readMissions();
     const missions = missionsOfEpisode(reading.missions, identity, tracing);
-    return noStore({ episode: { path: identity.name, number: identity.number }, missions, count: missions.length, episode_folders: reading.episode_folders, notes: reading.notes, read_at: reading.read_at, swarmclaw_page: swarmclawPage() });
+    const provider_urls = await providerUrlsOf(missions, doorContext().wheelUrl);
+    return noStore({ episode: { path: identity.name, number: identity.number }, missions, count: missions.length, episode_folders: reading.episode_folders, notes: reading.notes, read_at: reading.read_at, swarmclaw_page: swarmclawPage(), provider_urls });
   } catch (error) {
     return errorResponse(error);
   }
