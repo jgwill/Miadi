@@ -11,7 +11,7 @@
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { readResearch, recordStatus } from "./research.ts"
+import { approvalEffect, readResearch, recordStatus } from "./research.ts"
 
 const ME = { id: "node:human:1:me", name: "Guillaume" }
 const OTHER = { id: "node:human:2:other", name: "Someone else" }
@@ -65,4 +65,15 @@ test("each kind keeps its own state words", () => {
   assert.equal(recordStatus(LEDGER[3]).status, "Report saved on the shelf")
   assert.equal(recordStatus(rec({ kind: "run_request", approval_state: "approved", state: "in_progress", completion_receipt: { outcome: "queued" } })).status, "Approved, queued")
   assert.equal(recordStatus(rec({ kind: "inquiry_episode_request", approval_state: "declined" })).standing, "stopped")
+})
+
+test("a decision says what approving does and carries the request as written", async () => {
+  const r = await readResearch(ME, { mayApprove: true, ledger: LEDGER, shelf: SHELF })
+  const run = r.decisions.find((d) => d.ref === "run_request:r")!
+  assert.match(run.effect, /queues this task for a terminal session/)
+  assert.deepEqual(run.detail.find((f) => f.label === "task"), { label: "task", text: "Build the bridge" })
+  assert.match(approvalEffect(rec({ kind: "inquiry_episode_request", body: { artefact: "x", episode: "560", visibility: "private" } })), /copies the private folder into miadi-chronicle:\/\/560/)
+  assert.match(approvalEffect(rec({ kind: "work_proposal", body: {} })), /Nothing runs/)
+  const items = r.threads.flatMap((t) => t.items)
+  assert.ok(!items.some((i) => i.links.some((l) => l.href.includes("/approve/"))), "no record links to the connector's approval page")
 })

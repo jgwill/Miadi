@@ -3,11 +3,13 @@
 /**
  * /research — My Research: the signed-in person's shelf folders and connector
  * records as threads, each record with its own state words, and a Decisions
- * column listing only what awaits approval, each linked to its approval page.
- * Nothing on this page approves anything. jgwill/Miadi#879 (for #875, #876, #877).
+ * column listing only what awaits approval. A person who may approve decides
+ * here, signed in as they are: the decision goes through the connector's
+ * approval door as them (POST /api/research/decisions/{id}). jgwill/Miadi#879 (for #875, #876, #877).
  */
 
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import type React from "react"
 import Link from "next/link"
 import type { Decision, ResearchItem, ResearchReading, ResearchThread } from "@/lib/research"
 import { PALETTE, FONT_MONO } from "@/app/chronicle/lib/theme"
@@ -93,7 +95,48 @@ function ThreadCard({ thread, filter }: { thread: ResearchThread; filter: Filter
   )
 }
 
-function DecisionRow({ d }: { d: Decision }) {
+function DecisionRow({ d, mayApprove, onDecided }: { d: Decision; mayApprove: boolean; onDecided: () => void }) {
+  const [note, setNote] = useState("")
+  const [busy, setBusy] = useState<"approve" | "decline" | null>(null)
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
+
+  const decide = async (decision: "approve" | "decline") => {
+    setBusy(decision)
+    setResult(null)
+    try {
+      const r = await fetch(`/api/research/decisions/${encodeURIComponent(d.ref)}`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ decision, note }),
+      })
+      const body = (await r.json().catch(() => ({}))) as { approval_state?: string; receipt?: { outcome?: string; message?: string; note?: string } | null; error?: string; message?: string }
+      if (r.ok) {
+        const outcome = body.receipt?.outcome ? `: ${body.receipt.outcome.replace(/_/g, " ")}` : ""
+        setResult({ ok: body.receipt?.outcome !== "failed", text: `${body.approval_state === "approved" ? "Approved" : "Declined"}${outcome}${body.receipt?.message ? ` (${body.receipt.message})` : ""}` })
+        onDecided()
+      } else {
+        setResult({ ok: false, text: body.message ?? body.error ?? `HTTP ${r.status}` })
+      }
+    } catch (e) {
+      setResult({ ok: false, text: e instanceof Error ? e.message : String(e) })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const button = (primary: boolean): React.CSSProperties => ({
+    fontSize: 14,
+    padding: "8px 16px",
+    minHeight: 44,
+    borderRadius: 8,
+    cursor: busy ? "wait" : "pointer",
+    background: primary ? PALETTE.accent : "none",
+    color: primary ? "#151515" : PALETTE.text,
+    border: `1px solid ${primary ? PALETTE.accent : PALETTE.border}`,
+    fontWeight: primary ? 700 : 400,
+  })
+
   return (
     <li style={{ listStyle: "none", borderLeft: `3px solid ${PALETTE.accent}`, paddingLeft: 10 }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "baseline" }}>
@@ -104,9 +147,45 @@ function DecisionRow({ d }: { d: Decision }) {
         asked by {d.by}
         {d.circle ? ` · circle: ${d.circle}` : ""} · {when(d.at)} UTC
       </div>
-      <a href={d.approval_url} target="_blank" rel="noreferrer" style={{ fontSize: 13, color: PALETTE.accent }}>
-        Open the approval page
-      </a>
+      <div style={{ fontSize: 13, color: PALETTE.textDim, marginTop: 4 }}>{d.effect}</div>
+      {result ? (
+        <div role="status" style={{ fontSize: 13.5, marginTop: 6, color: result.ok ? PALETTE.accent : "#ff8a80" }}>
+          {result.text}
+        </div>
+      ) : (
+        <details style={{ marginTop: 6 }}>
+          <summary style={{ cursor: "pointer", fontSize: 13.5, color: PALETTE.accent, minHeight: 32 }}>{mayApprove ? "Read and decide" : "Read the request"}</summary>
+          <dl style={{ margin: "8px 0 0", fontSize: 13, display: "grid", gap: 6 }}>
+            {d.detail.map((f) => (
+              <div key={f.label}>
+                <dt style={{ color: PALETTE.faint, fontSize: 12 }}>{f.label}</dt>
+                <dd style={{ margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: PALETTE.textDim }}>{f.text}</dd>
+              </div>
+            ))}
+          </dl>
+          {mayApprove && (
+            <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+              <label style={{ fontSize: 12.5, color: PALETTE.faint }}>
+                Note (optional)
+                <textarea
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  rows={2}
+                  style={{ display: "block", width: "100%", marginTop: 4, background: PALETTE.panel, color: PALETTE.text, border: `1px solid ${PALETTE.border}`, borderRadius: 8, padding: 8, fontSize: 14, boxSizing: "border-box" }}
+                />
+              </label>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                <button type="button" disabled={busy !== null} onClick={() => decide("approve")} style={button(true)}>
+                  {busy === "approve" ? "Approving…" : "Approve"}
+                </button>
+                <button type="button" disabled={busy !== null} onClick={() => decide("decline")} style={button(false)}>
+                  {busy === "decline" ? "Declining…" : "Decline"}
+                </button>
+              </div>
+            </div>
+          )}
+        </details>
+      )}
     </li>
   )
 }
@@ -116,12 +195,13 @@ export default function ResearchPage() {
   const [state, setState] = useState<{ denied?: boolean; error?: string }>({})
   const [filter, setFilter] = useState<Filter>("all")
 
-  useEffect(() => {
+  const load = useCallback(() => {
     readApi<ResearchReading>("/api/research").then((r) => {
       if (r.body && !r.denied) setReading(r.body)
       else setState({ denied: r.denied, error: r.error })
     })
   }, [])
+  useEffect(load, [load])
 
   const count = (f: Filter) => (reading?.threads ?? []).reduce((n, t) => n + (f === "all" ? t.items.length : t.items.filter((i) => i.standing === f).length), 0)
   const shown = useMemo(() => reading?.threads ?? [], [reading])
@@ -149,14 +229,14 @@ export default function ResearchPage() {
               {reading.decisions.length ? (
                 <ul style={{ margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 12 }}>
                   {reading.decisions.map((d) => (
-                    <DecisionRow key={d.ref} d={d} />
+                    <DecisionRow key={d.ref} d={d} mayApprove={reading.may_approve} onDecided={() => setTimeout(load, 1500)} />
                   ))}
                 </ul>
               ) : (
                 <div style={{ fontSize: 13, color: PALETTE.faint }}>Nothing awaits approval.</div>
               )}
               <p style={{ fontSize: 12, color: PALETTE.faint, margin: "10px 0 0" }}>
-                Approving happens on the connector&apos;s approval page, signed in with a write-tier token. A pending inquiry or a handoff waiting for a circle is not listed here: neither needs an approval.
+                Approving runs the request once, as you, and records your name on it. A pending inquiry or a handoff waiting for a circle is not listed here: neither needs an approval.
               </p>
             </Card>
 

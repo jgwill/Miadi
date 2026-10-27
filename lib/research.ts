@@ -56,8 +56,50 @@ export interface Decision {
   by: string
   at: string
   circle?: string
+  /** What approving does, in one sentence. */
+  effect: string
+  /** The request as it was written, field by field. */
+  detail: Array<{ label: string; text: string }>
   approval_url: string
   mine: boolean
+}
+
+/** What approving a request does, by kind, so the person knows before they click. */
+export function approvalEffect(r: ConnectorRecord): string {
+  const b = r.body as Record<string, any>
+  switch (r.kind) {
+    case "run_request":
+      return "Approving queues this task for a terminal session; the factory intake delivers it within 5 minutes."
+    case "review_operation_request":
+      return b.operation === "create" ? `Approving creates a Miadi review of video ${b.video_id ?? ""}.`.replace(" .", ".") : `Approving runs the review operation "${b.operation}".`
+    case "deep_diver_request":
+      return "Approving marks the review version ready for Deep Diver."
+    case "review_episode_link_request":
+      return `Approving files the review in miadi-chronicle://${b.episode}.`
+    case "inquiry_episode_request":
+      return b.new_episode
+        ? `Approving starts a new episode, "${b.new_episode.title}", and copies the ${b.visibility ?? "private"} folder into it.`
+        : `Approving copies the ${b.visibility ?? "private"} folder into miadi-chronicle://${b.episode}.`
+    case "work_proposal":
+      return "Approving records the proposal as approved. Nothing runs until a run is requested."
+    case "session_completion_proposal":
+      return "Approving records the session ending. No pane is closed."
+    default:
+      return "Approving records your decision."
+  }
+}
+
+function requestDetail(r: ConnectorRecord): Decision["detail"] {
+  const out: Decision["detail"] = []
+  const add = (label: string, v: unknown) => {
+    if (v === undefined || v === null || v === "") return
+    const text = typeof v === "string" ? v : typeof v === "number" || typeof v === "boolean" ? String(v) : JSON.stringify(v)
+    out.push({ label: label.replace(/_/g, " "), text: text.length > 4000 ? `${text.slice(0, 3999)}…` : text })
+  }
+  for (const [k, v] of Object.entries(r.body as Record<string, unknown>)) add(k, v)
+  if (r.intention) add("intention", r.intention)
+  if (r.refs.length) add("references", r.refs.join(", "))
+  return out
 }
 
 export interface ResearchReading {
@@ -159,11 +201,10 @@ export function recordStatus(r: ConnectorRecord): Pick<ResearchItem, "status" | 
   }
 }
 
-function recordLinks(r: ConnectorRecord, approvalBase: string): ResearchItem["links"] {
+function recordLinks(r: ConnectorRecord): ResearchItem["links"] {
   const links: ResearchItem["links"] = []
   const b = r.body as Record<string, unknown>
   if (typeof b.issue_url === "string") links.push({ label: String(b.issue ?? "issue"), href: b.issue_url })
-  if (APPROVABLE_KINDS.has(r.kind)) links.push({ label: r.approval_state === "awaiting_approval" ? "approval page" : "decision", href: `${approvalBase}/approve/${encodeURIComponent(r.id)}` })
   for (const ref of r.refs) {
     const gh = /^([\w.-]+\/[\w.-]+)#(\d+)$/.exec(ref)
     if (gh) links.push({ label: ref, href: `https://github.com/${gh[1]}/issues/${gh[2]}` })
@@ -222,7 +263,7 @@ export async function readResearch(
       circle: r.to_circle ? `${r.from_circle ?? r.circle ?? "?"} → ${r.to_circle}` : r.circle,
       ...recordStatus(r),
       visibility: (r.body as { visibility?: string }).visibility,
-      links: recordLinks(r, approvalBase),
+      links: recordLinks(r),
     })
     for (const ref of [...r.refs, ...r.evidence_refs]) edges.push([r.id, ref])
     const b = r.body as { from?: string; to?: string; artefact?: string }
@@ -273,6 +314,8 @@ export async function readResearch(
       by: r.actor.name,
       at: r.created_at,
       circle: r.circle,
+      effect: approvalEffect(r),
+      detail: requestDetail(r),
       approval_url: `${approvalBase}/approve/${encodeURIComponent(r.id)}`,
       mine: r.actor?.person_id === person.id,
     }))
