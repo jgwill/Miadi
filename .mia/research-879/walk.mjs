@@ -17,6 +17,8 @@ try {
   const ap = await anon.newPage();
   const decide = await ap.request.post(`${BASE}/api/research/decisions/run_request%3Ad43b3a98-e6c0-4021-8b72-f08fb50ee1b5`, { data: { decision: "approve" } });
   check(decide.status() === 401, `signed out, deciding answers ${decide.status()}`);
+  const save = await ap.request.post(`${BASE}/api/research/reports`, { data: { title: "x", markdown: "# x" } });
+  check(save.status() === 401, `signed out, saving answers ${save.status()}`);
   const api = await ap.request.get(`${BASE}/api/research`);
   check(api.status() === 401, `signed out, /api/research answers ${api.status()}`);
   check(!(await api.text()).includes("inquiry:"), "signed out, no record id in the answer");
@@ -59,6 +61,13 @@ try {
   const done = await page.evaluate(async () => (await fetch("/api/research/decisions/review_operation_request%3A5b52422d-4f77-43e9-af22-ed85b19e760e", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ decision: "approve" }) })).status);
   check(done === 409, `deciding a request already decided is refused (${done})`);
   await page.screenshot({ path: `${SHOTS}/research-1280.png`, fullPage: false });
+
+  check(await page.getByText("Save a report").isVisible(), "Save a report is on the page");
+  await page.getByText("Save a report").click();
+  check(await page.getByRole("button", { name: "Save on the shelf" }).isDisabled(), "Save stays disabled until a title and a report are given");
+  const empty = await page.evaluate(async () => (await fetch("/api/research/reports", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ title: "x", markdown: " " }) })).status);
+  check(empty === 400, `an empty report is refused (${empty})`);
+  await page.screenshot({ path: `${SHOTS}/save-report-1280.png`, fullPage: false });
 
   for (const width of [360, 390, 768]) {
     await page.setViewportSize({ width, height: 844 });
