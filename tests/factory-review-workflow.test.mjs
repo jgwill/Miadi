@@ -32,6 +32,8 @@ before(async () => {
   delete process.env.TMUX
   delete process.env.MIADI_REVIEW_BASE_URL
   delete process.env.MIADI_REVIEW_WORKFLOW_SEAT_UI_SCREENWALK
+  delete process.env.MIADI_REVIEW_WORKFLOW_SEAT_EXPLAINER_FEEDBACK
+  delete process.env.MIADI_REVIEW_WORKFLOW_SEAT_DECOMPOSITION_CHAIN
   process.env.MIADI_FACTORY_WEBHOOK_SECRET = SECRET
   route = await importRoute("app/api/factory/review-workflow/route.ts")
   lib = await importRoute("lib/factory-review-workflow.ts")
@@ -79,7 +81,8 @@ test("GET lists the kinds with a sentence each, and names no tmux session", asyn
   assert.equal(response.headers.get("cache-control"), "no-store")
   const body = await response.json()
   assert.deepEqual(body.events, ["review.workflow_requested", "review.workflow_withdrawn"])
-  assert.deepEqual(body.kinds.map((k) => k.kind), ["ui-screenwalk", "deep-diver"])
+  assert.deepEqual(body.kinds.map((k) => k.kind), ["ui-screenwalk", "deep-diver", "explainer-feedback", "decomposition-chain"])
+  assert.ok(body.kinds.every((k) => k.endpoint === "/api/factory/review-workflow"), "each kind names the path that takes its events")
   const ui = body.kinds[0]
   assert.equal(ui.seat, "new-per-review")
   assert.equal(ui.team, null)
@@ -87,6 +90,20 @@ test("GET lists the kinds with a sentence each, and names no tmux session", asyn
   assert.equal(body.kinds[1].team, "T6")
   assert.equal(body.kinds[1].seat, "standing")
   assert.doesNotMatch(JSON.stringify(body), /deepdiver-owner|secret/i)
+})
+
+test("the two v3 kinds brief their own workflow: the explainer-feedback-loop skill, and miaco decompose review", async () => {
+  const explainer = await (await post(event({ kind: "explainer-feedback" }), { headers: { "x-miadi-dry-run": "1" } })).json()
+  assert.equal(explainer.state, "queued")
+  assert.equal(explainer.workflow, "explainer-feedback-loop")
+  assert.match(explainer.brief, /kind="explainer-feedback"/)
+  assert.match(explainer.brief, /explainer-feedback-loop skill \(plugin miadi-witness\)/)
+  const chain = await (await post(event({ kind: "decomposition-chain" }), { headers: { "x-miadi-dry-run": "1" } })).json()
+  assert.equal(chain.state, "queued")
+  assert.equal(chain.workflow, "decompose-review")
+  assert.match(chain.brief, new RegExp(`miaco decompose review ${REVIEW} --version 2 -w <vessel>`))
+  assert.match(chain.brief, /If the command is missing, stop/)
+  assert.equal(fs.existsSync(queueDir()), false, "a dry run writes nothing")
 })
 
 test("without a configured secret every event is refused", async () => {
