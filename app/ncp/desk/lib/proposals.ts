@@ -16,6 +16,7 @@ import { parseMiadiChronicleUri } from "@miadi/inquiry-weave/references"
 import type { Citation, Suggestion } from "@miadi/authors-desk"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
 import { resolveDeskEpisode, type DeskEpisode } from "./desk-store"
+import { refHref } from "@/app/chronicle/lib/takes"
 
 export interface ProposedBeat {
   thread: string
@@ -23,6 +24,8 @@ export interface ProposedBeat {
   /** The beat's text as the thread record keeps it, or null when the ref is not in the record. */
   what: string | null
   threadAddress: string
+  /** Where the ref opens: a commit, or a take in whichever episode holds it. */
+  href: string | null
 }
 
 export interface ProposedGroup {
@@ -151,7 +154,7 @@ export function proposalsFor(episode: DeskEpisode): ProposalFile[] {
         const beats: ProposedBeat[] = (Array.isArray(raw.beats) ? raw.beats : []).filter(isRec).map((beat) => {
           const thread = String(beat.thread ?? "")
           const ref = String(beat.ref ?? "")
-          return { thread, ref, what: texts.get(`${thread}|${ref}`) ?? null, threadAddress: `${from.address}/threads.yaml#${thread}` }
+          return { thread, ref, what: texts.get(`${thread}|${ref}`) ?? null, threadAddress: `${from.address}/threads.yaml#${thread}`, href: ref ? refHref(ref, from.address) : null }
         })
         const group = { name: str(raw.name) ?? id, why: str(raw.why) ?? "", beats }
         groups.push({

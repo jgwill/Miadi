@@ -120,6 +120,8 @@ export function DeskClient(props: Props) {
   const [stageAct, setStageAct] = useState<ActNumber | null>(null)
   /** The proposal the author is asking to revise, and how. */
   const [reviseFor, setReviseFor] = useState<{ source: string; group: string; mode: "ask" | "minor" } | null>(null)
+  /** The group whose accept is waiting for a second click, because some of its beats are not in their thread record. */
+  const [confirmAccept, setConfirmAccept] = useState<string | null>(null)
   const [instruction, setInstruction] = useState("")
   /** The language the reviser writes in: the instruction's, or the one the author names. */
   const [reviseLanguage, setReviseLanguage] = useState<"instruction" | "fr" | "en">("instruction")
@@ -904,7 +906,13 @@ export function DeskClient(props: Props) {
                           <a href={doorOf(beat.threadAddress)} target="_blank" rel="noreferrer" className="font-mono text-slate-400 hover:text-white">
                             {beat.thread}
                           </a>{" "}
-                          <span className="font-mono text-slate-500">{beat.ref}</span>
+                          {beat.href ? (
+                            <a href={beat.href} target="_blank" rel="noreferrer" className="font-mono text-slate-500 hover:text-white hover:underline">
+                              {beat.ref}
+                            </a>
+                          ) : (
+                            <span className="font-mono text-slate-500">{beat.ref}</span>
+                          )}
                         </li>
                       ))}
                     </ol>
@@ -988,11 +996,34 @@ export function DeskClient(props: Props) {
                     )}
                     {canWrite && (
                       <div className="mt-2 flex flex-wrap gap-2">
-                        {!accepted && (
-                          <StudioButton variant="primary" onClick={() => proposalAct("accept", file, group)} disabled={busy}>
-                            Accept this group
-                          </StudioButton>
-                        )}
+                        {!accepted && (() => {
+                          // A beat not in its thread record would enter the Creative version as "(not in the record)": say so before accepting.
+                          const unresolved = group.beats.filter((b) => b.what === null).length
+                          const asking = confirmAccept === group.address
+                          return (
+                            <>
+                              {unresolved > 0 && asking && (
+                                <p className="w-full text-xs text-rose-200">
+                                  {unresolved === 1 ? "One beat is" : `${unresolved} beats are`} not in the thread record. Accepting keeps {unresolved === 1 ? "it" : "them"} as &quot;(not in the record)&quot; in the Creative version.
+                                </p>
+                              )}
+                              <StudioButton
+                                variant="primary"
+                                onClick={() => {
+                                  if (unresolved > 0 && !asking) {
+                                    setConfirmAccept(group.address)
+                                    return
+                                  }
+                                  setConfirmAccept(null)
+                                  void proposalAct("accept", file, group)
+                                }}
+                                disabled={busy}
+                              >
+                                {unresolved > 0 && asking ? "Accept anyway" : "Accept this group"}
+                              </StudioButton>
+                            </>
+                          )
+                        })()}
                         {!accepted && (
                           <StudioButton onClick={() => openRevise({ source: file.address, group: group.id, mode: "minor" })} disabled={busy || !!recorder || transcribing}>
                             Accept with a minor revision

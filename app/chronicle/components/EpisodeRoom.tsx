@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import type { ChronicleEntryView, EpisodeBooksView } from "../lib/types"
 import type { BeltData } from "@miadi/wampum-ui"
+import type { RoomThreads } from "../lib/threads"
 import { EpisodeBelts } from "./EpisodeBelts"
 import type { AudioTrackView, EpisodeRoom } from "../lib/episodeRoom"
 import type { AttentionItem } from "../lib/attention"
@@ -60,6 +61,7 @@ export function EpisodeRoomView({
   companion,
   diagrams,
   belts = [],
+  threads = null,
 }: {
   entry: ChronicleEntryView
   room: EpisodeRoom
@@ -82,6 +84,8 @@ export function EpisodeRoomView({
   diagrams?: Omit<EpisodeDiagramsProps, "episode" | "opener">
   /** The belts the episode's crossings hold, for reading (jgwill/Miadi#780). */
   belts?: BeltData[]
+  /** The episode's plot threads and the groups proposed from them to a desk (jgwill/Miadi#780). */
+  threads?: RoomThreads | null
 }) {
   const dm = DIRECTIONS[entry.direction]
   const tm = THEMES[entry.theme] ?? THEMES.chronicle
@@ -469,6 +473,50 @@ export function EpisodeRoomView({
                     </span>
                   ),
                 )}
+              </div>
+            </Card>
+          )}
+
+          {/* The episode's plot threads, each opening in the thread viewer, and the groups proposed
+              from them to a desk with the author's decision. Nothing shows when there are none.
+              jgwill/Miadi#780 (Episode 560, desk-plot-threads-for-every-episode-261026.md, P2). */}
+          {threads && threads.threads.length > 0 && (
+            <Card title="Plot threads" id="threads">
+              <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 }}>
+                {threads.threads.map((t) => (
+                  <li key={t.code} style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 8 }}>
+                    <span style={{ fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.muted }}>{t.code}</span>
+                    <Link href={t.href} style={{ color: PALETTE.text, fontWeight: 600, textDecoration: "none" }}>
+                      {t.name}
+                    </Link>
+                    {t.state && (
+                      <span style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.muted, border: `1px solid ${PALETTE.border}`, padding: "1px 7px", borderRadius: 6 }}>{t.state}</span>
+                    )}
+                    <span style={{ fontSize: 12, color: PALETTE.muted }}>
+                      {t.beats} {t.beats === 1 ? "beat" : "beats"}
+                      {t.lastAt ? `, last ${t.lastAt}` : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {threads.proposals.length > 0 && (
+                <div style={{ marginTop: 14 }}>
+                  <div style={{ fontSize: 12, color: PALETTE.muted, marginBottom: 6 }}>Proposed for a desk</div>
+                  <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 4 }}>
+                    {threads.proposals.map((p) => (
+                      <li key={`${p.file}#${p.group}`} style={{ fontSize: 13, color: PALETTE.text }}>
+                        {p.name}{" "}
+                        <span style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.muted }}>
+                          {p.decision}
+                          {p.for ? ` · ${p.for}` : ""}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <div style={{ marginTop: 10, fontSize: 12, color: PALETTE.muted }}>
+                Kept by {threads.keeper ?? "no keeper named"} · <Link href={`/chronicle/${encodeURIComponent(room.name)}/threads`} style={{ color: PALETTE.muted }}>all threads</Link>
               </div>
             </Card>
           )}

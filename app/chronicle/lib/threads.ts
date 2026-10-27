@@ -10,6 +10,7 @@ import { listEpisodes, resolveEpisodeDir } from "@miadi/episode-vessel"
 import type { BeltData } from "@miadi/wampum-ui"
 import { chronicleRoot } from "./getManifest"
 import { crossingBeltsOf } from "./belts"
+import { refHref } from "./takes"
 
 export interface ThreadBeat {
   at: string | null
@@ -74,14 +75,8 @@ function episodeDir(folder: string): string | null {
   }
 }
 
-/** `owner/repo@sha` opens the commit on GitHub; `take <id>` opens the take through the door. */
-function hrefOf(ref: string, address: string): string | null {
-  const commit = /^([\w.-]+)\/([\w.-]+)@([0-9a-f]{7,40})$/i.exec(ref)
-  if (commit) return `https://github.com/${commit[1]}/${commit[2]}/commit/${commit[3]}`
-  const take = /^take\s+(\d{6,})$/i.exec(ref)
-  if (take) return `/api/chronicle/open?uri=${encodeURIComponent(`${address}/captures/${take[1]}`)}`
-  return null
-}
+/** Where a ref opens; a take opens in whichever episode holds it (jgwill/Miadi#780). */
+const hrefOf = (ref: string, address: string): string | null => refHref(ref, address)
 
 export function readThreads(folder: string): ThreadRecord | null {
   const dir = episodeDir(folder)
@@ -159,4 +154,95 @@ export function threadBelts(threadAddress: string): { folder: string; belt: Belt
     }
   }
   return out
+}
+
+export interface RoomThreadRow {
+  code: string
+  name: string
+  state: string | null
+  beats: number
+  lastAt: string | null
+  /** The thread viewer, `/chronicle/<episode>/threads/<code>`. */
+  href: string
+}
+
+export interface RoomProposalRow {
+  file: string
+  group: string
+  name: string
+  /** The desk it was proposed to, `miadi-chronicle:<N>`. */
+  for: string | null
+  /** The author's last decision at that desk: accepted, declined, withdrawn, or undecided. */
+  decision: string
+}
+
+export interface RoomThreads {
+  address: string
+  keeper: string | null
+  threads: RoomThreadRow[]
+  proposals: RoomProposalRow[]
+}
+
+const proposalSlug = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/\.ya?ml$/, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+
+/** The last decision on each suggestion kept at a desk episode's desks, by suggestion id. */
+function deskDecisions(deskAddress: string | null): Map<string, string> {
+  const out = new Map<string, string>()
+  const number = /^miadi-chronicle:(\d+)$/.exec(deskAddress ?? "")?.[1]
+  if (!number) return out
+  const root = chronicleRoot()
+  const target = listEpisodes({ root }).filter((e) => e.number === Number(number))
+  if (target.length !== 1) return out
+  let dir: string
+  try {
+    dir = path.join(resolveEpisodeDir(target[0]!.episodePath, { root }).dir, "desk")
+    for (const name of fs.readdirSync(dir).filter((n) => n.endsWith(".desk.json"))) {
+      try {
+        const desk = JSON.parse(fs.readFileSync(path.join(dir, name), "utf8")) as { suggestions?: Array<{ id?: string; decisions?: Array<{ kind?: string }> }> }
+        for (const s of desk.suggestions ?? []) if (s.id) out.set(s.id, s.decisions?.at(-1)?.kind ?? "undecided")
+      } catch {}
+    }
+  } catch {}
+  return out
+}
+
+/** What the room's Plot threads card shows: each thread, and each group proposed from them with its author's decision. */
+export function roomThreads(folder: string): RoomThreads | null {
+  const record = readThreads(folder)
+  if (!record || record.threads.length === 0) return null
+  const threads = record.threads.map((t) => ({
+    code: t.code,
+    name: t.name,
+    state: t.state,
+    beats: t.beats.length,
+    lastAt: t.beats.map((b) => b.at).filter((a): a is string => !!a).sort().at(-1) ?? null,
+    href: `/chronicle/${encodeURIComponent(folder)}/threads/${encodeURIComponent(t.code)}`,
+  }))
+  const proposals: RoomProposalRow[] = []
+  const dir = episodeDir(folder)
+  const number = /^miadi-chronicle:(\d+)$/.exec(record.address)?.[1]
+  if (dir) {
+    let names: string[] = []
+    try {
+      names = fs.readdirSync(path.join(dir, "proposals")).filter((n) => /\.ya?ml$/.test(n) && !n.startsWith(".")).sort()
+    } catch {}
+    for (const name of names) {
+      const file = readYaml(path.join(dir, "proposals", name))
+      if (!file || !Array.isArray(file.groups)) continue
+      const target = Array.isArray(file.for) ? str(file.for[0]) : str(file.for)
+      const decisions = deskDecisions(target)
+      for (const group of file.groups.filter(isRec)) {
+        const id = str(group.id)
+        if (!id) continue
+        const suggestion = number ? `proposal-ep${number}-${proposalSlug(name)}-${proposalSlug(id)}` : null
+        proposals.push({ file: name, group: id, name: str(group.name) ?? id, for: target, decision: (suggestion && decisions.get(suggestion)) || "undecided" })
+      }
+    }
+  }
+  return { address: record.address, keeper: record.keeper, threads, proposals }
 }
