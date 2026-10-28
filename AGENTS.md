@@ -237,4 +237,15 @@ examples of useless details to remove from output
 ```
 🧠: My reply already says the version bumps and the article were not written in this session; they only shipped because the build includes what is on disk.
 ```
-*
+
+---
+FUTURE actions for Identity of Miadi Factory
+---
+## Its own Github handle 'miadifactory' for some github actions and owning some action
+* `MIADI_FACTORY_GITHUB_USER` and `MIADI_FACTORY_GITHUB_TOKEN` were created for the account miadi@sanctuaireagentique.com (same that we send email from, alias of miadi@jgwill.com)
+* **status:** nothing started, some agents are wondering who owns some actions, shall not always be 'Guillaume' as admin but something at the factory level, a service-level access or something
+
+## Calendar events and live timeline of Miadi Factory's actions
+* Would also be a calendar within miadi@sanctuaireagentique.com when we will plan events relating to actions and what we'd do in the factory.
+* **status & Intent:** nothing started, intent to work with calendar events with the STC process that needs discussion and potential adjustments on how Delaying resolution will be applied with a planned calendar events that will be well designed in time.  Would sync with an Event that we would create in Facebook page to post activities as we resolve the narrative of what is happenning (the public facing of what we expesose would be on the Wall of The Event matching what we maintain in our calendar and invite our users who desires it. ; we would need to consider extending the user's / agent's profile to contains a potential relation to Google ACcount (or it might not be needed)...
+* * We would have to think about a sets of events that we compose from what is hapenning inside the factory, have a broker for potentially publishing inside of it as well as having them available in my Author's desk (expecting that by having them on my Author's Desk, I will relate to them for Fiction Writing which will give them values for being used for the Event Wall...
