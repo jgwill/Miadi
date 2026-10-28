@@ -74,11 +74,11 @@ test("each kind keeps its own state words", () => {
 test("a decision says what approving does and carries the request as written", async () => {
   const r = await readResearch(ME, { mayApprove: true, ledger: LEDGER, shelf: SHELF })
   const run = r.decisions.find((d) => d.ref === "run_request:r")!
-  assert.match(run.effect, /queues this task for a terminal session/)
+  assert.match(run.effect, /starts the task: a terminal session receives it/)
   assert.equal(run.summary, "Build the bridge", "the request's main text is its summary")
   assert.deepEqual(run.refs, ["handoff:h"])
   assert.match(approvalEffect(rec({ kind: "inquiry_episode_request", body: { artefact: "x", episode: "560", visibility: "private" } })), /copies the private folder into miadi-chronicle:\/\/560/)
-  assert.match(approvalEffect(rec({ kind: "work_proposal", body: {} })), /Nothing runs/)
+  assert.match(approvalEffect(rec({ kind: "work_proposal", body: {} })), /starts the work/)
   const items = r.threads.flatMap((t) => t.items)
   assert.ok(!items.some((i) => i.links.some((l) => l.href.includes("/approve/"))), "no record links to the connector's approval page")
 })

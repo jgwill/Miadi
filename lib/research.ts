@@ -82,7 +82,7 @@ export function approvalEffect(r: ConnectorRecord): string {
   const b = r.body as Record<string, any>
   switch (r.kind) {
     case "run_request":
-      return "Approving queues this task for a terminal session; the factory intake delivers it within 5 minutes."
+      return "Approving starts the task: a terminal session receives it, with your changes if you write any, within 5 minutes."
     case "review_operation_request":
       return b.operation === "create" ? `Approving creates a Miadi review of video ${b.video_id ?? ""}.`.replace(" .", ".") : `Approving runs the review operation "${b.operation}".`
     case "deep_diver_request":
@@ -94,7 +94,7 @@ export function approvalEffect(r: ConnectorRecord): string {
         ? `Approving starts a new episode, "${b.new_episode.title}", and copies the ${b.visibility ?? "private"} folder into it.`
         : `Approving copies the ${b.visibility ?? "private"} folder into miadi-chronicle://${b.episode}.`
     case "work_proposal":
-      return "Approving records the proposal as approved. Nothing runs until a run is requested."
+      return "Approving starts the work: a terminal session receives the proposal, with your changes if you write any, within 5 minutes."
     case "session_completion_proposal":
       return "Approving records the session ending. No pane is closed."
     default:
