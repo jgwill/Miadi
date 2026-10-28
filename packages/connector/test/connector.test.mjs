@@ -447,3 +447,61 @@ test("an inquiry is woven into an episode, or starts one, only once a write-tier
   assert.equal(door.path, "/api/chronicle/episodes/560/inquiry");
   assert.equal(door.body.artefact, name);
 });
+
+test("a long report arrives whole in parts, and only its sender can continue the upload", async () => {
+  const lines = Array.from({ length: 300 }, (_, i) => `Line ${i + 1}: a sourced claim, https://example.org/${i}`);
+  const report = `# A long Deep Research report\n\n${lines.join("\n")}\n\n## Sources\n\n1. https://doi.org/10.3138/9781487530099\n`;
+  const cut1 = report.indexOf("Line 101:");
+  const cut2 = report.indexOf("Line 201:");
+  const slices = [report.slice(0, cut1), report.slice(cut1, cut2), report.slice(cut2)];
+
+  const notFirst = await call(ADMIN, "save_research", { title: "Long", markdown: slices[1], part: 2, parts: 3 });
+  assert.equal(notFirst.data.error, "invalid_upload");
+
+  const p1 = await call(ADMIN, "save_research", { title: "A long Deep Research report", markdown: slices[0], part: 1, parts: 3, refs: ["inquiry:f928d93e-474f-4a41-bc77-91fa7d293327"] });
+  assert.match(p1.data.upload_id, /^upload-/);
+  assert.deepEqual(p1.data.missing, [2, 3]);
+
+  const stranger = await call(READER, "save_research", { title: "x", markdown: slices[1], part: 2, parts: 3, upload_id: p1.data.upload_id });
+  assert.equal(stranger.data.error, "invalid_upload", "another person cannot add to the upload");
+
+  const p3 = await call(ADMIN, "save_research", { title: "ignored", markdown: slices[2], part: 3, parts: 3, upload_id: p1.data.upload_id });
+  assert.deepEqual(p3.data.missing, [2]);
+  const p2 = await call(ADMIN, "save_research", { title: "ignored", markdown: slices[1], part: 2, parts: 3, upload_id: p1.data.upload_id });
+  assert.equal(p2.data.kind, "research_artifact", JSON.stringify(p2.data));
+  assert.equal(p2.data.body.title, "A long Deep Research report", "part 1 names the report");
+  assert.equal(p2.data.received.bytes, Buffer.byteLength(report));
+  assert.equal(p2.data.received.first_line, "# A long Deep Research report");
+  assert.equal(p2.data.received.last_line, "1. https://doi.org/10.3138/9781487530099");
+  assert.equal(readFileSync(join(shelf.inquiryRoot, p2.data.body.artefact, "report.md"), "utf8"), report, "saved byte-for-byte");
+  assert.ok(p2.data.refs.includes("inquiry:f928d93e-474f-4a41-bc77-91fa7d293327"));
+});
+
+test("approving a proposal with changes starts its work with the approver's instructions", async () => {
+  const r = await call(READER, "propose_work", { title: "Place Screenwalk 001", desired_outcome: "Decide its episode.", circle: "continuity", refs: ["jgwill/Miadi#877"] });
+  const res = await fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve_with_changes", instructions: "Use episode 560; do not open a new one." }) });
+  assert.equal(res.status, 200);
+  const result = await call(READER, "get_run_result", { record_id: r.data.id });
+  assert.equal(result.data.record.approval_state, "approved");
+  assert.equal(result.data.record.completion_receipt.decision, "approve_with_changes");
+  assert.equal(result.data.queue.state, "queued");
+  const brief = readFileSync(join(factory, "queue", result.data.queue.file), "utf8");
+  assert.match(brief, /Carry out this approved work proposal/);
+  assert.match(brief, /desired outcome: Decide its episode\./);
+  assert.match(brief, /<instructions>\nUse episode 560; do not open a new one\.\n<\/instructions>/);
+});
+
+test("a request sent back for revision runs nothing and tells the requester what to change", async () => {
+  const r = await call(READER, "request_authorized_run", { task: "Rewrite the bridge.", circle: "engineering" });
+  const empty = await fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "request_revision" }) });
+  assert.equal(empty.status, 400, "a revision says what to revise");
+  const res = await fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "request_revision", instructions: "Split it in two runs." }) });
+  assert.equal(res.status, 200);
+  const result = await call(READER, "get_run_result", { record_id: r.data.id });
+  assert.equal(result.data.record.approval_state, "revision_requested");
+  assert.equal(result.data.revision.instructions, "Split it in two runs.");
+  assert.match(result.data.revision.next, /cites run_request:/);
+  assert.equal(result.data.queue.state, "not_queued");
+  const again = await fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
+  assert.equal(again.status, 409, "a request sent back is not decided twice");
+});

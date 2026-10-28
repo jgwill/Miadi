@@ -78,8 +78,12 @@ export type RecordKind = (typeof RECORD_KINDS)[number];
 export const HANDOFF_STATES = ["pending", "blocked", "ready", "in_progress", "completed", "withdrawn"] as const;
 export type HandoffState = (typeof HANDOFF_STATES)[number];
 
-/** Approval of a request that a person must grant before anything runs. */
-export const APPROVAL_STATES = ["awaiting_approval", "approved", "declined", "not_required"] as const;
+/**
+ * Approval of a request that a person must grant before anything runs.
+ * `revision_requested`: sent back to whoever asked, with the approver's
+ * instructions in the receipt; nothing of it ran.
+ */
+export const APPROVAL_STATES = ["awaiting_approval", "approved", "declined", "revision_requested", "not_required"] as const;
 export type ApprovalState = (typeof APPROVAL_STATES)[number];
 
 export interface Actor {

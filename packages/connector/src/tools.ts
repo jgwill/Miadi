@@ -37,6 +37,7 @@ import { VERSION } from "./version.js";
 import { readQueueState } from "./approve.js";
 import { join } from "node:path";
 import { artefactVisibility, readArtefactWeave, saveResearchArtefact } from "@miadi/inquiry-weave";
+import { ResearchUploads, UploadRefusal } from "./uploads.js";
 
 export interface ToolContext {
   config: ConnectorConfig;
@@ -92,6 +93,7 @@ function wrap<A>(fn: (args: A, extra: Extra) => Promise<unknown>) {
       return ok(await fn(args, extra));
     } catch (error) {
       if (error instanceof ToolRefusal) return fail({ error: error.code, message: error.message, ...(error.detail ? { detail: error.detail } : {}) });
+      if (error instanceof UploadRefusal) return fail({ error: "invalid_upload", message: error.message });
       if (error instanceof MiadiError) {
         const unavailable = error.status === 0;
         return fail({
@@ -150,6 +152,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   };
 
   const records = () => current(ledger.all());
+  const uploads = new ResearchUploads(join(config.stateDir, "uploads"));
   const touching = (ref: string) => records().filter((r) => r.refs.includes(ref) || r.evidence_refs.includes(ref) || r.id === ref);
 
   // ── reads ──────────────────────────────────────────────────────────────
@@ -523,7 +526,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     "get_run_result",
     {
       title: "Where a requested run stands",
-      description: "A run request's approval, the brief queued for the factory intake once approved, whether the intake delivered it, and its receipt.",
+      description: "A request's decision (approved, approved with changes, sent back for revision, declined), the approver's instructions, the brief queued for the factory intake once approved, whether the intake delivered it, and its receipt.",
       inputSchema: { record_id: z.string().min(1) },
       annotations: READ,
     },
@@ -534,7 +537,10 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       return {
         record: r,
         approval_url: r.approval_state === "awaiting_approval" ? approvalUrl(r.id) : undefined,
-        queue: r.kind === "run_request" ? readQueueState(r, ctx.factoryDir) : undefined,
+        queue: r.kind === "run_request" || r.kind === "work_proposal" ? readQueueState(r, ctx.factoryDir) : undefined,
+        ...(r.approval_state === "revision_requested"
+          ? { revision: { instructions: (r.completion_receipt as { instructions?: string } | undefined)?.instructions, next: `Submit a revised request that cites ${r.id} in refs.` } }
+          : {}),
       };
     }),
   );
@@ -850,7 +856,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     "propose_work",
     {
       title: "Propose work to a circle",
-      description: "Propose a bounded piece of work: what should exist when it is done, the circle accountable, the sources. A proposal; nothing starts. A person approves it before it becomes a run.",
+      description: "Propose a bounded piece of work: what should exist when it is done, the circle accountable, the sources. Nothing starts until a person decides. Approving it starts the work as a factory run, with any changes the person writes; the person may instead send it back for revision with instructions (approval_state revision_requested, instructions in completion_receipt): then submit a revised proposal citing the old id in refs.",
       inputSchema: {
         title: z.string().min(1).max(200),
         desired_outcome: z.string().min(1).max(6000),
@@ -1088,10 +1094,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "Save a research report on the inquiry shelf",
       description:
-        "Save a finished research report (for example a Deep Research export) in your name: a new folder on Miadi's inquiry shelf holding the Markdown exactly as given, its inquiry issue, and the folder committed and pushed in the shelf's repository. Private to you unless shared with a circle; publishing goes through the public-inquiry route, never here. The same report saved again returns the folder already saved. Weave it into an episode afterwards with request_inquiry_episode.",
+        "Deliver a finished research report (a Deep Research report) to Miadi in your name, exactly as written: never summarised, shortened or rewritten, with its sources and citations. It is saved byte-for-byte in a new folder on Miadi's inquiry shelf, gets its inquiry issue, and is committed and pushed. A report longer than about 60,000 characters is sent in parts: call with part 1 and parts N, then with the upload_id returned and parts 2..N, each part the next slice of the text cut at a line end; the report is saved when the last part arrives. The answer gives bytes, sha256 and the report's first and last lines so you can confirm all of it arrived. Private to you unless shared with a circle; never published from here. The same report saved again returns the folder already saved. Weave it into an episode afterwards with request_inquiry_episode.",
       inputSchema: {
         title: z.string().min(1).max(200),
-        markdown: z.string().min(1).max(1_000_000).describe("The whole report, as Markdown. Saved byte-for-byte."),
+        markdown: z.string().min(1).max(1_000_000).describe("The whole report, or this part of it, exactly as written."),
+        part: z.number().int().min(1).max(200).optional().describe("Which part this is, from 1, when the report is sent in parts."),
+        parts: z.number().int().min(1).max(200).optional().describe("How many parts the report is sent in."),
+        upload_id: z.string().max(80).optional().describe("Returned by part 1; give it with every later part."),
         refs: refs.describe("Records and sources the report answers: a connector inquiry id, a DOI or URL, owner/repo#n."),
         visibility: z.enum(["private", "circle"]).default("private"),
         circle: circle.optional().describe("The circle it is shared with, when visibility is circle."),
@@ -1104,20 +1113,34 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       requireContribute(auth);
       if (!config.inquiryRoot || !config.inquiryRepo) throw new ToolRefusal("unavailable", "This connector host has no inquiry shelf configured.");
       if (a.visibility === "circle" && !a.circle) throw new ToolRefusal("invalid_input", "Name the circle the report is shared with.");
+
+      let markdown: string = a.markdown;
+      let meta = { title: a.title as string, refs: a.refs as string[], visibility: a.visibility as string, circle: a.circle as string | undefined };
+      const parts = a.parts ?? 1;
+      if (parts > 1 || a.upload_id) {
+        const got = uploads.receive(person.id, { upload_id: a.upload_id, part: a.part ?? 1, parts, text: a.markdown, meta });
+        if (!got.complete) {
+          return { upload_id: got.upload_id, received: got.received, missing: got.missing, bytes_so_far: got.bytes, next: `Send part ${got.missing[0]} of ${got.parts} with upload_id ${got.upload_id}.` };
+        }
+        markdown = got.text;
+        meta = got.meta as typeof meta;
+      }
+
       const saved = await saveResearchArtefact({
         inquiryRoot: config.inquiryRoot,
         repo: config.inquiryRepo,
-        title: a.title,
-        markdown: a.markdown,
+        title: meta.title,
+        markdown,
         owner: { person_id: person.id, name: person.name },
-        visibility: a.visibility,
-        circle: a.circle,
+        visibility: meta.visibility as "private" | "circle",
+        circle: meta.circle,
         via: "miadi-connector",
-        refs: a.refs,
+        refs: meta.refs,
       });
+      const lines = markdown.split("\n").filter((l) => l.trim());
       const r = append("research_artifact", person, auth, {
-        circle: a.circle ?? "stewardship",
-        refs: [`inquiry-artefact:${saved.artefact}`, ...(saved.issue ? [saved.issue] : []), ...a.refs],
+        circle: (meta.circle as any) ?? "stewardship",
+        refs: [`inquiry-artefact:${saved.artefact}`, ...(saved.issue ? [saved.issue] : []), ...meta.refs],
         intention: a.intention,
         role: a.role,
         idempotency_key: a.idempotency_key ?? `research:${saved.sha256}`,
@@ -1125,18 +1148,23 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         state: saved.shelf.state === "landed" ? "completed" : "blocked",
         next_action: "request_inquiry_episode to weave it into an episode or start one",
         body: {
-          title: a.title,
+          title: meta.title,
           artefact: saved.artefact,
           issue: saved.issue,
           issue_url: saved.issue_url,
           sha256: saved.sha256,
           bytes: saved.bytes,
           visibility: saved.visibility,
-          circle: a.circle,
+          circle: meta.circle,
           shelf: { state: saved.shelf.state, observed: saved.shelf.observed },
         },
       });
-      return { ...r, saved: saved.status, research_url: `${config.miadiPublicUrl}/research` };
+      return {
+        ...r,
+        saved: saved.status,
+        received: { bytes: saved.bytes, sha256: saved.sha256, parts, first_line: lines[0]?.slice(0, 200), last_line: lines.at(-1)?.slice(0, 200) },
+        research_url: `${config.miadiPublicUrl}/research`,
+      };
     }),
   );
 
@@ -1261,13 +1289,13 @@ export const TOOL_STATUS: Record<string, string> = {
   register_source_intent: "live, contribute",
   record_handoff: "live, contribute",
   update_handoff: "live, contribute",
-  propose_work: "live, contribute, needs_approval",
+  propose_work: "live, contribute, needs_approval (approving starts the work as a factory run)",
   prepare_calendar_event: "live, contribute (draft and .ics only)",
   propose_session_completion: "live, contribute, needs_approval (decision recorded, nothing closed)",
   request_authorized_run: "live, contribute, needs_approval (queues a factory brief once approved)",
   request_review_operation: "live, contribute, needs_approval",
   request_deep_diver: "live, contribute, needs_approval",
   link_review_to_episode: "live, contribute, needs_approval",
-  save_research: "live, contribute (saves on the inquiry shelf, opens its issue, pushes; private by default)",
+  save_research: "live, contribute (the whole report, in parts when long; saved on the inquiry shelf with its issue, pushed; private by default)",
   request_inquiry_episode: "live, contribute, needs_approval (weaves a shelf folder into an episode or starts one)",
 };

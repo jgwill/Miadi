@@ -43,6 +43,14 @@ const APPROVABLE = new Set([
   "inquiry_episode_request",
 ]);
 
+/**
+ * What a person may decide on a request. Approving with changes runs it with the
+ * approver's instructions carried into what runs; a revision sends it back to
+ * whoever asked, with instructions, and runs nothing.
+ */
+export const DECISIONS = ["approve", "approve_with_changes", "request_revision", "decline"] as const;
+export type Decision = (typeof DECISIONS)[number];
+
 export function factoryDir(env: NodeJS.ProcessEnv = process.env): string {
   return env.MIADI_FACTORY_DIR || join(homedir(), ".miadi", "factory");
 }
@@ -81,8 +89,19 @@ function attr(v: string): string {
   return v.replace(/["<>\n]/g, " ");
 }
 
-export function runBrief(record: ConnectorRecord, approver: MiadiPerson, sessions: string[]): { to: string; brief: string } {
-  const body = record.body as { task: string; session?: string; cwd?: string };
+/** The task a work proposal asks for, written from the proposal's own fields. */
+export function proposalTask(record: ConnectorRecord): string {
+  const b = record.body as Record<string, unknown>;
+  const lines = ["Carry out this approved work proposal, within its own scope and constraints.", ""];
+  for (const [k, v] of Object.entries(b)) {
+    if (v === undefined || v === null || v === "") continue;
+    lines.push(`${k.replace(/_/g, " ")}: ${typeof v === "string" ? v : JSON.stringify(v)}`);
+  }
+  return lines.join("\n");
+}
+
+export function runBrief(record: ConnectorRecord, approver: MiadiPerson, sessions: string[], instructions?: string): { to: string; brief: string } {
+  const body = (record.kind === "work_proposal" ? { task: proposalTask(record) } : record.body) as { task: string; session?: string; cwd?: string };
   const short = record.id.split(":")[1]?.slice(0, 8) ?? "run";
   const to = body.session && sessions.includes(body.session) ? body.session : `new:${body.session ?? `connector-${yymmdd()}-${short}`}`;
   const cwd = body.cwd || "/a/src/Miadi-18";
@@ -104,6 +123,16 @@ export function runBrief(record: ConnectorRecord, approver: MiadiPerson, session
     // The intake reads one <input> block per file: a closing tag inside the task would end it early.
     body.task.replace(/<\/?(input|task)\b/gi, (m) => m.replace("<", "‹")),
     "</task>",
+    ...(instructions
+      ? [
+          "",
+          `${approver.name} approved it with these instructions. Where they differ from the task, they win:`,
+          "",
+          "<instructions>",
+          instructions.replace(/<\/?(input|task|instructions)\b/gi, (m) => m.replace("<", "‹")),
+          "</instructions>",
+        ]
+      : []),
     "",
     "When it is done, reply with what was achieved, the evidence (commits, paths, URLs), what is still open, and whether this session should end. Then record the receipt through the connector's update_handoff if a handoff names this record, and end the session per its lifecycle.",
     "",
@@ -118,7 +147,7 @@ function plainName(name: string): string {
   return /^[^\W_]/.test(n) ? n : "Miadi connector";
 }
 
-export async function executeApproved(record: ConnectorRecord, approver: MiadiPerson, deps: ApprovalDeps): Promise<Record<string, unknown>> {
+export async function executeApproved(record: ConnectorRecord, approver: MiadiPerson, deps: ApprovalDeps, instructions?: string): Promise<Record<string, unknown>> {
   const f = deps.fetchImpl ?? fetch;
   const b = record.body as Record<string, any>;
   const reviewCall = async (method: string, path: string, payload: unknown) => {
@@ -139,15 +168,18 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
     return { status: res.status, ok: res.ok, response: parsed };
   };
 
+  const queueBrief = () => {
+    const queue = join(deps.factoryDir ?? factoryDir(), "queue");
+    mkdirSync(queue, { recursive: true });
+    const { to, brief } = runBrief(record, approver, (deps.tmuxSessions ?? liveTmux)(), instructions);
+    const file = runBriefFile(record);
+    writeFileSync(join(queue, file), brief, { flag: "wx", mode: 0o640 });
+    return { outcome: "queued", to, file, note: "The factory intake delivers queued briefs every 5 minutes." };
+  };
+
   switch (record.kind) {
-    case "run_request": {
-      const queue = join(deps.factoryDir ?? factoryDir(), "queue");
-      mkdirSync(queue, { recursive: true });
-      const { to, brief } = runBrief(record, approver, (deps.tmuxSessions ?? liveTmux)());
-      const file = runBriefFile(record);
-      writeFileSync(join(queue, file), brief, { flag: "wx", mode: 0o640 });
-      return { outcome: "queued", to, file, note: "The factory intake delivers queued briefs every 5 minutes." };
-    }
+    case "run_request":
+      return queueBrief();
     case "review_operation_request": {
       const url = b.video_id ? `https://youtu.be/${b.video_id}` : undefined;
       const r =
@@ -197,7 +229,8 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
       }
     }
     case "work_proposal":
-      return { outcome: "approved", note: "The proposal is approved; a run starts only through request_authorized_run." };
+      // Approving a proposal starts its work: a factory brief written from the proposal and the approver's instructions.
+      return queueBrief();
     case "session_completion_proposal":
       return {
         outcome: "decided",
@@ -250,7 +283,7 @@ ${r.refs.length ? `<dt>References</dt><dd>${r.refs.map(escapeHtml).join("<br>")}
 
 export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
   const find = (id: string) => current(deps.ledger.all()).find((r) => r.id === id);
-  const form = express.urlencoded({ extended: false, limit: "16kb" });
+  const form = express.urlencoded({ extended: false, limit: "128kb" });
 
   app.get("/approve/:id", (req: Request, res: Response) => {
     const r = find(String(req.params.id));
@@ -281,12 +314,25 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
       res.status(403).type("html").send(approvePage(r, `Approving needs Miadi's write tier; ${person.name} has ${person.api_tier ?? "no API tier"}.`));
       return;
     }
-    const decision = body.decision === "approve" ? "approved" : "declined";
-    let receipt: Record<string, unknown> = { decided_by: { person_id: person.id, name: person.name }, decided_at: new Date().toISOString(), note: body.note || undefined };
-    let state: ConnectorRecord["state"] = decision === "approved" ? "completed" : "withdrawn";
+    const choice = (DECISIONS as readonly string[]).includes(String(body.decision)) ? (body.decision as Decision) : "decline";
+    const instructions = String(body.instructions ?? "").trim().slice(0, 20000) || undefined;
+    if ((choice === "approve_with_changes" || choice === "request_revision") && !instructions) {
+      res.status(400).type("html").send(approvePage(r, choice === "request_revision" ? "Say what to revise." : "Write the changes to apply."));
+      return;
+    }
+    const decision: ConnectorRecord["approval_state"] =
+      choice === "approve" || choice === "approve_with_changes" ? "approved" : choice === "request_revision" ? "revision_requested" : "declined";
+    let receipt: Record<string, unknown> = {
+      decided_by: { person_id: person.id, name: person.name },
+      decided_at: new Date().toISOString(),
+      decision: choice,
+      ...(instructions ? { instructions } : {}),
+      note: body.note || undefined,
+    };
+    let state: ConnectorRecord["state"] = decision === "approved" ? "completed" : decision === "revision_requested" ? "pending" : "withdrawn";
     if (decision === "approved") {
       try {
-        const outcome = await executeApproved(r, person, deps);
+        const outcome = await executeApproved(r, person, deps, instructions);
         receipt = { ...receipt, ...outcome };
         if (outcome.outcome === "failed") state = "blocked";
         if (outcome.outcome === "queued") state = "in_progress";
@@ -299,16 +345,17 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
       id: newRecordId(r.kind),
       kind: r.kind,
       created_at: new Date().toISOString(),
-      actor: { person_id: person.id, name: person.name, client_id: "approval-page" },
+      actor: { person_id: person.id, name: person.name, client_id: String(body.via ?? "approval-page").slice(0, 60) },
       refs: r.refs,
       evidence_refs: [],
       supersedes: r.id,
       approval_state: decision,
       state,
+      ...(decision === "revision_requested" ? { next_action: `Revise and submit a new request that cites ${r.id} in refs.` } : {}),
       completion_receipt: receipt,
-      body: { decision },
+      body: { decision: choice, ...(instructions ? { instructions } : {}) },
     });
-    res.type("html").send(page("Recorded", `<h1>${decision === "approved" ? "Approved" : "Declined"}</h1>${summary(find(r.id)!)}<pre>${escapeHtml(JSON.stringify(receipt, null, 2))}</pre>`));
+    res.type("html").send(page("Recorded", `<h1>${decision === "approved" ? "Approved" : decision === "revision_requested" ? "Sent back for revision" : "Declined"}</h1>${summary(find(r.id)!)}<pre>${escapeHtml(JSON.stringify(receipt, null, 2))}</pre>`));
   });
 
   // A record's own page, for citations in ChatGPT: any person Miadi recognises may read it.
@@ -350,10 +397,12 @@ ${
     ? `<form method="post">
 <label for="t">Your Miadi person token (write tier)</label>
 <input id="t" name="person_token" type="password" autocomplete="off" required>
-<label for="n">Note (optional)</label>
-<textarea id="n" name="note" rows="2"></textarea>
+<label for="i">Instructions (needed to approve with changes or to send back)</label>
+<textarea id="i" name="instructions" rows="4"></textarea>
 <div class="row">
 <button class="primary" type="submit" name="decision" value="approve">Approve and run</button>
+<button type="submit" name="decision" value="approve_with_changes">Approve with my changes</button>
+<button type="submit" name="decision" value="request_revision">Send back for revision</button>
 <button type="submit" name="decision" value="decline">Decline</button>
 </div></form>`
     : ""
