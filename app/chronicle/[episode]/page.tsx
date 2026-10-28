@@ -19,6 +19,7 @@ import { readEpisodeAttention } from "../lib/attention"
 import { readEpisodeCompositions } from "../lib/compositions"
 import { readEpisodeMedia } from "../lib/episodeMedia"
 import { companionLinks, readEpisodeCompanion } from "../lib/episodeCompanion"
+import { companionHandoff } from "../lib/handoff"
 import { COMPANION_SEATS } from "@miadi/companion-ui/seat"
 import { companionRepliesDir, readCompanionReplies } from "@miadi/companion-ui/node"
 import { readEpisodeDrawings } from "../lib/drawings"
@@ -181,12 +182,14 @@ export default async function EpisodeRoomPage({
   // The conversation with the companion seat, not its voices one by one (jgwill/Miadi#781).
   // The card carries the latest exchange; the conversation page carries the rest.
   const { thread } = readEpisodeCompanion(episode, room.companionVoices, { mayWrite: admin, voicesRead: !room.ledgerUnread })
+  const presence = readCompanionPresence(companionStateDir(), room.name)
   const companion =
     thread.turns.length > 0 || admin
       ? {
           thread: { ...thread, turns: thread.turns.slice(-2) },
           mayWrite: admin,
           links: admin ? await companionLinks(episode, room.number, thread) : [],
+          handoff: admin ? await companionHandoff(episode, room.number, thread, presence) : null,
           seats: COMPANION_SEATS,
           voicesRead: !room.ledgerUnread,
         }
@@ -212,7 +215,7 @@ export default async function EpisodeRoomPage({
         },
         // Whether a Mia seat listens here, so a mark says whether it will be heard; the
         // board asks again while it is open (/api/chronicle/companion/presence).
-        presence: readCompanionPresence(companionStateDir(), room.name),
+        presence,
         ...(walk ? { walk: { id: walk.id, at: walk.at, steps: walk.steps! } } : {}),
         ...(markOn && markId ? { mark: { file: markOn.file, id: markId } } : {}),
       }

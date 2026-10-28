@@ -15,7 +15,7 @@
  */
 
 import Link from "next/link"
-import type { CSSProperties } from "react"
+import { useState, type CSSProperties } from "react"
 import {
   CompanionCard,
   CompanionDialogue,
@@ -32,9 +32,11 @@ import {
 } from "@miadi/companion-ui"
 import type { CompanionFork } from "@miadi/companion-ui/node"
 import { episodeFileUrl } from "../lib/episodeImage"
+import type { HandoffView } from "../lib/handoff"
 import { CHRONICLE_THEME } from "@miadi/episode-ui/chronicle-theme"
 import { FONT_MONO, PALETTE } from "../lib/theme"
 import { MARK_EVENT, WALK_EVENT, type MarkDetail, type WalkDetail } from "./EpisodeDiagrams"
+import { EpisodeHandoff } from "./EpisodeHandoff"
 
 /** The person the seat speaks with, as the seat names them (mia-episode-companion's SKILL.md). */
 const TAKE_SPEAKER = "William"
@@ -62,6 +64,8 @@ export interface EpisodeCompanionProps {
   walkable?: boolean
   /** The drawings the room's board draws (file names in `diagrams/`): a mark on one of them can be opened there. */
   drawingFiles?: readonly string[]
+  /** The handoff to the cockpit or the phone page, for a writer. Null when neither exists. */
+  handoff?: HandoffView | null
 }
 
 /** Ask the room's board to open a mark's drawing on its thread (EpisodeDiagrams listens). */
@@ -122,8 +126,22 @@ export function EpisodeCompanionOpener({ episode, seats, onOpened }: { episode: 
   return opener(episode, seats, onOpened)
 }
 
+/**
+ * The seat's opener, and under it the handoff once a plan has opened a seat here or a seat is
+ * listening. Before either, the handoff would point at nothing.
+ */
+function SeatWithHandoff({ episode, seats, handoff }: { episode: string; seats: readonly string[]; handoff?: HandoffView | null }) {
+  const [opened, setOpened] = useState(false)
+  return (
+    <>
+      {opener(episode, seats, () => setOpened(true))}
+      {handoff && (opened || handoff.live) ? <EpisodeHandoff targets={handoff.targets} /> : null}
+    </>
+  )
+}
+
 /** The room's card: the latest exchange, the way to the whole conversation, and for a writer the seat. */
-export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, voicesRead = true, walkable = false, drawingFiles }: EpisodeCompanionProps) {
+export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, voicesRead = true, walkable = false, drawingFiles, handoff }: EpisodeCompanionProps) {
   return (
     <div id="companion">
       <CompanionCard
@@ -141,7 +159,7 @@ export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, 
         companionName={seatLabel(seats[0] ?? "mia")}
         title={`Companion · ${seats.map(seatLabel).join(", ")}`}
       >
-        {mayWrite ? opener(episode, seats) : null}
+        {mayWrite ? <SeatWithHandoff episode={episode} seats={seats} handoff={handoff} /> : null}
       </CompanionCard>
     </div>
   )
@@ -162,6 +180,7 @@ export function EpisodeConversation({
   title,
   voicesRead = true,
   drawingFiles,
+  handoff,
 }: EpisodeCompanionProps & { forks: CompanionFork[]; takesWithheld: boolean; title: string }) {
   const fileHref = (path: string) => `/chronicle/${encodeURIComponent(episode)}?file=${encodeURIComponent(path)}`
   const who = seats.map(seatLabel).join(", ")
@@ -215,7 +234,7 @@ export function EpisodeConversation({
                     {link.label}{link.external ? " ↗" : " →"}
                   </a>
                 ))}
-                {mayWrite ? opener(episode, seats) : null}
+                {mayWrite ? <SeatWithHandoff episode={episode} seats={seats} handoff={handoff} /> : null}
               </div>
             </div>
           )}

@@ -8,6 +8,8 @@ import { COMPANION_SEATS } from "@miadi/companion-ui/seat"
 import { getEpisodeRoom } from "../../lib/episodeRoom"
 import { readEpisodeDrawings } from "../../lib/drawings"
 import { companionLinks, readEpisodeCompanion } from "../../lib/episodeCompanion"
+import { companionHandoff } from "../../lib/handoff"
+import { companionStateDir, readCompanionPresence } from "../../lib/companionPresence"
 import { EpisodeConversation } from "../../components/EpisodeCompanion"
 import { PALETTE, FONT_SANS } from "../../lib/theme"
 
@@ -44,6 +46,7 @@ export default async function EpisodeConversationPage({ params }: { params: Prom
   const voicesRead = !room.ledgerUnread
   const { thread, forks, takesWithheld } = readEpisodeCompanion(episode, room.companionVoices, { mayWrite, voicesRead })
   const links = mayWrite ? await companionLinks(episode, room.number, thread) : []
+  const handoff = mayWrite ? await companionHandoff(episode, room.number, thread, readCompanionPresence(companionStateDir(), room.name)) : null
   const title = `E${room.number ?? ""} ${room.title ?? episode}`.trim()
   // The drawings the room's board draws: a mark on one of them opens there.
   const drawingFiles = thread.marks > 0 ? (readEpisodeDrawings(episode)?.drawings.map((d) => d.file) ?? []) : []
@@ -61,6 +64,7 @@ export default async function EpisodeConversationPage({ params }: { params: Prom
         voicesRead={voicesRead}
         title={title}
         drawingFiles={drawingFiles}
+        handoff={handoff}
       />
     </main>
   )
