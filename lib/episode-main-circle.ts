@@ -16,13 +16,23 @@
  * The Factory opens it too (K12, William 2026-10-26: "the circle can only be
  * opened by a person is not something acceptable here"). A call that passed
  * the writer gate with no person behind it is the Factory acting for the
- * episode's author: the author is the facilitator, the audit names
- * `system:factory`, and the note says who it was opened for.
+ * episode's author, and the note says who it was opened for.
+ *
+ * The Factory holds it (Guillaume 2026-10-28: the Root Circle is owned by the
+ * system user). When the Factory has its seat on the wheel
+ * (`lib/miadi-factory.ts`), it is the circle's `facilitator_id` and the
+ * person, or the author it acts for, sits beside it as a facilitator, so they
+ * keep every right a facilitator has: naming the circle, seating people,
+ * opening and closing ceremonies. A main circle opened before that is handed
+ * to the Factory on the next call, its facilitator kept in a facilitator's
+ * seat. The Factory holds the circle and does not speak in it: it is not a
+ * participant of the main ceremony.
  */
 
 import {
   circleFromNode,
   circleNode,
+  circleNodePatch,
   EPISODE_CIRCLE_NAME_KEYS,
   episodeCircleNames,
   episodeMainCircle,
@@ -39,6 +49,7 @@ import {
   type EpisodeCircleNameKey,
 } from "@medicine-wheel/community-identity";
 import { audit, may, seatHolderNodes, type Identity } from "@/lib/identity";
+import { actsAsFactory, factoryIdentity, factoryPerson } from "@/lib/miadi-factory";
 import { wheel } from "@/lib/wheel";
 import { writeCeremonyNote, type CeremonyNoteResult } from "@/lib/chronicle-vessel";
 import { PERSON_REQUIRED } from "@/lib/review-ceremony";
@@ -58,20 +69,6 @@ export interface MainCircleInput {
   /** When the Factory opens it: the episode's author, by person id or exact name. Absent: `MIADI_EPISODE_AUTHOR`. */
   author?: string;
   request?: Request;
-}
-
-/** Who acts when the Factory opens a circle: software, never a person. Its id names it in the audit. */
-export function factoryIdentity(): Identity {
-  const now = "2026-10-26T00:00:00.000Z";
-  return {
-    system: "writer",
-    person: { id: "system:factory", name: "Miadi Factory", role: "admin", being: "agent", status: "active", api_access: false, created_at: now, updated_at: now },
-  };
-}
-
-/** A call through the writer gate with no person behind it: the Factory acts. */
-export function actsAsFactory(identity: Identity | null): boolean {
-  return identity?.system === "writer";
 }
 
 /** A person on the wheel by id or exact name (case ignored), active. */
@@ -94,7 +91,8 @@ export type MainCircleHold =
   | { state: "owed"; reason: string; names: EpisodeCircleName[] }
   | {
       state: "opened" | "already-open";
-      circle: { id: string; name: string; opened: boolean };
+      /** `handed`: an older main circle the Factory took into its holding on this call. */
+      circle: { id: string; name: string; opened: boolean; facilitator_id: string; handed?: boolean };
       ceremony: { id: string; opened: boolean };
       /** The members seated now, the agent-spirits among them. */
       seated: string[];
@@ -137,37 +135,58 @@ export async function openEpisodeMainCircle(identity: Identity | null, input: Ma
   const author = factory ? await episodeAuthor(input.author) : null;
   if (factory && !author) return { state: "owed", reason: NO_AUTHOR, names };
   const me = author ?? identity.person;
-  const actor = factory ? factoryIdentity() : identity;
+  // The Factory's seat holds the circle; with none on this host, the facilitator does, as before 2026-10-28.
+  const holder = await factoryPerson();
+  const ownerId = holder?.id ?? me.id;
+  const actor = factory ? await factoryIdentity(holder) : identity;
   const forAuthor = factory ? { for: me.id } : {};
 
   const [nodes, edges] = await Promise.all([wheel().nodes.list({ type: "circle", limit: "all" }), wheel().edges.list({ limit: "all" })]);
   const circles = nodes.items.map(circleFromNode).filter((c): c is Circle => c !== null);
   let circle = mainCircleOf(input.episodePath, circles);
   let circleOpened = false;
+  let handed = false;
   let members = circle ? membersOf(circle.id, edges.items) : [];
   // A private circle is named to its members and admins only: anyone else learns that it exists, not what it is.
   if (circle && !factory && !circle.is_public && me.role !== "admin" && circle.facilitator_id !== me.id && !members.some((m) => m.person_id === me.id)) {
     return { state: "owed", reason: "this episode's circle is already open; its facilitator or an admin seats you in it", names };
   }
+  const seat = async (circleId: string, personId: string, role: "member" | "facilitator") => {
+    // One seat per person: a member who becomes a facilitator is reseated, as the hand-over door does.
+    if (members.some((m) => m.person_id === personId)) await wheel().edges.remove(personId, circleId).catch(() => undefined);
+    const edge = membershipEdge(personId, circleId, role);
+    await wheel().edges.create({ from_id: edge.from_id, to_id: edge.to_id, relationship_type: edge.relationship_type, strength: edge.strength, ceremony_honored: edge.ceremony_honored, obligations: edge.obligations });
+    members = [...members.filter((m) => m.person_id !== personId), { person_id: personId, circle_id: circleId, role, since: new Date().toISOString() }];
+  };
+  const facilitates = (c: Circle) => factory || me.role === "admin" || c.facilitator_id === me.id || members.some((m) => m.person_id === me.id && m.role === "facilitator");
 
   if (!circle) {
     if (!factory && !(await may(identity, "create_circles"))) {
       return { state: "owed", reason: `your role (${me.role}) does not carry create_circles; a facilitator or an admin can open this episode's circle`, names };
     }
-    const parsed = NewCircleSchema.parse(episodeMainCircle(episode, me.id, { name: input.name ?? names[0].name }));
+    const parsed = NewCircleSchema.parse(episodeMainCircle(episode, ownerId, { name: input.name ?? names[0].name }));
     const node = circleNode(parsed);
     const created = await wheel().nodes.create({ id: node.id, name: node.name, type: "circle", ...(node.direction ? { direction: node.direction } : {}), metadata: node.metadata });
-    const edge = membershipEdge(me.id, created.id, "facilitator");
-    await wheel().edges.create({ from_id: edge.from_id, to_id: edge.to_id, relationship_type: edge.relationship_type, strength: edge.strength, ceremony_honored: edge.ceremony_honored, obligations: edge.obligations });
-    await audit(actor, "circle.created", { type: "circle", id: created.id }, { name: created.name, facilitator_id: me.id, episode_path: input.episodePath, episode_role: "main", ...forAuthor }, input.request);
+    await seat(created.id, ownerId, "facilitator");
+    if (ownerId !== me.id) await seat(created.id, me.id, "facilitator");
+    await audit(actor, "circle.created", { type: "circle", id: created.id }, { name: created.name, facilitator_id: ownerId, episode_path: input.episodePath, episode_role: "main", ...forAuthor, ...(ownerId !== me.id ? { seated_facilitator: me.id } : {}) }, input.request);
     circle = circleFromNode(created);
     if (!circle) return { state: "owed", reason: `the wheel did not return circle ${created.id} as a circle`, names };
     circleOpened = true;
-    members = [{ person_id: me.id, circle_id: circle.id, role: "facilitator", since: created.created_at }];
+  } else if (holder && circle.facilitator_id !== holder.id && facilitates(circle)) {
+    // A main circle opened before the Factory held them: handed to it, its facilitator kept in a facilitator's seat.
+    const before = circle.facilitator_id;
+    if (!members.some((m) => m.person_id === before && m.role === "facilitator")) await seat(circle.id, before, "facilitator");
+    if (!members.some((m) => m.person_id === holder.id && m.role === "facilitator")) await seat(circle.id, holder.id, "facilitator");
+    const node = await wheel().nodes.get(circle.id);
+    if (!node) return { state: "owed", reason: `the wheel no longer answers circle ${circle.id}`, names };
+    circle = circleFromNode(await wheel().nodes.patch(circle.id, circleNodePatch(node, { facilitator_id: holder.id }))) ?? circle;
+    await audit(actor, "circle.facilitator_changed", { type: "circle", id: circle.id }, { name: circle.name, from: before, to: holder.id, episode_path: input.episodePath, episode_role: "main" }, input.request);
+    handed = true;
   }
 
   // Seat the agent-spirits before the ceremony opens: its participants are the circle's members at that moment.
-  const facilitator = factory || me.role === "admin" || circle.facilitator_id === me.id || members.some((m) => m.person_id === me.id && m.role === "facilitator");
+  const facilitator = facilitates(circle);
   const unseated: { spirit: string; reason: string }[] = [];
   const spirits = spiritsFrom(input);
   if (spirits.length) {
@@ -179,15 +198,13 @@ export async function openEpisodeMainCircle(identity: Identity | null, input: Ma
       else if (members.some((m) => m.person_id === person.id)) continue;
       else if (!facilitator) unseated.push({ spirit, reason: `only the facilitator of ${circle.name} or an admin seats people in it` });
       else {
-        const edge = membershipEdge(person.id, circle.id, "member");
-        await wheel().edges.create({ from_id: edge.from_id, to_id: edge.to_id, relationship_type: edge.relationship_type, strength: edge.strength, ceremony_honored: edge.ceremony_honored, obligations: edge.obligations });
+        await seat(circle.id, person.id, "member");
         await audit(actor, "circle.member_added", { type: "circle", id: circle.id }, { person_id: person.id, role: "member", episode_path: input.episodePath }, input.request);
-        members.push({ person_id: person.id, circle_id: circle.id, role: "member", since: new Date().toISOString() });
       }
     }
   }
   const seated = members.map((m) => m.person_id);
-  const circleRef = { id: circle.id, name: circle.name, opened: circleOpened };
+  const circleRef = { id: circle.id, name: circle.name, opened: circleOpened, facilitator_id: circle.facilitator_id, ...(handed ? { handed } : {}) };
 
   // The wheel is the truth about what is open: an open main ceremony is answered, never doubled.
   const held = await wheel().ceremonies.list({ circle_id: circle.id, limit: "all" });
@@ -202,7 +219,7 @@ export async function openEpisodeMainCircle(identity: Identity | null, input: Ma
   const ceremony = await wheel().ceremonies.create({
     type: "talking_circle",
     direction: "east",
-    participants: seated,
+    participants: holder ? seated.filter((id) => id !== holder.id) : seated,
     medicines_used: [],
     intentions: [input.intention?.trim() || input.goal?.trim() || circle.intention],
     circle_id: circle.id,

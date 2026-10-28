@@ -19,7 +19,8 @@ import {
 } from "@miadi/inquiry-weave";
 import { requireApiAccess } from "@/lib/api-access";
 import { openReviewCeremony, PERSON_REQUIRED, reviewPerson } from "@/lib/review-ceremony";
-import { actsAsFactory, episodeAuthor, mainCircleNames, NO_AUTHOR, openEpisodeMainCircle, type MainCircleHold } from "@/lib/episode-main-circle";
+import { episodeAuthor, mainCircleNames, NO_AUTHOR, openEpisodeMainCircle, type MainCircleHold } from "@/lib/episode-main-circle";
+import { actsAsFactory } from "@/lib/miadi-factory";
 import { titleOf } from "@/lib/episode-title";
 import {
   capabilities,

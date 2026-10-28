@@ -22,7 +22,8 @@ import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest";
 import { titleOf } from "@/lib/episode-title";
 import { identityOf, wheelFailure } from "@/lib/identity";
-import { actsAsFactory, episodeAuthor, mainCircleNames, NO_AUTHOR, openEpisodeMainCircle } from "@/lib/episode-main-circle";
+import { episodeAuthor, mainCircleNames, NO_AUTHOR, openEpisodeMainCircle } from "@/lib/episode-main-circle";
+import { actsAsFactory } from "@/lib/miadi-factory";
 import { PERSON_REQUIRED, reviewPerson } from "@/lib/review-ceremony";
 import { wheel } from "@/lib/wheel";
 import {

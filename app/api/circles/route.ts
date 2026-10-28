@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { circleFromNode, circleNode, circlesOf, membersOf, membershipEdge, NewCircleSchema, personFromNode } from "@medicine-wheel/community-identity";
 import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
-import { actsAsFactory, episodeAuthor, factoryIdentity, NO_AUTHOR, personByRef } from "@/lib/episode-main-circle";
+import { episodeAuthor, NO_AUTHOR, personByRef } from "@/lib/episode-main-circle";
+import { actsAsFactory, factoryIdentity } from "@/lib/miadi-factory";
 import { wheel } from "@/lib/wheel";
 import { EPISODE_PATH } from "@/lib/episode-wheel";
 
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
   const gate = await requireIdentity(request, { permission: "create_circles" });
   if (gate.response) return gate.response;
   const factory = actsAsFactory(gate.identity);
-  const actor = factory ? factoryIdentity() : gate.identity;
+  const actor = factory ? await factoryIdentity() : gate.identity;
   const me = gate.identity.person;
   if (me.id.startsWith("system:") && !factory) return NextResponse.json({ error: "Sign in as a person to open a circle" }, { status: 403 });
   let body: unknown;
