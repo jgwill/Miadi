@@ -398,8 +398,8 @@ importers:
         specifier: latest
         version: 12.2.0
       mia-co:
-        specifier: ^0.20.13
-        version: 0.20.13(@cfworker/json-schema@4.1.1)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1)
+        specifier: ^0.20.14
+        version: 0.20.14(@cfworker/json-schema@4.1.1)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1)
       next:
         specifier: ^16.3.5
         version: 16.3.5(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(@types/node@22.20.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -7235,8 +7235,8 @@ packages:
     resolution: {integrity: sha512-iclAHeNqNm68zFtnZ0e+1L2yUIdvzNoauKU4WBA3VvH/vPFieF7qfRlwUZU+DA9P9bPXIS90ulxoUoCH23sV2w==}
     engines: {node: '>= 0.6'}
 
-  mia-co@0.20.13:
-    resolution: {integrity: sha512-JAMWwpEH6Yd9DtLabSfaHXSafseEQp5mtN6+OAnJdPrcey9bjQrS/0WhD4QtxhoeMjTzRoq56GeGidF6Gz3Hgg==}
+  mia-co@0.20.14:
+    resolution: {integrity: sha512-xscJBrP5CmAIko7CKHJ0Sm32dHBLdq4j9Ijkm1pwg8//yJ368gDBYfr1ElL5IP+QjbA7CSztTkcamo2lsOmd0g==}
     hasBin: true
 
   micromark-core-commonmark@2.0.3:
@@ -16587,7 +16587,7 @@ snapshots:
 
   methods@1.1.2: {}
 
-  mia-co@0.20.13(@cfworker/json-schema@4.1.1)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1):
+  mia-co@0.20.14(@cfworker/json-schema@4.1.1)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1):
     dependencies:
       '@miadi/musical-composition-to-episode': 0.3.10
       '@miadi/transcription': 0.3.6

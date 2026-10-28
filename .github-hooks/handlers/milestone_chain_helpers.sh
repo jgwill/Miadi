@@ -10,12 +10,12 @@
 MILESTONE_CHAIN_HELPERS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Print the path of a PDE's JSON record, or nothing when it is not on disk.
-# Folders are named <uuid> or YYMMDDHHmm--<uuid>.
+# Folders are named <uuid> or YYMMDDHHmm--<uuid>; an issue's child sits inside its root's folder.
 pde_json_path() {
     local workspace_path="$1"
     local uuid="$2"
     local dir
-    dir=$(find "${workspace_path}/.pde" -maxdepth 1 -type d -name "*${uuid}" 2>/dev/null | head -1)
+    dir=$(find "${workspace_path}/.pde" -maxdepth 4 -type d -name "*${uuid}" 2>/dev/null | head -1)
     [ -n "$dir" ] && [ -f "${dir}/pde-${uuid}.json" ] && printf '%s\n' "${dir}/pde-${uuid}.json"
 }
 
@@ -168,34 +168,61 @@ milestone_episode_step() {
             || echo "   ⚠️  name-circle: $(printf '%s' "$named" | jq -r '.message // .error // .' 2>/dev/null | head -c 300)" | tee -a "$log_file"
     fi
 
+    milestone_pde_record_step "$workspace_path" "$uuid" "$repo" "$number" "$title" "$MILESTONE_EPISODE" "$MILESTONE_CIRCLE" "$log_file"
+    return 0
+}
+
+# C1 and C6. Record a PDE of the milestone (its root, or an issue's child) in the
+# milestone's episode manifest, and on the wheel as the node pde:<uuid> with an
+# opening ceremony in the milestone's circle. Memory leaves that opening out of
+# the PDE's own scope (W11), so the decomposition never answers itself.
+# Usage: milestone_pde_record_step <workspace> <uuid> <owner/repo> <number> <title> <episode dir> <circle id> <log file>
+milestone_pde_record_step() {
+    local workspace_path="$1" uuid="$2" repo="$3" number="$4" title="$5" episode="$6" circle="$7" log_file="$8"
+    local api="${MIADI_API:-http://localhost:3335}" wheel="${MIADI_CHRONICLE_MW_URL:-}"
+    local auth="Authorization: Bearer ${MIADI_API_TOKEN_WRITER:-}"
+    local url="https://github.com/${repo}/milestone/${number}"
     local json folder attached
     json=$(pde_json_path "$workspace_path" "$uuid")
-    folder=".pde/$(basename "$(dirname "$json")")"
-    attached=$(curl -s -m 110 -X POST "${api}/api/chronicle/episodes/${MILESTONE_EPISODE}/pdes" -H "Content-Type: application/json" -H "$auth" \
-        -d "$(jq -n --arg p "$uuid" --arg r "$repo" --arg path "$folder" --arg t "$title" '{pde: $p, repo: $r, path: $path, title: $t}')")
-    printf '%s' "$attached" | jq -e '.error' >/dev/null 2>&1 \
-        && echo "   ⚠️  PDE not recorded in the episode: $(printf '%s' "$attached" | jq -r '.message // .error' | head -c 300)" | tee -a "$log_file"
-
-    if [ -n "$wheel" ]; then
-        local node="pde:${uuid}" node_uri
-        node_uri=$(jq -rn --arg n "$node" '$n | @uri')
-        if ! curl -sf "${wheel}/api/nodes/${node_uri}" >/dev/null; then
-            curl -sf -X POST "${wheel}/api/nodes" -H "Content-Type: application/json" \
-                -d "$(jq -n --arg id "$node" --arg u "$uuid" --arg t "$title" --arg r "$repo" --argjson n "$number" --arg path "$folder" --arg e "$MILESTONE_EPISODE" \
-                    '{id: $id, name: ("PDE — " + $t), type: "knowledge", direction: "east",
-                      metadata: {kind: "miadi_pde", pde_id: $u, repository: $r, path: $path, milestone: $n, episode_path: $e}}')" >/dev/null \
-                || echo "   ⚠️  The wheel refused the node $node" | tee -a "$log_file"
-        fi
-        if [ -n "$MILESTONE_CIRCLE" ]; then
-            local opened circle_uri
-            circle_uri=$(jq -rn --arg c "$MILESTONE_CIRCLE" '$c | @uri')
-            opened=$(curl -s -X POST "${api}/api/circles/${circle_uri}/ceremonies" -H "Content-Type: application/json" -H "$auth" \
-                -d "$(jq -n --arg t "$title" --arg url "$url" --arg e "$MILESTONE_EPISODE" --arg s "$node" \
-                    '{type: "opening", direction: "east", intention: ("The decomposition of the milestone " + $t + " (" + $url + ")"), episode_path: $e, subject_id: $s}')")
-            echo "   📌 PDE on the wheel: $node, opening ceremony $(printf '%s' "$opened" | jq -r '.ceremony.id // .id // ("not opened: " + (.error // "unknown"))' 2>/dev/null)" | tee -a "$log_file"
-        fi
+    folder="${json#"$workspace_path"/}"
+    folder="${folder%/*}"
+    if [ -n "$episode" ]; then
+        attached=$(curl -s -m 110 -X POST "${api}/api/chronicle/episodes/${episode}/pdes" -H "Content-Type: application/json" -H "$auth" \
+            -d "$(jq -n --arg p "$uuid" --arg r "$repo" --arg path "$folder" --arg t "$title" '{pde: $p, repo: $r, path: $path, title: $t}')")
+        printf '%s' "$attached" | jq -e '.error' >/dev/null 2>&1 \
+            && echo "   ⚠️  PDE not recorded in the episode: $(printf '%s' "$attached" | jq -r '.message // .error' | head -c 300)" | tee -a "$log_file"
     fi
-    return 0
+    [ -n "$wheel" ] || return 0
+    local node="pde:${uuid}" node_uri
+    node_uri=$(jq -rn --arg n "$node" '$n | @uri')
+    if ! curl -sf "${wheel}/api/nodes/${node_uri}" >/dev/null; then
+        curl -sf -X POST "${wheel}/api/nodes" -H "Content-Type: application/json" \
+            -d "$(jq -n --arg id "$node" --arg u "$uuid" --arg t "$title" --arg r "$repo" --argjson n "$number" --arg path "$folder" --arg e "$episode" \
+                '{id: $id, name: ("PDE — " + $t), type: "knowledge", direction: "east",
+                  metadata: {kind: "miadi_pde", pde_id: $u, repository: $r, path: $path, milestone: $n, episode_path: $e}}')" >/dev/null \
+            || echo "   ⚠️  The wheel refused the node $node" | tee -a "$log_file"
+    fi
+    if [ -n "$circle" ]; then
+        local opened circle_uri
+        circle_uri=$(jq -rn --arg c "$circle" '$c | @uri')
+        opened=$(curl -s -X POST "${api}/api/circles/${circle_uri}/ceremonies" -H "Content-Type: application/json" -H "$auth" \
+            -d "$(jq -n --arg t "$title" --arg url "$url" --arg e "$episode" --arg s "$node" \
+                '{type: "opening", direction: "east", intention: ("The decomposition of " + $t + " (" + $url + ")"), subject_id: $s} + (if $e == "" then {} else {episode_path: $e} end)')")
+        echo "   📌 PDE on the wheel: $node, opening ceremony $(printf '%s' "$opened" | jq -r '.ceremony.id // .id // ("not opened: " + (.error // "unknown"))' 2>/dev/null)" | tee -a "$log_file"
+    fi
+}
+
+# The milestone's circle and episode, from the chain (name-circle) and the circle's node.
+# Sets MILESTONE_CIRCLE and MILESTONE_EPISODE, empty when the chain names no circle.
+# Usage: milestone_circle_of <owner/repo> <number>
+milestone_circle_of() {
+    local repo="$1" number="$2" api="${MIADI_API:-http://localhost:3335}" wheel="${MIADI_CHRONICLE_MW_URL:-}"
+    MILESTONE_CIRCLE=$(curl -s "${api}/api/pde/milestone-chain?repo=${repo}&milestone=${number}" -H "Authorization: Bearer ${MIADI_API_TOKEN_WRITER:-}" \
+        | jq -r '.chain.circleId // empty' 2>/dev/null)
+    MILESTONE_EPISODE=""
+    [ -n "$MILESTONE_CIRCLE" ] && [ -n "$wheel" ] || return 0
+    MILESTONE_EPISODE=$(curl -s "${wheel}/api/nodes/$(jq -rn --arg c "$MILESTONE_CIRCLE" '$c | @uri')" \
+        | jq -r '(.node // .) | .metadata.episode_path // empty' 2>/dev/null)
 }
 
 # A9. The episodes Jev finds about the milestone's subject, one directory name per
@@ -260,6 +287,25 @@ milestone_memory_step() {
     echo "   ⚠️  Memory resolve failed for $uuid (exit $rc)" | tee -a "$log_file"
     echo "   📄 miaco output: $out" >> "$log_file"
     return 1
+}
+
+# C3c. An agent settles from the files what memory left open and routing did
+# not send to the author (jgwill/mia-code#95): read only, the workspace and the
+# factory's sources (MIADI_SETTLE_DIRS, default the Miadi checkout), each item
+# settled with the paths that show it or left open. Writes agent-settlement.json.
+# Usage: milestone_settle_step <miaco bin> <workspace> <uuid> <log file>
+milestone_settle_step() {
+    local miaco_bin="$1" workspace_path="$2" uuid="$3" log_file="$4"
+    local dirs=() out rc
+    read -r -a dirs <<< "${MIADI_SETTLE_DIRS:-${MIADI_SRC:-/a/src/Miadi}}"
+    out=$(cd "$workspace_path" && "$miaco_bin" memory settle --pde "$uuid" -w "$workspace_path" -e claude ${dirs[@]:+--add-dir "${dirs[@]}"} 2>&1)
+    rc=$?
+    if [ "$rc" -eq 0 ]; then
+        echo "   🔎 Settled by an agent (C3c): $(printf '%s\n' "$out" | grep -E 'Settled from the files|Nothing to settle' | sed 's/^ *//')" | tee -a "$log_file"
+    else
+        echo "   ⚠️  memory settle failed for $uuid (exit $rc): $(printf '%s\n' "$out" | tail -1)" | tee -a "$log_file"
+    fi
+    return "$rc"
 }
 
 # C15. What memory resolved revises the PDE (jgwill/mia-code#95): answered
