@@ -16,7 +16,8 @@ import { mcpAuthRouter, createOAuthMetadata, getOAuthProtectedResourceMetadataUr
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
 import { MiadiOAuthProvider, SCOPES, emptyOAuthState, type OAuthState } from "./oauth.js";
 import type { MiadiPerson } from "./people.js";
-import { registerApprovalRoutes } from "./approve.js";
+import { registerApprovalRoutes, type ApprovalDeps } from "./approve.js";
+import { DecisionTokens } from "./decisions.js";
 import { JsonFile, Ledger, ensureStateDir, statePaths } from "./store.js";
 import type { ConnectorRecord } from "./records.js";
 import { registerTools, type ToolContext } from "./tools.js";
@@ -86,7 +87,7 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
   app.post("/authorize/confirm", express.urlencoded({ extended: false, limit: "16kb" }), (req, res, next) => {
     provider.confirm(req, res).catch(next);
   });
-  registerApprovalRoutes(app, {
+  const approvalDeps: ApprovalDeps = {
     config,
     ledger,
     miadi,
@@ -94,7 +95,9 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
     fetchImpl: deps.fetchImpl,
     factoryDir: deps.factoryDir,
     tmuxSessions: deps.tmuxSessions,
-  });
+  };
+  registerApprovalRoutes(app, approvalDeps);
+  const decisionTokens = new DecisionTokens(config.stateDir);
 
   const auth = requireBearerAuth({
     verifier: provider,
@@ -103,7 +106,7 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
   });
 
   const handle = async (req: express.Request, res: express.Response) => {
-    const ctx: ToolContext = { config, miadi, reviews, ledger, oauthState, factoryDir: deps.factoryDir };
+    const ctx: ToolContext = { config, miadi, reviews, ledger, oauthState, factoryDir: deps.factoryDir, approval: approvalDeps, decisionTokens };
     const server = new McpServer({ name: "miadi", version: VERSION }, { instructions: INSTRUCTIONS });
     registerTools(server, ctx);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
@@ -139,7 +142,7 @@ Start with get_capabilities: it says who you are signed in as, which tools are l
 
 Rules every tool keeps:
 - Every record names the person who made it, with a claim category: observed, hypothesis, desired_future, fiction or verified_implementation. Keep fiction and desired futures apart from what was observed.
-- Requests (runs, work proposals, review operations, Deep Diver, review-to-episode links, inquiry-to-episode weaves, session completion) are recorded as awaiting_approval. Nothing runs, publishes or closes until a person decides in Miadi. The person may approve, approve with changes (their instructions are carried into what runs), send it back for revision with instructions (approval_state revision_requested; read the instructions with get_run_result and submit a revised request citing the old id in refs), or decline.
+- Requests (runs, work proposals, review operations, Deep Diver, review-to-episode links, inquiry-to-episode weaves, session completion) are recorded as awaiting_approval. Nothing runs, publishes or closes until a person decides. After making a request, call show_decisions: it shows the request as a card in the conversation, where the person decides with their own click (or follows its approval page). Never claim a decision the card has not reported. The person may approve, approve with changes (their instructions are carried into what runs), send it back for revision with instructions (approval_state revision_requested; read the instructions with get_run_result and submit a revised request citing the old id in refs), or decline.
 - A research report (a Deep Research report) is delivered with save_research exactly as written, never summarised or shortened, with its sources; a long report goes in parts. Check the bytes and first and last lines the answer returns against what you sent.
 - An unknown id is answered as not found, never invented. A missing backing service is answered as unavailable.
 - Use the miadi-review:<uuid>, miadi-chronicle://<n>, owner/repo#n and session:<uuid> reference forms.`;

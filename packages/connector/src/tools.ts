@@ -20,7 +20,7 @@ import type { ReviewClient } from "./reviews.js";
 import { reviewIdOf, videoIdOf } from "./reviews.js";
 import type { JsonFile, Ledger } from "./store.js";
 import type { OAuthState } from "./oauth.js";
-import { SCOPE_CONTRIBUTE } from "./oauth.js";
+import { SCOPE_APPROVE, SCOPE_CONTRIBUTE } from "./oauth.js";
 import type { MiadiPerson } from "./people.js";
 import {
   CIRCLES,
@@ -34,7 +34,8 @@ import {
   type RecordKind,
 } from "./records.js";
 import { VERSION } from "./version.js";
-import { readQueueState } from "./approve.js";
+import { DECISIONS, consequenceOf, decide, isApprovable, readQueueState, type ApprovalDeps, type Decision } from "./approve.js";
+import { DECISIONS_CARD_HTML, DECISIONS_CARD_URI, DECISION_TOKENS_META, type DecisionTokens } from "./decisions.js";
 import { join } from "node:path";
 import { artefactVisibility, readArtefactWeave, saveResearchArtefact } from "@miadi/inquiry-weave";
 import { ResearchUploads, UploadRefusal } from "./uploads.js";
@@ -47,6 +48,9 @@ export interface ToolContext {
   oauthState: JsonFile<OAuthState>;
   /** The factory directory holding queue/ (default ~/.miadi/factory). */
   factoryDir?: string;
+  /** What the in-chat approval card needs to run a decided request. */
+  approval?: ApprovalDeps;
+  decisionTokens?: DecisionTokens;
 }
 
 type Extra = { authInfo?: AuthInfo };
@@ -1216,6 +1220,159 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       return { ...r, approval_url: approvalUrl(r.id) };
     }),
   );
+
+  // ── decisions inside the conversation ─────────────────────────────────
+
+  const KIND_LABEL: Record<string, string> = {
+    run_request: "Agent run",
+    work_proposal: "Work proposal",
+    review_operation_request: "Review operation",
+    deep_diver_request: "Deep Diver",
+    review_episode_link_request: "Review into an episode",
+    inquiry_episode_request: "Inquiry into an episode",
+    session_completion_proposal: "Session ending",
+  };
+
+  const titleOf = (r: ConnectorRecord): string => {
+    const b = r.body as Record<string, any>;
+    const t = b.title ?? b.task ?? b.desired_outcome ?? b.reason ?? b.operation ?? b.artefact ?? r.intention ?? r.kind;
+    const line = String(t).split("\n")[0].trim();
+    return line.length > 120 ? `${line.slice(0, 117)}…` : line;
+  };
+
+  const detailOf = (r: ConnectorRecord): string => {
+    const shown = { ...r.body } as Record<string, unknown>;
+    for (const k of ["markdown", "transcript"]) if (typeof shown[k] === "string") shown[k] = `${(shown[k] as string).length} chars`;
+    return JSON.stringify({ ...shown, refs: r.refs.length ? r.refs : undefined }, null, 2);
+  };
+
+  server.registerResource(
+    "miadi-decisions-card",
+    DECISIONS_CARD_URI,
+    { title: "Miadi decisions", description: "Requests awaiting a person's decision, decided by the person's own click.", mimeType: "text/html;profile=mcp-app" },
+    async () => ({
+      contents: [
+        {
+          uri: DECISIONS_CARD_URI,
+          mimeType: "text/html;profile=mcp-app",
+          text: DECISIONS_CARD_HTML,
+          _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } }, "openai/widgetDescription": "Cards for the requests awaiting the person's decision." },
+        },
+      ],
+    }),
+  );
+
+  server.registerTool(
+    "show_decisions",
+    {
+      title: "Show the requests awaiting a decision",
+      description:
+        "Show the requests that await a person's decision (runs, work proposals, review operations, Deep Diver, episode links, session endings) as cards in the conversation. The person approves, approves with changes, sends back or declines each one with their own click; you cannot decide for them. Call it after making a request, or when the person asks what waits for them. Optionally pass record_id to show one request.",
+      inputSchema: { record_id: z.string().optional() },
+      annotations: READ,
+      _meta: { ui: { resourceUri: DECISIONS_CARD_URI }, "openai/outputTemplate": DECISIONS_CARD_URI, "openai/toolInvocation/invoking": "Gathering requests", "openai/toolInvocation/invoked": "Requests shown" },
+    },
+    async ({ record_id }: { record_id?: string }, extra: Extra) => {
+      try {
+        const { person, auth } = personOf(extra);
+        const writer = person.api_tier === "write";
+        const waiting = records()
+          .filter((r) => r.approval_state === "awaiting_approval" && isApprovable(r))
+          .filter((r) => writer || r.actor.person_id === person.id)
+          .filter((r) => !record_id || r.id === record_id)
+          .slice(-20)
+          .reverse();
+        const canDecide = writer && auth.scopes.includes(SCOPE_APPROVE) && Boolean(ctx.decisionTokens);
+        const reason = canDecide
+          ? undefined
+          : !writer
+            ? `Deciding needs Miadi's write tier; ${person.name} has ${person.api_tier ?? "no API tier"}. The requests are listed with their approval pages.`
+            : "This sign-in does not allow approving inside this client. Reconnect and tick \"Let me approve requests on cards inside this client\", or use each request's approval page.";
+        const decisions = waiting.map((r) => ({
+          id: r.id,
+          kind: r.kind,
+          kind_label: KIND_LABEL[r.kind] ?? r.kind,
+          title: titleOf(r),
+          by: r.actor.name,
+          via: r.actor.client_name,
+          created_at: r.created_at,
+          circle: r.circle,
+          intention: r.intention,
+          consequence: consequenceOf(r),
+          detail: detailOf(r),
+          approval_url: approvalUrl(r.id),
+        }));
+        const tokens = canDecide ? Object.fromEntries(waiting.map((r) => [r.id, ctx.decisionTokens!.issue(r.id, person.id, auth.clientId)])) : {};
+        const structured = {
+          decisions,
+          count: decisions.length,
+          can_decide_here: canDecide,
+          ...(reason ? { reason } : {}),
+          ...(decisions.length ? {} : { message: record_id ? "That request is not awaiting a decision." : "No request is waiting for a decision." }),
+        };
+        const text = decisions.length
+          ? `${decisions.length} request(s) await a decision and are shown as cards. ${canDecide ? "The person decides each one on its card; do not decide or claim a decision for them." : reason}`
+          : structured.message!;
+        return { structuredContent: structured, content: [{ type: "text" as const, text }], _meta: { [DECISION_TOKENS_META]: tokens } };
+      } catch (error) {
+        if (error instanceof ToolRefusal) return fail({ error: error.code, message: error.message });
+        return fail({ error: "failed", message: error instanceof Error ? error.message : String(error) });
+      }
+    },
+  );
+
+  server.registerTool(
+    "decide_request",
+    {
+      title: "Record the person's decision from a card",
+      description:
+        "Called by the decisions card when the person clicks Approve, Approve with my changes, Send back or Decline. Requires the card's decision token, which the assistant does not receive.",
+      inputSchema: {
+        record_id: z.string().min(1),
+        decision: z.enum(DECISIONS),
+        instructions: z.string().max(20000).optional(),
+        decision_token: z.string().min(10).max(200),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+      _meta: { ui: { resourceUri: DECISIONS_CARD_URI, visibility: ["app"] }, "openai/widgetAccessible": true },
+    },
+    async (a: { record_id: string; decision: Decision; instructions?: string; decision_token: string }, extra: Extra) => {
+      try {
+        const { person, auth } = personOf(extra);
+        if (!auth.scopes.includes(SCOPE_APPROVE)) throw new ToolRefusal("insufficient_scope", "This sign-in does not allow approving inside this client.");
+        requireTier(person, "write");
+        if (!ctx.decisionTokens || !ctx.approval) throw new ToolRefusal("unavailable", "In-chat decisions are not configured on this connector.");
+        const r = records().find((x) => x.id === a.record_id);
+        if (!isApprovable(r)) throw new ToolRefusal("not_found", "No request with that id.");
+        const check = ctx.decisionTokens.verify(a.decision_token, r.id, person.id, auth.clientId);
+        if (check !== "ok") throw new ToolRefusal(check === "expired" ? "token_expired" : "invalid_token", check === "expired" ? "This card is too old; show the requests again." : "This decision did not come from the person's card.");
+        if (r.approval_state !== "awaiting_approval") throw new ToolRefusal("already_decided", `This request is already ${r.approval_state}.`);
+        const instructions = a.instructions?.trim() || undefined;
+        if ((a.decision === "approve_with_changes" || a.decision === "request_revision") && !instructions) {
+          throw new ToolRefusal("instructions_required", a.decision === "request_revision" ? "Say what to revise." : "Write the changes to apply.");
+        }
+        const client = ctx.oauthState.read().clients[auth.clientId];
+        const { decision, state, receipt } = await decide(r, person, a.decision, ctx.approval, {
+          instructions,
+          via: `card:${String(client?.client_name ?? auth.clientId).slice(0, 50)}`,
+        });
+        const summary =
+          decision === "approved"
+            ? `Approved by ${person.name}. ${receipt.outcome === "failed" ? "Running it failed; see the receipt." : `Outcome: ${String(receipt.outcome ?? "recorded").replace(/_/g, " ")}.`}`
+            : decision === "revision_requested"
+              ? `Sent back for revision by ${person.name}.`
+              : `Declined by ${person.name}.`;
+        const out = { record_id: r.id, decision, state, summary, receipt };
+        return { structuredContent: out, content: [{ type: "text" as const, text: JSON.stringify(out, null, 2) }] };
+      } catch (error) {
+        if (error instanceof ToolRefusal) {
+          const out = { error: error.code, message: error.message };
+          return { isError: true, structuredContent: out, content: [{ type: "text" as const, text: JSON.stringify(out, null, 2) }] };
+        }
+        return fail({ error: "failed", message: error instanceof Error ? error.message : String(error) });
+      }
+    },
+  );
 }
 
 function asState(e: unknown) {
@@ -1298,4 +1455,6 @@ export const TOOL_STATUS: Record<string, string> = {
   link_review_to_episode: "live, contribute, needs_approval",
   save_research: "live, contribute (the whole report, in parts when long; saved on the inquiry shelf with its issue, pushed; private by default)",
   request_inquiry_episode: "live, contribute, needs_approval (weaves a shelf folder into an episode or starts one)",
+  show_decisions: "live (cards in the conversation; deciding on them needs the write tier and the miadi:approve sign-in)",
+  decide_request: "card only: the person's click on a decisions card; not offered to the assistant",
 };

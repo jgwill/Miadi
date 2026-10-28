@@ -159,7 +159,7 @@ function pkce() {
   return { verifier, challenge };
 }
 
-async function signIn(token, { contribute = true } = {}) {
+async function signIn(token, { contribute = true, approve = false } = {}) {
   const reg = await fetch(`${base}/register`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -184,7 +184,7 @@ async function signIn(token, { contribute = true } = {}) {
   assert.match(html, /Sign in to Miadi/);
   assert.match(html, /ChatGPT/);
   const requestId = html.match(/name="request_id" value="([^"]+)"/)[1];
-  const form = new URLSearchParams({ request_id: requestId, person_token: token, decision: "allow", ...(contribute ? { contribute: "on" } : {}) });
+  const form = new URLSearchParams({ request_id: requestId, person_token: token, decision: "allow", ...(contribute ? { contribute: "on" } : {}), ...(approve ? { approve: "on" } : {}) });
   const confirm = await fetch(`${base}/authorize/confirm`, { method: "POST", body: form, redirect: "manual" });
   return { client, verifier, confirm, requestId };
 }
@@ -202,7 +202,7 @@ test("discovery documents name the authorization server and the protected resour
   const as = await (await fetch(`${base}/.well-known/oauth-authorization-server`)).json();
   assert.equal(as.authorization_endpoint, `${base}/authorize`);
   assert.equal(as.registration_endpoint, `${base}/register`);
-  assert.deepEqual(as.scopes_supported, ["miadi:read", "miadi:contribute"]);
+  assert.deepEqual(as.scopes_supported, ["miadi:read", "miadi:contribute", "miadi:approve"]);
   assert.equal(as.authorization_response_iss_parameter_supported, true, "RFC 9207, for ChatGPT's stable callback");
   const pr = await (await fetch(`${base}/.well-known/oauth-protected-resource/mcp`)).json();
   assert.equal(pr.resource, `${base}/mcp`);
@@ -276,7 +276,7 @@ test("a Miadi person token works directly as a Bearer token", async () => {
   assert.equal(list.status, 200);
   const names = list.body.result.tools.map((t) => t.name);
   for (const n of ["get_capabilities", "list_sessions", "review_lookup", "record_handoff", "request_authorized_run", "search", "fetch"]) assert.ok(names.includes(n), n);
-  assert.equal(names.length, 33);
+  assert.equal(names.length, 35);
   const ro = list.body.result.tools.find((t) => t.name === "review_lookup");
   assert.equal(ro.annotations.readOnlyHint, true);
 });
@@ -504,4 +504,104 @@ test("a request sent back for revision runs nothing and tells the requester what
   assert.equal(result.data.queue.state, "not_queued");
   const again = await fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
   assert.equal(again.status, 409, "a request sent back is not decided twice");
+});
+
+// ── decisions inside the conversation ───────────────────────────────────
+
+async function tokenFor(person, opts) {
+  const { client, verifier, confirm } = await signIn(person, opts);
+  const tok = await exchange(client, new URL(confirm.headers.get("location")).searchParams.get("code"), verifier);
+  return tok.body;
+}
+
+async function raw(token, name, args = {}) {
+  const r = await rpc(token, "tools/call", { name, arguments: args });
+  assert.equal(r.status, 200);
+  return r.body.result;
+}
+
+test("the decisions card is a resource, show_decisions renders it, and decide_request is offered to the card only", async () => {
+  const list = await rpc(ADMIN, "tools/list");
+  const show = list.body.result.tools.find((t) => t.name === "show_decisions");
+  const decideTool = list.body.result.tools.find((t) => t.name === "decide_request");
+  assert.equal(show._meta.ui.resourceUri, "ui://miadi/decisions-v1.html");
+  assert.equal(show._meta["openai/outputTemplate"], "ui://miadi/decisions-v1.html");
+  assert.deepEqual(decideTool._meta.ui.visibility, ["app"]);
+  assert.equal(decideTool._meta["openai/widgetAccessible"], true);
+  const res = await rpc(ADMIN, "resources/read", { uri: "ui://miadi/decisions-v1.html" });
+  assert.equal(res.body.result.contents[0].mimeType, "text/html;profile=mcp-app");
+  assert.match(res.body.result.contents[0].text, /callTool\("decide_request"/);
+});
+
+test("approving inside the client is opt-in at sign-in and only for the write tier", async () => {
+  const admin = await tokenFor(ADMIN, { approve: true });
+  assert.equal(admin.scope, "miadi:read miadi:contribute miadi:approve");
+  const adminNoTick = await tokenFor(ADMIN);
+  assert.equal(adminNoTick.scope, "miadi:read miadi:contribute");
+  const reader = await tokenFor(READER, { approve: true });
+  assert.equal(reader.scope, "miadi:read miadi:contribute", "a reader who ticks it does not get it");
+  const caps = await call(ADMIN, "get_capabilities");
+  assert.ok(!caps.data.scopes.includes("miadi:approve"), "a person token used directly never approves in a client");
+});
+
+test("the card carries a decision token the assistant never sees, and the person's click approves once", async () => {
+  const req = await call(READER, "request_authorized_run", { task: "Index the five circles' open handoffs.", circle: "continuity", refs: ["jgwill/Miadi#877"] });
+  const admin = (await tokenFor(ADMIN, { approve: true })).access_token;
+  const shown = await raw(admin, "show_decisions", { record_id: req.data.id });
+  assert.equal(shown.structuredContent.count, 1);
+  assert.equal(shown.structuredContent.can_decide_here, true);
+  const card = shown.structuredContent.decisions[0];
+  assert.equal(card.kind_label, "Agent run");
+  assert.match(card.consequence, /queues a brief/);
+  const token = shown._meta["miadi/decisionTokens"][req.data.id];
+  assert.ok(token, "the card receives a token");
+  assert.ok(!JSON.stringify(shown.content).includes(token) && !JSON.stringify(shown.structuredContent).includes(token), "the token is not in what the model reads");
+
+  const noToken = await raw(admin, "decide_request", { record_id: req.data.id, decision: "approve", decision_token: "1.forged-token-value" });
+  assert.equal(noToken.isError, true);
+  assert.equal(noToken.structuredContent.error, "invalid_token");
+
+  const other = await call(READER, "request_authorized_run", { task: "Another task.", circle: "engineering" });
+  const crossed = await raw(admin, "decide_request", { record_id: other.data.id, decision: "approve", decision_token: token });
+  assert.equal(crossed.structuredContent.error, "invalid_token", "a token is bound to its request");
+
+  const adminOtherClient = (await tokenFor(ADMIN, { approve: true })).access_token;
+  const otherClient = await raw(adminOtherClient, "decide_request", { record_id: req.data.id, decision: "approve", decision_token: token });
+  assert.equal(otherClient.structuredContent.error, "invalid_token", "a token is bound to the client that showed the card");
+
+  const done = await raw(admin, "decide_request", { record_id: req.data.id, decision: "approve", decision_token: token });
+  assert.equal(done.isError, undefined);
+  assert.equal(done.structuredContent.decision, "approved");
+  assert.equal(done.structuredContent.receipt.via, "card:ChatGPT");
+  assert.match(done.structuredContent.summary, /Approved by Guillaume/);
+  const result = await call(READER, "get_run_result", { record_id: req.data.id });
+  assert.equal(result.data.queue.state, "queued");
+
+  const again = await raw(admin, "decide_request", { record_id: req.data.id, decision: "approve", decision_token: token });
+  assert.equal(again.structuredContent.error, "already_decided");
+});
+
+test("without the approve sign-in, or as a reader, the card shows the approval page instead", async () => {
+  const req = await call(READER, "propose_work", { title: "Card fallback", desired_outcome: "Nothing", circle: "story" });
+  const directAdmin = await raw(ADMIN, "show_decisions", { record_id: req.data.id });
+  assert.equal(directAdmin.structuredContent.can_decide_here, false);
+  assert.match(directAdmin.structuredContent.reason, /Reconnect and tick/);
+  assert.deepEqual(directAdmin._meta["miadi/decisionTokens"], {});
+  assert.ok(directAdmin.structuredContent.decisions[0].approval_url.endsWith(encodeURIComponent(req.data.id)));
+  const direct = await raw(ADMIN, "decide_request", { record_id: req.data.id, decision: "approve", decision_token: "1.forged-token-value" });
+  assert.equal(direct.structuredContent.error, "insufficient_scope");
+  const reader = await raw(READER, "show_decisions", {});
+  assert.equal(reader.structuredContent.can_decide_here, false);
+  assert.ok(reader.structuredContent.decisions.every((d) => d.by === "A contributor"), "a reader sees only their own requests");
+});
+
+test("send back and approve with changes need instructions on the card too", async () => {
+  const req = await call(READER, "propose_work", { title: "Needs instructions", desired_outcome: "x", circle: "story" });
+  const admin = (await tokenFor(ADMIN, { approve: true })).access_token;
+  const shown = await raw(admin, "show_decisions", { record_id: req.data.id });
+  const token = shown._meta["miadi/decisionTokens"][req.data.id];
+  const missing = await raw(admin, "decide_request", { record_id: req.data.id, decision: "request_revision", decision_token: token });
+  assert.equal(missing.structuredContent.error, "instructions_required");
+  const back = await raw(admin, "decide_request", { record_id: req.data.id, decision: "request_revision", instructions: "Name the episode first.", decision_token: token });
+  assert.equal(back.structuredContent.decision, "revision_requested");
 });

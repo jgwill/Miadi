@@ -19,7 +19,15 @@ import { digest, JsonFile, newSecret } from "./store.js";
 
 export const SCOPE_READ = "miadi:read";
 export const SCOPE_CONTRIBUTE = "miadi:contribute";
-export const SCOPES = [SCOPE_READ, SCOPE_CONTRIBUTE];
+/**
+ * Decide requests on in-chat approval cards. Granted only when the person ticks
+ * it at sign-in and Miadi gives them the write tier; never to a person token
+ * used directly as Bearer.
+ */
+export const SCOPE_APPROVE = "miadi:approve";
+export const SCOPES = [SCOPE_READ, SCOPE_CONTRIBUTE, SCOPE_APPROVE];
+/** What a person token used directly as Bearer carries: no in-chat approval. */
+const DIRECT_SCOPES = [SCOPE_READ, SCOPE_CONTRIBUTE];
 
 /** Who a Miadi person token belongs to, as Miadi itself answers. */
 export interface Person {
@@ -27,6 +35,8 @@ export interface Person {
   name: string;
   /** The Miadi person token, so calls to Miadi are made as this person. */
   token: string;
+  /** Miadi's API tier for this person, when the identify function knows it. */
+  api_tier?: string | null;
 }
 
 export type Identify = (token: string) => Promise<Person | null>;
@@ -160,8 +170,11 @@ export class MiadiOAuthProvider implements OAuthServerProvider {
       return;
     }
 
-    let scopes = wanted(pending.params.scopes);
+    let scopes = wanted(pending.params.scopes).filter((x) => x !== SCOPE_APPROVE);
     if (body.contribute !== "on") scopes = scopes.filter((x) => x !== SCOPE_CONTRIBUTE);
+    // In-chat approval is opt-in, whatever the client asked for, and only for Miadi's write tier.
+    if (body.approve === "on" && person.api_tier === "write") scopes.push(SCOPE_APPROVE);
+    if (!scopes.includes(SCOPE_READ)) scopes.unshift(SCOPE_READ);
 
     const code = newSecret(24);
     this.state.update((st) => {
@@ -221,13 +234,13 @@ export class MiadiOAuthProvider implements OAuthServerProvider {
     // A Miadi person token used directly (terminal clients).
     const cached = this.direct.get(digest(token));
     if (cached && cached.until > now()) {
-      return info(token, "direct", SCOPES, cached.until, cached.person);
+      return info(token, "direct", DIRECT_SCOPES, cached.until, cached.person);
     }
     const person = await this.identify(token);
     if (!person) throw new InvalidTokenError("Unknown token");
     const until = now() + DIRECT_TTL;
     this.direct.set(digest(token), { person, until });
-    return info(token, "direct", SCOPES, until, person);
+    return info(token, "direct", DIRECT_SCOPES, until, person);
   }
 
   async revokeToken(_client: OAuthClientInformationFull, request: OAuthTokenRevocationRequest): Promise<void> {
@@ -315,6 +328,8 @@ ${o.error ? `<p class="err" role="alert">${escapeHtml(o.error)}</p>` : ""}
 <label for="person_token">Your Miadi person token</label>
 <input id="person_token" name="person_token" type="password" autocomplete="off" required>
 ${contribute ? '<label><input type="checkbox" name="contribute" checked> Allow contributions in my name</label>' : ""}
+<label><input type="checkbox" name="approve"> Let me approve requests on cards inside this client</label>
+<p>Only for people with Miadi's write tier. Each approval is your own click on a card; the assistant cannot approve for you.</p>
 <div class="row">
 <button class="primary" type="submit" name="decision" value="allow">Sign in</button>
 <button type="submit" name="decision" value="deny" formnovalidate>Refuse</button>

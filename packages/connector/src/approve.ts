@@ -281,6 +281,86 @@ ${r.refs.length ? `<dt>References</dt><dd>${r.refs.map(escapeHtml).join("<br>")}
 <pre>${escapeHtml(JSON.stringify(shown, null, 2))}</pre>`;
 }
 
+/**
+ * Record a person's decision on a request and, when approved, run it once as
+ * them. The approval page and the in-chat approval card both decide here; the
+ * caller has already checked who the person is, their write tier, and that the
+ * request still awaits approval.
+ */
+export async function decide(
+  r: ConnectorRecord,
+  person: MiadiPerson,
+  choice: Decision,
+  deps: ApprovalDeps,
+  opts: { instructions?: string; note?: string; via: string },
+): Promise<{ decision: NonNullable<ConnectorRecord["approval_state"]>; state: ConnectorRecord["state"]; receipt: Record<string, unknown> }> {
+  const { instructions } = opts;
+  const decision: NonNullable<ConnectorRecord["approval_state"]> =
+    choice === "approve" || choice === "approve_with_changes" ? "approved" : choice === "request_revision" ? "revision_requested" : "declined";
+  let receipt: Record<string, unknown> = {
+    decided_by: { person_id: person.id, name: person.name },
+    decided_at: new Date().toISOString(),
+    decision: choice,
+    via: opts.via,
+    ...(instructions ? { instructions } : {}),
+    note: opts.note,
+  };
+  let state: ConnectorRecord["state"] = decision === "approved" ? "completed" : decision === "revision_requested" ? "pending" : "withdrawn";
+  if (decision === "approved") {
+    try {
+      const outcome = await executeApproved(r, person, deps, instructions);
+      receipt = { ...receipt, ...outcome };
+      if (outcome.outcome === "failed") state = "blocked";
+      if (outcome.outcome === "queued") state = "in_progress";
+    } catch (error) {
+      receipt = { ...receipt, outcome: "failed", message: error instanceof Error ? error.message : String(error) };
+      state = "blocked";
+    }
+  }
+  deps.ledger.append({
+    id: newRecordId(r.kind),
+    kind: r.kind,
+    created_at: new Date().toISOString(),
+    actor: { person_id: person.id, name: person.name, client_id: opts.via },
+    refs: r.refs,
+    evidence_refs: [],
+    supersedes: r.id,
+    approval_state: decision,
+    state,
+    ...(decision === "revision_requested" ? { next_action: `Revise and submit a new request that cites ${r.id} in refs.` } : {}),
+    completion_receipt: receipt,
+    body: { decision: choice, ...(instructions ? { instructions } : {}) },
+  });
+  return { decision, state, receipt };
+}
+
+export function isApprovable(r: ConnectorRecord | undefined): r is ConnectorRecord {
+  return Boolean(r && APPROVABLE.has(r.kind));
+}
+
+/** What approving a request does, in one sentence, for the card a person decides on. */
+export function consequenceOf(r: ConnectorRecord): string {
+  const b = r.body as Record<string, any>;
+  switch (r.kind) {
+    case "run_request":
+      return "Approving queues a brief for the factory intake, which opens or reaches an agent session within minutes.";
+    case "work_proposal":
+      return "Approving starts the work: a brief written from the proposal and your instructions is queued for an agent session.";
+    case "review_operation_request":
+      return `Approving calls the review service once: ${String(b.operation ?? "operation").replace(/_/g, " ")}.`;
+    case "deep_diver_request":
+      return `Approving marks review version ${b.version ?? "?"} ready for Deep Diver, which queues its pass.`;
+    case "review_episode_link_request":
+      return `Approving has episode ${b.episode ?? "?"} hold the review through the episode door.`;
+    case "inquiry_episode_request":
+      return b.new_episode ? "Approving mints a new episode with the inquiry woven in." : `Approving weaves the inquiry into episode ${b.episode ?? "?"}.`;
+    case "session_completion_proposal":
+      return `Approving records the ending (${b.ending ?? "?"}) for the session. No pane is closed.`;
+    default:
+      return "Approving runs the request once, as you.";
+  }
+}
+
 export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
   const find = (id: string) => current(deps.ledger.all()).find((r) => r.id === id);
   const form = express.urlencoded({ extended: false, limit: "128kb" });
@@ -320,40 +400,10 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
       res.status(400).type("html").send(approvePage(r, choice === "request_revision" ? "Say what to revise." : "Write the changes to apply."));
       return;
     }
-    const decision: ConnectorRecord["approval_state"] =
-      choice === "approve" || choice === "approve_with_changes" ? "approved" : choice === "request_revision" ? "revision_requested" : "declined";
-    let receipt: Record<string, unknown> = {
-      decided_by: { person_id: person.id, name: person.name },
-      decided_at: new Date().toISOString(),
-      decision: choice,
-      ...(instructions ? { instructions } : {}),
+    const { decision, receipt } = await decide(r, person, choice, deps, {
+      instructions,
       note: body.note || undefined,
-    };
-    let state: ConnectorRecord["state"] = decision === "approved" ? "completed" : decision === "revision_requested" ? "pending" : "withdrawn";
-    if (decision === "approved") {
-      try {
-        const outcome = await executeApproved(r, person, deps, instructions);
-        receipt = { ...receipt, ...outcome };
-        if (outcome.outcome === "failed") state = "blocked";
-        if (outcome.outcome === "queued") state = "in_progress";
-      } catch (error) {
-        receipt = { ...receipt, outcome: "failed", message: error instanceof Error ? error.message : String(error) };
-        state = "blocked";
-      }
-    }
-    deps.ledger.append({
-      id: newRecordId(r.kind),
-      kind: r.kind,
-      created_at: new Date().toISOString(),
-      actor: { person_id: person.id, name: person.name, client_id: String(body.via ?? "approval-page").slice(0, 60) },
-      refs: r.refs,
-      evidence_refs: [],
-      supersedes: r.id,
-      approval_state: decision,
-      state,
-      ...(decision === "revision_requested" ? { next_action: `Revise and submit a new request that cites ${r.id} in refs.` } : {}),
-      completion_receipt: receipt,
-      body: { decision: choice, ...(instructions ? { instructions } : {}) },
+      via: String(body.via ?? "approval-page").slice(0, 60),
     });
     res.type("html").send(page("Recorded", `<h1>${decision === "approved" ? "Approved" : decision === "revision_requested" ? "Sent back for revision" : "Declined"}</h1>${summary(find(r.id)!)}<pre>${escapeHtml(JSON.stringify(receipt, null, 2))}</pre>`));
   });
