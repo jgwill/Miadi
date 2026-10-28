@@ -65,6 +65,10 @@ export async function POST(request: Request) {
   }
   const parsed = NewCircleSchema.safeParse({ ...(body as object), facilitator_id: facilitatorId });
   if (!parsed.success) return NextResponse.json({ error: "Invalid circle", issues: parsed.error.issues }, { status: 400 });
+  // An episode's Root Circle is held by the Miadi Factory: it opens through the episode's own door, which seats its people.
+  if (parsed.data.episode_role === "main") {
+    return NextResponse.json({ error: "An episode's Root Circle opens through POST /api/chronicle/episodes/<ref>/circle" }, { status: 409 });
+  }
   if (parsed.data.episode_path !== undefined && !EPISODE_PATH.test(parsed.data.episode_path)) {
     return NextResponse.json({ error: "Invalid episode_path", message: "episode_path names an episode folder, e.g. 2026-09-17-episode-349-…" }, { status: 400 });
   }

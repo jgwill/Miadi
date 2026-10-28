@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { circleFromNode, circleNodePatch, CirclePatchSchema, invitationCircles, invitationState, membersOf, membershipEdge, personFromNode } from "@medicine-wheel/community-identity";
+import { holdsLastFacilitatorSeat } from "@/lib/miadi-factory";
 import { audit, invitations, may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 import { EPISODE_PATH } from "@/lib/episode-wheel";
@@ -44,7 +45,7 @@ export async function GET(request: Request, context: RouteContext) {
           invite: isFacilitator || (mine !== undefined && (await may(gate.identity, "invite_members"))),
           open_ceremony: circle.active && (isFacilitator || (mine !== undefined && (await may(gate.identity, "facilitate_ceremony")))),
           manage: isFacilitator,
-          leave: mine !== undefined && circle.facilitator_id !== me,
+          leave: mine !== undefined && circle.facilitator_id !== me && !holdsLastFacilitatorSeat(circle, memberships, me),
           delete: gate.identity.person.role === "admin" && ceremonies.items.length === 0,
         },
         invitations: isFacilitator ? open : { open: open.length },

@@ -18,6 +18,7 @@ import { reviewNodeId } from "@miadi/episodic-memory-schema";
 import { audit, identityFromToken, identityOf, may, type Identity } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 import { writeCeremonyNote } from "@/lib/chronicle-vessel";
+import { withoutFactory } from "@/lib/miadi-factory";
 
 export interface ReviewCeremonyInput {
   episodePath: string;
@@ -120,7 +121,9 @@ export async function openReviewCeremony(identity: Identity | null, input: Revie
 
   // A circle opened just now seats only its facilitator; the edge list read above predates it.
   const seated = membersOf(circle.id, edges.items).map((m) => m.person_id);
-  const members = seated.length ? seated : [me.id];
+  // The Miadi Factory holds a Root Circle and does not speak in it.
+  const speakers = withoutFactory(seated);
+  const members = speakers.length ? speakers : [me.id];
   const ceremony = await wheel().ceremonies.create({
     type: "talking_circle",
     direction: "east",

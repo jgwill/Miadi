@@ -1,6 +1,6 @@
 /**
  *   GET  /api/chronicle/episodes/{ref}/circle   the episode's main circle, its main ceremony and the name variations
- *   POST /api/chronicle/episodes/{ref}/circle   { name?, intention?, spirits?, author?, land?, dryRun? }
+ *   POST /api/chronicle/episodes/{ref}/circle   { name?, intention?, spirits?, author?, handToFactory?, land?, dryRun? }
  *
  * The main circle is where an episode's person and agent-spirits talk as it
  * develops (`episode_role: 'main'`, jgwill/medicine-wheel#168), and the main
@@ -10,7 +10,9 @@
  * present), and answers what is already there. A person opens it with the
  * cookie, the person's bearer, or `x-miadi-person-token` beside the writer
  * token. The writer token alone is the Factory, which opens it for the
- * episode's author (`author`, else MIADI_EPISODE_AUTHOR; K12). The ceremony's
+ * episode's author (`author`, else MIADI_EPISODE_AUTHOR; K12). The circle is
+ * held by the Factory (`lib/miadi-factory.ts`); `handToFactory: true` hands it
+ * one a person held before 2026-10-28. The ceremony's
  * note is landed for a writer; otherwise it waits in the vessel and
  * `owedActions` names the land door.
  */
@@ -116,6 +118,7 @@ export async function POST(request: Request, context: RefRouteContext) {
       intention: optionalString(body.intention),
       spirits,
       author: optionalString(body.author),
+      handToFactory: optionalBoolean(body.handToFactory, false),
       request,
     });
     const owedActions: string[] = [];

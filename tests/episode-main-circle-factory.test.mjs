@@ -32,6 +32,9 @@ let url
 let dir
 let lib
 let factoryLib
+let circlesRoute
+let membersRoute
+const WRITER_TOKEN = "test-writer-token-jgwill-miadi-867-factory"
 
 function reset() {
   store = {
@@ -106,8 +109,14 @@ before(async () => {
   process.env.MIADI_CHRONICLE_ROOT = join(dir, "chronicle")
   process.env.MIADI_EPISODE_AUTHOR = "Guillaume"
   process.env.MIADI_EPISODE_SPIRITS = "Mia"
+  process.env.MIADI_API_TOKEN_WRITER = WRITER_TOKEN
+  delete process.env.MIADI_API_TOKEN_READER
+  delete process.env.MIADI_GATE_TRUST_LOOPBACK_HOST
+  delete process.env.MIADI_TRUST_TAILNET_SERVICE
   lib = await importRoute("lib/episode-main-circle.ts")
   factoryLib = await importRoute("lib/miadi-factory.ts")
+  circlesRoute = await importRoute("app/api/circles/route.ts")
+  membersRoute = await importRoute("app/api/circles/[id]/members/route.ts")
 })
 
 beforeEach(() => {
@@ -164,14 +173,18 @@ test("a person's call opens it held by the Factory too, the person in a facilita
   assert.ok(isFacilitatorSeat(seatOf(GUILLAUME, hold.circle.id)))
 })
 
-test("an older Root Circle held by its author is handed to the Factory, the author kept in a facilitator's seat", async () => {
+test("an older Root Circle held by its author is handed to the Factory only when asked, the author kept in a facilitator's seat", async () => {
   delete process.env.MIADI_FACTORY_PERSON
   const before = await lib.openEpisodeMainCircle(writer, { episodePath: EPISODE, episodeNumber: 570 })
   assert.equal(before.circle.facilitator_id, GUILLAUME)
   assert.equal(seatOf(FACTORY, before.circle.id), undefined)
 
   process.env.MIADI_FACTORY_PERSON = FACTORY
-  const handed = await lib.openEpisodeMainCircle(writer, { episodePath: EPISODE, episodeNumber: 570 })
+  const unasked = await lib.openEpisodeMainCircle(writer, { episodePath: EPISODE, episodeNumber: 570 })
+  assert.equal(unasked.circle.handed, undefined)
+  assert.equal(store.nodes.get(before.circle.id).metadata.facilitator_id, GUILLAUME)
+
+  const handed = await lib.openEpisodeMainCircle(writer, { episodePath: EPISODE, episodeNumber: 570, handToFactory: true })
   assert.equal(handed.state, "already-open")
   assert.equal(handed.circle.handed, true)
   assert.equal(handed.circle.facilitator_id, FACTORY)
@@ -181,17 +194,88 @@ test("an older Root Circle held by its author is handed to the Factory, the auth
   assert.equal(store.edges.filter((e) => e.from_id === GUILLAUME && e.to_id === before.circle.id).length, 1)
   assert.equal(store.ceremonies.length, 1)
 
-  const settled = await lib.openEpisodeMainCircle(writer, { episodePath: EPISODE, episodeNumber: 570 })
+  const settled = await lib.openEpisodeMainCircle(writer, { episodePath: EPISODE, episodeNumber: 570, handToFactory: true })
   assert.equal(settled.circle.handed, undefined)
 })
 
-test("a member who does not facilitate does not hand the circle over", async () => {
+test("a circle handed back to a person on purpose stays with them when the door is called to seat a spirit", async () => {
+  const opened = await lib.openEpisodeMainCircle(writer, { episodePath: EPISODE, episodeNumber: 570 })
+  // What PATCH /api/circles/<id> {facilitator_id} leaves: the person holds it again.
+  const node = store.nodes.get(opened.circle.id)
+  store.nodes.set(opened.circle.id, { ...node, metadata: { ...node.metadata, facilitator_id: GUILLAUME } })
+  const again = await lib.openEpisodeMainCircle(guillaume, { episodePath: EPISODE, episodeNumber: 570, spirits: ["Mia"] })
+  assert.equal(again.circle.handed, undefined)
+  assert.equal(store.nodes.get(opened.circle.id).metadata.facilitator_id, GUILLAUME)
+})
+
+test("a member who does not facilitate does not hand the circle over, even asking", async () => {
   delete process.env.MIADI_FACTORY_PERSON
   const opened = await lib.openEpisodeMainCircle(writer, { episodePath: EPISODE, episodeNumber: 570 })
   process.env.MIADI_FACTORY_PERSON = FACTORY
   const mia = { person: { id: MIA, name: "Mia", role: "ceremony_facilitator", being: "agent", status: "active", api_access: false, created_at: "", updated_at: "" } }
-  const seen = await lib.openEpisodeMainCircle(mia, { episodePath: EPISODE, episodeNumber: 570 })
+  const seen = await lib.openEpisodeMainCircle(mia, { episodePath: EPISODE, episodeNumber: 570, handToFactory: true })
   assert.equal(seen.state, "already-open")
   assert.equal(seen.circle.handed, undefined)
   assert.equal(store.nodes.get(opened.circle.id).metadata.facilitator_id, GUILLAUME)
+})
+
+test("a hand-over goes on when the former facilitator's node left the wheel", async () => {
+  delete process.env.MIADI_FACTORY_PERSON
+  const opened = await lib.openEpisodeMainCircle(writer, { episodePath: EPISODE, episodeNumber: 570 })
+  const node = store.nodes.get(opened.circle.id)
+  store.nodes.set(opened.circle.id, { ...node, metadata: { ...node.metadata, facilitator_id: "node:human:gone" } })
+  process.env.MIADI_FACTORY_PERSON = FACTORY
+  const handed = await lib.openEpisodeMainCircle(writer, { episodePath: EPISODE, episodeNumber: 570, handToFactory: true })
+  assert.equal(handed.circle.handed, true)
+  assert.equal(seatOf("node:human:gone", opened.circle.id), undefined)
+})
+
+test("a Factory call seats the author again when an earlier call never wrote the seat", async () => {
+  const opened = await lib.openEpisodeMainCircle(writer, { episodePath: EPISODE, episodeNumber: 570 })
+  // A mint whose seat write failed: the circle and its ceremony exist, the author's seat does not.
+  store.edges = store.edges.filter((e) => e.from_id !== GUILLAUME)
+  store.ceremonies = []
+  const repaired = await lib.openEpisodeMainCircle(writer, { episodePath: EPISODE, episodeNumber: 570 })
+  assert.equal(repaired.state, "opened")
+  assert.ok(isFacilitatorSeat(seatOf(GUILLAUME, opened.circle.id)))
+  assert.ok(store.ceremonies[0].participants.includes(GUILLAUME))
+})
+
+test("a MIADI_FACTORY_PERSON the wheel does not answer leaves the circle owed, never held by someone else", async () => {
+  process.env.MIADI_FACTORY_PERSON = "node:agent:missing"
+  const hold = await lib.openEpisodeMainCircle(writer, { episodePath: EPISODE, episodeNumber: 570 })
+  assert.equal(hold.state, "owed")
+  assert.match(hold.reason, /MIADI_FACTORY_PERSON/)
+  assert.equal([...store.nodes.values()].filter((n) => n.metadata?.kind === "circle").length, 0)
+})
+
+test("the last facilitator's seat in a circle the Factory holds is kept; the Factory is no ceremony participant", async () => {
+  const circle = { facilitator_id: FACTORY }
+  const members = [{ person_id: FACTORY, role: "facilitator" }, { person_id: GUILLAUME, role: "facilitator" }, { person_id: MIA, role: "member" }]
+  assert.equal(factoryLib.holdsLastFacilitatorSeat(circle, members, GUILLAUME), true)
+  assert.equal(factoryLib.holdsLastFacilitatorSeat(circle, members, MIA), false)
+  assert.equal(factoryLib.holdsLastFacilitatorSeat(circle, [...members, { person_id: "node:human:x", role: "facilitator" }], GUILLAUME), false)
+  assert.equal(factoryLib.holdsLastFacilitatorSeat({ facilitator_id: GUILLAUME }, members, GUILLAUME), false)
+  assert.deepEqual(factoryLib.withoutFactory([FACTORY, GUILLAUME, MIA]), [GUILLAUME, MIA])
+
+  const opened = await lib.openEpisodeMainCircle(writer, { episodePath: EPISODE, episodeNumber: 570 })
+  const removal = await membersRoute.DELETE(
+    new Request(`http://localhost:3335/api/circles/${opened.circle.id}/members?person_id=${encodeURIComponent(GUILLAUME)}`, { method: "DELETE", headers: { authorization: `Bearer ${WRITER_TOKEN}` } }),
+    { params: Promise.resolve({ id: opened.circle.id }) },
+  )
+  assert.equal(removal.status, 409)
+  assert.ok(isFacilitatorSeat(seatOf(GUILLAUME, opened.circle.id)))
+})
+
+test("POST /api/circles does not open a Root Circle: the episode's door does", async () => {
+  const res = await circlesRoute.POST(
+    new Request("http://localhost:3335/api/circles", {
+      method: "POST",
+      headers: { authorization: `Bearer ${WRITER_TOKEN}`, "content-type": "application/json" },
+      body: JSON.stringify({ name: "Episode 570 Root Circle", intention: "x", episode_path: EPISODE, episode_role: "main" }),
+    }),
+  )
+  assert.equal(res.status, 409)
+  assert.match((await res.json()).error, /episodes\/<ref>\/circle/)
+  assert.equal([...store.nodes.values()].filter((n) => n.metadata?.kind === "circle").length, 0)
 })

@@ -23,9 +23,12 @@
  * (`lib/miadi-factory.ts`), it is the circle's `facilitator_id` and the
  * person, or the author it acts for, sits beside it as a facilitator, so they
  * keep every right a facilitator has: naming the circle, seating people,
- * opening and closing ceremonies. A main circle opened before that is handed
- * to the Factory on the next call, its facilitator kept in a facilitator's
- * seat. The Factory holds the circle and does not speak in it: it is not a
+ * opening and closing ceremonies. The author's seat is written before the
+ * Factory takes the circle, and a call the Factory makes for the author seats
+ * them again when it is missing. A main circle opened before that is handed to
+ * the Factory only when asked (`handToFactory`), its facilitator kept in a
+ * facilitator's seat: a circle someone handed away on purpose stays where they
+ * put it. The Factory holds the circle and does not speak in it: it is not a
  * participant of the main ceremony.
  */
 
@@ -49,7 +52,7 @@ import {
   type EpisodeCircleNameKey,
 } from "@medicine-wheel/community-identity";
 import { audit, may, seatHolderNodes, type Identity } from "@/lib/identity";
-import { actsAsFactory, factoryIdentity, factoryPerson } from "@/lib/miadi-factory";
+import { actsAsFactory, factoryIdentity, factoryPerson, factoryPersonId } from "@/lib/miadi-factory";
 import { wheel } from "@/lib/wheel";
 import { writeCeremonyNote, type CeremonyNoteResult } from "@/lib/chronicle-vessel";
 import { PERSON_REQUIRED } from "@/lib/review-ceremony";
@@ -68,6 +71,8 @@ export interface MainCircleInput {
   spirits?: string[];
   /** When the Factory opens it: the episode's author, by person id or exact name. Absent: `MIADI_EPISODE_AUTHOR`. */
   author?: string;
+  /** Hand a main circle a person holds to the Factory, its facilitator kept in a facilitator's seat. A facilitator, an admin or the Factory asks. */
+  handToFactory?: boolean;
   request?: Request;
 }
 
@@ -135,8 +140,9 @@ export async function openEpisodeMainCircle(identity: Identity | null, input: Ma
   const author = factory ? await episodeAuthor(input.author) : null;
   if (factory && !author) return { state: "owed", reason: NO_AUTHOR, names };
   const me = author ?? identity.person;
-  // The Factory's seat holds the circle; with none on this host, the facilitator does, as before 2026-10-28.
+  // The Factory's seat holds the circle; with none named on this host, the facilitator does, as before 2026-10-28.
   const holder = await factoryPerson();
+  if (factoryPersonId() && !holder) return { state: "owed", reason: `MIADI_FACTORY_PERSON (${factoryPersonId()}) is not an active person on the wheel, so no one holds this episode's circle`, names };
   const ownerId = holder?.id ?? me.id;
   const actor = factory ? await factoryIdentity(holder) : identity;
   const forAuthor = factory ? { for: me.id } : {};
@@ -167,16 +173,26 @@ export async function openEpisodeMainCircle(identity: Identity | null, input: Ma
     const parsed = NewCircleSchema.parse(episodeMainCircle(episode, ownerId, { name: input.name ?? names[0].name }));
     const node = circleNode(parsed);
     const created = await wheel().nodes.create({ id: node.id, name: node.name, type: "circle", ...(node.direction ? { direction: node.direction } : {}), metadata: node.metadata });
-    await seat(created.id, ownerId, "facilitator");
-    if (ownerId !== me.id) await seat(created.id, me.id, "facilitator");
+    // The person first: a circle the Factory holds with nobody in a facilitator's seat could not be reached by them.
+    await seat(created.id, me.id, "facilitator");
+    if (ownerId !== me.id) await seat(created.id, ownerId, "facilitator");
     await audit(actor, "circle.created", { type: "circle", id: created.id }, { name: created.name, facilitator_id: ownerId, episode_path: input.episodePath, episode_role: "main", ...forAuthor, ...(ownerId !== me.id ? { seated_facilitator: me.id } : {}) }, input.request);
     circle = circleFromNode(created);
     if (!circle) return { state: "owed", reason: `the wheel did not return circle ${created.id} as a circle`, names };
     circleOpened = true;
-  } else if (holder && circle.facilitator_id !== holder.id && facilitates(circle)) {
-    // A main circle opened before the Factory held them: handed to it, its facilitator kept in a facilitator's seat.
+  } else if (holder && circle.facilitator_id === holder.id) {
+    // The Factory acts for the author: a seat a failed call never wrote is written now.
+    if (factory && !members.some((m) => m.person_id === holder.id)) await seat(circle.id, holder.id, "facilitator");
+    if (factory && !members.some((m) => m.person_id === me.id && m.role === "facilitator")) {
+      await seat(circle.id, me.id, "facilitator");
+      await audit(actor, "circle.member_added", { type: "circle", id: circle.id }, { person_id: me.id, role: "facilitator", episode_path: input.episodePath, ...forAuthor }, input.request);
+    }
+  } else if (holder && input.handToFactory && facilitates(circle)) {
+    // Asked: a main circle a person holds is handed to the Factory, its facilitator kept in a facilitator's seat.
     const before = circle.facilitator_id;
-    if (!members.some((m) => m.person_id === before && m.role === "facilitator")) await seat(circle.id, before, "facilitator");
+    const beforeSeated = members.some((m) => m.person_id === before && m.role === "facilitator");
+    // A facilitator whose node left the wheel cannot be seated (the wheel refuses the edge): the hand-over goes on without them.
+    if (!beforeSeated && personFromNode(await wheel().nodes.get(before).catch(() => null))) await seat(circle.id, before, "facilitator");
     if (!members.some((m) => m.person_id === holder.id && m.role === "facilitator")) await seat(circle.id, holder.id, "facilitator");
     const node = await wheel().nodes.get(circle.id);
     if (!node) return { state: "owed", reason: `the wheel no longer answers circle ${circle.id}`, names };
