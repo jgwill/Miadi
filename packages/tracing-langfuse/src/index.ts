@@ -8,7 +8,7 @@
  * the provider's page. Never a key, never a prompt body, never a trace's input
  * or output.
  *
- * The SDK is `@langfuse/client` v5; its public API client is reached as
+ * The SDK is `@langfuse/client` v6 (Langfuse v4 server); its public API client is reached as
  * `client.api.<resource>`. Responses are read field by field through guards,
  * so an SDK shape that moves answers `undefined` for a field rather than a
  * throw. Ref: jgwill/Miadi#769 (A3), jgwill/miadi-orchestration-kit#80 (D7).
@@ -235,12 +235,19 @@ export class LangfuseProvider implements TracingProvider {
     return rows(await this.client(domain).api.prompts.list(request)).map(promptSummary).filter((p): p is PromptSummary => p !== null)
   }
 
+  /**
+   * A session, read from its observations: Langfuse v4 has no session read (`api.sessions.get` is
+   * removed in SDK v6 and answers 404 on v4). Its timestamp is the earliest start; `traces` counts
+   * the distinct traces among the observations read (at most 100), a lower bound for a larger session.
+   */
   async getSession(domain: TracingDomain, id: string): Promise<SessionSummary | null> {
     try {
-      const s = rec(await this.client(domain).api.sessions.get(id))
-      const sid = str(s.id)
-      if (!sid) return null
-      return { id: sid, ...(stamp(s.createdAt) ? { createdAt: stamp(s.createdAt) } : {}), ...(Array.isArray(s.traces) ? { traces: s.traces.length } : {}) }
+      const items = rows(await this.client(domain).api.observations.getMany({ sessionId: id, limit: 100, fields: OBSERVATION_FIELDS }))
+      const own = items.filter((o) => str(o.sessionId) === id)
+      if (own.length === 0) return null
+      const starts = own.map((o) => stamp(o.startTime)).filter((v): v is string => Boolean(v)).sort()
+      const traces = new Set(own.map((o) => str(o.traceId)).filter((v): v is string => Boolean(v)))
+      return { id, ...(starts[0] ? { createdAt: starts[0] } : {}), traces: traces.size }
     } catch (error) {
       if (isNotFound(error)) return null
       throw error

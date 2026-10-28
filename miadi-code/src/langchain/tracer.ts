@@ -9,6 +9,7 @@ import {
   PerspectiveType,
   GLYPHS 
 } from '../types.js';
+import type { LangfuseExporter } from './langfuse-export.js';
 
 // ═══════════════════════════════════════════════════════════════════
 // Narrative Event Types
@@ -72,7 +73,7 @@ export class NarrativeTracer {
   private traces: Map<string, NarrativeTrace> = new Map();
   private currentTraceId: string | null = null;
   private langfuseEnabled: boolean = false;
-  private langfuseClient: unknown = null;
+  private langfuseExporter: LangfuseExporter | null = null;
 
   constructor(config?: { langfusePublicKey?: string; langfuseSecretKey?: string; langfuseHost?: string }) {
     if (config?.langfusePublicKey && config?.langfuseSecretKey) {
@@ -83,8 +84,8 @@ export class NarrativeTracer {
   private async initLangfuse(config: { langfusePublicKey?: string; langfuseSecretKey?: string; langfuseHost?: string }): Promise<void> {
     try {
       // Dynamic import to avoid hard dependency
-      const { Langfuse } = await import('langfuse');
-      this.langfuseClient = new Langfuse({
+      const { createLangfuseExporter } = await import('./langfuse-export.js');
+      this.langfuseExporter = await createLangfuseExporter({
         publicKey: config.langfusePublicKey!,
         secretKey: config.langfuseSecretKey!,
         baseUrl: config.langfuseHost,
@@ -168,7 +169,7 @@ export class NarrativeTracer {
     trace.metadata.metrics = metrics;
 
     // Flush to Langfuse if enabled
-    if (this.langfuseEnabled && this.langfuseClient) {
+    if (this.langfuseEnabled && this.langfuseExporter) {
       this.flushToLangfuse(trace);
     }
   }
@@ -274,7 +275,7 @@ export class NarrativeTracer {
   }
 
   private async flushToLangfuse(trace: NarrativeTrace): Promise<void> {
-    if (!this.langfuseEnabled || !this.langfuseClient) {
+    if (!this.langfuseEnabled || !this.langfuseExporter) {
       if (process.env.DEBUG) {
         console.log('[Langfuse] Not enabled, trace:', trace.id, 'Events:', trace.events.length);
       }
@@ -282,50 +283,8 @@ export class NarrativeTracer {
     }
 
     try {
-      const client = this.langfuseClient as { 
-        trace: (params: Record<string, unknown>) => { 
-          span: (params: Record<string, unknown>) => void;
-          update: (params: Record<string, unknown>) => void;
-        };
-        flush: () => Promise<void>;
-      };
-
-      // Create Langfuse trace with our trace ID
-      const langfuseTrace = client.trace({
-        id: trace.id,
-        name: `narrative-${trace.storyId || trace.sessionId}`,
-        sessionId: trace.sessionId,
-        metadata: {
-          ...trace.metadata,
-          source: 'miadi-code',
-          storyId: trace.storyId,
-          beatsCount: trace.beats.length,
-          eventsCount: trace.events.length,
-        },
-      });
-
-      // Log each event as a span
-      for (const event of trace.events) {
-        langfuseTrace.span({
-          name: event.type,
-          startTime: event.timestamp,
-          metadata: {
-            glyph: event.glyph,
-            parentId: event.parentId,
-            ...event.data,
-          },
-        });
-      }
-
-      // Update trace with final metrics
-      langfuseTrace.update({
-        output: {
-          perspectiveStates: trace.perspectiveStates.length,
-          beats: trace.beats.map(b => ({ id: b.id, function: b.narrativeFunction })),
-        },
-      });
-
-      await client.flush();
+      // Kept on this trace for the process only; the durable link is narrativeTraceId on the Langfuse trace
+      trace.metadata.langfuseTraceId = await this.langfuseExporter.export(trace);
 
       if (process.env.DEBUG) {
         console.log('[Langfuse] Flushed trace:', trace.id, 'Events:', trace.events.length);

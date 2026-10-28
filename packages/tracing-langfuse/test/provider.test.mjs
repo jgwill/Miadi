@@ -32,6 +32,7 @@ function fakeClient(keys, log) {
           ]
           let items = all
           if (request?.traceId) items = items.filter((o) => o.traceId === request.traceId)
+          if (request?.sessionId) items = items.filter((o) => o.sessionId === request.sessionId)
           const filter = request?.filter ? JSON.parse(request.filter) : []
           for (const c of filter) {
             if (c.column === "isRootObservation") items = items.filter((o) => o.isRootObservation === c.value)
@@ -58,7 +59,6 @@ function fakeClient(keys, log) {
               : Promise.reject(notFound()),
         list: async () => ({ data: [{ name: "miadi-ep120-fork-voice-layer-ingestion-261009", versions: [1, 2], labels: ["draft", "latest"], type: "text", lastUpdatedAt: "2026-10-09T00:00:00Z" }] }),
       },
-      sessions: { get: async (id) => ({ id, createdAt: "2026-10-10T00:00:00Z", traces: [{}, {}] }) },
       datasets: { list: async () => ({ data: [{ id: "ds1", name: "miadi-packages-planning-260823", description: "Planning new packages for Miadi" }] }) },
       scoreConfigs: { get: async () => ({ data: [] }) },
     },
@@ -108,7 +108,7 @@ test("the provider answers metadata only, through one client per domain, and the
   assert.equal(await service.describe("miadi-tracing:ceremony/prompt/nope"), null)
 
   assert.equal(await service.uiUrl(`miadi-tracing:ceremony/trace/${TRACE}`), `https://cloud.langfuse.com/project/proj-ceremony/traces/${TRACE}`)
-  assert.equal((await service.describe("miadi-tracing:ceremony/session/s1")).observations, 2)
+  assert.equal((await service.describe("miadi-tracing:ceremony/session/s1")).observations, 1, "a session counts its distinct traces, read from its observations")
   assert.equal((await service.describe("miadi-tracing:ceremony/dataset/miadi-packages-planning-260823")).name, "miadi-packages-planning-260823")
   assert.deepEqual(log, ["pk-ceremony"], "one client, built once, from the ceremony keys")
   assert.equal(JSON.stringify(trace).includes("sk-ceremony"), false)
@@ -123,4 +123,10 @@ test("listTraces answers one summary per trace, filtered on the trace's name and
   const tagged = await provider.listTraces("ceremony", { tags: ["ep120"] })
   assert.deepEqual(tagged.map((t) => t.id), [TRACE])
   assert.equal("observations" in tagged[0], false, "a listing does not claim a count it did not read")
+})
+
+test("a session is read through its observations, never sessions.get (removed in SDK v6)", async () => {
+  const provider = new LangfuseProvider({ env, clientFactory: (keys) => fakeClient(keys, []) })
+  assert.deepEqual(await provider.getSession("ceremony", "s1"), { id: "s1", createdAt: "2026-10-10T11:42:00.000Z", traces: 1 })
+  assert.equal(await provider.getSession("ceremony", "nobody"), null)
 })
