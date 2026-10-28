@@ -1334,7 +1334,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         decision_token: z.string().min(10).max(200),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
-      _meta: { ui: { resourceUri: DECISIONS_CARD_URI, visibility: ["app"] }, "openai/widgetAccessible": true },
+      // A card-only tool renders nothing itself: ChatGPT refuses a widget on a private tool.
+      _meta: { ui: { visibility: ["app"] }, "openai/widgetAccessible": true },
     },
     async (a: { record_id: string; decision: Decision; instructions?: string; decision_token: string }, extra: Extra) => {
       try {

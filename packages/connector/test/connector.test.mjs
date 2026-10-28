@@ -527,6 +527,7 @@ test("the decisions card is a resource, show_decisions renders it, and decide_re
   assert.equal(show._meta.ui.resourceUri, "ui://miadi/decisions-v1.html");
   assert.equal(show._meta["openai/outputTemplate"], "ui://miadi/decisions-v1.html");
   assert.deepEqual(decideTool._meta.ui.visibility, ["app"]);
+  assert.equal(decideTool._meta.ui.resourceUri, undefined, "ChatGPT refuses a widget on a card-only tool");
   assert.equal(decideTool._meta["openai/widgetAccessible"], true);
   const res = await rpc(ADMIN, "resources/read", { uri: "ui://miadi/decisions-v1.html" });
   assert.equal(res.body.result.contents[0].mimeType, "text/html;profile=mcp-app");
