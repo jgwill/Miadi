@@ -39,8 +39,9 @@ pde_has_content() {
 # Print the chronicle episodes a text names, one directory name per line.
 # A name counts when it resolves to exactly one folder under
 # MIADI_CHRONICLE_ROOT: a full folder name, "episode 548", "ep548",
-# "ep 548" or "miadi-chronicle:548". Which episode a milestone belongs to is
-# not decided (Q5 in episode 549), so the milestone's own words decide here.
+# "ep 548", "miadi-chronicle:548" or the address "miadi-chronicle://548".
+# Which episode a milestone belongs to is not decided (Q5 in episode 549),
+# so the milestone's own words decide here.
 episodes_named_in() {
     local text="$1"
     local root="${MIADI_CHRONICLE_ROOT:-}"
@@ -48,7 +49,7 @@ episodes_named_in() {
     {
         printf '%s\n' "$text" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}-episode-[0-9]+-[a-z0-9-]*[a-z0-9]' \
           | while read -r name; do [ -d "${root}/${name}" ] && printf '%s\n' "$name"; done
-        printf '%s\n' "$text" | grep -oiE '(\bepisode[ -]?|\bep[ -]?|miadi-chronicle:)[0-9]{1,4}\b' \
+        printf '%s\n' "$text" | grep -oiE '(\bepisode[ -]?|\bep[ -]?|miadi-chronicle:(//)?)[0-9]{1,4}\b' \
           | grep -oE '[0-9]+$' | sed 's/^0*//' | sort -un \
           | while read -r n; do
                 [ -n "$n" ] || continue
