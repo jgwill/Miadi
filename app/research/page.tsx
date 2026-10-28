@@ -2,85 +2,447 @@
 
 /**
  * /research — My Research: the signed-in person's shelf folders and connector
- * records as threads, each record with its own state words, and a Decisions
- * column listing only what awaits approval. A person who may approve decides
- * here, signed in as they are: the decision goes through the connector's
- * approval door as them (POST /api/research/decisions/{id}). A report is saved
- * here as a private shelf folder (POST /api/research/reports), and a shelf
- * folder is woven into an episode or starts one through the episode doors. jgwill/Miadi#879 (for #875, #876, #877).
+ * records as threads, each record with its own state words, and the requests
+ * awaiting a decision. A person who may approve decides here, signed in as they
+ * are: approve, approve with changes, send back for revision with instructions,
+ * or decline (POST /api/research/decisions/{id}, through the connector's
+ * approval door, as them). A saved report is read here (GET
+ * /api/research/reports/{folder}); a report is saved by hand (POST
+ * /api/research/reports) when an agent did not deliver it; a shelf folder is
+ * woven into an episode or starts one through the episode doors.
+ * jgwill/Miadi#879 (for #875, #876, #877).
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import type React from "react"
 import Link from "next/link"
 import type { Decision, ResearchItem, ResearchReading, ResearchThread } from "@/lib/research"
-import { PALETTE, FONT_MONO } from "@/app/chronicle/lib/theme"
-import { Card } from "@/app/chronicle/components/Card"
-import { Chip, COLUMN_STYLE, PAGE_STYLE, readApi } from "@/app/repositories/shared"
+import { PALETTE, FONT_MONO, PROSE_VARS } from "@/app/chronicle/lib/theme"
+import { MarkdownDocument } from "@/components/markdown/markdown-document"
+import { COLUMN_STYLE, PAGE_STYLE, readApi } from "@/app/repositories/shared"
 
-const KIND_LABEL: Record<string, string> = {
-  inquiry: "Inquiry",
-  "inquiry-artefact": "Shelf folder",
-  research_artifact: "Report saved",
-  handoff: "Handoff",
-  observation: "Observation",
-  link: "Link",
-  source_intent: "Source",
-  work_proposal: "Proposal",
-  run_request: "Run request",
-  review_operation_request: "Review request",
-  deep_diver_request: "Deep Diver request",
-  review_episode_link_request: "Review to episode",
-  inquiry_episode_request: "Inquiry to episode",
-  session_completion_proposal: "Session ending",
-  calendar_event_draft: "Calendar draft",
+// ── vocabulary ────────────────────────────────────────────────────────────
+
+const KIND: Record<string, { label: string; hue: string }> = {
+  inquiry: { label: "Inquiry", hue: "#64b5f6" },
+  "inquiry-artefact": { label: "Saved report", hue: "#64b5f6" },
+  research_artifact: { label: "Report delivered", hue: "#64b5f6" },
+  inquiry_episode_request: { label: "Inquiry to episode", hue: "#64b5f6" },
+  handoff: { label: "Handoff", hue: "#ffb74d" },
+  observation: { label: "Observation", hue: "#bdbdbd" },
+  link: { label: "Link", hue: "#bdbdbd" },
+  source_intent: { label: "Source", hue: "#81c784" },
+  work_proposal: { label: "Proposal", hue: "#ce93d8" },
+  run_request: { label: "Run request", hue: PALETTE.accent },
+  review_operation_request: { label: "Review request", hue: "#4db6ac" },
+  deep_diver_request: { label: "Deep Diver", hue: "#4db6ac" },
+  review_episode_link_request: { label: "Review to episode", hue: "#4db6ac" },
+  session_completion_proposal: { label: "Session ending", hue: "#bdbdbd" },
+  calendar_event_draft: { label: "Calendar draft", hue: "#bdbdbd" },
+}
+const kindOf = (k: string) => KIND[k] ?? { label: k.replace(/_/g, " "), hue: "#bdbdbd" }
+
+const STANDING: Record<ResearchItem["standing"], { label: string; color: string }> = {
+  waiting: { label: "waiting", color: PALETTE.accent },
+  open: { label: "open", color: "#90caf9" },
+  done: { label: "done", color: PALETTE.faint },
+  stopped: { label: "stopped", color: "#ff8a80" },
 }
 
-const STANDING_COLOR: Record<ResearchItem["standing"], string> = {
-  waiting: PALETTE.accent,
-  open: PALETTE.textDim,
-  done: PALETTE.faint,
-  stopped: "#ff8a80",
-}
-
-type Filter = "all" | "waiting" | "open" | "done"
-const FILTERS: Array<{ id: Filter; label: string }> = [
-  { id: "all", label: "All" },
-  { id: "waiting", label: "Waiting on someone" },
-  { id: "open", label: "Open" },
-  { id: "done", label: "Done" },
+type Choice = "approve" | "approve_with_changes" | "request_revision" | "decline"
+const CHOICES: Array<{ id: Choice; label: string; hint: string; field?: string; required?: boolean; button: string }> = [
+  { id: "approve", label: "Approve", hint: "It runs as asked.", button: "Approve" },
+  { id: "approve_with_changes", label: "Approve with changes", hint: "It runs, with your instructions carried into the work. Where they differ from the request, yours win.", field: "Your changes", required: true, button: "Approve with my changes" },
+  { id: "request_revision", label: "Send back", hint: "Nothing runs. Whoever asked gets your instructions and submits a revised request.", field: "What to revise", required: true, button: "Send back for revision" },
+  { id: "decline", label: "Decline", hint: "Nothing runs. Your reason is kept with the decision.", field: "Reason (optional)", button: "Decline" },
 ]
 
-const when = (at: string) => (at ? at.slice(0, 16).replace("T", " ") : "")
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+const when = (at?: string) => {
+  if (!at) return ""
+  const d = new Date(at)
+  return Number.isNaN(d.getTime()) ? at : `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} · ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} UTC`
+}
+const anchor = (ref: string) => `r-${ref.replace(/[^\w-]/g, "-")}`
 
-function ItemRow({ item, mayWrite, onChanged }: { item: ResearchItem; mayWrite: boolean; onChanged: () => void }) {
+// ── small pieces ─────────────────────────────────────────────────────────
+
+function Badge({ kind }: { kind: string }) {
+  const k = kindOf(kind)
   return (
-    <li style={{ listStyle: "none", borderLeft: `3px solid ${STANDING_COLOR[item.standing]}`, paddingLeft: 10 }}>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "baseline" }}>
-        <Chip strong>{KIND_LABEL[item.kind] ?? item.kind}</Chip>
-        <span style={{ fontSize: 14, color: PALETTE.text }}>{item.title}</span>
+    <span style={{ display: "inline-block", fontSize: 11, fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", padding: "2px 8px", borderRadius: 6, color: k.hue, border: `1px solid ${k.hue}55`, background: `${k.hue}14`, whiteSpace: "nowrap" }}>
+      {k.label}
+    </span>
+  )
+}
+
+function Pill({ children, color }: { children: React.ReactNode; color: string }) {
+  return (
+    <span style={{ display: "inline-block", fontSize: 12, padding: "2px 9px", borderRadius: 999, color, border: `1px solid ${color}66`, whiteSpace: "nowrap" }}>{children}</span>
+  )
+}
+
+/** A reference as something to click: an issue, a video, a DOI, an episode, or another record on this page. */
+function RefChip({ value, known }: { value: string; known: Set<string> }) {
+  const style: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, padding: "3px 9px", borderRadius: 999, background: PALETTE.cardAlt, border: `1px solid ${PALETTE.border}`, color: PALETTE.textDim, textDecoration: "none", whiteSpace: "nowrap", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }
+  const gh = /^([\w.-]+)\/([\w.-]+)#(\d+)$/.exec(value)
+  if (gh) return <a href={`https://github.com/${gh[1]}/${gh[2]}/issues/${gh[3]}`} target="_blank" rel="noreferrer" style={style}>{gh[1] === "jgwill" ? `${gh[2]}#${gh[3]}` : value}</a>
+  const yt = /(?:youtu\.be\/|youtube\.com\/watch\?v=)([\w-]{6,})/.exec(value)
+  if (yt) return <a href={value} target="_blank" rel="noreferrer" style={style}>▶ video {yt[1]}</a>
+  if (/^https?:\/\/(dx\.)?doi\.org\//.test(value)) return <a href={value} target="_blank" rel="noreferrer" style={style}>DOI {value.replace(/^https?:\/\/(dx\.)?doi\.org\//, "")}</a>
+  const ep = /^miadi-chronicle:(?:\/\/)?(\d+)$/.exec(value)
+  if (ep) return <Link href={`/chronicle/${ep[1]}`} style={style}>{`miadi-chronicle://${ep[1]}`}</Link>
+  if (/^https?:\/\//.test(value)) return <a href={value} target="_blank" rel="noreferrer" style={style}>{value.replace(/^https?:\/\/(www\.)?/, "").slice(0, 40)}</a>
+  const rec = /^([a-z_]+|inquiry-artefact):(.+)$/.exec(value)
+  if (rec) {
+    const text = `${kindOf(rec[1]).label} · ${rec[2].slice(0, rec[1] === "inquiry-artefact" ? 28 : 8)}`
+    return known.has(value) ? <a href={`#${anchor(value)}`} style={style}>{text}</a> : <span style={style} title={value}>{text}</span>
+  }
+  return <span style={style}>{value}</span>
+}
+
+function RefRow({ refs, known, limit = 12 }: { refs: string[]; known: Set<string>; limit?: number }) {
+  const [all, setAll] = useState(false)
+  if (!refs.length) return null
+  const shown = all ? refs : refs.slice(0, limit)
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+      {shown.map((r) => <RefChip key={r} value={r} known={known} />)}
+      {refs.length > limit && !all && (
+        <button type="button" onClick={() => setAll(true)} style={{ fontSize: 12, background: "none", border: "none", color: PALETTE.accent, cursor: "pointer" }}>
+          +{refs.length - limit} more
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Text as written, in paragraphs, links live, clamped with "Show all" when long. */
+function RichText({ text, clamp = 520 }: { text: string; clamp?: number }) {
+  const [open, setOpen] = useState(false)
+  const long = text.length > clamp
+  const shown = open || !long ? text : `${text.slice(0, clamp).replace(/\s+\S*$/, "")}…`
+  const parts = shown.split(/(https?:\/\/[^\s)]+)/g)
+  return (
+    <div>
+      <p style={{ margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 15, lineHeight: 1.6, color: PALETTE.textStrong }}>
+        {parts.map((p, i) =>
+          /^https?:\/\//.test(p) ? (
+            <a key={i} href={p} target="_blank" rel="noreferrer" style={{ color: PALETTE.accent }}>{p.replace(/^https?:\/\/(www\.)?/, "")}</a>
+          ) : (
+            <span key={i}>{p}</span>
+          ),
+        )}
+      </p>
+      {long && (
+        <button type="button" onClick={() => setOpen(!open)} style={{ marginTop: 6, fontSize: 13, background: "none", border: "none", padding: 0, color: PALETTE.accent, cursor: "pointer", minHeight: 32 }}>
+          {open ? "Show less" : "Show all"}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function Stat({ value, label, tone }: { value: number; label: string; tone?: string }) {
+  return (
+    <div style={{ flex: "1 1 140px", background: PALETTE.card, border: `1px solid ${PALETTE.border}`, borderRadius: 12, padding: "12px 14px" }}>
+      <div style={{ fontSize: 26, fontWeight: 700, color: tone ?? PALETTE.text, lineHeight: 1.1 }}>{value}</div>
+      <div style={{ fontSize: 12.5, color: PALETTE.faint, marginTop: 2 }}>{label}</div>
+    </div>
+  )
+}
+
+const FIELD: React.CSSProperties = { display: "block", width: "100%", background: PALETTE.panel, color: PALETTE.text, border: `1px solid ${PALETTE.border}`, borderRadius: 10, padding: 10, fontSize: 15, boxSizing: "border-box" }
+const primaryButton = (busy: boolean, disabled = false): React.CSSProperties => ({ fontSize: 15, padding: "10px 18px", minHeight: 46, borderRadius: 10, cursor: busy ? "wait" : disabled ? "not-allowed" : "pointer", background: PALETTE.accent, color: "#151515", border: `1px solid ${PALETTE.accent}`, fontWeight: 700, opacity: disabled ? 0.55 : 1 })
+const quietButton: React.CSSProperties = { fontSize: 14, padding: "9px 14px", minHeight: 44, borderRadius: 10, cursor: "pointer", background: "none", color: PALETTE.text, border: `1px solid ${PALETTE.border}` }
+
+// ── a decision ───────────────────────────────────────────────────────────
+
+function DecisionCard({ d, mayApprove, known, onDecided }: { d: Decision; mayApprove: boolean; known: Set<string>; onDecided: () => void }) {
+  const [choice, setChoice] = useState<Choice>("approve")
+  const [text, setText] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<{ ok: boolean; title: string; text?: string } | null>(null)
+  const c = CHOICES.find((x) => x.id === choice)!
+  const k = kindOf(d.kind)
+
+  const decide = async () => {
+    setBusy(true)
+    setResult(null)
+    try {
+      const r = await fetch(`/api/research/decisions/${encodeURIComponent(d.ref)}`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ decision: choice, instructions: text }),
+      })
+      const body = (await r.json().catch(() => ({}))) as { approval_state?: string; receipt?: { outcome?: string; message?: string; to?: string } | null; error?: string; message?: string }
+      if (!r.ok) {
+        setResult({ ok: false, title: "Not recorded", text: body.message ?? body.error ?? `HTTP ${r.status}` })
+        return
+      }
+      const o = body.receipt?.outcome
+      const title =
+        body.approval_state === "revision_requested" ? "Sent back for revision" : body.approval_state === "declined" ? "Declined" : choice === "approve_with_changes" ? "Approved with your changes" : "Approved"
+      const what =
+        o === "queued" ? `Queued for a terminal session${body.receipt?.to ? ` (${body.receipt.to.replace(/^new:/, "new session ")})` : ""}; the factory intake delivers it within 5 minutes.` : o === "failed" ? `It failed to run: ${body.receipt?.message ?? "see the record"}` : o ? o.replace(/_/g, " ") : body.approval_state === "revision_requested" ? "Whoever asked receives your instructions." : undefined
+      setResult({ ok: o !== "failed", title, text: what })
+      onDecided()
+    } catch (e) {
+      setResult({ ok: false, title: "Not recorded", text: e instanceof Error ? e.message : String(e) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <article style={{ background: PALETTE.card, border: `1px solid ${PALETTE.border}`, borderTop: `3px solid ${k.hue}`, borderRadius: 12, padding: "16px 16px 14px" }} aria-label={`${k.label}: ${d.title}`}>
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
+        <Badge kind={d.kind} />
+        <span style={{ fontSize: 12.5, color: PALETTE.faint }}>{when(d.at)}</span>
       </div>
-      <div style={{ fontSize: 13, color: STANDING_COLOR[item.standing], marginTop: 2 }}>{item.status}</div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: 12, color: PALETTE.faint, marginTop: 2 }}>
-        {item.circle && <span>circle: {item.circle}</span>}
-        {item.visibility && <span>visibility: {item.visibility}</span>}
-        {item.at && <span>{when(item.at)} UTC</span>}
-        {item.by && <span>by {item.by}</span>}
-        <span style={{ fontFamily: FONT_MONO, fontSize: 11 }}>{item.ref}</span>
+      <h3 style={{ fontSize: 18, lineHeight: 1.35, margin: "10px 0 4px", color: PALETTE.text, fontWeight: 650 }}>{d.title}</h3>
+      <div style={{ fontSize: 13, color: PALETTE.faint }}>
+        asked by {d.by}
+        {d.circle ? ` · ${d.circle} circle` : ""}
       </div>
-      {item.links.length > 0 && (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, fontSize: 12.5, marginTop: 3 }}>
-          {item.links.map((l) => (
-            <a key={l.href} href={l.href} target={l.href.startsWith("/") ? undefined : "_blank"} rel="noreferrer" style={{ color: PALETTE.accent }}>
-              {l.label}
-            </a>
-          ))}
+
+      <div style={{ marginTop: 12, padding: "10px 12px", borderRadius: 10, background: `${k.hue}12`, border: `1px solid ${k.hue}40`, fontSize: 14, color: PALETTE.textStrong }}>
+        <span style={{ fontWeight: 700, color: k.hue }}>If you approve · </span>
+        {d.effect.replace(/^Approving /, "it ").replace(/^it (\w)/, (_, ch: string) => ch.toUpperCase())}
+      </div>
+
+      {d.summary && (
+        <section style={{ marginTop: 14 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: PALETTE.faint, marginBottom: 6 }}>What it asks</div>
+          <RichText text={d.summary} />
+        </section>
+      )}
+      {d.intention && (
+        <blockquote style={{ margin: "12px 0 0", padding: "6px 12px", borderLeft: `3px solid ${PALETTE.border}`, color: PALETTE.textDim, fontSize: 14, fontStyle: "italic" }}>{d.intention}</blockquote>
+      )}
+      {d.detail.length > 0 && (
+        <details style={{ marginTop: 10 }}>
+          <summary style={{ cursor: "pointer", fontSize: 13.5, color: PALETTE.accent, minHeight: 32 }}>More details · {d.detail.length}</summary>
+          <dl style={{ margin: "6px 0 0", display: "grid", gridTemplateColumns: "minmax(90px, max-content) 1fr", gap: "6px 14px", fontSize: 13.5 }}>
+            {d.detail.map((f) => (
+              <div key={f.label} style={{ display: "contents" }}>
+                <dt style={{ color: PALETTE.faint }}>{f.label}</dt>
+                <dd style={{ margin: 0, color: PALETTE.textDim, overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{f.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
+      <RefRow refs={d.refs} known={known} />
+
+      {result ? (
+        <div role="status" style={{ marginTop: 14, padding: "12px 14px", borderRadius: 10, border: `1px solid ${result.ok ? PALETTE.accent : "#ff8a80"}`, background: result.ok ? `${PALETTE.accent}14` : "#ff8a8014" }}>
+          <div style={{ fontWeight: 700, color: result.ok ? PALETTE.accent : "#ff8a80" }}>{result.title}</div>
+          {result.text && <div style={{ fontSize: 14, color: PALETTE.textDim, marginTop: 2 }}>{result.text}</div>}
+        </div>
+      ) : mayApprove ? (
+        <section style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${PALETTE.borderSubtle}` }} aria-label="Your decision">
+          <div role="radiogroup" aria-label="Your decision" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {CHOICES.map((x) => (
+              <button
+                key={x.id}
+                type="button"
+                role="radio"
+                aria-checked={choice === x.id}
+                onClick={() => setChoice(x.id)}
+                style={{ fontSize: 14, padding: "8px 12px", minHeight: 42, borderRadius: 10, cursor: "pointer", background: choice === x.id ? `${PALETTE.accent}22` : "none", color: choice === x.id ? PALETTE.accent : PALETTE.text, border: `1px solid ${choice === x.id ? PALETTE.accent : PALETTE.border}`, fontWeight: choice === x.id ? 700 : 400 }}
+              >
+                {x.label}
+              </button>
+            ))}
+          </div>
+          <p style={{ fontSize: 13.5, color: PALETTE.faint, margin: "8px 0 0" }}>{c.hint}</p>
+          {c.field && (
+            <label style={{ display: "block", fontSize: 13, color: PALETTE.faint, marginTop: 10 }}>
+              {c.field}
+              <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} style={{ ...FIELD, marginTop: 4 }} placeholder={choice === "decline" ? "" : "Write it as you would to the person doing the work."} />
+            </label>
+          )}
+          <div style={{ marginTop: 10 }}>
+            <button type="button" disabled={busy || (c.required === true && !text.trim())} onClick={decide} style={primaryButton(busy, c.required === true && !text.trim())}>
+              {busy ? "Recording…" : c.button}
+            </button>
+          </div>
+        </section>
+      ) : (
+        <p style={{ fontSize: 13, color: PALETTE.faint, margin: "12px 0 0" }}>Waiting on a person who may approve.</p>
+      )}
+    </article>
+  )
+}
+
+// ── a saved report, read in place ─────────────────────────────────────────
+
+function ReportReader({ artefact }: { artefact: string }) {
+  const [state, setState] = useState<{ markdown?: string; error?: string; bytes?: number }>({})
+  useEffect(() => {
+    fetch(`/api/research/reports/${encodeURIComponent(artefact)}`, { credentials: "include", cache: "no-store" })
+      .then(async (r) => {
+        const b = (await r.json().catch(() => ({}))) as { markdown?: string; source?: { bytes?: number }; error?: string }
+        setState(r.ok ? { markdown: b.markdown, bytes: b.source?.bytes } : { error: b.error ?? `HTTP ${r.status}` })
+      })
+      .catch((e) => setState({ error: String(e) }))
+  }, [artefact])
+  if (state.error) return <div style={{ fontSize: 13.5, color: "#ff8a80" }}>Could not open the report: {state.error}</div>
+  if (state.markdown === undefined) return <div style={{ fontSize: 13.5, color: PALETTE.faint }}>Opening the report…</div>
+  return (
+    <div style={{ marginTop: 8, maxHeight: "70vh", overflow: "auto", background: PALETTE.panelAlt, border: `1px solid ${PALETTE.borderSubtle}`, borderRadius: 10, padding: "4px 16px" }}>
+      <MarkdownDocument header={false} idPrefix={`report-${artefact.slice(0, 12)}-`} style={PROSE_VARS}>
+        {state.markdown}
+      </MarkdownDocument>
+    </div>
+  )
+}
+
+function ShelfActions({ item, onDone }: { item: ResearchItem; onDone: () => void }) {
+  const [episode, setEpisode] = useState("")
+  const [title, setTitle] = useState("")
+  const [goal, setGoal] = useState("")
+  const [busy, setBusy] = useState<"weave" | "mint" | null>(null)
+  const [result, setResult] = useState<{ ok: boolean; text: string; href?: string } | null>(null)
+  const artefact = item.artefact!
+
+  const call = async (kind: "weave" | "mint") => {
+    setBusy(kind)
+    setResult(null)
+    const n = episode.replace(/^miadi-chronicle:(\/\/)?/, "").trim()
+    const inquiry = { artefact, ...(item.issue ? { issue: item.issue } : {}) }
+    try {
+      const r =
+        kind === "weave"
+          ? await fetch(`/api/chronicle/episodes/${encodeURIComponent(n)}/inquiry`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify(inquiry) })
+          : await fetch("/api/chronicle/episodes", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ title: title.trim(), ...(goal.trim() ? { goal: goal.trim() } : {}), inquiry }) })
+      const body = (await r.json().catch(() => ({}))) as { identity?: { number?: number }; message?: string; error?: string }
+      if (r.ok) {
+        const num = kind === "weave" ? n : body.identity?.number
+        setResult({ ok: true, text: kind === "weave" ? `Woven into miadi-chronicle://${num}.` : `Episode miadi-chronicle://${num ?? "?"} started with this inquiry.`, href: num ? `/chronicle/${num}` : undefined })
+        onDone()
+      } else setResult({ ok: false, text: body.message ?? body.error ?? `HTTP ${r.status}` })
+    } catch (e) {
+      setResult({ ok: false, text: e instanceof Error ? e.message : String(e) })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <div style={{ marginTop: 10, padding: 12, borderRadius: 10, border: `1px solid ${PALETTE.borderSubtle}` }}>
+      <div style={{ fontSize: 13, color: PALETTE.faint, marginBottom: 8 }}>Either copies the {item.visibility ?? "private"} folder into the episode.</div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+        <input aria-label="Episode number" value={episode} onChange={(e) => setEpisode(e.target.value)} placeholder="Episode number, e.g. 560" inputMode="numeric" style={{ ...FIELD, width: 220, minHeight: 44 }} />
+        <button type="button" disabled={busy !== null || !episode.trim()} onClick={() => call("weave")} style={quietButton}>
+          {busy === "weave" ? "Linking…" : "Link to this episode"}
+        </button>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
+        <input aria-label="New episode title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="New episode title" style={{ ...FIELD, minHeight: 44 }} />
+        <input aria-label="New episode goal" value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="Its goal (optional)" style={{ ...FIELD, minHeight: 44 }} />
+        <div>
+          <button type="button" disabled={busy !== null || !title.trim()} onClick={() => call("mint")} style={quietButton}>
+            {busy === "mint" ? "Starting…" : "Start a new episode from it"}
+          </button>
+        </div>
+      </div>
+      {result && (
+        <div role="status" style={{ fontSize: 14, marginTop: 8, color: result.ok ? PALETTE.accent : "#ff8a80" }}>
+          {result.text}{" "}
+          {result.href && <Link href={result.href} style={{ color: PALETTE.accent }}>Open it</Link>}
         </div>
       )}
-      {mayWrite && item.kind === "inquiry-artefact" && item.artefact && <ShelfActions item={item} onDone={onChanged} />}
+    </div>
+  )
+}
+
+// ── a thread ─────────────────────────────────────────────────────────────
+
+function TimelineItem({ item, last, mayWrite, known, onChanged }: { item: ResearchItem; last: boolean; mayWrite: boolean; known: Set<string>; onChanged: () => void }) {
+  const [panel, setPanel] = useState<"report" | "episode" | null>(null)
+  const s = STANDING[item.standing]
+  const choiceWord: Record<string, string> = { approve_with_changes: "approved it with changes", request_revision: "sent it back", decline: "declined it", approve: "approved it" }
+  return (
+    <li id={anchor(item.ref)} style={{ listStyle: "none", display: "grid", gridTemplateColumns: "18px 1fr", gap: 10, scrollMarginTop: 80 }}>
+      <div style={{ position: "relative" }} aria-hidden>
+        <span style={{ position: "absolute", top: 6, left: 3, width: 12, height: 12, borderRadius: 999, background: s.color }} />
+        {!last && <span style={{ position: "absolute", top: 22, bottom: -14, left: 8, width: 2, background: PALETTE.borderSubtle }} />}
+      </div>
+      <div style={{ paddingBottom: 16, minWidth: 0 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+          <Badge kind={item.kind} />
+          <Pill color={s.color}>{item.status}</Pill>
+          {item.visibility && <Pill color={PALETTE.faint}>{item.visibility}</Pill>}
+        </div>
+        <div style={{ fontSize: 15, color: PALETTE.text, marginTop: 6, overflowWrap: "anywhere" }}>{item.title}</div>
+        <div style={{ fontSize: 12.5, color: PALETTE.faint, marginTop: 3 }}>
+          {[when(item.at), item.circle ? `${item.circle} circle` : "", item.by ? `by ${item.by}` : ""].filter(Boolean).join(" · ")}
+        </div>
+        {item.decision?.choice && (
+          <div style={{ marginTop: 8, padding: "8px 12px", borderRadius: 10, background: PALETTE.cardAlt, border: `1px solid ${PALETTE.borderSubtle}`, fontSize: 14 }}>
+            <span style={{ color: PALETTE.faint }}>{item.decision.by ?? "Someone"} {choiceWord[item.decision.choice] ?? item.decision.choice}{item.decision.at ? `, ${when(item.decision.at)}` : ""}</span>
+            {item.decision.instructions && <div style={{ color: PALETTE.textStrong, whiteSpace: "pre-wrap", marginTop: 4 }}>“{item.decision.instructions}”</div>}
+          </div>
+        )}
+        <RefRow refs={item.refs} known={known} limit={6} />
+        {item.links.length > 0 && (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, fontSize: 13, marginTop: 6 }}>
+            {item.links.filter((l) => !item.refs.some((r) => l.label === r || l.href === r)).map((l) => (
+              <a key={l.href} href={l.href} target={l.href.startsWith("/") ? undefined : "_blank"} rel="noreferrer" style={{ color: PALETTE.accent }}>{l.label}</a>
+            ))}
+          </div>
+        )}
+        {item.kind === "inquiry-artefact" && item.artefact && (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+            {item.report && (
+              <button type="button" aria-expanded={panel === "report"} onClick={() => setPanel(panel === "report" ? null : "report")} style={quietButton}>
+                {panel === "report" ? "Close the report" : `Read the report${item.report.bytes ? ` · ${Math.round(item.report.bytes / 1024)} KB` : ""}`}
+              </button>
+            )}
+            {mayWrite && (
+              <button type="button" aria-expanded={panel === "episode"} onClick={() => setPanel(panel === "episode" ? null : "episode")} style={quietButton}>
+                Link to an episode, or start one
+              </button>
+            )}
+          </div>
+        )}
+        {panel === "report" && item.artefact && <ReportReader artefact={item.artefact} />}
+        {panel === "episode" && <ShelfActions item={item} onDone={onChanged} />}
+      </div>
     </li>
   )
 }
+
+type Filter = "all" | "waiting" | "open" | "done"
+
+function ThreadCard({ thread, filter, mayWrite, known, onChanged }: { thread: ResearchThread; filter: Filter; mayWrite: boolean; known: Set<string>; onChanged: () => void }) {
+  const items = filter === "all" ? thread.items : thread.items.filter((i) => i.standing === filter)
+  if (!items.length) return null
+  const count = (s: ResearchItem["standing"]) => thread.items.filter((i) => i.standing === s).length
+  const reports = thread.items.filter((i) => i.kind === "inquiry-artefact").length
+  return (
+    <section style={{ background: PALETTE.card, border: `1px solid ${PALETTE.border}`, borderRadius: 14, padding: "16px 16px 4px" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+        <Pill color={PALETTE.faint}>{thread.visibility}</Pill>
+        {count("waiting") > 0 && <Pill color={STANDING.waiting.color}>{count("waiting")} waiting</Pill>}
+        {count("open") > 0 && <Pill color={STANDING.open.color}>{count("open")} open</Pill>}
+        {reports > 0 && <Pill color="#64b5f6">{reports} saved report{reports === 1 ? "" : "s"}</Pill>}
+        <Pill color={PALETTE.faint}>{thread.items.length} records</Pill>
+      </div>
+      <h2 style={{ fontSize: 18, lineHeight: 1.35, margin: "0 0 14px", color: PALETTE.text, fontWeight: 650 }}>{thread.title}</h2>
+      <ul style={{ margin: 0, padding: 0 }}>
+        {items.map((i, n) => (
+          <TimelineItem key={i.ref} item={i} last={n === items.length - 1} mayWrite={mayWrite} known={known} onChanged={onChanged} />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+// ── saving a report by hand ──────────────────────────────────────────────
 
 function SaveReportCard({ inquiries, onSaved }: { inquiries: Array<{ ref: string; title: string }>; onSaved: () => void }) {
   const [title, setTitle] = useState("")
@@ -100,23 +462,16 @@ function SaveReportCard({ inquiries, onSaved }: { inquiries: Array<{ ref: string
     setBusy(true)
     setResult(null)
     try {
-      const r = await fetch("/api/research/reports", {
-        method: "POST",
-        credentials: "include",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ title, markdown, refs: answers ? [answers] : [] }),
-      })
+      const r = await fetch("/api/research/reports", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ title, markdown, refs: answers ? [answers] : [] }) })
       const body = (await r.json().catch(() => ({}))) as { status?: string; artefact?: string; issue?: string; issue_url?: string; shelf?: { state?: string; observed?: string }; message?: string; error?: string }
       if (r.ok) {
         const pushed = body.shelf?.state === "landed" ? "committed and pushed" : `not pushed yet (${body.shelf?.observed ?? body.shelf?.state})`
-        setResult({ ok: true, text: `${body.status === "existing" ? "Already saved" : "Saved"}: ${body.artefact}, ${body.issue ?? "no issue"}, ${pushed}.`, href: body.issue_url })
+        setResult({ ok: true, text: `${body.status === "existing" ? "Already saved" : "Saved"}: ${body.issue ?? "no issue"}, ${pushed}.`, href: body.issue_url })
         setTitle("")
         setMarkdown("")
         setAnswers("")
         onSaved()
-      } else {
-        setResult({ ok: false, text: body.message ?? body.error ?? `HTTP ${r.status}` })
-      }
+      } else setResult({ ok: false, text: body.message ?? body.error ?? `HTTP ${r.status}` })
     } catch (e) {
       setResult({ ok: false, text: e instanceof Error ? e.message : String(e) })
     } finally {
@@ -124,57 +479,42 @@ function SaveReportCard({ inquiries, onSaved }: { inquiries: Array<{ ref: string
     }
   }
 
-  const field: React.CSSProperties = { display: "block", width: "100%", marginTop: 4, background: PALETTE.panel, color: PALETTE.text, border: `1px solid ${PALETTE.border}`, borderRadius: 8, padding: 8, fontSize: 14, boxSizing: "border-box" }
   return (
-    <details style={{ background: PALETTE.card, border: `1px solid ${PALETTE.border}`, borderRadius: 10, padding: 15 }}>
-      <summary style={{ cursor: "pointer", fontSize: 14, fontWeight: 700, color: PALETTE.accent, minHeight: 32 }}>Save a report</summary>
-      <p style={{ fontSize: 12.5, color: PALETTE.faint, margin: "8px 0" }}>
-        Paste a Deep Research report or pick its .md file. It is saved unchanged in a new private folder on the inquiry shelf, gets its inquiry issue, and is committed and pushed.
+    <details style={{ background: PALETTE.card, border: `1px solid ${PALETTE.border}`, borderRadius: 14, padding: "12px 16px" }}>
+      <summary style={{ cursor: "pointer", fontSize: 15, fontWeight: 700, color: PALETTE.text, minHeight: 32 }}>Save a report by hand</summary>
+      <p style={{ fontSize: 13.5, color: PALETTE.faint, margin: "8px 0" }}>
+        Agents deliver their reports themselves with save_research, in full. This is for a file you already have. It is saved unchanged in a new private folder on the inquiry shelf, gets its issue, and is pushed.
       </p>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <label style={{ fontSize: 12.5, color: PALETTE.faint }}>
+        <label style={{ fontSize: 13, color: PALETTE.faint }}>
           Markdown file
-          <input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" onChange={(e) => pickFile(e.target.files?.[0])} style={{ ...field, padding: 6 }} />
+          <input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" onChange={(e) => pickFile(e.target.files?.[0])} style={{ ...FIELD, padding: 8, marginTop: 4 }} />
         </label>
-        <label style={{ fontSize: 12.5, color: PALETTE.faint }}>
+        <label style={{ fontSize: 13, color: PALETTE.faint }}>
           Title
-          <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} style={field} />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} style={{ ...FIELD, marginTop: 4 }} />
         </label>
-        <label style={{ fontSize: 12.5, color: PALETTE.faint }}>
+        <label style={{ fontSize: 13, color: PALETTE.faint }}>
           Report
-          <textarea value={markdown} onChange={(e) => setMarkdown(e.target.value)} rows={8} placeholder="# Report title…" style={{ ...field, fontFamily: FONT_MONO, fontSize: 12.5 }} />
+          <textarea value={markdown} onChange={(e) => setMarkdown(e.target.value)} rows={8} placeholder="# Report title…" style={{ ...FIELD, marginTop: 4, fontFamily: FONT_MONO, fontSize: 13 }} />
         </label>
         {inquiries.length > 0 && (
-          <label style={{ fontSize: 12.5, color: PALETTE.faint }}>
+          <label style={{ fontSize: 13, color: PALETTE.faint }}>
             It answers (optional)
-            <select value={answers} onChange={(e) => setAnswers(e.target.value)} style={field}>
+            <select value={answers} onChange={(e) => setAnswers(e.target.value)} style={{ ...FIELD, marginTop: 4 }}>
               <option value="">No inquiry</option>
-              {inquiries.map((q) => (
-                <option key={q.ref} value={q.ref}>
-                  {q.title.slice(0, 110)}
-                </option>
-              ))}
+              {inquiries.map((q) => <option key={q.ref} value={q.ref}>{q.title.slice(0, 110)}</option>)}
             </select>
           </label>
         )}
         <div>
-          <button
-            type="button"
-            disabled={busy || !title.trim() || !markdown.trim()}
-            onClick={save}
-            style={{ fontSize: 14, padding: "8px 16px", minHeight: 44, borderRadius: 8, cursor: busy ? "wait" : "pointer", background: PALETTE.accent, color: "#151515", border: `1px solid ${PALETTE.accent}`, fontWeight: 700, opacity: !title.trim() || !markdown.trim() ? 0.6 : 1 }}
-          >
+          <button type="button" disabled={busy || !title.trim() || !markdown.trim()} onClick={save} style={primaryButton(busy, !title.trim() || !markdown.trim())}>
             {busy ? "Saving…" : "Save on the shelf"}
           </button>
         </div>
         {result && (
-          <div role="status" style={{ fontSize: 13.5, color: result.ok ? PALETTE.accent : "#ff8a80" }}>
-            {result.text}{" "}
-            {result.href && (
-              <a href={result.href} target="_blank" rel="noreferrer" style={{ color: PALETTE.accent }}>
-                Open the issue
-              </a>
-            )}
+          <div role="status" style={{ fontSize: 14, color: result.ok ? PALETTE.accent : "#ff8a80" }}>
+            {result.text} {result.href && <a href={result.href} target="_blank" rel="noreferrer" style={{ color: PALETTE.accent }}>Open the issue</a>}
           </div>
         )}
       </div>
@@ -182,193 +522,14 @@ function SaveReportCard({ inquiries, onSaved }: { inquiries: Array<{ ref: string
   )
 }
 
-function ShelfActions({ item, onDone }: { item: ResearchItem; onDone: () => void }) {
-  const [episode, setEpisode] = useState("")
-  const [title, setTitle] = useState("")
-  const [goal, setGoal] = useState("")
-  const [busy, setBusy] = useState<"weave" | "mint" | null>(null)
-  const [result, setResult] = useState<{ ok: boolean; text: string; href?: string } | null>(null)
-  const artefact = item.artefact!
+// ── the page ─────────────────────────────────────────────────────────────
 
-  const call = async (kind: "weave" | "mint") => {
-    setBusy(kind)
-    setResult(null)
-    const n = episode.replace(/^miadi-chronicle:(\/\/)?/, "").trim()
-    try {
-      const r =
-        kind === "weave"
-          ? await fetch(`/api/chronicle/episodes/${encodeURIComponent(n)}/inquiry`, {
-              method: "POST",
-              credentials: "include",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ artefact, ...(item.issue ? { issue: item.issue } : {}) }),
-            })
-          : await fetch("/api/chronicle/episodes", {
-              method: "POST",
-              credentials: "include",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ title: title.trim(), ...(goal.trim() ? { goal: goal.trim() } : {}), inquiry: { artefact, ...(item.issue ? { issue: item.issue } : {}) } }),
-            })
-      const body = (await r.json().catch(() => ({}))) as { identity?: { number?: number; name?: string }; message?: string; error?: string }
-      if (r.ok) {
-        const num = kind === "weave" ? n : body.identity?.number
-        setResult({ ok: true, text: kind === "weave" ? `Woven into miadi-chronicle://${num}.` : `Episode miadi-chronicle://${num ?? "?"} started with this inquiry.`, href: num ? `/chronicle/${num}` : undefined })
-        onDone()
-      } else {
-        setResult({ ok: false, text: body.message ?? body.error ?? `HTTP ${r.status}` })
-      }
-    } catch (e) {
-      setResult({ ok: false, text: e instanceof Error ? e.message : String(e) })
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const field: React.CSSProperties = { background: PALETTE.panel, color: PALETTE.text, border: `1px solid ${PALETTE.border}`, borderRadius: 8, padding: 8, fontSize: 14, minHeight: 44, boxSizing: "border-box" }
-  const btn: React.CSSProperties = { fontSize: 14, padding: "8px 14px", minHeight: 44, borderRadius: 8, cursor: busy ? "wait" : "pointer", background: "none", color: PALETTE.text, border: `1px solid ${PALETTE.accent}` }
-  return (
-    <details style={{ marginTop: 6 }}>
-      <summary style={{ cursor: "pointer", fontSize: 13.5, color: PALETTE.accent, minHeight: 32 }}>Link to an episode, or start one</summary>
-      <p style={{ fontSize: 12.5, color: PALETTE.faint, margin: "6px 0" }}>This copies the {item.visibility ?? "private"} folder into the episode.</p>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-        <input aria-label="Episode number" value={episode} onChange={(e) => setEpisode(e.target.value)} placeholder="Episode number, e.g. 560" inputMode="numeric" style={{ ...field, width: 210 }} />
-        <button type="button" disabled={busy !== null || !episode.trim()} onClick={() => call("weave")} style={btn}>
-          {busy === "weave" ? "Linking…" : "Link to this episode"}
-        </button>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
-        <input aria-label="New episode title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="New episode title" style={field} />
-        <input aria-label="New episode goal" value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="Its goal (optional)" style={field} />
-        <div>
-          <button type="button" disabled={busy !== null || !title.trim()} onClick={() => call("mint")} style={btn}>
-            {busy === "mint" ? "Starting…" : "Start a new episode from it"}
-          </button>
-        </div>
-      </div>
-      {result && (
-        <div role="status" style={{ fontSize: 13.5, marginTop: 6, color: result.ok ? PALETTE.accent : "#ff8a80" }}>
-          {result.text}{" "}
-          {result.href && (
-            <Link href={result.href} style={{ color: PALETTE.accent }}>
-              Open it
-            </Link>
-          )}
-        </div>
-      )}
-    </details>
-  )
-}
-
-function ThreadCard({ thread, filter, mayWrite, onChanged }: { thread: ResearchThread; filter: Filter; mayWrite: boolean; onChanged: () => void }) {
-  const items = filter === "all" ? thread.items : thread.items.filter((i) => i.standing === filter)
-  if (!items.length) return null
-  const waiting = thread.items.filter((i) => i.standing === "waiting").length
-  return (
-    <Card title={`${thread.visibility} · ${thread.items.length} record${thread.items.length === 1 ? "" : "s"}${waiting ? ` · ${waiting} waiting` : ""}`}>
-      <h2 style={{ fontSize: 16, margin: "0 0 10px", color: PALETTE.text }}>{thread.title}</h2>
-      <ul style={{ margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 12 }}>
-        {items.map((i) => (
-          <ItemRow key={i.ref} item={i} mayWrite={mayWrite} onChanged={onChanged} />
-        ))}
-      </ul>
-    </Card>
-  )
-}
-
-function DecisionRow({ d, mayApprove, onDecided }: { d: Decision; mayApprove: boolean; onDecided: () => void }) {
-  const [note, setNote] = useState("")
-  const [busy, setBusy] = useState<"approve" | "decline" | null>(null)
-  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
-
-  const decide = async (decision: "approve" | "decline") => {
-    setBusy(decision)
-    setResult(null)
-    try {
-      const r = await fetch(`/api/research/decisions/${encodeURIComponent(d.ref)}`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ decision, note }),
-      })
-      const body = (await r.json().catch(() => ({}))) as { approval_state?: string; receipt?: { outcome?: string; message?: string; note?: string } | null; error?: string; message?: string }
-      if (r.ok) {
-        const outcome = body.receipt?.outcome ? `: ${body.receipt.outcome.replace(/_/g, " ")}` : ""
-        setResult({ ok: body.receipt?.outcome !== "failed", text: `${body.approval_state === "approved" ? "Approved" : "Declined"}${outcome}${body.receipt?.message ? ` (${body.receipt.message})` : ""}` })
-        onDecided()
-      } else {
-        setResult({ ok: false, text: body.message ?? body.error ?? `HTTP ${r.status}` })
-      }
-    } catch (e) {
-      setResult({ ok: false, text: e instanceof Error ? e.message : String(e) })
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const button = (primary: boolean): React.CSSProperties => ({
-    fontSize: 14,
-    padding: "8px 16px",
-    minHeight: 44,
-    borderRadius: 8,
-    cursor: busy ? "wait" : "pointer",
-    background: primary ? PALETTE.accent : "none",
-    color: primary ? "#151515" : PALETTE.text,
-    border: `1px solid ${primary ? PALETTE.accent : PALETTE.border}`,
-    fontWeight: primary ? 700 : 400,
-  })
-
-  return (
-    <li style={{ listStyle: "none", borderLeft: `3px solid ${PALETTE.accent}`, paddingLeft: 10 }}>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "baseline" }}>
-        <Chip strong>{KIND_LABEL[d.kind] ?? d.kind}</Chip>
-        <span style={{ fontSize: 14 }}>{d.title}</span>
-      </div>
-      <div style={{ fontSize: 12, color: PALETTE.faint, marginTop: 2 }}>
-        asked by {d.by}
-        {d.circle ? ` · circle: ${d.circle}` : ""} · {when(d.at)} UTC
-      </div>
-      <div style={{ fontSize: 13, color: PALETTE.textDim, marginTop: 4 }}>{d.effect}</div>
-      {result ? (
-        <div role="status" style={{ fontSize: 13.5, marginTop: 6, color: result.ok ? PALETTE.accent : "#ff8a80" }}>
-          {result.text}
-        </div>
-      ) : (
-        <details style={{ marginTop: 6 }}>
-          <summary style={{ cursor: "pointer", fontSize: 13.5, color: PALETTE.accent, minHeight: 32 }}>{mayApprove ? "Read and decide" : "Read the request"}</summary>
-          <dl style={{ margin: "8px 0 0", fontSize: 13, display: "grid", gap: 6 }}>
-            {d.detail.map((f) => (
-              <div key={f.label}>
-                <dt style={{ color: PALETTE.faint, fontSize: 12 }}>{f.label}</dt>
-                <dd style={{ margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: PALETTE.textDim }}>{f.text}</dd>
-              </div>
-            ))}
-          </dl>
-          {mayApprove && (
-            <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 8 }}>
-              <label style={{ fontSize: 12.5, color: PALETTE.faint }}>
-                Note (optional)
-                <textarea
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  rows={2}
-                  style={{ display: "block", width: "100%", marginTop: 4, background: PALETTE.panel, color: PALETTE.text, border: `1px solid ${PALETTE.border}`, borderRadius: 8, padding: 8, fontSize: 14, boxSizing: "border-box" }}
-                />
-              </label>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                <button type="button" disabled={busy !== null} onClick={() => decide("approve")} style={button(true)}>
-                  {busy === "approve" ? "Approving…" : "Approve"}
-                </button>
-                <button type="button" disabled={busy !== null} onClick={() => decide("decline")} style={button(false)}>
-                  {busy === "decline" ? "Declining…" : "Decline"}
-                </button>
-              </div>
-            </div>
-          )}
-        </details>
-      )}
-    </li>
-  )
-}
+const FILTERS: Array<{ id: Filter; label: string }> = [
+  { id: "all", label: "All" },
+  { id: "waiting", label: "Waiting on someone" },
+  { id: "open", label: "Open" },
+  { id: "done", label: "Done" },
+]
 
 export default function ResearchPage() {
   const [reading, setReading] = useState<ResearchReading | null>(null)
@@ -383,99 +544,87 @@ export default function ResearchPage() {
   }, [])
   useEffect(load, [load])
 
-  const count = (f: Filter) => (reading?.threads ?? []).reduce((n, t) => n + (f === "all" ? t.items.length : t.items.filter((i) => i.standing === f).length), 0)
-  const shown = useMemo(() => reading?.threads ?? [], [reading])
+  const threads = reading?.threads ?? []
+  const known = useMemo(() => new Set(threads.flatMap((t) => t.items.map((i) => i.ref))), [threads])
+  const all = threads.flatMap((t) => t.items)
+  const count = (f: Filter) => (f === "all" ? all.length : all.filter((i) => i.standing === f).length)
+  const reports = all.filter((i) => i.kind === "inquiry-artefact").length
 
   return (
     <main style={PAGE_STYLE}>
-      <div style={COLUMN_STYLE}>
+      <div style={{ ...COLUMN_STYLE, maxWidth: 860, gap: 18 }}>
         <header>
-          <h1 style={{ fontSize: 22, margin: "0 0 4px" }}>My Research{reading ? ` · ${reading.person.name}` : ""}</h1>
-          <p style={{ fontSize: 13, color: PALETTE.faint, margin: 0 }}>
-            What you saved on the inquiry shelf and recorded through the connector, grouped by what cites what. Only you see it. A folder says who else may: private, a circle, proposed to the community, or published.
+          <h1 style={{ fontSize: 26, margin: "0 0 6px", fontWeight: 700 }}>My Research{reading ? ` · ${reading.person.name}` : ""}</h1>
+          <p style={{ fontSize: 14, color: PALETTE.faint, margin: 0, lineHeight: 1.5 }}>
+            What your agents delivered and asked for, and what you saved. Only you see it; a saved report says who else may: private, a circle, proposed to the community, or published.
           </p>
         </header>
 
         {state.denied && (
-          <Card title="Sign in">
+          <section style={{ background: PALETTE.card, border: `1px solid ${PALETTE.border}`, borderRadius: 14, padding: 16 }}>
             My Research belongs to a person. <Link href="/me" style={{ color: PALETTE.accent }}>Sign in at /me</Link> with your Miadi person token.
-          </Card>
+          </section>
         )}
-        {state.error && <Card title="My Research">Could not read /api/research: {state.error}</Card>}
+        {state.error && <section style={{ color: "#ff8a80" }}>Could not read /api/research: {state.error}</section>}
 
         {reading && (
           <>
-            <Card title={reading.may_approve ? `Needs a decision · ${reading.decisions.length}` : `Yours, waiting on an approver · ${reading.decisions.length}`}>
-              {reading.decisions.length ? (
-                <ul style={{ margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 12 }}>
-                  {reading.decisions.map((d) => (
-                    <DecisionRow key={d.ref} d={d} mayApprove={reading.may_approve} onDecided={() => setTimeout(load, 1500)} />
-                  ))}
-                </ul>
-              ) : (
-                <div style={{ fontSize: 13, color: PALETTE.faint }}>Nothing awaits approval.</div>
-              )}
-              <p style={{ fontSize: 12, color: PALETTE.faint, margin: "10px 0 0" }}>
-                Approving runs the request once, as you, and records your name on it. A pending inquiry or a handoff waiting for a circle is not listed here: neither needs an approval.
-              </p>
-            </Card>
-
-            <SaveReportCard
-              inquiries={(reading.threads ?? []).flatMap((t) => t.items.filter((i) => i.kind === "inquiry").map((i) => ({ ref: i.ref, title: i.title })))}
-              onSaved={load}
-            />
-
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }} role="group" aria-label="Filter records">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  aria-pressed={filter === f.id}
-                  onClick={() => setFilter(f.id)}
-                  style={{ fontSize: 13, padding: "6px 12px", minHeight: 40, borderRadius: 8, cursor: "pointer", background: "none", color: PALETTE.text, border: `1px solid ${filter === f.id ? PALETTE.accent : PALETTE.border}` }}
-                >
-                  {f.label} · {count(f.id)}
-                </button>
-              ))}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+              <Stat value={reading.decisions.length} label={reading.may_approve ? "need your decision" : "waiting on an approver"} tone={reading.decisions.length ? PALETTE.accent : undefined} />
+              <Stat value={count("waiting")} label="waiting on someone" />
+              <Stat value={reports} label="saved reports" tone={reports ? "#64b5f6" : undefined} />
+              <Stat value={threads.length} label="threads" />
             </div>
 
-            {shown.map((t) => (
-              <ThreadCard key={t.items[0].ref} thread={t} filter={filter} mayWrite={reading.may_approve} onChanged={() => setTimeout(load, 1500)} />
-            ))}
-            {!shown.length && <Card title="My Research">Nothing yet. Reports saved from ChatGPT with save_research, and inquiries opened through the connector, appear here.</Card>}
+            <section aria-labelledby="decisions-title" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <h2 id="decisions-title" style={{ fontSize: 14, fontWeight: 800, letterSpacing: "0.07em", textTransform: "uppercase", color: PALETTE.faint, margin: "6px 0 0" }}>
+                {reading.may_approve ? "Needs your decision" : "Yours, waiting on an approver"} · {reading.decisions.length}
+              </h2>
+              {reading.decisions.length ? (
+                reading.decisions.map((d) => <DecisionCard key={d.ref} d={d} mayApprove={reading.may_approve} known={known} onDecided={() => setTimeout(load, 1500)} />)
+              ) : (
+                <div style={{ fontSize: 14, color: PALETTE.faint }}>Nothing awaits a decision.</div>
+              )}
+              <p style={{ fontSize: 12.5, color: PALETTE.faint, margin: 0 }}>
+                Your decision is recorded with your name and runs the request once, as you. A pending inquiry or a handoff waiting for a circle is not listed here: neither needs an approval.
+              </p>
+            </section>
+
+            <section aria-labelledby="threads-title" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 6 }}>
+                <h2 id="threads-title" style={{ fontSize: 14, fontWeight: 800, letterSpacing: "0.07em", textTransform: "uppercase", color: PALETTE.faint, margin: 0 }}>Threads</h2>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }} role="group" aria-label="Filter records">
+                  {FILTERS.map((f) => (
+                    <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)} style={{ fontSize: 13, padding: "6px 12px", minHeight: 40, borderRadius: 999, cursor: "pointer", background: filter === f.id ? `${PALETTE.accent}22` : "none", color: filter === f.id ? PALETTE.accent : PALETTE.text, border: `1px solid ${filter === f.id ? PALETTE.accent : PALETTE.border}` }}>
+                      {f.label} · {count(f.id)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {threads.map((t) => <ThreadCard key={t.items[0].ref} thread={t} filter={filter} mayWrite={reading.may_approve} known={known} onChanged={() => setTimeout(load, 1500)} />)}
+              {!threads.length && <div style={{ fontSize: 14, color: PALETTE.faint }}>Nothing yet. Reports your agents deliver, and inquiries they open, appear here.</div>}
+            </section>
+
+            <SaveReportCard inquiries={all.filter((i) => i.kind === "inquiry").map((i) => ({ ref: i.ref, title: i.title }))} onSaved={load} />
 
             {reading.unowned.length > 0 && (
-              <details style={{ fontSize: 13, color: PALETTE.faint }}>
+              <details style={{ fontSize: 13.5, color: PALETTE.faint }}>
                 <summary style={{ cursor: "pointer", minHeight: 32 }}>On the shelf with no owner recorded · {reading.unowned.length}</summary>
                 <ul style={{ margin: "8px 0 0", paddingLeft: 18, display: "flex", flexDirection: "column", gap: 4 }}>
                   {reading.unowned.map((u) => (
                     <li key={u.ref}>
-                      <span style={{ fontFamily: FONT_MONO, fontSize: 11.5 }}>{u.title}</span>
-                      {u.issue_url && (
-                        <>
-                          {" · "}
-                          <a href={u.issue_url} target="_blank" rel="noreferrer" style={{ color: PALETTE.accent }}>
-                            issue
-                          </a>
-                        </>
-                      )}
-                      {u.episodes.map((n) => (
-                        <span key={n}>
-                          {" · "}
-                          <Link href={`/chronicle/${n}`} style={{ color: PALETTE.accent }}>{`miadi-chronicle://${n}`}</Link>
-                        </span>
-                      ))}
+                      <span style={{ fontFamily: FONT_MONO, fontSize: 12 }}>{u.title}</span>
+                      {u.issue_url && <> · <a href={u.issue_url} target="_blank" rel="noreferrer" style={{ color: PALETTE.accent }}>issue</a></>}
+                      {u.episodes.map((n) => <span key={n}> · <Link href={`/chronicle/${n}`} style={{ color: PALETTE.accent }}>{`miadi-chronicle://${n}`}</Link></span>)}
                     </li>
                   ))}
                 </ul>
               </details>
             )}
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              <Chip>read {when(reading.read_at)} UTC</Chip>
-              {reading.notes.map((n) => (
-                <Chip key={n}>{n}</Chip>
-              ))}
+            <div style={{ fontSize: 12, color: PALETTE.faint }}>
+              read {when(reading.read_at)}
+              {reading.notes.map((n) => ` · ${n}`)}
             </div>
           </>
         )}

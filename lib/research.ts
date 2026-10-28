@@ -43,6 +43,12 @@ export interface ResearchItem {
   /** A shelf folder's name and its inquiry issue, for the episode doors. */
   artefact?: string
   issue?: string
+  /** What the record cites: issues, URLs, other records. */
+  refs: string[]
+  /** How a request was decided, with the approver's instructions. */
+  decision?: { by?: string; choice?: string; instructions?: string; outcome?: string; at?: string }
+  /** A shelf folder that holds a saved report the owner can read. */
+  report?: { bytes?: number; saved_at?: string }
 }
 
 export interface ResearchThread {
@@ -61,8 +67,12 @@ export interface Decision {
   circle?: string
   /** What approving does, in one sentence. */
   effect: string
-  /** The request as it was written, field by field. */
+  /** The request's main text: what it asks for, as written. */
+  summary: string
+  /** Its other fields, as written. */
   detail: Array<{ label: string; text: string }>
+  intention?: string
+  refs: string[]
   approval_url: string
   mine: boolean
 }
@@ -92,16 +102,23 @@ export function approvalEffect(r: ConnectorRecord): string {
   }
 }
 
+const SUMMARY_FIELDS = ["desired_outcome", "task", "question", "desired_contribution", "text"]
+
+function requestSummary(r: ConnectorRecord): { field?: string; text: string } {
+  const b = r.body as Record<string, unknown>
+  for (const f of SUMMARY_FIELDS) if (typeof b[f] === "string" && (b[f] as string).trim()) return { field: f, text: b[f] as string }
+  return { text: "" }
+}
+
 function requestDetail(r: ConnectorRecord): Decision["detail"] {
+  const skip = new Set(["title", requestSummary(r).field])
   const out: Decision["detail"] = []
   const add = (label: string, v: unknown) => {
     if (v === undefined || v === null || v === "") return
     const text = typeof v === "string" ? v : typeof v === "number" || typeof v === "boolean" ? String(v) : JSON.stringify(v)
     out.push({ label: label.replace(/_/g, " "), text: text.length > 4000 ? `${text.slice(0, 3999)}…` : text })
   }
-  for (const [k, v] of Object.entries(r.body as Record<string, unknown>)) add(k, v)
-  if (r.intention) add("intention", r.intention)
-  if (r.refs.length) add("references", r.refs.join(", "))
+  for (const [k, v] of Object.entries(r.body as Record<string, unknown>)) if (!skip.has(k)) add(k, v)
   return out
 }
 
@@ -174,13 +191,15 @@ export function recordTitle(r: ConnectorRecord): string {
 /** Where a record stands, in words that keep its kind: research, a circle's acceptance and an approval are different waits. */
 export function recordStatus(r: ConnectorRecord): Pick<ResearchItem, "status" | "standing"> {
   const outcome = (r.completion_receipt as { outcome?: string } | undefined)?.outcome
+  const changes = (r.completion_receipt as { decision?: string } | undefined)?.decision === "approve_with_changes" ? " with changes" : ""
   if (APPROVABLE_KINDS.has(r.kind)) {
     if (r.approval_state === "awaiting_approval") return { status: "Awaiting approval", standing: "waiting" }
     if (r.approval_state === "declined") return { status: "Declined", standing: "stopped" }
+    if (r.approval_state === "revision_requested") return { status: "Sent back for revision", standing: "waiting" }
     if (r.approval_state === "approved") {
-      if (r.state === "blocked") return { status: `Approved, failed${outcome ? ` (${outcome})` : ""}`, standing: "stopped" }
-      if (r.state === "in_progress") return { status: `Approved, ${outcome ?? "running"}`, standing: "open" }
-      return { status: `Approved${outcome ? `, ${outcome.replace(/_/g, " ")}` : ""}`, standing: "done" }
+      if (r.state === "blocked") return { status: `Approved${changes}, failed${outcome ? ` (${outcome})` : ""}`, standing: "stopped" }
+      if (r.state === "in_progress") return { status: `Approved${changes}, ${outcome ?? "running"}`, standing: "open" }
+      return { status: `Approved${changes}${outcome ? `, ${outcome.replace(/_/g, " ")}` : ""}`, standing: "done" }
     }
   }
   switch (r.kind) {
@@ -267,6 +286,18 @@ export async function readResearch(
       ...recordStatus(r),
       visibility: (r.body as { visibility?: string }).visibility,
       links: recordLinks(r),
+      refs: r.refs,
+      ...(r.completion_receipt && APPROVABLE_KINDS.has(r.kind)
+        ? {
+            decision: {
+              by: (r.completion_receipt as any).decided_by?.name,
+              choice: (r.completion_receipt as any).decision,
+              instructions: (r.completion_receipt as any).instructions ?? (r.completion_receipt as any).note,
+              outcome: (r.completion_receipt as any).outcome,
+              at: (r.completion_receipt as any).decided_at,
+            },
+          }
+        : {}),
     })
     for (const ref of [...r.refs, ...r.evidence_refs]) edges.push([r.id, ref])
     const b = r.body as { from?: string; to?: string; artefact?: string }
@@ -283,6 +314,8 @@ export async function readResearch(
       title: f.name,
       artefact: f.name,
       issue: f.weave.issue,
+      refs: f.weave.source?.refs ?? [],
+      ...(f.weave.source ? { report: { bytes: f.weave.source.bytes, saved_at: f.weave.source.saved_at } } : {}),
       at: f.weave.source?.saved_at ?? "",
       by: f.weave.owner?.name,
       status: episodes.length ? `On the shelf, woven into ${episodes.map((n) => `miadi-chronicle://${n}`).join(", ")}` : "On the shelf, episode not assigned",
@@ -320,7 +353,10 @@ export async function readResearch(
       at: r.created_at,
       circle: r.circle,
       effect: approvalEffect(r),
+      summary: requestSummary(r).text,
       detail: requestDetail(r),
+      intention: r.intention,
+      refs: r.refs,
       approval_url: `${approvalBase}/approve/${encodeURIComponent(r.id)}`,
       mine: r.actor?.person_id === person.id,
     }))

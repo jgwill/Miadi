@@ -4,7 +4,9 @@
  * by the connector's approval door, as you: Miadi hands it your own token from
  * this request, server to server, so the request runs once with your name on
  * it and the ledger records it exactly as the door's own page would. Needs the
- * write tier. Body: { decision: "approve" | "decline", note? }. jgwill/Miadi#879.
+ * write tier. Body: { decision, instructions? } where decision is approve,
+ * approve_with_changes (instructions carried into what runs), request_revision
+ * (sent back to whoever asked, with instructions) or decline. jgwill/Miadi#879.
  */
 
 import { NextResponse } from "next/server"
@@ -17,6 +19,7 @@ export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
 
 const noStore = { "cache-control": "no-store" }
+const DECISIONS = ["approve", "approve_with_changes", "request_revision", "decline"]
 const connectorUrl = () => (process.env.MIADI_CONNECTOR_URL || "http://127.0.0.1:3337").replace(/\/$/, "")
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -31,9 +34,14 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const token = bearerToken(request) ?? request.headers.get("x-miadi-token")?.trim() ?? cookieToken(request)
   if (!token) return NextResponse.json({ error: "sign_in", message: "Sign in at /me to decide." }, { status: 401, headers: noStore })
 
-  const body = (await request.json().catch(() => ({}))) as { decision?: string; note?: string }
-  if (body.decision !== "approve" && body.decision !== "decline") {
-    return NextResponse.json({ error: "invalid_input", message: "decision is approve or decline" }, { status: 400, headers: noStore })
+  const body = (await request.json().catch(() => ({}))) as { decision?: string; instructions?: string; note?: string }
+  const decision = String(body.decision ?? "")
+  if (!DECISIONS.includes(decision)) {
+    return NextResponse.json({ error: "invalid_input", message: `decision is one of ${DECISIONS.join(", ")}` }, { status: 400, headers: noStore })
+  }
+  const instructions = String(body.instructions ?? body.note ?? "").trim().slice(0, 20000)
+  if ((decision === "approve_with_changes" || decision === "request_revision") && !instructions) {
+    return NextResponse.json({ error: "invalid_input", message: decision === "request_revision" ? "Say what to revise." : "Write the changes to apply." }, { status: 400, headers: noStore })
   }
   const record = readLedger().find((r) => r.id === id)
   if (!record || !APPROVABLE_KINDS.has(record.kind)) {
@@ -47,7 +55,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   try {
     const res = await fetch(`${connectorUrl()}/approve/${encodeURIComponent(id)}`, {
       method: "POST",
-      body: new URLSearchParams({ person_token: token, decision: body.decision, note: String(body.note ?? "").slice(0, 2000) }),
+      body: new URLSearchParams({ person_token: token, decision, instructions, via: "miadi-research" }),
       signal: AbortSignal.timeout(300_000),
     })
     status = res.status
