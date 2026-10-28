@@ -10,6 +10,7 @@
  * as that person (see tools.ts).
  */
 import express from "express";
+import { rateLimit } from "express-rate-limit";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { mcpAuthRouter, createOAuthMetadata, getOAuthProtectedResourceMetadataUrl } from "@modelcontextprotocol/sdk/server/auth/router.js";
@@ -32,6 +33,8 @@ export interface ConnectorDeps {
   /** The factory directory holding queue/ (default ~/.miadi/factory). */
   factoryDir?: string;
   tmuxSessions?: () => string[];
+  /** Person-token attempts allowed per address in 15 minutes on each sign-in form (default 30). */
+  tokenAttemptsPerWindow?: number;
 }
 
 export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps) {
@@ -84,7 +87,15 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
       serviceDocumentationUrl: new URL("https://github.com/jgwill/Miadi/tree/main/packages/connector"),
     }),
   );
-  app.post("/authorize/confirm", express.urlencoded({ extended: false, limit: "16kb" }), (req, res, next) => {
+  // The forms that take a person token are limited per address, and so are
+  // failed /mcp authentications (a person token may be sent there directly).
+  const attempts = deps.tokenAttemptsPerWindow ?? 30;
+  const limitTokens = () => rateLimit({ windowMs: 15 * 60 * 1000, limit: attempts, standardHeaders: "draft-7", legacyHeaders: false });
+  const confirmLimit = limitTokens();
+  const formLimit = limitTokens();
+  app.use(["/approve", "/records"], (req, res, next) => (req.method === "POST" ? formLimit(req, res, next) : next()));
+  app.use("/mcp", rateLimit({ windowMs: 15 * 60 * 1000, limit: attempts, skipSuccessfulRequests: true, standardHeaders: "draft-7", legacyHeaders: false }));
+  app.post("/authorize/confirm", confirmLimit, express.urlencoded({ extended: false, limit: "16kb" }), (req, res, next) => {
     provider.confirm(req, res).catch(next);
   });
   const approvalDeps: ApprovalDeps = {

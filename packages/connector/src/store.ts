@@ -10,7 +10,7 @@
  *                (observations, handoffs, proposals). Append-only: a record
  *                is never edited, a later record supersedes it.
  */
-import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { createHash, randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { readJsonSafe, writeJsonAtomic } from "@miadi/node-service-kit/json";
@@ -58,6 +58,9 @@ export class JsonFile<T> {
 }
 
 export class Ledger<R extends { id: string }> {
+  /** The parsed file, reused until its size or modification time changes. */
+  private cache: { size: number; mtimeMs: number; records: R[] } | null = null;
+
   constructor(private readonly path: string) {}
 
   append(record: R): R {
@@ -67,6 +70,8 @@ export class Ledger<R extends { id: string }> {
 
   all(): R[] {
     if (!existsSync(this.path)) return [];
+    const st = statSync(this.path);
+    if (this.cache && this.cache.size === st.size && this.cache.mtimeMs === st.mtimeMs) return [...this.cache.records];
     const out: R[] = [];
     for (const line of readFileSync(this.path, "utf8").split("\n")) {
       if (!line.trim()) continue;
@@ -76,7 +81,8 @@ export class Ledger<R extends { id: string }> {
         /* a torn last line from a crash is skipped, not fatal */
       }
     }
-    return out;
+    this.cache = { size: st.size, mtimeMs: st.mtimeMs, records: out };
+    return [...out];
   }
 }
 

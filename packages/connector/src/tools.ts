@@ -34,7 +34,7 @@ import {
   type RecordKind,
 } from "./records.js";
 import { VERSION } from "./version.js";
-import { DECISIONS, consequenceOf, decide, isApprovable, readQueueState, type ApprovalDeps, type Decision } from "./approve.js";
+import { AlreadyDecided, DECISIONS, KIND_LABELS, consequenceOf, decide, isApprovable, readQueueState, type ApprovalDeps, type Decision } from "./approve.js";
 import { DECISIONS_CARD_HTML, DECISIONS_CARD_URI, DECISION_TOKENS_META, type DecisionTokens } from "./decisions.js";
 import { join } from "node:path";
 import { artefactVisibility, readArtefactWeave, saveResearchArtefact } from "@miadi/inquiry-weave";
@@ -127,6 +127,33 @@ function episodeRef(input: string): string {
 export function registerTools(server: McpServer, ctx: ToolContext): void {
   const { config, miadi, reviews, ledger } = ctx;
 
+  // One server is made per request, so the person a tool call runs for is this request's viewer.
+  let viewer: MiadiPerson | undefined;
+  /**
+   * The signed-in person, held to Miadi's read tier unless the tool says
+   * otherwise: a person Miadi gives no API tier reaches only get_capabilities.
+   */
+  const who = (extra: Extra, minTier: "read" | "none" = "read") => {
+    const found = personOf(extra);
+    if (minTier === "read") requireTier(found.person, "read");
+    viewer = found.person;
+    return found;
+  };
+  /**
+   * What a record shows to the viewer. Below the write tier, someone else's
+   * record keeps its story but not the operator details a session view also
+   * withholds (session, cwd, the seat a brief went to) nor long bodies.
+   */
+  const redact = (r: ConnectorRecord): ConnectorRecord => {
+    if (!viewer || viewer.api_tier === "write" || r.actor.person_id === viewer.id) return r;
+    const body = { ...r.body } as Record<string, unknown>;
+    for (const k of ["session", "cwd", "session_id"]) delete body[k];
+    for (const k of ["markdown", "transcript"]) if (typeof body[k] === "string") body[k] = `${(body[k] as string).length} chars`;
+    const receipt = r.completion_receipt ? { ...r.completion_receipt } : undefined;
+    if (receipt) for (const k of ["to", "file", "session_id"]) delete receipt[k];
+    return { ...r, body, ...(receipt ? { completion_receipt: receipt } : {}) };
+  };
+
   const actorOf = (person: MiadiPerson, auth: AuthInfo) => {
     const client = ctx.oauthState.read().clients[auth.clientId];
     return { person_id: person.id, name: person.name, client_id: auth.clientId, ...(client?.client_name ? { client_name: client.client_name } : {}) };
@@ -141,7 +168,14 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     fields: Partial<ConnectorRecord> & { body: Record<string, unknown> },
   ): ConnectorRecord => {
     if (fields.idempotency_key) {
-      const prior = ledger.all().find((r) => r.kind === kind && r.idempotency_key === fields.idempotency_key && r.actor.person_id === person.id);
+      // A request already decided (approved, declined, sent back) is not handed back: the same key makes a new one.
+      const prior = all().find(
+        (r) =>
+          r.kind === kind &&
+          r.idempotency_key === fields.idempotency_key &&
+          r.actor.person_id === person.id &&
+          (r.approval_state === undefined || r.approval_state === "awaiting_approval" || r.approval_state === "not_required"),
+      );
       if (prior) return prior;
     }
     return ledger.append({
@@ -155,7 +189,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     });
   };
 
-  const records = () => current(ledger.all());
+  /** Every record, folded; for logic. What a tool returns goes through `shown`. */
+  const all = () => current(ledger.all());
+  const records = () => all().map(redact);
   const uploads = new ResearchUploads(join(config.stateDir, "uploads"));
   const touching = (ref: string) => records().filter((r) => r.refs.includes(ref) || r.evidence_refs.includes(ref) || r.id === ref);
 
@@ -171,7 +207,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: READ,
     },
     wrap(async (_args: Record<string, never>, extra) => {
-      const { person, auth } = personOf(extra);
+      const { person, auth } = who(extra, "none");
       const miadiUp = await miadi.get(person.token, "/api/identity/me").then(
         () => "reachable",
         (e: unknown) => (e instanceof MiadiError && e.status === 0 ? "unavailable" : "reachable"),
@@ -211,7 +247,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: READ,
     },
     wrap(async ({ ref }: { ref: string }, extra) => {
-      const { person } = personOf(extra);
+      const { person } = who(extra);
       const r = ref.trim();
       const cited = touching(r);
       if (/^session:/.test(r)) {
@@ -227,6 +263,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       if (issue) {
         const res = await fetch(`https://api.github.com/repos/${issue[1]}/${issue[2]}/issues/${issue[3]}`, {
           headers: { accept: "application/vnd.github+json", ...(process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) },
+          signal: AbortSignal.timeout(15_000),
         });
         if (!res.ok) return { ref: r, kind: "github_issue", state: res.status === 404 ? "not_found_or_private" : `github_${res.status}`, cited_by: cited };
         const i: any = await res.json();
@@ -269,7 +306,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: READ,
     },
     wrap(async (_args: Record<string, never>, extra) => {
-      const { person } = personOf(extra);
+      const { person } = who(extra);
       const open = records().filter((r) => r.kind === "handoff" && r.state !== "completed" && r.state !== "withdrawn");
       const talking = await miadi.get(person.token, "/api/circles").then(
         (b: any) => (b.circles ?? []).map((c: any) => ({ id: c.id, name: c.name, intention: c.intention, member: c.member ?? undefined })),
@@ -293,7 +330,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: READ,
     },
     wrap(async ({ circle_id }: { circle_id: string }, extra) => {
-      const { person } = personOf(extra);
+      const { person } = who(extra);
       const five = CIRCLES.find((c) => c.id === circle_id.toLowerCase());
       if (five) {
         const mine = records().filter((r) => r.circle === five.id || r.to_circle === five.id || r.from_circle === five.id);
@@ -325,7 +362,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: READ,
     },
     wrap(async (args: { episode?: string; live_only?: boolean; team?: string; status?: string; q?: string; limit?: number }, extra) => {
-      const { person } = personOf(extra);
+      const { person } = who(extra);
       requireTier(person, "write");
       const qs = new URLSearchParams();
       if (args.episode) qs.set("episode", args.episode);
@@ -348,7 +385,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: READ,
     },
     wrap(async ({ session_id }: { session_id: string }, extra) => {
-      const { person } = personOf(extra);
+      const { person } = who(extra);
       requireTier(person, "write");
       const id = session_id.replace(/^session:/, "");
       const session = await miadi.get(person.token, `/api/session/${encodeURIComponent(id)}`);
@@ -366,7 +403,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: READ,
     },
     wrap(async ({ episode }: { episode: string }, extra) => {
-      const { person } = personOf(extra);
+      const { person } = who(extra);
       const ref = episodeRef(episode);
       const [files, screenwalks, epReviews] = await Promise.all([
         miadi.get(person.token, `/api/chronicle/episodes/${ref}/files`).catch(asState),
@@ -393,7 +430,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: READ,
     },
     wrap(async ({ episode, subject_ref }: { episode?: string; subject_ref?: string }, extra) => {
-      const { person } = personOf(extra);
+      const { person } = who(extra);
       const evals = records().filter((r) => r.kind === "observation" && typeof r.body?.assessment === "string");
       const scoped = subject_ref ? evals.filter((r) => r.refs.includes(subject_ref)) : evals;
       return {
@@ -414,7 +451,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: READ,
     },
     wrap(async ({ project, episode }: { project?: string; episode?: string }, extra) => {
-      const { person } = personOf(extra);
+      const { person } = who(extra);
       let ncp: unknown = "give a project id to read its story beats";
       if (project) {
         ncp = await miadi.get(person.token, `/api/ncp/projects/${encodeURIComponent(project)}`).then(
@@ -437,7 +474,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: READ,
     },
     wrap(async ({ query }: { query: string }, extra) => {
-      const { person } = personOf(extra);
+      const { person } = who(extra);
       const id = reviewIdOf(query);
       if (id) {
         const r = await reviews.get(id);
@@ -490,7 +527,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: READ,
     },
     wrap(async ({ ref, circle: c, state }: { ref?: string; circle?: string; state?: string }, extra) => {
-      personOf(extra);
+      who(extra);
       let list = records().filter((r) => r.kind === "handoff" || r.kind === "source_intent");
       if (ref) list = list.filter((r) => r.id === ref || r.refs.includes(ref) || r.evidence_refs.includes(ref));
       if (c) list = list.filter((r) => r.to_circle === c || r.circle === c);
@@ -515,7 +552,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: READ,
     },
     wrap(async (a: { kind?: string; circle?: string; ref?: string; person_id?: string; limit?: number }, extra) => {
-      personOf(extra);
+      who(extra);
       let list = records();
       if (a.kind) list = list.filter((r) => r.kind === a.kind);
       if (a.circle) list = list.filter((r) => r.circle === a.circle || r.to_circle === a.circle);
@@ -535,7 +572,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: READ,
     },
     wrap(async ({ record_id }: { record_id: string }, extra) => {
-      personOf(extra);
+      who(extra);
       const r = records().find((x) => x.id === record_id);
       if (!r) return { state: "not_found", record_id };
       return {
@@ -559,7 +596,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: READ,
     },
     wrap(async ({ query }: { query: string }, extra) => {
-      personOf(extra);
+      who(extra);
       const needle = query.toLowerCase();
       const results: { id: string; title: string; url: string }[] = [];
       if (reviews.canSearch) {
@@ -586,7 +623,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: READ,
     },
     wrap(async ({ id }: { id: string }, extra) => {
-      personOf(extra);
+      who(extra);
       const reviewId = reviewIdOf(id);
       if (reviewId) {
         const r = await reviews.get(reviewId);
@@ -626,7 +663,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: WRITE,
     },
     wrap(async (a: any, extra) => {
-      const { person, auth } = personOf(extra);
+      const { person, auth } = who(extra);
       requireContribute(auth);
       return append("observation", person, auth, {
         claim_category: a.claim_category,
@@ -652,7 +689,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: WRITE,
     },
     wrap(async (a: any, extra) => {
-      const { person, auth } = personOf(extra);
+      const { person, auth } = who(extra);
       requireContribute(auth);
       return append("inquiry", person, auth, {
         circle: a.circle,
@@ -675,7 +712,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: WRITE,
     },
     wrap(async (a: any, extra) => {
-      const { person, auth } = personOf(extra);
+      const { person, auth } = who(extra);
       requireContribute(auth);
       return append("link", person, auth, {
         refs: [a.from, a.to],
@@ -704,7 +741,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: WRITE,
     },
     wrap(async (a: any, extra) => {
-      const { person, auth } = personOf(extra);
+      const { person, auth } = who(extra);
       requireContribute(auth);
       return append("observation", person, auth, {
         circle: "story",
@@ -737,7 +774,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: WRITE,
     },
     wrap(async (a: any, extra) => {
-      const { person, auth } = personOf(extra);
+      const { person, auth } = who(extra);
       requireContribute(auth);
       return append("observation", person, auth, {
         circle: "evaluation",
@@ -768,7 +805,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: WRITE,
     },
     wrap(async (a: any, extra) => {
-      const { person, auth } = personOf(extra);
+      const { person, auth } = who(extra);
       requireContribute(auth);
       const video = videoIdOf(a.video);
       if (!video) throw new ToolRefusal("invalid_ref", "Give a YouTube URL or an 11-character video id.");
@@ -803,7 +840,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: WRITE,
     },
     wrap(async (a: any, extra) => {
-      const { person, auth } = personOf(extra);
+      const { person, auth } = who(extra);
       requireContribute(auth);
       return append("handoff", person, auth, {
         from_circle: a.from_circle,
@@ -837,12 +874,18 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: WRITE,
     },
     wrap(async (a: any, extra) => {
-      const { person, auth } = personOf(extra);
+      const { person, auth } = who(extra);
       requireContribute(auth);
-      const target = records().find((r) => r.id === a.record_id);
+      const target = all().find((r) => r.id === a.record_id);
       if (!target) return { state: "not_found", record_id: a.record_id };
       if (!["handoff", "inquiry", "source_intent", "observation", "work_proposal"].includes(target.kind)) {
         throw new ToolRefusal("not_updatable", `A ${target.kind} changes through its approval, not here.`);
+      }
+      if (target.actor.person_id !== person.id && person.api_tier !== "write") {
+        throw new ToolRefusal("forbidden", "Only the person who made this record, or someone with Miadi's write tier, moves it on.");
+      }
+      if (isApprovable(target) && a.completion_receipt) {
+        throw new ToolRefusal("not_updatable", "A request's receipt comes from its decision, not from update_handoff.");
       }
       append(target.kind, person, auth, {
         supersedes: target.id,
@@ -872,7 +915,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: WRITE,
     },
     wrap(async (a: any, extra) => {
-      const { person, auth } = personOf(extra);
+      const { person, auth } = who(extra);
       requireContribute(auth);
       const r = append("work_proposal", person, auth, {
         circle: a.circle,
@@ -904,7 +947,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: WRITE,
     },
     wrap(async (a: any, extra) => {
-      const { person, auth } = personOf(extra);
+      const { person, auth } = who(extra);
       requireContribute(auth);
       const start = new Date(a.start);
       if (Number.isNaN(start.getTime())) throw new ToolRefusal("invalid_time", "start must be an ISO 8601 date-time.");
@@ -933,7 +976,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: WRITE,
     },
     wrap(async (a: any, extra) => {
-      const { person, auth } = personOf(extra);
+      const { person, auth } = who(extra);
       requireContribute(auth);
       const id = a.session_id.replace(/^session:/, "");
       const r = append("session_completion_proposal", person, auth, {
@@ -967,7 +1010,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: WRITE,
     },
     wrap(async (a: any, extra) => {
-      const { person, auth } = personOf(extra);
+      const { person, auth } = who(extra);
       requireContribute(auth);
       const r = append("run_request", person, auth, {
         circle: a.circle,
@@ -1001,7 +1044,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: WRITE,
     },
     wrap(async (a: any, extra) => {
-      const { person, auth } = personOf(extra);
+      const { person, auth } = who(extra);
       requireContribute(auth);
       const reviewId = a.review_id ? reviewIdOf(a.review_id) : null;
       const video = a.video ? videoIdOf(a.video) : null;
@@ -1038,7 +1081,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: WRITE,
     },
     wrap(async (a: any, extra) => {
-      const { person, auth } = personOf(extra);
+      const { person, auth } = who(extra);
       requireContribute(auth);
       const id = reviewIdOf(a.review_id);
       if (!id) throw new ToolRefusal("invalid_ref", "Give a review UUID.");
@@ -1073,7 +1116,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: WRITE,
     },
     wrap(async (a: any, extra) => {
-      const { person, auth } = personOf(extra);
+      const { person, auth } = who(extra);
       requireContribute(auth);
       const id = reviewIdOf(a.review_id);
       if (!id) throw new ToolRefusal("invalid_ref", "Give a review UUID.");
@@ -1113,7 +1156,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: WRITE,
     },
     wrap(async (a: any, extra) => {
-      const { person, auth } = personOf(extra);
+      const { person, auth } = who(extra);
       requireContribute(auth);
       if (!config.inquiryRoot || !config.inquiryRepo) throw new ToolRefusal("unavailable", "This connector host has no inquiry shelf configured.");
       if (a.visibility === "circle" && !a.circle) throw new ToolRefusal("invalid_input", "Name the circle the report is shared with.");
@@ -1188,7 +1231,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: WRITE,
     },
     wrap(async (a: any, extra) => {
-      const { person, auth } = personOf(extra);
+      const { person, auth } = who(extra);
       requireContribute(auth);
       if (Boolean(a.episode) === Boolean(a.new_episode_title)) {
         throw new ToolRefusal("invalid_input", "Name either an existing episode or a new episode title, not both.");
@@ -1222,16 +1265,6 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   );
 
   // ── decisions inside the conversation ─────────────────────────────────
-
-  const KIND_LABEL: Record<string, string> = {
-    run_request: "Agent run",
-    work_proposal: "Work proposal",
-    review_operation_request: "Review operation",
-    deep_diver_request: "Deep Diver",
-    review_episode_link_request: "Review into an episode",
-    inquiry_episode_request: "Inquiry into an episode",
-    session_completion_proposal: "Session ending",
-  };
 
   const titleOf = (r: ConnectorRecord): string => {
     const b = r.body as Record<string, any>;
@@ -1274,9 +1307,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     },
     async ({ record_id }: { record_id?: string }, extra: Extra) => {
       try {
-        const { person, auth } = personOf(extra);
+        const { person, auth } = who(extra);
         const writer = person.api_tier === "write";
-        const waiting = records()
+        const waiting = all()
           .filter((r) => r.approval_state === "awaiting_approval" && isApprovable(r))
           .filter((r) => writer || r.actor.person_id === person.id)
           .filter((r) => !record_id || r.id === record_id)
@@ -1291,7 +1324,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         const decisions = waiting.map((r) => ({
           id: r.id,
           kind: r.kind,
-          kind_label: KIND_LABEL[r.kind] ?? r.kind,
+          kind_label: KIND_LABELS[r.kind] ?? r.kind,
           title: titleOf(r),
           by: r.actor.name,
           via: r.actor.client_name,
@@ -1339,11 +1372,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     },
     async (a: { record_id: string; decision: Decision; instructions?: string; decision_token: string }, extra: Extra) => {
       try {
-        const { person, auth } = personOf(extra);
+        const { person, auth } = who(extra);
         if (!auth.scopes.includes(SCOPE_APPROVE)) throw new ToolRefusal("insufficient_scope", "This sign-in does not allow approving inside this client.");
         requireTier(person, "write");
         if (!ctx.decisionTokens || !ctx.approval) throw new ToolRefusal("unavailable", "In-chat decisions are not configured on this connector.");
-        const r = records().find((x) => x.id === a.record_id);
+        const r = all().find((x) => x.id === a.record_id);
         if (!isApprovable(r)) throw new ToolRefusal("not_found", "No request with that id.");
         const check = ctx.decisionTokens.verify(a.decision_token, r.id, person.id, auth.clientId);
         if (check !== "ok") throw new ToolRefusal(check === "expired" ? "token_expired" : "invalid_token", check === "expired" ? "This card is too old; show the requests again." : "This decision did not come from the person's card.");
@@ -1366,8 +1399,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         const out = { record_id: r.id, decision, state, summary, receipt };
         return { structuredContent: out, content: [{ type: "text" as const, text: JSON.stringify(out, null, 2) }] };
       } catch (error) {
-        if (error instanceof ToolRefusal) {
-          const out = { error: error.code, message: error.message };
+        if (error instanceof ToolRefusal || error instanceof AlreadyDecided) {
+          const out = error instanceof AlreadyDecided ? { error: "already_decided", message: error.message } : { error: error.code, message: error.message };
           return { isError: true, structuredContent: out, content: [{ type: "text" as const, text: JSON.stringify(out, null, 2) }] };
         }
         return fail({ error: "failed", message: error instanceof Error ? error.message : String(error) });

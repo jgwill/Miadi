@@ -963,6 +963,9 @@ importers:
       express:
         specifier: ^5.2.1
         version: 5.2.1(supports-color@8.1.1)
+      express-rate-limit:
+        specifier: ^8.2.1
+        version: 8.6.1(express@5.2.1(supports-color@8.1.1))(supports-color@8.1.1)
       zod:
         specifier: ^4.4.0
         version: 4.6.7

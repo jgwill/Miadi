@@ -90,6 +90,9 @@ a{color:inherit}
 (function(){
   var root=document.getElementById("root");
   var decided={};
+  // A redraw while a decision is being recorded must not offer the buttons again.
+  var pending={};
+  var errors={};
   function el(tag,attrs,text){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==="class")e.className=attrs[k];else e.setAttribute(k,attrs[k]);}if(text!=null)e.textContent=text;return e;}
   function host(){return window.openai||null;}
   function data(){var h=host();return h&&h.toolOutput?h.toolOutput:null;}
@@ -113,6 +116,7 @@ a{color:inherit}
     var det=el("details");det.appendChild(el("summary",null,"What exactly is asked"));det.appendChild(el("pre",null,r.detail||""));a.appendChild(det);
     var status=el("p",{role:"status"});
     if(decided[r.id]){status.className=decided[r.id].ok?"done":"fail";status.textContent=decided[r.id].text;a.appendChild(status);return a;}
+    if(pending[r.id]){status.className="note";status.textContent="Recording your decision…";a.appendChild(status);return a;}
     if(!token||!host()||!host().callTool){
       var p=el("p",{class:"note"});p.appendChild(document.createTextNode("Decide on its approval page: "));
       var link=el("a",{href:r.approval_url,target:"_blank",rel:"noopener"},"open the approval page");p.appendChild(link);a.appendChild(p);return a;
@@ -124,16 +128,17 @@ a{color:inherit}
     var btns=[];
     buttons.forEach(function(b){var x=el("button",{type:"button",class:b[2]},b[1]);x.addEventListener("click",function(){go(b[0]);});btns.push(x);row.appendChild(x);});
     a.appendChild(row);a.appendChild(status);
+    if(errors[r.id]){status.className="fail";status.textContent=errors[r.id];}
     function go(choice){
       var text=ta.value.trim();
       if((choice==="approve_with_changes"||choice==="request_revision")&&!text){status.className="fail";status.textContent=choice==="request_revision"?"Say what to revise.":"Write the changes to apply.";ta.focus();return;}
-      btns.forEach(function(x){x.disabled=true;});status.className="note";status.textContent="Recording your decision…";
+      btns.forEach(function(x){x.disabled=true;});status.className="note";status.textContent="Recording your decision…";pending[r.id]=true;delete errors[r.id];
       host().callTool("decide_request",{record_id:r.id,decision:choice,instructions:text||undefined,decision_token:token}).then(function(res){
         var out=(res&&(res.structuredContent||res.structured_content))||null;
         if(!out&&res&&res.content&&res.content[0]&&res.content[0].text){try{out=JSON.parse(res.content[0].text);}catch(e){out={message:res.content[0].text};}}
         var ok=out&&!out.error;
-        decided[r.id]={ok:ok,text:ok?(out.summary||"Recorded."):((out&&out.message)||"Not recorded.")};render();
-      },function(err){btns.forEach(function(x){x.disabled=false;});status.className="fail";status.textContent="Not recorded: "+(err&&err.message?err.message:String(err));});
+        delete pending[r.id];decided[r.id]={ok:ok,text:ok?(out.summary||"Recorded."):((out&&out.message)||"Not recorded.")};render();
+      },function(err){delete pending[r.id];errors[r.id]="Not recorded: "+(err&&err.message?err.message:String(err));render();});
     }
     return a;
   }

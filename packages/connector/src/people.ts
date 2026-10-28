@@ -15,6 +15,9 @@ export interface MiadiPerson extends Person {
   permissions: string[];
 }
 
+/** Miadi could not be asked: not the same answer as "this token is nobody's". */
+export class MiadiUnavailable extends Error {}
+
 export function identifyThroughMiadi(miadiUrl: string, fetchImpl: typeof fetch = fetch) {
   return async (token: string): Promise<MiadiPerson | null> => {
     if (!token || token.length < 16) return null;
@@ -22,10 +25,12 @@ export function identifyThroughMiadi(miadiUrl: string, fetchImpl: typeof fetch =
     try {
       res = await fetchImpl(`${miadiUrl}/api/identity/me`, {
         headers: { accept: "application/json", authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(10_000),
       });
-    } catch {
-      return null;
+    } catch (error) {
+      throw new MiadiUnavailable(error instanceof Error ? error.message : String(error));
     }
+    if (res.status >= 500) throw new MiadiUnavailable(`Miadi answered ${res.status}`);
     if (!res.ok) return null;
     const me: any = await res.json().catch(() => null);
     if (!me?.person?.id) return null;

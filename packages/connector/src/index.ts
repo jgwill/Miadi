@@ -1,6 +1,6 @@
 export { createConnectorApp, INSTRUCTIONS, type ConnectorDeps } from "./server.js";
 export { configFromEnv, type ConnectorConfig } from "./config.js";
-export { identifyThroughMiadi, type MiadiPerson, type ApiTier } from "./people.js";
+export { identifyThroughMiadi, MiadiUnavailable, type MiadiPerson, type ApiTier } from "./people.js";
 export { MiadiOAuthProvider, SCOPES, SCOPE_READ, SCOPE_CONTRIBUTE, type Person } from "./oauth.js";
 export {
   CIRCLES,
