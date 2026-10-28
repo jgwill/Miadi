@@ -22,6 +22,7 @@ registerRouteTestHooks()
 const FACTORY = "node:agent:1793200000000:fctry1"
 const GUILLAUME = "node:human:1789710464906:v02y5m"
 const MIA = "node:human:1789710466321:95nnhl"
+const NADIA = "node:human:1793200000001:nadia1"
 const EPISODE = "2026-10-28-episode-570-the-factory-holds-the-root-circle"
 
 const person = (id, name, role, type, extra = {}) => ({ id, name, type, metadata: { kind: "person", role, api_access: false, ...extra }, created_at: "2026-10-01T00:00:00.000Z", updated_at: "2026-10-01T00:00:00.000Z" })
@@ -34,6 +35,7 @@ let lib
 let factoryLib
 let circlesRoute
 let membersRoute
+let circleRoute
 const WRITER_TOKEN = "test-writer-token-jgwill-miadi-867-factory"
 
 function reset() {
@@ -43,10 +45,13 @@ function reset() {
         person(FACTORY, "Miadi Factory", "integration_ai", "agent", { email: "miadi@sanctuaireagentique.com", github_handle: "miadifactory" }),
         person(GUILLAUME, "Guillaume", "admin", "human"),
         person(MIA, "Mia", "ceremony_facilitator", "human"),
+        person(NADIA, "Nadia", "ceremony_facilitator", "human"),
       ].map((n) => [n.id, n]),
     ),
     edges: [],
     ceremonies: [],
+    /** A person id whose next seat write the stub refuses, once. */
+    refuseSeatOf: null,
   }
 }
 
@@ -72,6 +77,10 @@ before(async () => {
       store.nodes.set(node.id, node)
       return send(201, { node })
     }
+    if (request.method === "DELETE" && nodeId) {
+      store.nodes.delete(nodeId)
+      return send(200, { removed: true })
+    }
     if (request.method === "PATCH" && nodeId) {
       const node = store.nodes.get(nodeId)
       if (!node) return send(404, { error: "no node" })
@@ -81,6 +90,10 @@ before(async () => {
     }
     if (request.method === "GET" && u.pathname === "/api/edges") return send(200, { edges: store.edges })
     if (request.method === "POST" && u.pathname === "/api/edges") {
+      if (store.refuseSeatOf && body.from_id === store.refuseSeatOf) {
+        store.refuseSeatOf = null
+        return send(500, { error: "stub refuses this seat" })
+      }
       store.edges.push(body)
       return send(201, { edge: body })
     }
@@ -117,6 +130,7 @@ before(async () => {
   factoryLib = await importRoute("lib/miadi-factory.ts")
   circlesRoute = await importRoute("app/api/circles/route.ts")
   membersRoute = await importRoute("app/api/circles/[id]/members/route.ts")
+  circleRoute = await importRoute("app/api/circles/[id]/route.ts")
 })
 
 beforeEach(() => {
@@ -278,4 +292,48 @@ test("POST /api/circles does not open a Root Circle: the episode's door does", a
   assert.equal(res.status, 409)
   assert.match((await res.json()).error, /episodes\/<ref>\/circle/)
   assert.equal([...store.nodes.values()].filter((n) => n.metadata?.kind === "circle").length, 0)
+})
+
+test("a circle whose person's seat cannot be written is taken back, never left held by the Factory alone", async () => {
+  const nadia = { person: { id: NADIA, name: "Nadia", role: "ceremony_facilitator", being: "human", status: "active", api_access: false, created_at: "", updated_at: "" } }
+  store.refuseSeatOf = NADIA
+  await assert.rejects(lib.openEpisodeMainCircle(nadia, { episodePath: EPISODE, episodeNumber: 570 }))
+  assert.equal([...store.nodes.values()].filter((n) => n.metadata?.kind === "circle").length, 0)
+  const retry = await lib.openEpisodeMainCircle(nadia, { episodePath: EPISODE, episodeNumber: 570 })
+  assert.equal(retry.state, "opened")
+  assert.ok(isFacilitatorSeat(seatOf(NADIA, retry.circle.id)))
+})
+
+test("a Factory call does not seat the host's author in a circle someone else facilitates", async () => {
+  const opened = await lib.openEpisodeMainCircle(writer, { episodePath: EPISODE, episodeNumber: 570, author: "Nadia" })
+  assert.ok(isFacilitatorSeat(seatOf(NADIA, opened.circle.id)))
+  const later = await lib.openEpisodeMainCircle(writer, { episodePath: EPISODE, episodeNumber: 570, spirits: ["Mia"] })
+  assert.equal(later.state, "already-open")
+  assert.equal(seatOf(GUILLAUME, opened.circle.id), undefined)
+})
+
+test("an unanswered MIADI_FACTORY_PERSON does not stop a circle a person already holds", async () => {
+  delete process.env.MIADI_FACTORY_PERSON
+  await lib.openEpisodeMainCircle(writer, { episodePath: EPISODE, episodeNumber: 570 })
+  process.env.MIADI_FACTORY_PERSON = "node:agent:missing"
+  const seen = await lib.openEpisodeMainCircle(guillaume, { episodePath: EPISODE, episodeNumber: 570 })
+  assert.equal(seen.state, "already-open")
+})
+
+test("asking to hand a circle the Factory already holds changes nothing", async () => {
+  const opened = await lib.openEpisodeMainCircle(writer, { episodePath: EPISODE, episodeNumber: 570 })
+  const again = await lib.openEpisodeMainCircle(guillaume, { episodePath: EPISODE, episodeNumber: 570, handToFactory: true })
+  assert.equal(again.circle.handed, undefined)
+  assert.equal(store.nodes.get(opened.circle.id).metadata.facilitator_id, FACTORY)
+})
+
+test("PATCH /api/circles/<id> does not turn a circle into a Root Circle", async () => {
+  const id = "circle:1793200000002:other1"
+  store.nodes.set(id, { id, name: "Episode 570 screenwalk circle", type: "circle", metadata: { kind: "circle", intention: "x", facilitator_id: GUILLAUME, circle_type: "ongoing", is_public: false, active: true, episode_path: EPISODE }, created_at: "2026-10-01T00:00:00.000Z", updated_at: "2026-10-01T00:00:00.000Z" })
+  const res = await circleRoute.PATCH(
+    new Request(`http://localhost:3335/api/circles/${id}`, { method: "PATCH", headers: { authorization: `Bearer ${WRITER_TOKEN}`, "content-type": "application/json" }, body: JSON.stringify({ episode_role: "main" }) }),
+    { params: Promise.resolve({ id }) },
+  )
+  assert.equal(res.status, 409)
+  assert.equal(store.nodes.get(id).metadata.episode_role, undefined)
 })
