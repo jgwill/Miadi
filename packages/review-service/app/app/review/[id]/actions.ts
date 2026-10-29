@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache"
 import { requirePortalAuthorization } from "@/lib/portal-auth"
 import { setDiverReady } from "@/lib/diver"
-import { ownerName } from "@/lib/workflow"
 
 export async function updateDiverFromPortal(
   _previousState: unknown,
@@ -16,7 +15,7 @@ export async function updateDiverFromPortal(
   try {
     const state = await setDiverReady(id, {
       ready,
-      by: ownerName(),
+      by: process.env.PORTAL_USER!,
       kind: "person",
       force: formData.get("retry") === "true",
     })

@@ -2,39 +2,10 @@ import { sql, type ReviewRow } from "@/lib/db"
 import { sendFactoryWebhook } from "@/lib/factory-webhook"
 
 let schemaPromise: Promise<void> | undefined
-/**
- * Once per process: the twelve review columns and the review_editors table exist,
- * or are created with the app's own client (prompt 261026, requirement 1). A
- * database already migrated costs two catalog reads; another one is migrated here.
- */
 export function ensureWorkflowSchema() {
   return schemaPromise ??= (async () => {
     const rows = await sql`SELECT count(*)::int AS count FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'reviews' AND column_name = ANY(${["kind", "workflow_kind", "workflow_version", "workflow_requested_at", "workflow_requested_by", "workflow_status", "workflow_at", "kind_suggestion", "kind_suggestion_confidence", "kind_suggestion_by", "kind_suggestion_at", "transcript_speakers"]})` as { count: number }[]
-    const editors = await sql`SELECT count(*)::int AS count FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'review_editors'` as { count: number }[]
-    if (rows[0]?.count === 12 && editors[0]?.count === 1) return
-    await sql`ALTER TABLE reviews
-      ADD COLUMN IF NOT EXISTS kind text,
-      ADD COLUMN IF NOT EXISTS workflow_kind text,
-      ADD COLUMN IF NOT EXISTS workflow_version integer,
-      ADD COLUMN IF NOT EXISTS workflow_requested_at timestamptz,
-      ADD COLUMN IF NOT EXISTS workflow_requested_by text,
-      ADD COLUMN IF NOT EXISTS workflow_status text,
-      ADD COLUMN IF NOT EXISTS workflow_at timestamptz,
-      ADD COLUMN IF NOT EXISTS kind_suggestion text,
-      ADD COLUMN IF NOT EXISTS kind_suggestion_confidence real,
-      ADD COLUMN IF NOT EXISTS kind_suggestion_by text,
-      ADD COLUMN IF NOT EXISTS kind_suggestion_at timestamptz,
-      ADD COLUMN IF NOT EXISTS transcript_speakers jsonb`
-    await sql`CREATE TABLE IF NOT EXISTS review_editors (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      review_id uuid NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
-      name text NOT NULL,
-      key_hash text NOT NULL UNIQUE,
-      abilities text[] NOT NULL DEFAULT ARRAY['edit'],
-      added_by text NOT NULL,
-      added_at timestamptz NOT NULL DEFAULT now(),
-      revoked_at timestamptz
-    )`
+    if (rows[0]?.count !== 12) throw new Error("Workflow schema migration is required.")
   })().catch((error) => { schemaPromise = undefined; throw error })
 }
 
@@ -42,15 +13,6 @@ export class WorkflowError extends Error {
   constructor(message: string, public status = 400) { super(message) }
 }
 export const personNamePattern = /^[\p{L}\p{N}][\p{L}\p{N} ._'-]{0,39}$/u
-/**
- * The owner's name as the factory accepts it: PORTAL_USER when it is a plain name,
- * else "Guillaume", the portal's one user (prompt 261012). A PORTAL_USER such as an
- * email would otherwise make every owner start, withdraw and Deep Diver mark answer 400.
- */
-export function ownerName() {
-  const user = process.env.PORTAL_USER?.trim() ?? ""
-  return personNamePattern.test(user) ? user : "Guillaume"
-}
 export function validateActor(value: unknown) {
   if (typeof value !== "string" || !personNamePattern.test(value.trim())) throw new WorkflowError("Invalid name.")
   return value.trim()
@@ -109,9 +71,8 @@ export async function setReviewKind(id: string, value: unknown) {
 }
 export async function setKindSuggestion(id: string, value: unknown, confidence: unknown, actor: unknown) {
   const kind = await validateKind(value)
-  // null clears the suggestion: it needs no confidence and no name.
-  const by = kind === null ? null : validateActor(actor)
-  if (kind !== null && (typeof confidence !== "number" || !Number.isFinite(confidence) || confidence < 0 || confidence > 1)) throw new WorkflowError("Confidence must be between 0 and 1.")
+  const by = validateActor(actor)
+  if (typeof confidence !== "number" || !Number.isFinite(confidence) || confidence < 0 || confidence > 1) throw new WorkflowError("Confidence must be between 0 and 1.")
   await getWorkflowReview(id)
   const rows = await sql`UPDATE reviews SET kind_suggestion = ${kind}, kind_suggestion_confidence = ${kind === null ? null : confidence}, kind_suggestion_by = ${kind === null ? null : by}, kind_suggestion_at = ${kind === null ? null : new Date().toISOString()} WHERE id = ${id} RETURNING *` as ReviewRow[]
   return rows[0]

@@ -282,13 +282,6 @@ export async function importMarkdownVersion(input: {
 
   const version = rows[0]?.version
   if (!version) throw new Error("Manual review import failed.")
-  // A review created by this same statement is invisible to its own UPDATE (one
-  // snapshot for every CTE), so a first import left latest_version at 0 and the
-  // review could not start a workflow or be marked for Deep Diver. Set it here.
-  await sql`
-    UPDATE reviews SET latest_version = ${version.version}, updated_at = now()
-    WHERE id = ${version.review_id} AND latest_version < ${version.version}
-  `
   const review = await getReview(version.review_id)
   if (!review) throw new Error("Imported review could not be retrieved.")
   return { review, version }

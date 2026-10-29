@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 import { currentEditor, ownerActor, editorAbilities } from "@/lib/review-editors"
-import { ensureWorkflowSchema, getReviewKinds, getWorkflowReview, WorkflowError } from "@/lib/workflow"
+import { getReviewKinds, getWorkflowReview, WorkflowError } from "@/lib/workflow"
 import { getLatestVersion } from "@/lib/reviews-store"
 import { ReviewEditorLogin } from "@/components/review-editor-login"
 import { ReviewManagerEditor } from "@/components/review-manager-editor"
@@ -10,7 +10,6 @@ import { saveEditorKind, sendEditorWorkflow, saveEditorReview, updateEditorDiver
 export const dynamic = "force-dynamic"
 export default async function EditorPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  await ensureWorkflowSchema()
   let review
   try { review = await getWorkflowReview(id) } catch (error) { if (error instanceof WorkflowError) notFound(); throw error }
   const owner = await ownerActor()
