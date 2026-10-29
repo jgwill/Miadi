@@ -199,7 +199,7 @@ export function recordStatus(r: ConnectorRecord): Pick<ResearchItem, "status" | 
     if (r.approval_state === "declined") return { status: "Declined", standing: "stopped" }
     if (r.approval_state === "revision_requested") return { status: "Sent back for revision", standing: "waiting" }
     if (r.approval_state === "approved") {
-      if (r.state === "blocked") return { status: `Approved${changes}, failed${outcome ? ` (${outcome})` : ""}`, standing: "stopped" }
+      if (r.state === "blocked") return { status: `Approved${changes}, run failed${outcome && outcome !== "failed" ? ` (${outcome})` : ""}`, standing: "stopped" }
       if (r.state === "in_progress") return { status: `Approved${changes}, ${outcome ?? "running"}`, standing: "open" }
       return { status: `Approved${changes}${outcome ? `, ${outcome.replace(/_/g, " ")}` : ""}`, standing: "done" }
     }

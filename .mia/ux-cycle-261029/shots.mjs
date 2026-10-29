@@ -18,12 +18,12 @@ const overflow = async (page, where) => { if (await page.evaluate(() => document
   const page = await ctx.newPage();
   await signIn(page);
   await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
-  await page.locator("#circles-memory-q").waitFor({ timeout: 90000 });
+  await page.locator("[data-memory-question]:visible").waitFor({ timeout: 90000 });
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${SHOTS}/1-home-desktop.png` });
   await overflow(page, "home desktop");
   if (process.env.ASK) {
-    await page.locator("#circles-memory-q").fill("What did we decide about Jev and the Factory?");
+    await page.locator("[data-memory-question]:visible").fill("What did we decide about Jev and the Factory?");
     await page.getByRole("button", { name: "Ask", exact: true }).click();
     await page.getByText("You asked:").waitFor({ timeout: 120000 }).catch(() => problems.push("home: no answer sheet"));
     await page.waitForTimeout(800);

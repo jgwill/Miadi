@@ -66,7 +66,7 @@ function Rail({ places, heading, more, empty, className }: Parts) {
               onClick={() => drawer.show(p)}
               aria-haspopup="dialog"
               aria-label={`Details of ${p.name}`}
-              className="absolute right-1 top-1.5 grid size-8 place-items-center rounded-md text-muted-foreground opacity-0 outline-none transition-opacity hover:bg-background hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+              className="absolute right-1 top-1.5 grid size-8 place-items-center [@media(pointer:coarse)]:size-11 rounded-md text-muted-foreground opacity-0 outline-none transition-opacity hover:bg-background hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 [@media(hover:none)]:opacity-100"
             >
               <Info className="size-4" aria-hidden="true" />
             </button>
@@ -144,7 +144,8 @@ function PlaceDrawer({ place, open, setOpen }: ReturnType<typeof usePlaceDrawer>
 function PlaceRow({ place }: { place: WebPlace }) {
   return (
     <>
-      <span className="mt-1.5 shrink-0"><DirectionMark direction={place.direction ?? "east"} dotOnly /></span>
+      {/* Centred on the title's first line, below the label when there is one (review U4). */}
+      <span className={cn("flex h-[19px] shrink-0 items-center", place.label && "mt-4")}><DirectionMark direction={place.direction ?? "east"} dotOnly /></span>
       <span className="min-w-0 flex-1">
         {place.label && <span className="block truncate text-[11px] leading-4 text-muted-foreground">{place.label}</span>}
         <span className="line-clamp-2 text-sm leading-snug">{place.title}</span>
@@ -245,7 +246,7 @@ function AddressLine({ address }: { address: string }) {
   return (
     <div className="flex items-center gap-1 border-t pt-2">
       <code className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground select-all" title={address}>{address}</code>
-      <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0" onClick={copy} aria-label={copied ? "Address copied" : "Copy the address"}>
+      <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0 [@media(pointer:coarse)]:size-11" onClick={copy} aria-label={copied ? "Address copied" : "Copy the address"}>
         {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
       </Button>
     </div>

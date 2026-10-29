@@ -11,7 +11,7 @@
  * itself. jgwill/Miadi#884
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { BrainCircuit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -64,15 +64,18 @@ function useCirclesMemory() {
 type Asking = ReturnType<typeof useCirclesMemory>;
 
 function AskForm({ m, onAsked, rows = 2, autoFocus }: { m: Asking; onAsked?: () => void; rows?: number; autoFocus?: boolean }) {
+  // The rail panel and the phone line are both mounted (one hidden), so each box needs its own id (review U1).
+  const qid = useId();
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (await m.ask(m.question)) onAsked?.();
   }
   return (
     <form onSubmit={submit} className="space-y-2">
-      <Label htmlFor="circles-memory-q" className="sr-only">Your question to your circles&apos; memory</Label>
+      <Label htmlFor={qid} className="sr-only">Your question to your circles&apos; memory</Label>
       <Textarea
-        id="circles-memory-q"
+        id={qid}
+        data-memory-question=""
         rows={rows}
         maxLength={2000}
         autoFocus={autoFocus}
@@ -89,7 +92,7 @@ function AskForm({ m, onAsked, rows = 2, autoFocus }: { m: Asking; onAsked?: () 
       />
       <div className="flex flex-wrap items-center gap-2">
         <RecordButton onText={(t) => m.setQuestion(appendSaid(m.question, t.text))} disabled={m.busy} />
-        <Button type="submit" variant="secondary" className="max-sm:h-11" disabled={m.busy || !m.question.trim()}>{m.busy ? "The memory is thinking…" : "Ask"}</Button>
+        <Button type="submit" className="max-sm:h-11" disabled={m.busy || !m.question.trim()}>{m.busy ? "The memory is thinking…" : "Ask"}</Button>
         {m.template !== null && <span className="text-xs text-muted-foreground">with your edited prompt</span>}
       </div>
       {m.error && <p className="text-sm text-destructive" role="alert">{m.error}</p>}
@@ -98,13 +101,13 @@ function AskForm({ m, onAsked, rows = 2, autoFocus }: { m: Asking; onAsked?: () 
 }
 
 /** The answer, what it was asked with, and the template to read or change. */
-function AnswerBody({ m }: { m: Asking }) {
+function AnswerBody({ m, of }: { m: Asking; of?: number }) {
   return (
     <div className="space-y-4">
       {m.result && (
         <>
           <p className="rounded-md bg-muted/60 px-3 py-2 text-sm"><span className="text-muted-foreground">You asked: </span>{m.asked}</p>
-          <MemoryAnswerView result={m.result} reachLabel="every circle you sit in" groupByCircle />
+          <MemoryAnswerView result={m.result} ofCircles={of} reachLabel={of === undefined ? "every circle you sit in" : undefined} groupByCircle />
           <MemoryPromptLine result={m.result} />
         </>
       )}
@@ -115,6 +118,7 @@ function AnswerBody({ m }: { m: Asking }) {
 
 /** The memory's prompt template: read it, change it for your next ask, or save it as a new version (admins). */
 function PromptEditor({ m }: { m: Asking }) {
+  const tid = useId();
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState<PromptState | null>(null);
   const [draft, setDraft] = useState("");
@@ -148,8 +152,8 @@ function PromptEditor({ m }: { m: Asking }) {
       {saved && (
         <div className="mt-3 space-y-2">
           {saved.note && <p className="text-xs text-muted-foreground">{saved.note}</p>}
-          <Label htmlFor="circles-memory-template" className="text-xs">Template</Label>
-          <Textarea id="circles-memory-template" rows={9} value={draft} onChange={(e) => setDraft(e.target.value)} className="font-mono text-xs" />
+          <Label htmlFor={tid} className="text-xs">Template</Label>
+          <Textarea id={tid} rows={9} value={draft} onChange={(e) => setDraft(e.target.value)} className="font-mono text-xs" />
           <p className="text-xs text-muted-foreground">
             It may name {Object.entries(saved.variables).map(([k, v], i) => <span key={k}>{i > 0 && ", "}<code>{`{{${k}}}`}</code> ({v})</span>)}.
           </p>
@@ -195,7 +199,7 @@ export function CirclesMemory({ layout, circles, className }: CirclesMemoryProps
             </DrawerHeader>
             <div className="space-y-4 overflow-y-auto px-4 pb-6">
               <AskForm m={m} rows={3} />
-              <AnswerBody m={m} />
+              <AnswerBody m={m} of={circles} />
             </div>
           </DrawerContent>
         </Drawer>
@@ -224,7 +228,7 @@ export function CirclesMemory({ layout, circles, className }: CirclesMemoryProps
             <SheetTitle>Your circles&apos; memory</SheetTitle>
             <SheetDescription>{reach}</SheetDescription>
           </SheetHeader>
-          <div className="mt-4"><AnswerBody m={m} /></div>
+          <div className="mt-4"><AnswerBody m={m} of={circles} /></div>
         </SheetContent>
       </Sheet>
     </Card>

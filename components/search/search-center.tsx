@@ -71,7 +71,10 @@ export function SearchCenter() {
               spellCheck={false}
             />
           </div>
-          <RecordButton onText={(t) => setQuery(appendSaid(query, t.text))} />
+          {/* Record mounts after hydration; the reserved width keeps Search from jumping (review U7). */}
+          <span className="min-w-[6.5rem] [&_button]:h-11">
+            <RecordButton onText={(t) => setQuery(appendSaid(query, t.text))} />
+          </span>
           <Button type="submit" className="h-11">Search</Button>
         </div>
         <p className="text-xs text-muted-foreground">Looks in your research, can ask your circles&apos; memory, opens Miadi addresses, and follows cluster, RedStone and Lattice keys.</p>
@@ -89,7 +92,7 @@ export function SearchCenter() {
         <div className="grid gap-4 md:grid-cols-2">
           <Card>
             <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm"><KeyRound className="size-4" aria-hidden="true" />Keys</CardTitle><CardDescription className="text-xs">Paste a RedStone or Lattice key to open it, or search the box above for a cluster.</CardDescription></CardHeader>
-            <CardContent className="-mx-4 -mb-3 sm:-mx-6"><NavKeyPanel /></CardContent>
+            <CardContent className="-mx-4 -mb-3"><NavKeyPanel /></CardContent>
           </Card>
           <Card>
             <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm"><Telescope className="size-4" aria-hidden="true" />Where it looks</CardTitle></CardHeader>

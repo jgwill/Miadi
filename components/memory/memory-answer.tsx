@@ -57,14 +57,17 @@ export interface MemoryAnswerViewProps {
   here?: string;
   /** Group the closest words under their circle. */
   groupByCircle?: boolean;
+  /** How many circles the person sits in, so the count reads "27 of your 34 circles". */
+  ofCircles?: number;
 }
 
-export function MemoryAnswerView({ result, reachLabel, here, groupByCircle = false }: MemoryAnswerViewProps) {
+export function MemoryAnswerView({ result, reachLabel, here, groupByCircle = false, ofCircles }: MemoryAnswerViewProps) {
   if (result.mode === "empty") {
     return <p className="text-sm text-muted-foreground">No ceremony you sit in falls within that reach, so nothing was asked.</p>;
   }
   const groups = groupByCircle ? groupSources(result.sources) : [{ key: "all", circle: null, sources: result.sources }];
-  const reached = `${result.reached} ${result.reached === 1 ? "ceremony" : "ceremonies"}${result.circles !== undefined ? ` in ${result.circles} ${result.circles === 1 ? "circle" : "circles"}` : ""}`;
+  const circles = result.circles === undefined ? "" : ofCircles !== undefined ? ` in ${result.circles} of your ${ofCircles} circles` : ` in ${result.circles} ${result.circles === 1 ? "circle" : "circles"}`;
+  const reached = `${result.reached} ${result.reached === 1 ? "ceremony" : "ceremonies"}${circles}`;
   return (
     <div className="space-y-3" aria-live="polite">
       {result.mode === "dialectic" && result.answer && (
