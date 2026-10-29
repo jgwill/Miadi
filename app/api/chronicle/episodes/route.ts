@@ -129,6 +129,20 @@ function lineageFromBody(value: unknown): LineageEdgeRequest[] | undefined {
   });
 }
 
+/**
+ * The episode's references. A mint that weaves an inquiry and names no
+ * reference rests on that inquiry: its shelf address and its issue. The
+ * connector's approved inquiry-to-episode request and /research's "Start an
+ * episode" send only the inquiry, and were refused with identity_required
+ * (jgwill/Miadi#884).
+ */
+function referencesOf(given: unknown, inquiry: { artefact: string; issue?: string } | undefined): string[] {
+  const listed = Array.isArray(given) ? given.map(String).map((r) => r.trim()).filter(Boolean) : []
+  if (listed.length > 0 || !inquiry?.artefact) return listed
+  const issue = inquiry.issue?.match(/^([\w.-]+)\/([\w.-]+)#(\d+)$/)
+  return [`inquiry-artefact:${inquiry.artefact}`, ...(issue ? [`https://github.com/${issue[1]}/${issue[2]}/issues/${issue[3]}`] : inquiry.issue ? [inquiry.issue] : [])]
+}
+
 export async function POST(request: Request) {
   const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied;
@@ -175,7 +189,7 @@ export async function POST(request: Request) {
     const result = await mintEpisode(doorContext(), {
       title: typeof body.title === "string" ? body.title : "",
       goal: typeof body.goal === "string" ? body.goal : "",
-      references: Array.isArray(body.references) ? body.references.map(String) : [],
+      references: referencesOf(body.references, inquiry),
       number: body.number === undefined || body.number === null ? undefined : (body.number as number),
       date: optionalString(body.date),
       status: optionalString(body.status),

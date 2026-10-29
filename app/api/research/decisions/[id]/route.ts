@@ -7,6 +7,8 @@
  * write tier. Body: { decision, instructions? } where decision is approve,
  * approve_with_changes (instructions carried into what runs), request_revision
  * (sent back to whoever asked, with instructions) or decline. jgwill/Miadi#879.
+ * `rerun` runs again a request that was approved and whose run failed, with the
+ * instructions it was approved with (jgwill/Miadi#884).
  */
 
 import { NextResponse } from "next/server"
@@ -19,7 +21,7 @@ export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
 
 const noStore = { "cache-control": "no-store" }
-const DECISIONS = ["approve", "approve_with_changes", "request_revision", "decline"]
+const DECISIONS = ["approve", "approve_with_changes", "request_revision", "decline", "rerun"]
 const connectorUrl = () => (process.env.MIADI_CONNECTOR_URL || "http://127.0.0.1:3337").replace(/\/$/, "")
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -47,8 +49,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!record || !APPROVABLE_KINDS.has(record.kind)) {
     return NextResponse.json({ error: "not_found", message: `No request ${id} awaits a decision.` }, { status: 404, headers: noStore })
   }
-  if (record.approval_state !== "awaiting_approval") {
-    return NextResponse.json({ error: "already_decided", approval_state: record.approval_state }, { status: 409, headers: noStore })
+  const rerunnable = record.approval_state === "approved" && record.state === "blocked"
+  if (decision === "rerun" ? !rerunnable : record.approval_state !== "awaiting_approval") {
+    return NextResponse.json({ error: "already_decided", approval_state: record.approval_state, state: record.state }, { status: 409, headers: noStore })
   }
 
   let status: number

@@ -40,6 +40,8 @@ import type { ProposalFile, ProposedGroup } from "../lib/proposals"
 import type { LatestRow } from "../lib/latest"
 import { Translated } from "./translated"
 import { MemoryPanel } from "./memory-panel"
+import { DeskRecord } from "./desk-voice"
+import { appendSaid } from "@/components/voice/voice"
 import { PinnedPanel } from "./pinned-panel"
 import type { BeltData } from "@miadi/wampum-ui"
 import { BeltViews } from "@miadi/wampum-ui/react"
@@ -126,8 +128,8 @@ export function DeskClient(props: Props) {
   const [instruction, setInstruction] = useState("")
   /** The language the reviser writes in: the instruction's, or the one the author names. */
   const [reviseLanguage, setReviseLanguage] = useState<"instruction" | "fr" | "en">("instruction")
-  const [recorder, setRecorder] = useState<MediaRecorder | null>(null)
-  const [transcribing, setTranscribing] = useState(false)
+  // A take being recorded or transcribed anywhere on the desk holds the buttons that would leave it.
+  const [recording, setRecording] = useState(false)
   const [belts, setBelts] = useState<{ title: string; list: BeltData[]; lit: string | null; index: number; selected: string | null } | null>(null)
   const [backView, setBackView] = useState<"latest" | "episode" | "memory">("latest")
   const [latest, setLatest] = useState<{ now: string; lastOpened: string | null; rows: LatestRow[] } | null>(null)
@@ -261,52 +263,15 @@ export function DeskClient(props: Props) {
     setReviseFor(next)
   }
 
-  async function sendRevision() {
-    if (!reviseFor || !instruction.trim()) return
+  /** Send the instruction; "Record and send" passes what was just said, so Stop sends it in the same motion. */
+  async function sendRevision(said: string = instruction) {
+    if (!reviseFor || !said.trim()) return
+    setInstruction(said)
     setStatus({ tone: "info", text: reviseFor.mode === "minor" ? "Revising, then accepting…" : "Asking for a revision…" })
-    const ok = await reviseAct({ action: reviseFor.mode, source: reviseFor.source, group: reviseFor.group, instruction, language: reviseLanguage })
+    const ok = await reviseAct({ action: reviseFor.mode, source: reviseFor.source, group: reviseFor.group, instruction: said, language: reviseLanguage })
     if (ok) {
       setReviseFor(null)
       setInstruction("")
-    }
-  }
-
-  /** Record the instruction; when the recording stops it is transcribed into the box, to read and correct before sending. */
-  async function toggleRecording() {
-    if (recorder) {
-      recorder.stop()
-      return
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      const chunks: Blob[] = []
-      const next = new MediaRecorder(stream)
-      next.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data)
-      next.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop())
-        setRecorder(null)
-        const form = new FormData()
-        form.append("audio", new Blob(chunks, { type: next.mimeType || "audio/webm" }))
-        setStatus({ tone: "info", text: "Transcribing…" })
-        setTranscribing(true)
-        const body = await fetch(`${api}/transcribe${query}`, { method: "POST", body: form })
-          .then(async (r) => ({ ok: r.ok, ...(await r.json().catch(() => ({}))) }))
-          .catch(() => ({ ok: false }))
-          .finally(() => setTranscribing(false))
-        const response = { ok: body.ok }
-        if (!response.ok || typeof body.text !== "string") {
-          setStatus({ tone: "error", text: body.message ?? "The recording could not be transcribed. Type the instruction instead." })
-          return
-        }
-        setInstruction((prior) => (prior.trim() ? `${prior.trim()} ${body.text}` : body.text))
-        const heard = body.language ? ` Heard in ${String(body.language).replace(/^./, (c: string) => c.toUpperCase())}.` : ""
-        setStatus({ tone: "ok", text: `Transcribed.${heard} Read it, correct it, then send.` })
-      }
-      next.start()
-      setRecorder(next)
-      setStatus({ tone: "info", text: "Recording. Press Stop when you have said it." })
-    } catch {
-      setStatus({ tone: "error", text: "The microphone is not available here. Type the instruction instead." })
     }
   }
 
@@ -594,7 +559,7 @@ export function DeskClient(props: Props) {
         )}
       </div>
       {backView === "memory" ? (
-        <MemoryPanel api={api} query={query} canCite={canWrite && !!card} onCite={citeHere} />
+        <MemoryPanel api={api} query={query} canCite={canWrite && !!card} onCite={citeHere} canRecord={canWrite} />
       ) : backView === "latest" ? latestPanel : (
       <>
       <header>
@@ -712,7 +677,10 @@ export function DeskClient(props: Props) {
         />
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {canWrite && (
-            <StudioButton variant="primary" onClick={saveWords} disabled={busy || !draftChanged}>
+            <DeskRecord endpoint={`${api}/transcribe${query}`} onBusy={setRecording} disabled={busy} labels={{ record: "Record my words" }} onText={(t) => setDraftText((prior) => appendSaid(prior, t.text))} />
+          )}
+          {canWrite && (
+            <StudioButton variant="primary" onClick={saveWords} disabled={busy || recording || !draftChanged}>
               {card && card.revisions.length > 0 ? "Save as a new revision" : stageAct && !card ? `Save my words into act ${stageAct}` : "Save my words"}
             </StudioButton>
           )}
@@ -985,13 +953,12 @@ export function DeskClient(props: Props) {
                           <option value="en">Write the revision in English</option>
                         </StudioSelect>
                         <div className="flex flex-wrap gap-2">
-                          <StudioButton onClick={toggleRecording} disabled={busy} aria-pressed={!!recorder}>
-                            {recorder ? "Stop" : "Record it"}
-                          </StudioButton>
-                          <StudioButton variant="primary" onClick={sendRevision} disabled={busy || !!recorder || transcribing || !instruction.trim()}>
+                          <DeskRecord endpoint={`${api}/transcribe${query}`} onBusy={setRecording} disabled={busy} labels={{ record: "Record and send", stop: "Stop and send" }} onText={(t) => sendRevision(appendSaid(instruction, t.text))} primary />
+                          <DeskRecord endpoint={`${api}/transcribe${query}`} onBusy={setRecording} disabled={busy} labels={{ record: "Record into the box" }} onText={(t) => setInstruction((prior) => appendSaid(prior, t.text))} />
+                          <StudioButton variant="primary" onClick={() => sendRevision()} disabled={busy || recording || !instruction.trim()}>
                             {reviseFor.mode === "minor" ? "Revise and accept" : "Ask for the revision"}
                           </StudioButton>
-                          <StudioButton onClick={() => openRevise(null)} disabled={!!recorder || transcribing}>
+                          <StudioButton onClick={() => openRevise(null)} disabled={recording}>
                             Cancel
                           </StudioButton>
                         </div>
@@ -1028,11 +995,11 @@ export function DeskClient(props: Props) {
                           )
                         })()}
                         {!accepted && (
-                          <StudioButton onClick={() => openRevise({ source: file.address, group: group.id, mode: "minor" })} disabled={busy || !!recorder || transcribing}>
+                          <StudioButton onClick={() => openRevise({ source: file.address, group: group.id, mode: "minor" })} disabled={busy || recording}>
                             Accept with a minor revision
                           </StudioButton>
                         )}
-                        <StudioButton onClick={() => openRevise({ source: file.address, group: group.id, mode: "ask" })} disabled={busy || !!recorder || transcribing}>
+                        <StudioButton onClick={() => openRevise({ source: file.address, group: group.id, mode: "ask" })} disabled={busy || recording}>
                           Ask for a revision
                         </StudioButton>
                         {accepted && !standing?.prompt && (

@@ -3,11 +3,9 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState, type CSSProperties } from "react"
-import { Menu, SlidersHorizontal, X } from "lucide-react"
+import { Menu, Search, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-import { ClusterSearch } from "@/components/nav/cluster-search"
-import { NavKeyPanel } from "@/components/nav/nav-key-panel"
 import { NavTools } from "@/components/nav/nav-tools"
 import { IdentityChip } from "@/components/nav/identity-chip"
 import { ALL_DESTINATIONS, NAV_ITEMS, isNavActive } from "@/lib/nav-items"
@@ -26,6 +24,9 @@ import { ALL_DESTINATIONS, NAV_ITEMS, isNavActive } from "@/lib/nav-items"
  * the menu, and the RedStone / Lattice key fields moved behind the extended
  * lookups toggle. One bar, ~48px of viewport returned to the page.
  *
+ * 2026-10-29: cluster search and the key lookups moved again, off the bar into
+ * the Search Center at /search; one search button stands for them here.
+ *
  * The icons and the words are two readings of the same wheel, both kept: the
  * icons are always there and carry the whole map below xl; the words spell it
  * out when the viewport can hold both. */
@@ -37,19 +38,15 @@ interface SectionNavProps {
 export function SectionNav({ forgeState }: SectionNavProps) {
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [extendedOpen, setExtendedOpen] = useState(false)
   const navRef = useRef<HTMLElement>(null)
 
-  // Both disclosures push the page's first line of content down. Escape is the
+  // The menu pushes the page's first line of content down. Escape is the
   // way back out that does not require tabbing through everything they opened,
   // and on a touch screen a tap anywhere off the bar is the same instinct.
   useEffect(() => {
-    if (!mobileOpen && !extendedOpen) return
+    if (!mobileOpen) return
 
-    const closeAll = () => {
-      setMobileOpen(false)
-      setExtendedOpen(false)
-    }
+    const closeAll = () => setMobileOpen(false)
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeAll()
     }
@@ -63,7 +60,7 @@ export function SectionNav({ forgeState }: SectionNavProps) {
       window.removeEventListener("keydown", onKeyDown)
       document.removeEventListener("pointerdown", onPointerDown)
     }
-  }, [mobileOpen, extendedOpen])
+  }, [mobileOpen])
 
   /* Arriving somewhere closes the sheet. Next keeps the layout mounted across a
    * route change, so without this the menu stays open over the page it just
@@ -128,23 +125,20 @@ export function SectionNav({ forgeState }: SectionNavProps) {
             })}
           </div>
 
-          {/* One width at every size since the words went from eight to five:
-            * the line holds them, the icons and the full field together. */}
-          <ClusterSearch className="hidden sm:block sm:w-[190px]" />
+          {/* The cluster field and the RedStone / Lattice lookups moved to the
+            * Search Center (/search) on 2026-10-29 (jgwill/Miadi#884): the bar
+            * keeps one door to every search instead of three fields. */}
+          <Link
+            href="/search"
+            className={cn("nav-icon-btn", pathname === "/search" && "nav-icon-btn--on")}
+            aria-label="Search Center"
+            aria-current={pathname === "/search" ? "page" : undefined}
+            title="Search Center: research, your circles' memory, addresses, keys"
+          >
+            <Search aria-hidden="true" className="h-4 w-4" />
+          </Link>
 
           <IdentityChip />
-
-          <button
-            type="button"
-            onClick={() => setExtendedOpen(!extendedOpen)}
-            className={cn("nav-icon-btn", extendedOpen && "nav-icon-btn--on")}
-            aria-label="RedStone and Lattice key lookups"
-            aria-expanded={extendedOpen}
-            aria-controls="nav-key-panel"
-            title="RedStone / Lattice key lookups"
-          >
-            <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
-          </button>
 
           <button
             type="button"
@@ -159,8 +153,6 @@ export function SectionNav({ forgeState }: SectionNavProps) {
         </div>
       </div>
 
-      {extendedOpen && <NavKeyPanel />}
-
       {mobileOpen && (
         /* The sheet is the whole map, not a spillover list: every destination
          * the bar knows, each as icon + word so the strip above is legible by
@@ -173,7 +165,10 @@ export function SectionNav({ forgeState }: SectionNavProps) {
           className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-border bg-background/95 px-3 pt-2 backdrop-blur-md xl:hidden"
           style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
         >
-          <ClusterSearch className="mb-2 sm:hidden" />
+          <Link href="/search" onClick={() => setMobileOpen(false)} className="nav-item mb-2 flex w-full gap-2.5" style={{ "--nav-c": "var(--mw-ring)" } as CSSProperties}>
+            <Search size={17} aria-hidden="true" className="nav-accent shrink-0" />
+            Search Center
+          </Link>
           <div className="grid grid-cols-2 gap-1">
             {ALL_DESTINATIONS.map(({ href, label, color, Icon }) => {
               const active = isNavActive(pathname, href)

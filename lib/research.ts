@@ -45,8 +45,10 @@ export interface ResearchItem {
   issue?: string
   /** What the record cites: issues, URLs, other records. */
   refs: string[]
-  /** How a request was decided, with the approver's instructions. */
-  decision?: { by?: string; choice?: string; instructions?: string; outcome?: string; at?: string }
+  /** How a request was decided, with the approver's instructions; `failure` is what refused the run, when it failed. */
+  decision?: { by?: string; choice?: string; instructions?: string; outcome?: string; at?: string; failure?: string; rerun_by?: string }
+  /** Approved and its run failed: a write-tier person may run it again (jgwill/Miadi#884). */
+  rerun?: boolean
   /** A shelf folder that holds a saved report the owner can read. */
   report?: { bytes?: number; saved_at?: string }
 }
@@ -295,7 +297,12 @@ export async function readResearch(
               instructions: (r.completion_receipt as any).instructions ?? (r.completion_receipt as any).note,
               outcome: (r.completion_receipt as any).outcome,
               at: (r.completion_receipt as any).decided_at,
+              ...((r.completion_receipt as any).outcome === "failed"
+                ? { failure: String((r.completion_receipt as any).response?.message ?? (r.completion_receipt as any).message ?? (r.completion_receipt as any).response?.error ?? "the door it called refused") }
+                : {}),
+              ...((r.completion_receipt as any).rerun_by?.name ? { rerun_by: (r.completion_receipt as any).rerun_by.name } : {}),
             },
+            ...(r.approval_state === "approved" && r.state === "blocked" ? { rerun: true } : {}),
           }
         : {}),
     })

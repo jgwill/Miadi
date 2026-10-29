@@ -6,7 +6,8 @@
  * wherever the talking piece is picked up. The token's person is the speaker.
  *
  * Uncontrolled by default. The room passes `value` and `onValueChange` because
- * "Ask for a revision" pre-fills the box.
+ * "Ask for a revision" pre-fills the box. Record puts what was said after
+ * what is in the box, to read and correct before Speak (jgwill/Miadi#884).
  */
 
 import { useState, type ReactNode } from "react";
@@ -15,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/community/client";
+import { appendSaid, RecordButton } from "@/components/voice/voice";
 
 export interface TurnComposerProps {
   ceremonyId: string;
@@ -57,6 +59,7 @@ export function TurnComposer({ ceremonyId, onSpoken, value, onValueChange, id = 
       <Textarea id={id} required rows={rows} autoFocus={autoFocus} value={said} onChange={(e) => setSaid(e.target.value)} placeholder="Speak. The talking piece is yours." />
       <div className="flex flex-wrap items-center gap-2">
         {hint && <p className="mr-auto text-xs text-muted-foreground">{hint}</p>}
+        <RecordButton onText={(t) => setSaid(appendSaid(said, t.text))} disabled={busy} />
         {onCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}
         <Button type="submit" disabled={busy}>{busy ? "Speaking…" : "Speak"}</Button>
       </div>

@@ -359,6 +359,31 @@ function ShelfActions({ item, onDone }: { item: ResearchItem; onDone: () => void
   )
 }
 
+/** Run again a request that was approved and whose run failed, through the connector's door, as you (jgwill/Miadi#884). */
+function RerunButton({ refId, onChanged }: { refId: string; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null)
+  async function run() {
+    setBusy(true)
+    setSaid(null)
+    const r = await fetch(`/api/research/decisions/${encodeURIComponent(refId)}`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ decision: "rerun" }) })
+    const body = (await r.json().catch(() => ({}))) as { state?: string; receipt?: { outcome?: string; response?: { message?: string } }; message?: string; error?: string }
+    setBusy(false)
+    const failed = !r.ok || body.receipt?.outcome === "failed"
+    setSaid({ ok: !failed, text: failed ? `It failed again: ${body.receipt?.response?.message ?? body.message ?? body.error ?? r.status}` : `Done: ${(body.receipt?.outcome ?? "ran").replace(/_/g, " ")}.` })
+    onChanged()
+  }
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", marginTop: 8 }}>
+      <button type="button" onClick={run} disabled={busy} style={{ fontSize: 14, padding: "8px 14px", minHeight: 44, borderRadius: 10, cursor: "pointer", background: `${PALETTE.accent}22`, color: PALETTE.accent, border: `1px solid ${PALETTE.accent}` }}>
+        {busy ? "Running it again…" : "Run it again"}
+      </button>
+      <span style={{ fontSize: 12.5, color: PALETTE.faint }}>Same approval and instructions; the ledger records that you ran it again.</span>
+      {said && <span role="status" style={{ fontSize: 13.5, color: said.ok ? PALETTE.accent : "#ff8a80" }}>{said.text}</span>}
+    </div>
+  )
+}
+
 // ── a thread ─────────────────────────────────────────────────────────────
 
 function TimelineItem({ item, last, mayWrite, known, onChanged }: { item: ResearchItem; last: boolean; mayWrite: boolean; known: Set<string>; onChanged: () => void }) {
@@ -387,6 +412,11 @@ function TimelineItem({ item, last, mayWrite, known, onChanged }: { item: Resear
             {item.decision.instructions && <div style={{ color: PALETTE.textStrong, whiteSpace: "pre-wrap", marginTop: 4 }}>“{item.decision.instructions}”</div>}
           </div>
         )}
+        {item.decision?.failure && (
+          <div style={{ marginTop: 8, fontSize: 13.5, color: "#ff8a80", overflowWrap: "anywhere" }}>Running it failed: {item.decision.failure}</div>
+        )}
+        {item.decision?.rerun_by && <div style={{ marginTop: 4, fontSize: 12.5, color: PALETTE.faint }}>Run again by {item.decision.rerun_by}</div>}
+        {item.rerun && mayWrite && <RerunButton refId={item.ref} onChanged={onChanged} />}
         <RefRow refs={item.refs} known={known} limit={6} />
         {item.links.length > 0 && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, fontSize: 13, marginTop: 6 }}>
@@ -566,6 +596,9 @@ export default function ResearchPage() {
           </section>
         )}
         {state.error && <section style={{ color: "#ff8a80" }}>Could not read /api/research: {state.error}</section>}
+        {!reading && !state.denied && !state.error && (
+          <section role="status" style={{ fontSize: 14, color: PALETTE.faint }}>Reading your research: the shelf, the connector&apos;s records and what awaits a decision…</section>
+        )}
 
         {reading && (
           <>

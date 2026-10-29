@@ -111,7 +111,7 @@ export async function GET(request: Request) {
     const names: Record<string, string> = Object.fromEntries(Object.entries(context.people).map(([id, p]) => [id, p.name]));
     for (const c of circles) context.circles[c.id] ??= { name: c.name };
 
-    const [speaks, witnesses] = await Promise.all([may(gate.identity, "create_beats"), may(gate.identity, "witness")]);
+    const [speaks, witnesses, asks] = await Promise.all([may(gate.identity, "create_beats"), may(gate.identity, "witness"), may(gate.identity, "ask_memory")]);
     const ceremonyViews = Object.fromEntries(
       namedRecords.map((c) => {
         const view = ceremonyView(c, contextFor(c, context), closed.has(c.id), latest.get(c.id));
@@ -161,7 +161,7 @@ export async function GET(request: Request) {
         open: openNow,
         circles: railCircles,
         episodes,
-        can: { speak: speaks, witness: witnesses },
+        can: { speak: speaks, witness: witnesses, ask: asks },
       },
       { headers: { "cache-control": "no-store" } },
     );

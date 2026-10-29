@@ -21,6 +21,7 @@ import { DiaryComposer } from "@/components/ceremony/diary-composer";
 import { api } from "@/lib/community/client";
 import { displayTitle, type WallKind } from "@/lib/wall";
 import { WebSlice } from "@/components/web-slice/web-slice";
+import { CirclesMemory } from "@/components/memory/circles-memory";
 import { circlePlaces, RAIL_SIZE, type WebPlace } from "@/lib/web-slice";
 import { ActivityItem } from "./activity-item";
 import { DiarySheet } from "./diary-sheet";
@@ -108,6 +109,8 @@ export function Wall() {
             <WebSlice layout="strip" heading="Where you sit" places={places} more={moreCircles(data)} className="lg:hidden" />
           )}
 
+          {data?.can.ask && <CirclesMemory layout="line" circles={data.circles.length} className="lg:hidden" />}
+
           {data && <WallComposer data={data} onChanged={refresh} />}
 
           <div role="group" aria-label="Show" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
@@ -142,6 +145,7 @@ export function Wall() {
         </section>
 
         <aside aria-label="Now" className="order-3 min-w-0 space-y-4">
+          {data?.can.ask && <CirclesMemory layout="panel" circles={data.circles.length} className="hidden lg:block" />}
           <OpenCeremonies data={data} />
           <EpisodesInMotion data={data} />
           <section aria-labelledby="explorations-h" className="rounded-xl border border-dashed p-4">

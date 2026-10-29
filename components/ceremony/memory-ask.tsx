@@ -6,43 +6,23 @@
  * and lets the reader choose how far the answer may reach: this ceremony, its
  * circle, or every circle they sit in. The route decides which ceremonies that
  * is and Honcho reads nothing else. jgwill/Miadi#690
+ *
+ * The answer is drawn by components/memory/memory-answer.tsx, which the home
+ * page's circles memory shares; Record turns what is said into the question
+ * (jgwill/Miadi#884).
  */
 
 import { useState } from "react";
-import Link from "next/link";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/community/client";
-import { WhenLabel } from "./ceremony-parts";
+import { MemoryAnswerView, type MemoryAnswer, type MemoryScope } from "@/components/memory/memory-answer";
+import { appendSaid, RecordButton } from "@/components/voice/voice";
 
-export type MemoryScope = "ceremony" | "circle" | "subject" | "mine";
-
-export interface MemorySource {
-  id: string;
-  kind: string;
-  speaker: string;
-  /** Whose words: a person, an agent holding a seat, or the wheel's own record (jgwill/medicine-wheel#152). */
-  speaker_kind?: "person" | "agent" | "wheel" | null;
-  content: string;
-  created_at: string | null;
-  /** `wheel` when the wheel matched its own records, else the memory provider that returned it. */
-  provider?: string;
-  ceremony: { id: string; title: string; timestamp: string } | null;
-}
-
-export interface MemoryAnswer {
-  mode: "dialectic" | "search" | "matched" | "empty";
-  answer: string | null;
-  note?: string | null;
-  scope: MemoryScope;
-  reached: number;
-  sources: MemorySource[];
-}
+export type { MemoryAnswer, MemoryScope, MemorySource } from "@/components/memory/memory-answer";
 
 export interface MemoryAskProps {
   ceremonyId: string;
@@ -58,11 +38,6 @@ const REACH: { value: MemoryScope; label: string; hint: string }[] = [
   { value: "subject", label: "About this subject", hint: "every ceremony you can open that was held about the same subject" },
   { value: "mine", label: "All my circles", hint: "every circle you sit in" },
 ];
-
-/** A projected turn reads "[direction] title\ndescription\n\nprose"; show what was said. */
-function said(content: string): string {
-  return content.replace(/^\[[a-z]+\]\s[^\n]*\n/, "").trim();
-}
 
 export function MemoryAsk({ ceremonyId, inCircle, subject }: MemoryAskProps) {
   const [question, setQuestion] = useState("");
@@ -108,53 +83,15 @@ export function MemoryAsk({ ceremonyId, inCircle, subject }: MemoryAskProps) {
             <Label htmlFor="memory-question">Your question</Label>
             <Textarea id="memory-question" required rows={2} maxLength={2000} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What is still unresolved? What did each of us commit to?" />
           </div>
-          <Button type="submit" variant="secondary" disabled={busy || !question.trim()}>{busy ? "The memory is thinking…" : "Ask"}</Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <RecordButton onText={(t) => setQuestion(appendSaid(question, t.text))} disabled={busy} />
+            <Button type="submit" variant="secondary" className="max-sm:h-11" disabled={busy || !question.trim()}>{busy ? "The memory is thinking…" : "Ask"}</Button>
+          </div>
         </form>
 
         {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
 
-        {result && (
-          <div className="space-y-3" aria-live="polite">
-            {result.mode === "empty" ? (
-              <p className="text-sm text-muted-foreground">No ceremony you sit in falls within that reach, so nothing was asked.</p>
-            ) : (
-              <>
-                {result.mode === "dialectic" && result.answer && (
-                  <div className="prose prose-sm dark:prose-invert max-w-none rounded-md border p-3">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{result.answer}</ReactMarkdown>
-                  </div>
-                )}
-                {result.mode === "search" && (
-                  <p className="text-sm text-muted-foreground">The memory cannot yet keep its reasoning within {reachLabel}, so it was not asked to reason. Here is what was said closest to your question.</p>
-                )}
-                {result.mode === "matched" && (
-                  <p className="text-sm text-muted-foreground">The memory did not answer{result.note ? ` (${result.note})` : ""}. Here are the words recorded on the wheel that are closest to your question.</p>
-                )}
-                {result.sources.length > 0 && result.sources.every((s) => s.speaker_kind === "agent" || s.speaker_kind === "wheel") && (
-                  <p className="text-xs text-muted-foreground">Every source of this answer is what an agent said or the wheel recorded; no person's words are among them.</p>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  Reached {result.reached} {result.reached === 1 ? "ceremony" : "ceremonies"} ({reachLabel}).
-                  {result.sources.length > 0 ? " Closest words:" : " Nothing said there is close to your question."}
-                </p>
-                {result.sources.length > 0 && (
-                  <ul className="space-y-2">
-                    {result.sources.map((s) => (
-                      <li key={s.id} className="rounded-md border p-3 text-sm">
-                        <p className="mb-1 text-xs text-muted-foreground">
-                          {s.speaker}{s.speaker_kind === "agent" && <span title="Software holds this seat"> · agent</span>} · {s.kind === "beat" ? "turn" : s.kind}
-                          {s.created_at && <> · <WhenLabel iso={s.created_at} /></>}
-                          {s.ceremony && s.ceremony.id !== ceremonyId && <> · <Link href={`/ceremony/${encodeURIComponent(s.ceremony.id)}`} className="underline">{s.ceremony.title}</Link></>}
-                        </p>
-                        <p className="line-clamp-4 whitespace-pre-wrap">{said(s.content)}</p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </>
-            )}
-          </div>
-        )}
+        {result && <MemoryAnswerView result={result} reachLabel={reachLabel} here={ceremonyId} />}
       </CardContent>
     </Card>
   );

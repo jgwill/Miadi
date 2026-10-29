@@ -3,11 +3,15 @@
 // "Ask the circle's memory" at the Author's Desk: the talking circle's memory
 // (jgwill/Miadi#690), reached from the desk's episode, one circle, or all the
 // author's circles. The answer is material to read; a ceremony it drew on can
-// be cited on the open card by its address. Nothing else is kept. Ref: jgwill/Miadi#780.
+// be cited on the open card by its address. Nothing else is kept. Record puts
+// a spoken question in the box and Hear reads the answer. Ref: jgwill/Miadi#780,
+// jgwill/Miadi#884.
 import { useEffect, useState } from "react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { Translated } from "./translated"
+import { DeskHear, DeskRecord } from "./desk-voice"
+import { appendSaid } from "@/components/voice/voice"
 
 type Scope = "episode" | "circle" | "mine"
 
@@ -28,7 +32,7 @@ interface Answer {
 /** A projected turn reads "[direction] title\ndescription\n\nprose"; show what was said. */
 const said = (content: string) => content.replace(/^\[[a-z]+\]\s[^\n]*\n/, "").trim()
 
-export function MemoryPanel({ api, query, canCite, onCite }: { api: string; query: string; canCite: boolean; onCite: (address: string) => void }) {
+export function MemoryPanel({ api, query, canCite, onCite, canRecord = false }: { api: string; query: string; canCite: boolean; onCite: (address: string) => void; canRecord?: boolean }) {
   const [reach, setReach] = useState<Reach | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
   const [scope, setScope] = useState<Scope>("mine")
@@ -126,14 +130,17 @@ export function MemoryPanel({ api, query, canCite, onCite }: { api: string; quer
         placeholder="Qu'est-ce qui a été dit du sanctuaire dans nos cercles ?"
         className="w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm text-slate-100"
       />
-      <button
-        type="button"
-        onClick={ask}
-        disabled={busy || !question.trim() || (scope === "circle" && !circle)}
-        className="min-h-10 rounded bg-indigo-600 px-3 py-1.5 text-sm text-white disabled:opacity-60"
-      >
-        {busy ? "Asking…" : "Ask the circle's memory"}
-      </button>
+      <div className="flex flex-wrap items-start gap-2">
+        {canRecord && <DeskRecord endpoint={`${api}/transcribe${query}`} disabled={busy} labels={{ record: "Record the question" }} onText={(t) => setQuestion((prior) => appendSaid(prior, t.text))} />}
+        <button
+          type="button"
+          onClick={ask}
+          disabled={busy || !question.trim() || (scope === "circle" && !circle)}
+          className="min-h-10 rounded bg-indigo-600 px-3 py-1.5 text-sm text-white disabled:opacity-60"
+        >
+          {busy ? "Asking…" : "Ask the circle's memory"}
+        </button>
+      </div>
       {error && <p className="text-sm text-rose-300">{error}</p>}
       {answer && (
         <div className="space-y-2 rounded border border-slate-800 bg-slate-950 p-3">
@@ -145,6 +152,9 @@ export function MemoryPanel({ api, query, canCite, onCite }: { api: string; quer
               {/* The memory answers in markdown, as the ceremony's own panel renders it. */}
               <div className="space-y-2 text-sm text-slate-100 [&_li]:ml-4 [&_ol]:list-decimal [&_ul]:list-disc [&_strong]:text-white">
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>{answer.answer}</ReactMarkdown>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <DeskHear text={answer.answer} />
               </div>
               <Translated text={answer.answer} api={api} query={query} enabled />
             </>

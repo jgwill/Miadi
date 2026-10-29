@@ -33,5 +33,6 @@ export interface WallResponse {
   open: string[];
   circles: WallCircle[];
   episodes: WallEpisode[];
-  can: { speak: boolean; witness: boolean };
+  /** `ask`: may ask the circles' memory (`ask_memory`). */
+  can: { speak: boolean; witness: boolean; ask?: boolean };
 }

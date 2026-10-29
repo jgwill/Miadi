@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><head><title>Area 2: the circles' memory on the home page</title></head><body>
+<h1>Area 2: asking the memory of every circle from the home page</h1>
+<h2>Enhancements</h2>
+<div id="E10">The home page gets an "Ask your circles' memory" panel at the top of the right rail (place 1 in the screenshot), which asks across every ceremony of every circle the person sits in, with no circle or ceremony to choose.</div>
+<div id="E11">The answer and its sources open in a wide panel (a sheet from the right on desktop, a full-height drawer on phones). Sources are grouped by circle, each linking to its ceremony. The rail keeps a one-line line naming the last question and a button to reopen its answer.</div>
+<div id="E12">One answer component (MemoryAnswerView) replaces the duplicated answer rendering in the ceremony room's "Ask the circle's memory" and the Author's Desk memory panel, so every place that asks the memory shows answers the same way.</div>
+<div id="E13">A prompt wrapper: the person's question is placed into a template ({{question}}, {{person}}, {{circles}}, {{ceremonies}}) kept as a versioned prompt in the Ceremonial Langfuse project, with a built-in default when the provider is not reachable. The panel shows the template and its version, lets the person edit it for one ask, and lets an admin save the edit as a new version.</div>
+<div id="E14">Each ask records a trace in the Ceremonial Langfuse project (the rendered prompt, how many circles and ceremonies were reached, the answer's mode and its sources' ids), and the answer links to that trace for admins.</div>
+<div id="E15">@miadi/tracing-langfuse gains the write door jgwill/Miadi#769 waits for (writable, createPrompt, labelPrompt) plus a trace recorder, and is published as a minor version; the Author's Desk proposals then write their Creative prompt versions through the same door.</div>
+<div id="E16">A person can narrow the home ask to some of their circles, picked from the "Where you sit" slice, before asking.</div>
+<div id="E17">The questions a person asked are kept per person on the wheel and listed under the panel so they can be asked again.</div>
+<div id="E18">Suggested questions sit under the input ("What is still unresolved across my circles?", "What did I commit to?") and fill it on a click.</div>
+<div id="E19">Enter asks (Shift+Enter makes a new line), and a keyboard shortcut focuses the memory input from anywhere on the home page.</div>
+</body></html>

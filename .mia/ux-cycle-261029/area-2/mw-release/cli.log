@@ -1,0 +1,4 @@
+
+> @medicine-wheel/app@0.27.2 build:cli
+> tsc -p tsconfig.cli.json && node -e "for (const f of ['dist/cli/mw.js','dist/cli/mwsrv.js']) { try { require('fs').chmodSync(f, 0o755); } catch (e) { console.warn('[cli] chmod skipped (non-fatal):', e.message); } }"
+
