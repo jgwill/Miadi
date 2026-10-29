@@ -1,7 +1,7 @@
 {
   "name": "@miadi/tracing-langfuse",
-  "version": "0.2.0",
-  "description": "Langfuse as a Miadi tracing provider: one Langfuse project per domain (ceremony, story, eng) read through <DOMAIN>_LANGFUSE_PUBLIC_KEY, _SECRET_KEY and _BASE_URL, answering the @miadi/tracing provider contract with metadata only. The app consumes @miadi/tracing; this package is what sits behind it.",
+  "version": "0.3.0",
+  "description": "Langfuse as a Miadi tracing provider: one Langfuse project per domain (ceremony, story, eng) read through <DOMAIN>_LANGFUSE_PUBLIC_KEY, _SECRET_KEY and _BASE_URL, answering the @miadi/tracing provider contract with metadata only. LangfuseWriter is the separate write door: a prompt's text at a label or version, new prompt versions, labels, and one trace per call sent as an OTLP span. The app consumes @miadi/tracing; this package is what sits behind it.",
   "license": "MIT",
   "publishConfig": {
     "access": "public"

@@ -29,6 +29,8 @@ let state;
 let factory;
 let shelf;
 const miadiCalls = [];
+// How many more mints the fake door refuses, to play a door that was down and then fixed.
+let mintRefusals = 0;
 
 // The inquiry shelf: its own origin and clone, and a gh that numbers issues from 500.
 function makeShelf() {
@@ -82,7 +84,16 @@ async function fakeFetch(url, init = {}) {
     if (u.pathname === "/api/session") return json(200, { sessions: [{ session_id: "s1" }], count: 1, total: 1 });
     if (u.pathname.startsWith("/api/chronicle/resolve")) return json(200, { ok: true, holders: [{ episode: "2026-10-19-episode-560" }] });
     if (init.method === "POST" && /^\/api\/chronicle\/episodes(\/[^/]+\/inquiry)?$/.test(u.pathname)) {
-      miadiCalls[miadiCalls.length - 1].body = JSON.parse(init.body);
+      const body = JSON.parse(init.body);
+      miadiCalls[miadiCalls.length - 1].body = body;
+      // The real mint door refuses an episode with no reference (packages/inquiry-weave mint.ts, identity_required).
+      if (u.pathname === "/api/chronicle/episodes" && (!Array.isArray(body.references) || body.references.length === 0)) {
+        return json(422, { error: "identity_required", message: "title, goal, and at least one reference are required" });
+      }
+      if (u.pathname === "/api/chronicle/episodes" && mintRefusals > 0) {
+        mintRefusals--;
+        return json(503, { error: "unavailable", message: "the episode door is restarting" });
+      }
       return json(200, { ok: true, woven: "miadi-chronicle://880" });
     }
     return json(404, { error: "not_found" });
@@ -449,7 +460,13 @@ test("an inquiry is woven into an episode, or starts one, only once a write-tier
   const mint = miadiCalls.filter((c) => c.method === "POST").at(-1);
   assert.equal(mint.path, "/api/chronicle/episodes");
   assert.equal(mint.auth, `Bearer ${ADMIN}`);
-  assert.deepEqual(mint.body, { title: "Decolonizing data, a first reading", goal: "Read Quinless with the circle", inquiry: { artefact: name, issue: saved.data.body.issue } });
+  assert.deepEqual(mint.body, {
+    title: "Decolonizing data, a first reading",
+    goal: "Read Quinless with the circle",
+    inquiry: { artefact: name, issue: saved.data.body.issue },
+    references: r.data.refs.map((ref) => ref.replace(/^([\w.-]+)\/([\w.-]+)#(\d+)$/, "https://github.com/$1/$2/issues/$3")),
+  });
+  assert.ok(mint.body.references.length > 0, "the mint names at least one reference");
   const after = await call(ADMIN, "list_records", { kind: "inquiry_episode_request" });
   assert.equal(after.data.records[0].completion_receipt.outcome, "minted_and_woven");
 
@@ -458,6 +475,39 @@ test("an inquiry is woven into an episode, or starts one, only once a write-tier
   const door = miadiCalls.filter((c) => c.method === "POST").at(-1);
   assert.equal(door.path, "/api/chronicle/episodes/560/inquiry");
   assert.equal(door.body.artefact, name);
+});
+
+test("an approved request whose run failed is run again by a write-tier person, and only then", async () => {
+  const saved = await call(ADMIN, "save_research", { title: "Run me again", markdown: "# Run me again\n" });
+  const r = await call(ADMIN, "request_inquiry_episode", { artefact: saved.data.body.artefact, new_episode_title: "A second try", goal: "Mint it once the door is back" });
+  const url = r.data.approval_url;
+  const early = await fetch(url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "rerun" }) });
+  assert.equal(early.status, 409, "nothing awaiting approval is run again");
+
+  mintRefusals = 1;
+  await fetch(url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve", instructions: "take 2" }) });
+  const failed = (await call(ADMIN, "list_records", { kind: "inquiry_episode_request" })).data.records.find((x) => x.id === r.data.id);
+  assert.equal(failed.approval_state, "approved");
+  assert.equal(failed.state, "blocked");
+  assert.equal(failed.completion_receipt.outcome, "failed");
+
+  const signedIn = await (await fetch(url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN }) })).text();
+  assert.match(signedIn, /Run it again/, "the approval page offers the rerun to a write-tier person");
+  const reader = await fetch(url, { method: "POST", body: new URLSearchParams({ person_token: READER, decision: "rerun" }) });
+  assert.ok(reader.status >= 400, "a reader cannot run it again");
+
+  const again = await fetch(url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "rerun" }) });
+  assert.equal(again.status, 200);
+  assert.match(await again.text(), /Run again/);
+  const done = (await call(ADMIN, "list_records", { kind: "inquiry_episode_request" })).data.records.find((x) => x.id === r.data.id);
+  assert.equal(done.state, "completed");
+  assert.equal(done.completion_receipt.outcome, "minted_and_woven");
+  assert.equal(done.completion_receipt.instructions, "take 2", "the rerun keeps the instructions it was approved with");
+  assert.equal(done.completion_receipt.replaces.outcome, "failed");
+  assert.equal(done.completion_receipt.rerun_by.name, PEOPLE[ADMIN].name);
+
+  const twice = await fetch(url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "rerun" }) });
+  assert.equal(twice.status, 409, "a run that succeeded is not run again");
 });
 
 test("a long report arrives whole in parts, and only its sender can continue the upload", async () => {

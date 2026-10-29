@@ -274,3 +274,6 @@ function isNotFound(error: unknown): boolean {
   const message = str(e.message) ?? ""
   return /not ?found/i.test(message) || /\b404\b/.test(message)
 }
+
+export { LangfuseWriteError, LangfuseWriter } from "./writer.js"
+export type { LangfuseWriterOptions, PromptDraft, PromptText, TraceRecord } from "./writer.js"
