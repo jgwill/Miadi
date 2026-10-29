@@ -15,11 +15,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CircleChip, DirectionMark, WhenLabel } from "@/components/ceremony/ceremony-parts";
+import { DirectionMark, WhenLabel } from "@/components/ceremony/ceremony-parts";
 import { TurnComposer } from "@/components/ceremony/turn-composer";
 import { DiaryComposer } from "@/components/ceremony/diary-composer";
 import { api } from "@/lib/community/client";
 import { displayTitle, type WallKind } from "@/lib/wall";
+import { WebSlice } from "@/components/web-slice/web-slice";
+import { circlePlaces, RAIL_SIZE, type WebPlace } from "@/lib/web-slice";
 import { ActivityItem } from "./activity-item";
 import { DiarySheet } from "./diary-sheet";
 import type { WallFeedItem, WallResponse } from "./types";
@@ -47,6 +49,7 @@ export function Wall() {
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [diaryFor, setDiaryFor] = useState<string | null>(null);
+  const places = useMemo(() => circlePlaces((data?.circles ?? []).slice(0, RAIL_SIZE)), [data?.circles]);
   const asking = useRef<WallKind>(kind);
   asking.current = kind;
 
@@ -90,9 +93,9 @@ export function Wall() {
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[220px_minmax(0,1fr)_280px]">
-        <aside aria-label="Where you sit" className="order-2 min-w-0 lg:order-1">
-          <CircleRail data={data} />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[240px_minmax(0,1fr)_280px]">
+        <aside aria-label="Where you sit" className="hidden min-w-0 lg:order-1 lg:block">
+          <CircleRail data={data} places={places} />
         </aside>
 
         <section aria-labelledby="wall-heading" className="order-1 min-w-0 space-y-4 lg:order-2">
@@ -102,9 +105,7 @@ export function Wall() {
           </div>
 
           {data && data.circles.length > 0 && (
-            <nav aria-label="Circles you sit in" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:hidden">
-              {data.circles.slice(0, 12).map((c) => <span key={c.id} className="shrink-0"><CircleChip circleId={c.id} name={c.name} /></span>)}
-            </nav>
+            <WebSlice layout="strip" heading="Where you sit" places={places} more={moreCircles(data)} className="lg:hidden" />
           )}
 
           {data && <WallComposer data={data} onChanged={refresh} />}
@@ -155,21 +156,13 @@ export function Wall() {
   );
 }
 
-function CircleRail({ data }: { data: WallResponse | null }) {
+function CircleRail({ data, places }: { data: WallResponse | null; places: WebPlace[] }) {
   if (!data) return <div className="space-y-2"><Skeleton className="h-8 w-full" /><Skeleton className="h-8 w-full" /><Skeleton className="h-8 w-full" /></div>;
-  return (
-    <nav aria-label="Circles you sit in" className="space-y-1">
-      <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Where you sit</p>
-      {data.circles.length === 0 && <p className="px-2 text-sm text-muted-foreground">You sit in no circle yet.</p>}
-      {data.circles.slice(0, 12).map((c) => (
-        <Link key={c.id} href={`/circles/${encodeURIComponent(c.id)}`} title={c.role === "facilitator" ? `${c.name} · you facilitate it` : c.name} className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm hover:bg-muted">
-          <DirectionMark direction={c.direction} dotOnly />
-          <span className="min-w-0 flex-1 truncate">{c.name}</span>
-        </Link>
-      ))}
-      <Link href="/circles" className="flex min-h-11 items-center px-2 text-sm text-muted-foreground hover:underline">{data.circles.length > 12 ? `All ${data.circles.length} circles` : "All circles"}</Link>
-    </nav>
-  );
+  return <WebSlice layout="rail" heading="Where you sit" places={places} more={moreCircles(data)} empty="You sit in no circle yet." />;
+}
+
+function moreCircles(data: WallResponse) {
+  return { href: "/circles", label: data.circles.length > RAIL_SIZE ? `All ${data.circles.length} circles` : "All circles" };
 }
 
 function OpenCeremonies({ data }: { data: WallResponse | null }) {

@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { circleFromNode, circlesOf } from "@medicine-wheel/community-identity";
+import { circleFromNode, circlesOf, membersOf } from "@medicine-wheel/community-identity";
 import { may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { ceremonyReader } from "@/lib/ceremony-access";
 import { ceremonyContext } from "@/lib/ceremony-context";
 import { contextFor } from "@/lib/ceremony-view";
 import { wheel } from "@/lib/wheel";
-import { ceremonyView, latestActivity, wallItems, wallPage, WALL_KINDS, type WallCeremonyRecord, type WallDiaryRecord, type WallKind } from "@/lib/wall";
+import { ceremonyView, displayTitle, latestActivity, wallItems, wallPage, WALL_KINDS, type WallCeremonyRecord, type WallDiaryRecord, type WallKind } from "@/lib/wall";
+import { RAIL_SIZE, snippet } from "@/lib/web-slice";
 
 export const runtime = "nodejs";
 
@@ -63,13 +64,29 @@ export async function GET(request: Request) {
       const seen = circleLatest.get(circleId);
       if (!seen || Date.parse(at) > Date.parse(seen)) circleLatest.set(circleId, at);
     }
+    const recency = (id: string) => Date.parse(latest.get(id) ?? byId.get(id)?.timestamp ?? "") || 0;
+
+    // What the rail shows of each circle (lib/web-slice.ts): its open ceremonies
+    // and the latest turn or diary entry, read from the seated items above.
+    const openIn = new Map<string, WallCeremonyRecord[]>();
+    for (const id of [...seated].filter((s) => !closed.has(s)).sort((a, b) => recency(b) - recency(a))) {
+      const c = byId.get(id);
+      if (c?.circle_id) openIn.set(c.circle_id, [...(openIn.get(c.circle_id) ?? []), c]);
+    }
+    // The newest turn or diary entry with words in it, per circle.
+    const wordsOf = (i: (typeof all)[number]) => (i.kind === "turn" ? i.turn.prose || i.turn.description || i.turn.title || "" : i.kind === "diary" ? i.entry.content : "");
+    const lastSaid = new Map<string, Extract<(typeof all)[number], { kind: "turn" | "diary" }>>();
+    for (const i of all) {
+      if ((i.kind !== "turn" && i.kind !== "diary") || !wordsOf(i).trim()) continue;
+      const circleId = byId.get(i.ceremony_id)?.circle_id;
+      if (circleId && !lastSaid.has(circleId)) lastSaid.set(circleId, i);
+    }
     const circleRail = circles
-      .map((c) => ({ id: c.id, name: c.name, direction: c.direction ?? "east", is_public: c.is_public, active: c.active, role: seats.get(c.id) ?? "facilitator", latest_at: circleLatest.get(c.id) ?? c.updated_at ?? c.created_at }))
+      .map((c) => ({ id: c.id, name: c.name, direction: c.direction ?? "east", is_public: c.is_public, active: c.active, role: seats.get(c.id) ?? "facilitator", latest_at: circleLatest.get(c.id) ?? c.updated_at ?? c.created_at, circle: c }))
       .sort((a, b) => Date.parse(b.latest_at) - Date.parse(a.latest_at));
 
     // The ceremonies this page names, the open ones the side rail lists, and the
     // episodes those circles are working in lately.
-    const recency = (id: string) => Date.parse(latest.get(id) ?? byId.get(id)?.timestamp ?? "") || 0;
     const openNow = [...seated].filter((id) => !closed.has(id)).sort((a, b) => recency(b) - recency(a)).slice(0, 6);
     const episodeLeads = [...new Map(
       [...seated]
@@ -85,8 +102,12 @@ export async function GET(request: Request) {
     const namedRecords = [...named].map((id) => byId.get(id)).filter((c): c is WallCeremonyRecord => !!c);
 
     // Names: the people on this page, and each ceremony's episode and circle.
-    const peopleIds = page.items.flatMap((i) => (i.kind === "turn" ? [i.turn.speaker ?? "", ...(i.turn.witnesses ?? [])] : i.kind === "diary" ? [i.entry.participant] : []));
-    const context = await ceremonyContext([...namedRecords, ...episodeLeads, { participants: peopleIds.filter(Boolean) }], circleNodes.items);
+    const said = (i: (typeof all)[number]) => (i.kind === "turn" ? [i.turn.speaker ?? "", ...(i.turn.witnesses ?? [])] : i.kind === "diary" ? [i.entry.participant] : []);
+    const railShown = circleRail.slice(0, RAIL_SIZE);
+    const peopleIds = [...page.items.flatMap(said), ...railShown.flatMap((c) => { const l = lastSaid.get(c.id); return l ? said(l).slice(0, 1) : []; })];
+    // Only the episode and circle of each listed ceremony are looked up; its participants are not named on the rail.
+    const railRecords = railShown.flatMap((c) => [...(openIn.get(c.id) ?? []).slice(0, 3).map((o) => ({ circle_id: o.circle_id, episode_path: o.episode_path })), ...(c.circle.episode_path ? [{ episode_path: c.circle.episode_path }] : [])]);
+    const context = await ceremonyContext([...namedRecords, ...episodeLeads, ...railRecords, { participants: peopleIds.filter(Boolean) }], circleNodes.items);
     const names: Record<string, string> = Object.fromEntries(Object.entries(context.people).map(([id, p]) => [id, p.name]));
     for (const c of circles) context.circles[c.id] ??= { name: c.name };
 
@@ -107,6 +128,29 @@ export async function GET(request: Request) {
     );
     const episodes = episodeLeads.map((c) => ({ episode_path: c.episode_path!, ...(context.episodes[c.episode_path!] ?? {}), latest_at: latest.get(c.id) ?? c.timestamp }));
 
+    // The rail's circles carry their detail; the rest of the list keeps its name and time for "All circles".
+    const railCircles = circleRail.map(({ circle: c, ...row }, n) => {
+      if (n >= RAIL_SIZE) return row;
+      const l = lastSaid.get(c.id);
+      // A name logged by hand is already a name; only an unresolved wheel id reads "someone".
+      const nameOf = (id: string | undefined) => (id ? (names[id] ?? (/^(node|system):/.test(id) ? "someone" : id)) : "someone");
+      const latestSaid = l?.kind === "turn"
+        ? { who: nameOf(l.turn.speaker), text: snippet(wordsOf(l)), at: l.at, kind: "turn" as const }
+        : l?.kind === "diary"
+          ? { who: l.entry.metadata?.participant_name ?? nameOf(l.entry.participant), text: snippet(wordsOf(l)), at: l.at, kind: "diary" as const }
+          : undefined;
+      const episode = c.episode_path ? { path: c.episode_path, ...(context.episodes[c.episode_path] ?? {}) } : undefined;
+      return {
+        ...row,
+        ...(c.intention?.trim() ? { intention: c.intention.trim() } : {}),
+        members: new Set(membersOf(c.id, edges.items).map((m) => m.person_id)).size,
+        ...(episode ? { episode } : {}),
+        open_count: openIn.get(c.id)?.length ?? 0,
+        open: (openIn.get(c.id) ?? []).slice(0, 3).map((o) => ({ id: o.id, direction: o.direction, title: displayTitle(ceremonyView(o, contextFor(o, context), false, latest.get(o.id)).title) })),
+        ...(latestSaid?.text ? { latest: latestSaid } : {}),
+      };
+    });
+
     return NextResponse.json(
       {
         me: { id: me.id, name: me.name },
@@ -115,7 +159,7 @@ export async function GET(request: Request) {
         next: page.next ?? null,
         ceremonies: ceremonyViews,
         open: openNow,
-        circles: circleRail,
+        circles: railCircles,
         episodes,
         can: { speak: speaks, witness: witnesses },
       },
