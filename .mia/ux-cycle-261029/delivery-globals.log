@@ -1,0 +1,6 @@
+miadi-delivery 2026-10-29T11:00:13-04:00 
+globals    gaia:mia behind: @medicine-wheel/app@0.27.2 @medicine-wheel/developer-repository-mapping@0.27.2 @medicine-wheel/mcp@4.27.2 @miadi/composition@0.1.4
+globals    gaia:mia installed 4
+globals    gaia:jgi behind: @medicine-wheel/app@0.27.2 @medicine-wheel/mcp@4.27.2
+globals    gaia:jgi installed 2
+globals    ilex current

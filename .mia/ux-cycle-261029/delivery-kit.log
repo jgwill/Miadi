@@ -1,0 +1,7 @@
+miadi-delivery 2026-10-29T10:59:26-04:00 
+kit        miadi-chronicle-episode-kit    medicine-wheel-miadi-chronicle   @medicine-wheel/mcp@4.27.1   moves -> 4.27.2
+kit        env MWCV=@medicine-wheel/mcp@4.27.1 shadows the pin on this host and is not 4.27.2: move it in /opt/binscripts/etc/bash_env_common
+kit        plugin miadi-chronicle-episode-kit 0.3.36 -> 0.3.37
+kit        committed 95c8646: miadi-chronicle-episode-kit 0.3.37: @medicine-wheel/mcp 4.27.2
+kit        pushed origin/main 95c8646
+kit        pins current

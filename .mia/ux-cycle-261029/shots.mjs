@@ -47,10 +47,10 @@ const overflow = async (page, where) => { if (await page.evaluate(() => document
   await page.getByText("Run it again").first().scrollIntoViewIfNeeded().catch(() => {});
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${SHOTS}/6-research-rerun.png` });
-  await page.goto(`${BASE}/ceremony`, { waitUntil: "domcontentloaded" });
-  const first = page.locator('a[href^="/ceremony/"]').first();
-  await first.waitFor({ timeout: 60000 });
-  await first.click();
+  await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  const room = page.getByRole("link", { name: /Open the ceremony/ }).first();
+  await room.waitFor({ timeout: 60000 });
+  await page.goto(`${BASE}${await room.getAttribute("href")}`, { waitUntil: "domcontentloaded" });
   await page.getByText("Ask the circle").first().waitFor({ timeout: 90000 }).catch(() => problems.push("ceremony: no memory box"));
   await page.getByText("Ask the circle").first().scrollIntoViewIfNeeded().catch(() => {});
   await page.waitForTimeout(600);
@@ -62,6 +62,7 @@ const overflow = async (page, where) => { if (await page.evaluate(() => document
   const page = await ctx.newPage();
   await signIn(page);
   await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("navigation", { name: "Where you sit" }).last().getByRole("button").first().waitFor({ timeout: 90000 }).catch(() => problems.push("phone: no strip"));
   const line = page.getByRole("button", { name: /Ask your circles/ });
   await line.waitFor({ timeout: 90000 }).catch(() => problems.push("phone: no memory line"));
   await page.waitForTimeout(600);
