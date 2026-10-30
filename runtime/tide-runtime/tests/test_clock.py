@@ -294,6 +294,27 @@ async def test_a_failing_tick_never_stops_the_daemon(tmp_path: Path, monkeypatch
     assert errors[0]["error"] == "RuntimeError: store unreadable"
 
 
+def test_one_session_holding_two_steps_gives_two_delays(tmp_path: Path) -> None:
+    # A seat delayed two steps of its own: the second was read as the first and never announced.
+    store = _store(tmp_path, _step("later", "2026-10-30T14:00:00Z", session="abc"),
+                   _step("earlier", "2026-10-29T14:00:00Z", session="abc"))
+    config = _config(tmp_path, [store])
+
+    earlier, later = read_delays(config)
+
+    assert (earlier.key, later.key) == ("session:abc", f"{store}#later")
+    assert later.session["session_id"] == "abc"
+    tick(config, now=datetime(2026, 10, 29, 13, 30, tzinfo=timezone.utc), opener=_owed)
+    [event] = tick(config, now=datetime(2026, 10, 30, 13, 30, tzinfo=timezone.utc), opener=_owed)
+    assert event["delay"] == f"{store}#later"
+
+    # The earlier step ends, so the later one takes the session's key: it is not announced again.
+    store.write_text(json.dumps(_step("later", "2026-10-30T14:00:00Z", session="abc")) + "\n")
+    [delay] = read_delays(config)
+    assert delay.key == "session:abc"
+    assert tick(config, now=datetime(2026, 10, 30, 15, 0, tzinfo=timezone.utc), opener=_owed) == []
+
+
 def test_a_suspension_older_than_its_ended_chart_delay_is_that_ended_delay(tmp_path: Path) -> None:
     ended = _step("s1", "2026-10-22T14:00:00Z", session="abc", ended=True)  # ended 2026-10-24
     store = _store(tmp_path, ended)

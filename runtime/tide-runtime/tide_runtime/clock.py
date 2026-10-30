@@ -32,7 +32,8 @@ What is a delay:
   date. Its prompt is ``suspension.follow_up_prompt.short``.
 
 A chart step that names a suspended session and that session's record are one delay, keyed by
-the session id, and give one event. When the step's delay has ended, a suspension recorded
+the session id, and give one event. One session may hold several open steps: the earliest keeps
+the session's key, and each later step is a delay of its own, keyed by its step. When the step's delay has ended, a suspension recorded
 before that end is the same ended delay. A date without a time is the start of that day, local
 time; a date with a time, from either record, is preferred to it.
 
@@ -137,6 +138,13 @@ class Delay:
     episode_path: str = ""
     sources: list[str] = field(default_factory=list)
     suspended_at: datetime | None = None
+    step: str = ""
+
+    @property
+    def announcements(self) -> list[str]:
+        """Every name this delay may have been announced under at this date: its key and its step."""
+        when = self.resolve_by.astimezone(timezone.utc).isoformat()
+        return [f"{name}@{when}" for name in dict.fromkeys([self.key, self.step]) if name]
 
     @property
     def announcement(self) -> str:
@@ -242,6 +250,7 @@ def read_store(path: Path, ended: dict[str, datetime] | None = None) -> list[Del
             session=session_ref,
             episode_path=_episode_folder(path),
             sources=[f"{path}#{name}"],
+            step=f"{path}#{name}",
         ))
     return delays
 
@@ -301,6 +310,14 @@ def read_delays(config: ClockConfig) -> list[Delay]:
     ended: dict[str, datetime] = {}
     for store in config.stores:
         found += read_store(store, ended)
+    # One session may hold several open steps. The earliest keeps the session's key, and the
+    # session's suspension record joins it. Each later step is a delay of its own, keyed by its step.
+    holders: set[str] = set()
+    for delay in sorted(found, key=lambda d: d.resolve_by):
+        if delay.key in holders:
+            delay.key = delay.step
+        elif delay.key.startswith("session:"):
+            holders.add(delay.key)
     for folder in config.session_inventory:
         for delay in read_inventory(folder):
             end = ended.get(delay.key.removeprefix("session:"))
@@ -340,8 +357,10 @@ def announced(state_dir: Path) -> set[str]:
         return seen
     for line in lines:
         try:
-            seen.add(json.loads(line)["announcement"])
-        except (ValueError, KeyError, TypeError):
+            record = json.loads(line)
+            seen.add(record["announcement"])
+            seen.update(record.get("also") or [])
+        except (ValueError, KeyError, TypeError, AttributeError):
             continue
     return seen
 
@@ -430,7 +449,7 @@ def tick(
         fcntl.flock(lock, fcntl.LOCK_EX)
         seen = announced(config.state_dir)
         for delay in read_delays(config):
-            if delay.announcement in seen or not is_due(delay, now, config.lead_minutes):
+            if any(name in seen for name in delay.announcements) or not is_due(delay, now, config.lead_minutes):
                 continue
             event_id = str(uuid.uuid4())
             minutes = (delay.resolve_by - now).total_seconds() / 60
@@ -452,8 +471,9 @@ def tick(
                 "witness": config.witness_seat or None,
             }
             # The ledger first: whatever fails after this line, the delay is not announced twice.
-            _append(config.state_dir / "announced.jsonl", {"announcement": delay.announcement, **event})
-            seen.add(delay.announcement)
+            _append(config.state_dir / "announced.jsonl",
+                    {"announcement": delay.announcement, "also": delay.announcements[1:], **event})
+            seen.update(delay.announcements)
             body = circle_request(delay, event_id)
             event["circle"] = opener(config.circle_url, os.environ.get(config.token_env), body)
             if event["circle"]["status"] == "owed":
