@@ -148,6 +148,9 @@ export function DeskClient(props: Props) {
   /** The frame of the work being revised, or null while it is only shown (Episode 560, B3). */
   const [frameDraft, setFrameDraft] = useState<string | null>(null)
   /** Whether the agents' turn would run now, and why not (Episode 560, B4). */
+  /** A photographed page waiting to be saved with the words in the editor (Episode 560, B5). */
+  const [page, setPage] = useState<{ id: string; address: string } | null>(null)
+  const [pageBusy, setPageBusy] = useState(false)
   const [turnInfo, setTurnInfo] = useState<{ on: boolean; ready: boolean; reason?: string; prompt?: string; promptName?: string } | null>(null)
 
   const authorName = desk?.author ?? props.authorName ?? authorKey
@@ -246,20 +249,58 @@ export function DeskClient(props: Props) {
     }
   }
 
+  /** Bring a photographed page in: kept in the episode, transcribed into the editor for the author to correct. */
+  async function bringPage(file: File) {
+    setPageBusy(true)
+    try {
+      const form = new FormData()
+      form.set("page", file)
+      const response = await fetch(`${api}/pages${query}`, { method: "POST", body: form })
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setStatus({ tone: "error", text: body.message ?? `The page was not taken (${response.status}).` })
+        return
+      }
+      setPage({ id: body.id, address: body.address })
+      if (body.transcription) setDraftText((prior) => (prior.trim() ? `${prior.replace(/\s+$/, "")}\n\n${body.transcription}` : body.transcription))
+      setStatus({
+        tone: body.transcription ? "ok" : "info",
+        text: body.transcription
+          ? "The page is in the editor as it was read. Correct it, then save: the photo stays as its source."
+          : (body.reason ?? "The photo is kept; write from it, then save."),
+      })
+    } finally {
+      setPageBusy(false)
+    }
+  }
+
   async function saveWords() {
     if (card) {
       const n = card.revisions.length + 1
       const saved = await commit(
-        (d) => reviseCard(d, card.id, { text: draftText, at: now(), ...(draftTitle.trim() ? { title: draftTitle } : {}) }),
+        (d) => {
+          const revised = reviseCard(d, card.id, { text: draftText, at: now(), ...(draftTitle.trim() ? { title: draftTitle } : {}) })
+          return page ? cite(revised, card.id, { address: page.address, claimStatus: "verified", storyLevel: "verbatim" }) : revised
+        },
         n === 1 ? "Saved as revision 1." : `Saved as revision ${n}. Revision ${n - 1} is kept as it was.`,
       )
-      if (saved) setEcho(null)
+      if (saved) {
+        setEcho(null)
+        setPage(null)
+      }
     } else {
       const id = newId("card")
       const into = stageAct
       const saved = await commit(
         (d) => {
-          const added = addCard(d, { id, surface, at: now(), text: draftText, ...(draftTitle.trim() ? { title: draftTitle } : {}) })
+          const added = addCard(d, {
+            id,
+            surface,
+            at: now(),
+            text: draftText,
+            ...(draftTitle.trim() ? { title: draftTitle } : {}),
+            ...(page ? { cites: [{ address: page.address, claimStatus: "verified" as const, storyLevel: "verbatim" as const }] } : {}),
+          })
           return into ? stageCard(setCardState(added, id, "selected"), { cardId: id, act: into, at: now() }) : added
         },
         into ? `Saved as revision 1, onstage in act ${into}.` : "Saved as revision 1.",
@@ -267,6 +308,7 @@ export function DeskClient(props: Props) {
       if (saved) {
         setOpenId(id)
         setStageAct(null)
+        setPage(null)
       }
     }
   }
@@ -786,6 +828,18 @@ export function DeskClient(props: Props) {
           Title (yours, optional)
         </label>
         <StudioInput id="desk-title" value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} disabled={!canWrite} />
+        {page && (
+          <figure className="mt-3 flex items-start gap-3 rounded border border-slate-700 bg-slate-950 p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`${api}/pages?id=${page.id}${query ? `&${query.slice(1)}` : ""}`} alt="The photographed page" className="max-h-48 w-auto rounded" />
+            <figcaption className="text-xs text-slate-400">
+              The page you brought in. It is kept in the episode and cited on the card when you save.{" "}
+              <button type="button" className="underline hover:text-white" onClick={() => setPage(null)}>
+                Leave it out
+              </button>
+            </figcaption>
+          </figure>
+        )}
         <label className="mb-1 mt-3 block text-xs text-slate-400" htmlFor="desk-text">
           Your words
         </label>
@@ -800,6 +854,22 @@ export function DeskClient(props: Props) {
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {canWrite && (
             <DeskRecord endpoint={`${api}/transcribe${query}`} onBusy={setRecording} disabled={busy} labels={{ record: "Record my words" }} onText={(t) => setDraftText((prior) => appendSaid(prior, t.text))} />
+          )}
+          {canWrite && (
+            <label className={`inline-flex min-h-10 cursor-pointer items-center rounded border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:text-white ${busy || pageBusy || recording ? "pointer-events-none opacity-50" : ""}`}>
+              {pageBusy ? "Reading the page…" : "Bring a page"}
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ""
+                  if (file) void bringPage(file)
+                }}
+              />
+            </label>
           )}
           {canWrite && (
             <StudioButton variant="primary" onClick={saveWords} disabled={busy || recording || !draftChanged}>

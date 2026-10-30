@@ -382,6 +382,22 @@ seat decided to send one.
   provider labels it `creative-ready` (J4), so the Pinned panel lists it and the author can make a new version there.
   Each turn is traced at the provider as a generation linked to that prompt version, and its suggestions cite the trace.
 
+### A page from paper
+
+Episode 560, B5. Guillaume, 2026-10-30: "there was a part of it that happens on paper". Phone capture recorded audio
+only.
+
+- **Bring a page.** Beside "Record my words", the desk's camera button (`accept="image/*" capture="environment"`)
+  sends a JPEG, PNG, WebP or GIF photo of up to 12 MB to `POST /api/ncp/desk/<ep>/pages`. A HEIC photo is refused with
+  the way to take it as JPEG.
+- **Kept like a take.** The photo is written under the episode's `captures/<id>/page.<ext>` (`<id>` is yyMMddHHmmss,
+  as a phone take's) with a `capture.json`, and left uncommitted. The committed record is the author's corrected text.
+- **Transcribed for correction.** A model transcribes the page exactly, marking an unreadable word `[?]`, under the
+  same reach the reviser asks for. The transcription is put in the editor, never saved by itself. Without the reach
+  or a key, the photo is kept and the author writes from it.
+- **The source.** Saving the words cites the photo on the card (`miadi-chronicle:<N>/captures/<id>/page.<ext>`,
+  `verified`, `verbatim`). The room opens that address on the photo, and the desk shows it above the editor until saved.
+
 ## Structural Tension
 
 **Current reality.** Three builds each hold part of the desk. Two of them let a resave or an
