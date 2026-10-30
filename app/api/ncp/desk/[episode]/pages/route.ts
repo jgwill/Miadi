@@ -1,5 +1,6 @@
 // POST /api/ncp/desk/<episode>/pages[?author=<key>]   multipart: page=<image>
-//      a handwritten page photographed at the desk: kept under the episode's
+//      a handwritten page photographed at the desk (an iPhone's HEIC is kept and
+//      converted to page.jpg): kept under the episode's
 //      captures/<id>/ (uncommitted, like a voice take) and transcribed, so the
 //      author corrects the transcription and saves it as a card's words.
 // GET  /api/ncp/desk/<episode>/pages?id=<id>[&author=<key>]
@@ -8,9 +9,12 @@
 // Episode 560, B5: "there was a part of it that happens on paper". The
 // photographed page is the card's source (`miadi-chronicle:<N>/captures/<id>/page.<ext>`);
 // the committed record is the author's corrected text. Ref: jgwill/Miadi#780.
+import { execFile } from "node:child_process"
 import crypto from "node:crypto"
 import fs from "node:fs"
+import os from "node:os"
 import path from "node:path"
+import { promisify } from "node:util"
 import Anthropic from "@anthropic-ai/sdk"
 import { resolveEpisodeDir } from "@miadi/episode-vessel"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
@@ -23,10 +27,19 @@ export const runtime = "nodejs"
 
 type Context = { params: Promise<{ episode: string }> }
 
+const run = promisify(execFile)
 const MODEL = process.env.MIADI_DESK_PAGE_MODEL ?? "claude-sonnet-5-5"
-const MAX_BYTES = 12 * 1024 * 1024
-/** What the model reads; a phone's HEIC is refused with a way forward. */
+const MAX_BYTES = 20 * 1024 * 1024
+/** The largest photo sent to the model as it is; a larger one is read from a reduced copy. */
+const READ_BYTES = 4.5 * 1024 * 1024
+/** What the desk keeps as the page and the model reads. An iPhone's HEIC is converted to JPEG on arrival. */
 const TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" }
+const CONVERT = process.env.MIADI_IMAGE_CONVERT ?? "/usr/bin/convert"
+
+/** An oriented JPEG of at most 2400 pixels a side (ImageMagick, which reads HEIC on Gaia). */
+async function toJpeg(input: string, output: string): Promise<void> {
+  await run(CONVERT, [input, "-auto-orient", "-resize", "2400x2400>", "-quality", "88", output], { timeout: 60_000 })
+}
 const ID = /^\d{12}$/
 
 /** A capture id like a phone take's: yyMMddHHmmss on the host's clock, unused in this episode. */
@@ -74,11 +87,11 @@ export async function POST(request: Request, { params }: Context) {
     const form = await request.formData().catch(() => null)
     const file = form?.get("page")
     if (!file || typeof file === "string") throw new DeskError(400, "Send the photo as the form field `page`.")
-    if (/heic|heif/i.test(file.type)) throw new DeskError(422, "This photo is HEIC. Take it with the desk's camera button, or set the phone's camera to “Most Compatible” (JPEG).")
-    const ext = TYPES[file.type]
-    if (!ext) throw new DeskError(422, `A page is a JPEG, PNG, WebP or GIF photo, not ${file.type || "an unknown type"}.`)
-    if (file.size > MAX_BYTES) throw new DeskError(422, "The photo is larger than 12 MB.")
-    const bytes = Buffer.from(await file.arrayBuffer())
+    const heic = /heic|heif/i.test(file.type) || /\.(heic|heif)$/i.test(file.name ?? "")
+    const ext = heic ? "jpg" : TYPES[file.type]
+    if (!ext) throw new DeskError(422, `A page is a photo (JPEG, HEIC, PNG, WebP or GIF), not ${file.type || "an unknown type"}.`)
+    if (file.size > MAX_BYTES) throw new DeskError(422, "The photo is larger than 20 MB.")
+    const received = Buffer.from(await file.arrayBuffer())
 
     const capturesDir = path.join(resolveEpisodeDir(episode.name, { root: chronicleRoot() }).dir, "captures")
     fs.mkdirSync(capturesDir, { recursive: true, mode: 0o2775 })
@@ -86,7 +99,22 @@ export async function POST(request: Request, { params }: Context) {
     const dir = path.join(capturesDir, id)
     fs.mkdirSync(dir, { mode: 0o2775 })
     const filename = `page.${ext}`
-    fs.writeFileSync(path.join(dir, filename), bytes, { mode: 0o664 })
+    let original: { filename: string; bytes: number; sha256: string; mimetype: string } | null = null
+    if (heic) {
+      // The phone's own file is kept as it came; the page the desk shows, cites and reads is its JPEG.
+      const kept = `page-original.${/\.heif$/i.test(file.name ?? "") || /heif/i.test(file.type) ? "heif" : "heic"}`
+      fs.writeFileSync(path.join(dir, kept), received, { mode: 0o664 })
+      original = { filename: kept, bytes: received.length, sha256: crypto.createHash("sha256").update(received).digest("hex"), mimetype: file.type || "image/heic" }
+      try {
+        await toJpeg(path.join(dir, kept), path.join(dir, filename))
+      } catch (error) {
+        throw new DeskError(422, `The HEIC photo could not be converted (${(error as Error).message.split("\n")[0]}); it is kept at captures/${id}/${kept}.`)
+      }
+    } else {
+      fs.writeFileSync(path.join(dir, filename), received, { mode: 0o664 })
+    }
+    const bytes = fs.readFileSync(path.join(dir, filename))
+    const mediaType = heic ? "image/jpeg" : file.type
     const address = `${episode.address}/captures/${id}/${filename}`
 
     // Transcribing calls a model: the same reach the desk's reviser asks for.
@@ -96,7 +124,17 @@ export async function POST(request: Request, { params }: Context) {
     else if (!caller.agentLive && !caller.sharedWriter) reason = "Transcribing calls a model: it needs “Ask the story agents”. The photo is kept, and you can write from it."
     else {
       try {
-        transcription = await transcribe(bytes, file.type)
+        if (bytes.length <= READ_BYTES) transcription = await transcribe(bytes, mediaType)
+        else {
+          // A large photo is read from a reduced copy; the page kept is the full one.
+          const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "miadi-page-"))
+          try {
+            await toJpeg(path.join(dir, filename), path.join(tmp, "read.jpg"))
+            transcription = await transcribe(fs.readFileSync(path.join(tmp, "read.jpg")), "image/jpeg")
+          } finally {
+            fs.rmSync(tmp, { recursive: true, force: true })
+          }
+        }
       } catch (error) {
         reason = `The transcription failed (${(error as Error).message}); the photo is kept.`
       }
@@ -111,7 +149,8 @@ export async function POST(request: Request, { params }: Context) {
           episode: { path: episode.name },
           by: caller.person?.name ?? caller.key,
           at,
-          image: { filename, relativePath: `captures/${id}/${filename}`, bytes: bytes.length, sha256: crypto.createHash("sha256").update(bytes).digest("hex"), mimetype: file.type },
+          image: { filename, relativePath: `captures/${id}/${filename}`, bytes: bytes.length, sha256: crypto.createHash("sha256").update(bytes).digest("hex"), mimetype: mediaType },
+          ...(original ? { original: { ...original, relativePath: `captures/${id}/${original.filename}` } } : {}),
           transcription: transcription ? { file: `transcription_${id}_PAGE.txt`, model: MODEL, at } : null,
         },
         null,

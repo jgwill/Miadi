@@ -388,8 +388,9 @@ Episode 560, B5. Guillaume, 2026-10-30: "there was a part of it that happens on 
 only.
 
 - **Bring a page.** Beside "Record my words", the desk's camera button (`accept="image/*" capture="environment"`)
-  sends a JPEG, PNG, WebP or GIF photo of up to 12 MB to `POST /api/ncp/desk/<ep>/pages`. A HEIC photo is refused with
-  the way to take it as JPEG.
+  sends a photo of up to 20 MB to `POST /api/ncp/desk/<ep>/pages`. An iPhone's HEIC, his phone's normal format, is
+  kept as `page-original.heic` and converted on the server (ImageMagick) to an oriented `page.jpg` of at most 2400
+  pixels a side, which the desk shows, cites and reads. A photo over 4.5 MB is read from a reduced copy.
 - **Kept like a take.** The photo is written under the episode's `captures/<id>/page.<ext>` (`<id>` is yyMMddHHmmss,
   as a phone take's) with a `capture.json`, and left uncommitted. The committed record is the author's corrected text.
 - **Transcribed for correction.** A model transcribes the page exactly, marking an unreadable word `[?]`, under the
