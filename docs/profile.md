@@ -12,6 +12,7 @@ Miadi never keeps a second copy. Ref: jgwill/Miadi#874, jgwill/medicine-wheel#17
 | `name` | `node.name` | the person, an admin | `/me`, `/admin` person editor |
 | `email` | `metadata.email` | the person, an admin | `/me`, `/admin`. One address is one person (jgwill/Miadi#705) |
 | `github_handle` | `metadata.github_handle` | the person, an admin | `/me`, `/admin`. One handle is one person, compared without case. Since suite 0.27.1 |
+| `local_accounts` | `metadata.local_accounts` (`[{ host, user }]`) | an admin, an approved proposal | `PATCH /api/identity/people/<id>`; shown in `/admin`. One account acts for one person. Since suite 0.27.3 |
 | `role` | `metadata.role` | an admin | `/admin` |
 | `status` | `metadata.status` | an admin | `/admin` (deactivate, reactivate) |
 | `api_access` | `metadata.api_access` | an admin | `/admin` |
@@ -43,6 +44,44 @@ A value that is not a login answers `400`. A handle another person holds answers
 
 To find who holds a handle on the server, `personByGithubHandle(handle)` in
 `lib/identity.ts`.
+
+## Account proposals (jgwill/Miadi#887)
+
+A person or an agent whose role carries `invite_members` proposes an account with
+`POST /api/identity/proposals`:
+
+```json
+{ "name": "…", "email": "…", "github_handle": "…", "local_account": { "user": "…", "create": false },
+  "role": "participant", "circle_ids": ["circle:…"],
+  "relation": { "kind": "second_person", "to": "<person or proposal id>", "note": "…" }, "note": "…" }
+```
+
+It waits in `/admin` (Users tab) with its checks: the email and who holds it, whether the
+GitHub account exists (read with `MIADI_FACTORY_GITHUB_TOKEN` when set) and who holds the
+handle, whether the Unix user exists on this host and who it acts for, the role and what it
+permits, the circles. Each check also says what was not checked. A problem blocks approval.
+
+`POST /api/identity/proposals/<id>` with `{ "action": "approve" | "decline" | "recheck" }`
+(`manage_people`). Approval creates the Unix user when `create` asks for it, creates the
+person on the wheel with the email, handle, local account and role, binds the local account
+to them, and mails an activation code. Registering with that code at `/register` activates
+the prepared person: no second person, a first token, the seats the code opens. Approval is
+the "ask" step of review miadi-review:d04556fd-b698-447e-95d2-7db2d03a379d, read by Episode 566.
+
+## Local accounts
+
+`scripts/ops/miadi-local-account`, installed root-owned at `/usr/local/sbin/miadi-local-account`,
+is the one host action the app calls (`sudo -n`):
+
+| command | does |
+|---|---|
+| `create <user>` | `useradd`, lingering user manager, tide daemon started |
+| `bind <user> <person-id>` | token on stdin; writes `~/.miadi/person.env` (`MIADI_ACCOUNT_PERSON`, `MIADI_ACCOUNT_TOKEN`), sourced by the account's `~/.bashrc` and its `tide-runtime.service` |
+| `tide <user>` | lingering user manager, tide daemon started with the stale-pid guard |
+
+`MIADI_PERSON_TOKEN` keeps its meaning, the person an agent acts for, and is never written
+by the helper. The session binding line records `account_person` from
+`MIADI_ACCOUNT_PERSON` (miadi-session-observability 0.1.26).
 
 ## Adding a field
 

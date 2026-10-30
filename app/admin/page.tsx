@@ -18,6 +18,7 @@ import { AuditTable } from "@/components/admin/audit-table";
 import { ConfigPanel } from "@/components/admin/config-panel";
 import { AdminAnalytics } from "@/components/admin/analytics";
 import { PersonDetail } from "@/components/admin/person-detail";
+import { AccountProposals } from "@/components/admin/account-proposals";
 import { DeliveryChoice, MintedInvitation } from "@/components/community/invitation-delivery";
 import { api, can, ROLE_GLYPH, ROLE_LABELS, ROLES, type Circle, type Me, type Minted, type Person, type Role, type Stats } from "@/lib/community/client";
 
@@ -157,6 +158,7 @@ export default function AdminPage() {
         </TabsList>
 
         <TabsContent value="users" className="mt-4 space-y-4">
+          <AccountProposals onDecided={() => setRefreshKey((k) => k + 1)} />
           <div className="grid gap-4 lg:grid-cols-[1fr_minmax(18rem,22rem)]">
             <div className="min-w-0"><UsersTable meId={me!.person.id} onPick={openPerson} refreshKey={refreshKey} /></div>
             <div className="space-y-4">

@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# miadi-local-account — the one host action Miadi's account approvals call (jgwill/Miadi#887, D4).
+#
+# Installed root-owned at /usr/local/sbin/miadi-local-account and run as `sudo -n` by the app.
+#
+#   create <user>               make the Unix user, keep its user manager running, start its tide daemon
+#   bind <user> <person-id>     write ~/.miadi/person.env: the person this account acts for and its
+#                               token (read from stdin), sourced by the account's shells and tide daemon
+#   tide <user>                 keep an existing user's manager running and start its tide daemon
+#
+# The account's own identity is MIADI_ACCOUNT_PERSON / MIADI_ACCOUNT_TOKEN. MIADI_PERSON_TOKEN keeps its
+# meaning (the person an agent acts for, skills/chronicle-episode) and is never written here.
+# System accounts (uid < 1000) and root are refused.
+set -euo pipefail
+
+die() { echo "miadi-local-account: $*" >&2; exit 2; }
+[ "$(id -u)" = 0 ] || die "run as root"
+
+valid_user() { [[ "$1" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || die "not a user name: $1"; }
+uid_of() { getent passwd "$1" | cut -d: -f3; }
+home_of() { getent passwd "$1" | cut -d: -f6; }
+person_user() {
+  local uid; uid=$(uid_of "$1"); [ -n "$uid" ] || die "no user $1"
+  [ "$uid" -ge 1000 ] && [ "$1" != root ] || die "$1 is a system account (uid $uid)"
+}
+
+# The guard mia's unit has carried since jgwill/Miadi#691: a daemon.pid naming a pid that is not a
+# running tide daemon (a recycled pid, possibly another user's, which the daemon's own check
+# cannot signal) is moved aside before the daemon starts.
+install_pid_guard() {
+  local user=$1 home group dropin; home=$(home_of "$user"); group=$(id -gn "$user")
+  dropin="$home/.config/systemd/user/tide-runtime.service.d"
+  install -d -m 755 -o "$user" -g "$group" "$home/.config" "$home/.config/systemd" "$home/.config/systemd/user" "$dropin"
+  cat > "$dropin/clear-stale-pid.sh" <<'GUARD'
+#!/bin/bash
+# ExecStartPre for tide-runtime.service, written by miadi-local-account (jgwill/Miadi#887, #691).
+home="${MIADI_HOME:-$HOME/.miadi/navigator}"
+pidf="$home/daemon.pid"
+[ -f "$pidf" ] || exit 0
+pid=$(tr -dc '0-9' < "$pidf")
+if [ -n "$pid" ] && [ -r "/proc/$pid/status" ]; then
+    tgid=$(awk '/^Tgid:/ {print $2}' "/proc/$pid/status")
+    owner=$(awk '/^Uid:/ {print $2}' "/proc/$pid/status")
+    if [ "$tgid" = "$pid" ] && [ "$owner" = "$(id -u)" ] && tr '\0' ' ' < "/proc/$pid/cmdline" | grep -q 'tide daemon'; then
+        exit 0
+    fi
+fi
+stamp=$(date +%y%m%d%H%M%S)
+mv -f "$pidf" "$pidf.stale-$stamp"
+[ -e "$home/daemon.sock" ] && mv -f "$home/daemon.sock" "$home/daemon.sock.stale-$stamp"
+echo "moved aside a stale daemon.pid naming ${pid:-nothing}"
+exit 0
+GUARD
+  printf '[Service]\n# Clear a daemon.pid that does not name this user'"'"'s running tide daemon (jgwill/Miadi#691).\nExecStartPre=/bin/bash %%h/.config/systemd/user/tide-runtime.service.d/clear-stale-pid.sh\n' > "$dropin/clear-stale-pid.conf"
+  chown "$user:$group" "$dropin/clear-stale-pid.sh" "$dropin/clear-stale-pid.conf"
+}
+
+# Keep the user's manager running without a login, then enable and start the packaged tide unit.
+start_tide() {
+  local user=$1 uid; uid=$(uid_of "$user")
+  loginctl enable-linger "$user"
+  systemctl start "user@$uid.service"
+  [ -f "$(home_of "$user")/.config/systemd/user/tide-runtime.service.d/clear-stale-pid.conf" ] || install_pid_guard "$user"
+  if [ -f /usr/lib/systemd/user/tide-runtime.service ] || [ -f "$(home_of "$user")/.config/systemd/user/tide-runtime.service" ]; then
+    systemctl --user -M "$user@" daemon-reload
+    systemctl --user -M "$user@" enable tide-runtime.service >/dev/null 2>&1
+    systemctl --user -M "$user@" restart tide-runtime.service >/dev/null 2>&1 \
+      || die "tide-runtime.service did not start for $user"
+    sleep 3
+    echo "tide-runtime.service $(systemctl --user -M "$user@" is-active tide-runtime.service) for $user"
+  else
+    echo "no tide-runtime.service on this host; $user has no daemon"
+  fi
+}
+
+cmd=${1:-}; shift || true
+case "$cmd" in
+  create)
+    user=${1:-}; valid_user "$user"
+    getent passwd "$user" >/dev/null && die "$user already exists"
+    useradd -m -U -s /bin/bash -c "Miadi local account" "$user"
+    echo "$user created (uid $(uid_of "$user"))"
+    start_tide "$user"
+    ;;
+  tide)
+    user=${1:-}; valid_user "$user"; person_user "$user"
+    start_tide "$user"
+    ;;
+  bind)
+    user=${1:-}; person=${2:-}
+    valid_user "$user"; person_user "$user"
+    [[ "$person" =~ ^node:(human|agent):[0-9]+:[a-z0-9]+$ ]] || die "not a person id: $person"
+    IFS= read -r token || true
+    [[ "$token" =~ ^mwt_[A-Za-z0-9_-]+$ ]] || die "stdin must carry one Miadi token (mwt_…)"
+    home=$(home_of "$user"); group=$(id -gn "$user")
+    install -d -m 700 -o "$user" -g "$group" "$home/.miadi"
+    tmp=$(mktemp "$home/.miadi/.person.env.XXXXXX")
+    {
+      echo "# Written by miadi-local-account bind (jgwill/Miadi#887): the person this account acts for."
+      echo "MIADI_ACCOUNT_PERSON=$person"
+      echo "MIADI_ACCOUNT_TOKEN=$token"
+    } > "$tmp"
+    chown "$user:$group" "$tmp"; chmod 600 "$tmp"; mv -f "$tmp" "$home/.miadi/person.env"
+    # The account's shells read it.
+    marker='# miadi account person (jgwill/Miadi#887)'
+    if ! grep -qF "$marker" "$home/.bashrc" 2>/dev/null; then
+      printf '\n%s\n[ -r "$HOME/.miadi/person.env" ] && { set -a; . "$HOME/.miadi/person.env"; set +a; }\n' "$marker" >> "$home/.bashrc"
+      chown "$user:$group" "$home/.bashrc"
+    fi
+    # So does its tide daemon.
+    dropin="$home/.config/systemd/user/tide-runtime.service.d"
+    install -d -m 755 -o "$user" -g "$group" "$home/.config" "$home/.config/systemd" "$home/.config/systemd/user" "$dropin"
+    printf '[Service]\nEnvironmentFile=-%%h/.miadi/person.env\n' > "$dropin/account-person.conf"
+    chown "$user:$group" "$dropin/account-person.conf"
+    if systemctl is-active -q "user@$(uid_of "$user").service"; then
+      systemctl --user -M "$user@" daemon-reload
+      systemctl --user -M "$user@" try-restart tide-runtime.service || true
+    fi
+    echo "$user acts for $person"
+    ;;
+  *) die "usage: miadi-local-account create <user> | bind <user> <person-id> | tide <user>" ;;
+esac

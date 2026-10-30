@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { personFromNode, personNode, publicCredential } from "@medicine-wheel/community-identity";
-import { audit, communityConfig, credentials, invitations, personByEmail, withIdentityCookie, wheelFailure } from "@/lib/identity";
+import { localAccountHelper, personByLocalAccount, proposalByActivationCode, thisHost } from "@/lib/account-proposals";
+import { audit, communityConfig, credentials, invitations, personByEmail, personByGithubHandle, withIdentityCookie, wheelFailure } from "@/lib/identity";
 import { closedReason, named, seatIn, seatPlan } from "@/lib/invitation-seats";
 import { wheel } from "@/lib/wheel";
 
@@ -40,6 +41,31 @@ export async function POST(request: Request) {
       return NextResponse.json({ error }, { status });
     }
 
+    // A code from an approved account proposal activates the person approval
+    // prepared: no second person, their prepared name and address, a first token,
+    // and the seats the code opens (jgwill/Miadi#887).
+    const activation = invitation && plan ? proposalByActivationCode(code) : null;
+    if (activation && invitation && plan) {
+      const prepared = personFromNode(await wheel().nodes.get(activation.outcome!.person_id).catch(() => null));
+      if (!prepared) return NextResponse.json({ error: "The place this code prepared is no longer on the wheel" }, { status: 404 });
+      if (prepared.status === "deactivated") return NextResponse.json({ error: "This place was deactivated" }, { status: 403 });
+      const accepted = await invitations().accept(code, prepared.id);
+      if (!accepted.ok) {
+        const already = accepted.reason === "already";
+        return NextResponse.json({ error: already ? "This place is already activated. Sign in with your token." : `Invitation ${accepted.reason}`, ...(already ? { existing_person: true } : {}) }, { status: 409 });
+      }
+      await seatIn(prepared.id, plan.open, accepted.record.role);
+      const circles = named(plan.open);
+      const issued = await credentials().issue(prepared.id, "first token (activation)");
+      for (const c of circles) await audit(prepared, "invitation.accepted", { type: "invitation", id: code }, { circle_id: c.id, role: accepted.record.role, activation: true }, request);
+      await audit(prepared, "session.signed_in", { type: "person", id: prepared.id }, { via: "activation" }, request);
+      const res = NextResponse.json(
+        { person: prepared, circle: circles[0], circles, role_in_circle: accepted.record.role, token: issued.token, credential: publicCredential(issued.record), activated: true, note: "Your place is activated. Your token is shown once; keep it, and issue more on /me." },
+        { status: 201, headers: { "cache-control": "no-store" } },
+      );
+      return withIdentityCookie(res, request, issued.token);
+    }
+
     // An invitation sent to an address gives the newcomer that address unless they typed another.
     const address = email ?? invitation?.intended_email;
     // One address, one person: someone already on the wheel signs in and accepts instead (jgwill/Miadi#705).
@@ -49,7 +75,19 @@ export async function POST(request: Request) {
         { status: 409, headers: { "cache-control": "no-store" } },
       );
     }
-    const node = personNode({ name, role: config.default_role, api_access: config.default_api_access, ...(address ? { email: address } : {}) });
+    // A code minted from an approved proposal also carries the GitHub handle, the
+    // local account and the role it was proposed with (jgwill/Miadi#887). Each is
+    // taken only while no other person holds it.
+    const handle = invitation?.intended_github_handle && !(await personByGithubHandle(invitation.intended_github_handle)) ? invitation.intended_github_handle : undefined;
+    const account = invitation?.intended_local_account && !(await personByLocalAccount(invitation.intended_local_account)) ? invitation.intended_local_account : undefined;
+    const node = personNode({
+      name,
+      role: invitation?.person_role ?? config.default_role,
+      api_access: config.default_api_access,
+      ...(address ? { email: address } : {}),
+      ...(handle ? { github_handle: handle } : {}),
+      ...(account ? { local_accounts: [account] } : {}),
+    });
     const created = await wheel().nodes.create({ id: node.id, name: node.name, type: "human", metadata: node.metadata });
     const person = personFromNode(created) ?? personFromNode(node)!;
 
@@ -65,7 +103,21 @@ export async function POST(request: Request) {
       invitation = accepted.record;
     }
     const issued = await credentials().issue(person.id, "first token (registration)");
-    await audit(person, "person.registered", { type: "person", id: person.id }, { name: person.name, role: person.role, ...(seated ? { circle_id: seated.circle.id, via_code: code } : { via_code: null }) }, request);
+    // The local account's shell acts as this person with a token of its own,
+    // written by the one host helper (D4). A failure here leaves the person registered.
+    let localAccount: { bound: boolean; account: string; reason?: string } | null = null;
+    if (account && account.host === thisHost()) {
+      const local = await credentials().issue(person.id, `local account ${account.host}:${account.user}`);
+      try {
+        await localAccountHelper(["bind", account.user, person.id], local.token);
+        localAccount = { bound: true, account: `${account.user}@${account.host}` };
+      } catch (err) {
+        await credentials().revoke(local.record.id, person.id);
+        localAccount = { bound: false, account: `${account.user}@${account.host}`, reason: err instanceof Error ? err.message : String(err) };
+        console.error("[identity/register] local account bind", localAccount.reason);
+      }
+    }
+    await audit(person, "person.registered", { type: "person", id: person.id }, { name: person.name, role: person.role, ...(seated ? { circle_id: seated.circle.id, via_code: code } : { via_code: null }), ...(person.github_handle ? { github_handle: person.github_handle } : {}), ...(localAccount ? { local_account: localAccount.account, bound: localAccount.bound } : {}) }, request);
     for (const c of seated?.circles ?? []) await audit(person, "invitation.accepted", { type: "invitation", id: code }, { circle_id: c.id, role: seated!.role }, request);
     await audit(person, "session.signed_in", { type: "person", id: person.id }, { via: "registration" }, request);
     const res = NextResponse.json(

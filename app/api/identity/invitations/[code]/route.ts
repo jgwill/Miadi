@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { circleFromNode, invitationCircles, personFromNode, publicInvitation } from "@medicine-wheel/community-identity";
 import { audit, invitations, personByEmail, requireIdentity, wheelFailure } from "@/lib/identity";
 import { closedReason, named, seatIn, seatPlan } from "@/lib/invitation-seats";
+import { proposalByActivationCode } from "@/lib/account-proposals";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -25,9 +26,11 @@ export async function GET(_request: Request, context: RouteContext) {
     const circle = circles[0];
     if (!circle) return NextResponse.json({ error: "The circle behind this code no longer exists" }, { status: 404 });
     const inviter = inviterNode ? personFromNode(inviterNode) : null;
-    const known = invitation.intended_email ? (await personByEmail(invitation.intended_email)) !== null : false;
+    // A code from an approved proposal activates the person it prepared: that address is theirs, not someone to sign in as.
+    const activates = proposalByActivationCode(invitation.code) !== null;
+    const known = !activates && invitation.intended_email ? (await personByEmail(invitation.intended_email)) !== null : false;
     return NextResponse.json(
-      { invitation: { ...publicInvitation(invitation, { circle_name: circle.name, circle_names: circles.map((c) => c.name), ...(inviter ? { invited_by_name: inviter.name } : {}) }), known_address: known }, circle_active: circles.some((c) => c.active) },
+      { invitation: { ...publicInvitation(invitation, { circle_name: circle.name, circle_names: circles.map((c) => c.name), ...(inviter ? { invited_by_name: inviter.name } : {}) }), known_address: known, ...(activates ? { activates: true } : {}) }, circle_active: circles.some((c) => c.active) },
       { headers: { "cache-control": "no-store" } },
     );
   } catch (err) {
@@ -50,6 +53,11 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     const invitation = await invitations().get(code);
     if (!invitation) return NextResponse.json({ error: "Unknown invitation code" }, { status: 404 });
+    // An activation code seats only the person it prepared (jgwill/Miadi#887).
+    const activation = proposalByActivationCode(invitation.code);
+    if (activation && activation.outcome?.person_id !== me.id) {
+      return NextResponse.json({ error: `This code activates the place prepared for ${activation.name}; sign out to activate it` }, { status: 409 });
+    }
     // Every circle the code opens; seated already everywhere spends nothing (jgwill/Miadi#736).
     const plan = await seatPlan(invitation, me.id);
     if (!plan.open.length && plan.already.length) {

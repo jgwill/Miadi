@@ -158,6 +158,7 @@ export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }
           <div className="space-y-1.5"><Label htmlFor="pd-name">Name</Label><Input id="pd-name" required value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} /></div>
           <div className="space-y-1.5"><Label htmlFor="pd-email">Email</Label><Input id="pd-email" type="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} placeholder="none" /></div>
           <div className="space-y-1.5"><Label htmlFor="pd-github">GitHub handle</Label><Input id="pd-github" value={profile.github_handle} onChange={(e) => setProfile({ ...profile, github_handle: e.target.value })} placeholder="none" autoComplete="off" spellCheck={false} className="font-mono" /></div>
+          <p className="text-xs"><span className="text-muted-foreground">Local accounts:</span> <span className="font-mono">{person.local_accounts?.length ? person.local_accounts.map((a) => `${a.user}@${a.host}`).join(", ") : "none"}</span></p>
           <Button type="submit" size="sm" variant="secondary" disabled={profile.name === person.name && profile.email === (person.email ?? "") && profile.github_handle.trim() === (person.github_handle ?? "")}>Save profile</Button>
         </form>
 
