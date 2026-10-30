@@ -50,3 +50,15 @@ test("a frame revision that is an agent's earlier proposal word for word is refu
   const copied = reviseFrame(desk, { text: PROPOSED, at: "2026-10-30T19:20:00Z" })
   assert.ok(validateDesk(copied).errors.some((i) => i.code === "agent_text_as_author_text" && i.path.startsWith("$.frame")))
 })
+
+test("the agents' turn is off until the author switches it on", async () => {
+  const { setTurn } = await import("../dist/index.js")
+  const desk = createDesk({ author: "Guillaume" })
+  assert.equal(desk.turn, undefined)
+  const on = setTurn(desk, { on: true, at: "2026-10-30T19:30:00Z" })
+  assert.deepEqual(on.turn, { on: true, at: "2026-10-30T19:30:00Z" })
+  assert.equal(validateDesk(on).valid, true)
+  const bad = structuredClone(on)
+  bad.turn.on = "yes"
+  assert.equal(validateDesk(bad).valid, false)
+})

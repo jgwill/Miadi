@@ -283,6 +283,13 @@ export function validateDesk(input: unknown): ValidationResult {
     }
   }
 
+  // ── The agents' turn: a switch only the author sets ──
+  if (desk.turn !== undefined && c.record(desk.turn, "$.turn", "the turn switch")) {
+    c.onlyFields(desk.turn, "$.turn", ["on", "at"], "the turn switch")
+    if (typeof desk.turn.on !== "boolean") c.add("$.turn.on", "invalid_type", "error", "on is true or false", { received: desk.turn.on })
+    c.time(desk.turn, "at", "$.turn")
+  }
+
   // ── Suggestions ──
   const suggestionIds = new Set<string>()
   for (const [i, s] of (c.array(desk, "suggestions", "$") ?? []).entries()) {

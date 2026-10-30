@@ -362,6 +362,26 @@ after he writes need his frame to cite, in his words, so that what they propose 
 - **At the desk.** The frame sits above the writing surfaces: "Write the frame", then "Revise the frame", with
   every revision listed.
 
+### The agents' turn after the author writes
+
+Episode 560, B4. « j'écris et mes agents font tout le reste ». Before this, a suggestion reached the desk only when a
+seat decided to send one.
+
+- **The switch.** `desk.turn: { on, at }`, set with `setTurn` by the author only. Absent is off. It is off until the
+  author switches it on, because each turn calls a model.
+- **When it runs.** A save that adds a revision to a card, with the switch on, the frame written, one creative thread
+  in the episode, a model key, the reach to ask the story agents, and the turn's prompt labelled `creative-ready` at
+  the provider. A save answers `turn: { state: "queued", prompt }` or `{ state: "waiting", reason }`;
+  `GET /api/ncp/desk/<ep>/turn` answers the same without running anything.
+- **What it reads and posts.** The card, the frame, the story's threads, the episode's foundations (opening text) and
+  reviews (addresses and titles). At most three suggestions, each citing the card and the frame, plus the addresses
+  it was given that it used: a proposed move (`move`), a beat of a thread (a question citing the thread), a question,
+  or a piece of material (a spark). None writes over the author's text; each waits for the author's decision.
+- **Its prompt.** A ceremony prompt, `MIADI_DESK_TURN_PROMPT`, by default
+  `miadiRun-2610301930-ep560-261020-fork-02-creative-space-desk-turn` (v1 made 2026-10-30). It runs only while the
+  provider labels it `creative-ready` (J4), so the Pinned panel lists it and the author can make a new version there.
+  Each turn is traced at the provider as a generation linked to that prompt version, and its suggestions cite the trace.
+
 ## Structural Tension
 
 **Current reality.** Three builds each hold part of the desk. Two of them let a resave or an

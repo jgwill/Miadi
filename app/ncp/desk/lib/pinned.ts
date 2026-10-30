@@ -215,3 +215,6 @@ export async function editPinned(input: { name: string; domain: string; text: st
     fs.rmSync(tmp, { recursive: true, force: true })
   }
 }
+
+// The desk's turn reads its prompt the same way (Episode 560, B4).
+export { keysOf as langfuseKeys, langfuse as langfuseGet, textOf as promptTextOf }

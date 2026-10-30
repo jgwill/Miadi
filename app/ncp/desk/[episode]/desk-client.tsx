@@ -27,6 +27,7 @@ import {
   reviseCard,
   reviseFrame,
   setCardState,
+  setTurn,
   setStoryTitle,
   stageCard,
   uncite,
@@ -146,6 +147,8 @@ export function DeskClient(props: Props) {
   const [filterDay, setFilterDay] = useState("")
   /** The frame of the work being revised, or null while it is only shown (Episode 560, B3). */
   const [frameDraft, setFrameDraft] = useState<string | null>(null)
+  /** Whether the agents' turn would run now, and why not (Episode 560, B4). */
+  const [turnInfo, setTurnInfo] = useState<{ on: boolean; ready: boolean; reason?: string; prompt?: string; promptName?: string } | null>(null)
 
   const authorName = desk?.author ?? props.authorName ?? authorKey
   const query = own ? "" : `?author=${encodeURIComponent(authorKey)}`
@@ -199,11 +202,37 @@ export function DeskClient(props: Props) {
       setDesk(body.desk)
       setRevision(body.revision)
       const landed = landingNote(body.landing)
-      setStatus(done || landed.owed ? { tone: landed.owed ? "info" : "ok", text: [done, landed.text].filter(Boolean).join(" ") } : null)
+      const turnNote =
+        body.turn?.state === "queued"
+          ? "The agents' turn is reading this card; what it proposes arrives under Suggestions."
+          : body.turn?.state === "waiting"
+            ? `The agents' turn did not run: ${body.turn.reason}`
+            : ""
+      setStatus(done || landed.owed || turnNote ? { tone: landed.owed || body.turn?.state === "waiting" ? "info" : "ok", text: [done, landed.text, turnNote].filter(Boolean).join(" ") } : null)
+      if (body.turn?.state === "queued") {
+        // The turn answers after the save; read the desk again quietly when it may have.
+        for (const wait of [30_000, 90_000]) setTimeout(() => void quietReload(), wait)
+      }
       return body.desk as AuthorsDesk
     } finally {
       setBusy(false)
     }
+  }
+
+  /** Read the saved desk again without touching the editor or the status line. */
+  async function quietReload() {
+    const response = await fetch(`${api}${query}`, { cache: "no-store" })
+    if (!response.ok) return
+    const body = await response.json()
+    setDesk(body.desk)
+    setRevision(body.revision)
+  }
+
+  async function loadTurn() {
+    try {
+      const response = await fetch(`${api}/turn${query}`, { cache: "no-store" })
+      if (response.ok) setTurnInfo(await response.json())
+    } catch {}
   }
 
   async function reload() {
@@ -393,6 +422,11 @@ export function DeskClient(props: Props) {
 
   // ── Latest ────────────────────────────────────────────────────────────
   // Opening the desk loads what arrived lately; the call records this opening for the desk's author.
+  useEffect(() => {
+    void loadTurn()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, query])
+
   useEffect(() => {
     let live = true
     fetch(`${api}/latest${query}`, { cache: "no-store" })
@@ -896,6 +930,31 @@ export function DeskClient(props: Props) {
       </div>
 
       <div className="space-y-2">
+        <div className="rounded-lg border border-slate-800 bg-slate-900 p-3 text-xs text-slate-300">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <span className="font-semibold text-slate-100">The agents&apos; turn after you save: {desk?.turn?.on ? "on" : "off"}.</span>{" "}
+              {desk?.turn?.on
+                ? turnInfo?.ready
+                  ? "Each save of a card lets an agent read it with your frame and threads, and propose up to three things here."
+                  : turnInfo?.reason ?? ""
+                : "When it is on, each save of a card lets an agent read it with your frame and threads, and propose up to three things here."}
+            </span>
+            {canWrite && (
+              <StudioButton
+                onClick={async () => {
+                  const on = !desk?.turn?.on
+                  const saved = await commit((d) => setTurn(d, { on, at: now() }), on ? "The agents' turn is on." : "The agents' turn is off.")
+                  if (saved) void loadTurn()
+                }}
+                disabled={busy}
+              >
+                {desk?.turn?.on ? "Switch it off" : "Switch it on"}
+              </StudioButton>
+            )}
+          </div>
+          {turnInfo?.promptName && <p className="mt-1 font-mono text-[11px] text-slate-500">its prompt: {turnInfo.prompt ?? turnInfo.promptName}</p>}
+        </div>
         <Eyebrow>Suggestions for you · {pending.length} waiting</Eyebrow>
         {pending.length === 0 && <p className="text-sm text-slate-400">No agent has proposed anything.</p>}
         {pending.map((s) => (

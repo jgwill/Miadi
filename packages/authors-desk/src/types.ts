@@ -190,6 +190,11 @@ export interface AuthorsDesk {
   /** The episode holding this desk's work, as a `miadi-chronicle:` address. */
   episode?: string
   frame?: Frame
+  /**
+   * The agents' turn after the author saves (Episode 560, B4): on only when the
+   * author switched it on. Absent is off.
+   */
+  turn?: { on: boolean; at: string }
   cards: Card[]
   suggestions: Suggestion[]
   onstage?: Onstage

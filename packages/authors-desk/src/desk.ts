@@ -135,6 +135,13 @@ export function reviseFrame(desk: AuthorsDesk, input: { text: string; at: string
   return next
 }
 
+/** The author switches the agents' turn after each save on or off. Off is the default. */
+export function setTurn(desk: AuthorsDesk, input: { on: boolean; at: string }): AuthorsDesk {
+  const next = copy(desk)
+  next.turn = { on: input.on, at: input.at }
+  return next
+}
+
 /** The frame's latest revision, or undefined while the author has not written one. */
 export function currentFrame(desk: AuthorsDesk): Revision | undefined {
   return desk.frame?.revisions[desk.frame.revisions.length - 1]
