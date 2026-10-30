@@ -12,6 +12,7 @@
  *   node --test tests/chronicle-handoff.test.mjs
  */
 
+import { execFileSync } from "node:child_process"
 import QRCode from "qrcode"
 import { COMPANION_SEATS, companionSessionName, seatLabel } from "@miadi/companion-ui/seat"
 import type { CompanionThread } from "@miadi/companion-ui/thread"
@@ -73,6 +74,34 @@ export async function phoneHref(episode: string, env: NodeJS.ProcessEnv = proces
   }
 }
 
+/** True when this host's tmux runs a session named exactly `name`. */
+export function tmuxSessionRuns(name: string): boolean {
+  try {
+    execFileSync("tmux", ["has-session", "-t", `=${name}`], { stdio: "ignore", timeout: 1500 })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The seat's session for an episode: the one tide opens for it (`episode-<n>-<seat>-companion`)
+ * when that session runs, else the session that last replied here, else the one tide would
+ * open. The last reply can come from another episode's seat that once worked here: Episode
+ * 558's only voice was sent by episode-1-mia-companion on 2026-10-16, and the cockpit link
+ * kept naming it after episode-558-mia-companion was opened (2026-10-30).
+ */
+export function seatSession(
+  number: number | undefined,
+  thread: Pick<CompanionThread, "sessions">,
+  seat: string,
+  runs: (name: string) => boolean = tmuxSessionRuns,
+): string | undefined {
+  const own = number !== undefined ? companionSessionName(number, seat) : undefined
+  if (own && runs(own)) return own
+  return thread.sessions.at(-1) ?? own
+}
+
 /** A QR code of `text` as an SVG data URL: dark modules on white, with the quiet zone scanners need. */
 export async function qrDataUrl(text: string): Promise<string> {
   const svg = await QRCode.toString(text, {
@@ -85,8 +114,8 @@ export async function qrDataUrl(text: string): Promise<string> {
 }
 
 /**
- * The handoff for an episode, or null when neither target exists. `number` names the seat's
- * session before a reply has named one, as the companion links do (lib/episodeCompanion.ts).
+ * The handoff for an episode, or null when neither target exists. The cockpit names the seat's
+ * session as `seatSession` does, as the companion links do (lib/episodeCompanion.ts).
  */
 export async function companionHandoff(
   episode: string,
@@ -94,9 +123,10 @@ export async function companionHandoff(
   thread: CompanionThread,
   presence: CompanionPresence,
   env: NodeJS.ProcessEnv = process.env,
+  runs: (name: string) => boolean = tmuxSessionRuns,
 ): Promise<HandoffView | null> {
   const seat = COMPANION_SEATS[0] ?? "mia"
-  const session = thread.sessions.at(-1) ?? (number !== undefined ? companionSessionName(number, seat) : undefined)
+  const session = seatSession(number, thread, seat, runs)
   const cockpit = session ? cockpitHref(session, env) : null
   const phone = await phoneHref(episode, env)
   const targets: HandoffTarget[] = []

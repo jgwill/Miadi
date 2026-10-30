@@ -12,7 +12,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { createServer } from "node:http"
 import { once } from "node:events"
-import { cockpitBase, cockpitHref, companionHandoff, phoneHref, qrDataUrl } from "../app/chronicle/lib/handoff.ts"
+import { cockpitBase, cockpitHref, companionHandoff, phoneHref, qrDataUrl, seatSession } from "../app/chronicle/lib/handoff.ts"
 
 const EPISODE = "2026-09-20-episode-339-handoff-fixture"
 const SESSION = "episode-339-mia"
@@ -74,7 +74,8 @@ test("the handoff offers the cockpit and the phone page in that order, live whil
   try {
     const env = { ...TAILNET, MIADI_PHONE_CAPTURE_URL: phone.url }
     const thread = { sessions: [SESSION] }
-    const view = await companionHandoff(EPISODE, 339, thread, "listening", env)
+    // No tmux session runs in this test: the seat is the one that replied.
+    const view = await companionHandoff(EPISODE, 339, thread, "listening", env, () => false)
     assert.deepEqual(view.targets.map((t) => t.key), ["cockpit", "phone"])
     assert.equal(view.targets[0].href, `https://miadi.tail3b11eb.ts.net/tide?mux=tmux&session=${SESSION}`)
     assert.equal(view.targets[1].href, `https://gaia.example:8443/?episode=${EPISODE}`)
@@ -90,7 +91,7 @@ test("the handoff offers the cockpit and the phone page in that order, live whil
 test("the session falls back to the seat's name for the episode, and an away seat is not live", async () => {
   const phone = await phoneService({ success: true, episode: EPISODE, phone: null })
   try {
-    const view = await companionHandoff(EPISODE, 339, { sessions: [] }, "away", { ...TAILNET, MIADI_PHONE_CAPTURE_URL: phone.url })
+    const view = await companionHandoff(EPISODE, 339, { sessions: [] }, "away", { ...TAILNET, MIADI_PHONE_CAPTURE_URL: phone.url }, () => false)
     assert.equal(view.targets.length, 1)
     assert.match(view.targets[0].href, /session=episode-339-mia/)
     assert.equal(view.live, false)
@@ -99,10 +100,31 @@ test("the session falls back to the seat's name for the episode, and an away sea
   }
 })
 
+test("the episode's own seat wins over another episode's seat that replied here once, when it runs", () => {
+  // Episode 558: its only voice came from episode-1-mia-companion; episode-558-mia-companion was opened later.
+  const thread = { sessions: ["episode-1-mia-companion"] }
+  const runs = (name) => name === "episode-558-mia-companion"
+  assert.equal(seatSession(558, thread, "mia", runs), "episode-558-mia-companion")
+  assert.equal(seatSession(558, thread, "mia", () => false), "episode-1-mia-companion")
+  assert.equal(seatSession(558, { sessions: [] }, "mia", () => false), "episode-558-mia-companion")
+  assert.equal(seatSession(undefined, thread, "mia", () => true), "episode-1-mia-companion")
+})
+
+test("the handoff's cockpit names the episode's running seat", async () => {
+  const phone = await phoneService({ success: true, episode: EPISODE, phone: null })
+  try {
+    const env = { ...TAILNET, MIADI_PHONE_CAPTURE_URL: phone.url }
+    const view = await companionHandoff(EPISODE, 339, { sessions: ["episode-1-mia-companion"] }, "listening", env, (n) => n === "episode-339-mia-companion")
+    assert.match(view.targets[0].href, /session=episode-339-mia-companion$/)
+  } finally {
+    phone.close()
+  }
+})
+
 test("with neither a cockpit nor a phone page there is no handoff", async () => {
   const phone = await phoneService({ success: true, episode: EPISODE, phone: null })
   try {
-    assert.equal(await companionHandoff(EPISODE, undefined, { sessions: [] }, "away", { MIADI_PHONE_CAPTURE_URL: phone.url }), null)
+    assert.equal(await companionHandoff(EPISODE, undefined, { sessions: [] }, "away", { MIADI_PHONE_CAPTURE_URL: phone.url }, () => false), null)
   } finally {
     phone.close()
   }
