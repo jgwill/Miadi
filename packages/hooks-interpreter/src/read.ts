@@ -120,6 +120,9 @@ export const SYNTHETIC_LEDGER_STEMS: Record<string, CanonicalEvent> = {
  *   publications      `_claude_publications.jsonl`: one line per Artifact page, GitHub
  *                     issue, comment or pull request, commit, push or npm release
  *                     (kit 0.1.12).
+ *   memory            `_claude_memory.jsonl`: one line per memory file Claude wrote under
+ *                     <config>/projects/<key>/memory/, with its frontmatter fields
+ *                     (jgwill/miadi-orchestration-kit#111, kit 0.1.25). Read since 0.9.0.
  *
  * Before 0.5.0 they were read as hook records nobody claimed and counted in
  * `unmapped_native_events`.
@@ -127,7 +130,8 @@ export const SYNTHETIC_LEDGER_STEMS: Record<string, CanonicalEvent> = {
 export const SIDE_LEDGER_STEMS: ReadonlySet<string> = new Set([
   "terminal_binding",
   "files_written",
-  "publications"
+  "publications",
+  "memory"
 ]);
 
 /** Tool names that mean "an intention was surfaced before it became code". */

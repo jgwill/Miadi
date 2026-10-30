@@ -28,6 +28,24 @@ export {
   type ReadSessionOptions
 } from "./read";
 
+// Memory: what an agent memorized, in one session and across the capture root (0.9.0)
+export {
+  claudeMemoryProject,
+  memoryFromFileWritten,
+  memoryFromLedger,
+  mergeMemories,
+  parseMemoryFrontmatter,
+  renderMemoryScan,
+  scanMemory,
+  sessionMemories,
+  withFrontmatter,
+  type MemoryEntry,
+  type MemoryFrontmatter,
+  type MemoryNote,
+  type MemoryScan,
+  type MemoryScanOptions
+} from "./memory";
+
 // Projection
 export {
   projectSession,
@@ -191,6 +209,7 @@ export {
   typedLast,
   renderDigest,
   type DigestCommit,
+  type DigestMemory,
   type DigestOptions,
   type DigestPr,
   type DigestPrompt,

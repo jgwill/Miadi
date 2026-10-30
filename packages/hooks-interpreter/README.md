@@ -64,6 +64,7 @@ miadi-hooks-interpret pane     <id|dir>   best-effort tmux correlation, confiden
 miadi-hooks-interpret fleet               one line per session across the whole capture root
 miadi-hooks-interpret digest   <id>...    bounded: prompts, last reply, commits vs origin, pushes
 miadi-hooks-interpret join     [<id>...]  session id → live pane, team, episode, inventory record
+miadi-hooks-interpret memory   [<key>]    what Claude memorized: the newest copy of each memory file
 
   --json  --root <dir>  --no-dedupe  --include-aggregate  --include-transcripts  --max-bytes <n>
   watch:  --interval <ms>  --once-on-change  --quiet  --ticks <n>
@@ -104,12 +105,31 @@ characters per session, so that agent never reads the raw ledgers or the transcr
 - **created:** each path with the newest copy of it under the session's `written/` folder,
   when the session has a files-written index, so a reader opens the file a session wrote even
   after it was moved or deleted.
+- **memory:** each memory file the session wrote under `<config>/projects/<key>/memory/`, with
+  its type and description read from the copy and the path of the copy. `MEMORY.md` is marked
+  as the index.
 - **binding:** the session's name, team, episode, pane and host from its binding line, and
   the miadi-run mission that started it: the pinned tracing prompt (`miadi-tracing:<domain>/prompt/<name>@<version>`)
   and its trace.
 
 Measured 2026-10-07 on gaia: four sessions in 1.1 s and 26 KB, where three agents reading
 the same kind of sessions raw had taken 180 to 210 KB of tool output each.
+
+## What Claude memorized
+
+Claude Code keeps a project's memory in `<config>/projects/<key>/memory/`, one Markdown file
+per memory and `MEMORY.md` as its index, readable by the user that ran the session only.
+The capture copies each memory file a session writes to that session's `written/` folder.
+`memory` lists the newest copy of each file across the capture root, by project, with its
+type, description, the session that wrote it, how many writes the capture holds, and the
+copy's absolute path, so an agent that is not Claude, or runs as another user, can read it.
+`memory <key>` keeps the projects whose key contains `<key>`.
+
+A session's projection carries the same notes as `memories`. They come from
+`_claude_memory.jsonl` when the capture keeps it, else from the files-written lines whose path
+is a memory file. A memory file removed later is still listed, because the capture does not
+see removals. Measured 2026-10-30 on gaia: 68 memory files in 8 projects, read from 149 session
+folders in 1.5 s.
 
 ## The join
 
@@ -192,14 +212,15 @@ No join or observation carries `argv`, `cwd`, `transcript_path` or `pid`.
   dropped silently. A `ledger-filename-only` count is a ceiling on redirections, not a count
   of them.
 - **Side ledgers are read for what they are.** The session-observability capture keeps
-  three ledgers beside the hook stream: the session's binding line
+  four ledgers beside the hook stream: the session's binding line
   (`_terminal_binding.jsonl`), the files-written index (`_claude_files_written.jsonl`, one line
-  per file any tool call created, changed or moved, with its copy under `written/`) and the
-  publication index (`_claude_publications.jsonl`). Their records are marked
+  per file any tool call created, changed or moved, with its copy under `written/`), the
+  publication index (`_claude_publications.jsonl`) and the memory index
+  (`_claude_memory.jsonl`, one line per memory file Claude wrote). Their records are marked
   `mapping_source: "side_ledger"` and counted in `report.side_ledgers`. Their stamps never
   make a stream look ordered: for `ordering` they count as unstamped records, as the binding
   line did before 0.5.0. They are kept out of the time window and the state's newest record. The projection reads them into
-  `binding`, `files_written`, `publications` and `creations`. A session without them reads
+  `binding`, `files_written`, `publications`, `memories` and `creations`. A session without them reads
   as before: creations come from write tools' inputs alone, and the classification says so.
 - **Plans are derived.** `plan_or_pde.proposed` is derived from `ExitPlanMode`,
   `exit_plan_mode` and `update_plan` tool calls, and kept out of the main stream so a

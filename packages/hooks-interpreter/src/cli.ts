@@ -9,6 +9,7 @@ import { correlateAgents } from "./agents";
 import { render, validateAspect } from "./aspects";
 import { renderFleet, scanFleet } from "./fleet";
 import { interpretSession } from "./interpret";
+import { renderMemoryScan, scanMemory } from "./memory";
 import { buildDigest, renderDigest } from "./digest";
 import { correlatePane, renderPane } from "./pane";
 import { sessionJoins } from "./sessions";
@@ -36,6 +37,9 @@ const USAGE = [
   "  join [<id>...]  each session id joined to its live pane, team, episode and",
   "                  inventory record: the binding line, the live registry, and",
   "                  the inventory read as a dated snapshot",
+  "  memory [<key>]  what Claude memorized: the newest copy of each memory file",
+  "                  any session wrote, by project; <key> keeps the projects",
+  "                  whose key contains it",
   "",
   "options:",
   "  --json                  machine-readable output",
@@ -222,8 +226,8 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
     err(USAGE);
     return 2;
   }
-  // `fleet` and `join` answer across sessions, so they take no session id.
-  const needsTarget = args.command !== "fleet" && args.command !== "join";
+  // `fleet`, `join` and `memory` answer across sessions, so they take no session id.
+  const needsTarget = args.command !== "fleet" && args.command !== "join" && args.command !== "memory";
   if (!args.command || (needsTarget && !args.target)) {
     err(USAGE);
     return 2;
@@ -296,7 +300,8 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
           `created   ${projection.creations.length} path(s)` +
             (projection.files_written.length > 0
               ? ` · files-written index: ${projection.files_written.length} line(s)`
-              : " · no files-written index (write tools' inputs only)")
+              : " · no files-written index (write tools' inputs only)") +
+            (projection.memories.length > 0 ? ` · memory: ${projection.memories.length} file(s)` : "")
         )
       );
       for (const creation of projection.creations.slice(0, 8)) {
@@ -451,6 +456,22 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
         return 0;
       }
       for (const l of renderFleet(scan)) out(l);
+      return 0;
+    }
+
+    case "memory": {
+      let scan;
+      try {
+        scan = scanMemory({ root: args.options.root, project: args.target ?? undefined });
+      } catch (error) {
+        err(`miadi-hooks-interpret: ${String(error instanceof Error ? error.message : error)}`);
+        return 2;
+      }
+      if (args.json) {
+        out(JSON.stringify(scan, null, 2));
+        return 0;
+      }
+      for (const l of renderMemoryScan(scan)) out(l);
       return 0;
     }
 
