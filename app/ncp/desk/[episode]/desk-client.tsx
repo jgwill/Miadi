@@ -1072,7 +1072,7 @@ export function DeskClient(props: Props) {
               </StudioButton>
             )}
           </div>
-          {turnInfo?.promptName && <p className="mt-1 font-mono text-[11px] text-slate-500">its prompt: {turnInfo.prompt ?? turnInfo.promptName}</p>}
+          {turnInfo?.promptName && <p className="mt-1 break-all font-mono text-[11px] text-slate-500">its prompt: {turnInfo.prompt ?? turnInfo.promptName}</p>}
         </div>
         <Eyebrow>Suggestions for you · {pending.length} waiting</Eyebrow>
         {pending.length === 0 && <p className="text-sm text-slate-400">No agent has proposed anything.</p>}
@@ -1631,7 +1631,8 @@ export function DeskClient(props: Props) {
             </button>
           ))}
         </nav>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1.15fr)]">
+        {/* One column on a phone, as wide as the screen: a long address wraps or truncates instead of widening it. */}
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1.15fr)]">
           <div className={panel === "backstage" ? "" : "hidden lg:block"}>{backstagePanel}</div>
           <div className={panel === "desk" ? "" : "hidden lg:block"}>{deskPanel}</div>
           <div className={panel === "onstage" ? "" : "hidden lg:block"}>
