@@ -399,6 +399,22 @@ only.
 - **The source.** Saving the words cites the photo on the card (`miadi-chronicle:<N>/captures/<id>/page.<ext>`,
   `verified`, `verbatim`). The room opens that address on the photo, and the desk shows it above the editor until saved.
 
+### A card said in the circle
+
+Episode 560, B6. Guillaume, 2026-10-30: « Un épisode a au moins un cercle de parole et une cérémonie dans laquelle il
+est possible de prendre parole ou d'écrire différentes formes de journal » … « j'aimerais être jamais et plus jamais
+dans une session ».
+
+- **The circle.** The episode's main circle and its main ceremony (jgwill/Miadi#867), read by
+  `GET /api/ncp/desk/<ep>/circle`. An episode born without them has them opened through the circle door
+  (`POST /api/chronicle/episodes/<ref>/circle`); Episode 560's Root Circle was opened that way on 2026-10-30.
+- **Say it in the circle.** On an open card with words and nothing unsaved, `POST /api/ncp/desk/<ep>/circle
+  { cardId }` writes its current revision (title, then text) as a diary entry in the main ceremony, in the author's
+  own name, as the ceremony's diary door writes one: the right to speak (`create_beats`) and a ceremony the author may
+  read. The entry carries the card's address as its source.
+- **On the card.** `card.said` keeps `{ ceremony: "miadi-ceremony:<id>", entry, revision, at }`, appended with
+  `recordSaid`, never rewritten (`said_rewritten`). The card shows each one with the ceremony's address.
+
 ## Structural Tension
 
 **Current reality.** Three builds each hold part of the desk. Two of them let a resave or an

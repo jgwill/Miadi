@@ -76,3 +76,19 @@ test("a move proposed for a card that does not exist, or onto its own surface, i
   assert.throws(() => proposeSuggestion(desk, { ...base, id: "a", move: { cardId: "nope", to: "character" } }), DeskError)
   assert.throws(() => proposeSuggestion(desk, { ...base, id: "b", move: { cardId: "take", to: "my-take" } }), DeskError)
 })
+
+test("a card said in a ceremony keeps where and which revision; entries are appended", async () => {
+  const { recordSaid } = await import("../dist/index.js")
+  const before = unsortedDesk()
+  const said = recordSaid(before, "c1", { ceremony: "miadi-ceremony:2391ad4f-6dbb-4823-bcda-a784c3dae857", entry: "diary-1", revision: 2, at: "2026-10-30T20:00:00Z" })
+  assert.equal(said.cards[0].said.length, 1)
+  assert.equal(validateDesk(said).valid, true)
+  assert.equal(validateDeskChange(before, said).valid, true)
+  assert.throws(() => recordSaid(before, "c1", { ceremony: "miadi-ceremony:x", entry: "e", revision: 9, at: "2026-10-30T20:00:00Z" }), DeskError)
+  const erased = structuredClone(said)
+  erased.cards[0].said = []
+  assert.ok(validateDeskChange(said, erased).errors.some((e) => e.code === "said_rewritten"))
+  const notAnAddress = structuredClone(said)
+  notAnAddress.cards[0].said[0].ceremony = "2391ad4f"
+  assert.equal(validateDesk(notAnAddress).valid, false)
+})

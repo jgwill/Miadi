@@ -51,6 +51,7 @@ export type IssueCode =
   | "suggestion_overwritten"
   | "suggestion_removed"
   | "move_rewritten"
+  | "said_rewritten"
   | "moved_without_record"
   | "decision_overwritten"
 
@@ -75,7 +76,8 @@ export interface ValidationResult {
 const COPY_FIELDS = ["text", "excerpt", "quote", "content", "body", "markdown", "transcript", "summary", "verbatim"]
 const CITATION_FIELDS = ["address", "claimStatus", "storyLevel", "note"]
 const DOORWAY_FIELDS = ["address", "approvedAt", "note"]
-const CARD_FIELDS = ["id", "surface", "state", "revisions", "cites", "tags", "promptedBy", "moves", "createdAt"]
+const CARD_FIELDS = ["id", "surface", "state", "revisions", "cites", "tags", "promptedBy", "moves", "said", "createdAt"]
+const SAID_FIELDS = ["ceremony", "entry", "revision", "at"]
 const MOVE_FIELDS = ["from", "to", "at"]
 /** A revision's `text` is the author's own words, the one place they are written. */
 const REVISION_FIELDS = ["n", "text", "title", "at"]
@@ -257,6 +259,16 @@ export function validateDesk(input: unknown): ValidationResult {
       c.oneOf(move, "from", mpath, CARD_SURFACES, "a move starts on a writing surface, or unsorted")
       c.oneOf(move, "to", mpath, SURFACE_KINDS, "a move ends on one of the six writing surfaces")
       c.time(move, "at", mpath)
+    }
+    for (const [j, said] of (c.array(card, "said", path, { optional: true }) ?? []).entries()) {
+      const spath = `${path}.said[${j}]`
+      if (!c.record(said, spath, "a ceremony entry")) continue
+      c.onlyFields(said, spath, SAID_FIELDS, "a ceremony entry")
+      const ceremony = c.string(said, "ceremony", spath, { nonEmpty: true })
+      if (ceremony !== undefined && !/^miadi-ceremony:\S+$/.test(ceremony)) c.add(`${spath}.ceremony`, "invalid_value", "error", "ceremony is a miadi-ceremony: address", { received: ceremony })
+      c.string(said, "entry", spath, { nonEmpty: true })
+      if (typeof said.revision !== "number" || !numbers.has(said.revision)) c.add(`${spath}.revision`, "invalid_value", "error", "revision names one of the card's revisions", { received: said.revision })
+      c.time(said, "at", spath)
     }
     const last = moves[moves.length - 1]
     if (isRec(last) && surface !== undefined && last.to !== surface) {
@@ -455,6 +467,11 @@ export function validateDeskChange(before: AuthorsDesk | unknown, after: unknown
       add(`$.cards[${now.index}].moves`, "move_rewritten", "error", `a move of card ${card.id} was changed or removed; moves are appended`)
     } else if (card.surface !== now.rec.surface && movesAre.length === movesWere.length) {
       add(`$.cards[${now.index}].surface`, "moved_without_record", "error", `card ${card.id} changed surface without a move; a move keeps where it came from`)
+    }
+    const saidWas = Array.isArray(card.said) ? card.said : []
+    const saidIs = Array.isArray(now.rec.said) ? now.rec.said : []
+    if (saidWas.some((x, j) => JSON.stringify(x) !== JSON.stringify(saidIs[j]))) {
+      add(`$.cards[${now.index}].said`, "said_rewritten", "error", `what card ${card.id} said in a ceremony was changed or removed; entries are appended`)
     }
     const was = Array.isArray(card.revisions) ? card.revisions : []
     const is = Array.isArray(now.rec.revisions) ? now.rec.revisions : []

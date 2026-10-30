@@ -151,6 +151,8 @@ export function DeskClient(props: Props) {
   /** A photographed page waiting to be saved with the words in the editor (Episode 560, B5). */
   const [page, setPage] = useState<{ id: string; address: string } | null>(null)
   const [pageBusy, setPageBusy] = useState(false)
+  /** The episode's main circle and ceremony, as this reader sees them (Episode 560, B6). */
+  const [circleInfo, setCircleInfo] = useState<{ circle: { id: string; name: string } | null; ceremony: { id: string; address: string } | null; canSpeak?: boolean; reason?: string } | null>(null)
   const [turnInfo, setTurnInfo] = useState<{ on: boolean; ready: boolean; reason?: string; prompt?: string; promptName?: string } | null>(null)
 
   const authorName = desk?.author ?? props.authorName ?? authorKey
@@ -271,6 +273,24 @@ export function DeskClient(props: Props) {
       })
     } finally {
       setPageBusy(false)
+    }
+  }
+
+  /** Say the open card's current revision in the episode's main ceremony, as a diary entry in the author's name. */
+  async function sayInCircle(cardId: string) {
+    setBusy(true)
+    try {
+      const response = await fetch(`${api}/circle${query}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cardId }) })
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setStatus({ tone: "error", text: body.message ?? `Not said (${response.status}).` })
+        return
+      }
+      setDesk(body.desk)
+      setRevision(body.revision)
+      setStatus({ tone: "ok", text: `Said in ${circleInfo?.circle?.name ?? "the circle"}, as a diary entry in your name. ${landingNote(body.landing).text}` })
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -464,6 +484,13 @@ export function DeskClient(props: Props) {
 
   // ── Latest ────────────────────────────────────────────────────────────
   // Opening the desk loads what arrived lately; the call records this opening for the desk's author.
+  useEffect(() => {
+    fetch(`${api}/circle${query}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body) => body && setCircleInfo(body))
+      .catch(() => {})
+  }, [api, query])
+
   useEffect(() => {
     void loadTurn()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -936,6 +963,27 @@ export function DeskClient(props: Props) {
                 />
               ))}
             </div>
+            {canWrite && card.revisions.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 border-t border-slate-800 pt-2 text-xs text-slate-400">
+                <StudioButton onClick={() => sayInCircle(card.id)} disabled={busy || draftChanged || !circleInfo?.canSpeak}>
+                  Say it in the circle
+                </StudioButton>
+                <span>
+                  {circleInfo?.canSpeak
+                    ? `Revision ${card.revisions.length} becomes a diary entry in your name in ${circleInfo.circle?.name ?? "the episode's circle"}.`
+                    : (circleInfo?.reason ?? "Reading the episode's circle…")}
+                </span>
+              </div>
+            )}
+            {(card.said ?? []).length > 0 && (
+              <ul className="space-y-1 text-xs text-slate-300">
+                {card.said!.map((x) => (
+                  <li key={x.entry} className="flex flex-wrap items-center gap-1">
+                    Revision {x.revision} said on {new Date(x.at).toLocaleString()} in <AddressChip address={x.ceremony} />
+                  </li>
+                ))}
+              </ul>
+            )}
             {card.promptedBy && card.promptedBy.length > 0 && (
               <p className="text-xs text-slate-400">Prompted by {card.promptedBy.length} suggestion(s) you accepted. Their words stay in the suggestion.</p>
             )}

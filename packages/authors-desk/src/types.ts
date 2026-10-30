@@ -75,6 +75,16 @@ export interface CardMove {
   at: string
 }
 
+/** One revision of a card the author said in a ceremony, as a diary entry in their own name. */
+export interface CardSaid {
+  /** `miadi-ceremony:<ceremony id>` */
+  ceremony: string
+  /** The diary entry's id on the wheel. */
+  entry: string
+  revision: number
+  at: string
+}
+
 export interface Card {
   id: string
   surface: CardSurface
@@ -87,6 +97,8 @@ export interface Card {
   promptedBy?: string[]
   /** Where the card was moved, oldest first. Its revisions are not touched by a move. */
   moves?: CardMove[]
+  /** Where the author said this card in a ceremony, oldest first (Episode 560, B6). */
+  said?: CardSaid[]
   createdAt: string
 }
 

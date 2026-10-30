@@ -119,6 +119,15 @@ export function moveCard(desk: AuthorsDesk, cardId: string, input: { to: Surface
   return next
 }
 
+/** Record that the author said one revision of a card in a ceremony. The entry itself lives on the wheel. */
+export function recordSaid(desk: AuthorsDesk, cardId: string, input: { ceremony: string; entry: string; revision: number; at: string }): AuthorsDesk {
+  const next = copy(desk)
+  const card = cardIn(next, cardId)
+  if (!card.revisions.some((r) => r.n === input.revision)) throw new DeskError("unknown_card", `card ${cardId} has no revision ${input.revision}`)
+  card.said = [...(card.said ?? []), { ceremony: input.ceremony, entry: input.entry, revision: input.revision, at: input.at }]
+  return next
+}
+
 export function setCardState(desk: AuthorsDesk, cardId: string, state: CardState): AuthorsDesk {
   const next = copy(desk)
   cardIn(next, cardId).state = state
