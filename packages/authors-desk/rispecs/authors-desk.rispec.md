@@ -319,6 +319,21 @@ version of a prompt for creating in the creative domain being created."
 - **Take back.** A `withdrawn` decision follows an acceptance and names what it had made. The version is labelled
   `withdrawn` at the provider and never deleted.
 
+### Write first, file later (0.4.0)
+
+Episode 560's design note `desk-a-place-where-guillaume-writes-261030.md`, B1. Guillaume, 2026-10-30: « j'écris et mes
+agents font tout le reste ». His character card sat under My Take because a card was opened on a surface before he
+wrote and could not move afterwards.
+
+- **Unsorted.** A card may be written before its surface is chosen: `surface: "unsorted"` (`UNSORTED`). The editor
+  opens that way. No card is moved back to unsorted.
+- **Move.** `moveCard` puts a card on one of the six surfaces and appends `{ from, to, at }` to its `moves`. Its
+  revisions, citations and state are not touched. Between two saves, moves are only appended, and a card whose
+  surface changed without a new move is refused (`moved_without_record`, `move_rewritten`, `move_mismatch`).
+- **A proposed move.** A suggestion may carry `move: { cardId, to }`. Its text is the question asked to the author.
+  Accepting it moves the card, as the author's own move would, and makes no new card. Declining leaves the card
+  where it is.
+
 ## Structural Tension
 
 **Current reality.** Three builds each hold part of the desk. Two of them let a resave or an

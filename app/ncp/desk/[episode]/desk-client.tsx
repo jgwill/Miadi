@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from "react"
 import {
   ACTS,
   SURFACES,
+  UNSORTED,
   addCard,
   addToDoorway,
   cite,
@@ -18,6 +19,7 @@ import {
   currentRevision,
   decideSuggestion,
   manuscript,
+  moveCard,
   moveStagedCard,
   parseCitationAddress,
   removeFromDoorway,
@@ -31,6 +33,7 @@ import {
   type AuthorsDesk,
   type Card,
   type CardState,
+  type CardSurface,
   type SurfaceKind,
 } from "@miadi/authors-desk"
 import type { BackstageItem } from "../lib/backstage"
@@ -67,7 +70,7 @@ type Status = { tone: "ok" | "error" | "info"; text: string; issues?: string[] }
 const now = () => new Date().toISOString()
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
 const doorOf = (address: string) => `/api/chronicle/open?uri=${encodeURIComponent(address)}`
-const labelOf = (kind: SurfaceKind) => SURFACES.find((s) => s.kind === kind)?.label ?? kind
+const labelOf = (kind: CardSurface) => (kind === UNSORTED ? "Not placed yet" : (SURFACES.find((s) => s.kind === kind)?.label ?? kind))
 const firstLine = (text: string) => text.split(/\r?\n/).find((l) => l.trim())?.trim() ?? ""
 
 /** Where a save went: landed in the chronicle's git (every host has it), or kept on disk to land with the next save. */
@@ -110,7 +113,8 @@ export function DeskClient(props: Props) {
   const [status, setStatus] = useState<Status>(null)
   const [busy, setBusy] = useState(false)
   const [panel, setPanel] = useState<Panel>("desk")
-  const [surface, setSurface] = useState<SurfaceKind>("my-take")
+  // A new card is written first and placed later (Episode 560, B1): the editor opens unsorted.
+  const [surface, setSurface] = useState<CardSurface>(UNSORTED)
   const [openId, setOpenId] = useState<string | null>(null)
   const [draftTitle, setDraftTitle] = useState("")
   const [draftText, setDraftText] = useState("")
@@ -635,7 +639,7 @@ export function DeskClient(props: Props) {
   const deskPanel = (
     <section aria-label="The Author's Desk" className="space-y-4">
       <div role="tablist" aria-label="Writing surfaces" className="flex flex-wrap gap-1">
-        {SURFACES.map((s) => (
+        {[{ kind: UNSORTED as CardSurface, label: "Write first" }, ...SURFACES].map((s) => (
           <button
             key={s.kind}
             role="tab"
@@ -653,7 +657,7 @@ export function DeskClient(props: Props) {
 
       <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <Eyebrow>{card ? `${labelOf(card.surface)} · revision ${card.revisions.length}` : `New · ${labelOf(surface)}`}</Eyebrow>
+          <Eyebrow>{card ? `${labelOf(card.surface)} · revision ${card.revisions.length}` : surface === UNSORTED ? "New · placed later" : `New · ${labelOf(surface)}`}</Eyebrow>
           {card && (
             <StudioButton onClick={() => open(null)} disabled={busy}>
               New card
@@ -701,6 +705,26 @@ export function DeskClient(props: Props) {
               <option value="scratch">scratch</option>
               <option value="draft">draft</option>
               <option value="selected">selected</option>
+            </StudioSelect>
+          )}
+          {card && canWrite && (
+            <StudioSelect
+              aria-label="Move this card to another surface"
+              className="!w-auto"
+              value=""
+              disabled={busy}
+              onChange={(e) => {
+                const to = e.target.value as SurfaceKind
+                if (!to) return
+                void commit((d) => moveCard(d, card.id, { to, at: now() }), `Moved to ${labelOf(to)}. Its revisions are as they were.`).then((saved) => saved && setSurface(to))
+              }}
+            >
+              <option value="">{card.surface === UNSORTED ? "Place it under…" : "Move it to…"}</option>
+              {SURFACES.filter((s) => s.kind !== card.surface).map((s) => (
+                <option key={s.kind} value={s.kind}>
+                  {s.label}
+                </option>
+              ))}
             </StudioSelect>
           )}
         </div>
@@ -764,7 +788,7 @@ export function DeskClient(props: Props) {
       </div>
 
       <div>
-        <Eyebrow>{labelOf(surface)} cards</Eyebrow>
+        <Eyebrow>{surface === UNSORTED ? "Not placed yet" : `${labelOf(surface)} cards`}</Eyebrow>
         <ul className="mt-2 space-y-1">
           {cards.length === 0 && <li className="text-sm text-slate-400">None yet.</li>}
           {cards.map((c) => {
@@ -802,7 +826,30 @@ export function DeskClient(props: Props) {
                 <AddressChip key={c.address} address={c.address} />
               ))}
             </div>
-            {canWrite && (
+            {s.move && (
+              <p className="mt-1 text-xs text-slate-300">
+                Proposes moving{" "}
+                <button type="button" className="underline hover:text-white" onClick={() => open(desk?.cards.find((c) => c.id === s.move!.cardId) ?? null)}>
+                  {(() => {
+                    const target = desk?.cards.find((c) => c.id === s.move!.cardId)
+                    const rev = target ? currentRevision(target) : undefined
+                    return rev?.title ?? (rev ? firstLine(rev.text).slice(0, 60) : s.move.cardId)
+                  })()}
+                </button>{" "}
+                to {labelOf(s.move.to)}. Its words stay as they are.
+              </p>
+            )}
+            {canWrite && s.move && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                <StudioButton onClick={() => commit((d) => decideSuggestion(d, s.id, { kind: "accepted", at: now() }), `Moved to ${labelOf(s.move!.to)}.`)} disabled={busy}>
+                  Move it to {labelOf(s.move.to)}
+                </StudioButton>
+                <StudioButton onClick={() => commit((d) => decideSuggestion(d, s.id, { kind: "declined", at: now() }), "Declined. The card stays where it is.")} disabled={busy}>
+                  Keep it where it is
+                </StudioButton>
+              </div>
+            )}
+            {canWrite && !s.move && (
               <div className="mt-2 flex flex-wrap gap-2">
                 <StudioButton
                   onClick={async () => {

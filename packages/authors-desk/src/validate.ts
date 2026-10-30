@@ -13,6 +13,7 @@ import {
   STORY_LEVELS,
   SUGGESTION_SURFACES,
   SURFACES,
+  UNSORTED,
   type AuthorsDesk,
 } from "./types.js"
 
@@ -41,6 +42,7 @@ export type IssueCode =
   | "duplicate_staging"
   | "private_trace_in_doorway"
   | "withdrawn_without_acceptance"
+  | "move_mismatch"
   // a change between two saves
   | "author_changed"
   | "revision_overwritten"
@@ -48,6 +50,8 @@ export type IssueCode =
   | "card_removed"
   | "suggestion_overwritten"
   | "suggestion_removed"
+  | "move_rewritten"
+  | "moved_without_record"
   | "decision_overwritten"
 
 export interface ValidationIssue {
@@ -71,13 +75,16 @@ export interface ValidationResult {
 const COPY_FIELDS = ["text", "excerpt", "quote", "content", "body", "markdown", "transcript", "summary", "verbatim"]
 const CITATION_FIELDS = ["address", "claimStatus", "storyLevel", "note"]
 const DOORWAY_FIELDS = ["address", "approvedAt", "note"]
-const CARD_FIELDS = ["id", "surface", "state", "revisions", "cites", "tags", "promptedBy", "createdAt"]
+const CARD_FIELDS = ["id", "surface", "state", "revisions", "cites", "tags", "promptedBy", "moves", "createdAt"]
+const MOVE_FIELDS = ["from", "to", "at"]
 /** A revision's `text` is the author's own words, the one place they are written. */
 const REVISION_FIELDS = ["n", "text", "title", "at"]
 /** A suggestion's `text` is the agent's proposal, kept in its own record. */
-const SUGGESTION_FIELDS = ["id", "surface", "text", "by", "at", "sources", "rationale", "uncertainty", "decisions"]
+const SUGGESTION_FIELDS = ["id", "surface", "text", "by", "at", "sources", "rationale", "uncertainty", "move", "decisions"]
 const DECISION_FIELDS = ["kind", "by", "at", "cardId", "promptName", "prompt", "note"]
 const SURFACE_KINDS: readonly string[] = SURFACES.map((s) => s.kind)
+/** Where a card may sit: a writing surface, or unsorted until the author files it. */
+const CARD_SURFACES: readonly string[] = [...SURFACE_KINDS, UNSORTED]
 
 type Rec = Record<string, unknown>
 
@@ -220,7 +227,7 @@ export function validateDesk(input: unknown): ValidationResult {
     c.onlyFields(card, path, CARD_FIELDS, "a card")
     const id = c.string(card, "id", path, { nonEmpty: true })
     if (id !== undefined && cards.has(id)) c.add(`${path}.id`, "duplicate_id", "error", `card id ${id} is used twice`)
-    c.oneOf(card, "surface", path, SURFACE_KINDS, "surface is one of the six writing surfaces")
+    const surface = c.oneOf(card, "surface", path, CARD_SURFACES, "surface is one of the six writing surfaces, or unsorted")
     const state = c.oneOf(card, "state", path, CARD_STATES, "state is scratch, draft or selected")
     const createdAt = c.time(card, "createdAt", path)
     const numbers = new Set<number>()
@@ -242,6 +249,19 @@ export function validateDesk(input: unknown): ValidationResult {
     for (const [j, tag] of (c.array(card, "tags", path, { optional: true }) ?? []).entries()) {
       if (typeof tag !== "string") c.add(`${path}.tags[${j}]`, "invalid_type", "error", "a tag is a string")
     }
+    const moves = c.array(card, "moves", path, { optional: true }) ?? []
+    for (const [j, move] of moves.entries()) {
+      const mpath = `${path}.moves[${j}]`
+      if (!c.record(move, mpath, "a move")) continue
+      c.onlyFields(move, mpath, MOVE_FIELDS, "a move")
+      c.oneOf(move, "from", mpath, CARD_SURFACES, "a move starts on a writing surface, or unsorted")
+      c.oneOf(move, "to", mpath, SURFACE_KINDS, "a move ends on one of the six writing surfaces")
+      c.time(move, "at", mpath)
+    }
+    const last = moves[moves.length - 1]
+    if (isRec(last) && surface !== undefined && last.to !== surface) {
+      c.add(`${path}.surface`, "move_mismatch", "error", "a card sits where its last move put it", { expected: [String(last.to)], received: surface })
+    }
     if (id !== undefined && !cards.has(id)) cards.set(id, { selected: state === "selected", revisions: numbers })
   }
 
@@ -262,6 +282,15 @@ export function validateDesk(input: unknown): ValidationResult {
     const proposedAt = c.time(s, "at", path)
     c.string(s, "rationale", path, { optional: true })
     c.string(s, "uncertainty", path, { optional: true })
+    if (s.move !== undefined) {
+      const mpath = `${path}.move`
+      if (c.record(s.move, mpath, "a proposed move")) {
+        c.onlyFields(s.move, mpath, ["cardId", "to"], "a proposed move")
+        const cardId = c.string(s.move, "cardId", mpath, { nonEmpty: true })
+        if (cardId !== undefined && !cards.has(cardId)) c.add(`${mpath}.cardId`, "unknown_card", "error", `no card ${cardId} to move`)
+        c.oneOf(s.move, "to", mpath, SURFACE_KINDS, "a move ends on one of the six writing surfaces")
+      }
+    }
     const sources = c.array(s, "sources", path)
     if (sources && sources.length === 0) c.add(`${path}.sources`, "suggestion_without_source", "error", "a suggestion names at least one source the idea came from")
     for (const [j, cite] of (sources ?? []).entries()) c.citation(cite, `${path}.sources[${j}]`)
@@ -395,6 +424,13 @@ export function validateDeskChange(before: AuthorsDesk | unknown, after: unknown
       add("$.cards", "card_removed", "warning", `card ${card.id} was removed; only the author deletes a card`)
       continue
     }
+    const movesWere = Array.isArray(card.moves) ? card.moves : []
+    const movesAre = Array.isArray(now.rec.moves) ? now.rec.moves : []
+    if (movesWere.some((m, j) => JSON.stringify(m) !== JSON.stringify(movesAre[j]))) {
+      add(`$.cards[${now.index}].moves`, "move_rewritten", "error", `a move of card ${card.id} was changed or removed; moves are appended`)
+    } else if (card.surface !== now.rec.surface && movesAre.length === movesWere.length) {
+      add(`$.cards[${now.index}].surface`, "moved_without_record", "error", `card ${card.id} changed surface without a move; a move keeps where it came from`)
+    }
     const was = Array.isArray(card.revisions) ? card.revisions : []
     const is = Array.isArray(now.rec.revisions) ? now.rec.revisions : []
     for (const [j, rev] of was.entries()) {
@@ -420,7 +456,7 @@ export function validateDeskChange(before: AuthorsDesk | unknown, after: unknown
       continue
     }
     const path = `$.suggestions[${now.index}]`
-    const proposed = (x: Rec) => JSON.stringify([x.text, x.by, x.at, x.surface, x.sources, x.rationale, x.uncertainty])
+    const proposed = (x: Rec) => JSON.stringify([x.text, x.by, x.at, x.surface, x.sources, x.rationale, x.uncertainty, x.move])
     if (proposed(now.rec) !== proposed(s)) {
       add(path, "suggestion_overwritten", "error", `suggestion ${s.id} changed; what the agent proposed stays as proposed`)
     }

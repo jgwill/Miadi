@@ -12,11 +12,13 @@ import {
   type AuthorsDesk,
   type Card,
   type CardState,
+  type CardSurface,
   type Citation,
   type DecisionKind,
   type Revision,
   type Suggestion,
   type SurfaceKind,
+  SURFACES,
 } from "./types.js"
 
 export type DeskErrorCode =
@@ -29,6 +31,7 @@ export type DeskErrorCode =
   | "invalid_suggestion"
   | "invalid_address"
   | "private_trace"
+  | "invalid_move"
 
 export class DeskError extends Error {
   constructor(
@@ -57,7 +60,7 @@ export function createDesk(input: { author: string; episode?: string }): Authors
 /** A new card. With `text`, the author's first revision. */
 export function addCard(
   desk: AuthorsDesk,
-  input: { id: string; surface: SurfaceKind; at: string; text?: string; title?: string; state?: CardState; cites?: Citation[]; tags?: string[] },
+  input: { id: string; surface: CardSurface; at: string; text?: string; title?: string; state?: CardState; cites?: Citation[]; tags?: string[] },
 ): AuthorsDesk {
   if (desk.cards.some((c) => c.id === input.id)) throw new DeskError("duplicate_id", `card id ${input.id} is used`)
   const next = copy(desk)
@@ -102,6 +105,20 @@ export function uncite(desk: AuthorsDesk, cardId: string, address: string): Auth
   return next
 }
 
+/**
+ * Move a card to another writing surface. The move is appended to the card's
+ * history; its revisions, citations and state stay as they are.
+ */
+export function moveCard(desk: AuthorsDesk, cardId: string, input: { to: SurfaceKind; at: string }): AuthorsDesk {
+  if (!SURFACES.some((s) => s.kind === input.to)) throw new DeskError("invalid_move", `${input.to} is not one of the six writing surfaces`)
+  const next = copy(desk)
+  const card = cardIn(next, cardId)
+  if (card.surface === input.to) throw new DeskError("invalid_move", `card ${cardId} is already on ${input.to}`)
+  card.moves = [...(card.moves ?? []), { from: card.surface, to: input.to, at: input.at }]
+  card.surface = input.to
+  return next
+}
+
 export function setCardState(desk: AuthorsDesk, cardId: string, state: CardState): AuthorsDesk {
   const next = copy(desk)
   cardIn(next, cardId).state = state
@@ -129,6 +146,11 @@ export function proposeSuggestion(desk: AuthorsDesk, suggestion: Omit<Suggestion
     throw new DeskError("invalid_suggestion", "an agent proposes a question or a spark")
   }
   if (!suggestion.sources?.length) throw new DeskError("invalid_suggestion", "a suggestion names at least one source")
+  if (suggestion.move) {
+    const card = cardIn(desk, suggestion.move.cardId)
+    if (!SURFACES.some((s) => s.kind === suggestion.move!.to)) throw new DeskError("invalid_move", `${suggestion.move.to} is not one of the six writing surfaces`)
+    if (card.surface === suggestion.move.to) throw new DeskError("invalid_move", `card ${card.id} is already on ${suggestion.move.to}`)
+  }
   for (const source of suggestion.sources) {
     if (!parseCitationAddress(source.address)) throw new DeskError("invalid_address", `${source.address} is not an address the chronicle opens`)
   }
@@ -165,6 +187,14 @@ export function decideSuggestion(
     // An acceptance that makes a Creative prompt version, with no card of its own.
     decision.promptName = input.promptName
     if (input.prompt !== undefined) decision.prompt = input.prompt
+  } else if (input.kind === "accepted" && suggestion.move) {
+    // Accepting a proposed move moves the card, as the author's own move would.
+    const card = cardIn(next, suggestion.move.cardId)
+    if (card.surface !== suggestion.move.to) {
+      card.moves = [...(card.moves ?? []), { from: card.surface, to: suggestion.move.to, at: input.at }]
+      card.surface = suggestion.move.to
+    }
+    decision.cardId = card.id
   } else if (input.kind === "accepted") {
     let card: Card
     if (input.cardId !== undefined) {
