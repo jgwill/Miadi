@@ -334,6 +334,21 @@ wrote and could not move afterwards.
   Accepting it moves the card, as the author's own move would, and makes no new card. Declining leaves the card
   where it is.
 
+### The story's threads beside the card
+
+Episode 560, B2. Guillaume, 2026-10-30: the desk "is not really offering me all the plot threads and all the things
+that I need to actually write". Episode 560's threads were all about the factory.
+
+- **Domain.** A thread in an episode's `threads.yaml` may carry `domain: creative | ceremony | engineering`, the
+  factory's three domains. A thread written without one reads as `engineering`. The story's threads are `creative`.
+- **Beside the card.** The desk lists the episode's creative threads next to the editor (the right column on a wide
+  screen, under the editor on a phone), with the cards already on each. Clicking a card beat opens that card.
+- **The author's acts.** "Open a thread" opens a creative thread in the author's words (what it moves toward, where
+  it stands now), state `emerging`, numbered after the record's last code. "Add the open card here" adds the card as
+  a beat whose ref is its address, `miadi-chronicle:<N>/desk/<key>.desk.json#<card>`. Both go through the desk's
+  threads route, under the desk's own write check, to the episode's threads door, which checks that the desk holds
+  the card and lands `threads.yaml`. The desk adds no card to a thread of another domain.
+
 ## Structural Tension
 
 **Current reality.** Three builds each hold part of the desk. Two of them let a resave or an

@@ -12,7 +12,8 @@ import { chronicleGitRoot, landPaths, preflightChronicle, withChronicleLock } fr
 import { chronicleRoot } from "./getManifest"
 import { findTakeEpisode } from "./takes"
 import { resolveDeskEpisode } from "@/app/ncp/desk/lib/desk-store"
-import { appendBeat, isThreadState, openThread, setState, ThreadTextError, type ThreadInput, type ThreadState } from "./threads-text"
+import { appendBeat, isThreadState, openThread, setState, THREAD_DOMAINS, threadCodes, ThreadTextError, type ThreadInput, type ThreadState } from "./threads-text"
+import { readDesk } from "@/app/ncp/desk/lib/desk-store"
 
 const run = promisify(execFile)
 
@@ -30,7 +31,7 @@ export type ThreadAct =
 
 export interface RefCheck {
   ok: boolean
-  kind: "commit" | "repo-commit" | "take" | "review" | "unknown"
+  kind: "commit" | "repo-commit" | "take" | "review" | "card" | "unknown"
   reason: string
 }
 
@@ -92,6 +93,21 @@ export async function checkRef(ref: string): Promise<RefCheck> {
       ? { ok: true, kind: "take", reason: `a take in ${holder.address}` }
       : { ok: false, kind: "take", reason: `No episode holds take ${m[1]}.` }
   }
+  // A card at an Author's Desk (Episode 560, B2): the desk file must hold that card.
+  if ((m = /^miadi-chronicle:([^/#\s]+)\/desk\/([a-z0-9][a-z0-9._-]{0,79})\.desk\.json#([A-Za-z0-9._-]+)$/.exec(value))) {
+    let episode
+    try {
+      episode = resolveDeskEpisode(m[1]!)
+    } catch {
+      return { ok: false, kind: "card", reason: `No single episode answers to ${m[1]}.` }
+    }
+    const { desk } = readDesk(episode, m[2]!)
+    if (!desk) return { ok: false, kind: "card", reason: `There is no desk ${m[2]} in ${episode.address}.` }
+    const card = desk.cards.find((c) => c.id === m![3])
+    return card
+      ? { ok: true, kind: "card", reason: `a card at ${desk.author}'s desk in ${episode.address}` }
+      : { ok: false, kind: "card", reason: `${desk.author}'s desk in ${episode.address} has no card ${m[3]}.` }
+  }
   if ((m = /^miadi-review:([0-9a-f-]{36})$/i.exec(value))) {
     try {
       const res = await fetch(`${REVIEW_BASE()}/review/${m[1]}/raw`, { signal: AbortSignal.timeout(10_000) })
@@ -103,7 +119,7 @@ export async function checkRef(ref: string): Promise<RefCheck> {
   return {
     ok: false,
     kind: "unknown",
-    reason: `"${value}" is not a ref this door can check: use a chronicle commit, owner/repo@sha, "take <12 digits>" or miadi-review:<uuid>.`,
+    reason: `"${value}" is not a ref this door can check: use a chronicle commit, owner/repo@sha, "take <12 digits>", miadi-review:<uuid> or a desk card (miadi-chronicle:<episode>/desk/<key>.desk.json#<card>).`,
   }
 }
 
@@ -142,10 +158,14 @@ export async function threadDoor(episodeRef: string, act: ThreadAct, by: string,
     try {
       if (act.act === "open") {
         const t = act.thread
-        code = nonEmpty(t.code, "code", 8)
+        // A thread opened without a code takes the next free one, read under the lock.
+        code = t.code?.trim() ? nonEmpty(t.code, "code", 8) : `PT${Math.max(0, ...(text ? threadCodes(text) : []).map((c) => Number(c.slice(2)) || 0)) + 1}`
         if (!CODE.test(code)) throw new ThreadDoorError(400, "`code` is PT followed by a number, for example PT4.")
         if (!isThreadState(t.state)) throw new ThreadDoorError(400, "`state` is one of emerging, active, resolved, deferred, blocked, superseded.")
         if (!DAY.test(t.opened_at ?? "")) throw new ThreadDoorError(400, "`opened_at` is a day, YYYY-MM-DD.")
+        if (t.domain !== undefined && !(THREAD_DOMAINS as readonly string[]).includes(t.domain)) {
+          throw new ThreadDoorError(400, "`domain` is creative, ceremony or engineering.")
+        }
         next = openThread(text, { episode: episode.name, keeper: act.keeper?.trim() || by, openedBy: by }, {
           ...t,
           code,

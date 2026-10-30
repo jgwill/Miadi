@@ -6,6 +6,16 @@
 export const THREAD_STATES = ["emerging", "active", "resolved", "deferred", "blocked", "superseded"] as const
 export type ThreadState = (typeof THREAD_STATES)[number]
 
+/**
+ * The factory's three domains (the words @miadi/llmops uses). A thread with no
+ * domain reads as `engineering`, so the threads written before the field keep
+ * their meaning (Episode 560, B2: a story's threads are `creative`).
+ */
+export const THREAD_DOMAINS = ["creative", "ceremony", "engineering"] as const
+export type ThreadDomain = (typeof THREAD_DOMAINS)[number]
+export const domainOf = (thread: { domain?: unknown }): ThreadDomain =>
+  (THREAD_DOMAINS as readonly unknown[]).includes(thread.domain) ? (thread.domain as ThreadDomain) : "engineering"
+
 export interface BeatInput {
   ref: string
   at: string
@@ -20,6 +30,7 @@ export interface ThreadInput {
   current_reality: string
   state: ThreadState
   opened_at: string
+  domain?: ThreadDomain
   opened_by_beat?: string
   carried_by?: string
 }
@@ -126,6 +137,7 @@ export function threadBlockText(thread: ThreadInput): string {
   const lines = [
     `  - code: ${thread.code}`,
     `    thread: ${q(thread.thread)}`,
+    ...(thread.domain ? [`    domain: ${thread.domain}`] : []),
     `    wanted_result: ${q(thread.wanted_result)}`,
     `    current_reality: ${q(thread.current_reality)}`,
     `    state: ${thread.state}`,

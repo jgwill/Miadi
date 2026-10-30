@@ -17,7 +17,7 @@ import { personAccess } from "@/lib/api-access"
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience"
 import { readThreads } from "@/app/chronicle/lib/threads"
 import { threadDoor, ThreadDoorError, type ThreadAct } from "@/app/chronicle/lib/threads-door"
-import type { ThreadState } from "@/app/chronicle/lib/threads-text"
+import type { ThreadDomain, ThreadState } from "@/app/chronicle/lib/threads-text"
 import { resolveDeskEpisode } from "@/app/ncp/desk/lib/desk-store"
 import { noStore, optionalBoolean, optionalString, readJsonBody, refOf, type RefRouteContext } from "../../shared"
 
@@ -63,6 +63,7 @@ export async function POST(request: Request, context: RefRouteContext) {
         current_reality: optionalString(body.current_reality) ?? "",
         state: (optionalString(body.state) ?? "emerging") as ThreadState,
         opened_at: optionalString(body.opened_at) ?? new Date().toISOString().slice(0, 10),
+        domain: optionalString(body.domain) as ThreadDomain | undefined,
         opened_by_beat: optionalString(body.opened_by_beat),
         carried_by: optionalString(body.carried_by),
       },

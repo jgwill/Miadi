@@ -93,6 +93,15 @@ const opened = T.openThread(sample, { episode: "x", keeper: "k", openedBy: "seat
 doc = parse(opened)
 assert.deepEqual(doc.threads.map((t) => t.code), ["PT1", "PT2", "PT3"])
 assert.deepEqual(thread(doc, "PT3").beats, [])
+// A thread opened with a domain carries it; one without reads as engineering (Episode 560, B2).
+assert.equal(thread(doc, "PT3").domain, undefined)
+assert.equal(T.domainOf(thread(doc, "PT3")), "engineering")
+doc = parse(T.openThread(sample, { episode: "x", keeper: "k", openedBy: "seat-d" }, {
+  code: "PT4", thread: "le sanctuaire", wanted_result: "w", current_reality: "c", state: "emerging", opened_at: "2026-10-30", domain: "creative",
+}))
+assert.equal(thread(doc, "PT4").domain, "creative")
+assert.equal(T.domainOf(thread(doc, "PT4")), "creative")
+assert.equal(T.domainOf({ domain: "story" }), "engineering")
 assert.throws(() => T.openThread(sample, { episode: "x", keeper: "k", openedBy: "s" }, { ...thread(doc, "PT3"), code: "PT1" }), /already/)
 doc = parse(T.openThread(null, { episode: "2026-10-26-episode-999-test", keeper: "k", openedBy: "seat-d" }, {
   code: "PT1", thread: "t", wanted_result: "w", current_reality: "c", state: "active", opened_at: "2026-10-26",

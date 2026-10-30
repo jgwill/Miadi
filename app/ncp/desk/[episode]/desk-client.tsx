@@ -46,6 +46,7 @@ import { MemoryPanel } from "./memory-panel"
 import { DeskRecord } from "./desk-voice"
 import { appendSaid } from "@/components/voice/voice"
 import { PinnedPanel } from "./pinned-panel"
+import { StoryThreads } from "./story-threads"
 import type { BeltData } from "@miadi/wampum-ui"
 import { BeltViews } from "@miadi/wampum-ui/react"
 import "@miadi/wampum-ui/styles.css"
@@ -635,6 +636,22 @@ export function DeskClient(props: Props) {
     </section>
   )
 
+  // The story's threads beside the card (Episode 560, B2): in the right column on a wide screen, under the editor on a phone.
+  const storyThreads = (
+    <StoryThreads
+      api={api}
+      query={query}
+      canWrite={canWrite}
+      card={card}
+      cards={desk?.cards ?? []}
+      cardPrefix={`${episode.address}/desk/${authorKey}.desk.json#`}
+      onOpenCard={(id) => {
+        open(desk?.cards.find((c) => c.id === id) ?? null)
+        setPanel("desk")
+      }}
+    />
+  )
+
   // ── The desk ──────────────────────────────────────────────────────────
   const deskPanel = (
     <section aria-label="The Author's Desk" className="space-y-4">
@@ -786,6 +803,8 @@ export function DeskClient(props: Props) {
           </div>
         )}
       </div>
+
+      <div className="lg:hidden">{storyThreads}</div>
 
       <div>
         <Eyebrow>{surface === UNSORTED ? "Not placed yet" : `${labelOf(surface)} cards`}</Eyebrow>
@@ -1370,7 +1389,10 @@ export function DeskClient(props: Props) {
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1.15fr)]">
           <div className={panel === "backstage" ? "" : "hidden lg:block"}>{backstagePanel}</div>
           <div className={panel === "desk" ? "" : "hidden lg:block"}>{deskPanel}</div>
-          <div className={panel === "onstage" ? "" : "hidden lg:block"}>{onstagePanel}</div>
+          <div className={panel === "onstage" ? "" : "hidden lg:block"}>
+            <div className="mb-4 hidden lg:block">{storyThreads}</div>
+            {onstagePanel}
+          </div>
         </div>
       </div>
       {belts && (

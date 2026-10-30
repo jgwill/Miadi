@@ -11,6 +11,7 @@ import type { BeltData } from "@miadi/wampum-ui"
 import { chronicleRoot } from "./getManifest"
 import { crossingBeltsOf } from "./belts"
 import { refHref } from "./takes"
+import { domainOf, type ThreadDomain } from "./threads-text"
 
 export interface ThreadBeat {
   at: string | null
@@ -24,6 +25,8 @@ export interface ThreadBeat {
 export interface PlotThread {
   code: string
   name: string
+  /** creative, ceremony or engineering; a thread written without one is engineering (Episode 560, B2). */
+  domain: ThreadDomain
   state: string | null
   stateNote: string | null
   wantedResult: string | null
@@ -94,6 +97,7 @@ export function readThreads(folder: string): ThreadRecord | null {
     threads.push({
       code,
       name: str(raw.thread) ?? code,
+      domain: domainOf(raw),
       state: str(raw.state),
       stateNote: str(raw.state_note),
       wantedResult: str(raw.wanted_result),
