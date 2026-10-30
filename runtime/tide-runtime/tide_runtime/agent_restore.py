@@ -47,7 +47,7 @@ from typing import Callable
 
 from tide_runtime.launchers import Launcher, resume_argv
 from tide_runtime.pane_agents import RESUME_NOTE_OPTION
-from tide_runtime.pane_drafts import Draft, DraftStore, digest, mark_restored, wait_for_prompt, waiting
+from tide_runtime.pane_drafts import Draft, DraftStore, mark_restored, wait_for_prompt, waiting
 
 SHELLS = {"bash", "zsh", "sh", "dash", "fish", "ksh"}
 DEFAULT_PACE_SECONDS = 10.0
@@ -344,10 +344,10 @@ def plan_drafts(drafts: list[Draft], panes: dict[Address, PaneNow]) -> list[Rest
 
 
 def shown(step: RestoreStep) -> dict:
-    """A step as logs and ``--dry-run`` print it: a draft's length and digest, never its words."""
+    """A step as logs and ``--dry-run`` print it: a draft's length, never its words."""
     data = asdict(step)
     if step.kind == "draft":
-        data["command"] = f"<draft {len(step.command)} chars {digest(step.command)}>"
+        data["command"] = f"<draft {len(step.command)} chars>"
     return data
 
 

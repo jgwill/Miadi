@@ -26,7 +26,8 @@ text after the last prompt on its screen is the draft. A draft is in one of thes
 The store (``<state>/drafts/drafts.json``, mode 0600) holds the words, because they are
 typed back exactly. Each change of state is one line in ``<state>/drafts/events.jsonl``, in
 the MiadiEventEnvelope shape (``tide.draft.<state>``). An event carries labels only: the
-pane, the length, a digest, and the team and session a ``mctgo`` draft names. The words stay
+pane, the length, a digest keyed with a secret of this host, and the team and session a
+``mctgo`` draft names. The words stay
 in the store (Episode 548 asks which events travel and what they carry).
 """
 
@@ -37,6 +38,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 import fcntl
 import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -146,8 +148,6 @@ def _now_iso(now: float) -> str:
     return datetime.fromtimestamp(now, timezone.utc).isoformat()
 
 
-def digest(text: str) -> str:
-    return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
 @dataclass
@@ -213,6 +213,24 @@ class DraftStore:
         self.events_path = self.root / "events.jsonl"
         self.instance = instance or socket.gethostname()
 
+    def digest(self, text: str) -> str:
+        """A digest keyed with this host's secret (``drafts/.key``, 0600): two events of one host can
+        say the words are the same, and nobody holding an event can confirm a guess of short words."""
+        key_path = self.root / ".key"
+        try:
+            key = key_path.read_bytes()
+        except FileNotFoundError:
+            self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
+            try:
+                fd = os.open(key_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            except FileExistsError:
+                key = key_path.read_bytes()
+            else:
+                key = secrets.token_bytes(32)
+                with os.fdopen(fd, "wb") as handle:
+                    handle.write(key)
+        return hmac.new(key, text.encode(), hashlib.sha256).hexdigest()[:16]
+
     @contextmanager
     def locked(self) -> Iterator[list[Draft]]:
         """The drafts, read under an exclusive lock and written back when the block ends."""
@@ -255,7 +273,7 @@ class DraftStore:
             "pane": draft.address,
             "chars": len(draft.text),
             "lines": draft.text.count("\n") + 1,
-            "digest": digest(draft.text),
+            "digest": self.digest(draft.text),
             "kind": draft.kind,
             "in_view": draft.in_view,
         }

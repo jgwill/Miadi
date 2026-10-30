@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import stat
 
@@ -144,3 +145,11 @@ def test_typing_waits_for_an_empty_prompt_past_the_saved_screen() -> None:
                            sleep=lambda s: None, clock=lambda: next(ticks))
     assert not wait_for_prompt("%1", timeout=3, read_screen=lambda pane, lines: "banner\n", prompt=PROMPT,
                                sleep=lambda s: None, clock=lambda: next(ticks))
+
+
+def test_the_digest_is_keyed_with_a_secret_of_this_host(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    assert store.digest("mctgo T1 x") == DraftStore(tmp_path).digest("mctgo T1 x")
+    assert store.digest("mctgo T1 x") != hashlib.sha256(b"mctgo T1 x").hexdigest()[:16]
+    assert store.digest("mctgo T1 x") != DraftStore(tmp_path / "other").digest("mctgo T1 x")
+    assert stat.S_IMODE((tmp_path / "drafts" / ".key").stat().st_mode) == 0o600
