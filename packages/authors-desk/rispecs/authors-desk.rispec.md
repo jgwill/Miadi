@@ -415,6 +415,18 @@ dans une session ».
 - **On the card.** `card.said` keeps `{ ceremony: "miadi-ceremony:<id>", entry, revision, at }`, appended with
   `recordSaid`, never rewritten (`said_rewritten`). The card shows each one with the ceremony's address.
 
+### A place for writing
+
+Episode 560, B7. Guillaume, 2026-10-30, of the outside prototype: "I'm not using [it] because it was just like
+visual". What it showed is kept; what it lacked is the rest of this desk.
+
+- **The writing column.** The frame and the card being written sit on paper (`desk-paper`, `paper.css`): the outside
+  prototype's palette (paper `#f4f1e9`, ink `#283c36`, a green for the author's own act, an ochre), the author's words
+  and the frame in Georgia at 17px with open leading, the card's title in a display serif. Light and dark follow the
+  reader's system; dark is a warm dark paper with cream ink.
+- **The rest.** Backstage, the story's threads, the suggestions, the pinned prompts and Onstage keep the studio look,
+  so the place where his words are is the one that looks like paper.
+
 ## Structural Tension
 
 **Current reality.** Three builds each hold part of the desk. Two of them let a resave or an

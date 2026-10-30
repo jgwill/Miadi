@@ -53,6 +53,7 @@ import { StoryThreads } from "./story-threads"
 import type { BeltData } from "@miadi/wampum-ui"
 import { BeltViews } from "@miadi/wampum-ui/react"
 import "@miadi/wampum-ui/styles.css"
+import "./paper.css"
 import { Chip, Eyebrow, StudioButton, StudioInput, StudioSelect, StudioTextarea } from "../../components/ui"
 
 interface Props {
@@ -762,7 +763,7 @@ export function DeskClient(props: Props) {
   // The frame of the work, in the author's words: the genre, the world, the transformation (Episode 560, B3).
   const frame = desk ? currentFrame(desk) : undefined
   const framePanel = (
-    <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">
+    <div className="desk-paper rounded-xl p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Eyebrow>{frame ? `The frame of the work · revision ${frame.n}` : "The frame of the work"}</Eyebrow>
         {canWrite && frameDraft === null && (
@@ -773,7 +774,7 @@ export function DeskClient(props: Props) {
       </div>
       {frameDraft === null ? (
         frame ? (
-          <p className="mt-2 whitespace-pre-wrap font-serif text-sm leading-relaxed text-slate-100">{frame.text}</p>
+          <p className="desk-paper-text mt-2 whitespace-pre-wrap">{frame.text}</p>
         ) : (
           <p className="mt-2 text-xs text-slate-400">
             Not written yet. In your words: the genre, the world, the transformation. Every agent that proposes something at this desk cites it.
@@ -842,7 +843,7 @@ export function DeskClient(props: Props) {
         ))}
       </div>
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+      <div className="desk-paper rounded-xl p-4 sm:p-5">
         <div className="mb-2 flex items-center justify-between gap-2">
           <Eyebrow>{card ? `${labelOf(card.surface)} · revision ${card.revisions.length}` : surface === UNSORTED ? "New · placed later" : `New · ${labelOf(surface)}`}</Eyebrow>
           {card && (
