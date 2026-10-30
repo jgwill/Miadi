@@ -38,8 +38,10 @@ import { useTideIdentity } from "./use-tide-identity"
  * Since jgwill/Miadi#817 the inspector drives it: "annotate" and "fetch again"
  * sit under the send button, so the annotator draws no head of its own and the
  * inspector calls `load` through the handle. Marks sit beside the part they
- * are on, with 👍 / 👎 there (@miadi/annotate-ui). The Enter toggle after a
- * delivery shows only to a person who holds `tide_submit`.
+ * are on, with 👍 / 👎 there (@miadi/annotate-ui). The note box opens under
+ * the part tapped (`composer="inline"`), so on a phone the reply keeps the
+ * screen and only the folded review and deliver sit under it (2026-10-30). The
+ * Enter toggle after a delivery shows only to a person who holds `tide_submit`.
  */
 
 export interface ReplyAnnotatorHandle {
@@ -177,7 +179,10 @@ export const ReplyAnnotator = forwardRef(function ReplyAnnotator({
       load: "fetch reply",
       reload: "↺ fetch again",
       loading: "reading transcript…",
-      selectionMissing: "select words inside the reply above first, then tap “use selected words”",
+      selectionMissing: "select words inside the part first, then tap “use selected words”",
+      // Short, so the box under a part keeps "use selected words" and the signer on one line.
+      signedAs: "as",
+      enterName: "another name",
       authorIdPlaceholder: "id (william@gaia)",
       authorNamePlaceholder: "name",
       authorNeeded: "needed unless you arrive by tailnet",
@@ -212,6 +217,7 @@ export const ReplyAnnotator = forwardRef(function ReplyAnnotator({
       {identity.loaded && <Annotator
         ref={handle}
         hideHead
+        composer="inline"
         initialState={maySubmit ? undefined : { submit: false }}
         transport={transport}
         signedAs={signedAs}

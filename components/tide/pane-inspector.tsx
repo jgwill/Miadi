@@ -131,12 +131,20 @@ export const PANE_INSPECTOR_CSS = `
 .tide-conv:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .tide-conv .tide-scrollback { flex: 1 1 auto; min-height: 0; max-height: none; }
 .tide-annotate-wrap:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-/* Annotating is a chat too: the reply's parts scroll, the note box and deliver stay under them. */
+/* Annotating is a chat too: the reply's parts scroll, and the note box opens under
+   the part tapped, inside them. Under the parts: the folded review and deliver. */
 .tide-annotate { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .tide-annotate .annotate { flex: 1 1 auto; min-height: 0; }
 .tide-annotate .annotate > * { flex: 0 0 auto; }
 .tide-annotate .annotate-blocks { flex: 1 1 auto; min-height: 64px; max-height: none; overflow-y: auto; }
 .tide-annotate .annotate-box { max-height: 18vh; overflow-y: auto; }
+.tide-annotate .annotate-review-box:not([open]) { padding-top: 6px; padding-bottom: 6px; }
+/* The box under a part: "use selected words" and the signer share a line, the note and
+   the kind with mark take one each. */
+.tide-annotate .annotate-part > .annotate-composer { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 10px; }
+.tide-annotate .annotate-part > .annotate-composer > .annotate-note,
+.tide-annotate .annotate-part > .annotate-composer > .annotate-error,
+.tide-annotate .annotate-part > .annotate-composer > .annotate-author { flex: 1 1 100%; }
 /* The marks a part holds are beside it; an empty list box under the note only takes room. */
 .tide-annotate .annotate-box[data-annotate-marks]:not(:has(.annotate-mark)) { display: none; }
 /* Beside the list (desktop) the panel's height is set by where it starts
@@ -597,7 +605,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
   // does not touch state, so a reader scrolled up keeps their place.
   const following = !!follow && isFollowing(follow)
   useEffect(() => {
-    if (following || view !== "screen") return
+    if (following || annotating || view !== "screen") return
     let cancelled = false
     let timer: ReturnType<typeof setTimeout>
     const tick = async () => {
@@ -610,9 +618,11 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
     }
     timer = setTimeout(tick, LIVE_PEEK_MS)
     return () => { cancelled = true; clearTimeout(timer) }
-  }, [following, view, peekUrl])
+  }, [following, annotating, view, peekUrl])
+  // Not while annotating: the conversation is hidden then, and re-rendering it each
+  // time a working agent's transcript grows stalled the reply being marked on a phone.
   useEffect(() => {
-    if (following || view !== "dialogue" || isHerdr) return
+    if (following || annotating || view !== "dialogue" || isHerdr) return
     let cancelled = false
     let timer: ReturnType<typeof setTimeout>
     const tick = async () => {
@@ -626,7 +636,16 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
     }
     timer = setTimeout(tick, LIVE_DIALOGUE_MS)
     return () => { cancelled = true; clearTimeout(timer) }
-  }, [following, view, isHerdr, paneParam])
+  }, [following, annotating, view, isHerdr, paneParam])
+  // Back from annotating, the conversation is read at once instead of at the next poll.
+  const wasAnnotating = useRef(false)
+  useEffect(() => {
+    if (wasAnnotating.current && !annotating) {
+      if (view === "dialogue" && !isHerdr) void loadDialogue(true)
+      else if (view === "screen") void loadPeek()
+    }
+    wasAnnotating.current = annotating
+  }, [annotating, view, isHerdr, loadDialogue, loadPeek])
   // The agent's final words of the turn land after the last poll.
   useEffect(() => {
     if (follow?.phase === "done" && view === "dialogue") loadDialogue(true)

@@ -30,7 +30,9 @@ const TIDE_PAGE_CSS = `
 /* min-height: a search that leaves two cards makes the page shorter than the
    screen, and the site's light body showed as a white band below the list. */
 .tide-root { position: relative; min-height: 100vh; min-height: 100dvh; background: #0e0e0e; color: #f0f0f0; font-family: system-ui, sans-serif; padding-bottom: env(safe-area-inset-bottom); }
-.tide-sentinel { position: absolute; top: 0; left: 0; width: 1px; height: 40px; pointer-events: none; }
+.tide-sentinel { position: absolute; top: 0; left: 0; width: 1px; pointer-events: none; }
+.tide-sentinel--top { height: 8px; }
+.tide-sentinel--fold { height: 120px; }
 
 .tide-head { border-bottom: 1px solid #222; padding: 12px 24px; display: flex; align-items: center; gap: 16px; background: #111; }
 .tide-head__docs { color: #555; text-decoration: none; font-size: 12px; font-family: monospace; }
@@ -709,8 +711,10 @@ export default function TideLivePage() {
   const [steerApplied, setSteerApplied] = useState(false)
   // What the open pane shows (full screen, annotating, the part in focus), kept in
   // the URL beside it. `linkedView` is what the arriving link asked for, handed to
-  // the inspector of that pane only, once (lib/tide-view-url.ts).
-  const [paneView, setPaneView] = useState<InspectorView>(EMPTY_VIEW)
+  // the inspector of that pane only, once (lib/tide-view-url.ts). A ref, not state:
+  // a tap on a reply part changes it, and as state every tap re-rendered all the
+  // panes of the list, a quarter to half a second each in WebKit (2026-10-30).
+  const paneView = useRef<InspectorView>(EMPTY_VIEW)
   const [linkedView, setLinkedView] = useState<{ pane: string; view: InspectorView } | null>(null)
 
   // Any 401/403 on a surface an arrival depends on. Checked BEFORE the mux
@@ -751,7 +755,7 @@ export default function TideLivePage() {
       }
       setSelected({ kind: "herdr", pane: hit })
       setLinkedView({ pane: hit.pane_id, view: readInspectorView(q) })
-      setPaneView(readInspectorView(q))
+      paneView.current = readInspectorView(q)
       setSteerFrom(q.get("from"))
       // State B: the durable label won, and it points somewhere else now. herdr's
       // client deliberately does not re-validate a label-resolved id, so this is
@@ -796,7 +800,7 @@ export default function TideLivePage() {
       const pane = terminalToPane(hit)
       setSelected({ kind: "tmux", pane })
       setLinkedView({ pane: pane.tmux_pane, view: readInspectorView(q) })
-      setPaneView(readInspectorView(q))
+      paneView.current = readInspectorView(q)
       setSteerFrom(q.get("from"))
       // Same disclosure the herdr branch makes: the link named one address and a
       // different one answered. Say both rather than resolve it quietly.
@@ -815,7 +819,12 @@ export default function TideLivePage() {
   // another device, or survive a reload: the arrival effect above reads it back.
   // replaceState, not pushState, so opening panes does not stack history. Held
   // until the incoming link has been applied, or it would be stripped unread.
-  useEffect(() => {
+  // History.prototype is called directly: Next wraps history.replaceState with a
+  // second native call, and WebKit throws past 100 calls in 10s.
+  const urlInputs = useRef({ selected, steerApplied })
+  urlInputs.current = { selected, steerApplied }
+  const writeUrl = useCallback(() => {
+    const { selected, steerApplied } = urlInputs.current
     if (!steerApplied) return
     const url = new URL(window.location.href)
     const q = url.searchParams
@@ -831,12 +840,17 @@ export default function TideLivePage() {
       q.set("pane", selected.pane.pane_id)
       if (selected.pane.label) q.set("label", selected.pane.label)
     }
-    writeInspectorView(q, selected ? paneView : EMPTY_VIEW)
+    writeInspectorView(q, selected ? paneView.current : EMPTY_VIEW)
     // `from` names the voice message that linked here; it stops being true
     // once a different pane is open, or none.
     if (!selected || q.get("pane") !== linkedPane) q.delete("from")
-    if (q.toString() !== before) window.history.replaceState(window.history.state, "", url)
-  }, [selected, steerApplied, paneView])
+    if (q.toString() !== before) History.prototype.replaceState.call(window.history, window.history.state, "", url)
+  }, [])
+  useEffect(() => { writeUrl() }, [selected, steerApplied, writeUrl])
+  const onPaneView = useCallback((view: InspectorView) => {
+    paneView.current = view
+    writeUrl()
+  }, [writeUrl])
 
   // The link's view belongs to the pane it named: once another pane, or none, is
   // open, it is spent, so reopening a pane later starts from the conversation.
@@ -859,16 +873,27 @@ export default function TideLivePage() {
   // against the viewport reports correctly whatever element is doing the
   // scrolling, so it is the one mechanism that cannot be wrong about this.
   //
-  // The sentinel is absolutely positioned and 40px tall: it costs no layout and
-  // gives the header 40px of travel before it folds, instead of flickering on
-  // the first pixel.
-  const [condensed, setCondensed] = useState(false)
-  const topSentinel = useRef<HTMLDivElement | null>(null)
+  // Two sentinels, absolutely positioned so they cost no layout: the header
+  // folds once the fold sentinel (120px) has scrolled out, and unfolds only when
+  // the top one (8px) is back in view. Folding takes 40px off the header. With a
+  // single 40px sentinel that change crossed its own threshold, and on an iPhone
+  // a drag near the top folded and unfolded the header until the list jumped back
+  // to the top (2026-10-30). The class is set on the node, never through React
+  // state, so a fold does not re-render the list.
+  const headRef = useRef<HTMLDivElement | null>(null)
+  const nearTop = useRef<HTMLDivElement | null>(null)
+  const pastFold = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
-    const el = topSentinel.current
-    if (!el || typeof IntersectionObserver === "undefined") return
-    const io = new IntersectionObserver(([entry]) => setCondensed(!entry.isIntersecting))
-    io.observe(el)
+    const head = headRef.current, top = nearTop.current, fold = pastFold.current
+    if (!head || !top || !fold || typeof IntersectionObserver === "undefined") return
+    const io = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.target === top && entry.isIntersecting) head.classList.remove("is-condensed")
+        if (entry.target === fold && !entry.isIntersecting) head.classList.add("is-condensed")
+      }
+    })
+    io.observe(top)
+    io.observe(fold)
     return () => io.disconnect()
   }, [])
 
@@ -1000,10 +1025,11 @@ export default function TideLivePage() {
   return (
     <div className="tide-root">
       <style>{`${TIDE_PAGE_CSS}\n${PANE_CARD_CSS}\n${PANE_INSPECTOR_CSS}\n${DRAG_SHEET_CSS}`}</style>
-      <div ref={topSentinel} className="tide-sentinel" aria-hidden="true" />
+      <div ref={nearTop} className="tide-sentinel tide-sentinel--top" aria-hidden="true" />
+      <div ref={pastFold} className="tide-sentinel tide-sentinel--fold" aria-hidden="true" />
 
       {/* Header */}
-      <div className={condensed ? "tide-head is-condensed" : "tide-head"}>
+      <div ref={headRef} className="tide-head">
         <Link href="/docs/miadi-agent/tide" className="tide-head__docs">
           ← tide docs
         </Link>
@@ -1385,7 +1411,7 @@ export default function TideLivePage() {
               listCollapsed={listCollapsed}
               onToggleList={() => setListCollapsed(v => !v)}
               initialView={linkedView && linkedView.pane === selectedKey ? linkedView.view : null}
-              onViewChange={setPaneView}
+              onViewChange={onPaneView}
             />
           </DragSheet>
         )}
