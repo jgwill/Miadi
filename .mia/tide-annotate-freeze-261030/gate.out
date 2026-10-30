@@ -1,0 +1,125 @@
+── gate verification 2026-10-30T19:35:41Z ───────────────────────────
+MIADI_API_TOKEN_READER: present (43 chars)
+MIADI_API_TOKEN_WRITER: present (43 chars)
+
+1. LOOPBACK must still be admitted — the Cockpit page and the hooks depend on it
+  [32mPASS[0m  local /api/tide/herdr                                200
+  [32mPASS[0m  local /api/tide/context                              200
+  [32mPASS[0m  local /api/tide/health                               200
+  [32mPASS[0m  local /api/tide/terminals                            200
+  [32mPASS[0m  local /api/stc/mentions                              200
+  [32mPASS[0m  local /api/stc/stats                                 200
+  [32mPASS[0m  local /api/stc/triage                                200
+  [32mPASS[0m  local /api/stc/steering                              200
+  [32mPASS[0m  local /api/stc/workspaces                            200
+
+2. PUBLIC without a token must be refused — this is the exposure that was open
+  [32mPASS[0m  public /api/tide/herdr (no token)                    401
+  [32mPASS[0m  public /api/tide/context (no token)                  401
+  [32mPASS[0m  public /api/tide/health (no token)                   401
+  [32mPASS[0m  public /api/tide/terminals (no token)                401
+  [32mPASS[0m  public /api/tide/peek (no token)                     401
+  [32mPASS[0m  public /api/stc/mentions (no token)                  401
+  [32mPASS[0m  public /api/stc/stats (no token)                     401
+  [32mPASS[0m  public /api/stc/triage (no token)                    401
+  [32mPASS[0m  public /api/stc/steering (no token)                  401
+  [32mPASS[0m  public /api/stc/workspaces (no token)                401
+  [32mPASS[0m  public /api/stc/charts (no token)                    401
+
+3. PUBLIC with a valid token must be admitted, by all three carriers
+  [32mPASS[0m  public /api/tide/herdr (Bearer)                      200
+  [32mPASS[0m  public /api/tide/herdr (x-miadi-token)               200
+  [32mPASS[0m  public /api/stc/mentions (?token=)                   200
+
+4. A wrong token must be refused, and a reader token must not pass a writer gate
+  [32mPASS[0m  public /api/tide/herdr (wrong token)                 401
+  [32mPASS[0m  public POST /api/voice/publish (reader token)        401
+
+5. The voice ledger is closed to strangers; one episode's projection stays as public as its room (#712)
+  [32mPASS[0m  public /api/voice/messages (ledger, no token)        401
+  [32mPASS[0m  public /api/voice/messages (reader token)            200
+
+6. The agent execute gate that predates this work must still hold
+  [32mPASS[0m  local POST /api/agent/execute                        401
+
+7. THE BYPASS THAT DEFEATED THE FIRST VERSION — Host spoofing from a real peer
+   2026-07-29: with a wildcard bind, 'Host: localhost' from the tailnet or the
+   LAN returned 200 on every gated route. The bind is the boundary; these
+   checks fail if it is ever widened again.
+   bind: 127.0.0.1:3335
+  [32mPASS[0m  tailnet Host:localhost spoof must not return 200     000 (not 200)
+  [32mPASS[0m  LAN Host:localhost spoof must not return 200         000 (not 200)
+  [32mPASS[0m  tailnet /api/tide/peek must not return 200           000 (not 200)
+
+8. Routes the adversarial review found ungated — now closed
+  [32mPASS[0m  public /api/mobile-payload (no token)                401
+  [32mPASS[0m  public /api/hooks/list (no token)                    401
+  [32mPASS[0m  public /api/agent-info (no token)                    401
+  [32mPASS[0m  public /api/glyph-map (no token)                     401
+
+9. ARBITRARY FILE READ — the worst finding of 2026-07-29, and its containment
+   /api/v/raw resolved caller input with only an extension allowlist. Every
+   .md and .html file on this host was readable from the open internet.
+  [32mPASS[0m  public /api/v/raw?p=/etc/claude-code/CLAUDE.md       401
+  [32mPASS[0m  public /api/v/raw?p=/a/src/AGENTS.md                 401
+  [32mPASS[0m  public /api/v/raw?p=/home/mia/.claude/CLAUDE.md      401
+  [32mPASS[0m  tokened read outside view roots refused              403 (not 200)
+
+10. Routes the code review found still open — now closed
+  [32mPASS[0m  public /api/database-intelligence/stats (no token)   401
+  [32mPASS[0m  public /api/session/list (no token)                  401
+  [32mPASS[0m  public /api/ceremonial-diary (no token)              401
+  [32mPASS[0m  public /api/cache (no token)                         401
+  [32mPASS[0m  public /api/chatbot/list (no token)                  401
+  [32mPASS[0m  public /api/ceremony/list (no token)                 401
+
+11. Gated files the first suite asserted nothing about
+  [32mPASS[0m  public /api/stc/jsonl (no token)                     401
+  [32mPASS[0m  public /api/stc/files/x.md (no token)                401
+  [32mPASS[0m  public /api/tide/detect (no token)                   401
+  [32mPASS[0m  public POST /api/stc/steer (no token)                401
+  [32mPASS[0m  public POST /api/stc/store-mention (no token)        401
+  [32mPASS[0m  public POST /api/voice/review (no token)             401
+  [32mPASS[0m  public POST /api/tide/steer (reader token)           401
+  [32mPASS[0m  public POST /api/tide/companion (no token)           401
+  [32mPASS[0m  public POST /api/tide/companion (reader token)       401
+  [32mPASS[0m  public PUT /api/stc/steering (reader token)          401
+
+12. No reader token is shipped to browsers (jgwill/Miadi#712)
+  [32mPASS[0m  no browser-shipped reader token                      unset
+
+13. SYMLINK ESCAPE — an allowlist compared against an unresolved path is decoration
+   Proven 2026-07-29 against the first containment: a link inside a permitted
+   root, pointed outside it, returned 200. Roots and targets now both realpath.
+  [32mPASS[0m  symlink out of root refused                          403 (not 200)
+  [32mPASS[0m  local read inside configured chronicle root          200
+
+14. THE DOOR ONTO THE ALLOWLIST — most privileged surface added today
+  [32mPASS[0m  public GET /api/view-roots (no token)                401
+  [32mPASS[0m  local GET /api/view-roots                            200
+  [32mPASS[0m  local POST /api/view-roots (reader token)            401
+  [32mPASS[0m  writer token refused /etc                            422
+  [32mPASS[0m  writer token refused a shallow path                  422
+  [32mPASS[0m  writer token refused a dir holding .env              422
+  [32mPASS[0m  a root with no stated reason is refused              422
+
+15. NO SECRET IN THE CLIENT BUNDLE — the leak that made sections 1-14 decorative
+   2026-07-29: the writer token was byte-identical to the NEXT_PUBLIC token,
+   so Next inlined the WRITER token into 5 public chunks. Anyone could fetch it
+   and POST /api/tide/steer returned 200 with it. The gate was never the problem.
+  [32mPASS[0m  MIADI_API_TOKEN_WRITER absent from client bundle     0 chunks
+  [32mPASS[0m  MIADI_API_TOKEN_READER absent from client bundle     0 chunks
+  [33mSKIP[0m  GITHUB_WEBHOOK_SECRET not in bundle                  unset or too short
+  [32mPASS[0m  writer differs from the reader                       distinct
+
+16. THE ASSET DOOR — /v/asset serves a page's stylesheet, modules and media
+   It widens a root from .md/.html to every listed asset type, so its three
+   limits are asserted here: containment, the extension allowlist, dotfiles.
+  [32mPASS[0m  asset read outside every view root                   403
+  [32mPASS[0m  asset dot segment refused                            403
+  [32mPASS[0m  asset type not on the allowlist refused              415
+  [32mPASS[0m  asset symlink out of root refused                    403
+  [32mPASS[0m  asset served from inside a view root                 200
+
+──────────────────────────────────────────────────────────────────────────────
+PASS=73  FAIL=0
