@@ -16,6 +16,7 @@ import {
   addToDoorway,
   cite,
   createDesk,
+  currentFrame,
   currentRevision,
   decideSuggestion,
   manuscript,
@@ -24,6 +25,7 @@ import {
   parseCitationAddress,
   removeFromDoorway,
   reviseCard,
+  reviseFrame,
   setCardState,
   setStoryTitle,
   stageCard,
@@ -142,6 +144,8 @@ export function DeskClient(props: Props) {
   const [filterThread, setFilterThread] = useState("")
   const [filterSource, setFilterSource] = useState("")
   const [filterDay, setFilterDay] = useState("")
+  /** The frame of the work being revised, or null while it is only shown (Episode 560, B3). */
+  const [frameDraft, setFrameDraft] = useState<string | null>(null)
 
   const authorName = desk?.author ?? props.authorName ?? authorKey
   const query = own ? "" : `?author=${encodeURIComponent(authorKey)}`
@@ -652,9 +656,72 @@ export function DeskClient(props: Props) {
     />
   )
 
+  // The frame of the work, in the author's words: the genre, the world, the transformation (Episode 560, B3).
+  const frame = desk ? currentFrame(desk) : undefined
+  const framePanel = (
+    <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Eyebrow>{frame ? `The frame of the work · revision ${frame.n}` : "The frame of the work"}</Eyebrow>
+        {canWrite && frameDraft === null && (
+          <StudioButton onClick={() => setFrameDraft(frame?.text ?? "")} disabled={busy}>
+            {frame ? "Revise the frame" : "Write the frame"}
+          </StudioButton>
+        )}
+      </div>
+      {frameDraft === null ? (
+        frame ? (
+          <p className="mt-2 whitespace-pre-wrap font-serif text-sm leading-relaxed text-slate-100">{frame.text}</p>
+        ) : (
+          <p className="mt-2 text-xs text-slate-400">
+            Not written yet. In your words: the genre, the world, the transformation. Every agent that proposes something at this desk cites it.
+          </p>
+        )
+      ) : (
+        <div className="mt-2 space-y-2">
+          <StudioTextarea
+            aria-label="The frame of the work"
+            rows={6}
+            value={frameDraft}
+            onChange={(e) => setFrameDraft(e.target.value)}
+            placeholder="The genre, the world, the transformation."
+          />
+          <div className="flex flex-wrap gap-2">
+            <StudioButton
+              variant="primary"
+              disabled={busy || !frameDraft.trim() || frameDraft === (frame?.text ?? "")}
+              onClick={async () => {
+                const n = (frame?.n ?? 0) + 1
+                const saved = await commit((d) => reviseFrame(d, { text: frameDraft, at: now() }), n === 1 ? "The frame is saved as revision 1." : `The frame is saved as revision ${n}. Revision ${n - 1} is kept as it was.`)
+                if (saved) setFrameDraft(null)
+              }}
+            >
+              Save the frame
+            </StudioButton>
+            <StudioButton onClick={() => setFrameDraft(null)} disabled={busy}>
+              Cancel
+            </StudioButton>
+          </div>
+        </div>
+      )}
+      {frame && (desk?.frame?.revisions.length ?? 0) > 1 && frameDraft === null && (
+        <details className="mt-2 text-xs text-slate-300">
+          <summary className="cursor-pointer text-slate-400">{desk!.frame!.revisions.length} revisions, every one kept</summary>
+          <ol className="mt-1 space-y-1">
+            {desk!.frame!.revisions.map((r) => (
+              <li key={r.n}>
+                {r.n}. {new Date(r.at).toLocaleString()} · {firstLine(r.text).slice(0, 70)}
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+    </div>
+  )
+
   // ── The desk ──────────────────────────────────────────────────────────
   const deskPanel = (
     <section aria-label="The Author's Desk" className="space-y-4">
+      {framePanel}
       <div role="tablist" aria-label="Writing surfaces" className="flex flex-wrap gap-1">
         {[{ kind: UNSORTED as CardSurface, label: "Write first" }, ...SURFACES].map((s) => (
           <button

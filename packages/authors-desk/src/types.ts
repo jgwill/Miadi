@@ -172,6 +172,15 @@ export interface Onstage {
   doorway?: DoorwayItem[]
 }
 
+/**
+ * The frame of the work, in the author's words: the genre, the world, the
+ * transformation (Episode 560, B3). Revised like a card, never edited in place.
+ * Its address is the desk file's `#frame`, which a suggestion cites.
+ */
+export interface Frame {
+  revisions: Revision[]
+}
+
 /** A desk: one author's cards, the suggestions made to them, and what they staged. */
 export interface AuthorsDesk {
   format: "miadi-authors-desk"
@@ -180,6 +189,7 @@ export interface AuthorsDesk {
   author: string
   /** The episode holding this desk's work, as a `miadi-chronicle:` address. */
   episode?: string
+  frame?: Frame
   cards: Card[]
   suggestions: Suggestion[]
   onstage?: Onstage

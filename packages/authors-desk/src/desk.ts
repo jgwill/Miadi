@@ -125,6 +125,21 @@ export function setCardState(desk: AuthorsDesk, cardId: string, state: CardState
   return next
 }
 
+/** The author saves the frame of the work again: a new revision. Earlier revisions stay as they were. */
+export function reviseFrame(desk: AuthorsDesk, input: { text: string; at: string; title?: string }): AuthorsDesk {
+  const next = copy(desk)
+  next.frame ??= { revisions: [] }
+  const rev: Revision = { n: next.frame.revisions.length + 1, text: input.text, at: input.at }
+  if (input.title !== undefined) rev.title = input.title
+  next.frame.revisions.push(rev)
+  return next
+}
+
+/** The frame's latest revision, or undefined while the author has not written one. */
+export function currentFrame(desk: AuthorsDesk): Revision | undefined {
+  return desk.frame?.revisions[desk.frame.revisions.length - 1]
+}
+
 /** The card's latest revision, or undefined when the author has not written on it yet. */
 export function currentRevision(card: Card): Revision | undefined {
   return card.revisions[card.revisions.length - 1]

@@ -265,6 +265,24 @@ export function validateDesk(input: unknown): ValidationResult {
     if (id !== undefined && !cards.has(id)) cards.set(id, { selected: state === "selected", revisions: numbers })
   }
 
+  // ── The frame (the author's words on the genre, the world, the transformation) ──
+  if (desk.frame !== undefined && c.record(desk.frame, "$.frame", "the frame")) {
+    c.onlyFields(desk.frame, "$.frame", ["revisions"], "the frame")
+    let previous: string | undefined
+    for (const [j, rev] of (c.array(desk.frame, "revisions", "$.frame") ?? []).entries()) {
+      const rpath = `$.frame.revisions[${j}]`
+      if (!c.record(rev, rpath, "a revision")) continue
+      c.onlyFields(rev, rpath, REVISION_FIELDS, "a revision")
+      if (rev.n !== j + 1) c.add(`${rpath}.n`, "revision_sequence", "error", `revision ${j + 1} must have n = ${j + 1}; revisions are appended in order and never removed`, { received: rev.n })
+      const text = c.string(rev, "text", rpath)
+      c.string(rev, "title", rpath, { optional: true })
+      const at = c.time(rev, "at", rpath)
+      if (text !== undefined) authorTexts.push({ path: `${rpath}.text`, text, at })
+      if (at && previous && Date.parse(at) < Date.parse(previous)) c.add(`${rpath}.at`, "revision_time", "warning", "a revision is dated before the one it follows")
+      if (at) previous = at
+    }
+  }
+
   // ── Suggestions ──
   const suggestionIds = new Set<string>()
   for (const [i, s] of (c.array(desk, "suggestions", "$") ?? []).entries()) {
@@ -439,6 +457,17 @@ export function validateDeskChange(before: AuthorsDesk | unknown, after: unknown
       else if (isRec(rev) && isRec(is[j]) && !sameRevision(rev, is[j] as Rec)) {
         add(path, "revision_overwritten", "error", `revision ${j + 1} of card ${card.id} changed; a new save is a new revision`)
       }
+    }
+  }
+
+  // The frame keeps every revision, as a card does.
+  const frameWas = isRec(before.frame) && Array.isArray(before.frame.revisions) ? before.frame.revisions : []
+  const frameIs = isRec(after.frame) && Array.isArray(after.frame.revisions) ? after.frame.revisions : []
+  for (const [j, rev] of frameWas.entries()) {
+    const path = `$.frame.revisions[${j}]`
+    if (j >= frameIs.length) add(path, "revision_removed", "error", `revision ${j + 1} of the frame was removed; the author's text is never removed`)
+    else if (isRec(rev) && isRec(frameIs[j]) && !sameRevision(rev, frameIs[j] as Rec)) {
+      add(path, "revision_overwritten", "error", `revision ${j + 1} of the frame changed; a new save is a new revision`)
     }
   }
 

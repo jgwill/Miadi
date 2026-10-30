@@ -349,6 +349,19 @@ that I need to actually write". Episode 560's threads were all about the factory
   threads route, under the desk's own write check, to the episode's threads door, which checks that the desk holds
   the card and lands `threads.yaml`. The desk adds no card to a thread of another domain.
 
+### The frame of the work
+
+Episode 560, B3. Guillaume, 2026-10-30, on "this ceremonial sci-fi transformative drama genre". The agents that work
+after he writes need his frame to cite, in his words, so that what they propose stays inside his work.
+
+- **Frame.** `desk.frame.revisions`, revised with `reviseFrame` and read with `currentFrame`, kept like a card's:
+  appended, never edited or removed between saves. Its address is the desk file's `#frame`
+  (`miadi-chronicle:<N>/desk/<key>.desk.json#frame`), which a suggestion cites as a source.
+- **The author's words.** A frame revision that is an agent's earlier proposal word for word is refused, as a card's
+  is (`agent_text_as_author_text`).
+- **At the desk.** The frame sits above the writing surfaces: "Write the frame", then "Revise the frame", with
+  every revision listed.
+
 ## Structural Tension
 
 **Current reality.** Three builds each hold part of the desk. Two of them let a resave or an
