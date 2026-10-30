@@ -685,6 +685,60 @@ def agents_resume(target: str | None, print_only: bool) -> None:
 
 
 @main.group()
+def drafts() -> None:
+    """Unsent lines at shell prompts: kept while they wait, typed back after a restore."""
+
+
+@drafts.command("list")
+@click.option("--json", "as_json", is_flag=True, default=False, help="One JSON object per draft, words included.")
+@click.option("--all", "show_all", is_flag=True, default=False, help="Closed drafts of the last 7 days too.")
+def drafts_list(as_json: bool, show_all: bool) -> None:
+    """Show each unsent draft: its state, pane, age, length, and the team and session a mctgo draft names."""
+    from dataclasses import asdict
+
+    from tide_runtime.pane_drafts import OPEN_STATES, DraftStore, describe
+
+    for draft in DraftStore(get_config_dir()).read():
+        if not show_all and draft.state not in OPEN_STATES:
+            continue
+        if as_json:
+            click.echo(json.dumps({**asdict(draft), "kind": draft.kind, "target": draft.target}))
+        else:
+            click.echo(describe(draft))
+
+
+@drafts.command("observe")
+@click.option("--pane", "pane_id", default=None, help="Only this pane (%N), as a tmux hook on it would.")
+@click.option("--idle", type=float, default=120.0, show_default=True,
+              help="Seconds unchanged after which a draft in view is parked.")
+def drafts_observe(pane_id: str | None, idle: float) -> None:
+    """Read the draft at every shell prompt now and record what changed. The daemon does this on its own."""
+    from tide_runtime.pane_drafts import DraftStore, observe
+
+    try:
+        events = observe(DraftStore(get_config_dir()), only_pane=pane_id, idle=idle)
+    except Exception as error:
+        raise click.ClickException(f"no tmux server to read: {error}")
+    for event in events:
+        payload = event["payload"]
+        click.echo(f"{event['event_type']:<20} {payload['pane']}  {payload['chars']} chars")
+
+
+@drafts.command("restore")
+@click.option("--dry-run", is_flag=True, default=False, help="Print the plan and touch nothing.")
+def drafts_restore(dry_run: bool) -> None:
+    """Type the drafts of an earlier tmux server back at their prompts, without Enter.
+
+    `tide agents restore` does this after every tmux start; this is for when it did not run."""
+    from tide_runtime.agent_restore import restore_drafts
+
+    try:
+        restore_drafts(get_config_dir(), dry_run=dry_run, echo=click.echo)
+    except Exception as error:
+        raise click.ClickException(str(error))
+
+
+@main.group()
 @click.option("--config", "config_path", type=click.Path(path_type=Path), default=None,
               help="A clock.yml other than <state root>/clock.yml.")
 @click.pass_context

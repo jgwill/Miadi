@@ -301,6 +301,25 @@ Agents that had exited get their command typed without Enter. Claude and hermes
 resume with `--resume <id>`, pi with `--session <id>`. It runs once per tmux server start
 (jgwill/Miadi#691, jgwill/gaia#89).
 
+### Drafts (unsent lines at a shell prompt)
+
+```bash
+tide drafts list            # each unsent draft: state, pane, age, length, where a mctgo draft goes
+tide drafts list --json     # the words too
+tide drafts observe         # read every shell prompt now (the daemon does it every 20 s)
+tide drafts restore --dry-run
+```
+
+A line typed at a shell prompt and not sent, such as a long `mctgo <team> <session> '<primer>`
+drafted in a `mctgo-<yyMMddHHmm>` session, lives only in the shell's memory. The daemon reads it
+from the pane's screen every 20 seconds and keeps it in `<state root>/drafts/drafts.json` (0600).
+Its states are typing, parked (idle 120 s or out of view), sent, cleared, abandoned, restored and
+expired. Each change is one `tide.draft.<state>` line in `drafts/events.jsonl`, labels only,
+never the words. After tmux restarts, `tide agents restore` types each draft back at the prompt
+of the pane at its address, without Enter, once the pane shows an empty prompt, and recreates
+the session when the tmux save missed it. The prompt is `user@host:path$ ` with optional `(env)`
+prefixes; set `TIDE_PROMPT_PATTERN` (a Python regex) for another.
+
 ### Clock (delayed resolution)
 
 ```bash

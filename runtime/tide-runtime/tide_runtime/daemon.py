@@ -39,10 +39,12 @@ from pathlib import Path
 
 from tide_runtime.audit import AuditLogger
 from tide_runtime import clock
+from tide_runtime import pane_drafts
 from tide_runtime.config import NavigatorConfig, load_config, save_config
 from tide_runtime.context_engine import ContextEngine
 from tide_runtime.models import NavigatorMode
 from tide_runtime.domain_detector import DomainDetector
+from tide_runtime.paths import get_config_dir
 
 DAEMON_CONTRACT_VERSION = "miadi.tide.daemon.v2"
 _CONTRACT_VERSION = DAEMON_CONTRACT_VERSION
@@ -333,6 +335,20 @@ class NavigatorDaemon:
             await asyncio.sleep(max(interval, 1.0))
 
     # ------------------------------------------------------------------
+    # Unsent drafts at shell prompts (tide_runtime/pane_drafts.py)
+    # ------------------------------------------------------------------
+
+    async def _run_drafts(self, interval: float = pane_drafts.DEFAULT_INTERVAL_SECONDS) -> None:
+        """Observe the drafts until cancelled, more often than snapshots: a crash takes what was typed since."""
+        store = pane_drafts.DraftStore(get_config_dir())
+        while True:
+            try:
+                await asyncio.to_thread(pane_drafts.observe, store)
+            except Exception as error:
+                self._audit.log_daemon_event("drafts.error", error=f"{type(error).__name__}: {error}")
+            await asyncio.sleep(interval)
+
+    # ------------------------------------------------------------------
     # Main run loop
     # ------------------------------------------------------------------
 
@@ -365,11 +381,12 @@ class NavigatorDaemon:
                 )
                 server_task = asyncio.create_task(server.serve_forever())
                 clock_task = asyncio.create_task(self._run_clock())
+                drafts_task = asyncio.create_task(self._run_drafts())
                 shutdown_task = asyncio.create_task(shutdown_event.wait())
 
                 try:
                     done, _ = await asyncio.wait(
-                        {engine_task, server_task, clock_task, shutdown_task},
+                        {engine_task, server_task, clock_task, drafts_task, shutdown_task},
                         return_when=asyncio.FIRST_COMPLETED,
                     )
                     # Re-raise unexpected task failures (not triggered by shutdown)
@@ -377,13 +394,14 @@ class NavigatorDaemon:
                         for task in done:
                             task.result()
                 finally:
-                    for task in (engine_task, server_task, clock_task, shutdown_task):
+                    for task in (engine_task, server_task, clock_task, drafts_task, shutdown_task):
                         if not task.done():
                             task.cancel()
                     await asyncio.gather(
                         engine_task,
                         server_task,
                         clock_task,
+                        drafts_task,
                         shutdown_task,
                         return_exceptions=True,
                     )

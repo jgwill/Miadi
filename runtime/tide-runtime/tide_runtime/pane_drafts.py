@@ -1,0 +1,476 @@
+# Ref: jgwill/Miadi#691, jgwill/gaia#90
+"""The unsent line at a shell prompt: kept while it waits, typed back after a restore.
+
+A person drafts a command at a shell prompt and leaves it unsent while they think. The
+case that asked for this (2026-10-30): a long ``mctgo <team> <session> '<primer>`` typed in a
+tmux session of its own, ``mctgo-<yyMMddHHmm>``, on a machine that had been crashing. The
+shell keeps that line in memory only, so a crash takes it. tmux's save keeps the screen,
+which shows the words but gives no prompt to continue them at.
+
+tide reads the line from the pane's screen: the pane runs a shell in the foreground, and the
+text after the last prompt on its screen is the draft. A draft is in one of these states:
+
+- typing: it changed within ``idle`` seconds and its pane is in view (the active pane of the
+  active window of an attached session).
+- parked: unchanged for ``idle`` seconds, or its pane is out of view. The person is doing
+  something else and has not sent it.
+- sent: the prompt is empty again and the draft is on the screen as a command that ran, or
+  the pane runs a program. For a ``mctgo`` draft, a session is starting.
+- cleared: the prompt is empty again and the draft did not run.
+- abandoned: its pane closed with the draft unsent.
+- restored: tmux started again and the restore typed it back, without Enter, at the prompt
+  of the pane at the same address, created when the tmux save had missed it. The draft keeps
+  its id across the restart.
+- expired: it waited 7 days for a restore that never came.
+
+The store (``<state>/drafts/drafts.json``, mode 0600) holds the words, because they are
+typed back exactly. Each change of state is one line in ``<state>/drafts/events.jsonl``, in
+the MiadiEventEnvelope shape (``tide.draft.<state>``). An event carries labels only: the
+pane, the length, a digest, and the team and session a ``mctgo`` draft names. The words stay
+in the store (Episode 548 asks which events travel and what they carry).
+"""
+
+from __future__ import annotations
+
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shlex
+import socket
+import subprocess
+import time
+from typing import Callable, Iterator
+
+SHELLS = {"bash", "zsh", "sh", "dash", "fish", "ksh"}
+OPEN_STATES = {"typing", "parked", "restored"}
+DEFAULT_IDLE_SECONDS = 120.0
+DEFAULT_INTERVAL_SECONDS = 20.0
+KEEP_CLOSED_SECONDS = 7 * 24 * 3600
+# ``(base) mia@gaia:/a/src/Miadi-18$ ``: optional ``(env)`` prefixes, user@host:path, $ or #.
+DEFAULT_PROMPT_PATTERN = r"^(?:\([^()\s]*\) )*[\w.-]+@[\w.-]+:[^$#\n]*[$#] "
+PROMPT_ENV = "TIDE_PROMPT_PATTERN"
+CONTINUATION = "> "  # bash's PS2
+SCREEN_LINES = 200
+SENT_SEARCH_LINES = 5000
+EVENT_SCHEMA_VERSION = "0.1.0"
+DRAFT_SESSION = re.compile(r"^mctgo-\d{10}$")
+# Wrappers that start a session on a team: their first two words are the team and the session.
+TEAM_COMMANDS = {"mctgo", "mctsh"}
+_VALUE_OPTIONS = {"--mission", "--authorized-by", "--cwd", "--launch", "--prompt", "--prompt-file"}
+
+
+def prompt_pattern() -> re.Pattern[str]:
+    return re.compile(os.environ.get(PROMPT_ENV) or DEFAULT_PROMPT_PATTERN)
+
+
+# ---------------------------------------------------------------------------
+# Reading the screen
+# ---------------------------------------------------------------------------
+
+
+def _screen_lines(screen: str) -> list[str]:
+    lines = screen.split("\n")
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return lines
+
+
+def draft_from_screen(screen: str, prompt: re.Pattern[str]) -> str | None:
+    """The text after the last prompt on the screen, or None when the shell is not at a prompt.
+
+    ``screen`` is ``capture-pane -J``: wrapped lines joined. Lines after the prompt line are
+    bash's continuation lines (``> ``), from an Enter pressed inside an open quote; they join
+    the draft with newlines. Any other line after the prompt means it is an old prompt."""
+    lines = _screen_lines(screen)
+    for index in range(len(lines) - 1, -1, -1):
+        match = prompt.match(lines[index])
+        if not match:
+            continue
+        rest = lines[index + 1:]
+        if any(not (line.startswith(CONTINUATION) or line == CONTINUATION.strip()) for line in rest):
+            return None
+        return "\n".join([lines[index][match.end():]] + [line[len(CONTINUATION):] for line in rest])
+    return None
+
+
+def ran_on_screen(screen: str, text: str, prompt: re.Pattern[str]) -> bool:
+    """Whether ``text`` is on the screen as a command that ran: after a prompt that is not the last one."""
+    first = text.split("\n", 1)[0]
+    if not first.strip():
+        return False
+    lines = _screen_lines(screen)
+    prompts = [index for index, line in enumerate(lines) if prompt.match(line)]
+    for index in prompts[:-1]:
+        if lines[index][prompt.match(lines[index]).end():] == first:  # type: ignore[union-attr]
+            return True
+    return False
+
+
+def team_target(text: str) -> dict | None:
+    """The team and session a ``mctgo`` or ``mctsh`` draft names, read from its first words."""
+    words = text.split()
+    if not words or words[0] not in TEAM_COMMANDS:
+        return None
+    positional: list[str] = []
+    skip = False
+    for word in words[1:]:
+        if skip:
+            skip = False
+            continue
+        if word in _VALUE_OPTIONS:
+            skip = True
+            continue
+        if word.startswith("-"):
+            continue
+        positional.append(word)
+        if len(positional) == 2:
+            break
+    if not positional:
+        return None
+    return {"command": words[0], "team": positional[0], "session": positional[1] if len(positional) > 1 else ""}
+
+
+# ---------------------------------------------------------------------------
+# The store
+# ---------------------------------------------------------------------------
+
+
+def _now_iso(now: float) -> str:
+    return datetime.fromtimestamp(now, timezone.utc).isoformat()
+
+
+def digest(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+@dataclass
+class Draft:
+    id: str
+    text: str
+    state: str
+    server_started: float
+    pane_id: str
+    session: str
+    window: int
+    pane: int
+    cwd: str = ""
+    in_view: bool = False
+    opened_at: float = 0.0
+    changed_at: float = 0.0
+    seen_at: float = 0.0
+    closed_at: float = 0.0
+    reason: str = ""
+    restores: int = 0
+
+    @property
+    def address(self) -> str:
+        return f"{self.session}:{self.window}.{self.pane}"
+
+    @property
+    def target(self) -> dict | None:
+        return team_target(self.text)
+
+    @property
+    def kind(self) -> str:
+        target = self.target
+        if (target and target["command"] == "mctgo") or DRAFT_SESSION.match(self.session):
+            return "mctgo"
+        return "shell"
+
+    @classmethod
+    def from_dict(cls, raw: dict) -> "Draft":
+        names = cls.__dataclass_fields__.keys()
+        return cls(**{key: value for key, value in raw.items() if key in names})
+
+
+@dataclass
+class PaneView:
+    """One pane as an observation needs it."""
+
+    session: str
+    window: int
+    pane: int
+    pane_id: str
+    command: str
+    cwd: str
+    in_view: bool
+    session_ref: str = ""
+
+
+class DraftStore:
+    """``<state>/drafts/``: drafts.json (the words, 0600) and events.jsonl (labels only)."""
+
+    def __init__(self, state_dir: Path, *, instance: str | None = None) -> None:
+        self.root = state_dir / "drafts"
+        self.path = self.root / "drafts.json"
+        self.events_path = self.root / "events.jsonl"
+        self.instance = instance or socket.gethostname()
+
+    @contextmanager
+    def locked(self) -> Iterator[list[Draft]]:
+        """The drafts, read under an exclusive lock and written back when the block ends."""
+        self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        lock_path = self.root / ".lock"
+        with open(lock_path, "a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            drafts = self.read()
+            yield drafts
+            self._write(drafts)
+
+    def read(self) -> list[Draft]:
+        try:
+            raw = json.loads(self.path.read_text())
+        except (OSError, ValueError):
+            return []
+        return [Draft.from_dict(item) for item in raw.get("drafts", []) if isinstance(item, dict)]
+
+    def _write(self, drafts: list[Draft]) -> None:
+        # A crash must not take the newest write: write a temporary file, fsync it, rename it
+        # over the store, fsync the folder (2026-10-03, a save pointer named a file never written).
+        tmp = self.path.with_suffix(".json.tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as handle:
+            json.dump({"drafts": [asdict(draft) for draft in drafts]}, handle, indent=1)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, self.path)
+        directory = os.open(self.root, os.O_RDONLY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+
+    def emit(self, draft: Draft, state: str, now: float, **extra: object) -> dict:
+        """One ``tide.draft.<state>`` line in the MiadiEventEnvelope shape, labels only."""
+        at = _now_iso(now)
+        event_id = f"tdev:{int(now * 1000)}:{secrets.token_hex(4)}"
+        payload: dict[str, object] = {
+            "pane": draft.address,
+            "chars": len(draft.text),
+            "lines": draft.text.count("\n") + 1,
+            "digest": digest(draft.text),
+            "kind": draft.kind,
+            "in_view": draft.in_view,
+        }
+        if draft.target:
+            payload["target_team"] = draft.target["team"]
+            payload["target_session"] = draft.target["session"]
+        if draft.reason:
+            payload["reason"] = draft.reason
+        payload.update({key: value for key, value in extra.items() if value is not None})
+        event = {
+            "id": event_id,
+            "schema_version": EVENT_SCHEMA_VERSION,
+            "event_type": f"tide.draft.{state}",
+            "source": {"kind": "terminal", "system": "tide", "instance": self.instance},
+            "subject": {"kind": "draft", "id": f"draft:{draft.id}"},
+            "occurred_at": at,
+            "observed_at": at,
+            "actor": {"kind": "local-user", "id": f"{os.environ.get('USER', '')}@{self.instance}"},
+            "correlation_id": f"draft:{draft.id}",
+            "idempotency_key": event_id,
+            "privacy": {"classification": "internal", "content_included": False},
+            "payload": payload,
+        }
+        self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        fd = os.open(self.events_path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        with os.fdopen(fd, "a") as handle:
+            handle.write(json.dumps(event, separators=(",", ":")) + "\n")
+        return event
+
+
+# ---------------------------------------------------------------------------
+# Observing
+# ---------------------------------------------------------------------------
+
+
+def _tmux(*args: str, timeout: float = 5.0) -> str:
+    result = subprocess.run(["tmux", *args], capture_output=True, text=True, timeout=timeout)
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip() or f"tmux {args[0]} failed")
+    return result.stdout
+
+
+def tmux_server_started() -> float:
+    return float(_tmux("display-message", "-p", "#{start_time}").strip() or 0)
+
+
+def list_panes() -> dict[str, PaneView]:
+    fmt = "\t".join(["#{session_name}", "#{window_index}", "#{pane_index}", "#{pane_id}",
+                     "#{pane_current_command}", "#{pane_current_path}", "#{pane_active}",
+                     "#{window_active}", "#{session_attached}", "#{session_id}"])
+    panes: dict[str, PaneView] = {}
+    for line in _tmux("list-panes", "-a", "-F", fmt).splitlines():
+        parts = line.split("\t")
+        if len(parts) != 10:
+            continue
+        try:
+            in_view = parts[6] == "1" and parts[7] == "1" and int(parts[8] or 0) > 0
+            panes[parts[3]] = PaneView(parts[0], int(parts[1]), int(parts[2]), parts[3], parts[4], parts[5],
+                                       in_view, parts[9])
+        except ValueError:
+            continue
+    return panes
+
+
+def capture(pane_id: str, lines: int = SCREEN_LINES) -> str:
+    return _tmux("capture-pane", "-p", "-J", "-t", pane_id, "-S", f"-{lines}")
+
+
+def observe(
+    store: DraftStore,
+    *,
+    server_started: float | None = None,
+    panes: dict[str, PaneView] | None = None,
+    read_screen: Callable[[str, int], str] = capture,
+    only_pane: str | None = None,
+    idle: float = DEFAULT_IDLE_SECONDS,
+    now: float | None = None,
+    prompt: re.Pattern[str] | None = None,
+) -> list[dict]:
+    """Read the draft at every shell prompt of the running tmux server and record what changed.
+
+    Drafts of an earlier tmux server are left as they are: they wait for the restore.
+    ``only_pane`` observes one pane, as a hook on that pane does. Returns the events written."""
+    now = time.time() if now is None else now
+    started = tmux_server_started() if server_started is None else server_started
+    panes = list_panes() if panes is None else panes
+    prompt = prompt or prompt_pattern()
+    events: list[dict] = []
+    with store.locked() as drafts:
+        open_here = {d.pane_id: d for d in drafts if d.server_started == started and d.state in OPEN_STATES}
+        for pane_id, view in panes.items():
+            if only_pane and pane_id != only_pane:
+                continue
+            draft = open_here.get(pane_id)
+            if view.command not in SHELLS:
+                if draft:  # Enter was pressed: the draft is the program now running
+                    events.append(_close(store, draft, "sent", now, reason=f"the pane runs {view.command}"))
+                continue
+            try:
+                screen = read_screen(pane_id, SCREEN_LINES)
+            except (OSError, RuntimeError, subprocess.SubprocessError):
+                continue
+            text = draft_from_screen(screen, prompt)
+            if text is None:
+                continue
+            if not text.strip():
+                if draft:
+                    try:
+                        history = read_screen(pane_id, SENT_SEARCH_LINES)
+                    except (OSError, RuntimeError, subprocess.SubprocessError):
+                        history = screen
+                    state = "sent" if ran_on_screen(history, draft.text, prompt) else "cleared"
+                    events.append(_close(store, draft, state, now))
+                continue
+            if draft is None:
+                draft = Draft(id=secrets.token_hex(6), text=text, state="typing", server_started=started,
+                              pane_id=pane_id, session=view.session, window=view.window, pane=view.pane,
+                              cwd=view.cwd, in_view=view.in_view, opened_at=now, changed_at=now, seen_at=now)
+                drafts.append(draft)
+                events.append(store.emit(draft, "opened", now))
+            elif text != draft.text:
+                draft.text, draft.changed_at = text, now
+            draft.session, draft.window, draft.pane, draft.cwd = view.session, view.window, view.pane, view.cwd
+            draft.in_view, draft.seen_at = view.in_view, now
+            state, reason = _state(draft, now, idle)
+            if state != draft.state:
+                draft.state, draft.reason = state, reason
+                events.append(store.emit(draft, "resumed" if state == "typing" else state, now))
+        if not only_pane:
+            for draft in open_here.values():
+                if draft.pane_id not in panes and draft.state in OPEN_STATES:
+                    events.append(_close(store, draft, "abandoned", now, reason="its pane closed"))
+            for draft in drafts:
+                if draft.server_started < started and draft.state in OPEN_STATES \
+                        and now - draft.seen_at > KEEP_CLOSED_SECONDS:
+                    events.append(_close(store, draft, "expired", now, reason="never restored"))
+        drafts[:] = [d for d in drafts if d.state in OPEN_STATES or now - d.closed_at < KEEP_CLOSED_SECONDS]
+    return events
+
+
+def _state(draft: Draft, now: float, idle: float) -> tuple[str, str]:
+    if not draft.in_view:
+        return "parked", "out of view"
+    if now - draft.changed_at >= idle:
+        return "parked", "idle"
+    return "typing", ""
+
+
+def _close(store: DraftStore, draft: Draft, state: str, now: float, reason: str = "") -> dict:
+    draft.state, draft.closed_at, draft.reason = state, now, reason
+    return store.emit(draft, state, now)
+
+
+# ---------------------------------------------------------------------------
+# Restoring
+# ---------------------------------------------------------------------------
+
+
+def wait_for_prompt(
+    pane_id: str,
+    timeout: float = 30.0,
+    *,
+    read_screen: Callable[[str, int], str] = capture,
+    prompt: re.Pattern[str] | None = None,
+    sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
+) -> bool:
+    """Wait until the pane shows an empty prompt, so a draft typed into it lands after the prompt.
+
+    A login shell can take seconds to print it (a banner, conda), and a restored pane first shows
+    the screen tmux saved, with the old prompt and the old draft on it (2026-10-30)."""
+    prompt = prompt or prompt_pattern()
+    end = clock() + timeout
+    while True:
+        try:
+            if draft_from_screen(read_screen(pane_id, 50), prompt) == "":
+                return True
+        except (OSError, RuntimeError, subprocess.SubprocessError):
+            pass
+        if clock() >= end:
+            return False
+        sleep(0.25)
+
+
+def waiting(store: DraftStore, server_started: float) -> list[Draft]:
+    """Open drafts of an earlier tmux server: what a restore types back."""
+    return [d for d in store.read() if d.state in OPEN_STATES and d.server_started < server_started]
+
+
+def mark_restored(store: DraftStore, typed: list[tuple[str, str, str, int, int]], server_started: float,
+                  now: float | None = None) -> list[dict]:
+    """Move each typed draft onto the pane it was typed in: ``(draft id, pane id, session, window, pane)``."""
+    now = time.time() if now is None else now
+    events: list[dict] = []
+    with store.locked() as drafts:
+        by_id = {d.id: d for d in drafts}
+        for draft_id, pane_id, session, window, pane in typed:
+            draft = by_id.get(draft_id)
+            if draft is None:
+                continue
+            draft.server_started, draft.pane_id = server_started, pane_id
+            draft.session, draft.window, draft.pane = session, window, pane
+            draft.state, draft.reason, draft.changed_at, draft.seen_at = "restored", "", now, now
+            draft.restores += 1
+            events.append(store.emit(draft, "restored", now, restores=draft.restores))
+    return events
+
+
+def describe(draft: Draft, now: float | None = None) -> str:
+    """One line for ``tide drafts list``: state, address, age, length, and where a mctgo draft goes."""
+    now = time.time() if now is None else now
+    age = int(now - (draft.changed_at or draft.opened_at))
+    target = draft.target
+    goes = f"  -> {target['team']} {target['session']}" if target else ""
+    first = draft.text.strip().split("\n", 1)[0]
+    preview = first if len(first) <= 60 else first[:57] + "..."
+    return (f"{draft.state:<9} {draft.address:<44} {age:>6}s  {len(draft.text):>5} chars{goes}\n"
+            f"          {draft.id}  {shlex.quote(preview) if preview else ''}")
