@@ -103,7 +103,7 @@ export function AccountProposals({ onDecided }: { onDecided: () => void }) {
                 ))}
               </ul>
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Button size="sm" onClick={() => decide(p, "approve")} disabled={busy !== null || problems > 0}>{busy === `${p.id}:approve` ? "Approving…" : "Approve and mail the invitation"}</Button>
+                <Button size="sm" onClick={() => decide(p, "approve")} disabled={busy !== null || problems > 0}>{busy === `${p.id}:approve` ? "Approving…" : "Approve: create the person and mail the activation"}</Button>
                 <Button size="sm" variant="outline" onClick={() => decide(p, "decline")} disabled={busy !== null}>Decline</Button>
                 <Button size="sm" variant="ghost" onClick={() => decide(p, "recheck")} disabled={busy !== null}>{busy === `${p.id}:recheck` ? "Checking…" : "Check again"}</Button>
                 <span className="text-xs text-muted-foreground">checked {new Date(p.checked_at).toLocaleString()}{problems ? ` · ${problems} problem${problems > 1 ? "s" : ""} block approval` : ""}</span>

@@ -183,7 +183,7 @@ export async function checkProposal(p: Pick<AccountProposal, "email" | "github_h
       else checks.push({ what: "Local account", result: "problem", detail: `${account.user} does not exist on ${account.host} and the proposal does not ask to create it` });
       const holder = await personByLocalAccount(account);
       if (holder) checks.push({ what: "Local account", result: "problem", detail: `${account.user}@${account.host} already acts for ${holder.name}` });
-      if (unix) checks.push({ what: "Local account", result: "not_checked", detail: `Who uses ${account.user} today and what its home holds. At registration its shell receives this person's token.` });
+      if (unix) checks.push({ what: "Local account", result: "not_checked", detail: `Who uses ${account.user} today and what its home holds. At approval its shell receives this person's token, and its sessions name this person.` });
     }
   } else checks.push({ what: "Local account", result: "not_checked", detail: "No local account proposed" });
 
