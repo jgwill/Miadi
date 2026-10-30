@@ -153,3 +153,21 @@ def test_the_digest_is_keyed_with_a_secret_of_this_host(tmp_path) -> None:
     assert store.digest("mctgo T1 x") != hashlib.sha256(b"mctgo T1 x").hexdigest()[:16]
     assert store.digest("mctgo T1 x") != DraftStore(tmp_path / "other").digest("mctgo T1 x")
     assert stat.S_IMODE((tmp_path / "drafts" / ".key").stat().st_mode) == 0o600
+
+
+def test_a_sent_mctgo_draft_is_started_once_its_session_runs_an_agent(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    _observe(store, {"%1": f"{P}{MCTGO}'\n"}, {"%1": _view()}, now=1.0)
+    (sent,) = _observe(store, {}, {"%1": _view(command="node")}, now=2.0, agent_for=lambda view: None)
+    target = "t5-tide-multi-user-support-registration-in"
+    seat = PaneView(target, 0, 0, "%7", "claude", "/w", False, pane_pid=42)
+    agents = {"%7": {"kind": "claude", "state": "running", "session_id": "abc-123"}}
+    panes = {"%1": _view(), "%7": seat}
+    screens = {"%1": f"{P}\n", "%7": f"{P}\n"}
+    assert _observe(store, screens, {"%1": _view(), "%7": PaneView(target, 0, 0, "%7", "bash", "/w", False)},
+                    now=3.0, agent_for=lambda view: None) == []
+    (started,) = _observe(store, screens, panes, now=4.0, agent_for=lambda view: agents.get(view.pane_id))
+    assert started["event_type"] == "tide.draft.started"
+    assert started["causation_id"] == sent["id"] and started["payload"]["session_id"] == "abc-123"
+    assert started["subject"] == sent["subject"]
+    assert _observe(store, screens, panes, now=5.0, agent_for=lambda view: agents.get(view.pane_id)) == []

@@ -23,6 +23,11 @@ text after the last prompt on its screen is the draft. A draft is in one of thes
   its id across the restart.
 - expired: it waited 7 days for a restore that never came.
 
+One more event follows a sent ``mctgo`` draft: ``tide.draft.started``, once the session it names
+exists with an agent running in it (the pane's process tree or its binding line), carrying the
+agent's session id, its ``causation_id`` the sent event. That is the event a subscriber waiting
+for a session to start reads.
+
 The store (``<state>/drafts/drafts.json``, mode 0600) holds the words, because they are
 typed back exactly. Each change of state is one line in ``<state>/drafts/events.jsonl``, in
 the MiadiEventEnvelope shape (``tide.draft.<state>``). An event carries labels only: the
@@ -55,6 +60,7 @@ OPEN_STATES = {"typing", "parked", "restored"}
 DEFAULT_IDLE_SECONDS = 120.0
 DEFAULT_INTERVAL_SECONDS = 20.0
 KEEP_CLOSED_SECONDS = 7 * 24 * 3600
+START_WINDOW_SECONDS = 600.0  # how long after a mctgo draft is sent its session is waited for
 # ``(base) mia@gaia:/a/src/Miadi-18$ ``: optional ``(env)`` prefixes, user@host:path, $ or #.
 DEFAULT_PROMPT_PATTERN = r"^(?:\([^()\s]*\) )*[\w.-]+@[\w.-]+:[^$#\n]*[$#] "
 PROMPT_ENV = "TIDE_PROMPT_PATTERN"
@@ -168,6 +174,9 @@ class Draft:
     closed_at: float = 0.0
     reason: str = ""
     restores: int = 0
+    sent_event: str = ""
+    started_at: float = 0.0
+    started_session_id: str = ""
 
     @property
     def address(self) -> str:
@@ -202,6 +211,7 @@ class PaneView:
     cwd: str
     in_view: bool
     session_ref: str = ""
+    pane_pid: int = 0
 
 
 class DraftStore:
@@ -265,7 +275,7 @@ class DraftStore:
         finally:
             os.close(directory)
 
-    def emit(self, draft: Draft, state: str, now: float, **extra: object) -> dict:
+    def emit(self, draft: Draft, state: str, now: float, causation_id: str | None = None, **extra: object) -> dict:
         """One ``tide.draft.<state>`` line in the MiadiEventEnvelope shape, labels only."""
         at = _now_iso(now)
         event_id = f"tdev:{int(now * 1000)}:{secrets.token_hex(4)}"
@@ -293,6 +303,7 @@ class DraftStore:
             "observed_at": at,
             "actor": {"kind": "local-user", "id": f"{os.environ.get('USER', '')}@{self.instance}"},
             "correlation_id": f"draft:{draft.id}",
+            **({"causation_id": causation_id} if causation_id else {}),
             "idempotency_key": event_id,
             "privacy": {"classification": "internal", "content_included": False},
             "payload": payload,
@@ -323,16 +334,16 @@ def tmux_server_started() -> float:
 def list_panes() -> dict[str, PaneView]:
     fmt = "\t".join(["#{session_name}", "#{window_index}", "#{pane_index}", "#{pane_id}",
                      "#{pane_current_command}", "#{pane_current_path}", "#{pane_active}",
-                     "#{window_active}", "#{session_attached}", "#{session_id}"])
+                     "#{window_active}", "#{session_attached}", "#{session_id}", "#{pane_pid}"])
     panes: dict[str, PaneView] = {}
     for line in _tmux("list-panes", "-a", "-F", fmt).splitlines():
         parts = line.split("\t")
-        if len(parts) != 10:
+        if len(parts) != 11:
             continue
         try:
             in_view = parts[6] == "1" and parts[7] == "1" and int(parts[8] or 0) > 0
             panes[parts[3]] = PaneView(parts[0], int(parts[1]), int(parts[2]), parts[3], parts[4], parts[5],
-                                       in_view, parts[9])
+                                       in_view, parts[9], int(parts[10] or 0))
         except ValueError:
             continue
     return panes
@@ -352,6 +363,7 @@ def observe(
     idle: float = DEFAULT_IDLE_SECONDS,
     now: float | None = None,
     prompt: re.Pattern[str] | None = None,
+    agent_for: Callable[[PaneView], dict | None] | None = None,
 ) -> list[dict]:
     """Read the draft at every shell prompt of the running tmux server and record what changed.
 
@@ -410,7 +422,39 @@ def observe(
                 if draft.server_started < started and draft.state in OPEN_STATES \
                         and now - draft.seen_at > KEEP_CLOSED_SECONDS:
                     events.append(_close(store, draft, "expired", now, reason="never restored"))
+        events += _started(store, drafts, panes, started, now, agent_for)
         drafts[:] = [d for d in drafts if d.state in OPEN_STATES or now - d.closed_at < KEEP_CLOSED_SECONDS]
+    return events
+
+
+def _started(store: DraftStore, drafts: list[Draft], panes: dict[str, PaneView], server_started: float,
+             now: float, agent_for: Callable[[PaneView], dict | None] | None) -> list[dict]:
+    """``tide.draft.started`` for each sent mctgo draft whose session now runs an agent."""
+    pending = [d for d in drafts if d.state == "sent" and not d.started_at and d.target and d.target["session"]
+               and now - d.closed_at < START_WINDOW_SECONDS]
+    if not pending:
+        return []
+    if agent_for is None:
+        from tide_runtime.pane_agents import PaneAgentResolver
+
+        socket_path = _tmux("display-message", "-p", "#{socket_path}").strip()
+        resolver = PaneAgentResolver(socket_path, server_started)
+        agent_for = lambda view: resolver.agent_for(view.pane_pid, view.session, view.window, view.pane)  # noqa: E731
+    events: list[dict] = []
+    for draft in pending:
+        for view in panes.values():
+            if view.session != draft.target["session"]:  # type: ignore[index]
+                continue
+            try:
+                agent = agent_for(view)
+            except Exception:  # an agent that cannot be read never costs the observation
+                agent = None
+            if isinstance(agent, dict) and agent.get("state") == "running" and agent.get("session_id"):
+                draft.started_at, draft.started_session_id = now, str(agent["session_id"])
+                events.append(store.emit(draft, "started", now, causation_id=draft.sent_event or None,
+                                         session_id=draft.started_session_id,
+                                         agent_kind=str(agent.get("kind") or "claude")))
+                break
     return events
 
 
@@ -424,7 +468,10 @@ def _state(draft: Draft, now: float, idle: float) -> tuple[str, str]:
 
 def _close(store: DraftStore, draft: Draft, state: str, now: float, reason: str = "") -> dict:
     draft.state, draft.closed_at, draft.reason = state, now, reason
-    return store.emit(draft, state, now)
+    event = store.emit(draft, state, now)
+    if state == "sent":
+        draft.sent_event = event["id"]
+    return event
 
 
 # ---------------------------------------------------------------------------
