@@ -24,7 +24,15 @@ import {
 } from "./model.js";
 import { attributionNote } from "./author.js";
 import { MARK_KINDS, REACTIONS } from "./types.js";
-import type { AnnotatorLabels, AnnotatorState, AnnotatorTheme, MarkAuthor, Reaction, StoredMark } from "./types.js";
+import type {
+  AnnotatorLabels,
+  AnnotatorState,
+  AnnotatorTheme,
+  ComposerPlacement,
+  MarkAuthor,
+  Reaction,
+  StoredMark,
+} from "./types.js";
 
 export interface AnnotatorHtmlInput {
   state: AnnotatorState;
@@ -39,6 +47,12 @@ export interface AnnotatorHtmlInput {
   className?: string;
   /** Leave out the title, load button and block count: the host draws its own. */
   hideHead?: boolean;
+  /**
+   * Where the note box sits. "bottom" (default): under the blocks. "inline": under
+   * the picked block, so the part, its thread and the note being written stay
+   * together, and nothing is drawn under the blocks but the review and deliver.
+   */
+  composer?: ComposerPlacement;
 }
 
 /** One mark as a line: author, how they were known, the note, and the words it is on. */
@@ -93,11 +107,89 @@ export function styleAttribute(style: Record<string, string>): string {
 const button = (action: string, className: string, label: string, disabled = false) =>
   el("button", { type: "button", class: className, "data-annotate-action": action, disabled }, escapeHtml(label));
 
+/** The note box: what the mark is on, who signs it, the note, its kind and the mark button. */
+function composerHtml(s: AnnotatorState, L: AnnotatorLabels, input: AnnotatorHtmlInput): string {
+  const inline = input.composer === "inline";
+  // Inline, the box is under its block: naming the block again only takes room.
+  let target = inline && !s.quote ? "" : el(
+    "span",
+    { class: "annotate-target" },
+    escapeHtml(s.quote ? L.quote : s.selected !== null ? L.block(s.selected) : L.pick),
+  );
+  if (s.quote) target += el("span", { class: "annotate-quote", title: s.quote.exact }, escapeHtml(`“${s.quote.exact}”`));
+  target += button("use-selection", "annotate-btn annotate-btn-small", L.useSelection);
+  if (s.quote) target += button("clear-quote", "annotate-btn annotate-btn-small", L.clearQuote);
+  let composer = el("div", { class: "annotate-row" }, target);
+
+  if (input.signedAs && !s.entering) {
+    composer += el(
+      "div",
+      { class: "annotate-signed" },
+      escapeHtml(`${L.signedAs} `) +
+        el("span", {}, escapeHtml(input.signedAs.name)) +
+        button("enter-name", "annotate-btn annotate-btn-small", L.enterName),
+    );
+  } else {
+    let author = el("span", { class: "annotate-by" }, escapeHtml(L.by));
+    author += `<input${attrs({
+      class: "annotate-input annotate-author-id",
+      "data-annotate-field": "author-id",
+      value: s.typed.id,
+      placeholder: L.authorIdPlaceholder,
+      "aria-label": L.authorIdPlaceholder,
+      spellcheck: "false",
+      autocomplete: "off",
+    })}>`;
+    author += `<input${attrs({
+      class: "annotate-input annotate-author-name",
+      "data-annotate-field": "author-name",
+      value: s.typed.name,
+      placeholder: L.authorNamePlaceholder,
+      "aria-label": L.authorNamePlaceholder,
+      autocomplete: "off",
+    })}>`;
+    if (input.signedAs) {
+      author += el("span", { class: "annotate-hint" }, escapeHtml(L.enteredBy(input.signedAs.name)));
+      author += button("sign-as", "annotate-btn annotate-btn-small", L.signAs(input.signedAs.name));
+    } else if (!typedReady(s)) {
+      author += el("span", { class: "annotate-hint" }, escapeHtml(L.authorNeeded));
+    }
+    composer += el("div", { class: "annotate-row annotate-author" }, author);
+  }
+
+  composer += el(
+    "textarea",
+    {
+      class: "annotate-note",
+      "data-annotate-field": "note",
+      rows: 2,
+      placeholder: L.notePlaceholder,
+      "aria-label": L.notePlaceholder,
+    },
+    escapeHtml(s.note),
+  );
+
+  const options = MARK_KINDS.map((k) =>
+    el("option", { value: k, selected: s.kind === k }, escapeHtml(L.kinds[k])),
+  ).join("");
+  let row = el(
+    "select",
+    { class: "annotate-btn annotate-kind", "data-annotate-field": "kind", title: L.kindTitle, "aria-label": L.kindTitle },
+    options,
+  );
+  row += button("mark", "annotate-btn annotate-btn-primary annotate-btn-mark", s.marking ? L.marking : L.mark, !canMark(s));
+  if (kindNeedsQuote(s)) row += el("span", { class: "annotate-hint" }, escapeHtml(L.kindNeedsQuote));
+  composer += el("div", { class: "annotate-row" }, row);
+  if (s.errors.mark) composer += el("div", { class: "annotate-error", role: "alert" }, escapeHtml(s.errors.mark));
+  return el("div", { class: "annotate-composer", "data-annotate-composer": "" }, composer);
+}
+
 export function renderAnnotatorHtml(input: AnnotatorHtmlInput): string {
   const s = input.state;
   const L = resolveLabels(input.labels);
   const theme = resolveTheme(input.theme);
   const doc = s.doc;
+  const inline = input.composer === "inline";
   const parts: string[] = [];
 
   // head
@@ -160,7 +252,9 @@ export function renderAnnotatorHtml(input: AnnotatorHtmlInput): string {
         let aside = el("div", { class: "annotate-reactions" }, reactions);
         // Words marked inside the block are quoted; a mark on the whole block is not.
         for (const m of thread?.notes ?? []) aside += markLine(m, L, "annotate-thread-mark", m.quote.trim() !== b.text.trim());
-        aside += el(
+        // Inline, the picked block holds the note box itself, so it needs no reply button.
+        const writing = inline && s.selected === b.index;
+        if (!writing) aside += el(
           "button",
           {
             type: "button",
@@ -174,84 +268,16 @@ export function renderAnnotatorHtml(input: AnnotatorHtmlInput): string {
         return el(
           "div",
           { class: "annotate-part", "data-annotate-part": b.index },
-          block + el("div", { class: "annotate-thread", "data-annotate-thread": b.index }, aside),
+          block +
+            el("div", { class: "annotate-thread", "data-annotate-thread": b.index }, aside) +
+            (writing ? composerHtml(s, L, input) : ""),
         );
       })
       .join("");
     parts.push(el("div", { class: "annotate-blocks", "data-annotate-blocks": "" }, blocks));
 
-    // composer
-    let target = el(
-      "span",
-      { class: "annotate-target" },
-      escapeHtml(s.quote ? L.quote : s.selected !== null ? L.block(s.selected) : L.pick),
-    );
-    if (s.quote) target += el("span", { class: "annotate-quote", title: s.quote.exact }, escapeHtml(`“${s.quote.exact}”`));
-    target += button("use-selection", "annotate-btn annotate-btn-small", L.useSelection);
-    if (s.quote) target += button("clear-quote", "annotate-btn annotate-btn-small", L.clearQuote);
-    let composer = el("div", { class: "annotate-row" }, target);
+    if (!inline) parts.push(composerHtml(s, L, input));
 
-    if (input.signedAs && !s.entering) {
-      composer += el(
-        "div",
-        { class: "annotate-signed" },
-        escapeHtml(`${L.signedAs} `) +
-          el("span", {}, escapeHtml(input.signedAs.name)) +
-          button("enter-name", "annotate-btn annotate-btn-small", L.enterName),
-      );
-    } else {
-      let author = el("span", { class: "annotate-by" }, escapeHtml(L.by));
-      author += `<input${attrs({
-        class: "annotate-input annotate-author-id",
-        "data-annotate-field": "author-id",
-        value: s.typed.id,
-        placeholder: L.authorIdPlaceholder,
-        "aria-label": L.authorIdPlaceholder,
-        spellcheck: "false",
-        autocomplete: "off",
-      })}>`;
-      author += `<input${attrs({
-        class: "annotate-input annotate-author-name",
-        "data-annotate-field": "author-name",
-        value: s.typed.name,
-        placeholder: L.authorNamePlaceholder,
-        "aria-label": L.authorNamePlaceholder,
-        autocomplete: "off",
-      })}>`;
-      if (input.signedAs) {
-        author += el("span", { class: "annotate-hint" }, escapeHtml(L.enteredBy(input.signedAs.name)));
-        author += button("sign-as", "annotate-btn annotate-btn-small", L.signAs(input.signedAs.name));
-      } else if (!typedReady(s)) {
-        author += el("span", { class: "annotate-hint" }, escapeHtml(L.authorNeeded));
-      }
-      composer += el("div", { class: "annotate-row annotate-author" }, author);
-    }
-
-    composer += el(
-      "textarea",
-      {
-        class: "annotate-note",
-        "data-annotate-field": "note",
-        rows: 2,
-        placeholder: L.notePlaceholder,
-        "aria-label": L.notePlaceholder,
-      },
-      escapeHtml(s.note),
-    );
-
-    const options = MARK_KINDS.map((k) =>
-      el("option", { value: k, selected: s.kind === k }, escapeHtml(L.kinds[k])),
-    ).join("");
-    let row = el(
-      "select",
-      { class: "annotate-btn annotate-kind", "data-annotate-field": "kind", title: L.kindTitle, "aria-label": L.kindTitle },
-      options,
-    );
-    row += button("mark", "annotate-btn annotate-btn-primary annotate-btn-mark", s.marking ? L.marking : L.mark, !canMark(s));
-    if (kindNeedsQuote(s)) row += el("span", { class: "annotate-hint" }, escapeHtml(L.kindNeedsQuote));
-    composer += el("div", { class: "annotate-row" }, row);
-    if (s.errors.mark) composer += el("div", { class: "annotate-error", role: "alert" }, escapeHtml(s.errors.mark));
-    parts.push(el("div", { class: "annotate-composer" }, composer));
 
     // marks, including other people's
     let marks = el(
@@ -264,15 +290,22 @@ export function renderAnnotatorHtml(input: AnnotatorHtmlInput): string {
     for (const m of unplaced) marks += markLine(m, L, "annotate-mark", true);
     parts.push(el("div", { class: "annotate-box", "data-annotate-marks": "" }, marks));
 
-    // the review as it stands
+    // the review as it stands; inline, folded, since every mark is already beside its block
     if (s.review && s.review.count > 0) {
       parts.push(
-        el(
-          "div",
-          { class: "annotate-box" },
-          el("div", { class: "annotate-caption" }, escapeHtml(L.review(s.review.count))) +
-            el("pre", { class: "annotate-review" }, escapeHtml(s.review.review)),
-        ),
+        inline
+          ? el(
+              "details",
+              { class: "annotate-box annotate-review-box" },
+              el("summary", { class: "annotate-caption" }, escapeHtml(L.review(s.review.count))) +
+                el("pre", { class: "annotate-review" }, escapeHtml(s.review.review)),
+            )
+          : el(
+              "div",
+              { class: "annotate-box" },
+              el("div", { class: "annotate-caption" }, escapeHtml(L.review(s.review.count))) +
+                el("pre", { class: "annotate-review" }, escapeHtml(s.review.review)),
+            ),
       );
     }
 

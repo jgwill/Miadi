@@ -127,6 +127,9 @@ export interface AnnotatorErrors {
   deliver: string | null;
 }
 
+/** Where the note box sits: under the blocks ("bottom"), or under the picked block ("inline"). */
+export type ComposerPlacement = "bottom" | "inline";
+
 export interface AnnotatorState {
   loading: boolean;
   doc: AnnotateDocument | null;

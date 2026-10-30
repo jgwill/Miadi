@@ -20,6 +20,7 @@ import {
   useRef,
 } from "react";
 import type { CSSProperties, KeyboardEvent, ReactNode, Ref } from "react";
+import { flushSync } from "react-dom";
 import {
   EMPTY_AUTHOR,
   MARK_KINDS,
@@ -44,6 +45,7 @@ import {
   type AnnotatorLabels,
   type AnnotatorState,
   type AnnotatorTheme,
+  type ComposerPlacement,
   type DeliverOutcome,
   type MarkAuthor,
   type MarkKind,
@@ -80,6 +82,11 @@ export interface AnnotatorProps {
   initialState?: Partial<AnnotatorState>;
   /** Leave out the title, load button and block count: the host draws its own and drives `load` through the handle. */
   hideHead?: boolean;
+  /**
+   * Where the note box sits. "bottom" (default): under the blocks. "inline": under
+   * the picked block, with its thread, so a phone keeps the reply's parts on screen.
+   */
+  composer?: ComposerPlacement;
 }
 
 const REACTION_ORDER: readonly Reaction[] = ["up", "down"];
@@ -111,6 +118,7 @@ const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : 
 
 export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, ref: Ref<AnnotatorHandle>) {
   const { transport, signedAs = null, authorKey, graceMs, onDelivered, renderFooter, className, hideHead = false } = props;
+  const inline = props.composer === "inline";
   const L = resolveLabels(props.labels);
   const theme = resolveTheme(props.theme);
   const memory = useMemo(() => (authorKey ? authorMemory(browserStorage(), authorKey) : null), [authorKey]);
@@ -135,7 +143,7 @@ export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, re
 
   useIsoLayoutEffect(() => {
     if (noteRef.current) autoGrow(noteRef.current);
-  }, [state.note, state.doc]);
+  }, [state.note, state.doc, state.selected]);
 
   const refreshMarks = useCallback(async () => {
     try {
@@ -243,6 +251,143 @@ export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, re
     }
   };
 
+  // The note box, under the blocks or, inline, under the picked block.
+  const composer = doc ? (
+    <div className="annotate-composer" data-annotate-composer="">
+      <div className="annotate-row">
+        {/* Inline, the box is under its block: naming the block again only takes room. */}
+        {inline && !s.quote ? null : (
+          <span className="annotate-target">
+            {s.quote ? L.quote : s.selected !== null ? L.block(s.selected) : L.pick}
+          </span>
+        )}
+        {s.quote ? (
+          <span className="annotate-quote" title={s.quote.exact}>
+            {`“${s.quote.exact}”`}
+          </span>
+        ) : null}
+        <button
+          type="button"
+          className="annotate-btn annotate-btn-small"
+          data-annotate-action="use-selection"
+          onPointerDown={(event) => event.preventDefault()}
+          onClick={useSelection}
+        >
+          {L.useSelection}
+        </button>
+        {s.quote ? (
+          <button
+            type="button"
+            className="annotate-btn annotate-btn-small"
+            data-annotate-action="clear-quote"
+            onClick={() => dispatch({ type: "quote:clear" })}
+          >
+            {L.clearQuote}
+          </button>
+        ) : null}
+      </div>
+      {signedAs && !s.entering ? (
+        <div className="annotate-signed">
+          {`${L.signedAs} `}
+          <span>{signedAs.name}</span>
+          <button
+            type="button"
+            className="annotate-btn annotate-btn-small"
+            data-annotate-action="enter-name"
+            onClick={() => dispatch({ type: "entering", on: true })}
+          >
+            {L.enterName}
+          </button>
+        </div>
+      ) : (
+        <div className="annotate-row annotate-author">
+          <span className="annotate-by">{L.by}</span>
+          <input
+            className="annotate-input annotate-author-id"
+            data-annotate-field="author-id"
+            value={s.typed.id}
+            placeholder={L.authorIdPlaceholder}
+            aria-label={L.authorIdPlaceholder}
+            spellCheck={false}
+            autoComplete="off"
+            onChange={(event) => setTyped({ ...latest.current.typed, id: event.target.value })}
+          />
+          <input
+            className="annotate-input annotate-author-name"
+            data-annotate-field="author-name"
+            value={s.typed.name}
+            placeholder={L.authorNamePlaceholder}
+            aria-label={L.authorNamePlaceholder}
+            autoComplete="off"
+            onChange={(event) => setTyped({ ...latest.current.typed, name: event.target.value })}
+          />
+          {signedAs ? (
+            <>
+              <span className="annotate-hint">{L.enteredBy(signedAs.name)}</span>
+              <button
+                type="button"
+                className="annotate-btn annotate-btn-small"
+                data-annotate-action="sign-as"
+                onClick={() => dispatch({ type: "entering", on: false })}
+              >
+                {L.signAs(signedAs.name)}
+              </button>
+            </>
+          ) : !typedReady(s) ? (
+            <span className="annotate-hint">{L.authorNeeded}</span>
+          ) : null}
+        </div>
+      )}
+      <textarea
+        ref={noteRef}
+        className="annotate-note"
+        data-annotate-field="note"
+        rows={2}
+        placeholder={L.notePlaceholder}
+        aria-label={L.notePlaceholder}
+        value={s.note}
+        onChange={(event) => dispatch({ type: "note", text: event.target.value })}
+        onKeyDown={(event) => {
+          if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+            event.preventDefault();
+            void mark();
+          }
+        }}
+      />
+      <div className="annotate-row">
+        <select
+          className="annotate-btn annotate-kind"
+          data-annotate-field="kind"
+          title={L.kindTitle}
+          aria-label={L.kindTitle}
+          value={s.kind}
+          onChange={(event) => dispatch({ type: "kind", kind: event.target.value as MarkKind })}
+        >
+          {MARK_KINDS.map((k) => (
+            <option key={k} value={k}>
+              {L.kinds[k]}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className="annotate-btn annotate-btn-primary annotate-btn-mark"
+          data-annotate-action="mark"
+          disabled={!canMark(s)}
+          onClick={() => void mark()}
+        >
+          {s.marking ? L.marking : L.mark}
+        </button>
+        {kindNeedsQuote(s) ? <span className="annotate-hint">{L.kindNeedsQuote}</span> : null}
+      </div>
+      {s.errors.mark ? (
+        <div className="annotate-error" role="alert">
+          {s.errors.mark}
+        </div>
+      ) : null}
+    </div>
+  ) : null;
+
   return (
     <div
       ref={rootRef}
@@ -283,6 +428,7 @@ export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, re
           <div className="annotate-blocks" data-annotate-blocks="">
             {doc.blocks.map((b) => {
               const thread = threads?.byBlock.get(b.index);
+              const writing = inline && s.selected === b.index;
               return (
                 <div key={b.index} className="annotate-part" data-annotate-part={b.index}>
                   <div
@@ -332,155 +478,30 @@ export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, re
                     {(thread?.notes ?? []).map((m) => (
                       <MarkLine key={m.id} m={m} L={L} className="annotate-thread-mark" showQuote={m.quote.trim() !== b.text.trim()} />
                     ))}
-                    <button
+                    {/* Inline, the picked block holds the note box itself, so it needs no reply button. */}
+                    {writing ? null : <button
                       type="button"
                       className="annotate-btn annotate-btn-small annotate-reply"
                       data-annotate-action="reply"
                       data-annotate-reply-block={b.index}
                       aria-label={`${L.reply} (#${b.index})`}
                       onClick={() => {
-                        dispatch({ type: "select", index: b.index });
+                        // Inline, the box mounts under this block first. Focus stays inside the
+                        // tap, or iOS does not raise the keyboard.
+                        flushSync(() => dispatch({ type: "select", index: b.index }));
                         noteRef.current?.focus();
                       }}
                     >
                       {L.reply}
-                    </button>
+                    </button>}
                   </div>
+                  {writing ? composer : null}
                 </div>
               );
             })}
           </div>
 
-          <div className="annotate-composer">
-            <div className="annotate-row">
-              <span className="annotate-target">
-                {s.quote ? L.quote : s.selected !== null ? L.block(s.selected) : L.pick}
-              </span>
-              {s.quote ? (
-                <span className="annotate-quote" title={s.quote.exact}>
-                  {`“${s.quote.exact}”`}
-                </span>
-              ) : null}
-              <button
-                type="button"
-                className="annotate-btn annotate-btn-small"
-                data-annotate-action="use-selection"
-                onPointerDown={(event) => event.preventDefault()}
-                onClick={useSelection}
-              >
-                {L.useSelection}
-              </button>
-              {s.quote ? (
-                <button
-                  type="button"
-                  className="annotate-btn annotate-btn-small"
-                  data-annotate-action="clear-quote"
-                  onClick={() => dispatch({ type: "quote:clear" })}
-                >
-                  {L.clearQuote}
-                </button>
-              ) : null}
-            </div>
-            {signedAs && !s.entering ? (
-              <div className="annotate-signed">
-                {`${L.signedAs} `}
-                <span>{signedAs.name}</span>
-                <button
-                  type="button"
-                  className="annotate-btn annotate-btn-small"
-                  data-annotate-action="enter-name"
-                  onClick={() => dispatch({ type: "entering", on: true })}
-                >
-                  {L.enterName}
-                </button>
-              </div>
-            ) : (
-              <div className="annotate-row annotate-author">
-                <span className="annotate-by">{L.by}</span>
-                <input
-                  className="annotate-input annotate-author-id"
-                  data-annotate-field="author-id"
-                  value={s.typed.id}
-                  placeholder={L.authorIdPlaceholder}
-                  aria-label={L.authorIdPlaceholder}
-                  spellCheck={false}
-                  autoComplete="off"
-                  onChange={(event) => setTyped({ ...latest.current.typed, id: event.target.value })}
-                />
-                <input
-                  className="annotate-input annotate-author-name"
-                  data-annotate-field="author-name"
-                  value={s.typed.name}
-                  placeholder={L.authorNamePlaceholder}
-                  aria-label={L.authorNamePlaceholder}
-                  autoComplete="off"
-                  onChange={(event) => setTyped({ ...latest.current.typed, name: event.target.value })}
-                />
-                {signedAs ? (
-                  <>
-                    <span className="annotate-hint">{L.enteredBy(signedAs.name)}</span>
-                    <button
-                      type="button"
-                      className="annotate-btn annotate-btn-small"
-                      data-annotate-action="sign-as"
-                      onClick={() => dispatch({ type: "entering", on: false })}
-                    >
-                      {L.signAs(signedAs.name)}
-                    </button>
-                  </>
-                ) : !typedReady(s) ? (
-                  <span className="annotate-hint">{L.authorNeeded}</span>
-                ) : null}
-              </div>
-            )}
-            <textarea
-              ref={noteRef}
-              className="annotate-note"
-              data-annotate-field="note"
-              rows={2}
-              placeholder={L.notePlaceholder}
-              aria-label={L.notePlaceholder}
-              value={s.note}
-              onChange={(event) => dispatch({ type: "note", text: event.target.value })}
-              onKeyDown={(event) => {
-                if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
-                  event.preventDefault();
-                  void mark();
-                }
-              }}
-            />
-            <div className="annotate-row">
-              <select
-                className="annotate-btn annotate-kind"
-                data-annotate-field="kind"
-                title={L.kindTitle}
-                aria-label={L.kindTitle}
-                value={s.kind}
-                onChange={(event) => dispatch({ type: "kind", kind: event.target.value as MarkKind })}
-              >
-                {MARK_KINDS.map((k) => (
-                  <option key={k} value={k}>
-                    {L.kinds[k]}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="annotate-btn annotate-btn-primary annotate-btn-mark"
-                data-annotate-action="mark"
-                disabled={!canMark(s)}
-                onClick={() => void mark()}
-              >
-                {s.marking ? L.marking : L.mark}
-              </button>
-              {kindNeedsQuote(s) ? <span className="annotate-hint">{L.kindNeedsQuote}</span> : null}
-            </div>
-            {s.errors.mark ? (
-              <div className="annotate-error" role="alert">
-                {s.errors.mark}
-              </div>
-            ) : null}
-          </div>
+          {inline ? null : composer}
 
           <div className="annotate-box" data-annotate-marks="">
             <div className="annotate-row">
@@ -500,11 +521,19 @@ export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, re
             ))}
           </div>
 
+          {/* Inline, the review is folded: every mark is already beside its block. */}
           {s.review && s.review.count > 0 ? (
-            <div className="annotate-box">
-              <div className="annotate-caption">{L.review(s.review.count)}</div>
-              <pre className="annotate-review">{s.review.review}</pre>
-            </div>
+            inline ? (
+              <details className="annotate-box annotate-review-box">
+                <summary className="annotate-caption">{L.review(s.review.count)}</summary>
+                <pre className="annotate-review">{s.review.review}</pre>
+              </details>
+            ) : (
+              <div className="annotate-box">
+                <div className="annotate-caption">{L.review(s.review.count)}</div>
+                <pre className="annotate-review">{s.review.review}</pre>
+              </div>
+            )
           ) : null}
 
           {transport.deliver ? (

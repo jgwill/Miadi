@@ -28,6 +28,7 @@ import type {
   AnnotateTransport,
   AnnotatorAction,
   AnnotatorLabels,
+  ComposerPlacement,
   AnnotatorState,
   AnnotatorTheme,
   DeliverOutcome,
@@ -193,6 +194,8 @@ export interface AnnotatorMountOptions {
   initialState?: Partial<AnnotatorState>;
   /** Leave out the title, load button and block count: the host draws its own. */
   hideHead?: boolean;
+  /** Where the note box sits: under the blocks (default), or under the picked block. */
+  composer?: ComposerPlacement;
 }
 
 /** Selections count only inside a block's own text, never in the thread beside it. */
@@ -254,6 +257,7 @@ export function mountAnnotator(root: HTMLElement, initial: AnnotatorMountOptions
       footerHtml: options.footerHtml?.(state),
       className: options.className,
       hideHead: options.hideHead,
+      composer: options.composer,
     });
     const blocks = root.querySelector<HTMLElement>("[data-annotate-blocks]");
     if (blocks) blocks.scrollTop = scroll;
@@ -262,8 +266,15 @@ export function mountAnnotator(root: HTMLElement, initial: AnnotatorMountOptions
     if (focusKey) root.querySelector<HTMLElement>(focusKey)?.focus();
   }
 
-  /** Patch what a block pick changes, without replacing the blocks. */
+  /**
+   * Patch what a block pick changes, without replacing the blocks. Inline, the
+   * note box moves to the picked block, so the annotator renders again.
+   */
   function patchSelection() {
+    if (options.composer === "inline") {
+      render();
+      return;
+    }
     const L = resolveLabels(options.labels);
     root.querySelectorAll<HTMLElement>("[data-annotate-block]").forEach((b) => {
       const on = Number(b.dataset.annotateBlock) === state.selected;

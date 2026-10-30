@@ -380,3 +380,19 @@ select.annotate-btn {
     scroll-behavior: auto;
   }
 }
+
+/* Inline, the note box is under its block and spans the part, thread column included. */
+.annotate-part > .annotate-composer {
+  grid-column: 1 / -1;
+  padding: 8px 0 4px;
+  border-top: 1px dashed var(--annotate-border);
+}
+
+.annotate-review-box > summary {
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.annotate-review-box[open] > summary {
+  margin-bottom: 4px;
+}
