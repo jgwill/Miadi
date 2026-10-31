@@ -177,7 +177,7 @@ class Collector {
         path,
         "invalid_address",
         "error",
-        "cite Backstage material by an address the chronicle opens (miadi-chronicle:, miadi-review:<uuid>, miadi-tracing:); a URL, a bare id or a copied passage is not one",
+        "cite Backstage material by an address the chronicle opens (miadi-chronicle:, miadi-review:<uuid>, miadi-tracing:), and a scholarly work by doi: or isbn:; a URL, a bare id or a copied passage is not one",
         { received: value },
       )
       return null

@@ -24,6 +24,10 @@ export type CitationKind =
   | "circle"
   | "foundation"
   | "rise"
+  | "work"
+
+/** How a scholarly work outside the chronicle is named: by its persistent identifier, a DOI or an ISBN. */
+export type WorkScheme = "doi" | "isbn"
 
 export interface ParsedCitation {
   kind: CitationKind
@@ -31,9 +35,42 @@ export interface ParsedCitation {
   canonical: string
   /** For a tracing address: its domain (ceremony, creative, eng, …). */
   tracingDomain?: string
+  /** For a work: the identifier it is cited by (`10.1080/…`, `9781552662816`). */
+  work?: { scheme: WorkScheme; id: string }
 }
 
-/** Parse a Backstage address, or null when it is not one (an https URL, a bare id, free text). */
+function isbnHolds(digits: string): boolean {
+  if (/^\d{9}[\dX]$/.test(digits)) {
+    const sum = [...digits].reduce((acc, c, i) => acc + (c === "X" ? 10 : Number(c)) * (10 - i), 0)
+    return sum % 11 === 0
+  }
+  if (/^97[89]\d{10}$/.test(digits)) {
+    const sum = [...digits].reduce((acc, c, i) => acc + Number(c) * (i % 2 === 0 ? 1 : 3), 0)
+    return sum % 10 === 0
+  }
+  return false
+}
+
+/**
+ * A scholarly work outside the chronicle, cited by its persistent identifier
+ * (academic writing at the desk, Episode 560 PT4): `doi:10.…` (or its
+ * https://doi.org/ link) or `isbn:` with a valid check digit. Any other URL
+ * stays refused, as the three builds' review decided (a Codex build cited
+ * https links). Like every citation it is an address: the work's words are
+ * never copied onto the desk.
+ */
+export function parseWorkIdentifier(address: string): ParsedCitation | null {
+  const doi = /^doi:(10\.\d{4,9}\/\S+)$/i.exec(address) ?? /^https:\/\/(?:dx\.)?doi\.org\/(10\.\d{4,9}\/\S+)$/i.exec(address)
+  if (doi) return { kind: "work", canonical: `doi:${doi[1]}`, work: { scheme: "doi", id: doi[1]! } }
+  const isbn = /^isbn:\s*([0-9Xx-]{10,17})$/i.exec(address)
+  if (isbn) {
+    const digits = isbn[1]!.replace(/-/g, "").toUpperCase()
+    return isbnHolds(digits) ? { kind: "work", canonical: `isbn:${digits}`, work: { scheme: "isbn", id: digits } } : null
+  }
+  return null
+}
+
+/** Parse a citation address, or null when it is not one (an https URL other than a DOI link, a bare id, free text). */
 export function parseCitationAddress(address: string): ParsedCitation | null {
   if (typeof address !== "string" || address.trim() !== address || address === "") return null
   const chronicle = parseMiadiChronicleUri(address)
@@ -50,7 +87,7 @@ export function parseCitationAddress(address: string): ParsedCitation | null {
   if (foundation) return { kind: "foundation", canonical: foundation.canonical }
   const rise = parseRiseUri(address)
   if (rise) return { kind: "rise", canonical: rise.canonical }
-  return null
+  return parseWorkIdentifier(address)
 }
 
 /** The three layers a compaction checkpoint writes (Episode 558's protocol, miadisabelle/Etuaptmumk-RSM#272). */

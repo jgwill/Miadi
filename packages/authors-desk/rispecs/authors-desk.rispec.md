@@ -427,6 +427,48 @@ visual". What it showed is kept; what it lacked is the rest of this desk.
 - **The rest.** Backstage, the story's threads, the suggestions, the pinned prompts and Onstage keep the studio look,
   so the place where his words are is the one that looks like paper.
 
+### Academic writing at the desk
+
+Episode 560, PT4 (`miadi-chronicle:560/threads.yaml#PT4`). Guillaume, 2026-10-31: "think about how you would
+actually support academic writing inside of the author's desk ... this in itself will be something that I will
+want to write about, so it's going to be a plot thread."
+
+The desk already holds most of what academic writing asks for: a claim is the author's own words on a card, a
+source is cited by address and never copied, and each citation carries a claim status (`verified`, `interpreted`,
+`agent-reported`, `proposed`, `unresolved`). It lacked three things, now built, and holds three questions.
+
+Built (0.5.0):
+
+- **AW1. A work is cited by its persistent identifier.** `doi:10.…` (or its `https://doi.org/` link) and `isbn:`
+  with a valid check digit parse as `kind: "work"`. Any other URL stays refused: the three builds' review refused
+  https citations, and a URL to the factory's own pages must be its `miadi-…` address. A work opens at its registry.
+- **AW2. A work is checked before it is printed.** `GET /api/ncp/desk/<ep>/works?address=` asks doi.org (which
+  answers with the reference in APA, `fr-CA` or `en-US`) or Open Library (the reference built from its record) and
+  says when the registry does not know the work. The reader's view ends with the references of the works its
+  onstage scenes cite, sorted, each marked found or not found. Nothing is kept: the citation stays an address.
+- **AW3. The foundations' sources are the desk's bibliography.** Backstage → Sources reads every packet's
+  `source-ledger.yaml` through `@miadi/foundations` (255 references, 125 with a DOI or an ISBN when built) with the
+  ledger's own `verified` mark, to search, check and cite on the open card. The ledgers were written from memory
+  (the root ledger says "not live-verified"), which is why AW2 comes first. Registries are not clean either: Open
+  Library holds ISBN 9781552662816 under Wilson's *Research Is Ceremony* and under Diab's *Guantánamo North*; the
+  check says so, and picks Wilson's only when the citer names the expected author.
+
+Open, for the author to settle (none is built):
+
+- **AW4. A register for the piece.** Fiction and an academic text stay apart, as the factory keeps fiction apart
+  from what was observed. Proposed: the frame names its register, `fiction` or `academic`. In the academic
+  register the same six surfaces read as thesis (My Take), research question, finding (Spark), voice in relation
+  (Character), section (Scene) and opening (Story Hook), the acts read as introduction, development and conclusion,
+  and the reviser keeps every claim sourced and never writes a reference. One desk, two readings, no new surface.
+- **AW5. Where in the work.** APA's in-text citation names a page or a section. Proposed: a citation's `locator`
+  (`p. 77`, `chap. 2`), kept beside the address, printed in the reader's view.
+- **AW6. Sources that are relations.** A ceremony, a circle's memory or a take is knowledge held in relation
+  (Wilson, *Research Is Ceremony*, 2008): they are already citable by address. Proposed: the reader's view lists
+  them apart from the references, as records in the chronicle, so a reader sees both kinds of source.
+
+The first piece to write in the academic register is already a thread: Episode 120's PT8, the inquiry to Nikola at
+Concordia (`miadi-chronicle:120/threads.yaml#PT8`).
+
 ## Structural Tension
 
 **Current reality.** Three builds each hold part of the desk. Two of them let a resave or an

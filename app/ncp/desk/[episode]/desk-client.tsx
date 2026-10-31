@@ -46,6 +46,7 @@ import type { ProposalFile, ProposedGroup } from "../lib/proposals"
 import type { LatestRow } from "../lib/latest"
 import { Translated } from "./translated"
 import { MemoryPanel } from "./memory-panel"
+import { References, SourcesPanel, isWorkAddress, workHref } from "./works"
 import { DeskRecord } from "./desk-voice"
 import { appendSaid } from "@/components/voice/voice"
 import { PinnedPanel } from "./pinned-panel"
@@ -74,7 +75,8 @@ type Status = { tone: "ok" | "error" | "info"; text: string; issues?: string[] }
 
 const now = () => new Date().toISOString()
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
-const doorOf = (address: string) => `/api/chronicle/open?uri=${encodeURIComponent(address)}`
+// A scholarly work opens at its registry (doi.org, Open Library); everything else through the chronicle's door.
+const doorOf = (address: string) => (isWorkAddress(address) ? workHref(address) : `/api/chronicle/open?uri=${encodeURIComponent(address)}`)
 const labelOf = (kind: CardSurface) => (kind === UNSORTED ? "Not placed yet" : (SURFACES.find((s) => s.kind === kind)?.label ?? kind))
 const firstLine = (text: string) => text.split(/\r?\n/).find((l) => l.trim())?.trim() ?? ""
 
@@ -140,7 +142,7 @@ export function DeskClient(props: Props) {
   // A take being recorded or transcribed anywhere on the desk holds the buttons that would leave it.
   const [recording, setRecording] = useState(false)
   const [belts, setBelts] = useState<{ title: string; list: BeltData[]; lit: string | null; index: number; selected: string | null } | null>(null)
-  const [backView, setBackView] = useState<"latest" | "episode" | "memory">("latest")
+  const [backView, setBackView] = useState<"latest" | "episode" | "memory" | "sources">("latest")
   const [latest, setLatest] = useState<{ now: string; lastOpened: string | null; rows: LatestRow[] } | null>(null)
   const [latestMode, setLatestMode] = useState<"since" | "today" | "all">("since")
   const [filterThread, setFilterThread] = useState("")
@@ -670,8 +672,13 @@ export function DeskClient(props: Props) {
             Circle memory
           </button>
         )}
+        <button role="tab" aria-selected={backView === "sources"} onClick={() => setBackView("sources")} className={`min-h-10 rounded px-3 py-1.5 text-sm ${backView === "sources" ? "bg-indigo-600 text-white" : "border border-slate-700 text-slate-300 hover:text-white"}`}>
+          Sources
+        </button>
       </div>
-      {backView === "memory" ? (
+      {backView === "sources" ? (
+        <SourcesPanel api={api} query={query} canCite={canWrite && !!card} onCite={citeHere} />
+      ) : backView === "memory" ? (
         <MemoryPanel api={api} query={query} canCite={canWrite && !!card} onCite={citeHere} canRecord={canWrite} />
       ) : backView === "latest" ? latestPanel : (
       <>
@@ -1337,6 +1344,10 @@ export function DeskClient(props: Props) {
 
   // ── Onstage ───────────────────────────────────────────────────────────
   const acts = desk ? manuscript(desk) : ACTS.map((a) => ({ ...a, scenes: [] }))
+  // The works the onstage scenes cite, once each: the reader's view ends with their references.
+  const onstageWorks = [
+    ...new Set(acts.flatMap((a) => a.scenes.flatMap((s) => (desk?.cards.find((c) => c.id === s.cardId)?.cites ?? []).map((c) => c.address).filter(isWorkAddress)))),
+  ]
   const noteSaysActsLost = crossing?.report.notes.some((n) => n.kind === "no_counterpart" && n.subject === "storytelling")
   const onstagePanel = (
     <section aria-label="Onstage" className="space-y-4">
@@ -1377,6 +1388,7 @@ export function DeskClient(props: Props) {
               ))}
             </section>
           ))}
+          <References api={api} query={query} addresses={onstageWorks} />
           {(desk?.onstage?.doorway ?? []).length > 0 && (
             <details className="mt-6 font-sans text-sm">
               <summary className="cursor-pointer text-slate-300">Behind the story</summary>

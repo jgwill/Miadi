@@ -28,6 +28,7 @@ export async function visitorCanOpen(address: string): Promise<DoorwayVerdict> {
     case "prototype":
     case "notebook":
     case "rise":
+    case "work": // a published work, at its registry (doi.org, Open Library)
       return { ok: true }
     case "tracing":
       return { ok: false, reason: "a trace or a prompt opens only for a signed-in reader" }
