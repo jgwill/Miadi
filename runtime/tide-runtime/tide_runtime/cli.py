@@ -690,21 +690,37 @@ def drafts() -> None:
 
 
 @drafts.command("list")
-@click.option("--json", "as_json", is_flag=True, default=False, help="One JSON object per draft, words included.")
+@click.option("--json", "as_json", is_flag=True, default=False,
+              help="One JSON object per draft, without its words (what /tide shows, observers included).")
+@click.option("--text", "with_text", is_flag=True, default=False, help="With --json: the words too, as `text`.")
 @click.option("--all", "show_all", is_flag=True, default=False, help="Closed drafts of the last 7 days too.")
-def drafts_list(as_json: bool, show_all: bool) -> None:
+def drafts_list(as_json: bool, with_text: bool, show_all: bool) -> None:
     """Show each unsent draft: its state, pane, age, length, and the team and session a mctgo draft names."""
-    from dataclasses import asdict
-
-    from tide_runtime.pane_drafts import OPEN_STATES, DraftStore, describe
+    from tide_runtime.pane_drafts import OPEN_STATES, DraftStore, describe, public
 
     for draft in DraftStore(get_config_dir()).read():
         if not show_all and draft.state not in OPEN_STATES:
             continue
         if as_json:
-            click.echo(json.dumps({**asdict(draft), "kind": draft.kind, "target": draft.target}))
+            click.echo(json.dumps({**public(draft), **({"text": draft.text} if with_text else {})}))
         else:
             click.echo(describe(draft))
+
+
+@drafts.command("withdraw")
+@click.argument("draft_id")
+@click.option("--reason", default="", help="Why it will not be sent, written in the event.")
+def drafts_withdraw(draft_id: str, reason: str) -> None:
+    """Decide a draft will not be sent: tide.draft.withdrawn. A restore never types it back.
+
+    DRAFT_ID is a draft's id (`tide drafts list`), `draft:<id>`, or a prefix naming one draft."""
+    from tide_runtime.pane_drafts import DraftStore, withdraw
+
+    try:
+        event = withdraw(DraftStore(get_config_dir()), draft_id, reason)
+    except LookupError as error:
+        raise click.ClickException(str(error))
+    click.echo(f"{event['event_type']}  {event['subject']['id']}  {event['payload']['pane']}  {event['payload']['reason']}")
 
 
 @drafts.command("observe")

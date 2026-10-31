@@ -9,7 +9,7 @@ import stat
 
 from tide_runtime.agent_restore import PaneNow, execute, plan_drafts, shown
 from tide_runtime.pane_drafts import (DraftStore, PaneView, _names_session, draft_from_screen, draft_labels, in_view,
-                                      claim, mark_restored, observe, release,
+                                      claim, mark_restored, observe, public, release, withdraw,
                                       prompt_pattern, ran_on_screen, team_target, wait_for_prompt,
                                       waiting)
 
@@ -337,3 +337,34 @@ def test_a_ceremony_or_circle_as_typed_is_labelled_in_the_reference_form() -> No
         "miadi-ceremony://cbb43f10-d71e-491d-bcf9-af7fb1141c79",
         "miadi-ceremony://2391ad4f-6dbb-4823-bcda-a784c3dae857",
     ]
+
+
+def test_a_withdrawn_draft_is_never_restored_nor_reopened_from_the_same_words(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1.0)
+    (draft,) = store.read()
+    event = withdraw(store, draft.id[:6], "another session took this work", now=2.0)
+    assert (event["event_type"], event["payload"]["reason"]) == ("tide.draft.withdrawn", "another session took this work")
+    assert event["subject"]["id"] == f"draft:{draft.id}"
+    assert _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=3.0) == []  # still on the screen
+    assert waiting(store, STARTED + 1) == [] and plan_drafts(waiting(store, STARTED + 1), {}) == []
+    try:
+        withdraw(store, draft.id)
+        raise AssertionError("withdrew a closed draft")
+    except LookupError as error:
+        assert "withdrawn, not open" in str(error)
+    events = _observe(store, {"%1": f"{P}{MCTGO} changed\n"}, {"%1": _view()}, now=4.0)
+    assert [e["event_type"] for e in events] == ["tide.draft.opened"] and events[0]["subject"]["id"] != f"draft:{draft.id}"
+
+
+def test_the_list_gives_tide_what_it_shows_without_the_words(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    sid = "0f4c9a2e-7b1d-4e8a-9c3f-2a6b8d1e5f70"
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view(in_view=False)}, now=1.0, session_id_of=lambda view: sid)
+    (draft,) = store.read()
+    view = public(draft)
+    assert set(view) == {"id", "subject", "state", "kind", "pane", "team", "target_session", "session_id", "labels",
+                         "version", "chars", "in_view", "reason", "opened_at", "changed_at", "closed_at"}
+    assert (view["team"], view["target_session"], view["session_id"], view["version"]) == (
+        "T5", "t5-tide-multi-user-support-registration-in", sid, 1)
+    assert "tlid" not in json.dumps(view) and view["labels"]["team"] == "T5"

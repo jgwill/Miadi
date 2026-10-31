@@ -24,6 +24,9 @@ text after the last prompt on its screen is the draft. A draft is in one of thes
   of the pane at the same address, created when the tmux save had missed it. The draft keeps
   its id across the restart.
 - expired: it waited 7 days for a restore that never came.
+- withdrawn: the person decided it will not be sent (``tide drafts withdraw``, Episode 548 H3). A
+  restore never types it back, and the same words still at the prompt are not a new draft until
+  they change.
 
 While the restore types a draft back it holds it (``restoring``) on its new pane, so the observer
 does not open a second draft from the typed text. After the reboot of 2026-10-31 01:46 it did, six
@@ -537,6 +540,7 @@ def observe(
     prompt = prompt or prompt_pattern()
     events: list[dict] = []
     with store.locked() as drafts:
+        withdrawn_here = {d.pane_id: d for d in drafts if d.server_started == started and d.state == "withdrawn"}
         open_here: dict[str, Draft] = {}
         for draft in sorted((d for d in drafts if d.server_started == started and d.state in OPEN_STATES),
                             key=lambda d: d.opened_at):
@@ -569,6 +573,8 @@ def observe(
                     state = "sent" if ran_on_screen(history, draft.text, prompt) else "cleared"
                     events += _close(store, draft, state, now)
                 continue
+            if draft is None and pane_id in withdrawn_here and withdrawn_here[pane_id].text == text:
+                continue  # withdrawn and still on the screen: not a new draft until it changes
             if draft is None:
                 draft = Draft(id=secrets.token_hex(6), text=text, state="typing", server_started=started,
                               pane_id=pane_id, session=view.session, window=view.window, pane=view.pane,
@@ -759,6 +765,56 @@ def mark_restored(store: DraftStore, typed: list[tuple[str, str, str, int, int]]
             draft.restores += 1
             events.append(store.emit(draft, "restored", now, restores=draft.restores))
     return events
+
+
+def find(drafts: list[Draft], ref: str) -> Draft:
+    """The draft an id names, or a prefix of one naming exactly one draft."""
+    ref = ref.removeprefix("draft:")
+    exact = [d for d in drafts if d.id == ref]
+    matches = exact or ([d for d in drafts if d.id.startswith(ref)] if len(ref) >= 4 else [])
+    if len(matches) != 1:
+        raise LookupError(f"{'no' if not matches else 'more than one'} draft {ref}")
+    return matches[0]
+
+
+def withdraw(store: DraftStore, ref: str, reason: str = "", now: float | None = None) -> dict:
+    """Close an open draft as withdrawn: ``tide.draft.withdrawn``, never typed back by a restore."""
+    now = time.time() if now is None else now
+    with store.locked() as drafts:
+        draft = find(drafts, ref)
+        if draft.state not in OPEN_STATES:
+            raise LookupError(f"draft {draft.id} is {draft.state}, not open")
+        if draft.state == "restoring":
+            raise LookupError(f"draft {draft.id} is being typed back; withdraw it once the restore is done")
+        (event,) = _close(store, draft, "withdrawn", now, reason=reason.strip() or "withdrawn by the person")
+    return event
+
+
+def public(draft: Draft) -> dict:
+    """A draft as ``tide drafts list --json`` gives it to /tide, which also shows observers: no words."""
+    target = draft.target or {}
+
+    def iso(epoch: float) -> str | None:
+        return _now_iso(epoch) if epoch else None
+
+    return {
+        "id": draft.id,
+        "subject": f"draft:{draft.id}",
+        "state": draft.state,
+        "kind": draft.kind,
+        "pane": draft.address,
+        "team": target.get("team") or None,
+        "target_session": target.get("session") or None,
+        "session_id": draft.session_id or None,
+        "labels": draft_labels(draft.text, target.get("team", "")) if draft.kind == "mctgo" else {},
+        "version": draft.version,
+        "chars": len(draft.text),
+        "in_view": draft.in_view,
+        "reason": draft.reason or None,
+        "opened_at": iso(draft.opened_at),
+        "changed_at": iso(draft.changed_at),
+        "closed_at": iso(draft.closed_at),
+    }
 
 
 def describe(draft: Draft, now: float | None = None) -> str:
