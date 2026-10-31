@@ -38,15 +38,17 @@ export interface DraftCaller {
 
 /**
  * The reach a caller reads drafts with, or null when they may not read them.
- * A named person decides (W1's detail) with `tide_drafts_write` and a role that
- * writes, reads as an observer (W3) with either permission, and reads nothing
- * without one. A request naming nobody keeps the API gate's answer.
+ * A named person decides (W1's detail) with `tide_drafts_write` or a role that
+ * writes, as what episodes hold is managed (lib/chronicle-holdings.ts): the
+ * permission admits them below the write tier. With `tide_drafts_read` they read
+ * as an observer (W3), and with neither they read nothing. A request naming
+ * nobody keeps the API gate's answer.
  */
 export function reachOf(caller: DraftCaller): DraftReach | null {
   const p = caller.person
   if (p) {
-    if (p.decidesDrafts && p.writes) return "author"
-    return p.readsDrafts || p.decidesDrafts ? "observer" : null
+    if (p.decidesDrafts || p.writes) return "author"
+    return p.readsDrafts ? "observer" : null
   }
   return caller.writerWithoutPerson ? "author" : "observer"
 }

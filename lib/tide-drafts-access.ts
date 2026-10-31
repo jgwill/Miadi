@@ -16,13 +16,15 @@ import { wheel } from "@/lib/wheel"
  * prepared" (tide_drafts_write) and a role that writes, they read W1's detail; with
  * "Read drafts being prepared" (tide_drafts_read) they read as an observer (W3);
  * without either they read nothing (403). Admins hold both through their role, and
- * /admin gives them to anyone else. A request naming nobody keeps the API gate's
- * answer: the writer tier reads as the author, any other admitted reader as an
- * observer. A withdrawal and a ready flag are a person's decision (the flag is
- * their consent to send), so they need a named person who may decide: a person
- * token or the /me cookie whose role writes and who holds tide_drafts_write, or a
- * tailnet person on a request the write gate admitted. A writer token alone names
- * nobody, and withdraws or flags nothing.
+ * /admin gives them to anyone else. As with what episodes hold
+ * (lib/chronicle-holdings.ts), the permission admits a person whose role does not
+ * write, and a role that writes decides as before. A request naming nobody keeps
+ * the API gate's answer: the writer tier reads as the author, any other admitted
+ * reader as an observer. A withdrawal and a ready flag are a person's decision (the
+ * flag is their consent to send), so they need a named person who may decide: a
+ * person token, or the /me cookie on a non-GET request, whose role writes or who
+ * holds tide_drafts_write, or a tailnet person on a request the write gate
+ * admitted. A writer token alone names nobody, and withdraws or flags nothing.
  */
 
 export interface DraftPerson {
@@ -45,7 +47,6 @@ export async function draftReach(req: Request): Promise<DraftReach | "none"> {
 
 export type WithdrawerAnswer =
   | { person: DraftPerson }
-  | { refused: "read-only"; name: string }
   | { refused: "no permission"; name: string }
   | { refused: "no person" }
 
@@ -53,11 +54,10 @@ export type WithdrawerAnswer =
 export async function withdrawerOf(req: Request): Promise<WithdrawerAnswer> {
   const access = await personAccess(req, "POST").catch(() => null)
   if (access) {
-    if (access.tier === "write") {
-      if (!(await may(access.identity, DRAFTS_WRITE_PERMISSION))) return { refused: "no permission", name: access.identity.person.name }
+    if (access.tier === "write" || (await may(access.identity, DRAFTS_WRITE_PERMISSION))) {
       return { person: { id: access.identity.person.id, name: access.identity.person.name, via: "person" } }
     }
-    return { refused: "read-only", name: access.identity.person.name }
+    return { refused: "no permission", name: access.identity.person.name }
   }
   if (isTrustedTailnetRequest(req)) {
     const login = req.headers.get("tailscale-user-login")?.trim().toLowerCase()
@@ -67,30 +67,29 @@ export async function withdrawerOf(req: Request): Promise<WithdrawerAnswer> {
 }
 
 /**
- * The gate of every draft act (withdraw, ready, unready): the write tier, then a named
- * person. Answers the person, or the response to return.
+ * The gate of every draft act (withdraw, ready, unready): a named person who may
+ * decide on drafts, by a role that writes or by tide_drafts_write; a tailnet person
+ * on a request the write gate admits. Answers the person, or the response to return.
  */
 export async function requireDraftPerson(req: Request, act: string): Promise<{ person: DraftPerson } | { response: Response }> {
-  const denied = await requireApiAccess(req, { write: true })
-  if (denied) return { response: denied }
   const who = await withdrawerOf(req)
-  if ("person" in who) return who
+  if ("person" in who) {
+    if (who.person.via === "tailnet") {
+      const denied = await requireApiAccess(req, { write: true })
+      if (denied) return { response: denied }
+    }
+    return who
+  }
   if (who.refused === "no permission") {
     return {
       response: NextResponse.json(
-        { error: `${who.name} may not decide on drafts being prepared; ${act} needs "Decide on drafts being prepared" (${DRAFTS_WRITE_PERMISSION}), given in /admin` },
+        { error: `${who.name} may not decide on drafts being prepared; ${act} needs "Decide on drafts being prepared" (${DRAFTS_WRITE_PERMISSION}), which an admin gives in /admin → People → Additional permissions`, needs: [DRAFTS_WRITE_PERMISSION] },
         { status: 403, headers: { "cache-control": "no-store" } },
       ),
     }
   }
-  if (who.refused === "read-only") {
-    return {
-      response: NextResponse.json(
-        { error: `${who.name} reads the API but does not write to it; ${act} needs write reach` },
-        { status: 403, headers: { "cache-control": "no-store" } },
-      ),
-    }
-  }
+  const denied = await requireApiAccess(req, { write: true })
+  if (denied) return { response: denied }
   return {
     response: NextResponse.json(
       { error: "Unauthorized", message: `${act[0].toUpperCase()}${act.slice(1)} needs a signed-in person: sign in at /me` },

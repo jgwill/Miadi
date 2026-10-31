@@ -156,10 +156,10 @@ test("shell drafts: behind the toggle, and for the author only", () => {
 
 test("reachOf: people in the community read and decide by permission, not by authorship", () => {
   const person = (writes, readsDrafts, decidesDrafts) => ({ person: { writes, readsDrafts, decidesDrafts } })
-  assert.equal(reachOf(person(true, false, true)), "author", "decides: a role that writes and tide_drafts_write")
-  assert.equal(reachOf(person(false, false, true)), "observer", "the permission without a role that writes reads only")
-  assert.equal(reachOf(person(true, true, false)), "observer", "tide_drafts_read reads as an observer, even with a role that writes")
-  assert.equal(reachOf(person(true, false, false)), null, "a person with neither permission reads nothing")
+  assert.equal(reachOf(person(false, false, true)), "author", "tide_drafts_write decides, whatever the role (as episode holdings)")
+  assert.equal(reachOf(person(true, false, false)), "author", "a role that writes decides, as before")
+  assert.equal(reachOf(person(false, true, false)), "observer", "tide_drafts_read reads as an observer")
+  assert.equal(reachOf(person(false, false, false)), null, "a person with neither permission and a role that does not write reads nothing")
   assert.equal(reachOf({ writerWithoutPerson: true }), "author", "a request naming nobody keeps the API gate's answer")
   assert.equal(reachOf({}), "observer")
   assert.deepEqual([DRAFTS_READ_PERMISSION, DRAFTS_WRITE_PERMISSION], ["tide_drafts_read", "tide_drafts_write"])
