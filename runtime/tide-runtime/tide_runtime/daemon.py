@@ -35,6 +35,7 @@ import os
 import signal
 import stat
 import sys
+import time
 from pathlib import Path
 
 from tide_runtime.audit import AuditLogger
@@ -341,12 +342,27 @@ class NavigatorDaemon:
     async def _run_drafts(self, interval: float = pane_drafts.DEFAULT_INTERVAL_SECONDS) -> None:
         """Observe the drafts until cancelled, more often than snapshots: a crash takes what was typed since."""
         store = pane_drafts.DraftStore(get_config_dir())
+        wake = store.root / "wake"
+        hooked = 0.0
         while True:
+            looked = time.time()
             try:
-                await asyncio.to_thread(pane_drafts.observe, store)
+                started = await asyncio.to_thread(pane_drafts.tmux_server_started)
+                if started != hooked:  # hooks live on the tmux server and go with it
+                    store.root.mkdir(parents=True, exist_ok=True, mode=0o700)
+                    await asyncio.to_thread(pane_drafts.install_wake_hooks, wake)
+                    hooked = started
+                await asyncio.to_thread(pane_drafts.observe, store, server_started=started)
             except Exception as error:
                 self._audit.log_daemon_event("drafts.error", error=f"{type(error).__name__}: {error}")
-            await asyncio.sleep(interval)
+            # Look again at the interval, or within a second of a hook touching the wake file.
+            for _ in range(max(int(interval), 1)):
+                await asyncio.sleep(1.0)
+                try:
+                    if wake.stat().st_mtime > looked:
+                        break
+                except OSError:
+                    pass
 
     # ------------------------------------------------------------------
     # Main run loop

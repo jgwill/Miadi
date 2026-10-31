@@ -8,7 +8,8 @@ import json
 import stat
 
 from tide_runtime.agent_restore import PaneNow, execute, plan_drafts, shown
-from tide_runtime.pane_drafts import (DraftStore, PaneView, draft_from_screen, draft_labels, mark_restored, observe,
+from tide_runtime.pane_drafts import (DraftStore, PaneView, _names_session, draft_from_screen, draft_labels, in_view,
+                                      mark_restored, observe,
                                       prompt_pattern, ran_on_screen, team_target, wait_for_prompt,
                                       waiting)
 
@@ -225,3 +226,27 @@ def test_a_draft_is_versioned_only_once_it_names_its_session(tmp_path) -> None:
         assert "tide.draft.versioned" not in [e["event_type"] for e in events], text
     events = _observe(store, {"%1": f"{P}mctgo T1 t1-x 'go\n"}, away, now=2.0)
     assert [e["payload"]["version"] for e in events if e["event_type"] == "tide.draft.versioned"] == [1]
+
+
+def test_an_attached_pane_no_focused_client_shows_is_out_of_view_and_its_draft_versions(tmp_path) -> None:
+    # Ten clients attached, one terminal focused: only that client's session is in view.
+    assert in_view(True, True, 1, "$7", {"$7"}) and not in_view(True, True, 1, "$3", {"$7"})
+    assert not in_view(True, True, 1, "$3", set())  # focus was reported once: another application has it
+    assert in_view(True, True, 1, "$3", None) and not in_view(True, True, 0, "$3", None)  # never reported
+    assert not in_view(False, True, 1, "$7", {"$7"})
+    store = DraftStore(tmp_path)
+    draft = f"{P}mctgo T1 t8-t1-miadi-attention-stateloom-integration-$(tlid min) 'the primer\n"
+    _observe(store, {"%1": draft}, {"%1": _view(in_view=in_view(True, True, 1, "$7", {"$7"}))}, now=1.0)
+    events = _observe(store, {"%1": draft}, {"%1": _view(in_view=in_view(True, True, 1, "$7", {"$2"}))}, now=5.0)
+    assert [(e["event_type"], e["payload"].get("reason")) for e in events] == [
+        ("tide.draft.parked", "out of view"), ("tide.draft.versioned", "out of view")]
+
+
+def test_a_session_named_with_tlid_is_matched_by_its_prefix_once_made_after_the_send() -> None:
+    target = "t8-t1-miadi-attention-stateloom-integration-$(tlid"
+    made = PaneView("t8-t1-miadi-attention-stateloom-integration-2610310455", 0, 0, "%5", "claude", "/w", False,
+                    session_created=1000.0)
+    assert _names_session(target, made, sent_at=998.0)
+    assert not _names_session(target, made, sent_at=1100.0)  # older than the send: another session
+    assert not _names_session("t1-x", made, sent_at=998.0)
+    assert _names_session("t1-x", PaneView("t1-x", 0, 0, "%6", "claude", "/w", False), sent_at=0.0)

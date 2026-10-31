@@ -10,8 +10,10 @@ which shows the words but gives no prompt to continue them at.
 tide reads the line from the pane's screen: the pane runs a shell in the foreground, and the
 text after the last prompt on its screen is the draft. A draft is in one of these states:
 
-- typing: it changed within ``idle`` seconds and its pane is in view (the active pane of the
-  active window of an attached session).
+- typing: it changed within ``idle`` seconds and its pane is in view: the active pane of the
+  active window of a session a client with terminal focus shows (``focused`` in tmux's
+  ``client_flags``). On a server where no client has ever reported focus, an attached session
+  stands in for it.
 - parked: unchanged for ``idle`` seconds, or its pane is out of view. The person is doing
   something else and has not sent it.
 - sent: the prompt is empty again and the draft is on the screen as a command that ran, or
@@ -264,6 +266,7 @@ class PaneView:
     in_view: bool
     session_ref: str = ""
     pane_pid: int = 0
+    session_created: float = 0.0
 
 
 class DraftStore:
@@ -395,22 +398,73 @@ def tmux_server_started() -> float:
     return float(_tmux("display-message", "-p", "#{start_time}").strip() or 0)
 
 
-def list_panes() -> dict[str, PaneView]:
+def focused_sessions() -> set[str]:
+    """The ids of the sessions shown by a client whose terminal has focus."""
+    focused: set[str] = set()
+    for line in _tmux("list-clients", "-F", "#{session_id}\t#{client_flags}").splitlines():
+        session_id, _, flags = line.partition("\t")
+        if "focused" in flags.split(","):
+            focused.add(session_id)
+    return focused
+
+
+def in_view(pane_active: bool, window_active: bool, attached: int, session_id: str,
+            focused: set[str] | None) -> bool:
+    """Whether the person is looking at the pane. ``focused`` is None on a server where no client
+    has reported terminal focus, and an attached session stands in for it: with ten clients
+    attached on gaia, every attached session's pane counted as in view and a draft left for
+    another terminal never parked out of view (measured by the T2 seat, 2026-10-31)."""
+    if not (pane_active and window_active):
+        return False
+    return session_id in focused if focused is not None else attached > 0
+
+
+def list_panes(focused: set[str] | None = None) -> dict[str, PaneView]:
     fmt = "\t".join(["#{session_name}", "#{window_index}", "#{pane_index}", "#{pane_id}",
                      "#{pane_current_command}", "#{pane_current_path}", "#{pane_active}",
-                     "#{window_active}", "#{session_attached}", "#{session_id}", "#{pane_pid}"])
+                     "#{window_active}", "#{session_attached}", "#{session_id}", "#{pane_pid}",
+                     "#{session_created}"])
     panes: dict[str, PaneView] = {}
     for line in _tmux("list-panes", "-a", "-F", fmt).splitlines():
         parts = line.split("\t")
-        if len(parts) != 11:
+        if len(parts) != 12:
             continue
         try:
-            in_view = parts[6] == "1" and parts[7] == "1" and int(parts[8] or 0) > 0
+            seen = in_view(parts[6] == "1", parts[7] == "1", int(parts[8] or 0), parts[9], focused)
             panes[parts[3]] = PaneView(parts[0], int(parts[1]), int(parts[2]), parts[3], parts[4], parts[5],
-                                       in_view, parts[9], int(parts[10] or 0))
+                                       seen, parts[9], int(parts[10] or 0), float(parts[11] or 0))
         except ValueError:
             continue
     return panes
+
+
+def focus_for(store: "DraftStore", server_started: float) -> set[str] | None:
+    """The focused sessions, or None while no client of this server has ever reported focus.
+
+    Once one has, a moment with none focused means the person is in another application."""
+    focused = focused_sessions()
+    marker = store.root / "focus-seen"
+    if focused:
+        store.root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        marker.write_text(f"{server_started}\n")
+        return focused
+    try:
+        return focused if float(marker.read_text().strip() or 0) == server_started else None
+    except (OSError, ValueError):
+        return None
+
+
+# tmux runs these on the moment a person leaves a terminal or a session. Each touches the wake
+# file, and the daemon observes within a second instead of at its next look. Index 61 keeps
+# them beside any hook of the person's own; set again whenever the tmux server is a new one.
+WAKE_HOOKS = ("client-focus-out", "client-session-changed", "client-detached")
+WAKE_HOOK_INDEX = 61
+
+
+def install_wake_hooks(wake: Path) -> None:
+    command = f"run-shell -b {shlex.quote('touch ' + shlex.quote(str(wake)))}"
+    for hook in WAKE_HOOKS:
+        _tmux("set-hook", "-g", f"{hook}[{WAKE_HOOK_INDEX}]", command)
 
 
 def capture(pane_id: str, lines: int = SCREEN_LINES) -> str:
@@ -435,7 +489,7 @@ def observe(
     ``only_pane`` observes one pane, as a hook on that pane does. Returns the events written."""
     now = time.time() if now is None else now
     started = tmux_server_started() if server_started is None else server_started
-    panes = list_panes() if panes is None else panes
+    panes = list_panes(focus_for(store, started)) if panes is None else panes
     prompt = prompt or prompt_pattern()
     events: list[dict] = []
     with store.locked() as drafts:
@@ -509,7 +563,7 @@ def _started(store: DraftStore, drafts: list[Draft], panes: dict[str, PaneView],
     events: list[dict] = []
     for draft in pending:
         for view in panes.values():
-            if view.session != draft.target["session"]:  # type: ignore[index]
+            if not _names_session(draft.target["session"], view, draft.closed_at):  # type: ignore[index]
                 continue
             try:
                 agent = agent_for(view)
@@ -522,6 +576,15 @@ def _started(store: DraftStore, drafts: list[Draft], panes: dict[str, PaneView],
                                          agent_kind=str(agent.get("kind") or "claude")))
                 break
     return events
+
+
+def _names_session(target: str, view: PaneView, sent_at: float) -> bool:
+    """Whether ``view`` is the session a sent draft named. A name holding ``$(tlid min)`` takes
+    its value only on Enter, so the part before ``$`` names a session made after the send."""
+    if view.session == target:
+        return True
+    cut = min((target.index(mark) for mark in "$`" if mark in target), default=-1)
+    return cut > 0 and view.session.startswith(target[:cut]) and view.session_created >= sent_at - 5
 
 
 def _state(draft: Draft, now: float, idle: float) -> tuple[str, str]:

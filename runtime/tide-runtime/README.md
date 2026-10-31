@@ -313,6 +313,10 @@ tide drafts restore --dry-run
 A line typed at a shell prompt and not sent, such as a long `mctgo <team> <session> '<primer>`
 drafted in a `mctgo-<yyMMddHHmm>` session, lives only in the shell's memory. The daemon reads it
 from the pane's screen every 20 seconds and keeps it in `<state root>/drafts/drafts.json` (0600).
+A pane is in view when a client whose terminal has focus shows it (tmux `client_flags`
+`focused`); on a server where no client ever reported focus, an attached session stands in. The
+daemon sets the tmux hooks `client-focus-out`, `client-session-changed` and `client-detached`
+(index 61) to touch `drafts/wake`, so it looks within a second of a person leaving a terminal.
 Its states are typing, parked (idle 300 s or out of view), sent, cleared, abandoned, restored and
 expired. Each change is one `tide.draft.<state>` line in `drafts/events.jsonl`, without the
 words; a `mctgo` draft's events carry `labels` (paths, packages, repositories, Miadi addresses,
