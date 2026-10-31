@@ -17,4 +17,32 @@ export {
 } from "./records.js";
 export { TOOL_STATUS } from "./tools.js";
 export { runBrief, readQueueState } from "./approve.js";
+export {
+  PROVIDERS,
+  discoverProviders,
+  resolveProvider,
+  routerPreflight,
+  type ProviderAvailability,
+  type ProviderId,
+  type ProviderResolution,
+  type RouterPreflight,
+} from "./providers.js";
+export { missionStatus, resolveMissionSubject, type MissionStatus, type MissionStatusDeps } from "./mission-status.js";
+export {
+  AGENT_COMMANDS,
+  BUSY_PATTERNS,
+  STEER_STATUSES,
+  checkGrant,
+  isBusy,
+  readSteerArtifact,
+  steerAttempts,
+  steerSession,
+  steeringGrantOf,
+  tmuxAdapter,
+  type SteerDeps,
+  type SteerResult,
+  type SteerStatus,
+  type SteeringGrant,
+  type TmuxLike,
+} from "./steer.js";
 export { VERSION } from "./version.js";

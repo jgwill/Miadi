@@ -71,6 +71,7 @@ export const RECORD_KINDS = [
   "session_completion_proposal",
   "research_artifact",
   "inquiry_episode_request",
+  "session_steer_request",
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 

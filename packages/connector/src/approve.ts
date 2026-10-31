@@ -22,6 +22,7 @@ import { MiadiUnavailable, type MiadiPerson } from "./people.js";
 import { current, newRecordId, type ConnectorRecord } from "./records.js";
 import { APPROVABLE, projectRequest, type RequestProjection } from "./request-state.js";
 import { factoryDir, runBriefFile, readQueueState } from "./queue-state.js";
+import { steerAttempts, steerSession, tmuxAdapter, type TmuxLike } from "./steer.js";
 export { factoryDir, runBriefFile, readQueueState } from "./queue-state.js";
 
 export interface ApprovalDeps {
@@ -33,6 +34,10 @@ export interface ApprovalDeps {
   /** The factory directory holding queue/ (default ~/.miadi/factory). */
   factoryDir?: string;
   tmuxSessions?: () => string[];
+  /** The steering surface (jgwill/Miadi#893); tests inject a fake, production uses tmux. */
+  tmux?: TmuxLike;
+  /** Re-peek delay after a steer is typed (default 4000ms; tests pass 0). */
+  steerSettleMs?: number;
 }
 
 /**
@@ -83,11 +88,24 @@ export function proposalTask(record: ConnectorRecord): string {
 }
 
 export function runBrief(record: ConnectorRecord, approver: MiadiPerson, sessions: string[], instructions?: string): { to: string; brief: string } {
-  const body = (record.kind === "work_proposal" ? { task: proposalTask(record) } : record.body) as { task: string; session?: string; cwd?: string };
+  const body = (record.kind === "work_proposal" ? { task: proposalTask(record) } : record.body) as {
+    task: string;
+    session?: string;
+    cwd?: string;
+    resolved_provider?: string;
+  };
   const short = record.id.split(":")[1]?.slice(0, 8) ?? "run";
   const to = body.session && sessions.includes(body.session) ? body.session : `new:${body.session ?? `connector-${yymmdd()}-${short}`}`;
   const cwd = body.cwd || "/a/src/Miadi-18";
-  const open = [`to="${attr(to)}"`, 'status="send"', 'type="connector-run"', `record="${attr(record.id)}"`, ...(to.startsWith("new:") ? [`cwd="${attr(cwd)}"`] : [])];
+  const open = [
+    `to="${attr(to)}"`,
+    'status="send"',
+    'type="connector-run"',
+    `record="${attr(record.id)}"`,
+    // The provider the connector verified at request time (jgwill/Miadi#893); the intake may honour it or record why not.
+    ...(body.resolved_provider ? [`provider="${attr(body.resolved_provider)}"`] : []),
+    ...(to.startsWith("new:") ? [`cwd="${attr(cwd)}"`] : []),
+  ];
   const lines = [
     `<input ${open.join(" ")}>`,
     `A bounded task requested through the Miadi connector (jgwill/Miadi#815, #816).`,
@@ -233,6 +251,25 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
         ending: b.ending,
         note: "Recorded only. The witness seat writes it into the inventory record and closes the session by its own lifecycle.",
       };
+    case "session_steer_request": {
+      // The person's approval of this exact steer is its authorization; the
+      // grant record it cites still binds the session (jgwill/Miadi#893).
+      const grantId = record.refs.find((r) => r.startsWith("run_request:") || r.startsWith("work_proposal:"));
+      const grantRecord = grantId ? current(deps.ledger.all()).find((x) => x.id === grantId) : undefined;
+      if (!grantRecord) return { outcome: "failed", message: "The run whose grant this steer cites is gone." };
+      const result = await steerSession(
+        { tmux: deps.tmux ?? tmuxAdapter(), stateDir: deps.config.stateDir, ...(deps.steerSettleMs !== undefined ? { settleMs: deps.steerSettleMs } : {}) },
+        { record, grantRecord, priorAttempts: steerAttempts(current(deps.ledger.all()), grantRecord.id), authorized: true },
+      );
+      const delivered = result.status === "accepted" || result.status === "submitted";
+      return {
+        outcome: delivered ? result.status : "failed",
+        steer_status: result.status,
+        message: result.message,
+        ...(result.target ? { target: result.target } : {}),
+        ...(result.artifact ? { artifact: result.artifact } : {}),
+      };
+    }
     default:
       return { outcome: "nothing_to_run" };
   }
@@ -447,6 +484,8 @@ export function consequenceOf(r: ConnectorRecord): string {
       return b.new_episode ? "Approving mints a new episode with the inquiry woven in." : `Approving weaves the inquiry into episode ${b.episode ?? "?"}.`;
     case "session_completion_proposal":
       return `Approving records the ending (${b.ending ?? "?"}) for the session. No pane is closed.`;
+    case "session_steer_request":
+      return `Approving types exactly this instruction into the bound agent session (${b.session ?? "the run's session"}), once, and records whether the agent accepted it.`;
     default:
       return "Approving runs the request once, as you.";
   }
@@ -647,4 +686,5 @@ export const KIND_LABELS: Record<string, string> = {
   review_episode_link_request: "Review into an episode",
   inquiry_episode_request: "Inquiry into an episode",
   session_completion_proposal: "Session ending",
+  session_steer_request: "Session steer",
 };

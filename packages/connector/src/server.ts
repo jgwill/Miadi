@@ -25,6 +25,8 @@ import { registerTools, type ToolContext } from "./tools.js";
 import { MiadiClient } from "./miadi.js";
 import { ReviewClient } from "./reviews.js";
 import type { ConnectorConfig } from "./config.js";
+import type { TmuxLike } from "./steer.js";
+import type { DiscoveryProbe } from "./providers.js";
 import { VERSION } from "./version.js";
 
 export interface ConnectorDeps {
@@ -33,6 +35,12 @@ export interface ConnectorDeps {
   /** The factory directory holding queue/ (default ~/.miadi/factory). */
   factoryDir?: string;
   tmuxSessions?: () => string[];
+  /** The steering surface (jgwill/Miadi#893); tests inject a fake, production uses tmux. */
+  tmux?: TmuxLike;
+  /** Provider discovery probes (jgwill/Miadi#893); tests inject fakes. */
+  providersProbe?: DiscoveryProbe;
+  /** Re-peek delay after a steer is typed (default 4000ms; tests pass 0). */
+  steerSettleMs?: number;
   /** Person-token attempts allowed per address in 15 minutes on each sign-in form (default 30). */
   tokenAttemptsPerWindow?: number;
 }
@@ -106,6 +114,8 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
     fetchImpl: deps.fetchImpl,
     factoryDir: deps.factoryDir,
     tmuxSessions: deps.tmuxSessions,
+    tmux: deps.tmux,
+    steerSettleMs: deps.steerSettleMs,
   };
   registerApprovalRoutes(app, approvalDeps);
   const decisionTokens = new DecisionTokens(config.stateDir);
@@ -117,7 +127,20 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
   });
 
   const handle = async (req: express.Request, res: express.Response) => {
-    const ctx: ToolContext = { config, miadi, reviews, ledger, oauthState, factoryDir: deps.factoryDir, approval: approvalDeps, decisionTokens };
+    const ctx: ToolContext = {
+      config,
+      miadi,
+      reviews,
+      ledger,
+      oauthState,
+      factoryDir: deps.factoryDir,
+      approval: approvalDeps,
+      decisionTokens,
+      tmux: deps.tmux,
+      tmuxSessions: deps.tmuxSessions,
+      providersProbe: deps.providersProbe,
+      steerSettleMs: deps.steerSettleMs,
+    };
     const server = new McpServer({ name: "miadi", version: VERSION }, { instructions: INSTRUCTIONS });
     registerTools(server, ctx);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
