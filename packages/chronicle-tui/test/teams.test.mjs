@@ -12,6 +12,7 @@ import {
   parseSessionFacts,
   parseTeams,
   planNewSession,
+  draftSessionId,
   primerPath,
   resolveTeam,
   runNewSession,
@@ -274,4 +275,22 @@ test("teams new starts the session, declares its team where the binding line rea
     } catch {}
     fs.rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test("a session from a mctgo draft starts with the id the draft was given (Episode 548, D7)", () => {
+  const id = "0f4c9a2e-7b1d-4e8a-9c3f-2a6b8d1e5f70"
+  const plan = planNewSession(catalog, { team: "T1", session: "t1-x-2610310527", cwd: "/w", launch: "claudeyolo", shell: "/bin/bash", sessionId: id })
+  assert.equal(plan.agent, `claudeyolo -n t1-x-2610310527 --session-id ${id}`)
+  assert.equal(planNewSession(catalog, { team: "T1", session: "s", cwd: "/", launch: "codex", name: false, shell: "bash", sessionId: id }).agent, "codex")
+  assert.throws(() => planNewSession(catalog, { team: "T1", session: "s", cwd: "/", launch: "claude", sessionId: "x; rm" }), /Not a session id/)
+
+  const projects = fs.mkdtempSync(path.join(os.tmpdir(), "mct-projects-"))
+  fs.mkdirSync(path.join(projects, "-w"))
+  assert.equal(draftSessionId({ MIADI_DRAFT_SESSION_ID: id }, () => "", projects), id)
+  assert.equal(draftSessionId({ TMUX: "/s,1,0" }, () => `MIADI_DRAFT_SESSION_ID=${id}\n`, projects), id)  // put back by tide's restore
+  assert.equal(draftSessionId({ TMUX: "/s,1,0" }, () => "-MIADI_DRAFT_SESSION_ID\n", projects), null)
+  assert.equal(draftSessionId({ MIADI_DRAFT_SESSION_ID: "not-a-uuid" }, () => "", projects), null)
+  fs.writeFileSync(path.join(projects, "-w", `${id}.jsonl`), "")
+  assert.equal(draftSessionId({ MIADI_DRAFT_SESSION_ID: id }, () => "", projects), null)  // already a conversation: a second send
+  fs.rmSync(projects, { recursive: true, force: true })
 })

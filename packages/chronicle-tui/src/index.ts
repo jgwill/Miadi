@@ -256,6 +256,7 @@ export {
   sessionExists,
   teamSection,
   teamSummary,
+  draftSessionId,
   teamsFile,
   teamsMain,
   type NewSessionPlan,

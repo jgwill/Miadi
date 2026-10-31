@@ -53,7 +53,8 @@ from typing import Callable
 from tide_runtime.interrupted import Work, briefing, interrupted, mark_briefed
 from tide_runtime.launchers import Launcher, resume_argv
 from tide_runtime.pane_agents import RESUME_NOTE_OPTION
-from tide_runtime.pane_drafts import Draft, DraftStore, claim, mark_restored, release, wait_for_prompt, waiting
+from tide_runtime.pane_drafts import (Draft, DraftStore, claim, mark_restored, put_back_session_id, release,
+                                      wait_for_prompt, waiting)
 
 SHELLS = {"bash", "zsh", "sh", "dash", "fish", "ksh"}
 DEFAULT_PACE_SECONDS = 10.0
@@ -97,6 +98,7 @@ class RestoreStep:
     done: str = ""
     session_ref: str = ""
     kind: str = "claude"
+    draft_session_id: str = ""  # a draft's agent id chosen by mctdraft, given back to its tmux session
     briefing: str = ""  # first prompt of a session cut off mid-reply (interrupted.py)
 
 
@@ -336,7 +338,8 @@ def plan_drafts(drafts: list[Draft], panes: dict[Address, PaneNow]) -> list[Rest
     for draft in sorted(drafts, key=lambda d: d.changed_at):
         step = RestoreStep(action="draft", session=draft.session, window=draft.window, pane=draft.pane,
                            session_id=draft.id, name=draft.kind, state=draft.state, command=draft.text,
-                           cwd=draft.cwd, updated_at=draft.changed_at, kind="draft")
+                           cwd=draft.cwd, updated_at=draft.changed_at, kind="draft",
+                           draft_session_id=draft.session_id)
         step.session_ref = sessions_now.get(step.session, "")
         now = panes.get((step.session, step.window, step.pane))
         if now is None:
@@ -626,6 +629,11 @@ def run_steps(
         before = claim(store, step.session_id, step.pane_id, started)
         if before:
             claimed[step.session_id] = before
+        if step.draft_session_id:
+            try:
+                put_back_session_id(step.pane_id, step.draft_session_id)
+            except (OSError, RuntimeError, subprocess.SubprocessError):
+                pass  # mct new then starts the agent with an id of its own
 
     done = execute(steps, pace=pace, memory_floor=memory_floor, record=record, before_typing=hold)
     for step in done:

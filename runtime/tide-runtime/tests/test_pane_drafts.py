@@ -25,7 +25,8 @@ def _view(pane_id: str = "%1", command: str = "bash", in_view: bool = True, sess
 
 def _observe(store: DraftStore, screens: dict[str, str], panes: dict[str, PaneView], now: float, **kw) -> list[dict]:
     return observe(store, server_started=kw.pop("started", STARTED), panes=panes,
-                   read_screen=lambda pane_id, lines: screens[pane_id], now=now, prompt=PROMPT, **kw)
+                   read_screen=lambda pane_id, lines: screens[pane_id], now=now, prompt=PROMPT,
+                   session_id_of=kw.pop("session_id_of", lambda view: ""), **kw)
 
 
 def test_the_draft_is_the_text_after_the_last_prompt() -> None:
@@ -281,3 +282,45 @@ def test_a_draft_being_typed_back_is_not_opened_twice_and_an_old_pair_keeps_the_
     closed = [e for e in events if e["event_type"] == "tide.draft.abandoned"]
     assert len(closed) == 1 and closed[0]["payload"]["reason"] == f"a duplicate of draft:{carried.id}"
     assert [d.id for d in pair.read() if d.state in {"restored", "typing", "parked"}] == [carried.id]
+
+
+def test_a_draft_opened_by_mctdraft_carries_its_session_id_and_started_finds_the_agent_by_it(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    sid = "0f4c9a2e-7b1d-4e8a-9c3f-2a6b8d1e5f70"
+    given = lambda view: sid if view.session == "mctgo-2610310527" else ""  # noqa: E731
+    draft = f"{P}mctgo T8 t8-topic-2610310527 'go\n"
+    panes = {"%1": _view(session="mctgo-2610310527")}
+    events = _observe(store, {"%1": draft}, panes, now=1.0, session_id_of=given)
+    events += _observe(store, {}, {"%1": _view(command="node", session="mctgo-2610310527")}, now=2.0,
+                       session_id_of=given, agent_for=lambda view: None)
+    assert [e["event_type"] for e in events] == ["tide.draft.opened", "tide.draft.versioned", "tide.draft.sent"]
+    assert {e["payload"]["session_id"] for e in events} == {sid}
+    # The agent runs in a session of another name: the id finds it, the name would not.
+    seat = PaneView("t8-renamed", 0, 0, "%7", "claude", "/w", False, pane_pid=42, session_created=1.5)
+    agents = {"%7": {"kind": "claude", "state": "running", "session_id": sid}}
+    (started,) = _observe(store, {"%1": f"{P}\n"}, {"%1": _view(session="mctgo-2610310527"), "%7": seat}, now=3.0,
+                          session_id_of=given, agent_for=lambda view: agents.get(view.pane_id))
+    assert (started["event_type"], started["payload"]["session_id"], started["payload"]["matched_by"]) == (
+        "tide.draft.started", sid, "session_id")
+    assert "planned_session_id" not in started["payload"]
+
+
+def test_started_falls_back_to_the_name_and_says_which_id_was_planned(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    sid = "0f4c9a2e-7b1d-4e8a-9c3f-2a6b8d1e5f70"
+    _observe(store, {"%1": f"{P}mctgo T1 t1-x 'go\n"}, {"%1": _view()}, now=1.0, session_id_of=lambda view: sid)
+    _observe(store, {}, {"%1": _view(command="node")}, now=2.0, agent_for=lambda view: None)
+    seat = PaneView("t1-x", 0, 0, "%7", "claude", "/w", False, pane_pid=42)
+    other = {"%7": {"kind": "claude", "state": "running", "session_id": "another-id"}}
+    (started,) = _observe(store, {"%1": f"{P}\n"}, {"%1": _view(), "%7": seat}, now=3.0,
+                          agent_for=lambda view: other.get(view.pane_id))
+    assert started["payload"]["matched_by"] == "name" and started["payload"]["session_id"] == "another-id"
+    assert started["payload"]["planned_session_id"] == sid
+
+
+def test_the_restore_gives_a_draft_its_session_id_back(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    sid = "0f4c9a2e-7b1d-4e8a-9c3f-2a6b8d1e5f70"
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1.0, session_id_of=lambda view: sid)
+    (step,) = plan_drafts(waiting(store, STARTED + 1), {("mctgo-2610300833", 0, 0): PaneNow("mctgo-2610300833", 0, 0, "%9", "bash", "/w")})
+    assert step.draft_session_id == sid

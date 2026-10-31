@@ -18,7 +18,7 @@
  * option once, when the agent's session starts.
  */
 
-import { execFile, spawn, spawnSync } from "node:child_process"
+import { execFile, execFileSync, spawn, spawnSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
@@ -319,6 +319,33 @@ export function primerPath(dir: string, session: string, now: Date = new Date())
   return path.join(dir, `${session}-${stamp}.md`)
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
+/**
+ * The session id the draft gave its agent before it was sent (Episode 548, D7): `MIADI_DRAFT_SESSION_ID`
+ * in this shell, else in the environment of the tmux session it runs in, which is where tide's restore
+ * puts it back after a reboot. Null when there is none, when it is not a UUID, or when a Claude Code
+ * conversation already has it: a second send from the same draft starts a session of its own.
+ */
+export function draftSessionId(
+  env: NodeJS.ProcessEnv = process.env,
+  readTmux: () => string = () => execFileSync("tmux", ["show-environment", "MIADI_DRAFT_SESSION_ID"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }),
+  projects: string = path.join(os.homedir(), ".claude", "projects"),
+): string | null {
+  let id = env.MIADI_DRAFT_SESSION_ID?.trim() ?? ""
+  if (!id && env.TMUX) {
+    try {
+      id = readTmux().trim().match(/^MIADI_DRAFT_SESSION_ID=(.+)$/m)?.[1]?.trim() ?? ""
+    } catch {
+      id = ""
+    }
+  }
+  if (!UUID.test(id)) return null
+  const used = fs.readdirSync(projects, { withFileTypes: true })
+    .some((dir) => dir.isDirectory() && fs.existsSync(path.join(projects, dir.name, `${id}.jsonl`)))
+  return used ? null : id
+}
+
 const shellQuote = (s: string) => (/^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`)
 
 /** The shell the pane runs the launch in: `$SHELL` when it names one, else bash. Interactive, so the person's aliases are there. */
@@ -350,6 +377,8 @@ export function planNewSession(
     name?: boolean
     remote?: boolean
     primerFile?: string | null
+    /** The id `mctdraft` gave the draft this session comes from: `--session-id`, for Claude Code only. */
+    sessionId?: string | null
     /** Exported for the agent alone, so its binding line names the mission (MIADI_RUN_MISSION). */
     agentEnv?: Record<string, string>
   },
@@ -375,6 +404,10 @@ export function planNewSession(
     const words = [launch]
     if (options.name !== false) words.push("-n", shellQuote(options.session))
     if (options.remote) words.push("--remote-control", shellQuote(options.session))
+    if (options.sessionId && options.name !== false) {
+      if (!UUID.test(options.sessionId)) throw new Error(`Not a session id: ${JSON.stringify(options.sessionId)}`)
+      words.push("--session-id", options.sessionId)
+    }
     agent = words.join(" ")
     // Set for the agent and unset before the shell that follows it, so an agent started by hand later is not the mission's.
     const names = Object.keys(options.agentEnv ?? {})
@@ -760,7 +793,13 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
       const session = positional[1]!
       const primerFile = primer !== null ? primerPath(primersDir(env), session) : null
       const agentEnv: Record<string, string> = mission ? { MIADI_RUN_MISSION: mission.id, ...(env.MIADI_RUN_HOME?.trim() ? { MIADI_RUN_HOME: env.MIADI_RUN_HOME.trim() } : {}) } : {}
-      plan = planNewSession(catalog, { team: positional[0]!, session, cwd, launch, shell: launchShell(env), name, remote, primerFile, agentEnv })
+      let sessionId: string | null = null
+      try {
+        sessionId = name ? draftSessionId(env) : null
+      } catch {
+        sessionId = null // no ~/.claude/projects to read: the agent picks its own id
+      }
+      plan = planNewSession(catalog, { team: positional[0]!, session, cwd, launch, shell: launchShell(env), name, remote, primerFile, sessionId, agentEnv })
     } catch (error) {
       io.err(`${(error as Error).message}\n`)
       return 2

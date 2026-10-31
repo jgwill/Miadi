@@ -32,7 +32,10 @@ the draft that was carried across the restart.
 
 One more event follows a sent ``mctgo`` draft: ``tide.draft.started``, once the session it names
 exists with an agent running in it (the pane's process tree or its binding line), carrying the
-agent's session id, its ``causation_id`` the sent event. That is the event a subscriber waiting
+agent's session id, its ``causation_id`` the sent event. A draft opened by ``mctdraft`` has its
+agent's session id before it is sent (``MIADI_DRAFT_SESSION_ID`` in its tmux session, which
+``mct new`` gives Claude Code as ``--session-id``): every event of the draft carries it as
+``session_id``, and ``started`` finds the agent by it before trying the name (Episode 548, D7). That is the event a subscriber waiting
 for a session to start reads.
 
 The store (``<state>/drafts/drafts.json``, mode 0600) holds the words, because they are
@@ -237,6 +240,7 @@ class Draft:
     started_session_id: str = ""
     version: int = 0
     version_digest: str = ""
+    session_id: str = ""  # the agent's id chosen before the send (MIADI_DRAFT_SESSION_ID, D7)
 
     @property
     def address(self) -> str:
@@ -363,6 +367,8 @@ class DraftStore:
             payload["target_session"] = draft.target["session"]
         if draft.kind == "mctgo":
             payload["labels"] = draft_labels(draft.text, (draft.target or {}).get("team", ""))
+        if draft.session_id:
+            payload["session_id"] = draft.session_id
         if draft.reason:
             payload["reason"] = draft.reason
         payload.update({key: value for key, value in extra.items() if value is not None})
@@ -473,6 +479,27 @@ def install_wake_hooks(wake: Path) -> None:
         _tmux("set-hook", "-g", f"{hook}[{WAKE_HOOK_INDEX}]", command)
 
 
+DRAFT_ID_ENV = "MIADI_DRAFT_SESSION_ID"
+_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
+def draft_session_id(view: PaneView) -> str:
+    """The agent's session id ``mctdraft`` chose for this pane's tmux session, or ""."""
+    try:
+        line = _tmux("show-environment", "-t", view.session_ref or f"={view.session}", DRAFT_ID_ENV).strip()
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        return ""
+    value = line.partition("=")[2].strip() if line.startswith(f"{DRAFT_ID_ENV}=") else ""
+    return value if _UUID.match(value) else ""
+
+
+def put_back_session_id(pane_id: str, session_id: str) -> None:
+    """After a reboot the restored session has lost its environment: give the draft's id back,
+    where ``mct new`` reads it when the shell typing the draft does not have it."""
+    if _UUID.match(session_id):
+        _tmux("set-environment", "-t", pane_id, DRAFT_ID_ENV, session_id)
+
+
 def capture(pane_id: str, lines: int = SCREEN_LINES) -> str:
     return _tmux("capture-pane", "-p", "-J", "-t", pane_id, "-S", f"-{lines}")
 
@@ -488,6 +515,7 @@ def observe(
     now: float | None = None,
     prompt: re.Pattern[str] | None = None,
     agent_for: Callable[[PaneView], dict | None] | None = None,
+    session_id_of: Callable[[PaneView], str] = draft_session_id,
 ) -> list[dict]:
     """Read the draft at every shell prompt of the running tmux server and record what changed.
 
@@ -534,7 +562,8 @@ def observe(
             if draft is None:
                 draft = Draft(id=secrets.token_hex(6), text=text, state="typing", server_started=started,
                               pane_id=pane_id, session=view.session, window=view.window, pane=view.pane,
-                              cwd=view.cwd, in_view=view.in_view, opened_at=now, changed_at=now, seen_at=now)
+                              cwd=view.cwd, in_view=view.in_view, opened_at=now, changed_at=now, seen_at=now,
+                              session_id=session_id_of(view))
                 drafts.append(draft)
                 events.append(store.emit(draft, "opened", now))
             elif text != draft.text:
@@ -575,19 +604,31 @@ def _started(store: DraftStore, drafts: list[Draft], panes: dict[str, PaneView],
         agent_for = lambda view: resolver.agent_for(view.pane_pid, view.session, view.window, view.pane)  # noqa: E731
     events: list[dict] = []
     for draft in pending:
+        by_id = by_name = None
         for view in panes.values():
-            if not _names_session(draft.target["session"], view, draft.closed_at):  # type: ignore[index]
+            named = _names_session(draft.target["session"], view, draft.closed_at)  # type: ignore[index]
+            if not (named or draft.session_id):
                 continue
             try:
                 agent = agent_for(view)
             except Exception:  # an agent that cannot be read never costs the observation
                 agent = None
-            if isinstance(agent, dict) and agent.get("state") == "running" and agent.get("session_id"):
-                draft.started_at, draft.started_session_id = now, str(agent["session_id"])
-                events.append(store.emit(draft, "started", now, causation_id=draft.sent_event or None,
-                                         session_id=draft.started_session_id,
-                                         agent_kind=str(agent.get("kind") or "claude")))
+            if not (isinstance(agent, dict) and agent.get("state") == "running" and agent.get("session_id")):
+                continue
+            if draft.session_id and agent["session_id"] == draft.session_id:
+                by_id = agent
                 break
+            if named and by_name is None:
+                by_name = agent
+        agent = by_id or by_name
+        if agent is None:
+            continue
+        draft.started_at, draft.started_session_id = now, str(agent["session_id"])
+        events.append(store.emit(draft, "started", now, causation_id=draft.sent_event or None,
+                                 session_id=draft.started_session_id,
+                                 agent_kind=str(agent.get("kind") or "claude"),
+                                 matched_by="session_id" if by_id else "name",
+                                 planned_session_id=draft.session_id if draft.session_id and not by_id else None))
     return events
 
 
