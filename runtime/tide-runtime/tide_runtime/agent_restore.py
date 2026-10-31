@@ -30,6 +30,11 @@ other than a shell or it may have been renamed (William, 2026-10-08: no dead bod
 Before the agents, the unsent drafts tide kept from before tmux started (``pane_drafts``) are
 typed back without Enter at the prompt of the pane at their address, created when it is missing. A
 session a draft is waiting for is never closed. Logs carry a draft's length, never its words.
+
+A session the power-off cut off mid-reply (``interrupted``: its marker from the session-capture
+plugin outlived the machine) is relaunched before the other agents, with one line as its first
+prompt: the request it was working on, and to check the live state before finishing it. Logs
+carry the line's length, never its words (jgwill/gaia#97).
 """
 
 from __future__ import annotations
@@ -45,6 +50,7 @@ import subprocess
 import time
 from typing import Callable
 
+from tide_runtime.interrupted import Work, briefing, interrupted, mark_briefed
 from tide_runtime.launchers import Launcher, resume_argv
 from tide_runtime.pane_agents import RESUME_NOTE_OPTION
 from tide_runtime.pane_drafts import Draft, DraftStore, mark_restored, wait_for_prompt, waiting
@@ -91,6 +97,7 @@ class RestoreStep:
     done: str = ""
     session_ref: str = ""
     kind: str = "claude"
+    briefing: str = ""  # first prompt of a session cut off mid-reply (interrupted.py)
 
 
 def _tmux(*args: str, timeout: float = 5.0) -> str:
@@ -348,7 +355,35 @@ def shown(step: RestoreStep) -> dict:
     data = asdict(step)
     if step.kind == "draft":
         data["command"] = f"<draft {len(step.command)} chars>"
+    if step.briefing:
+        data["briefing"] = f"<briefing {len(step.briefing)} chars>"
     return data
+
+
+def brief(steps: list[RestoreStep], works: dict[str, Work]) -> list[RestoreStep]:
+    """Give each claude relaunch that was cut off mid-reply its briefing, and put it first among
+    the relaunches, so ``arrange`` keeps room for it whatever the memory floor allows."""
+    for step in steps:
+        work = works.get(step.session_id)
+        if work is not None and step.action == "relaunch" and step.kind == "claude":
+            step.briefing = briefing(work)
+    first = [step for step in steps if step.briefing]
+    rest = [step for step in steps if not step.briefing]
+    at = next((i for i, step in enumerate(rest) if step.action == "relaunch"), len(rest))
+    return rest[:at] + first + rest[at:]
+
+
+def briefed_first(steps: list[RestoreStep]) -> list[RestoreStep]:
+    """After ``arrange``: the briefed relaunches start before the other agents."""
+    first = [step for step in steps if step.briefing and step.action == "relaunch"]
+    rest = [step for step in steps if not (step.briefing and step.action == "relaunch")]
+    at = next((i for i, step in enumerate(rest) if step.action in ("relaunch", "type")), len(rest))
+    return rest[:at] + first + rest[at:]
+
+
+def sent_command(step: RestoreStep) -> str:
+    """The command typed into the pane: the resume, then the briefing as its first prompt."""
+    return f"{step.command} {shlex.quote(step.briefing)}" if step.briefing else step.command
 
 
 def arrange(steps: list[RestoreStep], room: int) -> list[RestoreStep]:
@@ -463,7 +498,7 @@ def execute(
                     record(step)
                     continue
             if step.action == "type":
-                send(step.pane_id, step.command, False)
+                send(step.pane_id, sent_command(step), False)
                 step.done = "typed: memory floor"
             elif step.action == "draft":
                 ready = prompt_ready(step.pane_id)
@@ -473,10 +508,10 @@ def execute(
                 if relaunches:
                     sleep(pace)
                 if available() < memory_floor:
-                    send(step.pane_id, step.command, False)
+                    send(step.pane_id, sent_command(step), False)
                     step.done = "typed: memory floor"
                 else:
-                    send(step.pane_id, step.command, True)
+                    send(step.pane_id, sent_command(step), True)
                     step.done = "relaunched"
                     relaunches += 1
             else:
@@ -519,6 +554,7 @@ def restore(
     store = DraftStore(state_dir)
     drafts = waiting(store, started)
     steps: list[RestoreStep] = []
+    works: dict[str, Work] = {}
     snapshot = snapshot_before(index_path, started)
     if snapshot is None:
         echo(f"no tide snapshot with panes from the 7 days before tmux started ({socket_path})")
@@ -533,9 +569,13 @@ def restore(
             echo(f"snapshot {snapshot.get('timestamp', '')} records no agent; nothing to restore")
         else:
             room = room_for_agents(memory_available(), memory_floor, agent_memory)
-            agent_steps = arrange(plan(snapshot, panes, launchers_loader()), room)
+            works = interrupted(started)
+            agent_steps = briefed_first(arrange(brief(plan(snapshot, panes, launchers_loader()), works), room))
             echo(f"snapshot {snapshot.get('timestamp', '')}: {len(agent_steps)} panes held an agent; "
                  f"room for {room} above the memory floor, started oldest first")
+            briefed = [step for step in agent_steps if step.briefing]
+            if briefed:
+                echo(f"{len(briefed)} cut off mid-reply by the power-off; started first, each told what it was doing")
             steps += agent_steps
     if drafts:
         # First, after the closures: typing costs nothing, and behind 78 paced relaunches the
@@ -549,7 +589,11 @@ def restore(
         for step in steps:
             echo(json.dumps(shown(step)))
         return steps
-    return run_steps(steps, state_dir, store, started, pace=pace, memory_floor=memory_floor, echo=echo)
+    done = run_steps(steps, state_dir, store, started, pace=pace, memory_floor=memory_floor, echo=echo)
+    for step in done:
+        if step.briefing and step.done in ("relaunched", "typed: memory floor") and step.session_id in works:
+            mark_briefed(works[step.session_id])
+    return done
 
 
 def run_steps(
