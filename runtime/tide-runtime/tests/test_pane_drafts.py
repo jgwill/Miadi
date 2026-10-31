@@ -629,3 +629,22 @@ def test_a_dismissed_draft_can_be_reopened(tmp_path) -> None:
     (draft,) = store.read()
     assert dismiss(store, draft.id, "a resume command tide typed", now=2.0)["event_type"] == "tide.draft.dismissed"
     assert reopen(store, draft.id, now=3.0, locate=lambda d: None)["payload"]["closed_as"] == "dismissed"
+
+
+def test_a_prompt_as_wide_as_the_pane_still_has_its_draft_on_the_next_row() -> None:
+    tail = "  register itself)'''" + '"'
+    screen = f"{P} \nmctgo T2 t2-x \"@claude/a shall capture\n>   automated status notice\n> {tail}\n"
+    assert draft_from_screen(screen, PROMPT) == f" mctgo T2 t2-x \"@claude/a shall capture\n  automated status notice\n{tail}"
+    assert draft_from_screen(f"{P} \n", PROMPT) == " "
+
+
+def test_the_restore_pastes_a_draft_so_its_newlines_stay_in_the_line() -> None:
+    from tide_runtime.agent_restore import RestoreStep
+    pasted: list = []
+    typed: list = []
+    text = "mctgo T2 t2-x 'first line\nsecond line'"
+    step = RestoreStep(action="draft", session="s", window=0, pane=0, session_id="abc", name="mctgo",
+                       state="parked", command=text, kind="draft", pane_id="%1")
+    execute([step], send=lambda *a: typed.append(a), paste=lambda pane, t: pasted.append((pane, t)),
+            current_command=lambda pane: "bash", prompt_ready=lambda pane: True, sleep=lambda s: None)
+    assert pasted == [("%1", text)] and typed == []

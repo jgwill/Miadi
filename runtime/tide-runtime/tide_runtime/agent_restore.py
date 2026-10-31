@@ -448,6 +448,17 @@ def tmux_mark_typed(pane_id: str, command: str) -> None:
         pass  # a mark that cannot be set never costs the agent its command
 
 
+def tmux_paste(pane_id: str, text: str) -> None:
+    """Put a draft back at the prompt as a bracketed paste, as the person would: a newline inside it
+    stays in the line instead of acting as Enter. Typed key by key, the newlines of a quoted primer
+    made bash accept its first lines (2026-10-31 08:29), and a newline after a closed quote would
+    have run it."""
+    buffer = f"tide-draft-{os.getpid()}"
+    subprocess.run(["tmux", "load-buffer", "-b", buffer, "-"], input=text, text=True, check=True,
+                   capture_output=True, timeout=5)
+    _tmux("paste-buffer", "-p", "-d", "-b", buffer, "-t", pane_id)
+
+
 def tmux_send(pane_id: str, command: str, enter: bool) -> None:
     _tmux("send-keys", "-t", pane_id, "-l", command)
     if enter:
@@ -473,6 +484,7 @@ def execute(
     send: Callable[[str, str, bool], None] = tmux_send,
     note: Callable[[str, str], None] = tmux_note,
     mark_typed: Callable[[str, str], None] = lambda pane_id, command: None,
+    paste: Callable[[str, str], None] | None = None,
     current_command: Callable[[str], str] = pane_command,
     commands_in_session: Callable[[str], list[str]] = session_commands,
     close: Callable[[str], None] = tmux_close,
@@ -523,7 +535,10 @@ def execute(
                     record(step)
                     continue
                 before_typing(step)
-                send(step.pane_id, step.command, False)
+                if paste is not None:
+                    paste(step.pane_id, step.command)
+                else:
+                    send(step.pane_id, step.command, False)
                 step.done = "typed: draft" if ready else "typed: draft, no prompt seen"
             elif step.action == "relaunch":
                 if relaunches:
@@ -655,7 +670,7 @@ def run_steps(
                 pass  # mct new then starts the agent with an id of its own
 
     done = execute(steps, pace=pace, memory_floor=memory_floor, record=record, before_typing=hold,
-                   mark_typed=tmux_mark_typed)
+                   mark_typed=tmux_mark_typed, paste=tmux_paste)
     for step in done:
         if step.kind == "draft" and step.session_id in claimed and not step.done.startswith("typed: draft"):
             release(store, step.session_id, claimed[step.session_id])

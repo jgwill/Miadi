@@ -161,6 +161,10 @@ def draft_from_screen(screen: str, prompt: re.Pattern[str]) -> str | None:
         if not match:
             continue
         first, rest = lines[index][match.end():], lines[index + 1:]
+        if not first.strip() and rest and not rest[0].startswith(CONTINUATION):
+            # A prompt as wide as the pane: readline ends its row with a newline of its own, and
+            # the words start on the next one (a 57-column pane, 2026-10-31).
+            first, rest = first + rest[0], rest[1:]
         if all(line.startswith(CONTINUATION) or line == CONTINUATION.strip() for line in rest):
             return "\n".join([first] + [line[len(CONTINUATION):] for line in rest])
         if _quote_open(first):
