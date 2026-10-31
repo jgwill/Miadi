@@ -607,7 +607,35 @@ export const TIDE_DRAFT_EVENT_CATALOG = {
   restored: {
     summary: "After the tmux server started again, the restore typed the draft back at its prompt without Enter.",
     writtenBy: "tide drafts restore",
-    payload: { ...draftFields, restores: { type: "number", required: true, description: "How many restores typed this draft back." } },
+    payload: {
+      ...draftFields,
+      restores: { type: "number", required: true, description: "How many restores typed this draft back." },
+      ready: { type: "boolean", description: "The ready flag survived the restore (ironsilk 0.9.61)." },
+    },
+  },
+  readied: {
+    summary: "The person flagged the draft ready: to be sent at a time, or when the scheduler judges the moment. The flag is consent for this text, by its digest.",
+    writtenBy: "tide drafts ready <id> --at | --in | --judged (ironsilk 0.9.61, Episode 548 pre-session-draft-ready.md R1); a versioned event precedes it at the same moment",
+    payload: {
+      ...draftFields,
+      send_at: { type: "string", description: "When tide may press Enter, ISO UTC. Absent for a judged flag." },
+      scheduler: { type: "string", description: "`judged`: the scheduler seat sets the moment (R3)." },
+      window_seconds: { type: "number", description: "How long after its moment the flag still holds (default 3600)." },
+    },
+  },
+  unreadied: {
+    summary: "The flag no longer holds: the text changed, the person unflagged it, or its window closed.",
+    writtenBy: "tide drafts observe; tide drafts unready <id>",
+    payload: { ...draftFields },
+  },
+  due: {
+    summary: "A flagged draft's moment arrived: tide pressed Enter once, or held and says why.",
+    writtenBy: "tide drafts observe (R2): Enter only if the pane shows the flagged text, the pane-write-guard says clear and no focused terminal shows the pane",
+    payload: {
+      ...draftFields,
+      sent: { type: "boolean", required: true, description: "Enter was typed." },
+      send_at: { type: "string", description: "The moment the flag named, ISO UTC." },
+    },
   },
   sent: {
     summary: "Enter ran the draft: it is on the screen as a command that ran, or the pane runs a program.",
