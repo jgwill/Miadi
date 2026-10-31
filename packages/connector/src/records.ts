@@ -131,6 +131,9 @@ export function newRecordId(kind: RecordKind): string {
  * Fold the ledger: a record superseded by a later one shows the later one's
  * state, approval and receipt, keeping its own id and history.
  */
+export { projectRequest, APPROVABLE_KINDS, APPROVABLE } from "./request-state.js";
+export type { RequestProjection, RequestStage, RequestStanding, RequestDecision, ProjectionContext } from "./request-state.js";
+
 export function current(records: ConnectorRecord[]): ConnectorRecord[] {
   const byId = new Map<string, ConnectorRecord & { history?: string[] }>();
   for (const r of records) {
