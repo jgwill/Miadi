@@ -648,3 +648,15 @@ def test_the_restore_pastes_a_draft_so_its_newlines_stay_in_the_line() -> None:
     execute([step], send=lambda *a: typed.append(a), paste=lambda pane, t: pasted.append((pane, t)),
             current_command=lambda pane: "bash", prompt_ready=lambda pane: True, sleep=lambda s: None)
     assert pasted == [("%1", text)] and typed == []
+
+
+def test_a_draft_reopened_with_its_words_on_no_prompt_waits_for_a_restore_on_this_server_too(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    _observe(store, {"%1": READY}, {"%1": _view()}, now=1.0)
+    _observe(store, {"%1": f"{P}\n"}, {"%1": _view()}, now=2.0)  # cleared
+    (draft,) = store.read()
+    reopen(store, draft.id, now=3.0, locate=lambda d: None)
+    # The empty prompt it was cleared from does not clear it again,
+    assert _observe(store, {"%1": f"{P}\n"}, {"%1": _view()}, now=4.0) == []
+    # and a restore on the same server pastes it back.
+    assert [d.id for d in waiting(store, STARTED)] == [draft.id]

@@ -1035,8 +1035,8 @@ def reopen(store: DraftStore, ref: str, reason: str = "", now: float | None = No
 
     The draft keeps its id, session id, labels and versions. When the pane at its address shows
     words at its prompt now (the person typed them back), it is that pane's draft again, with those
-    words. Otherwise it is open on the tmux server it was seen on, and ``tide drafts restore``
-    types it back once that server has ended."""
+    words. Otherwise it is detached from any prompt, and ``tide drafts restore`` pastes it back at
+    the pane at its address."""
     now = time.time() if now is None else now
     by = person(by)
     with store.locked() as drafts:
@@ -1051,6 +1051,8 @@ def reopen(store: DraftStore, ref: str, reason: str = "", now: float | None = No
         here = locate(draft)
         if here:
             draft.server_started, draft.pane_id, draft.text, draft.changed_at = (*here, now)
+        else:
+            draft.pane_id = ""  # its words are on no prompt: `tide drafts restore` pastes them back
         return store.emit(draft, "reopened", now, by=by, closed_as=closed_as, closed_reason=closed_by or None,
                           attached=bool(here))
 
