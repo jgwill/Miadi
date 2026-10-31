@@ -506,6 +506,10 @@ def execute(
                 step.done = "typed: memory floor"
             elif step.action == "draft":
                 ready = prompt_ready(step.pane_id)
+                if ready is False:
+                    step.done = "skipped: the prompt already holds text"
+                    record(step)
+                    continue
                 before_typing(step)
                 send(step.pane_id, step.command, False)
                 step.done = "typed: draft" if ready else "typed: draft, no prompt seen"

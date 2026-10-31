@@ -781,6 +781,24 @@ def drafts_unready(draft_id: str, by: str) -> None:
     click.echo(f"{event['event_type']}  {event['subject']['id']}  {event['payload']['pane']}")
 
 
+@drafts.command("reopen")
+@click.argument("draft_id")
+@click.option("--reason", default="", help="Why the closure was wrong, written in the event.")
+@click.option("--by", "by", default="", help="The person's node id, when a door such as /tide acts for them: the event's actor.")
+def drafts_reopen(draft_id: str, reason: str, by: str) -> None:
+    """Undo a wrong closure: tide.draft.reopened. The draft keeps its id, session id and versions.
+
+    When its tmux server has ended, `tide drafts restore` types it back at its prompt."""
+    from tide_runtime.pane_drafts import DraftStore, reopen
+
+    try:
+        event = reopen(DraftStore(get_config_dir()), draft_id, reason, by=by)
+    except LookupError as error:
+        raise click.ClickException(str(error))
+    click.echo(f"{event['event_type']}  {event['subject']['id']}  {event['payload']['pane']}  "
+               f"was {event['payload']['closed_as']}")
+
+
 @drafts.command("withdraw")
 @click.argument("draft_id")
 @click.option("--reason", default="", help="Why it will not be sent, written in the event.")

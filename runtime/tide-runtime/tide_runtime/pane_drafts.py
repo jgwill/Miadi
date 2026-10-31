@@ -16,8 +16,17 @@ text after the last prompt on its screen is the draft. A draft is in one of thes
   stands in for it.
 - parked: unchanged for ``idle`` seconds, or its pane is out of view. The person is doing
   something else and has not sent it.
-- sent: the prompt is empty again and the draft is on the screen as a command that ran, or
-  the pane runs a program. For a ``mctgo`` draft, a session is starting.
+- sent: the prompt is empty again and the draft is on the screen as a command that ran. A line
+  that starts a session (a ``mctgo`` line naming its session) is not done then: it is
+  ``launching``, still open and kept for a restore, until ``started`` (its session runs an agent)
+  completes it into a session. When no session starts within 600 s, ``unstarted`` gives it back
+  as ``parked``, its words kept, detached from the prompt it ran from: the person can withdraw
+  it, and ``tide drafts restore`` types it back (Episode 548, D11; Guillaume, 2026-10-31: "this
+  command should actually trigger an event that ... this makes the draft process completed").
+  Any other line is closed as sent. A program in the pane's foreground decides nothing: on
+  2026-10-31 a bin-scripts reload ran ``npm install -g`` in the foreground while readline kept
+  Guillaume's 1170-character draft, and tide closed it as sent (found by the T2 seat). The draft
+  waits until the prompt comes back, and what the prompt then shows decides.
 - cleared: the prompt is empty again and the draft did not run.
 - abandoned: its pane closed with the draft unsent.
 - restored: tmux started again and the restore typed it back, without Enter, at the prompt
@@ -82,7 +91,7 @@ import time
 from typing import Callable, Iterator
 
 SHELLS = {"bash", "zsh", "sh", "dash", "fish", "ksh"}
-OPEN_STATES = {"typing", "parked", "restored", "restoring", "ready"}
+OPEN_STATES = {"typing", "parked", "restored", "restoring", "ready", "launching"}
 DEFAULT_WINDOW_SECONDS = 3600.0  # how late after its send_at a ready draft may still be sent
 CLAIM_SECONDS = 120.0  # how long a draft the restore is typing back is left to the restore
 DEFAULT_IDLE_SECONDS = 300.0  # Episode 548, D2: five minutes without a change parks a draft
@@ -136,17 +145,29 @@ def draft_from_screen(screen: str, prompt: re.Pattern[str]) -> str | None:
 
     ``screen`` is ``capture-pane -J``: wrapped lines joined. Lines after the prompt line are
     bash's continuation lines (``> ``), from an Enter pressed inside an open quote; they join
-    the draft with newlines. Any other line after the prompt means it is an old prompt."""
+    the draft with newlines. Lines without ``> `` join it too when the prompt line leaves a quote
+    open: newlines pasted into readline, as Guillaume's retyped primer of 2026-10-31 had. Any
+    other line after the prompt means it is an old prompt."""
     lines = _screen_lines(screen)
     for index in range(len(lines) - 1, -1, -1):
         match = prompt.match(lines[index])
         if not match:
             continue
-        rest = lines[index + 1:]
-        if any(not (line.startswith(CONTINUATION) or line == CONTINUATION.strip()) for line in rest):
-            return None
-        return "\n".join([lines[index][match.end():]] + [line[len(CONTINUATION):] for line in rest])
+        first, rest = lines[index][match.end():], lines[index + 1:]
+        if all(line.startswith(CONTINUATION) or line == CONTINUATION.strip() for line in rest):
+            return "\n".join([first] + [line[len(CONTINUATION):] for line in rest])
+        if _quote_open(first):
+            return "\n".join([first] + rest)
+        return None
     return None
+
+
+def _quote_open(line: str) -> bool:
+    try:
+        shlex.split(line)
+    except ValueError:
+        return True
+    return False
 
 
 def ran_on_screen(screen: str, text: str, prompt: re.Pattern[str]) -> bool:
@@ -269,6 +290,7 @@ class Draft:
     due_reason: str = ""  # the last reason a timed send was held, so it is written once
     pressed_at: float = 0.0
     ready_by: str = ""  # the person whose flag it is, when a door such as /tide names them
+    sent_at: float = 0.0  # when its line ran: the start window counts from here (D11)
 
     @property
     def address(self) -> str:
@@ -557,8 +579,8 @@ def observe(
     with store.locked() as drafts:
         withdrawn_here = {d.pane_id: d for d in drafts if d.server_started == started and d.state == "withdrawn"}
         open_here: dict[str, Draft] = {}
-        for draft in sorted((d for d in drafts if d.server_started == started and d.state in OPEN_STATES),
-                            key=lambda d: d.opened_at):
+        for draft in sorted((d for d in drafts if d.server_started == started and d.state in OPEN_STATES
+                             and d.state != "launching" and d.pane_id), key=lambda d: d.opened_at):
             kept = open_here.setdefault(draft.pane_id, draft)
             if kept is not draft:  # opened from text the restore typed back: the older one is the draft
                 events += _close(store, draft, "abandoned", now, reason=f"a duplicate of draft:{kept.id}")
@@ -569,9 +591,7 @@ def observe(
             if draft and draft.state == "restoring" and now - draft.seen_at < CLAIM_SECONDS:
                 continue  # the restore is typing it back
             if view.command not in SHELLS:
-                if draft:  # Enter was pressed: the draft is the program now running
-                    events += _close(store, draft, "sent", now, reason=f"the pane runs {view.command}")
-                continue
+                continue  # a program holds the foreground: the prompt decides when it comes back
             try:
                 screen = read_screen(pane_id, SCREEN_LINES)
             except (OSError, RuntimeError, subprocess.SubprocessError):
@@ -585,8 +605,10 @@ def observe(
                         history = read_screen(pane_id, SENT_SEARCH_LINES)
                     except (OSError, RuntimeError, subprocess.SubprocessError):
                         history = screen
-                    state = "sent" if ran_on_screen(history, draft.text, prompt) else "cleared"
-                    events += _close(store, draft, state, now)
+                    if ran_on_screen(history, draft.text, prompt):
+                        events += _send(store, draft, now)
+                    else:
+                        events += _close(store, draft, "cleared", now)
                 continue
             if draft is None and pane_id in withdrawn_here and withdrawn_here[pane_id].text == text:
                 continue  # withdrawn and still on the screen: not a new draft until it changes
@@ -627,21 +649,26 @@ def observe(
 def _started(store: DraftStore, drafts: list[Draft], panes: dict[str, PaneView], server_started: float,
              now: float, agent_for: Callable[[PaneView], dict | None] | None) -> list[dict]:
     """``tide.draft.started`` for each sent mctgo draft whose session now runs an agent."""
-    pending = [d for d in drafts if d.state == "sent" and not d.started_at and d.target and d.target["session"]
-               and now - d.closed_at < START_WINDOW_SECONDS]
+    events: list[dict] = []
+    for draft in drafts:
+        if draft.state == "launching" and now - draft.sent_at >= START_WINDOW_SECONDS:
+            draft.state, draft.pane_id = "parked", ""  # its words are no longer at that prompt
+            draft.reason = f"no session started within {int(START_WINDOW_SECONDS)} s of the send"
+            events.append(store.emit(draft, "unstarted", now, causation_id=draft.sent_event or None))
+    pending = [d for d in drafts if d.state == "launching" and d.target and d.target["session"]
+               and now - d.sent_at < START_WINDOW_SECONDS]
     if not pending:
-        return []
+        return events
     if agent_for is None:
         from tide_runtime.pane_agents import PaneAgentResolver
 
         socket_path = _tmux("display-message", "-p", "#{socket_path}").strip()
         resolver = PaneAgentResolver(socket_path, server_started)
         agent_for = lambda view: resolver.agent_for(view.pane_pid, view.session, view.window, view.pane)  # noqa: E731
-    events: list[dict] = []
     for draft in pending:
         by_id = by_name = None
         for view in panes.values():
-            named = _names_session(draft.target["session"], view, draft.closed_at)  # type: ignore[index]
+            named = _names_session(draft.target["session"], view, draft.sent_at)  # type: ignore[index]
             if not (named or draft.session_id):
                 continue
             try:
@@ -659,6 +686,7 @@ def _started(store: DraftStore, drafts: list[Draft], panes: dict[str, PaneView],
         if agent is None:
             continue
         draft.started_at, draft.started_session_id = now, str(agent["session_id"])
+        draft.state, draft.closed_at, draft.reason = "started", now, ""
         events.append(store.emit(draft, "started", now, causation_id=draft.sent_event or None,
                                  session_id=draft.started_session_id,
                                  agent_kind=str(agent.get("kind") or "claude"),
@@ -700,6 +728,18 @@ def _version(store: DraftStore, draft: Draft, now: float) -> list[dict]:
     return [store.emit(draft, "versioned", now, content=True, text=draft.text, version=draft.version)]
 
 
+def _send(store: DraftStore, draft: Draft, now: float) -> list[dict]:
+    """The line ran: ``sent``. A line that starts a session is ``launching`` until it starts (D11)."""
+    target = draft.target
+    if draft.kind != "mctgo" or not (target and target["session"]):
+        return _close(store, draft, "sent", now)
+    events = _version(store, draft, now)
+    draft.state, draft.sent_at, draft.reason = "launching", now, ""
+    event = store.emit(draft, "sent", now)
+    draft.sent_event = event["id"]
+    return events + [event]
+
+
 def _close(store: DraftStore, draft: Draft, state: str, now: float, reason: str = "", by: str = "") -> list[dict]:
     """Close a draft. A sent one is versioned first, so the text that started a session is a version."""
     draft.state, draft.closed_at, draft.reason = state, now, reason
@@ -723,27 +763,35 @@ def wait_for_prompt(
     prompt: re.Pattern[str] | None = None,
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
-) -> bool:
+) -> bool | None:
     """Wait until the pane shows an empty prompt, so a draft typed into it lands after the prompt.
+
+    True: an empty prompt. False: when the time is up the prompt holds text, someone else's or a
+    draft already typed, and nothing must be typed over it. None: no prompt this module knows (a
+    PS1 of another shape), typed anyway as before.
 
     A login shell can take seconds to print it (a banner, conda), and a restored pane first shows
     the screen tmux saved, with the old prompt and the old draft on it (2026-10-30)."""
     prompt = prompt or prompt_pattern()
     end = clock() + timeout
+    seen: str | None = None
     while True:
         try:
-            if draft_from_screen(read_screen(pane_id, 50), prompt) == "":
+            seen = draft_from_screen(read_screen(pane_id, 50), prompt)
+            if seen == "":
                 return True
         except (OSError, RuntimeError, subprocess.SubprocessError):
-            pass
+            seen = None
         if clock() >= end:
-            return False
+            return None if seen is None else False
         sleep(0.25)
 
 
 def waiting(store: DraftStore, server_started: float) -> list[Draft]:
-    """Open drafts of an earlier tmux server: what a restore types back."""
-    return [d for d in store.read() if d.state in OPEN_STATES and d.server_started < server_started]
+    """Open drafts of an earlier tmux server, and drafts detached from their prompt (``unstarted``):
+    what a restore types back."""
+    return [d for d in store.read() if d.state in OPEN_STATES and d.state != "restoring"
+            and (d.server_started < server_started or (not d.pane_id and d.state != "launching"))]
 
 
 def claim(store: DraftStore, draft_id: str, pane_id: str, server_started: float,
@@ -922,6 +970,50 @@ def _hold_reason(draft: Draft, store: DraftStore, panes: dict[str, PaneView],
     if view.in_view:
         return "a focused terminal shows the pane: the person sends it themselves"
     return ""
+
+
+REOPENABLE = {"sent", "cleared", "abandoned", "withdrawn", "expired"}
+
+
+def on_screen(draft: Draft) -> tuple[float, str, str] | None:
+    """The running server's pane at the draft's address when its prompt holds words now:
+    ``(server started, pane id, the words)``, else None."""
+    try:
+        started = tmux_server_started()
+        view = next((v for v in list_panes().values()
+                     if (v.session, v.window, v.pane) == (draft.session, draft.window, draft.pane)), None)
+        if view is None or view.command not in SHELLS:
+            return None
+        text = draft_from_screen(capture(view.pane_id), prompt_pattern())
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        return None
+    return (started, view.pane_id, text) if text and text.strip() else None
+
+
+def reopen(store: DraftStore, ref: str, reason: str = "", now: float | None = None, by: str = "",
+           locate: Callable[[Draft], tuple[float, str, str] | None] = on_screen) -> dict:
+    """Undo a closure that was wrong: ``tide.draft.reopened``, with the state it had been closed as.
+
+    The draft keeps its id, session id, labels and versions. When the pane at its address shows
+    words at its prompt now (the person typed them back), it is that pane's draft again, with those
+    words. Otherwise it is open on the tmux server it was seen on, and ``tide drafts restore``
+    types it back once that server has ended."""
+    now = time.time() if now is None else now
+    by = person(by)
+    with store.locked() as drafts:
+        draft = find(drafts, ref)
+        if draft.state not in REOPENABLE:
+            raise LookupError(f"draft {draft.id} is {draft.state}: only a closed draft is reopened")
+        if draft.started_at:
+            raise LookupError(f"draft {draft.id} started session {draft.started_session_id}: it was sent")
+        closed_as, closed_by = draft.state, draft.reason
+        draft.state, draft.closed_at, draft.sent_event, draft.sent_at = "parked", 0.0, "", 0.0
+        draft.reason = reason.strip() or "reopened by the person"
+        here = locate(draft)
+        if here:
+            draft.server_started, draft.pane_id, draft.text, draft.changed_at = (*here, now)
+        return store.emit(draft, "reopened", now, by=by, closed_as=closed_as, closed_reason=closed_by or None,
+                          attached=bool(here))
 
 
 def find(drafts: list[Draft], ref: str) -> Draft:
