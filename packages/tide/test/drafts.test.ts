@@ -1,5 +1,6 @@
-// `listDrafts` and `withdrawDraft`: the drafts /tide shows and the withdrawal its
-// author decides (jgwill/Miadi#691, Episode 548 S2 and H3).
+// `listDrafts`, `withdrawDraft`, `readyDraft`, `unreadyDraft`: the drafts /tide shows,
+// the withdrawal its author decides, and the ready flag that is the author's consent
+// to send (jgwill/Miadi#691, Episode 548 S2, H3, R1).
 //
 // A fake `tide` records its argv and prints a fixture, so no draft store is read.
 // Run:  cd packages/tide && npm test
@@ -10,7 +11,7 @@ import { mkdtempSync, writeFileSync, chmodSync, rmSync, readFileSync } from "nod
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import { listDrafts, withdrawDraft, resetTideBinCache } from "../src/client"
+import { listDrafts, withdrawDraft, readyDraft, unreadyDraft, resetTideBinCache } from "../src/client"
 import { TideError } from "../src/errors"
 
 /** A fake `tide`: writes its argv to a file, then runs `body`. Fixtures come through files, never the script. */
@@ -131,5 +132,67 @@ test("a refusal from tide is a TideError of kind exit carrying its reason", asyn
     })
   } finally {
     fake.cleanup()
+  }
+})
+
+test("readyDraft passes exactly one of --at, --in, --judged and reads the moment and window", async () => {
+  const fake = fakeTide(`echo "tide.draft.readied  815c1c5433c0  mctgo-2610300833:0.0  2026-10-31T19:00:00+00:00  window 3600 s"`)
+  try {
+    const at = await readyDraft("815c", { at: "2026-10-31T15:00:00-04:00" })
+    assert.deepEqual(argv(fake.log), ["drafts", "ready", "815c", "--at", "2026-10-31T15:00:00-04:00"])
+    assert.deepEqual([at.id, at.send_at, at.judged, at.window_seconds], ["815c1c5433c0", "2026-10-31T19:00:00+00:00", false, 3600])
+
+    await readyDraft("815c1c5433c0", { in: "4h" }, { window: "30m" })
+    assert.deepEqual(argv(fake.log), ["drafts", "ready", "815c1c5433c0", "--in", "4h", "--window", "30m"])
+  } finally {
+    fake.cleanup()
+  }
+})
+
+test("readyDraft --judged reads a judged moment", async () => {
+  const fake = fakeTide(`echo "tide.draft.readied  815c1c5433c0  mctgo-2610300833:0.0  judged  window 3600 s"`)
+  try {
+    const judged = await readyDraft("815c1c5433c0", { judged: true })
+    assert.deepEqual(argv(fake.log), ["drafts", "ready", "815c1c5433c0", "--judged"])
+    assert.equal(judged.send_at, null)
+    assert.equal(judged.judged, true)
+  } finally {
+    fake.cleanup()
+  }
+})
+
+test("readyDraft refuses a malformed moment, delay or window before running tide", async () => {
+  const fake = fakeTide(`echo ran`)
+  try {
+    await assert.rejects(readyDraft("815c1c5433c0", { at: "tomorrow" }), TideError)
+    await assert.rejects(readyDraft("815c1c5433c0", { at: "15:00; rm -rf /" }), TideError)
+    await assert.rejects(readyDraft("815c1c5433c0", { in: "--judged" }), TideError)
+    await assert.rejects(readyDraft("815c1c5433c0", { in: "1h" }, { window: "1 h" }), TideError)
+    await assert.rejects(readyDraft("815c1c5433c0", {} as never), TideError)
+    await assert.rejects(readyDraft("--all", { judged: true }), TideError)
+    assert.throws(() => readFileSync(fake.log), /ENOENT/)
+  } finally {
+    fake.cleanup()
+  }
+})
+
+test("unreadyDraft runs `drafts unready <id>`; a refusal carries tide's reason", async () => {
+  const ok = fakeTide(`echo "tide.draft.unreadied  815c1c5433c0  mctgo-2610300833:0.0"`)
+  try {
+    const result = await unreadyDraft("draft:815c1c5433c0")
+    assert.deepEqual(argv(ok.log), ["drafts", "unready", "draft:815c1c5433c0"])
+    assert.equal(result.id, "815c1c5433c0")
+  } finally {
+    ok.cleanup()
+  }
+  const refused = fakeTide(`echo "Error: draft 815c1c5433c0 is parked, not ready" >&2; exit 1`)
+  try {
+    await assert.rejects(unreadyDraft("815c1c5433c0"), (err: unknown) => {
+      assert.ok(err instanceof TideError)
+      assert.match(err.detail?.stderr ?? "", /is parked, not ready/)
+      return true
+    })
+  } finally {
+    refused.cleanup()
   }
 })

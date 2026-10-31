@@ -1009,6 +1009,12 @@ export interface TideDraft {
   chars: number
   in_view: boolean
   reason: string | null
+  /** A ready draft's moment, ISO UTC (ironsilk ≥ 0.9.61). Null when judged or not ready. */
+  send_at?: string | null
+  /** `judged` when a scheduler seat chooses the moment. */
+  scheduler?: string | null
+  /** How late after its moment a ready draft may still go. Null unless ready. */
+  window_seconds?: number | null
   opened_at: string | null
   changed_at: string | null
   closed_at: string | null
@@ -1065,23 +1071,100 @@ export interface TideDraftWithdrawal {
  * back) is a `TideError` of kind `exit` whose `detail.stderr` carries the runtime's reason.
  */
 export async function withdrawDraft(ref: string, opts: TideRunOptions & { reason?: string } = {}): Promise<TideDraftWithdrawal> {
+  const id = draftRef(ref)
+  const reason = (opts.reason ?? "").replace(/[\s\u0000-\u001f\u007f]+/g, " ").trim()
+  if (reason.length > DRAFT_REASON_MAX) throw new TideError(`a reason is at most ${DRAFT_REASON_MAX} characters`)
+  const line = await runDraftVerb(["drafts", "withdraw", id, ...(reason ? ["--reason", reason] : [])], opts)
+  const closed = /^tide\.draft\.withdrawn\s+([0-9a-f]+)/.exec(line)?.[1]
+  return { id: closed ?? id.replace(/^draft:/, ""), line }
+}
+
+/** What `readyDraft` asks for: one of a time, a delay, or a scheduler's judgment. */
+export type DraftReadyWhen =
+  | { at: string }
+  | { in: string }
+  | { judged: true }
+
+/** `14:30`, or an ISO time (`2026-10-31T14:30`, with or without an offset): what `--at` reads. */
+export const DRAFT_AT_PATTERN = /^(?:\d{1,2}:\d{2}|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})?)$/
+/** `90s`, `45m`, `1h`, `4h30m`, `2d`: what `--in` and `--window` read. */
+export const DRAFT_DURATION_PATTERN = /^(?:\d{1,4}(?:\.\d{1,3})?[smhd]){1,4}$/
+
+export interface TideDraftReadied {
+  id: string
+  /** The moment tide will send at, ISO UTC; null when a scheduler judges it. */
+  send_at: string | null
+  judged: boolean
+  window_seconds: number | null
+  line: string
+}
+
+/** Run one `tide drafts <verb>` that answers a single line, or throw the classified failure. */
+async function runDraftVerb(args: string[], opts: TideRunOptions): Promise<string> {
+  const bin = await resolveTideBin()
+  const timeoutMs = opts.timeoutMs ?? 15_000
+  const startedAt = Date.now()
+  try {
+    const { stdout } = await pExecFile(bin, args, { timeout: timeoutMs, cwd: opts.cwd })
+    return stdout.trim().split("\n").pop() ?? ""
+  } catch (err) {
+    throw classifyExecFailure(bin, args, err, Date.now() - startedAt, timeoutMs)
+  }
+}
+
+function draftRef(ref: string): string {
   const id = ref.trim()
   if (!DRAFT_REF_PATTERN.test(id)) {
     throw new TideError(`"${ref}" is not a draft id: hex, 4 to 64 characters, optionally after "draft:"`)
   }
-  const reason = (opts.reason ?? "").replace(/[\s\u0000-\u001f\u007f]+/g, " ").trim()
-  if (reason.length > DRAFT_REASON_MAX) throw new TideError(`a reason is at most ${DRAFT_REASON_MAX} characters`)
-  const bin = await resolveTideBin()
-  const args = ["drafts", "withdraw", id, ...(reason ? ["--reason", reason] : [])]
-  const timeoutMs = opts.timeoutMs ?? 15_000
-  const startedAt = Date.now()
-  let stdout: string
-  try {
-    ;({ stdout } = await pExecFile(bin, args, { timeout: timeoutMs, cwd: opts.cwd }))
-  } catch (err) {
-    throw classifyExecFailure(bin, args, err, Date.now() - startedAt, timeoutMs)
+  return id
+}
+
+/**
+ * Flag a mctgo draft's present text ready to be sent at a moment (`tide.draft.readied`,
+ * Episode 548 R1). The flag is the person's consent for that one text; tide presses Enter
+ * at the moment only when nobody has the pane in front of them (R2). Changing the text,
+ * `unreadyDraft`, or a missed window ends it. Refusals are `TideError`s of kind `exit`.
+ */
+export async function readyDraft(
+  ref: string,
+  when: DraftReadyWhen,
+  opts: TideRunOptions & { window?: string } = {},
+): Promise<TideDraftReadied> {
+  const id = draftRef(ref)
+  const args = ["drafts", "ready", id]
+  if ("at" in when) {
+    if (!DRAFT_AT_PATTERN.test(when.at)) throw new TideError(`"${when.at}" is not a time: 14:30, or an ISO time`)
+    args.push("--at", when.at)
+  } else if ("in" in when) {
+    if (!DRAFT_DURATION_PATTERN.test(when.in)) throw new TideError(`"${when.in}" is not a duration: 90m, 1h, 4h30m, 2d`)
+    args.push("--in", when.in)
+  } else if (when.judged === true) {
+    args.push("--judged")
+  } else {
+    throw new TideError("say when: at a time, in a delay, or judged")
   }
-  const line = stdout.trim().split("\n").pop() ?? ""
-  const closed = /^tide\.draft\.withdrawn\s+([0-9a-f]+)/.exec(line)?.[1]
+  if (opts.window !== undefined) {
+    if (!DRAFT_DURATION_PATTERN.test(opts.window)) throw new TideError(`"${opts.window}" is not a window: 30m, 1h, 2h`)
+    args.push("--window", opts.window)
+  }
+  const line = await runDraftVerb(args, opts)
+  // tide.draft.readied  <id>  <pane>  <send_at | judged>  window <n> s
+  const m = /^tide\.draft\.readied\s+([0-9a-f]+)\s+\S+\s+(\S+)\s+window\s+(\d+)\s*s/.exec(line)
+  const moment = m?.[2] ?? null
+  return {
+    id: m?.[1] ?? id.replace(/^draft:/, ""),
+    send_at: moment && moment !== "judged" ? moment : null,
+    judged: moment === "judged" || "judged" in when,
+    window_seconds: m ? Number(m[3]) : null,
+    line,
+  }
+}
+
+/** End a draft's ready flag (`tide.draft.unreadied`). It stays at its prompt, unsent. */
+export async function unreadyDraft(ref: string, opts: TideRunOptions = {}): Promise<{ id: string; line: string }> {
+  const id = draftRef(ref)
+  const line = await runDraftVerb(["drafts", "unready", id], opts)
+  const closed = /^tide\.draft\.unreadied\s+([0-9a-f]+)/.exec(line)?.[1]
   return { id: closed ?? id.replace(/^draft:/, ""), line }
 }
