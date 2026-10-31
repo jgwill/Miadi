@@ -18,7 +18,8 @@ export const runtime = "nodejs"
  * lib/tide-drafts.ts's projection for the caller's reach: never the words.
  * `withdraw` and `ready` say whether this caller's POST to …/<id>/withdraw, and to
  * …/<id>/ready and …/<id>/unready, would be admitted (one gate, a named person).
- * Gate: the reader tier, as /api/tide/terminals.
+ * Gate: the reader tier, as /api/tide/terminals, then a named person's draft
+ * permissions (lib/tide-drafts-access.ts): 403 for a person who holds neither.
  *   502  tide could not be asked
  */
 const json = (body: unknown, status = 200) =>
@@ -36,7 +37,11 @@ export async function GET(req: NextRequest) {
     return json({ error: message }, err instanceof TideError ? 502 : 500)
   }
 
-  const reach = await draftReach(req)
+  const reached = await draftReach(req)
+  if (reached === "none") {
+    return json({ error: `reading drafts being prepared needs "Read drafts being prepared" (tide_drafts_read) or "Decide on drafts being prepared" (tide_drafts_write), given in /admin` }, 403)
+  }
+  const reach = reached
   const openable = reach === "observer" ? await openableFor(await observerOf(req), seatedAddresses(raws)) : undefined
   const listing = projectDrafts(raws, { reach, shell: req.nextUrl.searchParams.get("shell") === "1", openable })
   const acts = reach === "author" && "person" in (await withdrawerOf(req))

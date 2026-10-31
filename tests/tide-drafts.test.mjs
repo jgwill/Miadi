@@ -31,6 +31,7 @@ writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
 const {
   projectDraft, projectDrafts, seatedAddresses, seatedTarget, changedAgo,
   canFlagReady, windowWords, readyRequest, isoWithOffset, nextMoment, draftRefusal,
+  reachOf, DRAFTS_READ_PERMISSION, DRAFTS_WRITE_PERMISSION,
 } = await import(
   pathToFileURL(join(outDir, "tide-drafts.js")).href
 )
@@ -151,6 +152,17 @@ test("shell drafts: behind the toggle, and for the author only", () => {
   assert.deepEqual(observer.drafts.map((d) => d.id), ["815c1c5433c0"])
   assert.equal(observer.shell, false)
   assert.equal("shell_count" in observer, false)
+})
+
+test("reachOf: people in the community read and decide by permission, not by authorship", () => {
+  const person = (writes, readsDrafts, decidesDrafts) => ({ person: { writes, readsDrafts, decidesDrafts } })
+  assert.equal(reachOf(person(true, false, true)), "author", "decides: a role that writes and tide_drafts_write")
+  assert.equal(reachOf(person(false, false, true)), "observer", "the permission without a role that writes reads only")
+  assert.equal(reachOf(person(true, true, false)), "observer", "tide_drafts_read reads as an observer, even with a role that writes")
+  assert.equal(reachOf(person(true, false, false)), null, "a person with neither permission reads nothing")
+  assert.equal(reachOf({ writerWithoutPerson: true }), "author", "a request naming nobody keeps the API gate's answer")
+  assert.equal(reachOf({}), "observer")
+  assert.deepEqual([DRAFTS_READ_PERMISSION, DRAFTS_WRITE_PERMISSION], ["tide_drafts_read", "tide_drafts_write"])
 })
 
 test("most recently changed first; rows without a hex id are dropped", () => {
