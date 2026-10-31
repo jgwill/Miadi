@@ -1,0 +1,7 @@
+[Unit]
+Description=Miadi: snapshot miadi-redis into /srv/miadi/backups/redis and check that the snapshot loads
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/a/src/Miadi/scripts/ops/miadi-redis-backup.sh
