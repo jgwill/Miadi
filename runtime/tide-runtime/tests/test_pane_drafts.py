@@ -8,7 +8,7 @@ import json
 import stat
 
 from tide_runtime.agent_restore import PaneNow, execute, plan_drafts, shown
-from tide_runtime.pane_drafts import (DraftStore, PaneView, draft_from_screen, mark_restored, observe,
+from tide_runtime.pane_drafts import (DraftStore, PaneView, draft_from_screen, draft_labels, mark_restored, observe,
                                       prompt_pattern, ran_on_screen, team_target, wait_for_prompt,
                                       waiting)
 
@@ -65,16 +65,21 @@ def test_a_draft_opens_typing_then_parks_when_idle_or_out_of_view(tmp_path) -> N
 
     screens["%1"] = f"{P}{MCTGO} more\n"
     assert _observe(store, screens, {"%1": _view()}, now=1060.0) == []
-    events = _observe(store, screens, {"%1": _view()}, now=1200.0)
-    assert [(e["event_type"], e["payload"]["reason"]) for e in events] == [("tide.draft.parked", "idle")]
+    assert _observe(store, screens, {"%1": _view()}, now=1300.0) == []  # 240 s: under the 300 s default
+    events = _observe(store, screens, {"%1": _view()}, now=1360.0)
+    assert [(e["event_type"], e["payload"].get("reason")) for e in events] == [
+        ("tide.draft.parked", "idle"), ("tide.draft.versioned", "idle")]
 
     screens["%1"] = f"{P}{MCTGO} more words\n"
-    assert [e["event_type"] for e in _observe(store, screens, {"%1": _view()}, now=1210.0)] == ["tide.draft.resumed"]
-    events = _observe(store, screens, {"%1": _view(in_view=False)}, now=1220.0)
-    assert [(e["event_type"], e["payload"]["reason"]) for e in events] == [("tide.draft.parked", "out of view")]
+    assert [e["event_type"] for e in _observe(store, screens, {"%1": _view()}, now=1370.0)] == ["tide.draft.resumed"]
+    events = _observe(store, screens, {"%1": _view(in_view=False)}, now=1380.0)
+    assert [(e["event_type"], e["payload"].get("reason")) for e in events] == [
+        ("tide.draft.parked", "out of view"), ("tide.draft.versioned", "out of view")]
+    assert events[1]["payload"]["version"] == 2
 
 
-def test_events_carry_labels_and_never_the_words(tmp_path) -> None:
+def test_events_carry_labels_and_never_the_words(tmp_path, monkeypatch) -> None:
+    monkeypatch.delenv("MIADI_ACCOUNT_PERSON", raising=False)
     store = DraftStore(tmp_path, instance="gaia")
     (event,) = _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1000.0)
     line = (tmp_path / "drafts" / "events.jsonl").read_text()
@@ -82,6 +87,7 @@ def test_events_carry_labels_and_never_the_words(tmp_path) -> None:
     assert event["privacy"] == {"classification": "internal", "content_included": False}
     assert event["source"]["kind"] == "terminal" and event["actor"]["kind"] == "local-user"
     assert event["payload"]["target_team"] == "T5" and event["payload"]["chars"] == len(MCTGO)
+    assert event["payload"]["labels"] == {"paths": ["packages/tide", "app/tide/"], "team": "T5"}
     assert event["subject"]["id"] == event["correlation_id"]
     for name in ("drafts.json", "events.jsonl"):
         assert stat.S_IMODE((tmp_path / "drafts" / name).stat().st_mode) == 0o600
@@ -89,17 +95,18 @@ def test_events_carry_labels_and_never_the_words(tmp_path) -> None:
 
 def test_enter_closes_the_draft_as_sent_and_erasing_it_as_cleared(tmp_path) -> None:
     store = DraftStore(tmp_path)
-    _observe(store, {"%1": f"{P}echo hi\n", "%2": f"{P}rm -rf build\n"}, {"%1": _view("%1"), "%2": _view("%2")}, now=1.0)
-    events = _observe(store, {"%1": f"{P}echo hi\nhi\n{P}\n", "%2": f"{P}\n"},
-                      {"%1": _view("%1"), "%2": _view("%2")}, now=2.0)
+    panes = {"%1": _view("%1", session="work"), "%2": _view("%2", session="work")}
+    _observe(store, {"%1": f"{P}echo hi\n", "%2": f"{P}rm -rf build\n"}, panes, now=1.0)
+    events = _observe(store, {"%1": f"{P}echo hi\nhi\n{P}\n", "%2": f"{P}\n"}, panes, now=2.0)
     assert sorted(e["event_type"] for e in events) == ["tide.draft.cleared", "tide.draft.sent"]
     assert waiting(store, STARTED + 1) == []
 
 
 def test_a_program_in_the_pane_means_the_draft_was_sent_and_a_closed_pane_abandons_it(tmp_path) -> None:
     store = DraftStore(tmp_path)
-    _observe(store, {"%1": f"{P}mct new T1 x\n", "%2": f"{P}draft\n"}, {"%1": _view("%1"), "%2": _view("%2")}, now=1.0)
-    events = _observe(store, {}, {"%1": _view("%1", command="node")}, now=2.0)
+    _observe(store, {"%1": f"{P}mct new T1 x\n", "%2": f"{P}draft\n"},
+             {"%1": _view("%1", session="work"), "%2": _view("%2", session="work")}, now=1.0)
+    events = _observe(store, {}, {"%1": _view("%1", command="node", session="work")}, now=2.0)
     assert sorted((e["event_type"], e["payload"].get("reason")) for e in events) == [
         ("tide.draft.abandoned", "its pane closed"), ("tide.draft.sent", "the pane runs node")]
 
@@ -158,7 +165,8 @@ def test_the_digest_is_keyed_with_a_secret_of_this_host(tmp_path) -> None:
 def test_a_sent_mctgo_draft_is_started_once_its_session_runs_an_agent(tmp_path) -> None:
     store = DraftStore(tmp_path)
     _observe(store, {"%1": f"{P}{MCTGO}'\n"}, {"%1": _view()}, now=1.0)
-    (sent,) = _observe(store, {}, {"%1": _view(command="node")}, now=2.0, agent_for=lambda view: None)
+    versioned, sent = _observe(store, {}, {"%1": _view(command="node")}, now=2.0, agent_for=lambda view: None)
+    assert (versioned["event_type"], sent["event_type"]) == ("tide.draft.versioned", "tide.draft.sent")
     target = "t5-tide-multi-user-support-registration-in"
     seat = PaneView(target, 0, 0, "%7", "claude", "/w", False, pane_pid=42)
     agents = {"%7": {"kind": "claude", "state": "running", "session_id": "abc-123"}}
@@ -171,3 +179,39 @@ def test_a_sent_mctgo_draft_is_started_once_its_session_runs_an_agent(tmp_path) 
     assert started["causation_id"] == sent["id"] and started["payload"]["session_id"] == "abc-123"
     assert started["subject"] == sent["subject"]
     assert _observe(store, screens, panes, now=5.0, agent_for=lambda view: agents.get(view.pane_id)) == []
+
+
+def test_a_mctgo_draft_is_labelled_by_what_it_names_never_by_its_sentences() -> None:
+    text = ("mctgo T5 t5-x '@packages/tide @app/api/tide/ /workspace/repos/jgwill/miadi-orchestration-kit/packages/miadi/deb/"
+            " see https://miadi-review-service.vercel.app/review/d04556fd-b698-447e-95d2-7db2d03a379d and"
+            " miadi-chronicle://548, @miadi/game, jgwill/Miadi#691; mail ava@jgwill.com")
+    assert draft_labels(text, "T5") == {
+        "paths": ["packages/tide", "app/api/tide/", "/workspace/repos/jgwill/miadi-orchestration-kit/packages/miadi/deb/"],
+        "packages": ["@miadi/game"],
+        "repositories": ["jgwill/Miadi", "jgwill/miadi-orchestration-kit"],
+        "addresses": ["miadi-review://d04556fd-b698-447e-95d2-7db2d03a379d", "miadi-chronicle://548"],
+        "issues": ["jgwill/Miadi#691"],
+        "team": "T5",
+    }
+    assert draft_labels("mctgo T1 t1-x '@app/tide/ … jgwill/Miadi#691'", "T1") == {
+        "paths": ["app/tide/"], "repositories": ["jgwill/Miadi"], "issues": ["jgwill/Miadi#691"], "team": "T1"}
+
+
+def test_only_a_mctgo_draft_versions_its_words_and_only_when_they_changed(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    panes = {"%1": _view("%1", in_view=False), "%2": _view("%2", in_view=False, session="work")}
+    screens = {"%1": f"{P}{MCTGO}\n", "%2": f"{P}git status\n"}
+    events = _observe(store, screens, panes, now=1.0)
+    versions = [e for e in events if e["event_type"] == "tide.draft.versioned"]
+    assert [e["payload"]["pane"] for e in versions] == ["mctgo-2610300833:0.0"]
+    assert versions[0]["privacy"]["content_included"] is True
+    assert (versions[0]["payload"]["text"], versions[0]["payload"]["version"]) == (MCTGO, 1)
+    assert all("labels" not in e["payload"] for e in events if e["payload"]["kind"] == "shell")
+    assert "git status" not in (tmp_path / "drafts" / "events.jsonl").read_text()
+    assert _observe(store, screens, panes, now=2.0) == []  # unchanged: no second version
+
+
+def test_the_actor_is_the_bound_person_when_the_account_has_one(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("MIADI_ACCOUNT_PERSON", "person-123")
+    (event,) = _observe(DraftStore(tmp_path), {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1.0)
+    assert event["actor"] == {"kind": "person", "id": "person-123"}

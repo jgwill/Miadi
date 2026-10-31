@@ -30,10 +30,16 @@ for a session to start reads.
 
 The store (``<state>/drafts/drafts.json``, mode 0600) holds the words, because they are
 typed back exactly. Each change of state is one line in ``<state>/drafts/events.jsonl``, in
-the MiadiEventEnvelope shape (``tide.draft.<state>``). An event carries labels only: the
-pane, the length, a digest keyed with a secret of this host, and the team and session a
-``mctgo`` draft names. The words stay
-in the store (Episode 548 asks which events travel and what they carry).
+the MiadiEventEnvelope shape (``tide.draft.<state>``). These events carry no words: the pane,
+the length, a digest keyed with a secret of this host, and for a ``mctgo`` draft the team and
+session it names and its ``labels``, the paths, packages, repositories, Miadi addresses and
+issues it mentions.
+
+A ``mctgo`` draft's words travel in one event only, ``tide.draft.versioned``
+(``content_included``), written when its text differs from its last version and it parks
+(idle, or out of view) or is sent, so the text that started a session is always a version.
+Guillaume's decisions D1, D2 and D5 of 2026-10-30, in Episode 548's
+``pre-session-draft-event.md``.
 """
 
 from __future__ import annotations
@@ -57,7 +63,7 @@ from typing import Callable, Iterator
 
 SHELLS = {"bash", "zsh", "sh", "dash", "fish", "ksh"}
 OPEN_STATES = {"typing", "parked", "restored"}
-DEFAULT_IDLE_SECONDS = 120.0
+DEFAULT_IDLE_SECONDS = 300.0  # Episode 548, D2: five minutes without a change parks a draft
 DEFAULT_INTERVAL_SECONDS = 20.0
 KEEP_CLOSED_SECONDS = 7 * 24 * 3600
 START_WINDOW_SECONDS = 600.0  # how long after a mctgo draft is sent its session is waited for
@@ -72,6 +78,15 @@ DRAFT_SESSION = re.compile(r"^mctgo-\d{10}$")
 # Wrappers that start a session on a team: their first two words are the team and the session.
 TEAM_COMMANDS = {"mctgo", "mctsh"}
 _VALUE_OPTIONS = {"--mission", "--authorized-by", "--cwd", "--launch", "--prompt", "--prompt-file"}
+# What a mctgo draft's labels are read from (D1).
+_MENTION = re.compile(r"(?<![\w@])@([\w.-]+(?:/[\w.-]*)*)")
+_ABSOLUTE_PATH = re.compile(r"(?<![\w:/.~-])((?:~|\$\w+)?/[\w.-]+(?:/[\w.-]*)+)")
+_ADDRESS = re.compile(r"\bmiadi-[a-z]+://[^\s'\"<>()\[\]{}]+")
+_REVIEW_URL = re.compile(r"https://miadi-review-service\.vercel\.app/review/([0-9a-f]{8}-[0-9a-f-]{27})")
+_ISSUE = re.compile(r"(?<![\w/.-])([\w.-]+/[\w.-]+)#(\d+)\b")
+_REPO_IN_PATH = re.compile(r"/repos/([\w.-]+)/([\w.-]+)")
+_GITHUB_REPO = re.compile(r"github\.com/([\w.-]+)/([\w.-]+?)(?:\.git)?(?=[/\s'\"]|$)")
+NPM_SCOPES = {"miadi", "medicine-wheel"}  # an @mention under one of these scopes is a package
 
 
 def prompt_pattern() -> re.Pattern[str]:
@@ -145,6 +160,41 @@ def team_target(text: str) -> dict | None:
     return {"command": words[0], "team": positional[0], "session": positional[1] if len(positional) > 1 else ""}
 
 
+def draft_labels(text: str, team: str = "") -> dict:
+    """What a mctgo draft is about, as labels, never a sentence (D1): the paths it mentions
+    (``@app/tide/``, an absolute path), the ``@miadi/…`` packages, the repositories, the Miadi
+    addresses (a review page reduced to ``miadi-review://<uuid>``), the issues, and its team."""
+    found: dict[str, list[str]] = {"paths": [], "packages": [], "repositories": [], "addresses": [], "issues": []}
+
+    def add(kind: str, value: str) -> None:
+        value = value.rstrip(".,;:")
+        if value and value not in found[kind]:
+            found[kind].append(value)
+
+    for match in _MENTION.finditer(text):
+        parts = match.group(1).split("/")
+        if parts[0] in NPM_SCOPES and len(parts) > 1:
+            add("packages", f"@{parts[0]}/{parts[1]}")
+        else:
+            add("paths", match.group(1))
+    for match in _ABSOLUTE_PATH.finditer(text):
+        add("paths", match.group(1))
+    for match in _REVIEW_URL.finditer(text):
+        add("addresses", f"miadi-review://{match.group(1)}")
+    for match in _ADDRESS.finditer(text):
+        add("addresses", match.group(0))
+    for match in _ISSUE.finditer(text):
+        add("issues", f"{match.group(1)}#{match.group(2)}")
+        add("repositories", match.group(1))
+    for pattern in (_REPO_IN_PATH, _GITHUB_REPO):
+        for match in pattern.finditer(text):
+            add("repositories", f"{match.group(1)}/{match.group(2)}")
+    labels: dict = {kind: values for kind, values in found.items() if values}
+    if team:
+        labels["team"] = team
+    return labels
+
+
 # ---------------------------------------------------------------------------
 # The store
 # ---------------------------------------------------------------------------
@@ -177,6 +227,8 @@ class Draft:
     sent_event: str = ""
     started_at: float = 0.0
     started_session_id: str = ""
+    version: int = 0
+    version_digest: str = ""
 
     @property
     def address(self) -> str:
@@ -222,6 +274,14 @@ class DraftStore:
         self.path = self.root / "drafts.json"
         self.events_path = self.root / "events.jsonl"
         self.instance = instance or socket.gethostname()
+
+    def actor(self) -> dict:
+        """The person this account acts for once it is bound (``MIADI_ACCOUNT_PERSON`` from
+        ``~/.miadi/person.env``, jgwill/Miadi#887), else the local user on this host."""
+        person = os.environ.get("MIADI_ACCOUNT_PERSON", "").strip()
+        if person:
+            return {"kind": "person", "id": person}
+        return {"kind": "local-user", "id": f"{os.environ.get('USER', '')}@{self.instance}"}
 
     def digest(self, text: str) -> str:
         """A digest keyed with this host's secret (``drafts/.key``, 0600): two events of one host can
@@ -275,8 +335,10 @@ class DraftStore:
         finally:
             os.close(directory)
 
-    def emit(self, draft: Draft, state: str, now: float, causation_id: str | None = None, **extra: object) -> dict:
-        """One ``tide.draft.<state>`` line in the MiadiEventEnvelope shape, labels only."""
+    def emit(self, draft: Draft, state: str, now: float, causation_id: str | None = None,
+             content: bool = False, **extra: object) -> dict:
+        """One ``tide.draft.<state>`` line in the MiadiEventEnvelope shape. Only ``content`` events
+        (``versioned``) carry words."""
         at = _now_iso(now)
         event_id = f"tdev:{int(now * 1000)}:{secrets.token_hex(4)}"
         payload: dict[str, object] = {
@@ -290,6 +352,8 @@ class DraftStore:
         if draft.target:
             payload["target_team"] = draft.target["team"]
             payload["target_session"] = draft.target["session"]
+        if draft.kind == "mctgo":
+            payload["labels"] = draft_labels(draft.text, (draft.target or {}).get("team", ""))
         if draft.reason:
             payload["reason"] = draft.reason
         payload.update({key: value for key, value in extra.items() if value is not None})
@@ -301,11 +365,11 @@ class DraftStore:
             "subject": {"kind": "draft", "id": f"draft:{draft.id}"},
             "occurred_at": at,
             "observed_at": at,
-            "actor": {"kind": "local-user", "id": f"{os.environ.get('USER', '')}@{self.instance}"},
+            "actor": self.actor(),
             "correlation_id": f"draft:{draft.id}",
             **({"causation_id": causation_id} if causation_id else {}),
             "idempotency_key": event_id,
-            "privacy": {"classification": "internal", "content_included": False},
+            "privacy": {"classification": "internal", "content_included": content},
             "payload": payload,
         }
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -382,7 +446,7 @@ def observe(
             draft = open_here.get(pane_id)
             if view.command not in SHELLS:
                 if draft:  # Enter was pressed: the draft is the program now running
-                    events.append(_close(store, draft, "sent", now, reason=f"the pane runs {view.command}"))
+                    events += _close(store, draft, "sent", now, reason=f"the pane runs {view.command}")
                 continue
             try:
                 screen = read_screen(pane_id, SCREEN_LINES)
@@ -398,7 +462,7 @@ def observe(
                     except (OSError, RuntimeError, subprocess.SubprocessError):
                         history = screen
                     state = "sent" if ran_on_screen(history, draft.text, prompt) else "cleared"
-                    events.append(_close(store, draft, state, now))
+                    events += _close(store, draft, state, now)
                 continue
             if draft is None:
                 draft = Draft(id=secrets.token_hex(6), text=text, state="typing", server_started=started,
@@ -414,14 +478,16 @@ def observe(
             if state != draft.state:
                 draft.state, draft.reason = state, reason
                 events.append(store.emit(draft, "resumed" if state == "typing" else state, now))
+            if draft.state == "parked":
+                events += _version(store, draft, now)
         if not only_pane:
             for draft in open_here.values():
                 if draft.pane_id not in panes and draft.state in OPEN_STATES:
-                    events.append(_close(store, draft, "abandoned", now, reason="its pane closed"))
+                    events += _close(store, draft, "abandoned", now, reason="its pane closed")
             for draft in drafts:
                 if draft.server_started < started and draft.state in OPEN_STATES \
                         and now - draft.seen_at > KEEP_CLOSED_SECONDS:
-                    events.append(_close(store, draft, "expired", now, reason="never restored"))
+                    events += _close(store, draft, "expired", now, reason="never restored")
         events += _started(store, drafts, panes, started, now, agent_for)
         drafts[:] = [d for d in drafts if d.state in OPEN_STATES or now - d.closed_at < KEEP_CLOSED_SECONDS]
     return events
@@ -466,12 +532,25 @@ def _state(draft: Draft, now: float, idle: float) -> tuple[str, str]:
     return "typing", ""
 
 
-def _close(store: DraftStore, draft: Draft, state: str, now: float, reason: str = "") -> dict:
+def _version(store: DraftStore, draft: Draft, now: float) -> list[dict]:
+    """``tide.draft.versioned``, the words included, when a mctgo draft's text differs from its last version (D2)."""
+    if draft.kind != "mctgo" or not draft.text.strip():
+        return []
+    mark = store.digest(draft.text)
+    if mark == draft.version_digest:
+        return []
+    draft.version, draft.version_digest = draft.version + 1, mark
+    return [store.emit(draft, "versioned", now, content=True, text=draft.text, version=draft.version)]
+
+
+def _close(store: DraftStore, draft: Draft, state: str, now: float, reason: str = "") -> list[dict]:
+    """Close a draft. A sent one is versioned first, so the text that started a session is a version."""
     draft.state, draft.closed_at, draft.reason = state, now, reason
+    events = _version(store, draft, now) if state == "sent" else []
     event = store.emit(draft, state, now)
     if state == "sent":
         draft.sent_event = event["id"]
-    return event
+    return events + [event]
 
 
 # ---------------------------------------------------------------------------

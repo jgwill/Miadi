@@ -709,7 +709,7 @@ def drafts_list(as_json: bool, show_all: bool) -> None:
 
 @drafts.command("observe")
 @click.option("--pane", "pane_id", default=None, help="Only this pane (%N), as a tmux hook on it would.")
-@click.option("--idle", type=float, default=120.0, show_default=True,
+@click.option("--idle", type=float, default=300.0, show_default=True,
               help="Seconds unchanged after which a draft in view is parked.")
 def drafts_observe(pane_id: str | None, idle: float) -> None:
     """Read the draft at every shell prompt now and record what changed. The daemon does this on its own."""

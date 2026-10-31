@@ -313,9 +313,12 @@ tide drafts restore --dry-run
 A line typed at a shell prompt and not sent, such as a long `mctgo <team> <session> '<primer>`
 drafted in a `mctgo-<yyMMddHHmm>` session, lives only in the shell's memory. The daemon reads it
 from the pane's screen every 20 seconds and keeps it in `<state root>/drafts/drafts.json` (0600).
-Its states are typing, parked (idle 120 s or out of view), sent, cleared, abandoned, restored and
-expired. Each change is one `tide.draft.<state>` line in `drafts/events.jsonl`, labels only,
-never the words. After tmux restarts, `tide agents restore` types each draft back at the prompt
+Its states are typing, parked (idle 300 s or out of view), sent, cleared, abandoned, restored and
+expired. Each change is one `tide.draft.<state>` line in `drafts/events.jsonl`, without the
+words; a `mctgo` draft's events carry `labels` (paths, packages, repositories, Miadi addresses,
+issues, team). A `mctgo` draft's words travel only in `tide.draft.versioned`, written when its
+text differs from its last version and it parks or is sent (Episode 548, D1 and D2). The actor
+is `MIADI_ACCOUNT_PERSON` once the account is bound (`~/.miadi/person.env`), else `user@host`. After tmux restarts, `tide agents restore` types each draft back at the prompt
 of the pane at its address, without Enter, once the pane shows an empty prompt, and recreates
 the session when the tmux save missed it. The prompt is `user@host:path$ ` with optional `(env)`
 prefixes; set `TIDE_PROMPT_PATTERN` (a Python regex) for another.

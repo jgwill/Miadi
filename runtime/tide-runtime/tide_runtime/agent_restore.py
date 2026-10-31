@@ -27,8 +27,8 @@ back from that save as a shell. When the snapshot is newer than the save and no 
 names the session, the restore closes it again, unless one of its panes runs something
 other than a shell or it may have been renamed (William, 2026-10-08: no dead bodies).
 
-Last, the unsent drafts tide kept from before tmux started (``pane_drafts``) are typed back
-without Enter at the prompt of the pane at their address, created when it is missing. A
+Before the agents, the unsent drafts tide kept from before tmux started (``pane_drafts``) are
+typed back without Enter at the prompt of the pane at their address, created when it is missing. A
 session a draft is waiting for is never closed. Logs carry a draft's length, never its words.
 """
 
@@ -538,8 +538,11 @@ def restore(
                  f"room for {room} above the memory floor, started oldest first")
             steps += agent_steps
     if drafts:
+        # First, after the closures: typing costs nothing, and behind 78 paced relaunches the
+        # person's draft came back 18 minutes after the boot of 2026-10-30 20:34.
         echo(f"{len(drafts)} unsent drafts from before tmux started; typed back without Enter")
-        steps += plan_drafts(drafts, panes)
+        closing = [step for step in steps if step.action == "close"]
+        steps = closing + plan_drafts(drafts, panes) + [step for step in steps if step.action != "close"]
     if not steps:
         return []
     if dry_run:
