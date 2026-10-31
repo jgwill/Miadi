@@ -35,6 +35,19 @@ with `gmtermux-upgrade.sh`. The sweep is that last step for everything else, and
 | `ironsilk` | the tide daemon venv and jgi's conda | `pip install ironsilk==<PyPI>`, then `tide-runtime` restarts | a version committed in `runtime/tide-runtime` but not on PyPI |
 | `unpublished` | `packages/*` | nothing | a version committed but not published, never published, or a ⚠ from `verify-published-deps.mjs` |
 
+## Ilex: Eury is not the legacy gmtermux checkout
+
+Ilex's `$HOME` is now `jgwill/eury`; legacy gmtermux lives in `$HOME/../home-old`.
+Eury's successor apps are `/opt/eury/apps/{episodes,studio}` on Gaia and
+`$HOME/apps/{episodes,studio}` on Ilex (jgwill/eury#7). The `gmtermux` row above
+does not prove these Eury consumers are current; report their delivery separately
+until the sweep explicitly covers them.
+
+Load gmtermux's `.claude/skills/gmtermux-ilex-delivery/SKILL.md` before legacy delivery:
+it distinguishes the owners and gates restarts during cutover. Eury's episode stack
+uses `~/bin/ensure-eury-episodes.sh`; its HTTPS front can own `:3768`, so never
+restart legacy portals merely because an Episode UI or Eury dependency changed.
+
 ## After a publish
 
 **1. Publish by the owner's rules.**
