@@ -1,0 +1,874 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://miadi.dev/schemas/tide-draft-events.schema.json",
+  "title": "tide draft events",
+  "description": "One line of <MIADI_HOME>/drafts/events.jsonl. Catalog 0.1.0, MiadiEventEnvelope 0.1.0.",
+  "type": "object",
+  "required": [
+    "id",
+    "schema_version",
+    "event_type",
+    "source",
+    "subject",
+    "occurred_at",
+    "observed_at",
+    "idempotency_key",
+    "privacy",
+    "payload"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^tdev:\\d+:[0-9a-f]+$"
+    },
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "kind",
+        "system"
+      ],
+      "properties": {
+        "kind": {
+          "const": "terminal"
+        },
+        "system": {
+          "const": "tide"
+        },
+        "instance": {
+          "type": "string"
+        }
+      }
+    },
+    "subject": {
+      "type": "object",
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "const": "draft"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^draft:[0-9a-f]+$"
+        }
+      }
+    },
+    "occurred_at": {
+      "type": "string"
+    },
+    "observed_at": {
+      "type": "string"
+    },
+    "actor": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "correlation_id": {
+      "type": "string"
+    },
+    "causation_id": {
+      "type": "string"
+    },
+    "idempotency_key": {
+      "type": "string"
+    },
+    "privacy": {
+      "type": "object",
+      "required": [
+        "classification",
+        "content_included"
+      ],
+      "properties": {
+        "classification": {
+          "type": "string"
+        },
+        "content_included": {
+          "type": "boolean"
+        }
+      }
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "oneOf": [
+    {
+      "title": "tide.draft.opened",
+      "description": "Text appeared at a shell prompt that held none at the last observation.",
+      "properties": {
+        "event_type": {
+          "const": "tide.draft.opened"
+        },
+        "privacy": {
+          "type": "object",
+          "properties": {
+            "content_included": {
+              "const": false
+            }
+          }
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "pane",
+            "chars",
+            "lines",
+            "digest",
+            "kind",
+            "in_view"
+          ],
+          "properties": {
+            "pane": {
+              "type": "string",
+              "description": "The pane's address, `<session>:<window>.<pane>`."
+            },
+            "chars": {
+              "type": "number",
+              "description": "Length of the draft."
+            },
+            "lines": {
+              "type": "number",
+              "description": "Lines in the draft, continuation lines included."
+            },
+            "digest": {
+              "type": "string",
+              "description": "HMAC-SHA256 of the text keyed with `<MIADI_HOME>/drafts/.key`, first 16 hex."
+            },
+            "kind": {
+              "type": "string",
+              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+            },
+            "in_view": {
+              "type": "boolean",
+              "description": "The pane is the active pane of the active window of an attached session."
+            },
+            "reason": {
+              "type": "string",
+              "description": "Why the state changed: `idle`, `out of view`, `its pane closed`, `never restored`, …"
+            },
+            "target_team": {
+              "type": "string",
+              "description": "The team a `mctgo` draft names."
+            },
+            "target_session": {
+              "type": "string",
+              "description": "The session a `mctgo` draft names."
+            },
+            "labels": {
+              "type": "object",
+              "description": "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences.",
+              "x-proposed": true
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "title": "tide.draft.parked",
+      "description": "The draft is set aside: unchanged for the idle time, or its pane is out of view.",
+      "properties": {
+        "event_type": {
+          "const": "tide.draft.parked"
+        },
+        "privacy": {
+          "type": "object",
+          "properties": {
+            "content_included": {
+              "const": false
+            }
+          }
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "pane",
+            "chars",
+            "lines",
+            "digest",
+            "kind",
+            "in_view"
+          ],
+          "properties": {
+            "pane": {
+              "type": "string",
+              "description": "The pane's address, `<session>:<window>.<pane>`."
+            },
+            "chars": {
+              "type": "number",
+              "description": "Length of the draft."
+            },
+            "lines": {
+              "type": "number",
+              "description": "Lines in the draft, continuation lines included."
+            },
+            "digest": {
+              "type": "string",
+              "description": "HMAC-SHA256 of the text keyed with `<MIADI_HOME>/drafts/.key`, first 16 hex."
+            },
+            "kind": {
+              "type": "string",
+              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+            },
+            "in_view": {
+              "type": "boolean",
+              "description": "The pane is the active pane of the active window of an attached session."
+            },
+            "reason": {
+              "type": "string",
+              "description": "Why the state changed: `idle`, `out of view`, `its pane closed`, `never restored`, …"
+            },
+            "target_team": {
+              "type": "string",
+              "description": "The team a `mctgo` draft names."
+            },
+            "target_session": {
+              "type": "string",
+              "description": "The session a `mctgo` draft names."
+            },
+            "labels": {
+              "type": "object",
+              "description": "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences.",
+              "x-proposed": true
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "title": "tide.draft.resumed",
+      "description": "The text changed again while its pane is in view.",
+      "properties": {
+        "event_type": {
+          "const": "tide.draft.resumed"
+        },
+        "privacy": {
+          "type": "object",
+          "properties": {
+            "content_included": {
+              "const": false
+            }
+          }
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "pane",
+            "chars",
+            "lines",
+            "digest",
+            "kind",
+            "in_view"
+          ],
+          "properties": {
+            "pane": {
+              "type": "string",
+              "description": "The pane's address, `<session>:<window>.<pane>`."
+            },
+            "chars": {
+              "type": "number",
+              "description": "Length of the draft."
+            },
+            "lines": {
+              "type": "number",
+              "description": "Lines in the draft, continuation lines included."
+            },
+            "digest": {
+              "type": "string",
+              "description": "HMAC-SHA256 of the text keyed with `<MIADI_HOME>/drafts/.key`, first 16 hex."
+            },
+            "kind": {
+              "type": "string",
+              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+            },
+            "in_view": {
+              "type": "boolean",
+              "description": "The pane is the active pane of the active window of an attached session."
+            },
+            "reason": {
+              "type": "string",
+              "description": "Why the state changed: `idle`, `out of view`, `its pane closed`, `never restored`, …"
+            },
+            "target_team": {
+              "type": "string",
+              "description": "The team a `mctgo` draft names."
+            },
+            "target_session": {
+              "type": "string",
+              "description": "The session a `mctgo` draft names."
+            },
+            "labels": {
+              "type": "object",
+              "description": "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences.",
+              "x-proposed": true
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "title": "tide.draft.versioned",
+      "description": "The text, changed since its last version, became a version: the draft parked or was sent.",
+      "x-proposed": true,
+      "properties": {
+        "event_type": {
+          "const": "tide.draft.versioned"
+        },
+        "privacy": {
+          "type": "object",
+          "properties": {
+            "content_included": {
+              "const": true
+            }
+          }
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "pane",
+            "chars",
+            "lines",
+            "digest",
+            "kind",
+            "in_view",
+            "text",
+            "version"
+          ],
+          "properties": {
+            "pane": {
+              "type": "string",
+              "description": "The pane's address, `<session>:<window>.<pane>`."
+            },
+            "chars": {
+              "type": "number",
+              "description": "Length of the draft."
+            },
+            "lines": {
+              "type": "number",
+              "description": "Lines in the draft, continuation lines included."
+            },
+            "digest": {
+              "type": "string",
+              "description": "HMAC-SHA256 of the text keyed with `<MIADI_HOME>/drafts/.key`, first 16 hex."
+            },
+            "kind": {
+              "type": "string",
+              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+            },
+            "in_view": {
+              "type": "boolean",
+              "description": "The pane is the active pane of the active window of an attached session."
+            },
+            "reason": {
+              "type": "string",
+              "description": "Why the state changed: `idle`, `out of view`, `its pane closed`, `never restored`, …"
+            },
+            "target_team": {
+              "type": "string",
+              "description": "The team a `mctgo` draft names."
+            },
+            "target_session": {
+              "type": "string",
+              "description": "The session a `mctgo` draft names."
+            },
+            "labels": {
+              "type": "object",
+              "description": "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences.",
+              "x-proposed": true
+            },
+            "text": {
+              "type": "string",
+              "description": "The draft's words, as typed."
+            },
+            "version": {
+              "type": "number",
+              "description": "This draft's version count, from 1."
+            },
+            "prompt": {
+              "type": "string",
+              "description": "The prompt in the tracing provider, `miadi-tracing:<domain>/prompt/<miadiRun-…-presession>` (D3).",
+              "x-proposed": true
+            },
+            "prompt_version": {
+              "type": "number",
+              "description": "The prompt version made from this text (D3), or that the session started from (D4).",
+              "x-proposed": true
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "title": "tide.draft.restored",
+      "description": "After the tmux server started again, the restore typed the draft back at its prompt without Enter.",
+      "properties": {
+        "event_type": {
+          "const": "tide.draft.restored"
+        },
+        "privacy": {
+          "type": "object",
+          "properties": {
+            "content_included": {
+              "const": false
+            }
+          }
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "pane",
+            "chars",
+            "lines",
+            "digest",
+            "kind",
+            "in_view",
+            "restores"
+          ],
+          "properties": {
+            "pane": {
+              "type": "string",
+              "description": "The pane's address, `<session>:<window>.<pane>`."
+            },
+            "chars": {
+              "type": "number",
+              "description": "Length of the draft."
+            },
+            "lines": {
+              "type": "number",
+              "description": "Lines in the draft, continuation lines included."
+            },
+            "digest": {
+              "type": "string",
+              "description": "HMAC-SHA256 of the text keyed with `<MIADI_HOME>/drafts/.key`, first 16 hex."
+            },
+            "kind": {
+              "type": "string",
+              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+            },
+            "in_view": {
+              "type": "boolean",
+              "description": "The pane is the active pane of the active window of an attached session."
+            },
+            "reason": {
+              "type": "string",
+              "description": "Why the state changed: `idle`, `out of view`, `its pane closed`, `never restored`, …"
+            },
+            "target_team": {
+              "type": "string",
+              "description": "The team a `mctgo` draft names."
+            },
+            "target_session": {
+              "type": "string",
+              "description": "The session a `mctgo` draft names."
+            },
+            "labels": {
+              "type": "object",
+              "description": "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences.",
+              "x-proposed": true
+            },
+            "restores": {
+              "type": "number",
+              "description": "How many restores typed this draft back."
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "title": "tide.draft.sent",
+      "description": "Enter ran the draft: it is on the screen as a command that ran, or the pane runs a program.",
+      "properties": {
+        "event_type": {
+          "const": "tide.draft.sent"
+        },
+        "privacy": {
+          "type": "object",
+          "properties": {
+            "content_included": {
+              "const": false
+            }
+          }
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "pane",
+            "chars",
+            "lines",
+            "digest",
+            "kind",
+            "in_view"
+          ],
+          "properties": {
+            "pane": {
+              "type": "string",
+              "description": "The pane's address, `<session>:<window>.<pane>`."
+            },
+            "chars": {
+              "type": "number",
+              "description": "Length of the draft."
+            },
+            "lines": {
+              "type": "number",
+              "description": "Lines in the draft, continuation lines included."
+            },
+            "digest": {
+              "type": "string",
+              "description": "HMAC-SHA256 of the text keyed with `<MIADI_HOME>/drafts/.key`, first 16 hex."
+            },
+            "kind": {
+              "type": "string",
+              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+            },
+            "in_view": {
+              "type": "boolean",
+              "description": "The pane is the active pane of the active window of an attached session."
+            },
+            "reason": {
+              "type": "string",
+              "description": "Why the state changed: `idle`, `out of view`, `its pane closed`, `never restored`, …"
+            },
+            "target_team": {
+              "type": "string",
+              "description": "The team a `mctgo` draft names."
+            },
+            "target_session": {
+              "type": "string",
+              "description": "The session a `mctgo` draft names."
+            },
+            "labels": {
+              "type": "object",
+              "description": "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences.",
+              "x-proposed": true
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "title": "tide.draft.started",
+      "description": "The session a sent `mctgo` draft names runs an agent, within 600 s of the send. `causation_id` is the sent event.",
+      "properties": {
+        "event_type": {
+          "const": "tide.draft.started"
+        },
+        "privacy": {
+          "type": "object",
+          "properties": {
+            "content_included": {
+              "const": false
+            }
+          }
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "pane",
+            "chars",
+            "lines",
+            "digest",
+            "kind",
+            "in_view",
+            "session_id",
+            "agent_kind"
+          ],
+          "properties": {
+            "pane": {
+              "type": "string",
+              "description": "The pane's address, `<session>:<window>.<pane>`."
+            },
+            "chars": {
+              "type": "number",
+              "description": "Length of the draft."
+            },
+            "lines": {
+              "type": "number",
+              "description": "Lines in the draft, continuation lines included."
+            },
+            "digest": {
+              "type": "string",
+              "description": "HMAC-SHA256 of the text keyed with `<MIADI_HOME>/drafts/.key`, first 16 hex."
+            },
+            "kind": {
+              "type": "string",
+              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+            },
+            "in_view": {
+              "type": "boolean",
+              "description": "The pane is the active pane of the active window of an attached session."
+            },
+            "reason": {
+              "type": "string",
+              "description": "Why the state changed: `idle`, `out of view`, `its pane closed`, `never restored`, …"
+            },
+            "target_team": {
+              "type": "string",
+              "description": "The team a `mctgo` draft names."
+            },
+            "target_session": {
+              "type": "string",
+              "description": "The session a `mctgo` draft names."
+            },
+            "labels": {
+              "type": "object",
+              "description": "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences.",
+              "x-proposed": true
+            },
+            "session_id": {
+              "type": "string",
+              "description": "The agent's session id."
+            },
+            "agent_kind": {
+              "type": "string",
+              "description": "The agent program: claude, codex, …"
+            },
+            "prompt": {
+              "type": "string",
+              "description": "The prompt in the tracing provider, `miadi-tracing:<domain>/prompt/<miadiRun-…-presession>` (D3).",
+              "x-proposed": true
+            },
+            "prompt_version": {
+              "type": "number",
+              "description": "The prompt version made from this text (D3), or that the session started from (D4).",
+              "x-proposed": true
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "title": "tide.draft.cleared",
+      "description": "The prompt is empty again and the draft did not run.",
+      "properties": {
+        "event_type": {
+          "const": "tide.draft.cleared"
+        },
+        "privacy": {
+          "type": "object",
+          "properties": {
+            "content_included": {
+              "const": false
+            }
+          }
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "pane",
+            "chars",
+            "lines",
+            "digest",
+            "kind",
+            "in_view"
+          ],
+          "properties": {
+            "pane": {
+              "type": "string",
+              "description": "The pane's address, `<session>:<window>.<pane>`."
+            },
+            "chars": {
+              "type": "number",
+              "description": "Length of the draft."
+            },
+            "lines": {
+              "type": "number",
+              "description": "Lines in the draft, continuation lines included."
+            },
+            "digest": {
+              "type": "string",
+              "description": "HMAC-SHA256 of the text keyed with `<MIADI_HOME>/drafts/.key`, first 16 hex."
+            },
+            "kind": {
+              "type": "string",
+              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+            },
+            "in_view": {
+              "type": "boolean",
+              "description": "The pane is the active pane of the active window of an attached session."
+            },
+            "reason": {
+              "type": "string",
+              "description": "Why the state changed: `idle`, `out of view`, `its pane closed`, `never restored`, …"
+            },
+            "target_team": {
+              "type": "string",
+              "description": "The team a `mctgo` draft names."
+            },
+            "target_session": {
+              "type": "string",
+              "description": "The session a `mctgo` draft names."
+            },
+            "labels": {
+              "type": "object",
+              "description": "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences.",
+              "x-proposed": true
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "title": "tide.draft.abandoned",
+      "description": "The draft's pane closed with the draft unsent.",
+      "properties": {
+        "event_type": {
+          "const": "tide.draft.abandoned"
+        },
+        "privacy": {
+          "type": "object",
+          "properties": {
+            "content_included": {
+              "const": false
+            }
+          }
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "pane",
+            "chars",
+            "lines",
+            "digest",
+            "kind",
+            "in_view"
+          ],
+          "properties": {
+            "pane": {
+              "type": "string",
+              "description": "The pane's address, `<session>:<window>.<pane>`."
+            },
+            "chars": {
+              "type": "number",
+              "description": "Length of the draft."
+            },
+            "lines": {
+              "type": "number",
+              "description": "Lines in the draft, continuation lines included."
+            },
+            "digest": {
+              "type": "string",
+              "description": "HMAC-SHA256 of the text keyed with `<MIADI_HOME>/drafts/.key`, first 16 hex."
+            },
+            "kind": {
+              "type": "string",
+              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+            },
+            "in_view": {
+              "type": "boolean",
+              "description": "The pane is the active pane of the active window of an attached session."
+            },
+            "reason": {
+              "type": "string",
+              "description": "Why the state changed: `idle`, `out of view`, `its pane closed`, `never restored`, …"
+            },
+            "target_team": {
+              "type": "string",
+              "description": "The team a `mctgo` draft names."
+            },
+            "target_session": {
+              "type": "string",
+              "description": "The session a `mctgo` draft names."
+            },
+            "labels": {
+              "type": "object",
+              "description": "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences.",
+              "x-proposed": true
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "title": "tide.draft.expired",
+      "description": "An open draft of an earlier tmux server waited 7 days and no restore typed it back.",
+      "properties": {
+        "event_type": {
+          "const": "tide.draft.expired"
+        },
+        "privacy": {
+          "type": "object",
+          "properties": {
+            "content_included": {
+              "const": false
+            }
+          }
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "pane",
+            "chars",
+            "lines",
+            "digest",
+            "kind",
+            "in_view"
+          ],
+          "properties": {
+            "pane": {
+              "type": "string",
+              "description": "The pane's address, `<session>:<window>.<pane>`."
+            },
+            "chars": {
+              "type": "number",
+              "description": "Length of the draft."
+            },
+            "lines": {
+              "type": "number",
+              "description": "Lines in the draft, continuation lines included."
+            },
+            "digest": {
+              "type": "string",
+              "description": "HMAC-SHA256 of the text keyed with `<MIADI_HOME>/drafts/.key`, first 16 hex."
+            },
+            "kind": {
+              "type": "string",
+              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+            },
+            "in_view": {
+              "type": "boolean",
+              "description": "The pane is the active pane of the active window of an attached session."
+            },
+            "reason": {
+              "type": "string",
+              "description": "Why the state changed: `idle`, `out of view`, `its pane closed`, `never restored`, …"
+            },
+            "target_team": {
+              "type": "string",
+              "description": "The team a `mctgo` draft names."
+            },
+            "target_session": {
+              "type": "string",
+              "description": "The session a `mctgo` draft names."
+            },
+            "labels": {
+              "type": "object",
+              "description": "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences.",
+              "x-proposed": true
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    }
+  ]
+}

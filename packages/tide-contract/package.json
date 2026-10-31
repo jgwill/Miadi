@@ -17,6 +17,7 @@
     },
     "./schema/tide-api.schema.json": "./schema/tide-api.schema.json",
     "./schema/secret-redaction.json": "./schema/secret-redaction.json",
+    "./schema/tide-draft-events.schema.json": "./schema/tide-draft-events.schema.json",
     "./package.json": "./package.json"
   },
   "files": [

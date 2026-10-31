@@ -521,3 +521,260 @@ export function sanitizeSecrets(text: string): string {
   }
   return out
 }
+
+// ── Draft events (tide.draft.*) ─────────────────────────────────────────────
+//
+// A command a person types at a shell prompt and has not sent yet, as tide
+// observes it (ironsilk 0.9.49+, jgwill/Miadi#691). tide writes one envelope per
+// change of state to `<MIADI_HOME>/drafts/events.jsonl`. This catalog is the
+// contract for those lines, in the shape of the medicine wheel's event catalog.
+// Episode 548 (miadi-chronicle://548) holds the proposal it follows:
+// `pre-session-draft-event.md`, decisions D1 to D6.
+
+/** The `MiadiEventEnvelope` version the draft events follow. */
+export const TIDE_DRAFT_EVENT_SCHEMA_VERSION = "0.1.0"
+/** Version of the catalog below. It moves when an event or a payload field is added or changed. */
+export const TIDE_DRAFT_CATALOG_VERSION = "0.1.0"
+export const TIDE_DRAFT_EVENT_NAMESPACE = "tide.draft"
+export const TIDE_DRAFT_EVENTS_SCHEMA_ID = "https://miadi.dev/schemas/tide-draft-events.schema.json"
+
+export interface TideDraftPayloadField {
+  type: "string" | "number" | "boolean" | "string[]" | "object"
+  required?: true
+  description: string
+  /** Decided in Episode 548 and not yet written by tide. */
+  proposed?: true
+}
+
+export interface TideDraftEventDefinition {
+  /** What happened, in one sentence. */
+  summary: string
+  /** Which observation writes it. */
+  writtenBy: string
+  /** The payload carries the person's words. Only `versioned` does (D2). */
+  contentIncluded?: true
+  /** Decided in Episode 548 and not yet written by tide. */
+  proposed?: true
+  payload: Record<string, TideDraftPayloadField>
+}
+
+const draftFields = {
+  pane: { type: "string", required: true, description: "The pane's address, `<session>:<window>.<pane>`." },
+  chars: { type: "number", required: true, description: "Length of the draft." },
+  lines: { type: "number", required: true, description: "Lines in the draft, continuation lines included." },
+  digest: { type: "string", required: true, description: "HMAC-SHA256 of the text keyed with `<MIADI_HOME>/drafts/.key`, first 16 hex." },
+  kind: { type: "string", required: true, description: "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host." },
+  in_view: { type: "boolean", required: true, description: "The pane is the active pane of the active window of an attached session." },
+  reason: { type: "string", description: "Why the state changed: `idle`, `out of view`, `its pane closed`, `never restored`, …" },
+  target_team: { type: "string", description: "The team a `mctgo` draft names." },
+  target_session: { type: "string", description: "The session a `mctgo` draft names." },
+  labels: { type: "object", proposed: true, description: "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences." },
+} as const
+
+const promptFields = {
+  prompt: { type: "string", proposed: true, description: "The prompt in the tracing provider, `miadi-tracing:<domain>/prompt/<miadiRun-…-presession>` (D3)." },
+  prompt_version: { type: "number", proposed: true, description: "The prompt version made from this text (D3), or that the session started from (D4)." },
+} as const
+
+export const TIDE_DRAFT_EVENT_CATALOG = {
+  opened: {
+    summary: "Text appeared at a shell prompt that held none at the last observation.",
+    writtenBy: "tide drafts observe (the daemon, every 20 s)",
+    payload: { ...draftFields },
+  },
+  parked: {
+    summary: "The draft is set aside: unchanged for the idle time, or its pane is out of view.",
+    writtenBy: "tide drafts observe",
+    payload: { ...draftFields },
+  },
+  resumed: {
+    summary: "The text changed again while its pane is in view.",
+    writtenBy: "tide drafts observe",
+    payload: { ...draftFields },
+  },
+  versioned: {
+    summary: "The text, changed since its last version, became a version: the draft parked or was sent.",
+    writtenBy: "tide drafts observe (D2)",
+    contentIncluded: true,
+    proposed: true,
+    payload: {
+      ...draftFields,
+      text: { type: "string", required: true, description: "The draft's words, as typed." },
+      version: { type: "number", required: true, description: "This draft's version count, from 1." },
+      ...promptFields,
+    },
+  },
+  restored: {
+    summary: "After the tmux server started again, the restore typed the draft back at its prompt without Enter.",
+    writtenBy: "tide drafts restore",
+    payload: { ...draftFields, restores: { type: "number", required: true, description: "How many restores typed this draft back." } },
+  },
+  sent: {
+    summary: "Enter ran the draft: it is on the screen as a command that ran, or the pane runs a program.",
+    writtenBy: "tide drafts observe",
+    payload: { ...draftFields },
+  },
+  started: {
+    summary: "The session a sent `mctgo` draft names runs an agent, within 600 s of the send. `causation_id` is the sent event.",
+    writtenBy: "tide drafts observe, through PaneAgentResolver",
+    payload: {
+      ...draftFields,
+      session_id: { type: "string", required: true, description: "The agent's session id." },
+      agent_kind: { type: "string", required: true, description: "The agent program: claude, codex, …" },
+      ...promptFields,
+    },
+  },
+  cleared: {
+    summary: "The prompt is empty again and the draft did not run.",
+    writtenBy: "tide drafts observe",
+    payload: { ...draftFields },
+  },
+  abandoned: {
+    summary: "The draft's pane closed with the draft unsent.",
+    writtenBy: "tide drafts observe",
+    payload: { ...draftFields },
+  },
+  expired: {
+    summary: "An open draft of an earlier tmux server waited 7 days and no restore typed it back.",
+    writtenBy: "tide drafts observe",
+    payload: { ...draftFields },
+  },
+} satisfies Record<string, TideDraftEventDefinition>
+
+export type TideDraftEventName = keyof typeof TIDE_DRAFT_EVENT_CATALOG
+export type TideDraftEventType = `${typeof TIDE_DRAFT_EVENT_NAMESPACE}.${TideDraftEventName}`
+
+export interface TideDraftLabels {
+  paths?: string[]
+  addresses?: string[]
+  issues?: string[]
+  team?: string
+}
+
+/** One line of `<MIADI_HOME>/drafts/events.jsonl`. */
+export interface TideDraftEvent {
+  /** `tdev:<epoch ms>:<hex>`. */
+  id: string
+  schema_version: typeof TIDE_DRAFT_EVENT_SCHEMA_VERSION
+  event_type: TideDraftEventType
+  source: { kind: "terminal"; system: "tide"; instance?: string }
+  /** `draft:<12 hex>`. The id survives a reboot. */
+  subject: { kind: "draft"; id: string }
+  occurred_at: string
+  observed_at: string
+  /** `{kind: "person", id}` once the local account is bound to a Miadi person, else `{kind: "local-user", id: "<user>@<host>"}`. */
+  actor?: { kind: string; id?: string }
+  /** Equal to the subject id. */
+  correlation_id?: string
+  causation_id?: string
+  /** Equal to `id`. */
+  idempotency_key: string
+  privacy: { classification: string; content_included: boolean }
+  payload: Record<string, unknown> & { labels?: TideDraftLabels }
+}
+
+/** `tide.draft.parked` → `parked`, or null for any other event type. */
+export function tideDraftEventName(eventType: string): TideDraftEventName | null {
+  const prefix = TIDE_DRAFT_EVENT_NAMESPACE + "."
+  if (!eventType.startsWith(prefix)) return null
+  const name = eventType.slice(prefix.length)
+  return Object.prototype.hasOwnProperty.call(TIDE_DRAFT_EVENT_CATALOG, name) ? (name as TideDraftEventName) : null
+}
+
+/** Whether a draft event leaves the host: only a `mctgo` draft's events do (Episode 548, P1). */
+export function tideDraftEventTravels(event: Pick<TideDraftEvent, "payload">): boolean {
+  return event.payload?.kind === "mctgo"
+}
+
+function fieldMatches(type: TideDraftPayloadField["type"], value: unknown): boolean {
+  if (type === "string[]") return Array.isArray(value) && value.every(item => typeof item === "string")
+  if (type === "object") return typeof value === "object" && value !== null && !Array.isArray(value)
+  return typeof value === type
+}
+
+/**
+ * What is wrong with a line read from `events.jsonl`, against the envelope and
+ * the catalog. An empty list means it conforms.
+ */
+export function checkTideDraftEvent(value: unknown): string[] {
+  const event = value as Partial<TideDraftEvent> | null
+  if (!event || typeof event !== "object") return ["not an object"]
+  const problems: string[] = []
+  const name = typeof event.event_type === "string" ? tideDraftEventName(event.event_type) : null
+  if (!name) return [`unknown event_type ${JSON.stringify(event.event_type)}`]
+  const definition: TideDraftEventDefinition = TIDE_DRAFT_EVENT_CATALOG[name]
+  if (typeof event.id !== "string" || !/^tdev:\d+:[0-9a-f]+$/.test(event.id)) problems.push("id is not tdev:<epoch ms>:<hex>")
+  if (event.idempotency_key !== event.id) problems.push("idempotency_key differs from id")
+  if (event.schema_version !== TIDE_DRAFT_EVENT_SCHEMA_VERSION) problems.push(`schema_version is not ${TIDE_DRAFT_EVENT_SCHEMA_VERSION}`)
+  if (event.source?.kind !== "terminal" || event.source?.system !== "tide") problems.push("source is not {kind: terminal, system: tide}")
+  if (event.subject?.kind !== "draft" || !/^draft:[0-9a-f]+$/.test(String(event.subject?.id))) problems.push("subject is not {kind: draft, id: draft:<hex>}")
+  if (event.correlation_id !== undefined && event.correlation_id !== event.subject?.id) problems.push("correlation_id differs from the subject id")
+  if (typeof event.occurred_at !== "string" || typeof event.observed_at !== "string") problems.push("occurred_at and observed_at are required")
+  if (event.privacy?.content_included !== (definition.contentIncluded === true)) {
+    problems.push(`privacy.content_included must be ${definition.contentIncluded === true} for ${name}`)
+  }
+  const payload = (event.payload ?? {}) as Record<string, unknown>
+  for (const [key, field] of Object.entries(definition.payload)) {
+    if (payload[key] === undefined) {
+      if (field.required) problems.push(`payload.${key} is required`)
+    } else if (!fieldMatches(field.type, payload[key])) {
+      problems.push(`payload.${key} is not ${field.type}`)
+    }
+  }
+  for (const key of Object.keys(payload)) {
+    if (!(key in definition.payload)) problems.push(`payload.${key} is not in the catalog`)
+  }
+  return problems
+}
+
+const jsonType = (type: TideDraftPayloadField["type"]): Record<string, unknown> =>
+  type === "string[]" ? { type: "array", items: { type: "string" } } : { type }
+
+/** The catalog as a JSON Schema (2020-12), committed as `schema/tide-draft-events.schema.json`. */
+export function tideDraftEventsJsonSchema(): Record<string, unknown> {
+  const oneOf = Object.entries(TIDE_DRAFT_EVENT_CATALOG).map(([name, def]) => {
+    const definition: TideDraftEventDefinition = def
+    const properties: Record<string, unknown> = {}
+    for (const [key, field] of Object.entries(definition.payload)) {
+      properties[key] = { ...jsonType(field.type), description: field.description, ...(field.proposed ? { "x-proposed": true } : {}) }
+    }
+    return {
+      title: `${TIDE_DRAFT_EVENT_NAMESPACE}.${name}`,
+      description: definition.summary,
+      ...(definition.proposed ? { "x-proposed": true } : {}),
+      properties: {
+        event_type: { const: `${TIDE_DRAFT_EVENT_NAMESPACE}.${name}` },
+        privacy: { type: "object", properties: { content_included: { const: definition.contentIncluded === true } } },
+        payload: {
+          type: "object",
+          required: Object.entries(definition.payload).filter(([, field]) => field.required).map(([key]) => key),
+          properties,
+          additionalProperties: false,
+        },
+      },
+    }
+  })
+  return {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    $id: TIDE_DRAFT_EVENTS_SCHEMA_ID,
+    title: "tide draft events",
+    description: `One line of <MIADI_HOME>/drafts/events.jsonl. Catalog ${TIDE_DRAFT_CATALOG_VERSION}, MiadiEventEnvelope ${TIDE_DRAFT_EVENT_SCHEMA_VERSION}.`,
+    type: "object",
+    required: ["id", "schema_version", "event_type", "source", "subject", "occurred_at", "observed_at", "idempotency_key", "privacy", "payload"],
+    properties: {
+      id: { type: "string", pattern: "^tdev:\\d+:[0-9a-f]+$" },
+      schema_version: { const: TIDE_DRAFT_EVENT_SCHEMA_VERSION },
+      source: { type: "object", required: ["kind", "system"], properties: { kind: { const: "terminal" }, system: { const: "tide" }, instance: { type: "string" } } },
+      subject: { type: "object", required: ["kind", "id"], properties: { kind: { const: "draft" }, id: { type: "string", pattern: "^draft:[0-9a-f]+$" } } },
+      occurred_at: { type: "string" },
+      observed_at: { type: "string" },
+      actor: { type: "object", properties: { kind: { type: "string" }, id: { type: "string" } } },
+      correlation_id: { type: "string" },
+      causation_id: { type: "string" },
+      idempotency_key: { type: "string" },
+      privacy: { type: "object", required: ["classification", "content_included"], properties: { classification: { type: "string" }, content_included: { type: "boolean" } } },
+      payload: { type: "object" },
+    },
+    oneOf,
+  }
+}
