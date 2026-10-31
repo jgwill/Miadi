@@ -673,6 +673,10 @@ new        Start a tmux session on a team, with an agent in it:
   --remote              --remote-control <session>: open the session to Remote
                         Control, as /remote-control would, so the Claude app
                         on a phone can take it
+  (MIADI_DRAFT_SESSION_ID)
+                        --session-id <uuid>: the id mctdraft chose for the
+                        draft this session comes from, read from the shell or
+                        its tmux session, never one a conversation already has
   --prompt <text>       a primer: the first prompt, kept in $MIADI_PRIMERS_DIR
   --prompt-file <file>  (default ~/.miadi/primers). A helper waits until the
                         agent has started (its binding line) and its screen
