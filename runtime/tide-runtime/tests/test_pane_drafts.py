@@ -475,3 +475,24 @@ def test_a_restore_keeps_the_flag_of_an_unchanged_text(tmp_path) -> None:
     (waiting_draft,) = waiting(store, later)
     (event,) = mark_restored(store, [(waiting_draft.id, "%9", "mctgo-2610300833", 0, 0)], later, now=3.0)
     assert event["payload"]["ready"] is True and store.read()[0].state == "ready"
+
+
+def test_a_door_acting_for_a_person_names_them_as_the_actor_of_their_decision(tmp_path, monkeypatch) -> None:
+    monkeypatch.delenv("MIADI_ACCOUNT_PERSON", raising=False)
+    store, draft_id = _ready_store(tmp_path)
+    events = ready(store, draft_id, send_at=100.0, now=2.0, by="person-guillaume")
+    assert events[-1]["actor"] == {"kind": "person", "id": "person-guillaume"}
+    assert [e["event_type"] for e in events] == ["tide.draft.readied"]  # already versioned when it parked
+    sent, _ = _due(store)
+    assert sent[0]["payload"]["flagged_by"] == "person-guillaume"
+    store2, id2 = _ready_store(tmp_path / "b")
+    ready(store2, id2, judged=True, now=2.0)
+    (event,) = unready(store2, id2, now=3.0, by="person-ava")
+    assert event["actor"] == {"kind": "person", "id": "person-ava"}
+    assert withdraw(store2, id2, now=4.0, by="person-ava")["actor"]["id"] == "person-ava"
+    assert withdraw(store, draft_id, now=5.0)["actor"]["kind"] == "local-user"  # without --by, as before
+    try:
+        ready(DraftStore(tmp_path / "c"), "x", judged=True, by="a person; rm")
+        raise AssertionError("took a malformed id")
+    except LookupError as error:
+        assert "not a person id" in str(error)

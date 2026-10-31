@@ -742,7 +742,8 @@ def _moment(text: str) -> float:
 @click.option("--in", "delay", default=None, help="Send after this long: 1h, 4h, 90m.")
 @click.option("--judged", is_flag=True, default=False, help="A scheduler seat chooses the moment (none runs yet).")
 @click.option("--window", default="1h", show_default=True, help="How late after the moment it may still go.")
-def drafts_ready(draft_id: str, at: str | None, delay: str | None, judged: bool, window: str) -> None:
+@click.option("--by", "by", default="", help="The person's node id, when a door such as /tide acts for them: the event's actor.")
+def drafts_ready(draft_id: str, at: str | None, delay: str | None, judged: bool, window: str, by: str) -> None:
     """Flag a mctgo draft's text as ready, to be sent at a moment: tide.draft.readied.
 
     At the moment tide presses Enter once, only if the pane still shows this exact text, runs a
@@ -756,7 +757,8 @@ def drafts_ready(draft_id: str, at: str | None, delay: str | None, judged: bool,
         raise click.UsageError("say when, once: --at, --in, or --judged")
     send_at = _moment(at) if at else (_time.time() + _seconds(delay) if delay else 0.0)
     try:
-        events = ready(DraftStore(get_config_dir()), draft_id, send_at=send_at, judged=judged, window=_seconds(window))
+        events = ready(DraftStore(get_config_dir()), draft_id, send_at=send_at, judged=judged, window=_seconds(window),
+                       by=by)
     except LookupError as error:
         raise click.ClickException(str(error))
     flagged = events[-1]
@@ -767,12 +769,13 @@ def drafts_ready(draft_id: str, at: str | None, delay: str | None, judged: bool,
 
 @drafts.command("unready")
 @click.argument("draft_id")
-def drafts_unready(draft_id: str) -> None:
+@click.option("--by", "by", default="", help="The person's node id, when a door such as /tide acts for them: the event's actor.")
+def drafts_unready(draft_id: str, by: str) -> None:
     """End a draft's ready flag: tide.draft.unreadied. It stays at its prompt, unsent."""
     from tide_runtime.pane_drafts import DraftStore, unready
 
     try:
-        (event,) = unready(DraftStore(get_config_dir()), draft_id)
+        (event,) = unready(DraftStore(get_config_dir()), draft_id, by=by)
     except LookupError as error:
         raise click.ClickException(str(error))
     click.echo(f"{event['event_type']}  {event['subject']['id']}  {event['payload']['pane']}")
@@ -781,14 +784,15 @@ def drafts_unready(draft_id: str) -> None:
 @drafts.command("withdraw")
 @click.argument("draft_id")
 @click.option("--reason", default="", help="Why it will not be sent, written in the event.")
-def drafts_withdraw(draft_id: str, reason: str) -> None:
+@click.option("--by", "by", default="", help="The person's node id, when a door such as /tide acts for them: the event's actor.")
+def drafts_withdraw(draft_id: str, reason: str, by: str) -> None:
     """Decide a draft will not be sent: tide.draft.withdrawn. A restore never types it back.
 
     DRAFT_ID is a draft's id (`tide drafts list`), `draft:<id>`, or a prefix naming one draft."""
     from tide_runtime.pane_drafts import DraftStore, withdraw
 
     try:
-        event = withdraw(DraftStore(get_config_dir()), draft_id, reason)
+        event = withdraw(DraftStore(get_config_dir()), draft_id, reason, by=by)
     except LookupError as error:
         raise click.ClickException(str(error))
     click.echo(f"{event['event_type']}  {event['subject']['id']}  {event['payload']['pane']}  {event['payload']['reason']}")

@@ -268,6 +268,7 @@ class Draft:
     send_window: float = 0.0  # how late after send_at it may still go
     due_reason: str = ""  # the last reason a timed send was held, so it is written once
     pressed_at: float = 0.0
+    ready_by: str = ""  # the person whose flag it is, when a door such as /tide names them
 
     @property
     def address(self) -> str:
@@ -376,7 +377,7 @@ class DraftStore:
             os.close(directory)
 
     def emit(self, draft: Draft, state: str, now: float, causation_id: str | None = None,
-             content: bool = False, **extra: object) -> dict:
+             content: bool = False, by: str = "", **extra: object) -> dict:
         """One ``tide.draft.<state>`` line in the MiadiEventEnvelope shape. Only ``content`` events
         (``versioned``) carry words."""
         at = _now_iso(now)
@@ -407,7 +408,7 @@ class DraftStore:
             "subject": {"kind": "draft", "id": f"draft:{draft.id}"},
             "occurred_at": at,
             "observed_at": at,
-            "actor": self.actor(),
+            "actor": {"kind": "person", "id": by} if by else self.actor(),
             "correlation_id": f"draft:{draft.id}",
             **({"causation_id": causation_id} if causation_id else {}),
             "idempotency_key": event_id,
@@ -699,11 +700,11 @@ def _version(store: DraftStore, draft: Draft, now: float) -> list[dict]:
     return [store.emit(draft, "versioned", now, content=True, text=draft.text, version=draft.version)]
 
 
-def _close(store: DraftStore, draft: Draft, state: str, now: float, reason: str = "") -> list[dict]:
+def _close(store: DraftStore, draft: Draft, state: str, now: float, reason: str = "", by: str = "") -> list[dict]:
     """Close a draft. A sent one is versioned first, so the text that started a session is a version."""
     draft.state, draft.closed_at, draft.reason = state, now, reason
     events = _version(store, draft, now) if state == "sent" else []
-    event = store.emit(draft, state, now)
+    event = store.emit(draft, state, now, by=by)
     if state == "sent":
         draft.sent_event = event["id"]
     return events + [event]
@@ -786,18 +787,27 @@ def mark_restored(store: DraftStore, typed: list[tuple[str, str, str, int, int]]
     return events
 
 
-def _unready(store: DraftStore, draft: Draft, now: float, reason: str) -> list[dict]:
+def person(by: str) -> str:
+    """A person's node id given with --by, so the event names who decided (a door acting for them)."""
+    by = by.strip()
+    if by and not re.fullmatch(r"[\w.:@+-]{1,200}", by):
+        raise LookupError(f"not a person id: {by!r}")
+    return by
+
+
+def _unready(store: DraftStore, draft: Draft, now: float, reason: str, by: str = "") -> list[dict]:
     draft.ready_digest, draft.send_at, draft.scheduler, draft.send_window, draft.due_reason = "", 0.0, "", 0.0, ""
-    draft.state, draft.reason, draft.changed_at = "typing", reason, now
-    return [store.emit(draft, "unreadied", now, reason=reason)]
+    draft.state, draft.reason, draft.changed_at, draft.ready_by = "typing", reason, now, ""
+    return [store.emit(draft, "unreadied", now, reason=reason, by=by)]
 
 
 def ready(store: DraftStore, ref: str, *, send_at: float = 0.0, judged: bool = False,
-          window: float = DEFAULT_WINDOW_SECONDS, now: float | None = None) -> list[dict]:
+          window: float = DEFAULT_WINDOW_SECONDS, now: float | None = None, by: str = "") -> list[dict]:
     """Flag a mctgo draft's present text to be sent at ``send_at``, or when a scheduler judges (R1).
 
     The text is versioned first, so the flagged words are a prompt version."""
     now = time.time() if now is None else now
+    by = person(by)
     if bool(send_at) == judged:
         raise LookupError("say when: a time, a delay, or --judged")
     if send_at and send_at <= now:
@@ -816,19 +826,21 @@ def ready(store: DraftStore, ref: str, *, send_at: float = 0.0, judged: bool = F
         events = _version(store, draft, now)
         draft.ready_digest, draft.send_at, draft.scheduler = store.digest(draft.text), send_at, "judged" if judged else ""
         draft.send_window, draft.due_reason, draft.pressed_at, draft.state, draft.reason = window, "", 0.0, "ready", ""
+        draft.ready_by = by
         when = {"send_at": _now_iso(send_at)} if send_at else {"scheduler": "judged"}
-        events.append(store.emit(draft, "readied", now, window_seconds=int(window), **when))
+        events.append(store.emit(draft, "readied", now, by=by, window_seconds=int(window), **when))
     return events
 
 
-def unready(store: DraftStore, ref: str, now: float | None = None) -> list[dict]:
+def unready(store: DraftStore, ref: str, now: float | None = None, by: str = "") -> list[dict]:
     """End a ready flag on the person's word: the draft is an ordinary draft again."""
     now = time.time() if now is None else now
+    by = person(by)
     with store.locked() as drafts:
         draft = find(drafts, ref)
         if draft.state != "ready":
             raise LookupError(f"draft {draft.id} is {draft.state}, not ready")
-        return _unready(store, draft, now, "unflagged by the person")
+        return _unready(store, draft, now, "unflagged by the person", by=by)
 
 
 def pane_write_guard(pane_id: str) -> int:
@@ -874,11 +886,13 @@ def due(
             if not reason:
                 press(draft.pane_id)
                 draft.pressed_at = now
-                events.append(store.emit(draft, "due", now, sent=True, send_at=_now_iso(draft.send_at)))
+                events.append(store.emit(draft, "due", now, sent=True, send_at=_now_iso(draft.send_at),
+                                         flagged_by=draft.ready_by or None))
                 continue
             if reason != draft.due_reason or late:
                 draft.due_reason = reason
-                events.append(store.emit(draft, "due", now, sent=False, reason=reason, send_at=_now_iso(draft.send_at)))
+                events.append(store.emit(draft, "due", now, sent=False, reason=reason, send_at=_now_iso(draft.send_at),
+                                         flagged_by=draft.ready_by or None))
             if late:
                 events += _unready(store, draft, now, "its window closed")
     return events
@@ -920,16 +934,17 @@ def find(drafts: list[Draft], ref: str) -> Draft:
     return matches[0]
 
 
-def withdraw(store: DraftStore, ref: str, reason: str = "", now: float | None = None) -> dict:
+def withdraw(store: DraftStore, ref: str, reason: str = "", now: float | None = None, by: str = "") -> dict:
     """Close an open draft as withdrawn: ``tide.draft.withdrawn``, never typed back by a restore."""
     now = time.time() if now is None else now
+    by = person(by)
     with store.locked() as drafts:
         draft = find(drafts, ref)
         if draft.state not in OPEN_STATES:
             raise LookupError(f"draft {draft.id} is {draft.state}, not open")
         if draft.state == "restoring":
             raise LookupError(f"draft {draft.id} is being typed back; withdraw it once the restore is done")
-        (event,) = _close(store, draft, "withdrawn", now, reason=reason.strip() or "withdrawn by the person")
+        (event,) = _close(store, draft, "withdrawn", now, reason=reason.strip() or "withdrawn by the person", by=by)
     return event
 
 
