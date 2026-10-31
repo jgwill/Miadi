@@ -19,8 +19,11 @@
  * and each delivery is signed by the person: the writer token is never used
  * here, since the writer path records an author the app did not verify.
  *
- * Pressing Enter is not here: it is a separate act and permission
- * (`tide_submit`), and its route is not built yet (MP6).
+ * Pressing Enter after the paste is a separate permission (`tide_submit`):
+ * the same route presses it on `submit: true` and refuses that to a person
+ * who does not hold it. A reader who holds it has Enter pressed by default,
+ * as in the cockpit, unless `MIADI_CHRONICLE_SUBMIT_ON_DELIVER` is `off`
+ * (`submitOnDeliver`); each delivery can switch it before it is made.
  *
  * The routes act on the tmux of the app's machine, and a pane id (`%6`) names a
  * pane on one machine only (SC2). So marks are offered only when the app is on
@@ -132,9 +135,17 @@ export interface Delivery {
   count: number
 }
 
-/** Paste the review into the agent's prompt, without pressing Enter. */
-export async function deliverMarks(api: MiadiApi, pane: string, doc: string): Promise<Delivery> {
-  const answer = await api.postAsPerson<{ delivered?: boolean; submitted?: boolean; held?: string | null; count?: number }>("/api/tide/annotate/deliver", { pane, doc, submit: false })
+/** The setting that decides whether a delivery presses Enter after the paste, for a reader who may. */
+export const SUBMIT_ON_DELIVER_ENV = "MIADI_CHRONICLE_SUBMIT_ON_DELIVER"
+
+/** Enter after the paste by default: on unless the setting says off (`off`, `0`, `false`, `no`). */
+export function submitOnDeliver(env: NodeJS.ProcessEnv = process.env): boolean {
+  return !/^\s*(off|0|false|no)\s*$/i.test(env[SUBMIT_ON_DELIVER_ENV] ?? "")
+}
+
+/** Paste the review into the agent's prompt, and press Enter after it on `submit` (`tide_submit`). */
+export async function deliverMarks(api: MiadiApi, pane: string, doc: string, submit = false): Promise<Delivery> {
+  const answer = await api.postAsPerson<{ delivered?: boolean; submitted?: boolean; held?: string | null; count?: number }>("/api/tide/annotate/deliver", { pane, doc, submit })
   return { delivered: answer.delivered === true, submitted: answer.submitted === true, ...(answer.held ? { held: cleanLine(answer.held) } : {}), count: answer.count ?? 0 }
 }
 
@@ -142,7 +153,9 @@ export async function deliverMarks(api: MiadiApi, pane: string, doc: string): Pr
 export function deliveryMessage(result: Delivery, where: string): string {
   if (result.held) return `Held (${result.held}): someone is typing in ${where} or it is busy. Nothing was pasted; the marks are kept.`
   if (!result.delivered) return `Nothing was delivered to ${where}.`
-  return `Delivered ${result.count} mark${result.count === 1 ? "" : "s"} into ${where}, not sent: pressing Enter there is a separate act.`
+  const marks = `${result.count} mark${result.count === 1 ? "" : "s"}`
+  if (result.submitted) return `Delivered ${marks} into ${where} and pressed Enter: the agent is working on them.`
+  return `Delivered ${marks} into ${where}, not sent: Enter was not pressed there.`
 }
 
 /** The block a mark is anchored in: the first whose text holds its quoted words. */

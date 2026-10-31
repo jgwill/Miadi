@@ -236,13 +236,14 @@ keys reach it, and tmux never inherits a token. Outside tmux, Enter runs
 
 From Episode 120's marks spec (`branches/marks/spec-terminal-marks.md`): mark a
 session's reply, deliver the marks to the agent, and press Enter, as three
-separate acts and permissions. This version does the first two.
+separate acts and permissions. All three are here.
 
 | key | does | route | permission |
 |---|---|---|---|
 | `m` | fetch the agent's last reply from the pane, show its blocks and marks | `POST /api/tide/annotate/resolve`, `GET …/marks` | `tide_annotate` |
 | Enter on a block | write a note beside it, then Enter adds it as a mark, signed as you | `POST /api/tide/annotate/mark` | `tide_annotate` |
-| `D` | show the review as it would be pasted, then paste it on `y`, Enter not pressed | `GET /api/tide/annotate/export`, `POST …/deliver {submit: false}` | `tide_deliver` |
+| `D` | show the review as it would be pasted, then paste it on `y` | `GET /api/tide/annotate/export`, `POST …/deliver` | `tide_deliver` |
+| Enter after the paste | on by default for a reader who may; `s` in the delivery window switches it | `POST …/deliver {submit: true}` | `tide_submit` |
 
 - **Every block whole, its marks beside it.** The window shows each block of
   the reply in full, wrapped to the screen, with its thread in a column on the
@@ -275,10 +276,15 @@ separate acts and permissions. This version does the first two.
 - **Read before it is pasted.** `D` reads the review from the export route
   and delivers only what it showed. An app without that route answers 404 and
   the browser does not deliver.
-- **Enter stays separate.** A delivery waits in the agent's prompt. Pressing
-  Enter is its own permission (`tide_submit`) and its own route, not built
-  yet. A guard refusal (`COMPOSING`, `BUSY`) pastes nothing and keeps the
-  marks.
+- **Enter follows the permission.** Pressing Enter after the paste is its own
+  permission (`tide_submit`). A reader who holds it has Enter pressed by
+  default, as in the cockpit: the delivery window says "deliver and press
+  Enter", and `s` switches it off for that delivery. Set
+  `MIADI_CHRONICLE_SUBMIT_ON_DELIVER=off` (in the environment or the `--env`
+  file) to start every delivery with Enter off. A reader without the
+  permission is never offered it, and the window names the permission. The
+  keys line says which of the two `D` will do. A guard refusal (`COMPOSING`,
+  `BUSY`) pastes nothing and keeps the marks.
 
 ## Inquiries and the companion seat
 

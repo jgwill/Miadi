@@ -69,7 +69,7 @@ import { HOLDING_MARK, artefactDoors, holdingsSummary, type Holding } from "./ho
 import { agentDigest, agentOf, hooksCommand, latestTime, liveAgents, type AgentDigest, type LiveAgent } from "./agents.js"
 import { readForge, type ForgeState } from "./forge.js"
 import { padTo, pageReply, replyLayout, revealDraft, revealPart, shownScroll, type ReplyLayout } from "./reply.js"
-import { MARK_PERMISSIONS, addMark, deliverMarks, deliveryMessage, fetchReply, previewDelivery, readMarks, sameMachine } from "./marks.js"
+import { MARK_PERMISSIONS, SUBMIT_ON_DELIVER_ENV, addMark, deliverMarks, deliveryMessage, fetchReply, previewDelivery, readMarks, sameMachine, submitOnDeliver } from "./marks.js"
 import {
   attachHere,
   closePane,
@@ -1133,17 +1133,27 @@ export function App(props: AppProps) {
     }
     if (preview.count === 0) return set({ status: `No marks on ${session}'s reply to deliver.` })
     const where = `${session} (${vessel.pane})`
-    openOverlay({
-      type: "confirm",
-      title: `Deliver ${preview.count} mark${preview.count === 1 ? "" : "s"} into ${where}?`,
+    const marks = `${preview.count} mark${preview.count === 1 ? "" : "s"}`
+    const review = preview.review.split("\n").filter((line) => line.trim()).map((text) => ({ text, tone: "meta" as const }))
+    // Enter after the paste is its own permission: offered, and on by default, only to a reader who holds it.
+    const submitRefusal = marksRefusal(MARK_PERMISSIONS.submit)
+    const describe = (submit: boolean) => ({
+      title: submit ? `Deliver ${marks} into ${where} and press Enter there?` : `Deliver ${marks} into ${where}?`,
       lines: [
-        { text: "It is pasted into the agent's prompt and waits there: pressing Enter is a separate act, not done here.", tone: "warn" },
-        ...preview.review.split("\n").filter((line) => line.trim()).map((text) => ({ text, tone: "meta" as const })),
+        submit
+          ? { text: "It is pasted into the agent's prompt and Enter is pressed: the agent starts on it at once.", tone: "warn" as const }
+          : { text: `It is pasted into the agent's prompt and waits there: Enter is not pressed.${submitRefusal ? ` ${submitRefusal}` : ""}`, tone: "warn" as const },
+        ...review,
       ],
-      yes: "deliver",
-      run: async () => deliveryMessage(await deliverMarks(api, vessel.pane, vessel.doc), where),
+      yes: submit ? "deliver and press Enter" : "deliver",
+      run: async () => deliveryMessage(await deliverMarks(api, vessel.pane, vessel.doc, submit), where),
     })
+    const submit = !submitRefusal && submitOnDeliver()
+    openOverlay({ type: "confirm", ...describe(submit), ...(submitRefusal ? {} : { choice: { key: "s", label: "Enter after the paste", on: submit, describe } }) })
   }
+
+  /** What `D` will do, for the keys lines: paste, and press Enter when the reader may and the setting is not off. */
+  const deliverWord = () => (!marksRefusal(MARK_PERMISSIONS.submit) && submitOnDeliver() ? "D deliver and press Enter" : "D deliver (Enter is not pressed)")
 
   /** The doors of something an episode holds: the app's open door, GitHub for a spec, a screenwalk's video and its file in the room. */
   const openHoldingDoors = async (episode: string, item: Holding) => {
@@ -1290,6 +1300,11 @@ export function App(props: AppProps) {
       }
       if (top.type === "qr" && input === "i") return updateTop({ ...top, invert: !top.invert })
       if (top.type === "confirm") {
+        // The act's choice switches before it is done, and the window says what `y` will do now.
+        if (top.choice && input === top.choice.key) {
+          const on = !top.choice.on
+          return updateTop({ ...top, ...top.choice.describe(on), choice: { ...top.choice, on }, error: undefined })
+        }
         // Only an act the dry run allowed: a refusal offers nothing to confirm.
         if (input !== "y" || !top.run || !top.yes) return
         const handle = topHandle()
@@ -1814,13 +1829,14 @@ export function App(props: AppProps) {
       ...actions.map((action) => ({ key: action.key, write: action.effect === "write", text: `${action.description ?? action.label}${action.effect === "write" ? " (writes)" : ""}` })),
       { key: "In a circle", text: "⏎ enters a ceremony · n opens one. In a ceremony: Tab turns or diary · s speak · w witness · d diary · x close · e its episode · o its pages. Turns are read again every 10 s." },
       { key: "In the sessions list (T)", text: "⏎ on the right · + below it · e its episode · F focus the right · X detach · m mark its agent's last reply · D deliver the marks. Alt+s in a split comes back." },
-      { key: "In the marks window (m)", text: "every block whole, its marks beside it · ↑↓ block · PgUp PgDn Space page · g G first, last · ⏎ write a note beside the block, signed as you (⏎ sends, Esc cancels) · D deliver: the review is shown first, pasted on y, Enter is never pressed." },
+      { key: "In the marks window (m)", text: `every block whole, its marks beside it · ↑↓ block · PgUp PgDn Space page · g G first, last · ⏎ write a note beside the block, signed as you (⏎ sends, Esc cancels) · D deliver: the review is shown first and pasted on y. Enter is pressed after it when you hold tide_submit, unless ${SUBMIT_ON_DELIVER_ENV}=off; s switches it for that delivery.` },
       { key: "y", write: true, text: "wherever an act is shown before it is done (D, t, B, inquiries): y does it, Esc does not." },
     ]
     const width = Math.max(20, columns - 4)
     const rows: Array<{ key?: string; write?: boolean; text: string }> = []
     for (const entry of entries) {
-      const lines = wrapSegments([{ text: `${entry.key} ${entry.text}`, style: "text" }], width).map((line) => line.map((part) => part.text).join(""))
+      // Two columns narrower: continuation rows are indented by two, and would lose their last two characters.
+      const lines = wrapSegments([{ text: `${entry.key} ${entry.text}`, style: "text" }], width - 2).map((line) => line.map((part) => part.text).join(""))
       lines.forEach((line, index) => {
         if (index === 0) rows.push({ key: entry.key, write: entry.write, text: line.slice(entry.key.length) })
         else rows.push({ text: `  ${line}` })
@@ -2028,6 +2044,11 @@ export function App(props: AppProps) {
                 <Text color="red" bold>y</Text> {top.yes} ·{" "}
               </>
             ) : null}
+            {top.choice && !top.busy ? (
+              <>
+                <Text color="yellow">{top.choice.key}</Text> {top.choice.label}: {top.choice.on ? "on" : "off"} ·{" "}
+              </>
+            ) : null}
             <Text color="gray">{top.busy ? "" : "Esc cancels"}</Text>
           </Text>
         </>,
@@ -2187,7 +2208,7 @@ export function App(props: AppProps) {
             {layout.rows.length > room ? <Text color="magenta">{`rows ${scroll + 1}–${Math.min(layout.rows.length, scroll + room)} of ${layout.rows.length} · `}</Text> : null}
             {writing
               ? <Text color="cyan">{`Your note on block ${blocks[selected]?.index ?? "?"}, signed as ${s.reader?.name ?? "you"} · ⏎ sends it · Esc cancels · nothing is delivered until D`}</Text>
-              : `↑↓ block · PgUp PgDn page · ⏎ mark it${mayDeliver ? " · D deliver (Enter is not pressed)" : ""} · Esc`}
+              : `↑↓ block · PgUp PgDn page · ⏎ mark it${mayDeliver ? ` · ${deliverWord()}` : ""} · Esc`}
           </Text>
         </>,
       )

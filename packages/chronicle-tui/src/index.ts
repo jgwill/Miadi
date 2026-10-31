@@ -209,6 +209,7 @@ export { agentDigest, agentOf, hooksCommand, latestTime, liveAgents, type AgentD
 export { forgeChange, readForge, tendForge, type ForgeState } from "./forge.js"
 export {
   MARK_PERMISSIONS,
+  SUBMIT_ON_DELIVER_ENV,
   addMark,
   blockOf,
   deliverMarks,
@@ -218,6 +219,7 @@ export {
   previewDelivery,
   readMarks,
   sameMachine,
+  submitOnDeliver,
   type Delivery,
   type Mark,
   type ReplyBlock,

@@ -79,7 +79,7 @@ test("? names every key, the sessions list's, the marks window's and y among the
     app.stdin.write("G")
     await until(frame, (f) => f.includes("y does it, Esc does not"))
     const help = frame().replace(/[│\s]+/g, " ")
-    for (const words of ["mark its agent's last reply", "deliver the marks", "In the marks window", "Enter is never pressed", "y does it, Esc does not"]) {
+    for (const words of ["mark its agent's last reply", "deliver the marks", "In the marks window", "Enter is pressed after it when you hold tide_submit", "y does it, Esc does not"]) {
       assert.ok(help.includes(words), `? names: ${words}`)
     }
   } finally {

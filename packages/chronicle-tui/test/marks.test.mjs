@@ -7,7 +7,7 @@ import os from "node:os"
 import path from "node:path"
 import React from "react"
 import { render } from "ink-testing-library"
-import { App, MiadiApi, blockOf, latestTime, addMark, deliverMarks, deliveryMessage, fetchReply, holds, marksOn, previewDelivery, readMarks, sameMachine, tmuxEnv } from "../dist/index.js"
+import { App, MiadiApi, blockOf, latestTime, addMark, deliverMarks, deliveryMessage, fetchReply, holds, marksOn, previewDelivery, readMarks, sameMachine, submitOnDeliver, tmuxEnv } from "../dist/index.js"
 
 // This file runs in its own process, with a tmux server of its own (its socket in a temporary directory).
 const TMUX_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "chronicle-tui-marks-"))
@@ -20,7 +20,7 @@ process.env.MIADI_PERSON_TOKEN = "p-456"
 const DOC = "/home/mia/.local/state/plannotator-tmux-review/vessels/agent-x-2610121800/reply.md"
 
 /** The four annotate routes and the export, as the app answered them on 2026-10-12; `exportRoute: false` is an app without it. */
-async function fakeApp({ exportRoute = true, held = null } = {}) {
+async function fakeApp({ exportRoute = true, held = null, permissions = ["*"] } = {}) {
   const seen = []
   const marks = [{ id: "m0", block: 0, author: "node:mia", author_name: "Mia", author_basis: "signed", text: "Name the state.", quote: "A state, an event", created_at: "2026-10-12T16:47:00Z" }]
   const server = http.createServer((request, response) => {
@@ -35,7 +35,7 @@ async function fakeApp({ exportRoute = true, held = null } = {}) {
       const json = body ? JSON.parse(body) : {}
       const url = new URL(request.url, "http://x")
       if (url.pathname === "/api/health") return send(200, { ok: true })
-      if (url.pathname === "/api/identity/me") return send(200, { person: { id: "node:g", name: "Guillaume", role: "admin" }, permissions: ["*"], circles: [] })
+      if (url.pathname === "/api/identity/me") return send(200, { person: { id: "node:g", name: "Guillaume", role: permissions.includes("*") ? "admin" : "member" }, permissions, circles: [] })
       if (url.pathname.startsWith("/api/chronicle/attention")) return send(200, { capabilities: { answer: true } })
       if (url.pathname === "/api/chronicle/episodes") return send(200, { capabilities: { mint: true } })
       if (url.pathname === "/api/forge-state") return send(200, { isOpen: true, canToggle: true })
@@ -60,7 +60,7 @@ async function fakeApp({ exportRoute = true, held = null } = {}) {
         if (!exportRoute) return send(404, { error: "not_found" })
         return send(200, { doc: DOC, review: marks.map((m, i) => `## Annotation ${i + 1}\n${m.text}`).join("\n"), count: marks.length })
       }
-      if (url.pathname === "/api/tide/annotate/deliver") return send(200, { delivered: !held, submitted: false, held, count: marks.length, redeliver: "…" })
+      if (url.pathname === "/api/tide/annotate/deliver") return send(200, { delivered: !held, submitted: !held && json.submit === true, held, count: marks.length, redeliver: "…" })
       send(404, { error: "not_found" })
     })
   })
@@ -76,7 +76,7 @@ test("marks are offered on this machine's app only, to a reader who holds the pe
   assert.equal(holds({ permissions: ["tide_annotate"] }, "tide_deliver"), false)
   assert.equal(holds(null, "tide_annotate"), false)
   assert.deepEqual(marksOn({ index: 0, kind: "p", text: "A state, an event, and more" }, [{ id: "a", text: "x", quote: "A state, an event" }, { id: "b", text: "y", quote: "elsewhere" }]).map((m) => m.id), ["a"])
-  assert.match(deliveryMessage({ delivered: true, submitted: false, count: 2 }, "s (%6)"), /Delivered 2 marks into s \(%6\), not sent: pressing Enter there is a separate act/)
+  assert.match(deliveryMessage({ delivered: true, submitted: false, count: 2 }, "s (%6)"), /Delivered 2 marks into s \(%6\), not sent: Enter was not pressed there\./)
   assert.match(deliveryMessage({ delivered: false, submitted: false, held: "COMPOSING", count: 2 }, "s"), /Held \(COMPOSING\).*Nothing was pasted/)
 })
 
@@ -113,6 +113,10 @@ test("every marks call is the person's own: the person's token alone, and a deli
       assert.equal(request.person, null)
     }
     assert.deepEqual(JSON.parse(app.seen.at(-1).body), { pane: "%6", doc: DOC, submit: false })
+    // Enter after the paste is asked for only on submit, and the message says it was pressed.
+    const sent = await deliverMarks(api, "%6", DOC, true)
+    assert.deepEqual(JSON.parse(app.seen.at(-1).body), { pane: "%6", doc: DOC, submit: true })
+    assert.match(deliveryMessage(sent, "agent-x (%6)"), /and pressed Enter: the agent is working on them\./)
     // Without a person, nothing is sent.
     const before = app.seen.length
     await assert.rejects(fetchReply(new MiadiApi(app.base, { writer: "w-123" }), "%6"), /person's act/)
@@ -186,8 +190,12 @@ test("m marks a session's reply as the person, D shows what would be pasted, y p
     assert.match(lines[first + 3], /│ Name the state\./)
     ui.stdin.write("k")
     await until(frame, (f) => /▌ 0 A state, an event/.test(plain(f)))
+    // The reader holds tide_submit (an admin), so Enter after the paste is on by default; s switches it off.
+    assert.match(plain(frame()), /D deliver and press Enter/)
     ui.stdin.write("D")
-    await until(frame, (f) => f.includes(`Deliver 2 marks into agent-x (${pane})?`) && f.includes("pressing Enter is a separate act") && f.includes("Say which state.") && f.includes("y deliver"))
+    await until(frame, (f) => f.includes(`Deliver 2 marks into agent-x (${pane}) and press Enter there?`) && f.includes("y deliver and press Enter") && f.includes("Enter after the paste: on") && f.includes("Say which state."))
+    ui.stdin.write("s")
+    await until(frame, (f) => f.includes(`Deliver 2 marks into agent-x (${pane})?`) && f.includes("Enter is not pressed.") && f.includes("Enter after the paste: off"))
     ui.stdin.write("y")
     await until(frame, (f) => f.includes(`Delivered 2 marks into agent-x (${pane}), not sent`))
     const posts = app.seen.filter((r) => r.method === "POST")
@@ -220,6 +228,42 @@ test("an app that cannot show a delivery first gets none", { skip: !haveTmux && 
     ui.stdin.write("D")
     await until(frame, (f) => f.includes("cannot show a delivery before it is made"))
     assert.equal(app.seen.some((r) => r.url === "/api/tide/annotate/deliver"), false)
+  } finally {
+    ui.unmount()
+    await app.close()
+    try {
+      execFileSync("tmux", ["kill-server"], { env: tmuxEnv() })
+    } catch {}
+  }
+})
+
+test("Enter after the paste: on by default, off by the setting, and never offered without tide_submit", { skip: !haveTmux && "no tmux here" }, async () => {
+  assert.equal(submitOnDeliver({}), true)
+  for (const off of ["off", "0", "false", "No", " OFF "]) assert.equal(submitOnDeliver({ MIADI_CHRONICLE_SUBMIT_ON_DELIVER: off }), false, off)
+  assert.equal(submitOnDeliver({ MIADI_CHRONICLE_SUBMIT_ON_DELIVER: "on" }), true)
+
+  // A reader who may deliver but not press Enter: no switch, the window names the permission, submit stays false.
+  const pane = tmuxSession("agent-z")
+  const app = await fakeApp({ permissions: ["tide_annotate", "tide_deliver"] })
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "chronicle-tui-marks-root-"))
+  const ui = render(React.createElement(App, { root, url: app.base }))
+  const frame = () => ui.lastFrame() ?? ""
+  try {
+    await until(frame, (f) => f.includes("as Guillaume"))
+    ui.stdin.write("T")
+    await until(frame, (f) => f.includes("agent-z"))
+    ui.stdin.write("m")
+    await until(frame, (f) => f.includes("Marks · agent-z") && f.includes("A state, an event") && f.includes("✎ 1") && f.includes("D deliver (Enter is not pressed)"))
+    ui.stdin.write("D")
+    await until(frame, (f) => f.includes(`Deliver 1 mark into agent-z (${pane})?`) && plain(f).replace(/[│\s]+/g, " ").includes("Guillaume does not hold tide_submit.") && f.includes("y deliver"))
+    assert.ok(!frame().includes("Enter after the paste"))
+    ui.stdin.write("s")
+    await tick(100)
+    assert.ok(frame().includes(`Deliver 1 mark into agent-z (${pane})?`), "s switches nothing for a reader without tide_submit")
+    ui.stdin.write("y")
+    await until(frame, (f) => f.includes(`Delivered 1 mark into agent-z (${pane}), not sent: Enter was not pressed there.`))
+    const posted = app.seen.filter((r) => r.url === "/api/tide/annotate/deliver")
+    assert.deepEqual(JSON.parse(posted.at(-1).body), { pane, doc: DOC, submit: false })
   } finally {
     ui.unmount()
     await app.close()

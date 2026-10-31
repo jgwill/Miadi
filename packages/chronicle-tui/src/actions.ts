@@ -78,6 +78,11 @@ export type Overlay =
       error?: string
       run?: () => Promise<string>
       after?: () => void | Promise<void>
+      /**
+       * A choice the act carries, switched by its key before `y` (a delivery's
+       * Enter after the paste): switching rewrites the title, lines, word and act.
+       */
+      choice?: { key: string; label: string; on: boolean; describe: (on: boolean) => { title: string; lines: Array<{ text: string; tone?: "warn" | "meta" }>; yes: string; run: () => Promise<string> } }
     }
   /** One ceremony: its turns or its diary. `selected` -1 follows the newest turn. */
   | { type: "ceremony"; id: string; view?: CeremonyView; tab: "turns" | "diary"; selected: number; scroll: number; error?: string }
