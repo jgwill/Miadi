@@ -94,6 +94,10 @@ _MENTION = re.compile(r"(?<![\w@])@([\w.-]+(?:/[\w.-]*)*)")
 _ABSOLUTE_PATH = re.compile(r"(?<![\w:/.~-])((?:~|\$\w+)?/[\w.-]+(?:/[\w.-]*)+)")
 _ADDRESS = re.compile(r"\bmiadi-[a-z]+://[^\s'\"<>()\[\]{}]+")
 _REVIEW_URL = re.compile(r"https://miadi-review-service\.vercel\.app/review/([0-9a-f]{8}-[0-9a-f-]{27})")
+# A ceremony or circle as people type it: ``ceremony:<uuid>``, ``miadi-ceremony:<uuid>``,
+# ``circle:<digits>:<id>``; labels carry the reference-ui form, ``miadi-ceremony://<uuid>``.
+_CEREMONY = re.compile(r"(?<![\w/:-])(?:miadi-)?ceremony:(?://)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})")
+_CIRCLE = re.compile(r"(?<![\w/:-])(?:miadi-circle:(?://)?)?(circle:\d+:[a-z0-9]+)")
 _ISSUE = re.compile(r"(?<![\w/.-])([\w.-]+/[\w.-]+)#(\d+)\b")
 _REPO_IN_PATH = re.compile(r"/repos/([\w.-]+)/([\w.-]+)")
 _GITHUB_REPO = re.compile(r"github\.com/([\w.-]+)/([\w.-]+?)(?:\.git)?(?=[/\s'\"]|$)")
@@ -174,7 +178,9 @@ def team_target(text: str) -> dict | None:
 def draft_labels(text: str, team: str = "") -> dict:
     """What a mctgo draft is about, as labels, never a sentence (D1): the paths it mentions
     (``@app/tide/``, an absolute path), the ``@miadi/…`` packages, the repositories, the Miadi
-    addresses (a review page reduced to ``miadi-review://<uuid>``), the issues, and its team."""
+    addresses (a review page reduced to ``miadi-review://<uuid>``, ``ceremony:<uuid>`` and
+    ``circle:<id>`` written as ``miadi-ceremony://`` and ``miadi-circle://``), the issues, and its
+    team."""
     found: dict[str, list[str]] = {"paths": [], "packages": [], "repositories": [], "addresses": [], "issues": []}
 
     def add(kind: str, value: str) -> None:
@@ -194,6 +200,10 @@ def draft_labels(text: str, team: str = "") -> dict:
         add("addresses", f"miadi-review://{match.group(1)}")
     for match in _ADDRESS.finditer(text):
         add("addresses", match.group(0))
+    for match in _CEREMONY.finditer(text):
+        add("addresses", f"miadi-ceremony://{match.group(1)}")
+    for match in _CIRCLE.finditer(text):
+        add("addresses", f"miadi-circle://{match.group(1)}")
     for match in _ISSUE.finditer(text):
         add("issues", f"{match.group(1)}#{match.group(2)}")
         add("repositories", match.group(1))

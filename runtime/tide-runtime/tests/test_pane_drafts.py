@@ -324,3 +324,16 @@ def test_the_restore_gives_a_draft_its_session_id_back(tmp_path) -> None:
     _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1.0, session_id_of=lambda view: sid)
     (step,) = plan_drafts(waiting(store, STARTED + 1), {("mctgo-2610300833", 0, 0): PaneNow("mctgo-2610300833", 0, 0, "%9", "bash", "/w")})
     assert step.draft_session_id == sid
+
+
+def test_a_ceremony_or_circle_as_typed_is_labelled_in_the_reference_form() -> None:
+    text = ("mctgo T2 t2-x 'you would be joining ceremony:cbb43f10-d71e-491d-bcf9-af7fb1141c79 which was opened"
+            " for miadi-chronicle://1002, also miadi-ceremony:2391ad4f-6dbb-4823-bcda-a784c3dae857 and"
+            " miadi-circle://circle:1791110394383:jj1ql8, seen in circle:1791110394383:jj1ql8 and"
+            " miadi-staging-episodes-circle:1791110394384:abc123'")
+    assert draft_labels(text, "T2")["addresses"] == [
+        "miadi-chronicle://1002",
+        "miadi-circle://circle:1791110394383:jj1ql8",
+        "miadi-ceremony://cbb43f10-d71e-491d-bcf9-af7fb1141c79",
+        "miadi-ceremony://2391ad4f-6dbb-4823-bcda-a784c3dae857",
+    ]
