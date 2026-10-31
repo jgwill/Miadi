@@ -5,7 +5,8 @@ let schemaPromise: Promise<void> | undefined
 export function ensureWorkflowSchema() {
   return schemaPromise ??= (async () => {
     const rows = await sql`SELECT count(*)::int AS count FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'reviews' AND column_name = ANY(${["kind", "workflow_kind", "workflow_version", "workflow_requested_at", "workflow_requested_by", "workflow_status", "workflow_at", "kind_suggestion", "kind_suggestion_confidence", "kind_suggestion_by", "kind_suggestion_at", "transcript_speakers"]})` as { count: number }[]
-    if (rows[0]?.count !== 12) throw new Error("Workflow schema migration is required.")
+    const tables = await sql`SELECT to_regclass('public.review_editors') IS NOT NULL AS exists` as { exists: boolean }[]
+    if (rows[0]?.count !== 12 || !tables[0]?.exists) throw new Error("Workflow schema migration is required.")
   })().catch((error) => { schemaPromise = undefined; throw error })
 }
 
@@ -13,6 +14,10 @@ export class WorkflowError extends Error {
   constructor(message: string, public status = 400) { super(message) }
 }
 export const personNamePattern = /^[\p{L}\p{N}][\p{L}\p{N} ._'-]{0,39}$/u
+export function ownerName() {
+  const name = process.env.PORTAL_USER ?? ""
+  return personNamePattern.test(name) ? name : "Guillaume"
+}
 export function validateActor(value: unknown) {
   if (typeof value !== "string" || !personNamePattern.test(value.trim())) throw new WorkflowError("Invalid name.")
   return value.trim()
@@ -23,6 +28,7 @@ export const fallbackKinds: ReviewKind[] = [
   { kind: "deep-diver", label: "Deep Diver", description: "The review and its video become a notebook whose media land in the episode that holds the review." },
   { kind: "explainer-feedback", label: "Explainer feedback", description: "A person comments aloud on a Deep Diver explainer video, and each point goes to the repository that owns the change before the notebook is made again." },
   { kind: "decomposition-chain", label: "Decomposition chain", description: "The review is decomposed into the person's points and the lanes that carry them, each linked to its episode." },
+  { kind: "research-inquiry", label: "Research inquiry screenwalk", description: "An academic inquiry walked on screen: its questions, methods, sources and relations, surveyed into a proposed second version. It asks for no interface change." },
 ]
 let catalog: { kinds: ReviewKind[]; fallback: boolean; expires: number } | undefined
 export async function getReviewKinds() {
@@ -71,8 +77,8 @@ export async function setReviewKind(id: string, value: unknown) {
 }
 export async function setKindSuggestion(id: string, value: unknown, confidence: unknown, actor: unknown) {
   const kind = await validateKind(value)
-  const by = validateActor(actor)
-  if (typeof confidence !== "number" || !Number.isFinite(confidence) || confidence < 0 || confidence > 1) throw new WorkflowError("Confidence must be between 0 and 1.")
+  const by = kind === null ? null : validateActor(actor)
+  if (kind !== null && (typeof confidence !== "number" || !Number.isFinite(confidence) || confidence < 0 || confidence > 1)) throw new WorkflowError("Confidence must be between 0 and 1.")
   await getWorkflowReview(id)
   const rows = await sql`UPDATE reviews SET kind_suggestion = ${kind}, kind_suggestion_confidence = ${kind === null ? null : confidence}, kind_suggestion_by = ${kind === null ? null : by}, kind_suggestion_at = ${kind === null ? null : new Date().toISOString()} WHERE id = ${id} RETURNING *` as ReviewRow[]
   return rows[0]

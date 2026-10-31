@@ -1,5 +1,5 @@
 import { checkToken } from "@/lib/auth-token"
-import { setKindSuggestion, setReviewKind, setReviewWorkflow, serializeWorkflowFields, WorkflowError } from "@/lib/workflow"
+import { ensureWorkflowSchema, setKindSuggestion, setReviewKind, setReviewWorkflow, serializeWorkflowFields, WorkflowError } from "@/lib/workflow"
 
 export async function workflowApi(request: Request, id: string, operation: "kind" | "kind-suggestion" | "workflow") {
   const authError = checkToken(request)
@@ -11,6 +11,7 @@ export async function workflowApi(request: Request, id: string, operation: "kind
     body = parsed
   } catch { return Response.json({ error: "Invalid JSON body." }, { status: 400 }) }
   try {
+    await ensureWorkflowSchema()
     let review
     if (operation === "kind") review = await setReviewKind(id, body.kind)
     else if (operation === "kind-suggestion") review = await setKindSuggestion(id, body.kind, body.confidence, body.by)

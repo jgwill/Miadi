@@ -10,6 +10,7 @@ import { getLatestVersion, getReview, listReviews } from "@/lib/reviews-store"
 import { searchReviews } from "@/lib/review-search"
 import { requirePortalAuthorization } from "@/lib/portal-auth"
 import { ensureDiverSchema } from "@/lib/diver"
+import { ensureWorkflowSchema } from "@/lib/workflow"
 
 export const metadata = {
   title: "Review Manager | Miadi",
@@ -37,6 +38,7 @@ export default async function ReviewManagePage({
 }) {
   await requirePortalAuthorization()
   await ensureDiverSchema()
+  await ensureWorkflowSchema()
 
   const query = await searchParams
   const searchTerm = (query.q ?? "").trim()

@@ -3,7 +3,7 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import { authenticateEditor, createEditorToken, EDITOR_COOKIE, EDITOR_MAX_AGE, requireChange } from "@/lib/review-editors"
-import { getWorkflowReview, setReviewKind, setReviewWorkflow } from "@/lib/workflow"
+import { ensureWorkflowSchema, getWorkflowReview, setReviewKind, setReviewWorkflow } from "@/lib/workflow"
 import { setDiverReady } from "@/lib/diver"
 import { getLatestVersion, storeEditedVersion, updateReviewVideo } from "@/lib/reviews-store"
 import { extractMarkdownTitle } from "@/lib/manual-import"
@@ -11,6 +11,7 @@ import { parseVideoId, shortUrl } from "@/lib/youtube"
 import type { InlineSaveResult } from "@/app/review/manage/actions"
 function refresh(id: string) { revalidatePath(`/review/${id}`); revalidatePath(`/review/${id}/editor`); revalidatePath("/review/manage") }
 export async function signInEditor(_previous: unknown, form: FormData) {
+  await ensureWorkflowSchema()
   const id = String(form.get("id"))
   await getWorkflowReview(id)
   const editorId = await authenticateEditor(id, String(form.get("key") ?? "").trim())
@@ -19,18 +20,21 @@ export async function signInEditor(_previous: unknown, form: FormData) {
   redirect(`/review/${id}/editor`)
 }
 export async function saveEditorKind(form: FormData) {
+  await ensureWorkflowSchema()
   const id = String(form.get("id"))
   await requireChange(id, "kind")
   await setReviewKind(id, form.get("kind") || null)
   refresh(id)
 }
 export async function sendEditorWorkflow(form: FormData) {
+  await ensureWorkflowSchema()
   const id = String(form.get("id"))
   const actor = await requireChange(id, "workflow")
   await setReviewWorkflow(id, { start: form.get("start") === "true", version: form.get("version") ? Number(form.get("version")) : undefined, by: actor.name, kind: "person" })
   refresh(id)
 }
 export async function updateEditorDiver(_previous: unknown, form: FormData) {
+  await ensureWorkflowSchema()
   const id = String(form.get("id"))
   const actor = await requireChange(id, "diver")
   try {
@@ -40,6 +44,7 @@ export async function updateEditorDiver(_previous: unknown, form: FormData) {
   } catch (error) { return { ok: false as const, message: error instanceof Error ? error.message : "Could not save Deep Diver status." } }
 }
 export async function saveEditorReview(form: FormData): Promise<InlineSaveResult> {
+  await ensureWorkflowSchema()
   const id = String(form.get("id"))
   await requireChange(id, "edit")
   const review = await getWorkflowReview(id)

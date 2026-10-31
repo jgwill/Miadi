@@ -282,6 +282,8 @@ export async function importMarkdownVersion(input: {
 
   const version = rows[0]?.version
   if (!version) throw new Error("Manual review import failed.")
+  await sql`UPDATE reviews SET latest_version = ${version.version}, updated_at = now()
+    WHERE id = ${version.review_id} AND latest_version < ${version.version}`
   const review = await getReview(version.review_id)
   if (!review) throw new Error("Imported review could not be retrieved.")
   return { review, version }

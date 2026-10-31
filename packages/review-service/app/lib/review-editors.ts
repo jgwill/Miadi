@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers"
 import { forbidden } from "next/navigation"
 import { sql } from "@/lib/db"
 import { isValidPortalAuthorization, isValidPortalSession, PORTAL_SESSION_COOKIE } from "@/lib/portal-auth"
-import { getWorkflowReview, validateActor, WorkflowError } from "@/lib/workflow"
+import { ownerName, getWorkflowReview, validateActor, WorkflowError } from "@/lib/workflow"
 export const editorAbilities = ["edit", "kind", "workflow", "diver"] as const
 export type EditorAbility = typeof editorAbilities[number]
 export type EditorRow = { id: string; review_id: string; name: string; abilities: EditorAbility[]; added_by: string; added_at: string; revoked_at: string | null }
@@ -29,7 +29,7 @@ export function editorIdFromToken(token: string | undefined) {
   } catch { return null }
 }
 export async function ownerActor() {
-  if (isValidPortalSession((await cookies()).get(PORTAL_SESSION_COOKIE)?.value) || isValidPortalAuthorization((await headers()).get("authorization"))) return process.env.PORTAL_USER!
+  if (isValidPortalSession((await cookies()).get(PORTAL_SESSION_COOKIE)?.value) || isValidPortalAuthorization((await headers()).get("authorization"))) return ownerName()
   return null
 }
 export async function currentEditor(reviewId: string) {
