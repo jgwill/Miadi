@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { pageReply, replyLayout, revealPart, shownScroll } from "../dist/index.js"
+import { pageReply, replyLayout, revealDraft, revealPart, shownScroll } from "../dist/index.js"
 
 const long = "I split the proposal into 18 cards and gave Jev, for each one, the card, your words from tonight and the review, and a file of verified facts. It scored each card on the three lists."
 const blocks = [
@@ -70,4 +70,45 @@ test("a page moves the window a page less one row, and the selection onto the sc
   const up = pageReply(layout, down.selected, layout.rows.length, room, -1)
   assert.ok(up.scroll < layout.rows.length - room)
   assert.ok(layout.ends[up.selected] > up.scroll && layout.starts[up.selected] < up.scroll + room)
+})
+
+test("a note being written sits beside its block after its marks, signed, with the cursor on its last typed row", () => {
+  const layout = replyLayout(blocks, marks, 96, () => "", { part: 1, text: "Name them  here", author: "Guillaume" })
+  const side = layout.rows.filter((row) => row.part === 1).map((row) => row.side.map((part) => part.text).join(""))
+  assert.deepEqual(side.filter(Boolean).slice(-2), ["✎ Guillaume · writing", "› Name them  here"])
+  assert.equal(layout.rows[layout.cursorRow].side.map((part) => part.text).join(""), "› Name them  here")
+  // No other block carries it.
+  assert.ok(layout.rows.filter((row) => row.part !== 1).every((row) => row.side.every((part) => part.tone !== "draft")))
+  // On a narrow screen it goes under its block even when the block holds no marks.
+  const narrow = replyLayout(blocks, [], 56, () => "", { part: 0, text: "", error: "Nothing to send yet." })
+  assert.deepEqual(narrow.rows.filter((row) => row.part === 0 && row.side.length).map((row) => row.side.map((part) => part.text).join("")), ["paragraph", "✎ you · writing", "› ", "Nothing to send yet."])
+  assert.equal(narrow.cursorRow, narrow.starts[0] + 3)
+})
+
+test("while a note is written, the window keeps the block and a few rows of the blocks around it, and the cursor when the block is taller", () => {
+  for (const part of [1, 2]) {
+    const layout = replyLayout(blocks, marks, 96, () => "", { part, text: "x" })
+    const top = layout.starts[part]
+    const bottom = layout.ends[part]
+    const room = bottom - top + 4
+    for (const from of [0, layout.rows.length]) {
+      const scroll = revealDraft(layout, part, from, room)
+      assert.ok(scroll <= top && bottom <= scroll + room, `block ${part} whole from ${from}`)
+      assert.ok(scroll < top, `a row of the block before ${part}`)
+      assert.ok(bottom < scroll + room, `a row of the block after ${part}`)
+    }
+  }
+  // Taller than the window: the cursor stays on screen.
+  const tall = replyLayout(blocks, marks, 96, () => "", { part: 1, text: "x" })
+  const at = revealDraft(tall, 1, 0, 3)
+  assert.ok(tall.cursorRow >= at && tall.cursorRow < at + 3)
+})
+
+test("a mark on the whole block is not quoted, though the app stored its words without Markdown", () => {
+  const block = { index: 0, kind: "paragraph", text: "Your draft (`mctgo-1`) is held: draft `fc4b`, **saved** every 20 seconds." }
+  const whole = { id: "w", block: 0, author: "Guillaume", text: "ok", quote: "Your draft (mctgo-1) is held: draft fc4b, saved every 20  seconds." }
+  const part = { id: "p", block: 0, author: "Mia", text: "which?", quote: "draft fc4b" }
+  const side = replyLayout([block], [whole, part], 96).rows.flatMap((row) => row.side.map((s) => s.text))
+  assert.ok(!side.some((text) => text.startsWith("“Your draft")))
+  assert.ok(side.includes("“draft fc4b”"))
 })

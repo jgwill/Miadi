@@ -241,7 +241,7 @@ separate acts and permissions. This version does the first two.
 | key | does | route | permission |
 |---|---|---|---|
 | `m` | fetch the agent's last reply from the pane, show its blocks and marks | `POST /api/tide/annotate/resolve`, `GET …/marks` | `tide_annotate` |
-| Enter on a block | add a mark, signed as you | `POST /api/tide/annotate/mark` | `tide_annotate` |
+| Enter on a block | write a note beside it, then Enter adds it as a mark, signed as you | `POST /api/tide/annotate/mark` | `tide_annotate` |
 | `D` | show the review as it would be pasted, then paste it on `y`, Enter not pressed | `GET /api/tide/annotate/export`, `POST …/deliver {submit: false}` | `tide_deliver` |
 
 - **Every block whole, its marks beside it.** The window shows each block of
@@ -253,6 +253,16 @@ separate acts and permissions. This version does the first two.
   block to block and shows the block whole when it fits; PgUp, PgDn and Space
   page through a long reply and move the selection onto what is shown; `g` and
   `G` go to the first and last block. The keys line says which rows are shown.
+- **The note is written where it will stay.** Enter opens the note box in the
+  block's thread, after the marks already there, signed with your name. The
+  window keeps the block whole with a few rows of the blocks before and after
+  it, and those step back in grey, so you see what came before, what is
+  already said and what comes next while you write. Enter sends, Esc cancels,
+  a paste keeps its line breaks. When the marks are read again the box gives
+  its place to your mark.
+- **A mark on the whole block is not quoted.** The app stores a mark's words
+  without Markdown, so the window compares them with the block's words the
+  same way; only words marked inside a block are quoted beside it.
 
 - **Signed, always.** Every call goes with `MIADI_PERSON_TOKEN` alone, so the
   app records the mark and the delivery as yours (`author_basis: signed`). The

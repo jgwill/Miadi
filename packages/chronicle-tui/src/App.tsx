@@ -68,7 +68,7 @@ import { companionLines, companionPlan, planActs, ranMessage, runCompanion } fro
 import { HOLDING_MARK, artefactDoors, holdingsSummary, type Holding } from "./holdings.js"
 import { agentDigest, agentOf, hooksCommand, latestTime, liveAgents, type AgentDigest, type LiveAgent } from "./agents.js"
 import { readForge, type ForgeState } from "./forge.js"
-import { SIDE_RULE, padTo, pageReply, replyLayout, revealPart, shownScroll, type ReplyLayout } from "./reply.js"
+import { padTo, pageReply, replyLayout, revealDraft, revealPart, shownScroll, type ReplyLayout } from "./reply.js"
 import { MARK_PERMISSIONS, addMark, deliverMarks, deliveryMessage, fetchReply, previewDelivery, readMarks, sameMachine } from "./marks.js"
 import {
   attachHere,
@@ -1101,17 +1101,21 @@ export function App(props: AppProps) {
     )
   }
 
-  const markInput = (handle: number, doc: string, block: number): Overlay => ({
-    type: "input",
-    title: `Mark block ${block}`,
-    hint: `Your note on this block. It is signed as ${ui.current.reader?.name ?? "you"}; nothing is delivered.`,
-    value: "",
-    submit: async (value) => {
-      const result = await addMark(ui.current.api!, doc, block, value.trim())
-      return `Marked block ${block}${result.author ? ` as ${result.author}` : ""}${result.basis ? ` (${result.basis})` : ""} · ${result.count} mark${result.count === 1 ? "" : "s"} on this reply.`
-    },
-    after: () => loadMarks(handle),
-  })
+  /**
+   * Enter in the marks window: send the note written beside the block, signed
+   * as the person. The marks are read again before the note box closes, so the
+   * mark takes the box's place without a gap.
+   */
+  const sendNote = (handle: number, doc: string, block: number, value: string) => {
+    addMark(ui.current.api!, doc, block, value.trim()).then(
+      async (result) => {
+        await loadMarks(handle).catch(() => undefined)
+        updateById(handle, (o) => (o.type === "marks" ? { ...o, note: undefined } : o))
+        set({ status: `Marked block ${block}${result.author ? ` as ${result.author}` : ""}${result.basis ? ` (${result.basis})` : ""} · ${result.count} mark${result.count === 1 ? "" : "s"} on this reply.` })
+      },
+      (error: Error) => updateById(handle, (o) => (o.type === "marks" && o.note ? { ...o, note: { ...o.note, busy: false, error: cleanLine(error.message) } } : o)),
+    )
+  }
 
   /** `D`: read the review a delivery would paste, then paste it on `y`, never pressing Enter. */
   const deliverSession = async (session: string) => {
@@ -1154,13 +1158,16 @@ export function App(props: AppProps) {
 
   // ── keys ─────────────────────────────────────────────────────────────────
   // A paste into an input arrives whole, line breaks kept (bracketed paste).
-  const pasteActive = ui.current.overlays[ui.current.overlays.length - 1]?.overlay.type === "input"
+  const pasteTarget = ui.current.overlays[ui.current.overlays.length - 1]?.overlay
+  const pasteActive = pasteTarget?.type === "input" || (pasteTarget?.type === "marks" && pasteTarget.note !== undefined)
   usePaste(
     (text) => {
       const top = ui.current.overlays[ui.current.overlays.length - 1]?.overlay
-      if (top?.type !== "input" || top.busy) return
       const added = text.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "")
-      if (added) updateTop({ ...top, value: top.value + added, error: undefined })
+      if (!added) return
+      if (top?.type === "marks" && top.note && !top.note.busy) return updateTop({ ...top, note: { ...top.note, value: top.note.value + added, error: undefined } })
+      if (top?.type !== "input" || top.busy) return
+      updateTop({ ...top, value: top.value + added, error: undefined })
     },
     { isActive: pasteActive },
   )
@@ -1188,6 +1195,25 @@ export function App(props: AppProps) {
       return
     }
     const top = s.overlays[s.overlays.length - 1]?.overlay
+
+    // A note being written beside a block takes every key but Enter and Esc as text.
+    if (top?.type === "marks" && top.note) {
+      const note = top.note
+      if (note.busy) return
+      if (key.escape) return updateTop({ ...top, note: undefined })
+      const block = top.vessel?.blocks[clamp(top.selected, top.vessel.blocks.length)]
+      if (key.return) {
+        if (!note.value.trim()) return updateTop({ ...top, note: { ...note, error: "Nothing to send yet." } })
+        if (!block || !top.vessel) return
+        updateTop({ ...top, note: { ...note, busy: true, error: undefined } })
+        return sendNote(topHandle(), top.vessel.doc, block.index, note.value)
+      }
+      if (key.backspace || key.delete) return updateTop({ ...top, note: { ...note, value: Array.from(note.value).slice(0, -1).join(""), error: undefined } })
+      if (key.upArrow || key.downArrow || key.leftArrow || key.rightArrow || key.pageUp || key.pageDown || key.tab || key.home || key.end) return
+      const text = input.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "")
+      if (text) updateTop({ ...top, note: { ...note, value: note.value + text, error: undefined } })
+      return
+    }
 
     if (top?.type === "input") {
       if (top.busy) return
@@ -1314,7 +1340,8 @@ export function App(props: AppProps) {
         if (input === "G" || key.end) return select(clamp(blocks.length - 1, blocks.length))
         if (key.pageDown || key.pageUp || input === " ") return updateTop({ ...top, ...pageReply(layout, at, scroll, room, key.pageUp ? -1 : 1) })
         const block = blocks[at]
-        if (block && top.vessel && (key.return || input === "l")) return void openOverlay(markInput(topHandle(), top.vessel.doc, block.index))
+        // The note box opens beside the block, so what is marked stays in view while it is written.
+        if (block && top.vessel && (key.return || input === "l")) return updateTop({ ...top, note: { value: "" }, scroll: revealDraft(marksLayout({ ...top, note: { value: "" } }).layout, at, scroll, room) })
         if (input === "D") return void deliverSession(top.session)
         return
       }
@@ -1769,7 +1796,9 @@ export function App(props: AppProps) {
 
   /** The marks window's reply as screen rows, and how many of them fit between its head and its keys. */
   function marksLayout(top: Extract<Overlay, { type: "marks" }>): { layout: ReplyLayout; room: number } {
-    const layout = replyLayout(top.vessel?.blocks ?? [], top.marks ?? [], Math.max(20, columns - 4), (iso) => whenOf(iso))
+    const blocks = top.vessel?.blocks ?? []
+    const draft = top.note ? { part: clamp(top.selected, blocks.length), text: clean(top.note.value), author: ui.current.reader?.name, busy: top.note.busy, error: top.note.error } : undefined
+    const layout = replyLayout(blocks, top.marks ?? [], Math.max(20, columns - 4), (iso) => whenOf(iso), draft)
     const unplacedRows = layout.unplaced.length ? 1 + Math.min(4, layout.unplaced.length) : 0
     const above = 1 + (!top.vessel && !top.error ? 1 : 0) + (top.error ? rowsOf([cleanLine(top.error)]) : 0)
     return { layout, room: Math.max(1, bodyHeight - 2 - above - unplacedRows - 1) }
@@ -1785,7 +1814,7 @@ export function App(props: AppProps) {
       ...actions.map((action) => ({ key: action.key, write: action.effect === "write", text: `${action.description ?? action.label}${action.effect === "write" ? " (writes)" : ""}` })),
       { key: "In a circle", text: "⏎ enters a ceremony · n opens one. In a ceremony: Tab turns or diary · s speak · w witness · d diary · x close · e its episode · o its pages. Turns are read again every 10 s." },
       { key: "In the sessions list (T)", text: "⏎ on the right · + below it · e its episode · F focus the right · X detach · m mark its agent's last reply · D deliver the marks. Alt+s in a split comes back." },
-      { key: "In the marks window (m)", text: "every block whole, its marks beside it · ↑↓ block · PgUp PgDn Space page · g G first, last · ⏎ mark it, signed as you · D deliver: the review is shown first, pasted on y, Enter is never pressed." },
+      { key: "In the marks window (m)", text: "every block whole, its marks beside it · ↑↓ block · PgUp PgDn Space page · g G first, last · ⏎ write a note beside the block, signed as you (⏎ sends, Esc cancels) · D deliver: the review is shown first, pasted on y, Enter is never pressed." },
       { key: "y", write: true, text: "wherever an act is shown before it is done (D, t, B, inquiries): y does it, Esc does not." },
     ]
     const width = Math.max(20, columns - 4)
@@ -2102,11 +2131,14 @@ export function App(props: AppProps) {
       const marks = top.marks ?? []
       const selected = clamp(top.selected, blocks.length)
       const { layout, room } = marksLayout(top)
-      const scroll = shownScroll(layout, selected, top.scroll ?? 0, room)
+      const writing = top.note !== undefined
+      // While a note is written, the block and a few rows before and after it stay in view as it grows.
+      const scroll = writing ? revealDraft(layout, selected, top.scroll ?? 0, room) : shownScroll(layout, selected, top.scroll ?? 0, room)
       const shown = layout.rows.slice(scroll, scroll + room)
       const digits = layout.gutter - 2
       const mayDeliver = !marksRefusal(MARK_PERMISSIONS.deliver)
-      const sideTone = (tone: string) => (tone === "author" || tone === "count" ? "magenta" : tone === "note" ? undefined : "gray")
+      const sideTone = (tone: string) =>
+        tone === "author" || tone === "count" ? "magenta" : tone === "writer" || tone === "prompt" ? "cyan" : tone === "error" ? "red" : tone === "note" || tone === "draft" ? undefined : "gray"
       const unplacedShown = layout.unplaced.slice(-4)
       return box(
         "magenta",
@@ -2121,16 +2153,19 @@ export function App(props: AppProps) {
             {shown.map((row, index) => {
               const isSelected = row.part === selected
               const block = blocks[row.part]
+              const atCursor = writing && !top.note?.busy && scroll + index === layout.cursorRow
               return (
                 <Text key={scroll + index} wrap="truncate-end">
-                  <Text color="magenta">{isSelected ? "▌" : " "}</Text>
+                  <Text color={writing && isSelected ? "cyan" : "magenta"}>{isSelected ? "▌" : " "}</Text>
                   <Text color="yellow" inverse={isSelected && row.first}>{row.first && block ? String(block.index).padStart(digits) : " ".repeat(digits)}</Text>
                   {" "}
-                  {layout.beside ? padTo(row.text, layout.textWidth) : row.side.length ? "  " : row.text}
+                  {/* The blocks around the one being marked stay readable, a step back. */}
+                  <Text color={writing && !isSelected ? "gray" : undefined}>{layout.beside ? padTo(row.text, layout.textWidth) : row.side.length ? "  " : row.text}</Text>
                   {layout.beside ? <Text color="gray">{" │ "}</Text> : null}
                   {row.side.map((part, at) => (
                     <Text key={at} color={sideTone(part.tone)}>{part.text}</Text>
                   ))}
+                  {atCursor ? <Text inverse> </Text> : null}
                 </Text>
               )
             })}
@@ -2150,7 +2185,9 @@ export function App(props: AppProps) {
           <Text color="gray" wrap="truncate-end">
             {/* Where the window is comes first, so a narrow screen keeps it. */}
             {layout.rows.length > room ? <Text color="magenta">{`rows ${scroll + 1}–${Math.min(layout.rows.length, scroll + room)} of ${layout.rows.length} · `}</Text> : null}
-            ↑↓ block · PgUp PgDn page · ⏎ mark it{mayDeliver ? " · D deliver (Enter is not pressed)" : ""} · Esc
+            {writing
+              ? <Text color="cyan">{`Your note on block ${blocks[selected]?.index ?? "?"}, signed as ${s.reader?.name ?? "you"} · ⏎ sends it · Esc cancels · nothing is delivered until D`}</Text>
+              : `↑↓ block · PgUp PgDn page · ⏎ mark it${mayDeliver ? " · D deliver (Enter is not pressed)" : ""} · Esc`}
           </Text>
         </>,
       )

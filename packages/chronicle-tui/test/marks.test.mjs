@@ -161,9 +161,14 @@ test("m marks a session's reply as the person, D shows what would be pasted, y p
     ui.stdin.write("j")
     await tick()
     ui.stdin.write("\r")
-    await until(frame, (f) => f.includes("Mark block 1"))
+    // The note is written beside the block it is on, and both blocks stay in view while it is.
+    await until(frame, (f) => /│ ✎ Guillaume · writing/.test(plain(f)) && f.includes("Your note on block 1, signed as Guillaume"))
     for (const char of "Say which state.") ui.stdin.write(char)
-    await tick(100)
+    await until(frame, (f) => {
+      const lines = plain(f).split("\n")
+      const at = lines.findIndex((line) => / 1 The second block\./.test(line))
+      return at >= 0 && lines.some((line) => /▌ 0 A state, an event/.test(line) === false && / 0 A state, an event/.test(line)) && lines.slice(at).some((line) => /│ › Say which state\./.test(line))
+    })
     ui.stdin.write("\r")
     await until(frame, (f) => f.includes("Marked block 1 as Guillaume (signed) · 2 marks on this reply.") && f.includes("Say which state."))
     // Each mark sits beside the block it is on, as the cockpit's annotator shows it (MF15): the
