@@ -976,3 +976,112 @@ export async function setSessionTeam(session: string, team: string | null, opts:
     throw new TideError(`tmux set-option @miadi-team on session ${name} failed: ${msg}`, err)
   }
 }
+
+// ── Drafts being prepared (jgwill/Miadi#691, Episode 548 S2 and H3) ─────────
+//
+// `tide drafts list --json` prints one object per open draft, without its words.
+// These verbs never pass `--text`, and `listDrafts` drops a `text` key if a runtime
+// ever printed one anyway: the words of a draft stay with its author's pane.
+
+/** Where the labels of a mctgo draft point, by kind. A shell draft has none. */
+export interface TideDraftLabels {
+  paths?: string[]
+  packages?: string[]
+  repositories?: string[]
+  addresses?: string[]
+  issues?: string[]
+  team?: string
+}
+
+/** One draft as `tide drafts list --json` gives it (ironsilk ≥ 0.9.60), never its words. */
+export interface TideDraft {
+  id: string
+  subject: string
+  state: string
+  /** `mctgo` (a session being prepared on a team) or `shell` (an unsent line at a shell prompt). */
+  kind: string
+  pane: string
+  team: string | null
+  target_session: string | null
+  session_id: string | null
+  labels: TideDraftLabels
+  version: number
+  chars: number
+  in_view: boolean
+  reason: string | null
+  opened_at: string | null
+  changed_at: string | null
+  closed_at: string | null
+}
+
+/** What `withdrawDraft` names: a full id, `draft:<id>`, or a prefix of 4 or more. */
+export const DRAFT_REF_PATTERN = /^(?:draft:)?[0-9a-f]{4,64}$/
+
+/** The longest reason passed to the runtime; it is written in the event as given. */
+export const DRAFT_REASON_MAX = 500
+
+/**
+ * The drafts tide holds: open ones, and with `all` the closed ones of the last 7 days.
+ * One `tide drafts list --json` call. Lines that are not JSON objects are skipped.
+ */
+export async function listDrafts(opts: TideRunOptions & { all?: boolean } = {}): Promise<TideDraft[]> {
+  const bin = await resolveTideBin()
+  const args = ["drafts", "list", "--json", ...(opts.all ? ["--all"] : [])]
+  const timeoutMs = opts.timeoutMs ?? 15_000
+  const startedAt = Date.now()
+  let stdout: string
+  try {
+    ;({ stdout } = await pExecFile(bin, args, { timeout: timeoutMs, cwd: opts.cwd, maxBuffer: 8 * 1024 * 1024 }))
+  } catch (err) {
+    throw classifyExecFailure(bin, args, err, Date.now() - startedAt, timeoutMs)
+  }
+  const drafts: TideDraft[] = []
+  for (const line of stdout.split("\n")) {
+    if (!line.trim()) continue
+    let row: unknown
+    try {
+      row = JSON.parse(line)
+    } catch {
+      continue
+    }
+    if (!row || typeof row !== "object" || Array.isArray(row)) continue
+    const { text: _words, ...draft } = row as Record<string, unknown>
+    if (typeof draft.id !== "string") continue
+    drafts.push(draft as unknown as TideDraft)
+  }
+  return drafts
+}
+
+export interface TideDraftWithdrawal {
+  /** The id the runtime closed, from its answer line. */
+  id: string
+  /** The runtime's one line: `tide.draft.withdrawn  <id>  <pane>  <reason>`. */
+  line: string
+}
+
+/**
+ * Close a draft as withdrawn (`tide.draft.withdrawn`). A restore never types it back.
+ * A refusal (no such draft, a prefix naming several, a closed draft, one being typed
+ * back) is a `TideError` of kind `exit` whose `detail.stderr` carries the runtime's reason.
+ */
+export async function withdrawDraft(ref: string, opts: TideRunOptions & { reason?: string } = {}): Promise<TideDraftWithdrawal> {
+  const id = ref.trim()
+  if (!DRAFT_REF_PATTERN.test(id)) {
+    throw new TideError(`"${ref}" is not a draft id: hex, 4 to 64 characters, optionally after "draft:"`)
+  }
+  const reason = (opts.reason ?? "").replace(/[\s\u0000-\u001f\u007f]+/g, " ").trim()
+  if (reason.length > DRAFT_REASON_MAX) throw new TideError(`a reason is at most ${DRAFT_REASON_MAX} characters`)
+  const bin = await resolveTideBin()
+  const args = ["drafts", "withdraw", id, ...(reason ? ["--reason", reason] : [])]
+  const timeoutMs = opts.timeoutMs ?? 15_000
+  const startedAt = Date.now()
+  let stdout: string
+  try {
+    ;({ stdout } = await pExecFile(bin, args, { timeout: timeoutMs, cwd: opts.cwd }))
+  } catch (err) {
+    throw classifyExecFailure(bin, args, err, Date.now() - startedAt, timeoutMs)
+  }
+  const line = stdout.trim().split("\n").pop() ?? ""
+  const closed = /^tide\.draft\.withdrawn\s+([0-9a-f]+)/.exec(line)?.[1]
+  return { id: closed ?? id.replace(/^draft:/, ""), line }
+}
