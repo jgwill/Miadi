@@ -50,6 +50,7 @@ test("lines shaped as tide 0.9.51 writes them conform", () => {
     line("tide.draft.started", { ...base, ...target, session_id: "8485453b-697e-4fbc-b108-8652c453f4b5", agent_kind: "claude" },
       { causation_id: "tdev:1793369990000:99aa88bb" }),
     line("tide.draft.expired", { ...base, reason: "never restored" }),
+    line("tide.draft.withdrawn", { ...base, ...target, reason: "withdrawn by the person" }),
   ]
   for (const event of lines) assert.deepEqual(checkTideDraftEvent(event), [], event.event_type)
 })

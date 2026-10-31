@@ -636,6 +636,11 @@ export const TIDE_DRAFT_EVENT_CATALOG = {
     writtenBy: "tide drafts observe",
     payload: { ...draftFields },
   },
+  withdrawn: {
+    summary: "The person withdrew the draft: it is never typed back, and the same words are not reopened until they change.",
+    writtenBy: "tide drafts withdraw <id> [--reason] (ironsilk 0.9.60, Episode 548 H3)",
+    payload: { ...draftFields },
+  },
   expired: {
     summary: "An open draft of an earlier tmux server waited 7 days and no restore typed it back.",
     writtenBy: "tide drafts observe",
