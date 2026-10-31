@@ -11,6 +11,7 @@ import { DragSheet, DRAG_SHEET_CSS } from "@/components/sheet/drag-sheet"
 import { CompanionGlyphs, CompanionOpener, useFactoryAgents } from "@/components/tide/companion-opener"
 import type { TeamsAnswer } from "@/components/tide/team-badge"
 import { TeamStart } from "@/components/tide/team-start"
+import { DraftsCard, DRAFTS_CARD_CSS } from "@/components/tide/drafts-card"
 import { EMPTY_VIEW, readInspectorView, writeInspectorView, type InspectorView } from "@/lib/tide-view-url"
 
 /**
@@ -1024,7 +1025,7 @@ export default function TideLivePage() {
 
   return (
     <div className="tide-root">
-      <style>{`${TIDE_PAGE_CSS}\n${PANE_CARD_CSS}\n${PANE_INSPECTOR_CSS}\n${DRAG_SHEET_CSS}`}</style>
+      <style>{`${TIDE_PAGE_CSS}\n${PANE_CARD_CSS}\n${PANE_INSPECTOR_CSS}\n${DRAG_SHEET_CSS}\n${DRAFTS_CARD_CSS}`}</style>
       <div ref={nearTop} className="tide-sentinel tide-sentinel--top" aria-hidden="true" />
       <div ref={pastFold} className="tide-sentinel tide-sentinel--fold" aria-hidden="true" />
 
@@ -1131,6 +1132,9 @@ export default function TideLivePage() {
 
         {/* Left: pane list */}
         <div className="tide-list">
+
+          {/* Sessions being prepared, and the author's way to withdraw one (jgwill/Miadi#691). */}
+          <DraftsCard />
 
           {/* Filter row */}
           {snapshot && (

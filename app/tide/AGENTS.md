@@ -31,6 +31,7 @@ This page talks directly to the tide daemon. Two transport paths exist: Unix soc
 - `@/components/tide/companion-opener.tsx` — the header's companion glyphs (`/api/factory/agents`) and the opener they show
 - `@/components/tide/team-start.tsx` — the header's `＋ session on a team`: each team's `mct new` command (@miadi/chronicle-tui) and the guide, `/docs/miadi-agent/teams`
 - `@/components/tide/copy-chip.tsx` — `CopyChip`, `copyText`: every copy in the cockpit
+- `@/components/tide/drafts-card.tsx` — "Drafts being prepared": `/api/tide/drafts` and `…/<id>/withdraw` (jgwill/Miadi#691, Episode 548 S2). Never a draft's words, never a Send. The projection per reader is `@/lib/tide-drafts.ts` (tests in `tests/tide-drafts.test.mjs`), the reach and the withdrawer `@/lib/tide-drafts-access.ts`
 - `@/lib/tide-view-url.ts` — full screen, annotating and the reply part in the URL; tests in `tests/tide-view-url.test.mjs`
 - `@/lib/tide-pane-identity.ts` — `paneTitle`, `paneSearchText`, `herdrPaneSearchText`, `withPaneTitles`, `isGroupVisible`; tests in `tests/tide-pane-identity.test.mjs`
 - `@/components/sheet/drag-sheet.tsx` — `DragSheet` + `DRAG_SHEET_CSS`: the bottom sheet's scrim, handle, scroll lock and exit. Shared, not tide's
