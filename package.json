@@ -67,7 +67,6 @@
     "@miadi/capture-ui": "workspace:*",
     "@miadi/companion-ui": "workspace:*",
     "@miadi/connector": "workspace:*",
-    "@miadi/connector": "workspace:*",
     "@miadi/episode-ui": "workspace:*",
     "@miadi/episode-vessel": "workspace:*",
     "@miadi/episodic-memory-schema": "workspace:*",
