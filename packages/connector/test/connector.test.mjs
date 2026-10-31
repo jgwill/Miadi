@@ -22,6 +22,9 @@ const PEOPLE = {
   [DEMOTED]: { id: "person:steward", name: "A steward", role: "admin", api_tier: "write", permissions: ["*"] },
 };
 const REVIEW = "4804bd57-7d6d-4d24-8863-31a59bdea7c9";
+// Reviews whose new version the fake review service accepts, and one whose call times out (jgwill/Miadi#889).
+const REVIEW_OK = "9a1f2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d";
+const REVIEW_TIMEOUT = "7b2e4d6f-8a9b-4c0d-9e1f-2a3b4c5d6e7f";
 
 let server;
 let base;
@@ -29,6 +32,8 @@ let state;
 let factory;
 let shelf;
 const miadiCalls = [];
+// Every POST the review service receives, by path: a decided request must not call it twice.
+const reviewCalls = [];
 // How many more mints the fake door refuses, to play a door that was down and then fixed.
 let mintRefusals = 0;
 
@@ -99,6 +104,9 @@ async function fakeFetch(url, init = {}) {
     return json(404, { error: "not_found" });
   }
   if (u.host === "reviews.test") {
+    if (init.method === "POST") reviewCalls.push(u.pathname);
+    if (init.method === "POST" && u.pathname === `/api/reviews/${REVIEW_OK}/versions`) return json(201, { id: REVIEW_OK, version: 5 });
+    if (init.method === "POST" && u.pathname === `/api/reviews/${REVIEW_TIMEOUT}/versions`) throw new Error("The operation was aborted due to timeout");
     if (u.pathname === `/review/${REVIEW}/json`) {
       return json(200, {
         id: REVIEW,
@@ -791,4 +799,168 @@ test("the runtime reports the version its package.json names, on /health and in 
   assert.equal(VERSION, pkg.version);
   const health = await (await fetch(`${base}/health`)).json();
   assert.equal(health.version, pkg.version);
+});
+
+// ── Mission A (jgwill/Miadi#889): where a request stands, the same on every surface ──
+
+const REVIEW_BASE = "http://reviews.test";
+
+async function awaitingReview(reviewId) {
+  return call(READER, "request_review_operation", { operation: "new_version", review_id: reviewId });
+}
+
+// One approving sign-in for these tests: each sign-in registers a client, and the OAuth endpoints are rate limited per address.
+let approvingAdmin;
+async function cardFor(id) {
+  approvingAdmin ??= (await tokenFor(ADMIN, { approve: true })).access_token;
+  const admin = approvingAdmin;
+  const shown = await raw(admin, "show_decisions", { record_id: id });
+  return { admin, token: shown._meta["miadi/decisionTokens"][id] };
+}
+
+const decideOnCard = (admin, id, token, decision, instructions) =>
+  raw(admin, "decide_request", { record_id: id, decision, ...(instructions ? { instructions } : {}), decision_token: token });
+
+const approvalPost = (url, fields) => fetch(url, { method: "POST", body: new URLSearchParams(fields) });
+
+test("A1: a request decided on a card shows as decided on the approval page, and the review is called once", async () => {
+  const req = await awaitingReview(REVIEW_OK);
+  const { admin, token } = await cardFor(req.data.id);
+  const calls = reviewCalls.length;
+  const card = await decideOnCard(admin, req.data.id, token, "approve");
+  assert.equal(card.isError, undefined);
+  const p = card.structuredContent.projection;
+  assert.equal(p.stage, "completed");
+  assert.equal(p.receipt_url, `${REVIEW_BASE}/review/${REVIEW_OK}`);
+  assert.equal(reviewCalls.length, calls + 1);
+
+  const late = await approvalPost(req.data.approval_url, { person_token: ADMIN, decision: "approve" });
+  assert.equal(late.status, 409);
+  const html = await late.text();
+  assert.match(html, /A decided request/);
+  assert.match(html, /Approved by Guillaume/);
+  assert.match(html, /Outcome: done\./);
+  assert.ok(html.includes(`${REVIEW_BASE}/review/${REVIEW_OK}`), "the real review address is shown");
+  assert.doesNotMatch(html, /name="decision"/, "no approval button for a decided request");
+  assert.equal(reviewCalls.length, calls + 1, "the page does not call the review service again");
+
+  const opened = await (await fetch(req.data.approval_url)).text();
+  assert.match(opened, /was decided/);
+  assert.doesNotMatch(opened, /awaits a decision/);
+});
+
+test("A2: a stale card's second click shows the outcome already recorded, and calls the review service no more", async () => {
+  const req = await awaitingReview(REVIEW_OK);
+  const { admin, token } = await cardFor(req.data.id);
+  await decideOnCard(admin, req.data.id, token, "approve");
+  const calls = reviewCalls.length;
+  const again = await decideOnCard(admin, req.data.id, token, "decline");
+  assert.equal(again.isError, true);
+  assert.equal(again.structuredContent.error, "already_decided");
+  assert.equal(again.structuredContent.projection.stage, "completed");
+  assert.match(again.structuredContent.projection.label, /^Approved/);
+  assert.equal(again.structuredContent.projection.decision.choice, "approve");
+  assert.equal(reviewCalls.length, calls);
+});
+
+test("A3: a card and the approval page decide at once: the review is called once, and no loser offers a decision", async () => {
+  const req = await awaitingReview(REVIEW_OK);
+  const { admin, token } = await cardFor(req.data.id);
+  const calls = reviewCalls.length;
+  const [c1, c2, p1, p2] = await Promise.all([
+    decideOnCard(admin, req.data.id, token, "approve"),
+    decideOnCard(admin, req.data.id, token, "approve"),
+    approvalPost(req.data.approval_url, { person_token: ADMIN, decision: "approve" }),
+    approvalPost(req.data.approval_url, { person_token: ADMIN, decision: "approve" }),
+  ]);
+  const pages = await Promise.all([p1, p2].map(async (r) => ({ status: r.status, html: await r.text() })));
+  assert.equal(reviewCalls.length, calls + 1, "one review call");
+  const cards = [c1, c2];
+  const recorded = cards.filter((c) => !c.isError).length + pages.filter((p) => p.status === 200).length;
+  assert.equal(recorded, 1, "exactly one of the four decisions is recorded");
+  for (const c of cards.filter((c) => c.isError)) {
+    assert.equal(c.structuredContent.error, "already_decided");
+    assert.notEqual(c.structuredContent.projection.stage, "awaiting_decision", "a loser never reads as awaiting");
+  }
+  for (const p of pages.filter((p) => p.status === 409)) assert.doesNotMatch(p.html, /name="decision"/, "a loser offers no decision");
+});
+
+test("A4: a wrong token is 401, a reader is 403, and a reader's approve tick grants no approve scope", async () => {
+  const req = await awaitingReview(REVIEW_OK);
+  const unknown = await approvalPost(req.data.approval_url, { person_token: "person-token-nobody-0123456789abcdef", decision: "approve" });
+  assert.equal(unknown.status, 401);
+  const reader = await approvalPost(req.data.approval_url, { person_token: READER2, decision: "approve" });
+  assert.equal(reader.status, 403);
+  const readerCard = (await tokenFor(READER, { approve: true })).access_token;
+  const denied = await raw(readerCard, "decide_request", { record_id: req.data.id, decision: "approve", decision_token: "1.forged-token-value" });
+  assert.equal(denied.structuredContent.error, "insufficient_scope");
+  const still = await call(READER, "get_run_result", { record_id: req.data.id });
+  assert.equal(still.data.projection.stage, "awaiting_decision", "none of the refusals decided it");
+});
+
+test("A5: a review call that times out is a failed run: the failure is shown, it can be run again, and a second click runs nothing", async () => {
+  const req = await awaitingReview(REVIEW_TIMEOUT);
+  const { admin, token } = await cardFor(req.data.id);
+  const calls = reviewCalls.length;
+  const first = await decideOnCard(admin, req.data.id, token, "approve");
+  assert.equal(first.structuredContent.decision, "approved");
+  const p = first.structuredContent.projection;
+  assert.equal(p.stage, "failed");
+  assert.equal(p.standing, "stopped");
+  assert.match(p.failure, /aborted due to timeout/);
+  assert.equal(p.rerun.available, true);
+  assert.match(p.label, /running it failed/);
+  assert.equal(reviewCalls.length, calls + 1);
+
+  const second = await decideOnCard(admin, req.data.id, token, "approve");
+  assert.equal(second.structuredContent.error, "already_decided");
+  assert.equal(second.structuredContent.projection.stage, "failed");
+  assert.equal(reviewCalls.length, calls + 1, "a second click calls the review service no more");
+  const result = await call(READER, "get_run_result", { record_id: req.data.id });
+  assert.equal(result.data.projection.stage, "failed");
+});
+
+test("A6: approved with changes on a review operation: the call runs, the changes stay outstanding, and no surface says they ran", async () => {
+  const req = await awaitingReview(REVIEW_OK);
+  const { admin, token } = await cardFor(req.data.id);
+  const out = await decideOnCard(admin, req.data.id, token, "approve_with_changes", "Add the Academic Fields section.");
+  assert.equal(out.isError, undefined);
+  const p = out.structuredContent.projection;
+  assert.equal(p.stage, "completed");
+  assert.equal(p.decision.choice, "approve_with_changes");
+  assert.equal(p.decision.instructions, "Add the Academic Fields section.");
+  assert.equal(p.outstanding.length, 1);
+  assert.equal(p.standing, "open", "recording a completed basic operation must not close outstanding changes");
+  assert.match(p.outstanding[0], /did not run/);
+  assert.match(p.label, /Approved with changes, changes outstanding/);
+  const run = await call(READER, "get_run_result", { record_id: req.data.id });
+  assert.equal(run.data.projection.outstanding.length, 1);
+  const html = await (await approvalPost(req.data.approval_url, { person_token: ADMIN })).text();
+  assert.match(html, /Approved with changes, changes outstanding/);
+  assert.doesNotMatch(html, /Approved, but/);
+});
+
+test("A7: approved with changes on a run carries the changes into its brief, so nothing is outstanding", async () => {
+  const req = await call(READER, "request_authorized_run", { task: "Carry the changes into the brief.", circle: "engineering" });
+  const { admin, token } = await cardFor(req.data.id);
+  const out = await decideOnCard(admin, req.data.id, token, "approve_with_changes", "Use the second circle.");
+  const p = out.structuredContent.projection;
+  assert.equal(p.stage, "dispatching");
+  assert.equal(p.label, "Approved with changes, dispatching");
+  assert.deepEqual(p.outstanding, []);
+  assert.equal(p.outcome, "queued");
+});
+
+test("A8: reopening a decided request shows its receipt card and issues no new decision token", async () => {
+  const req = await awaitingReview(REVIEW_OK);
+  const { admin, token } = await cardFor(req.data.id);
+  await decideOnCard(admin, req.data.id, token, "approve");
+  const calls = reviewCalls.length;
+  const reopened = await raw(admin, "show_decisions", { record_id: req.data.id });
+  assert.equal(reopened.structuredContent.count, 1);
+  assert.equal(reopened.structuredContent.awaiting_count, 0);
+  assert.equal(reopened.structuredContent.decisions[0].projection.stage, "completed");
+  assert.equal(reopened.structuredContent.decisions[0].projection.receipt_url, `${REVIEW_BASE}/review/${REVIEW_OK}`);
+  assert.deepEqual(reopened._meta["miadi/decisionTokens"], {});
+  assert.equal(reviewCalls.length, calls, "showing a receipt is a read, never another operation");
 });

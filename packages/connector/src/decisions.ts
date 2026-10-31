@@ -106,6 +106,21 @@ a{color:inherit}
     var t=tokens();
     list.forEach(function(r){root.appendChild(card(r,t[r.id]));});
   }
+  // Where a request stands, as the connector projected it: the label, its lines, and the review it produced.
+  function decidedBlock(d){
+    var box=el("div",{role:"status",class:d.cls});
+    if(d.note)box.appendChild(el("p",{class:"line"},d.note));
+    box.appendChild(el("p",{class:"label"},d.label));
+    (d.lines||[]).forEach(function(l){box.appendChild(el("p",{class:"line"},l));});
+    if(d.url){var p=el("p",{class:"line"});p.appendChild(el("a",{href:d.url,target:"_blank",rel:"noopener"},d.url));box.appendChild(p);}
+    return box;
+  }
+  function toolResult(res){
+    var out=(res&&(res.structuredContent||res.structured_content))||null;
+    if(!out&&res&&res.content&&res.content[0]&&res.content[0].text){try{out=JSON.parse(res.content[0].text);}catch(e){out={message:res.content[0].text};}}
+    return out;
+  }
+  function projectionView(p,note){return {cls:p.stage==="failed"?"fail":"done",stage:p.stage,label:p.label,lines:p.lines||[],url:p.receipt_url||null,note:note||null};}
   function card(r,token){
     var a=el("article",{"aria-label":r.title});
     a.appendChild(el("span",{class:"kind"},r.kind_label||r.kind));
@@ -115,7 +130,25 @@ a{color:inherit}
     if(r.intention)a.appendChild(el("p",null,r.intention));
     var det=el("details");det.appendChild(el("summary",null,"What exactly is asked"));det.appendChild(el("pre",null,r.detail||""));a.appendChild(det);
     var status=el("p",{role:"status"});
-    if(decided[r.id]){status.className=decided[r.id].ok?"done":"fail";status.textContent=decided[r.id].text;a.appendChild(status);return a;}
+    if(r.projection&&r.projection.stage!=="awaiting_decision"&&(!decided[r.id]||["recording","dispatching"].indexOf(r.projection.stage)===-1)){decided[r.id]=projectionView(r.projection);}
+    if(decided[r.id]){
+      var shown=decided[r.id];a.appendChild(decidedBlock(shown));
+      if(["recording","dispatching"].indexOf(shown.stage)!==-1&&host()&&host().callTool){
+        var refresh=el("button",{type:"button"},"Refresh status");
+        refresh.addEventListener("click",function(){
+          refresh.disabled=true;
+          host().callTool("get_run_result",{record_id:r.id}).then(function(res){
+            var out=toolResult(res);var p=out&&(out.projection||(out.data&&out.data.projection));
+            if(p){decided[r.id]=projectionView(p);delete errors[r.id];}
+            else{errors[r.id]=(out&&out.message)||"Status could not be refreshed.";}
+            render();
+          },function(err){errors[r.id]="Status could not be refreshed: "+String(err&&err.message||err);render();});
+        });
+        a.appendChild(refresh);
+      }
+      if(errors[r.id])a.appendChild(el("p",{class:"fail",role:"status"},errors[r.id]));
+      return a;
+    }
     if(pending[r.id]){status.className="note";status.textContent="Recording your decision…";a.appendChild(status);return a;}
     if(!token||!host()||!host().callTool){
       var p=el("p",{class:"note"});p.appendChild(document.createTextNode("Decide on its approval page: "));
@@ -134,10 +167,15 @@ a{color:inherit}
       if((choice==="approve_with_changes"||choice==="request_revision")&&!text){status.className="fail";status.textContent=choice==="request_revision"?"Say what to revise.":"Write the changes to apply.";ta.focus();return;}
       btns.forEach(function(x){x.disabled=true;});status.className="note";status.textContent="Recording your decision…";pending[r.id]=true;delete errors[r.id];
       host().callTool("decide_request",{record_id:r.id,decision:choice,instructions:text||undefined,decision_token:token}).then(function(res){
-        var out=(res&&(res.structuredContent||res.structured_content))||null;
-        if(!out&&res&&res.content&&res.content[0]&&res.content[0].text){try{out=JSON.parse(res.content[0].text);}catch(e){out={message:res.content[0].text};}}
+        var out=toolResult(res);
+        // The connector answers with the request's projection, also when a click finds it decided already.
+        var proj=out&&out.projection;
+        var already=!!(out&&out.error==="already_decided");
         var ok=out&&!out.error;
-        delete pending[r.id];decided[r.id]={ok:ok,text:ok?(out.summary||"Recorded."):((out&&out.message)||"Not recorded.")};render();
+        delete pending[r.id];
+        if(proj){decided[r.id]=projectionView(proj,already?"This request was already decided. Here is where it stands.":null);}
+        else{decided[r.id]={cls:ok?"done":"fail",label:ok?(out.summary||"Recorded."):((out&&out.message)||"Not recorded."),lines:[],url:null,note:null};}
+        render();
       },function(err){delete pending[r.id];errors[r.id]="Not recorded: "+(err&&err.message?err.message:String(err));render();});
     }
     return a;

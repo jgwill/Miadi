@@ -1,0 +1,252 @@
+/**
+ * Where a request stands, read once for every surface that shows it: the
+ * decision card in the conversation, the approval page, get_run_result and
+ * Miadi's /research (jgwill/Miadi#889, Mission A). A surface shows the
+ * projection's `label` and `lines`. It does not read the record's state,
+ * approval state or receipt by itself.
+ *
+ * Stages, from the ledger's folded record (see `current()`):
+ * - awaiting_decision: awaiting_approval, nothing decided
+ * - declined, sent_back: decided, nothing ran
+ * - dispatching: approved, and its brief is queued or running (state in_progress)
+ * - completed: approved, and its run finished (state completed)
+ * - failed: approved, and its run failed (state blocked); the same approval may run it again
+ *
+ * Approving with changes keeps the changes with the decision. A kind whose run
+ * does not carry instructions (approve.ts runBrief carries them only for runs and
+ * work proposals) lists them as outstanding. The projection never says they ran.
+ */
+import type { ConnectorRecord } from "./records.js";
+
+export const APPROVABLE_KINDS = [
+  "run_request",
+  "review_operation_request",
+  "deep_diver_request",
+  "review_episode_link_request",
+  "work_proposal",
+  "session_completion_proposal",
+  "inquiry_episode_request",
+] as const;
+
+export const APPROVABLE: ReadonlySet<string> = new Set<string>(APPROVABLE_KINDS);
+
+/** The kinds whose approved run carries the approver's instructions into what it does. */
+const CARRIES_INSTRUCTIONS: ReadonlySet<string> = new Set(["run_request", "work_proposal"]);
+
+/** `recording`: a decision was taken a moment ago and its run may still be going; it is not the ledger's state. */
+export type RequestStage = "awaiting_decision" | "recording" | "declined" | "sent_back" | "dispatching" | "completed" | "failed";
+export type RequestStanding = "waiting" | "open" | "done" | "stopped";
+
+export interface RequestDecision {
+  /** approve, approve_with_changes, request_revision or decline, as the person chose. */
+  choice: string;
+  by: string;
+  by_id?: string;
+  at?: string;
+  via?: string;
+  instructions?: string;
+  rerun_by?: string;
+}
+
+export interface RequestProjection {
+  ref: string;
+  kind: string;
+  stage: RequestStage;
+  standing: RequestStanding;
+  /** Plain words for where it stands. Names, times and instructions are not in it, so it is safe before sign-in. */
+  label: string;
+  decision?: RequestDecision;
+  /** The receipt's outcome: queued, done, failed, linked, woven, minted_and_woven, marked_ready, decided, nothing_to_run. */
+  outcome?: string;
+  failure?: string;
+  /** The review the request produced or changed, at the review service, when the receipt names one. */
+  receipt_url?: string;
+  /** Approved and failed: a write-tier person may run it again with the same approval and instructions. */
+  rerun: { available: boolean; by?: string };
+  /** Work the approver asked for that did not run. Empty when nothing is outstanding. */
+  outstanding: string[];
+  /** Every sentence a surface shows under the label, names and instructions included. */
+  lines: string[];
+}
+
+export interface ProjectionContext {
+  /** The review service's public address, for receipt_url. Default MIADI_REVIEW_BASE_URL, else the public service. */
+  reviewBase?: string;
+  /** The factory queue state of a brief (queued, delivered, missing, not_queued), when the caller read it. */
+  queue?: { state: string };
+  /** A decision on this request is being recorded now (its run may still be going). */
+  recording?: boolean;
+}
+
+const CHOICE_WORDS: Record<string, string> = {
+  approve: "Approved",
+  approve_with_changes: "Approved with changes",
+  request_revision: "Sent back for revision",
+  decline: "Declined",
+};
+
+const OUTCOME_WORDS: Record<string, string> = {
+  queued: "queued for the factory intake",
+  done: "done",
+  linked: "filed in the episode",
+  woven: "woven into the episode",
+  minted_and_woven: "a new episode minted with it",
+  marked_ready: "marked ready for Deep Diver",
+  decided: "recorded",
+  nothing_to_run: "nothing to run",
+  failed: "failed",
+};
+
+const NOT_CARRIED =
+  "The changes you approved are recorded and did not run: this kind of request does not carry instructions into its run. They are still to do.";
+
+const text = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
+
+function reviewBaseOf(ctx: ProjectionContext): string {
+  const base = ctx.reviewBase ?? process.env.MIADI_REVIEW_BASE_URL ?? "https://miadi-review-service.vercel.app";
+  return base.replace(/\/$/, "");
+}
+
+/** The projection of an approvable request, or null for a record that is not one. */
+export function projectRequest(record: ConnectorRecord, ctx: ProjectionContext = {}): RequestProjection | null {
+  if (!APPROVABLE.has(record.kind)) return null;
+  const receipt = (record.completion_receipt ?? {}) as Record<string, any>;
+  const choice = text(receipt.decision) || undefined;
+  const instructions = text(receipt.instructions) || undefined;
+  const decision: RequestDecision | undefined =
+    record.approval_state === "awaiting_approval" || !choice
+      ? undefined
+      : {
+          choice,
+          by: text(receipt.decided_by?.name) || "someone",
+          ...(receipt.decided_by?.person_id ? { by_id: String(receipt.decided_by.person_id) } : {}),
+          ...(text(receipt.decided_at) ? { at: text(receipt.decided_at) } : {}),
+          ...(text(receipt.via) ? { via: text(receipt.via) } : {}),
+          ...(instructions ? { instructions } : {}),
+          ...(text(receipt.rerun_by?.name) ? { rerun_by: text(receipt.rerun_by.name) } : {}),
+        };
+  const base = { ref: record.id, kind: record.kind, rerun: { available: false } as RequestProjection["rerun"], outstanding: [] as string[] };
+
+  if (record.approval_state === "awaiting_approval" && ctx.recording) {
+    return finish({ ...base, stage: "recording", standing: "open", label: "Being recorded" }, [
+      "A decision on this request is being recorded. It shows here when it is done.",
+    ]);
+  }
+  if (record.approval_state === "awaiting_approval") {
+    return finish({ ...base, stage: "awaiting_decision", standing: "waiting", label: "Awaiting a decision" }, [
+      "Waiting for a person with Miadi's write tier to decide.",
+    ]);
+  }
+  if (record.approval_state === "declined") {
+    return finish({ ...base, stage: "declined", standing: "stopped", decision, label: "Declined" }, decisionLines(decision));
+  }
+  if (record.approval_state === "revision_requested") {
+    const lines = decisionLines(decision);
+    if (instructions) lines.push(`Instructions for whoever asked: ${instructions}`);
+    return finish({ ...base, stage: "sent_back", standing: "waiting", decision, label: "Sent back for revision" }, lines);
+  }
+  if (record.approval_state !== "approved") return null;
+
+  const changes = choice === "approve_with_changes";
+  const outcome = text(receipt.outcome) || undefined;
+  const outcomeWord = outcome ? (OUTCOME_WORDS[outcome] ?? outcome.replace(/_/g, " ")) : undefined;
+  const rerunBy = decision?.rerun_by;
+
+  if (record.state === "blocked") {
+    const resp = (receipt.response ?? {}) as Record<string, any>;
+    const status = typeof receipt.status === "number" ? receipt.status : undefined;
+    const failure =
+      text(receipt.message) || text(resp.message) || text(resp.error) || (status !== undefined ? `the door answered ${status}` : "the door it called refused");
+    const outstanding = outstandingFor(record, decision);
+    const lines = [...decisionLines(decision), `Failure: ${failure}`];
+    if (receipt.outcome) lines.push(`Outcome: ${outcomeWord}.`);
+    lines.push(...outstanding);
+    return finish(
+      {
+        ...base,
+        stage: "failed",
+        standing: "stopped",
+        decision,
+        label: `${changes ? "Approved with changes" : "Approved"}, but running it failed`,
+        outcome: outcome ?? "failed",
+        failure,
+        rerun: { available: true, ...(rerunBy ? { by: rerunBy } : {}) },
+        outstanding,
+      },
+      lines,
+    );
+  }
+
+  if (record.state === "in_progress") {
+    const delivered = ctx.queue?.state === "delivered";
+    const outstanding: string[] = [];
+    if (ctx.queue?.state === "missing") outstanding.push("The brief is missing from the factory queue, so the intake cannot deliver it.");
+    if (ctx.queue?.state === "cancelled" || ctx.queue?.state === "stale") {
+      outstanding.push(`The factory intake set the brief aside (${ctx.queue.state}), so nothing is running for it.`);
+    }
+    const lines = [...decisionLines(decision), outcomeWord ? `Outcome: ${outcomeWord}.` : "Outcome: queued for the factory intake."];
+    if (delivered) lines.push("Delivered to an agent session.");
+    lines.push(...outstanding);
+    return finish(
+      {
+        ...base,
+        stage: "dispatching",
+        standing: "open",
+        decision,
+        label: `${changes ? "Approved with changes" : "Approved"}, ${delivered ? "delivered to a session" : "dispatching"}`,
+        outcome,
+        outstanding,
+      },
+      lines,
+    );
+  }
+
+  const outstanding = outstandingFor(record, decision);
+  const receiptUrl = reviewUrlOf(record, receipt, ctx);
+  const lines = [...decisionLines(decision)];
+  if (outcomeWord) lines.push(`Outcome: ${outcomeWord}.`);
+  if (receiptUrl) lines.push(`Review: ${receiptUrl}`);
+  lines.push(...outstanding);
+  return finish(
+    {
+      ...base,
+      stage: "completed",
+      standing: outstanding.length ? "open" : "done",
+      decision,
+      label: outstanding.length
+        ? "Approved with changes, changes outstanding"
+        : `${changes ? "Approved with changes" : "Approved"}${outcomeWord ? `, ${outcomeWord}` : ""}`,
+      outcome,
+      ...(receiptUrl ? { receipt_url: receiptUrl } : {}),
+      outstanding,
+    },
+    lines,
+  );
+}
+
+function finish(p: Omit<RequestProjection, "lines">, lines: string[]): RequestProjection {
+  return { ...p, lines: lines.filter((l) => l.length > 0) };
+}
+
+function decisionLines(decision: RequestDecision | undefined): string[] {
+  if (!decision) return [];
+  const when = decision.at ? ` at ${decision.at}` : "";
+  const through = decision.via ? ` (through ${decision.via})` : "";
+  const out = [`${CHOICE_WORDS[decision.choice] ?? decision.choice} by ${decision.by}${when}${through}.`];
+  if (decision.instructions) out.push(`Instructions: ${decision.instructions}`);
+  if (decision.rerun_by) out.push(`Run again by ${decision.rerun_by}.`);
+  return out;
+}
+
+function outstandingFor(record: ConnectorRecord, decision: RequestDecision | undefined): string[] {
+  if (decision?.choice !== "approve_with_changes" || !decision.instructions) return [];
+  if (CARRIES_INSTRUCTIONS.has(record.kind)) return [];
+  return [NOT_CARRIED];
+}
+
+function reviewUrlOf(record: ConnectorRecord, receipt: Record<string, any>, ctx: ProjectionContext): string | undefined {
+  if (record.kind !== "review_operation_request" && record.kind !== "deep_diver_request") return undefined;
+  if (receipt.outcome !== "done" && receipt.outcome !== "marked_ready") return undefined;
+  const id = text(receipt.response?.id) || text((record.body as Record<string, any>).review_id);
+  return id ? `${reviewBaseOf(ctx)}/review/${encodeURIComponent(id)}` : undefined;
+}

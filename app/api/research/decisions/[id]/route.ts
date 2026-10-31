@@ -15,7 +15,7 @@ import { NextResponse } from "next/server"
 import { personAccess } from "@/lib/api-access"
 import { bearerToken } from "@/lib/api-tokens"
 import { cookieToken } from "@/lib/identity"
-import { APPROVABLE_KINDS, readLedger } from "@/lib/research"
+import { APPROVABLE_KINDS, readLedger, researchRequestProjection } from "@/lib/research"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -51,7 +51,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   }
   const rerunnable = record.approval_state === "approved" && record.state === "blocked"
   if (decision === "rerun" ? !rerunnable : record.approval_state !== "awaiting_approval") {
-    return NextResponse.json({ error: "already_decided", approval_state: record.approval_state, state: record.state }, { status: 409, headers: noStore })
+    // Where it stands, in the words the card and the approval page use (jgwill/Miadi#889).
+    return NextResponse.json(
+      { error: "already_decided", approval_state: record.approval_state, state: record.state, projection: researchRequestProjection(record) },
+      { status: 409, headers: noStore },
+    )
   }
 
   let status: number
@@ -66,11 +70,26 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ error: "connector_unreachable", message: error instanceof Error ? error.message : String(error) }, { status: 502, headers: noStore })
   }
   const after = readLedger().find((r) => r.id === id)
+  // The connector's answer is kept: 401 and 403 are not a connector fault, and a 409 says where the request stands.
+  if (status === 401) {
+    return NextResponse.json({ error: "sign_in", message: "Miadi did not recognise your token. Sign in at /me again." }, { status: 401, headers: noStore })
+  }
+  if (status === 403) {
+    return NextResponse.json({ error: "forbidden", message: "Deciding needs Miadi's write tier." }, { status: 403, headers: noStore })
+  }
+  if (status === 409) {
+    // The connector answers 409 when the request is decided, or while a decision is being recorded: then it still awaits.
+    const recording = after?.approval_state === "awaiting_approval"
+    return NextResponse.json(
+      { error: "already_decided", approval_state: after?.approval_state, state: after?.state, projection: after ? researchRequestProjection(after, { recording }) : null },
+      { status: 409, headers: noStore },
+    )
+  }
   if (status !== 200) {
-    return NextResponse.json({ error: status === 409 ? "already_decided" : "connector_refused", status, approval_state: after?.approval_state }, { status: status === 409 ? 409 : 502, headers: noStore })
+    return NextResponse.json({ error: "connector_refused", status, approval_state: after?.approval_state }, { status: 502, headers: noStore })
   }
   return NextResponse.json(
-    { ref: id, approval_state: after?.approval_state, state: after?.state, receipt: after?.completion_receipt ?? null },
+    { ref: id, approval_state: after?.approval_state, state: after?.state, receipt: after?.completion_receipt ?? null, projection: after ? researchRequestProjection(after) : null },
     { headers: noStore },
   )
 }

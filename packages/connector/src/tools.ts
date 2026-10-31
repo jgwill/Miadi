@@ -34,7 +34,7 @@ import {
   type RecordKind,
 } from "./records.js";
 import { VERSION } from "./version.js";
-import { AlreadyDecided, DECISIONS, KIND_LABELS, consequenceOf, decide, isApprovable, readQueueState, type ApprovalDeps, type Decision } from "./approve.js";
+import { AlreadyDecided, DECISIONS, KIND_LABELS, consequenceOf, decide, isApprovable, readQueueState, requestProjection, type ApprovalDeps, type Decision } from "./approve.js";
 import { DECISIONS_CARD_HTML, DECISIONS_CARD_URI, DECISION_TOKENS_META, type DecisionTokens } from "./decisions.js";
 import { join } from "node:path";
 import { artefactVisibility, readArtefactWeave, saveResearchArtefact } from "@miadi/inquiry-weave";
@@ -579,6 +579,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         record: r,
         approval_url: r.approval_state === "awaiting_approval" ? approvalUrl(r.id) : undefined,
         queue: r.kind === "run_request" || r.kind === "work_proposal" ? readQueueState(r, ctx.factoryDir) : undefined,
+        // Where the request stands, in the words every surface uses (jgwill/Miadi#889).
+        projection: requestProjection(r, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir }),
         ...(r.approval_state === "revision_requested"
           ? { revision: { instructions: (r.completion_receipt as { instructions?: string } | undefined)?.instructions, next: `Submit a revised request that cites ${r.id} in refs.` } }
           : {}),
@@ -1310,9 +1312,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         const { person, auth } = who(extra);
         const writer = person.api_tier === "write";
         const waiting = all()
-          .filter((r) => r.approval_state === "awaiting_approval" && isApprovable(r))
+          .filter((r) => isApprovable(r))
           .filter((r) => writer || r.actor.person_id === person.id)
-          .filter((r) => !record_id || r.id === record_id)
+          .filter((r) => record_id ? r.id === record_id : r.approval_state === "awaiting_approval")
           .slice(-20)
           .reverse();
         const canDecide = writer && auth.scopes.includes(SCOPE_APPROVE) && Boolean(ctx.decisionTokens);
@@ -1334,17 +1336,20 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           consequence: consequenceOf(r),
           detail: detailOf(r),
           approval_url: approvalUrl(r.id),
+          projection: requestProjection(r, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir }),
         }));
-        const tokens = canDecide ? Object.fromEntries(waiting.map((r) => [r.id, ctx.decisionTokens!.issue(r.id, person.id, auth.clientId)])) : {};
+        const actionable = decisions.filter((d) => d.projection?.stage === "awaiting_decision");
+        const tokens = canDecide ? Object.fromEntries(actionable.map((r) => [r.id, ctx.decisionTokens!.issue(r.id, person.id, auth.clientId)])) : {};
         const structured = {
           decisions,
           count: decisions.length,
+          awaiting_count: actionable.length,
           can_decide_here: canDecide,
           ...(reason ? { reason } : {}),
           ...(decisions.length ? {} : { message: record_id ? "That request is not awaiting a decision." : "No request is waiting for a decision." }),
         };
         const text = decisions.length
-          ? `${decisions.length} request(s) await a decision and are shown as cards. ${canDecide ? "The person decides each one on its card; do not decide or claim a decision for them." : reason}`
+          ? `${decisions.length} request(s) shown as cards; ${actionable.length} await a decision. ${canDecide ? "The person decides an awaiting request on its card; do not decide or claim a decision for them." : reason}`
           : structured.message!;
         return { structuredContent: structured, content: [{ type: "text" as const, text }], _meta: { [DECISION_TOKENS_META]: tokens } };
       } catch (error) {
@@ -1380,27 +1385,41 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         if (!isApprovable(r)) throw new ToolRefusal("not_found", "No request with that id.");
         const check = ctx.decisionTokens.verify(a.decision_token, r.id, person.id, auth.clientId);
         if (check !== "ok") throw new ToolRefusal(check === "expired" ? "token_expired" : "invalid_token", check === "expired" ? "This card is too old; show the requests again." : "This decision did not come from the person's card.");
-        if (r.approval_state !== "awaiting_approval") throw new ToolRefusal("already_decided", `This request is already ${r.approval_state}.`);
+        // A stale card or a second client gets where the request stands, not a bare refusal (jgwill/Miadi#889).
+        const projectionNow = () => requestProjection(all().find((x) => x.id === r.id) ?? r, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir });
+        if (r.approval_state !== "awaiting_approval") {
+          throw new ToolRefusal("already_decided", `This request is already ${r.approval_state}.`, { projection: projectionNow() });
+        }
         const instructions = a.instructions?.trim() || undefined;
         if ((a.decision === "approve_with_changes" || a.decision === "request_revision") && !instructions) {
           throw new ToolRefusal("instructions_required", a.decision === "request_revision" ? "Say what to revise." : "Write the changes to apply.");
         }
         const client = ctx.oauthState.read().clients[auth.clientId];
-        const { decision, state, receipt } = await decide(r, person, a.decision, ctx.approval, {
-          instructions,
-          via: `card:${String(client?.client_name ?? auth.clientId).slice(0, 50)}`,
-        });
+        let decided: Awaited<ReturnType<typeof decide>>;
+        try {
+          decided = await decide(r, person, a.decision, ctx.approval, {
+            instructions,
+            via: `card:${String(client?.client_name ?? auth.clientId).slice(0, 50)}`,
+          });
+        } catch (error) {
+          // A decision recorded a moment earlier, by another client, is reported with where it stands.
+          if (error instanceof AlreadyDecided) throw new ToolRefusal("already_decided", error.message, { projection: projectionNow() });
+          throw error;
+        }
+        const { decision, state, receipt } = decided;
+        const projection = projectionNow();
         const summary =
           decision === "approved"
             ? `Approved by ${person.name}. ${receipt.outcome === "failed" ? "Running it failed; see the receipt." : `Outcome: ${String(receipt.outcome ?? "recorded").replace(/_/g, " ")}.`}`
             : decision === "revision_requested"
               ? `Sent back for revision by ${person.name}.`
               : `Declined by ${person.name}.`;
-        const out = { record_id: r.id, decision, state, summary, receipt };
+        const out = { record_id: r.id, decision, state, summary, receipt, projection };
         return { structuredContent: out, content: [{ type: "text" as const, text: JSON.stringify(out, null, 2) }] };
       } catch (error) {
         if (error instanceof ToolRefusal || error instanceof AlreadyDecided) {
-          const out = error instanceof AlreadyDecided ? { error: "already_decided", message: error.message } : { error: error.code, message: error.message };
+          const detail = error instanceof ToolRefusal ? (error.detail as Record<string, unknown> | undefined) : undefined;
+          const out = error instanceof AlreadyDecided ? { error: "already_decided", message: error.message } : { error: error.code, message: error.message, ...detail };
           return { isError: true, structuredContent: out, content: [{ type: "text" as const, text: JSON.stringify(out, null, 2) }] };
         }
         return fail({ error: "failed", message: error instanceof Error ? error.message : String(error) });

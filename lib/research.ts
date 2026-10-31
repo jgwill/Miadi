@@ -14,17 +14,11 @@ import { existsSync, readFileSync } from "node:fs"
 import { readdir } from "node:fs/promises"
 import { join } from "node:path"
 import { artefactVisibility, readArtefactWeave, resolveEnv, type ArtefactWeave } from "@miadi/inquiry-weave"
-import { current, type ConnectorRecord } from "@miadi/connector/records"
+import { current, projectRequest, readQueueState, APPROVABLE, type ConnectorRecord, type RequestProjection } from "@miadi/connector/records"
 
-export const APPROVABLE_KINDS = new Set([
-  "run_request",
-  "review_operation_request",
-  "deep_diver_request",
-  "review_episode_link_request",
-  "work_proposal",
-  "session_completion_proposal",
-  "inquiry_episode_request",
-])
+/** The kinds a person decides, as the connector's approval door defines them (jgwill/Miadi#889). */
+export const APPROVABLE_KINDS: ReadonlySet<string> = APPROVABLE
+export type { RequestProjection }
 
 export interface ResearchItem {
   /** A record id, or `inquiry-artefact:<folder>` for a shelf folder. */
@@ -51,6 +45,8 @@ export interface ResearchItem {
   rerun?: boolean
   /** A shelf folder that holds a saved report the owner can read. */
   report?: { bytes?: number; saved_at?: string }
+  /** The request's projection from the connector: the same words the decision card and the approval page show. */
+  projection?: RequestProjection
 }
 
 export interface ResearchThread {
@@ -190,20 +186,16 @@ export function recordTitle(r: ConnectorRecord): string {
   )
 }
 
+/** Read the same factory evidence as the connector; /research must not guess that a delivered brief is still queued. */
+export function researchRequestProjection(r: ConnectorRecord, options: { recording?: boolean } = {}): RequestProjection | null {
+  const queue = r.kind === "run_request" || r.kind === "work_proposal" ? readQueueState(r) : undefined
+  return projectRequest(r, { ...options, ...(queue ? { queue } : {}) })
+}
+
 /** Where a record stands, in words that keep its kind: research, a circle's acceptance and an approval are different waits. */
-export function recordStatus(r: ConnectorRecord): Pick<ResearchItem, "status" | "standing"> {
-  const outcome = (r.completion_receipt as { outcome?: string } | undefined)?.outcome
-  const changes = (r.completion_receipt as { decision?: string } | undefined)?.decision === "approve_with_changes" ? " with changes" : ""
-  if (APPROVABLE_KINDS.has(r.kind)) {
-    if (r.approval_state === "awaiting_approval") return { status: "Awaiting approval", standing: "waiting" }
-    if (r.approval_state === "declined") return { status: "Declined", standing: "stopped" }
-    if (r.approval_state === "revision_requested") return { status: "Sent back for revision", standing: "waiting" }
-    if (r.approval_state === "approved") {
-      if (r.state === "blocked") return { status: `Approved${changes}, run failed${outcome && outcome !== "failed" ? ` (${outcome})` : ""}`, standing: "stopped" }
-      if (r.state === "in_progress") return { status: `Approved${changes}, ${outcome ?? "running"}`, standing: "open" }
-      return { status: `Approved${changes}${outcome ? `, ${outcome.replace(/_/g, " ")}` : ""}`, standing: "done" }
-    }
-  }
+export function recordStatus(r: ConnectorRecord, projection = researchRequestProjection(r)): Pick<ResearchItem, "status" | "standing"> {
+  // A request's words come from the connector's projection, the same the card and the approval page show.
+  if (projection) return { status: projection.label, standing: projection.standing }
   switch (r.kind) {
     case "inquiry":
       return r.state === "completed" ? { status: "Answered", standing: "done" } : { status: "Research pending, no approval needed", standing: "open" }
@@ -262,6 +254,28 @@ function threadsOf(keys: string[], edges: Array<[string, string]>): Map<string, 
 
 const ROOT_ORDER = ["research_artifact", "inquiry-artefact", "inquiry", "work_proposal", "source_intent"]
 
+/** The decision, its outcome and whether a failed run may be run again, read from the request's projection. */
+export function itemProjection(r: ConnectorRecord, p = researchRequestProjection(r)): Pick<ResearchItem, "projection" | "decision" | "rerun"> {
+  if (!p) return {}
+  return {
+    projection: p,
+    ...(p.decision
+      ? {
+          decision: {
+            by: p.decision.by,
+            choice: p.decision.choice,
+            instructions: p.decision.instructions,
+            outcome: p.outcome,
+            at: p.decision.at,
+            failure: p.failure,
+            rerun_by: p.decision.rerun_by,
+          },
+        }
+      : {}),
+    ...(p.rerun.available ? { rerun: true } : {}),
+  }
+}
+
 export async function readResearch(
   person: { id: string; name: string },
   options: { mayApprove: boolean; ledger?: ConnectorRecord[]; shelf?: Array<{ name: string; weave: ArtefactWeave }> },
@@ -278,6 +292,7 @@ export async function readResearch(
   const items = new Map<string, ResearchItem>()
   const edges: Array<[string, string]> = []
   for (const r of mine) {
+    const projection = researchRequestProjection(r)
     items.set(r.id, {
       ref: r.id,
       kind: r.kind,
@@ -285,26 +300,11 @@ export async function readResearch(
       at: r.created_at,
       by: r.actor.client_name ? `${r.actor.name} through ${r.actor.client_name}` : r.actor.name,
       circle: r.to_circle ? `${r.from_circle ?? r.circle ?? "?"} → ${r.to_circle}` : r.circle,
-      ...recordStatus(r),
+      ...recordStatus(r, projection),
       visibility: (r.body as { visibility?: string }).visibility,
       links: recordLinks(r),
       refs: r.refs,
-      ...(r.completion_receipt && APPROVABLE_KINDS.has(r.kind)
-        ? {
-            decision: {
-              by: (r.completion_receipt as any).decided_by?.name,
-              choice: (r.completion_receipt as any).decision,
-              instructions: (r.completion_receipt as any).instructions ?? (r.completion_receipt as any).note,
-              outcome: (r.completion_receipt as any).outcome,
-              at: (r.completion_receipt as any).decided_at,
-              ...((r.completion_receipt as any).outcome === "failed"
-                ? { failure: String((r.completion_receipt as any).response?.message ?? (r.completion_receipt as any).message ?? (r.completion_receipt as any).response?.error ?? "the door it called refused") }
-                : {}),
-              ...((r.completion_receipt as any).rerun_by?.name ? { rerun_by: (r.completion_receipt as any).rerun_by.name } : {}),
-            },
-            ...(r.approval_state === "approved" && r.state === "blocked" ? { rerun: true } : {}),
-          }
-        : {}),
+      ...itemProjection(r, projection),
     })
     for (const ref of [...r.refs, ...r.evidence_refs]) edges.push([r.id, ref])
     const b = r.body as { from?: string; to?: string; artefact?: string }

@@ -10,9 +10,8 @@
  * is appended as a record that supersedes the request (state, approval, receipt).
  */
 import express, { type Express, type Request, type Response } from "express";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import { escapeHtml } from "@miadi/node-service-kit/format";
 import type { ConnectorConfig } from "./config.js";
@@ -21,6 +20,9 @@ import type { MiadiClient } from "./miadi.js";
 import { MiadiError } from "./miadi.js";
 import { MiadiUnavailable, type MiadiPerson } from "./people.js";
 import { current, newRecordId, type ConnectorRecord } from "./records.js";
+import { APPROVABLE, projectRequest, type RequestProjection } from "./request-state.js";
+import { factoryDir, runBriefFile, readQueueState } from "./queue-state.js";
+export { factoryDir, runBriefFile, readQueueState } from "./queue-state.js";
 
 export interface ApprovalDeps {
   config: ConnectorConfig;
@@ -33,16 +35,6 @@ export interface ApprovalDeps {
   tmuxSessions?: () => string[];
 }
 
-const APPROVABLE = new Set([
-  "run_request",
-  "review_operation_request",
-  "deep_diver_request",
-  "review_episode_link_request",
-  "work_proposal",
-  "session_completion_proposal",
-  "inquiry_episode_request",
-]);
-
 /**
  * What a person may decide on a request. Approving with changes runs it with the
  * approver's instructions carried into what runs; a revision sends it back to
@@ -50,25 +42,6 @@ const APPROVABLE = new Set([
  */
 export const DECISIONS = ["approve", "approve_with_changes", "request_revision", "decline"] as const;
 export type Decision = (typeof DECISIONS)[number];
-
-export function factoryDir(env: NodeJS.ProcessEnv = process.env): string {
-  return env.MIADI_FACTORY_DIR || join(homedir(), ".miadi", "factory");
-}
-
-export function runBriefFile(record: { id: string }): string {
-  return `connector-${record.id.replace(/[^\w-]/g, "-")}.md`;
-}
-
-/** Where a run request's brief is: waiting, delivered by the intake, cancelled, or not queued. */
-export function readQueueState(record: ConnectorRecord, dir: string = factoryDir()) {
-  const file = runBriefFile(record);
-  const queue = join(dir, "queue");
-  if (existsSync(join(queue, file))) return { state: "queued", file };
-  if (existsSync(join(queue, "delivered", file))) return { state: "delivered", file };
-  if (existsSync(join(queue, "cancelled", file))) return { state: "cancelled", file };
-  if (existsSync(join(queue, "stale", file))) return { state: "stale", file, note: "Its seat did not take it in time; the intake moved it aside." };
-  return { state: record.approval_state === "approved" ? "missing" : "not_queued", file };
-}
 
 function liveTmux(): string[] {
   try {
@@ -314,6 +287,11 @@ export class AlreadyDecided extends Error {}
 
 const deciding = new Set<string>();
 
+/** Whether a decision on this request is being recorded now, its run may still be going. */
+export function isBeingDecided(recordId: string): boolean {
+  return deciding.has(recordId);
+}
+
 export async function decide(
   r: ConnectorRecord,
   person: MiadiPerson,
@@ -504,21 +482,21 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
     if (!writer && r.actor.person_id !== person.id) {
       return void res.status(403).type("html").send(signInToRead(r, `Reading and deciding this request needs Miadi's write tier; ${person.name} has ${person.api_tier ?? "no API tier"}.`));
     }
-    if (!body.decision) return void res.type("html").send(approvePage(r, { token: writer ? token : undefined }));
-    if (!writer) return void res.status(403).type("html").send(approvePage(r, { error: `Deciding needs Miadi's write tier; ${person.name} has ${person.api_tier ?? "no API tier"}.` }));
+    if (!body.decision) return void res.type("html").send(approvePage(deps, r, { token: writer ? token : undefined }));
+    if (!writer) return void res.status(403).type("html").send(approvePage(deps, r, { error: `Deciding needs Miadi's write tier; ${person.name} has ${person.api_tier ?? "no API tier"}.` }));
     if (body.decision === "rerun") {
       let ran: Awaited<ReturnType<typeof rerun>>;
       try {
         ran = await rerun(r, person, deps, { via: String(body.via ?? "approval-page").slice(0, 60) });
       } catch (error) {
-        if (error instanceof AlreadyDecided) return void res.status(409).type("html").send(approvePage(find(r.id)!, { token, error: error.message }));
+        if (error instanceof AlreadyDecided) return void res.status(409).type("html").send(approvePage(deps, find(r.id)!, { token, error: error.message }));
         throw error;
       }
       const failedAgain = ran.receipt.outcome === "failed";
       return void res.type("html").send(page("Recorded", `<h1>${failedAgain ? "Run again, and it failed again" : "Run again"}</h1>${summary(find(r.id)!)}<pre>${escapeHtml(JSON.stringify(ran.receipt, null, 2))}</pre>`));
     }
     if (r.approval_state !== "awaiting_approval") {
-      return void res.status(409).type("html").send(approvePage(r, { error: `This request is already ${r.approval_state}.` }));
+      return void res.status(409).type("html").send(approvePage(deps, r, { error: `This request is already ${r.approval_state}.` }));
     }
     const choice = (DECISIONS as readonly string[]).includes(String(body.decision)) ? (body.decision as Decision) : "decline";
     const instructions = String(body.instructions ?? "").trim().slice(0, 20000) || undefined;
@@ -526,20 +504,28 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
       return void res
         .status(400)
         .type("html")
-        .send(approvePage(r, { token, error: choice === "request_revision" ? "Say what to revise." : "Write the changes to apply." }));
+        .send(approvePage(deps, r, { token, error: choice === "request_revision" ? "Say what to revise." : "Write the changes to apply." }));
     }
     let decided: Awaited<ReturnType<typeof decide>>;
     try {
       decided = await decide(r, person, choice, deps, { instructions, note: body.note || undefined, via: String(body.via ?? "approval-page").slice(0, 60) });
     } catch (error) {
-      if (error instanceof AlreadyDecided) return void res.status(409).type("html").send(approvePage(find(r.id)!, { error: error.message }));
+      if (error instanceof AlreadyDecided) return void res.status(409).type("html").send(approvePage(deps, find(r.id)!, { error: error.message }));
       throw error;
     }
     const { decision, receipt } = decided;
-    const failed = receipt.outcome === "failed";
+    const p = projectionOf(find(r.id)!, deps);
     const heading =
-      decision === "approved" ? (failed ? "Approved, but running it failed" : "Approved") : decision === "revision_requested" ? "Sent back for revision" : "Declined";
-    res.type("html").send(page("Recorded", `<h1>${heading}</h1>${summary(find(r.id)!)}<pre>${escapeHtml(JSON.stringify(receipt, null, 2))}</pre>`));
+      decision === "approved"
+        ? p?.stage === "failed"
+          ? "Approved, but running it failed"
+          : p?.outstanding.length
+            ? "Approved, changes still to do"
+            : "Approved"
+        : decision === "revision_requested"
+          ? "Sent back for revision"
+          : "Declined";
+    res.type("html").send(page("Recorded", `<h1>${heading}</h1>${summary(find(r.id)!)}${projectionBlock(p, receipt)}`));
   });
 
   // A record's own page, for citations in ChatGPT: its author and anyone with Miadi's read tier may read it.
@@ -572,11 +558,14 @@ ${error ? `<p class="err" role="alert">${escapeHtml(error)}</p>` : ""}
 }
 
 function signInToRead(r: ConnectorRecord, error?: string): string {
+  // The label names no one and no instruction: this page is shown before sign-in.
+  const open = r.approval_state === "awaiting_approval";
+  const label = projectRequest(r, { recording: isBeingDecided(r.id) })?.label ?? r.approval_state ?? "";
   return page(
-    "A Miadi request awaits a decision",
-    `<h1>A request awaits a decision</h1>
-<p>${escapeHtml(KIND_LABELS[r.kind] ?? r.kind)}, asked ${escapeHtml(r.created_at.slice(0, 16).replace("T", " "))} UTC. State: ${escapeHtml(r.approval_state ?? "—")}.</p>
-<p>Sign in to read it. A person with Miadi's write tier then decides; whoever asked can read it.</p>
+    open ? "A Miadi request awaits a decision" : "A Miadi request was decided",
+    `<h1>${open ? "A request awaits a decision" : "A request was decided"}</h1>
+<p>${escapeHtml(KIND_LABELS[r.kind] ?? r.kind)}, asked ${escapeHtml(r.created_at.slice(0, 16).replace("T", " "))} UTC. ${escapeHtml(label)}.</p>
+<p>${open ? "Sign in to read it. A person with Miadi's write tier then decides; whoever asked can read it." : "Sign in to read what was decided and what came of it. Whoever asked, and anyone with Miadi's write tier, can read it."}</p>
 ${error ? `<p class="err" role="alert">${escapeHtml(error)}</p>` : ""}
 <form method="post">
 <label for="t">Your Miadi person token</label>
@@ -587,16 +576,46 @@ ${error ? `<p class="err" role="alert">${escapeHtml(error)}</p>` : ""}
 }
 
 /** The request, and the decision form for a write-tier person (their token carried in the form they just signed into). */
-function approvePage(r: ConnectorRecord, o: { token?: string; error?: string } = {}): string {
+/**
+ * Where a request stands, as every surface of the connector reads it (request-state.ts):
+ * the factory queue is read for the two kinds that dispatch a brief.
+ */
+export function requestProjection(record: ConnectorRecord, opts: { reviewBase?: string; factoryDir?: string } = {}): RequestProjection | null {
+  const queue = record.kind === "run_request" || record.kind === "work_proposal" ? readQueueState(record, opts.factoryDir ?? factoryDir()) : undefined;
+  return projectRequest(record, {
+    ...(opts.reviewBase ? { reviewBase: opts.reviewBase } : {}),
+    ...(queue ? { queue } : {}),
+    recording: isBeingDecided(record.id),
+  });
+}
+
+function projectionOf(r: ConnectorRecord, deps: ApprovalDeps): RequestProjection | null {
+  return requestProjection(r, { reviewBase: deps.config.reviewUrl, factoryDir: deps.factoryDir });
+}
+
+/** Where a request stands, as a page shows it: the label, each line, the review it produced, and the receipt for audit. */
+function projectionBlock(p: RequestProjection | null, receipt: unknown): string {
+  if (!p) return "";
+  const lines = p.lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("");
+  const review = p.receipt_url ? `<p><a href="${escapeHtml(p.receipt_url)}" rel="noopener">${escapeHtml(p.receipt_url)}</a></p>` : "";
+  const audit = receipt ? `<details><summary>Receipt</summary><pre>${escapeHtml(JSON.stringify(receipt, null, 2))}</pre></details>` : "";
+  return `<section aria-label="Where it stands"><p><strong>${escapeHtml(p.label)}</strong></p>${lines ? `<ul>${lines}</ul>` : ""}${review}${audit}</section>`;
+}
+
+/** The request, and the decision form for a write-tier person (their token carried in the form they just signed into). */
+function approvePage(deps: ApprovalDeps, r: ConnectorRecord, o: { token?: string; error?: string } = {}): string {
+  const open = r.approval_state === "awaiting_approval";
+  // A decision being recorded offers no buttons: a second click would decide the same request again.
+  const actionable = open && !isBeingDecided(r.id);
   return page(
     "Approve a Miadi request",
-    `<h1>Approve a request</h1>
-<p>${escapeHtml(consequenceOf(r))} Declining records your refusal. Either is kept in the ledger with your name.</p>
+    `<h1>${open ? "Approve a request" : "A decided request"}</h1>
+${actionable ? `<p>${escapeHtml(consequenceOf(r))} Declining records your refusal. Either is kept in the ledger with your name.</p>` : ""}
 ${summary(r)}
-${r.completion_receipt ? `<pre>${escapeHtml(JSON.stringify(r.completion_receipt, null, 2))}</pre>` : ""}
+${projectionBlock(projectionOf(r, deps), open ? undefined : r.completion_receipt)}
 ${o.error ? `<p class="err" role="alert">${escapeHtml(o.error)}</p>` : ""}
 ${
-  r.approval_state === "awaiting_approval" && o.token
+  actionable && o.token
     ? `<form method="post">
 <input type="hidden" name="person_token" value="${escapeHtml(o.token)}">
 <label for="i">Instructions (needed to approve with changes or to send back)</label>
@@ -607,7 +626,7 @@ ${
 <button type="submit" name="decision" value="request_revision">Send back for revision</button>
 <button type="submit" name="decision" value="decline">Decline</button>
 </div></form>`
-    : r.approval_state === "awaiting_approval"
+    : actionable
       ? "<p>A person with Miadi's write tier decides this request.</p>"
       : isRerunnable(r) && o.token
         ? `<p>It was approved, and running it failed. When what it calls has been fixed, it can be run again with the same approval and instructions; the ledger records who ran it again.</p>
