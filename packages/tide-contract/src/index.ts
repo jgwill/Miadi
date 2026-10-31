@@ -568,6 +568,7 @@ const draftFields = {
   reason: { type: "string", description: "Why the state changed: `idle`, `out of view`, `its pane closed`, `never restored`, …" },
   target_team: { type: "string", description: "The team a `mctgo` draft names." },
   target_session: { type: "string", description: "The session a `mctgo` draft names." },
+  session_id: { type: "string", proposed: true, description: "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7); the session it starts uses it." },
   labels: { type: "object", description: "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences." },
 } as const
 
