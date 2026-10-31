@@ -1,6 +1,6 @@
 ---
 name: miadi-factory-delivery
-description: Carry every first-party Miadi release (npm @miadi/*, @medicine-wheel/*, mia-co, passages; PyPI ironsilk; apt miadi*) to every place that runs it on gaia and ilex. Those places are the :3335 app, the kit plugins' MCP pins, global CLIs (gaia mia and jgi, ilex), the ilex wheel, the tide daemon, gmtermux and the apt hosts. One sweep does it, scripts/ops/miadi-delivery.sh, and a daily timer runs it. Load AFTER any publish (npm, PyPI, apt), at the end of any task that published, when a held list arrives on jgwill/Miadi#724, or when a host runs an older version than the registry. Triggers on "pnpm publish", "published", "twine upload", "apt publish", "finish the cycle", "miadi-delivery", "held.md", "kit pin", "plugin .mcp.json", "bump the plugin", "kit-mcp-upgrade".
+description: Carry every first-party Miadi release (npm @miadi/*, @medicine-wheel/*, mia-co, passages; PyPI ironsilk; apt miadi*) to every place that runs it on gaia and ilex. Those places are the :3335 app, the kit plugins' MCP pins, global CLIs (gaia mia and jgi, ilex), the ilex wheel, the tide daemon, gmtermux and the apt hosts. One sweep does it, scripts/ops/miadi-delivery.sh, and a daily timer runs it. Load BEFORE a request to put a PR into production or finish a release, AFTER any publish (npm, PyPI, apt), at the end of any task that published, when a held list arrives on jgwill/Miadi#724, or when a host runs an older version than the registry. Triggers on "pnpm publish", "published", "twine upload", "apt publish", "finish the cycle", "miadi-delivery", "held.md", "kit pin", "plugin .mcp.json", "bump the plugin", "kit-mcp-upgrade".
 ---
 
 # Miadi factory delivery: a release is finished when every place runs it
@@ -20,6 +20,18 @@ point, but nothing ran it.
 
 `medicine-wheel-upstream-delivery` ends with `mw-fw-upgrade.sh`, and `gmtermux-ilex-delivery` ends
 with `gmtermux-upgrade.sh`. The sweep is that last step for everything else, and it calls those two.
+
+## A production request includes finishing the release
+
+Earned 2026-10-31, jgwill/Miadi#889: a production request was reported done after the repository build shipped, while the agent knowingly left the published connector tarball reporting an older runtime version. Calling the needed patch release “separate” handed ordinary release work back to the person.
+
+1. Read the PR **and its source issue**, collect the original lane's unfinished requirements, and distinguish an implemented slice from the requested end result. Continue the existing accountable lane rather than treating its omissions as completion.
+2. Verify the actual registry artifact, not only its manifest version. If an immutable published version contains the defect being released, choose the next unused compatible patch, update the manifest/runtime constant together, test, and publish it in the same release loop. Do not attempt to overwrite the old version, and do not invent another permission gate when the person has asked you to finish production delivery.
+3. Publish by the owner's rules, inspect the downloaded tarball and rewritten dependencies, prove a clean consumer can load it, and carry that exact version to the service and every affected consumer. A patched repository build under the broken tarball's version is an intermediate state, not the final release.
+4. Follow through on the source issue's engineering work and leave measurable receipts. Stop only at a concrete failed instrument or a real human-owned decision. A person's approval of the **exact text of a review V2**, for example, still gates that publication; it does not gate finishing the package release or staging the candidate.
+5. Never finish with an actionable release step merely labelled “separate” or “next”. Perform it, or name the measured blocker and the authority genuinely needed. Do not expand this into publishing unrelated packages or making unrelated product decisions.
+
+The skill is discoverable through the repository's existing `.agents/skills/miadi-factory-delivery` link. A release correction belongs here, where the next production request will load it, not only in the release receipt.
 
 ## The consumers
 
