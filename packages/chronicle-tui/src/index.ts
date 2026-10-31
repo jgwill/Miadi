@@ -225,7 +225,30 @@ export {
   type ReplyBlock,
   type ReplyVessel,
 } from "./marks.js"
-export { padTo, pageReply, replyLayout, revealDraft, revealPart, shownScroll, type ReplyDraft, type ReplyLayout, type ReplyRow, type ThreadRow } from "./reply.js"
+export {
+  RESUME_NOTE_OPTION,
+  STATE_DIR_ENV,
+  alive,
+  dropNote,
+  earlierWithNotes,
+  fileKey,
+  findReply,
+  loadPlace,
+  loadReplies,
+  readNotes,
+  rememberReply,
+  resumeCommand,
+  saveNote,
+  savePlace,
+  stateDir,
+  thisInstance,
+  type Instance,
+  type MarksPlace,
+  type Place as ChroniclePlace,
+  type SavedReply,
+  type UnsentNote,
+} from "./resume.js"
+export { padTo, pageReply, replyLayout, revealDraft, revealPart, shownScroll, type PendingNote, type ReplyDraft, type ReplyLayout, type ReplyRow, type ThreadRow } from "./reply.js"
 export {
   DEFAULT_KIT_ROOT,
   NEW_SESSION_NAME,

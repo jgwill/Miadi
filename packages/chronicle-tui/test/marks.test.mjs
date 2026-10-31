@@ -7,7 +7,7 @@ import os from "node:os"
 import path from "node:path"
 import React from "react"
 import { render } from "ink-testing-library"
-import { App, MiadiApi, blockOf, latestTime, addMark, deliverMarks, deliveryMessage, fetchReply, holds, marksOn, previewDelivery, readMarks, sameMachine, submitOnDeliver, tmuxEnv } from "../dist/index.js"
+import { App, MiadiApi, blockOf, latestTime, addMark, deliverMarks, deliveryMessage, fetchReply, holds, marksOn, previewDelivery, readMarks, readNotes, sameMachine, saveNote, submitOnDeliver, tmuxEnv } from "../dist/index.js"
 
 // This file runs in its own process, with a tmux server of its own (its socket in a temporary directory).
 const TMUX_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "chronicle-tui-marks-"))
@@ -264,6 +264,66 @@ test("Enter after the paste: on by default, off by the setting, and never offere
     await until(frame, (f) => f.includes(`Delivered 1 mark into agent-z (${pane}), not sent: Enter was not pressed there.`))
     const posted = app.seen.filter((r) => r.url === "/api/tide/annotate/deliver")
     assert.deepEqual(JSON.parse(posted.at(-1).body), { pane, doc: DOC, submit: false })
+  } finally {
+    ui.unmount()
+    await app.close()
+    try {
+      execFileSync("tmux", ["kill-server"], { env: tmuxEnv() })
+    } catch {}
+  }
+})
+
+test("a note not sent is kept beside its block, another pane's note shows as it is written, and --resume opens the box again", { skip: !haveTmux && "no tmux here" }, async () => {
+  tmuxSession("agent-r")
+  const app = await fakeApp()
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "chronicle-tui-marks-root-"))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "chronicle-tui-state-"))
+  let ui = render(React.createElement(App, { root, url: app.base, state: { dir, argv: [] } }))
+  let frame = () => ui.lastFrame() ?? ""
+  const flat = (f) => plain(f).replace(/[│\s]+/g, " ")
+  try {
+    await until(frame, (f) => f.includes("as Guillaume"))
+    ui.stdin.write("T")
+    await until(frame, (f) => f.includes("agent-r"))
+    ui.stdin.write("m")
+    await until(frame, (f) => f.includes("Marks · agent-r") && f.includes("✎ 1"))
+    ui.stdin.write("\r")
+    await until(frame, (f) => f.includes("· writing"))
+    for (const char of "Half a note") ui.stdin.write(char)
+    await tick(500)
+    // Typed words are on disk before the box closes: a crash keeps them.
+    assert.deepEqual(readNotes(dir, DOC).map((note) => [note.block, note.text]), [[0, "Half a note"]])
+    ui.stdin.write("\u001b")
+    await until(frame, (f) => flat(f).includes("Kept: your note on block 0 waits beside it, not sent.") && /│ ✎ Guillaume · not sent/.test(plain(f)) && f.includes("1 not sent"))
+    ui.stdin.write("\r")
+    await until(frame, (f) => /│ › Half a note/.test(plain(f)))
+    ui.stdin.write("\u001b")
+    await tick(100)
+    // Another miadi-chronicle on this host writes on block 1: it shows there, with where.
+    saveNote(dir, { doc: DOC, session: "agent-r", block: 1, text: "From the other pane", author: "Mia", instance: { key: "other", where: "annotating-x:0.0", mux: "tmux", pid: process.pid } })
+    await until(frame, (f) => flat(f).includes("✎ Mia · writing in annotating-x:0.0") && f.includes("From the other pane"), 6000)
+    // The delivery says what is not in it.
+    ui.stdin.write("D")
+    await until(frame, (f) => flat(f).includes("2 notes not sent yet (block 0, 1) are not in this delivery"))
+    // Esc then a key at once reads as Alt+key: the window closes first.
+    ui.stdin.write("\u001b")
+    await until(frame, (f) => f.includes("Marks · agent-r"))
+    await tick(100)
+    // The box open on block 0, then the browser goes away.
+    ui.stdin.write("\r")
+    await until(frame, (f) => /│ › Half a note/.test(plain(f)))
+    await tick(700)
+    ui.unmount()
+
+    ui = render(React.createElement(App, { root, url: app.base, state: { dir, argv: [], resume: true } }))
+    frame = () => ui.lastFrame() ?? ""
+    await until(frame, (f) => f.includes("Marks · agent-r") && /│ › Half a note/.test(plain(f)) && flat(f).includes("Back to marking agent-r's reply"), 8000)
+    assert.ok(flat(frame()).includes("✎ Mia · writing in annotating-x:0.0"))
+    // Sent, the kept note is gone.
+    ui.stdin.write("\r")
+    await until(frame, (f) => f.includes("Marked block 0 as Guillaume"))
+    await tick(200)
+    assert.deepEqual(readNotes(dir, DOC).map((note) => note.text), ["From the other pane"])
   } finally {
     ui.unmount()
     await app.close()

@@ -261,6 +261,31 @@ separate acts and permissions. All three are here.
   already said and what comes next while you write. Enter sends, Esc cancels,
   a paste keeps its line breaks. When the marks are read again the box gives
   its place to your mark.
+- **A note not sent is kept.** The words of a note are written to this host
+  as they are typed. Esc closes the box and leaves them beside the block,
+  marked "not sent"; Enter on the block opens them again, and Enter there
+  makes them a mark. Empty the box and press Esc to drop it. The delivery
+  window says how many notes are not sent yet, and on which blocks.
+- **Many browsers at once.** Each `miadi-chronicle` keeps its own place and
+  its own notes, keyed by where it runs (its tmux pane address, else
+  `herdr`, else this terminal), and never writes another's. Each shows the
+  others' notes beside their blocks as they are typed: "✎ Mia · writing in
+  annotating-t3:0.0", or "not sent, in …" when that browser has stopped.
+- **The same reply comes back.** The app writes a new vessel for every fetch,
+  so `m` keeps the replies it fetched for a session and reuses the newest
+  one while the agent has not answered since: its marks and its notes are
+  still there. When the agent has answered and notes wait on the earlier
+  reply, the header says so and `o` opens that reply.
+- **`--resume`.** `miadi-chronicle --resume` comes back where this pane was:
+  the episode, the reply being marked, the block, and the note in its box.
+  While it runs it leaves `@miadi-resume` on its tmux pane, so `tide agents
+  resume` in that pane brings it back after a crash (the note carries no
+  session id, so tide's restore never takes it for an agent). Quitting
+  removes it. The place, the notes and the replies are kept in
+  `$MIADI_CHRONICLE_STATE_DIR` (default `~/.local/state/miadi-chronicle`),
+  folders 0700 and files 0600; the words of a note never leave this host
+  from here. After a reboot the pane has a new id, so a delivery on a
+  resumed reply is refused by the app: `m` fetches the reply again.
 - **A mark on the whole block is not quoted.** The app stores a mark's words
   without Markdown, so the window compares them with the block's words the
   same way; only words marked inside a block are quoted beside it.

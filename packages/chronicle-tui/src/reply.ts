@@ -16,7 +16,19 @@ import { marksOn, type Mark, type ReplyBlock } from "./marks.js"
 
 /** One row beside (or under) a block: its head, a mark's author, the words it quotes, or its note. */
 export interface ThreadRow {
-  tone: "kind" | "count" | "author" | "meta" | "quote" | "note" | "writer" | "prompt" | "draft" | "error"
+  tone: "kind" | "count" | "author" | "meta" | "quote" | "note" | "writer" | "prompt" | "draft" | "error" | "pending" | "pendingNote"
+  text: string
+}
+
+/**
+ * A note not sent yet, shown in its block's thread after the marks: one kept
+ * by this instance, or one another instance is writing (`label` says which
+ * and where).
+ */
+export interface PendingNote {
+  part: number
+  author?: string
+  label: string
   text: string
 }
 
@@ -91,7 +103,14 @@ function draftRows(draft: ReplyDraft, width: number): { rows: ThreadRow[][]; cur
 }
 
 /** The thread of one block: its kind and how many marks it holds, then each mark's author, quote and note, then the note being written. */
-function threadOf(block: ReplyBlock, marks: Mark[], width: number, when: (iso: string | undefined) => string, draft?: ReplyDraft): { rows: ThreadRow[][]; cursor?: number } {
+function threadOf(
+  block: ReplyBlock,
+  marks: Mark[],
+  width: number,
+  when: (iso: string | undefined) => string,
+  draft?: ReplyDraft,
+  pending: readonly PendingNote[] = [],
+): { rows: ThreadRow[][]; cursor?: number } {
   const rows: ThreadRow[][] = [[{ tone: "kind", text: block.kind.toLowerCase() }, ...(marks.length ? [{ tone: "count" as const, text: ` · ✎ ${marks.length}` }] : [])]]
   const own = plainWords(block.text)
   for (const mark of marks) {
@@ -105,6 +124,14 @@ function threadOf(block: ReplyBlock, marks: Mark[], width: number, when: (iso: s
     if (quote && quote !== own) for (const line of wrap(`“${mark.quote.replace(/\s+/g, " ").trim()}”`, width)) rows.push([{ tone: "quote", text: line }])
     for (const line of wrap(mark.text, width)) rows.push([{ tone: "note", text: line }])
   }
+  for (const note of pending) {
+    // Who and where wrap rather than being cut: where another note is being written is the point of the line.
+    const who = `✎ ${note.author ?? "(unsigned)"}`
+    wrap(`${who} · ${note.label}`, width).forEach((line, index) =>
+      rows.push(index === 0 && line.startsWith(who) ? [{ tone: "pending", text: who }, { tone: "meta", text: line.slice(who.length) }] : [{ tone: "meta", text: line }]),
+    )
+    for (const line of wrap(note.text, width)) rows.push([{ tone: "pendingNote", text: line }])
+  }
   if (!draft) return { rows }
   const written = draftRows(draft, width)
   return { rows: [...rows, ...written.rows], cursor: rows.length + written.cursor }
@@ -117,6 +144,7 @@ export function replyLayout(
   width: number,
   when: (iso: string | undefined) => string = () => "",
   draft?: ReplyDraft,
+  pending: readonly PendingNote[] = [],
 ): ReplyLayout {
   const digits = Math.max(2, String(blocks.length ? blocks[blocks.length - 1]!.index : 0).length)
   const gutter = 1 + digits + 1
@@ -133,19 +161,20 @@ export function replyLayout(
     const on = marksOn(block, marks)
     for (const mark of on) placed.add(mark.id)
     const writing = draft && draft.part === part ? draft : undefined
+    const waiting = pending.filter((note) => note.part === part)
     const words = wrap(block.text, textWidth)
     if (words.length === 0) words.push("")
     starts.push(rows.length)
     if (beside) {
-      const thread = threadOf(block, on, sideWidth, when, writing)
+      const thread = threadOf(block, on, sideWidth, when, writing, waiting)
       if (thread.cursor !== undefined) cursorRow = rows.length + thread.cursor
       for (let i = 0; i < Math.max(words.length, thread.rows.length); i++) rows.push({ part, first: i === 0, text: words[i] ?? "", side: thread.rows[i] ?? [] })
     } else {
       words.forEach((text, i) => rows.push({ part, first: i === 0, text, side: [] }))
-      // Under the words, indented, and only when the block holds marks or a note is being written on it:
+      // Under the words, indented, and only when the block holds marks or notes, or one is being written on it:
       // its kind alone is not worth a row.
-      if (on.length || writing) {
-        const thread = threadOf(block, on, Math.max(8, textWidth - 2), when, writing)
+      if (on.length || writing || waiting.length) {
+        const thread = threadOf(block, on, Math.max(8, textWidth - 2), when, writing, waiting)
         if (thread.cursor !== undefined) cursorRow = rows.length + thread.cursor
         for (const side of thread.rows) rows.push({ part, first: false, text: "", side })
       }

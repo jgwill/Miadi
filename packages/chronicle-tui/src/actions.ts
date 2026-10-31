@@ -14,6 +14,7 @@
  * would take them.
  */
 
+import type { UnsentNote } from "./resume.js"
 import type { Key } from "ink"
 import type { Destination, EpisodeStatus, TextReference } from "@miadi/inquiry-weave"
 import type { VesselHit } from "@miadi/episode-vessel"
@@ -59,6 +60,10 @@ export type Overlay =
       error?: string
       /** The note being written on the selected block, beside it, before it is sent. */
       note?: { value: string; busy?: boolean; error?: string }
+      /** Unsent notes on this reply, from every miadi-chronicle on this host (src/resume.ts). */
+      pending?: UnsentNote[]
+      /** Another reply of this session that holds unsent notes, which `o` opens. */
+      other?: { doc: string; count: number }
     }
   /** What an episode holds beside its text: notebooks, prototypes, traces and prompts, RISE specs, screenwalks. */
   | { type: "holdings"; episode: string; label: string; holdings?: Holdings; selected: number; error?: string }

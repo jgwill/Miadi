@@ -20,9 +20,10 @@ import { readFileSync } from "node:fs"
 import { render } from "ink"
 import { App } from "./App.js"
 import { ENV_FILE_KEYS, PERSON_TOKEN_ENV, TOKEN_ENV, loadEnvFile } from "./api.js"
+import { STATE_DIR_ENV, stateDir } from "./resume.js"
 import { teamsMain } from "./teams.js"
 
-const USAGE = `miadi-chronicle [episode] [--root <dir>] [--search <text>] [--filter <text>] [--attention] [--env <file>] [--url <url>]
+const USAGE = `miadi-chronicle [episode] [--root <dir>] [--search <text>] [--filter <text>] [--attention] [--env <file>] [--url <url>] [--resume]
 miadi-chronicle teams [<id> | new <id> <session>]   the factory's teams (also: mct; teams --help)
 
 Browse the Miadi Chronicle: list and filter episodes, search their text, read a
@@ -37,6 +38,9 @@ vessel's files, and open the room, the wheel or the vessel.
                    ${ENV_FILE_KEYS.join(", ")}
   --url <url>      the Miadi app to act through (default: MIADI_WEB_URL or 127.0.0.1:3335,
                    then MIADI_URL_BASE_INTERNAL; the public front only when named here)
+  --resume         come back where this pane was: the episode, the reply being marked,
+                   the block, and the note not sent yet in its box. Kept in
+                   ${STATE_DIR_ENV} (default ~/.local/state/miadi-chronicle)
   --version, --help
 
 Keys: / filter · Tab title|full text · ↑↓ j k · Enter open · Esc back
@@ -72,6 +76,7 @@ function main(argv: string[]): number {
   let filter: string | undefined
   let attention = false
   let episode: string | undefined
+  let resume = false
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index]!
     if (arg === "--help" || arg === "-h") {
@@ -89,6 +94,7 @@ function main(argv: string[]): number {
     else if (arg === "--search") search = argv[++index]
     else if (arg === "--filter") filter = argv[++index]
     else if (arg === "--attention") attention = true
+    else if (arg === "--resume") resume = true
     else if (arg.startsWith("--")) {
       process.stderr.write(`Unknown option ${arg}\n\n${USAGE}`)
       return 2
@@ -103,7 +109,16 @@ function main(argv: string[]): number {
     return 2
   }
   render(
-    <App root={root} search={search} query={filter} episode={episode} attention={attention} url={url} withheld={withheld} />,
+    <App
+      root={root}
+      search={search}
+      query={filter}
+      episode={episode}
+      attention={attention}
+      url={url}
+      withheld={withheld}
+      state={{ dir: stateDir(), argv, resume }}
+    />,
     { alternateScreen: true },
   )
   return 0

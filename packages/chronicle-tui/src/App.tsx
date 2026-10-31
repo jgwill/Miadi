@@ -68,7 +68,24 @@ import { companionLines, companionPlan, planActs, ranMessage, runCompanion } fro
 import { HOLDING_MARK, artefactDoors, holdingsSummary, type Holding } from "./holdings.js"
 import { agentDigest, agentOf, hooksCommand, latestTime, liveAgents, type AgentDigest, type LiveAgent } from "./agents.js"
 import { readForge, type ForgeState } from "./forge.js"
-import { padTo, pageReply, replyLayout, revealDraft, revealPart, shownScroll, type ReplyLayout } from "./reply.js"
+import { padTo, pageReply, replyLayout, revealDraft, revealPart, shownScroll, type PendingNote, type ReplyLayout } from "./reply.js"
+import {
+  alive,
+  clearResume,
+  dropNote,
+  earlierWithNotes,
+  findReply,
+  loadPlace,
+  noteResume,
+  readNotes,
+  rememberReply,
+  resumeCommand,
+  saveNote,
+  savePlace,
+  thisInstance,
+  type Instance,
+  type UnsentNote,
+} from "./resume.js"
 import { MARK_PERMISSIONS, SUBMIT_ON_DELIVER_ENV, addMark, deliverMarks, deliveryMessage, fetchReply, previewDelivery, readMarks, sameMachine, submitOnDeliver } from "./marks.js"
 import {
   attachHere,
@@ -139,6 +156,13 @@ export interface AppProps {
   url?: string
   /** Environment keys `--env` loaded: an opener never inherits them. */
   withheld?: readonly string[]
+  /**
+   * Keep where this browser is and the notes it has not sent, in `dir`
+   * (src/resume.ts), and note on its tmux pane how to come back. `resume`
+   * opens the place kept for this pane. Absent, nothing is kept: bin.tsx
+   * passes it, a test that renders the App does not.
+   */
+  state?: { dir: string; argv: readonly string[]; resume?: boolean }
 }
 
 /** One tmux session shown on the right of the browser. */
@@ -314,6 +338,15 @@ export function App(props: AppProps) {
   })
   const details = useRef(new Map<string, EpisodeDetail>())
   const overlaySeq = useRef(0)
+  /** Where this browser runs, once known; its place and notes are kept under its key. */
+  const instanceRef = useRef<Instance | null>(null)
+  const placeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const savedPlace = useRef("")
+  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** A --resume is applied in two steps: the list once the chronicle is read, the marks once the reader is known. */
+  const resumed = useRef({ list: !props.state?.resume, marks: !props.state?.resume })
+  /** The app has answered (or not) and, with a token, who the reader is: a resumed marks window waits for both. */
+  const settled = useRef({ api: false, reader: false })
   const searchTurn = useRef(0)
   const searchTimer = useRef<NodeJS.Timeout | null>(null)
   const searchAbort = useRef<AbortController | null>(null)
@@ -405,8 +438,12 @@ export function App(props: AppProps) {
     connectApi(url)
       .then(async ({ api, warning }) => {
         if (!live) return
+        settled.current.api = true
         set({ api, status: warning ? cleanLine(warning) : ui.current.status })
-        if (!api?.signed) return
+        if (!api?.signed) {
+          settled.current.reader = true
+          return set({})
+        }
         try {
           const reader = await api.me()
           const [mayAnswer, mayMint] = await Promise.all([api.mayAnswer(), api.mayMint()])
@@ -427,8 +464,13 @@ export function App(props: AppProps) {
         } catch (error) {
           if (live) set({ status: cleanLine(`The token was refused by ${api.base}: ${(error as Error).message}`) })
         }
+        settled.current.reader = true
+        if (live) set({})
       })
-      .catch(() => {})
+      .catch(() => {
+        settled.current.api = true
+        settled.current.reader = true
+      })
     return () => {
       live = false
     }
@@ -1083,6 +1125,61 @@ export function App(props: AppProps) {
     updateById(handle, (o) => (o.type === "marks" ? { ...o, marks } : o))
   }
 
+  // ── kept on this host: where this browser is, its unsent notes, the replies it fetched (src/resume.ts) ──
+  const kept = props.state
+
+  /** This instance's own note: its key, and written by this process or by one no longer running (a resume). */
+  const isOwn = (note: UnsentNote) => {
+    const me = instanceRef.current
+    return Boolean(me && note.instance.key === me.key && (note.instance.pid === me.pid || !alive(note.instance.pid)))
+  }
+
+  /** Unsent notes on the window's reply, read again from every miadi-chronicle on this host, and another reply of the session that holds some. */
+  const refreshPending = (handle: number) => {
+    if (!kept) return
+    const entry = ui.current.overlays.find((candidate) => candidate.id === handle)
+    const o = entry?.overlay
+    if (!o || o.type !== "marks" || !o.vessel) return
+    const doc = o.vessel.doc
+    let pending: UnsentNote[] = []
+    let other: { doc: string; count: number } | undefined
+    try {
+      pending = readNotes(kept.dir, doc)
+      const elsewhere = earlierWithNotes(kept.dir, o.session, doc)[0]
+      if (elsewhere) other = { doc: elsewhere.reply.doc, count: elsewhere.notes.length }
+    } catch {
+      return
+    }
+    if (JSON.stringify([pending, other]) === JSON.stringify([o.pending ?? [], o.other])) return
+    updateById(handle, (now) => (now.type === "marks" && now.vessel?.doc === doc ? { ...now, pending, other } : now))
+  }
+
+  /** Keep the note being written, or drop it once emptied: its words outlive a closed window, a crash and a reboot. */
+  const keepNote = (handle: number) => {
+    const me = instanceRef.current
+    if (noteTimer.current) clearTimeout(noteTimer.current)
+    noteTimer.current = null
+    const o = ui.current.overlays.find((candidate) => candidate.id === handle)?.overlay
+    if (!kept || !me || !o || o.type !== "marks" || !o.vessel || !o.note) return
+    const block = o.vessel.blocks[clamp(o.selected, o.vessel.blocks.length)]
+    if (!block) return
+    try {
+      if (o.note.value.trim()) saveNote(kept.dir, { doc: o.vessel.doc, session: o.session, block: block.index, text: o.note.value, author: ui.current.reader?.name, instance: me })
+      else dropNote(kept.dir, o.vessel.doc, block.index, me.key)
+    } catch (error) {
+      set({ status: cleanLine(`The note could not be kept: ${(error as Error).message}`) })
+    }
+    refreshPending(handle)
+  }
+  const keepNoteSoon = (handle: number) => {
+    if (!kept) return
+    if (noteTimer.current) clearTimeout(noteTimer.current)
+    noteTimer.current = setTimeout(() => keepNote(handle), 300)
+  }
+
+  /** This instance's kept note on a block of the window's reply. */
+  const ownNoteOn = (o: Extract<Overlay, { type: "marks" }>, block: number) => (o.pending ?? []).find((note) => note.block === block && isOwn(note))
+
   /** `m`: fetch the agent's last reply from the session's pane into a vessel, and show its blocks and marks. */
   const openMarks = (row: SessionRow) => {
     const refusal = marksRefusal(MARK_PERMISSIONS.annotate)
@@ -1092,9 +1189,19 @@ export function App(props: AppProps) {
     const overlay: Overlay = { type: "marks", session: row.session.name, pane: row.session.paneId, selected: 0 }
     const handle = openOverlay(overlay)
     fetchReply(api, row.session.paneId).then(
-      async (vessel) => {
+      async (fetched) => {
+        // The reply kept for this session when the agent has not answered since: its marks and notes are on it.
+        let vessel = fetched
+        let reused = false
+        if (kept) {
+          try {
+            ;({ reply: vessel, reused } = rememberReply(kept.dir, row.session.name, fetched))
+          } catch {}
+        }
         vesselsRef.current.set(row.session.name, { pane: vessel.pane, doc: vessel.doc })
         updateById(handle, (o) => (o.type === "marks" ? { ...o, vessel } : o))
+        refreshPending(handle)
+        if (reused) set({ status: `${row.session.name}'s agent has not answered since: the same reply, with its marks and the notes not sent yet.` })
         await loadMarks(handle).catch((error: Error) => updateById(handle, (o) => (o.type === "marks" ? { ...o, error: cleanLine(error.message) } : o)))
       },
       (error: Error) => updateById(handle, (o) => (o.type === "marks" ? { ...o, error: cleanLine(error.message) } : o)),
@@ -1110,7 +1217,15 @@ export function App(props: AppProps) {
     addMark(ui.current.api!, doc, block, value.trim()).then(
       async (result) => {
         await loadMarks(handle).catch(() => undefined)
+        if (noteTimer.current) clearTimeout(noteTimer.current)
+        const me = instanceRef.current
+        if (kept && me) {
+          try {
+            dropNote(kept.dir, doc, block, me.key)
+          } catch {}
+        }
         updateById(handle, (o) => (o.type === "marks" ? { ...o, note: undefined } : o))
+        refreshPending(handle)
         set({ status: `Marked block ${block}${result.author ? ` as ${result.author}` : ""}${result.basis ? ` (${result.basis})` : ""} · ${result.count} mark${result.count === 1 ? "" : "s"} on this reply.` })
       },
       (error: Error) => updateById(handle, (o) => (o.type === "marks" && o.note ? { ...o, note: { ...o.note, busy: false, error: cleanLine(error.message) } } : o)),
@@ -1134,7 +1249,16 @@ export function App(props: AppProps) {
     if (preview.count === 0) return set({ status: `No marks on ${session}'s reply to deliver.` })
     const where = `${session} (${vessel.pane})`
     const marks = `${preview.count} mark${preview.count === 1 ? "" : "s"}`
-    const review = preview.review.split("\n").filter((line) => line.trim()).map((text) => ({ text, tone: "meta" as const }))
+    const review: Array<{ text: string; tone?: "warn" | "meta" }> = preview.review.split("\n").filter((line) => line.trim()).map((text) => ({ text, tone: "meta" as const }))
+    // Notes still in their box are not marks yet: say so before the delivery, not after.
+    let unsent: UnsentNote[] = []
+    try {
+      unsent = kept ? readNotes(kept.dir, vessel.doc) : []
+    } catch {}
+    if (unsent.length) {
+      const blocks = [...new Set(unsent.map((note) => note.block))].sort((a, b) => a - b).join(", ")
+      review.unshift({ text: `${unsent.length} note${unsent.length === 1 ? "" : "s"} not sent yet (block ${blocks}) ${unsent.length === 1 ? "is" : "are"} not in this delivery: ⏎ on the block opens it, ⏎ again makes it a mark.`, tone: "warn" })
+    }
     // Enter after the paste is its own permission: offered, and on by default, only to a reader who holds it.
     const submitRefusal = marksRefusal(MARK_PERMISSIONS.submit)
     const describe = (submit: boolean) => ({
@@ -1166,6 +1290,101 @@ export function App(props: AppProps) {
     openOverlay({ type: "doors", doors: { title: cleanLine(item.ref), doors, note: "note" in own ? own.note : undefined }, selected: 0 })
   }
 
+  // ── where this browser runs, its place kept, and --resume ────────────────
+  useEffect(() => {
+    if (!kept) return
+    let live = true
+    thisInstance(process.env).then((instance) => {
+      if (!live) return
+      instanceRef.current = instance
+      // How to come back, for `tide agents resume` in this pane after a crash; a quit removes it.
+      if (instance.pane) void noteResume(instance.pane, resumeCommand(kept.argv), tmuxEnv(process.env, withheld))
+      set({})
+    })
+    return () => {
+      live = false
+    }
+  }, [])
+
+  /** What is kept of this browser's place: the episode, and the reply being marked with its block. */
+  const placeNow = () => {
+    const me = instanceRef.current
+    if (!me) return null
+    const s = ui.current
+    const marks = [...s.overlays].reverse().find((entry) => entry.overlay.type === "marks")?.overlay
+    const m = marks?.type === "marks" && marks.vessel ? { session: marks.session, pane: marks.vessel.pane, doc: marks.vessel.doc, selected: marks.selected, scroll: marks.scroll ?? 0, writing: Boolean(marks.note) } : undefined
+    return { instance: me, view: s.view, episode: derive().currentRow?.name, query: s.query, searchMode: s.searchMode, ...(m ? { marks: m } : {}) }
+  }
+  function savePlaceNow(): void {
+    if (placeTimer.current) clearTimeout(placeTimer.current)
+    placeTimer.current = null
+    const place = placeNow()
+    if (!kept || !place) return
+    try {
+      savePlace(kept.dir, place)
+      savedPlace.current = JSON.stringify(place)
+    } catch {}
+  }
+
+  // Every change of place is written, once things settle; never before a --resume has read the place it replaces.
+  useEffect(() => {
+    if (!kept || !resumed.current.list || !resumed.current.marks) return
+    const place = placeNow()
+    if (!place || JSON.stringify(place) === savedPlace.current) return
+    if (placeTimer.current) clearTimeout(placeTimer.current)
+    placeTimer.current = setTimeout(savePlaceNow, 400)
+  })
+
+  // --resume: the episode once the chronicle is read, then the reply being marked once the reader is known.
+  useEffect(() => {
+    const me = instanceRef.current
+    const s = ui.current
+    if (!kept?.resume || !me || !s.chronicle || (resumed.current.list && resumed.current.marks)) return
+    const place = loadPlace(kept.dir, me.key)
+    if (!resumed.current.list) {
+      resumed.current.list = true
+      if (!place) {
+        resumed.current.marks = true
+        return set({ status: `Nothing is kept to resume in ${me.where}.` })
+      }
+      if (place.searchMode !== "full") ui.current = { ...ui.current, query: place.query ?? "", searchMode: "title" }
+      const at = place.episode ? derive().filtered.findIndex((row) => row.name === place.episode) : -1
+      set({ listSel: Math.max(0, at), view: place.view === "files" && at !== -1 ? "files" : "list", status: `Back where ${me.where} was${place.episode ? `, at ${place.episode}` : ""}.` })
+    }
+    const m = place?.marks
+    if (!m) {
+      resumed.current.marks = true
+      return
+    }
+    if (!settled.current.api || !settled.current.reader) return
+    resumed.current.marks = true
+    const refusal = marksRefusal(MARK_PERMISSIONS.annotate)
+    if (refusal) return set({ status: `The marks on ${m.session}'s reply wait: ${refusal}` })
+    const saved = findReply(kept.dir, m.session, m.doc)
+    if (!saved) return set({ status: `The reply of ${m.session} you were marking is no longer kept here; m in the sessions list (T) fetches its last one.` })
+    const selected = clamp(m.selected, saved.blocks.length)
+    const block = saved.blocks[selected]
+    let own: UnsentNote | undefined
+    try {
+      own = block ? readNotes(kept.dir, saved.doc).find((note) => note.block === block.index && isOwn(note)) : undefined
+    } catch {}
+    const handle = openOverlay({ type: "marks", session: m.session, pane: m.pane, vessel: saved, selected, scroll: m.scroll ?? 0, ...(m.writing ? { note: { value: own?.text ?? "" } } : {}) })
+    vesselsRef.current.set(m.session, { pane: saved.pane, doc: saved.doc })
+    refreshPending(handle)
+    void loadMarks(handle).catch((error: Error) => updateById(handle, (o) => (o.type === "marks" ? { ...o, error: cleanLine(error.message) } : o)))
+    set({ status: `Back to marking ${m.session}'s reply of ${whenOf(saved.fetchedAt)}${m.writing && block ? `, your note on block ${block.index} in its box` : ""}. If its agent has answered since, m fetches the new reply.` })
+  })
+
+  // Notes other miadi-chronicles on this host are writing on the open reply appear as they are typed.
+  useEffect(() => {
+    if (!kept) return
+    const timer = setInterval(() => {
+      const top = ui.current.overlays[ui.current.overlays.length - 1]
+      if (top?.overlay.type === "marks" && top.overlay.vessel) refreshPending(top.id)
+    }, 3_000)
+    return () => clearInterval(timer)
+  }, [])
+
   // ── keys ─────────────────────────────────────────────────────────────────
   // A paste into an input arrives whole, line breaks kept (bracketed paste).
   const pasteTarget = ui.current.overlays[ui.current.overlays.length - 1]?.overlay
@@ -1175,7 +1394,10 @@ export function App(props: AppProps) {
       const top = ui.current.overlays[ui.current.overlays.length - 1]?.overlay
       const added = text.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "")
       if (!added) return
-      if (top?.type === "marks" && top.note && !top.note.busy) return updateTop({ ...top, note: { ...top.note, value: top.note.value + added, error: undefined } })
+      if (top?.type === "marks" && top.note && !top.note.busy) {
+        updateTop({ ...top, note: { ...top.note, value: top.note.value + added, error: undefined } })
+        return keepNoteSoon(topHandle())
+      }
       if (top?.type !== "input" || top.busy) return
       updateTop({ ...top, value: top.value + added, error: undefined })
     },
@@ -1210,7 +1432,14 @@ export function App(props: AppProps) {
     if (top?.type === "marks" && top.note) {
       const note = top.note
       if (note.busy) return
-      if (key.escape) return updateTop({ ...top, note: undefined })
+      // Esc closes the box and keeps the words beside the block, unsent; an emptied note is dropped.
+      if (key.escape) {
+        const handle = topHandle()
+        const at = top.vessel?.blocks[clamp(top.selected, top.vessel.blocks.length)]?.index
+        keepNote(handle)
+        updateById(handle, (o) => (o.type === "marks" ? { ...o, note: undefined } : o))
+        return set({ status: note.value.trim() && kept ? `Kept: your note on block ${at} waits beside it, not sent. ⏎ on the block opens it again; emptied, Esc drops it.` : "" })
+      }
       const block = top.vessel?.blocks[clamp(top.selected, top.vessel.blocks.length)]
       if (key.return) {
         if (!note.value.trim()) return updateTop({ ...top, note: { ...note, error: "Nothing to send yet." } })
@@ -1218,10 +1447,16 @@ export function App(props: AppProps) {
         updateTop({ ...top, note: { ...note, busy: true, error: undefined } })
         return sendNote(topHandle(), top.vessel.doc, block.index, note.value)
       }
-      if (key.backspace || key.delete) return updateTop({ ...top, note: { ...note, value: Array.from(note.value).slice(0, -1).join(""), error: undefined } })
+      if (key.backspace || key.delete) {
+        updateTop({ ...top, note: { ...note, value: Array.from(note.value).slice(0, -1).join(""), error: undefined } })
+        return keepNoteSoon(topHandle())
+      }
       if (key.upArrow || key.downArrow || key.leftArrow || key.rightArrow || key.pageUp || key.pageDown || key.tab || key.home || key.end) return
       const text = input.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "")
-      if (text) updateTop({ ...top, note: { ...note, value: note.value + text, error: undefined } })
+      if (text) {
+        updateTop({ ...top, note: { ...note, value: note.value + text, error: undefined } })
+        keepNoteSoon(topHandle())
+      }
       return
     }
 
@@ -1356,7 +1591,21 @@ export function App(props: AppProps) {
         if (key.pageDown || key.pageUp || input === " ") return updateTop({ ...top, ...pageReply(layout, at, scroll, room, key.pageUp ? -1 : 1) })
         const block = blocks[at]
         // The note box opens beside the block, so what is marked stays in view while it is written.
-        if (block && top.vessel && (key.return || input === "l")) return updateTop({ ...top, note: { value: "" }, scroll: revealDraft(marksLayout({ ...top, note: { value: "" } }).layout, at, scroll, room) })
+        if (block && top.vessel && (key.return || input === "l")) {
+          const note = { value: ownNoteOn(top, block.index)?.text ?? "" }
+          return updateTop({ ...top, note, scroll: revealDraft(marksLayout({ ...top, note }).layout, at, scroll, room) })
+        }
+        // o: the session's other reply where notes wait unsent (the agent answered after they were written).
+        if (input === "o" && top.other && kept) {
+          const saved = findReply(kept.dir, top.session, top.other.doc)
+          if (!saved) return set({ status: "That reply is no longer kept here." })
+          const handle = topHandle()
+          vesselsRef.current.set(top.session, { pane: saved.pane, doc: saved.doc })
+          updateTop({ ...top, vessel: saved, marks: undefined, pending: undefined, other: undefined, selected: 0, scroll: 0, error: undefined })
+          refreshPending(handle)
+          void loadMarks(handle).catch((error: Error) => updateById(handle, (o) => (o.type === "marks" ? { ...o, error: cleanLine(error.message) } : o)))
+          return set({ status: `${top.session}'s reply fetched ${whenOf(saved.fetchedAt)}, where ${top.other.count} note${top.other.count === 1 ? "" : "s"} wait unsent.` })
+        }
         if (input === "D") return void deliverSession(top.session)
         return
       }
@@ -1564,6 +1813,14 @@ export function App(props: AppProps) {
   /** Leave the browser; a session beside it is detached first and goes on. */
   function quit(): void {
     if (ui.current.beside) void closeBeside()
+    // Leaving is chosen: the note being typed is kept, the place written now, and the pane forgets how to come back.
+    if (noteTimer.current) {
+      const top = ui.current.overlays[ui.current.overlays.length - 1]
+      if (top) keepNote(top.id)
+    }
+    if (placeTimer.current) savePlaceNow()
+    const me = instanceRef.current
+    if (kept && me?.pane) void clearResume(me.pane, tmuxEnv(process.env, withheld))
     exit()
   }
 
@@ -1813,7 +2070,18 @@ export function App(props: AppProps) {
   function marksLayout(top: Extract<Overlay, { type: "marks" }>): { layout: ReplyLayout; room: number } {
     const blocks = top.vessel?.blocks ?? []
     const draft = top.note ? { part: clamp(top.selected, blocks.length), text: clean(top.note.value), author: ui.current.reader?.name, busy: top.note.busy, error: top.note.error } : undefined
-    const layout = replyLayout(blocks, top.marks ?? [], Math.max(20, columns - 4), (iso) => whenOf(iso), draft)
+    // Notes not sent yet, beside their blocks: this instance's own (the open box shows its own on the selected block),
+    // and those other miadi-chronicles on this host are writing, with where.
+    const writingOn = draft ? blocks[draft.part]?.index : undefined
+    const pending: PendingNote[] = (top.pending ?? []).flatMap((note) => {
+      const part = blocks.findIndex((block) => block.index === note.block)
+      if (part === -1) return []
+      const own = isOwn(note)
+      if (own && note.block === writingOn) return []
+      const label = own ? "not sent" : alive(note.instance.pid) ? `writing in ${note.instance.where}` : `not sent, in ${note.instance.where}`
+      return [{ part, author: note.author, label, text: clean(note.text) }]
+    })
+    const layout = replyLayout(blocks, top.marks ?? [], Math.max(20, columns - 4), (iso) => whenOf(iso), draft, pending)
     const unplacedRows = layout.unplaced.length ? 1 + Math.min(4, layout.unplaced.length) : 0
     const above = 1 + (!top.vessel && !top.error ? 1 : 0) + (top.error ? rowsOf([cleanLine(top.error)]) : 0)
     return { layout, room: Math.max(1, bodyHeight - 2 - above - unplacedRows - 1) }
@@ -1829,7 +2097,7 @@ export function App(props: AppProps) {
       ...actions.map((action) => ({ key: action.key, write: action.effect === "write", text: `${action.description ?? action.label}${action.effect === "write" ? " (writes)" : ""}` })),
       { key: "In a circle", text: "⏎ enters a ceremony · n opens one. In a ceremony: Tab turns or diary · s speak · w witness · d diary · x close · e its episode · o its pages. Turns are read again every 10 s." },
       { key: "In the sessions list (T)", text: "⏎ on the right · + below it · e its episode · F focus the right · X detach · m mark its agent's last reply · D deliver the marks. Alt+s in a split comes back." },
-      { key: "In the marks window (m)", text: `every block whole, its marks beside it · ↑↓ block · PgUp PgDn Space page · g G first, last · ⏎ write a note beside the block, signed as you (⏎ sends, Esc cancels) · D deliver: the review is shown first and pasted on y. Enter is pressed after it when you hold tide_submit, unless ${SUBMIT_ON_DELIVER_ENV}=off; s switches it for that delivery.` },
+      { key: "In the marks window (m)", text: `every block whole, its marks beside it · ↑↓ block · PgUp PgDn Space page · g G first, last · ⏎ write a note beside the block, signed as you (⏎ sends, Esc keeps it unsent beside the block, emptied it drops) · o another reply where notes wait · D deliver: the review is shown first and pasted on y. Enter is pressed after it when you hold tide_submit, unless ${SUBMIT_ON_DELIVER_ENV}=off; s switches it for that delivery.` },
       { key: "y", write: true, text: "wherever an act is shown before it is done (D, t, B, inquiries): y does it, Esc does not." },
     ]
     const width = Math.max(20, columns - 4)
@@ -2159,13 +2427,15 @@ export function App(props: AppProps) {
       const digits = layout.gutter - 2
       const mayDeliver = !marksRefusal(MARK_PERMISSIONS.deliver)
       const sideTone = (tone: string) =>
-        tone === "author" || tone === "count" ? "magenta" : tone === "writer" || tone === "prompt" ? "cyan" : tone === "error" ? "red" : tone === "note" || tone === "draft" ? undefined : "gray"
+        tone === "author" || tone === "count" ? "magenta" : tone === "writer" || tone === "prompt" || tone === "pending" ? "cyan" : tone === "error" ? "red" : tone === "note" || tone === "draft" ? undefined : "gray"
       const unplacedShown = layout.unplaced.slice(-4)
       return box(
         "magenta",
         <>
           <Text bold wrap="truncate-end">
             Marks · {top.session} <Text color="gray">· {top.pane}{top.vessel?.agent ? ` · ${top.vessel.agent}` : ""}{top.vessel?.fetchedAt ? ` · fetched ${whenOf(top.vessel.fetchedAt)}` : ""} · {marks.length} mark{marks.length === 1 ? "" : "s"}</Text>
+            {top.pending?.length ? <Text color="cyan">{` · ${top.pending.length} not sent`}</Text> : null}
+            {top.other ? <Text color="yellow">{` · ${top.other.count} not sent on another reply (o)`}</Text> : null}
           </Text>
           {!top.vessel && !top.error ? <Text color="gray">Fetching the agent's last reply from {top.pane}…</Text> : null}
           {top.error ? <Text color="red" wrap="wrap">{cleanLine(top.error)}</Text> : null}
@@ -2207,8 +2477,8 @@ export function App(props: AppProps) {
             {/* Where the window is comes first, so a narrow screen keeps it. */}
             {layout.rows.length > room ? <Text color="magenta">{`rows ${scroll + 1}–${Math.min(layout.rows.length, scroll + room)} of ${layout.rows.length} · `}</Text> : null}
             {writing
-              ? <Text color="cyan">{`Your note on block ${blocks[selected]?.index ?? "?"}, signed as ${s.reader?.name ?? "you"} · ⏎ sends it · Esc cancels · nothing is delivered until D`}</Text>
-              : `↑↓ block · PgUp PgDn page · ⏎ mark it${mayDeliver ? ` · ${deliverWord()}` : ""} · Esc`}
+              ? <Text color="cyan">{`Your note on block ${blocks[selected]?.index ?? "?"}, signed as ${s.reader?.name ?? "you"} · ⏎ sends it · ${kept ? "Esc keeps it unsent" : "Esc cancels"} · nothing is delivered until D`}</Text>
+              : `↑↓ block · PgUp PgDn page · ⏎ mark it${top.other ? " · o other reply" : ""}${mayDeliver ? ` · ${deliverWord()}` : ""} · Esc`}
           </Text>
         </>,
       )
