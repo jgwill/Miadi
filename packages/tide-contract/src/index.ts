@@ -634,6 +634,7 @@ export const TIDE_DRAFT_EVENT_CATALOG = {
     payload: {
       ...draftFields,
       sent: { type: "boolean", required: true, description: "Enter was typed." },
+      flagged_by: { type: "string", description: "The person whose ready flag this moment acts on (`--by`, ironsilk 0.9.62)." },
       send_at: { type: "string", description: "The moment the flag named, ISO UTC." },
     },
   },

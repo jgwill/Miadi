@@ -54,7 +54,7 @@ test("lines shaped as tide 0.9.51 writes them conform", () => {
     line("tide.draft.readied", { ...base, ...target, send_at: "2026-10-31T15:00:00+00:00", window_seconds: 3600 }),
     line("tide.draft.readied", { ...base, ...target, scheduler: "judged", window_seconds: 3600 }),
     line("tide.draft.unreadied", { ...base, ...target, reason: "the text changed" }),
-    line("tide.draft.due", { ...base, ...target, sent: false, send_at: "2026-10-31T15:00:00+00:00", reason: "a focused terminal shows the pane: the person sends it themselves" }),
+    line("tide.draft.due", { ...base, ...target, sent: false, send_at: "2026-10-31T15:00:00+00:00", flagged_by: "node:human:1789710466321:95nnhl", reason: "a focused terminal shows the pane: the person sends it themselves" }),
     line("tide.draft.restored", { ...base, ...target, restores: 2, ready: true }),
   ]
   for (const event of lines) assert.deepEqual(checkTideDraftEvent(event), [], event.event_type)
