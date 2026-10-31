@@ -232,6 +232,17 @@ nothing on the client.
 - An episode opens its room; a journey opens its target; the fragment travels.
 - An artifact reference (§7) opens its episode's room — the page its chip and
   card link to. The bare diagram form is admitted by existence, as on the page.
+- A specification (`rise://<owner>/<repo>/<path>[@<commit>]`) opens in its
+  episode's room when the chronicle keeps it. Otherwise it opens on GitHub
+  wherever it lives now: the pinned `@commit` as written; else the default
+  branch when the path is there; else the branch of an open pull request that
+  carries it, in the fork when the branch lives in one; else the commit an
+  episode recorded for it in `rispecs:`. So one address follows a spec from
+  its review branch to the default branch once merged, and the recorded commit
+  still opens it after its branch is deleted. Nothing found → the `404` page
+  names what was looked at. GitHub out of reach opens the recorded commit, else
+  the default branch, unverified. `resolveRiseLocation` and
+  `recordedRiseCommits` in `@miadi/inquiry-weave` (jgwill/Miadi#888).
 - The `Location` is relative, so the browser stays on the front it came
   through: public, tailnet or loopback.
 - Unparseable or missing `uri` → `400`; nothing resolved → `404`. Both are a

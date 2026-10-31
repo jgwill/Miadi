@@ -21,7 +21,7 @@ import { roomFileFor } from "@/app/chronicle/lib/roomFile"
 import { getVisibleManifestFor, requestIsSignedIn } from "@/lib/chronicle-audience"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
 import { foundationRoute, parseArtefactUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
-import { artefactOpenLocation, riseOpenLocation } from "@/app/chronicle/lib/artefactRef"
+import { artefactOpenLocation, riseOpenResolved } from "@/app/chronicle/lib/artefactRef"
 import { episodeDiagramExists } from "@/app/chronicle/lib/diagram"
 import { openRouteFor, openRouteForWheelRef, locationFor } from "@/app/chronicle/lib/openRef"
 import { episodeOwnFoundation } from "@/app/chronicle/lib/episodeFoundations"
@@ -75,10 +75,19 @@ export async function GET(request: NextRequest) {
       headers: { Location: foundationRoute(foundation), "Cache-Control": "no-store" },
     })
   }
-  // A spec opens on GitHub, or in the room when it lives in the chronicle vessel (jgwill/Miadi#769).
+  // A spec opens in the room when the chronicle keeps it (jgwill/Miadi#769); else on GitHub wherever it
+  // lives now: the default branch, an open pull request's branch, or the commit an episode recorded (#888).
   const rise = parseRiseUri(uri)
   if (rise) {
-    return new Response(null, { status: 302, headers: { Location: riseOpenLocation(rise), "Cache-Control": "no-store" } })
+    const { url, location } = await riseOpenResolved(rise)
+    if (!url) {
+      return page(
+        404,
+        "Specification not found",
+        `${rise.canonical} is on no branch looked at: ${(location?.checked ?? []).join("; ") || "nothing could be looked at"}. Pin it with @<commit>, or hold it on its episode with the commit it stands on.`,
+      )
+    }
+    return new Response(null, { status: 302, headers: { Location: url, "Cache-Control": "no-store" } })
   }
   // A notebook opens at its public page; a review at its service's page; a prototype at its published address;
   // a tracing resource in the room of the episode holding it, or at the
