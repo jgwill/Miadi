@@ -53,7 +53,7 @@ from typing import Callable
 from tide_runtime.interrupted import Work, briefing, interrupted, mark_briefed
 from tide_runtime.launchers import Launcher, resume_argv
 from tide_runtime.pane_agents import RESUME_NOTE_OPTION
-from tide_runtime.pane_drafts import (Draft, DraftStore, claim, mark_restored, put_back_session_id, release,
+from tide_runtime.pane_drafts import (Draft, DraftStore, claim as claim_draft, mark_restored, put_back_session_id, release,
                                       wait_for_prompt, waiting)
 
 SHELLS = {"bash", "zsh", "sh", "dash", "fish", "ksh"}
@@ -626,7 +626,9 @@ def run_steps(
     claimed: dict[str, tuple[float, str]] = {}
 
     def hold(step: RestoreStep) -> None:
-        before = claim(store, step.session_id, step.pane_id, started)
+        # claim_draft, not this module's claim(marker): the same name once hid it, and the restore of
+        # 2026-10-31 07:27 stopped at the first draft with "claim() takes 1 positional argument".
+        before = claim_draft(store, step.session_id, step.pane_id, started)
         if before:
             claimed[step.session_id] = before
         if step.draft_session_id:

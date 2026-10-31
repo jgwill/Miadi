@@ -246,3 +246,13 @@ def test_seconds_asleep_is_never_negative() -> None:
     from tide_runtime.agent_restore import seconds_asleep
 
     assert seconds_asleep() >= 0.0
+
+
+def test_the_draft_hold_calls_the_drafts_claim_not_the_restore_marker_claim() -> None:
+    # 2026-10-31 07:27: the module's claim(marker) hid the imported pane_drafts.claim, and the restore
+    # stopped at the first draft with "claim() takes 1 positional argument but 4 were given".
+    import inspect
+    from tide_runtime import agent_restore, pane_drafts
+    assert agent_restore.claim_draft is pane_drafts.claim
+    assert list(inspect.signature(agent_restore.claim).parameters) == ["marker"]
+    assert "claim_draft(store" in inspect.getsource(agent_restore.run_steps)
