@@ -670,6 +670,11 @@ export const TIDE_DRAFT_EVENT_CATALOG = {
       attached: { type: "boolean", required: true, description: "A pane showing the draft's words was found and the draft attached to it." },
     },
   },
+  dismissed: {
+    summary: "A line tide typed itself (a resume command, marked @miadi-typed) was kept as a draft; it is closed, never restored, and not reopened while it stays on the screen.",
+    writtenBy: "tide drafts observe; the restore's remediation (ironsilk 0.9.66)",
+    payload: { ...draftFields },
+  },
   cleared: {
     summary: "The prompt is empty again and the draft did not run.",
     writtenBy: "tide drafts observe",
