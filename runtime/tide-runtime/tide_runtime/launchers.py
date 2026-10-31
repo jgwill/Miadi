@@ -22,6 +22,8 @@ import re
 import shlex
 import subprocess
 
+from tide_runtime.interrupted import BRIEFING_OPENING
+
 AGENT = "claude"
 _MARK = "__TIDE_LAUNCHERS_SPLIT__"
 _ALIAS_LINE = re.compile(r"^alias ([^=\s]+)='(.*)'$")
@@ -32,6 +34,7 @@ _ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 # Flags that choose which conversation to open. A resume replaces them with its own.
 _DROP_FLAGS = {"--continue", "-c", "--fork-session"}
 _FLAGS_WITH_VALUE = {"--resume", "-r", "--session-id"}
+_BRIEFING = re.compile(BRIEFING_OPENING)
 
 
 @dataclass(frozen=True)
@@ -194,7 +197,9 @@ def strip_resume_flags(args: list[str]) -> list[str]:
     """Drop the flags that pick a conversation, so the resume can pick its own.
 
     ``--`` and every word after it are a first prompt (``mct new --prompt`` launches
-    ``claude … -- "<prompt>"``): a restore must not send an old prompt again.
+    ``claude … -- "<prompt>"``): a restore must not send an old prompt again. Nor the briefing an
+    earlier restore gave a session cut off by a power-off: it sits on the command line as a plain
+    word, and T2 received the same briefing after four reboots on 2026-10-31.
     """
     kept: list[str] = []
     index = 0
@@ -202,7 +207,7 @@ def strip_resume_flags(args: list[str]) -> list[str]:
         arg = args[index]
         if arg == "--":
             break
-        if arg in _DROP_FLAGS or arg.startswith(("--resume=", "--session-id=")):
+        if arg in _DROP_FLAGS or arg.startswith(("--resume=", "--session-id=")) or _BRIEFING.match(arg):
             index += 1
             continue
         if arg in _FLAGS_WITH_VALUE:

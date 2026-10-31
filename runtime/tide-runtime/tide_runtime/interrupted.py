@@ -21,6 +21,9 @@ from pathlib import Path
 import socket
 
 REQUEST_CHARS = 400
+# How every briefing begins. A briefing goes on the resume command line, so the agent's argv keeps
+# it, and the next restore must not send it again (launchers.strip_resume_flags).
+BRIEFING_OPENING = r"^\S+ powered off while you were working on my request of "
 _TAIL_BYTES = 64 * 1024
 _PERSON_STOPPED = "[Request interrupted by user"
 

@@ -145,3 +145,14 @@ def test_a_running_command_line_names_the_session_it_holds() -> None:
     assert hermes.session_of([*HERMES, "chat"]) == ""
     assert hermes.session_of([*HERMES, "gateway", "run", "--resume", "x"]) == ""
     assert pi.session_of([*PI, "--session-dir", "/s", "--session", "01a0"]) == "01a0"
+
+
+def test_a_briefing_an_earlier_restore_gave_is_never_sent_again() -> None:
+    from tide_runtime.interrupted import Work, briefing
+    from tide_runtime.launchers import strip_resume_flags
+
+    said = briefing(Work("sid", "2026-10-31T11:20:00Z", "If that is, I would expand", None, None), host="gaia")
+    args = ["--plugin-dir", "/k", "-n", "t2", said, "--resume", "9641541e-8103-47fa-90f0-98e526ac54f7",
+            "--dangerously-skip-permissions"]
+    assert strip_resume_flags(args) == ["--plugin-dir", "/k", "-n", "t2", "--dangerously-skip-permissions"]
+    assert strip_resume_flags(["-n", "t2", "a prompt of the person's"]) == ["-n", "t2", "a prompt of the person's"]
