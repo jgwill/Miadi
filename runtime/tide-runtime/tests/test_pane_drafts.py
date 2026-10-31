@@ -215,3 +215,13 @@ def test_the_actor_is_the_bound_person_when_the_account_has_one(tmp_path, monkey
     monkeypatch.setenv("MIADI_ACCOUNT_PERSON", "person-123")
     (event,) = _observe(DraftStore(tmp_path), {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1.0)
     assert event["actor"] == {"kind": "person", "id": "person-123"}
+
+
+def test_a_draft_is_versioned_only_once_it_names_its_session(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    away = {"%1": _view(in_view=False)}
+    for text in ("mctgo ", "mctgo T1", "git status"):  # the mctdraft prefill, a team alone, no mctgo
+        events = _observe(store, {"%1": f"{P}{text}\n"}, away, now=1.0)
+        assert "tide.draft.versioned" not in [e["event_type"] for e in events], text
+    events = _observe(store, {"%1": f"{P}mctgo T1 t1-x 'go\n"}, away, now=2.0)
+    assert [e["payload"]["version"] for e in events if e["event_type"] == "tide.draft.versioned"] == [1]

@@ -533,8 +533,13 @@ def _state(draft: Draft, now: float, idle: float) -> tuple[str, str]:
 
 
 def _version(store: DraftStore, draft: Draft, now: float) -> list[dict]:
-    """``tide.draft.versioned``, the words included, when a mctgo draft's text differs from its last version (D2)."""
-    if draft.kind != "mctgo" or not draft.text.strip():
+    """``tide.draft.versioned``, the words included, when a mctgo draft's text differs from its last version (D2).
+
+    Only once the draft names the session it starts: a ``mctdraft`` session left untouched held
+    the prefill ``mctgo `` alone, which nobody wrote, and became v1 (draft:fc4b1bcbc582,
+    2026-10-31, found by the T2 seat)."""
+    target = draft.target
+    if draft.kind != "mctgo" or not (target and target["session"]):
         return []
     mark = store.digest(draft.text)
     if mark == draft.version_digest:
