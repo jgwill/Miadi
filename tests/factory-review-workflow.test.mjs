@@ -34,6 +34,7 @@ before(async () => {
   delete process.env.MIADI_REVIEW_WORKFLOW_SEAT_UI_SCREENWALK
   delete process.env.MIADI_REVIEW_WORKFLOW_SEAT_EXPLAINER_FEEDBACK
   delete process.env.MIADI_REVIEW_WORKFLOW_SEAT_DECOMPOSITION_CHAIN
+  delete process.env.MIADI_REVIEW_WORKFLOW_SEAT_RESEARCH_INQUIRY
   process.env.MIADI_FACTORY_WEBHOOK_SECRET = SECRET
   route = await importRoute("app/api/factory/review-workflow/route.ts")
   lib = await importRoute("lib/factory-review-workflow.ts")
@@ -81,7 +82,7 @@ test("GET lists the kinds with a sentence each, and names no tmux session", asyn
   assert.equal(response.headers.get("cache-control"), "no-store")
   const body = await response.json()
   assert.deepEqual(body.events, ["review.workflow_requested", "review.workflow_withdrawn"])
-  assert.deepEqual(body.kinds.map((k) => k.kind), ["ui-screenwalk", "deep-diver", "explainer-feedback", "decomposition-chain"])
+  assert.deepEqual(body.kinds.map((k) => k.kind), ["ui-screenwalk", "deep-diver", "explainer-feedback", "decomposition-chain", "research-inquiry"])
   assert.ok(body.kinds.every((k) => k.endpoint === "/api/factory/review-workflow"), "each kind names the path that takes its events")
   const ui = body.kinds[0]
   assert.equal(ui.seat, "new-per-review")
@@ -259,4 +260,39 @@ test("withdrawing names a version, and removes the brief of that review and kind
   const out = await (await post(event({ event: "review.workflow_withdrawn" }, { id, version: 5 }))).json()
   assert.equal(out.state, "cancelled")
   assert.equal(fs.existsSync(path.join(queueDir(), fileOf(4, "ui-screenwalk", id))), false)
+})
+
+test("the research-inquiry kind surveys an academic inquiry; it asks for no interface change and starts no Deep Diver", async () => {
+  const response = await post(event({ kind: "research-inquiry" }), { headers: { "x-miadi-dry-run": "1" } })
+  assert.equal(response.status, 200)
+  const body = await response.json()
+  assert.equal(body.state, "queued")
+  assert.equal(body.workflow, "research-inquiry")
+  assert.equal(body.delegated, undefined, "it is not handed to the Deep Diver receiver")
+  assert.match(body.brief, /kind="research-inquiry"/)
+  assert.match(body.brief, /Research inquiry screenwalk/)
+  assert.match(body.brief, /It is not a request for interface changes/)
+  assert.match(body.brief, /Academic Fields and Internal Usage sections/)
+  assert.match(body.brief, /Version 2 stays as it is/)
+  assert.match(body.brief, /Deep Diver is a separate approval/)
+  assert.doesNotMatch(body.brief, /ui-change-spec|PDE/)
+  assert.equal(pending().includes(fileOf(2, "research-inquiry")), false, "a dry run writes nothing")
+})
+
+test("a research-inquiry event queues one brief for its version; the same event again is already queued", async () => {
+  const first = await post(event({ kind: "research-inquiry" }, { version: 6 }))
+  assert.equal(first.status, 202)
+  assert.equal((await first.json()).state, "queued")
+  assert.ok(pending().includes(fileOf(6, "research-inquiry")))
+  assert.match(fs.readFileSync(path.join(queueDir(), fileOf(6, "research-inquiry")), "utf8"), /^<input to="new:review-\d{6}-[^"]+" status="send" type="review-workflow" kind="research-inquiry"/)
+  const again = await post(event({ kind: "research-inquiry" }, { version: 6 }))
+  assert.equal(again.status, 200)
+  assert.equal((await again.json()).state, "already-queued")
+})
+
+test("the research-inquiry kind has a standing seat only when the host names one", () => {
+  const find = (env) => lib.reviewWorkflows(env).find((w) => w.kind === "research-inquiry")
+  assert.equal(find({}).seat, null)
+  assert.equal(find({ MIADI_REVIEW_WORKFLOW_SEAT_RESEARCH_INQUIRY: "inquiry-desk" }).seat, "inquiry-desk")
+  assert.equal(find({ MIADI_REVIEW_WORKFLOW_SEAT_RESEARCH_INQUIRY: 'x" status="send' }).seat, null, "an unsafe seat name is ignored")
 })
