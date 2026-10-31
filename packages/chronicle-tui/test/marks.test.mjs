@@ -60,6 +60,7 @@ async function fakeApp({ exportRoute = true, held = null, permissions = ["*"] } 
         if (!exportRoute) return send(404, { error: "not_found" })
         return send(200, { doc: DOC, review: marks.map((m, i) => `## Annotation ${i + 1}\n${m.text}`).join("\n"), count: marks.length })
       }
+      if (url.pathname === "/api/tide/annotate/presence") return send(200, { ok: true })
       if (url.pathname === "/api/tide/annotate/deliver") return send(200, { delivered: !held, submitted: !held && json.submit === true, held, count: marks.length, redeliver: "…" })
       send(404, { error: "not_found" })
     })
@@ -198,7 +199,8 @@ test("m marks a session's reply as the person, D shows what would be pasted, y p
     await until(frame, (f) => f.includes(`Deliver 2 marks into agent-x (${pane})?`) && f.includes("Enter is not pressed.") && f.includes("Enter after the paste: off"))
     ui.stdin.write("y")
     await until(frame, (f) => f.includes(`Delivered 2 marks into agent-x (${pane}), not sent`))
-    const posts = app.seen.filter((r) => r.method === "POST")
+    // Presence is told as well (its own test below); the acts are these.
+    const posts = app.seen.filter((r) => r.method === "POST" && r.url !== "/api/tide/annotate/presence")
     assert.deepEqual(posts.map((r) => r.url), ["/api/tide/annotate/resolve", "/api/tide/annotate/mark", "/api/tide/annotate/deliver"])
     assert.deepEqual(JSON.parse(posts[0].body), { pane })
     assert.deepEqual(JSON.parse(posts[1].body), { doc: DOC, block: 1, text: "Say which state." })
@@ -324,6 +326,17 @@ test("a note not sent is kept beside its block, another pane's note shows as it 
     await until(frame, (f) => f.includes("Marked block 0 as Guillaume"))
     await tick(200)
     assert.deepEqual(readNotes(dir, DOC).map((note) => note.text), ["From the other pane"])
+    // The app was told who wrote on which block, and in which state, as the person: never the words.
+    const presence = app.seen.filter((r) => r.url === "/api/tide/annotate/presence")
+    for (const r of presence) assert.equal(r.auth, "Bearer p-456")
+    const states = presence.map((r) => JSON.parse(r.body)).map((b) => `${b.state}:${b.block}:${b.chars}`)
+    // Opened, kept by Esc (a change of state goes at once, over the length still pending), opened, kept,
+    // opened before the browser went away, opened again by --resume, then sent.
+    assert.deepEqual(states.filter((s, i) => s !== states[i - 1]), ["writing:0:0", "kept:0:11", "writing:0:11", "kept:0:11", "writing:0:11", "left:0:0"])
+    const body = JSON.parse(presence[0].body)
+    assert.deepEqual(Object.keys(body).sort(), ["block", "chars", "client", "doc", "pane", "state", "where"])
+    assert.equal(body.client, "terminal")
+    assert.ok(!presence.some((r) => r.body.includes("Half a note")), "the words never travel")
   } finally {
     ui.unmount()
     await app.close()

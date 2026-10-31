@@ -135,6 +135,34 @@ export interface Delivery {
   count: number
 }
 
+/**
+ * Who is writing a note on which block of a pane's reply, for the people and
+ * the factory looking at that pane (the cockpit, other readers): never the
+ * words, only that a note is being written, kept unsent, or left, and how
+ * long it is. `where` is the browser's place (its tmux pane address).
+ */
+export interface PresenceUpdate {
+  pane: string
+  doc: string
+  block: number
+  state: "writing" | "kept" | "left"
+  chars: number
+  where: string
+}
+
+/**
+ * Tell the app, as the person (`tide_annotate`). Presence never stands in the
+ * way of a mark: an app without the route (404) or any failure answers false.
+ */
+export async function postPresence(api: MiadiApi, update: PresenceUpdate): Promise<boolean> {
+  try {
+    await api.postAsPerson("/api/tide/annotate/presence", { ...update, client: "terminal" })
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** The setting that decides whether a delivery presses Enter after the paste, for a reader who may. */
 export const SUBMIT_ON_DELIVER_ENV = "MIADI_CHRONICLE_SUBMIT_ON_DELIVER"
 

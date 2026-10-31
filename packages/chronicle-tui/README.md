@@ -271,6 +271,13 @@ separate acts and permissions. All three are here.
   `herdr`, else this terminal), and never writes another's. Each shows the
   others' notes beside their blocks as they are typed: "✎ Mia · writing in
   annotating-t3:0.0", or "not sent, in …" when that browser has stopped.
+- **Who is writing, for the cockpit and the factory.** Opening a note,
+  typing, Esc and sending tell the app who is writing on which block of the
+  pane's reply, and from where (`POST /api/tide/annotate/presence`, as the
+  person): "✎ Guillaume is writing on part 4 · in the terminal
+  annotating-t2:0.0" shows above the cockpit's annotator, and each change is
+  a line the factory reads. Only the length of a note goes, never its words.
+  An app without the route changes nothing here.
 - **The same reply comes back.** The app writes a new vessel for every fetch,
   so `m` keeps the replies it fetched for a session and reuses the newest
   one while the agent has not answered since: its marks and its notes are

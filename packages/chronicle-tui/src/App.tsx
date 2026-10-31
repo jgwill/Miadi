@@ -86,7 +86,7 @@ import {
   type Instance,
   type UnsentNote,
 } from "./resume.js"
-import { MARK_PERMISSIONS, SUBMIT_ON_DELIVER_ENV, addMark, deliverMarks, deliveryMessage, fetchReply, previewDelivery, readMarks, sameMachine, submitOnDeliver } from "./marks.js"
+import { MARK_PERMISSIONS, SUBMIT_ON_DELIVER_ENV, addMark, deliverMarks, deliveryMessage, fetchReply, postPresence, previewDelivery, readMarks, sameMachine, submitOnDeliver } from "./marks.js"
 import {
   attachHere,
   closePane,
@@ -343,6 +343,9 @@ export function App(props: AppProps) {
   const placeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const savedPlace = useRef("")
   const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** The presence last told to the app, and the pending one while typing. */
+  const presenceSent = useRef("")
+  const presenceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   /** A --resume is applied in two steps: the list once the chronicle is read, the marks once the reader is known. */
   const resumed = useRef({ list: !props.state?.resume, marks: !props.state?.resume })
   /** The app has answered (or not) and, with a token, who the reader is: a resumed marks window waits for both. */
@@ -1180,6 +1183,29 @@ export function App(props: AppProps) {
   /** This instance's kept note on a block of the window's reply. */
   const ownNoteOn = (o: Extract<Overlay, { type: "marks" }>, block: number) => (o.pending ?? []).find((note) => note.block === block && isOwn(note))
 
+  /**
+   * Tell the app who is writing on which block of the pane's reply (src/marks.ts,
+   * postPresence): a change of state at once, a change of length a second later.
+   */
+  const announce = (handle: number, state: "writing" | "kept" | "left", soon = false) => {
+    if (presenceTimer.current) clearTimeout(presenceTimer.current)
+    presenceTimer.current = null
+    const send = () => {
+      const o = ui.current.overlays.find((candidate) => candidate.id === handle)?.overlay
+      const api = ui.current.api
+      if (!api || !o || o.type !== "marks" || !o.vessel) return
+      const block = o.vessel.blocks[clamp(o.selected, o.vessel.blocks.length)]
+      if (!block) return
+      const update = { pane: o.vessel.pane, doc: o.vessel.doc, block: block.index, state, chars: o.note && state !== "left" ? Array.from(o.note.value.trim()).length : 0, where: instanceRef.current?.where ?? "a terminal" }
+      const key = JSON.stringify(update)
+      if (key === presenceSent.current) return
+      presenceSent.current = key
+      void postPresence(api, update)
+    }
+    if (soon) presenceTimer.current = setTimeout(send, 1_000)
+    else send()
+  }
+
   /** `m`: fetch the agent's last reply from the session's pane into a vessel, and show its blocks and marks. */
   const openMarks = (row: SessionRow) => {
     const refusal = marksRefusal(MARK_PERMISSIONS.annotate)
@@ -1224,6 +1250,7 @@ export function App(props: AppProps) {
             dropNote(kept.dir, doc, block, me.key)
           } catch {}
         }
+        announce(handle, "left")
         updateById(handle, (o) => (o.type === "marks" ? { ...o, note: undefined } : o))
         refreshPending(handle)
         set({ status: `Marked block ${block}${result.author ? ` as ${result.author}` : ""}${result.basis ? ` (${result.basis})` : ""} · ${result.count} mark${result.count === 1 ? "" : "s"} on this reply.` })
@@ -1371,6 +1398,7 @@ export function App(props: AppProps) {
     const handle = openOverlay({ type: "marks", session: m.session, pane: m.pane, vessel: saved, selected, scroll: m.scroll ?? 0, ...(m.writing ? { note: { value: own?.text ?? "" } } : {}) })
     vesselsRef.current.set(m.session, { pane: saved.pane, doc: saved.doc })
     refreshPending(handle)
+    if (m.writing) announce(handle, "writing")
     void loadMarks(handle).catch((error: Error) => updateById(handle, (o) => (o.type === "marks" ? { ...o, error: cleanLine(error.message) } : o)))
     set({ status: `Back to marking ${m.session}'s reply of ${whenOf(saved.fetchedAt)}${m.writing && block ? `, your note on block ${block.index} in its box` : ""}. If its agent has answered since, m fetches the new reply.` })
   })
@@ -1396,6 +1424,7 @@ export function App(props: AppProps) {
       if (!added) return
       if (top?.type === "marks" && top.note && !top.note.busy) {
         updateTop({ ...top, note: { ...top.note, value: top.note.value + added, error: undefined } })
+        announce(topHandle(), "writing", true)
         return keepNoteSoon(topHandle())
       }
       if (top?.type !== "input" || top.busy) return
@@ -1437,6 +1466,7 @@ export function App(props: AppProps) {
         const handle = topHandle()
         const at = top.vessel?.blocks[clamp(top.selected, top.vessel.blocks.length)]?.index
         keepNote(handle)
+        announce(handle, note.value.trim() ? "kept" : "left")
         updateById(handle, (o) => (o.type === "marks" ? { ...o, note: undefined } : o))
         return set({ status: note.value.trim() && kept ? `Kept: your note on block ${at} waits beside it, not sent. ⏎ on the block opens it again; emptied, Esc drops it.` : "" })
       }
@@ -1449,12 +1479,14 @@ export function App(props: AppProps) {
       }
       if (key.backspace || key.delete) {
         updateTop({ ...top, note: { ...note, value: Array.from(note.value).slice(0, -1).join(""), error: undefined } })
+        announce(topHandle(), "writing", true)
         return keepNoteSoon(topHandle())
       }
       if (key.upArrow || key.downArrow || key.leftArrow || key.rightArrow || key.pageUp || key.pageDown || key.tab || key.home || key.end) return
       const text = input.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "")
       if (text) {
         updateTop({ ...top, note: { ...note, value: note.value + text, error: undefined } })
+        announce(topHandle(), "writing", true)
         keepNoteSoon(topHandle())
       }
       return
@@ -1593,7 +1625,8 @@ export function App(props: AppProps) {
         // The note box opens beside the block, so what is marked stays in view while it is written.
         if (block && top.vessel && (key.return || input === "l")) {
           const note = { value: ownNoteOn(top, block.index)?.text ?? "" }
-          return updateTop({ ...top, note, scroll: revealDraft(marksLayout({ ...top, note }).layout, at, scroll, room) })
+          updateTop({ ...top, note, scroll: revealDraft(marksLayout({ ...top, note }).layout, at, scroll, room) })
+          return announce(topHandle(), "writing")
         }
         // o: the session's other reply where notes wait unsent (the agent answered after they were written).
         if (input === "o" && top.other && kept) {
@@ -1814,10 +1847,9 @@ export function App(props: AppProps) {
   function quit(): void {
     if (ui.current.beside) void closeBeside()
     // Leaving is chosen: the note being typed is kept, the place written now, and the pane forgets how to come back.
-    if (noteTimer.current) {
-      const top = ui.current.overlays[ui.current.overlays.length - 1]
-      if (top) keepNote(top.id)
-    }
+    const top = ui.current.overlays[ui.current.overlays.length - 1]
+    if (noteTimer.current && top) keepNote(top.id)
+    if (top?.overlay.type === "marks" && top.overlay.note) announce(top.id, top.overlay.note.value.trim() ? "kept" : "left")
     if (placeTimer.current) savePlaceNow()
     const me = instanceRef.current
     if (kept && me?.pane) void clearResume(me.pane, tmuxEnv(process.env, withheld))
