@@ -123,6 +123,7 @@ test("every marks call is the person's own: the person's token alone, and a deli
 })
 
 const tick = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms))
+const plain = (frame) => frame.replace(/\x1b\[[0-9;]*m/g, "")
 
 async function until(frame, predicate, ms = 5000) {
   const end = Date.now() + ms
@@ -164,10 +165,22 @@ test("m marks a session's reply as the person, D shows what would be pasted, y p
     for (const char of "Say which state.") ui.stdin.write(char)
     await tick(100)
     ui.stdin.write("\r")
-    await until(frame, (f) => f.includes("Marked block 1 as Guillaume (signed) · 2 marks on this reply.") && /✎ Guillaume · signed · .* · block 1 Say which state\./.test(f))
-    // Each mark says which block it is on, as the list above numbers them (MF15).
+    await until(frame, (f) => f.includes("Marked block 1 as Guillaume (signed) · 2 marks on this reply.") && f.includes("Say which state."))
+    // Each mark sits beside the block it is on, as the cockpit's annotator shows it (MF15): the
+    // block's row carries its kind and count, the rows under it the author and the note.
+    const lines = plain(frame()).split("\n")
+    const second = lines.findIndex((line) => / 1 The second block\./.test(line))
+    assert.match(lines[second], /│ paragraph · ✎ 1/)
+    assert.match(lines[second + 1], /│ ✎ Guillaume · signed/)
+    assert.match(lines[second + 2], /│ Say which state\./)
+    // Words marked inside a block are quoted beside it; the block is whole, never cut with "…".
+    const first = lines.findIndex((line) => / 0 A state, an event, and a state that does not exist yet\./.test(line))
+    assert.ok(first >= 0, plain(frame()))
+    assert.match(lines[first + 1], /│ ✎ Mia · signed/)
+    assert.match(lines[first + 2], /│ “A state, an event”/)
+    assert.match(lines[first + 3], /│ Name the state\./)
     ui.stdin.write("k")
-    await until(frame, (f) => /✎ Mia · signed · .* · block 0 Name the state\./.test(f))
+    await until(frame, (f) => /▌ 0 A state, an event/.test(plain(f)))
     ui.stdin.write("D")
     await until(frame, (f) => f.includes(`Deliver 2 marks into agent-x (${pane})?`) && f.includes("pressing Enter is a separate act") && f.includes("Say which state.") && f.includes("y deliver"))
     ui.stdin.write("y")

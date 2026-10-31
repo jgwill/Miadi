@@ -68,7 +68,8 @@ import { companionLines, companionPlan, planActs, ranMessage, runCompanion } fro
 import { HOLDING_MARK, artefactDoors, holdingsSummary, type Holding } from "./holdings.js"
 import { agentDigest, agentOf, hooksCommand, latestTime, liveAgents, type AgentDigest, type LiveAgent } from "./agents.js"
 import { readForge, type ForgeState } from "./forge.js"
-import { MARK_PERMISSIONS, addMark, blockOf, deliverMarks, deliveryMessage, fetchReply, marksOn, previewDelivery, readMarks, sameMachine } from "./marks.js"
+import { SIDE_RULE, padTo, pageReply, replyLayout, revealPart, shownScroll, type ReplyLayout } from "./reply.js"
+import { MARK_PERMISSIONS, addMark, deliverMarks, deliveryMessage, fetchReply, previewDelivery, readMarks, sameMachine } from "./marks.js"
 import {
   attachHere,
   closePane,
@@ -1302,9 +1303,17 @@ export function App(props: AppProps) {
       }
       if (top.type === "marks") {
         const blocks = top.vessel?.blocks ?? []
-        if (key.downArrow || input === "j") return updateTop({ ...top, selected: clamp(top.selected + 1, blocks.length) })
-        if (key.upArrow || input === "k") return updateTop({ ...top, selected: clamp(top.selected - 1, blocks.length) })
-        const block = blocks[clamp(top.selected, blocks.length)]
+        const { layout, room } = marksLayout(top)
+        const at = clamp(top.selected, blocks.length)
+        const scroll = shownScroll(layout, at, top.scroll ?? 0, room)
+        // A block moved to is shown whole when it fits, scrolling as little as it can.
+        const select = (selected: number) => updateTop({ ...top, selected, scroll: revealPart(layout, selected, scroll, room) })
+        if (key.downArrow || input === "j") return select(clamp(at + 1, blocks.length))
+        if (key.upArrow || input === "k") return select(clamp(at - 1, blocks.length))
+        if (input === "g" || key.home) return select(0)
+        if (input === "G" || key.end) return select(clamp(blocks.length - 1, blocks.length))
+        if (key.pageDown || key.pageUp || input === " ") return updateTop({ ...top, ...pageReply(layout, at, scroll, room, key.pageUp ? -1 : 1) })
+        const block = blocks[at]
         if (block && top.vessel && (key.return || input === "l")) return void openOverlay(markInput(topHandle(), top.vessel.doc, block.index))
         if (input === "D") return void deliverSession(top.session)
         return
@@ -1758,6 +1767,14 @@ export function App(props: AppProps) {
     </Box>
   )
 
+  /** The marks window's reply as screen rows, and how many of them fit between its head and its keys. */
+  function marksLayout(top: Extract<Overlay, { type: "marks" }>): { layout: ReplyLayout; room: number } {
+    const layout = replyLayout(top.vessel?.blocks ?? [], top.marks ?? [], Math.max(20, columns - 4), (iso) => whenOf(iso))
+    const unplacedRows = layout.unplaced.length ? 1 + Math.min(4, layout.unplaced.length) : 0
+    const above = 1 + (!top.vessel && !top.error ? 1 : 0) + (top.error ? rowsOf([cleanLine(top.error)]) : 0)
+    return { layout, room: Math.max(1, bodyHeight - 2 - above - unplacedRows - 1) }
+  }
+
   /** The `?` list as screen rows: each entry wrapped to the width, its key on its first row. */
   function helpLayout(): { rows: Array<{ key?: string; write?: boolean; text: string }>; room: number } {
     const entries: Array<{ key: string; write?: boolean; text: string }> = [
@@ -1768,7 +1785,7 @@ export function App(props: AppProps) {
       ...actions.map((action) => ({ key: action.key, write: action.effect === "write", text: `${action.description ?? action.label}${action.effect === "write" ? " (writes)" : ""}` })),
       { key: "In a circle", text: "⏎ enters a ceremony · n opens one. In a ceremony: Tab turns or diary · s speak · w witness · d diary · x close · e its episode · o its pages. Turns are read again every 10 s." },
       { key: "In the sessions list (T)", text: "⏎ on the right · + below it · e its episode · F focus the right · X detach · m mark its agent's last reply · D deliver the marks. Alt+s in a split comes back." },
-      { key: "In the marks window (m)", text: "↑↓ block · ⏎ mark it, signed as you · D deliver: the review is shown first, pasted on y, Enter is never pressed." },
+      { key: "In the marks window (m)", text: "every block whole, its marks beside it · ↑↓ block · PgUp PgDn Space page · g G first, last · ⏎ mark it, signed as you · D deliver: the review is shown first, pasted on y, Enter is never pressed." },
       { key: "y", write: true, text: "wherever an act is shown before it is done (D, t, B, inquiries): y does it, Esc does not." },
     ]
     const width = Math.max(20, columns - 4)
@@ -2084,13 +2101,13 @@ export function App(props: AppProps) {
       const blocks = top.vessel?.blocks ?? []
       const marks = top.marks ?? []
       const selected = clamp(top.selected, blocks.length)
-      const block = blocks[selected]
-      const onBlock = block ? marksOn(block, marks) : []
-      const shownMarks = onBlock.length ? onBlock : marks
-      const marksRows = Math.min(6, Math.max(1, shownMarks.length))
-      const listRows = Math.max(1, bodyHeight - 2 - (3 + 1 + marksRows))
-      const window = windowOf(blocks, selected, listRows)
+      const { layout, room } = marksLayout(top)
+      const scroll = shownScroll(layout, selected, top.scroll ?? 0, room)
+      const shown = layout.rows.slice(scroll, scroll + room)
+      const digits = layout.gutter - 2
       const mayDeliver = !marksRefusal(MARK_PERMISSIONS.deliver)
+      const sideTone = (tone: string) => (tone === "author" || tone === "count" ? "magenta" : tone === "note" ? undefined : "gray")
+      const unplacedShown = layout.unplaced.slice(-4)
       return box(
         "magenta",
         <>
@@ -2099,37 +2116,41 @@ export function App(props: AppProps) {
           </Text>
           {!top.vessel && !top.error ? <Text color="gray">Fetching the agent's last reply from {top.pane}…</Text> : null}
           {top.error ? <Text color="red" wrap="wrap">{cleanLine(top.error)}</Text> : null}
-          <Box flexDirection="column" height={listRows} overflow="hidden" flexShrink={0}>
-            {window.items.map((item, index) => {
-              const isSelected = window.start + index === selected
-              const count = marksOn(item, marks).length
+          {/* Every block whole, wrapped, with its marks beside it (or under it when the screen is narrow). */}
+          <Box flexDirection="column" height={room} overflow="hidden" flexShrink={0}>
+            {shown.map((row, index) => {
+              const isSelected = row.part === selected
+              const block = blocks[row.part]
               return (
-                <Text key={item.index} wrap="truncate-end" inverse={isSelected}>
-                  <Text color="yellow">{String(item.index).padStart(2)}</Text>
-                  <Text color="gray"> {item.kind.padEnd(9).slice(0, 9)}</Text> {cleanLine(item.text)}
-                  {count ? <Text color="magenta">{` ✎ ${count}`}</Text> : null}
+                <Text key={scroll + index} wrap="truncate-end">
+                  <Text color="magenta">{isSelected ? "▌" : " "}</Text>
+                  <Text color="yellow" inverse={isSelected && row.first}>{row.first && block ? String(block.index).padStart(digits) : " ".repeat(digits)}</Text>
+                  {" "}
+                  {layout.beside ? padTo(row.text, layout.textWidth) : row.side.length ? "  " : row.text}
+                  {layout.beside ? <Text color="gray">{" │ "}</Text> : null}
+                  {row.side.map((part, at) => (
+                    <Text key={at} color={sideTone(part.tone)}>{part.text}</Text>
+                  ))}
                 </Text>
               )
             })}
           </Box>
-          <Text color="gray" wrap="truncate-end">── {onBlock.length ? `marks on block ${block?.index}` : "marks on this reply"} ──</Text>
-          <Box flexDirection="column" height={marksRows} overflow="hidden" flexShrink={0}>
-            {shownMarks.length === 0 ? <Text color="gray">None yet.</Text> : null}
-            {shownMarks.slice(-marksRows).map((mark) => (
-              <Text key={mark.id} wrap="truncate-end">
-                <Text color="magenta">✎ {mark.author ?? "(unsigned)"}</Text>
-                <Text color="gray">
-                  {mark.basis ? ` · ${mark.basis}` : ""}
-                  {mark.at ? ` · ${whenOf(mark.at)}` : ""}
-                  {/* Which block it is on, as the list above numbers them (MF15). */}
-                  {blockOf(mark, blocks) !== undefined ? ` · block ${blockOf(mark, blocks)}` : " · block ?"}
-                </Text>{" "}
-                {cleanLine(mark.text)}
-              </Text>
-            ))}
-          </Box>
+          {unplacedShown.length ? <Text color="gray" wrap="truncate-end">── marks no block holds ──</Text> : null}
+          {unplacedShown.map((mark) => (
+            <Text key={mark.id} wrap="truncate-end">
+              <Text color="magenta">✎ {mark.author ?? "(unsigned)"}</Text>
+              <Text color="gray">
+                {mark.basis ? ` · ${mark.basis}` : ""}
+                {mark.at ? ` · ${whenOf(mark.at)}` : ""}
+                {" · block ?"}
+              </Text>{" "}
+              {cleanLine(mark.text)}
+            </Text>
+          ))}
           <Text color="gray" wrap="truncate-end">
-            ↑↓ block · ⏎ mark it{mayDeliver ? " · D deliver (Enter is not pressed)" : ""} · Esc
+            {/* Where the window is comes first, so a narrow screen keeps it. */}
+            {layout.rows.length > room ? <Text color="magenta">{`rows ${scroll + 1}–${Math.min(layout.rows.length, scroll + room)} of ${layout.rows.length} · `}</Text> : null}
+            ↑↓ block · PgUp PgDn page · ⏎ mark it{mayDeliver ? " · D deliver (Enter is not pressed)" : ""} · Esc
           </Text>
         </>,
       )

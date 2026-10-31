@@ -244,6 +244,16 @@ separate acts and permissions. This version does the first two.
 | Enter on a block | add a mark, signed as you | `POST /api/tide/annotate/mark` | `tide_annotate` |
 | `D` | show the review as it would be pasted, then paste it on `y`, Enter not pressed | `GET /api/tide/annotate/export`, `POST …/deliver {submit: false}` | `tide_deliver` |
 
+- **Every block whole, its marks beside it.** The window shows each block of
+  the reply in full, wrapped to the screen, with its thread in a column on the
+  right, as the cockpit's annotator lays it out on a desktop: the block's kind
+  and how many marks it holds, then each mark's author, the words it quotes
+  when it is on words inside the block, and its note. When the words would be
+  narrower than 40 columns, the thread goes under its block. ↑↓ moves from
+  block to block and shows the block whole when it fits; PgUp, PgDn and Space
+  page through a long reply and move the selection onto what is shown; `g` and
+  `G` go to the first and last block. The keys line says which rows are shown.
+
 - **Signed, always.** Every call goes with `MIADI_PERSON_TOKEN` alone, so the
   app records the mark and the delivery as yours (`author_basis: signed`). The
   writer token is never used for marks.

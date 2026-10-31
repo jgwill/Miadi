@@ -48,7 +48,7 @@ export type Overlay =
   /** An episode's inquiries and, for a writer, the shelf to weave an artefact in from. */
   | { type: "inquiries"; episode: string; label: string; view?: InquiryView; query: string; selected: number; error?: string }
   /** An agent's last reply fetched from a session's pane, its blocks and the marks on them. */
-  | { type: "marks"; session: string; pane: string; vessel?: ReplyVessel; marks?: Mark[]; selected: number; error?: string }
+  | { type: "marks"; session: string; pane: string; vessel?: ReplyVessel; marks?: Mark[]; selected: number; scroll?: number; error?: string }
   /** What an episode holds beside its text: notebooks, prototypes, traces and prompts, RISE specs, screenwalks. */
   | { type: "holdings"; episode: string; label: string; holdings?: Holdings; selected: number; error?: string }
   /**

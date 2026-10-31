@@ -223,6 +223,7 @@ export {
   type ReplyBlock,
   type ReplyVessel,
 } from "./marks.js"
+export { padTo, pageReply, replyLayout, revealPart, shownScroll, type ReplyLayout, type ReplyRow, type ThreadRow } from "./reply.js"
 export {
   DEFAULT_KIT_ROOT,
   NEW_SESSION_NAME,
