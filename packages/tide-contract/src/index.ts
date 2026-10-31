@@ -639,12 +639,12 @@ export const TIDE_DRAFT_EVENT_CATALOG = {
     },
   },
   sent: {
-    summary: "Enter ran the draft: it is on the screen as a command that ran, or the pane runs a program.",
-    writtenBy: "tide drafts observe",
+    summary: "The line ran, as the screen shows it. A mctgo line naming its session is not complete: the draft is `launching`, kept for a restore, until its session starts or `unstarted` (Episode 548 D11, ironsilk 0.9.64). A line that starts no session closes here.",
+    writtenBy: "tide drafts observe, when the prompt returns after the line (a program in the foreground only pauses the draft)",
     payload: { ...draftFields },
   },
   started: {
-    summary: "The session a sent `mctgo` draft names runs an agent, within 600 s of the send. `causation_id` is the sent event.",
+    summary: "The session a sent `mctgo` draft names runs an agent, within 600 s of the send: the only completion of a draft (D11). `causation_id` is the sent event.",
     writtenBy: "tide drafts observe, through PaneAgentResolver",
     payload: {
       ...draftFields,
@@ -653,6 +653,21 @@ export const TIDE_DRAFT_EVENT_CATALOG = {
       matched_by: { type: "string", description: "How the session was found: `session_id` (the draft's own id) or `name` (ironsilk 0.9.58)." },
       planned_session_id: { type: "string", description: "The id the draft carried, when the session was found by name and its agent has another id." },
       ...promptFields,
+    },
+  },
+  unstarted: {
+    summary: "No session started within 600 s of the send. The draft is `parked` again with its words, detached from the pane, restorable and withdrawable (D11). `causation_id` is the sent event.",
+    writtenBy: "tide drafts observe (ironsilk 0.9.64)",
+    payload: { ...draftFields },
+  },
+  reopened: {
+    summary: "A closed draft was opened again under its own id, its words attached to the pane that shows them when one does.",
+    writtenBy: "tide drafts reopen <id> [--reason] [--by] (ironsilk 0.9.64)",
+    payload: {
+      ...draftFields,
+      closed_as: { type: "string", required: true, description: "The state the draft was closed as: `sent`, `cleared`, …" },
+      closed_reason: { type: "string", description: "Why it had been closed." },
+      attached: { type: "boolean", required: true, description: "A pane showing the draft's words was found and the draft attached to it." },
     },
   },
   cleared: {
