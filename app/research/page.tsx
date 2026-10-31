@@ -52,7 +52,7 @@ const STANDING: Record<ResearchItem["standing"], { label: string; color: string 
 type Choice = "approve" | "approve_with_changes" | "request_revision" | "decline"
 const CHOICES: Array<{ id: Choice; label: string; hint: string; field?: string; required?: boolean; button: string }> = [
   { id: "approve", label: "Approve", hint: "It runs as asked.", button: "Approve" },
-  { id: "approve_with_changes", label: "Approve with changes", hint: "It runs, with your instructions carried into the work. Where they differ from the request, yours win.", field: "Your changes", required: true, button: "Approve with my changes" },
+  { id: "approve_with_changes", label: "Approve with changes", hint: "Your instructions are kept with the decision. The receipt shows what ran and what is still outstanding.", field: "Your changes", required: true, button: "Approve with my changes" },
   { id: "request_revision", label: "Send back", hint: "Nothing runs. Whoever asked gets your instructions and submits a revised request.", field: "What to revise", required: true, button: "Send back for revision" },
   { id: "decline", label: "Decline", hint: "Nothing runs. Your reason is kept with the decision.", field: "Reason (optional)", button: "Decline" },
 ]
@@ -78,7 +78,7 @@ function Badge({ kind }: { kind: string }) {
 
 function Pill({ children, color }: { children: React.ReactNode; color: string }) {
   return (
-    <span style={{ display: "inline-block", fontSize: 12, padding: "2px 9px", borderRadius: 999, color, border: `1px solid ${color}66`, whiteSpace: "nowrap" }}>{children}</span>
+    <span style={{ display: "inline-block", fontSize: 12, padding: "2px 9px", borderRadius: 999, color, border: `1px solid ${color}66`, whiteSpace: "normal", overflowWrap: "anywhere", maxWidth: "100%", boxSizing: "border-box" }}>{children}</span>
   )
 }
 
@@ -143,6 +143,19 @@ function RichText({ text, clamp = 520 }: { text: string; clamp?: number }) {
   )
 }
 
+/** Render the connector's full read model, including outstanding work and the real receipt link. */
+function RequestOutcome({ projection }: { projection: RequestProjection }) {
+  return (
+    <section aria-label="Request outcome" style={{ marginTop: 8, fontSize: 14, color: PALETTE.textDim, overflowWrap: "anywhere" }}>
+      <div style={{ fontWeight: 700, color: projection.stage === "failed" ? "#ff8a80" : PALETTE.textStrong }}>{projection.label}</div>
+      <ul style={{ margin: "6px 0", paddingLeft: 18 }}>
+        {projection.lines.map((line, index) => <li key={index} style={{ whiteSpace: "pre-wrap" }}>{line}</li>)}
+      </ul>
+      {projection.receipt_url ? <a href={projection.receipt_url} target="_blank" rel="noopener noreferrer" style={{ color: PALETTE.accent }}>Open review receipt</a> : null}
+    </section>
+  )
+}
+
 function Stat({ value, label, tone }: { value: number; label: string; tone?: string }) {
   return (
     <div style={{ flex: "1 1 140px", background: PALETTE.card, border: `1px solid ${PALETTE.border}`, borderRadius: 12, padding: "12px 14px" }}>
@@ -162,7 +175,7 @@ function DecisionCard({ d, mayApprove, known, onDecided }: { d: Decision; mayApp
   const [choice, setChoice] = useState<Choice>("approve")
   const [text, setText] = useState("")
   const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<{ ok: boolean; title: string; text?: string } | null>(null)
+  const [result, setResult] = useState<{ ok: boolean; title: string; text?: string; projection?: RequestProjection } | null>(null)
   const c = CHOICES.find((x) => x.id === choice)!
   const k = kindOf(d.kind)
 
@@ -188,7 +201,7 @@ function DecisionCard({ d, mayApprove, known, onDecided }: { d: Decision; mayApp
       if (!r.ok) {
         // A request decided, or being decided, elsewhere shows where it stands rather than a refusal.
         if (shown) {
-          setResult({ ok: shown.stage !== "failed", title: shown.label, text: shown.lines.join(" ") })
+          setResult({ ok: shown.stage !== "failed", title: shown.label, projection: shown })
           onDecided()
           return
         }
@@ -196,7 +209,7 @@ function DecisionCard({ d, mayApprove, known, onDecided }: { d: Decision; mayApp
         return
       }
       if (shown) {
-        setResult({ ok: shown.stage !== "failed", title: shown.label, text: shown.lines.join(" ") })
+        setResult({ ok: shown.stage !== "failed", title: shown.label, projection: shown })
         onDecided()
         return
       }
@@ -257,8 +270,12 @@ function DecisionCard({ d, mayApprove, known, onDecided }: { d: Decision; mayApp
 
       {result ? (
         <div role="status" style={{ marginTop: 14, padding: "12px 14px", borderRadius: 10, border: `1px solid ${result.ok ? PALETTE.accent : "#ff8a80"}`, background: result.ok ? `${PALETTE.accent}14` : "#ff8a8014" }}>
-          <div style={{ fontWeight: 700, color: result.ok ? PALETTE.accent : "#ff8a80" }}>{result.title}</div>
-          {result.text && <div style={{ fontSize: 14, color: PALETTE.textDim, marginTop: 2 }}>{result.text}</div>}
+          {result.projection ? <RequestOutcome projection={result.projection} /> : (
+            <>
+              <div style={{ fontWeight: 700, color: result.ok ? PALETTE.accent : "#ff8a80" }}>{result.title}</div>
+              {result.text ? <div style={{ fontSize: 14, color: PALETTE.textDim, marginTop: 2 }}>{result.text}</div> : null}
+            </>
+          )}
         </div>
       ) : mayApprove ? (
         <section style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${PALETTE.borderSubtle}` }} aria-label="Your decision">
@@ -381,16 +398,21 @@ function ShelfActions({ item, onDone }: { item: ResearchItem; onDone: () => void
 /** Run again a request that was approved and whose run failed, through the connector's door, as you (jgwill/Miadi#884). */
 function RerunButton({ refId, onChanged }: { refId: string; onChanged: () => void }) {
   const [busy, setBusy] = useState(false)
-  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null)
+  const [said, setSaid] = useState<{ ok: boolean; text?: string; projection?: RequestProjection } | null>(null)
   async function run() {
     setBusy(true)
     setSaid(null)
-    const r = await fetch(`/api/research/decisions/${encodeURIComponent(refId)}`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ decision: "rerun" }) })
-    const body = (await r.json().catch(() => ({}))) as { state?: string; receipt?: { outcome?: string; response?: { message?: string } }; message?: string; error?: string }
-    setBusy(false)
-    const failed = !r.ok || body.receipt?.outcome === "failed"
-    setSaid({ ok: !failed, text: failed ? `It failed again: ${body.receipt?.response?.message ?? body.message ?? body.error ?? r.status}` : `Done: ${(body.receipt?.outcome ?? "ran").replace(/_/g, " ")}.` })
-    onChanged()
+    try {
+      const r = await fetch(`/api/research/decisions/${encodeURIComponent(refId)}`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ decision: "rerun" }) })
+      const body = (await r.json().catch(() => ({}))) as { projection?: RequestProjection; message?: string; error?: string }
+      if (body.projection) setSaid({ ok: body.projection.stage !== "failed", projection: body.projection })
+      else setSaid({ ok: false, text: body.message ?? body.error ?? `HTTP ${r.status}` })
+      onChanged()
+    } catch (error) {
+      setSaid({ ok: false, text: error instanceof Error ? error.message : String(error) })
+    } finally {
+      setBusy(false)
+    }
   }
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", marginTop: 8 }}>
@@ -398,7 +420,7 @@ function RerunButton({ refId, onChanged }: { refId: string; onChanged: () => voi
         {busy ? "Running it again…" : "Run it again"}
       </button>
       <span style={{ fontSize: 12.5, color: PALETTE.faint }}>Same approval and instructions; the ledger records that you ran it again.</span>
-      {said && <span role="status" style={{ fontSize: 13.5, color: said.ok ? PALETTE.accent : "#ff8a80" }}>{said.text}</span>}
+      {said ? <div role="status" style={{ fontSize: 13.5, color: said.ok ? PALETTE.accent : "#ff8a80" }}>{said.projection ? <RequestOutcome projection={said.projection} /> : said.text}</div> : null}
     </div>
   )
 }
@@ -425,16 +447,17 @@ function TimelineItem({ item, last, mayWrite, known, onChanged }: { item: Resear
         <div style={{ fontSize: 12.5, color: PALETTE.faint, marginTop: 3 }}>
           {[when(item.at), item.circle ? `${item.circle} circle` : "", item.by ? `by ${item.by}` : ""].filter(Boolean).join(" · ")}
         </div>
-        {item.decision?.choice && (
+        {item.projection ? <RequestOutcome projection={item.projection} /> : null}
+        {!item.projection && item.decision?.choice && (
           <div style={{ marginTop: 8, padding: "8px 12px", borderRadius: 10, background: PALETTE.cardAlt, border: `1px solid ${PALETTE.borderSubtle}`, fontSize: 14 }}>
             <span style={{ color: PALETTE.faint }}>{item.decision.by ?? "Someone"} {choiceWord[item.decision.choice] ?? item.decision.choice}{item.decision.at ? `, ${when(item.decision.at)}` : ""}</span>
             {item.decision.instructions && <div style={{ color: PALETTE.textStrong, whiteSpace: "pre-wrap", marginTop: 4 }}>“{item.decision.instructions}”</div>}
           </div>
         )}
-        {item.decision?.failure && (
+        {!item.projection && item.decision?.failure && (
           <div style={{ marginTop: 8, fontSize: 13.5, color: "#ff8a80", overflowWrap: "anywhere" }}>Running it failed: {item.decision.failure}</div>
         )}
-        {item.decision?.rerun_by && <div style={{ marginTop: 4, fontSize: 12.5, color: PALETTE.faint }}>Run again by {item.decision.rerun_by}</div>}
+        {!item.projection && item.decision?.rerun_by && <div style={{ marginTop: 4, fontSize: 12.5, color: PALETTE.faint }}>Run again by {item.decision.rerun_by}</div>}
         {item.rerun && mayWrite && <RerunButton refId={item.ref} onChanged={onChanged} />}
         <RefRow refs={item.refs} known={known} limit={6} />
         {item.links.length > 0 && (

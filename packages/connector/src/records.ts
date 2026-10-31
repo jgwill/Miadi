@@ -132,6 +132,7 @@ export function newRecordId(kind: RecordKind): string {
  * state, approval and receipt, keeping its own id and history.
  */
 export { projectRequest, APPROVABLE_KINDS, APPROVABLE } from "./request-state.js";
+export { readQueueState, runBriefFile } from "./queue-state.js";
 export type { RequestProjection, RequestStage, RequestStanding, RequestDecision, ProjectionContext } from "./request-state.js";
 
 export function current(records: ConnectorRecord[]): ConnectorRecord[] {

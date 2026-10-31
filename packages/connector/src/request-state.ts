@@ -211,9 +211,11 @@ export function projectRequest(record: ConnectorRecord, ctx: ProjectionContext =
     {
       ...base,
       stage: "completed",
-      standing: "done",
+      standing: outstanding.length ? "open" : "done",
       decision,
-      label: `${changes ? "Approved with changes" : "Approved"}${outstanding.length ? ", changes outstanding" : ""}${outcomeWord ? `, ${outcomeWord}` : ""}`,
+      label: outstanding.length
+        ? "Approved with changes, changes outstanding"
+        : `${changes ? "Approved with changes" : "Approved"}${outcomeWord ? `, ${outcomeWord}` : ""}`,
       outcome,
       ...(receiptUrl ? { receipt_url: receiptUrl } : {}),
       outstanding,

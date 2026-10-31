@@ -930,6 +930,7 @@ test("A6: approved with changes on a review operation: the call runs, the change
   assert.equal(p.decision.choice, "approve_with_changes");
   assert.equal(p.decision.instructions, "Add the Academic Fields section.");
   assert.equal(p.outstanding.length, 1);
+  assert.equal(p.standing, "open", "recording a completed basic operation must not close outstanding changes");
   assert.match(p.outstanding[0], /did not run/);
   assert.match(p.label, /Approved with changes, changes outstanding/);
   const run = await call(READER, "get_run_result", { record_id: req.data.id });
@@ -948,4 +949,18 @@ test("A7: approved with changes on a run carries the changes into its brief, so 
   assert.equal(p.label, "Approved with changes, dispatching");
   assert.deepEqual(p.outstanding, []);
   assert.equal(p.outcome, "queued");
+});
+
+test("A8: reopening a decided request shows its receipt card and issues no new decision token", async () => {
+  const req = await awaitingReview(REVIEW_OK);
+  const { admin, token } = await cardFor(req.data.id);
+  await decideOnCard(admin, req.data.id, token, "approve");
+  const calls = reviewCalls.length;
+  const reopened = await raw(admin, "show_decisions", { record_id: req.data.id });
+  assert.equal(reopened.structuredContent.count, 1);
+  assert.equal(reopened.structuredContent.awaiting_count, 0);
+  assert.equal(reopened.structuredContent.decisions[0].projection.stage, "completed");
+  assert.equal(reopened.structuredContent.decisions[0].projection.receipt_url, `${REVIEW_BASE}/review/${REVIEW_OK}`);
+  assert.deepEqual(reopened._meta["miadi/decisionTokens"], {});
+  assert.equal(reviewCalls.length, calls, "showing a receipt is a read, never another operation");
 });

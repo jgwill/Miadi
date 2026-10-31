@@ -12,11 +12,10 @@
  */
 
 import { NextResponse } from "next/server"
-import { projectRequest } from "@miadi/connector/records"
 import { personAccess } from "@/lib/api-access"
 import { bearerToken } from "@/lib/api-tokens"
 import { cookieToken } from "@/lib/identity"
-import { APPROVABLE_KINDS, readLedger } from "@/lib/research"
+import { APPROVABLE_KINDS, readLedger, researchRequestProjection } from "@/lib/research"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -54,7 +53,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (decision === "rerun" ? !rerunnable : record.approval_state !== "awaiting_approval") {
     // Where it stands, in the words the card and the approval page use (jgwill/Miadi#889).
     return NextResponse.json(
-      { error: "already_decided", approval_state: record.approval_state, state: record.state, projection: projectRequest(record) },
+      { error: "already_decided", approval_state: record.approval_state, state: record.state, projection: researchRequestProjection(record) },
       { status: 409, headers: noStore },
     )
   }
@@ -82,7 +81,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     // The connector answers 409 when the request is decided, or while a decision is being recorded: then it still awaits.
     const recording = after?.approval_state === "awaiting_approval"
     return NextResponse.json(
-      { error: "already_decided", approval_state: after?.approval_state, state: after?.state, projection: after ? projectRequest(after, { recording }) : null },
+      { error: "already_decided", approval_state: after?.approval_state, state: after?.state, projection: after ? researchRequestProjection(after, { recording }) : null },
       { status: 409, headers: noStore },
     )
   }
@@ -90,7 +89,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ error: "connector_refused", status, approval_state: after?.approval_state }, { status: 502, headers: noStore })
   }
   return NextResponse.json(
-    { ref: id, approval_state: after?.approval_state, state: after?.state, receipt: after?.completion_receipt ?? null, projection: after ? projectRequest(after) : null },
+    { ref: id, approval_state: after?.approval_state, state: after?.state, receipt: after?.completion_receipt ?? null, projection: after ? researchRequestProjection(after) : null },
     { headers: noStore },
   )
 }

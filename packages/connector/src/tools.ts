@@ -1312,9 +1312,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         const { person, auth } = who(extra);
         const writer = person.api_tier === "write";
         const waiting = all()
-          .filter((r) => r.approval_state === "awaiting_approval" && isApprovable(r))
+          .filter((r) => isApprovable(r))
           .filter((r) => writer || r.actor.person_id === person.id)
-          .filter((r) => !record_id || r.id === record_id)
+          .filter((r) => record_id ? r.id === record_id : r.approval_state === "awaiting_approval")
           .slice(-20)
           .reverse();
         const canDecide = writer && auth.scopes.includes(SCOPE_APPROVE) && Boolean(ctx.decisionTokens);
@@ -1336,17 +1336,20 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           consequence: consequenceOf(r),
           detail: detailOf(r),
           approval_url: approvalUrl(r.id),
+          projection: requestProjection(r, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir }),
         }));
-        const tokens = canDecide ? Object.fromEntries(waiting.map((r) => [r.id, ctx.decisionTokens!.issue(r.id, person.id, auth.clientId)])) : {};
+        const actionable = decisions.filter((d) => d.projection?.stage === "awaiting_decision");
+        const tokens = canDecide ? Object.fromEntries(actionable.map((r) => [r.id, ctx.decisionTokens!.issue(r.id, person.id, auth.clientId)])) : {};
         const structured = {
           decisions,
           count: decisions.length,
+          awaiting_count: actionable.length,
           can_decide_here: canDecide,
           ...(reason ? { reason } : {}),
           ...(decisions.length ? {} : { message: record_id ? "That request is not awaiting a decision." : "No request is waiting for a decision." }),
         };
         const text = decisions.length
-          ? `${decisions.length} request(s) await a decision and are shown as cards. ${canDecide ? "The person decides each one on its card; do not decide or claim a decision for them." : reason}`
+          ? `${decisions.length} request(s) shown as cards; ${actionable.length} await a decision. ${canDecide ? "The person decides an awaiting request on its card; do not decide or claim a decision for them." : reason}`
           : structured.message!;
         return { structuredContent: structured, content: [{ type: "text" as const, text }], _meta: { [DECISION_TOKENS_META]: tokens } };
       } catch (error) {

@@ -222,7 +222,9 @@ test("L2: /research shows approved with changes on a review operation as outstan
   })
   const reading = await lib.readResearch({ id: AUTHOR.person_id, name: AUTHOR.name }, { mayApprove: true, ledger: [decided], shelf: [] })
   const item = reading.threads.flatMap((t) => t.items).find((i) => i.ref === RECORD)
-  assert.equal(item.status, "Approved with changes, changes outstanding, done")
+  assert.equal(item.status, "Approved with changes, changes outstanding")
+  assert.equal(item.standing, "open")
+  assert.match(item.projection.receipt_url, new RegExp(`/review/${REVIEW}$`))
   assert.equal(item.projection.outstanding.length, 1)
   assert.equal(item.decision.instructions, "Add the Academic Fields section.")
 })
@@ -238,4 +240,23 @@ test("L3: /research shows a failed run as failed, with the door's words, and off
   assert.equal(item.status, "Approved, but running it failed")
   assert.equal(item.decision.failure, "Miadi refused the review")
   assert.equal(item.rerun, true)
+})
+
+test("L4: /research reads the same delivered-queue evidence as the connector", async () => {
+  const previous = process.env.MIADI_FACTORY_DIR
+  process.env.MIADI_FACTORY_DIR = path.join(dir, "factory")
+  try {
+    const run = awaiting({ kind: "run_request", approval_state: "approved", state: "in_progress", completion_receipt: { decision: "approve", decided_by: { name: "Guillaume" }, outcome: "queued" } })
+    const delivered = path.join(process.env.MIADI_FACTORY_DIR, "queue", "delivered")
+    fs.mkdirSync(delivered, { recursive: true })
+    fs.writeFileSync(path.join(delivered, `connector-${run.id.replace(/[^\w-]/g, "-")}.md`), "fixture delivered brief")
+    const reading = await lib.readResearch({ id: AUTHOR.person_id, name: AUTHOR.name }, { mayApprove: true, ledger: [run], shelf: [] })
+    const item = reading.threads[0].items[0]
+    assert.equal(item.status, "Approved, delivered to a session")
+    assert.ok(item.projection.lines.includes("Delivered to an agent session."))
+    assert.equal(lib.researchRequestProjection(run).label, item.status)
+  } finally {
+    if (previous === undefined) delete process.env.MIADI_FACTORY_DIR
+    else process.env.MIADI_FACTORY_DIR = previous
+  }
 })

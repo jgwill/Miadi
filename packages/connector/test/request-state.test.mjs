@@ -75,7 +75,8 @@ test("the label names no person and no instruction: it is safe to show before si
 test("approved with changes on a review operation: the call ran, the changes are outstanding, and nothing says they ran", () => {
   const p = projectRequest(decided("approve_with_changes", { instructions: "Add the Academic Fields section." }));
   assert.equal(p.stage, "completed");
-  assert.equal(p.label, "Approved with changes, changes outstanding, done");
+  assert.equal(p.label, "Approved with changes, changes outstanding");
+  assert.equal(p.standing, "open", "the basic operation finished, not the requested enrichment");
   assert.equal(p.outstanding.length, 1);
   assert.match(p.outstanding[0], /did not run/);
   assert.ok(p.lines.includes("Instructions: Add the Academic Fields section."));

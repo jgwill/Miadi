@@ -10,9 +10,8 @@
  * is appended as a record that supersedes the request (state, approval, receipt).
  */
 import express, { type Express, type Request, type Response } from "express";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import { escapeHtml } from "@miadi/node-service-kit/format";
 import type { ConnectorConfig } from "./config.js";
@@ -22,6 +21,8 @@ import { MiadiError } from "./miadi.js";
 import { MiadiUnavailable, type MiadiPerson } from "./people.js";
 import { current, newRecordId, type ConnectorRecord } from "./records.js";
 import { APPROVABLE, projectRequest, type RequestProjection } from "./request-state.js";
+import { factoryDir, runBriefFile, readQueueState } from "./queue-state.js";
+export { factoryDir, runBriefFile, readQueueState } from "./queue-state.js";
 
 export interface ApprovalDeps {
   config: ConnectorConfig;
@@ -41,25 +42,6 @@ export interface ApprovalDeps {
  */
 export const DECISIONS = ["approve", "approve_with_changes", "request_revision", "decline"] as const;
 export type Decision = (typeof DECISIONS)[number];
-
-export function factoryDir(env: NodeJS.ProcessEnv = process.env): string {
-  return env.MIADI_FACTORY_DIR || join(homedir(), ".miadi", "factory");
-}
-
-export function runBriefFile(record: { id: string }): string {
-  return `connector-${record.id.replace(/[^\w-]/g, "-")}.md`;
-}
-
-/** Where a run request's brief is: waiting, delivered by the intake, cancelled, or not queued. */
-export function readQueueState(record: ConnectorRecord, dir: string = factoryDir()) {
-  const file = runBriefFile(record);
-  const queue = join(dir, "queue");
-  if (existsSync(join(queue, file))) return { state: "queued", file };
-  if (existsSync(join(queue, "delivered", file))) return { state: "delivered", file };
-  if (existsSync(join(queue, "cancelled", file))) return { state: "cancelled", file };
-  if (existsSync(join(queue, "stale", file))) return { state: "stale", file, note: "Its seat did not take it in time; the intake moved it aside." };
-  return { state: record.approval_state === "approved" ? "missing" : "not_queued", file };
-}
 
 function liveTmux(): string[] {
   try {

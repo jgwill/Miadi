@@ -14,7 +14,7 @@ import { existsSync, readFileSync } from "node:fs"
 import { readdir } from "node:fs/promises"
 import { join } from "node:path"
 import { artefactVisibility, readArtefactWeave, resolveEnv, type ArtefactWeave } from "@miadi/inquiry-weave"
-import { current, projectRequest, APPROVABLE, type ConnectorRecord, type RequestProjection } from "@miadi/connector/records"
+import { current, projectRequest, readQueueState, APPROVABLE, type ConnectorRecord, type RequestProjection } from "@miadi/connector/records"
 
 /** The kinds a person decides, as the connector's approval door defines them (jgwill/Miadi#889). */
 export const APPROVABLE_KINDS: ReadonlySet<string> = APPROVABLE
@@ -186,10 +186,15 @@ export function recordTitle(r: ConnectorRecord): string {
   )
 }
 
+/** Read the same factory evidence as the connector; /research must not guess that a delivered brief is still queued. */
+export function researchRequestProjection(r: ConnectorRecord, options: { recording?: boolean } = {}): RequestProjection | null {
+  const queue = r.kind === "run_request" || r.kind === "work_proposal" ? readQueueState(r) : undefined
+  return projectRequest(r, { ...options, ...(queue ? { queue } : {}) })
+}
+
 /** Where a record stands, in words that keep its kind: research, a circle's acceptance and an approval are different waits. */
-export function recordStatus(r: ConnectorRecord): Pick<ResearchItem, "status" | "standing"> {
+export function recordStatus(r: ConnectorRecord, projection = researchRequestProjection(r)): Pick<ResearchItem, "status" | "standing"> {
   // A request's words come from the connector's projection, the same the card and the approval page show.
-  const projection = projectRequest(r)
   if (projection) return { status: projection.label, standing: projection.standing }
   switch (r.kind) {
     case "inquiry":
@@ -250,8 +255,7 @@ function threadsOf(keys: string[], edges: Array<[string, string]>): Map<string, 
 const ROOT_ORDER = ["research_artifact", "inquiry-artefact", "inquiry", "work_proposal", "source_intent"]
 
 /** The decision, its outcome and whether a failed run may be run again, read from the request's projection. */
-export function itemProjection(r: ConnectorRecord): Pick<ResearchItem, "projection" | "decision" | "rerun"> {
-  const p = projectRequest(r)
+export function itemProjection(r: ConnectorRecord, p = researchRequestProjection(r)): Pick<ResearchItem, "projection" | "decision" | "rerun"> {
   if (!p) return {}
   return {
     projection: p,
@@ -288,6 +292,7 @@ export async function readResearch(
   const items = new Map<string, ResearchItem>()
   const edges: Array<[string, string]> = []
   for (const r of mine) {
+    const projection = researchRequestProjection(r)
     items.set(r.id, {
       ref: r.id,
       kind: r.kind,
@@ -295,11 +300,11 @@ export async function readResearch(
       at: r.created_at,
       by: r.actor.client_name ? `${r.actor.name} through ${r.actor.client_name}` : r.actor.name,
       circle: r.to_circle ? `${r.from_circle ?? r.circle ?? "?"} → ${r.to_circle}` : r.circle,
-      ...recordStatus(r),
+      ...recordStatus(r, projection),
       visibility: (r.body as { visibility?: string }).visibility,
       links: recordLinks(r),
       refs: r.refs,
-      ...itemProjection(r),
+      ...itemProjection(r, projection),
     })
     for (const ref of [...r.refs, ...r.evidence_refs]) edges.push([r.id, ref])
     const b = r.body as { from?: string; to?: string; artefact?: string }
