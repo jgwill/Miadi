@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import type React from "react"
 import Link from "next/link"
-import type { Decision, ResearchItem, ResearchReading, ResearchThread } from "@/lib/research"
+import type { Decision, RequestProjection, ResearchItem, ResearchReading, ResearchThread } from "@/lib/research"
 import { PALETTE, FONT_MONO, PROSE_VARS } from "@/app/chronicle/lib/theme"
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { COLUMN_STYLE, PAGE_STYLE, readApi } from "@/app/repositories/shared"
@@ -176,9 +176,28 @@ function DecisionCard({ d, mayApprove, known, onDecided }: { d: Decision; mayApp
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ decision: choice, instructions: text }),
       })
-      const body = (await r.json().catch(() => ({}))) as { approval_state?: string; receipt?: { outcome?: string; message?: string; to?: string } | null; error?: string; message?: string }
+      const body = (await r.json().catch(() => ({}))) as {
+        approval_state?: string
+        receipt?: { outcome?: string; message?: string; to?: string } | null
+        error?: string
+        message?: string
+        projection?: RequestProjection | null
+      }
+      // Where the request stands comes from the connector's projection: the card and the approval page say the same.
+      const shown = body.projection
       if (!r.ok) {
+        // A request decided, or being decided, elsewhere shows where it stands rather than a refusal.
+        if (shown) {
+          setResult({ ok: shown.stage !== "failed", title: shown.label, text: shown.lines.join(" ") })
+          onDecided()
+          return
+        }
         setResult({ ok: false, title: "Not recorded", text: body.message ?? body.error ?? `HTTP ${r.status}` })
+        return
+      }
+      if (shown) {
+        setResult({ ok: shown.stage !== "failed", title: shown.label, text: shown.lines.join(" ") })
+        onDecided()
         return
       }
       const o = body.receipt?.outcome

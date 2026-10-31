@@ -106,6 +106,15 @@ a{color:inherit}
     var t=tokens();
     list.forEach(function(r){root.appendChild(card(r,t[r.id]));});
   }
+  // Where a request stands, as the connector projected it: the label, its lines, and the review it produced.
+  function decidedBlock(d){
+    var box=el("div",{role:"status",class:d.cls});
+    if(d.note)box.appendChild(el("p",{class:"line"},d.note));
+    box.appendChild(el("p",{class:"label"},d.label));
+    (d.lines||[]).forEach(function(l){box.appendChild(el("p",{class:"line"},l));});
+    if(d.url){var p=el("p",{class:"line"});p.appendChild(el("a",{href:d.url,target:"_blank",rel:"noopener"},d.url));box.appendChild(p);}
+    return box;
+  }
   function card(r,token){
     var a=el("article",{"aria-label":r.title});
     a.appendChild(el("span",{class:"kind"},r.kind_label||r.kind));
@@ -115,7 +124,7 @@ a{color:inherit}
     if(r.intention)a.appendChild(el("p",null,r.intention));
     var det=el("details");det.appendChild(el("summary",null,"What exactly is asked"));det.appendChild(el("pre",null,r.detail||""));a.appendChild(det);
     var status=el("p",{role:"status"});
-    if(decided[r.id]){status.className=decided[r.id].ok?"done":"fail";status.textContent=decided[r.id].text;a.appendChild(status);return a;}
+    if(decided[r.id]){a.appendChild(decidedBlock(decided[r.id]));return a;}
     if(pending[r.id]){status.className="note";status.textContent="Recording your decision…";a.appendChild(status);return a;}
     if(!token||!host()||!host().callTool){
       var p=el("p",{class:"note"});p.appendChild(document.createTextNode("Decide on its approval page: "));
@@ -136,8 +145,14 @@ a{color:inherit}
       host().callTool("decide_request",{record_id:r.id,decision:choice,instructions:text||undefined,decision_token:token}).then(function(res){
         var out=(res&&(res.structuredContent||res.structured_content))||null;
         if(!out&&res&&res.content&&res.content[0]&&res.content[0].text){try{out=JSON.parse(res.content[0].text);}catch(e){out={message:res.content[0].text};}}
+        // The connector answers with the request's projection, also when a click finds it decided already.
+        var proj=out&&out.projection;
+        var already=!!(out&&out.error==="already_decided");
         var ok=out&&!out.error;
-        delete pending[r.id];decided[r.id]={ok:ok,text:ok?(out.summary||"Recorded."):((out&&out.message)||"Not recorded.")};render();
+        delete pending[r.id];
+        if(proj){decided[r.id]={cls:proj.stage==="failed"?"fail":"done",label:proj.label,lines:proj.lines||[],url:proj.receipt_url||null,note:already?"This request was already decided. Here is where it stands.":null};}
+        else{decided[r.id]={cls:ok?"done":"fail",label:ok?(out.summary||"Recorded."):((out&&out.message)||"Not recorded."),lines:[],url:null,note:null};}
+        render();
       },function(err){delete pending[r.id];errors[r.id]="Not recorded: "+(err&&err.message?err.message:String(err));render();});
     }
     return a;
