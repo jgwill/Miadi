@@ -168,8 +168,7 @@
             },
             "session_id": {
               "type": "string",
-              "description": "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7); the session it starts uses it.",
-              "x-proposed": true
+              "description": "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7, ironsilk 0.9.58); `mct new` starts the agent with it. Absent on a draft opened otherwise."
             },
             "labels": {
               "type": "object",
@@ -244,8 +243,7 @@
             },
             "session_id": {
               "type": "string",
-              "description": "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7); the session it starts uses it.",
-              "x-proposed": true
+              "description": "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7, ironsilk 0.9.58); `mct new` starts the agent with it. Absent on a draft opened otherwise."
             },
             "labels": {
               "type": "object",
@@ -320,8 +318,7 @@
             },
             "session_id": {
               "type": "string",
-              "description": "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7); the session it starts uses it.",
-              "x-proposed": true
+              "description": "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7, ironsilk 0.9.58); `mct new` starts the agent with it. Absent on a draft opened otherwise."
             },
             "labels": {
               "type": "object",
@@ -398,8 +395,7 @@
             },
             "session_id": {
               "type": "string",
-              "description": "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7); the session it starts uses it.",
-              "x-proposed": true
+              "description": "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7, ironsilk 0.9.58); `mct new` starts the agent with it. Absent on a draft opened otherwise."
             },
             "labels": {
               "type": "object",
@@ -493,8 +489,7 @@
             },
             "session_id": {
               "type": "string",
-              "description": "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7); the session it starts uses it.",
-              "x-proposed": true
+              "description": "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7, ironsilk 0.9.58); `mct new` starts the agent with it. Absent on a draft opened otherwise."
             },
             "labels": {
               "type": "object",
@@ -573,8 +568,7 @@
             },
             "session_id": {
               "type": "string",
-              "description": "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7); the session it starts uses it.",
-              "x-proposed": true
+              "description": "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7, ironsilk 0.9.58); `mct new` starts the agent with it. Absent on a draft opened otherwise."
             },
             "labels": {
               "type": "object",
@@ -661,6 +655,14 @@
               "type": "string",
               "description": "The agent program: claude, codex, …"
             },
+            "matched_by": {
+              "type": "string",
+              "description": "How the session was found: `session_id` (the draft's own id) or `name` (ironsilk 0.9.58)."
+            },
+            "planned_session_id": {
+              "type": "string",
+              "description": "The id the draft carried, when the session was found by name and its agent has another id."
+            },
             "prompt": {
               "type": "string",
               "description": "The prompt in the tracing provider, `miadi-tracing:<domain>/prompt/<miadiRun-…-presession>` (D3).",
@@ -740,8 +742,7 @@
             },
             "session_id": {
               "type": "string",
-              "description": "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7); the session it starts uses it.",
-              "x-proposed": true
+              "description": "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7, ironsilk 0.9.58); `mct new` starts the agent with it. Absent on a draft opened otherwise."
             },
             "labels": {
               "type": "object",
@@ -816,8 +817,7 @@
             },
             "session_id": {
               "type": "string",
-              "description": "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7); the session it starts uses it.",
-              "x-proposed": true
+              "description": "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7, ironsilk 0.9.58); `mct new` starts the agent with it. Absent on a draft opened otherwise."
             },
             "labels": {
               "type": "object",
@@ -892,8 +892,7 @@
             },
             "session_id": {
               "type": "string",
-              "description": "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7); the session it starts uses it.",
-              "x-proposed": true
+              "description": "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7, ironsilk 0.9.58); `mct new` starts the agent with it. Absent on a draft opened otherwise."
             },
             "labels": {
               "type": "object",

@@ -568,7 +568,7 @@ const draftFields = {
   reason: { type: "string", description: "Why the state changed: `idle`, `out of view`, `its pane closed`, `never restored`, …" },
   target_team: { type: "string", description: "The team a `mctgo` draft names." },
   target_session: { type: "string", description: "The session a `mctgo` draft names." },
-  session_id: { type: "string", proposed: true, description: "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7); the session it starts uses it." },
+  session_id: { type: "string", description: "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7, ironsilk 0.9.58); `mct new` starts the agent with it. Absent on a draft opened otherwise." },
   labels: { type: "object", description: "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences." },
 } as const
 
@@ -621,6 +621,8 @@ export const TIDE_DRAFT_EVENT_CATALOG = {
       ...draftFields,
       session_id: { type: "string", required: true, description: "The agent's session id." },
       agent_kind: { type: "string", required: true, description: "The agent program: claude, codex, …" },
+      matched_by: { type: "string", description: "How the session was found: `session_id` (the draft's own id) or `name` (ironsilk 0.9.58)." },
+      planned_session_id: { type: "string", description: "The id the draft carried, when the session was found by name and its agent has another id." },
       ...promptFields,
     },
   },
