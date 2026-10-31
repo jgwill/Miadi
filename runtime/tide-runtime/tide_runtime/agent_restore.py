@@ -53,6 +53,7 @@ from typing import Callable
 from tide_runtime.interrupted import Work, briefing, interrupted, mark_briefed
 from tide_runtime.launchers import Launcher, resume_argv
 from tide_runtime.pane_agents import RESUME_NOTE_OPTION
+from tide_runtime.pane_drafts import TYPED_OPTION
 from tide_runtime.pane_drafts import (Draft, DraftStore, claim as claim_draft, mark_restored, put_back_session_id, release,
                                       wait_for_prompt, waiting)
 
@@ -438,6 +439,15 @@ def tmux_note(pane_id: str, note: str) -> None:
     _tmux("set-option", "-p", "-t", pane_id, RESUME_NOTE_OPTION, note)
 
 
+def tmux_mark_typed(pane_id: str, command: str) -> None:
+    """Mark a line tide typed for an agent without Enter, so tide's drafts never take it for a
+    person's: after 2026-10-31 01:52, 24 such resume lines were kept and typed back as drafts."""
+    try:
+        _tmux("set-option", "-p", "-t", pane_id, TYPED_OPTION, command)
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        pass  # a mark that cannot be set never costs the agent its command
+
+
 def tmux_send(pane_id: str, command: str, enter: bool) -> None:
     _tmux("send-keys", "-t", pane_id, "-l", command)
     if enter:
@@ -462,6 +472,7 @@ def execute(
     create: Callable[[RestoreStep], str] = tmux_create,
     send: Callable[[str, str, bool], None] = tmux_send,
     note: Callable[[str, str], None] = tmux_note,
+    mark_typed: Callable[[str, str], None] = lambda pane_id, command: None,
     current_command: Callable[[str], str] = pane_command,
     commands_in_session: Callable[[str], list[str]] = session_commands,
     close: Callable[[str], None] = tmux_close,
@@ -502,6 +513,7 @@ def execute(
                     record(step)
                     continue
             if step.action == "type":
+                mark_typed(step.pane_id, sent_command(step))
                 send(step.pane_id, sent_command(step), False)
                 step.done = "typed: memory floor"
             elif step.action == "draft":
@@ -517,6 +529,7 @@ def execute(
                 if relaunches:
                     sleep(pace)
                 if available() < memory_floor:
+                    mark_typed(step.pane_id, sent_command(step))
                     send(step.pane_id, sent_command(step), False)
                     step.done = "typed: memory floor"
                 else:
@@ -641,7 +654,8 @@ def run_steps(
             except (OSError, RuntimeError, subprocess.SubprocessError):
                 pass  # mct new then starts the agent with an id of its own
 
-    done = execute(steps, pace=pace, memory_floor=memory_floor, record=record, before_typing=hold)
+    done = execute(steps, pace=pace, memory_floor=memory_floor, record=record, before_typing=hold,
+                   mark_typed=tmux_mark_typed)
     for step in done:
         if step.kind == "draft" and step.session_id in claimed and not step.done.startswith("typed: draft"):
             release(store, step.session_id, claimed[step.session_id])

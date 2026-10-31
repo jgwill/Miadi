@@ -33,6 +33,11 @@ text after the last prompt on its screen is the draft. A draft is in one of thes
   of the pane at the same address, created when the tmux save had missed it. The draft keeps
   its id across the restart.
 - expired: it waited 7 days for a restore that never came.
+- dismissed: not a person's draft. A line tide typed itself for an agent (the pane option
+  ``@miadi-typed``, set when a restore types a resume command without Enter) or the pane's own
+  resume note (``@miadi-resume``) is never a draft; one already kept is dismissed. From 2026-10-31
+  01:52 tide had kept 24 such lines and typed them back after each boot as if they were the
+  person's (seen by t1-ori and Guillaume: 25 drafts typed back at 08:29, 3 of them his).
 - withdrawn: the person decided it will not be sent (``tide drafts withdraw``, Episode 548 H3). A
   restore never types it back, and the same words still at the prompt are not a new draft until
   they change.
@@ -92,6 +97,8 @@ from typing import Callable, Iterator
 
 SHELLS = {"bash", "zsh", "sh", "dash", "fish", "ksh"}
 OPEN_STATES = {"typing", "parked", "restored", "restoring", "ready", "launching"}
+TYPED_OPTION = "@miadi-typed"  # the line a restore typed for an agent without Enter
+RESUME_OPTION = "@miadi-resume"  # the note a restore leaves on a pane whose agent was not running
 DEFAULT_WINDOW_SECONDS = 3600.0  # how late after its send_at a ready draft may still be sent
 CLAIM_SECONDS = 120.0  # how long a draft the restore is typing back is left to the restore
 DEFAULT_IDLE_SECONDS = 300.0  # Episode 548, D2: five minutes without a change parks a draft
@@ -327,6 +334,7 @@ class PaneView:
     session_ref: str = ""
     pane_pid: int = 0
     session_created: float = 0.0
+    machine: tuple[str, ...] = ()  # lines tide typed or noted for this pane: never a person's draft
 
 
 class DraftStore:
@@ -485,19 +493,30 @@ def list_panes(focused: set[str] | None = None) -> dict[str, PaneView]:
     fmt = "\t".join(["#{session_name}", "#{window_index}", "#{pane_index}", "#{pane_id}",
                      "#{pane_current_command}", "#{pane_current_path}", "#{pane_active}",
                      "#{window_active}", "#{session_attached}", "#{session_id}", "#{pane_pid}",
-                     "#{session_created}"])
+                     "#{session_created}", "#{" + TYPED_OPTION + "}", "#{" + RESUME_OPTION + "}"])
     panes: dict[str, PaneView] = {}
     for line in _tmux("list-panes", "-a", "-F", fmt).splitlines():
         parts = line.split("\t")
-        if len(parts) != 12:
+        if len(parts) != 14:
             continue
         try:
             seen = in_view(parts[6] == "1", parts[7] == "1", int(parts[8] or 0), parts[9], focused)
             panes[parts[3]] = PaneView(parts[0], int(parts[1]), int(parts[2]), parts[3], parts[4], parts[5],
-                                       seen, parts[9], int(parts[10] or 0), float(parts[11] or 0))
+                                       seen, parts[9], int(parts[10] or 0), float(parts[11] or 0),
+                                       machine_lines(parts[12], parts[13]))
         except ValueError:
             continue
     return panes
+
+
+def machine_lines(typed: str, resume_note: str) -> tuple[str, ...]:
+    """The lines tide put at this pane's prompt itself: a typed resume, and the resume note's command."""
+    lines = [typed.strip()]
+    try:
+        lines.append(str(json.loads(resume_note).get("command") or "").strip() if resume_note.strip() else "")
+    except (ValueError, AttributeError):
+        pass
+    return tuple(line for line in lines if line)
 
 
 def focus_for(store: "DraftStore", server_started: float) -> set[str] | None:
@@ -577,7 +596,8 @@ def observe(
     prompt = prompt or prompt_pattern()
     events: list[dict] = []
     with store.locked() as drafts:
-        withdrawn_here = {d.pane_id: d for d in drafts if d.server_started == started and d.state == "withdrawn"}
+        withdrawn_here = {d.pane_id: d for d in drafts if d.server_started == started
+                          and d.state in {"withdrawn", "dismissed"}}
         open_here: dict[str, Draft] = {}
         for draft in sorted((d for d in drafts if d.server_started == started and d.state in OPEN_STATES
                              and d.state != "launching" and d.pane_id), key=lambda d: d.opened_at):
@@ -610,8 +630,12 @@ def observe(
                     else:
                         events += _close(store, draft, "cleared", now)
                 continue
+            if text.strip() in view.machine:
+                if draft is not None and draft.kind == "shell":
+                    events += _close(store, draft, "dismissed", now, reason="a line tide typed itself, not a person's draft")
+                continue
             if draft is None and pane_id in withdrawn_here and withdrawn_here[pane_id].text == text:
-                continue  # withdrawn and still on the screen: not a new draft until it changes
+                continue  # withdrawn or dismissed and still on the screen: not a new draft until it changes
             if draft is None:
                 draft = Draft(id=secrets.token_hex(6), text=text, state="typing", server_started=started,
                               pane_id=pane_id, session=view.session, window=view.window, pane=view.pane,
@@ -972,7 +996,18 @@ def _hold_reason(draft: Draft, store: DraftStore, panes: dict[str, PaneView],
     return ""
 
 
-REOPENABLE = {"sent", "cleared", "abandoned", "withdrawn", "expired"}
+REOPENABLE = {"sent", "cleared", "abandoned", "withdrawn", "expired", "dismissed"}
+
+
+def dismiss(store: DraftStore, ref: str, reason: str, now: float | None = None) -> dict:
+    """Close a draft that is not a person's: ``tide.draft.dismissed``. ``tide drafts reopen`` undoes it."""
+    now = time.time() if now is None else now
+    with store.locked() as drafts:
+        draft = find(drafts, ref)
+        if draft.state not in OPEN_STATES or draft.state == "restoring":
+            raise LookupError(f"draft {draft.id} is {draft.state}, not open")
+        (event,) = _close(store, draft, "dismissed", now, reason=reason)
+    return event
 
 
 def on_screen(draft: Draft) -> tuple[float, str, str] | None:

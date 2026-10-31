@@ -8,7 +8,8 @@ import json
 import stat
 
 from tide_runtime.agent_restore import PaneNow, execute, plan_drafts, shown
-from tide_runtime.pane_drafts import (DraftStore, PaneView, _names_session, draft_from_screen, draft_labels, in_view,
+from tide_runtime.pane_drafts import (DraftStore, PaneView, _names_session, dismiss, draft_from_screen, draft_labels,
+                                      in_view, machine_lines,
                                       claim, due, mark_restored, observe, public, ready, release, reopen, unready,
                                       withdraw,
                                       prompt_pattern, ran_on_screen, team_target, wait_for_prompt,
@@ -589,3 +590,42 @@ def test_newlines_inside_an_open_quote_are_one_draft_and_output_after_a_command_
     screen = f"{P}  mctgo T2 t2-x \"@app/tide\n  automated status notice; a detail\n  register itself)\"\n"
     assert draft_from_screen(screen, PROMPT) == '  mctgo T2 t2-x "@app/tide\n  automated status notice; a detail\n  register itself)"'
     assert draft_from_screen(f"{P}ls\nfile-a\nfile-b\n", PROMPT) is None
+
+
+RESUME = "claudeissue --plugin-dir /k/claude/x -n s1 --dangerously-skip-permissions --resume 9641541e-8103-47fa-90f0-98e526ac54f7"
+
+
+def test_a_line_tide_typed_for_an_agent_or_noted_on_the_pane_is_never_a_persons_draft(tmp_path) -> None:
+    note = json.dumps({"kind": "claude", "state": "exited", "session_id": "x", "command": RESUME})
+    assert machine_lines(RESUME, "") == (RESUME,) and machine_lines("", note) == (RESUME,)
+    assert machine_lines("", "not json") == ()
+    store = DraftStore(tmp_path)
+    marked = PaneView("work", 0, 0, "%1", "bash", "/w", False, machine=(RESUME,))
+    assert _observe(store, {"%1": f"{P}{RESUME}\n"}, {"%1": marked}, now=1.0) == []
+    # One kept before the mark existed is dismissed, and not reopened while it stays on the screen.
+    old = DraftStore(tmp_path / "old")
+    plain = PaneView("work", 0, 0, "%1", "bash", "/w", False)
+    _observe(old, {"%1": f"{P}{RESUME}\n"}, {"%1": plain}, now=1.0)
+    events = _observe(old, {"%1": f"{P}{RESUME}\n"}, {"%1": marked}, now=2.0)
+    assert [(e["event_type"], e["payload"]["reason"]) for e in events] == [
+        ("tide.draft.dismissed", "a line tide typed itself, not a person's draft")]
+    assert _observe(old, {"%1": f"{P}{RESUME}\n"}, {"%1": plain}, now=3.0) == []
+    assert waiting(old, STARTED + 1) == []  # a reboot never types it back
+
+
+def test_the_restore_marks_what_it_types_for_an_agent(tmp_path) -> None:
+    from tide_runtime.agent_restore import RestoreStep
+    marks: list = []
+    step = RestoreStep(action="type", session="s", window=0, pane=0, session_id="sid", name="n", state="running",
+                       command=RESUME, pane_id="%1")
+    execute([step], send=lambda *a: None, current_command=lambda pane: "bash", sleep=lambda s: None,
+            mark_typed=lambda pane, text: marks.append((pane, text)))
+    assert marks == [("%1", RESUME)]
+
+
+def test_a_dismissed_draft_can_be_reopened(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    _observe(store, {"%1": f"{P}{RESUME}\n"}, {"%1": _view(session="work")}, now=1.0)
+    (draft,) = store.read()
+    assert dismiss(store, draft.id, "a resume command tide typed", now=2.0)["event_type"] == "tide.draft.dismissed"
+    assert reopen(store, draft.id, now=3.0, locate=lambda d: None)["payload"]["closed_as"] == "dismissed"
