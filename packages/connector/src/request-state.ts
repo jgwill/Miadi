@@ -26,6 +26,7 @@ export const APPROVABLE_KINDS = [
   "work_proposal",
   "session_completion_proposal",
   "inquiry_episode_request",
+  "session_steer_request",
 ] as const;
 
 export const APPROVABLE: ReadonlySet<string> = new Set<string>(APPROVABLE_KINDS);
@@ -83,6 +84,7 @@ const CHOICE_WORDS: Record<string, string> = {
   approve_with_changes: "Approved with changes",
   request_revision: "Sent back for revision",
   decline: "Declined",
+  covered_by_grant: "Covered by the approved run's steering grant",
 };
 
 const OUTCOME_WORDS: Record<string, string> = {
@@ -94,6 +96,8 @@ const OUTCOME_WORDS: Record<string, string> = {
   marked_ready: "marked ready for Deep Diver",
   decided: "recorded",
   nothing_to_run: "nothing to run",
+  accepted: "accepted by the session",
+  submitted: "typed into the session, acceptance unconfirmed",
   failed: "failed",
 };
 
@@ -145,7 +149,10 @@ export function projectRequest(record: ConnectorRecord, ctx: ProjectionContext =
     if (instructions) lines.push(`Instructions for whoever asked: ${instructions}`);
     return finish({ ...base, stage: "sent_back", standing: "waiting", decision, label: "Sent back for revision" }, lines);
   }
-  if (record.approval_state !== "approved") return null;
+  // A grant-covered steer runs without its own decision: its authorization is
+  // the approved run's steering grant, which the receipt names.
+  const approved = record.approval_state === "approved" || (record.approval_state === "not_required" && record.kind === "session_steer_request");
+  if (!approved) return null;
 
   const changes = choice === "approve_with_changes";
   const outcome = text(receipt.outcome) || undefined;

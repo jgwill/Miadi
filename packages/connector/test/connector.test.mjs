@@ -1,7 +1,7 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -79,6 +79,51 @@ async function identify(token) {
   return p ? { ...p, token } : null;
 }
 
+// The fake tmux the steering tools act on (jgwill/Miadi#893): "existing-seat"
+// has two agent panes, the second active; a literal send makes the pane echo
+// the text and show processing, so the re-peek reads acceptance.
+const tmuxFixture = {
+  panes: {
+    "existing-seat": [
+      { id: "%67", window: 0, pane: 0, command: "claude", active: false },
+      { id: "%100", window: 0, pane: 1, command: "codex", active: true },
+    ],
+  },
+  captures: { "existing-seat:0.0": "$ earlier\n❯ ", "existing-seat:0.1": "$ other work\n❯ " },
+  sent: [],
+};
+const fakeTmux = {
+  listPanes: (s) => {
+    if (!tmuxFixture.panes[s]) throw new Error(`can't find session: ${s}`);
+    return tmuxFixture.panes[s];
+  },
+  capture: (t) => tmuxFixture.captures[t] ?? "",
+  sendLiteral: (t, text) => {
+    tmuxFixture.sent.push({ target: t, text });
+    tmuxFixture.captures[t] = `${tmuxFixture.captures[t] ?? ""}${text}\n⠧ Working\nesc interrupt`;
+  },
+  sendEnter: (t) => {
+    tmuxFixture.sent.push({ target: t, enter: true });
+  },
+};
+// The host's provider reality in these tests: codex and copilot installed, pi and claude absent.
+const providersProbe = {
+  which: (cli) => (["codex", "copilot"].includes(cli) ? `/usr/bin/${cli}` : null),
+  versionOf: (cli) => (cli === "codex" ? "codex-cli 0.165.0" : undefined),
+  exists: () => false,
+  home: "/home/test",
+};
+const connectorDeps = () => ({
+  identify,
+  fetchImpl: fakeFetch,
+  factoryDir: factory,
+  tmuxSessions: () => ["existing-seat"],
+  tokenAttemptsPerWindow: 1000,
+  tmux: fakeTmux,
+  providersProbe,
+  steerSettleMs: 0,
+});
+
 // Miadi and the review service, as the connector's fetch sees them.
 async function fakeFetch(url, init = {}) {
   const u = new URL(String(url));
@@ -146,7 +191,7 @@ before(async () => {
   };
   // The public URL must be known before the app is built: listen first on a fixed free port.
   server = await new Promise((resolve) => {
-    const probe = createConnectorApp({ ...config }, { identify, fetchImpl: fakeFetch, factoryDir: factory, tmuxSessions: () => ["existing-seat"], tokenAttemptsPerWindow: 1000 }).app.listen(0, "127.0.0.1", function () {
+    const probe = createConnectorApp({ ...config }, connectorDeps()).app.listen(0, "127.0.0.1", function () {
       resolve(this);
     });
   });
@@ -154,7 +199,7 @@ before(async () => {
   await new Promise((r) => server.close(r));
   config.publicUrl = `http://127.0.0.1:${port}`;
   config.port = port;
-  const { app } = createConnectorApp(config, { identify, fetchImpl: fakeFetch, factoryDir: factory, tmuxSessions: () => ["existing-seat"], tokenAttemptsPerWindow: 1000 });
+  const { app } = createConnectorApp(config, connectorDeps());
   server = await new Promise((resolve) => {
     const s = app.listen(port, "127.0.0.1", () => resolve(s));
   });
@@ -302,8 +347,20 @@ test("a Miadi person token works directly as a Bearer token", async () => {
   const list = await rpc(ADMIN, "tools/list");
   assert.equal(list.status, 200);
   const names = list.body.result.tools.map((t) => t.name);
-  for (const n of ["get_capabilities", "list_sessions", "review_lookup", "record_handoff", "request_authorized_run", "search", "fetch"]) assert.ok(names.includes(n), n);
-  assert.equal(names.length, 35);
+  for (const n of [
+    "get_capabilities",
+    "list_sessions",
+    "review_lookup",
+    "record_handoff",
+    "request_authorized_run",
+    "mission_status",
+    "request_session_steer",
+    "provider_capabilities",
+    "search",
+    "fetch",
+  ])
+    assert.ok(names.includes(n), n);
+  assert.equal(names.length, 38);
   const ro = list.body.result.tools.find((t) => t.name === "review_lookup");
   assert.equal(ro.annotations.readOnlyHint, true);
 });
@@ -390,6 +447,117 @@ test("a run request waits; only a write-tier person on the approval page queues 
   assert.match(brief, /<task>\nRun the session-route tests and report.\n<\/task>/);
   const twice = await fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
   assert.equal(twice.status, 409, "a request runs once");
+});
+
+test("request_authorized_run names a verified provider or leaves the mission unstarted (jgwill/Miadi#893)", async () => {
+  const unknown = await rpc(READER, "tools/call", { name: "request_authorized_run", arguments: { task: "Run it.", circle: "engineering", provider: "gpt-9000" } });
+  assert.equal(unknown.body.result.isError, true, "a provider outside the schema is refused before anything is recorded");
+  assert.match(unknown.body.result.content[0].text, /codex|invalid/i);
+
+  const unavailable = await call(READER, "request_authorized_run", { task: "Run it with pi.", circle: "engineering", provider: "pi" });
+  assert.equal(unavailable.data.state, "provider_unavailable");
+  assert.equal(unavailable.data.available.map((p) => p.id).join(","), "codex,copilot");
+  const nothing = await call(READER, "list_records", { kind: "run_request", limit: 200 });
+  assert.ok(!nothing.data.records.some((r) => r.body.task === "Run it with pi."), "nothing recorded, nothing queued");
+
+  const named = await call(READER, "request_authorized_run", { task: "Run it with copilot.", circle: "engineering", provider: "copilot" });
+  assert.equal(named.data.provider.requested, "copilot");
+  assert.equal(named.data.provider.resolved, "copilot");
+  assert.equal(named.data.provider.explicit, true);
+  assert.equal(named.data.provider.version, undefined, "the probe gave no copilot version");
+  const asAdmin = await fetch(named.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
+  assert.equal(asAdmin.status, 200);
+  const result = await call(READER, "get_run_result", { record_id: named.data.id });
+  const brief = readFileSync(join(factory, "queue", result.data.queue.file), "utf8");
+  assert.match(brief, /^<input [^>]*provider="copilot"/, "the brief names the verified provider for the intake");
+
+  const defaulted = await call(READER, "request_authorized_run", { task: "Run it with the default.", circle: "engineering" });
+  assert.deepEqual(defaulted.data.provider, { requested: null, resolved: "codex", explicit: false, version: "codex-cli 0.165.0" }, "the default follows the preference order");
+});
+
+test("provider_capabilities reports the host's reality to the write tier only", async () => {
+  const denied = await call(READER, "provider_capabilities");
+  assert.equal(denied.data.error, "forbidden");
+  const caps = await call(ADMIN, "provider_capabilities");
+  assert.deepEqual(caps.data.preference_order, ["codex", "pi", "copilot", "claude"]);
+  assert.deepEqual(caps.data.explicit_only, ["claude"]);
+  assert.deepEqual(caps.data.providers.filter((p) => p.installed).map((p) => p.id), ["codex", "copilot"]);
+  assert.equal(caps.data.router.state, "unconfigured");
+});
+
+test("a steer inside the approved run's grant lands in the bound pane and is verified; outside the grant it waits for a person (jgwill/Miadi#893)", async () => {
+  tmuxFixture.sent.length = 0;
+  tmuxFixture.captures["existing-seat:0.0"] = "$ earlier\n❯ ";
+  const runReq = await call(ADMIN, "request_authorized_run", {
+    task: "Hold the seat and report.",
+    circle: "engineering",
+    session: "existing-seat",
+    steering: { max_attempts: 1 },
+  });
+  const approved = await fetch(runReq.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
+  assert.equal(approved.status, 200);
+  const queued = await call(READER, "get_run_result", { record_id: runReq.data.id });
+  assert.match(readFileSync(join(factory, "queue", queued.data.queue.file), "utf8"), /^<input to="existing-seat" /);
+
+  const denied = await call(READER, "request_session_steer", { run_request: runReq.data.id, instruction: "Wrap up." });
+  assert.equal(denied.data.error, "forbidden", "steering types into a live agent: the write tier is required");
+
+  const steer = await call(ADMIN, "request_session_steer", { run_request: runReq.data.id, instruction: "Please record the receipt and end." });
+  assert.equal(steer.data.approval_state, "not_required", "covered by the approved run's steering grant");
+  assert.equal(steer.data.completion_receipt.steer_status, "accepted");
+  assert.equal(steer.data.completion_receipt.decision, "covered_by_grant");
+  assert.ok(tmuxFixture.sent.every((s) => s.target === "existing-seat:0.0"), "the first pane, never the active one");
+  assert.ok(existsSync(join(state, "steers", `${steer.data.id.replace(/[^\w-]/g, "-")}.json`)), "the durable artifact");
+
+  const second = await call(ADMIN, "request_session_steer", { run_request: runReq.data.id, instruction: "One more thing." });
+  assert.equal(second.data.approval_state, "awaiting_approval");
+  assert.equal(second.data.reason, "duplicate", "the grant's one attempt is used; one scoped human decision, not a silent retry");
+  const before = tmuxFixture.sent.length;
+  tmuxFixture.captures["existing-seat:0.0"] = "$ earlier\n❯ "; // the seat went idle again
+  const decided = await fetch(second.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
+  assert.equal(decided.status, 200);
+  assert.ok(tmuxFixture.sent.length > before, "the person's approval runs exactly this steer");
+  const rec = await call(READER, "get_run_result", { record_id: second.data.id });
+  assert.equal(rec.data.record.completion_receipt.steer_status, "accepted");
+
+  const unapproved = await call(ADMIN, "request_session_steer", { run_request: "run_request:does-not-exist", instruction: "x" });
+  assert.equal(unapproved.data.error, "invalid_ref");
+});
+
+test("mission_status joins the record, the queue, the live seat and the grant, tier by tier (jgwill/Miadi#893)", async () => {
+  tmuxFixture.captures["existing-seat:0.0"] = "$ earlier\n❯ ";
+  const runReq = await call(ADMIN, "request_authorized_run", {
+    task: "Be the mission under test.",
+    circle: "engineering",
+    session: "existing-seat",
+    steering: { max_attempts: 3 },
+  });
+  assert.equal((await fetch(runReq.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) })).status, 200);
+  const queuedResult = await call(READER, "get_run_result", { record_id: runReq.data.id });
+  // The intake took it: the brief moves from queue/ to queue/delivered/.
+  mkdirSync(join(factory, "queue", "delivered"), { recursive: true });
+  renameSync(join(factory, "queue", queuedResult.data.queue.file), join(factory, "queue", "delivered", queuedResult.data.queue.file));
+
+  const asReader = await call(READER, "mission_status", { ref: runReq.data.id });
+  assert.equal(asReader.data.found, true);
+  assert.equal(asReader.data.stage_truth.approved, true);
+  assert.equal(asReader.data.stage_truth.delivered, true);
+  assert.deepEqual(asReader.data.sessions, [], "below the write tier the seat names and the brief target stay operator data");
+  assert.ok(asReader.data.notes.some((n) => /Live session state was not joined/.test(n)));
+
+  const asAdmin = await call(ADMIN, "mission_status", { ref: runReq.data.id });
+  const seat = asAdmin.data.sessions.find((s) => s.association === "brief_target");
+  assert.equal(seat.session, "existing-seat");
+  assert.equal(seat.live, "running");
+  assert.equal(seat.activity, "idle");
+  assert.equal(asAdmin.data.stage_truth.running, "evidence");
+  assert.equal(asAdmin.data.steering.grant, "active");
+  assert.equal(asAdmin.data.steering.max_attempts, 3);
+  assert.deepEqual(asAdmin.data.issues, [], "no issue refs on this mission; issue joining is covered by unit tests");
+  assert.match(asAdmin.data.next_authorized_action, /request_session_steer/);
+
+  const notFound = await call(READER, "mission_status", { ref: "run_request:00000000-0000-0000-0000-000000000000" });
+  assert.equal(notFound.data.found, false);
 });
 
 test("a declined request records the refusal and runs nothing", async () => {
