@@ -98,6 +98,32 @@ mctsh() {
 	mct new --no-launch "$@"
 }
 
+# mctdraft — a session of its own to draft a mctgo line in: mctgo-<yyMMddHHmm>, `mctgo ` typed at
+# its prompt without Enter, attached. tide keeps the unsent line, parks and versions it, and types
+# it back after a reboot (tide drafts list). Episode 548, D5.
+mctdraft() {
+	local usage='mctdraft'
+	local what='A tmux session of its own to draft a mctgo line in, mctgo-<yyMMddHHmm>, with `mctgo ` typed at its prompt and no Enter, attached. tide keeps the unsent line across a reboot (tide drafts list). Close the quote and press Enter when it is ready. A second call in the same minute returns to that session.'
+	case "${1:-}" in
+		-h|--help) _mct_wrapper_help "$usage" "$what"; return 0 ;;
+	esac
+	local name
+	name="mctgo-$(date +%y%m%d%H%M)"
+	if ! tmux has-session -t "=$name" 2>/dev/null; then
+		tmux new-session -d -s "$name" || return
+		# Type once the shell shows its prompt: a login shell can take seconds (a banner, conda).
+		( for _ in $(seq 120); do
+			if tmux capture-pane -p -t "=$name:" 2>/dev/null | grep -v '^$' | tail -1 | grep -qE '[$#] ?$'; then
+				tmux send-keys -t "=$name:" -l 'mctgo '
+				break
+			fi
+			sleep 0.25
+		done ) >/dev/null 2>&1 &
+		disown 2>/dev/null
+	fi
+	if [ -n "${TMUX:-}" ]; then tmux switch-client -t "=$name"; else tmux attach -t "=$name"; fi
+}
+
 
 alias cdmiadis="cd $MIADI_SRC/runtime/swarmclaw-miadi && ls -ltra"
 
