@@ -1391,8 +1391,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           via: `card:${String(client?.client_name ?? auth.clientId).slice(0, 50)}`,
         });
         const summary =
-          decision === "approved"
-            ? `Approved by ${person.name}. ${receipt.outcome === "failed" ? "Running it failed; see the receipt." : `Outcome: ${String(receipt.outcome ?? "recorded").replace(/_/g, " ")}.`}`
+          decision === "approved" || decision === "approved_with_changes"
+            ? `${decision === "approved_with_changes" ? "Approved with changes" : "Approved"} by ${person.name}. ${receipt.outcome === "failed" ? "Running it failed; see the receipt." : `Outcome: ${String(receipt.outcome ?? "recorded").replace(/_/g, " ")}.`}`
             : decision === "revision_requested"
               ? `Sent back for revision by ${person.name}.`
               : `Declined by ${person.name}.`;

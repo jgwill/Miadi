@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { createConnectorApp, MiadiUnavailable } from "../dist/index.js";
+const packageMetadata = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
 const ADMIN = "person-token-admin-0123456789abcdef";
 const READER = "person-token-reader-0123456789abcdef";
@@ -31,6 +32,7 @@ let shelf;
 const miadiCalls = [];
 // How many more mints the fake door refuses, to play a door that was down and then fixed.
 let mintRefusals = 0;
+const reviewCalls = [];
 
 // The inquiry shelf: its own origin and clone, and a gh that numbers issues from 500.
 function makeShelf() {
@@ -99,6 +101,13 @@ async function fakeFetch(url, init = {}) {
     return json(404, { error: "not_found" });
   }
   if (u.host === "reviews.test") {
+    if (u.pathname === `/api/reviews/${REVIEW}/versions` && init.method === "POST") {
+      const body = JSON.parse(init.body);
+      if (body.approved_instructions) {
+        reviewCalls.push({ method: init.method, path: u.pathname, body });
+        return json(201, { ok: true, version: 5 });
+      }
+    }
     if (u.pathname === `/review/${REVIEW}/json`) {
       return json(200, {
         id: REVIEW,
@@ -225,6 +234,17 @@ test("discovery documents name the authorization server and the protected resour
   assert.equal(as.authorization_response_iss_parameter_supported, true, "RFC 9207, for ChatGPT's stable callback");
   const pr = await (await fetch(`${base}/.well-known/oauth-protected-resource/mcp`)).json();
   assert.equal(pr.resource, `${base}/mcp`);
+});
+
+test("health and capability handshake report the package runtime version", async () => {
+  const health = await (await fetch(`${base}/health`)).json();
+  assert.equal(health.version, packageMetadata.version);
+  assert.equal(health.service, `@${"mia" + "di"}/connector`);
+
+  const { client, verifier, confirm } = await signIn(ADMIN);
+  const tok = await exchange(client, new URL(confirm.headers.get("location")).searchParams.get("code"), verifier);
+  const caps = await call(tok.body.access_token, "get_capabilities");
+  assert.equal(caps.data.version, health.version);
 });
 
 test("without a token /mcp answers 401 pointing at the resource metadata", async () => {
@@ -544,7 +564,7 @@ test("approving a proposal with changes starts its work with the approver's inst
   const res = await fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve_with_changes", instructions: "Use episode 560; do not open a new one." }) });
   assert.equal(res.status, 200);
   const result = await call(READER, "get_run_result", { record_id: r.data.id });
-  assert.equal(result.data.record.approval_state, "approved");
+  assert.equal(result.data.record.approval_state, "approved_with_changes");
   assert.equal(result.data.record.completion_receipt.decision, "approve_with_changes");
   assert.equal(result.data.queue.state, "queued");
   const brief = readFileSync(join(factory, "queue", result.data.queue.file), "utf8");
@@ -783,4 +803,26 @@ test("C12: the approval page says when running an approved request failed", asyn
   const r = await call(READER, "request_review_operation", { operation: "new_version", review_id: REVIEW });
   const res = await fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
   assert.match(await res.text(), /Approved, but running it failed/);
+});
+
+test("approval changes reach review version generation once and remain on the existing request receipt", async () => {
+  const request = await call(READER, "request_review_operation", { operation: "new_version", review_id: REVIEW });
+  const instructions = "Add the full Academic Fields and Internal Usage surveys; cite verified relations.";
+  const decision = await fetch(request.data.approval_url, {
+    method: "POST",
+    body: new URLSearchParams({ person_token: ADMIN, decision: "approve_with_changes", instructions }),
+  });
+  assert.equal(decision.status, 200);
+  assert.match(await decision.text(), /Approved/);
+  assert.equal(reviewCalls.length, 1);
+  assert.equal(reviewCalls[0].method, "POST");
+  assert.equal(reviewCalls[0].path, `/api/reviews/${REVIEW}/versions`);
+  assert.equal(reviewCalls[0].body.approved_instructions, instructions);
+
+  const repeated = await fetch(request.data.approval_url, {
+    method: "POST",
+    body: new URLSearchParams({ person_token: ADMIN, decision: "approve_with_changes", instructions }),
+  });
+  assert.equal(repeated.status, 409);
+  assert.equal(reviewCalls.length, 1, "a second approval must not call the review API again");
 });

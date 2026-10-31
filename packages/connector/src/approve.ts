@@ -67,7 +67,7 @@ export function readQueueState(record: ConnectorRecord, dir: string = factoryDir
   if (existsSync(join(queue, "delivered", file))) return { state: "delivered", file };
   if (existsSync(join(queue, "cancelled", file))) return { state: "cancelled", file };
   if (existsSync(join(queue, "stale", file))) return { state: "stale", file, note: "Its seat did not take it in time; the intake moved it aside." };
-  return { state: record.approval_state === "approved" ? "missing" : "not_queued", file };
+  return { state: record.approval_state === "approved" || record.approval_state === "approved_with_changes" ? "missing" : "not_queued", file };
 }
 
 function liveTmux(): string[] {
@@ -204,7 +204,10 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
           : b.operation === "import_markdown"
             ? await reviewCall("POST", "/api/reviews/import", { url, markdown: b.markdown })
             : b.operation === "new_version"
-              ? await reviewCall("POST", `/api/reviews/${b.review_id}/versions`, b.transcript ? { transcript: b.transcript } : {})
+              ? await reviewCall("POST", `/api/reviews/${b.review_id}/versions`, {
+                  ...(b.transcript ? { transcript: b.transcript } : {}),
+                  ...(instructions ? { approved_instructions: instructions } : {}),
+                })
               : await reviewCall("POST", `/api/reviews/${b.review_id}/transcript`, { transcript: b.transcript });
       return { outcome: r.ok ? "done" : "failed", operation: b.operation, status: r.status, response: r.response };
     }
@@ -337,7 +340,7 @@ export async function decide(
 
 /** Whether a request was approved and its run failed, so a person may run it again. */
 export function isRerunnable(r: ConnectorRecord | undefined): boolean {
-  return !!r && r.approval_state === "approved" && r.state === "blocked";
+  return !!r && (r.approval_state === "approved" || r.approval_state === "approved_with_changes") && r.state === "blocked";
 }
 
 /**
@@ -389,7 +392,7 @@ export async function rerun(
       refs: r.refs,
       evidence_refs: [],
       supersedes: r.id,
-      approval_state: "approved",
+      approval_state: live!.approval_state,
       state,
       completion_receipt: receipt,
       body: { decision: "rerun" },
@@ -409,7 +412,13 @@ async function decideOnce(
 ): Promise<{ decision: NonNullable<ConnectorRecord["approval_state"]>; state: ConnectorRecord["state"]; receipt: Record<string, unknown> }> {
   const { instructions } = opts;
   const decision: NonNullable<ConnectorRecord["approval_state"]> =
-    choice === "approve" || choice === "approve_with_changes" ? "approved" : choice === "request_revision" ? "revision_requested" : "declined";
+    choice === "approve"
+      ? "approved"
+      : choice === "approve_with_changes"
+        ? "approved_with_changes"
+        : choice === "request_revision"
+          ? "revision_requested"
+          : "declined";
   let receipt: Record<string, unknown> = {
     decided_by: { person_id: person.id, name: person.name },
     decided_at: new Date().toISOString(),
@@ -418,8 +427,9 @@ async function decideOnce(
     ...(instructions ? { instructions } : {}),
     note: opts.note,
   };
-  let state: ConnectorRecord["state"] = decision === "approved" ? "completed" : decision === "revision_requested" ? "pending" : "withdrawn";
-  if (decision === "approved") {
+  const approved = decision === "approved" || decision === "approved_with_changes";
+  let state: ConnectorRecord["state"] = approved ? "completed" : decision === "revision_requested" ? "pending" : "withdrawn";
+  if (approved) {
     try {
       const outcome = await executeApproved(r, person, deps, instructions);
       receipt = { ...receipt, ...outcome };
@@ -538,7 +548,17 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
     const { decision, receipt } = decided;
     const failed = receipt.outcome === "failed";
     const heading =
-      decision === "approved" ? (failed ? "Approved, but running it failed" : "Approved") : decision === "revision_requested" ? "Sent back for revision" : "Declined";
+      decision === "approved" || decision === "approved_with_changes"
+        ? decision === "approved_with_changes"
+          ? failed
+            ? "Approved with changes, but running it failed"
+            : "Approved with changes"
+          : failed
+            ? "Approved, but running it failed"
+            : "Approved"
+        : decision === "revision_requested"
+          ? "Sent back for revision"
+          : "Declined";
     res.type("html").send(page("Recorded", `<h1>${heading}</h1>${summary(find(r.id)!)}<pre>${escapeHtml(JSON.stringify(receipt, null, 2))}</pre>`));
   });
 

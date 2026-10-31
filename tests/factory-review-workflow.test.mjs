@@ -81,12 +81,18 @@ test("GET lists the kinds with a sentence each, and names no tmux session", asyn
   assert.equal(response.headers.get("cache-control"), "no-store")
   const body = await response.json()
   assert.deepEqual(body.events, ["review.workflow_requested", "review.workflow_withdrawn"])
-  assert.deepEqual(body.kinds.map((k) => k.kind), ["ui-screenwalk", "deep-diver", "explainer-feedback", "decomposition-chain"])
+  assert.deepEqual(body.kinds.map((k) => k.kind), ["ui-screenwalk", "deep-diver", "explainer-feedback", "decomposition-chain", "research-inquiry"])
   assert.ok(body.kinds.every((k) => k.endpoint === "/api/factory/review-workflow"), "each kind names the path that takes its events")
   const ui = body.kinds[0]
   assert.equal(ui.seat, "new-per-review")
   assert.equal(ui.team, null)
   assert.match(ui.team_note, /naming one is Guillaume's/)
+  const research = body.kinds[4]
+  assert.equal(research.label, "Research inquiry screenwalk")
+  assert.match(research.description, /academic inquiry.*questions, methods, sources, relations, open questions and author corrections/i)
+  assert.equal(research.workflow, "research-inquiry-enrichment")
+  assert.equal(research.seat, "new-per-review")
+  assert.equal(research.team, null)
   assert.equal(body.kinds[1].team, "T6")
   assert.equal(body.kinds[1].seat, "standing")
   assert.doesNotMatch(JSON.stringify(body), /deepdiver-owner|secret/i)
@@ -104,6 +110,23 @@ test("the two v3 kinds brief their own workflow: the explainer-feedback-loop ski
   assert.match(chain.brief, new RegExp(`miaco decompose review ${REVIEW} --version 2 -w <vessel>`))
   assert.match(chain.brief, /If the command is missing, stop/)
   assert.equal(fs.existsSync(queueDir()), false, "a dry run writes nothing")
+})
+
+test("research-inquiry is explicitly queued and stops at an evidence-based, human-approved V2 candidate", async () => {
+  const prefix = "mia" + "di"
+  const result = await post(event({ kind: "research-inquiry" }), { headers: { [`x-${prefix}-dry-run`]: "1" } })
+  assert.equal(result.status, 200)
+  const body = await result.json()
+  assert.equal(body.state, "queued")
+  assert.equal(body.workflow, "research-inquiry-enrichment")
+  assert.match(body.brief, /not a UI change request or Deep Diver instruction/)
+  assert.match(body.brief, /Academic Fields and Internal Usage/)
+  const chronicleRef = `${prefix}-chronicle:`
+  for (const episode of ["044", "067", "120", "251", "332"]) assert.ok(body.brief.includes(`${chronicleRef}${episode}`))
+  assert.match(body.brief, /A candidate is not an actual holding/)
+  assert.match(body.brief, /Do not import, publish, overwrite V1, start Deep Diver/)
+  assert.match(body.brief, /human author's approval/)
+  assert.equal(fs.existsSync(queueDir()), false, "dry run does not start or queue work")
 })
 
 test("without a configured secret every event is refused", async () => {
