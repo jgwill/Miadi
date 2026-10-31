@@ -49,7 +49,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!record || !APPROVABLE_KINDS.has(record.kind)) {
     return NextResponse.json({ error: "not_found", message: `No request ${id} awaits a decision.` }, { status: 404, headers: noStore })
   }
-  const rerunnable = record.approval_state === "approved" && record.state === "blocked"
+  const rerunnable = (record.approval_state === "approved" || record.approval_state === "approved_with_changes") && record.state === "blocked"
   if (decision === "rerun" ? !rerunnable : record.approval_state !== "awaiting_approval") {
     return NextResponse.json({ error: "already_decided", approval_state: record.approval_state, state: record.state }, { status: 409, headers: noStore })
   }
