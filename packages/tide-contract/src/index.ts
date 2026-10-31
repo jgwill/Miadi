@@ -568,7 +568,7 @@ const draftFields = {
   reason: { type: "string", description: "Why the state changed: `idle`, `out of view`, `its pane closed`, `never restored`, …" },
   target_team: { type: "string", description: "The team a `mctgo` draft names." },
   target_session: { type: "string", description: "The session a `mctgo` draft names." },
-  labels: { type: "object", proposed: true, description: "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences." },
+  labels: { type: "object", description: "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences." },
 } as const
 
 const promptFields = {
@@ -594,9 +594,8 @@ export const TIDE_DRAFT_EVENT_CATALOG = {
   },
   versioned: {
     summary: "The text, changed since its last version, became a version: the draft parked or was sent.",
-    writtenBy: "tide drafts observe (D2)",
+    writtenBy: "tide drafts observe (D2, ironsilk 0.9.53), for a `mctgo` draft only; on a send, just before `sent`",
     contentIncluded: true,
-    proposed: true,
     payload: {
       ...draftFields,
       text: { type: "string", required: true, description: "The draft's words, as typed." },
@@ -646,6 +645,10 @@ export type TideDraftEventType = `${typeof TIDE_DRAFT_EVENT_NAMESPACE}.${TideDra
 
 export interface TideDraftLabels {
   paths?: string[]
+  /** `@miadi/*` and `@medicine-wheel/*` mentions. */
+  packages?: string[]
+  /** `owner/repo`, from `owner/repo#n`, `/repos/<owner>/<repo>` paths and github.com URLs. */
+  repositories?: string[]
   addresses?: string[]
   issues?: string[]
   team?: string
@@ -686,6 +689,8 @@ export function tideDraftEventTravels(event: Pick<TideDraftEvent, "payload">): b
   return event.payload?.kind === "mctgo"
 }
 
+const LABEL_KEYS: readonly string[] = ["paths", "packages", "repositories", "addresses", "issues", "team"] satisfies (keyof TideDraftLabels)[]
+
 function fieldMatches(type: TideDraftPayloadField["type"], value: unknown): boolean {
   if (type === "string[]") return Array.isArray(value) && value.every(item => typeof item === "string")
   if (type === "object") return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -723,6 +728,12 @@ export function checkTideDraftEvent(value: unknown): string[] {
   }
   for (const key of Object.keys(payload)) {
     if (!(key in definition.payload)) problems.push(`payload.${key} is not in the catalog`)
+  }
+  if (fieldMatches("object", payload.labels)) {
+    for (const [key, value] of Object.entries(payload.labels as Record<string, unknown>)) {
+      if (!LABEL_KEYS.includes(key)) problems.push(`payload.labels.${key} is not a label`)
+      else if (key === "team" ? typeof value !== "string" : !fieldMatches("string[]", value)) problems.push(`payload.labels.${key} is not ${key === "team" ? "string" : "string[]"}`)
+    }
   }
   return problems
 }

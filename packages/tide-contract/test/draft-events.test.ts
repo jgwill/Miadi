@@ -64,6 +64,14 @@ test("a version carries the words and says so", () => {
   assert.equal(TIDE_DRAFT_EVENT_CATALOG.versioned.contentIncluded, true)
 })
 
+test("labels hold the keys tide 0.9.53 writes, as lists, and the team", () => {
+  const labelled = line("tide.draft.opened", { ...base, ...target,
+    labels: { paths: ["app/tide/"], packages: ["@miadi/tide-contract"], repositories: ["jgwill/Miadi"], addresses: ["miadi-chronicle://548"], issues: ["jgwill/Miadi#691"], team: "T1" } })
+  assert.deepEqual(checkTideDraftEvent(labelled), [])
+  const odd = line("tide.draft.opened", { ...base, labels: { paths: "app/tide/", topic: ["x"] } })
+  assert.deepEqual(checkTideDraftEvent(odd), ["payload.labels.paths is not string[]", "payload.labels.topic is not a label"])
+})
+
 test("only versioned carries words", () => {
   const carrying = Object.entries(TIDE_DRAFT_EVENT_CATALOG).filter(([, def]) => "contentIncluded" in def).map(([name]) => name)
   assert.deepEqual(carrying, ["versioned"])

@@ -168,8 +168,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences.",
-              "x-proposed": true
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
             }
           },
           "additionalProperties": false
@@ -240,8 +239,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences.",
-              "x-proposed": true
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
             }
           },
           "additionalProperties": false
@@ -312,8 +310,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences.",
-              "x-proposed": true
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
             }
           },
           "additionalProperties": false
@@ -323,7 +320,6 @@
     {
       "title": "tide.draft.versioned",
       "description": "The text, changed since its last version, became a version: the draft parked or was sent.",
-      "x-proposed": true,
       "properties": {
         "event_type": {
           "const": "tide.draft.versioned"
@@ -387,8 +383,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences.",
-              "x-proposed": true
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
             },
             "text": {
               "type": "string",
@@ -478,8 +473,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences.",
-              "x-proposed": true
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
             },
             "restores": {
               "type": "number",
@@ -554,8 +548,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences.",
-              "x-proposed": true
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
             }
           },
           "additionalProperties": false
@@ -628,8 +621,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences.",
-              "x-proposed": true
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
             },
             "session_id": {
               "type": "string",
@@ -718,8 +710,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences.",
-              "x-proposed": true
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
             }
           },
           "additionalProperties": false
@@ -790,8 +781,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences.",
-              "x-proposed": true
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
             }
           },
           "additionalProperties": false
@@ -862,8 +852,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What the draft is about (D1): `paths`, `addresses`, `issues` (string arrays) and `team`. Labels, never sentences.",
-              "x-proposed": true
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
             }
           },
           "additionalProperties": false
