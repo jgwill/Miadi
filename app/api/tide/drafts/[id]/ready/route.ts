@@ -46,7 +46,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
   if ("error" in asked) return json({ error: asked.error }, 400)
 
   try {
-    const result = await readyDraft(id, asked.when)
+    const result = await readyDraft(id, asked.when, { by: gate.person.id })
     return json({
       readied: result.id,
       send_at: result.send_at,

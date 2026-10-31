@@ -34,7 +34,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
   if (!DRAFT_REF_PATTERN.test(id)) return json({ error: `"${id}" is not a draft id` }, 400)
 
   try {
-    const result = await unreadyDraft(id)
+    const result = await unreadyDraft(id, { by: gate.person.id })
     return json({ unreadied: result.id, by: gate.person.name })
   } catch (err) {
     if (err instanceof TideError && err.detail?.kind === "exit") {

@@ -54,7 +54,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
   const reason = (said ? `${said} (${by})` : by).slice(0, DRAFT_REASON_MAX)
 
   try {
-    const result = await withdrawDraft(id, { reason })
+    const result = await withdrawDraft(id, { reason, by: gate.person.id })
     return json({ withdrawn: result.id, by: gate.person.name })
   } catch (err) {
     if (err instanceof TideError && err.detail?.kind === "exit") {

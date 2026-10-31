@@ -98,6 +98,17 @@ test("withdrawDraft passes the id and the reason as separate arguments and reads
   }
 })
 
+test("a decision names the person it is for as --by, and refuses what is not a person id", async () => {
+  const fake = fakeTide(`echo "tide.draft.withdrawn  815c1c5433c0  mctgo-2610300833:0.0  withdrawn by the person"`)
+  try {
+    await withdrawDraft("815c1c5433c0", { by: "node:human:1789710466321:95nnhl" })
+    assert.deepEqual(argv(fake.log), ["drafts", "withdraw", "815c1c5433c0", "--by", "node:human:1789710466321:95nnhl"])
+    await assert.rejects(unreadyDraft("815c1c5433c0", { by: "two words" }), TideError)
+  } finally {
+    fake.cleanup()
+  }
+})
+
 test("withdrawDraft without a reason passes none", async () => {
   const fake = fakeTide(`echo "tide.draft.withdrawn  815c1c5433c0  p  withdrawn by the person"`)
   try {

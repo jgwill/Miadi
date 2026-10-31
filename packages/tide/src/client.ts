@@ -1070,11 +1070,21 @@ export interface TideDraftWithdrawal {
  * A refusal (no such draft, a prefix naming several, a closed draft, one being typed
  * back) is a `TideError` of kind `exit` whose `detail.stderr` carries the runtime's reason.
  */
-export async function withdrawDraft(ref: string, opts: TideRunOptions & { reason?: string } = {}): Promise<TideDraftWithdrawal> {
+/** `--by`: the person whose decision this is, named as the event's actor (ironsilk 0.9.62). */
+const byArgs = (by: string | undefined): string[] => {
+  if (by === undefined) return []
+  if (!DRAFT_BY_PATTERN.test(by)) throw new TideError(`"${by}" is not a person id`)
+  return ["--by", by]
+}
+
+/** What tide accepts as `--by`. */
+export const DRAFT_BY_PATTERN = /^[\w.:@+-]{1,200}$/
+
+export async function withdrawDraft(ref: string, opts: TideRunOptions & { reason?: string; by?: string } = {}): Promise<TideDraftWithdrawal> {
   const id = draftRef(ref)
   const reason = (opts.reason ?? "").replace(/[\s\u0000-\u001f\u007f]+/g, " ").trim()
   if (reason.length > DRAFT_REASON_MAX) throw new TideError(`a reason is at most ${DRAFT_REASON_MAX} characters`)
-  const line = await runDraftVerb(["drafts", "withdraw", id, ...(reason ? ["--reason", reason] : [])], opts)
+  const line = await runDraftVerb(["drafts", "withdraw", id, ...(reason ? ["--reason", reason] : []), ...byArgs(opts.by)], opts)
   const closed = /^tide\.draft\.withdrawn\s+([0-9a-f]+)/.exec(line)?.[1]
   return { id: closed ?? id.replace(/^draft:/, ""), line }
 }
@@ -1129,7 +1139,7 @@ function draftRef(ref: string): string {
 export async function readyDraft(
   ref: string,
   when: DraftReadyWhen,
-  opts: TideRunOptions & { window?: string } = {},
+  opts: TideRunOptions & { window?: string; by?: string } = {},
 ): Promise<TideDraftReadied> {
   const id = draftRef(ref)
   const args = ["drafts", "ready", id]
@@ -1148,6 +1158,7 @@ export async function readyDraft(
     if (!DRAFT_DURATION_PATTERN.test(opts.window)) throw new TideError(`"${opts.window}" is not a window: 30m, 1h, 2h`)
     args.push("--window", opts.window)
   }
+  args.push(...byArgs(opts.by))
   const line = await runDraftVerb(args, opts)
   // tide.draft.readied  <id>  <pane>  <send_at | judged>  window <n> s
   const m = /^tide\.draft\.readied\s+([0-9a-f]+)\s+\S+\s+(\S+)\s+window\s+(\d+)\s*s/.exec(line)
@@ -1162,9 +1173,9 @@ export async function readyDraft(
 }
 
 /** End a draft's ready flag (`tide.draft.unreadied`). It stays at its prompt, unsent. */
-export async function unreadyDraft(ref: string, opts: TideRunOptions = {}): Promise<{ id: string; line: string }> {
+export async function unreadyDraft(ref: string, opts: TideRunOptions & { by?: string } = {}): Promise<{ id: string; line: string }> {
   const id = draftRef(ref)
-  const line = await runDraftVerb(["drafts", "unready", id], opts)
+  const line = await runDraftVerb(["drafts", "unready", id, ...byArgs(opts.by)], opts)
   const closed = /^tide\.draft\.unreadied\s+([0-9a-f]+)/.exec(line)?.[1]
   return { id: closed ?? id.replace(/^draft:/, ""), line }
 }
