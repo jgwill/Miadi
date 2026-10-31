@@ -784,3 +784,11 @@ test("C12: the approval page says when running an approved request failed", asyn
   const res = await fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
   assert.match(await res.text(), /Approved, but running it failed/);
 });
+
+test("the runtime reports the version its package.json names, on /health and in VERSION (jgwill/Miadi#889)", async () => {
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  const { VERSION } = await import("../dist/version.js");
+  assert.equal(VERSION, pkg.version);
+  const health = await (await fetch(`${base}/health`)).json();
+  assert.equal(health.version, pkg.version);
+});
