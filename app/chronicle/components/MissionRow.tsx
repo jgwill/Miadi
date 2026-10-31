@@ -38,6 +38,7 @@ function howOf(m: MissionView): string {
   if (m.source === "swarmclaw") return `SwarmClaw ${m.id}`
   if (m.via === "tide") return "launched by tide"
   if (m.via === "given") return "given by hand"
+  if (m.via === "draft") return "began from a draft"
   return "miadi-run"
 }
 

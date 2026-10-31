@@ -49,7 +49,7 @@ export interface MissionRecord {
     authorized_by: string | null
     at: string | null
     executed: boolean
-    via?: "tide" | "given"
+    via?: "tide" | "given" | "draft"
     session?: string | null
     claude_session_id?: string | null
     tide_session_id?: string | null
