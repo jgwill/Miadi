@@ -9,7 +9,7 @@ import stat
 
 from tide_runtime.agent_restore import PaneNow, execute, plan_drafts, shown
 from tide_runtime.pane_drafts import (DraftStore, PaneView, _names_session, draft_from_screen, draft_labels, in_view,
-                                      mark_restored, observe,
+                                      claim, mark_restored, observe, release,
                                       prompt_pattern, ran_on_screen, team_target, wait_for_prompt,
                                       waiting)
 
@@ -250,3 +250,34 @@ def test_a_session_named_with_tlid_is_matched_by_its_prefix_once_made_after_the_
     assert not _names_session(target, made, sent_at=1100.0)  # older than the send: another session
     assert not _names_session("t1-x", made, sent_at=998.0)
     assert _names_session("t1-x", PaneView("t1-x", 0, 0, "%6", "claude", "/w", False), sent_at=0.0)
+
+
+def test_a_draft_being_typed_back_is_not_opened_twice_and_an_old_pair_keeps_the_carried_draft(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1.0)
+    later = STARTED + 500
+    (draft,) = waiting(store, later)
+    before = claim(store, draft.id, "%9", later, now=10.0)
+    # The restore has typed it, the observer looks before mark_restored: no second draft.
+    assert _observe(store, {"%9": f"{P}{MCTGO}\n"}, {"%9": _view("%9")}, now=11.0, started=later) == []
+    assert _observe(store, {"%9": f"{P}\n"}, {"%9": _view("%9")}, now=12.0, started=later) == []  # nor closed
+    mark_restored(store, [(draft.id, "%9", "mctgo-2610300833", 0, 0)], later, now=13.0)
+    assert [d.id for d in store.read() if d.state in {"restored", "typing", "parked"}] == [draft.id]
+
+    # A failed type gives it back to the next restore.
+    other = DraftStore(tmp_path / "b")
+    _observe(other, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1.0)
+    (lost,) = waiting(other, later)
+    release(other, lost.id, claim(other, lost.id, "%9", later, now=10.0))
+    assert [d.id for d in waiting(other, later)] == [lost.id]
+
+    # A pair opened before this fix: the newer one closes, naming the draft that stays.
+    pair = DraftStore(tmp_path / "c")
+    _observe(pair, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1.0)
+    (carried,) = waiting(pair, later)
+    _observe(pair, {"%9": f"{P}{MCTGO}\n"}, {"%9": _view("%9")}, now=2.0, started=later)
+    mark_restored(pair, [(carried.id, "%9", "mctgo-2610300833", 0, 0)], later, now=3.0)
+    events = _observe(pair, {"%9": f"{P}{MCTGO}\n"}, {"%9": _view("%9", in_view=False)}, now=4.0, started=later)
+    closed = [e for e in events if e["event_type"] == "tide.draft.abandoned"]
+    assert len(closed) == 1 and closed[0]["payload"]["reason"] == f"a duplicate of draft:{carried.id}"
+    assert [d.id for d in pair.read() if d.state in {"restored", "typing", "parked"}] == [carried.id]

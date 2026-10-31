@@ -25,6 +25,11 @@ text after the last prompt on its screen is the draft. A draft is in one of thes
   its id across the restart.
 - expired: it waited 7 days for a restore that never came.
 
+While the restore types a draft back it holds it (``restoring``) on its new pane, so the observer
+does not open a second draft from the typed text. After the reboot of 2026-10-31 01:46 it did, six
+times, and a mctgo draft was versioned again under a new id; such a pair is closed now, keeping
+the draft that was carried across the restart.
+
 One more event follows a sent ``mctgo`` draft: ``tide.draft.started``, once the session it names
 exists with an agent running in it (the pane's process tree or its binding line), carrying the
 agent's session id, its ``causation_id`` the sent event. That is the event a subscriber waiting
@@ -64,7 +69,8 @@ import time
 from typing import Callable, Iterator
 
 SHELLS = {"bash", "zsh", "sh", "dash", "fish", "ksh"}
-OPEN_STATES = {"typing", "parked", "restored"}
+OPEN_STATES = {"typing", "parked", "restored", "restoring"}
+CLAIM_SECONDS = 120.0  # how long a draft the restore is typing back is left to the restore
 DEFAULT_IDLE_SECONDS = 300.0  # Episode 548, D2: five minutes without a change parks a draft
 DEFAULT_INTERVAL_SECONDS = 20.0
 KEEP_CLOSED_SECONDS = 7 * 24 * 3600
@@ -493,11 +499,18 @@ def observe(
     prompt = prompt or prompt_pattern()
     events: list[dict] = []
     with store.locked() as drafts:
-        open_here = {d.pane_id: d for d in drafts if d.server_started == started and d.state in OPEN_STATES}
+        open_here: dict[str, Draft] = {}
+        for draft in sorted((d for d in drafts if d.server_started == started and d.state in OPEN_STATES),
+                            key=lambda d: d.opened_at):
+            kept = open_here.setdefault(draft.pane_id, draft)
+            if kept is not draft:  # opened from text the restore typed back: the older one is the draft
+                events += _close(store, draft, "abandoned", now, reason=f"a duplicate of draft:{kept.id}")
         for pane_id, view in panes.items():
             if only_pane and pane_id != only_pane:
                 continue
             draft = open_here.get(pane_id)
+            if draft and draft.state == "restoring" and now - draft.seen_at < CLAIM_SECONDS:
+                continue  # the restore is typing it back
             if view.command not in SHELLS:
                 if draft:  # Enter was pressed: the draft is the program now running
                     events += _close(store, draft, "sent", now, reason=f"the pane runs {view.command}")
@@ -655,6 +668,27 @@ def wait_for_prompt(
 def waiting(store: DraftStore, server_started: float) -> list[Draft]:
     """Open drafts of an earlier tmux server: what a restore types back."""
     return [d for d in store.read() if d.state in OPEN_STATES and d.server_started < server_started]
+
+
+def claim(store: DraftStore, draft_id: str, pane_id: str, server_started: float,
+          now: float | None = None) -> tuple[float, str] | None:
+    """Hold a draft on the pane the restore is about to type it into. Returns what to give back."""
+    now = time.time() if now is None else now
+    with store.locked() as drafts:
+        for draft in drafts:
+            if draft.id == draft_id:
+                before = (draft.server_started, draft.state)
+                draft.server_started, draft.pane_id, draft.state, draft.seen_at = server_started, pane_id, "restoring", now
+                return before
+    return None
+
+
+def release(store: DraftStore, draft_id: str, before: tuple[float, str]) -> None:
+    """Give a claimed draft back to the next restore when typing it failed."""
+    with store.locked() as drafts:
+        for draft in drafts:
+            if draft.id == draft_id and draft.state == "restoring":
+                draft.server_started, draft.state = before
 
 
 def mark_restored(store: DraftStore, typed: list[tuple[str, str, str, int, int]], server_started: float,

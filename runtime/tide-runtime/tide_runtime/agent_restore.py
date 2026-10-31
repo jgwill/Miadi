@@ -53,7 +53,7 @@ from typing import Callable
 from tide_runtime.interrupted import Work, briefing, interrupted, mark_briefed
 from tide_runtime.launchers import Launcher, resume_argv
 from tide_runtime.pane_agents import RESUME_NOTE_OPTION
-from tide_runtime.pane_drafts import Draft, DraftStore, mark_restored, wait_for_prompt, waiting
+from tide_runtime.pane_drafts import Draft, DraftStore, claim, mark_restored, release, wait_for_prompt, waiting
 
 SHELLS = {"bash", "zsh", "sh", "dash", "fish", "ksh"}
 DEFAULT_PACE_SECONDS = 10.0
@@ -463,6 +463,7 @@ def execute(
     commands_in_session: Callable[[str], list[str]] = session_commands,
     close: Callable[[str], None] = tmux_close,
     prompt_ready: Callable[[str], bool] = wait_for_prompt,
+    before_typing: Callable[[RestoreStep], None] = lambda step: None,
     sleep: Callable[[float], None] = time.sleep,
     record: Callable[[RestoreStep], None] = lambda step: None,
 ) -> list[RestoreStep]:
@@ -502,6 +503,7 @@ def execute(
                 step.done = "typed: memory floor"
             elif step.action == "draft":
                 ready = prompt_ready(step.pane_id)
+                before_typing(step)
                 send(step.pane_id, step.command, False)
                 step.done = "typed: draft" if ready else "typed: draft, no prompt seen"
             elif step.action == "relaunch":
@@ -618,7 +620,17 @@ def run_steps(
             handle.write(line + "\n")
         echo(f"{step.done:<22} {step.session}:{step.window}.{step.pane}  {data['command'] or step.reason}")
 
-    done = execute(steps, pace=pace, memory_floor=memory_floor, record=record)
+    claimed: dict[str, tuple[float, str]] = {}
+
+    def hold(step: RestoreStep) -> None:
+        before = claim(store, step.session_id, step.pane_id, started)
+        if before:
+            claimed[step.session_id] = before
+
+    done = execute(steps, pace=pace, memory_floor=memory_floor, record=record, before_typing=hold)
+    for step in done:
+        if step.kind == "draft" and step.session_id in claimed and not step.done.startswith("typed: draft"):
+            release(store, step.session_id, claimed[step.session_id])
     typed = []
     for step in done:
         if step.kind == "draft" and step.done.startswith("typed: draft"):
