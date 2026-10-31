@@ -353,6 +353,7 @@ class NavigatorDaemon:
                     await asyncio.to_thread(pane_drafts.install_wake_hooks, wake)
                     hooked = started
                 await asyncio.to_thread(pane_drafts.observe, store, server_started=started)
+                await asyncio.to_thread(pane_drafts.due, store, server_started=started)
             except Exception as error:
                 self._audit.log_daemon_event("drafts.error", error=f"{type(error).__name__}: {error}")
             # Look again at the interval, or within a second of a hook touching the wake file.

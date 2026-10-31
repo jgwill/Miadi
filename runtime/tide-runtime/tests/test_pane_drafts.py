@@ -9,7 +9,7 @@ import stat
 
 from tide_runtime.agent_restore import PaneNow, execute, plan_drafts, shown
 from tide_runtime.pane_drafts import (DraftStore, PaneView, _names_session, draft_from_screen, draft_labels, in_view,
-                                      claim, mark_restored, observe, public, release, withdraw,
+                                      claim, due, mark_restored, observe, public, ready, release, unready, withdraw,
                                       prompt_pattern, ran_on_screen, team_target, wait_for_prompt,
                                       waiting)
 
@@ -364,7 +364,114 @@ def test_the_list_gives_tide_what_it_shows_without_the_words(tmp_path) -> None:
     (draft,) = store.read()
     view = public(draft)
     assert set(view) == {"id", "subject", "state", "kind", "pane", "team", "target_session", "session_id", "labels",
-                         "version", "chars", "in_view", "reason", "opened_at", "changed_at", "closed_at"}
+                         "version", "chars", "in_view", "reason", "send_at", "scheduler", "window_seconds",
+                         "opened_at", "changed_at", "closed_at"}
     assert (view["team"], view["target_session"], view["session_id"], view["version"]) == (
         "T5", "t5-tide-multi-user-support-registration-in", sid, 1)
     assert "tlid" not in json.dumps(view) and view["labels"]["team"] == "T5"
+
+
+READY = f"{P}mctgo T2 t2-x 'the primer, complete'\n"
+
+
+def _ready_store(tmp_path, in_view: bool = False) -> tuple[DraftStore, str]:
+    store = DraftStore(tmp_path)
+    _observe(store, {"%1": READY}, {"%1": _view(in_view=in_view)}, now=1.0)
+    (draft,) = store.read()
+    return store, draft.id
+
+
+def _due(store, screen=READY, in_view=False, guard=0, now=200.0, pressed=None, command="bash"):
+    pressed = [] if pressed is None else pressed
+    events = due(store, server_started=STARTED, panes={"%1": _view(in_view=in_view, command=command)},
+                 read_screen=lambda pane, lines: screen, guard=lambda pane: guard,
+                 press=pressed.append, now=now, prompt=PROMPT)
+    return events, pressed
+
+
+def test_a_flag_is_consent_for_one_complete_mctgo_text_and_its_words_become_a_version(tmp_path) -> None:
+    store, draft_id = _ready_store(tmp_path, in_view=True)
+    events = ready(store, draft_id, send_at=100.0, now=2.0)
+    assert [e["event_type"] for e in events] == ["tide.draft.versioned", "tide.draft.readied"]
+    flagged = events[1]["payload"]
+    assert flagged["send_at"].startswith("1970-01-01T00:01:40") and flagged["window_seconds"] == 3600
+    assert flagged["digest"] == events[0]["payload"]["digest"]
+    (draft,) = store.read()
+    assert draft.state == "ready" and public(draft)["send_at"] == flagged["send_at"]
+    # Nothing moves while the flagged text holds, in view or out of it.
+    assert _observe(store, {"%1": READY}, {"%1": _view(in_view=False)}, now=500.0) == []
+    other = DraftStore(tmp_path / "b")
+    for text, why in ((f"{P}git status\n", "not a mctgo line"), (f"{P}mctgo T2 t2-x 'still open\n", "quote is still open")):
+        _observe(other, {"%2": text}, {"%2": _view("%2", session="work")}, now=1.0)
+        (open_one,) = [d for d in other.read() if d.state in {"typing", "parked"}]
+        try:
+            ready(other, open_one.id, send_at=100.0, now=2.0)
+            raise AssertionError(f"flagged {text!r}")
+        except LookupError as error:
+            assert why in str(error)
+        withdraw(other, open_one.id)
+    try:
+        ready(store, draft_id, send_at=300.0, now=2.0)
+        raise AssertionError("flagged twice")
+    except LookupError as error:
+        assert "ready" in str(error)
+
+
+def test_a_changed_text_ends_the_flag_and_the_person_can_end_it_too(tmp_path) -> None:
+    store, draft_id = _ready_store(tmp_path)
+    ready(store, draft_id, send_at=100.0, now=2.0)
+    events = _observe(store, {"%1": READY.replace("complete", "complete, and more")}, {"%1": _view()}, now=3.0)
+    assert [(e["event_type"], e["payload"].get("reason")) for e in events][0] == ("tide.draft.unreadied", "the text changed")
+    (draft,) = store.read()
+    assert draft.state != "ready" and not draft.ready_digest and public(draft)["send_at"] is None
+    store2, id2 = _ready_store(tmp_path / "b")
+    ready(store2, id2, judged=True, now=2.0)
+    (event,) = unready(store2, id2, now=3.0)
+    assert (event["event_type"], event["payload"]["reason"]) == ("tide.draft.unreadied", "unflagged by the person")
+
+
+def test_at_its_moment_tide_presses_enter_once_when_the_three_checks_hold(tmp_path) -> None:
+    store, draft_id = _ready_store(tmp_path)
+    ready(store, draft_id, send_at=100.0, now=2.0)
+    assert _due(store, now=50.0) == ([], [])  # not yet
+    events, pressed = _due(store)
+    assert pressed == ["%1"] and [(e["event_type"], e["payload"]["sent"]) for e in events] == [("tide.draft.due", True)]
+    assert _due(store, now=210.0) == ([], [])  # once
+
+
+def test_a_timed_send_holds_when_the_text_differs_the_guard_objects_or_the_person_looks(tmp_path) -> None:
+    for name, kwargs, reason in (
+        ("a", {"screen": READY.replace("complete", "changed")}, "does not show the flagged text"),
+        ("b", {"guard": 1}, "pane-write-guard did not say clear (1)"),
+        ("c", {"in_view": True}, "a focused terminal shows the pane"),
+        ("d", {"command": "node"}, "the pane runs node"),
+    ):
+        store, draft_id = _ready_store(tmp_path / name)
+        ready(store, draft_id, send_at=100.0, now=2.0)
+        events, pressed = _due(store, **kwargs)
+        assert pressed == [] and len(events) == 1, name
+        assert events[0]["payload"]["sent"] is False and reason in events[0]["payload"]["reason"], name
+        assert _due(store, now=260.0, **kwargs) == ([], []), name  # the same hold is written once
+    # The person looked away: the next look sends it.
+    store, draft_id = _ready_store(tmp_path / "e")
+    ready(store, draft_id, send_at=100.0, now=2.0)
+    _due(store, in_view=True)
+    events, pressed = _due(store, now=300.0)
+    assert pressed == ["%1"] and events[0]["payload"]["sent"] is True
+
+
+def test_a_send_not_made_within_its_window_ends_the_flag(tmp_path) -> None:
+    store, draft_id = _ready_store(tmp_path)
+    ready(store, draft_id, send_at=100.0, window=600.0, now=2.0)
+    events, pressed = _due(store, in_view=True, now=800.0)
+    assert pressed == [] and [(e["event_type"], e["payload"].get("reason")) for e in events] == [
+        ("tide.draft.due", "its window closed"), ("tide.draft.unreadied", "its window closed")]
+
+
+def test_a_restore_keeps_the_flag_of_an_unchanged_text(tmp_path) -> None:
+    store, draft_id = _ready_store(tmp_path)
+    ready(store, draft_id, send_at=100.0, now=2.0)
+    later = STARTED + 500
+    (waiting_draft,) = waiting(store, later)
+    (event,) = mark_restored(store, [(waiting_draft.id, "%9", "mctgo-2610300833", 0, 0)], later, now=3.0)
+    assert event["payload"]["ready"] is True and store.read()[0].state == "ready"

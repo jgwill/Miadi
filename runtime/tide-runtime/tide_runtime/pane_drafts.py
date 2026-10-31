@@ -27,6 +27,13 @@ text after the last prompt on its screen is the draft. A draft is in one of thes
 - withdrawn: the person decided it will not be sent (``tide drafts withdraw``, Episode 548 H3). A
   restore never types it back, and the same words still at the prompt are not a new draft until
   they change.
+- ready: the person flagged this text to be sent later (``tide drafts ready``, Episode 548 R1). The
+  flag is consent for one text: it holds while the words on the screen keep the flagged digest,
+  across a restore, and a change ends it (``unreadied``). At its ``send_at`` tide presses Enter,
+  the only Enter it ever presses, and only when the pane still shows that text, runs a shell, the
+  pane-write-guard says clear and no focused terminal shows the pane: the person who has the draft
+  in front of them sends it themselves (R2). Every look at the moment writes ``due``, sent or held
+  and why; a send not made within its window ends the flag.
 
 While the restore types a draft back it holds it (``restoring``) on its new pane, so the observer
 does not open a second draft from the typed text. After the reboot of 2026-10-31 01:46 it did, six
@@ -75,7 +82,8 @@ import time
 from typing import Callable, Iterator
 
 SHELLS = {"bash", "zsh", "sh", "dash", "fish", "ksh"}
-OPEN_STATES = {"typing", "parked", "restored", "restoring"}
+OPEN_STATES = {"typing", "parked", "restored", "restoring", "ready"}
+DEFAULT_WINDOW_SECONDS = 3600.0  # how late after its send_at a ready draft may still be sent
 CLAIM_SECONDS = 120.0  # how long a draft the restore is typing back is left to the restore
 DEFAULT_IDLE_SECONDS = 300.0  # Episode 548, D2: five minutes without a change parks a draft
 DEFAULT_INTERVAL_SECONDS = 20.0
@@ -254,6 +262,12 @@ class Draft:
     version: int = 0
     version_digest: str = ""
     session_id: str = ""  # the agent's id chosen before the send (MIADI_DRAFT_SESSION_ID, D7)
+    ready_digest: str = ""  # the flagged text's digest: the consent is for that text only (R1)
+    send_at: float = 0.0
+    scheduler: str = ""  # "judged": a scheduler seat chooses the moment (R3)
+    send_window: float = 0.0  # how late after send_at it may still go
+    due_reason: str = ""  # the last reason a timed send was held, so it is written once
+    pressed_at: float = 0.0
 
     @property
     def address(self) -> str:
@@ -586,6 +600,10 @@ def observe(
                 draft.text, draft.changed_at = text, now
             draft.session, draft.window, draft.pane, draft.cwd = view.session, view.window, view.pane, view.cwd
             draft.in_view, draft.seen_at = view.in_view, now
+            if draft.state == "ready":
+                if store.digest(draft.text) == draft.ready_digest:
+                    continue  # the flag holds
+                events += _unready(store, draft, now, "the text changed")
             state, reason = _state(draft, now, idle)
             if state != draft.state:
                 draft.state, draft.reason = state, reason
@@ -761,10 +779,135 @@ def mark_restored(store: DraftStore, typed: list[tuple[str, str, str, int, int]]
                 continue
             draft.server_started, draft.pane_id = server_started, pane_id
             draft.session, draft.window, draft.pane = session, window, pane
-            draft.state, draft.reason, draft.changed_at, draft.seen_at = "restored", "", now, now
+            flagged = bool(draft.ready_digest) and store.digest(draft.text) == draft.ready_digest
+            draft.state, draft.reason, draft.changed_at, draft.seen_at = "ready" if flagged else "restored", "", now, now
             draft.restores += 1
-            events.append(store.emit(draft, "restored", now, restores=draft.restores))
+            events.append(store.emit(draft, "restored", now, restores=draft.restores, ready=flagged or None))
     return events
+
+
+def _unready(store: DraftStore, draft: Draft, now: float, reason: str) -> list[dict]:
+    draft.ready_digest, draft.send_at, draft.scheduler, draft.send_window, draft.due_reason = "", 0.0, "", 0.0, ""
+    draft.state, draft.reason, draft.changed_at = "typing", reason, now
+    return [store.emit(draft, "unreadied", now, reason=reason)]
+
+
+def ready(store: DraftStore, ref: str, *, send_at: float = 0.0, judged: bool = False,
+          window: float = DEFAULT_WINDOW_SECONDS, now: float | None = None) -> list[dict]:
+    """Flag a mctgo draft's present text to be sent at ``send_at``, or when a scheduler judges (R1).
+
+    The text is versioned first, so the flagged words are a prompt version."""
+    now = time.time() if now is None else now
+    if bool(send_at) == judged:
+        raise LookupError("say when: a time, a delay, or --judged")
+    if send_at and send_at <= now:
+        raise LookupError("the moment has passed: send it yourself, or give a later time")
+    with store.locked() as drafts:
+        draft = find(drafts, ref)
+        if draft.state not in {"typing", "parked", "restored"}:
+            raise LookupError(f"draft {draft.id} is {draft.state}: only an open draft can be flagged")
+        target = draft.target
+        if draft.kind != "mctgo" or not (target and target["session"]):
+            raise LookupError(f"draft {draft.id} is not a mctgo line naming its session: tide sends only those")
+        try:
+            shlex.split(draft.text)
+        except ValueError:
+            raise LookupError(f"draft {draft.id} is not complete (a quote is still open): Enter would not send it")
+        events = _version(store, draft, now)
+        draft.ready_digest, draft.send_at, draft.scheduler = store.digest(draft.text), send_at, "judged" if judged else ""
+        draft.send_window, draft.due_reason, draft.pressed_at, draft.state, draft.reason = window, "", 0.0, "ready", ""
+        when = {"send_at": _now_iso(send_at)} if send_at else {"scheduler": "judged"}
+        events.append(store.emit(draft, "readied", now, window_seconds=int(window), **when))
+    return events
+
+
+def unready(store: DraftStore, ref: str, now: float | None = None) -> list[dict]:
+    """End a ready flag on the person's word: the draft is an ordinary draft again."""
+    now = time.time() if now is None else now
+    with store.locked() as drafts:
+        draft = find(drafts, ref)
+        if draft.state != "ready":
+            raise LookupError(f"draft {draft.id} is {draft.state}, not ready")
+        return _unready(store, draft, now, "unflagged by the person")
+
+
+def pane_write_guard(pane_id: str) -> int:
+    """The factory's pane-write-guard (0 clear). It reads Claude Code's input box, so on a shell
+    pane it answers clear even with a draft at the prompt: the digest check is what sees typing."""
+    candidates = [os.environ.get("TIDE_PANE_WRITE_GUARD", ""), "/usr/lib/miadi-tide/pane-write-guard.sh",
+                  str(Path(os.environ.get("MIADI_SRC", "/a/src/Miadi")) / "packages/tide/scripts/pane-write-guard.sh")]
+    guard = next((c for c in candidates if c and os.access(c, os.X_OK)), "")
+    if not guard:
+        return 127  # no guard: hold, never press blind
+    return subprocess.run([guard, pane_id, "--quiet"], capture_output=True, timeout=10).returncode
+
+
+def press_enter(pane_id: str) -> None:
+    _tmux("send-keys", "-t", pane_id, "Enter")
+
+
+def due(
+    store: DraftStore,
+    *,
+    server_started: float | None = None,
+    panes: dict[str, PaneView] | None = None,
+    read_screen: Callable[[str, int], str] = capture,
+    guard: Callable[[str], int] = pane_write_guard,
+    press: Callable[[str], None] = press_enter,
+    now: float | None = None,
+    prompt: re.Pattern[str] | None = None,
+) -> list[dict]:
+    """At a ready draft's ``send_at``, press Enter once, or hold and say why (R2): ``tide.draft.due``."""
+    now = time.time() if now is None else now
+    started = tmux_server_started() if server_started is None else server_started
+    prompt = prompt or prompt_pattern()
+    events: list[dict] = []
+    with store.locked() as drafts:
+        moments = [d for d in drafts if d.state == "ready" and d.server_started == started and d.send_at
+                   and d.send_at <= now and not d.pressed_at]
+        if not moments:
+            return []
+        panes = list_panes(focus_for(store, started)) if panes is None else panes
+        for draft in moments:
+            late = now - draft.send_at > (draft.send_window or DEFAULT_WINDOW_SECONDS)
+            reason = "its window closed" if late else _hold_reason(draft, store, panes, read_screen, guard, prompt)
+            if not reason:
+                press(draft.pane_id)
+                draft.pressed_at = now
+                events.append(store.emit(draft, "due", now, sent=True, send_at=_now_iso(draft.send_at)))
+                continue
+            if reason != draft.due_reason or late:
+                draft.due_reason = reason
+                events.append(store.emit(draft, "due", now, sent=False, reason=reason, send_at=_now_iso(draft.send_at)))
+            if late:
+                events += _unready(store, draft, now, "its window closed")
+    return events
+
+
+def _hold_reason(draft: Draft, store: DraftStore, panes: dict[str, PaneView],
+                 read_screen: Callable[[str, int], str], guard: Callable[[str], int],
+                 prompt: re.Pattern[str]) -> str:
+    """Why Enter must not be pressed now, or "" when all three checks of R2 hold."""
+    view = panes.get(draft.pane_id)
+    if view is None:
+        return "its pane is gone"
+    if view.command not in SHELLS:
+        return f"the pane runs {view.command}"
+    try:
+        text = draft_from_screen(read_screen(draft.pane_id, SCREEN_LINES), prompt)
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        text = None
+    if text is None or store.digest(text) != draft.ready_digest:
+        return "the pane does not show the flagged text"
+    try:
+        verdict = guard(draft.pane_id)
+    except (OSError, subprocess.SubprocessError):
+        verdict = 127
+    if verdict != 0:
+        return f"the pane-write-guard did not say clear ({verdict})"
+    if view.in_view:
+        return "a focused terminal shows the pane: the person sends it themselves"
+    return ""
 
 
 def find(drafts: list[Draft], ref: str) -> Draft:
@@ -811,6 +954,9 @@ def public(draft: Draft) -> dict:
         "chars": len(draft.text),
         "in_view": draft.in_view,
         "reason": draft.reason or None,
+        "send_at": iso(draft.send_at),
+        "scheduler": draft.scheduler or None,
+        "window_seconds": int(draft.send_window) if draft.state == "ready" else None,
         "opened_at": iso(draft.opened_at),
         "changed_at": iso(draft.changed_at),
         "closed_at": iso(draft.closed_at),

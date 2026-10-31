@@ -707,6 +707,77 @@ def drafts_list(as_json: bool, with_text: bool, show_all: bool) -> None:
             click.echo(describe(draft))
 
 
+def _seconds(text: str) -> float:
+    """``90s``, ``45m``, ``1h``, ``4h30m``, ``2d``: a duration in seconds."""
+    import re
+
+    parts = re.findall(r"(\d+(?:\.\d+)?)([smhd])", text.strip())
+    if not parts or "".join(n + u for n, u in parts) != text.strip():
+        raise click.BadParameter(f"not a duration: {text!r} (90s, 45m, 1h, 4h30m, 2d)")
+    return sum(float(n) * {"s": 1, "m": 60, "h": 3600, "d": 86400}[u] for n, u in parts)
+
+
+def _moment(text: str) -> float:
+    """``HH:MM`` (today, or tomorrow once passed) or an ISO time, as epoch seconds."""
+    from datetime import datetime, timedelta
+    import time as _time
+
+    value = text.strip()
+    try:
+        if len(value) <= 5 and ":" in value:
+            hour, minute = (int(x) for x in value.split(":"))
+            moment = datetime.now().replace(hour=hour, minute=minute, second=0, microsecond=0)
+            if moment.timestamp() <= _time.time():
+                moment += timedelta(days=1)
+            return moment.timestamp()
+        moment = datetime.fromisoformat(value)
+        return moment.timestamp()  # a time without an offset is local
+    except ValueError as error:
+        raise click.BadParameter(f"not a time: {text!r} (14:30, 2026-10-31T14:30)") from error
+
+
+@drafts.command("ready")
+@click.argument("draft_id")
+@click.option("--at", "at", default=None, help="Send at this time: 14:30, or 2026-10-31T14:30.")
+@click.option("--in", "delay", default=None, help="Send after this long: 1h, 4h, 90m.")
+@click.option("--judged", is_flag=True, default=False, help="A scheduler seat chooses the moment (none runs yet).")
+@click.option("--window", default="1h", show_default=True, help="How late after the moment it may still go.")
+def drafts_ready(draft_id: str, at: str | None, delay: str | None, judged: bool, window: str) -> None:
+    """Flag a mctgo draft's text as ready, to be sent at a moment: tide.draft.readied.
+
+    At the moment tide presses Enter once, only if the pane still shows this exact text, runs a
+    shell, the pane-write-guard says clear and no focused terminal shows it; otherwise it holds
+    and says why (tide.draft.due). Changing the text ends the flag. Episode 548, R1 and R2."""
+    import time as _time
+
+    from tide_runtime.pane_drafts import DraftStore, ready
+
+    if sum(x is not None and x is not False for x in (at, delay, judged or None)) != 1:
+        raise click.UsageError("say when, once: --at, --in, or --judged")
+    send_at = _moment(at) if at else (_time.time() + _seconds(delay) if delay else 0.0)
+    try:
+        events = ready(DraftStore(get_config_dir()), draft_id, send_at=send_at, judged=judged, window=_seconds(window))
+    except LookupError as error:
+        raise click.ClickException(str(error))
+    flagged = events[-1]
+    payload = flagged["payload"]
+    click.echo(f"{flagged['event_type']}  {flagged['subject']['id']}  {payload['pane']}  "
+               f"{payload.get('send_at') or 'judged'}  window {payload['window_seconds']} s")
+
+
+@drafts.command("unready")
+@click.argument("draft_id")
+def drafts_unready(draft_id: str) -> None:
+    """End a draft's ready flag: tide.draft.unreadied. It stays at its prompt, unsent."""
+    from tide_runtime.pane_drafts import DraftStore, unready
+
+    try:
+        (event,) = unready(DraftStore(get_config_dir()), draft_id)
+    except LookupError as error:
+        raise click.ClickException(str(error))
+    click.echo(f"{event['event_type']}  {event['subject']['id']}  {event['payload']['pane']}")
+
+
 @drafts.command("withdraw")
 @click.argument("draft_id")
 @click.option("--reason", default="", help="Why it will not be sent, written in the event.")
