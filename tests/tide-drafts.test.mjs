@@ -28,7 +28,10 @@ try {
 }
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
 
-const { projectDraft, projectDrafts, seatedAddresses, seatedTarget, changedAgo } = await import(
+const {
+  projectDraft, projectDrafts, seatedAddresses, seatedTarget, changedAgo,
+  canFlagReady, windowWords, readyRequest, isoWithOffset, nextMoment, draftRefusal,
+} = await import(
   pathToFileURL(join(outDir, "tide-drafts.js")).href
 )
 
@@ -170,6 +173,91 @@ test("changedAgo", () => {
   assert.equal(changedAgo("2026-10-31T04:00:00Z", now), "3h ago")
   assert.equal(changedAgo("2026-10-29T06:00:00Z", now), "2d ago")
   assert.equal(changedAgo(null, now), "")
+})
+
+// ── The ready flag (Episode 548 R1, R2; ironsilk 0.9.61) ───────────────────────
+
+const ready = (over = {}) =>
+  mctgo({ state: "ready", send_at: "2026-10-31T19:00:00+00:00", scheduler: null, window_seconds: 3600, ...over })
+
+for (const reach of ["author", "observer"]) {
+  test(`${reach}: a ready draft carries its moment and window, still without words`, () => {
+    const card = projectDraft(ready(), reach)
+    assert.equal(card.state, "ready")
+    assert.equal(card.send_at, "2026-10-31T19:00:00+00:00")
+    assert.equal(card.window_seconds, 3600)
+    assert.equal(card.scheduler, null)
+    assert.equal(JSON.stringify(card).includes(WORDS), false)
+    const judged = projectDraft(ready({ send_at: null, scheduler: "judged" }), reach)
+    assert.deepEqual([judged.send_at, judged.scheduler], [null, "judged"])
+  })
+}
+
+test("a draft from a runtime before 0.9.61 projects with no moment", () => {
+  const { send_at, scheduler, window_seconds, ...older } = ready()
+  const card = projectDraft(older, "author")
+  assert.deepEqual([card.send_at, card.scheduler, card.window_seconds], [null, null, null])
+})
+
+test("canFlagReady: an open mctgo line naming its session, not already ready", () => {
+  for (const state of ["typing", "parked", "restored"]) assert.equal(canFlagReady({ kind: "mctgo", state, target_session: "t5-x" }), true, state)
+  assert.equal(canFlagReady({ kind: "mctgo", state: "ready", target_session: "t5-x" }), false)
+  assert.equal(canFlagReady({ kind: "mctgo", state: "restoring", target_session: "t5-x" }), false)
+  assert.equal(canFlagReady({ kind: "mctgo", state: "parked", target_session: null }), false)
+  assert.equal(canFlagReady({ kind: "shell", state: "parked", target_session: "t5-x" }), false)
+})
+
+test("windowWords", () => {
+  assert.equal(windowWords(3600), "1 h")
+  assert.equal(windowWords(5400), "1 h 30 min")
+  assert.equal(windowWords(1800), "30 min")
+  assert.equal(windowWords(172800), "2 d")
+  assert.equal(windowWords(null), "")
+  assert.equal(windowWords(0), "")
+})
+
+test("readyRequest: exactly one of in, at (with its offset, later than now) or judged", () => {
+  const now = Date.parse("2026-10-31T12:00:00Z")
+  assert.deepEqual(readyRequest({ in: "1h" }, now), { when: { in: "1h" } })
+  assert.deepEqual(readyRequest({ in: "4h" }, now), { when: { in: "4h" } })
+  assert.deepEqual(readyRequest({ judged: true }, now), { when: { judged: true } })
+  assert.deepEqual(readyRequest({ at: "2026-10-31T15:00:00-04:00" }, now), { when: { at: "2026-10-31T15:00:00-04:00" } })
+  assert.deepEqual(readyRequest({ at: "2026-10-31T19:00Z" }, now), { when: { at: "2026-10-31T19:00Z" } })
+  for (const bad of [
+    {}, null, "1h", { in: "1h", judged: true }, { in: "1 h" }, { in: "--judged" }, { judged: "yes" },
+    { at: "15:00" }, { at: "2026-10-31T15:00" }, { at: "2026-10-31T07:00:00-04:00" }, { at: 5 },
+  ]) {
+    assert.ok("error" in readyRequest(bad, now), JSON.stringify(bad))
+  }
+})
+
+test("nextMoment names the next 15:00 in the reader's clock, with the reader's offset", () => {
+  const morning = new Date(2026, 9, 31, 9, 30)
+  const at = nextMoment("15:00", morning)
+  assert.match(at, /^2026-10-31T15:00:00[+-]\d{2}:\d{2}$/)
+  assert.equal(new Date(at).getTime(), new Date(2026, 9, 31, 15, 0).getTime())
+  const evening = new Date(2026, 9, 31, 18, 0)
+  assert.equal(new Date(nextMoment("15:00", evening)).getTime(), new Date(2026, 10, 1, 15, 0).getTime())
+  assert.equal(nextMoment("25:00", morning), null)
+  assert.equal(nextMoment("3pm", morning), null)
+  assert.equal(new Date(isoWithOffset(morning)).getTime(), morning.getTime())
+})
+
+test("draftRefusal maps tide's reasons to HTTP answers", () => {
+  const cases = [
+    ["Error: no draft deadbeef0000", 404],
+    ["Error: more than one draft 815c", 400],
+    ["Error: the moment has passed: send it yourself, or give a later time", 400],
+    ["Error: Invalid value for '--at': not a time: 'x'", 400],
+    ["Error: draft 335c4ec06eb8 is sent, not open", 409],
+    ["Error: draft 815c1c5433c0 is parked, not ready", 409],
+    ["Error: draft 815c1c5433c0 is ready: only an open draft can be flagged", 409],
+    ["Error: draft 930bd3871d71 is not a mctgo line naming its session: tide sends only those", 409],
+    ["Error: draft 815c1c5433c0 is not complete (a quote is still open): Enter would not send it", 409],
+    ["Traceback (most recent call last) | KeyError", 502],
+  ]
+  for (const [said, status] of cases) assert.equal(draftRefusal(said).status, status, said)
+  assert.equal(draftRefusal("x | Error: no draft abcd").error, "no draft abcd")
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

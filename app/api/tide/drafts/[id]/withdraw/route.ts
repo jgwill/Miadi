@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireApiAccess } from "@/lib/api-access"
-import { withdrawerOf } from "@/lib/tide-drafts-access"
+import { requireDraftPerson } from "@/lib/tide-drafts-access"
+import { draftRefusal } from "@/lib/tide-drafts"
 import { DRAFT_REASON_MAX, DRAFT_REF_PATTERN, TideError, withdrawDraft } from "@miadi/tide"
 
 export const dynamic = "force-dynamic"
@@ -29,27 +29,9 @@ type RouteContext = { params: Promise<{ id: string }> }
 const json = (body: unknown, status = 200) =>
   NextResponse.json(body, { status, headers: { "cache-control": "no-store" } })
 
-/** tide's reason for a refusal, from its `Error: …` line. */
-function refusal(err: TideError): { status: number; error: string } {
-  const said = (err.detail?.stderr ?? "").replace(/^.*?Error:\s*/, "").trim() || err.message
-  if (/^no draft/.test(said)) return { status: 404, error: said }
-  if (/^more than one draft/.test(said)) return { status: 400, error: `${said}: give more of the id` }
-  if (/not open|being typed back/.test(said)) return { status: 409, error: said }
-  return { status: 502, error: said }
-}
-
 export async function POST(req: NextRequest, context: RouteContext) {
-  const denied = await requireApiAccess(req, { write: true })
-  if (denied) return denied
-  const who = await withdrawerOf(req)
-  if ("refused" in who) {
-    return who.refused === "read-only"
-      ? json({ error: `${who.name} reads the API but does not write to it; withdrawing a draft needs write reach` }, 403)
-      : NextResponse.json(
-          { error: "Unauthorized", message: "Withdrawing a draft needs a signed-in person: sign in at /me" },
-          { status: 401, headers: { "WWW-Authenticate": "Bearer" } },
-        )
-  }
+  const gate = await requireDraftPerson(req, "withdrawing a draft")
+  if ("response" in gate) return gate.response
 
   const { id } = await context.params
   if (!DRAFT_REF_PATTERN.test(id)) return json({ error: `"${id}" is not a draft id` }, 400)
@@ -68,15 +50,15 @@ export async function POST(req: NextRequest, context: RouteContext) {
   }
   const said = typeof body.reason === "string" ? body.reason.replace(/\s+/g, " ").trim() : ""
   if (said.length > DRAFT_REASON_MAX) return json({ error: `a reason is at most ${DRAFT_REASON_MAX} characters` }, 400)
-  const by = `withdrawn from /tide by ${who.person.name}`
+  const by = `withdrawn from /tide by ${gate.person.name}`
   const reason = (said ? `${said} (${by})` : by).slice(0, DRAFT_REASON_MAX)
 
   try {
     const result = await withdrawDraft(id, { reason })
-    return json({ withdrawn: result.id, by: who.person.name })
+    return json({ withdrawn: result.id, by: gate.person.name })
   } catch (err) {
     if (err instanceof TideError && err.detail?.kind === "exit") {
-      const { status, error } = refusal(err)
+      const { status, error } = draftRefusal(err.detail.stderr ?? err.message)
       return json({ error }, status)
     }
     const message = err instanceof Error ? err.message : "tide drafts withdraw failed"

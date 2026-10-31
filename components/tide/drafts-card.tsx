@@ -4,8 +4,10 @@
  * "Drafts being prepared" on /tide (jgwill/Miadi#691, Episode 548 S2 and H3).
  *
  * Lists the drafts tide holds, as GET /api/tide/drafts projects them for this
- * reader, and lets their author withdraw one. It never shows a draft's words and
- * offers no way to send, launch or prepare the session (Episode 548 rule 4).
+ * reader, and lets their author withdraw one, or flag one ready to be sent at a
+ * moment (in 1 h, in 4 h, at a time, or judged) and take the flag back (R1). It
+ * never shows a draft's words and has no Send: the flag is the person's consent,
+ * and tide sends at the moment only when nobody has the pane in front of them (R2).
  * Addresses are drawn by @miadi/reference-ui, resolved as the reader through
  * /api/chronicle/resolve, as components/ceremony/turn-text.tsx does.
  */
@@ -14,11 +16,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { createRemoteResolver, referenceKey, viewFromAnswer, type ReferenceView } from "@miadi/reference-ui"
 import { Reference, type LinkLike } from "@miadi/reference-ui/react"
-import { changedAgo, type DraftCard, type DraftListing } from "@/lib/tide-drafts"
+import { canFlagReady, changedAgo, nextMoment, windowWords, type DraftCard, type DraftListing } from "@/lib/tide-drafts"
 
 const AppLink = Link as unknown as LinkLike
 
-type Answer = DraftListing & { withdraw: boolean }
+type Answer = DraftListing & { withdraw: boolean; ready?: boolean }
 
 export const DRAFTS_CARD_CSS = `
 .tide-drafts { margin-bottom: 16px; border: 1px solid #2a2a2a; border-radius: 10px; background: #121212; }
@@ -37,7 +39,12 @@ export const DRAFTS_CARD_CSS = `
 .tide-draft { border: 1px solid #222; border-radius: 8px; padding: 8px 10px; background: #0e0e0e; display: flex; flex-direction: column; gap: 6px; }
 .tide-draft__line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; font-family: monospace; font-size: 12px; color: #d8d0c0; min-width: 0; }
 .tide-draft__state { color: #0e0e0e; background: #d4a843; border-radius: 4px; padding: 0 6px; font-size: 11px; }
+.tide-draft__state--ready { background: #6fbf73; }
 .tide-draft__team { color: #d4a843; }
+.tide-draft__moment { font-family: monospace; font-size: 12px; color: #9fd8a2; }
+.tide-draft__at { display: inline-flex; gap: 4px; align-items: center; }
+.tide-draft__time { background: #1a1a1a; color: #f0f0f0; border: 1px solid #333; border-radius: 6px; padding: 2px 6px; font-family: monospace; font-size: 12px; color-scheme: dark; }
+.tide-drafts__btn--ready { color: #9fd8a2; border-color: #2a4a2c; }
 .tide-draft__target { overflow-wrap: anywhere; }
 .tide-draft__meta { color: #959595; font-size: 11px; }
 .tide-draft__labels { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 11px; }
@@ -96,49 +103,94 @@ function Labels({ card, views }: { card: DraftCard; views: ReadonlyMap<string, R
   )
 }
 
+/** A ready draft's moment in the reader's clock: "15:00" today, "Sat 15:00" another day. */
+function momentWords(iso: string): string {
+  const at = new Date(iso)
+  if (Number.isNaN(at.getTime())) return iso
+  const time = at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+  return at.toDateString() === new Date().toDateString()
+    ? time
+    : `${at.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })} ${time}`
+}
+
+/** "sends at 15:00", or "judged": when a ready draft goes. */
+function readyWords(card: DraftCard): string {
+  if (card.send_at) return `sends at ${momentWords(card.send_at)}`
+  return card.scheduler === "judged" ? "judged: a scheduler chooses the moment" : "ready"
+}
+
+type Mode = null | "withdraw" | "ready"
+
 function Draft({
   card,
   views,
   canWithdraw,
-  onWithdrawn,
+  canReady,
+  onChanged,
 }: {
   card: DraftCard
   views: ReadonlyMap<string, ReferenceView>
   canWithdraw: boolean
-  onWithdrawn: (id: string) => void
+  canReady: boolean
+  onChanged: (id: string, notice: string, gone: boolean) => void
 }) {
-  const [asking, setAsking] = useState(false)
+  const [mode, setMode] = useState<Mode>(null)
   const [reason, setReason] = useState("")
+  const [time, setTime] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function withdraw() {
+  /** One draft act: POST it, then say what changed. The route answers `error` on a refusal. */
+  async function act(verb: "withdraw" | "ready" | "unready", body: unknown, done: (answer: Record<string, unknown>) => void) {
     setBusy(true)
     setError(null)
     try {
-      const res = await fetch(`/api/tide/drafts/${encodeURIComponent(card.id)}/withdraw`, {
+      const res = await fetch(`/api/tide/drafts/${encodeURIComponent(card.id)}/${verb}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(reason.trim() ? { reason: reason.trim() } : {}),
+        body: JSON.stringify(body),
       })
-      const body = await res.json().catch(() => ({}))
+      const answer = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setError(body?.error || body?.message || `withdraw answered ${res.status}`)
+        setError(answer?.error || answer?.message || `${verb} answered ${res.status}`)
         return
       }
-      onWithdrawn(card.id)
+      setMode(null)
+      done(answer)
     } catch (err) {
-      setError(err instanceof Error ? err.message : "withdraw failed")
+      setError(err instanceof Error ? err.message : `${verb} failed`)
     } finally {
       setBusy(false)
     }
   }
 
+  const short = card.id.slice(0, 8)
+  const withdraw = () =>
+    act("withdraw", reason.trim() ? { reason: reason.trim() } : {}, () =>
+      onChanged(card.id, `Draft ${short} withdrawn. A restore will not type it back.`, true),
+    )
+  const ready = (when: { in: string } | { at: string } | { judged: true }) =>
+    act("ready", when, (answer) => {
+      const moment = typeof answer.send_at === "string" ? `sends at ${momentWords(answer.send_at)}` : "a scheduler chooses the moment"
+      onChanged(card.id, `Draft ${short} is ready: ${moment}. Tide sends it only if nobody has the pane in front of them.`, false)
+    })
+  const readyAt = () => {
+    const at = nextMoment(time)
+    if (!at) {
+      setError("choose a time, as 15:00")
+      return
+    }
+    void ready({ at })
+  }
+  const unready = () => act("unready", {}, () => onChanged(card.id, `Draft ${short} is no longer ready. It stays at its prompt, unsent.`, false))
+
   const ago = changedAgo(card.changed_at)
+  const isReady = card.state === "ready"
+  const window = windowWords(card.window_seconds)
   return (
     <div className="tide-draft" data-draft={card.id}>
       <div className="tide-draft__line">
-        <span className="tide-draft__state">{card.state}</span>
+        <span className={isReady ? "tide-draft__state tide-draft__state--ready" : "tide-draft__state"}>{card.state}</span>
         {card.kind === "mctgo" ? (
           <>
             {card.team && <span className="tide-draft__team">{card.team}</span>}
@@ -154,10 +206,16 @@ function Draft({
           {card.reason && ` · ${card.reason}`}
         </span>
       </div>
+      {isReady && (
+        <div className="tide-draft__moment" data-ready={card.send_at ?? card.scheduler ?? ""}>
+          {readyWords(card)}
+          {window && <span className="tide-draft__meta"> · window {window}</span>}
+        </div>
+      )}
       <Labels card={card} views={views} />
-      {canWithdraw && (
+      {(canWithdraw || canReady) && (
         <div className="tide-draft__withdraw">
-          {asking ? (
+          {mode === "withdraw" ? (
             <>
               <input
                 className="tide-draft__reason"
@@ -168,21 +226,64 @@ function Draft({
                 onChange={(e) => setReason(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !busy) void withdraw()
-                  if (e.key === "Escape") setAsking(false)
+                  if (e.key === "Escape") setMode(null)
                 }}
                 autoFocus
               />
               <button className="tide-drafts__btn tide-drafts__btn--danger" disabled={busy} onClick={() => void withdraw()}>
                 {busy ? "…" : "Withdraw draft"}
               </button>
-              <button className="tide-drafts__btn" disabled={busy} onClick={() => setAsking(false)}>
+              <button className="tide-drafts__btn" disabled={busy} onClick={() => setMode(null)}>
                 Keep it
               </button>
             </>
+          ) : mode === "ready" ? (
+            <>
+              <span className="tide-draft__meta">send</span>
+              <button className="tide-drafts__btn" disabled={busy} onClick={() => void ready({ in: "1h" })}>in 1 h</button>
+              <button className="tide-drafts__btn" disabled={busy} onClick={() => void ready({ in: "4h" })}>in 4 h</button>
+              <span className="tide-draft__at">
+                <input
+                  type="time"
+                  className="tide-draft__time"
+                  value={time}
+                  aria-label={`Time to send draft ${card.id}`}
+                  onChange={(e) => setTime(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !busy) readyAt()
+                    if (e.key === "Escape") setMode(null)
+                  }}
+                />
+                <button className="tide-drafts__btn" disabled={busy || !time} onClick={readyAt}>at this time</button>
+              </span>
+              <button
+                className="tide-drafts__btn"
+                disabled={busy}
+                title="A scheduler seat chooses the moment. None runs yet, so a judged draft waits."
+                onClick={() => void ready({ judged: true })}
+              >
+                judged
+              </button>
+              <button className="tide-drafts__btn" disabled={busy} onClick={() => setMode(null)}>Cancel</button>
+            </>
           ) : (
-            <button className="tide-drafts__btn tide-drafts__btn--danger" onClick={() => setAsking(true)}>
-              Withdraw
-            </button>
+            <>
+              {canReady && canFlagReady(card) && (
+                <button className="tide-drafts__btn tide-drafts__btn--ready" onClick={() => setMode("ready")}>
+                  Ready…
+                </button>
+              )}
+              {canReady && isReady && (
+                <button className="tide-drafts__btn" disabled={busy} onClick={() => void unready()}>
+                  {busy ? "…" : "Not ready"}
+                </button>
+              )}
+              {canWithdraw && (
+                <button className="tide-drafts__btn tide-drafts__btn--danger" onClick={() => setMode("withdraw")}>
+                  Withdraw
+                </button>
+              )}
+            </>
           )}
         </div>
       )}
@@ -247,9 +348,9 @@ export function DraftsCard() {
     })
   }, [addresses])
 
-  const onWithdrawn = (id: string) => {
-    setAnswer((prev) => (prev ? { ...prev, drafts: prev.drafts.filter((d) => d.id !== id) } : prev))
-    setNotice(`Draft ${id.slice(0, 8)} withdrawn. A restore will not type it back.`)
+  const onChanged = (id: string, said: string, gone: boolean) => {
+    if (gone) setAnswer((prev) => (prev ? { ...prev, drafts: prev.drafts.filter((d) => d.id !== id) } : prev))
+    setNotice(said)
     void load()
   }
 
@@ -290,7 +391,14 @@ export function DraftsCard() {
           {notice && <div className="tide-drafts__note" role="status">{notice}</div>}
           {answer && drafts.length === 0 && <div className="tide-drafts__note">No drafts being prepared.</div>}
           {drafts.map((card) => (
-            <Draft key={card.id} card={card} views={views} canWithdraw={answer?.withdraw === true} onWithdrawn={onWithdrawn} />
+            <Draft
+              key={card.id}
+              card={card}
+              views={views}
+              canWithdraw={answer?.withdraw === true}
+              canReady={answer?.ready === true}
+              onChanged={onChanged}
+            />
           ))}
         </div>
       )}

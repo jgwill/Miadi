@@ -14,9 +14,10 @@ export const runtime = "nodejs"
  *   GET /api/tide/drafts            mctgo drafts: sessions being prepared on a team
  *   GET /api/tide/drafts?shell=1    shell drafts too (the author's listing only)
  *
- * Answers { drafts, reach, shell, shell_count?, withdraw }. Each draft is
+ * Answers { drafts, reach, shell, shell_count?, withdraw, ready }. Each draft is
  * lib/tide-drafts.ts's projection for the caller's reach: never the words.
- * `withdraw` says whether this caller's POST to …/<id>/withdraw would be admitted.
+ * `withdraw` and `ready` say whether this caller's POST to …/<id>/withdraw, and to
+ * …/<id>/ready and …/<id>/unready, would be admitted (one gate, a named person).
  * Gate: the reader tier, as /api/tide/terminals.
  *   502  tide could not be asked
  */
@@ -38,6 +39,6 @@ export async function GET(req: NextRequest) {
   const reach = await draftReach(req)
   const openable = reach === "observer" ? await openableFor(await observerOf(req), seatedAddresses(raws)) : undefined
   const listing = projectDrafts(raws, { reach, shell: req.nextUrl.searchParams.get("shell") === "1", openable })
-  const withdraw = reach === "author" && "person" in (await withdrawerOf(req))
-  return json({ ...listing, withdraw })
+  const acts = reach === "author" && "person" in (await withdrawerOf(req))
+  return json({ ...listing, withdraw: acts, ready: acts })
 }

@@ -10,6 +10,9 @@
  * stay with the author, because this app cannot tell a private repository from a
  * public one.
  *
+ * A ready draft (ironsilk ≥ 0.9.61, Episode 548 R1) carries its moment and window
+ * for both readers: when a session will start is what an observer is there to learn.
+ *
  * A projection is built field by field from the keys named here, so a `text` key
  * (or any key a later runtime adds) never reaches the client. React-free and
  * import-free, so it is tested directly: tests/tide-drafts.test.mjs.
@@ -38,6 +41,12 @@ export interface DraftCard {
   session_short: string | null
   labels: DraftLabels
   version: number
+  /** A ready draft's moment, ISO UTC; null when a scheduler judges it, or when not ready. */
+  send_at: string | null
+  /** `judged` when a scheduler seat chooses the moment. */
+  scheduler: string | null
+  /** How late after its moment a ready draft may still go, in seconds. Null unless ready. */
+  window_seconds: number | null
   opened_at: string | null
   changed_at: string | null
   /** Author only: the tmux pane that holds the draft, `<session>:<window>.<pane>`. */
@@ -117,6 +126,9 @@ export function projectDraft(raw: unknown, reach: DraftReach, openable: Readonly
     session_short: sessionId ? sessionId.slice(0, 8) : null,
     labels: labelsFor(d.labels, reach, openable),
     version: typeof d.version === "number" && Number.isFinite(d.version) ? d.version : 0,
+    send_at: str(d.send_at),
+    scheduler: str(d.scheduler),
+    window_seconds: typeof d.window_seconds === "number" && Number.isFinite(d.window_seconds) ? d.window_seconds : null,
     opened_at: str(d.opened_at),
     changed_at: str(d.changed_at),
   }
@@ -167,4 +179,88 @@ export function changedAgo(iso: string | null, now: number = Date.now()): string
   if (s < 3600) return `${Math.floor(s / 60)}m ago`
   if (s < 86_400) return `${Math.floor(s / 3600)}h ago`
   return `${Math.floor(s / 86_400)}d ago`
+}
+
+// ── The ready flag (Episode 548 R1, R2) ───────────────────────────────────────
+
+/** The states tide lets a person flag ready: an open draft not already flagged. */
+const FLAGGABLE = new Set(["typing", "parked", "restored"])
+
+/** Whether the card offers "Ready…": a mctgo line naming its session, open and not flagged. */
+export function canFlagReady(card: Pick<DraftCard, "kind" | "state" | "target_session">): boolean {
+  return card.kind === "mctgo" && Boolean(card.target_session) && FLAGGABLE.has(card.state)
+}
+
+/** 3600 → "1 h", 5400 → "1 h 30 min", 1800 → "30 min", 172800 → "2 d"; "" for nothing. */
+export function windowWords(seconds: number | null | undefined): string {
+  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0) return ""
+  const d = Math.floor(seconds / 86_400)
+  const h = Math.floor((seconds % 86_400) / 3600)
+  const m = Math.round((seconds % 3600) / 60)
+  return [d && `${d} d`, h && `${h} h`, m && `${m} min`].filter(Boolean).join(" ") || `${Math.round(seconds)} s`
+}
+
+/** An ISO time the route passes to `--at`: a date, a time and an offset, so it means one moment. */
+const AT_WITH_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})$/
+/** A delay: `90m`, `1h`, `4h30m`, `2d`. */
+const DELAY = /^(?:\d{1,4}[smhd]){1,4}$/
+
+export type ReadyWhen = { at: string } | { in: string } | { judged: true }
+
+/**
+ * The body of POST /api/tide/drafts/<id>/ready, checked: exactly one of
+ * `{ in: "1h" }`, `{ at: "<ISO time with its offset>" }` (later than now), `{ judged: true }`.
+ * A time without an offset is refused: the server's clock would read it, not the person's.
+ */
+export function readyRequest(body: unknown, now: number = Date.now()): { when: ReadyWhen } | { error: string } {
+  const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>
+  const given = (["at", "in", "judged"] as const).filter((k) => b[k] !== undefined && b[k] !== null && b[k] !== false)
+  if (given.length !== 1) return { error: "say when, once: { in: \"1h\" }, { at: \"<ISO time with offset>\" } or { judged: true }" }
+  const [key] = given
+  if (key === "judged") return b.judged === true ? { when: { judged: true } } : { error: "judged must be true" }
+  const value = typeof b[key] === "string" ? (b[key] as string).trim() : ""
+  if (key === "in") return DELAY.test(value) ? { when: { in: value } } : { error: "in must be a delay: 90m, 1h, 4h, 2d" }
+  if (!AT_WITH_OFFSET.test(value)) return { error: "at must be an ISO time with its offset, as 2026-10-31T15:00:00-04:00" }
+  const at = Date.parse(value)
+  if (!Number.isFinite(at)) return { error: "at is not a time" }
+  if (at <= now) return { error: "the moment has passed: give a later time" }
+  return { when: { at: value } }
+}
+
+/** A Date as an ISO time in the reader's own clock: `2026-10-31T15:00:00-04:00`. */
+export function isoWithOffset(date: Date): string {
+  const pad = (n: number) => String(Math.abs(n)).padStart(2, "0")
+  const off = -date.getTimezoneOffset()
+  const sign = off >= 0 ? "+" : "-"
+  return (
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
+    `T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}` +
+    `${sign}${pad(Math.trunc(off / 60))}:${pad(off % 60)}`
+  )
+}
+
+/** `HH:MM` in the reader's clock → the next moment it names: today, or tomorrow once passed. */
+export function nextMoment(hhmm: string, now: Date = new Date()): string | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim())
+  if (!m) return null
+  const [h, min] = [Number(m[1]), Number(m[2])]
+  if (h > 23 || min > 59) return null
+  const at = new Date(now)
+  at.setHours(h, min, 0, 0)
+  if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 1)
+  return isoWithOffset(at)
+}
+
+/**
+ * tide's reason for refusing a draft verb (its `Error: …` line) as an HTTP answer:
+ * 404 no such draft, 400 a prefix naming several or a moment that cannot be, 409 a
+ * draft whose state does not allow it. Anything else is tide failing: 502.
+ */
+export function draftRefusal(said: string): { status: number; error: string } {
+  const error = said.replace(/^[\s\S]*?Error:\s*/, "").trim() || said.trim()
+  if (/^no draft/.test(error)) return { status: 404, error }
+  if (/^more than one draft/.test(error)) return { status: 400, error: `${error}: give more of the id` }
+  if (/moment has passed|say when|not a time|not a duration|Invalid value/i.test(error)) return { status: 400, error }
+  if (/not open|not ready|being typed back|only an open draft|not a mctgo line|not complete/.test(error)) return { status: 409, error }
+  return { status: 502, error }
 }

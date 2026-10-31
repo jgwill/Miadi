@@ -1,18 +1,21 @@
+import { NextResponse } from "next/server"
 import { isTrustedTailnetRequest } from "@/lib/api-gate"
-import { mayWrite, personAccess } from "@/lib/api-access"
+import { mayWrite, personAccess, requireApiAccess } from "@/lib/api-access"
 import { ceremonyReader } from "@/lib/ceremony-access"
 import type { Identity } from "@/lib/identity"
 import { seatedTarget, type DraftReach } from "@/lib/tide-drafts"
 import { wheel } from "@/lib/wheel"
 
 /**
- * Who reads /api/tide/drafts and who may withdraw a draft (jgwill/Miadi#691).
+ * Who reads /api/tide/drafts and who may withdraw a draft or flag it ready
+ * (jgwill/Miadi#691, Episode 548 H3 and R1).
  *
  * Reach: a caller whose write would be admitted reads as the author (W1); any
- * other reader reads as an observer (W3). A withdrawal is a person's decision,
- * so it needs a named person with write reach: a person token or the /me cookie
- * whose role writes, or a tailnet person on a request the write gate admitted.
- * A writer token alone names nobody and withdraws nothing.
+ * other reader reads as an observer (W3). A withdrawal and a ready flag are a
+ * person's decision (the flag is their consent to send), so they need a named
+ * person with write reach: a person token or the /me cookie whose role writes,
+ * or a tailnet person on a request the write gate admitted. A writer token alone
+ * names nobody, and withdraws or flags nothing.
  */
 
 export interface DraftPerson {
@@ -42,6 +45,31 @@ export async function withdrawerOf(req: Request): Promise<WithdrawerAnswer> {
     if (login) return { person: { id: login, name: req.headers.get("tailscale-user-name")?.trim() || login, via: "tailnet" } }
   }
   return { refused: "no person" }
+}
+
+/**
+ * The gate of every draft act (withdraw, ready, unready): the write tier, then a named
+ * person. Answers the person, or the response to return.
+ */
+export async function requireDraftPerson(req: Request, act: string): Promise<{ person: DraftPerson } | { response: Response }> {
+  const denied = await requireApiAccess(req, { write: true })
+  if (denied) return { response: denied }
+  const who = await withdrawerOf(req)
+  if ("person" in who) return who
+  if (who.refused === "read-only") {
+    return {
+      response: NextResponse.json(
+        { error: `${who.name} reads the API but does not write to it; ${act} needs write reach` },
+        { status: 403, headers: { "cache-control": "no-store" } },
+      ),
+    }
+  }
+  return {
+    response: NextResponse.json(
+      { error: "Unauthorized", message: `${act[0].toUpperCase()}${act.slice(1)} needs a signed-in person: sign in at /me` },
+      { status: 401, headers: { "WWW-Authenticate": "Bearer", "cache-control": "no-store" } },
+    ),
+  }
 }
 
 /** The observer's person, when the request carries one. */
