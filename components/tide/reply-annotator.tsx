@@ -14,6 +14,7 @@ import {
 } from "@miadi/annotate-ui"
 import { useTideAnnotateConfig } from "./annotate-config"
 import { useTideIdentity } from "./use-tide-identity"
+import { ReplyPresence } from "./reply-presence"
 
 /**
  * Annotate the agent's last reply from the cockpit — the web client of the
@@ -212,6 +213,8 @@ export const ReplyAnnotator = forwardRef(function ReplyAnnotator({
 
   return (
     <div ref={wrap} className="tide-annotate" onClickCapture={partTapped}>
+      {/* Who is writing on which part of this reply from a terminal or another cockpit (jgwill/Miadi#643). */}
+      <ReplyPresence paneId={paneId} />
       {/* Mounted once the identity is known, so a person who may not press Enter
           starts with it off, and nothing fetched is lost to a remount (review F8). */}
       {identity.loaded && <Annotator

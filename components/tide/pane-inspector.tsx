@@ -134,6 +134,8 @@ export const PANE_INSPECTOR_CSS = `
 /* Annotating is a chat too: the reply's parts scroll, and the note box opens under
    the part tapped, inside them. Under the parts: the folded review and deliver. */
 .tide-annotate { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.tide-presence { flex: 0 0 auto; padding: 4px 10px; font-size: 12px; color: #a89f8c; border-bottom: 1px solid #333; }
+.tide-presence__who { color: var(--tide-accent, #d4a843); }
 .tide-annotate .annotate { flex: 1 1 auto; min-height: 0; }
 .tide-annotate .annotate > * { flex: 0 0 auto; }
 .tide-annotate .annotate-blocks { flex: 1 1 auto; min-height: 64px; max-height: none; overflow-y: auto; }
