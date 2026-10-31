@@ -98,23 +98,30 @@ mctsh() {
 	mct new --no-launch "$@"
 }
 
-# mctdraft — a session of its own to draft a mctgo line in: mctgo-<yyMMddHHmm>, `mctgo ` typed at
-# its prompt without Enter, attached. tide keeps the unsent line, parks and versions it, and types
-# it back after a reboot (tide drafts list). Episode 548, D5.
+# mctdraft — a session of its own to draft a mctgo line in: mctgo-<yyMMddHHmm>, attached, with
+# `mctgo T` typed at its prompt and `-<yyMMddHHmm>` after the cursor, no Enter: write the team, a
+# space, the session's name, and the minute is already its end (D9). The session gets its agent's
+# id now, MIADI_DRAFT_SESSION_ID, which mct new passes as --session-id (D7). tide keeps the unsent
+# line, parks and versions it, and types it back after a reboot (tide drafts list). Episode 548.
 mctdraft() {
 	local usage='mctdraft'
-	local what='A tmux session of its own to draft a mctgo line in, mctgo-<yyMMddHHmm>, with `mctgo ` typed at its prompt and no Enter, attached. tide keeps the unsent line across a reboot (tide drafts list). Close the quote and press Enter when it is ready. A second call in the same minute returns to that session.'
+	local what='A tmux session of its own to draft a mctgo line in, mctgo-<yyMMddHHmm>, with `mctgo T` typed at its prompt and `-<yyMMddHHmm>` after the cursor, no Enter, attached. Write the team (8), a space and the name (t8-topic): mctgo T8 t8-topic-<yyMMddHHmm>. The session id of the agent it starts is chosen now (MIADI_DRAFT_SESSION_ID, given to claude --session-id by mct new). tide keeps the unsent line across a reboot (tide drafts list). A second call in the same minute returns to that session.'
 	case "${1:-}" in
 		-h|--help) _mct_wrapper_help "$usage" "$what"; return 0 ;;
 	esac
-	local name
-	name="mctgo-$(date +%y%m%d%H%M)"
+	local minute name id suffix
+	minute=$(tlid min 2>/dev/null) || minute=$(date +%y%m%d%H%M)
+	[[ $minute =~ ^[0-9]{10}$ ]] || minute=$(date +%y%m%d%H%M)
+	name="mctgo-$minute"
 	if ! tmux has-session -t "=$name" 2>/dev/null; then
-		tmux new-session -d -s "$name" || return
+		id=$(cat /proc/sys/kernel/random/uuid)
+		tmux new-session -d -s "$name" -e "MIADI_DRAFT_SESSION_ID=$id" || return
+		suffix="-$minute"
 		# Type once the shell shows its prompt: a login shell can take seconds (a banner, conda).
 		( for _ in $(seq 120); do
 			if tmux capture-pane -p -t "=$name:" 2>/dev/null | grep -v '^$' | tail -1 | grep -qE '[$#] ?$'; then
-				tmux send-keys -t "=$name:" -l 'mctgo '
+				tmux send-keys -t "=$name:" -l "mctgo T$suffix"
+				tmux send-keys -t "=$name:" -N "${#suffix}" Left
 				break
 			fi
 			sleep 0.25
