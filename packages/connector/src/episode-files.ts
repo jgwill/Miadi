@@ -23,6 +23,22 @@ export const TEXT_TYPES: Record<string, string> = {
   ".json": "application/json; charset=utf-8",
 };
 
+/**
+ * The one Miadi permission that reads foundation documents without an API
+ * tier (jgwill/Miadi#905). Miadi checks it on every read at
+ * GET /api/chronicle/episodes/<ref>/foundations/<topic>/<file>.md.
+ */
+export const FOUNDATIONS_PERMISSION = "chronicle_foundations_read";
+
+/** `foundations/<topic>/…/<file>.md`: what that permission reads, and nothing else. */
+export function isFoundationDoc(segments: string[]): boolean {
+  return segments.length >= 3 && segments[0] === "foundations" && extensionOf(segments.join("/")) === ".md";
+}
+
+export function holdsFoundationRead(permissions: readonly string[] | undefined): boolean {
+  return Boolean(permissions?.includes("*") || permissions?.includes(FOUNDATIONS_PERMISSION));
+}
+
 /** The vessel's own limit for reading text whole (MAX_TEXT_BYTES). */
 export const MAX_TEXT_BYTES = 512 * 1024;
 export const DEFAULT_PAGE_BYTES = 100_000;

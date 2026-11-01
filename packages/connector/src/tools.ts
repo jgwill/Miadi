@@ -44,6 +44,7 @@ import { artefactVisibility, readArtefactWeave, saveResearchArtefact } from "@mi
 import { ResearchUploads, UploadRefusal } from "./uploads.js";
 import {
   DEFAULT_PAGE_BYTES,
+  FOUNDATIONS_PERMISSION,
   FileRefusal,
   MAX_TEXT_BYTES,
   MIN_PAGE_BYTES,
@@ -52,6 +53,8 @@ import {
   episodeNumberOf,
   extensionOf,
   fileRef,
+  holdsFoundationRead,
+  isFoundationDoc,
   pageOf,
   parseFileRef,
   type MiadiText,
@@ -233,10 +236,16 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     },
     wrap(async (_args: Record<string, never>, extra) => {
       const { person, auth } = who(extra, "none");
+      let fresh: string[] | undefined;
       const miadiUp = await miadi.get(person.token, "/api/identity/me").then(
-        () => "reachable",
+        (me: any) => {
+          if (Array.isArray(me?.permissions)) fresh = me.permissions.map(String);
+          return "reachable";
+        },
         (e: unknown) => (e instanceof MiadiError && e.status === 0 ? "unavailable" : "reachable"),
       );
+      // Miadi's answer now, not the sign-in's last one (cached up to five minutes).
+      const foundations = holdsFoundationRead(fresh ?? person.permissions);
       return {
         service: "@miadi/connector",
         version: VERSION,
@@ -250,6 +259,15 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           ledger: "connector ledger (append-only, /srv/miadi/connector)",
         },
         tools: TOOL_STATUS,
+        foundation_read: {
+          permission: FOUNDATIONS_PERMISSION,
+          held: foundations,
+          reads: foundations
+            ? "read_episode_file reads foundations/<topic>/*.md in episodes you can see; Miadi checks the permission on every read."
+            : person.api_tier
+              ? "Not held. read_episode_file reads an episode's text files through your Miadi read tier."
+              : "Not held: nothing to read. An admin gives it under /admin → People → Additional permissions.",
+        },
         domains: DOMAINS,
         circles: CIRCLES.map((c) => ({ id: c.id, glyph: c.glyph, name: c.name })),
         not_built: [
@@ -450,6 +468,30 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
    * door; Miadi applies their audience, the room rule and the vessel's path
    * guard, and the path is checked here before a URL is built (jgwill/Miadi#815).
    */
+  /** A number, epNNN or a folder name; `..` would be folded by the URL parser into another route. */
+  const checkedEpisodeRef = (episode: string) => {
+    const ref = episodeRef(episode);
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(decodeURIComponent(ref))) {
+      throw new FileRefusal("invalid_path", "Name the episode as miadi-chronicle://<n>, its number or its folder.");
+    }
+    return ref;
+  };
+
+  /** An episode's foundation documents, by path and size: what read_episode_file reads with the permission alone. */
+  const foundationListing = async (person: MiadiPerson, episode: string) => {
+    const listing: any = await miadi.get(person.token, `/api/chronicle/episodes/${checkedEpisodeRef(episode)}/files`);
+    const folder = listing?.episode?.path;
+    const number = listing?.episode?.number ?? (folder ? episodeNumberOf(folder) : null);
+    const docs = (Array.isArray(listing?.files) ? listing.files : []).filter(
+      (f: any) => f?.previewable && isFoundationDoc(String(f.relativePath).split("/")),
+    );
+    return {
+      episode: { ref: number === null ? `chronicle:${folder}` : `miadi-chronicle://${number}`, number, folder },
+      foundations: docs.map((f: any) => ({ path: f.relativePath, bytes: f.size, modified_at: f.modifiedAt, read_ref: fileRef(number ?? folder, f.relativePath) })),
+      count: docs.length,
+    };
+  };
+
   const readEpisodeFile = async (
     person: MiadiPerson,
     a: { episode: string; path: string; offset?: number; max_bytes?: number; revision?: string },
@@ -464,12 +506,18 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         `${path} is not read as text here: only ${Object.keys(TEXT_TYPES).join(", ")} files are. Miadi serves documents (html, pdf, csv, svg) as downloads and images and media by their own routes; get_evidence lists them.`,
       );
     }
-    const ref = episodeRef(a.episode);
-    // A number, epNNN or a folder name; `..` would be folded by the URL parser into another route.
-    if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(decodeURIComponent(ref))) {
-      throw new FileRefusal("invalid_path", "Name the episode as miadi-chronicle://<n>, its number or its folder.");
+    const ref = checkedEpisodeRef(a.episode);
+    // Without a tier, a foundation document is all this tool reads, through
+    // Miadi's foundation door, which decides on every call whether the person
+    // holds the permission: a grant or a revocation counts from the next call,
+    // whatever the sign-in cached. A tier holder reads the room as before.
+    const foundation = person.api_tier === null && isFoundationDoc(segments);
+    if (!foundation && person.api_tier === null) {
+      throw new ToolRefusal("forbidden", `Without Miadi's read tier, this tool reads only foundation documents (foundations/<topic>/<file>.md), with the ${FOUNDATIONS_PERMISSION} permission.`);
     }
-    const url = `/api/chronicle/episodes/${ref}/files/${segments.map(encodeURIComponent).join("/")}`;
+    const url = foundation
+      ? `/api/chronicle/episodes/${ref}/foundations/${segments.slice(1).map(encodeURIComponent).join("/")}`
+      : `/api/chronicle/episodes/${ref}/files/${segments.map(encodeURIComponent).join("/")}`;
     let text: MiadiText;
     try {
       text = await miadi.get<MiadiText>(person.token, url);
@@ -479,7 +527,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       const detail = { episode: decodeURIComponent(ref), path, miadi: { status: error.status, ...body } };
       if (error.status === 0) throw new ToolRefusal("unavailable", "Miadi could not be reached.", detail);
       if (body.error === "not_in_the_room") throw new ToolRefusal("forbidden", body.message ?? "This file is not part of the episode room.", detail);
-      if (error.status === 401 || error.status === 403) throw new ToolRefusal("forbidden", body.message ?? "Miadi does not let this person read that file.", detail);
+      if (error.status === 401) throw new ToolRefusal("unauthenticated", "Miadi does not recognise this sign-in's token.", detail);
+      if (error.status === 403 && foundation) {
+        throw new ToolRefusal("forbidden", `Reading foundation documents needs the ${FOUNDATIONS_PERMISSION} permission; an admin gives it under /admin → People → Additional permissions.`, detail);
+      }
+      if (error.status === 403) throw new ToolRefusal("forbidden", body.message ?? "Miadi does not let this person read that file.", detail);
       if (error.status === 404) throw new ToolRefusal("not_found", body.message ?? `No file ${path} in ${decodeURIComponent(ref)}.`, detail);
       if (body.error === "TOO_LARGE") throw new ToolRefusal("too_large", `${path} is larger than the ${MAX_TEXT_BYTES / 1024} KiB Miadi reads as text whole; nothing of it is returned.`, detail);
       if (error.status === 415) throw new ToolRefusal("unsupported", body.message ?? `${path} is not text Miadi reads.`, detail);
@@ -519,7 +571,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "Read one file an episode holds",
       description:
-        "The full UTF-8 text of one text file (md, txt, yaml, yml, json) in a Chronicle episode, read as you through Miadi, with its content type, byte count and sha256. Name the episode and the path get_evidence lists (or pass its read_ref as episode alone). A file longer than max_bytes comes in pages: pass page.next back to read the next one; joined, the pages hash to sha256. Read only: nothing is changed.",
+        "The full UTF-8 text of one text file (md, txt, yaml, yml, json) in a Chronicle episode, read as you through Miadi, with its content type, byte count and sha256. Name the episode and the path get_evidence lists (or pass its read_ref as episode alone); name the episode alone to list its foundation documents. With Miadi's read tier it reads the episode's text files; with the chronicle_foundations_read permission alone, foundations/<topic>/*.md only. A file longer than max_bytes comes in pages: pass page.next back to read the next one; joined, the pages hash to sha256. Read only: nothing is changed.",
       inputSchema: {
         episode: z.string().min(1).describe("miadi-chronicle://<n>, an episode number or its folder; or a read_ref (miadi-chronicle://<n>/<path>) with path left out."),
         path: z.string().optional().describe("The file's path inside the episode, as get_evidence lists it, e.g. foundations/broker-adapters/README.md."),
@@ -530,12 +582,18 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: READ,
     },
     wrap(async (a: { episode: string; path?: string; offset?: number; revision?: string; max_bytes?: number }, extra) => {
-      const { person } = who(extra);
+      // No API tier needed: the permission alone admits foundation documents (jgwill/Miadi#905).
+      const { person } = who(extra, "none");
       let episode = a.episode;
       let path = a.path;
       if (!path) {
         const parsed = parseFileRef(a.episode);
-        if (!parsed) throw new FileRefusal("invalid_path", "Name the file: give path, or pass a read_ref (miadi-chronicle://<n>/<path>) as episode.");
+        if (!parsed) {
+          if (person.api_tier === null && !holdsFoundationRead(person.permissions)) {
+            throw new ToolRefusal("forbidden", `Listing an episode's foundation documents needs Miadi's read tier or the ${FOUNDATIONS_PERMISSION} permission.`);
+          }
+          return foundationListing(person, a.episode);
+        }
         ({ episode, path } = parsed);
       }
       return readEpisodeFile(person, { ...a, episode, path });
@@ -1816,7 +1874,7 @@ export const TOOL_STATUS: Record<string, string> = {
   list_sessions: "live, Miadi write tier",
   get_session: "live, Miadi write tier",
   get_evidence: "live",
-  read_episode_file: "live (text files an episode holds: md, txt, yaml, yml, json, up to 512 KiB, paged; read as you, nothing changed)",
+  read_episode_file: "live (Miadi read tier: an episode's text files; chronicle_foundations_read alone: foundations/<topic>/*.md; up to 512 KiB, paged; read as you, nothing changed)",
   get_evaluations: "live (tracing records and recorded assessments; no provider scores)",
   get_narrative_beats: "live (NCP project beats and candidate beats)",
   review_lookup: "live (video search needs the review token on the connector host)",

@@ -14,11 +14,14 @@ const READER2 = "person-token-reader2-0123456789abcd";
 const NOTIER = "person-token-notier-0123456789abcde";
 const DEMOTED = "person-token-demoted-0123456789abcd";
 const UNREACHABLE = "person-token-miadi-down-0123456789";
+// Holds chronicle_foundations_read and nothing else: no API tier (jgwill/Miadi#905).
+const NARROW = "person-token-narrow-0123456789abcdef"
 const PEOPLE = {
   [ADMIN]: { id: "person:guillaume", name: "Guillaume", role: "admin", api_tier: "write", permissions: ["*"] },
   [READER]: { id: "person:contributor", name: "A contributor", role: "participant", api_tier: "read", permissions: [] },
   [READER2]: { id: "person:second", name: "A second contributor", role: "participant", api_tier: "read", permissions: [] },
   [NOTIER]: { id: "person:guest", name: "A guest", role: "guest", api_tier: null, permissions: [] },
+  [NARROW]: { id: "person:foundation-reader", name: "A foundation reader", role: "participant", api_tier: null, permissions: ["create_beats", "chronicle_foundations_read"] },
   [DEMOTED]: { id: "person:steward", name: "A steward", role: "admin", api_tier: "write", permissions: ["*"] },
 };
 const REVIEW = "4804bd57-7d6d-4d24-8863-31a59bdea7c9";
@@ -135,6 +138,22 @@ const EP_TEXT = {
 const EP_LATIN1 = Buffer.from("caf\xe9\n", "latin1"); // not UTF-8: decoded with a replacement character
 const EP_OTHER = { "images/cover.png": "image", "visualization/preview.pdf": "document", "big.md": "text" };
 const episodeFileCalls = [];
+// Who Miadi says holds chronicle_foundations_read now; a test unticks it here, not in PEOPLE.
+const foundationGrants = new Set([NARROW]);
+function foundationFile(ref, rest, auth) {
+  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  const token = String(auth ?? "").replace(/^Bearer /, "");
+  if (!PEOPLE[token]) return json(401, { error: "Sign in first" });
+  if (token !== ADMIN && !foundationGrants.has(token)) return json(403, { error: `Your role (${PEOPLE[token].role}) does not carry chronicle_foundations_read` });
+  const file = `foundations/${rest.split("/").map(decodeURIComponent).join("/")}`;
+  episodeFileCalls.push(`narrow:${file}`);
+  if (!file.endsWith(".md")) return json(415, { error: "unsupported", message: "Only a foundation's Markdown documents are read here" });
+  if (decodeURIComponent(ref) !== "548") return json(404, { error: "episode_not_found" });
+  const content = EP_TEXT[file];
+  if (content === undefined) return json(404, { error: "ENOENT", message: `Episode file not found: ${file}` });
+  const sha = createHash("sha256").update(content, "utf8").digest("hex");
+  return json(200, { episode: EP_FOLDER, file, content, contentType: ".md", size: Buffer.byteLength(content), revision: { sha256: sha, bytes: Buffer.byteLength(content), modifiedAt: "2026-10-17T03:03:04.317Z" } });
+}
 function episodeFiles(ref, rest, auth) {
   const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
   const episode = decodeURIComponent(ref);
@@ -178,6 +197,8 @@ async function fakeFetch(url, init = {}) {
     if (u.pathname === "/api/identity/me") return json(200, { person: { id: "x" } });
     if (u.pathname === "/api/session") return json(200, { sessions: [{ session_id: "s1" }], count: 1, total: 1 });
     if (u.pathname.startsWith("/api/chronicle/resolve")) return json(200, { ok: true, holders: [{ episode: "2026-10-19-episode-560" }] });
+    const narrowRoute = /^\/api\/chronicle\/episodes\/([^/]+)\/foundations\/(.+)$/.exec(u.pathname);
+    if (narrowRoute && (init.method ?? "GET") === "GET") return foundationFile(narrowRoute[1], narrowRoute[2], init.headers?.authorization);
     const filesRoute = /^\/api\/chronicle\/episodes\/([^/]+)\/files(?:\/(.+))?$/.exec(u.pathname);
     if (filesRoute && (init.method ?? "GET") === "GET") return episodeFiles(filesRoute[1], filesRoute[2], init.headers?.authorization);
     if (init.method === "POST" && /^\/api\/chronicle\/episodes(\/[^/]+\/inquiry)?$/.test(u.pathname)) {
@@ -1304,4 +1325,57 @@ test("get_capabilities names read_episode_file live, and the tool is read-only",
   const tool = list.body.result.tools.find((t) => t.name === "read_episode_file");
   assert.equal(tool.annotations.readOnlyHint, true);
   assert.equal(tool.annotations.destructiveHint, false);
+});
+
+// ── one narrow grant: foundation documents and nothing else (jgwill/Miadi#905) ──
+
+test("with only chronicle_foundations_read, both foundation documents are read whole through Miadi's foundation door", async () => {
+  for (const path of [README, SOURCES]) {
+    const r = await call(NARROW, "read_episode_file", { episode: "miadi-chronicle://548", path });
+    assert.equal(r.isError, false, JSON.stringify(r.data));
+    assert.equal(r.data.text, EP_TEXT[path]);
+    assert.equal(r.data.bytes, Buffer.byteLength(EP_TEXT[path]));
+    assert.equal(r.data.sha256, sha256hex(EP_TEXT[path]));
+    assert.equal(r.data.verified, true);
+  }
+  const narrowCalls = miadiCalls.filter((c) => c.auth === `Bearer ${NARROW}`);
+  assert.ok(narrowCalls.length >= 2 && narrowCalls.every((c) => c.path.startsWith("/api/chronicle/episodes/548/foundations/")), JSON.stringify(narrowCalls));
+  const listed = await call(NARROW, "read_episode_file", { episode: "548" });
+  assert.deepEqual(listed.data.foundations.map((f) => f.path).sort(), [README, SOURCES]);
+  assert.equal(listed.data.foundations[0].read_ref.startsWith("miadi-chronicle://548/foundations/"), true);
+});
+
+test("the same token reads nothing else: other files, other tools, and no route of the room's file door", async () => {
+  const before = miadiCalls.length;
+  for (const path of ["script.md", "ceremonies/circle-note.md", "latin1.txt", "foundations/broker-adapters/data.json", "foundations/README.md"]) {
+    const r = await call(NARROW, "read_episode_file", { episode: "548", path });
+    assert.equal(r.data.error, "forbidden", path);
+  }
+  assert.equal(miadiCalls.length, before, "nothing outside foundations reached Miadi");
+  for (const [name, args] of [["get_evidence", { episode: "548" }], ["fetch", { id: `miadi-chronicle://548/${README}` }], ["search", { query: "broker" }], ["list_records", {}], ["get_context", { ref: "miadi-chronicle://548" }], ["list_sessions", {}], ["append_observation", { text: "x", claim_category: "observed" }]]) {
+    assert.equal((await call(NARROW, name, args)).data.error, "forbidden", name);
+  }
+  const caps = await call(NARROW, "get_capabilities");
+  assert.equal(caps.data.signed_in_as.miadi_api_tier, null);
+  assert.equal(caps.data.foundation_read.held, true);
+});
+
+test("unticked in Miadi, the next read is refused naming the permission; the reader tier and the admin are unaffected", async () => {
+  foundationGrants.delete(NARROW);
+  try {
+    const r = await call(NARROW, "read_episode_file", { episode: "548", path: README });
+    assert.equal(r.data.error, "forbidden");
+    assert.match(r.data.message, /chronicle_foundations_read/);
+    // A person without the grant or a tier: refused by Miadi on reading, by the connector on listing.
+    assert.equal((await call(NOTIER, "read_episode_file", { episode: "548", path: README })).data.error, "forbidden");
+    assert.equal((await call(NOTIER, "read_episode_file", { episode: "548" })).data.error, "forbidden");
+    assert.equal((await call(NOTIER, "get_capabilities")).data.foundation_read.held, false);
+    // A reader-tier person reads the room's text as before; an admin holds the permission through the role.
+    assert.equal((await call(READER, "read_episode_file", { episode: "548", path: README })).data.text, EP_TEXT[README]);
+    assert.equal((await call(ADMIN, "read_episode_file", { episode: "548", path: README })).data.text, EP_TEXT[README]);
+    assert.equal((await call(ADMIN, "get_capabilities")).data.foundation_read.held, true);
+  } finally {
+    foundationGrants.add(NARROW);
+  }
+  assert.equal((await call(NARROW, "read_episode_file", { episode: "548", path: README })).data.text, EP_TEXT[README]);
 });
