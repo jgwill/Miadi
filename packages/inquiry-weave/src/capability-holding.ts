@@ -252,3 +252,164 @@ export async function projectEpisodeCapability(
   else projection.edge.error = failure("POST", edgesUrl, posted)
   return projection
 }
+
+// ── Corrections (P19): change or remove a holding, then reconcile the edge ──
+
+export interface RemoveEpisodeCapabilityResult {
+  /** The entries taken out. */
+  removed: EpisodeCapabilityEntry[]
+  /** What the manifest still holds of this capability, in its order. */
+  remaining: EpisodeCapabilityEntry[]
+  wrote: boolean
+}
+
+async function readManifestDoc(path: string): Promise<Document> {
+  if (!existsSync(path)) throw new CapabilityHoldingError("capability_manifest_conflict", missingManifestRemedy(dirname(path)))
+  const doc = parseDocument(await readFile(path, "utf8"))
+  if (doc.errors.length > 0) throw new CapabilityHoldingError("capability_manifest_conflict", `unreadable episode.yaml ${path}: ${doc.errors[0]!.message}`)
+  if (!isMap(doc.contents)) throw new CapabilityHoldingError("capability_manifest_conflict", `episode.yaml ${path} is not a mapping`)
+  return doc
+}
+
+function heldOf(doc: Document): { list: YAMLSeq | null; entries: Array<{ index: number; entry: EpisodeCapabilityEntry }> } {
+  const list = doc.get("capabilities", true)
+  if (list === undefined || list === null || (isScalar(list) && (list.value === null || list.value === undefined))) return { list: null, entries: [] }
+  if (!isSeq(list)) throw new CapabilityHoldingError("capability_manifest_conflict", "capabilities in episode.yaml is not a list — refusing to change it")
+  const entries: Array<{ index: number; entry: EpisodeCapabilityEntry }> = []
+  list.items.forEach((item, index) => {
+    const entry = toEpisodeCapabilityEntry(plain(item))
+    if (entry) entries.push({ index, entry })
+  })
+  return { list, entries }
+}
+
+/**
+ * Take a capability's holdings out of `episode.yaml`: the one at `version`,
+ * or every one of the capability when no version is given. Removing what the
+ * episode does not hold changes nothing. Every other entry, comment and key survives.
+ */
+export async function removeEpisodeCapabilityEntries(input: { episodeYamlPath: string; capability: string; version?: string; dryRun?: boolean }): Promise<RemoveEpisodeCapabilityResult> {
+  const doc = await readManifestDoc(input.episodeYamlPath)
+  const { list, entries } = heldOf(doc)
+  const ofCapability = entries.filter((e) => e.entry.capability === input.capability)
+  const removed = ofCapability.filter((e) => input.version === undefined || (e.entry.version ?? "") === input.version)
+  const remaining = ofCapability.filter((e) => !removed.includes(e)).map((e) => e.entry)
+  if (removed.length === 0 || list === null) return { removed: [], remaining, wrote: false }
+  for (const { index } of [...removed].sort((a, b) => b.index - a.index)) list.items.splice(index, 1)
+  if (!input.dryRun) await writeFile(input.episodeYamlPath, doc.toString(), "utf8")
+  return { removed: removed.map((e) => e.entry), remaining, wrote: !input.dryRun }
+}
+
+export interface AmendEpisodeCapabilityResult {
+  entry: EpisodeCapabilityEntry
+  /** The keys whose value changed. */
+  changed: string[]
+  /** What the manifest holds of this capability after the change, in its order. */
+  held: EpisodeCapabilityEntry[]
+  wrote: boolean
+}
+
+/**
+ * Change the holding at (`capability`, `version`): its relation, its evidence
+ * (replaced as given) or its title. Refuses a holding the episode does not have.
+ */
+export async function amendEpisodeCapabilityEntry(input: {
+  episodeYamlPath: string
+  capability: string
+  version?: string
+  relation?: EpisodeCapabilityEntry["relation"]
+  evidence?: string[]
+  title?: string
+  dryRun?: boolean
+}): Promise<AmendEpisodeCapabilityResult> {
+  const doc = await readManifestDoc(input.episodeYamlPath)
+  const { list, entries } = heldOf(doc)
+  const found = entries.find((e) => e.entry.capability === input.capability && (e.entry.version ?? "") === (input.version ?? ""))
+  if (!found || list === null) {
+    throw new CapabilityHoldingError("invalid_capability", `the episode holds no ${input.capability}${input.version ? ` at ${input.version}` : " without a version"}`)
+  }
+  const item = list.items[found.index]
+  const changed: string[] = []
+  const map = isMap(item) ? item : (doc.createNode({ capability: found.entry.capability }) as YAMLMap)
+  if (!isMap(item)) list.items[found.index] = map
+  if (input.relation && input.relation !== found.entry.relation) {
+    map.set("relation", quoted(doc, input.relation))
+    changed.push("relation")
+  }
+  if (input.evidence) {
+    const next = [...new Set(input.evidence)]
+    if (JSON.stringify(next) !== JSON.stringify(found.entry.evidence ?? [])) {
+      if (next.length > 0) map.set("evidence", evidenceNode(doc, next))
+      else map.delete("evidence")
+      changed.push("evidence")
+    }
+  }
+  if (input.title !== undefined && input.title !== (found.entry.title ?? "")) {
+    if (input.title) map.set("title", quoted(doc, input.title))
+    else map.delete("title")
+    changed.push("title")
+  }
+  const wrote = changed.length > 0 && !input.dryRun
+  if (wrote) await writeFile(input.episodeYamlPath, doc.toString(), "utf8")
+  const entry = toEpisodeCapabilityEntry(map.toJSON()) ?? found.entry
+  const held = heldOf(doc).entries.filter((e) => e.entry.capability === input.capability).map((e) => e.entry)
+  return { entry, changed, held, wrote }
+}
+
+export interface CapabilityEdgeReconcile {
+  id: string
+  /**
+   * `deleted` when no holding of the capability remains; `amended` when the
+   * edge took the first holding's relation; `matching` when it already had it;
+   * `absent` when there was no edge to delete; `skipped` on a dry run;
+   * `pending` when the wheel did not answer.
+   */
+  state: "deleted" | "amended" | "matching" | "absent" | "skipped" | "pending"
+  relationship_type?: string
+  error?: string
+}
+
+/** The wheel names one edge by its ordered pair. */
+const pairQuery = (from: string, to: string) => new URLSearchParams({ from, to }).toString()
+
+/**
+ * Make the episode→capability edge say what the manifest holds: gone when no
+ * holding of the capability remains, the first remaining holding's relation
+ * otherwise. The capability node stays: other episodes hold it too. Never throws.
+ */
+export async function reconcileEpisodeCapabilityEdge(
+  mwUrl: string,
+  input: { episodeNodeId: string; episodeFolder: string; episodeNumber?: number; ref: CapabilityRef; held: readonly EpisodeCapabilityEntry[] },
+  options: { fetchImpl?: typeof fetch; dryRun?: boolean } = {},
+): Promise<CapabilityEdgeReconcile> {
+  const fetchImpl = options.fetchImpl ?? fetch
+  const nodeId = capabilityNodeId(input.ref)
+  const id = `${input.episodeNodeId}:${nodeId}`
+  const edgesUrl = `${mwUrl.replace(/\/+$/, "")}/api/edges`
+  const listing = await wheelJson(fetchImpl, `${edgesUrl}?limit=all`)
+  if (!listing.ok) return { id, state: "pending", error: failure("GET", edgesUrl, listing) }
+  const existing = edgesFrom(listing.body).find((edge) => String(edge.from_id) === input.episodeNodeId && String(edge.to_id) === nodeId)
+  const first = input.held[0]
+  if (!first) {
+    if (!existing) return { id, state: "absent" }
+    if (options.dryRun) return { id, state: "skipped" }
+    const deleted = await wheelJson(fetchImpl, `${edgesUrl}?${pairQuery(input.episodeNodeId, nodeId)}`, { method: "DELETE" })
+    if (deleted.ok) return { id, state: "deleted" }
+    const said = (deleted.body as { error?: unknown } | null)?.error
+    if (deleted.status === 404 && typeof said === "string") return { id, state: "absent" }
+    return { id, state: "pending", error: failure("DELETE", edgesUrl, deleted) }
+  }
+  if (!existing) return { id, state: "absent" }
+  if (String(existing.relationship_type ?? "") === first.relation) return { id, state: "matching", relationship_type: first.relation }
+  if (options.dryRun) return { id, state: "skipped", relationship_type: first.relation }
+  const who = input.episodeNumber !== undefined ? `Episode ${input.episodeNumber}` : input.episodeFolder
+  const patched = await wheelJson(fetchImpl, `${edgesUrl}?${pairQuery(input.episodeNodeId, nodeId)}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      relationship_type: first.relation,
+      description: `${who} ${first.relation.replace(/-/g, " ")} ${input.ref.name}${first.version ? ` ${first.version}` : ""}.`,
+    }),
+  })
+  return patched.ok ? { id, state: "amended", relationship_type: first.relation } : { id, state: "pending", error: failure("PATCH", edgesUrl, patched) }
+}
