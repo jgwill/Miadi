@@ -124,6 +124,51 @@ const connectorDeps = () => ({
   steerSettleMs: 0,
 });
 
+// One episode's vessel as Miadi's file door serves it (app/api/chronicle/episodes/[ref]/files,
+// jgwill/Miadi#653): the room rule, the vessel's 512 KiB text limit, 404 for what is not there (jgwill/Miadi#815).
+const EP_FOLDER = "2026-09-27-episode-548-before-choosing-a-broker-preparing-the-question-together";
+const EP_TEXT = {
+  "foundations/broker-adapters/README.md": "# Broker adapters\n\nNATS, Kafka, Cloudflare Queues and Hookdeck, compared on one question.\n",
+  "foundations/broker-adapters/sources.md": "# Sources\n\n- Étienne « adaptateurs » — 🌸 中文 ✓\n- https://nats.io\n",
+  "ceremonies/circle-note.md": "a ceremony's note\n",
+};
+const EP_LATIN1 = Buffer.from("caf\xe9\n", "latin1"); // not UTF-8: decoded with a replacement character
+const EP_OTHER = { "images/cover.png": "image", "visualization/preview.pdf": "document", "big.md": "text" };
+const episodeFileCalls = [];
+function episodeFiles(ref, rest, auth) {
+  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  const episode = decodeURIComponent(ref);
+  if (episode !== "548" && episode !== EP_FOLDER) return json(404, { error: "episode_not_found", message: `No episode answers to ${episode}` });
+  if (!rest) {
+    const entry = (relativePath, kind, size) => ({ relativePath, name: relativePath.split("/").pop(), kind, size, modifiedAt: "2026-10-17T03:03:04.317Z", previewable: kind === "text" && size <= 512 * 1024, editable: kind === "text", guidance: false });
+    return json(200, {
+      episode: { path: EP_FOLDER, number: 548, numberLabel: "548", title: "Before Choosing a Broker", date: "2026-09-27" },
+      files: [
+        ...Object.entries(EP_TEXT).filter(([f]) => !f.startsWith("ceremonies/")).map(([f, t]) => entry(f, "text", Buffer.byteLength(t))),
+        entry("latin1.txt", "text", EP_LATIN1.byteLength),
+        entry("big.md", "text", 600 * 1024),
+        entry("visualization/preview.pdf", "document", 321617),
+        entry("images/cover.png", "image", 98162),
+      ],
+      count: 6,
+      capabilities: { browse: true, read: true, edit: false, upload: false },
+    });
+  }
+  const file = rest.split("/").map(decodeURIComponent).join("/");
+  episodeFileCalls.push(file);
+  const writer = auth === `Bearer ${ADMIN}`;
+  if (file.startsWith("ceremonies/") && !writer) return json(404, { error: "not_in_the_room", message: "Ceremony notes and captures are not part of the episode room." });
+  if (file === "big.md") return json(400, { error: "TOO_LARGE", message: "Episode text is too large to read whole" });
+  const sha = (t) => createHash("sha256").update(t, "utf8").digest("hex");
+  if (file === "latin1.txt") {
+    const content = EP_LATIN1.toString("utf8");
+    return json(200, { episode: EP_FOLDER, file, content, contentType: ".txt", size: EP_LATIN1.byteLength, revision: { sha256: sha(content), bytes: Buffer.byteLength(content), modifiedAt: "2026-10-17T03:03:04.317Z" } });
+  }
+  const content = EP_TEXT[file];
+  if (content === undefined) return json(404, { error: "ENOENT", message: `Episode file not found: ${file}` });
+  return json(200, { episode: EP_FOLDER, file, content, contentType: ".md", size: Buffer.byteLength(content), revision: { sha256: sha(content), bytes: Buffer.byteLength(content), modifiedAt: "2026-10-17T03:03:04.317Z" } });
+}
+
 // Miadi and the review service, as the connector's fetch sees them.
 async function fakeFetch(url, init = {}) {
   const u = new URL(String(url));
@@ -133,6 +178,8 @@ async function fakeFetch(url, init = {}) {
     if (u.pathname === "/api/identity/me") return json(200, { person: { id: "x" } });
     if (u.pathname === "/api/session") return json(200, { sessions: [{ session_id: "s1" }], count: 1, total: 1 });
     if (u.pathname.startsWith("/api/chronicle/resolve")) return json(200, { ok: true, holders: [{ episode: "2026-10-19-episode-560" }] });
+    const filesRoute = /^\/api\/chronicle\/episodes\/([^/]+)\/files(?:\/(.+))?$/.exec(u.pathname);
+    if (filesRoute && (init.method ?? "GET") === "GET") return episodeFiles(filesRoute[1], filesRoute[2], init.headers?.authorization);
     if (init.method === "POST" && /^\/api\/chronicle\/episodes(\/[^/]+\/inquiry)?$/.test(u.pathname)) {
       const body = JSON.parse(init.body);
       miadiCalls[miadiCalls.length - 1].body = body;
@@ -360,7 +407,7 @@ test("a Miadi person token works directly as a Bearer token", async () => {
     "fetch",
   ])
     assert.ok(names.includes(n), n);
-  assert.equal(names.length, 38);
+  assert.equal(names.length, 39);
   const ro = list.body.result.tools.find((t) => t.name === "review_lookup");
   assert.equal(ro.annotations.readOnlyHint, true);
 });
@@ -1131,4 +1178,130 @@ test("A8: reopening a decided request shows its receipt card and issues no new d
   assert.equal(reopened.structuredContent.decisions[0].projection.receipt_url, `${REVIEW_BASE}/review/${REVIEW_OK}`);
   assert.deepEqual(reopened._meta["miadi/decisionTokens"], {});
   assert.equal(reviewCalls.length, calls, "showing a receipt is a read, never another operation");
+});
+
+// ── reading an episode's files (jgwill/Miadi#815) ─────────────────────────
+
+const README = "foundations/broker-adapters/README.md";
+const SOURCES = "foundations/broker-adapters/sources.md";
+const sha256hex = (t) => createHash("sha256").update(t, "utf8").digest("hex");
+
+test("read_episode_file returns a listed file whole, with its size and a sha256 it verified", async () => {
+  for (const path of [README, SOURCES]) {
+    const r = await call(READER, "read_episode_file", { episode: "miadi-chronicle://548", path });
+    assert.equal(r.isError, false, JSON.stringify(r.data));
+    assert.equal(r.data.text, EP_TEXT[path]);
+    assert.equal(r.data.bytes, Buffer.byteLength(EP_TEXT[path]));
+    assert.equal(r.data.sha256, sha256hex(EP_TEXT[path]));
+    assert.equal(r.data.verified, true);
+    assert.equal(r.data.content_type, "text/markdown; charset=utf-8");
+    assert.deepEqual(r.data.episode, { ref: "miadi-chronicle://548", number: 548, folder: EP_FOLDER });
+    assert.equal(r.data.path, path);
+    assert.equal(r.data.ref, `miadi-chronicle://548/${path}`);
+    assert.equal(r.data.page.complete, true);
+    assert.equal(r.data.page.next, null);
+  }
+  // Read only: no call but GET reached Miadi's file door.
+  assert.ok(miadiCalls.filter((c) => c.path.includes("/files")).every((c) => c.method === "GET"));
+});
+
+test("get_evidence keeps its listing and gives each readable text file the ref that reads it", async () => {
+  const ev = await call(READER, "get_evidence", { episode: "548" });
+  const files = ev.data.files.files;
+  assert.equal(files.length, 6);
+  const readme = files.find((f) => f.relativePath === README);
+  assert.equal(readme.size, Buffer.byteLength(EP_TEXT[README]));
+  assert.equal(readme.read_ref, `miadi-chronicle://548/${README}`);
+  assert.equal(files.find((f) => f.relativePath === "images/cover.png").read_ref, undefined);
+  assert.equal(files.find((f) => f.relativePath === "visualization/preview.pdf").read_ref, undefined);
+  assert.equal(files.find((f) => f.relativePath === "big.md").read_ref, undefined);
+  // The listed ref reads the file, as read_episode_file's episode alone and through fetch.
+  const byRef = await call(READER, "read_episode_file", { episode: readme.read_ref });
+  assert.equal(byRef.data.text, EP_TEXT[README]);
+  assert.equal(byRef.data.bytes, readme.size);
+  const fetched = await call(READER, "fetch", { id: readme.read_ref });
+  assert.equal(fetched.isError, false, JSON.stringify(fetched.data));
+  assert.equal(fetched.data.text, EP_TEXT[README]);
+  assert.equal(fetched.data.metadata.sha256, sha256hex(EP_TEXT[README]));
+  assert.equal(fetched.data.metadata.complete, true);
+  assert.equal(fetched.data.url, `https://miadi.example/chronicle/${EP_FOLDER}`);
+});
+
+test("a long file comes in pages on character boundaries that join to the file and its sha256", async () => {
+  const want = EP_TEXT[SOURCES];
+  let offset = 0;
+  let revision;
+  const parts = [];
+  for (let i = 0; i < 100; i++) {
+    const r = await call(READER, "read_episode_file", { episode: "548", path: SOURCES, offset, max_bytes: 5, ...(revision ? { revision } : {}) });
+    assert.equal(r.isError, false, JSON.stringify(r.data));
+    assert.ok(r.data.page.bytes <= 5 && r.data.page.bytes > 0);
+    assert.ok(!r.data.text.includes("�"), "no page cuts a character");
+    assert.equal(r.data.page.sha256, createHash("sha256").update(Buffer.from(r.data.text, "utf8")).digest("hex"));
+    parts.push(r.data.text);
+    if (r.data.page.complete) break;
+    ({ offset, revision } = r.data.page.next);
+  }
+  assert.equal(parts.join(""), want);
+  assert.ok(parts.length > Buffer.byteLength(want) / 5 - 1);
+  // An offset inside a character, past the end, or with another revision is refused, never guessed.
+  const inside = Buffer.from(want, "utf8").indexOf(Buffer.from("🌸")) + 1;
+  assert.equal((await call(READER, "read_episode_file", { episode: "548", path: SOURCES, offset: inside })).data.error, "invalid_offset");
+  assert.equal((await call(READER, "read_episode_file", { episode: "548", path: SOURCES, offset: 10_000 })).data.error, "invalid_offset");
+  assert.equal((await call(READER, "read_episode_file", { episode: "548", path: SOURCES, offset: 5, revision: "0".repeat(64) })).data.error, "changed");
+});
+
+test("a traversal, absolute, hidden or encoded path is refused before any URL reaches Miadi", async () => {
+  const before = episodeFileCalls.length;
+  for (const path of ["../../people/x.md", "foundations/../../../etc/passwd.md", "/etc/passwd", "a\\b.md", ".git/config.md", "foundations//README.md", "%2e%2e/x.md", "foundations/%2F../x.md", "file:x.md"]) {
+    const r = await call(READER, "read_episode_file", { episode: "548", path });
+    assert.equal(r.isError, true, path);
+    assert.equal(r.data.error, "invalid_path", path);
+  }
+  const viaFetch = await call(READER, "fetch", { id: "miadi-chronicle://548/../../people/x.md" });
+  assert.equal(viaFetch.data.error, "invalid_path");
+  for (const episode of ["..", "miadi-chronicle://..", "548/..", "%2e%2e"]) {
+    assert.equal((await call(READER, "read_episode_file", { episode, path: README })).data.error, "invalid_path", episode);
+  }
+  assert.equal((await call(READER, "fetch", { id: "miadi-chronicle://../people.md" })).data.error, "invalid_path");
+  assert.equal(episodeFileCalls.length, before);
+});
+
+test("a missing file or episode is not_found, a file outside the room or a person without a tier is forbidden", async () => {
+  const missing = await call(READER, "read_episode_file", { episode: "548", path: "foundations/broker-adapters/none.md" });
+  assert.equal(missing.data.error, "not_found");
+  assert.equal(missing.data.detail.miadi.error, "ENOENT");
+  const noEpisode = await call(READER, "read_episode_file", { episode: "miadi-chronicle://9999", path: README });
+  assert.equal(noEpisode.data.error, "not_found");
+  assert.equal(noEpisode.data.detail.miadi.error, "episode_not_found");
+  const ceremony = await call(READER, "read_episode_file", { episode: "548", path: "ceremonies/circle-note.md" });
+  assert.equal(ceremony.data.error, "forbidden");
+  // Miadi decides who may: the writer reads what a reader may not.
+  const asWriter = await call(ADMIN, "read_episode_file", { episode: "548", path: "ceremonies/circle-note.md" });
+  assert.equal(asWriter.data.text, EP_TEXT["ceremonies/circle-note.md"]);
+  const guest = await call(NOTIER, "read_episode_file", { episode: "548", path: README });
+  assert.equal(guest.data.error, "forbidden");
+});
+
+test("what is not text, too large, or not valid UTF-8 is said so, never returned cut or silently changed", async () => {
+  const before = episodeFileCalls.length;
+  assert.equal((await call(READER, "read_episode_file", { episode: "548", path: "visualization/preview.pdf" })).data.error, "unsupported");
+  assert.equal((await call(READER, "read_episode_file", { episode: "548", path: "images/cover.png" })).data.error, "unsupported");
+  assert.equal(episodeFileCalls.length, before, "no download is started for a kind not read as text");
+  const big = await call(READER, "read_episode_file", { episode: "548", path: "big.md" });
+  assert.equal(big.data.error, "too_large");
+  assert.equal(big.data.text, undefined);
+  const latin = await call(READER, "read_episode_file", { episode: "548", path: "latin1.txt" });
+  assert.equal(latin.isError, false);
+  assert.equal(latin.data.verified, false);
+  assert.match(latin.data.verification, /not valid UTF-8/);
+});
+
+test("get_capabilities names read_episode_file live, and the tool is read-only", async () => {
+  const caps = await call(READER, "get_capabilities");
+  assert.match(caps.data.tools.read_episode_file, /^live/);
+  const list = await rpc(READER, "tools/list");
+  const tool = list.body.result.tools.find((t) => t.name === "read_episode_file");
+  assert.equal(tool.annotations.readOnlyHint, true);
+  assert.equal(tool.annotations.destructiveHint, false);
 });
