@@ -661,5 +661,9 @@ with `relation` one of `uses`, `revises`, `brings-into-being`; puts the node
 `capability:<kind>-<slug>` (the registry's id, `knowledge`, `metadata.kind:
 "capability"`) and the episode→capability edge on the wheel; and lands. The
 room shows it on the Capabilities card, and the capability's page lists the
-episodes holding it.
+episodes holding it. `PATCH …/capabilities {capability, version?, relation?, evidence?[], title?}`
+corrects one holding and `DELETE …/capabilities {capability, version?}` stops
+holding it (every version when none is given); both then make the wheel edge
+agree with the manifest: removed once no holding of the capability remains,
+the first holding's relation otherwise. The capability node stays.
 

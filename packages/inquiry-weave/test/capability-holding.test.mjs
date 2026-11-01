@@ -3,7 +3,8 @@ import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { parse } from "yaml"
-import { attachEpisodeCapability, EpisodeServiceError, listEpisodeCapabilities, mintEpisode } from "../dist/index.js"
+import { amendEpisodeCapability, attachEpisodeCapability, EpisodeServiceError, listEpisodeCapabilities, mintEpisode, removeEpisodeCapability } from "../dist/index.js"
+import { writeFile } from "node:fs/promises"
 import { git, makeChronicleRepos, makeWheel } from "./door-fixtures.mjs"
 
 const MAPPER = "miadi-capability:jgwill/Miadi/package/@miadi/relational-git-repository-mapper"
@@ -76,3 +77,58 @@ test("the door refuses what is not a holding, and a dry run writes nothing", asy
   assert.equal((await manifestOf(ep.identity.dir)).capabilities, undefined)
   assert.equal(wheel.store.nodes.has("capability:skill-fire-keeper-check"), false)
 })
+
+test("a correction removes a holding, and the edge goes only when no holding of the capability remains", async (t) => {
+  const { wheel, ctx } = await setup(t)
+  const ep = await mintEpisode(ctx, { title: "registry", goal: "g", references: ["jgwill/Miadi#901"], number: 570 })
+  await attachEpisodeCapability(ctx, "570", { capability: MAPPER, relation: "revises", version: "0.5.0", evidence: ["jgwill/Miadi#901"] })
+  await attachEpisodeCapability(ctx, "570", { capability: MAPPER, relation: "revises", version: "0.5.1", evidence: ["jgwill/Miadi#902"] })
+  const edges = () => wheel.store.edges.filter((e) => e.to_id === NODE)
+
+  const one = await removeEpisodeCapability(ctx, "570", { capability: MAPPER, version: "0.5.0" })
+  assert.deepEqual([one.manifest.removed.map((e) => e.version), one.manifest.remaining.map((e) => e.version), one.wheel.state], [["0.5.0"], ["0.5.1"], "matching"])
+  assert.equal(edges().length, 1, "another version still holds it")
+
+  const all = await removeEpisodeCapability(ctx, "570", { capability: MAPPER })
+  assert.deepEqual([all.manifest.removed.map((e) => e.version), all.wheel.state, all.ok], [["0.5.1"], "deleted", true])
+  assert.equal(edges().length, 0)
+  assert.equal(wheel.store.nodes.has(NODE), true, "the capability node stays: other episodes hold it")
+  assert.deepEqual((await manifestOf(ep.identity.dir)).capabilities, [])
+
+  const again = await removeEpisodeCapability(ctx, "570", { capability: MAPPER })
+  assert.deepEqual([again.manifest.wrote, again.wheel.state], [false, "absent"])
+})
+
+test("removing what a hand edit already took out of the manifest clears the edge it left (Episode 568's mcp)", async (t) => {
+  const { wheel, ctx } = await setup(t)
+  const ep = await mintEpisode(ctx, { title: "registry", goal: "g", references: ["jgwill/Miadi#901"], number: 571 })
+  const MCP = "miadi-capability:jgwill/medicine-wheel/package/@medicine-wheel/mcp"
+  await attachEpisodeCapability(ctx, "571", { capability: MCP, relation: "revises", version: "4.27.4" })
+  // the entry is taken out of episode.yaml by hand; the edge stays on the wheel
+  const manifest = await manifestOf(ep.identity.dir)
+  delete manifest.capabilities
+  const { stringify } = await import("yaml")
+  await writeFile(join(ep.identity.dir, "episode.yaml"), stringify(manifest))
+  assert.equal(wheel.store.edges.filter((e) => e.to_id === "capability:package-medicine-wheel-mcp").length, 1)
+
+  const dry = await removeEpisodeCapability(ctx, "571", { capability: MCP, dryRun: true })
+  assert.deepEqual([dry.manifest.removed, dry.wheel.state], [[], "skipped"])
+  const cleared = await removeEpisodeCapability(ctx, "571", { capability: `miadi-capability://jgwill/medicine-wheel/package/@medicine-wheel/mcp` })
+  assert.deepEqual([cleared.manifest.wrote, cleared.wheel.state, cleared.landing, cleared.ok], [false, "deleted", undefined, true])
+  assert.equal(wheel.store.edges.filter((e) => e.to_id === "capability:package-medicine-wheel-mcp").length, 0)
+})
+
+test("a correction amends one holding's relation and evidence, and the edge takes the first holding's relation", async (t) => {
+  const { wheel, ctx } = await setup(t)
+  const ep = await mintEpisode(ctx, { title: "registry", goal: "g", references: ["jgwill/Miadi#901"], number: 572 })
+  await attachEpisodeCapability(ctx, "572", { capability: MAPPER, relation: "uses", version: "0.5.0", evidence: ["jgwill/Miadi@0f17ff0"] })
+  const amended = await amendEpisodeCapability(ctx, "572", { capability: MAPPER, version: "0.5.0", relation: "revises", evidence: ["jgwill/Miadi#901"] })
+  assert.deepEqual([amended.manifest.changed, amended.manifest.entry.relation, amended.manifest.entry.evidence, amended.wheel.state], [["relation", "evidence"], "revises", ["jgwill/Miadi#901"], "amended"])
+  const edge = wheel.store.edges.find((e) => e.to_id === NODE)
+  assert.deepEqual([edge.relationship_type, edge.description], ["revises", "Episode 572 revises @miadi/relational-git-repository-mapper 0.5.0."])
+  assert.deepEqual((await manifestOf(ep.identity.dir)).capabilities[0].evidence, ["jgwill/Miadi#901"])
+  const same = await amendEpisodeCapability(ctx, "572", { capability: MAPPER, version: "0.5.0", relation: "revises" })
+  assert.deepEqual([same.manifest.wrote, same.wheel.state], [false, "matching"])
+  await assert.rejects(amendEpisodeCapability(ctx, "572", { capability: MAPPER, version: "9.9.9", relation: "uses" }), (e) => e instanceof EpisodeServiceError && e.code === "invalid_field")
+})
+

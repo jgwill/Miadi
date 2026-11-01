@@ -118,6 +118,10 @@ test("full management passes every door that attaches a holding", async () => {
   passed(await hit("tracing", keeperToken, { body: { domain: "creative", resource: "prompt", id: "abc" } }), "keeper prompt")
   passed(await hit("foundation", keeperToken, { method: "DELETE" }), "keeper foundation DELETE")
   passed(await hit("foundation", keeperToken, { method: "PATCH" }), "keeper foundation PATCH")
+  passed(await hit("capability", keeperToken, { method: "DELETE" }), "keeper capability DELETE")
+  passed(await hit("capability", keeperToken, { method: "PATCH" }), "keeper capability PATCH")
+  assert.equal((await hit("capability", reviewerToken, { method: "DELETE" })).status, 403, "reviewer capability DELETE")
+  assert.equal((await hit("capability", reviewerToken, { method: "PATCH" })).status, 403, "reviewer capability PATCH")
 })
 
 test("one kind passes its own door and no other", async () => {

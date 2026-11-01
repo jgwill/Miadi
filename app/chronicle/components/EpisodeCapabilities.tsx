@@ -4,8 +4,8 @@
  * The capabilities an episode holds: what it used, revised or brought into
  * being, at which version, with the evidence of the work, each opening its
  * registry page through `miadi-capability:<owner>/<repo>/<kind>/<name>`, and
- * the form that holds one (Episode 568's Capability Registry,
- * EpisodeCapabilityHolding).
+ * the form that holds one, and for a manager a way to stop holding one
+ * (Episode 568's Capability Registry, EpisodeCapabilityHolding; P19).
  */
 
 import { useCallback, useEffect, useState } from "react"
@@ -118,6 +118,30 @@ export function EpisodeCapabilities({ episode }: { episode: string }) {
     }
   }
 
+  async function remove(c: CapabilityView) {
+    setBusy(true)
+    setOutcome(null)
+    try {
+      const r = await fetch(api(episode), {
+        method: "DELETE",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ capability: c.capability, ...(c.version ? { version: c.version } : {}) }),
+      })
+      const body = (await r.json().catch(() => ({}))) as { wheel?: { state?: string }; message?: string; error?: string }
+      if (!r.ok) setOutcome({ ok: false, text: body.message ?? body.error ?? `HTTP ${r.status}` })
+      else {
+        const edge = body.wheel?.state === "deleted" ? " Its wheel edge is removed." : body.wheel?.state === "pending" ? " The wheel edge is pending." : ""
+        setOutcome({ ok: true, text: `${partsOf(c.capability).name}${c.version ? ` ${c.version}` : ""} is no longer held.${edge}` })
+        await load()
+      }
+    } catch (e) {
+      setOutcome({ ok: false, text: e instanceof Error ? e.message : String(e) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   if (held !== null && held.length === 0 && !canAdd && !error) return null
 
   return (
@@ -136,6 +160,17 @@ export function EpisodeCapabilities({ episode }: { episode: string }) {
                   ⬡ {c.title ?? p.name}
                 </a>
                 {c.version && <span style={{ color: PALETTE.textDim }}> {c.version}</span>}
+                {canAdd && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void remove(c)}
+                    title="Stop holding it at this version"
+                    style={{ marginLeft: 8, padding: "1px 7px", borderRadius: 6, fontSize: 10.5, background: "transparent", color: PALETTE.muted, border: `1px solid ${PALETTE.border}`, fontFamily: "inherit", cursor: busy ? "wait" : "pointer" }}
+                  >
+                    remove
+                  </button>
+                )}
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.muted }}>
                 <span>{p.kind}</span>
