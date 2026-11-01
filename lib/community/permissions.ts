@@ -65,6 +65,7 @@ const HOLDING_DESCRIPTIONS: Record<EpisodeHoldingKind, string> = {
   foundation: "Add a foundation packet to an episode, change what the episode does with it, or remove it.",
   notebook: "Record a Deep Diver notebook an episode cites.",
   rispec: "Hold a RISE specification (rise://) in an episode.",
+  capability: "Record what an episode did with a capability (miadi-capability://): used it, revised it or brought it into being, at a version, with the evidence of the work.",
   pde: "Hold a prompt decomposition in an episode.",
   lineage: "Relate an episode to another one: continues from, relates to.",
   inquiry: "Weave an inquiry artefact from the server's shelf with an episode and record its issue.",

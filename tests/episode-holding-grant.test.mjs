@@ -71,6 +71,7 @@ before(async () => {
     foundation: await importRoute("app/api/chronicle/episodes/[ref]/foundations/route.ts"),
     notebook: await importRoute("app/api/chronicle/episodes/[ref]/notebooks/route.ts"),
     rispec: await importRoute("app/api/chronicle/episodes/[ref]/rispecs/route.ts"),
+    capability: await importRoute("app/api/chronicle/episodes/[ref]/capabilities/route.ts"),
     pde: await importRoute("app/api/chronicle/episodes/[ref]/pdes/route.ts"),
     lineage: await importRoute("app/api/chronicle/episodes/[ref]/lineage/route.ts"),
     inquiry: await importRoute("app/api/chronicle/episodes/[ref]/inquiry/route.ts"),
@@ -110,7 +111,7 @@ test("catalog: one permission for all holdings and one per kind the schema lists
 })
 
 test("full management passes every door that attaches a holding", async () => {
-  for (const door of ["review", "prototype", "notebook", "rispec", "pde", "lineage", "inquiry", "foundation"]) {
+  for (const door of ["review", "prototype", "notebook", "rispec", "capability", "pde", "lineage", "inquiry", "foundation"]) {
     passed(await hit(door, keeperToken), door)
   }
   passed(await hit("tracing", keeperToken, { body: { domain: "creative", resource: "trace", id: "abc" } }), "keeper trace")
@@ -121,7 +122,7 @@ test("full management passes every door that attaches a holding", async () => {
 
 test("one kind passes its own door and no other", async () => {
   passed(await hit("review", reviewerToken), "reviewer review")
-  for (const door of ["prototype", "notebook", "rispec", "pde", "lineage", "inquiry", "foundation"]) {
+  for (const door of ["prototype", "notebook", "rispec", "capability", "pde", "lineage", "inquiry", "foundation"]) {
     const res = await hit(door, reviewerToken)
     assert.equal(res.status, 403, door)
   }

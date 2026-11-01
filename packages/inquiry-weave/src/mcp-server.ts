@@ -62,6 +62,7 @@ import {
   listEpisodePdes,
   attachEpisodeTracing,
   attachEpisodeRispec,
+  attachEpisodeCapability,
   attachEpisodeReview,
   authorEpisodeLineage,
   checkEpisodeNumber,
@@ -492,6 +493,25 @@ const TOOLS = [
     },
   },
   {
+    name: "chronicle_episode_capability",
+    description:
+      "Hold a capability in an episode (Episode 568's Capability Registry): record under capabilities: in episode.yaml what the episode did with it at one version (uses, revises or brings-into-being) and the evidence of the work (owner/repo#n, owner/repo@<sha>, session:<uuid>, npm:<package>@<version>); put the capability node (knowledge, kind capability, the registry's id capability:<kind>-<slug>) and the episode→capability edge on the wheel; land. One entry per capability and version; repeating the call adds only evidence it lacks.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        episode: { type: "string", description: "Episode number, epNNN, or folder name." },
+        capability: { type: "string", description: "miadi-capability:<owner>/<repo>/<kind>/<name>; // is accepted." },
+        relation: { type: "string", enum: ["uses", "revises", "brings-into-being"], description: "What the episode did with it (default: uses)." },
+        version: { type: "string", description: "The version the episode used or released, e.g. 0.5.1." },
+        evidence: { type: "array", items: { type: "string" }, description: "owner/repo#n, owner/repo@<sha>, session:<uuid>, npm:<package>@<version>" },
+        title: { type: "string" },
+        land: { type: "boolean", default: true },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["episode", "capability"],
+    },
+  },
+  {
     name: "chronicle_episode_status",
     description:
       "The five-stage closing proof for one episode — created, committed, pushed, registered, receipt-verified — each with its probe and what it said, plus drift shapes and owed actions.",
@@ -794,6 +814,22 @@ async function callTool(name: string, args: Json): Promise<unknown> {
       };
       if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/rispecs`, input);
       return attachEpisodeRispec(door.context, ref, input);
+    }
+    case "chronicle_episode_capability": {
+      const door = episodeDoor();
+      const ref = episodeRefArg(args);
+      const str = (key: string) => (typeof args[key] === "string" ? (args[key] as string) : undefined);
+      const input = {
+        capability: str("capability") ?? "",
+        relation: str("relation"),
+        version: str("version"),
+        evidence: Array.isArray(args.evidence) ? args.evidence.filter((e): e is string => typeof e === "string") : undefined,
+        title: str("title"),
+        land: args.land !== false,
+        dryRun: args.dryRun === true,
+      };
+      if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/capabilities`, input);
+      return attachEpisodeCapability(door.context, ref, input);
     }
     case "chronicle_episode_status": {
       const door = episodeDoor();

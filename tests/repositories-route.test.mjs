@@ -198,3 +198,43 @@ test("what the resolve and open doors answer for a capability: whether it exists
   assert.match(pkg.release, /^\d+\.\d+\.\d+/)
   assert.deepEqual(capabilityInfoOf(parse("miadi-capability:jgwill/medicine-wheel/cli/nothing")), { kind: "capability", id: "jgwill/medicine-wheel/cli/nothing", exists: false })
 })
+
+test("the episodes holding a capability are read from the chronicle's manifests, one per episode and version (Episode 568, P12)", () => {
+  const chronicle = join(root, "chronicle")
+  const vessel = join(chronicle, "2026-11-01-episode-568-what-each-repository-provides")
+  mkdirSync(vessel, { recursive: true })
+  writeFileSync(
+    join(vessel, "episode.yaml"),
+    [
+      "episode: 568",
+      "capabilities:",
+      "  - capability: 'miadi-capability:jgwill/Miadi/package/@miadi/relational-git-repository-mapper'",
+      "    relation: 'revises'",
+      "    version: '0.5.0'",
+      "    evidence:",
+      "      - 'jgwill/Miadi#901'",
+      "  - capability: 'miadi-capability://jgwill/Miadi/package/@miadi/relational-git-repository-mapper'",
+      "    relation: 'revises'",
+      "    version: '0.5.1'",
+      "",
+    ].join("\n"),
+  )
+  mkdirSync(join(chronicle, "2026-10-01-episode-550-nothing"), { recursive: true })
+  writeFileSync(join(chronicle, "2026-10-01-episode-550-nothing", "episode.yaml"), "episode: 550\n")
+  const saved = process.env.MIADI_CHRONICLE_ROOT
+  process.env.MIADI_CHRONICLE_ROOT = chronicle
+  try {
+    const held = capabilityInfo.capabilityHoldersOf("miadi-capability:jgwill/Miadi/package/@miadi/relational-git-repository-mapper")
+    assert.deepEqual(
+      held.map((h) => [h.number, h.relation, h.version, h.evidence ?? null]),
+      [
+        [568, "revises", "0.5.0", ["jgwill/Miadi#901"]],
+        [568, "revises", "0.5.1", null],
+      ],
+    )
+    assert.deepEqual(capabilityInfo.capabilityHoldersOf("miadi-capability:jgwill/medicine-wheel/cli/mw"), [])
+  } finally {
+    if (saved === undefined) delete process.env.MIADI_CHRONICLE_ROOT
+    else process.env.MIADI_CHRONICLE_ROOT = saved
+  }
+})

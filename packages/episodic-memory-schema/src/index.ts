@@ -286,6 +286,23 @@ export {
   readEpisodeRispecs,
 } from "./episode-rispec.js"
 export type { RiseRef, EpisodeRispecEntry, ObservedEpisodeRispec, HostPathRepository, RiseParseOptions } from "./episode-rispec.js"
+export {
+  CAPABILITY_REFERENCE_PREFIX,
+  CAPABILITY_NODE_KIND,
+  CAPABILITY_RELATIONS,
+  DEFAULT_CAPABILITY_RELATION,
+  CAPABILITY_ENTRY_KEYS,
+  isCapabilityRelation,
+  isCapabilityVersion,
+  isCapabilityEvidence,
+  capabilityReference,
+  capabilityNodeId,
+  parseCapabilityRef,
+  toEpisodeCapabilityEntry,
+  capabilityHoldingKey,
+  readEpisodeCapabilities,
+} from "./episode-capability.js"
+export type { CapabilityRef, CapabilityRelation, EpisodeCapabilityEntry } from "./episode-capability.js"
 
 /**
  * What an episode holds, every kind in one list: a host offers, gates or
