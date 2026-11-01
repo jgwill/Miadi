@@ -589,7 +589,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       if (!path) {
         const parsed = parseFileRef(a.episode);
         if (!parsed) {
-          if (person.api_tier === null && !holdsFoundationRead(person.permissions)) {
+          // Miadi's answer now: the sign-in's copy may be five minutes old, and a
+          // person just given the permission would be refused the listing.
+          const now = person.api_tier === null ? await miadi.get<any>(person.token, "/api/identity/me").catch(() => null) : null;
+          const permissions = Array.isArray(now?.permissions) ? now.permissions.map(String) : person.permissions;
+          if (person.api_tier === null && !holdsFoundationRead(permissions)) {
             throw new ToolRefusal("forbidden", `Listing an episode's foundation documents needs Miadi's read tier or the ${FOUNDATIONS_PERMISSION} permission.`);
           }
           return foundationListing(person, a.episode);
