@@ -37,7 +37,7 @@
     "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm test"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.30.0",
+    "@modelcontextprotocol/sdk": "^1.32.0",
     "zod": "^4.4.0"
   },
   "devDependencies": {
