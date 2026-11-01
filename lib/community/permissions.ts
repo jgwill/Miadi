@@ -48,6 +48,13 @@ export interface PermissionEntry {
 /** Manage every kind an episode holds, including a kind added later. */
 export const EPISODE_HOLDINGS_PERMISSION = "episode_holdings";
 
+/**
+ * Read the whole text of an episode's foundation documents with one's own
+ * token, and nothing else; the door is
+ * app/api/chronicle/episodes/[ref]/foundations/[...path] (jgwill/Miadi#905).
+ */
+export const FOUNDATIONS_READ_PERMISSION = "chronicle_foundations_read";
+
 /** Answer an episode's Attention items; the door is app/api/chronicle/attention. */
 export const ADDRESS_ATTENTION_PERMISSION = "address_episode_attention";
 
@@ -113,6 +120,7 @@ export const PERMISSION_CATALOG: readonly PermissionEntry[] = [
   { id: "ncp_comment", source: "miadi", reserved: true, label: "Comment on stories", description: "Leave comments on a story project, its beats and its elements, each carrying this person's name. Includes reading the studio. The studio has no comments yet." },
   { id: "ncp_developmental_feedback", source: "miadi", reserved: true, label: "Give developmental editor feedback", description: "Write developmental editor feedback on a story: premise, throughlines, character arcs, structure and pacing, recorded beside the story for its author and never as an edit to it. Includes reading the studio. The studio does not record this feedback yet." },
   ...EPISODE_HOLDING_ENTRIES,
+  { id: FOUNDATIONS_READ_PERMISSION, source: "miadi", label: "Read Chronicle foundations", description: "Read the whole text of an episode's foundation documents (foundations/<topic>/*.md) with their own token, in Miadi or from ChatGPT through the Miadi connector, in episodes they can see. Nothing else: no other API route or file, no editing, publishing or managing what episodes hold. Admins hold it through their role." },
   { id: ADDRESS_ATTENTION_PERMISSION, source: "miadi", label: "Address Episode Attention", description: "Answer the questions an episode raises in its Attention panel, in the episode's room or on the chronicle board. The answer moves the item from open to answered in the episode and on the wheel. Reading Attention needs no permission." },
   { id: "create_beats", source: "community", label: "Speak in circles", description: "Speak turns and write diary entries in a ceremony they are seated in." },
   { id: "join_circles", source: "community", label: "Join circles", description: "Join a circle they are invited to." },
