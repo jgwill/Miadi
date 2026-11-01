@@ -13,6 +13,20 @@ export const MARK_KINDS: readonly MarkKind[] = ["comment", "looks_good", "delete
  * terminal TUI read it without a new field.
  */
 export type Reaction = "up" | "down";
+
+/**
+ * Someone present on a document, as the host's presence feed tells it, drawn
+ * in the thread of the part they are on: who, and what and where ("writing ·
+ * in the terminal annotating-t2:0.0"). Never the words of their note.
+ */
+export interface AnnotatePresence {
+  /** The part they are on. */
+  block: number;
+  /** Who, as a person reads it. */
+  who: string;
+  /** What they are doing there, and from where. */
+  label: string;
+}
 export const REACTIONS: Readonly<Record<Reaction, string>> = { up: "👍", down: "👎" };
 
 /** Who a mark is by. `id` is stable and filterable; `name` is what a reader sees. */

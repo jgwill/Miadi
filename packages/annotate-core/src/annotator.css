@@ -145,6 +145,17 @@
   word-break: break-word;
 }
 
+/* Someone writing on this part, elsewhere: the host's presence feed. */
+.annotate-thread-presence {
+  font-size: 11px;
+  color: var(--annotate-muted);
+  word-break: break-word;
+}
+
+.annotate-thread-presence-who {
+  color: var(--annotate-accent);
+}
+
 .annotate-reply {
   align-self: flex-start;
   color: var(--annotate-muted);

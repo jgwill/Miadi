@@ -52,6 +52,7 @@ import {
   type QuoteSelector,
   type Reaction,
   type StoredMark,
+  type AnnotatePresence,
 } from "@miadi/annotate-core";
 import { SELECTION_SCOPE, authorMemory, autoGrow, captureSelection, type LoadOptions } from "@miadi/annotate-core/dom";
 
@@ -87,6 +88,14 @@ export interface AnnotatorProps {
    * the picked block, with its thread, so a phone keeps the reply's parts on screen.
    */
   composer?: ComposerPlacement;
+  /** Others present on the document, each drawn in the thread of the part they are on (the host's presence feed). */
+  presence?: readonly AnnotatePresence[];
+  /**
+   * The note being written: its part and length, or null once there is none
+   * (sent, emptied, or a new document). A host tells others with it; the
+   * words are never passed.
+   */
+  onDraftChange?(draft: { block: number; chars: number } | null): void;
 }
 
 const REACTION_ORDER: readonly Reaction[] = ["up", "down"];
@@ -117,7 +126,7 @@ function browserStorage(): Storage | null {
 const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 
 export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, ref: Ref<AnnotatorHandle>) {
-  const { transport, signedAs = null, authorKey, graceMs, onDelivered, renderFooter, className, hideHead = false } = props;
+  const { transport, signedAs = null, authorKey, graceMs, onDelivered, renderFooter, className, hideHead = false, presence = [], onDraftChange } = props;
   const inline = props.composer === "inline";
   const L = resolveLabels(props.labels);
   const theme = resolveTheme(props.theme);
@@ -129,6 +138,19 @@ export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, re
   // Async work reads the latest state, never the render it started in.
   const latest = useRef(state);
   latest.current = state;
+
+  // The note being written, told to the host when its part or length changes (never its words).
+  const draftTold = useRef("null");
+  const draftHandler = useRef(onDraftChange);
+  draftHandler.current = onDraftChange;
+  const chars = Array.from(state.note.trim()).length;
+  const draftNow = state.doc && state.selected !== null && chars > 0 ? { block: state.selected, chars } : null;
+  const draftKey = JSON.stringify(draftNow);
+  useEffect(() => {
+    if (draftKey === draftTold.current) return;
+    draftTold.current = draftKey;
+    draftHandler.current?.(draftNow);
+  }, [draftKey]);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const noteRef = useRef<HTMLTextAreaElement>(null);
@@ -477,6 +499,11 @@ export const Annotator = forwardRef(function Annotator(props: AnnotatorProps, re
                     {/* Words marked inside the block are quoted; a mark on the whole block is not. */}
                     {(thread?.notes ?? []).map((m) => (
                       <MarkLine key={m.id} m={m} L={L} className="annotate-thread-mark" showQuote={m.quote.trim() !== b.text.trim()} />
+                    ))}
+                    {presence.filter((p) => p.block === b.index).map((p, i) => (
+                      <div key={`p${i}`} className="annotate-thread-presence" data-annotate-presence={b.index}>
+                        <span className="annotate-thread-presence-who">✎ {p.who}</span> {p.label}
+                      </div>
                     ))}
                     {/* Inline, the picked block holds the note box itself, so it needs no reply button. */}
                     {writing ? null : <button
