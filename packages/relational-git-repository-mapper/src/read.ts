@@ -4,7 +4,10 @@
 
 import { readFileSync } from "node:fs";
 import { SHIPPED_LINEAGE_JSONL, SHIPPED_LINEAGE_SOURCE } from "./shipped-lineage";
-import { SHIPPED_CAPABILITIES, SHIPPED_CAPABILITIES_SCANS, SHIPPED_CAPABILITIES_SOURCE } from "./shipped-capabilities";
+import { SHIPPED_CAPABILITIES, SHIPPED_CAPABILITIES_SCANS, SHIPPED_CAPABILITIES_SOURCE, SHIPPED_PACKAGES } from "./shipped-capabilities";
+import { SHIPPED_HOSTS, SHIPPED_HOSTS_SOURCE } from "./shipped-hosts";
+import { PackageReadingSchema, impactOf, type BumpLevel, type ImpactAnswer, type PackageReading } from "./impact";
+import { parseWhere, type RepositoryWhere } from "./hosts";
 import { CapabilityFacetSchema, type CapabilityFacet } from "@medicine-wheel/capabilities";
 import { capabilitiesOf, kindOf, providesEdges, type CapabilityKind, type ProvidesEdge } from "./capabilities";
 import { homedir } from "node:os";
@@ -37,6 +40,56 @@ export interface ReadOptions {
   lineage?: string;
   /** a capability JSONL read before the shipped rows; default `MIADI_REPOSITORY_CAPABILITIES` */
   capabilities?: string;
+  /** a where JSONL (`miadi-repomap where --write`) read before the shipped readings; default `MIADI_REPOSITORY_HOSTS` */
+  hosts?: string;
+}
+
+export interface WhereRead {
+  /** the sources read, in precedence order */
+  from: string[];
+  readings: RepositoryWhere[];
+  issues: MappingIssue[];
+}
+
+/** Where repositories live: a host's own readings first, then the readings this package ships. */
+export function readWhere(path: string | undefined = process.env.MIADI_REPOSITORY_HOSTS?.trim() || undefined): WhereRead {
+  const texts: { text: string; source: string }[] = [];
+  const unread: MappingIssue[] = [];
+  if (path) {
+    try {
+      texts.push({ text: readFileSync(path, "utf8"), source: path });
+    } catch (error) {
+      unread.push({ severity: "error", file: path, message: `hosts not read: ${(error as Error).message}` });
+    }
+  }
+  texts.push({ text: SHIPPED_HOSTS.map((r) => JSON.stringify(r)).join("\n"), source: SHIPPED_HOSTS_SOURCE });
+  const parsed = parseWhere(texts);
+  return { from: texts.map((t) => t.source), readings: parsed.readings, issues: [...unread, ...parsed.issues] };
+}
+
+/** The packages the shipped scan read, with their versions and first-party ranges. */
+export function readPackages(): { packages: PackageReading[]; issues: MappingIssue[] } {
+  const packages: PackageReading[] = [];
+  const issues: MappingIssue[] = [];
+  SHIPPED_PACKAGES.forEach((row, index) => {
+    const parsed = PackageReadingSchema.safeParse(row);
+    if (parsed.success) packages.push(parsed.data);
+    else issues.push({ severity: "error", file: SHIPPED_CAPABILITIES_SOURCE, line: index + 1, message: parsed.error.issues.map((i) => i.message).join("; ") });
+  });
+  return { packages, issues };
+}
+
+export interface ImpactRead {
+  scans: typeof SHIPPED_CAPABILITIES_SCANS;
+  issues: MappingIssue[];
+  impact?: ImpactAnswer;
+}
+
+/** What bumping a package touches: what it consumes, who consumes it, which ranges stop reaching the new version. */
+export function repositoryImpact(packageOrCapability: string, bump?: BumpLevel): ImpactRead {
+  const read = readPackages();
+  const impact = impactOf(packageOrCapability, read.packages, bump);
+  return { scans: SHIPPED_CAPABILITIES_SCANS, issues: read.issues, ...(impact ? { impact } : {}) };
 }
 
 export interface CapabilitiesRead {
@@ -163,6 +216,7 @@ export interface MapperRead {
   sessions: SessionsByRepository;
   lineage: LineageRead;
   capabilities: CapabilitiesRead;
+  where: WhereRead;
 }
 
 export async function readMapper(options: ReadOptions = {}): Promise<MapperRead> {
@@ -176,15 +230,18 @@ export async function readMapper(options: ReadOptions = {}): Promise<MapperRead>
     sessions,
     lineage: readLineage(options.lineage),
     capabilities: readCapabilities(options.capabilities),
+    where: readWhere(options.hosts),
   };
 }
 
 export async function repositoryListing(options: ReadOptions = {}): Promise<RepositoryListing> {
   const read = await readMapper(options);
+  const all = listRepositories(read.mapping, read.sessions, read.lineage.edges, read.capabilities.capabilities, read.where.readings);
   return {
     hub: read.hub,
     inventory: read.inventory,
-    repositories: listRepositories(read.mapping, read.sessions, read.lineage.edges, read.capabilities.capabilities),
+    repositories: all.filter((r) => r.host !== "missing"),
+    missing: all.filter((r) => r.host === "missing"),
   };
 }
 
@@ -193,7 +250,15 @@ export async function repositoryDetail(
   options: ReadOptions = {},
 ): Promise<{ hub: HubState; inventory: InventoryState; repository?: RepositoryView }> {
   const read = await readMapper(options);
-  const view = repositoryView(repository, read.mapping, read.sessions, read.mapping?.sources, read.lineage.edges, read.capabilities.capabilities);
+  const view = repositoryView(
+    repository,
+    read.mapping,
+    read.sessions,
+    read.mapping?.sources,
+    read.lineage.edges,
+    read.capabilities.capabilities,
+    read.where.readings,
+  );
   return { hub: read.hub, inventory: read.inventory, ...(view ? { repository: view } : {}) };
 }
 

@@ -62,6 +62,34 @@ export { SHIPPED_CAPABILITIES, SHIPPED_CAPABILITIES_SCANS, SHIPPED_CAPABILITIES_
 export { scanRepository, type ScanOptions, type ScanResult } from "./scan";
 
 export {
+  PackageReadingSchema,
+  consumesEdges,
+  bumpVersion,
+  satisfies,
+  impactOf,
+  type PackageReading,
+  type ConsumesEdge,
+  type BumpLevel,
+  type ImpactLink,
+  type ImpactConsumer,
+  type ImpactAnswer,
+} from "./impact";
+
+export {
+  RepositoryHostSchema,
+  RepositoryWhereSchema,
+  parseWhere,
+  whereOf,
+  webUrlOf,
+  type RepositoryHost,
+  type RepositoryWhere,
+} from "./hosts";
+
+export { checkWhere, type CheckWhereOptions } from "./where";
+export { SHIPPED_PACKAGES } from "./shipped-capabilities";
+export { SHIPPED_HOSTS, SHIPPED_HOSTS_SOURCE } from "./shipped-hosts";
+
+export {
   inventoryDir,
   hubPath,
   readHubState,
@@ -72,10 +100,15 @@ export {
   repositoryLineage,
   readCapabilities,
   repositoryCapabilities,
+  readWhere,
+  readPackages,
+  repositoryImpact,
   type ReadOptions,
   type MapperRead,
   type LineageRead,
   type LineageAnswer,
   type CapabilitiesRead,
   type CapabilitiesAnswer,
+  type WhereRead,
+  type ImpactRead,
 } from "./read";

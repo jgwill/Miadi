@@ -42,17 +42,33 @@ export interface Artefact {
 }
 
 /** The fields of a package.json the scan reads. Never throws: an unreadable manifest has no name. */
-export function parsePackageJson(text: string): { name?: string; description?: string; bins: string[] } {
+export function parsePackageJson(text: string): {
+  name?: string;
+  version?: string;
+  description?: string;
+  bins: string[];
+  /** runtime dependencies (dependencies, peerDependencies, optionalDependencies): name → range */
+  dependsOn: Record<string, string>;
+} {
   try {
-    const p = JSON.parse(text) as { name?: unknown; description?: unknown; bin?: unknown };
-    const name = typeof p.name === "string" && p.name.trim() ? p.name.trim() : undefined;
-    const description = typeof p.description === "string" && p.description.trim() ? p.description.trim() : undefined;
+    const p = JSON.parse(text) as Record<string, unknown>;
+    const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+    const name = str(p.name);
+    const version = str(p.version);
+    const description = str(p.description);
     let bins: string[] = [];
     if (typeof p.bin === "string" && name) bins = [name.replace(/^@[^/]+\//, "")];
     else if (p.bin && typeof p.bin === "object") bins = Object.keys(p.bin as Record<string, unknown>);
-    return { ...(name ? { name } : {}), ...(description ? { description } : {}), bins };
+    const dependsOn: Record<string, string> = {};
+    for (const key of ["optionalDependencies", "peerDependencies", "dependencies"]) {
+      const deps = p[key];
+      if (deps && typeof deps === "object") {
+        for (const [dep, range] of Object.entries(deps as Record<string, unknown>)) if (typeof range === "string") dependsOn[dep] = range;
+      }
+    }
+    return { ...(name ? { name } : {}), ...(version ? { version } : {}), ...(description ? { description } : {}), bins, dependsOn };
   } catch {
-    return { bins: [] };
+    return { bins: [], dependsOn: {} };
   }
 }
 

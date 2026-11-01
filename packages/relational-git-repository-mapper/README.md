@@ -74,13 +74,43 @@ reads it.
 
 The package ships a scan of `jgwill/Miadi` and the three lineages (`avadisabelle/coaia-narrative`,
 `jgwill/coaiajs`, `jgwill/medicine-wheel`), regenerated with
-`node scripts/ship-capabilities.mjs <scan.jsonl> <scan.log>`. A host's JSONL
+`node scripts/ship-capabilities.mjs <scan.jsonl> <scan.log> <packages.jsonl>` (and the host readings with `node scripts/ship-hosts.mjs <hosts.jsonl>`). A host's JSONL
 (`--capabilities` or `MIADI_REPOSITORY_CAPABILITIES`) is read first; the first source to name
 a capability speaks for it.
 
 In the app: `GET /api/repositories/capabilities[?repository=owner/name]` answers with the
 capabilities and their `provides` edges, `GET /api/repositories/{owner}/{name}` carries them,
 and the repository page's Lineage card lists them by kind.
+
+## Where a repository lives
+
+A name like `jgwill/episodes` does not say where the repository is. `miadi-repomap where`
+checks each repository the mapper names: on GitHub (with a token from `GH_TOKEN`,
+`GITHUB_TOKEN` or `gh auth token`, so a private one is seen), else as a bare repository on
+this host (`/srv/git`, or `MIADI_HOST_GIT_ROOTS`). Each reading says `github`, `host-git`,
+`missing` (a 404 a token could have seen, and no bare repository) or `unchecked`. Only a
+GitHub repository gets a GitHub link. `list` and the `/repositories` page set the missing
+ones apart: a session record named a repository that does not exist, and the record is what
+needs correcting. The package ships the readings of its last check; a host's own
+(`where --write <file>`, read through `--hosts` or `MIADI_REPOSITORY_HOSTS`) come first.
+
+## What a version bump touches
+
+```bash
+miadi-repomap impact @miadi/hooks-interpreter --bump minor
+```
+
+The scan reads each package's version and the ranges it declares on other packages it
+read, across repositories. `impact` answers what a package consumes (upstream), who
+consumes it, directly and through others (downstream), and with `--bump`, what each direct
+consumer needs: nothing (its range already reaches the new version), a wider range, or a
+new release because `workspace:*` and `workspace:^` publish the version current at the
+time. In the app: `GET /api/repositories/impact?package=…&bump=…`.
+
+## Episodes
+
+A repository's view lists the episodes its sessions worked in, as their inventory records
+name them (`miadi-chronicle://<number>`), linked to the chronicle page.
 
 ## Configuration
 
@@ -90,6 +120,8 @@ and the repository page's Lineage card lists them by kind.
 | `MIADI_SESSION_INVENTORY_DIR` | `~/workspace/.mino/session-inventory` | the inventory records |
 | `MIADI_REPOSITORY_LINEAGE` | none | a lineage JSONL read before the shipped rows |
 | `MIADI_REPOSITORY_CAPABILITIES` | none | a capability JSONL read before the shipped rows |
+| `MIADI_REPOSITORY_HOSTS` | none | a where JSONL (`where --write`) read before the shipped readings |
+| `MIADI_HOST_GIT_ROOTS` | `/srv/git` | where `where` looks for bare repositories, colon-separated |
 
 ## CLI
 
@@ -98,7 +130,9 @@ miadi-repomap list [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json
 miadi-repomap show <owner/name> [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]
 miadi-repomap lineage [<owner/name>] [--lineage <file>] [--json]
 miadi-repomap capabilities [<owner/name>] [--capabilities <file>] [--json]
-miadi-repomap scan <clone>... [--ref <ref>] [--repository <owner/name>] [--by <who>]
+miadi-repomap scan <clone>... [--ref <ref>] [--repository <owner/name>] [--by <who>] [--packages <file>]
+miadi-repomap where [<owner/name>...] [--write <file>] [--json]
+miadi-repomap impact <package> [--bump major|minor|patch] [--json]
 ```
 
 Exit codes: 0 done, 1 `show`: the repository is in no hub, no record and no lineage, 2 usage error.

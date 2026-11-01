@@ -284,6 +284,7 @@ import {
   parseSkillFrontMatter,
   providesEdges,
   repositoryCapabilities,
+  repositoryImpact,
   scanRepository,
   skillFiles,
   workspaceGlobs,
@@ -291,9 +292,12 @@ import {
 } from "../src/index";
 
 test("a package.json names its package, description and CLIs; a SKILL.md its name and description", () => {
-  assert.deepEqual(parsePackageJson(JSON.stringify({ name: "@miadi/x", description: "Does x.", bin: "dist/cli.js" })), { name: "@miadi/x", description: "Does x.", bins: ["x"] });
+  assert.deepEqual(
+    parsePackageJson(JSON.stringify({ name: "@miadi/x", version: "0.2.0", description: "Does x.", bin: "dist/cli.js", dependencies: { zod: "^3.23.0" }, peerDependencies: { react: "^19" }, devDependencies: { typescript: "^5" } })),
+    { name: "@miadi/x", version: "0.2.0", description: "Does x.", bins: ["x"], dependsOn: { react: "^19", zod: "^3.23.0" } },
+  );
   assert.deepEqual(parsePackageJson(JSON.stringify({ name: "coaiajs", bin: { coaia: "a.js", "coaiajs-mcp": "b.js" } })).bins, ["coaia", "coaiajs-mcp"]);
-  assert.deepEqual(parsePackageJson("{not json"), { bins: [] });
+  assert.deepEqual(parsePackageJson("{not json"), { bins: [], dependsOn: {} });
   assert.deepEqual(parseSkillFrontMatter("---\nname: git-recovery\ndescription: >\n  Non-destructive recovery\n  of lost work.\n---\n# body"), { name: "git-recovery", description: "Non-destructive recovery of lost work." });
   assert.deepEqual(parseSkillFrontMatter('---\nname: "q"\ndescription: \'Quoted.\'\n---'), { name: "q", description: "Quoted." });
   assert.deepEqual(parseSkillFrontMatter("# no front matter"), {});
@@ -391,4 +395,147 @@ test("the shipped capabilities read clean and answer what the medicine wheel pro
   assert.equal(answer.capabilities.every((c) => c.revision === "pending"), true);
   const lineage = ["avadisabelle/coaia-narrative", "jgwill/coaiajs", "jgwill/Miadi"].map((r) => repositoryCapabilities(r).capabilities.length);
   assert.equal(lineage.every((n) => n > 0), true);
+});
+
+// ── Where a repository lives, what a bump touches, the episodes (0.5.0) ─────
+
+import {
+  bumpVersion,
+  checkWhere,
+  impactOf,
+  parseWhere,
+  satisfies,
+  webUrlOf,
+  whereOf,
+  type PackageReading,
+} from "../src/index";
+
+test("a reading says where a repository lives; only GitHub gets a web link; an unnamed one is unchecked", () => {
+  const at = "2026-11-01T00:00:00Z";
+  const { readings, issues } = parseWhere([
+    { text: JSON.stringify({ repository: "repository:jgwill/episodes", host: "host-git", url: "gaia:/srv/git/jgwill/episodes.git", checkedBy: "host", checkedAt: at }), source: "host.jsonl" },
+    {
+      text: [
+        JSON.stringify({ repository: "repository:jgwill/episodes", host: "missing", checkedBy: "shipped", checkedAt: at }),
+        JSON.stringify({ repository: "repository:jgwill/Miadi", host: "github", url: "https://github.com/jgwill/Miadi", checkedBy: "shipped", checkedAt: at }),
+        JSON.stringify({ repository: "repository:jgwill/x", host: "somewhere", checkedBy: "shipped", checkedAt: at }),
+      ].join("\n"),
+      source: "shipped",
+    },
+  ]);
+  assert.equal(issues.length, 1, "a host value outside the four is refused");
+  assert.equal(whereOf("JGWILL/episodes", readings).host, "host-git", "the first source speaks for a repository");
+  assert.equal(webUrlOf(whereOf("jgwill/episodes", readings)), undefined);
+  assert.equal(webUrlOf(whereOf("jgwill/Miadi", readings)), "https://github.com/jgwill/Miadi");
+  assert.equal(whereOf("jgwill/nobody", readings).host, "unchecked");
+});
+
+test("checking where: GitHub first, then a host's bare repository; a 404 is missing only when a token could have seen it", async () => {
+  const root = mkdtempSync(join(tmpdir(), "miadi-hostgit-"));
+  try {
+    mkdirSync(join(root, "jgwill", "episodes.git"), { recursive: true });
+    writeFileSync(join(root, "jgwill", "episodes.git", "HEAD"), "ref: refs/heads/main\n");
+    const fake = (async (url: string) => {
+      const name = String(url).split("/repos/")[1];
+      if (name === "jgwill/Miadi") return new Response(JSON.stringify({ html_url: "https://github.com/jgwill/Miadi", private: false }), { status: 200 });
+      if (name === "jgwill/secret") return new Response(JSON.stringify({ html_url: "https://github.com/jgwill/secret", private: true }), { status: 200 });
+      return new Response("{}", { status: 404 });
+    }) as typeof fetch;
+    const ids = ["jgwill/Miadi", "jgwill/secret", "jgwill/episodes", "jgwill/trading-platform"];
+    const withToken = await checkWhere(ids, { checkedBy: "test", hostGitRoots: [root], githubToken: "t", fetch: fake });
+    assert.deepEqual(withToken.map((r) => [r.repository, r.host, r.private ?? false]), [
+      ["repository:jgwill/Miadi", "github", false],
+      ["repository:jgwill/secret", "github", true],
+      ["repository:jgwill/episodes", "host-git", false],
+      ["repository:jgwill/trading-platform", "missing", false],
+    ]);
+    assert.match(withToken[2].url!, /:.*jgwill\/episodes\.git$/);
+    const without = await checkWhere(["jgwill/trading-platform"], { checkedBy: "test", hostGitRoots: [root], githubToken: null, fetch: fake });
+    assert.equal(without[0].host, "unchecked", "without a token a 404 may be a private repository");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a range reaches a version the way npm and pnpm read it, 0.x included", () => {
+  assert.equal(bumpVersion("0.9.0", "minor"), "0.10.0");
+  assert.equal(bumpVersion("1.4.2", "major"), "2.0.0");
+  assert.equal(bumpVersion("0.9.0", "patch"), "0.9.1");
+  const cases: [string, string, string | undefined, boolean | undefined][] = [
+    ["0.9.1", "^0.9.0", undefined, true],
+    ["0.10.0", "^0.9.0", undefined, false],
+    ["1.5.0", "^1.2.0", undefined, true],
+    ["0.0.4", "^0.0.3", undefined, false],
+    ["0.9.4", "~0.9.0", undefined, true],
+    ["0.10.0", ">=0.9.0", undefined, true],
+    ["0.9.0", "0.9.0", undefined, true],
+    ["9.9.9", "*", undefined, true],
+    ["0.10.0", "workspace:*", "0.9.0", false],
+    ["0.9.1", "workspace:^", "0.9.0", true],
+    ["0.10.0", "workspace:^", "0.9.0", false],
+    ["1.0.0", "^0.9.0 || ^1.0.0", undefined, undefined],
+    ["1.0.0", "file:../x", undefined, undefined],
+  ];
+  for (const [version, range, published, expected] of cases) assert.equal(satisfies(version, range, published), expected, `${version} in ${range}`);
+});
+
+test("impact: what a package consumes, who consumes it to any depth, and what a bump asks of each direct consumer", () => {
+  const pkg = (name: string, version: string, dependsOn: Record<string, string>, repository = "repository:jgwill/Miadi"): PackageReading => ({
+    capability: `capability:package-${name.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`,
+    name,
+    version,
+    repository,
+    path: "package.json",
+    commit: "abc",
+    dependsOn,
+  });
+  const packages = [
+    pkg("@x/core", "0.5.2", {}),
+    pkg("@x/interp", "0.9.0", { "@x/core": "^0.5.2", zod: "^3" }),
+    pkg("@x/tui", "0.12.1", { "@x/interp": "workspace:*" }),
+    pkg("@x/mapper", "0.4.0", { "@x/interp": "workspace:^" }),
+    pkg("@x/meta", "3.1.24", { "@x/interp": "^0.9.0", "@x/tui": "^0.12.0" }),
+    pkg("@x/app", "1.0.0", { "@x/mapper": "workspace:*" }, "repository:jgwill/other"),
+  ];
+  const patch = impactOf("@x/interp", packages, "patch")!;
+  assert.deepEqual(patch.consumes.map((c) => [c.name, c.range]), [["@x/core", "^0.5.2"]]);
+  assert.deepEqual(
+    patch.consumers.filter((c) => c.depth === 1).map((c) => [c.name, c.accepts]),
+    [["@x/mapper", true], ["@x/meta", true], ["@x/tui", false]],
+  );
+  const minor = impactOf("@x/interp", packages, "minor")!;
+  assert.deepEqual(minor.bump, { level: "minor", from: "0.9.0", to: "0.10.0" });
+  const byName = Object.fromEntries(minor.consumers.map((c) => [c.name, c]));
+  assert.match(byName["@x/tui"].action!, /release @x\/tui again: workspace:\* is published as 0\.9\.0/);
+  assert.match(byName["@x/mapper"].action!, /published as \^0\.9\.0/);
+  assert.match(byName["@x/meta"].action!, /widen \^0\.9\.0 to reach 0\.10\.0/);
+  assert.equal(byName["@x/app"].depth, 2);
+  assert.equal(byName["@x/app"].via, "@x/mapper");
+  assert.equal(impactOf("@x/nobody", packages), undefined);
+  assert.equal(impactOf("capability:package-x-core", packages)!.consumers[0].name, "@x/interp");
+});
+
+test("the shipped scan answers impact and where: hooks-interpreter's consumers, episodes on gaia, trading-platform found nowhere", async () => {
+  const hi = repositoryImpact("@miadi/hooks-interpreter", "minor").impact!;
+  assert.ok(hi.consumers.some((c) => c.name === "@miadi/relational-git-repository-mapper"));
+  const { root, hub, inventory } = await fixture();
+  try {
+    record(inventory, "t1", { tmux_session_name: "stpb", repo: "jgwill/trading-platform", date: "2026-10-20" });
+    record(inventory, "e1", {
+      tmux_session_name: "ep297",
+      repo: "jgwill/episodes",
+      date: "2026-10-22",
+      episode: { number: 297, title: "Mino bimaadizi daa", dated_path: "2026-07-24-episode-297-mino-bimaadizi-daa-stc-bot-ceremony" },
+    });
+    const listing = await repositoryListing({ hub, inventory });
+    assert.deepEqual(listing.missing.map((r) => `${r.owner}/${r.name}`), ["jgwill/trading-platform"]);
+    assert.equal(listing.repositories.find((r) => r.name === "episodes")!.host, "host-git");
+    assert.equal(listing.repositories.find((r) => r.name === "Miadi")!.url, "https://github.com/jgwill/Miadi");
+    const episodes = (await repositoryDetail("jgwill/episodes", { hub, inventory })).repository!;
+    assert.equal(episodes.url, undefined, "no GitHub link for a repository GitHub does not have");
+    assert.equal(episodes.where.host, "host-git");
+    assert.deepEqual(episodes.episodes, [{ number: 297, title: "Mino bimaadizi daa", folder: "2026-07-24-episode-297-mino-bimaadizi-daa-stc-bot-ceremony", sessions: 1 }]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

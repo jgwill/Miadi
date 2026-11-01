@@ -1,7 +1,7 @@
 {
   "name": "@miadi/relational-git-repository-mapper",
-  "version": "0.4.0",
-  "description": "A git repository as Miadi sees it (git, never a database Repository or Data Mapper): the rows its owner hub holds (@medicine-wheel/developer-repository-mapping) beside the agent sessions that worked in it (the witness team's session inventory), joined by owner/name; which git repository learned from which (a lineage, never a dependency); and what each provides, its packages, CLIs and skills as capability nodes.",
+  "version": "0.5.0",
+  "description": "A git repository as Miadi sees it (git, never a database Repository or Data Mapper): the rows its owner hub holds (@medicine-wheel/developer-repository-mapping) beside the agent sessions that worked in it (the witness team's session inventory), joined by owner/name; which git repository learned from which (a lineage, never a dependency); what each provides, its packages, CLIs and skills as capability nodes; where each lives; and what a version bump touches downstream.",
   "license": "MIT",
   "author": "Miadi",
   "homepage": "https://github.com/jgwill/Miadi/tree/main/packages/relational-git-repository-mapper",
@@ -34,8 +34,8 @@
     "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm test && npm run build"
   },
   "dependencies": {
-    "@medicine-wheel/capabilities": "^0.25.0",
-    "@medicine-wheel/developer-repository-mapping": "^0.25.0",
+    "@medicine-wheel/capabilities": "^0.27.3",
+    "@medicine-wheel/developer-repository-mapping": "^0.27.3",
     "@miadi/hooks-interpreter": "workspace:^",
     "zod": "^3.23.0"
   },
