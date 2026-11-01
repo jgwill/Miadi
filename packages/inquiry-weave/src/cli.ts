@@ -27,7 +27,8 @@ import {
 import { createIssue, IssueCreationError } from "./issue.js"
 import { issueBodyFromArtefact } from "./issue-content.js"
 import { buildChronicleCatalog } from "./catalog.js"
-import { osc8, readWebBases, resolveForTerminal, resolveFoundationRefForTerminal, resolveWheelRefForTerminal } from "./chronicle-terminal.js"
+import { osc8, readWebBases, resolveCapabilityRefForTerminal, resolveForTerminal, resolveFoundationRefForTerminal, resolveWheelRefForTerminal } from "./chronicle-terminal.js"
+import { isCapabilityUri } from "./capability-dsl.js"
 import { isFoundationUri } from "./foundation-dsl.js"
 import { isWheelRefUri } from "./chronicle-dsl.js"
 import { buildStoryLibraryCatalog, resolveStoriesRoot } from "./story-library.js"
@@ -125,7 +126,8 @@ Commands:
                           ALSO projected onto the medicine wheel as an edge —
                           including when episode.yaml already carried it, which
                           is the case that most needs the wheel checked
-  resolve  <miadi-chronicle:...|miadi-ceremony:<id>|miadi-circle:<id>> [--base local|internal|public] [--local]
+  resolve  <miadi-chronicle:...|miadi-ceremony:<id>|miadi-circle:<id>|miadi-foundation:<slug>|miadi-capability:<owner>/<repo>/<kind>/<name>>
+           [--base local|internal|public] [--local]
            [--verify] [--web-url <url>] [--raw] [--json]
            one reference -> every door it opens: the room on each front that
            answers (local / tailnet / public) and the bytes on this host.
@@ -922,6 +924,7 @@ async function commandResolve(context: CommandContext): Promise<number> {
   }
   if (isWheelRefUri(uri)) return commandResolveWheelRef(context, uri)
   if (isFoundationUri(uri)) return commandResolveFoundationRef(context, uri)
+  if (isCapabilityUri(uri)) return commandResolveCapabilityRef(context, uri)
   const chronicleRoot = context.env.chronicleRoot
   const manifest = await readRoot("chronicle root", chronicleRoot, "--chronicle-root", () =>
     buildChronicleCatalog(chronicleRoot, { now: context.now }),
@@ -1006,6 +1009,28 @@ async function commandResolveFoundationRef(context: CommandContext, uri: string)
   const lines = [`foundation ${doors.join(" ")} <${result.canonical}>`, `  foundation ${result.slug}${result.file ? ` · ${result.file}` : ""}`]
   for (const door of result.destinations) lines.push(`  ${door.label.padEnd(18)} ${door.url}`)
   if (result.uri !== result.canonical) lines.push(`  canonical: ${result.canonical}   ('//' accepted, normalized away)`)
+  emit(context, result, lines)
+  return 0
+}
+
+/**
+ * `inquiry-weave resolve miadi-capability:<owner>/<repo>/<kind>/<name>`: the
+ * capability's page on each front (Episode 568's Capability Registry).
+ */
+async function commandResolveCapabilityRef(context: CommandContext, uri: string): Promise<number> {
+  const bases = readWebBases(context.processEnv)
+  const override = stringFlag(context.flags, "web-url")
+  if (override !== undefined) bases.local = override
+  const result = resolveCapabilityRefForTerminal(uri, {
+    bases,
+    prefer: stringFlag(context.flags, "base") as "local" | "internal" | "public" | undefined,
+  })
+  if (!result) throw new UsageError(`not a capability reference: ${uri} — expected miadi-capability:<owner>/<repo>/<kind>/<name>`)
+  const raw = context.flags.get("raw") === true
+  const doors = raw ? result.destinations.map((d) => `[${d.label}]`) : result.destinations.map((d) => osc8(d.url, `[${d.label}]`))
+  const lines = [`capability ${doors.join(" ")} <${result.canonical}>`, `  ${result.kind} ${result.name} · ${result.owner}/${result.repo}`]
+  for (const door of result.destinations) lines.push(`  ${door.label.padEnd(18)} ${door.url}`)
+  lines.push(`  cite as: ${result.citation}`)
   emit(context, result, lines)
   return 0
 }

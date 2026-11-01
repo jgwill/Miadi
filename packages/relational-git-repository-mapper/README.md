@@ -29,6 +29,24 @@ keeper's descriptions and file lists stay in the record.
 When no hub is configured, or the hub clone holds no mapping folder yet, every repository
 reads "no mapping yet" and still lists its sessions.
 
+## The address of a capability
+
+Each capability has an address that an episode, an issue, an inquiry, a ceremony
+diary entry or a circle turn cites it by (Episode 568, decided by William on
+2026-11-01): `miadi-capability://<owner>/<repo>/<kind>/<name>`, for example
+`miadi-capability://jgwill/medicine-wheel/skill/fire-keeper-check`. `capabilities`
+prints it under each row, `capabilityAddress()` makes it, and `findCapability()`
+reads the row an address names. In the app it opens
+`/capabilities/<owner>/<repo>/<kind>/<name>`; the grammar is
+`@miadi/inquiry-weave/references` (`parseCapabilityUri`).
+
+## Capabilities defined in code
+
+A repository that defines capabilities in code, not in files of their own, is read
+by a reader written for that file (`CODE_READERS`), never guessed. The first is the
+medicine wheel's `cli/skills.ts`, whose 13 skills `mw skill install` writes out as
+SKILL.md files.
+
 ## Lineage: which git repository learned from which
 
 A lineage is not a dependency. `learned-from` says that one repository took what another

@@ -9,7 +9,7 @@ import { SHIPPED_HOSTS, SHIPPED_HOSTS_SOURCE } from "./shipped-hosts";
 import { PackageReadingSchema, impactOf, type BumpLevel, type ImpactAnswer, type PackageReading } from "./impact";
 import { parseWhere, type RepositoryWhere } from "./hosts";
 import { CapabilityFacetSchema, type CapabilityFacet } from "@medicine-wheel/capabilities";
-import { capabilitiesOf, kindOf, providesEdges, type CapabilityKind, type ProvidesEdge } from "./capabilities";
+import { capabilitiesOf, capabilityAddress, kindOf, providesEdges, type CapabilityKind, type ProvidesEdge } from "./capabilities";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { findMappingDir, readHub } from "@medicine-wheel/developer-repository-mapping/node";
@@ -151,7 +151,8 @@ export interface CapabilitiesAnswer {
   repository?: string;
   /** how many of each kind */
   counts: Record<CapabilityKind | "other", number>;
-  capabilities: (CapabilityFacet & { kind?: CapabilityKind })[];
+  /** each with its kind and the address a person cites it by, for the repository asked about or its first provider */
+  capabilities: (CapabilityFacet & { kind?: CapabilityKind; address?: string })[];
   provides: ProvidesEdge[];
 }
 
@@ -164,10 +165,48 @@ export function repositoryCapabilities(repository?: string, options: Pick<ReadOp
   const capabilities = rows.map((c) => {
     const kind = kindOf(c.nodeId);
     counts[kind ?? "other"] += 1;
-    return kind ? { ...c, kind } : { ...c };
+    const provider = (id && c.providedBy.find((p) => p.toLowerCase() === id.toLowerCase())) || c.providedBy[0];
+    return kind ? { ...c, kind, ...(provider ? { address: capabilityAddress(provider, kind, c.name) } : {}) } : { ...c };
   });
   const provides = providesEdges(rows).filter((e) => !id || e.from.toLowerCase() === id.toLowerCase());
   return { from: read.from, scans: read.scans, issues: read.issues, ...(id ? { repository: id } : {}), counts, capabilities, provides };
+}
+
+export interface CapabilityRecord {
+  /** the row, with its kind and the address a person cites it by */
+  capability: CapabilityFacet & { kind: CapabilityKind; address: string };
+  /** `repository:<owner>/<name>`, the provider the address names */
+  repository: string;
+  /** for a package: its version, the manifest and commit it was read at, and what it consumes and what consumes it */
+  impact?: ImpactAnswer;
+  scans: typeof SHIPPED_CAPABILITIES_SCANS;
+}
+
+/**
+ * The capability an address names (`miadi-capability:<owner>/<repo>/<kind>/<name>`):
+ * the row of that kind and name that the repository provides, compared
+ * case-folded on the repository. Undefined when the registry holds none.
+ */
+export function findCapability(
+  parts: { owner: string; repo: string; kind: string; name: string },
+  options: Pick<ReadOptions, "capabilities"> = {},
+): CapabilityRecord | undefined {
+  const repository = `repository:${parts.owner}/${parts.repo}`.toLowerCase();
+  const read = readCapabilities(options.capabilities);
+  for (const c of read.capabilities) {
+    const kind = kindOf(c.nodeId);
+    if (kind !== parts.kind || c.name !== parts.name) continue;
+    const provider = c.providedBy.find((p) => p.toLowerCase() === repository);
+    if (!provider) continue;
+    const impact = kind === "package" ? impactOf(c.name, readPackages().packages) : undefined;
+    return {
+      capability: { ...c, kind, address: capabilityAddress(provider, kind, c.name) },
+      repository: provider,
+      ...(impact ? { impact } : {}),
+      scans: read.scans,
+    };
+  }
+  return undefined;
 }
 
 export interface LineageRead {

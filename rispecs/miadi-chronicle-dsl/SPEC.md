@@ -5,6 +5,7 @@
 > v1.4 (2026-10-02): foundations, §10; the parser and renderer leave the app (jgwill/Miadi#713)
 > v1.5 (2026-10-15): prototypes an episode holds, §11
 > v1.6 (2026-10-15): compaction checkpoints and their layers, §12
+> v1.7 (2026-11-01): capabilities, §13 (Episode 568, the scheme decided by William)
 > Origin: miadi-dsl remote-control session; derived from the episodic-memory
 > Chronicle direction (jgwill/Miadi#506 catalog work).
 
@@ -607,4 +608,52 @@ miadi-chronicle:<episode>/compaction/<checkpoint>/<layer>     one file in it
   the door §10.1 gives an episode's own packet. A folder answers its path.
 - A checkpoint or layer that is asked for and not held answers `artifact: null`
   with modality `standalone`.
+
+## 13. Capabilities (v1.7)
+
+A capability is one thing a git repository provides to others: a package, a
+CLI, a skill (Episode 568's Capability Registry, `miadi-chronicle://568`). Its
+address was decided by William on 2026-11-01:
+
+```
+miadi-capability:<owner>/<repo>/<kind>/<name>
+miadi-capability://jgwill/medicine-wheel/skill/fire-keeper-check
+miadi-capability://jgwill/Miadi/package/@miadi/inquiry-weave
+```
+
+- `<owner>/<repo>` is the git repository that provides it, as GitHub or a
+  host's bare repository spells it; compared case-folded.
+- `<kind>` is a lowercase word. `package`, `cli` and `skill` are what
+  `miadi-repomap scan` reads today; a kind added later parses before the
+  registry holds any row of it.
+- `<name>` is the capability's own name. A scoped package keeps its `@` and `/`.
+- `//` is accepted and dropped from the canonical form; `mc.*` options and a
+  fragment travel as in §1. A person cites it with the `//`, so a terminal links it.
+
+### 13.1 Forms and doors
+
+Every form of §2, §3 and the bare mention applies: `[the mw command](miadi-capability:jgwill/medicine-wheel/cli/mw)`,
+`{{ miadi-capability:jgwill/medicine-wheel/cli/mw | show=card }}`,
+`<miadi-capability:…>`. `findTextReferences` reports `kind: "capability"`.
+
+- `GET /api/chronicle/resolve?uri=miadi-capability:…` answers
+  `artefact: { kind: "capability", id: "<owner>/<repo>/<kind>/<name>", exists, title, route }`
+  for any reader, and the statement and released version only for a reader the
+  registry's read tier admits.
+- `GET /api/chronicle/open?uri=miadi-capability:…` redirects to the page
+  `/capabilities/<owner>/<repo>/<kind>/<name>`, or answers a readable 404 when
+  the registry holds no such row.
+- `GET /api/repositories/capability?address=…` (read tier) answers the row, its
+  grounding (file and commit), its review state, and for a package what it
+  consumes and what consumes it.
+- `inquiry-weave resolve miadi-capability:…` prints the page on each front and
+  the address to cite.
+
+### 13.2 Where it opens
+
+In episode text and articles (`app/chronicle/lib/references.tsx`), in a circle
+turn and in a ceremony diary entry (`components/ceremony/turn-text.tsx`), and in
+a terminal through the miadi-terminal handler. An episode holding a capability
+(`uses`, `revises`, `brings-into-being`) cites it by this address; that holding
+is Episode 568's `EpisodeCapabilityHolding`, not yet a door.
 

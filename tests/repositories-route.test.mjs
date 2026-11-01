@@ -24,6 +24,8 @@ let one
 let lineage
 let capabilities
 let impact
+let capability
+let capabilityInfo
 
 before(async () => {
   root = mkdtempSync(join(tmpdir(), "miadi-repositories-route-"))
@@ -55,6 +57,8 @@ before(async () => {
   lineage = await importRoute("app/api/repositories/lineage/route.ts")
   capabilities = await importRoute("app/api/repositories/capabilities/route.ts")
   impact = await importRoute("app/api/repositories/impact/route.ts")
+  capability = await importRoute("app/api/repositories/capability/route.ts")
+  capabilityInfo = await importRoute("lib/capability-info.ts")
 })
 
 after(() => {
@@ -158,4 +162,39 @@ test("a repository on this host's git server has no GitHub link, and says where 
   const listing = await (await collection.GET(req("/api/repositories"))).json()
   assert.equal(listing.repositories.find((r) => r.name === "episodes").host, "host-git")
   assert.deepEqual(listing.missing, [])
+})
+
+test("a capability address answers its record: a skill read from cli/skills.ts, a package with what consumes it (Episode 568)", async () => {
+  const skill = "miadi-capability://jgwill/medicine-wheel/skill/fire-keeper-check"
+  assert.equal((await capability.GET(req(`/api/repositories/capability?address=${encodeURIComponent(skill)}`, null))).status >= 401, true, "the registry is read tier")
+  const res = await capability.GET(req(`/api/repositories/capability?address=${encodeURIComponent(skill)}`))
+  assert.equal(res.status, 200)
+  const body = await res.json()
+  assert.equal(body.capability.address, skill)
+  assert.equal(body.page, "/capabilities/jgwill/medicine-wheel/skill/fire-keeper-check")
+  assert.match(body.capability.grounding[0], /cli\/skills\.ts$/)
+
+  const pkg = await (await capability.GET(req(`/api/repositories/capability?address=${encodeURIComponent("miadi-capability:jgwill/Miadi/package/@miadi/inquiry-weave")}`))).json()
+  assert.equal(pkg.impact.package.name, "@miadi/inquiry-weave")
+  assert.ok(pkg.impact.consumers.some((c) => c.name === "@miadi/reference-ui"))
+
+  assert.equal((await capability.GET(req(`/api/repositories/capability?address=${encodeURIComponent("miadi-capability:jgwill/medicine-wheel/skill/no-such-skill")}`))).status, 404)
+  assert.equal((await capability.GET(req("/api/repositories/capability?address=miadi-prototype:x"))).status, 400)
+})
+
+test("what the resolve and open doors answer for a capability: whether it exists and its page for anyone, its statement and version for a reader", () => {
+  const { capabilityInfoOf } = capabilityInfo
+  const parse = (uri) => {
+    const m = /^miadi-capability:(?:\/\/)?([^/]+)\/([^/]+)\/([^/]+)\/(.+)$/.exec(uri)
+    return { owner: m[1], repo: m[2], kind: m[3], name: m[4], id: `${m[1]}/${m[2]}/${m[3]}/${m[4]}` }
+  }
+  const skill = parse("miadi-capability:jgwill/medicine-wheel/skill/fire-keeper-check")
+  const anyone = capabilityInfoOf(skill)
+  assert.deepEqual([anyone.kind, anyone.id, anyone.exists, anyone.route], ["capability", "jgwill/medicine-wheel/skill/fire-keeper-check", true, "/capabilities/jgwill/medicine-wheel/skill/fire-keeper-check"])
+  assert.equal(anyone.statement, undefined)
+  assert.match(capabilityInfoOf(skill, { detail: true }).statement, /Fire Keeper/)
+  const pkg = capabilityInfoOf(parse("miadi-capability:jgwill/Miadi/package/@miadi/inquiry-weave"), { detail: true })
+  assert.equal(pkg.route, "/capabilities/jgwill/Miadi/package/%40miadi/inquiry-weave")
+  assert.match(pkg.release, /^\d+\.\d+\.\d+/)
+  assert.deepEqual(capabilityInfoOf(parse("miadi-capability:jgwill/medicine-wheel/cli/nothing")), { kind: "capability", id: "jgwill/medicine-wheel/cli/nothing", exists: false })
 })

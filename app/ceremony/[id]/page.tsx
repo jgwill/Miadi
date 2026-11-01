@@ -13,6 +13,7 @@ import { ErrorNote, Loading, PageShell, SignInPrompt } from "@/components/commun
 import { ReturnLink } from "@/components/community/return-link";
 import { api, type Ceremony } from "@/lib/community/client";
 import { TurnCard, type TurnRecord } from "@/components/ceremony/turn-card";
+import { TurnText } from "@/components/ceremony/turn-text";
 import { WhenLabel } from "@/components/ceremony/ceremony-parts";
 import { parsePagePost } from "@/lib/page-post";
 import { MemoryAsk } from "@/components/ceremony/memory-ask";
@@ -170,7 +171,7 @@ export default function CeremonyPage() {
                 {diary.map((d) => (
                   <li key={d.id} className="rounded-md border p-3 text-sm">
                     <p className="mb-1 text-xs text-muted-foreground">{d.metadata?.participant_name ?? name(d.participant)} · {d.phase} · {d.entryType} · {new Date(d.timestamp).toLocaleString()}</p>
-                    <p className="whitespace-pre-wrap">{d.content}</p>
+                    <p className="whitespace-pre-wrap"><TurnText text={d.content} /></p>
                   </li>
                 ))}
               </ul>

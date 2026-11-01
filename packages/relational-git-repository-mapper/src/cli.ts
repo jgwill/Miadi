@@ -196,6 +196,7 @@ async function main(): Promise<number> {
     for (const c of answer.capabilities) {
       const by = answer.repository ? "" : `  (${c.providedBy.map(short).join(", ")})`;
       console.log(`    ${(c.kind ?? "other").padEnd(8)} ${c.name}${by}${c.statement ? ` — ${c.statement}` : ` [${c.status}]`}`);
+      if (c.address) console.log(`             ${c.address}`);
     }
     return 0;
   }

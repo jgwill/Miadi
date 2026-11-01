@@ -1,9 +1,11 @@
 "use client";
 
 /**
- * What a turn says, with every Miadi address in it made a link
+ * What a turn or a diary entry says, with every Miadi address in it made a link
  * (foundations/resource-addressing-and-terminal-hypermedia, SPEC §3 and §9):
- * `miadi-chronicle://550` spoken in a circle opens episode 550.
+ * `miadi-chronicle://550` spoken in a circle opens episode 550, and
+ * `miadi-capability://jgwill/medicine-wheel/skill/fire-keeper-check` written in
+ * a diary opens that capability's page (Episode 568).
  *
  * The scan is `findTextReferences`, the one the terminal uses, so every form
  * a speaker may write (bare, link, autolink, `{{ … }}` directive) is found the

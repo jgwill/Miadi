@@ -11,6 +11,7 @@ import type { PackageReading } from "./impact";
 import {
   capabilityId,
   capabilityRows,
+  CODE_READERS,
   packageManifests,
   parsePackageJson,
   parseSkillFrontMatter,
@@ -91,6 +92,11 @@ export async function scanRepository(clone: string, options: ScanOptions): Promi
     const name = front.name ?? file.split("/").slice(-2, -1)[0];
     if (!name) continue;
     artefacts.push({ kind: "skill", name, ...(front.description ? { description: front.description } : {}), path: file });
+  }
+  // Capabilities defined in code, each by the reader written for its repository's file.
+  for (const reader of CODE_READERS) {
+    if (reader.repository.toLowerCase() !== repository.toLowerCase() || !files.includes(reader.path)) continue;
+    artefacts.push(...reader.read((await show(reader.path)) ?? ""));
   }
 
   const observedAt = (options.now ?? new Date()).toISOString();
