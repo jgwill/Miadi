@@ -7,7 +7,9 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { CapabilityFacet } from "@medicine-wheel/capabilities";
 import { parseGithubRemote, repositoryNodeId } from "@medicine-wheel/developer-repository-mapping";
+import type { PackageReading } from "./impact";
 import {
+  capabilityId,
   capabilityRows,
   packageManifests,
   parsePackageJson,
@@ -42,6 +44,8 @@ export interface ScanResult {
   ref: string;
   commit: string;
   capabilities: CapabilityFacet[];
+  /** each package's version and the ranges it declares, all of them */
+  packages: PackageReading[];
 }
 
 export async function scanRepository(clone: string, options: ScanOptions): Promise<ScanResult> {
@@ -64,9 +68,19 @@ export async function scanRepository(clone: string, options: ScanOptions): Promi
   const globs = workspaceGlobs(await show("package.json"), files.includes("pnpm-workspace.yaml") ? await show("pnpm-workspace.yaml") : undefined);
 
   const artefacts: Artefact[] = [];
+  const packages: PackageReading[] = [];
   for (const manifest of packageManifests(globs, files)) {
     const pkg = parsePackageJson((await show(manifest)) ?? "");
     if (!pkg.name) continue;
+    packages.push({
+      capability: capabilityId("package", pkg.name),
+      name: pkg.name,
+      ...(pkg.version ? { version: pkg.version } : {}),
+      repository,
+      path: manifest,
+      commit: commit.slice(0, 12),
+      dependsOn: pkg.dependsOn,
+    });
     artefacts.push({ kind: "package", name: pkg.name, ...(pkg.description ? { description: pkg.description } : {}), path: manifest });
     for (const bin of pkg.bins) {
       artefacts.push({ kind: "cli", name: bin, description: `The ${bin} command, shipped by ${pkg.name}.`, path: manifest });
@@ -85,5 +99,6 @@ export async function scanRepository(clone: string, options: ScanOptions): Promi
     ref,
     commit,
     capabilities: capabilityRows(artefacts, { repository, commit, observedBy: options.observedBy, observedAt }),
+    packages,
   };
 }

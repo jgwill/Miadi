@@ -2,8 +2,10 @@
 // Write src/shipped-capabilities.ts from the JSONL `miadi-repomap scan` prints.
 //
 //   node dist/cli.js scan <clones>... --by "<who>" > capabilities.jsonl 2> scan.log
-//   node scripts/ship-capabilities.mjs capabilities.jsonl scan.log
+//   node scripts/ship-capabilities.mjs capabilities.jsonl scan.log [packages.jsonl]
 //
+// packages.jsonl is what `scan --packages` writes; only the ranges a package
+// declares on another package of the same scan are kept (first-party).
 // scan.log holds the scan's "<owner/name> @ <commit> (<ref>): <n> capabilities"
 // lines; they become SHIPPED_CAPABILITIES_SCANS. Rows are kept as the scan
 // wrote them: pending, each grounded in the commit it was read at.
@@ -12,7 +14,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const [jsonl, log] = process.argv.slice(2);
+const [jsonl, log, packagesJsonl] = process.argv.slice(2);
 if (!jsonl || !log) {
   console.error("usage: node scripts/ship-capabilities.mjs <capabilities.jsonl> <scan.log>");
   process.exit(2);
@@ -24,6 +26,12 @@ const scans = readFileSync(log, "utf8")
   .map((l) => /^(\S+) @ ([0-9a-f]+) \(/.exec(l))
   .filter(Boolean)
   .map((m) => ({ repository: `repository:${m[1]}`, commit: m[2], observedAt }));
+
+const allPackages = packagesJsonl ? readFileSync(packagesJsonl, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
+const known = new Set(allPackages.map((p) => p.name));
+const packages = allPackages
+  .map((p) => ({ ...p, dependsOn: Object.fromEntries(Object.entries(p.dependsOn).filter(([name]) => known.has(name))) }))
+  .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 
 const out = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "shipped-capabilities.ts");
 writeFileSync(
@@ -37,6 +45,9 @@ export const SHIPPED_CAPABILITIES_SOURCE = "@miadi/relational-git-repository-map
 export const SHIPPED_CAPABILITIES_SCANS: readonly { repository: string; commit: string; observedAt: string }[] = ${JSON.stringify(scans, null, 2)};
 
 export const SHIPPED_CAPABILITIES: readonly unknown[] = ${JSON.stringify(rows, null, 1)};
+
+// Each package's version and the ranges it declares on the packages above.
+export const SHIPPED_PACKAGES: readonly unknown[] = ${JSON.stringify(packages, null, 1)};
 `,
 );
-console.error(`${rows.length} capabilities from ${scans.length} scans written to ${out}`);
+console.error(`${rows.length} capabilities and ${packages.length} packages from ${scans.length} scans written to ${out}`);

@@ -23,6 +23,7 @@ let collection
 let one
 let lineage
 let capabilities
+let impact
 
 before(async () => {
   root = mkdtempSync(join(tmpdir(), "miadi-repositories-route-"))
@@ -53,6 +54,7 @@ before(async () => {
   one = await importRoute("app/api/repositories/[owner]/[name]/route.ts")
   lineage = await importRoute("app/api/repositories/lineage/route.ts")
   capabilities = await importRoute("app/api/repositories/capabilities/route.ts")
+  impact = await importRoute("app/api/repositories/impact/route.ts")
 })
 
 after(() => {
@@ -135,4 +137,25 @@ test("what does the medicine wheel provide: capability nodes, each with a provid
   }
   const wheel = await (await one.GET(req("/api/repositories/jgwill/medicine-wheel"), ctx("jgwill", "medicine-wheel"))).json()
   assert.equal(wheel.repository.capabilities.length, body.capabilities.length)
+})
+
+test("impact: what a minor bump of hooks-interpreter asks of its consumers; a package the scan never read is 404", async () => {
+  const res = await impact.GET(req("/api/repositories/impact?package=@miadi/hooks-interpreter&bump=minor"))
+  assert.equal(res.status, 200)
+  const { impact: answer } = await res.json()
+  assert.equal(answer.bump.level, "minor")
+  const mapper = answer.consumers.find((c) => c.name === "@miadi/relational-git-repository-mapper")
+  assert.equal(mapper.depth, 1)
+  assert.match(mapper.action, /release .* again/)
+  assert.equal((await impact.GET(req("/api/repositories/impact?package=@miadi/nobody"))).status, 404)
+  assert.equal((await impact.GET(req("/api/repositories/impact?package=@miadi/hooks-interpreter&bump=huge"))).status, 400)
+})
+
+test("a repository on this host's git server has no GitHub link, and says where it lives", async () => {
+  const body = await (await one.GET(req("/api/repositories/jgwill/episodes"), ctx("jgwill", "episodes"))).json()
+  assert.equal(body.repository.url, undefined)
+  assert.equal(body.repository.where.host, "host-git")
+  const listing = await (await collection.GET(req("/api/repositories"))).json()
+  assert.equal(listing.repositories.find((r) => r.name === "episodes").host, "host-git")
+  assert.deepEqual(listing.missing, [])
 })
