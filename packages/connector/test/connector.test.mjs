@@ -194,7 +194,14 @@ async function fakeFetch(url, init = {}) {
   const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
   if (u.host === "miadi.test") {
     miadiCalls.push({ path: u.pathname + u.search, method: init.method ?? "GET", auth: init.headers?.authorization });
-    if (u.pathname === "/api/identity/me") return json(200, { person: { id: "x" } });
+    if (u.pathname === "/api/identity/me") {
+      // Miadi's answer now: the foundation grant follows foundationGrants, not the sign-in's copy.
+      const token = String(init.headers?.authorization ?? "").replace(/^Bearer /, "");
+      const p = PEOPLE[token];
+      if (!p) return json(200, { person: { id: "x" } });
+      const permissions = p.permissions.filter((x) => x !== "chronicle_foundations_read" || foundationGrants.has(token));
+      return json(200, { person: { id: p.id }, permissions: token === NOTIER && foundationGrants.has(NOTIER) ? [...permissions, "chronicle_foundations_read"] : permissions });
+    }
     if (u.pathname === "/api/session") return json(200, { sessions: [{ session_id: "s1" }], count: 1, total: 1 });
     if (u.pathname.startsWith("/api/chronicle/resolve")) return json(200, { ok: true, holders: [{ episode: "2026-10-19-episode-560" }] });
     const narrowRoute = /^\/api\/chronicle\/episodes\/([^/]+)\/foundations\/(.+)$/.exec(u.pathname);
@@ -1366,6 +1373,8 @@ test("unticked in Miadi, the next read is refused naming the permission; the rea
     const r = await call(NARROW, "read_episode_file", { episode: "548", path: README });
     assert.equal(r.data.error, "forbidden");
     assert.match(r.data.message, /chronicle_foundations_read/);
+    assert.equal((await call(NARROW, "read_episode_file", { episode: "548" })).data.error, "forbidden", "the listing asks Miadi too");
+    assert.equal((await call(NARROW, "get_capabilities")).data.foundation_read.held, false);
     // A person without the grant or a tier: refused by Miadi on reading, by the connector on listing.
     assert.equal((await call(NOTIER, "read_episode_file", { episode: "548", path: README })).data.error, "forbidden");
     assert.equal((await call(NOTIER, "read_episode_file", { episode: "548" })).data.error, "forbidden");
@@ -1374,8 +1383,13 @@ test("unticked in Miadi, the next read is refused naming the permission; the rea
     assert.equal((await call(READER, "read_episode_file", { episode: "548", path: README })).data.text, EP_TEXT[README]);
     assert.equal((await call(ADMIN, "read_episode_file", { episode: "548", path: README })).data.text, EP_TEXT[README]);
     assert.equal((await call(ADMIN, "get_capabilities")).data.foundation_read.held, true);
+    // Ticked for a person whose sign-in cached no grant: the listing and the read follow Miadi at once.
+    foundationGrants.add(NOTIER);
+    assert.equal((await call(NOTIER, "read_episode_file", { episode: "548" })).data.count, 2);
+    assert.equal((await call(NOTIER, "read_episode_file", { episode: "548", path: README })).data.text, EP_TEXT[README]);
   } finally {
     foundationGrants.add(NARROW);
+    foundationGrants.delete(NOTIER);
   }
   assert.equal((await call(NARROW, "read_episode_file", { episode: "548", path: README })).data.text, EP_TEXT[README]);
 });
