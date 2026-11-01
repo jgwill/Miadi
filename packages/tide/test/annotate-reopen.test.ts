@@ -14,6 +14,7 @@ import { join } from "node:path"
 import {
   DEFAULT_REVIEW_SCRIPT,
   findMarkedVessel,
+  findReplyVessel,
   listMarks,
   PACKAGED_REVIEW_SCRIPT,
   resolveReviewScript,
@@ -151,4 +152,22 @@ test("resolveReviewScript: env override, installed package, then canonical Miadi
   assert.equal(resolveReviewScript({}, all), PACKAGED_REVIEW_SCRIPT)
   assert.equal(resolveReviewScript({}, none), DEFAULT_REVIEW_SCRIPT)
   assert.equal(resolveReviewScript({ PLANNOTATOR_TMUX_REVIEW_SCRIPT: "  " }, none), DEFAULT_REVIEW_SCRIPT)
+})
+
+test("findReplyVessel: an earlier copy of the same reply is reopened, a marked one first, so clients share one document (jgwill/Miadi#643)", async () => {
+  const root = mkdtempSync(join(tmpdir(), "tide-reopen-"))
+  const store = mkdtempSync(join(tmpdir(), "tide-store-"))
+  assert.equal(await findReplyVessel("%7", "the reply", { root, storeRoot: store }), null)
+  const marked = vessel(root, "20260921-020000-aaaaaa", "%7", "the reply")
+  const plain = vessel(root, "20260921-021000-bbbbbb", "%7", "the reply")
+  // Nobody marked it yet: the newest copy of the same reply.
+  writeFileSync(join(root, WEB_VESSEL_SUBDIR, "20260921-020000-aaaaaa", "260921-000000-pane", SOURCE_FILE), JSON.stringify({ target: "%7", pane_id: "%7", fetched_at: "2026-09-21T02:00:00Z" }))
+  writeFileSync(join(root, WEB_VESSEL_SUBDIR, "20260921-021000-bbbbbb", "260921-000000-pane", SOURCE_FILE), JSON.stringify({ target: "%7", pane_id: "%7", fetched_at: "2026-09-21T02:10:00Z" }))
+  assert.deepEqual(await findReplyVessel("%7", "the reply", { root, storeRoot: store }).then(f => [f?.doc, f?.marked]), [plain, false])
+  // Marked: the marked one wins over a newer unmarked copy.
+  marksOn(store, marked, [{ id: "a1", body: "x" }])
+  assert.deepEqual(await findReplyVessel("%7", "the reply", { root, storeRoot: store }).then(f => [f?.doc, f?.marked]), [marked, true])
+  // Another pane or another reply is never reopened.
+  assert.equal(await findReplyVessel("%8", "the reply", { root, storeRoot: store }), null)
+  assert.equal(await findReplyVessel("%7", "the agent answered since", { root, storeRoot: store }), null)
 })

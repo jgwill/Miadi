@@ -626,22 +626,12 @@ function assertTarget(target: string): void {
 
 // -------------------------------------------------------------------- verbs --
 
-/**
- * The newest earlier vessel that holds this very reply from this very pane and
- * has marks on it. Fetching reopens it instead of keeping a fresh copy, so
- * marks another person made on the reply are there when it is fetched again
- * (Episode 339: William opens an agent in the cockpit and finds Mia's marks).
- * Two layouts are searched: web runs at `<root>/web/<run>/<vessel>/` and
- * terminal `tan` runs at `<root>/<stamp>-<target>/`, which the review script
- * gives a `source.json` since jgwill/gaia#87. Their stamps are not comparable
- * (UTC vs local time), so matches are ordered by `fetched_at`.
- * Null when the reply changed since, or nobody marked it.
- */
-export async function findMarkedVessel(
+/** Earlier vessels of a pane holding exactly this reply, newest fetch first (the search findMarkedVessel describes). */
+async function sameReplyVessels(
   paneId: string,
   text: string,
-  opts: { root?: string; storeRoot?: string; exclude?: string } = {},
-): Promise<{ vessel: string; doc: string; source: SourceIdentity } | null> {
+  opts: { root?: string; exclude?: string } = {},
+): Promise<{ vessel: string; doc: string; source: SourceIdentity }[]> {
   const root = opts.root ?? resolveVesselRoot()
   const webDir = join(root, WEB_VESSEL_SUBDIR)
   const dirs = async (dir: string) =>
@@ -669,8 +659,44 @@ export async function findMarkedVessel(
   }
   // Stable: vessels without fetched_at keep their name order.
   matches.sort((a, b) => String(b.source.fetched_at ?? "").localeCompare(String(a.source.fetched_at ?? "")))
-  for (const m of matches) if ((await listMarks(m.doc, opts.storeRoot)).length > 0) return m
+  return matches
+}
+
+/**
+ * The newest earlier vessel that holds this very reply from this very pane and
+ * has marks on it. Fetching reopens it instead of keeping a fresh copy, so
+ * marks another person made on the reply are there when it is fetched again
+ * (Episode 339: William opens an agent in the cockpit and finds Mia's marks).
+ * Two layouts are searched: web runs at `<root>/web/<run>/<vessel>/` and
+ * terminal `tan` runs at `<root>/<stamp>-<target>/`, which the review script
+ * gives a `source.json` since jgwill/gaia#87. Their stamps are not comparable
+ * (UTC vs local time), so matches are ordered by `fetched_at`.
+ * Null when the reply changed since, or nobody marked it.
+ */
+export async function findMarkedVessel(
+  paneId: string,
+  text: string,
+  opts: { root?: string; storeRoot?: string; exclude?: string } = {},
+): Promise<{ vessel: string; doc: string; source: SourceIdentity } | null> {
+  for (const m of await sameReplyVessels(paneId, text, opts)) if ((await listMarks(m.doc, opts.storeRoot)).length > 0) return m
   return null
+}
+
+/**
+ * The vessel a fetch of this reply reopens: the newest one already marked,
+ * else the newest one holding the same reply. So the cockpit and every
+ * terminal that fetch the same reply share one document from the first fetch:
+ * their marks meet on it, and so does who is writing there (jgwill/Miadi#643).
+ * Null when nobody fetched this reply from this pane before.
+ */
+export async function findReplyVessel(
+  paneId: string,
+  text: string,
+  opts: { root?: string; storeRoot?: string; exclude?: string } = {},
+): Promise<{ vessel: string; doc: string; source: SourceIdentity; marked: boolean } | null> {
+  const matches = await sameReplyVessels(paneId, text, opts)
+  for (const m of matches) if ((await listMarks(m.doc, opts.storeRoot)).length > 0) return { ...m, marked: true }
+  return matches[0] ? { ...matches[0], marked: false } : null
 }
 
 /**
@@ -700,11 +726,12 @@ export async function fetchReply(target: string, opts: { pick?: number; host?: A
   const source: SourceIdentity = { target, ...here, ...parseAgentFromLog(log), fetched_at: new Date().toISOString() }
   await writeFile(join(vessel, SOURCE_FILE), JSON.stringify(source, null, 2) + "\n", "utf8")
   const text = await readFile(doc, "utf8")
-  const earlier = await findMarkedVessel(here.pane_id, text, { exclude: webRoot })
+  // The same reply fetched before keeps its document: everyone's marks and presence meet on one copy.
+  const earlier = await findReplyVessel(here.pane_id, text, { exclude: webRoot })
   if (earlier) {
     await rm(webRoot, { recursive: true, force: true })
     const blocks = await listBlocks(earlier.doc, text)
-    return { id: earlier.doc, target, vessel: earlier.vessel, doc: earlier.doc, text, blocks, source: earlier.source, log, reopened: true }
+    return { id: earlier.doc, target, vessel: earlier.vessel, doc: earlier.doc, text, blocks, source: earlier.source, log, ...(earlier.marked ? { reopened: true } : {}) }
   }
   const blocks = await listBlocks(doc, text)
   return { id: doc, target, vessel, doc, text, blocks, source, log }
