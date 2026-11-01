@@ -102,6 +102,9 @@ class TerminalContext:
     # The agent that runs, or ran, in this pane: kind, state (running, exited, lost),
     # session_id, name, argv, launch_alias. None for a pane with no agent.
     agent: dict | None
+    # A tool that is not an agent but asks to come back, from its @miadi-resume note:
+    # {kind, command}. miadi-chronicle sets one while it runs (jgwill/Miadi#643).
+    tool: dict | None
     domain_id: str | None
     domain_confidence: int
     recent_commands: list[str] = field(default_factory=list)
@@ -128,6 +131,7 @@ class TerminalContext:
         window_index: int | None = None,
         pane_index: int | None = None,
         agent: dict | None = None,
+        tool: dict | None = None,
     ) -> None:
         self.pid = pid
         self.cwd = cwd
@@ -137,6 +141,7 @@ class TerminalContext:
         self.window_index = window_index
         self.pane_index = pane_index
         self.agent = agent
+        self.tool = tool
         self.domain_id = domain_id
         self.domain_confidence = domain_confidence
         self.recent_commands = recent_commands or []
@@ -204,6 +209,7 @@ class ContextSnapshot:
                     "window_index": t.window_index,
                     "pane_index": t.pane_index,
                     "agent": t.agent,
+                    "tool": t.tool,
                     "pid": t.pid,
                     "cwd": t.cwd,
                     "domain_id": t.domain_id,

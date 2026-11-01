@@ -52,7 +52,7 @@ from typing import Callable
 
 from tide_runtime.interrupted import Work, briefing, interrupted, mark_briefed
 from tide_runtime.launchers import Launcher, resume_argv
-from tide_runtime.pane_agents import RESUME_NOTE_OPTION
+from tide_runtime.pane_agents import RESUME_NOTE_OPTION, tool_note
 from tide_runtime.pane_drafts import TYPED_OPTION
 from tide_runtime.pane_drafts import (Draft, DraftStore, claim as claim_draft, mark_restored, put_back_session_id, release,
                                       wait_for_prompt, waiting)
@@ -82,7 +82,7 @@ class PaneNow:
 
 @dataclass
 class RestoreStep:
-    action: str  # relaunch | type | note | close | draft | skip
+    action: str  # relaunch | type | note | close | draft | tool | skip
     session: str
     window: int
     pane: int
@@ -329,6 +329,30 @@ def closures(snapshot: dict, panes: dict[Address, PaneNow], save: Path | None) -
     return steps
 
 
+def plan_tools(snapshot: dict, panes: dict[Address, PaneNow]) -> list[RestoreStep]:
+    """Start again each known tool the snapshot saw in a pane (its @miadi-resume note), in the pane
+    at the same address: miadi-chronicle keeps its place by that address (jgwill/Miadi#643). A pane
+    tmux did not bring back is left as it is: a new window would have another address."""
+    steps: list[RestoreStep] = []
+    for terminal in snapshot.get("terminals", []):
+        tool = tool_note(terminal.get("tool"))
+        window, pane = terminal.get("window_index"), terminal.get("pane_index")
+        if tool is None or window is None or pane is None or isinstance(terminal.get("agent"), dict):
+            continue
+        step = RestoreStep(action="tool", session=str(terminal.get("session_name") or ""), window=int(window),
+                           pane=int(pane), session_id="", name=tool["kind"], state="running",
+                           command=tool["command"], kind=tool["kind"], cwd=str(terminal.get("cwd") or ""))
+        now = panes.get((step.session, step.window, step.pane))
+        if now is None:
+            step.action, step.reason = "skip", "tmux did not bring its pane back"
+        elif now.command not in SHELLS:
+            step.action, step.reason = "skip", f"the pane runs {now.command}"
+        else:
+            step.pane_id = now.pane_id
+        steps.append(step)
+    return steps
+
+
 def plan_drafts(drafts: list[Draft], panes: dict[Address, PaneNow]) -> list[RestoreStep]:
     """Type each unsent draft back at the prompt of the pane at its address, oldest first.
 
@@ -528,6 +552,13 @@ def execute(
                 mark_typed(step.pane_id, sent_command(step))
                 send(step.pane_id, sent_command(step), False)
                 step.done = "typed: memory floor"
+            elif step.action == "tool":
+                if prompt_ready(step.pane_id) is False:
+                    step.done = "skipped: the prompt already holds text"
+                    record(step)
+                    continue
+                send(step.pane_id, step.command, True)
+                step.done = f"started: {step.kind}"
             elif step.action == "draft":
                 ready = prompt_ready(step.pane_id)
                 if ready is False:
@@ -614,6 +645,11 @@ def restore(
             if briefed:
                 echo(f"{len(briefed)} cut off mid-reply by the power-off; started first, each told what it was doing")
             steps += agent_steps
+    if snapshot is not None:
+        tools = plan_tools(snapshot, panes)
+        if tools:
+            echo(f"{len(tools)} panes ran a tool that asked to come back (miadi-chronicle)")
+            steps += tools
     if drafts:
         # First, after the closures: typing costs nothing, and behind 78 paced relaunches the
         # person's draft came back 18 minutes after the boot of 2026-10-30 20:34.

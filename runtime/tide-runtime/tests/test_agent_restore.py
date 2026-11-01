@@ -256,3 +256,49 @@ def test_the_draft_hold_calls_the_drafts_claim_not_the_restore_marker_claim() ->
     assert agent_restore.claim_draft is pane_drafts.claim
     assert list(inspect.signature(agent_restore.claim).parameters) == ["marker"]
     assert "claim_draft(store" in inspect.getsource(agent_restore.run_steps)
+
+
+def test_a_miadi_chronicle_the_snapshot_saw_is_started_again_in_the_pane_at_its_address() -> None:
+    from tide_runtime.agent_restore import plan_tools
+    from tide_runtime.pane_agents import tool_note
+
+    command = "miadi-chronicle --env prod --resume"
+    snapshot = {"terminals": [
+        {"session_name": "t8-x", "window_index": 1, "pane_index": 0, "cwd": "/w", "agent": None,
+         "tool": {"kind": "miadi-chronicle", "command": command}},
+        {"session_name": "gone", "window_index": 0, "pane_index": 0, "agent": None,
+         "tool": {"kind": "miadi-chronicle", "command": command}},
+        {"session_name": "busy", "window_index": 0, "pane_index": 0, "agent": None,
+         "tool": {"kind": "miadi-chronicle", "command": command}},
+        {"session_name": "odd", "window_index": 0, "pane_index": 0, "agent": None,
+         "tool": {"kind": "miadi-chronicle", "command": "rm -rf ~ ; miadi-chronicle"}},
+        {"session_name": "agent", "window_index": 0, "pane_index": 0, "agent": {"session_id": "s"},
+         "tool": {"kind": "miadi-chronicle", "command": command}},
+    ]}
+    panes = {("t8-x", 1, 0): PaneNow("t8-x", 1, 0, "%7", "bash", "/w"),
+             ("busy", 0, 0): PaneNow("busy", 0, 0, "%8", "vim", "/w"),
+             ("odd", 0, 0): PaneNow("odd", 0, 0, "%9", "bash", "/w")}
+    steps = {s.session: s for s in plan_tools(snapshot, panes)}
+    assert set(steps) == {"t8-x", "gone", "busy"}  # an odd command and an agent's pane are never a tool
+    assert (steps["t8-x"].action, steps["t8-x"].pane_id, steps["t8-x"].command) == ("tool", "%7", command)
+    assert steps["gone"].action == "skip" and "did not bring its pane back" in steps["gone"].reason
+    assert steps["busy"].action == "skip" and "vim" in steps["busy"].reason
+    sent: list = []
+    (done,) = execute([steps["t8-x"]], send=lambda pane, text, enter: sent.append((pane, text, enter)),
+                      current_command=lambda pane: "bash", prompt_ready=lambda pane: True, sleep=lambda s: None)
+    assert sent == [("%7", command, True)] and done.done == "started: miadi-chronicle"
+    assert tool_note({"kind": "miadi-chronicle", "command": command, "session_id": "x"}) is None
+    assert tool_note({"kind": "other", "command": "other --resume"}) is None
+
+
+def test_a_tool_note_travels_in_the_snapshot() -> None:
+    from tide_runtime.context_engine import _dict_to_snapshot
+    from tide_runtime.models import TerminalContext
+
+    note = {"kind": "miadi-chronicle", "command": "miadi-chronicle --resume"}
+    terminal = TerminalContext(pid=1, cwd="/w", tmux_pane="%7", session_name="t8-x", window_index=1, pane_index=0,
+                               tool=note)
+    from tide_runtime.models import ContextSnapshot
+    raw = ContextSnapshot(terminals=[terminal]).to_dict()
+    assert raw["terminals"][0]["tool"] == note
+    assert _dict_to_snapshot(raw).terminals[0].tool == note
