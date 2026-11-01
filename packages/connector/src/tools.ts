@@ -42,6 +42,20 @@ import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steerSession, type 
 import { join } from "node:path";
 import { artefactVisibility, readArtefactWeave, saveResearchArtefact } from "@miadi/inquiry-weave";
 import { ResearchUploads, UploadRefusal } from "./uploads.js";
+import {
+  DEFAULT_PAGE_BYTES,
+  FileRefusal,
+  MAX_TEXT_BYTES,
+  MIN_PAGE_BYTES,
+  TEXT_TYPES,
+  checkRelativePath,
+  episodeNumberOf,
+  extensionOf,
+  fileRef,
+  pageOf,
+  parseFileRef,
+  type MiadiText,
+} from "./episode-files.js";
 
 export interface ToolContext {
   config: ConnectorConfig;
@@ -108,6 +122,7 @@ function wrap<A>(fn: (args: A, extra: Extra) => Promise<unknown>) {
     } catch (error) {
       if (error instanceof ToolRefusal) return fail({ error: error.code, message: error.message, ...(error.detail ? { detail: error.detail } : {}) });
       if (error instanceof UploadRefusal) return fail({ error: "invalid_upload", message: error.message });
+      if (error instanceof FileRefusal) return fail({ error: error.code, message: error.message });
       if (error instanceof MiadiError) {
         const unavailable = error.status === 0;
         return fail({
@@ -422,11 +437,108 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       ]);
       return {
         episode: decodeURIComponent(ref),
-        files,
+        files: withReadRefs(files),
         screenwalks,
         reviews: epReviews,
         connector_records: touching(`miadi-chronicle://${decodeURIComponent(ref)}`),
       };
+    }),
+  );
+
+  /**
+   * One text file of one episode, read as the person through Miadi's file
+   * door; Miadi applies their audience, the room rule and the vessel's path
+   * guard, and the path is checked here before a URL is built (jgwill/Miadi#815).
+   */
+  const readEpisodeFile = async (
+    person: MiadiPerson,
+    a: { episode: string; path: string; offset?: number; max_bytes?: number; revision?: string },
+  ) => {
+    const path = a.path.trim();
+    const segments = checkRelativePath(path);
+    const extension = extensionOf(path);
+    const contentType = TEXT_TYPES[extension];
+    if (!contentType) {
+      throw new FileRefusal(
+        "unsupported",
+        `${path} is not read as text here: only ${Object.keys(TEXT_TYPES).join(", ")} files are. Miadi serves documents (html, pdf, csv, svg) as downloads and images and media by their own routes; get_evidence lists them.`,
+      );
+    }
+    const ref = episodeRef(a.episode);
+    // A number, epNNN or a folder name; `..` would be folded by the URL parser into another route.
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(decodeURIComponent(ref))) {
+      throw new FileRefusal("invalid_path", "Name the episode as miadi-chronicle://<n>, its number or its folder.");
+    }
+    const url = `/api/chronicle/episodes/${ref}/files/${segments.map(encodeURIComponent).join("/")}`;
+    let text: MiadiText;
+    try {
+      text = await miadi.get<MiadiText>(person.token, url);
+    } catch (error) {
+      if (!(error instanceof MiadiError)) throw error;
+      const body = (error.body ?? {}) as { error?: string; message?: string };
+      const detail = { episode: decodeURIComponent(ref), path, miadi: { status: error.status, ...body } };
+      if (error.status === 0) throw new ToolRefusal("unavailable", "Miadi could not be reached.", detail);
+      if (body.error === "not_in_the_room") throw new ToolRefusal("forbidden", body.message ?? "This file is not part of the episode room.", detail);
+      if (error.status === 401 || error.status === 403) throw new ToolRefusal("forbidden", body.message ?? "Miadi does not let this person read that file.", detail);
+      if (error.status === 404) throw new ToolRefusal("not_found", body.message ?? `No file ${path} in ${decodeURIComponent(ref)}.`, detail);
+      if (body.error === "TOO_LARGE") throw new ToolRefusal("too_large", `${path} is larger than the ${MAX_TEXT_BYTES / 1024} KiB Miadi reads as text whole; nothing of it is returned.`, detail);
+      if (error.status === 415) throw new ToolRefusal("unsupported", body.message ?? `${path} is not text Miadi reads.`, detail);
+      if (error.status === 400) throw new ToolRefusal("invalid_path", body.message ?? `${path} is not a readable path in the episode.`, detail);
+      throw error;
+    }
+    if (typeof text?.content !== "string") throw new ToolRefusal("unsupported", `Miadi did not return ${path} as text.`);
+    const number = episodeNumberOf(text.episode);
+    const episodeAddress = number === null ? `chronicle:${text.episode}` : `miadi-chronicle://${number}`;
+    return {
+      ref: fileRef(number ?? text.episode, text.file ?? path),
+      episode: { ref: episodeAddress, number, folder: text.episode },
+      path: text.file ?? path,
+      content_type: contentType,
+      ...pageOf(text, { offset: a.offset, maxBytes: a.max_bytes, revision: a.revision }),
+    };
+  };
+
+  /** Each text file Miadi lists as previewable carries the ref read_episode_file and fetch take. */
+  const withReadRefs = (listing: any) => {
+    const folder = listing?.episode?.path;
+    if (!folder || !Array.isArray(listing?.files)) return listing;
+    const number = listing.episode.number ?? episodeNumberOf(folder);
+    return {
+      ...listing,
+      files: listing.files.map((f: any) =>
+        f?.kind === "text" && f.previewable && TEXT_TYPES[extensionOf(String(f.relativePath))]
+          ? { ...f, read_ref: fileRef(number ?? folder, f.relativePath) }
+          : f,
+      ),
+      connector_read: "A file with read_ref is read whole, in pages if long, by read_episode_file or fetch. Files without one are listed only.",
+    };
+  };
+
+  server.registerTool(
+    "read_episode_file",
+    {
+      title: "Read one file an episode holds",
+      description:
+        "The full UTF-8 text of one text file (md, txt, yaml, yml, json) in a Chronicle episode, read as you through Miadi, with its content type, byte count and sha256. Name the episode and the path get_evidence lists (or pass its read_ref as episode alone). A file longer than max_bytes comes in pages: pass page.next back to read the next one; joined, the pages hash to sha256. Read only: nothing is changed.",
+      inputSchema: {
+        episode: z.string().min(1).describe("miadi-chronicle://<n>, an episode number or its folder; or a read_ref (miadi-chronicle://<n>/<path>) with path left out."),
+        path: z.string().optional().describe("The file's path inside the episode, as get_evidence lists it, e.g. foundations/broker-adapters/README.md."),
+        offset: z.number().int().min(0).optional().describe("0, or page.next.offset from the previous page."),
+        revision: z.string().regex(/^[0-9a-f]{64}$/).optional().describe("page.next.revision from the previous page: refuses with changed if the file moved since."),
+        max_bytes: z.number().int().min(MIN_PAGE_BYTES).max(MAX_TEXT_BYTES).optional().describe(`Page size in bytes (default ${DEFAULT_PAGE_BYTES}).`),
+      },
+      annotations: READ,
+    },
+    wrap(async (a: { episode: string; path?: string; offset?: number; revision?: string; max_bytes?: number }, extra) => {
+      const { person } = who(extra);
+      let episode = a.episode;
+      let path = a.path;
+      if (!path) {
+        const parsed = parseFileRef(a.episode);
+        if (!parsed) throw new FileRefusal("invalid_path", "Name the file: give path, or pass a read_ref (miadi-chronicle://<n>/<path>) as episode.");
+        ({ episode, path } = parsed);
+      }
+      return readEpisodeFile(person, { ...a, episode, path });
     }),
   );
 
@@ -706,12 +818,31 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     "fetch",
     {
       title: "Fetch one item found by search",
-      description: "The full text of an item returned by search: a review (miadi-review:<uuid>) or a connector record id.",
+      description:
+        "The full text of an item returned by search: a review (miadi-review:<uuid>) or a connector record id; or of an episode file by the read_ref get_evidence lists (miadi-chronicle://<n>/<path>), its first page when long.",
       inputSchema: { id: z.string().min(1) },
       annotations: READ,
     },
     wrap(async ({ id }: { id: string }, extra) => {
-      who(extra);
+      const { person } = who(extra);
+      const file = parseFileRef(id);
+      if (file) {
+        const read = await readEpisodeFile(person, file);
+        return {
+          id: read.ref,
+          title: `${read.path} (${read.episode.ref})`,
+          text: read.text,
+          url: `${config.miadiPublicUrl}/chronicle/${encodeURIComponent(read.episode.folder)}`,
+          metadata: {
+            content_type: read.content_type,
+            bytes: read.bytes,
+            sha256: read.sha256,
+            verified: read.verified,
+            complete: read.page.complete,
+            ...(read.page.next ? { next: { tool: "read_episode_file", episode: read.ref, ...read.page.next } } : {}),
+          },
+        };
+      }
       const reviewId = reviewIdOf(id);
       if (reviewId) {
         const r = await reviews.get(reviewId);
@@ -1685,6 +1816,7 @@ export const TOOL_STATUS: Record<string, string> = {
   list_sessions: "live, Miadi write tier",
   get_session: "live, Miadi write tier",
   get_evidence: "live",
+  read_episode_file: "live (text files an episode holds: md, txt, yaml, yml, json, up to 512 KiB, paged; read as you, nothing changed)",
   get_evaluations: "live (tracing records and recorded assessments; no provider scores)",
   get_narrative_beats: "live (NCP project beats and candidate beats)",
   review_lookup: "live (video search needs the review token on the connector host)",
