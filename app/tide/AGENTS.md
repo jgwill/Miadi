@@ -27,6 +27,7 @@ This page talks directly to the tide daemon. Two transport paths exist: Unix soc
 - `@/components/tide/pane-card.tsx` — `DomainGroup`, `PaneData`, `PaneDrift` types and component
 - `@/components/tide/pane-inspector.tsx` — Pane detail panel
 - `@/components/tide/reply-annotator.tsx` — Annotate the agent's last reply and deliver the review (tmux only; mounted by the inspector, driven from its composer)
+- `@/components/tide/use-reply-presence.ts` — who is writing on which part of the reply (`/api/tide/annotate/presence`, store `lib/tide-annotate-presence.ts`), drawn in the part's thread through the annotator's `presence` prop; the cockpit's own note told through `onDraftChange` (jgwill/Miadi#643)
 - `@/components/tide/team-badge.tsx`, `pop-menu.tsx`, `use-tide-identity.ts` — the session's team (`/api/tide/teams`), the bar's menus, who is looking and what they may do (jgwill/Miadi#817)
 - `@/components/tide/companion-opener.tsx` — the header's companion glyphs (`/api/factory/agents`) and the opener they show
 - `@/components/tide/team-start.tsx` — the header's `＋ session on a team`: each team's `mct new` command (@miadi/chronicle-tui) and the guide, `/docs/miadi-agent/teams`

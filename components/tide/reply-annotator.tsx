@@ -14,7 +14,7 @@ import {
 } from "@miadi/annotate-ui"
 import { useTideAnnotateConfig } from "./annotate-config"
 import { useTideIdentity } from "./use-tide-identity"
-import { ReplyPresence } from "./reply-presence"
+import { useReplyPresence } from "./use-reply-presence"
 
 /**
  * Annotate the agent's last reply from the cockpit — the web client of the
@@ -203,6 +203,8 @@ export const ReplyAnnotator = forwardRef(function ReplyAnnotator({
     [paneId, following, maySubmit],
   )
   const theme = useMemo(() => ({ accent }), [accent])
+  // Who is writing on which part, drawn in the part's thread; this cockpit's own note told to the others (jgwill/Miadi#643).
+  const { presence, onDraftChange } = useReplyPresence(paneId, () => handle.current?.state().doc?.id ?? null, identity.person?.id ?? null)
 
   const delivered = useCallback(
     (o: DeliverOutcome) => {
@@ -213,8 +215,6 @@ export const ReplyAnnotator = forwardRef(function ReplyAnnotator({
 
   return (
     <div ref={wrap} className="tide-annotate" onClickCapture={partTapped}>
-      {/* Who is writing on which part of this reply from a terminal or another cockpit (jgwill/Miadi#643). */}
-      <ReplyPresence paneId={paneId} />
       {/* Mounted once the identity is known, so a person who may not press Enter
           starts with it off, and nothing fetched is lost to a remount (review F8). */}
       {identity.loaded && <Annotator
@@ -229,6 +229,8 @@ export const ReplyAnnotator = forwardRef(function ReplyAnnotator({
         labels={labels}
         theme={theme}
         onDelivered={delivered}
+        presence={presence}
+        onDraftChange={onDraftChange}
       />}
     </div>
   )
