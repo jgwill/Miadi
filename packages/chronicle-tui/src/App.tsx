@@ -86,7 +86,7 @@ import {
   type Instance,
   type UnsentNote,
 } from "./resume.js"
-import { MARK_PERMISSIONS, SUBMIT_ON_DELIVER_ENV, addMark, deliverMarks, deliveryMessage, fetchReply, postPresence, previewDelivery, readMarks, sameMachine, submitOnDeliver } from "./marks.js"
+import { MARK_PERMISSIONS, REACTIONS, SUBMIT_ON_DELIVER_ENV, addMark, deliverMarks, deliveryMessage, fetchReply, postPresence, presenceLabel, previewDelivery, reactionOf, readMarks, readPresence, sameMachine, submitOnDeliver } from "./marks.js"
 import {
   attachHere,
   closePane,
@@ -1139,11 +1139,20 @@ export function App(props: AppProps) {
 
   /** Unsent notes on the window's reply, read again from every miadi-chronicle on this host, and another reply of the session that holds some. */
   const refreshPending = (handle: number) => {
-    if (!kept) return
     const entry = ui.current.overlays.find((candidate) => candidate.id === handle)
     const o = entry?.overlay
     if (!o || o.type !== "marks" || !o.vessel) return
     const doc = o.vessel.doc
+    // Who the app says is on this pane's reply: the cockpit, people on other hosts.
+    const api = ui.current.api
+    if (api) {
+      void readPresence(api, o.vessel.pane).then((presence) => {
+        const now = ui.current.overlays.find((candidate) => candidate.id === handle)?.overlay
+        if (now?.type !== "marks" || now.vessel?.doc !== doc || JSON.stringify(presence) === JSON.stringify(now.presence ?? [])) return
+        updateById(handle, (o2) => (o2.type === "marks" && o2.vessel?.doc === doc ? { ...o2, presence } : o2))
+      })
+    }
+    if (!kept) return
     let pending: UnsentNote[] = []
     let other: { doc: string; count: number } | undefined
     try {
@@ -1403,9 +1412,9 @@ export function App(props: AppProps) {
     set({ status: `Back to marking ${m.session}'s reply of ${whenOf(saved.fetchedAt)}${m.writing && block ? `, your note on block ${block.index} in its box` : ""}. If its agent has answered since, m fetches the new reply.` })
   })
 
-  // Notes other miadi-chronicles on this host are writing on the open reply appear as they are typed.
+  // Notes other miadi-chronicles on this host are writing on the open reply appear as they are typed,
+  // and who the app says is writing there (the cockpit).
   useEffect(() => {
-    if (!kept) return
     const timer = setInterval(() => {
       const top = ui.current.overlays[ui.current.overlays.length - 1]
       if (top?.overlay.type === "marks" && top.overlay.vessel) refreshPending(top.id)
@@ -1627,6 +1636,22 @@ export function App(props: AppProps) {
           const note = { value: ownNoteOn(top, block.index)?.text ?? "" }
           updateTop({ ...top, note, scroll: revealDraft(marksLayout({ ...top, note }).layout, at, scroll, room) })
           return announce(topHandle(), "writing")
+        }
+        // + and -: 👍 and 👎 on the block, signed, as the cockpit's buttons give them; once each per person.
+        if ((input === "+" || input === "-") && block && top.vessel) {
+          const reaction = input === "+" ? "up" : "down"
+          const mine = (top.marks ?? []).some((mark) => reactionOf(mark) === reaction && mark.block === block.index && mark.author && mark.author === ui.current.reader?.name)
+          if (mine) return set({ status: `You already gave ${REACTIONS[reaction]} to block ${block.index}.` })
+          const handle = topHandle()
+          const doc = top.vessel.doc
+          void addMark(ui.current.api!, doc, block.index, REACTIONS[reaction]).then(
+            async (result) => {
+              await loadMarks(handle).catch(() => undefined)
+              set({ status: `${REACTIONS[reaction]} on block ${block.index}${result.author ? `, signed as ${result.author}` : ""}.` })
+            },
+            (error: Error) => set({ status: cleanLine(error.message) }),
+          )
+          return
         }
         // o: the session's other reply where notes wait unsent (the agent answered after they were written).
         if (input === "o" && top.other && kept) {
@@ -2113,6 +2138,15 @@ export function App(props: AppProps) {
       const label = own ? "not sent" : alive(note.instance.pid) ? `writing in ${note.instance.where}` : `not sent, in ${note.instance.where}`
       return [{ part, author: note.author, label, text: clean(note.text) }]
     })
+    // The app's presence on this very reply: the cockpit, and terminals whose words this host does not hold.
+    const here = instanceRef.current?.where
+    const local = new Set((top.pending ?? []).map((note) => note.instance.where))
+    for (const entry of top.presence ?? []) {
+      if (entry.doc !== top.vessel?.doc) continue
+      if (entry.client === "terminal" && (entry.where === here || local.has(entry.where))) continue
+      const part = blocks.findIndex((block) => block.index === entry.block)
+      if (part !== -1) pending.push({ part, author: entry.person_name, label: presenceLabel(entry) })
+    }
     const layout = replyLayout(blocks, top.marks ?? [], Math.max(20, columns - 4), (iso) => whenOf(iso), draft, pending)
     const unplacedRows = layout.unplaced.length ? 1 + Math.min(4, layout.unplaced.length) : 0
     const above = 1 + (!top.vessel && !top.error ? 1 : 0) + (top.error ? rowsOf([cleanLine(top.error)]) : 0)
@@ -2129,7 +2163,7 @@ export function App(props: AppProps) {
       ...actions.map((action) => ({ key: action.key, write: action.effect === "write", text: `${action.description ?? action.label}${action.effect === "write" ? " (writes)" : ""}` })),
       { key: "In a circle", text: "⏎ enters a ceremony · n opens one. In a ceremony: Tab turns or diary · s speak · w witness · d diary · x close · e its episode · o its pages. Turns are read again every 10 s." },
       { key: "In the sessions list (T)", text: "⏎ on the right · + below it · e its episode · F focus the right · X detach · m mark its agent's last reply · D deliver the marks. Alt+s in a split comes back." },
-      { key: "In the marks window (m)", text: `every block whole, its marks beside it · ↑↓ block · PgUp PgDn Space page · g G first, last · ⏎ write a note beside the block, signed as you (⏎ sends, Esc keeps it unsent beside the block, emptied it drops) · o another reply where notes wait · D deliver: the review is shown first and pasted on y. Enter is pressed after it when you hold tide_submit, unless ${SUBMIT_ON_DELIVER_ENV}=off; s switches it for that delivery.` },
+      { key: "In the marks window (m)", text: `every block whole, its marks beside it · ↑↓ block · PgUp PgDn Space page · g G first, last · ⏎ write a note beside the block, signed as you (⏎ sends, Esc keeps it unsent beside the block, emptied it drops) · + 👍 and - 👎 on the block · o another reply where notes wait · D deliver: the review is shown first and pasted on y. Enter is pressed after it when you hold tide_submit, unless ${SUBMIT_ON_DELIVER_ENV}=off; s switches it for that delivery.` },
       { key: "y", write: true, text: "wherever an act is shown before it is done (D, t, B, inquiries): y does it, Esc does not." },
     ]
     const width = Math.max(20, columns - 4)
@@ -2510,7 +2544,7 @@ export function App(props: AppProps) {
             {layout.rows.length > room ? <Text color="magenta">{`rows ${scroll + 1}–${Math.min(layout.rows.length, scroll + room)} of ${layout.rows.length} · `}</Text> : null}
             {writing
               ? <Text color="cyan">{`Your note on block ${blocks[selected]?.index ?? "?"}, signed as ${s.reader?.name ?? "you"} · ⏎ sends it · ${kept ? "Esc keeps it unsent" : "Esc cancels"} · nothing is delivered until D`}</Text>
-              : `↑↓ block · PgUp PgDn page · ⏎ mark it${top.other ? " · o other reply" : ""}${mayDeliver ? ` · ${deliverWord()}` : ""} · Esc`}
+              : `↑↓ block · PgUp PgDn page · ⏎ mark it · + 👍 - 👎${top.other ? " · o other reply" : ""}${mayDeliver ? ` · ${deliverWord()}` : ""} · Esc`}
           </Text>
         </>,
       )

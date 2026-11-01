@@ -163,6 +163,41 @@ export async function postPresence(api: MiadiApi, update: PresenceUpdate): Promi
   }
 }
 
+/** One person present on a pane's reply, as the app answers (who, from where, on which block). */
+export interface PresenceEntry {
+  person_id: string
+  person_name: string
+  client: "terminal" | "web"
+  where: string
+  doc: string
+  block: number
+  state: "writing" | "kept"
+  chars: number
+}
+
+/** Who is present on a pane's reply; an app without the route, or any failure, answers nobody. */
+export async function readPresence(api: MiadiApi, pane: string): Promise<PresenceEntry[]> {
+  try {
+    const answer = await api.get<{ presence?: PresenceEntry[] }>(`/api/tide/annotate/presence?pane=${encodeURIComponent(pane)}`)
+    return (answer.presence ?? []).map((entry) => ({ ...entry, person_name: cleanLine(entry.person_name ?? ""), where: cleanLine(entry.where ?? "") }))
+  } catch {
+    return []
+  }
+}
+
+/** "writing in the cockpit", "kept a note, not sent, in the terminal annotating-t2:0.0". */
+export function presenceLabel(entry: Pick<PresenceEntry, "state" | "client" | "where">): string {
+  const where = entry.client === "terminal" ? `in the terminal ${entry.where}` : `in ${entry.where}`
+  return `${entry.state === "writing" ? "writing" : "kept a note, not sent,"} ${where}`
+}
+
+/** A reaction is a mark whose words are exactly 👍 or 👎, as the cockpit's buttons make it. */
+export const REACTIONS = { up: "👍", down: "👎" } as const
+export function reactionOf(mark: Pick<Mark, "text">): keyof typeof REACTIONS | null {
+  const text = mark.text.trim()
+  return text === REACTIONS.up ? "up" : text === REACTIONS.down ? "down" : null
+}
+
 /** The setting that decides whether a delivery presses Enter after the paste, for a reader who may. */
 export const SUBMIT_ON_DELIVER_ENV = "MIADI_CHRONICLE_SUBMIT_ON_DELIVER"
 

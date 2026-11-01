@@ -112,3 +112,17 @@ test("a mark on the whole block is not quoted, though the app stored its words w
   assert.ok(!side.some((text) => text.startsWith("“Your draft")))
   assert.ok(side.includes("“draft fc4b”"))
 })
+
+test("reactions are counted in the head of the thread, not listed as notes", () => {
+  const block = { index: 0, kind: "Paragraph", text: "A block." }
+  const reacted = [
+    { id: "r1", block: 0, author: "Mia", text: "👍", quote: "" },
+    { id: "r2", block: 0, author: "Guillaume", text: "👍", quote: "" },
+    { id: "r3", block: 0, author: "William", text: "👎 ", quote: "" },
+    { id: "n1", block: 0, author: "Mia", text: "say why", quote: "" },
+  ]
+  const side = replyLayout([block], reacted, 96).rows.map((row) => row.side.map((part) => part.text).join(""))
+  assert.equal(side[0], "paragraph · ✎ 1 · 👍 2 · 👎 1")
+  assert.deepEqual(side.filter((text) => text === "👍" || text.trim() === "👎"), [])
+  assert.ok(side.includes("say why"))
+})

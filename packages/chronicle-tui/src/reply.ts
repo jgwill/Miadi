@@ -12,7 +12,7 @@
 
 import stringWidth from "string-width"
 import { wrapSegments } from "./model.js"
-import { marksOn, type Mark, type ReplyBlock } from "./marks.js"
+import { REACTIONS, marksOn, reactionOf, type Mark, type ReplyBlock } from "./marks.js"
 
 /** One row beside (or under) a block: its head, a mark's author, the words it quotes, or its note. */
 export interface ThreadRow {
@@ -29,7 +29,8 @@ export interface PendingNote {
   part: number
   author?: string
   label: string
-  text: string
+  /** Its words, when this host holds them; a presence from the app carries none. */
+  text?: string
 }
 
 /** A note being written on one block, shown where its mark will appear: beside the block, after its marks. */
@@ -111,9 +112,20 @@ function threadOf(
   draft?: ReplyDraft,
   pending: readonly PendingNote[] = [],
 ): { rows: ThreadRow[][]; cursor?: number } {
-  const rows: ThreadRow[][] = [[{ tone: "kind", text: block.kind.toLowerCase() }, ...(marks.length ? [{ tone: "count" as const, text: ` · ✎ ${marks.length}` }] : [])]]
+  // Reactions are counted in the head, as the cockpit's thread shows them; notes are listed.
+  const notes = marks.filter((mark) => !reactionOf(mark))
+  const up = marks.filter((mark) => reactionOf(mark) === "up").length
+  const down = marks.filter((mark) => reactionOf(mark) === "down").length
+  const rows: ThreadRow[][] = [
+    [
+      { tone: "kind", text: block.kind.toLowerCase() },
+      ...(notes.length ? [{ tone: "count" as const, text: ` · ✎ ${notes.length}` }] : []),
+      ...(up ? [{ tone: "count" as const, text: ` · ${REACTIONS.up} ${up}` }] : []),
+      ...(down ? [{ tone: "count" as const, text: ` · ${REACTIONS.down} ${down}` }] : []),
+    ],
+  ]
   const own = plainWords(block.text)
-  for (const mark of marks) {
+  for (const mark of notes) {
     const at = when(mark.at)
     rows.push([
       { tone: "author", text: `✎ ${mark.author ?? "(unsigned)"}` },
@@ -130,7 +142,7 @@ function threadOf(
     wrap(`${who} · ${note.label}`, width).forEach((line, index) =>
       rows.push(index === 0 && line.startsWith(who) ? [{ tone: "pending", text: who }, { tone: "meta", text: line.slice(who.length) }] : [{ tone: "meta", text: line }]),
     )
-    for (const line of wrap(note.text, width)) rows.push([{ tone: "pendingNote", text: line }])
+    if (note.text) for (const line of wrap(note.text, width)) rows.push([{ tone: "pendingNote", text: line }])
   }
   if (!draft) return { rows }
   const written = draftRows(draft, width)

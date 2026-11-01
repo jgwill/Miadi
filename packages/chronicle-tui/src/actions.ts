@@ -15,6 +15,7 @@
  */
 
 import type { UnsentNote } from "./resume.js"
+import type { PresenceEntry } from "./marks.js"
 import type { Key } from "ink"
 import type { Destination, EpisodeStatus, TextReference } from "@miadi/inquiry-weave"
 import type { VesselHit } from "@miadi/episode-vessel"
@@ -64,6 +65,8 @@ export type Overlay =
       pending?: UnsentNote[]
       /** Another reply of this session that holds unsent notes, which `o` opens. */
       other?: { doc: string; count: number }
+      /** Who the app says is present on this pane's reply: people in the cockpit, other terminals. */
+      presence?: PresenceEntry[]
     }
   /** What an episode holds beside its text: notebooks, prototypes, traces and prompts, RISE specs, screenwalks. */
   | { type: "holdings"; episode: string; label: string; holdings?: Holdings; selected: number; error?: string }

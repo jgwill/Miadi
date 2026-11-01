@@ -20,7 +20,7 @@ process.env.MIADI_PERSON_TOKEN = "p-456"
 const DOC = "/home/mia/.local/state/plannotator-tmux-review/vessels/agent-x-2610121800/reply.md"
 
 /** The four annotate routes and the export, as the app answered them on 2026-10-12; `exportRoute: false` is an app without it. */
-async function fakeApp({ exportRoute = true, held = null, permissions = ["*"] } = {}) {
+async function fakeApp({ exportRoute = true, held = null, permissions = ["*"], presence = [] } = {}) {
   const seen = []
   const marks = [{ id: "m0", block: 0, author: "node:mia", author_name: "Mia", author_basis: "signed", text: "Name the state.", quote: "A state, an event", created_at: "2026-10-12T16:47:00Z" }]
   const server = http.createServer((request, response) => {
@@ -53,14 +53,14 @@ async function fakeApp({ exportRoute = true, held = null, permissions = ["*"] } 
         })
       if (url.pathname === "/api/tide/annotate/marks") return send(200, { doc: DOC, marks, count: marks.length })
       if (url.pathname === "/api/tide/annotate/mark") {
-        marks.push({ id: `m${marks.length}`, author: "node:g", author_name: "Guillaume", author_basis: "signed", text: json.text, quote: "The second block.", created_at: "2026-10-12T18:01:00Z" })
+        marks.push({ id: `m${marks.length}`, block: json.block, author: "node:g", author_name: "Guillaume", author_basis: "signed", text: json.text, quote: json.block === 0 ? "A state, an event, and a state that does not exist yet." : "The second block.", created_at: "2026-10-12T18:01:00Z" })
         return send(200, { doc: DOC, count: marks.length, author: { id: "node:g", name: "Guillaume" }, basis: "signed" })
       }
       if (url.pathname === "/api/tide/annotate/export") {
         if (!exportRoute) return send(404, { error: "not_found" })
         return send(200, { doc: DOC, review: marks.map((m, i) => `## Annotation ${i + 1}\n${m.text}`).join("\n"), count: marks.length })
       }
-      if (url.pathname === "/api/tide/annotate/presence") return send(200, { ok: true })
+      if (url.pathname === "/api/tide/annotate/presence") return send(200, request.method === "GET" ? { pane: url.searchParams.get("pane"), presence } : { ok: true })
       if (url.pathname === "/api/tide/annotate/deliver") return send(200, { delivered: !held, submitted: !held && json.submit === true, held, count: marks.length, redeliver: "…" })
       send(404, { error: "not_found" })
     })
@@ -337,6 +337,40 @@ test("a note not sent is kept beside its block, another pane's note shows as it 
     assert.deepEqual(Object.keys(body).sort(), ["block", "chars", "client", "doc", "pane", "state", "where"])
     assert.equal(body.client, "terminal")
     assert.ok(!presence.some((r) => r.body.includes("Half a note")), "the words never travel")
+  } finally {
+    ui.unmount()
+    await app.close()
+    try {
+      execFileSync("tmux", ["kill-server"], { env: tmuxEnv() })
+    } catch {}
+  }
+})
+
+test("the cockpit's writer shows beside its block, and + and - give 👍 and 👎 once each, counted in the thread", { skip: !haveTmux && "no tmux here" }, async () => {
+  tmuxSession("agent-p")
+  const app = await fakeApp({ presence: [{ person_id: "node:m", person_name: "Mia", client: "web", where: "the cockpit", doc: DOC, block: 1, state: "writing", chars: 9 }, { person_id: "node:w", person_name: "William", client: "web", where: "the cockpit", doc: "/an/earlier/reply.md", block: 0, state: "writing", chars: 3 }] })
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "chronicle-tui-marks-root-"))
+  const ui = render(React.createElement(App, { root, url: app.base }))
+  const frame = () => ui.lastFrame() ?? ""
+  const flat = (f) => plain(f).replace(/[│\s]+/g, " ")
+  try {
+    await until(frame, (f) => f.includes("as Guillaume"))
+    ui.stdin.write("T")
+    await until(frame, (f) => f.includes("agent-p"))
+    ui.stdin.write("m")
+    await until(frame, (f) => f.includes("Marks · agent-p") && flat(f).includes("✎ Mia · writing in the cockpit"), 8000)
+    // Presence on another reply of the pane is not drawn on this one.
+    assert.ok(!flat(frame()).includes("William"))
+    ui.stdin.write("+")
+    await until(frame, (f) => f.includes("👍 on block 0, signed as Guillaume.") && flat(f).includes("paragraph · ✎ 1 · 👍 1"))
+    ui.stdin.write("+")
+    await until(frame, (f) => f.includes("You already gave 👍 to block 0."))
+    ui.stdin.write("-")
+    await until(frame, (f) => flat(f).includes("paragraph · ✎ 1 · 👍 1 · 👎 1"))
+    const marks = app.seen.filter((r) => r.url === "/api/tide/annotate/mark").map((r) => JSON.parse(r.body))
+    assert.deepEqual(marks, [{ doc: DOC, block: 0, text: "👍" }, { doc: DOC, block: 0, text: "👎" }])
+    // A reaction is counted, never listed as a note.
+    assert.ok(!/│ 👍\s*│/.test(plain(frame())))
   } finally {
     ui.unmount()
     await app.close()
