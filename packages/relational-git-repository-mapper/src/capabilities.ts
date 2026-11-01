@@ -145,6 +145,49 @@ export function packageManifests(globs: readonly string[], files: readonly strin
 }
 
 /** The SKILL.md files a repository holds, outside dependencies and archives. */
+/**
+ * The address a person cites a capability by, in an episode, an issue, an
+ * inquiry, a ceremony diary or a circle turn (Episode 568's Capability
+ * Registry, the scheme decided by William on 2026-11-01), for the repository
+ * that provides it: `miadi-capability://jgwill/medicine-wheel/cli/mw`.
+ */
+export function capabilityAddress(repository: string, kind: CapabilityKind, name: string): string {
+  return `miadi-capability://${repository.replace(/^repository:/, "")}/${kind}/${name}`;
+}
+
+/**
+ * A capability a repository defines in code rather than in a file of its own,
+ * read by a reader written for that repository and that file, never guessed
+ * from a name (Episode 568, P15). `read` gets the file's text at the scanned
+ * commit and answers what it defines.
+ */
+export interface CodeReader {
+  /** `repository:<owner>/<name>`, compared case-folded */
+  repository: string;
+  path: string;
+  read(text: string): Artefact[];
+}
+
+/**
+ * The medicine wheel's skills: `cli/skills.ts` defines each one as a
+ * `{ name, title, description, target, … }` record, and `mw skill install` /
+ * `mwsrv skill install` write it out as a SKILL.md. The statement is the
+ * record's own description.
+ */
+export function medicineWheelSkills(text: string): Artefact[] {
+  const out: Artefact[] = [];
+  const re = /\{\s*name:\s*'([a-z0-9][a-z0-9-]*)',\s*title:\s*'(?:[^'\\\n]|\\.)*',\s*description:\s*'((?:[^'\\\n]|\\.)*)',\s*target:\s*'(?:cli|srv)'/g;
+  for (const m of text.matchAll(re)) {
+    out.push({ kind: "skill", name: m[1]!, description: m[2]!.replace(/\\(.)/g, "$1"), path: "cli/skills.ts" });
+  }
+  return out;
+}
+
+/** The readers written so far, one per repository file that defines capabilities in code. */
+export const CODE_READERS: readonly CodeReader[] = [
+  { repository: "repository:jgwill/medicine-wheel", path: "cli/skills.ts", read: medicineWheelSkills },
+];
+
 export function skillFiles(files: readonly string[]): string[] {
   return files
     .filter((f) => /(^|\/)SKILL\.md$/.test(f))

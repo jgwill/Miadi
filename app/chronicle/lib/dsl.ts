@@ -11,6 +11,13 @@
  */
 
 export {
+  canonicalCapabilityRef,
+  capabilityCitation,
+  capabilityOpenRoute,
+  capabilityPageRoute,
+  extractCapabilityUris,
+  isCapabilityUri,
+  parseCapabilityUri,
   artefactNodeId,
   artefactOpenRoute,
   canonicalArtefactRef,
@@ -45,6 +52,7 @@ export {
 
 export type {
   ParsedArtefactUri,
+  ParsedCapabilityUri,
   ParsedRiseUri,
   ParsedChronicleUri,
   ParsedWheelRef,

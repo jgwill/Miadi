@@ -539,3 +539,56 @@ test("the shipped scan answers impact and where: hooks-interpreter's consumers, 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ── The capability address and capabilities defined in code (0.5.1, Episode 568: P13, P15) ──
+import { capabilityAddress, findCapability, medicineWheelSkills } from "../src/index";
+
+test("the medicine wheel's skills are read from cli/skills.ts, the file that defines them, and each one has an address", () => {
+  const source = [
+    "const SKILLS: SkillDefinition[] = [",
+    "  {",
+    "    name: 'direction-inquiry',",
+    "    title: 'Direction Inquiry',",
+    "    description: 'Read a task through the Four Directions',",
+    "    target: 'cli',",
+    "    body: `# Skill`,",
+    "  },",
+    "  {",
+    "    name: 'precondition-guard',",
+    "    title: 'Precondition Guard',",
+    "    description:",
+    "      'Evaluate preconditions, the consumer\\'s too',",
+    "    target: 'srv',",
+    "    complement: 'service-provisioning',",
+    "    body: `x`,",
+    "  },",
+    "];",
+  ].join("\n");
+  assert.deepEqual(medicineWheelSkills(source), [
+    { kind: "skill", name: "direction-inquiry", description: "Read a task through the Four Directions", path: "cli/skills.ts" },
+    { kind: "skill", name: "precondition-guard", description: "Evaluate preconditions, the consumer's too", path: "cli/skills.ts" },
+  ]);
+  assert.deepEqual(medicineWheelSkills("export const nothing = 1"), []);
+  assert.equal(capabilityAddress("repository:jgwill/medicine-wheel", "skill", "fire-keeper-check"), "miadi-capability://jgwill/medicine-wheel/skill/fire-keeper-check");
+});
+
+test("the shipped scan holds the medicine wheel's 13 skills, and an address finds its record", () => {
+  const mw = repositoryCapabilities("jgwill/medicine-wheel");
+  assert.equal(mw.counts.skill, 13);
+  const fk = mw.capabilities.find((c) => c.name === "fire-keeper-check");
+  assert.equal(fk?.address, "miadi-capability://jgwill/medicine-wheel/skill/fire-keeper-check");
+  assert.match(fk?.grounding[0] ?? "", /^jgwill\/medicine-wheel@[0-9a-f]{12}:cli\/skills\.ts$/);
+
+  const record = findCapability({ owner: "jgwill", repo: "medicine-wheel", kind: "skill", name: "fire-keeper-check" });
+  assert.equal(record?.capability.address, fk?.address);
+  assert.equal(record?.impact, undefined, "a skill has no package impact");
+
+  const pkg = findCapability({ owner: "JGWILL", repo: "miadi", kind: "package", name: "@miadi/inquiry-weave" });
+  assert.equal(pkg?.repository, "repository:jgwill/Miadi");
+  assert.equal(pkg?.capability.address, "miadi-capability://jgwill/Miadi/package/@miadi/inquiry-weave");
+  assert.ok((pkg?.impact?.consumers.length ?? 0) > 0, "a package answers who consumes it");
+
+  assert.equal(findCapability({ owner: "jgwill", repo: "medicine-wheel", kind: "skill", name: "no-such-skill" }), undefined);
+  assert.equal(findCapability({ owner: "jgwill", repo: "coaiajs", kind: "skill", name: "fire-keeper-check" }), undefined, "another repository does not provide it");
+});
+

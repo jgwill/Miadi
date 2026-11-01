@@ -16,7 +16,9 @@ import { getVisibleManifestFor, requestIsSignedIn } from "@/lib/chronicle-audien
 import { mayWrite } from "@/lib/api-access"
 import { riseLocalPath } from "@miadi/inquiry-weave"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
-import { canonicalWheelRef, parseArtefactUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
+import { canonicalWheelRef, parseArtefactUri, parseCapabilityUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
+import { capabilityInfoOf } from "@/lib/capability-info"
+import { requireApiAccess } from "@/lib/api-access"
 import { artefactInfoOf, reviewHoldersFor, riseInfoOf } from "@/app/chronicle/lib/artefactRef"
 import { foundationInfoOf } from "@/lib/foundations"
 import { episodeOwnFoundation } from "@/app/chronicle/lib/episodeFoundations"
@@ -36,7 +38,7 @@ import { loadEpisodeInventory } from "@/app/chronicle/lib/inventory"
 export const dynamic = "force-dynamic"
 
 const USAGE = {
-  usage: "GET /api/chronicle/resolve?uri=<url-encoded miadi-chronicle:, miadi-foundation:, miadi-ceremony:, miadi-circle:, miadi-notebook:, miadi-prototype:, miadi-pde:, miadi-review:, miadi-tracing: or rise:// URI>",
+  usage: "GET /api/chronicle/resolve?uri=<url-encoded miadi-chronicle:, miadi-foundation:, miadi-ceremony:, miadi-circle:, miadi-notebook:, miadi-prototype:, miadi-pde:, miadi-review:, miadi-tracing:, miadi-capability: or rise:// URI>",
   example:
     "/api/chronicle/resolve?uri=" +
     encodeURIComponent("miadi-chronicle://092/126?mood=soft#scene=river"),
@@ -75,6 +77,15 @@ export async function GET(request: NextRequest) {
       canonical: foundation.canonical,
       foundation: foundationInfoOf(foundation),
     })
+  }
+
+  // A capability (Episode 568): whether the registry holds it and its page, for any reader; what its
+  // files say and the version released only for a reader the registry's read tier admits.
+  const capability = parseCapabilityUri(uri)
+  if (capability) {
+    const detail = (await requireApiAccess(request, { readOnly: true })) === null
+    const info = capabilityInfoOf(capability, { detail })
+    return NextResponse.json({ ok: info.exists, uri: capability.uri, canonical: capability.canonical, artefact: info })
   }
 
   // An artefact (notebook, prototype, decomposition, review, tracing resource) or a spec (jgwill/Miadi#769):

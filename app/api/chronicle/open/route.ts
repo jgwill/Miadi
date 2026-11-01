@@ -20,7 +20,8 @@ import { mayWrite } from "@/lib/api-access"
 import { roomFileFor } from "@/app/chronicle/lib/roomFile"
 import { getVisibleManifestFor, requestIsSignedIn } from "@/lib/chronicle-audience"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
-import { foundationRoute, parseArtefactUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
+import { foundationRoute, parseArtefactUri, parseCapabilityUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
+import { capabilityInfoOf } from "@/lib/capability-info"
 import { artefactOpenLocation, riseOpenResolved } from "@/app/chronicle/lib/artefactRef"
 import { episodeDiagramExists } from "@/app/chronicle/lib/diagram"
 import { openRouteFor, openRouteForWheelRef, locationFor } from "@/app/chronicle/lib/openRef"
@@ -74,6 +75,15 @@ export async function GET(request: NextRequest) {
       status: 302,
       headers: { Location: foundationRoute(foundation), "Cache-Control": "no-store" },
     })
+  }
+  // A capability opens its page (Episode 568); an address the registry does not hold says so here.
+  const capability = parseCapabilityUri(uri)
+  if (capability) {
+    const info = capabilityInfoOf(capability)
+    if (!info.exists || !info.route) {
+      return page(404, "Capability not found", `${capability.canonical} names nothing the capability registry holds: ${capability.owner}/${capability.repo} provides no ${capability.kind} named ${capability.name} in the rows it has read.`)
+    }
+    return new Response(null, { status: 302, headers: { Location: info.route, "Cache-Control": "no-store" } })
   }
   // A spec opens in the room when the chronicle keeps it (jgwill/Miadi#769); else on GitHub wherever it
   // lives now: the default branch, an open pull request's branch, or the commit an episode recorded (#888).

@@ -11,6 +11,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Skeleton } from "@/components/ui/skeleton";
 import { DiaryComposer } from "@/components/ceremony/diary-composer";
 import { WhenLabel } from "@/components/ceremony/ceremony-parts";
+import { TurnText } from "@/components/ceremony/turn-text";
 import { api } from "@/lib/community/client";
 import { displayTitle } from "@/lib/wall";
 import { phaseLabel } from "./activity-item";
@@ -62,7 +63,7 @@ export function DiarySheet({ ceremonyId, title, open, onOpenChange, onChanged }:
             {entries.map((d) => (
               <li key={d.id} className="rounded-md border p-3 text-sm">
                 <p className="mb-1 text-xs text-muted-foreground">{d.metadata?.participant_name ?? view?.names[d.participant] ?? d.participant} · {d.entryType} · {phaseLabel(d.phase)} · <WhenLabel iso={d.timestamp} /></p>
-                <p className="whitespace-pre-wrap leading-relaxed">{d.content}</p>
+                <p className="whitespace-pre-wrap leading-relaxed"><TurnText text={d.content} /></p>
               </li>
             ))}
           </ol>
