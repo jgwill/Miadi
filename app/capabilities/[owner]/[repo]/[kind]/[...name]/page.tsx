@@ -5,19 +5,21 @@
  * address opens (`miadi-capability://<owner>/<repo>/<kind>/<name>`, Episode
  * 568's Capability Registry): what its files say it is, where and at which
  * commit they were read, its review state, the address to cite it by, and
- * for a package what it consumes and what consumes it.
+ * for a package what it consumes and what consumes it, and the episodes that
+ * used, revised or brought it into being (Episode 568, EpisodeCapabilityHolding).
  */
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import type { CapabilityRecord, ImpactLink } from "@miadi/relational-git-repository-mapper"
+import type { CapabilityHolder } from "@/lib/capability-info"
 import { PALETTE, FONT_MONO } from "@/app/chronicle/lib/theme"
 import { Card } from "@/app/chronicle/components/Card"
 import { Chip, COLUMN_STYLE, PAGE_STYLE, readApi } from "@/app/repositories/shared"
 import { capabilityCitation, capabilityPageRoute, parseCapabilityUri } from "@/app/chronicle/lib/dsl"
 
-type Answer = CapabilityRecord & { canonical: string; page: string; error?: string; message?: string }
+type Answer = CapabilityRecord & { canonical: string; page: string; episodes?: CapabilityHolder[]; error?: string; message?: string }
 
 const line = { fontSize: 12.5, color: PALETTE.text, lineHeight: 1.45, margin: "2px 0" } as const
 const mono = { fontFamily: FONT_MONO, fontSize: 12, wordBreak: "break-all" } as const
@@ -46,11 +48,13 @@ export default function CapabilityPage() {
   const address = parsed ? capabilityCitation(parsed) : null
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [state, setState] = useState<{ denied?: boolean; error?: string; missing?: string }>({})
+  const [episodes, setEpisodes] = useState<CapabilityHolder[]>([])
 
   const canonical = parsed?.canonical
   useEffect(() => {
     if (!canonical) return
     readApi<Answer>(`/api/repositories/capability?address=${encodeURIComponent(canonical)}`).then((r) => {
+      setEpisodes(r.body?.episodes ?? [])
       if (r.status === 404) setState({ missing: r.body?.message ?? "The registry holds no such capability." })
       else if (r.body) setAnswer(r.body)
       else setState({ denied: r.denied, error: r.error })
@@ -101,6 +105,27 @@ export default function CapabilityPage() {
             <div style={{ ...line, color: PALETTE.muted, marginTop: 8 }}>
               Stated by {c.statedBy}, {c.statedAt.slice(0, 10)}. Provided by {c.providedBy.map(short).join(", ")}.
             </div>
+          </Card>
+        )}
+
+        {(c || episodes.length > 0) && (
+          <Card title={`Episodes (${episodes.length})`}>
+            {episodes.length === 0 ? (
+              <div style={{ ...line, color: PALETTE.muted }}>No episode records using, revising or bringing it into being yet.</div>
+            ) : (
+              episodes.map((h) => (
+                <div key={`${h.episode}@${h.version ?? ""}`} style={{ margin: "4px 0" }}>
+                  <div style={line}>
+                    <Link href={`/chronicle/${encodeURIComponent(h.episode)}`} style={{ color: PALETTE.accent, textDecoration: "none" }}>
+                      {h.number !== undefined ? `Episode ${h.number}` : h.episode}
+                    </Link>
+                    <span style={{ color: PALETTE.textDim }}> {h.relation.replace(/-/g, " ")}{h.version ? ` ${h.version}` : ""}</span>
+                    {h.number !== undefined && <span style={{ ...mono, color: PALETTE.muted }}> miadi-chronicle://{h.number}</span>}
+                  </div>
+                  {h.evidence && h.evidence.length > 0 && <div style={{ ...mono, color: PALETTE.muted }}>{h.evidence.join(" · ")}</div>}
+                </div>
+              ))
+            )}
           </Card>
         )}
 

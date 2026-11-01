@@ -23,6 +23,7 @@ import { EpisodePrototypes } from "./EpisodePrototypes"
 import { EpisodePdes } from "./EpisodePdes"
 import { EpisodeTracing } from "./EpisodeTracing"
 import { EpisodeRispecs } from "./EpisodeRispecs"
+import { EpisodeCapabilities } from "./EpisodeCapabilities"
 import { EpisodeSessions } from "./EpisodeSessions"
 import { EpisodeMissions } from "./EpisodeMissions"
 import { Card } from "./Card"
@@ -455,6 +456,11 @@ export function EpisodeRoomView({
           {/* The RISE specifications this episode holds, rise://<owner>/<repo>/<path>. jgwill/Miadi#769. */}
           <Card title="Specifications" id="rispecs">
             <EpisodeRispecs episode={room.name} />
+          </Card>
+
+          {/* What this episode used, revised or brought into being, by capability address and version. Episode 568. */}
+          <Card title="Capabilities" id="capabilities">
+            <EpisodeCapabilities episode={room.name} />
           </Card>
           <EpisodeSessions episode={room.name} />
 

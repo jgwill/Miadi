@@ -654,6 +654,12 @@ Every form of §2, §3 and the bare mention applies: `[the mw command](miadi-cap
 In episode text and articles (`app/chronicle/lib/references.tsx`), in a circle
 turn and in a ceremony diary entry (`components/ceremony/turn-text.tsx`), and in
 a terminal through the miadi-terminal handler. An episode holding a capability
-(`uses`, `revises`, `brings-into-being`) cites it by this address; that holding
-is Episode 568's `EpisodeCapabilityHolding`, not yet a door.
+cites it by this address (Episode 568's `EpisodeCapabilityHolding`):
+`POST /api/chronicle/episodes/<ref>/capabilities {capability, relation, version, evidence[]}`
+writes `capabilities:` in `episode.yaml`, one entry per capability and version,
+with `relation` one of `uses`, `revises`, `brings-into-being`; puts the node
+`capability:<kind>-<slug>` (the registry's id, `knowledge`, `metadata.kind:
+"capability"`) and the episode→capability edge on the wheel; and lands. The
+room shows it on the Capabilities card, and the capability's page lists the
+episodes holding it.
 
