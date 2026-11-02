@@ -37,7 +37,7 @@ import { VERSION } from "./version.js";
 import { AlreadyDecided, DECISIONS, KIND_LABELS, consequenceOf, decide, isApprovable, readQueueState, requestProjection, type ApprovalDeps, type Decision } from "./approve.js";
 import { DECISIONS_CARD_HTML, DECISIONS_CARD_URI, DECISION_TOKENS_META, type DecisionTokens } from "./decisions.js";
 import { discoverProviders, jevConfigOf, resolveProvider, routerPreflight, PROVIDERS, type DiscoveryProbe, type ProviderId } from "./providers.js";
-import { missionStatus, primaryIssueOf, resolveMissionSubject } from "./mission-status.js";
+import { authorizesActions, missionStatus, primaryIssueOf, resolveMissionSubject } from "./mission-status.js";
 import {
   candidatesFor,
   CRITICALITIES,
@@ -924,8 +924,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       }
       const record = found.record;
       const body = record.body as Record<string, unknown>;
-      const approved = (typeof body.resolved_provider === "string" ? body.resolved_provider : typeof body.provider === "string" ? body.provider : null) as ProviderId | null;
-      const candidates = candidatesFor(discoverProviders(ctx.providersProbe), approved, ctx.modelOf);
+      const provider = (typeof body.resolved_provider === "string" ? body.resolved_provider : typeof body.provider === "string" ? body.provider : null) as ProviderId | null;
+      const basis = record.approval_state === "approved" ? "approved" : "requested";
+      const candidates = candidatesFor(discoverProviders(ctx.providersProbe), provider, ctx.modelOf, basis);
       const jevConfig = jevConfigOf(process.env);
       const jev = a.consult_jev ? (ctx.jevAdapter ?? (jevConfig ? jevAdapter(jevConfig, ctx.approval?.fetchImpl ?? fetch) : undefined)) : undefined;
       const configured = Boolean(jevConfig);
@@ -934,10 +935,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         mission: {
           id: record.id,
           resolution: found.resolution,
-          authorizes_actions: found.resolution === "exact" || found.resolution === "declared_primary",
+          authorizes_actions: authorizesActions(found),
           ...(primary ? { primary_issue: primary.ref } : {}),
         },
-        approved_provider: approved,
+        approved_provider: provider,
+        provider_basis: basis,
         task: a.task_type,
         criticality: a.criticality,
         candidates,
@@ -1352,6 +1354,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         session_id: z.string().min(8),
         ending: z.enum(["exit", "complete_then_exit", "record_only"]),
         reason: z.string().min(1).max(4000),
+        mission: z
+          .string()
+          .regex(/^(run_request|work_proposal):[\w-]+$/)
+          .optional()
+          .describe("The mission this ending closes, by record id. Only an approved exit or complete_then_exit that names the mission here closes it in mission_status (jgwill/Miadi#913)."),
         evidence_refs: refs,
       },
       annotations: WRITE,
@@ -1362,11 +1369,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       const id = a.session_id.replace(/^session:/, "");
       const r = append("session_completion_proposal", person, auth, {
         circle: "continuity",
-        refs: [`session:${id}`],
+        refs: a.mission ? [`session:${id}`, a.mission] : [`session:${id}`],
         evidence_refs: a.evidence_refs,
         approval_state: "awaiting_approval",
-        idempotency_key: `${id}:${a.ending}`,
-        body: { session_id: id, ending: a.ending, reason: a.reason },
+        idempotency_key: a.mission ? `${id}:${a.ending}:${a.mission}` : `${id}:${a.ending}`,
+        body: { session_id: id, ending: a.ending, reason: a.reason, ...(a.mission ? { mission: a.mission } : {}) },
       });
       return { ...r, approval_url: approvalUrl(r.id) };
     }),

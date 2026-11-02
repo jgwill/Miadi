@@ -87,17 +87,25 @@ test("superseding records never stand as missions: the canonical id survives app
   assert.equal(resolveMissionSubject("run_request:908857ba-b178-4310-b41d-5b42f5a80df5", folded()), null, "a decision record is not a mission");
 });
 
-test("a declared primary_issue wins over inference, and a new related request never steals the mission", () => {
+test("a declared primary_issue is the mission, but while an older request holds the issue by inference it is contested and authorizes nothing", async () => {
   const declared = rec("run_request:d1", "2026-11-03T00:00:00Z", ["jgwill/Miadi#913", "jgwill/Miadi#893"], { body: { primary_issue: "jgwill/Miadi#913" } });
   const later = rec("run_request:d2", "2026-11-04T00:00:00Z", ["jgwill/Miadi#894", "jgwill/Miadi#913"], { body: { primary_issue: "jgwill/Miadi#894" } });
   const records = [...folded(), declared, later];
   const r = resolveMissionSubject("jgwill/Miadi#913", records);
   assert.equal(r.resolution, "declared_primary");
   assert.equal(r.record.id, "run_request:d1");
+  assert.equal(r.contested, true, "run_request:c0139932 holds #913 by inference");
   assert.equal(r.candidates.find((c) => c.id === "run_request:d2").relation, "related");
   assert.deepEqual(primaryIssueOf(later), { ref: "jgwill/Miadi#894", provenance: "declared" });
-  // Its first ref is #894 by inference too, but the declared request d2 now holds #894.
   assert.equal(resolveMissionSubject("jgwill/Miadi#894", records).record.id, "run_request:d2");
+  const s = await missionStatus("jgwill/Miadi#913", records, deps());
+  assert.equal(s.identity.contested, true);
+  assert.equal(s.identity.authorizes_actions, false);
+  assert.match(s.next_authorized_action, /^Not authorizing \(contested\)/);
+  // With no older holder, a declared primary authorizes.
+  const alone = await missionStatus("o/r#7", [rec("run_request:solo", "2026-11-03T00:00:00Z", ["o/r#7"], { body: { primary_issue: "o/r#7" } })], deps());
+  assert.equal(alone.identity.resolution, "declared_primary");
+  assert.equal(alone.identity.authorizes_actions, true);
 });
 
 test("two declared missions for one issue are ambiguous, with ids and evidence, and authorize nothing", async () => {
@@ -121,7 +129,7 @@ test("an inferred mission is reported but authorizes no steer, release or closur
   assert.equal(s.found, true);
   assert.equal(s.identity.resolution, "inferred_primary");
   assert.equal(s.identity.authorizes_actions, false);
-  assert.match(s.next_authorized_action, /^Inferred, not authorizing: call mission_status with run_request:c0139932/);
+  assert.match(s.next_authorized_action, /^Not authorizing \(inferred\): call mission_status with run_request:c0139932/);
   const exact = await missionStatus("run_request:c0139932-1fbd-4f91-858a-bb9ccf77ecb0", folded(), deps());
   assert.equal(exact.identity.authorizes_actions, true);
 });
@@ -158,14 +166,29 @@ test("a release receipt without a production check or time is claimed, not verif
   assert.equal(s.stage_truth.released, "claimed_unverified");
 });
 
-test("a complete, fresh release receipt is verified; an old one is stale", async () => {
+test("verified only when the connector confirms its own running version; any other complete receipt is receipt_recorded, by name", async () => {
   const live = deps({ liveVersionOf: (pkg) => (pkg === "@miadi/connector" ? "0.1.13" : undefined) });
   const s = await missionStatus("run_request:m", [mission(), release(FULL)], live);
   assert.equal(s.stage_truth.released, "verified");
   assert.equal(s.stage_truth.release_evidence.record, "handoff:rel");
   assert.equal(s.stage_truth.release_evidence.live_version, "0.1.13");
+  const blind = await missionStatus("run_request:m", [mission(), release(FULL)], deps());
+  assert.equal(blind.stage_truth.released, "receipt_recorded", "a contributor's word is recorded, not verified");
+  assert.equal(blind.stage_truth.release_evidence.by_approver, false);
+  const elsewhere = { artifact: "npm:@miadi/connector@0.1.13", target: "ilex:gmtermux", verified_at: FULL.verified_at, verification: "curl /health" };
+  const other = await missionStatus("run_request:m", [mission(), release(elsewhere)], deps({ liveVersionOf: () => "0.1.12" }));
+  assert.equal(other.stage_truth.released, "receipt_recorded", "another host is not compared with this connector's version");
+  assert.equal(other.stage_truth.release_evidence.live_version, undefined);
   const old = await missionStatus("run_request:m", [mission(), release({ ...FULL, verified_at: "2026-10-01T00:00:00Z" })], live);
   assert.equal(old.stage_truth.released, "stale");
+  const future = await missionStatus("run_request:m", [mission(), release({ ...FULL, verified_at: "2030-01-01T00:00:00Z" })], live);
+  assert.equal(future.stage_truth.released, "claimed_unverified", "a check dated in the future is not a check");
+});
+
+test("a receipt recorded by the mission's approver says so", async () => {
+  const m = mission({ completion_receipt: { decision: "approve", decided_by: { person_id: "node:human:1789710464906:v02y5m", name: "Guillaume" }, outcome: "done" } });
+  const s = await missionStatus("run_request:m", [m, release(FULL)], deps());
+  assert.equal(s.stage_truth.release_evidence.by_approver, true);
 });
 
 test("a package bumped but the live connector still old is live_mismatch", async () => {
@@ -182,29 +205,45 @@ test("a merged PR with no deployment: merged, not released, and said so", async 
   assert.ok(s.notes.some((n) => /Merged is not released/.test(n)));
 });
 
-test("closure needs an approved ending that cites this mission; record_only and endings for other missions do not close it", async () => {
-  const ending = (id, refs, ending, approval_state = "approved") =>
-    rec(id, "2026-11-02T01:00:00Z", refs, {
+test("one merged PR beside an unreadable reference is unverified, not merged", async () => {
+  const m = mission({ refs: ["jgwill/Miadi#913", "jgwill/Miadi#999"] });
+  const s = await missionStatus("run_request:m", [m], deps({ issueOf: async (_o, _r, n) => (n === "999" ? { state: "closed", merged: true } : { state: "unverified", access: "no_github_token" }) }));
+  assert.equal(s.stage_truth.pr_merged, "unverified");
+});
+
+test("closure needs an approved ending that names this mission, for one of its sessions; citations, record_only and other missions do not close it", async () => {
+  const ending = (id, { mission: m, session_id = "seat-m", ending = "exit", approval_state = "approved", refs = [] } = {}) =>
+    rec(id, "2026-11-02T01:00:00Z", [`session:${session_id}`, ...refs], {
       kind: "session_completion_proposal",
       approval_state,
-      body: { session_id: "x", ending },
+      body: { session_id, ending, ...(m ? { mission: m } : {}) },
       completion_receipt: { decided_by: { name: "Guillaume" }, decided_at: "2026-11-02T01:05:00Z" },
     });
-  const other = ending("session_completion_proposal:o", ["session:x", "run_request:other"], "exit");
-  const recordOnly = ending("session_completion_proposal:r", ["session:x", "run_request:m"], "record_only");
-  const waiting = ending("session_completion_proposal:w", ["session:x", "run_request:m"], "exit", "awaiting_approval");
-  const open = await missionStatus("run_request:m", [mission(), other, recordOnly, waiting], deps());
+  const seated = mission({ body: { session: "seat-m" } });
+  const notClosing = [
+    ending("session_completion_proposal:o", { mission: "run_request:other" }),
+    ending("session_completion_proposal:cite", { refs: ["run_request:m"] }), // cites the mission, does not name it
+    ending("session_completion_proposal:r", { mission: "run_request:m", ending: "record_only" }),
+    ending("session_completion_proposal:w", { mission: "run_request:m", approval_state: "awaiting_approval" }),
+    ending("session_completion_proposal:x", { mission: "run_request:m", session_id: "another-seat" }),
+  ];
+  const open = await missionStatus("run_request:m", [seated, ...notClosing], deps());
   assert.equal(open.stage_truth.request_completed, true);
   assert.equal(open.stage_truth.closed, false);
-  const closing = ending("session_completion_proposal:c", ["session:x", "run_request:m"], "complete_then_exit");
-  const closed = await missionStatus("run_request:m", [mission(), closing], deps());
+  const closing = ending("session_completion_proposal:c", { mission: "run_request:m", ending: "complete_then_exit", refs: ["run_request:m2"] });
+  const closed = await missionStatus("run_request:m", [seated, closing], deps());
   assert.equal(closed.stage_truth.closed, true);
   assert.deepEqual(closed.stage_truth.closure_evidence, {
     record: "session_completion_proposal:c",
     ending: "complete_then_exit",
+    session_id: "seat-m",
+    session_bound: true,
     decided_by: "Guillaume",
     decided_at: "2026-11-02T01:05:00Z",
   });
+  const m2 = rec("run_request:m2", "2026-11-01T00:00:00Z", ["o/r#2"], { approval_state: "approved", state: "completed", body: { session: "seat-m" } });
+  const other = await missionStatus("run_request:m2", [m2, closing], deps());
+  assert.equal(other.stage_truth.closed, false, "one ending closes the one mission it names");
 });
 
 test("approval with changes shows the choice, the instructions and what is outstanding", async () => {

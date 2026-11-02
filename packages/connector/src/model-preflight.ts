@@ -79,6 +79,8 @@ export interface ModelPreflight {
   input_hash: string;
   task: { type: TaskType; criticality: Criticality };
   approved_provider: ProviderId | null;
+  /** approved: the request was approved with this provider. requested: it is not approved (yet); the provider is only asked for. */
+  provider_basis: "approved" | "requested";
   candidates: ModelCandidate[];
   decider: {
     source: DeciderSource;
@@ -146,6 +148,7 @@ export function candidatesFor(
   found: ProviderAvailability[],
   approved: ProviderId | null,
   modelOf: (p: ProviderId) => string | null = (p) => configuredModel(p),
+  basis: "approved" | "requested" = "approved",
 ): ModelCandidate[] {
   return PROVIDERS.map((spec) => {
     const a = found.find((p) => p.id === spec.id);
@@ -156,7 +159,7 @@ export function candidatesFor(
     let reason = "Installed, with sign-in evidence (config directory only; quota unknown).";
     if (!installed) [eligible, reason] = [false, "Not installed on the connector host."];
     else if (auth === "none") [eligible, reason] = [false, "No sign-in evidence on this host."];
-    else if (approved && spec.id !== approved) [eligible, reason] = [false, `Not the approved provider (${approved}); switching needs a person's approval.`];
+    else if (approved && spec.id !== approved) [eligible, reason] = [false, `Not the ${basis} provider (${approved}); switching needs a person's approval.`];
     else if (!approved && !spec.selectable_by_default) [eligible, reason] = [false, `${spec.name} runs only when a request names it.`];
     return {
       option: model ? `${spec.id}:${model}` : spec.id,
@@ -245,6 +248,8 @@ export function checkChoice(criteria: Record<string, string>, answer: any): stri
   const keys = Object.keys(criteria);
   const probs = answer.probabilities;
   if (!probs || typeof probs !== "object") return [...out, "no probabilities"];
+  const outOfRange = Object.keys(probs).filter((k) => !isUnit(probs[k]));
+  if (outOfRange.length) out.push(`probabilities outside 0 and 1: ${outOfRange.join(", ")}`);
   const missing = keys.filter((k) => !(k in probs));
   const extra = Object.keys(probs).filter((k) => !keys.includes(k));
   if (missing.length || extra.length) out.push("probabilities do not cover exactly the declared options");
@@ -286,6 +291,7 @@ export function jevAdapter(config: JevConfig, fetchImpl: typeof fetch = fetch, t
 export interface PreflightInput {
   mission: ModelPreflight["mission"];
   approved_provider: ProviderId | null;
+  provider_basis?: "approved" | "requested";
   task: TaskType;
   criticality: Criticality;
   candidates: ModelCandidate[];
@@ -315,6 +321,7 @@ export async function modelPreflight(input: PreflightInput): Promise<ModelPrefli
     input_hash: hashState(state),
     task: { type: task, criticality },
     approved_provider,
+    provider_basis: input.provider_basis ?? "approved",
     candidates,
     evidence: { model_cost: "unknown" as const, quota: "unknown" as const },
     policy: {
@@ -336,7 +343,7 @@ export async function modelPreflight(input: PreflightInput): Promise<ModelPrefli
       recommendation: {
         confidence: null,
         review_tier: floor,
-        explanation: `Approved ${approved_provider}, reported running on ${input.launch!.provider}. Nothing proceeds on an unapproved provider; a person re-approves or the launch is corrected.`,
+        explanation: `${(input.provider_basis ?? "approved") === "approved" ? "Approved" : "Requested (not approved)"} ${approved_provider}, reported running on ${input.launch!.provider}. Nothing proceeds on an unapproved provider; a person re-approves or the launch is corrected.`,
         abstain_reasons: ["provider_mismatch"],
       },
       launch,
@@ -353,7 +360,7 @@ export async function modelPreflight(input: PreflightInput): Promise<ModelPrefli
         source: "static_fallback",
         router,
         calibration: "not_applicable",
-        derivation: approved_provider ? "deterministic policy: the approved provider and its configured default model" : "deterministic policy: preference order codex, pi, copilot; claude only when named",
+        derivation: approved_provider ? `deterministic policy: the ${input.provider_basis ?? "approved"} provider and its configured default model` : "deterministic policy: preference order codex, pi, copilot; claude only when named",
         ...(detail ? { detail } : {}),
       },
       recommendation: {

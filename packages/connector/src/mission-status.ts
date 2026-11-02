@@ -51,13 +51,18 @@ export interface ReleaseEvidence {
   /** The record that carries it and who made it. */
   record: string;
   by: string;
-  /** The version the connector itself is running, when the artifact is the connector. */
+  /** The receipt was recorded by the person who approved the mission. */
+  by_approver: boolean;
+  /** The version the connector itself is running, when the receipt's target is the connector. */
   live_version?: string;
 }
 
 export interface ClosureEvidence {
   record: string;
   ending: string;
+  session_id: string;
+  /** The ending names one of the mission's own sessions. False when the mission names none to compare. */
+  session_bound: boolean;
   decided_by?: string;
   decided_at?: string;
 }
@@ -75,14 +80,15 @@ export interface MissionStageTruth {
   /** "unverified": GitHub could not be read, so no merge state is claimed either way. */
   pr_merged: "merged" | "open_or_absent" | "no_pr" | "unverified";
   /**
-   * verified: a release receipt names artifact, target, production check and a fresh check time (and, for the
-   * connector itself, the running version matches). stale: the check is older than the freshness window.
-   * live_mismatch: the connector runs another version than the receipt names. claimed_unverified: a version,
-   * a published flag or an incomplete release object, with no production check. no_evidence: nothing.
+   * verified: the connector itself confirmed it: the receipt targets miadi-connector and the running version
+   * is the one released. receipt_recorded: a complete, fresh receipt (artifact, target, production check, time)
+   * recorded by the named person; the connector cannot check it. stale: the check is older than the freshness
+   * window. live_mismatch: the connector runs another version than its receipt names. claimed_unverified: a
+   * version, a published flag, an incomplete or future-dated release object. no_evidence: nothing.
    */
-  released: "verified" | "stale" | "live_mismatch" | "claimed_unverified" | "no_evidence";
+  released: "verified" | "receipt_recorded" | "stale" | "live_mismatch" | "claimed_unverified" | "no_evidence";
   release_evidence?: ReleaseEvidence;
-  /** True only with an approved ending (exit or complete_then_exit) that cites this mission. A completed request is not a closure. */
+  /** True only with an approved ending (exit or complete_then_exit) naming this mission in its `mission` field, for one of its sessions. A completed request is not a closure. */
   closed: boolean;
   closure_evidence?: ClosureEvidence;
 }
@@ -93,8 +99,8 @@ export interface MissionCandidate {
   id: string;
   kind: string;
   created_at: string;
-  /** primary: the reference is this record's primary issue (or its only cited session). related: cited, not implemented. */
-  relation: "primary" | "related";
+  /** primary: the reference is this record's primary issue. related: an issue it cites and does not implement. cited: a session it cites. */
+  relation: "primary" | "related" | "cited";
   /** declared: body.primary_issue. first_issue_ref: inferred from the first issue in refs. cited_ref: the reference is in its refs. */
   provenance: "declared" | "first_issue_ref" | "cited_ref";
   primary_issue?: string;
@@ -102,7 +108,9 @@ export interface MissionCandidate {
 
 export interface MissionIdentity {
   resolution: MissionResolution;
-  /** True only for exact and declared_primary: a steer, release or closure may name this mission. */
+  /** A declared primary that another request also holds by inference: reported, not authorizing. */
+  contested?: boolean;
+  /** True only for exact and an uncontested declared_primary: a steer, release or closure may name this mission. */
   authorizes_actions: boolean;
   primary_issue?: { ref: string; provenance: "declared" | "first_issue_ref" };
   /** Every request citing the reference, newest first, with its relation. Empty for an exact id. */
@@ -147,6 +155,9 @@ const SESSION_REF = /^session:([0-9a-f-]{36})$/;
 const MISSION_KINDS = new Set(["run_request", "work_proposal"]);
 const CLOSING_ENDINGS = new Set(["exit", "complete_then_exit"]);
 export const RELEASE_FRESHNESS_MS = 7 * 24 * 3600_000;
+const CLOCK_SKEW_MS = 5 * 60_000;
+/** A release receipt whose target the connector can check itself. */
+const SELF_TARGET = /miadi-connector/;
 
 /** The issue a mission implements, and how that is known. */
 export function primaryIssueOf(record: ConnectorRecord): { ref: string; provenance: "declared" | "first_issue_ref" } | undefined {
@@ -167,7 +178,13 @@ export interface ResolvedSubject {
   record?: ConnectorRecord;
   via: string;
   resolution: MissionResolution;
+  contested?: boolean;
   candidates: MissionCandidate[];
+}
+
+/** Whether a resolved reference may be acted on: an exact id, or a declared primary nobody else holds. */
+export function authorizesActions(found: Pick<ResolvedSubject, "resolution" | "contested">): boolean {
+  return found.resolution === "exact" || (found.resolution === "declared_primary" && !found.contested);
 }
 
 /**
@@ -184,8 +201,8 @@ export function resolveMissionSubject(ref: string, records: ConnectorRecord[]): 
   if (SESSION_REF.test(ref)) {
     const citing = missions.filter((r) => r.refs.includes(ref));
     if (!citing.length) return null;
-    if (citing.length === 1) return { record: citing[0], via: "session_ref", resolution: "inferred_primary", candidates: [candidate(citing[0], "primary", "cited_ref")] };
-    return { via: "session_ref", resolution: "ambiguous_mission", candidates: citing.map((r) => candidate(r, "primary", "cited_ref")) };
+    if (citing.length === 1) return { record: citing[0], via: "session_ref", resolution: "inferred_primary", candidates: [candidate(citing[0], "cited", "cited_ref")] };
+    return { via: "session_ref", resolution: "ambiguous_mission", candidates: citing.map((r) => candidate(r, "cited", "cited_ref")) };
   }
 
   if (ISSUE_REF.test(ref)) {
@@ -198,7 +215,9 @@ export function resolveMissionSubject(ref: string, records: ConnectorRecord[]): 
     const declared = cands.filter((c) => c.relation === "primary" && c.provenance === "declared");
     const inferred = cands.filter((c) => c.relation === "primary" && c.provenance === "first_issue_ref");
     const pick = (c: MissionCandidate) => citing.find((r) => r.id === c.id)!;
-    if (declared.length === 1) return { record: pick(declared[0]), via: "issue_ref", resolution: "declared_primary", candidates: cands };
+    if (declared.length === 1) {
+      return { record: pick(declared[0]), via: "issue_ref", resolution: "declared_primary", ...(inferred.length ? { contested: true } : {}), candidates: cands };
+    }
     if (declared.length > 1) return { via: "issue_ref", resolution: "ambiguous_mission", candidates: cands };
     if (inferred.length === 1) return { record: pick(inferred[0]), via: "issue_ref", resolution: "inferred_primary", candidates: cands };
     if (inferred.length > 1) return { via: "issue_ref", resolution: "ambiguous_mission", candidates: cands };
@@ -257,39 +276,48 @@ function releaseTruth(
     if (rel && typeof rel === "object") {
       const ev = { artifact: str(rel.artifact), target: str(rel.target), verified_at: str(rel.verified_at), verification: str(rel.verification) };
       const at = Date.parse(ev.verified_at);
-      if (!ev.artifact || !ev.target || !ev.verification || Number.isNaN(at)) {
+      if (!ev.artifact || !ev.target || !ev.verification || Number.isNaN(at) || at > now.getTime() + CLOCK_SKEW_MS) {
         claimed = true;
         continue;
       }
-      const evidence: ReleaseEvidence = { ...ev, record: r.id, by: r.actor.name };
+      const approver = str(((record.completion_receipt ?? {}) as Record<string, any>).decided_by?.person_id);
+      const evidence: ReleaseEvidence = { ...ev, record: r.id, by: r.actor.name, by_approver: Boolean(approver) && r.actor.person_id === approver };
       const av = artifactVersion(ev.artifact);
-      const live = av ? deps.liveVersionOf?.(av.pkg) : undefined;
-      if (live !== undefined) evidence.live_version = live;
-      if (av && live !== undefined && live !== av.version) return { released: "live_mismatch", release_evidence: evidence };
-      const fresh = now.getTime() - at <= (deps.releaseFreshnessMs ?? RELEASE_FRESHNESS_MS);
-      return { released: fresh ? "verified" : "stale", release_evidence: evidence };
+      const self = av && SELF_TARGET.test(ev.target) ? deps.liveVersionOf?.(av.pkg) : undefined;
+      if (av && self !== undefined) {
+        evidence.live_version = self;
+        if (self !== av.version) return { released: "live_mismatch", release_evidence: evidence };
+      }
+      if (now.getTime() - at > (deps.releaseFreshnessMs ?? RELEASE_FRESHNESS_MS)) return { released: "stale", release_evidence: evidence };
+      return { released: self !== undefined ? "verified" : "receipt_recorded", release_evidence: evidence };
     }
     if (r.id === record.id && (receipt.published || receipt.version)) claimed = true;
   }
   return { released: claimed ? "claimed_unverified" : "no_evidence" };
 }
 
-function closureTruth(record: ConnectorRecord, records: ConnectorRecord[]): ClosureEvidence | undefined {
+/**
+ * The approved ending that closes this mission: it names the mission in its own `mission` field (one ending,
+ * one mission; a citation in refs is not enough) and, when the mission names sessions, ends one of them.
+ */
+function closureTruth(record: ConnectorRecord, records: ConnectorRecord[], missionSessions: Set<string>): ClosureEvidence | undefined {
   const endings = records
-    .filter(
-      (r) =>
-        r.kind === "session_completion_proposal" &&
-        r.approval_state === "approved" &&
-        (r.refs.includes(record.id) || r.evidence_refs.includes(record.id)) &&
-        CLOSING_ENDINGS.has(str((r.body as Record<string, unknown>)?.ending)),
-    )
+    .filter((r) => {
+      const b = (r.body ?? {}) as Record<string, unknown>;
+      if (r.kind !== "session_completion_proposal" || r.approval_state !== "approved" || b.mission !== record.id) return false;
+      if (!CLOSING_ENDINGS.has(str(b.ending))) return false;
+      return missionSessions.size === 0 || missionSessions.has(str(b.session_id));
+    })
     .sort(newestFirst);
   const e = endings[0];
   if (!e) return undefined;
   const receipt = (e.completion_receipt ?? {}) as Record<string, any>;
+  const sessionId = str((e.body as Record<string, unknown>).session_id);
   return {
     record: e.id,
     ending: str((e.body as Record<string, unknown>).ending),
+    session_id: sessionId,
+    session_bound: missionSessions.has(sessionId),
     ...(str(receipt.decided_by?.name) ? { decided_by: str(receipt.decided_by.name) } : {}),
     ...(str(receipt.decided_at) ? { decided_at: str(receipt.decided_at) } : {}),
   };
@@ -318,7 +346,8 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
   const primary = primaryIssueOf(record);
   const identity: MissionIdentity = {
     resolution: found.resolution,
-    authorizes_actions: found.resolution === "exact" || found.resolution === "declared_primary",
+    ...(found.contested ? { contested: true } : {}),
+    authorizes_actions: authorizesActions(found),
     ...(primary ? { primary_issue: primary } : {}),
     candidates: found.candidates,
   };
@@ -389,7 +418,8 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
   const prs = issues.filter((i) => i.merged !== undefined);
   const unverifiedRefs = issues.some((i) => i.state === "unverified");
   const release = releaseTruth(record, records, deps, now);
-  const closure = closureTruth(record, records);
+  const missionSessions = new Set(sessions.map((x) => x.session.replace(/^session:/, "")));
+  const closure = closureTruth(record, records, missionSessions);
   const choice = standing?.decision?.choice ?? (str(receipt.decision) || undefined);
   const instructions = standing?.decision?.instructions ?? (str(receipt.instructions) || undefined);
   const stageTruth: MissionStageTruth = {
@@ -404,7 +434,7 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
     delivered: queue?.state === "delivered",
     running: anyLive ? "evidence" : "no_evidence",
     request_completed: record.state === "completed",
-    pr_merged: prs.length ? (prs.every((p) => p.merged) ? "merged" : "open_or_absent") : unverifiedRefs ? "unverified" : "no_pr",
+    pr_merged: unverifiedRefs ? "unverified" : prs.length ? (prs.every((p) => p.merged) ? "merged" : "open_or_absent") : "no_pr",
     released: release.released,
     ...(release.release_evidence ? { release_evidence: release.release_evidence } : {}),
     closed: Boolean(closure),
@@ -416,8 +446,11 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
   if (stageTruth.request_completed && !stageTruth.closed) {
     notes.push("The request completed; the mission stays open until an approved session ending cites it.");
   }
-  if (stageTruth.pr_merged === "merged" && stageTruth.released !== "verified") {
+  if (stageTruth.pr_merged === "merged" && stageTruth.released !== "verified" && stageTruth.released !== "receipt_recorded") {
     notes.push("Merged is not released: no fresh production check is recorded for this mission.");
+  }
+  if (found.contested) {
+    notes.push("This request declares the issue, and an earlier request holds it by inference; neither is acted on by issue. Name the record id.");
   }
 
   return {
@@ -441,7 +474,7 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
     stage_truth: stageTruth,
     next_authorized_action: identity.authorizes_actions
       ? nextAction(record, standing ?? null, queue)
-      : `Inferred, not authorizing: call mission_status with ${record.id} before acting. ${nextAction(record, standing ?? null, queue)}`,
+      : `Not authorizing (${found.contested ? "contested" : "inferred"}): call mission_status with ${record.id} before acting. ${nextAction(record, standing ?? null, queue)}`,
     notes,
   };
 }

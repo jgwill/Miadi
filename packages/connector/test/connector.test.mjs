@@ -588,6 +588,7 @@ test("mission_model_preflight: write tier only, static policy without a Jev key,
   const plain = await call(ADMIN, "mission_model_preflight", { ref: run.data.id, task_type: "implementation" });
   assert.equal(plain.data.contract, "miadi.mission_model_preflight");
   assert.equal(plain.data.state, "recommended");
+  assert.equal(plain.data.provider_basis, "requested", "the run is not approved yet: its provider is only requested");
   assert.equal(plain.data.mission.resolution, "exact");
   assert.equal(plain.data.decider.source, "static_fallback");
   assert.equal(plain.data.decider.router, "router_unconfigured");
@@ -611,6 +612,9 @@ test("mission_model_preflight: write tier only, static policy without a Jev key,
   assert.ok(!JSON.stringify(jevFixture.sent.at(-1)).includes("Bounded task."), "the task text is not sent");
   const unresolved = await call(ADMIN, "mission_model_preflight", { ref: "jgwill/Miadi#424242", task_type: "implementation" });
   assert.equal(unresolved.data.state, "mission_unresolved");
+  const ending = await call(ADMIN, "propose_session_completion", { session_id: "25ee826e-7f01-4168-b5ea-0866ee136b64", ending: "exit", reason: "Mission done.", mission: run.data.id });
+  assert.equal(ending.data.body.mission, run.data.id, "the ending names the one mission it closes");
+  assert.ok(ending.data.refs.includes(run.data.id));
 });
 
 test("a steer inside the approved run's grant lands in the bound pane and is verified; outside the grant it waits for a person (jgwill/Miadi#893)", async () => {

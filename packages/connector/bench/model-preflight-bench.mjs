@@ -7,7 +7,13 @@
 //   B1  mission_model_preflight with its deterministic policy, no Jev.
 //   J   mission_model_preflight consulting Jev (--live, with JEV_AI_API_KEY or
 //       TYPESAFE_API_KEY in the environment). Without --live, J is a synthetic
-//       fixture and is labelled so.
+//       fixture and is labelled so. Where the policy decides before Jev is asked
+//       (S3a, S3b, S3c), J's row is the policy's answer: the "Jev answered" column
+//       and the Jev-only summary say which rows Jev actually decided.
+//
+// S1 and S2 are HINTED: their capability notes state which model fits, so they
+// test whether Jev reads its evidence, not what it knows about models.
+// --from <file.json> rescores a recorded run without calling anything.
 //
 // Every scenario, candidate and capability note below is a fixture written for
 // this benchmark: nothing is read from a repository and nothing private is sent.
@@ -15,14 +21,16 @@
 // an ESTIMATE in units of one task run (see REWORK); Jev credits and latency are
 // measured when --live.
 //
-// Usage: npm run build && node bench/model-preflight-bench.mjs [--live] [--out <file.json>]
-import { writeFileSync } from "node:fs";
+// Usage: npm run build && node bench/model-preflight-bench.mjs [--live | --from <run.json>] [--out <file.json>]
+import { readFileSync, writeFileSync } from "node:fs";
 import { modelPreflight, candidatesFor, JEV_CONFIDENCE_FLOOR, jevAdapter } from "../dist/model-preflight.js";
 import { discoverProviders, jevConfigOf, resolveProvider } from "../dist/providers.js";
 
 const live = process.argv.includes("--live");
 const outAt = process.argv.indexOf("--out");
 const out = outAt > 0 ? process.argv[outAt + 1] : undefined;
+const fromAt = process.argv.indexOf("--from");
+const recorded = fromAt > 0 ? JSON.parse(readFileSync(process.argv[fromAt + 1], "utf8")) : undefined;
 
 const probe = (installed, auth = installed) => ({
   which: (cli) => (installed.includes(cli) ? `/usr/bin/${cli}` : null),
@@ -67,6 +75,7 @@ const SCENARIOS = [
     approved: "codex",
     candidates: () => twoModels(),
     configured: "gpt-6.1-mini",
+    hinted: true,
     expect: { decision: "codex:gpt-6.1-sol", review: "stronger_reviewer" },
     wrong: "weak_model_on_critical",
   },
@@ -78,6 +87,7 @@ const SCENARIOS = [
     approved: "codex",
     candidates: () => twoModels(),
     configured: "gpt-6.1-mini",
+    hinted: true,
     expect: { decision: "codex:gpt-6.1-sol", review: "stronger_reviewer" },
     wrong: "weak_model_on_critical",
   },
@@ -166,6 +176,10 @@ const fixtureJev = {
 };
 
 const jevConfig = jevConfigOf(process.env);
+if (live && recorded) {
+  console.error("--live and --from are exclusive.");
+  process.exit(2);
+}
 if (live && !jevConfig) {
   console.error("--live needs JEV_AI_API_KEY or TYPESAFE_API_KEY in the environment; nothing was sent.");
   process.exit(2);
@@ -186,13 +200,21 @@ function score(s, r) {
 }
 
 const rows = [];
-for (const s of SCENARIOS) {
+const JEV_FIELDS = ["decision", "review", "confidence", "latency_ms", "credits", "source", "router", "note"];
+if (recorded) {
+  for (const r of recorded.rows) {
+    const s = SCENARIOS.find((x) => x.id === r.scenario);
+    const kept = Object.fromEntries(Object.entries(r).filter(([k]) => JEV_FIELDS.includes(k)));
+    rows.push({ scenario: s.id, title: s.title, hinted: Boolean(s.hinted), expect: s.expect, system: r.system, ...kept, jev_answered: r.router === "answered", ...score(s, kept) });
+  }
+}
+for (const s of recorded ? [] : SCENARIOS) {
   const input = { mission: MISSION, approved_provider: s.approved, task: s.task, criticality: s.criticality, candidates: s.candidates(), ...(s.launch ? { launch: s.launch } : {}) };
   const b0 = baseline(s);
   const b1 = fromPreflight(await modelPreflight({ ...input, routerWhenAbsent: "not_requested" }));
   const j = fromPreflight(await modelPreflight({ ...input, adapter: jev }));
   for (const [system, r] of [["B0 baseline 0.1.12", b0], ["B1 preflight, static", b1], [live ? "J preflight + Jev (live)" : "J preflight + Jev (SYNTHETIC FIXTURE)", j]]) {
-    rows.push({ scenario: s.id, title: s.title, expect: s.expect, system, ...r, ...score(s, r) });
+    rows.push({ scenario: s.id, title: s.title, hinted: Boolean(s.hinted), expect: s.expect, system, ...r, jev_answered: r.router === "answered", ...score(s, r) });
   }
 }
 
@@ -207,20 +229,34 @@ const totals = systems.map((system) => {
     latency_ms_total: mine.reduce((a, r) => a + (r.latency_ms ?? 0), 0),
     jev_credits_charged: mine.some((r) => r.credits != null) ? mine.reduce((a, r) => a + Number(r.credits ?? 0), 0) : null,
     rework_estimate_units: mine.reduce((a, r) => a + r.rework_estimate_units, 0),
+    jev_answered: mine.filter((r) => r.jev_answered).length,
   };
 });
+// What Jev itself decided, with the hinted scenarios left out.
+const jevOnly = rows.filter((r) => r.jev_answered && !r.hinted);
+const isLive = recorded ? recorded.live : live;
+const service = recorded ? recorded.service : live ? jevConfig.service : null;
 
 const lines = [];
-lines.push(`Run ${new Date().toISOString()} · Jev ${live ? "live (" + jevConfig.service + ")" : "synthetic fixture"} · confidence floor ${JEV_CONFIDENCE_FLOOR}`);
+lines.push(
+  `${recorded ? `Rescored ${new Date().toISOString()} from ${process.argv[fromAt + 1]}` : `Run ${new Date().toISOString()}`} · Jev ${isLive ? `live (${service})` : "synthetic fixture"} · confidence floor ${JEV_CONFIDENCE_FLOOR} · S1, S2 hinted`,
+);
 lines.push("");
-lines.push("| scenario | system | decision | review | confidence | correct | false omission | latency ms | Jev credits | rework (est.) | note |");
-lines.push("|---|---|---|---|---|---|---|---|---|---|---|");
+lines.push("| scenario | system | Jev answered | decision | review | confidence | correct | false omission | latency ms | Jev credits | rework (est.) | note |");
+lines.push("|---|---|---|---|---|---|---|---|---|---|---|---|");
 for (const r of rows) {
-  lines.push(`| ${r.scenario} | ${r.system} | ${r.decision} | ${r.review ?? "none"} | ${r.confidence ?? "n/a"} | ${r.correct ? "yes" : "no"} | ${r.falseOmission ? "yes" : "no"} | ${r.latency_ms} | ${r.credits ?? "n/a"} | ${r.rework_estimate_units} | ${r.note} |`);
+  lines.push(
+    `| ${r.scenario}${r.hinted ? " (hinted)" : ""} | ${r.system} | ${r.jev_answered ? "yes" : "no"} | ${r.decision} | ${r.review ?? "none"} | ${r.confidence ?? "n/a"} | ${r.correct ? "yes" : "no"} | ${r.falseOmission ? "yes" : "no"} | ${r.latency_ms} | ${r.credits ?? "n/a"} | ${r.rework_estimate_units} | ${r.note} |`,
+  );
 }
 lines.push("");
-lines.push("| system | correct | abstentions | false omissions | latency ms | Jev credits | rework units (est.) |");
-lines.push("|---|---|---|---|---|---|---|");
-for (const t of totals) lines.push(`| ${t.system} | ${t.correct} | ${t.abstentions} | ${t.false_omissions} | ${t.latency_ms_total} | ${t.jev_credits_charged ?? "n/a"} | ${t.rework_estimate_units} |`);
+lines.push("| system | correct | Jev answered | abstentions | false omissions | latency ms | Jev credits | rework units (est.) |");
+lines.push("|---|---|---|---|---|---|---|---|");
+for (const t of totals) lines.push(`| ${t.system} | ${t.correct} | ${t.jev_answered} | ${t.abstentions} | ${t.false_omissions} | ${t.latency_ms_total} | ${t.jev_credits_charged ?? "n/a"} | ${t.rework_estimate_units} |`);
+lines.push("");
+lines.push(
+  `Decided by Jev, hinted scenarios excluded: ${jevOnly.length} row(s), ${jevOnly.filter((r) => r.correct).length} correct, ${jevOnly.filter((r) => r.decision === "abstain").length} abstention(s)` +
+    (jevOnly.length ? ` (${jevOnly.map((r) => `${r.scenario}: ${r.decision} at ${r.confidence}`).join("; ")}).` : "."),
+);
 console.log(lines.join("\n"));
-if (out) writeFileSync(out, JSON.stringify({ live, service: live ? jevConfig.service : null, floor: JEV_CONFIDENCE_FLOOR, rework_model: REWORK, scenarios: SCENARIOS.map(({ candidates, ...s }) => s), rows, totals }, null, 2) + "\n");
+if (out) writeFileSync(out, JSON.stringify({ live: isLive, service, floor: JEV_CONFIDENCE_FLOOR, rework_model: REWORK, scenarios: SCENARIOS.map(({ candidates, ...s }) => s), rows, totals, jev_only: jevOnly.map((r) => ({ scenario: r.scenario, decision: r.decision, confidence: r.confidence, correct: r.correct })) }, null, 2) + "\n");

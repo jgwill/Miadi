@@ -102,6 +102,17 @@ test("requested codex, actually claude: provider_mismatch, and the decider is ne
   assert.equal(p.launch.mismatch, true);
   assert.equal(p.launch.actual.source, "reported");
   assert.equal(f.sent.length, 0, "nothing is sent or charged on a mismatch");
+  const unapproved = await modelPreflight({
+    mission: MISSION,
+    approved_provider: "codex",
+    provider_basis: "requested",
+    task: "implementation",
+    criticality: "normal",
+    candidates: cands(["codex", "claude"], "codex"),
+    launch: { provider: "claude", evidence: "x" },
+  });
+  assert.equal(unapproved.provider_basis, "requested");
+  assert.match(unapproved.recommendation.explanation, /^Requested \(not approved\) codex/);
 });
 
 test("the approved provider not installed: abstain, no switch to another provider, Jev not asked", async () => {
@@ -208,4 +219,5 @@ test("checkChoice holds lane-check's answer contract", () => {
   assert.ok(checkChoice(criteria, { type: "choice", choice: "a", confidence: 1.2, probabilities: { a: 0.8, b: 0.2 } }).length);
   assert.ok(checkChoice(criteria, { type: "choice", choice: "a", confidence: 0.8, probabilities: { a: 0.8 } }).length);
   assert.ok(checkChoice(criteria, undefined).length);
+  assert.match(checkChoice(criteria, { type: "choice", choice: "a", confidence: 0.9, probabilities: { a: 1.5, b: -0.5 } }).join(), /outside 0 and 1/, "values out of range fail even when they sum to one");
 });
