@@ -2,7 +2,9 @@
 set -euo pipefail
 
 port="${1:-18085}"
-if [[ ! "$port" =~ ^[0-9]+$ ]] || (( port < 1024 || port > 65535 || port == 3335 )); then
+# Reject leading zeros and oversized input before Bash arithmetic or BusyBox can
+# interpret the same spelling as different port numbers.
+if [[ ! "$port" =~ ^[1-9][0-9]{0,4}$ ]] || (( 10#$port < 1024 || 10#$port > 65535 || 10#$port == 3335 )); then
   echo "Choose an unprivileged fixture port other than 3335" >&2
   exit 2
 fi
