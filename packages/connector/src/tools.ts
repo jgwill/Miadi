@@ -147,6 +147,29 @@ const refs = z.array(z.string()).max(50).default([]).describe("References: miadi
 const circle = z.enum(CIRCLE_IDS);
 const claim = z.enum(CLAIM_CATEGORIES).describe("observed, hypothesis, desired_future, fiction or verified_implementation.");
 
+const primaryIssue = z
+  .string()
+  .regex(/^[\w.-]+\/[\w.-]+#\d+$/)
+  .optional()
+  .describe("owner/repo#n: the one issue this mission implements. Other refs stay related. Without it, mission_status can only infer the mission from the first issue in refs (jgwill/Miadi#913).");
+
+/** Refs with the declared primary issue first, never duplicated. */
+function withPrimary(refs: string[], primary: string | undefined): string[] {
+  return primary ? [primary, ...refs.filter((r) => r !== primary)] : refs;
+}
+
+/**
+ * Why GitHub did not answer a reference (jgwill/Miadi#913 B). A 404 without a
+ * token is a private repository as often as a missing issue, so nothing here is
+ * ever reported as not found.
+ */
+export function githubAccess(status: number, hasToken: boolean): string {
+  if (status === 404) return hasToken ? "not_visible_to_token" : "no_github_token";
+  if (status === 401) return "token_rejected";
+  if (status === 403 || status === 429) return "forbidden_or_rate_limited";
+  return `github_${status}`;
+}
+
 function episodeRef(input: string): string {
   // miadi-chronicle://316, miadi-chronicle:316, chronicle:<folder>, a folder, or a number
   return encodeURIComponent(input.replace(/^miadi-chronicle:(\/\/)?/, "").replace(/^chronicle:/, "").trim());
@@ -308,7 +331,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           headers: { accept: "application/vnd.github+json", ...(process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) },
           signal: AbortSignal.timeout(15_000),
         });
-        if (!res.ok) return { ref: r, kind: "github_issue", state: res.status === 404 ? "not_found_or_private" : `github_${res.status}`, cited_by: cited };
+        if (!res.ok) return { ref: r, kind: "github_issue", state: "unverified", access: githubAccess(res.status, Boolean(process.env.GITHUB_TOKEN)), cited_by: cited };
         const i: any = await res.json();
         return {
           ref: r,
@@ -777,7 +800,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "Where a mission stands",
       description:
-        "One mission, joined and verified: its source request and decision, the sessions bound to it (live or not), its issues and PRs, what is approved, queued, delivered, running, merged, released or closed — each by its evidence, never inferred from an idle pane — and the next authorized action. Operator details need Miadi's write tier. jgwill/Miadi#893.",
+        "One mission, joined and verified: its source request and decision, the sessions bound to it (live or not), its issues and PRs, what is approved, queued, delivered, running, merged, released or closed — each by its evidence, never inferred from an idle pane — and the next authorized action. An issue or session resolves only through the request that holds it as primary; several are ambiguous_mission, citations alone are related_only, and an inference authorizes nothing (identity.authorizes_actions). Released needs a release receipt with artifact, target, production check and a fresh time; closed needs an approved session ending that cites the mission. Operator details need Miadi's write tier. jgwill/Miadi#893, #913.",
       inputSchema: {
         ref: z
           .string()
@@ -818,10 +841,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
             return { state: p.state, title: p.title, merged: Boolean(p.merged_at) };
           }
           const res = await f(`https://api.github.com/repos/${owner}/${repo}/issues/${n}`, { headers, signal: AbortSignal.timeout(15_000) });
-          if (!res.ok) return { state: res.status === 404 ? "not_found_or_private" : `github_${res.status}` };
+          if (!res.ok) return { state: "unverified", access: githubAccess(res.status, Boolean(process.env.GITHUB_TOKEN)) };
           const i: any = await res.json();
           return { state: i.state, title: i.title };
         },
+        liveVersionOf: (pkg) => (pkg === "@miadi/connector" ? VERSION : undefined),
       });
     }),
   );
@@ -1190,6 +1214,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         desired_outcome: z.string().min(1).max(6000),
         circle,
         refs,
+        primary_issue: primaryIssue,
         repo: z.string().max(120).optional(),
         ...base,
       },
@@ -1200,13 +1225,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       requireContribute(auth);
       const r = append("work_proposal", person, auth, {
         circle: a.circle,
-        refs: a.refs,
+        refs: withPrimary(a.refs, a.primary_issue),
         intention: a.intention,
         role: a.role,
         idempotency_key: a.idempotency_key,
         state: "pending",
         approval_state: "awaiting_approval",
-        body: { title: a.title, desired_outcome: a.desired_outcome, repo: a.repo },
+        body: { title: a.title, desired_outcome: a.desired_outcome, repo: a.repo, ...(a.primary_issue ? { primary_issue: a.primary_issue } : {}) },
       });
       return { ...r, approval_url: approvalUrl(r.id) };
     }),
@@ -1284,6 +1309,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         task: z.string().min(1).max(12000).describe("What the session does and what it returns."),
         circle,
         refs,
+        primary_issue: primaryIssue,
         session: z.string().regex(/^[A-Za-z0-9._-]{3,80}$/).optional().describe("An existing tmux session to hand it to, or a name for a new one."),
         cwd: z.string().max(300).optional().describe("Working folder for a new session (default the Miadi checkout)."),
         provider: z
@@ -1313,7 +1339,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       }
       const r = append("run_request", person, auth, {
         circle: a.circle,
-        refs: a.refs,
+        refs: withPrimary(a.refs, a.primary_issue),
         intention: a.intention,
         role: a.role,
         idempotency_key: a.idempotency_key,
@@ -1325,6 +1351,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           cwd: a.cwd,
           provider: a.provider,
           resolved_provider: resolution.provider.id,
+          ...(a.primary_issue ? { primary_issue: a.primary_issue } : {}),
           ...(a.steering ? { steering: a.steering } : {}),
         },
       });

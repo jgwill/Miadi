@@ -42,11 +42,20 @@ const deps = (over = {}) => ({
   ...over,
 });
 
-test("the subject resolves by record id, by session ref, and by the issue it cites (newest first)", () => {
+test("the subject resolves by record id exactly, and by session or issue only through its primary relation", () => {
   const records = [run(), run({ id: "run_request:m2", created_at: "2026-10-31T21:00:00Z" })];
-  assert.equal(resolveMissionSubject("run_request:m1", records).via, "record_id");
-  assert.equal(resolveMissionSubject(`session:${SESSION}`, records).record.id, "run_request:m2");
-  assert.equal(resolveMissionSubject("jgwill/Miadi#893", records).record.id, "run_request:m2");
+  const exact = resolveMissionSubject("run_request:m1", records);
+  assert.equal(exact.via, "record_id");
+  assert.equal(exact.resolution, "exact");
+  // Two requests cite the same session and the same primary issue: neither is chosen, the newest included.
+  const bySession = resolveMissionSubject(`session:${SESSION}`, records);
+  assert.equal(bySession.resolution, "ambiguous_mission");
+  assert.equal(bySession.record, undefined);
+  assert.deepEqual(bySession.candidates.map((c) => c.id), ["run_request:m2", "run_request:m1"]);
+  const byIssue = resolveMissionSubject("jgwill/Miadi#893", records);
+  assert.equal(byIssue.resolution, "ambiguous_mission");
+  assert.equal(byIssue.record, undefined);
+  assert.equal(resolveMissionSubject(`session:${SESSION}`, [run()]).record.id, "run_request:m1");
   assert.equal(resolveMissionSubject("session:00000000-0000-4000-8000-000000000000", records), null);
   assert.equal(resolveMissionSubject("owner/repo#999", []), null);
 });
