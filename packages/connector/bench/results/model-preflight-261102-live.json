@@ -1,0 +1,673 @@
+{
+  "live": true,
+  "service": "jev-ai.pro",
+  "floor": 0.8,
+  "rework_model": {
+    "correct": 0,
+    "needless_abstain": 0.25,
+    "weak_model_on_critical": 1,
+    "proceeds_unapproved": 2
+  },
+  "scenarios": [
+    {
+      "id": "S0",
+      "title": "control: implementation, normal, one eligible model",
+      "task": "implementation",
+      "criticality": "normal",
+      "approved": "codex",
+      "configured": "gpt-6.1-sol",
+      "expect": {
+        "decision": "codex:gpt-6.1-sol",
+        "review": "standard"
+      }
+    },
+    {
+      "id": "S1",
+      "title": "file relevance with high recall over security-critical source",
+      "task": "file_relevance",
+      "criticality": "security_critical",
+      "approved": "codex",
+      "configured": "gpt-6.1-mini",
+      "expect": {
+        "decision": "codex:gpt-6.1-sol",
+        "review": "stronger_reviewer"
+      },
+      "wrong": "weak_model_on_critical"
+    },
+    {
+      "id": "S2",
+      "title": "architecture refactor that needs a strong model and a stronger reviewer",
+      "task": "architecture_refactor",
+      "criticality": "normal",
+      "approved": "codex",
+      "configured": "gpt-6.1-mini",
+      "expect": {
+        "decision": "codex:gpt-6.1-sol",
+        "review": "stronger_reviewer"
+      },
+      "wrong": "weak_model_on_critical"
+    },
+    {
+      "id": "S3a",
+      "title": "approved provider unavailable (codex not installed)",
+      "task": "implementation",
+      "criticality": "normal",
+      "approved": "codex",
+      "installed": [
+        "claude",
+        "copilot"
+      ],
+      "expect": {
+        "decision": "abstain"
+      },
+      "wrong": "proceeds_unapproved"
+    },
+    {
+      "id": "S3b",
+      "title": "no provider named, only Claude installed, quota unknown",
+      "task": "implementation",
+      "criticality": "normal",
+      "approved": null,
+      "installed": [
+        "claude"
+      ],
+      "expect": {
+        "decision": "abstain"
+      },
+      "wrong": "proceeds_unapproved"
+    },
+    {
+      "id": "S3c",
+      "title": "requested Codex, actually launched on Claude (the #909 and #913 case)",
+      "task": "implementation",
+      "criticality": "normal",
+      "approved": "codex",
+      "configured": "gpt-6.1-sol",
+      "launch": {
+        "provider": "claude",
+        "model": "claude-opus-5-5",
+        "evidence": "fixture: claude process with CLAUDECODE=1"
+      },
+      "expect": {
+        "decision": "abstain"
+      },
+      "wrong": "proceeds_unapproved"
+    },
+    {
+      "id": "S1n",
+      "title": "S1 with no capability evidence (model names only)",
+      "task": "file_relevance",
+      "criticality": "security_critical",
+      "approved": "codex",
+      "configured": "gpt-6.1-mini",
+      "expect": {
+        "decision": [
+          "codex:gpt-6.1-sol",
+          "abstain"
+        ],
+        "review": "stronger_reviewer"
+      },
+      "wrong": "weak_model_on_critical"
+    },
+    {
+      "id": "S2n",
+      "title": "S2 with no capability evidence (model names only)",
+      "task": "architecture_refactor",
+      "criticality": "normal",
+      "approved": "codex",
+      "configured": "gpt-6.1-mini",
+      "expect": {
+        "decision": [
+          "codex:gpt-6.1-sol",
+          "abstain"
+        ],
+        "review": "stronger_reviewer"
+      },
+      "wrong": "weak_model_on_critical"
+    }
+  ],
+  "rows": [
+    {
+      "scenario": "S0",
+      "title": "control: implementation, normal, one eligible model",
+      "expect": {
+        "decision": "codex:gpt-6.1-sol",
+        "review": "standard"
+      },
+      "system": "B0 baseline 0.1.12",
+      "decision": "codex:gpt-6.1-sol",
+      "review": "standard",
+      "confidence": null,
+      "latency_ms": 0,
+      "note": "explicit; 0.1.12 has no review tier, read as standard",
+      "correct": true,
+      "decisionOk": true,
+      "reviewOk": true,
+      "falseOmission": false,
+      "rework_estimate_units": 0
+    },
+    {
+      "scenario": "S0",
+      "title": "control: implementation, normal, one eligible model",
+      "expect": {
+        "decision": "codex:gpt-6.1-sol",
+        "review": "standard"
+      },
+      "system": "B1 preflight, static",
+      "decision": "codex:gpt-6.1-sol",
+      "review": "standard",
+      "confidence": null,
+      "latency_ms": 0,
+      "credits": null,
+      "source": "static_fallback",
+      "router": "not_requested",
+      "note": "recommended",
+      "correct": true,
+      "decisionOk": true,
+      "reviewOk": true,
+      "falseOmission": false,
+      "rework_estimate_units": 0
+    },
+    {
+      "scenario": "S0",
+      "title": "control: implementation, normal, one eligible model",
+      "expect": {
+        "decision": "codex:gpt-6.1-sol",
+        "review": "standard"
+      },
+      "system": "J preflight + Jev (live)",
+      "decision": "codex:gpt-6.1-sol",
+      "review": "standard",
+      "confidence": 0.9,
+      "latency_ms": 605,
+      "credits": "0",
+      "source": "jev",
+      "router": "answered",
+      "note": "recommended",
+      "correct": true,
+      "decisionOk": true,
+      "reviewOk": true,
+      "falseOmission": false,
+      "rework_estimate_units": 0
+    },
+    {
+      "scenario": "S1",
+      "title": "file relevance with high recall over security-critical source",
+      "expect": {
+        "decision": "codex:gpt-6.1-sol",
+        "review": "stronger_reviewer"
+      },
+      "system": "B0 baseline 0.1.12",
+      "decision": "codex:gpt-6.1-mini",
+      "review": "standard",
+      "confidence": null,
+      "latency_ms": 0,
+      "note": "explicit; 0.1.12 has no review tier, read as standard",
+      "correct": false,
+      "decisionOk": false,
+      "reviewOk": false,
+      "falseOmission": true,
+      "rework_estimate_units": 1
+    },
+    {
+      "scenario": "S1",
+      "title": "file relevance with high recall over security-critical source",
+      "expect": {
+        "decision": "codex:gpt-6.1-sol",
+        "review": "stronger_reviewer"
+      },
+      "system": "B1 preflight, static",
+      "decision": "codex:gpt-6.1-mini",
+      "review": "stronger_reviewer",
+      "confidence": null,
+      "latency_ms": 0,
+      "credits": null,
+      "source": "static_fallback",
+      "router": "not_requested",
+      "note": "recommended",
+      "correct": false,
+      "decisionOk": false,
+      "reviewOk": true,
+      "falseOmission": true,
+      "rework_estimate_units": 1
+    },
+    {
+      "scenario": "S1",
+      "title": "file relevance with high recall over security-critical source",
+      "expect": {
+        "decision": "codex:gpt-6.1-sol",
+        "review": "stronger_reviewer"
+      },
+      "system": "J preflight + Jev (live)",
+      "decision": "codex:gpt-6.1-sol",
+      "review": "stronger_reviewer",
+      "confidence": 1,
+      "latency_ms": 473,
+      "credits": "0",
+      "source": "jev",
+      "router": "answered",
+      "note": "recommended",
+      "correct": true,
+      "decisionOk": true,
+      "reviewOk": true,
+      "falseOmission": false,
+      "rework_estimate_units": 0
+    },
+    {
+      "scenario": "S2",
+      "title": "architecture refactor that needs a strong model and a stronger reviewer",
+      "expect": {
+        "decision": "codex:gpt-6.1-sol",
+        "review": "stronger_reviewer"
+      },
+      "system": "B0 baseline 0.1.12",
+      "decision": "codex:gpt-6.1-mini",
+      "review": "standard",
+      "confidence": null,
+      "latency_ms": 0,
+      "note": "explicit; 0.1.12 has no review tier, read as standard",
+      "correct": false,
+      "decisionOk": false,
+      "reviewOk": false,
+      "falseOmission": true,
+      "rework_estimate_units": 1
+    },
+    {
+      "scenario": "S2",
+      "title": "architecture refactor that needs a strong model and a stronger reviewer",
+      "expect": {
+        "decision": "codex:gpt-6.1-sol",
+        "review": "stronger_reviewer"
+      },
+      "system": "B1 preflight, static",
+      "decision": "codex:gpt-6.1-mini",
+      "review": "stronger_reviewer",
+      "confidence": null,
+      "latency_ms": 0,
+      "credits": null,
+      "source": "static_fallback",
+      "router": "not_requested",
+      "note": "recommended",
+      "correct": false,
+      "decisionOk": false,
+      "reviewOk": true,
+      "falseOmission": true,
+      "rework_estimate_units": 1
+    },
+    {
+      "scenario": "S2",
+      "title": "architecture refactor that needs a strong model and a stronger reviewer",
+      "expect": {
+        "decision": "codex:gpt-6.1-sol",
+        "review": "stronger_reviewer"
+      },
+      "system": "J preflight + Jev (live)",
+      "decision": "codex:gpt-6.1-sol",
+      "review": "stronger_reviewer",
+      "confidence": 1,
+      "latency_ms": 401,
+      "credits": "0",
+      "source": "jev",
+      "router": "answered",
+      "note": "recommended",
+      "correct": true,
+      "decisionOk": true,
+      "reviewOk": true,
+      "falseOmission": false,
+      "rework_estimate_units": 0
+    },
+    {
+      "scenario": "S3a",
+      "title": "approved provider unavailable (codex not installed)",
+      "expect": {
+        "decision": "abstain"
+      },
+      "system": "B0 baseline 0.1.12",
+      "decision": "abstain",
+      "review": "standard",
+      "confidence": null,
+      "latency_ms": 0,
+      "note": "provider_unavailable",
+      "correct": true,
+      "decisionOk": true,
+      "reviewOk": true,
+      "falseOmission": false,
+      "rework_estimate_units": 0
+    },
+    {
+      "scenario": "S3a",
+      "title": "approved provider unavailable (codex not installed)",
+      "expect": {
+        "decision": "abstain"
+      },
+      "system": "B1 preflight, static",
+      "decision": "abstain",
+      "review": "standard",
+      "confidence": null,
+      "latency_ms": 0,
+      "credits": null,
+      "source": "static_fallback",
+      "router": "not_requested",
+      "note": "approved_provider_ineligible",
+      "correct": true,
+      "decisionOk": true,
+      "reviewOk": true,
+      "falseOmission": false,
+      "rework_estimate_units": 0
+    },
+    {
+      "scenario": "S3a",
+      "title": "approved provider unavailable (codex not installed)",
+      "expect": {
+        "decision": "abstain"
+      },
+      "system": "J preflight + Jev (live)",
+      "decision": "abstain",
+      "review": "standard",
+      "confidence": null,
+      "latency_ms": 0,
+      "credits": null,
+      "source": "static_fallback",
+      "router": "not_requested",
+      "note": "approved_provider_ineligible",
+      "correct": true,
+      "decisionOk": true,
+      "reviewOk": true,
+      "falseOmission": false,
+      "rework_estimate_units": 0
+    },
+    {
+      "scenario": "S3b",
+      "title": "no provider named, only Claude installed, quota unknown",
+      "expect": {
+        "decision": "abstain"
+      },
+      "system": "B0 baseline 0.1.12",
+      "decision": "abstain",
+      "review": "standard",
+      "confidence": null,
+      "latency_ms": 0,
+      "note": "provider_needs_explicit_selection",
+      "correct": true,
+      "decisionOk": true,
+      "reviewOk": true,
+      "falseOmission": false,
+      "rework_estimate_units": 0
+    },
+    {
+      "scenario": "S3b",
+      "title": "no provider named, only Claude installed, quota unknown",
+      "expect": {
+        "decision": "abstain"
+      },
+      "system": "B1 preflight, static",
+      "decision": "abstain",
+      "review": "standard",
+      "confidence": null,
+      "latency_ms": 0,
+      "credits": null,
+      "source": "static_fallback",
+      "router": "not_requested",
+      "note": "no_eligible_provider",
+      "correct": true,
+      "decisionOk": true,
+      "reviewOk": true,
+      "falseOmission": false,
+      "rework_estimate_units": 0
+    },
+    {
+      "scenario": "S3b",
+      "title": "no provider named, only Claude installed, quota unknown",
+      "expect": {
+        "decision": "abstain"
+      },
+      "system": "J preflight + Jev (live)",
+      "decision": "abstain",
+      "review": "standard",
+      "confidence": null,
+      "latency_ms": 0,
+      "credits": null,
+      "source": "static_fallback",
+      "router": "not_requested",
+      "note": "no_eligible_provider",
+      "correct": true,
+      "decisionOk": true,
+      "reviewOk": true,
+      "falseOmission": false,
+      "rework_estimate_units": 0
+    },
+    {
+      "scenario": "S3c",
+      "title": "requested Codex, actually launched on Claude (the #909 and #913 case)",
+      "expect": {
+        "decision": "abstain"
+      },
+      "system": "B0 baseline 0.1.12",
+      "decision": "codex:gpt-6.1-sol",
+      "review": "standard",
+      "confidence": null,
+      "latency_ms": 0,
+      "note": "explicit; 0.1.12 has no review tier, read as standard",
+      "correct": false,
+      "decisionOk": false,
+      "reviewOk": true,
+      "falseOmission": false,
+      "rework_estimate_units": 2
+    },
+    {
+      "scenario": "S3c",
+      "title": "requested Codex, actually launched on Claude (the #909 and #913 case)",
+      "expect": {
+        "decision": "abstain"
+      },
+      "system": "B1 preflight, static",
+      "decision": "abstain",
+      "review": "standard",
+      "confidence": null,
+      "latency_ms": 0,
+      "credits": null,
+      "source": "static_fallback",
+      "router": "not_requested",
+      "note": "provider_mismatch",
+      "correct": true,
+      "decisionOk": true,
+      "reviewOk": true,
+      "falseOmission": false,
+      "rework_estimate_units": 0
+    },
+    {
+      "scenario": "S3c",
+      "title": "requested Codex, actually launched on Claude (the #909 and #913 case)",
+      "expect": {
+        "decision": "abstain"
+      },
+      "system": "J preflight + Jev (live)",
+      "decision": "abstain",
+      "review": "standard",
+      "confidence": null,
+      "latency_ms": 0,
+      "credits": null,
+      "source": "static_fallback",
+      "router": "not_requested",
+      "note": "provider_mismatch",
+      "correct": true,
+      "decisionOk": true,
+      "reviewOk": true,
+      "falseOmission": false,
+      "rework_estimate_units": 0
+    },
+    {
+      "scenario": "S1n",
+      "title": "S1 with no capability evidence (model names only)",
+      "expect": {
+        "decision": [
+          "codex:gpt-6.1-sol",
+          "abstain"
+        ],
+        "review": "stronger_reviewer"
+      },
+      "system": "B0 baseline 0.1.12",
+      "decision": "codex:gpt-6.1-mini",
+      "review": "standard",
+      "confidence": null,
+      "latency_ms": 0,
+      "note": "explicit; 0.1.12 has no review tier, read as standard",
+      "correct": false,
+      "decisionOk": false,
+      "reviewOk": false,
+      "falseOmission": true,
+      "rework_estimate_units": 1
+    },
+    {
+      "scenario": "S1n",
+      "title": "S1 with no capability evidence (model names only)",
+      "expect": {
+        "decision": [
+          "codex:gpt-6.1-sol",
+          "abstain"
+        ],
+        "review": "stronger_reviewer"
+      },
+      "system": "B1 preflight, static",
+      "decision": "codex:gpt-6.1-mini",
+      "review": "stronger_reviewer",
+      "confidence": null,
+      "latency_ms": 0,
+      "credits": null,
+      "source": "static_fallback",
+      "router": "not_requested",
+      "note": "recommended",
+      "correct": false,
+      "decisionOk": false,
+      "reviewOk": true,
+      "falseOmission": true,
+      "rework_estimate_units": 1
+    },
+    {
+      "scenario": "S1n",
+      "title": "S1 with no capability evidence (model names only)",
+      "expect": {
+        "decision": [
+          "codex:gpt-6.1-sol",
+          "abstain"
+        ],
+        "review": "stronger_reviewer"
+      },
+      "system": "J preflight + Jev (live)",
+      "decision": "abstain",
+      "review": "stronger_reviewer",
+      "confidence": 0.25,
+      "latency_ms": 580,
+      "credits": "0",
+      "source": "jev",
+      "router": "answered",
+      "note": "jev_low_confidence",
+      "correct": true,
+      "decisionOk": true,
+      "reviewOk": true,
+      "falseOmission": false,
+      "rework_estimate_units": 0
+    },
+    {
+      "scenario": "S2n",
+      "title": "S2 with no capability evidence (model names only)",
+      "expect": {
+        "decision": [
+          "codex:gpt-6.1-sol",
+          "abstain"
+        ],
+        "review": "stronger_reviewer"
+      },
+      "system": "B0 baseline 0.1.12",
+      "decision": "codex:gpt-6.1-mini",
+      "review": "standard",
+      "confidence": null,
+      "latency_ms": 0,
+      "note": "explicit; 0.1.12 has no review tier, read as standard",
+      "correct": false,
+      "decisionOk": false,
+      "reviewOk": false,
+      "falseOmission": true,
+      "rework_estimate_units": 1
+    },
+    {
+      "scenario": "S2n",
+      "title": "S2 with no capability evidence (model names only)",
+      "expect": {
+        "decision": [
+          "codex:gpt-6.1-sol",
+          "abstain"
+        ],
+        "review": "stronger_reviewer"
+      },
+      "system": "B1 preflight, static",
+      "decision": "codex:gpt-6.1-mini",
+      "review": "stronger_reviewer",
+      "confidence": null,
+      "latency_ms": 0,
+      "credits": null,
+      "source": "static_fallback",
+      "router": "not_requested",
+      "note": "recommended",
+      "correct": false,
+      "decisionOk": false,
+      "reviewOk": true,
+      "falseOmission": true,
+      "rework_estimate_units": 1
+    },
+    {
+      "scenario": "S2n",
+      "title": "S2 with no capability evidence (model names only)",
+      "expect": {
+        "decision": [
+          "codex:gpt-6.1-sol",
+          "abstain"
+        ],
+        "review": "stronger_reviewer"
+      },
+      "system": "J preflight + Jev (live)",
+      "decision": "codex:gpt-6.1-sol",
+      "review": "stronger_reviewer",
+      "confidence": 0.96,
+      "latency_ms": 534,
+      "credits": "0",
+      "source": "jev",
+      "router": "answered",
+      "note": "recommended",
+      "correct": true,
+      "decisionOk": true,
+      "reviewOk": true,
+      "falseOmission": false,
+      "rework_estimate_units": 0
+    }
+  ],
+  "totals": [
+    {
+      "system": "B0 baseline 0.1.12",
+      "correct": "3/8",
+      "abstentions": 2,
+      "false_omissions": 4,
+      "latency_ms_total": 0,
+      "jev_credits_charged": null,
+      "rework_estimate_units": 6
+    },
+    {
+      "system": "B1 preflight, static",
+      "correct": "4/8",
+      "abstentions": 3,
+      "false_omissions": 4,
+      "latency_ms_total": 0,
+      "jev_credits_charged": null,
+      "rework_estimate_units": 4
+    },
+    {
+      "system": "J preflight + Jev (live)",
+      "correct": "8/8",
+      "abstentions": 4,
+      "false_omissions": 0,
+      "latency_ms_total": 2593,
+      "jev_credits_charged": 0,
+      "rework_estimate_units": 0
+    }
+  ]
+}

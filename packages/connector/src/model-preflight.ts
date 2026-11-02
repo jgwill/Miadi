@@ -48,6 +48,8 @@ export interface ModelCandidate {
   model_id: string | null;
   /** configured_default: the provider's own config names it; it is not proof of what a launch will use. */
   model_id_source: "configured_default" | "fixture" | "unknown";
+  /** What is known of the model's strength, with its source; absent on a live host, where nothing is measured yet. */
+  capability_note?: string;
   installed: boolean;
   version?: string;
   /** Config-directory evidence only: never a verified sign-in. */
@@ -185,7 +187,16 @@ export function decisionState(task: TaskType, criticality: Criticality, candidat
     task: { type: task, criticality },
     candidates: candidates
       .filter((c) => c.installed)
-      .map((c) => ({ option: c.option, provider: c.provider, model_id: c.model_id, model_id_source: c.model_id_source, auth: c.auth, quota: c.quota, eligible: c.eligible })),
+      .map((c) => ({
+        option: c.option,
+        provider: c.provider,
+        model_id: c.model_id,
+        model_id_source: c.model_id_source,
+        ...(c.capability_note ? { capability_note: c.capability_note } : {}),
+        auth: c.auth,
+        quota: c.quota,
+        eligible: c.eligible,
+      })),
     policy: "Only an option with eligible true may be chosen. Choose abstain when no eligible option fits the task with the evidence given.",
   };
 }
@@ -197,7 +208,8 @@ export function hashState(state: unknown): string {
 export function buildJevRequest(state: Record<string, unknown>, candidates: ModelCandidate[], model = JEV_MODEL): JevRequest {
   const fit: Record<string, string> = {};
   for (const c of candidates.filter((x) => x.eligible)) {
-    fit[c.option] = `${c.provider}${c.model_id ? ` with model ${c.model_id} (its configured default)` : ", model unknown"}; sign-in evidence is a config directory only; quota unknown.`;
+    const model = c.model_id ? ` with model ${c.model_id}${c.model_id_source === "configured_default" ? " (its configured default)" : ""}` : ", model unknown";
+    fit[c.option] = `${c.provider}${model}${c.capability_note ? ` (${c.capability_note})` : ""}; sign-in evidence is a config directory only; quota unknown.`;
   }
   fit.abstain = "No eligible option fits this task type and criticality on the evidence given.";
   return {
