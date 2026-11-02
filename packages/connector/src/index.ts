@@ -20,14 +20,31 @@ export { runBrief, readQueueState } from "./approve.js";
 export {
   PROVIDERS,
   discoverProviders,
+  jevConfigOf,
   resolveProvider,
   routerPreflight,
+  type JevConfig,
   type ProviderAvailability,
   type ProviderId,
   type ProviderResolution,
   type RouterPreflight,
 } from "./providers.js";
-export { missionStatus, resolveMissionSubject, type MissionStatus, type MissionStatusDeps } from "./mission-status.js";
+export { missionStatus, primaryIssueOf, resolveMissionSubject, type MissionStatus, type MissionStatusDeps, type MissionIdentity } from "./mission-status.js";
+export {
+  modelPreflight,
+  candidatesFor,
+  buildJevRequest,
+  decisionState,
+  jevAdapter,
+  reviewFloor,
+  PREFLIGHT_CONTRACT,
+  PREFLIGHT_VERSION,
+  JEV_CONFIDENCE_FLOOR,
+  type ModelPreflight,
+  type ModelCandidate,
+  type JevAdapter,
+  type JevRequest,
+} from "./model-preflight.js";
 export {
   AGENT_COMMANDS,
   BUSY_PATTERNS,

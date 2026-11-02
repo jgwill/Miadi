@@ -135,32 +135,72 @@ export function resolveProvider(requested: string | undefined, found: ProviderAv
   return { state: "provider_unavailable", message: "No agent provider is installed on the connector host.", available: [] };
 }
 
+/**
+ * Where Jev is reached from this host (jgwill/Miadi#913 C1), by the names
+ * smcraft's lane-check decider uses (examples/decision-gate/lane-check,
+ * jgwill/Miadi#770): JEV_AI_API_KEY at jev-ai.pro, else TYPESAFE_API_KEY at
+ * typesafe.ai, each with an optional base override; MIADI_JEV_URL is kept as a
+ * base override. Only the connector's own environment is read, never a file.
+ * The key stays in the returned object for the adapter; nothing here prints it.
+ */
+export interface JevConfig {
+  service: string;
+  key_name: string;
+  base: string;
+  url: string;
+  models_url: string;
+  /** Never serialised: callers pass the config to the adapter, not to an answer. */
+  readonly apiKey: string;
+}
+
+const JEV_SERVICES = [
+  { service: "jev-ai.pro", key: "JEV_AI_API_KEY", baseEnv: "JEV_AI_BASE_URL", base: "https://jev-ai.pro/api" },
+  { service: "typesafe.ai", key: "TYPESAFE_API_KEY", baseEnv: "TYPESAFE_BASE_URL", base: "https://api.typesafe.ai" },
+];
+export const JEV_KEY_NAMES = JEV_SERVICES.map((s) => s.key);
+
+export function jevConfigOf(env: NodeJS.ProcessEnv = process.env): JevConfig | null {
+  for (const s of JEV_SERVICES) {
+    const apiKey = env[s.key];
+    if (!apiKey) continue;
+    const base = (env[s.baseEnv] || env.MIADI_JEV_URL || s.base).replace(/\/+$/, "");
+    const config = { service: s.service, key_name: s.key, base, url: `${base}/v1/systemone`, models_url: `${base}/v1/models` } as JevConfig;
+    Object.defineProperty(config, "apiKey", { value: apiKey, enumerable: false });
+    return config;
+  }
+  return null;
+}
+
 export type RouterPreflight =
   | { state: "unconfigured"; note: string }
-  | { state: "reachable"; url: string }
-  | { state: "router_unavailable"; url: string; message: string };
+  | { state: "reachable"; service: string; key_name: string; url: string; models: string[]; note: string }
+  | { state: "router_unavailable"; service: string; key_name: string; url: string; message: string };
 
 /**
- * The read-only Jev routing preflight (jgwill/Miadi#893, section E): is a Jev
- * decision-aide endpoint configured and reachable from this host? Nothing is
- * sent but a health probe; no key is read here and no source text ever leaves.
+ * The read-only Jev preflight: is a Jev key in the connector's environment, and
+ * does Jev list models for it? GET /v1/models runs no inference and is not
+ * charged. Reachable is not a decision: a scored choice comes only from
+ * mission_model_preflight with consult_jev. No key value is read into an answer.
  */
 export async function routerPreflight(
   env: NodeJS.ProcessEnv = process.env,
   fetchImpl: typeof fetch = fetch,
 ): Promise<RouterPreflight> {
-  const url = (env.MIADI_JEV_URL ?? "").replace(/\/$/, "");
-  if (!url) {
+  const jev = jevConfigOf(env);
+  if (!jev) {
     return {
       state: "unconfigured",
-      note: "No MIADI_JEV_URL on the connector host: model/tool routing falls back to the explicit provider policy and the person's choice, never to a silent default.",
+      note: `No ${JEV_KEY_NAMES.join(" or ")} in the connector's environment: model choice falls back to the explicit provider policy and the person's choice, never to a silent default.`,
     };
   }
+  const where = { service: jev.service, key_name: jev.key_name, url: jev.base };
   try {
-    const res = await fetchImpl(`${url}/health`, { signal: AbortSignal.timeout(5000) });
-    if (res.ok) return { state: "reachable", url };
-    return { state: "router_unavailable", url, message: `Jev answered ${res.status}; route by the explicit provider policy instead.` };
+    const res = await fetchImpl(jev.models_url, { headers: { authorization: `Bearer ${jev.apiKey}`, accept: "application/json" }, signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return { state: "router_unavailable", ...where, message: `Jev answered ${res.status} to the model list; route by the explicit provider policy instead.` };
+    const body: any = await res.json().catch(() => ({}));
+    const models = Array.isArray(body?.models) ? body.models.map((m: any) => (typeof m === "string" ? m : String(m?.id ?? m?.name ?? ""))).filter(Boolean) : [];
+    return { state: "reachable", ...where, models, note: "Jev lists models for this key. That is reachability, not a decision." };
   } catch (error) {
-    return { state: "router_unavailable", url, message: `Jev is not reachable (${error instanceof Error ? error.message : String(error)}); route by the explicit provider policy instead.` };
+    return { state: "router_unavailable", ...where, message: `Jev is not reachable (${error instanceof Error ? error.message : String(error)}); route by the explicit provider policy instead.` };
   }
 }

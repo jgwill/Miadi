@@ -36,8 +36,18 @@ import {
 import { VERSION } from "./version.js";
 import { AlreadyDecided, DECISIONS, KIND_LABELS, consequenceOf, decide, isApprovable, readQueueState, requestProjection, type ApprovalDeps, type Decision } from "./approve.js";
 import { DECISIONS_CARD_HTML, DECISIONS_CARD_URI, DECISION_TOKENS_META, type DecisionTokens } from "./decisions.js";
-import { discoverProviders, resolveProvider, routerPreflight, PROVIDERS, type DiscoveryProbe } from "./providers.js";
-import { missionStatus } from "./mission-status.js";
+import { discoverProviders, jevConfigOf, resolveProvider, routerPreflight, PROVIDERS, type DiscoveryProbe, type ProviderId } from "./providers.js";
+import { missionStatus, primaryIssueOf, resolveMissionSubject } from "./mission-status.js";
+import {
+  candidatesFor,
+  CRITICALITIES,
+  jevAdapter,
+  modelPreflight,
+  PREFLIGHT_CONTRACT,
+  PREFLIGHT_VERSION,
+  TASK_TYPES,
+  type JevAdapter,
+} from "./model-preflight.js";
 import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steerSession, type TmuxLike } from "./steer.js";
 import { join } from "node:path";
 import { artefactVisibility, readArtefactWeave, saveResearchArtefact } from "@miadi/inquiry-weave";
@@ -76,6 +86,10 @@ export interface ToolContext {
   tmuxSessions?: () => string[];
   /** Provider discovery probes; tests inject fakes (jgwill/Miadi#893). */
   providersProbe?: DiscoveryProbe;
+  /** The configured default model of a provider; tests inject fakes (jgwill/Miadi#913). */
+  modelOf?: (provider: ProviderId) => string | null;
+  /** A Jev decider; tests inject a synthetic fixture. Absent, the connector's env decides (jgwill/Miadi#913). */
+  jevAdapter?: JevAdapter;
   /** Re-peek delay after a steer is typed (default 4000ms; tests pass 0). */
   steerSettleMs?: number;
 }
@@ -869,6 +883,67 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         router: await routerPreflight(process.env, ctx.approval?.fetchImpl ?? fetch),
         note: "A provider name in a task's text selects nothing; request_authorized_run's provider field is verified against this list, and an unavailable provider leaves the mission unstarted.",
       };
+    }),
+  );
+
+  server.registerTool(
+    "mission_model_preflight",
+    {
+      title: "Which provider and model fits a mission, and how that is known",
+      description:
+        "A typed, versioned, read-only preflight for one mission (jgwill/Miadi#913): the candidate providers with their concrete model when the host shows one, sign-in evidence (config directory only), quota unknown, policy eligibility (the approved provider is kept; Claude Code only when named), a review floor, and a recommendation or an abstention with its reasons. It says where the choice came from: static_fallback, jev or a synthetic fixture. Jev is asked only with consult_jev and a Jev key in the connector's environment; that call is charged, and it carries no task text, mission id or repository name. A reported launch on another provider than the approved one fails closed as provider_mismatch. It authorizes nothing. Needs Miadi's write tier.",
+      inputSchema: {
+        ref: z.string().min(1).describe("The mission: run_request:<id> or work_proposal:<id> (an issue or session ref resolves only through its primary relation)."),
+        task_type: z.enum(TASK_TYPES),
+        criticality: z.enum(CRITICALITIES).default("normal"),
+        consult_jev: z.boolean().default(false).describe("Ask Jev to choose among the eligible options. Charged by Jev; off by default."),
+        launch: z
+          .object({
+            provider: z.enum(["codex", "pi", "copilot", "claude"]),
+            model: z.string().max(120).optional(),
+            evidence: z.string().min(1).max(500).describe("What shows it: a process line, a pane header."),
+          })
+          .optional()
+          .describe("What actually launched, as observed. A provider other than the approved one fails closed."),
+      },
+      annotations: READ,
+    },
+    wrap(async (a: any, extra) => {
+      const { person } = who(extra);
+      requireTier(person, "write");
+      const found = resolveMissionSubject(String(a.ref).trim(), records());
+      if (!found?.record) {
+        return {
+          contract: PREFLIGHT_CONTRACT,
+          version: PREFLIGHT_VERSION,
+          state: "mission_unresolved",
+          ref: a.ref,
+          identity: found ? { resolution: found.resolution, candidates: found.candidates } : { resolution: "not_found", candidates: [] },
+          note: "Name one mission by its record id; no model is chosen for an unidentified mission.",
+        };
+      }
+      const record = found.record;
+      const body = record.body as Record<string, unknown>;
+      const approved = (typeof body.resolved_provider === "string" ? body.resolved_provider : typeof body.provider === "string" ? body.provider : null) as ProviderId | null;
+      const candidates = candidatesFor(discoverProviders(ctx.providersProbe), approved, ctx.modelOf);
+      const jevConfig = jevConfigOf(process.env);
+      const jev = a.consult_jev ? (ctx.jevAdapter ?? (jevConfig ? jevAdapter(jevConfig, ctx.approval?.fetchImpl ?? fetch) : undefined)) : undefined;
+      const configured = Boolean(jevConfig);
+      const primary = primaryIssueOf(record);
+      return modelPreflight({
+        mission: {
+          id: record.id,
+          resolution: found.resolution,
+          authorizes_actions: found.resolution === "exact" || found.resolution === "declared_primary",
+          ...(primary ? { primary_issue: primary.ref } : {}),
+        },
+        approved_provider: approved,
+        task: a.task_type,
+        criticality: a.criticality,
+        candidates,
+        ...(a.launch ? { launch: a.launch } : {}),
+        ...(jev ? { adapter: jev } : { routerWhenAbsent: configured ? "not_requested" : "router_unconfigured" }),
+      });
     }),
   );
 
@@ -1914,6 +1989,7 @@ export const TOOL_STATUS: Record<string, string> = {
   list_records: "live",
   get_run_result: "live",
   mission_status: "live (operator details need the Miadi write tier)",
+  mission_model_preflight: "live, Miadi write tier (static policy; Jev only with consult_jev and a Jev key on the host, otherwise router_unconfigured)",
   provider_capabilities: "live, Miadi write tier",
   search: "live",
   fetch: "live",
