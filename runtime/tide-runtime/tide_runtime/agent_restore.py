@@ -18,6 +18,12 @@ that held an agent:
   and ``tide agents resume`` in that pane brings it back when the person chooses
   (William, 2026-10-07: a session left exited must not start again by itself).
 
+Every command typed for an agent waits for the pane's shell to show its prompt and starts with
+``cd`` into the agent's folder. On eury, 2026-10-30, the keys reached a login shell still reading
+its startup files and were lost, and a ``cd`` in ``~/.bash_profile`` left the pane in another
+project, where ``claude --resume`` found no session (jgwill/miadi-orchestration-kit#114). A prompt
+that already holds text when the wait ends gets nothing typed over it.
+
 A pane the tmux save missed is recreated in the agent's folder first: the session when it
 is missing, else a window in it. A pane that already runs something other than a shell is
 left alone. The defaults are D4 on the Tmux Agent Restore page: 10 seconds, 16 GiB.
@@ -409,9 +415,18 @@ def briefed_first(steps: list[RestoreStep]) -> list[RestoreStep]:
     return rest[:at] + first + rest[at:]
 
 
+def in_folder(command: str, cwd: str) -> str:
+    """``command`` run from ``cwd``: ``cd <cwd> && command``, or ``command`` when no folder is known.
+
+    With ``&&``, a folder that no longer exists stops the command instead of resuming elsewhere."""
+    return f"cd {shlex.quote(cwd)} && {command}" if cwd else command
+
+
 def sent_command(step: RestoreStep) -> str:
-    """The command typed into the pane: the resume, then the briefing as its first prompt."""
-    return f"{step.command} {shlex.quote(step.briefing)}" if step.briefing else step.command
+    """The command typed into the pane: into the agent's folder, the resume, then the briefing as
+    its first prompt."""
+    command = f"{step.command} {shlex.quote(step.briefing)}" if step.briefing else step.command
+    return in_folder(command, step.cwd)
 
 
 def arrange(steps: list[RestoreStep], room: int) -> list[RestoreStep]:
@@ -549,6 +564,10 @@ def execute(
                     record(step)
                     continue
             if step.action == "type":
+                if prompt_ready(step.pane_id) is False:
+                    step.done = "skipped: the prompt already holds text"
+                    record(step)
+                    continue
                 mark_typed(step.pane_id, sent_command(step))
                 send(step.pane_id, sent_command(step), False)
                 step.done = "typed: memory floor"
@@ -574,6 +593,10 @@ def execute(
             elif step.action == "relaunch":
                 if relaunches:
                     sleep(pace)
+                if prompt_ready(step.pane_id) is False:
+                    step.done = "skipped: the prompt already holds text"
+                    record(step)
+                    continue
                 if available() < memory_floor:
                     mark_typed(step.pane_id, sent_command(step))
                     send(step.pane_id, sent_command(step), False)

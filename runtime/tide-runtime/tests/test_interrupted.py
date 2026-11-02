@@ -77,14 +77,15 @@ def test_the_interrupted_session_starts_first_with_its_briefing_typed_after_the_
         ("relaunch", "cut"), ("type", "newest"), ("type", "older")]
     sent: list[tuple[str, str, bool]] = []
     execute(steps, pace=10, settle=0, available=lambda: 64 * 1024**3,
-            send=lambda p, c, e: sent.append((p, c, e)), current_command=lambda pane: "bash", sleep=lambda s: None)
+            send=lambda p, c, e: sent.append((p, c, e)), current_command=lambda pane: "bash",
+            prompt_ready=lambda pane: True, sleep=lambda s: None)
     pane, command, enter = sent[0]
     assert (pane, enter) == ("%b", True)
     argv = shlex.split(command)
-    assert argv[:3] == ["claudeyolo", "--resume", "cut"]
-    assert argv[3].endswith("Check the live state of what you had started, then finish it.")
-    assert '"Create the child issue"' in argv[3]
-    assert sent[1][1] == "claudeyolo --resume newest"
+    assert argv[:6] == ["cd", "/work/b", "&&", "claudeyolo", "--resume", "cut"]
+    assert argv[6].endswith("Check the live state of what you had started, then finish it.")
+    assert '"Create the child issue"' in argv[6]
+    assert sent[1][1] == "cd /work/c && claudeyolo --resume newest"
     assert shown(steps[0])["briefing"].startswith("<briefing ")
     assert "Create the child issue" not in json.dumps(shown(steps[0]))
 

@@ -10,6 +10,15 @@ The alias comes from ``MIADI_LAUNCH_ALIAS`` when the launcher exported it. Other
 inferred: each alias and simple function is expanded to the argv it produces, and the one
 that brackets the agent's argv most specifically wins. With no match, argv itself is used.
 
+Two kinds of launcher are never inferred, because an argv cannot show that one was used. One
+that adds no word to ``claude`` (``claudeissue``, which only sets variables) brackets every
+claude argv, so a bare ``claude`` would come back under it with variables it never had. One whose
+words choose a conversation (``clauderesume``, ``claude --resume``) brackets every resumed
+session, and the id it leaves would be typed twice. On eury, 2026-10-30, the same agent, started
+as plain ``claude``, came back as ``claudeissue`` and then as ``clauderesume <id> --resume <id>``
+(jgwill/miadi-orchestration-kit#114). A launcher that chooses a conversation is not typed back
+even when the agent exported its name: the restore chooses the conversation itself.
+
 Other agents resume through a rule of their kind (``RESUME_RULES``). A kind with no rule
 resumes with nothing, and the restore skips it.
 """
@@ -178,10 +187,25 @@ def bracket(argv: list[str], launcher: Launcher) -> list[str] | None:
     return argv[head:len(argv) - tail]
 
 
+def chooses_conversation(launcher: Launcher) -> bool:
+    """Whether the launcher's own words pick the conversation (``claude --resume``)."""
+    return any(word in _DROP_FLAGS or word in _FLAGS_WITH_VALUE or word.startswith(("--resume=", "--session-id="))
+               for word in (*launcher.prefix, *launcher.suffix))
+
+
+def adds_nothing(launcher: Launcher) -> bool:
+    """Whether the launcher runs ``claude`` with no word of its own, so no argv can show it was used."""
+    return launcher.prefix == (AGENT,) and not launcher.suffix
+
+
 def infer_launcher(argv: list[str], launchers: list[Launcher]) -> tuple[Launcher | None, list[str]]:
-    """The most specific launcher that brackets ``argv``, and the arguments given to it."""
+    """The most specific launcher that brackets ``argv``, and the arguments given to it.
+
+    Launchers that add no word, or whose words choose a conversation, are never inferred."""
     best: tuple[int, Launcher, list[str]] | None = None
     for launcher in launchers:
+        if adds_nothing(launcher) or chooses_conversation(launcher):
+            continue
         args = bracket(argv, launcher)
         if args is None:
             continue
@@ -341,7 +365,7 @@ def resume_argv(agent: dict, launchers: list[Launcher]) -> tuple[list[str], str]
     alias = str(agent.get("launch_alias") or "")
     if alias:
         named = next((launcher for launcher in launchers if launcher.name == alias), None)
-        args = bracket(argv, named) if named else None
+        args = bracket(argv, named) if named and not chooses_conversation(named) else None
         if args is not None:
             return [alias, *strip_resume_flags(args), "--resume", session_id], "launch alias"
     launcher, args = infer_launcher(argv, launchers)

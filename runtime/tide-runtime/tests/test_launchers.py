@@ -18,6 +18,7 @@ alias ll='ls -l'
 alias claudeyolochronicle='claudeyolo --mcp-config $MIADI_SRC/etc/mcp-config-voice.json $MIADI_SRC/etc/mcp-config-mw-ilex.json '
 alias claudeyolochroniclehoncho='claudeyolochronicle --mcp-config /home/mia/workspace/.mcp.honcho.json'
 alias clauderesume='claude --resume'
+alias claudeissue='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeissue} MIADI_SESSION_ISSUE=1 claude'
 alias quoted='claude --append-system-prompt '\\''be brief'\\'''
 """
 
@@ -156,3 +157,24 @@ def test_a_briefing_an_earlier_restore_gave_is_never_sent_again() -> None:
             "--dangerously-skip-permissions"]
     assert strip_resume_flags(args) == ["--plugin-dir", "/k", "-n", "t2", "--dangerously-skip-permissions"]
     assert strip_resume_flags(["-n", "t2", "a prompt of the person's"]) == ["-n", "t2", "a prompt of the person's"]
+
+
+# eury, 2026-10-30 (jgwill/miadi-orchestration-kit#114): one agent, started as plain claude.
+
+def test_a_bare_claude_comes_back_as_claude_not_as_an_alias_that_only_sets_variables() -> None:
+    argv, how = resume_argv({"session_id": "adc302f1", "argv": ["claude"]}, _launchers())
+    assert argv == ["claude", "--resume", "adc302f1"]
+    assert how == "command line"
+
+
+def test_an_alias_that_chooses_the_conversation_is_never_typed_back() -> None:
+    resumed = ["claude", "--resume", "adc302f1"]
+    assert resume_argv({"session_id": "adc302f1", "argv": resumed}, _launchers()) == (
+        ["claude", "--resume", "adc302f1"], "command line")
+    named = {"session_id": "adc302f1", "launch_alias": "clauderesume", "argv": resumed}
+    assert resume_argv(named, _launchers())[0] == ["claude", "--resume", "adc302f1"]
+
+
+def test_an_exported_alias_that_only_sets_variables_still_comes_back_by_its_name() -> None:
+    agent = {"session_id": "s", "launch_alias": "claudeissue", "argv": ["claude"]}
+    assert resume_argv(agent, _launchers()) == (["claudeissue", "--resume", "s"], "launch alias")

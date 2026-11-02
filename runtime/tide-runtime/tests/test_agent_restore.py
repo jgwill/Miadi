@@ -9,8 +9,8 @@ from pathlib import Path
 
 import os
 
-from tide_runtime.agent_restore import (PaneNow, arrange, claim, closures, execute, plan, room_for_agents,
-                                         snapshot_before)
+from tide_runtime.agent_restore import (PaneNow, arrange, claim, closures, execute, in_folder, plan,
+                                         room_for_agents, snapshot_before)
 from tide_runtime.launchers import Launcher
 
 LAUNCHERS = [Launcher("claudeyolo", ("claude",), ("--dangerously-skip-permissions",))]
@@ -75,9 +75,10 @@ def test_execute_paces_relaunches_types_past_the_memory_floor_and_starts_no_exit
     execute(steps, pace=10, memory_floor=16 * 1024**3, settle=2,
             available=lambda: next(memory), send=lambda p, c, e: sent.append((p, c, e)),
             note=lambda p, n: noted.append((p, json.loads(n))),
-            create=lambda step: "%new", current_command=lambda pane: "bash", sleep=slept.append)
-    assert sent == [("%00", "claudeyolo --resume first", True),
-                    ("%00", "claudeyolo --resume second", False)]
+            create=lambda step: "%new", current_command=lambda pane: "bash", prompt_ready=lambda pane: True,
+            sleep=slept.append)
+    assert sent == [("%00", "cd /work/a && claudeyolo --resume first", True),
+                    ("%00", "cd /work/b && claudeyolo --resume second", False)]
     assert noted == [("%00", {"kind": "claude", "state": "exited", "session_id": "third", "name": "third",
                               "cwd": "/work/c", "command": "claudeyolo --resume third"})]
     assert [s.done for s in steps] == ["noted", "relaunched", "typed: memory floor"]
@@ -163,8 +164,9 @@ def test_execute_types_an_arranged_step_without_enter_and_paces_only_relaunches(
     sent: list[tuple[str, bool]] = []
     slept: list[float] = []
     execute(steps, pace=10, settle=0, available=lambda: 64 * 1024**3,
-            send=lambda p, c, e: sent.append((c, e)), current_command=lambda pane: "bash", sleep=slept.append)
-    assert sent == [("claudeyolo --resume new", True), ("claudeyolo --resume old", False)]
+            send=lambda p, c, e: sent.append((c, e)), current_command=lambda pane: "bash",
+            prompt_ready=lambda pane: True, sleep=slept.append)
+    assert sent == [("cd /work/b && claudeyolo --resume new", True), ("cd /work/a && claudeyolo --resume old", False)]
     assert [s.done for s in steps] == ["relaunched", "typed: memory floor"]
     assert slept == [0]
 
@@ -302,3 +304,36 @@ def test_a_tool_note_travels_in_the_snapshot() -> None:
     raw = ContextSnapshot(terminals=[terminal]).to_dict()
     assert raw["terminals"][0]["tool"] == note
     assert _dict_to_snapshot(raw).terminals[0].tool == note
+
+
+# eury, 2026-10-30 (jgwill/miadi-orchestration-kit#114): the keys reached a shell still starting,
+# and a cd in ~/.bash_profile left the pane in another project.
+
+def test_each_agent_command_waits_for_the_prompt_and_enters_the_agent_folder_first() -> None:
+    snapshot = {"terminals": [_terminal("a", 0, 0, "running", "new", updated=2),
+                              _terminal("b", 0, 0, "running", "old", updated=1)]}
+    panes = {(p.session, p.window, p.pane): p for p in [_pane("a", 0, 0), _pane("b", 0, 0)]}
+    steps = arrange(plan(snapshot, panes, LAUNCHERS), room=1)
+    events: list = []
+    execute(steps, settle=0, available=lambda: 64 * 1024**3, current_command=lambda pane: "bash",
+            prompt_ready=lambda pane: events.append(("prompt", pane)) or True,
+            send=lambda p, c, e: events.append((c, e)), sleep=lambda s: None)
+    assert events == [("prompt", "%00"), ("cd /work/a && claudeyolo --resume new", True),
+                      ("prompt", "%00"), ("cd /work/b && claudeyolo --resume old", False)]
+
+
+def test_nothing_is_typed_over_a_prompt_that_holds_text() -> None:
+    snapshot = {"terminals": [_terminal("a", 0, 0, "running", "new", updated=2),
+                              _terminal("b", 0, 0, "running", "old", updated=1)]}
+    panes = {(p.session, p.window, p.pane): p for p in [_pane("a", 0, 0), _pane("b", 0, 0)]}
+    steps = arrange(plan(snapshot, panes, LAUNCHERS), room=1)
+    sent: list = []
+    execute(steps, settle=0, available=lambda: 64 * 1024**3, current_command=lambda pane: "bash",
+            prompt_ready=lambda pane: False, send=lambda p, c, e: sent.append(c), sleep=lambda s: None)
+    assert sent == []
+    assert [s.done for s in steps] == ["skipped: the prompt already holds text"] * 2
+
+
+def test_the_folder_is_quoted_and_left_out_when_unknown() -> None:
+    assert in_folder("claude --resume s", "/home/g music") == "cd '/home/g music' && claude --resume s"
+    assert in_folder("claude --resume s", "") == "claude --resume s"

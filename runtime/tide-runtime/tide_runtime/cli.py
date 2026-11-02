@@ -606,8 +606,9 @@ def agents_list(as_json: bool) -> None:
               help="Run even when tmux did not just start, or this server was already restored.")
 @click.option("--pace", type=float, default=10.0, show_default=True,
               help="Seconds between two relaunches.")
-@click.option("--memory-floor-gb", type=float, default=16.0, show_default=True,
-              help="Below this much available memory, type the command instead of running it.")
+@click.option("--memory-floor-gb", type=float, default=16.0, show_default=True, envvar="MIADI_TIDE_MEMORY_FLOOR_GB",
+              help="Below this much available memory, type the command instead of running it."
+                   " A host sets its own with MIADI_TIDE_MEMORY_FLOOR_GB.")
 @click.option("--agent-memory-mb", type=float, default=512.0, show_default=True,
               help="Memory one agent is counted for, to decide how many start above the floor.")
 @click.option("--max-server-age", type=float, default=600.0, show_default=True,
@@ -654,7 +655,8 @@ def agents_resume(target: str | None, print_only: bool) -> None:
     """Resume the agent a restore noted in a pane, because it was not running at the crash.
 
     TARGET is a pane (%12, or a session's $N:window.pane); it defaults to the pane this runs
-    in. The command goes to the pane with Enter, and the note is removed.
+    in. The command goes to the pane with Enter, after a cd into the agent's noted folder, and
+    the note is removed.
     """
     from tide_runtime.pane_agents import RESUME_NOTE_OPTION
 
@@ -672,11 +674,14 @@ def agents_resume(target: str | None, print_only: bool) -> None:
         note = None
     if not isinstance(note, dict) or not note.get("command"):
         raise click.ClickException(f"no exited agent is noted for pane {target}")
+    from tide_runtime.agent_restore import in_folder
+
+    command = in_folder(str(note["command"]), str(note.get("cwd") or ""))
     click.echo(f"{note.get('kind', 'claude')} {note.get('session_id', '')} {note.get('name') or ''}".rstrip())
-    click.echo(note["command"])
+    click.echo(command)
     if print_only:
         return
-    for args in (("send-keys", "-t", target, "-l", note["command"]),
+    for args in (("send-keys", "-t", target, "-l", command),
                  ("send-keys", "-t", target, "Enter"),
                  ("set-option", "-p", "-u", "-t", target, RESUME_NOTE_OPTION)):
         result = tmux(*args)
