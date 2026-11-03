@@ -36,7 +36,7 @@ import {
   type VoiceMcpHandlers,
 } from "./contract.js";
 import { createHttpHandlers } from "./handlers.js";
-import type { PublishToEpisodeInput, CreateEpisodeInput, ListEpisodeVoicesInput } from "./types.js";
+import type { PublishToEpisodeInput, PublishDialogueInput, CreateEpisodeInput, ListEpisodeVoicesInput } from "./types.js";
 
 export * from "./types.js";
 export {
@@ -56,7 +56,7 @@ const NAME = "@miadi/voice-mcp";
 // the package was 0.3.1 and the registry held 0.3.2, so every banner and every
 // MCP handshake announced a version that had not existed for weeks. A server
 // that misreports its own identity makes every downstream bug report wrong.
-const VERSION = "0.4.5";
+const VERSION = "0.5.0";
 
 // ── Shared schema fragments ─────────────────────────────────────────────────
 
@@ -189,7 +189,7 @@ function refused(e: unknown) {
 }
 
 /**
- * Build the server with its six tools registered. Handlers are injected so the
+ * Build the server with its seven tools registered. Handlers are injected so the
  * implementation can change without touching registration, and so tests can
  * substitute one — `createScaffoldHandlers()` gives a surface that refuses
  * everything, which is what a contract test wants.
@@ -277,6 +277,52 @@ export function createServer(
     async (args) => {
       try {
         return ok(await handlers.publishToEpisode(args as PublishToEpisodeInput));
+      } catch (e) {
+        return refused(e);
+      }
+    },
+  );
+
+  // ── 3b · Publish a dialogue bound to an episode ──────────────────────────
+  server.registerTool(
+    "voice_publish_dialogue",
+    {
+      title: "Publish a dialogue bound to an episode",
+      description:
+        "Speak several personas in order and join them into one track a person plays in one " +
+        "go. Each turn is produced as voice_publish_to_episode produces one voice, with the " +
+        "same episode binding and return address, and carries its place in the dialogue. " +
+        "The answer's `joined` is the track to play. Every persona must be producible " +
+        "(ava, mia, miette, mino, tushell, atlas, nyro, jamai, synth, jerry, aureon, salix); " +
+        "an unknown one refuses the whole dialogue before any audio is made. At most 40 turns.",
+      inputSchema: {
+        turns: z
+          .array(
+            z.object({
+              persona: z.string().min(1).describe("Producible persona id for this turn."),
+              text: z.string().min(1).describe("What this persona says."),
+              lang: langSchema.optional(),
+            }),
+          )
+          .min(1)
+          .max(40)
+          .describe("The turns in the order they are heard."),
+        episode: episodeRefSchema.optional(),
+        lang: langSchema.optional(),
+        source: z.string().optional()
+          .describe("Classification carried into every record's `source` field."),
+        dialogueId: z.string().max(200).optional()
+          .describe("Your id for this dialogue, written on every turn. A UUID is made when absent."),
+        gapMs: z.number().int().min(0).max(3000).optional()
+          .describe("Silence after each turn in the joined track, in milliseconds. Default 350."),
+        metadata: z.record(z.string(), z.unknown()).optional()
+          .describe("Passengers on every record, for example { prompts: [\"miadi-podcast-dialogue@1\", ...] }: the prompt versions that wrote the dialogue."),
+        origin: originSchema,
+      },
+    },
+    async (args) => {
+      try {
+        return ok(await handlers.publishDialogue(args as PublishDialogueInput));
       } catch (e) {
         return refused(e);
       }

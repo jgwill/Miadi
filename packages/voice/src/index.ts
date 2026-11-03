@@ -58,6 +58,27 @@ export {
   type ProduceDeps,
 } from "./producer";
 export {
+  produceDialogue,
+  runDialogue,
+  DialogueInputError,
+  DialoguePartialError,
+  type ProduceDialogueOptions,
+  type ProduceDialogueDeps,
+  type DialogueResult,
+  type ProduceOne,
+  type RunDialogueDeps,
+} from "./dialogue";
+export {
+  checkDialogueTurns,
+  dialogueCast,
+  dialogueText,
+  joinArgs,
+  DIALOGUE_PERSONA,
+  MAX_DIALOGUE_TURNS,
+  DEFAULT_TURN_GAP_MS,
+  type DialogueTurn,
+} from "./dialogue-plan";
+export {
   AssemblyVoiceAdapter,
   getAssemblyVoiceAdapter,
   AUDIO_REVIEW_REQUESTED,

@@ -76,6 +76,31 @@ token never satisfies a write.
 
 An unset variable is not an open door: no token resolves to tier `none`.
 
+## Publishing a dialogue
+
+`publishDialogue()` sends several personas in order to `POST /api/voice/dialogue`. Each turn
+becomes a voice as `publish` makes one, and the answer's `joined` is one more voice holding the
+whole dialogue as a single track. The origin and episode rules are the same as for `publish`.
+
+```ts
+const { dialogue, turns, joined } = await voice.publishDialogue({
+  turns: [
+    { persona: "ava", text: "Mia, what changed today?" },
+    { persona: "mia", text: "A dialogue is now one track." },
+  ],
+  episode: "2026-11-03-episode-569-ava-and-mia-are-heard-the-two-voice-podcast-test-before-five-voices",
+  origin: { user: "mia", host: "my-host", cwd: process.cwd(), multiplexer: "tmux", session: "work" },
+});
+console.log(voice.audioUrl(joined));
+```
+
+The answer is streamed (NDJSON: a line per turn, a keep-alive every 30 seconds, the result
+last), because a long dialogue outlasts the five minutes Node's fetch waits for response
+headers. `publishDialogue(request, onEvent)` hears each line; the call resolves with the result.
+
+`foldersForEpisodeNumber()` reads `ep569`, `episode-569` and a bare `569`, and compares numbers,
+so `ep44` finds a zero-padded `…-episode-044-…` folder.
+
 ## The episode binding
 
 `publish({ episode })` writes the binding **with** the record. The route stores

@@ -114,10 +114,17 @@ export function foldersForEpisodeNumber(
   folders: readonly string[],
   ref: string,
 ): string[] {
-  const match = /^ep(?:isode)?[-\s]?(\d+)/i.exec(ref.trim());
+  // `ep569`, `episode-569`, `ep569-podcast`, `miadi-chronicle://569`, and a
+  // bare `569` (jgwill/Miadi#920). After `ep` any non-digit may follow, as
+  // before; a bare number must end the reference or meet `.` or `/`. The number
+  // is compared as a number, so `ep44` and `ep044` both find `…-episode-044-…`.
+  const ref1 = ref.trim().replace(/^miadi-chronicle:(?:\/\/)?/i, "");
+  const match = /^ep(?:isode)?[-\s]?(\d+)(?!\d)/i.exec(ref1) ?? /^(\d+)(?=$|[./])/.exec(ref1);
   if (!match) return [];
   const n = Number(match[1]);
   if (!Number.isFinite(n)) return [];
-  const needle = `-episode-${n}-`;
-  return folders.filter((f) => f.includes(needle));
+  return folders.filter((f) => {
+    const m = /-episode-(\d+)-/.exec(f);
+    return m !== null && Number(m[1]) === n;
+  });
 }

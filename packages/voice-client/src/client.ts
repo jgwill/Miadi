@@ -30,6 +30,9 @@ import {
   type VoiceMessageResponse,
   type VoicePublishRequest,
   type VoicePublishResponse,
+  type VoiceDialogueRequest,
+  type VoiceDialogueResponse,
+  type VoiceDialogueEvent,
   type VoiceReviewRequest,
   type VoiceUnlistenedResponse,
 } from "./envelope.js";
@@ -163,6 +166,24 @@ export class VoiceApiClient {
     return body.message;
   }
 
+  /**
+   * Produce a dialogue: each turn as its own voice, in order, then one joined
+   * track (jgwill/Miadi#920). The answer is streamed, so a long dialogue is not
+   * cut at the five minutes Node's fetch waits for headers. The deadline is the
+   * larger of the publish deadline for all the text and 30 s per turn plus one
+   * minute. `onEvent` hears each turn as it lands.
+   */
+  async publishDialogue(
+    request: VoiceDialogueRequest,
+    onEvent?: (event: VoiceDialogueEvent) => void,
+  ): Promise<VoiceDialogueResponse> {
+    const chars = (request.turns ?? []).reduce((n, t) => n + (t.text ?? "").length, 0);
+    const timeoutMs = this.timeoutExplicit
+      ? this.timeoutMs
+      : Math.max(publishDeadlineMs(chars), (request.turns ?? []).length * 30_000 + 60_000);
+    return this.streamed<VoiceDialogueResponse>(VOICE_ROUTES.dialogue, request, timeoutMs, onEvent);
+  }
+
   // ── Reads ─────────────────────────────────────────────────────────────────
 
   async messages(): Promise<VoiceMessage[]> {
@@ -251,6 +272,79 @@ export class VoiceApiClient {
 
   // ── Transport ─────────────────────────────────────────────────────────────
 
+  /**
+   * A POST whose answer arrives as NDJSON: the server sends its headers at once,
+   * a line per step and a keep-alive every 30 seconds, then the result or the
+   * error on the last line. A long dialogue therefore never waits five minutes
+   * for headers, the limit at which Node's fetch gives up (jgwill/Miadi#920).
+   * A server that answers plain JSON is read as `json()` would read it.
+   */
+  private async streamed<T>(
+    path: string,
+    body: unknown,
+    timeoutMs: number,
+    onEvent?: (event: VoiceDialogueEvent) => void,
+  ): Promise<T> {
+    const url = `${this.baseUrl}${path}`;
+    const controller = typeof AbortController === "undefined" ? null : new AbortController();
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    const fail = (status: number, text: string) =>
+      new VoiceApiError({ status, route: path, method: "POST", body: text, tier: this.tier, writeGated: isWriteGated(path) });
+    try {
+      let response: Response;
+      try {
+        response = await this.doFetch(url, {
+          method: "POST",
+          headers: { ...authHeaders(this.token), "content-type": "application/json", accept: "application/x-ndjson" },
+          body: JSON.stringify(body),
+          cache: "no-store",
+          ...(controller ? { signal: controller.signal } : {}),
+        });
+      } catch (e) {
+        throw new VoiceApiUnreachableError(this.baseUrl || "(same origin)", e);
+      }
+      if (!response.ok) throw fail(response.status, (await readError(response)) ?? "");
+      if (!(response.headers.get("content-type") ?? "").includes("ndjson") || !response.body) {
+        return (await response.json()) as T;
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let last: VoiceDialogueEvent | null = null;
+      const take = (line: string) => {
+        if (!line.trim()) return;
+        const event = JSON.parse(line) as VoiceDialogueEvent;
+        last = event;
+        onEvent?.(event);
+      };
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          for (let i = buffer.indexOf("\n"); i >= 0; i = buffer.indexOf("\n")) {
+            take(buffer.slice(0, i));
+            buffer = buffer.slice(i + 1);
+          }
+        }
+        take(buffer + decoder.decode());
+      } catch (e) {
+        if (e instanceof SyntaxError) throw fail(502, `the stream carried a line that is not JSON: ${e.message}`);
+        throw new VoiceApiUnreachableError(this.baseUrl || "(same origin)", e);
+      }
+
+      const end = last as VoiceDialogueEvent | null;
+      if (!end) throw fail(502, "the stream ended without an answer");
+      if (end.event === "error") throw fail(end.status ?? 500, describeError(end));
+      if (end.event !== "done") throw fail(502, `the stream ended on "${end.event}" before the answer`);
+      const { event: _event, status: _status, ...result } = end;
+      return result as T;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
   private async json<T>(method: string, path: string, body?: unknown, timeoutMs = this.timeoutMs): Promise<T> {
     const url = `${this.baseUrl}${path}`;
     const { signal, done } = deadline(timeoutMs);
@@ -299,28 +393,38 @@ async function readError(response: Response): Promise<string | undefined> {
     const text = await response.text();
     if (!text) return undefined;
     try {
-      const parsed = JSON.parse(text) as {
-        error?: string;
-        message?: string;
-        problems?: unknown;
-        help?: string;
-      };
-      const problems = Array.isArray(parsed.problems)
-        ? parsed.problems.filter((p): p is string => typeof p === "string")
-        : [];
-      const parts = [
-        parsed.error,
-        parsed.message,
-        problems.length ? problems.join("; ") : undefined,
-        typeof parsed.help === "string" ? `\n\n${parsed.help}` : undefined,
-      ].filter(Boolean);
-      return parts.length ? parts.join(" — ") : text.slice(0, 400);
+      return describeError(JSON.parse(text)) || text.slice(0, 400);
     } catch {
       return text.slice(0, 400);
     }
   } catch {
     return undefined;
   }
+}
+
+/** `{ error, message, problems, help, produced }` in one line, as every voice route answers a refusal. */
+function describeError(parsed: {
+  error?: string;
+  message?: string;
+  problems?: unknown;
+  help?: string;
+  produced?: unknown;
+}): string {
+  const problems = Array.isArray(parsed.problems)
+    ? parsed.problems.filter((p): p is string => typeof p === "string")
+    : [];
+  const produced = Array.isArray(parsed.produced) && parsed.produced.length
+    ? `turns already produced: ${parsed.produced.join(", ")}`
+    : undefined;
+  return [
+    parsed.error,
+    parsed.message,
+    problems.length ? problems.join("; ") : undefined,
+    produced,
+    typeof parsed.help === "string" ? `\n\n${parsed.help}` : undefined,
+  ]
+    .filter(Boolean)
+    .join(" — ");
 }
 
 /** Convenience constructor: `createVoiceClient()` reads the environment. */

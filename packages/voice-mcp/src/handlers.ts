@@ -50,6 +50,8 @@ import type {
   PlayableVoice,
   PublishToEpisodeInput,
   PublishToEpisodeResult,
+  PublishDialogueInput,
+  PublishDialogueResult,
 } from "./types.js";
 
 /** How many alternatives an unresolved answer offers. Enough to choose from. */
@@ -282,6 +284,42 @@ export function createHttpHandlers(
         );
       }
       return { message, resolution, playable: p };
+    },
+
+    async publishDialogue(input: PublishDialogueInput): Promise<PublishDialogueResult> {
+      const resolution = await resolve({ episode: input.episode });
+      if (input.episode && !resolution.episode) {
+        throw new Error(
+          `refusing to publish: ${resolution.reason}. ` +
+            `Publish without an episode to leave the dialogue unbound deliberately, or name one that exists.`,
+        );
+      }
+
+      let res;
+      try {
+        res = await client.publishDialogue({
+          turns: input.turns,
+          ...(resolution.episode ? { episode: resolution.episode } : {}),
+          ...(input.lang ? { lang: input.lang } : {}),
+          ...(input.dialogueId ? { dialogue_id: input.dialogueId } : {}),
+          ...(input.gapMs !== undefined ? { gap_ms: input.gapMs } : {}),
+          ...(input.metadata ? { metadata: input.metadata } : {}),
+          source: input.source ?? "agent",
+          origin: withOccupant(input.origin),
+        });
+      } catch (e) {
+        if (e instanceof VoiceApiError && e.status === 401) throw new Error(e.message);
+        throw e;
+      }
+
+      const joined = playable(res.joined);
+      if (!("url" in joined)) {
+        throw new Error(
+          `dialogue ${res.dialogue.id} was produced but its joined track ${res.joined.id} has no playable audio: ${joined.reason}.`,
+        );
+      }
+      const turns = res.turns.map(playable).filter((p): p is PlayableVoice => "url" in p);
+      return { dialogue: res.dialogue, resolution, joined, turns };
     },
 
     async listEpisodeVoices(input: ListEpisodeVoicesInput): Promise<ListEpisodeVoicesResult> {

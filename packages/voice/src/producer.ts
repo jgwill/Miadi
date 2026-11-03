@@ -228,7 +228,11 @@ export async function produce(
       sanitizePwd(entry.pwd) ??
       sanitizePwd(process.cwd());
 
-    const metadata: Record<string, unknown> = { voice, ...(opts.metadata ?? {}) };
+    // `voice` and `audio_url` state what the producer made; a caller's copy of
+    // either is dropped, or a passenger could point the play URL at another
+    // file (jgwill/Miadi#920, review F2).
+    const { voice: _v, audio_url: _u, ...passengers } = opts.metadata ?? {};
+    const metadata: Record<string, unknown> = { voice, ...passengers };
     if (putResult.url) metadata.audio_url = putResult.url;
 
     const record: VoiceMessage = {
