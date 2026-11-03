@@ -8,6 +8,7 @@ import { ReplyAnnotator, type ReplyAnnotatorHandle } from "./reply-annotator"
 import { useAutoGrow } from "./use-autogrow"
 import { PopMenu } from "./pop-menu"
 import { TeamBadge, type TeamsAnswer } from "./team-badge"
+import { MissionBadge, type SessionMissions } from "./mission-badge"
 import { CopyChip } from "./copy-chip"
 import type { InspectorView } from "@/lib/tide-view-url"
 import { useTideIdentity } from "./use-tide-identity"
@@ -347,6 +348,8 @@ export interface PaneInspectorProps {
   onClose: () => void
   /** GET /api/tide/teams, loaded by the page; the bar shows and changes this session's team. */
   teams?: TeamsAnswer | null
+  /** /api/missions by tmux session, loaded by the page; the bar links this session's missions (jgwill/Miadi#868). */
+  missions?: SessionMissions | null
   onTeamsChanged?: () => void
   /** The page's pane list beside the inspector: the bar's first icon hides or shows it (desktop). */
   listCollapsed?: boolean
@@ -357,7 +360,7 @@ export interface PaneInspectorProps {
   onViewChange?: (view: InspectorView) => void
 }
 
-export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, listCollapsed = false, onToggleList, initialView = null, onViewChange }: PaneInspectorProps) {
+export function PaneInspector({ target, onClose, teams = null, missions = null, onTeamsChanged, listCollapsed = false, onToggleList, initialView = null, onViewChange }: PaneInspectorProps) {
   const isHerdr = target.kind === "herdr"
   // tmux steers by numeric index (id without "%"); herdr ids go verbatim — NEVER stripped.
   const paneParam = isHerdr ? target.pane.pane_id : target.pane.tmux_pane.replace("%", "")
@@ -836,6 +839,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
           <span translate="no" className="tide-inspector__title" style={{ color: accent }}>{displayId}</span>
         )}
         {target.kind === "tmux" && <TeamBadge session={session} answer={teams} onChanged={() => onTeamsChanged?.()} />}
+        {target.kind === "tmux" && <MissionBadge session={session} missions={missions} />}
         {target.kind === "tmux" && (
           <span className="tide-inspector__domain">
             <DomainBadge domainId={target.pane.domain_id} confidence={target.pane.domain_confidence} />

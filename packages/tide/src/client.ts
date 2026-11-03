@@ -523,6 +523,101 @@ export async function openCompanion(opts: CompanionOpenOptions): Promise<TideCom
   }
 }
 
+// ── Open one agent session by its id (jgwill/Miadi#868) ─────────────────────
+
+export interface AgentOpenOptions {
+  /** A Claude session id, or its first 8 characters or more. */
+  session: string
+  /** Resume it when it does not run, instead of returning the plan. */
+  run?: boolean
+  /** With `run`: the `fingerprint` of the plan the person approved. Another plan does not start. */
+  expect?: string
+  timeoutMs?: number
+}
+
+/** `tide agents open --format json`: where the session runs, or how it is resumed. */
+export interface TideAgentOpenPlan {
+  session_id: string
+  /** `running`: `pane_id` is its pane and nothing starts. `resume`: the plan. `refused`: `reason` says why. */
+  state: "running" | "resume" | "refused"
+  reason: string
+  kind: string
+  name: string
+  cwd: string
+  launch_alias: string
+  /** The tmux session it runs in, or the one it is resumed in. */
+  tmux_session: string
+  /** The pane it runs in; after a run, the pane it was resumed in. */
+  pane_id: string
+  command: string[]
+  how: string
+  /** `new-session`, or `new-window` in a session of its name that exists. */
+  target: "" | "new-session" | "new-window"
+  tmux_commands: string[]
+  last_seen: string
+  /** A headless call, opened as a conversation without its prompt. */
+  headless: boolean
+  /** What the person approves; send it back as `expect` with `run`. Empty unless `resume`. */
+  fingerprint: string
+  /** A run whose plan was not the one approved (`expect`): nothing started, and this is the new plan. */
+  changed: boolean
+  executed: boolean
+}
+
+export interface TideAgentOpenResult {
+  /** 0 an answer (running, a plan, or resumed), 4 refused, 2 the controller gate or an unknown session, 1 tmux failed. */
+  exitCode: number
+  plan: TideAgentOpenPlan | null
+  /** The runtime's own words when it printed no JSON. */
+  message?: string
+}
+
+export const AGENT_SESSION_KEY = /^[0-9a-f]{8}[0-9a-f-]{0,28}$/
+export const AGENT_PLAN_FINGERPRINT = /^[0-9a-f]{16}$/
+
+/**
+ * Open one agent session by its id: the pane it runs in, or resumed in a tmux session of the
+ * name it last ran under (ironsilk ≥ 0.9.70, `tide agents open`). Dry run unless `run`.
+ * Exit 4 (refused, or a plan other than `expect`) still prints the plan and comes back as an answer.
+ */
+export async function openAgentSession(opts: AgentOpenOptions): Promise<TideAgentOpenResult> {
+  const session = opts.session.trim().toLowerCase()
+  if (!AGENT_SESSION_KEY.test(session)) {
+    throw new TideError(`session must be a session id or its first 8 characters or more: ${JSON.stringify(opts.session)}`)
+  }
+  if (opts.expect !== undefined && !AGENT_PLAN_FINGERPRINT.test(opts.expect)) {
+    throw new TideError(`expect must be a plan fingerprint (16 hex characters): ${JSON.stringify(opts.expect)}`)
+  }
+  const args = ["agents", "open", session, "--format", "json"]
+  if (opts.run) args.push("--run")
+  if (opts.run && opts.expect) args.push("--expect", opts.expect)
+  const bin = await resolveTideBin()
+  const timeoutMs = opts.timeoutMs ?? 60_000
+  const env = opts.run ? { ...process.env, TIDE_ALLOW_NON_INTERACTIVE_RUN: "1" } : process.env
+  const startedAt = Date.now()
+  const parse = (stdout: string): TideAgentOpenPlan | null => {
+    try {
+      const plan = JSON.parse(stdout) as TideAgentOpenPlan
+      return plan && typeof plan === "object" && typeof plan.state === "string" ? plan : null
+    } catch {
+      return null
+    }
+  }
+  try {
+    const res = await pExecFile(bin, args, { timeout: timeoutMs, env, maxBuffer: 1024 * 1024 })
+    return { exitCode: 0, plan: parse(res.stdout) }
+  } catch (err) {
+    const e = err as { code?: unknown; killed?: boolean; stdout?: string; stderr?: string }
+    if (typeof e.code === "number" && !e.killed) {
+      const plan = parse(e.stdout ?? "")
+      return plan
+        ? { exitCode: e.code, plan }
+        : { exitCode: e.code, plan: null, message: `${e.stdout ?? ""}${e.stderr ?? ""}`.trim() }
+    }
+    throw classifyExecFailure(bin, args, err, Date.now() - startedAt, timeoutMs)
+  }
+}
+
 // ── Direct send-keys (simple, robust steer transport) ───────────────────────
 //
 // The operator cockpit's primary steer path. Instead of the heavier reviewed

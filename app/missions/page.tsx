@@ -5,7 +5,9 @@
  * (`MissionView`, @miadi/llmops/missions): by status, with its team, its episodes, what came back and
  * every session that did its work. A SwarmClaw mission links to SwarmClaw's own page; a connector
  * request links to its approval page; a miadi-run mission's addresses open at their provider, and
- * its `miadi-run show` line is ready to copy. For a viewer who may write. jgwill/Miadi#868.
+ * its `miadi-run show` line is ready to copy. Each Claude session opens in the /tide cockpit, and
+ * the cockpit links back here: `?mission=<id>` outlines that mission and scrolls to it, `?q=` fills
+ * the search box. For a viewer who may write. jgwill/Miadi#868.
  */
 
 import { useEffect, useMemo, useState } from "react"
@@ -14,6 +16,7 @@ import { PALETTE } from "@/app/chronicle/lib/theme"
 import { Card } from "@/app/chronicle/components/Card"
 import { MissionRow } from "@/app/chronicle/components/MissionRow"
 import { Chip, COLUMN_STYLE, PAGE_STYLE, readApi } from "@/app/repositories/shared"
+import { readMissionsQuery } from "@/lib/tide-missions"
 
 interface MissionsListing {
   missions: MissionView[]
@@ -33,13 +36,23 @@ export default function MissionsPage() {
   const [state, setState] = useState<{ denied?: boolean; error?: string }>({})
   const [source, setSource] = useState<SourceFilter>("all")
   const [query, setQuery] = useState("")
+  // The mission a link names (the cockpit's way back): outlined, and scrolled to once it is drawn.
+  const [focus, setFocus] = useState<string | null>(null)
 
   useEffect(() => {
+    const asked = readMissionsQuery(new URLSearchParams(window.location.search))
+    setFocus(asked.mission)
+    if (asked.query) setQuery(asked.query)
     readApi<MissionsListing>("/api/missions").then((r) => {
       if (r.body) setListing(r.body)
       else setState({ denied: r.denied, error: r.error })
     })
   }, [])
+
+  useEffect(() => {
+    if (!listing || !focus) return
+    document.querySelector(`[data-mission="${CSS.escape(focus)}"]`)?.scrollIntoView({ block: "center" })
+  }, [listing, focus])
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -92,7 +105,12 @@ export default function MissionsPage() {
                 <Card key={status} title={`${status} · ${group.length}`}>
                   <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                     {group.map((m) => (
-                      <MissionRow key={`${m.source}:${m.id}`} mission={m} swarmclawPage={listing.swarmclaw_page} folders={listing.episode_folders} providers={listing.provider_urls} />
+                      <div
+                        key={`${m.source}:${m.id}`}
+                        style={m.id === focus ? { outline: `2px solid ${PALETTE.accent}`, outlineOffset: 6, borderRadius: 4 } : undefined}
+                      >
+                        <MissionRow mission={m} swarmclawPage={listing.swarmclaw_page} folders={listing.episode_folders} providers={listing.provider_urls} />
+                      </div>
                     ))}
                   </div>
                 </Card>

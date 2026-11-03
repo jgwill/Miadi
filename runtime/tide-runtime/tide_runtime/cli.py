@@ -684,6 +684,83 @@ def agents_resume(target: str | None, print_only: bool) -> None:
             raise click.ClickException(result.stderr.strip() or f"tmux {args[0]} failed")
 
 
+@agents.command("open")
+@click.argument("session")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--run", "run_it", is_flag=True, default=False,
+              help="Resume it when it does not run, instead of printing the plan.")
+@click.option("--expect", default="",
+              help="With --run: the fingerprint of the plan the person approved; another plan does not start.")
+@click.pass_context
+def agents_open(ctx: click.Context, session: str, fmt: str, run_it: bool, expect: str) -> None:
+    """Open one agent session by its id: the pane it runs in, or resumed in tmux (jgwill/Miadi#868).
+
+    SESSION is a session id, or its first 8 characters or more. When it runs in a pane, the
+    answer is that pane and nothing starts. When it does not, the plan resumes it with its launch
+    alias in a new tmux session of the name it last ran under, or in a new window of that session
+    when one of that name exists. Nothing is typed into an existing pane, and a headless call opens
+    as a conversation without its prompt. Dry run by default. Exits 4 when it cannot be opened (it
+    runs outside tmux, it belongs to another account, its folder is gone, no rule resumes it) or
+    when --expect names another plan.
+    """
+    from tide_runtime.agent_open import (
+        REFUSED,
+        RESUME,
+        build_open_plan,
+        execute_open_plan,
+        find_running_pane,
+        format_open_plan,
+        mark_opened,
+        opening_lock,
+        session_records,
+        tmux_pane_alive,
+        tmux_session_exists,
+    )
+    from tide_runtime.launchers import load_launchers
+
+    opened = get_config_dir() / "agent-open"
+
+    def plan_for(key: str):
+        return build_open_plan(key, find_running=find_running_pane, session_exists=tmux_session_exists,
+                               launchers=load_launchers, opened=opened, pane_alive=tmux_pane_alive)
+
+    def answer(plan, executed: bool) -> None:
+        if fmt == "json":
+            click.echo(json.dumps({**plan.to_dict(), "executed": executed}, indent=2))
+        else:
+            click.echo(format_open_plan(plan))
+
+    try:
+        session_id, _ = session_records(session)
+        if not run_it:
+            plan = plan_for(session_id)
+            answer(plan, False)
+            sys.exit(4 if plan.state == REFUSED else 0)
+        with opening_lock(opened, session_id):
+            plan = plan_for(session_id)
+            if plan.state == REFUSED:
+                answer(plan, False)
+                sys.exit(4)
+            if plan.state != RESUME:
+                answer(plan, False)
+                return
+            if expect and expect != plan.fingerprint:
+                plan.changed = True
+                plan.reason = f"the plan changed since it was shown: {plan.reason}"
+                answer(plan, False)
+                sys.exit(4)
+            _require_controller_execution(ctx.obj["config"], "Resuming an agent session")
+            try:
+                execute_open_plan(plan)
+            except RuntimeError as exc:
+                console.print(f"[red]{exc}[/red]")
+                sys.exit(1)
+            mark_opened(opened, plan)
+    except ValueError as exc:
+        raise click.UsageError(str(exc)) from exc
+    answer(plan, True)
+
+
 @main.group()
 def drafts() -> None:
     """Unsent lines at shell prompts: kept while they wait, typed back after a restore."""
