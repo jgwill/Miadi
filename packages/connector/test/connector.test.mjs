@@ -450,9 +450,12 @@ test("a Miadi person token works directly as a Bearer token", async () => {
     "mission_model_preflight",
     "search",
     "fetch",
+    "revise_pending_request",
+    "get_request_history",
+    "supersede_pending_requests",
   ])
     assert.ok(names.includes(n), n);
-  assert.equal(names.length, 40);
+  assert.equal(names.length, 43);
   const ro = list.body.result.tools.find((t) => t.name === "review_lookup");
   assert.equal(ro.annotations.readOnlyHint, true);
 });
@@ -870,7 +873,7 @@ test("a request sent back for revision runs nothing and tells the requester what
   const result = await call(READER, "get_run_result", { record_id: r.data.id });
   assert.equal(result.data.record.approval_state, "revision_requested");
   assert.equal(result.data.revision.instructions, "Split it in two runs.");
-  assert.match(result.data.revision.next, /cites run_request:/);
+  assert.match(result.data.revision.next, /revise_pending_request with request_id run_request:\S+ and expected_version 1/);
   assert.equal(result.data.queue.state, "not_queued");
   const again = await fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
   assert.equal(again.status, 409, "a request sent back is not decided twice");
@@ -1449,4 +1452,154 @@ test("unticked in Miadi, the next read is refused naming the permission; the rea
     foundationGrants.delete(NOTIER);
   }
   assert.equal((await call(NARROW, "read_episode_file", { episode: "548", path: README })).data.text, EP_TEXT[README]);
+});
+
+// ── one mission, many versions, one decision (jgwill/Miadi#919) ─────────────
+
+const queued = () => (existsSync(join(factory, "queue")) ? readdirSync(join(factory, "queue")).filter((n) => n.endsWith(".md")) : []);
+const briefOf = (id) => `connector-${id.replace(/[^\w-]/g, "-")}.md`;
+
+test("919: v1, v2, v3 revised before approval are one request with one card, and every version is readable", async () => {
+  const v1 = await call(READER, "request_authorized_run", { task: "PHASE 1 audit, verbose safeguards.", circle: "engineering", session: "podcast-audit-261103", refs: ["miadi-chronicle://553"] });
+  const v2 = await call(READER, "revise_pending_request", { request_id: v1.data.id, expected_version: 1, reason: "Mobile steering", changes: { task: "PHASE 1 audit, steerable from the phone.", steering: { max_attempts: 3 } } });
+  assert.equal(v2.isError, false, JSON.stringify(v2.data));
+  assert.equal(v2.data.request_id, v1.data.id);
+  assert.equal(v2.data.version, 2);
+  assert.deepEqual(v2.data.revised.changed, ["steering", "task"]);
+  const v3 = await call(READER, "revise_pending_request", { request_id: v1.data.id, expected_version: 2, reason: "Shorter", changes: { task: "PHASE 1: reuse the podcast pipeline, two voices." } });
+  assert.equal(v3.data.version, 3);
+  assert.equal(v3.data.projection.stage, "awaiting_decision");
+  assert.equal(v3.data.projection.version, 3);
+  assert.match(v3.data.projection.lines[0], /^Version 3/);
+
+  const { admin } = await cardFor(v1.data.id);
+  const shown = await raw(admin, "show_decisions", {});
+  const mine = shown.structuredContent.decisions.filter((d) => d.id === v1.data.id);
+  assert.equal(mine.length, 1, "one card for the mission");
+  assert.equal(mine[0].version, 3);
+  assert.match(mine[0].title, /^PHASE 1: reuse the podcast pipeline, two voices\. · version 3$/);
+
+  const history = await call(READER, "get_request_history", { request_id: v1.data.id });
+  assert.equal(history.data.version, 3);
+  assert.deepEqual(history.data.versions.map((v) => v.version), [1, 2, 3]);
+  assert.deepEqual(history.data.versions.map((v) => v.content.body.task), ["PHASE 1 audit, verbose safeguards.", "PHASE 1 audit, steerable from the phone.", "PHASE 1: reuse the podcast pipeline, two voices."]);
+  assert.deepEqual(history.data.versions.map((v) => v.current), [false, false, true]);
+  assert.equal(new Set(history.data.versions.map((v) => v.content_hash)).size, 3);
+  assert.equal(history.data.versions[2].reason, "Shorter");
+  assert.equal(history.data.versions[1].author, "A contributor");
+});
+
+test("919: approving v3 queues one brief bearing v3; a page still showing v2 is refused as stale", async () => {
+  const r = await call(READER, "request_authorized_run", { task: "Version one of the task.", circle: "engineering" });
+  await call(READER, "revise_pending_request", { request_id: r.data.id, expected_version: 1, reason: "two", changes: { task: "Version two of the task." } });
+  const opened = await approvalPost(r.data.approval_url, { person_token: ADMIN });
+  assert.match(await opened.text(), /name="version" value="2"/);
+  await call(READER, "revise_pending_request", { request_id: r.data.id, expected_version: 2, reason: "three", changes: { task: "Version three of the task." } });
+  const before = queued().length;
+  const stale = await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve", version: "2" });
+  assert.equal(stale.status, 409);
+  assert.match(await stale.text(), /revised to version 3 after version 2 was shown/);
+  assert.equal(queued().length, before, "nothing queued from the stale page");
+  const ok = await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve", version: "3" });
+  assert.equal(ok.status, 200);
+  assert.equal(queued().length, before + 1, "exactly one brief");
+  const brief = readFileSync(join(factory, "queue", briefOf(r.data.id)), "utf8");
+  assert.match(brief, / version="3"/);
+  assert.match(brief, /<task>\nVersion three of the task.\n<\/task>/);
+  assert.ok(!brief.includes("Version two"), "no earlier version in the brief");
+  const result = await call(READER, "get_run_result", { record_id: r.data.id });
+  assert.equal(result.data.record.completion_receipt.version, 3);
+  assert.match(result.data.record.completion_receipt.content_hash, /^sha256:[0-9a-f]{64}$/);
+  const after = await call(READER, "revise_pending_request", { request_id: r.data.id, expected_version: 3, reason: "too late", changes: { task: "Version four." } });
+  assert.equal(after.isError, true);
+  assert.equal(after.data.error, "not_revisable");
+});
+
+test("919: a card shown before a revision cannot approve; the card shown after can", async () => {
+  const r = await call(READER, "request_authorized_run", { task: "Card version one.", circle: "engineering" });
+  const { admin, token } = await cardFor(r.data.id);
+  await call(READER, "revise_pending_request", { request_id: r.data.id, expected_version: 1, reason: "edit", changes: { task: "Card version two." } });
+  const before = queued().length;
+  const stale = await decideOnCard(admin, r.data.id, token, "approve");
+  assert.equal(stale.isError, true);
+  assert.equal(stale.structuredContent.error, "stale_version");
+  assert.equal(stale.structuredContent.projection.version, 2);
+  assert.equal(queued().length, before);
+  const fresh = await cardFor(r.data.id);
+  const ok = await decideOnCard(fresh.admin, r.data.id, fresh.token, "approve");
+  assert.equal(ok.isError, undefined, JSON.stringify(ok.structuredContent));
+  assert.equal(ok.structuredContent.version, 2);
+  assert.equal(queued().length, before + 1);
+});
+
+test("919: only whoever asked or the write tier revises, at the version they read, and only with a change", async () => {
+  const r = await call(READER, "request_authorized_run", { task: "Owned task.", circle: "engineering" });
+  const other = await call(READER2, "revise_pending_request", { request_id: r.data.id, expected_version: 1, reason: "mine now", changes: { task: "Taken." } });
+  assert.equal(other.data.error, "forbidden");
+  const stale = await call(READER, "revise_pending_request", { request_id: r.data.id, expected_version: 2, reason: "x", changes: { task: "Other." } });
+  assert.equal(stale.data.error, "stale_version");
+  assert.equal(stale.data.detail.current_version, 1);
+  const same = await call(READER, "revise_pending_request", { request_id: r.data.id, expected_version: 1, reason: "x", changes: { task: "Owned task." } });
+  assert.equal(same.data.error, "no_change");
+  const first = await call(READER, "revise_pending_request", { request_id: r.data.id, expected_version: 1, reason: "x", changes: { task: "Owned task, revised." }, idempotency_key: "rev-1" });
+  const again = await call(READER, "revise_pending_request", { request_id: r.data.id, expected_version: 1, reason: "x", changes: { task: "Owned task, revised." }, idempotency_key: "rev-1" });
+  assert.equal(again.data.repeated, true);
+  assert.equal(again.data.version, first.data.version);
+  const hist = await call(READER2, "get_request_history", { request_id: r.data.id });
+  assert.equal(hist.data.error, "forbidden");
+});
+
+test("919: sent back for revision, the same request is revised and waits again with the approver's instructions kept", async () => {
+  const r = await call(READER, "request_authorized_run", { task: "Rewrite the bridge in one run.", circle: "engineering" });
+  const back = await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "request_revision", instructions: "Split it in two runs.", version: "1" });
+  assert.equal(back.status, 200);
+  const rev = await call(READER, "revise_pending_request", { request_id: r.data.id, expected_version: 1, reason: "Split as asked", changes: { task: "Rewrite the bridge, first of two runs." } });
+  assert.equal(rev.data.version, 2);
+  assert.equal(rev.data.projection.stage, "awaiting_decision");
+  assert.ok(rev.data.projection.lines.some((l) => /Sent back for revision by Guillaume: Split it in two runs\. Version 2 answers it\./.test(l)), rev.data.projection.lines.join(" | "));
+  const hist = await call(READER, "get_request_history", { request_id: r.data.id });
+  assert.equal(hist.data.decisions[0].decision, "request_revision");
+  assert.equal(hist.data.decisions[0].instructions, "Split it in two runs.");
+  assert.equal(hist.data.decisions[0].version, 1);
+});
+
+test("919: three separate requests joined: the earlier two are retired as versions 1 and 2 of the one that stands", async () => {
+  const a = await call(READER, "request_authorized_run", { task: "Legacy v1, Codex.", circle: "engineering" });
+  const b = await call(READER, "request_authorized_run", { task: "Legacy v2, Claude.", circle: "engineering", refs: [a.data.id] });
+  const c = await call(READER, "request_authorized_run", { task: "Legacy v3, lean.", circle: "engineering", refs: [b.data.id, a.data.id] });
+  const approvedElsewhere = await call(READER, "request_authorized_run", { task: "Already approved.", circle: "engineering" });
+  await approvalPost(approvedElsewhere.data.approval_url, { person_token: ADMIN, decision: "approve" });
+  const refused = await call(READER, "supersede_pending_requests", { request_id: c.data.id, supersede: [a.data.id, approvedElsewhere.data.id], reason: "x" });
+  assert.equal(refused.data.error, "not_revisable");
+  const stillA = await call(READER, "get_run_result", { record_id: a.data.id });
+  assert.equal(stillA.data.record.approval_state, "awaiting_approval", "one refusal retires nothing");
+  const foreign = await call(READER2, "supersede_pending_requests", { request_id: c.data.id, supersede: [a.data.id], reason: "x" });
+  assert.equal(foreign.data.error, "forbidden");
+
+  const joined = await call(READER, "supersede_pending_requests", { request_id: c.data.id, supersede: [a.data.id, b.data.id], reason: "One mission revised three times in conversation" });
+  assert.equal(joined.isError, false, JSON.stringify(joined.data));
+  assert.equal(joined.data.version, 3);
+  for (const old of [a, b]) {
+    const res = await call(READER, "get_run_result", { record_id: old.data.id });
+    assert.equal(res.data.projection.label, "Superseded by a later version");
+    assert.equal(res.data.projection.superseded_by, c.data.id);
+    const page = await approvalPost(old.data.approval_url, { person_token: ADMIN, decision: "approve" });
+    assert.equal(page.status, 409, "a retired version cannot be approved");
+  }
+  const { admin } = await cardFor(c.data.id);
+  const shown = await raw(admin, "show_decisions", {});
+  const ids = shown.structuredContent.decisions.map((d) => d.id);
+  assert.ok(ids.includes(c.data.id));
+  assert.ok(!ids.includes(a.data.id) && !ids.includes(b.data.id), "retired versions are not waiting");
+  const hist = await call(READER, "get_request_history", { request_id: c.data.id });
+  assert.equal(hist.data.version, 3);
+  assert.deepEqual(hist.data.versions.map((v) => [v.version, v.request_id, v.content.body.task]), [
+    [1, a.data.id, "Legacy v1, Codex."],
+    [2, b.data.id, "Legacy v2, Claude."],
+    [3, c.data.id, "Legacy v3, lean."],
+  ]);
+  const oldHist = await call(READER, "get_request_history", { request_id: a.data.id });
+  assert.equal(oldHist.data.superseded_by, c.data.id);
+  const v4 = await call(READER, "revise_pending_request", { request_id: c.data.id, expected_version: 3, reason: "after joining", changes: { task: "Lean, v4." } });
+  assert.equal(v4.data.version, 4);
 });

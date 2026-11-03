@@ -23,6 +23,7 @@ import { current, newRecordId, type ConnectorRecord } from "./records.js";
 import { APPROVABLE, projectRequest, type RequestProjection } from "./request-state.js";
 import { factoryDir, runBriefFile, readQueueState } from "./queue-state.js";
 import { steerAttempts, steerSession, tmuxAdapter, type TmuxLike } from "./steer.js";
+import { contentHash, versionOf } from "./revisions.js";
 export { factoryDir, runBriefFile, readQueueState } from "./queue-state.js";
 
 export interface ApprovalDeps {
@@ -102,6 +103,7 @@ export function runBrief(record: ConnectorRecord, approver: MiadiPerson, session
     'status="send"',
     'type="connector-run"',
     `record="${attr(record.id)}"`,
+    `version="${versionOf(record)}"`,
     // The provider the connector verified at request time (jgwill/Miadi#893); the intake may honour it or record why not.
     ...(body.resolved_provider ? [`provider="${attr(body.resolved_provider)}"`] : []),
     ...(to.startsWith("new:") ? [`cwd="${attr(cwd)}"`] : []),
@@ -110,7 +112,7 @@ export function runBrief(record: ConnectorRecord, approver: MiadiPerson, session
     `<input ${open.join(" ")}>`,
     `A bounded task requested through the Miadi connector (jgwill/Miadi#815, #816).`,
     "",
-    `- Record: ${text(record.id)}`,
+    `- Record: ${text(record.id)}, version ${versionOf(record)} (${contentHash(record)})`,
     `- Requested by: ${text(record.actor.name)}${record.actor.client_name ? ` through ${text(record.actor.client_name)}` : ""}, ${text(record.created_at)}`,
     `- Approved by: ${text(approver.name)}, ${new Date().toISOString()}`,
     ...(record.circle ? [`- Accountable circle: ${text(record.circle)}`] : []),
@@ -309,6 +311,7 @@ ${r.circle ? `<dt>Circle</dt><dd>${escapeHtml(r.circle)}</dd>` : ""}
 ${r.intention ? `<dt>Intention</dt><dd>${escapeHtml(r.intention)}</dd>` : ""}
 ${r.refs.length ? `<dt>References</dt><dd>${r.refs.map(escapeHtml).join("<br>")}</dd>` : ""}
 <dt>State</dt><dd>${escapeHtml(r.approval_state ?? "—")}</dd>
+${versionOf(r) > 1 ? `<dt>Version</dt><dd>${versionOf(r)}, the one a decision here decides. Earlier versions stay in the ledger.</dd>` : ""}
 </dl>
 <pre>${escapeHtml(JSON.stringify(shown, null, 2))}</pre>`;
 }
@@ -321,6 +324,12 @@ ${r.refs.length ? `<dt>References</dt><dd>${r.refs.map(escapeHtml).join("<br>")}
  */
 /** A request is decided once: a second decision while one runs, or after it, is refused. */
 export class AlreadyDecided extends Error {}
+/** A decision on a version the request no longer holds: it was revised after the page or card was read (#919). */
+export class StaleVersion extends AlreadyDecided {
+  constructor(readonly currentVersion: number, readonly decidedVersion: number) {
+    super(`This request was revised to version ${currentVersion} after version ${decidedVersion} was shown. Read version ${currentVersion} and decide again.`);
+  }
+}
 
 const deciding = new Set<string>();
 
@@ -334,14 +343,16 @@ export async function decide(
   person: MiadiPerson,
   choice: Decision,
   deps: ApprovalDeps,
-  opts: { instructions?: string; note?: string; via: string },
+  opts: { instructions?: string; note?: string; via: string; expectedVersion?: number },
 ): Promise<{ decision: NonNullable<ConnectorRecord["approval_state"]>; state: ConnectorRecord["state"]; receipt: Record<string, unknown> }> {
   // Checked again here, with no await between the check and the claim: the
-  // page and the card (or two cards) may decide the same request at once.
+  // page and the card (or two cards) may decide the same request at once, and
+  // a revision may land between reading a version and deciding it (#919).
   const live = current(deps.ledger.all()).find((x) => x.id === r.id);
   if (!live || live.approval_state !== "awaiting_approval" || deciding.has(r.id)) {
     throw new AlreadyDecided(deciding.has(r.id) ? "A decision on this request is being recorded." : `This request is already ${live?.approval_state ?? "gone"}.`);
   }
+  if (opts.expectedVersion !== undefined && versionOf(live) !== opts.expectedVersion) throw new StaleVersion(versionOf(live), opts.expectedVersion);
   deciding.add(r.id);
   try {
     return await decideOnce(live, person, choice, deps, opts);
@@ -429,6 +440,9 @@ async function decideOnce(
     decided_by: { person_id: person.id, name: person.name },
     decided_at: new Date().toISOString(),
     decision: choice,
+    // The exact version decided, so the brief, the receipt and the history name the same content (#919).
+    version: versionOf(r),
+    content_hash: contentHash(r),
     via: opts.via,
     ...(instructions ? { instructions } : {}),
     note: opts.note,
@@ -455,7 +469,7 @@ async function decideOnce(
     supersedes: r.id,
     approval_state: decision,
     state,
-    ...(decision === "revision_requested" ? { next_action: `Revise and submit a new request that cites ${r.id} in refs.` } : {}),
+    ...(decision === "revision_requested" ? { next_action: `Revise it in place with revise_pending_request (request_id ${r.id}, expected_version ${versionOf(r)}).` } : {}),
     completion_receipt: receipt,
     body: { decision: choice, ...(instructions ? { instructions } : {}) },
   });
@@ -547,8 +561,15 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
     }
     let decided: Awaited<ReturnType<typeof decide>>;
     try {
-      decided = await decide(r, person, choice, deps, { instructions, note: body.note || undefined, via: String(body.via ?? "approval-page").slice(0, 60) });
+      const shown = Number(body.version);
+      decided = await decide(r, person, choice, deps, {
+        instructions,
+        note: body.note || undefined,
+        via: String(body.via ?? "approval-page").slice(0, 60),
+        ...(Number.isInteger(shown) && shown >= 1 ? { expectedVersion: shown } : {}),
+      });
     } catch (error) {
+      if (error instanceof StaleVersion) return void res.status(409).type("html").send(approvePage(deps, find(r.id)!, { token, error: error.message }));
       if (error instanceof AlreadyDecided) return void res.status(409).type("html").send(approvePage(deps, find(r.id)!, { error: error.message }));
       throw error;
     }
@@ -657,6 +678,7 @@ ${
   actionable && o.token
     ? `<form method="post">
 <input type="hidden" name="person_token" value="${escapeHtml(o.token)}">
+<input type="hidden" name="version" value="${versionOf(r)}">
 <label for="i">Instructions (needed to approve with changes or to send back)</label>
 <textarea id="i" name="instructions" rows="4"></textarea>
 <div class="row">

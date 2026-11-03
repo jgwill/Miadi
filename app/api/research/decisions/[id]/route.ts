@@ -36,7 +36,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const token = bearerToken(request) ?? request.headers.get("x-miadi-token")?.trim() ?? cookieToken(request)
   if (!token) return NextResponse.json({ error: "sign_in", message: "Sign in at /me to decide." }, { status: 401, headers: noStore })
 
-  const body = (await request.json().catch(() => ({}))) as { decision?: string; instructions?: string; note?: string }
+  const body = (await request.json().catch(() => ({}))) as { decision?: string; instructions?: string; note?: string; version?: number | string }
   const decision = String(body.decision ?? "")
   if (!DECISIONS.includes(decision)) {
     return NextResponse.json({ error: "invalid_input", message: `decision is one of ${DECISIONS.join(", ")}` }, { status: 400, headers: noStore })
@@ -62,7 +62,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   try {
     const res = await fetch(`${connectorUrl()}/approve/${encodeURIComponent(id)}`, {
       method: "POST",
-      body: new URLSearchParams({ person_token: token, decision, instructions, via: "miadi-research" }),
+      // The version the person read, when the page sends it: the connector refuses a decision on any other (jgwill/Miadi#919).
+      body: new URLSearchParams({ person_token: token, decision, instructions, via: "miadi-research", ...(Number.isInteger(Number(body.version)) && Number(body.version) >= 1 ? { version: String(body.version) } : {}) }),
       signal: AbortSignal.timeout(300_000),
     })
     status = res.status

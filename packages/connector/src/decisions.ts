@@ -33,23 +33,31 @@ export class DecisionTokens {
     this.secret = readFileSync(file, "utf8").trim();
   }
 
-  private sign(recordId: string, personId: string, clientId: string, exp: number): string {
-    return createHmac("sha256", this.secret).update(`${recordId}\n${personId}\n${clientId}\n${exp}`).digest("base64url");
+  private sign(recordId: string, personId: string, clientId: string, exp: number, version?: number): string {
+    // A token is bound to the version the card showed (jgwill/Miadi#919); one minted before versions has none.
+    const v = version === undefined ? "" : `\nv${version}`;
+    return createHmac("sha256", this.secret).update(`${recordId}\n${personId}\n${clientId}\n${exp}${v}`).digest("base64url");
   }
 
-  issue(recordId: string, personId: string, clientId: string, now = Math.floor(Date.now() / 1000)): string {
+  /** A token for one card: one request, at the version the card shows, for one person in one client. */
+  issue(recordId: string, personId: string, clientId: string, now = Math.floor(Date.now() / 1000), version = 1): string {
     const exp = now + DECISION_TOKEN_TTL;
-    return `${exp}.${this.sign(recordId, personId, clientId, exp)}`;
+    return `${exp}.v${version}.${this.sign(recordId, personId, clientId, exp, version)}`;
   }
 
-  verify(token: string, recordId: string, personId: string, clientId: string, now = Math.floor(Date.now() / 1000)): "ok" | "expired" | "invalid" {
-    const [expRaw, mac] = String(token ?? "").split(".");
-    const exp = Number(expRaw);
+  /** `stale`: the token is genuine but was minted for a version the request no longer holds. */
+  verify(token: string, recordId: string, personId: string, clientId: string, now = Math.floor(Date.now() / 1000), currentVersion = 1): "ok" | "expired" | "invalid" | "stale" {
+    const parts = String(token ?? "").split(".");
+    const exp = Number(parts[0]);
+    const versioned = parts.length === 3 && /^v\d+$/.test(parts[1]);
+    const version = versioned ? Number(parts[1].slice(1)) : undefined;
+    const mac = versioned ? parts[2] : parts.length === 2 ? parts[1] : "";
     if (!Number.isInteger(exp) || !mac) return "invalid";
-    const expected = Buffer.from(this.sign(recordId, personId, clientId, exp));
+    const expected = Buffer.from(this.sign(recordId, personId, clientId, exp, version));
     const given = Buffer.from(mac);
     if (expected.length !== given.length || !timingSafeEqual(expected, given)) return "invalid";
-    return exp < now ? "expired" : "ok";
+    if (exp < now) return "expired";
+    return (version ?? 1) === currentVersion ? "ok" : "stale";
   }
 }
 

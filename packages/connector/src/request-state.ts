@@ -68,6 +68,10 @@ export interface RequestProjection {
   outstanding: string[];
   /** Every sentence a surface shows under the label, names and instructions included. */
   lines: string[];
+  /** The version the request is at (jgwill/Miadi#919); a decision names it. 1 for a request never revised. */
+  version: number;
+  /** A request retired as an earlier version of another: the request to decide instead. */
+  superseded_by?: string;
 }
 
 export interface ProjectionContext {
@@ -85,6 +89,7 @@ const CHOICE_WORDS: Record<string, string> = {
   request_revision: "Sent back for revision",
   decline: "Declined",
   covered_by_grant: "Covered by the approved run's steering grant",
+  superseded: "Superseded by a later version",
 };
 
 const OUTCOME_WORDS: Record<string, string> = {
@@ -111,8 +116,41 @@ function reviewBaseOf(ctx: ProjectionContext): string {
   return base.replace(/\/$/, "");
 }
 
-/** The projection of an approvable request, or null for a record that is not one. */
+/**
+ * The projection of an approvable request, or null for a record that is not one. A
+ * request retired as an earlier version of another reads as superseded; a revised one
+ * says its version, and a request sent back says which version answers it (#919).
+ */
 export function projectRequest(record: ConnectorRecord, ctx: ProjectionContext = {}): RequestProjection | null {
+  const p = projectCore(record, ctx);
+  if (!p) return null;
+  const version = typeof record.version === "number" && record.version >= 1 ? record.version : 1;
+  const receipt = (record.completion_receipt ?? {}) as Record<string, any>;
+  if (record.approval_state === "declined" && receipt.decision === "superseded") {
+    const by = text(receipt.superseded_by);
+    const who = text(receipt.decided_by?.name) || "someone";
+    const when = text(receipt.decided_at) ? ` at ${text(receipt.decided_at)}` : "";
+    const why = text(receipt.reason) ? `: ${text(receipt.reason)}` : "";
+    return {
+      ...p,
+      version,
+      label: "Superseded by a later version",
+      decision: p.decision ? { ...p.decision, choice: "superseded" } : p.decision,
+      ...(by ? { superseded_by: by } : {}),
+      lines: [`Superseded by ${by || "a later request"}, as ${who} asked${when}${why}.`, `Nothing runs from this version. Decide ${by || "the later request"} instead.`],
+    };
+  }
+  const lines = [...p.lines];
+  if (record.approval_state === "awaiting_approval" && receipt.decision === "request_revision" && receipt.answered_by_version) {
+    const who = text(receipt.decided_by?.name) || "someone";
+    const asked = text(receipt.instructions).replace(/[.\s]+$/, "");
+    lines.push(`Sent back for revision by ${who}${asked ? `: ${asked}` : ""}. Version ${receipt.answered_by_version} answers it.`);
+  }
+  if (version > 1) lines.unshift(`Version ${version}; the earlier versions stay readable (get_request_history).`);
+  return { ...p, version, lines };
+}
+
+function projectCore(record: ConnectorRecord, ctx: ProjectionContext = {}): Omit<RequestProjection, "version"> | null {
   if (!APPROVABLE.has(record.kind)) return null;
   const receipt = (record.completion_receipt ?? {}) as Record<string, any>;
   const choice = text(receipt.decision) || undefined;
@@ -231,7 +269,7 @@ export function projectRequest(record: ConnectorRecord, ctx: ProjectionContext =
   );
 }
 
-function finish(p: Omit<RequestProjection, "lines">, lines: string[]): RequestProjection {
+function finish(p: Omit<RequestProjection, "lines" | "version">, lines: string[]): Omit<RequestProjection, "version"> {
   return { ...p, lines: lines.filter((l) => l.length > 0) };
 }
 
