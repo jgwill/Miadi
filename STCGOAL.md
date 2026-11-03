@@ -604,3 +604,15 @@ Recommendation:
 - The push hook steers on a seat handle on
 
 - 2026-10-06 19:02, jgwill/Miadi#679: a self-steer. The seat's own comment quoted handles without backticks, and the `issue_comment` hook ignores the seat marker. The comment is edited.
+
+### Observation from GitHub Event (2026-10-29T16:50:41Z)
+
+- **Issue**: #0 - refactor: remove ensureWorkflowSchema calls and replace ownerName with PORTAL_USER in workflow-related functions
+- **Event**: push
+- **Author**: miadisabelle
+- **Context**: refactor: remove ensureWorkflowSchema calls and replace ownerName with PORTAL_USER in workflow-related functions
+
+* jgwill/Miadi#666
+
+@stcgoal Complex work started in relation to `/a/src/Miadi-18/packages/review-service/prompts/261026-review-kind-and-workflow-v3.md` or `/a/src/Miadi-18/packages/review-service/prompts/261027-review-kind-v3-corrections.md` (why the fuck do I have 2 different naming and files... dont resolve that... anyways that is the miadi-review downloaded and will need care by 
+
