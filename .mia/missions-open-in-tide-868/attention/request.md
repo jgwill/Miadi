@@ -1,0 +1,1 @@
+Guillaume, 2026-11-03: "come back to me with what REALLY NEEDS my attention" ... "analyse carefully what really needs my attention and the rest of it I'm expecting agency and action taken." And: "I want to be kept out of the loop. There's obvious, you know, quality design, and I want you to self-evolve at the end so you leave future instances ... in a better state."
