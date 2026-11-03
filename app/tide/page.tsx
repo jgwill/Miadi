@@ -641,8 +641,8 @@ export default function TideLivePage() {
   const [herdrFault, setHerdrFault] = useState<TideFault | null>(null)
   const [terminalsFault, setTerminalsFault] = useState<TideFault | null>(null)
   const [loading, setLoading] = useState(false)
-  // Whether the arriving link asks for a live tmux inventory (`fresh=1`): read once, at mount.
-  const freshInventory = useRef(typeof window !== "undefined" && new URLSearchParams(window.location.search).get("fresh") === "1")
+  // Whether the first inventory read has happened: only it may honour the link's `fresh=1`.
+  const freshSpent = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<InspectorTarget | null>(null)
   // Each session's team, from the orchestration kit's teams.json (jgwill/Miadi#817).
@@ -937,9 +937,11 @@ export default function TideLivePage() {
     // yet" to the arrival effect and a failed fetch must not make it wait forever
     // — the same defect the three miss states were written to end.
     // `fresh=1` comes with a pane /missions has just resumed (jgwill/Miadi#868): the cached
-    // inventory cannot hold it yet, so the first read waits for a live one. Spent on first use.
-    const fresh = freshInventory.current
-    freshInventory.current = false
+    // inventory cannot hold it yet, so the first read waits for a live one. Read here, in the
+    // mount effect, never during render: on a client-side arrival (router.push) Next writes the
+    // new URL in an insertion effect, after the render and before this effect.
+    const fresh = !freshSpent.current && new URLSearchParams(window.location.search).get("fresh") === "1"
+    freshSpent.current = true
     tideFetch<TerminalRow[]>(`/api/tide/terminals${fresh ? "?fresh=1" : ""}`).then(r => {
       if (r.ok && Array.isArray(r.data)) {
         setTerminals(r.data)

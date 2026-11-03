@@ -530,6 +530,8 @@ export interface AgentOpenOptions {
   session: string
   /** Resume it when it does not run, instead of returning the plan. */
   run?: boolean
+  /** With `run`: the `fingerprint` of the plan the person approved. Another plan does not start. */
+  expect?: string
   timeoutMs?: number
 }
 
@@ -553,6 +555,12 @@ export interface TideAgentOpenPlan {
   target: "" | "new-session" | "new-window"
   tmux_commands: string[]
   last_seen: string
+  /** A headless call, opened as a conversation without its prompt. */
+  headless: boolean
+  /** What the person approves; send it back as `expect` with `run`. Empty unless `resume`. */
+  fingerprint: string
+  /** A run whose plan was not the one approved (`expect`): nothing started, and this is the new plan. */
+  changed: boolean
   executed: boolean
 }
 
@@ -565,19 +573,24 @@ export interface TideAgentOpenResult {
 }
 
 export const AGENT_SESSION_KEY = /^[0-9a-f]{8}[0-9a-f-]{0,28}$/
+export const AGENT_PLAN_FINGERPRINT = /^[0-9a-f]{16}$/
 
 /**
  * Open one agent session by its id: the pane it runs in, or resumed in a tmux session of the
  * name it last ran under (ironsilk ≥ 0.9.70, `tide agents open`). Dry run unless `run`.
- * Exit 4 (refused) still prints the plan and comes back as an answer.
+ * Exit 4 (refused, or a plan other than `expect`) still prints the plan and comes back as an answer.
  */
 export async function openAgentSession(opts: AgentOpenOptions): Promise<TideAgentOpenResult> {
   const session = opts.session.trim().toLowerCase()
   if (!AGENT_SESSION_KEY.test(session)) {
     throw new TideError(`session must be a session id or its first 8 characters or more: ${JSON.stringify(opts.session)}`)
   }
+  if (opts.expect !== undefined && !AGENT_PLAN_FINGERPRINT.test(opts.expect)) {
+    throw new TideError(`expect must be a plan fingerprint (16 hex characters): ${JSON.stringify(opts.expect)}`)
+  }
   const args = ["agents", "open", session, "--format", "json"]
   if (opts.run) args.push("--run")
+  if (opts.run && opts.expect) args.push("--expect", opts.expect)
   const bin = await resolveTideBin()
   const timeoutMs = opts.timeoutMs ?? 60_000
   const env = opts.run ? { ...process.env, TIDE_ALLOW_NON_INTERACTIVE_RUN: "1" } : process.env

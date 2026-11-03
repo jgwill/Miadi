@@ -18,19 +18,19 @@ import { tideHref } from "@/lib/tide-missions"
 type Step =
   | { kind: "idle" }
   | { kind: "asking" }
-  | { kind: "plan"; plan: TideAgentOpenPlan }
+  | { kind: "plan"; plan: TideAgentOpenPlan; changed?: boolean }
   | { kind: "resuming"; plan: TideAgentOpenPlan }
   | { kind: "refused"; reason: string }
   | { kind: "failed"; error: string }
 
 const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace"
 
-async function ask(session: string, run: boolean): Promise<{ ok: boolean; plan?: TideAgentOpenPlan; error?: string; status: number }> {
+async function ask(session: string, run: boolean, expect?: string): Promise<{ ok: boolean; plan?: TideAgentOpenPlan; error?: string; status: number }> {
   try {
     const r = await fetch("/api/tide/agents/open", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session, run }),
+      body: JSON.stringify({ session, run, ...(expect ? { expect } : {}) }),
     })
     const data = (await r.json().catch(() => null)) as { plan?: TideAgentOpenPlan | null; error?: string; message?: string } | null
     if (r.status === 401 || r.status === 403) return { ok: false, status: r.status, error: data?.message ?? data?.error ?? "opening a session in tide needs write access" }
@@ -65,7 +65,10 @@ export function OpenInTide({ session, tmux, colors, fallback }: {
 
   async function resume(plan: TideAgentOpenPlan) {
     setStep({ kind: "resuming", plan })
-    const r = await ask(session, true)
+    // The fingerprint of the plan shown: if tide would now do something else, nothing starts and
+    // the new plan is shown instead.
+    const r = await ask(session, true, plan.fingerprint)
+    if (r.plan?.changed && r.plan.state === "resume") return setStep({ kind: "plan", plan: r.plan, changed: true })
     if (r.ok && r.plan?.executed && r.plan.pane_id) {
       router.push(tideHref(r.plan, { fresh: true }))
       return
@@ -104,9 +107,13 @@ export function OpenInTide({ session, tmux, colors, fallback }: {
 
       {(step.kind === "plan" || step.kind === "resuming") && (
         <div data-open-plan style={{ display: "flex", flexDirection: "column", gap: 6, borderLeft: `2px solid ${colors.accent}`, paddingLeft: 10 }}>
+          {step.kind === "plan" && step.changed && (
+            <div style={{ ...note, color: colors.text }}>The plan changed since it was shown. Nothing started; this is the new one.</div>
+          )}
           <div style={{ ...note, color: colors.text }}>
             It does not run. Resuming opens it in {step.plan.target === "new-window" ? `a new window of tmux ${step.plan.tmux_session}` : `a new tmux session ${step.plan.tmux_session}`}, from{" "}
             <span style={{ fontFamily: MONO }}>{step.plan.cwd}</span>. Nothing is typed into a pane that exists.
+            {step.plan.headless && " It was a headless call: it opens as a conversation, and its prompt is not sent again."}
           </div>
           <div style={{ fontFamily: MONO, fontSize: 10.5, color: colors.text, overflowWrap: "anywhere" }}>{step.plan.command.join(" ")}</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>

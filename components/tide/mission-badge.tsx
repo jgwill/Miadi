@@ -8,7 +8,8 @@ import { PopMenu } from "./pop-menu"
 /**
  * The missions a tmux session works on, in the inspector's bar (jgwill/Miadi#868): the way from
  * the cockpit to mission control, as `OpenInTide` is the way back. A pill only when the session
- * has one, so a phone's one-line bar is unchanged for every other pane.
+ * has one, so a phone's one-line bar is unchanged for every other pane. Missions are found by the
+ * tmux name their sessions ran under, and a name can be reused, so the pill says "ran as".
  *
  * GET /api/missions is for a viewer who may write; anyone else gets no pill (`useSessionMissions`
  * answers null), which is what the cockpit showed before.
@@ -38,7 +39,7 @@ export function MissionBadge({ session, missions }: { session: string | null; mi
   return (
     <PopMenu
       label={<>◇ {list.length}</>}
-      title={`Missions of this session: ${list.length}${running ? `, ${running} running` : ""}`}
+      title={`Missions of sessions that ran as ${session}: ${list.length}${running ? `, ${running} running` : ""}`}
       ariaLabel="Missions of this session"
       buttonClassName={`tide-pill tide-inspector__tap${running ? " is-set" : ""}`}
       align="start"
@@ -46,7 +47,7 @@ export function MissionBadge({ session, missions }: { session: string | null; mi
       {(close) => (
         <div className="tide-pop__list" data-tide-missions-menu="">
           <div className="tide-pop__note">
-            <span translate="no">{session}</span> works on {list.length === 1 ? "one mission" : `${list.length} missions`}.
+            Sessions that ran under the tmux name <span translate="no">{session}</span> work on {list.length === 1 ? "one mission" : `${list.length} missions`}.
           </div>
           {list.map((m) => (
             <Link key={`${m.source}:${m.id}`} href={missionHref(m.id)} className="tide-pop__item" style={{ textDecoration: "none" }} onClick={close} data-mission-link={m.id}>

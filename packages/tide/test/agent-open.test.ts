@@ -49,11 +49,11 @@ test("a dry run asks for the session's plan and returns it", async () => {
 test("run adds --run and answers the interactive-terminal gate", async () => {
   const fake = fakeTide(`echo '{"state": "resume", "pane_id": "%201", "executed": true}'`)
   try {
-    const result = await openAgentSession({ session: "bcaea62d-31b5-4f2c-bc8d-5a9bfce9d6d5", run: true })
+    const result = await openAgentSession({ session: "bcaea62d-31b5-4f2c-bc8d-5a9bfce9d6d5", run: true, expect: "0123456789abcdef" })
     assert.equal(result.plan?.executed, true)
     assert.equal(
       readFileSync(fake.log, "utf8").trim(),
-      "agents open bcaea62d-31b5-4f2c-bc8d-5a9bfce9d6d5 --format json --run | allow=1",
+      "agents open bcaea62d-31b5-4f2c-bc8d-5a9bfce9d6d5 --format json --run --expect 0123456789abcdef | allow=1",
     )
   } finally {
     fake.cleanup()
@@ -86,4 +86,5 @@ test("an unknown session (exit 2, no JSON) comes back in tide's own words", asyn
 test("a key that is not a session id never reaches tide", async () => {
   await assert.rejects(openAgentSession({ session: "t8; rm -rf /" }), TideError)
   await assert.rejects(openAgentSession({ session: "1234567" }), TideError)
+  await assert.rejects(openAgentSession({ session: "bcaea62d", run: true, expect: "--force" }), TideError)
 })
