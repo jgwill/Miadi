@@ -149,10 +149,18 @@ function sessionsOf(record: MissionRecord, joins: SessionJoin[]): MissionSession
   return linked.sort((a, b) => (HOW_ORDER[a.how] ?? 9) - (HOW_ORDER[b.how] ?? 9))
 }
 
+/** The sessions of these missions that run now: a join carries `live` only for a registered, running process. */
+export function liveSessionsOf(missions: readonly MissionView[], joins: readonly SessionJoin[]): string[] {
+  const live = new Set(joins.filter((j) => j.live).map((j) => j.session_id))
+  return [...new Set(missions.flatMap((m) => m.sessions.map((s) => s.id)))].filter((id) => live.has(id))
+}
+
 export interface MissionsReading {
   missions: MissionView[]
   /** each episode number the missions name, to the folder its room opens at; a number two folders share names none */
   episode_folders: Record<string, string>
+  /** the missions' sessions running now under this account (the live registry, its process checked), jgwill/Miadi#868 */
+  live_sessions: string[]
   notes: string[]
   read_at: string
 }
@@ -197,6 +205,7 @@ export async function readMissions(env: NodeJS.ProcessEnv = process.env, fetchIm
   return {
     missions,
     episode_folders: episodeFolders(missions.flatMap((m) => m.episodes)),
+    live_sessions: liveSessionsOf(missions, joins),
     notes,
     read_at: new Date().toISOString(),
   }

@@ -6,8 +6,10 @@
  *   mission's sessions carry the tmux name they ran under (`MissionSessionLink.tmux`,
  *   @miadi/llmops/missions), the same name the cockpit's pane carries as `session_name`.
  * - `tideHref`: the cockpit link a mission's session opens at, in the grammar the cockpit's
- *   arrival already reads (`mux`, `session`, `pane`). `fresh=1` after a resume, because the pane
- *   is seconds old and the cockpit's tmux inventory may be a cached one.
+ *   arrival already reads (`mux`, `session`, `pane`), full screen (`full=1`, lib/tide-view-url.ts):
+ *   from mission control a person arrives at the one session, not at the list (Guillaume,
+ *   2026-11-03). `fresh=1` after a resume, because the pane is seconds old and the cockpit's tmux
+ *   inventory may be a cached one.
  * - `missionHref`: the one mission on /missions, the way back from the cockpit.
  */
 
@@ -54,6 +56,7 @@ export function missionsBySession(missions: readonly MissionLike[]): Record<stri
 export function tideHref(where: { tmux_session: string; pane_id?: string | null }, opts: { fresh?: boolean } = {}): string {
   const q = new URLSearchParams({ mux: "tmux", session: where.tmux_session })
   if (where.pane_id) q.set("pane", where.pane_id)
+  q.set("full", "1")
   if (opts.fresh) q.set("fresh", "1")
   return `/tide?${q.toString()}`
 }

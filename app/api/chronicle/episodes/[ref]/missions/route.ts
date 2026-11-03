@@ -22,7 +22,7 @@ export async function GET(request: Request, context: RefRouteContext) {
     const reading = await readMissions();
     const missions = missionsOfEpisode(reading.missions, identity, tracing);
     const provider_urls = await providerUrlsOf(missions, doorContext().wheelUrl);
-    return noStore({ episode: { path: identity.name, number: identity.number }, missions, count: missions.length, episode_folders: reading.episode_folders, notes: reading.notes, read_at: reading.read_at, swarmclaw_page: swarmclawPage(), provider_urls });
+    return noStore({ episode: { path: identity.name, number: identity.number }, missions, count: missions.length, episode_folders: reading.episode_folders, live_sessions: reading.live_sessions.filter((id) => missions.some((m) => m.sessions.some((x) => x.id === id))), notes: reading.notes, read_at: reading.read_at, swarmclaw_page: swarmclawPage(), provider_urls });
   } catch (error) {
     return errorResponse(error);
   }

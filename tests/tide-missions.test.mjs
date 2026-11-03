@@ -52,10 +52,10 @@ test("one id from two sources is two missions", () => {
   assert.equal(index.t.length, 2)
 })
 
-test("the cockpit link is the grammar its arrival reads, and fresh only after a resume", () => {
-  assert.equal(tideHref({ tmux_session: "t8-missions", pane_id: "%133" }), "/tide?mux=tmux&session=t8-missions&pane=%25133")
-  assert.equal(tideHref({ tmux_session: "t8", pane_id: "%201" }, { fresh: true }), "/tide?mux=tmux&session=t8&pane=%25201&fresh=1")
-  assert.equal(tideHref({ tmux_session: "a b" }), "/tide?mux=tmux&session=a+b")
+test("the cockpit link is the grammar its arrival reads, full screen, and fresh only after a resume", () => {
+  assert.equal(tideHref({ tmux_session: "t8-missions", pane_id: "%133" }), "/tide?mux=tmux&session=t8-missions&pane=%25133&full=1")
+  assert.equal(tideHref({ tmux_session: "t8", pane_id: "%201" }, { fresh: true }), "/tide?mux=tmux&session=t8&pane=%25201&full=1&fresh=1")
+  assert.equal(tideHref({ tmux_session: "a b" }), "/tide?mux=tmux&session=a+b&full=1")
   const q = new URL(tideHref({ tmux_session: "t8", pane_id: "%7" }), "http://x").searchParams
   assert.equal(q.get("pane"), "%7")
 })

@@ -1,0 +1,6 @@
+{
+  "model": "jev-1.14.0",
+  "fail_at": null,
+  "set_by": "nobody yet: Jev's three questions are uncalibrated (Episode 564, S5). Every answer at 0.4 or more is a look the critic answers. After twenty rulings per question (ui-gate.mjs --rule), set fail_at from the lowest cut that agreed with Guillaume 95% of the time, with his name here.",
+  "rulings": 0
+}

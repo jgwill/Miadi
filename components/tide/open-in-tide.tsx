@@ -1,17 +1,35 @@
 "use client"
 
 /**
- * "open in tide" for one agent session (jgwill/Miadi#868): what a mission's session row offers in
- * place of a session-door line to copy into a terminal.
+ * One session of a mission, as a seat (jgwill/Miadi#868): whether it runs now, how it belongs to
+ * the mission, its id and tmux name, and the way into it from the /tide cockpit.
  *
- * Pressing it asks POST /api/tide/agents/open for the plan. A session that runs goes straight to
- * its pane in the cockpit. One that does not shows what resuming it will do (the tmux session,
- * the folder, the command) and resumes only when the person presses Resume, then opens the new
- * pane. A refusal says why and shows `fallback`, the session-door line the page draws.
+ * The live dot comes from the page (`live`, the live registry read by /api/missions). The tide
+ * button asks POST /api/tide/agents/open for the plan. A session that runs goes straight to its
+ * pane. One that does not unfolds the plan (where it will open, the folder, the command) and starts
+ * only on Resume, which sends the plan's fingerprint so tide starts that plan and no other. A
+ * refusal says why and shows `fallback`, the session-door line the page draws.
  */
 
 import { useRouter } from "next/navigation"
 import { useState, type ReactNode } from "react"
+import {
+  AppWindow,
+  ArrowDownToLine,
+  CircleSlash,
+  FolderOpen,
+  History,
+  LoaderCircle,
+  MessageSquareOff,
+  PanelsTopLeft,
+  Play,
+  RefreshCw,
+  SquareTerminal,
+  Terminal,
+  TriangleAlert,
+  X,
+  type LucideIcon,
+} from "lucide-react"
 import type { TideAgentOpenPlan } from "@miadi/tide"
 import { tideHref } from "@/lib/tide-missions"
 
@@ -23,7 +41,33 @@ type Step =
   | { kind: "refused"; reason: string }
   | { kind: "failed"; error: string }
 
-const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace"
+export interface SeatPalette {
+  text: string
+  textDim: string
+  faint: string
+  accent: string
+  border: string
+  card: string
+}
+
+/** Running now: green on the dark cards, 7.0:1 on #1c1c1c and 6.0:1 on #242424. */
+const LIVE = "#6cc28a"
+const MONO = "'JetBrains Mono', ui-monospace, monospace"
+
+const SEAT_CSS = `
+.mseat-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 9px; background: none; cursor: pointer; transition: background .15s, border-color .15s, transform .1s; }
+.mseat-btn:hover:not(:disabled) { background: rgba(212, 168, 67, .12); }
+.mseat-btn:active:not(:disabled) { transform: scale(.94); }
+.mseat-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.mseat-btn:disabled { cursor: default; opacity: .7; }
+.mseat-btn--go { background: #d4a843; color: #151515; border-color: #d4a843; font-weight: 700; padding: 0 14px; }
+.mseat-btn--go:hover:not(:disabled) { background: #e8c471; }
+.mseat-spin { animation: mseat-spin 1s linear infinite; }
+@keyframes mseat-spin { to { transform: rotate(360deg) } }
+.mseat-dot[data-live="true"] { animation: mseat-pulse 2.4s ease-out infinite; }
+@keyframes mseat-pulse { 0% { box-shadow: 0 0 0 0 rgba(108, 194, 138, .55) } 70% { box-shadow: 0 0 0 7px rgba(108, 194, 138, 0) } 100% { box-shadow: 0 0 0 0 rgba(108, 194, 138, 0) } }
+@media (prefers-reduced-motion: reduce) { .mseat-spin, .mseat-dot[data-live="true"] { animation: none } }
+`
 
 async function ask(session: string, run: boolean, expect?: string): Promise<{ ok: boolean; plan?: TideAgentOpenPlan; error?: string; status: number }> {
   try {
@@ -40,16 +84,49 @@ async function ask(session: string, run: boolean, expect?: string): Promise<{ ok
   }
 }
 
-export function OpenInTide({ session, tmux, colors, fallback }: {
+function IconButton({ icon: Icon, label, onClick, disabled, busy, color, border }: {
+  icon: LucideIcon
+  label: string
+  onClick: () => void
+  disabled?: boolean
+  busy?: boolean
+  color: string
+  border: string
+}) {
+  return (
+    <button type="button" className="mseat-btn" title={label} aria-label={label} onClick={onClick} disabled={disabled || busy} style={{ color, border: `1px solid ${border}` }}>
+      {busy ? <LoaderCircle size={17} className="mseat-spin" aria-hidden /> : <Icon size={17} strokeWidth={1.9} aria-hidden />}
+    </button>
+  )
+}
+
+function Line({ icon: Icon, color, children }: { icon: LucideIcon; color: string; children: ReactNode }) {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "18px 1fr", gap: 8, alignItems: "start", fontSize: 12.5, lineHeight: 1.45 }}>
+      <Icon size={15} strokeWidth={1.9} color={color} aria-hidden style={{ marginTop: 2 }} />
+      <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>{children}</div>
+    </div>
+  )
+}
+
+export function OpenInTide({ session, how, tmux, live, onJump, palette: p, fallback }: {
   session: string
-  /** the tmux name the mission knows it by, shown before the plan is read */
+  /** how the session belongs to the mission, in words: "received", "fork of 7c63efd7" */
+  how: string
+  /** the tmux name the mission knows it by */
   tmux?: string | null
-  colors: { text: string; faint: string; accent: string; border: string }
+  /** whether it runs now; undefined when the page does not know */
+  live?: boolean
+  /** its row is on this page: jump to it */
+  onJump?: () => void
+  palette: SeatPalette
   /** shown when tide will not open it: the way into the session from a terminal */
   fallback?: ReactNode
 }) {
   const router = useRouter()
   const [step, setStep] = useState<Step>({ kind: "idle" })
+  const busy = step.kind === "asking" || step.kind === "resuming"
+  const resumable = live === false
 
   async function open() {
     setStep({ kind: "asking" })
@@ -65,8 +142,6 @@ export function OpenInTide({ session, tmux, colors, fallback }: {
 
   async function resume(plan: TideAgentOpenPlan) {
     setStep({ kind: "resuming", plan })
-    // The fingerprint of the plan shown: if tide would now do something else, nothing starts and
-    // the new plan is shown instead.
     const r = await ask(session, true, plan.fingerprint)
     if (r.plan?.changed && r.plan.state === "resume") return setStep({ kind: "plan", plan: r.plan, changed: true })
     if (r.ok && r.plan?.executed && r.plan.pane_id) {
@@ -80,56 +155,85 @@ export function OpenInTide({ session, tmux, colors, fallback }: {
     setStep({ kind: "failed", error: r.error ?? `it was not resumed (${r.status})` })
   }
 
-  const button = {
-    fontFamily: MONO,
-    fontSize: 10.5,
-    color: colors.accent,
-    border: `1px solid ${colors.border}`,
-    background: "none",
-    borderRadius: 6,
-    padding: "2px 8px",
-    minHeight: 26,
-    cursor: "pointer",
-  } as const
-  const note = { fontSize: 12, color: colors.faint, lineHeight: 1.45, overflowWrap: "anywhere" as const }
+  const plan = step.kind === "plan" || step.kind === "resuming" ? step.plan : null
+  const dot = live === true ? LIVE : "transparent"
+  const dotRing = live === true ? LIVE : p.faint
 
   return (
-    <div data-open-in-tide={session} style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-        <button type="button" style={button} disabled={step.kind === "asking" || step.kind === "resuming"} onClick={() => void open()}>
-          {step.kind === "asking" ? "reading…" : "open in tide"}
-        </button>
-        <span style={{ fontFamily: MONO, fontSize: 10.5, color: colors.faint, overflowWrap: "anywhere" }}>
-          {session.slice(0, 8)}
-          {tmux ? ` · ${tmux}` : ""}
-        </span>
+    <div data-open-in-tide={session} data-live={live === undefined ? "unknown" : String(live)} style={{ display: "flex", flexDirection: "column", border: `1px solid ${plan ? p.accent : p.border}`, borderRadius: 10, background: p.card, minWidth: 0, transition: "border-color .15s" }}>
+      <style>{SEAT_CSS}</style>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 6px 6px 12px", minWidth: 0 }}>
+        <span
+          className="mseat-dot"
+          data-live={String(live === true)}
+          role="img"
+          aria-label={live === true ? "running now" : live === false ? "not running" : "running or not, unknown"}
+          title={live === true ? "running now" : live === false ? "not running" : "running or not, unknown"}
+          style={{ flex: "0 0 auto", width: 9, height: 9, borderRadius: "50%", background: dot, border: `1.5px solid ${dotRing}` }}
+        />
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 8, rowGap: 2, minWidth: 0, flex: 1, fontFamily: MONO, fontSize: 11 }}>
+          <span style={{ color: p.accent }}>{how}</span>
+          <span style={{ color: p.text }}>{session.slice(0, 8)}</span>
+          {tmux && <span style={{ color: p.faint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0, maxWidth: "100%" }} title={tmux}>{tmux}</span>}
+        </div>
+        {onJump && <IconButton icon={ArrowDownToLine} label="Go to its row on this page" onClick={onJump} color={p.textDim} border={p.border} />}
+        <IconButton
+          icon={resumable ? History : SquareTerminal}
+          label={resumable ? "Resume in tide: see the plan first" : "Open its pane in tide"}
+          onClick={() => (plan ? setStep({ kind: "idle" }) : void open())}
+          busy={step.kind === "asking"}
+          disabled={step.kind === "resuming"}
+          color={p.accent}
+          border={plan ? p.accent : p.border}
+        />
       </div>
 
-      {(step.kind === "plan" || step.kind === "resuming") && (
-        <div data-open-plan style={{ display: "flex", flexDirection: "column", gap: 6, borderLeft: `2px solid ${colors.accent}`, paddingLeft: 10 }}>
+      {plan && (
+        <div data-open-plan style={{ display: "flex", flexDirection: "column", gap: 7, padding: "10px 12px 12px", borderTop: `1px solid ${p.border}`, color: p.textDim }}>
           {step.kind === "plan" && step.changed && (
-            <div style={{ ...note, color: colors.text }}>The plan changed since it was shown. Nothing started; this is the new one.</div>
+            <Line icon={RefreshCw} color={p.accent}>
+              <span style={{ color: p.text }}>The plan changed since it was shown. Nothing started; this is the new one.</span>
+            </Line>
           )}
-          <div style={{ ...note, color: colors.text }}>
-            It does not run. Resuming opens it in {step.plan.target === "new-window" ? `a new window of tmux ${step.plan.tmux_session}` : `a new tmux session ${step.plan.tmux_session}`}, from{" "}
-            <span style={{ fontFamily: MONO }}>{step.plan.cwd}</span>. Nothing is typed into a pane that exists.
-            {step.plan.headless && " It was a headless call: it opens as a conversation, and its prompt is not sent again."}
-          </div>
-          <div style={{ fontFamily: MONO, fontSize: 10.5, color: colors.text, overflowWrap: "anywhere" }}>{step.plan.command.join(" ")}</div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            <button type="button" style={button} disabled={step.kind === "resuming"} onClick={() => void resume(step.plan)}>
-              {step.kind === "resuming" ? "resuming…" : "Resume and open in tide"}
+          <Line icon={plan.target === "new-window" ? PanelsTopLeft : AppWindow} color={p.faint}>
+            {plan.target === "new-window" ? "a new window of tmux " : "a new tmux session "}
+            <span style={{ fontFamily: MONO, color: p.text }}>{plan.tmux_session}</span>
+          </Line>
+          <Line icon={FolderOpen} color={p.faint}>
+            <span style={{ fontFamily: MONO, fontSize: 11.5 }}>{plan.cwd}</span>
+          </Line>
+          <Line icon={Terminal} color={p.faint}>
+            <span style={{ fontFamily: MONO, fontSize: 11.5, color: p.text }}>{plan.command.join(" ")}</span>
+          </Line>
+          {plan.headless && (
+            <Line icon={MessageSquareOff} color={p.faint}>
+              A headless call: it opens as a conversation, and its prompt is not sent again.
+            </Line>
+          )}
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 2 }}>
+            <button
+              type="button"
+              className="mseat-btn mseat-btn--go"
+              title="Resume it in tmux, then open its pane in tide"
+              aria-label="Resume it in tmux, then open its pane in tide"
+              disabled={step.kind === "resuming"}
+              onClick={() => void resume(plan)}
+              style={{ border: "1px solid #d4a843" }}
+            >
+              {step.kind === "resuming" ? <LoaderCircle size={16} className="mseat-spin" aria-hidden /> : <Play size={16} fill="currentColor" aria-hidden />}
+              Resume
             </button>
-            <button type="button" style={{ ...button, color: colors.faint }} disabled={step.kind === "resuming"} onClick={() => setStep({ kind: "idle" })}>
-              Cancel
-            </button>
+            <IconButton icon={X} label="Cancel" onClick={() => setStep({ kind: "idle" })} disabled={step.kind === "resuming"} color={p.faint} border={p.border} />
+            <span style={{ fontSize: 11, color: p.faint }}>Nothing is typed into a pane that exists.</span>
           </div>
         </div>
       )}
 
       {(step.kind === "refused" || step.kind === "failed") && (
-        <div data-open-refused style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          <div style={note}>{step.kind === "refused" ? `tide will not open it: ${step.reason}.` : step.error}</div>
+        <div data-open-refused style={{ display: "flex", flexDirection: "column", gap: 6, padding: "10px 12px 12px", borderTop: `1px solid ${p.border}` }}>
+          <Line icon={step.kind === "refused" ? CircleSlash : TriangleAlert} color={p.accent}>
+            <span style={{ color: p.textDim }}>{step.kind === "refused" ? `tide will not open it: ${step.reason}.` : step.error}</span>
+          </Line>
           {fallback}
         </div>
       )}
