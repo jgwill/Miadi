@@ -12,7 +12,8 @@
 
 import { useEffect, useMemo, useState } from "react"
 import type { MissionView } from "@miadi/llmops/missions"
-import { PALETTE } from "@/app/chronicle/lib/theme"
+import { Bot, Layers, Plug, Rocket, Search } from "lucide-react"
+import { PALETTE, FONT_MONO } from "@/app/chronicle/lib/theme"
 import { Card } from "@/app/chronicle/components/Card"
 import { MissionRow } from "@/app/chronicle/components/MissionRow"
 import { Chip, COLUMN_STYLE, PAGE_STYLE, readApi } from "@/app/repositories/shared"
@@ -21,12 +22,21 @@ import { readMissionsQuery } from "@/lib/tide-missions"
 interface MissionsListing {
   missions: MissionView[]
   episode_folders?: Record<string, string>
+  live_sessions?: string[]
   notes: string[]
   read_at: string
   count: number
   swarmclaw_page?: string
   provider_urls?: Record<string, string>
 }
+
+/** Each source's icon and name in the filter (skills/miadi-ui-signature: every action is an icon). */
+const SOURCE = {
+  all: { icon: Layers, words: "all" },
+  "miadi-run": { icon: Rocket, words: "miadi-run" },
+  connector: { icon: Plug, words: "connector" },
+  swarmclaw: { icon: Bot, words: "SwarmClaw" },
+} as const
 
 const STATUS_ORDER = ["running", "paused", "draft", "completed", "failed", "cancelled", "budget_exhausted"] as const
 type SourceFilter = "all" | "miadi-run" | "connector" | "swarmclaw"
@@ -63,6 +73,7 @@ export default function MissionsPage() {
     )
   }, [listing, source, query])
 
+  const live = useMemo(() => new Set(listing?.live_sessions ?? []), [listing])
   const count = (s: SourceFilter) => (listing?.missions ?? []).filter((m) => s === "all" || m.source === s).length
 
   return (
@@ -79,25 +90,34 @@ export default function MissionsPage() {
         {listing && (
           <>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }} role="group" aria-label="Filter by source">
-              {(["all", "miadi-run", "connector", "swarmclaw"] as const).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={source === s}
-                  onClick={() => setSource(s)}
-                  style={{ fontSize: 12, padding: "6px 12px", minHeight: 36, borderRadius: 8, cursor: "pointer", background: "none", color: PALETTE.text, border: `1px solid ${source === s ? PALETTE.accent : PALETTE.border}` }}
-                >
-                  {s === "swarmclaw" ? "SwarmClaw" : s} · {count(s)}
-                </button>
-              ))}
+              {(["all", "miadi-run", "connector", "swarmclaw"] as const).map((s) => {
+                const { icon: Icon, words } = SOURCE[s]
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={source === s}
+                    onClick={() => setSource(s)}
+                    style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, padding: "6px 12px", minHeight: 36, borderRadius: 10, cursor: "pointer", background: source === s ? "rgba(212, 168, 67, .12)" : "none", color: source === s ? PALETTE.text : PALETTE.textDim, border: `1px solid ${source === s ? PALETTE.accent : PALETTE.border}` }}
+                  >
+                    <Icon size={15} strokeWidth={1.9} color={source === s ? PALETTE.accent : PALETTE.faint} aria-hidden />
+                    {words}
+                    <span style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.faint }}>{count(s)}</span>
+                  </button>
+                )
+              })}
             </div>
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search title, team, miadi-chronicle://, session"
-              style={{ background: PALETTE.panel, color: PALETTE.text, border: `1px solid ${PALETTE.border}`, borderRadius: 8, padding: "8px 10px", fontSize: 14 }}
-            />
+            <label style={{ position: "relative", display: "block" }}>
+              <Search size={16} strokeWidth={1.9} color={PALETTE.faint} aria-hidden style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                aria-label="Search missions"
+                placeholder="Search title, team, miadi-chronicle://, session"
+                style={{ width: "100%", boxSizing: "border-box", background: PALETTE.panel, color: PALETTE.text, border: `1px solid ${PALETTE.border}`, borderRadius: 10, padding: "9px 10px 9px 34px", fontSize: 14 }}
+              />
+            </label>
             {STATUS_ORDER.map((status) => {
               const group = rows.filter((m) => m.status === status)
               if (!group.length) return null
@@ -109,7 +129,7 @@ export default function MissionsPage() {
                         key={`${m.source}:${m.id}`}
                         style={m.id === focus ? { outline: `2px solid ${PALETTE.accent}`, outlineOffset: 6, borderRadius: 4 } : undefined}
                       >
-                        <MissionRow mission={m} swarmclawPage={listing.swarmclaw_page} folders={listing.episode_folders} providers={listing.provider_urls} />
+                        <MissionRow mission={m} swarmclawPage={listing.swarmclaw_page} folders={listing.episode_folders} providers={listing.provider_urls} live={live} />
                       </div>
                     ))}
                   </div>

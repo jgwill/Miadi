@@ -36,6 +36,7 @@ export function EpisodeMissions({ episode }: { episode: string }) {
   const [providers, setProviders] = useState<Record<string, string>>({})
   const [page, setPage] = useState<string | undefined>()
   const [folders, setFolders] = useState<Record<string, string>>({})
+  const [live, setLive] = useState<Set<string> | undefined>()
   const [readNotes, setReadNotes] = useState<string[]>([])
   const [allowed, setAllowed] = useState<boolean | null>(null)
 
@@ -45,12 +46,13 @@ export function EpisodeMissions({ episode }: { episode: string }) {
       .then(async ([m, s]) => {
         if (m.status === 401 || m.status === 403) return setAllowed(false)
         setAllowed(true)
-        const body = (await m.json().catch(() => ({}))) as { missions?: MissionView[]; episode_folders?: Record<string, string>; notes?: string[]; swarmclaw_page?: string; provider_urls?: Record<string, string>; error?: string; message?: string }
+        const body = (await m.json().catch(() => ({}))) as { missions?: MissionView[]; episode_folders?: Record<string, string>; live_sessions?: string[]; notes?: string[]; swarmclaw_page?: string; provider_urls?: Record<string, string>; error?: string; message?: string }
         if (!m.ok) return setReadNotes([body.message ?? body.error ?? `HTTP ${m.status}`])
         setMissions(body.missions ?? [])
         setReadNotes(body.notes ?? [])
         setPage(body.swarmclaw_page)
         setFolders(body.episode_folders ?? {})
+        setLive(Array.isArray(body.live_sessions) ? new Set(body.live_sessions) : undefined)
         setProviders(body.provider_urls ?? {})
         if (s.ok) {
           const sessions = ((await s.json().catch(() => ({}))) as { sessions?: SessionRecord[] }).sessions ?? []
@@ -91,7 +93,7 @@ export function EpisodeMissions({ episode }: { episode: string }) {
       {missions?.length === 0 && <div style={{ fontSize: 12.5, color: PALETTE.faint, fontStyle: "italic" }}>No mission belongs to this episode on this host.</div>}
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         {missions?.map((m) => (
-          <MissionRow key={`${m.source}:${m.id}`} mission={m} swarmclawPage={page} onSession={jump} sessionsHere={here} folders={folders} providers={providers} sessionNotes={notes} />
+          <MissionRow key={`${m.source}:${m.id}`} mission={m} swarmclawPage={page} onSession={jump} sessionsHere={here} folders={folders} providers={providers} sessionNotes={notes} live={live} />
         ))}
       </div>
       {readNotes.length > 0 && <div style={{ marginTop: 8, fontSize: 10.5, color: PALETTE.faint }}>{readNotes.join(" · ")}</div>}

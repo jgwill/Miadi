@@ -2,6 +2,8 @@
 
 import Link from "next/link"
 import { useCallback, useEffect, useState } from "react"
+import { ArrowUpRight, Target } from "lucide-react"
+import { MissionStateGlyph } from "./mission-state"
 import { missionHref, missionsBySession, type MissionBrief, type MissionLike } from "@/lib/tide-missions"
 import { PopMenu } from "./pop-menu"
 
@@ -38,7 +40,12 @@ export function MissionBadge({ session, missions }: { session: string | null; mi
   const running = list.filter((m) => m.status === "running").length
   return (
     <PopMenu
-      label={<>◇ {list.length}</>}
+      label={
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+          <Target size={14} strokeWidth={2} aria-hidden />
+          {list.length}
+        </span>
+      }
       title={`Missions of sessions that ran as ${session}: ${list.length}${running ? `, ${running} running` : ""}`}
       ariaLabel="Missions of this session"
       buttonClassName={`tide-pill tide-inspector__tap${running ? " is-set" : ""}`}
@@ -50,13 +57,17 @@ export function MissionBadge({ session, missions }: { session: string | null; mi
             Sessions that ran under the tmux name <span translate="no">{session}</span> work on {list.length === 1 ? "one mission" : `${list.length} missions`}.
           </div>
           {list.map((m) => (
-            <Link key={`${m.source}:${m.id}`} href={missionHref(m.id)} className="tide-pop__item" style={{ textDecoration: "none" }} onClick={close} data-mission-link={m.id}>
-              <span className="tide-pop__key">{m.status}</span> {m.title}
-              <span className="tide-team__name">{"\u00a0·\u00a0"}{SOURCE_WORDS[m.source] ?? m.source}, {m.how.replace("-", " ")}</span>
+            <Link key={`${m.source}:${m.id}`} href={missionHref(m.id)} className="tide-pop__item" style={{ textDecoration: "none", display: "grid", gridTemplateColumns: "16px 1fr", gap: 8, alignItems: "start" }} onClick={close} data-mission-link={m.id}>
+              <span style={{ marginTop: 1 }}><MissionStateGlyph status={m.status} size={14} /></span>
+              <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                {m.title}
+                <span className="tide-team__name" style={{ display: "block" }}>{m.status} · {SOURCE_WORDS[m.source] ?? m.source}, {m.how.replace("-", " ")}</span>
+              </span>
             </Link>
           ))}
-          <Link href={`/missions?${new URLSearchParams({ q: session ?? "" }).toString()}`} className="tide-pop__item" style={{ textDecoration: "none" }} onClick={close}>
-            all of them on /missions
+          <Link href={`/missions?${new URLSearchParams({ q: session ?? "" }).toString()}`} className="tide-pop__item" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 8 }} onClick={close}>
+            <ArrowUpRight size={14} strokeWidth={1.9} aria-hidden />
+            mission control, this session
           </Link>
         </div>
       )}

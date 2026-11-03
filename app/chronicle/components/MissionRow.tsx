@@ -11,11 +11,13 @@
  */
 
 import Link from "next/link"
+import { ArrowUpRight } from "lucide-react"
 import type { MissionView } from "@miadi/llmops/missions"
 import { PALETTE, FONT_MONO } from "../lib/theme"
 import { Reference, addressOf } from "./Reference"
 import { SaySomething } from "./SaySomething"
 import { OpenInTide } from "@/components/tide/open-in-tide"
+import { MissionStateGlyph, STATE_GLYPH } from "@/components/tide/mission-state"
 
 /** What a session's record says it set out to do and did, for a row that lists the session. */
 export interface SessionNote {
@@ -45,9 +47,11 @@ function howOf(m: MissionView): string {
   return "miadi-run"
 }
 
-export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere, folders, providers, sessionNotes }: {
+export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere, folders, providers, sessionNotes, live }: {
   mission: MissionView
   swarmclawPage?: string
+  /** the sessions running now (`live_sessions` of the missions APIs); without it a seat's dot says unknown */
+  live?: ReadonlySet<string>
   /** episode number → the folder its room opens at (a bare number opens no room) */
   folders?: Record<string, string>
   /** jump to a session's row when it is on the same page */
@@ -68,9 +72,12 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }} data-mission={m.id}>
-      <div style={{ fontSize: 13, fontWeight: 700, color: PALETTE.text, lineHeight: 1.3, overflowWrap: "anywhere" }}>{m.title}</div>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+        <span style={{ marginTop: 1 }}><MissionStateGlyph status={m.status} size={16} /></span>
+        <div style={{ fontSize: 13, fontWeight: 700, color: PALETTE.text, lineHeight: 1.3, overflowWrap: "anywhere", minWidth: 0 }}>{m.title}</div>
+      </div>
       <div style={META}>
-        <span style={{ color: m.status === "running" ? PALETTE.accent : PALETTE.text }}>
+        <span style={{ color: STATE_GLYPH[m.status]?.color ?? PALETTE.text }}>
           {m.status}
           {m.sourceStatus !== m.status ? ` (${m.sourceStatus})` : ""}
         </span>
@@ -104,51 +111,39 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
         </div>
       )}
 
+      {/* One seat per session (jgwill/Miadi#868, skills/miadi-ui-signature): whether it runs now, how it
+          belongs, its id and tmux name, and the way into it from the cockpit, resumed on the person's word
+          when it does not run. Its door stays the line to copy when tide will not open it. */}
       {m.sessions.length > 0 && (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        <div data-seats style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           {m.sessions.map((s) => {
             const here = sessionsHere?.has(s.id)
-            const label = (
-              <>
-                <span style={{ color: PALETTE.accent }}>
-                  {howWords(s.how, s.of)}
-                  {m.source === "miadi-run" && sessionsHere && !here ? " · bound by mission" : ""}
-                </span>{" "}
-                {shortId(s.id)}
-                {s.tmux ? ` · ${s.tmux}` : ""}
-              </>
-            )
-            const style = { fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.text, border: `1px solid ${PALETTE.border}`, background: "none", borderRadius: 6, padding: "2px 8px", minHeight: 26, overflowWrap: "anywhere" as const, textAlign: "left" as const, textDecoration: "none" }
-            if (here && onSession) {
+            const how = `${howWords(s.how, s.of)}${m.source === "miadi-run" && sessionsHere && !here ? " · bound by mission" : ""}`
+            if (UUID.test(s.id)) {
+              const door = `${SESSION_DOOR} ${s.id} --open`
               return (
-                <button key={s.id} type="button" onClick={() => onSession(s.id)} style={{ ...style, cursor: "pointer" }}>
-                  {label}
-                </button>
+                <div key={s.id} data-session-door={s.id}>
+                  <OpenInTide
+                    session={s.id}
+                    how={how}
+                    tmux={s.tmux}
+                    live={live ? live.has(s.id) : undefined}
+                    onJump={here && onSession ? () => onSession(s.id) : undefined}
+                    palette={{ text: PALETTE.text, textDim: PALETTE.textDim, faint: PALETTE.faint, accent: PALETTE.accent, border: PALETTE.border, card: PALETTE.card }}
+                    fallback={<Reference address={door} door={door} />}
+                  />
+                </div>
               )
             }
             return (
-              <span key={s.id} style={style}>
-                {label}
+              <span key={s.id} style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.text, border: `1px solid ${PALETTE.border}`, borderRadius: 10, padding: "6px 12px", overflowWrap: "anywhere" }}>
+                <span style={{ color: PALETTE.accent }}>{how}</span> {shortId(s.id)}
+                {s.tmux ? ` · ${s.tmux}` : ""}
               </span>
             )
           })}
         </div>
       )}
-      {/* Each Claude session opens in the cockpit: at its pane when it runs, resumed on the person's
-          word when it does not (jgwill/Miadi#868). Its door stays the line to copy when tide will not. */}
-      {m.sessions.filter((s) => UUID.test(s.id)).map((s) => {
-        const door = `${SESSION_DOOR} ${s.id} --open`
-        return (
-          <div key={s.id} data-session-door={s.id}>
-            <OpenInTide
-              session={s.id}
-              tmux={s.tmux}
-              colors={{ text: PALETTE.text, faint: PALETTE.faint, accent: PALETTE.accent, border: PALETTE.border }}
-              fallback={<Reference address={door} door={door} />}
-            />
-          </div>
-        )
-      })}
       {noted.length > 0 && (
         <div data-session-notes style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           {noted.map((s) => {
@@ -173,15 +168,17 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
           <Reference address={`miadi-run show ${m.id}`} door={`miadi-run show ${m.id}`} />
         ) : m.source === "connector" ? (
           m.approvalUrl ? (
-            <a href={m.approvalUrl} target="_blank" rel="noreferrer" style={{ color: PALETTE.accent, textDecoration: "none", fontSize: 12, overflowWrap: "anywhere" }}>
-              open its approval page · {m.id}
+            <a href={m.approvalUrl} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, color: PALETTE.accent, textDecoration: "none", fontSize: 12, overflowWrap: "anywhere" }}>
+              <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden />
+              its approval page · {m.id}
             </a>
           ) : (
             <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.faint }}>{m.id}</span>
           )
         ) : swarmclawPage ? (
-          <a href={swarmclawPage} target="_blank" rel="noreferrer" style={{ color: PALETTE.accent, textDecoration: "none", fontSize: 12 }}>
-            open in SwarmClaw
+          <a href={swarmclawPage} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, color: PALETTE.accent, textDecoration: "none", fontSize: 12 }}>
+            <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden />
+            SwarmClaw
           </a>
         ) : null}
       </div>
