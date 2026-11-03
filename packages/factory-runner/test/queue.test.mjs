@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+
+import { deliverQueue, formatBrief } from "../src/index.js";
+import { fakeTmux, scratch, testConfig, typedLines, writeAgent } from "./helpers.mjs";
+
+const brief = (to, extra = {}) => formatBrief({ to, status: "send", type: "deepdive", ...extra }, ["A review was marked ready for Deep Diver.", "Run `/deepdive 6a2b5b59`."]);
+
+function queue(cfg, files) {
+  mkdirSync(cfg.queueDir, { recursive: true });
+  for (const [name, content] of Object.entries(files)) writeFileSync(join(cfg.queueDir, name), content);
+}
+
+test("a delivered brief moves to delivered/, a file with no block to malformed/, and a dry run moves nothing", async () => {
+  const cfg = testConfig();
+  queue(cfg, { "diver-a-v1.md": brief("deepdiver-owner"), "empty.md": "no block here\n" });
+  writeAgent(cfg, "deepdiver-owner", "idle");
+  const log = [];
+  const dry = await deliverQueue({ cfg, dry: true, log: (l) => log.push(l), t: fakeTmux(cfg, { sessions: ["deepdiver-owner"] }) });
+  assert.match(dry.find((r) => r.file === "diver-a-v1.md").why, /dry run: would send/);
+  assert.deepEqual(readdirSync(cfg.queueDir).sort(), ["diver-a-v1.md", "empty.md"]);
+
+  const t = fakeTmux(cfg, { sessions: ["deepdiver-owner"] });
+  await deliverQueue({ cfg, log: (l) => log.push(l), t });
+  assert.deepEqual(readdirSync(join(cfg.queueDir, "delivered")), ["diver-a-v1.md"]);
+  assert.deepEqual(readdirSync(join(cfg.queueDir, "malformed")), ["empty.md"]);
+  assert.equal(typedLines(t).length, 1);
+  assert.match(typedLines(t)[0], /^From the Miadi factory queue: read .*\/briefs\/brief-\d{6}-[0-9a-f]{16}\.md whole first/);
+  assert.ok(log.some((l) => /^QUEUE sent · diver-a-v1\.md → deepdiver-owner %1/.test(l)));
+  assert.ok(log.some((l) => /^QUEUE malformed · empty\.md/.test(l)));
+});
+
+test("a connector run for a new session opens it with the brief's provider", async () => {
+  const dir = scratch();
+  const cfg = testConfig(dir, {}, { launchers: { codex: { settleSec: 0 } } });
+  mkdirSync(join(dir, "work"));
+  queue(cfg, { "connector-run-1.md": formatBrief({ to: "new:connector-261101-9e7e2c1f", status: "send", type: "connector-run", provider: "codex", cwd: join(dir, "work") }, ["the task"]) });
+  const t = fakeTmux(cfg, { agent: "other" });
+  const [result] = await deliverQueue({ cfg, log: () => {}, t });
+  assert.equal(result.sent, true, result.why);
+  assert.equal(result.provider, "codex");
+  assert.deepEqual(t.actions[0], ["new-session", "connector-261101-9e7e2c1f", join(dir, "work")]);
+  assert.equal(typedLines(t)[0], "codex");
+  assert.deepEqual(readdirSync(join(cfg.queueDir, "delivered")), ["connector-run-1.md"]);
+  const entry = JSON.parse(readFileSync(cfg.ledger, "utf8").trim());
+  assert.equal(entry.type, "connector-run");
+  assert.equal(entry.submitted, "unverified");
+});
+
+test("a brief whose seat is missing is held and counted, then goes stale after staleAfterHours", async () => {
+  const cfg = testConfig();
+  queue(cfg, { "diver-x-v1.md": brief("no-such-seat") });
+  const t = fakeTmux(cfg);
+  const log = [];
+  const t0 = Date.parse("2026-10-12T12:00:00Z");
+  await deliverQueue({ cfg, now: t0, log: (l) => log.push(l), t });
+  const status = () => JSON.parse(readFileSync(join(cfg.queueDir, "status.json"), "utf8"));
+  assert.equal(status()["diver-x-v1.md"].attempts, 1);
+  assert.match(status()["diver-x-v1.md"].last_why, /no tmux session no-such-seat/);
+  await deliverQueue({ cfg, now: t0 + 60_000, log: (l) => log.push(l), t });
+  assert.equal(status()["diver-x-v1.md"].attempts, 2);
+  assert.equal(log.filter((l) => l.startsWith("QUEUE held")).length, 1, "held is reported once");
+  await deliverQueue({ cfg, now: t0 + cfg.staleAfterHours * 3_600_000 + 1, log: (l) => log.push(l), t });
+  assert.deepEqual(readdirSync(join(cfg.queueDir, "stale")), ["diver-x-v1.md"]);
+  assert.deepEqual(status(), {});
+  assert.ok(log.some((l) => /^QUEUE stale · diver-x-v1\.md · held since 2026-10-12T12:00:00\.000Z \(3 tries\)/.test(l)));
+});
+
+test("no queue folder is nothing to do", async () => {
+  const cfg = testConfig();
+  assert.deepEqual(await deliverQueue({ cfg, log: () => {} }), []);
+});

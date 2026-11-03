@@ -1,42 +1,50 @@
-// The runner's settings: one JSON file, then the environment over it. Every path defaults
-// under the user's home (XDG), so the same code runs on Ubuntu and on Termux, where $HOME is
-// /data/data/com.termux/files/home. No default names a host, a user or a checkout.
+// The runner's settings. The logic is this package; the data it runs on lives in the factory's
+// data folder, never in a person's home, so the person stays separate from the system and from
+// the service that runs it.
 //
-//   $MIADI_FACTORY_CONFIG, else $XDG_CONFIG_HOME/miadi/factory.json, else ~/.config/miadi/factory.json
+//   factory folder  $MIADI_FACTORY_DIR, else /srv/miadi/factory (as the connector keeps /srv/miadi/connector)
+//   config file     $MIADI_FACTORY_CONFIG, else <factory folder>/factory.json
+//
+// Everything else defaults inside the factory folder. The one path outside it is Claude Code's
+// own record of its sessions ($CLAUDE_CONFIG_DIR, else the running user's ~/.claude), read only.
+// Termux sets MIADI_FACTORY_DIR.
 //
 // {
-//   "factoryDir": "~/.miadi/factory",        // queue/ lives here; the connector writes into it
-//   "ledger": "~/.local/state/miadi/factory/delivered.jsonl",
-//   "briefsDir": "~/.miadi/factory/briefs",  // the files a session is asked to read
-//   "defaultCwd": "~",                       // where new:<name> opens when the brief has no cwd
+//   "ledger": "/srv/miadi/factory/delivered.jsonl",
+//   "briefsDir": "/srv/miadi/factory/briefs",  // the files a session is asked to read
+//   "defaultCwd": "/srv/miadi/factory",        // where new:<name> opens when the brief has no cwd
 //   "defaultProvider": "claude",
 //   "launchers": { "claude": { "command": "claude" } },
 //   "remoteControl": true,
-//   "paneGuard": null,                       // a command run with the pane id; exit 0 = clear to type
-//   "claudeDir": "~/.claude",
+//   "paneGuard": null,                         // a command run with the pane id; exit 0 = clear to type
 //   "staleAfterHours": 24,
 //   "readyTimeoutSec": 180
 // }
 
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 
 import { isOff } from "./brief.js";
 import { DEFAULT_LAUNCHERS, mergeLaunchers } from "./launchers.js";
 
 export const REMOTE_CONTROL_ENV = "MIADI_CONNECTOR_CLAUDE_REMOTE_CONTROL";
+export const DEFAULT_FACTORY_DIR = "/srv/miadi/factory";
 
-const home = (env) => env.HOME || homedir();
-
-export function configPath(env = process.env) {
-  return env.MIADI_FACTORY_CONFIG || join(env.XDG_CONFIG_HOME || join(home(env), ".config"), "miadi", "factory.json");
+export function factoryDir(env = process.env) {
+  return env.MIADI_FACTORY_DIR || DEFAULT_FACTORY_DIR;
 }
 
+export function configPath(env = process.env) {
+  return env.MIADI_FACTORY_CONFIG || join(factoryDir(env), "factory.json");
+}
+
+/** A brief's cwd may say ~/…: the home of the user the runner runs as. */
 export function expandHome(path, env = process.env) {
   if (typeof path !== "string" || !path) return path;
-  if (path === "~") return home(env);
-  return path.startsWith("~/") ? join(home(env), path.slice(2)) : path;
+  const home = env.HOME || homedir();
+  if (path === "~") return home;
+  return path.startsWith("~/") ? join(home, path.slice(2)) : path;
 }
 
 function readFile(file) {
@@ -50,12 +58,11 @@ function readFile(file) {
   }
 }
 
-/**
- * The resolved settings, each with where it came from (env, file, default), for `config`.
- */
+/** The resolved settings, each with where it came from (env, file, default), for `config`. */
 export function loadConfig({ env = process.env, file = configPath(env) } = {}) {
   const fromFile = readFile(file);
-  const sources = {};
+  const dir = factoryDir(env);
+  const sources = { factoryDir: env.MIADI_FACTORY_DIR ? "env MIADI_FACTORY_DIR" : "default" };
   const pick = (key, envName, fallback) => {
     if (envName && env[envName]) {
       sources[key] = `env ${envName}`;
@@ -68,10 +75,12 @@ export function loadConfig({ env = process.env, file = configPath(env) } = {}) {
     sources[key] = "default";
     return fallback;
   };
-  const path = (key, envName, fallback) => expandHome(pick(key, envName, fallback), env);
-  const state = join(env.XDG_STATE_HOME || join(home(env), ".local", "state"), "miadi", "factory");
+  const path = (key, envName, fallback) => {
+    const value = pick(key, envName, fallback);
+    if (value !== null && (typeof value !== "string" || !isAbsolute(value))) throw new Error(`${key} must be an absolute path (got ${JSON.stringify(value)})`);
+    return value;
+  };
 
-  const factoryDir = path("factoryDir", "MIADI_FACTORY_DIR", join(home(env), ".miadi", "factory"));
   let remoteControl;
   if (env[REMOTE_CONTROL_ENV] !== undefined && env[REMOTE_CONTROL_ENV] !== "") {
     remoteControl = !isOff(env[REMOTE_CONTROL_ENV]);
@@ -85,25 +94,36 @@ export function loadConfig({ env = process.env, file = configPath(env) } = {}) {
   }
   const launchers = mergeLaunchers(DEFAULT_LAUNCHERS, fromFile.launchers);
   sources.launchers = fromFile.launchers ? "default + file" : "default";
+  let claudeDir;
+  if (env.CLAUDE_CONFIG_DIR) {
+    claudeDir = env.CLAUDE_CONFIG_DIR;
+    sources.claudeDir = "env CLAUDE_CONFIG_DIR";
+  } else {
+    claudeDir = join(env.HOME || homedir(), ".claude");
+    sources.claudeDir = "default (the running user's Claude Code record, read only)";
+  }
 
   const cfg = {
     file,
-    factoryDir,
-    queueDir: join(factoryDir, "queue"),
-    ledger: path("ledger", "MIADI_FACTORY_LEDGER", join(state, "delivered.jsonl")),
-    briefsDir: path("briefsDir", "MIADI_FACTORY_BRIEFS", join(factoryDir, "briefs")),
-    defaultCwd: path("defaultCwd", "MIADI_FACTORY_CWD", home(env)),
+    factoryDir: dir,
+    queueDir: join(dir, "queue"),
+    ledger: path("ledger", "MIADI_FACTORY_LEDGER", join(dir, "delivered.jsonl")),
+    briefsDir: path("briefsDir", "MIADI_FACTORY_BRIEFS", join(dir, "briefs")),
+    defaultCwd: path("defaultCwd", "MIADI_FACTORY_CWD", dir),
     defaultProvider: pick("defaultProvider", "MIADI_FACTORY_PROVIDER", "claude"),
     launchers,
     remoteControl,
     paneGuard: path("paneGuard", "MIADI_FACTORY_PANE_GUARD", null),
-    claudeDir: path("claudeDir", "CLAUDE_CONFIG_DIR", join(home(env), ".claude")),
+    claudeDir,
     staleAfterHours: Number(pick("staleAfterHours", null, 24)),
     readyTimeoutSec: Number(pick("readyTimeoutSec", null, 180)),
     sources,
   };
   if (!cfg.launchers[cfg.defaultProvider]) {
     throw new Error(`defaultProvider "${cfg.defaultProvider}" has no launcher; known: ${Object.keys(cfg.launchers).join(", ")}`);
+  }
+  for (const key of ["staleAfterHours", "readyTimeoutSec"]) {
+    if (!Number.isFinite(cfg[key]) || cfg[key] <= 0) throw new Error(`${key} must be a positive number`);
   }
   return cfg;
 }

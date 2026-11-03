@@ -55,7 +55,7 @@ export async function deliverQueue({ cfg, dir = cfg.queueDir, gate = sendGate, l
       log(`QUEUE sent · ${name} → ${sent.map((r) => `${r.to} ${r.pane ?? ""} ${r.session_id ?? ""}`.trim()).join(", ")}`);
       continue;
     }
-    const why = sent.filter((r) => !r.sent).map((r) => r.why).join("; ") || "already delivered";
+    const why = sent.filter((r) => !r.sent).map((r) => r.why).join("; ") || "no block with status send or ready left to deliver";
     const held = status[name] ?? { first_held: new Date(now).toISOString(), attempts: 0 };
     held.attempts += 1;
     held.last_try = new Date(now).toISOString();

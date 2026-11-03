@@ -24,6 +24,8 @@ export interface RunnerConfig {
   sources: Record<string, string>;
 }
 export declare const REMOTE_CONTROL_ENV: "MIADI_CONNECTOR_CLAUDE_REMOTE_CONTROL";
+export declare const DEFAULT_FACTORY_DIR: "/srv/miadi/factory";
+export declare function factoryDir(env?: NodeJS.ProcessEnv): string;
 export declare function configPath(env?: NodeJS.ProcessEnv): string;
 export declare function expandHome(path: string, env?: NodeJS.ProcessEnv): string;
 export declare function loadConfig(opts?: { env?: NodeJS.ProcessEnv; file?: string }): RunnerConfig;
