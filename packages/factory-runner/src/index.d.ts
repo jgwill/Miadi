@@ -1,0 +1,84 @@
+export * from "./brief.js";
+import type { BriefBlock } from "./brief.js";
+
+export interface Launcher {
+  command: string;
+  agent: "claude" | "other";
+  steps: string[];
+  settleSec?: number;
+}
+export interface RunnerConfig {
+  file: string;
+  factoryDir: string;
+  queueDir: string;
+  ledger: string;
+  briefsDir: string;
+  defaultCwd: string;
+  defaultProvider: string;
+  launchers: Record<string, Launcher>;
+  remoteControl: boolean;
+  paneGuard: string | null;
+  claudeDir: string;
+  staleAfterHours: number;
+  readyTimeoutSec: number;
+  sources: Record<string, string>;
+}
+export declare const REMOTE_CONTROL_ENV: "MIADI_CONNECTOR_CLAUDE_REMOTE_CONTROL";
+export declare function configPath(env?: NodeJS.ProcessEnv): string;
+export declare function expandHome(path: string, env?: NodeJS.ProcessEnv): string;
+export declare function loadConfig(opts?: { env?: NodeJS.ProcessEnv; file?: string }): RunnerConfig;
+
+export declare const DEFAULT_LAUNCHERS: Readonly<Record<string, Launcher>>;
+export declare const KNOWN_STEPS: readonly string[];
+export declare function mergeLaunchers(defaults: Record<string, Launcher>, overrides?: Record<string, Partial<Launcher>>): Record<string, Launcher>;
+export declare function isClaudeCommand(command: string): boolean;
+export interface ResolvedLauncher extends Launcher {
+  provider: string;
+  settleSec: number;
+  from: string;
+}
+export declare function resolveLauncher(attrs: Record<string, string>, cfg: RunnerConfig): ResolvedLauncher | { error: string };
+export declare function remoteControlLine(name: string, launcher: ResolvedLauncher, cfg: RunnerConfig, attrs?: Record<string, string>): string | null;
+
+export interface GateResult {
+  send: boolean;
+  why: string;
+  [extra: string]: unknown;
+}
+export type Gate = (block: BriefBlock) => GateResult | Promise<GateResult>;
+export interface DeliveryResult {
+  line?: number;
+  file?: string;
+  to?: string;
+  sent: boolean;
+  why?: string;
+  pane?: string;
+  session_id?: string;
+  [extra: string]: unknown;
+}
+export interface TmuxAdapter {
+  exists(name: string): boolean;
+  newSession(name: string, cwd: string): void;
+  firstPane(name: string): string;
+  capture(pane: string): string;
+  type(pane: string, text: string): void;
+  enter(pane: string): void;
+}
+export declare const tmux: TmuxAdapter;
+export declare const SHELL_PROMPT: RegExp;
+export declare function waitShellPrompt(pane: string, opts?: { t?: TmuxAdapter; timeoutMs?: number; stepMs?: number }): Promise<boolean>;
+export declare function agentRecord(name: string, claudeDir: string): Record<string, unknown> | null;
+export declare function waitIdle(name: string, claudeDir: string, timeoutMs?: number, stepMs?: number): Promise<Record<string, unknown> | null>;
+export declare function transcriptExists(sessionId: string | undefined, claudeDir: string): boolean;
+
+export declare function blockKey(file: string, block: BriefBlock): string;
+export declare function readLedger(path: string): Map<string, Record<string, unknown>>;
+export declare function appendLedger(entry: Record<string, unknown>, path: string): void;
+export declare function writeBrief(cfg: RunnerConfig, key: string, block: BriefBlock, file: string): string;
+export declare function handoffLine(briefPath: string): string;
+export declare const sendGate: Gate;
+export declare function submitLine(name: string, pane: string, text: string, opts: { cfg: RunnerConfig; t?: TmuxAdapter; tries?: number; waitMs?: number }): Promise<{ submitted: boolean; enters: number; session_id?: string }>;
+export declare function deliverToExisting(opts: { name: string; briefPath: string; line: (briefPath: string) => string; cfg: RunnerConfig; t?: TmuxAdapter; readyTimeoutMs?: number }): Promise<DeliveryResult>;
+export declare function openNew(opts: { name: string; cwd: string; launcher: ResolvedLauncher; attrs?: Record<string, string>; briefPath: string; line: (briefPath: string) => string; cfg: RunnerConfig; t?: TmuxAdapter }): Promise<DeliveryResult>;
+export declare function deliverFile(opts: { file: string; cfg: RunnerConfig; gate?: Gate; line?: (briefPath: string) => string; dry?: boolean; t?: TmuxAdapter }): Promise<DeliveryResult[]>;
+export declare function deliverQueue(opts: { cfg: RunnerConfig; dir?: string; gate?: Gate; line?: (briefPath: string) => string; dry?: boolean; now?: number; log?: (line: string) => void; t?: TmuxAdapter }): Promise<DeliveryResult[]>;
