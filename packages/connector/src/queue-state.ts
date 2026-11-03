@@ -1,11 +1,11 @@
 /** Shared, read-only factory queue evidence for every request-state surface. */
 import { existsSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import type { ConnectorRecord } from "./records.js";
 
 export function factoryDir(env: NodeJS.ProcessEnv = process.env): string {
-  return env.MIADI_FACTORY_DIR || join(homedir(), ".miadi", "factory");
+  // The factory's data folder, beside the connector's own /srv/miadi/connector: never a home directory (jgwill/Miadi#911).
+  return env.MIADI_FACTORY_DIR || "/srv/miadi/factory";
 }
 
 export function runBriefFile(record: { id: string }): string {

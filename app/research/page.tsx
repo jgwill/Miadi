@@ -187,7 +187,7 @@ function DecisionCard({ d, mayApprove, known, onDecided }: { d: Decision; mayApp
         method: "POST",
         credentials: "include",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ decision: choice, instructions: text }),
+        body: JSON.stringify({ decision: choice, instructions: text, version: d.version }),
       })
       const body = (await r.json().catch(() => ({}))) as {
         approval_state?: string

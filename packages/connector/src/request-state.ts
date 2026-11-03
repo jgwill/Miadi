@@ -144,7 +144,8 @@ export function projectRequest(record: ConnectorRecord, ctx: ProjectionContext =
   if (record.approval_state === "awaiting_approval" && receipt.decision === "request_revision" && receipt.answered_by_version) {
     const who = text(receipt.decided_by?.name) || "someone";
     const asked = text(receipt.instructions).replace(/[.\s]+$/, "");
-    lines.push(`Sent back for revision by ${who}${asked ? `: ${asked}` : ""}. Version ${receipt.answered_by_version} answers it.`);
+    const answered = Number(receipt.answered_by_version);
+    lines.push(`Sent back for revision by ${who}${asked ? `: ${asked}` : ""}. Version ${answered} ${answered === version ? "answers" : "answered"} it.`);
   }
   if (version > 1) lines.unshift(`Version ${version}; the earlier versions stay readable (get_request_history).`);
   return { ...p, version, lines };

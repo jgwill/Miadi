@@ -1603,3 +1603,43 @@ test("919: three separate requests joined: the earlier two are retired as versio
   const v4 = await call(READER, "revise_pending_request", { request_id: c.data.id, expected_version: 3, reason: "after joining", changes: { task: "Lean, v4." } });
   assert.equal(v4.data.version, 4);
 });
+
+test("919 review: a decision naming no version decides version 1, so a revised request is never decided blind", async () => {
+  const r = await call(READER, "request_authorized_run", { task: "Blind one.", circle: "engineering" });
+  await call(READER, "revise_pending_request", { request_id: r.data.id, expected_version: 1, reason: "edit", changes: { task: "Blind two." } });
+  const before = queued().length;
+  const blind = await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve" });
+  assert.equal(blind.status, 409);
+  assert.match(await blind.text(), /revised to version 2 after version 1 was shown/);
+  assert.equal(queued().length, before);
+  const plain = await call(READER, "request_authorized_run", { task: "Never revised.", circle: "engineering" });
+  const ok = await approvalPost(plain.data.approval_url, { person_token: ADMIN, decision: "approve" });
+  assert.equal(ok.status, 200, "a request at version 1 is decided as before");
+});
+
+test("919 review: a retired request is no mission; joining onto a request revised in place is refused", async () => {
+  const issue = "jgwill/Miadi#9190";
+  const a = await call(READER, "request_authorized_run", { task: "Primary, first.", circle: "engineering", primary_issue: issue });
+  const c = await call(READER, "request_authorized_run", { task: "Primary, standing.", circle: "engineering", primary_issue: issue });
+  const joined = await call(READER, "supersede_pending_requests", { request_id: c.data.id, supersede: [a.data.id], reason: "one mission" });
+  assert.equal(joined.isError, false, JSON.stringify(joined.data));
+  const status = await call(ADMIN, "mission_status", { ref: issue });
+  assert.equal(status.data.identity.resolution, "declared_primary", JSON.stringify(status.data.identity));
+  assert.equal(status.data.identity.record_id ?? status.data.request?.id ?? c.data.id, c.data.id);
+
+  const s = await call(READER, "request_authorized_run", { task: "Standing, revised.", circle: "engineering" });
+  await call(READER, "revise_pending_request", { request_id: s.data.id, expected_version: 1, reason: "edit", changes: { task: "Standing, revised twice." } });
+  const old = await call(READER, "request_authorized_run", { task: "Older.", circle: "engineering" });
+  const refused = await call(READER, "supersede_pending_requests", { request_id: s.data.id, supersede: [old.data.id], reason: "late join" });
+  assert.equal(refused.data.error, "not_revisable");
+  const still = await call(READER, "get_run_result", { record_id: old.data.id });
+  assert.equal(still.data.record.approval_state, "awaiting_approval");
+});
+
+test("919 review: after a sent-back request is revised twice, the projection says which version answered it", async () => {
+  const r = await call(READER, "request_authorized_run", { task: "Bridge A.", circle: "engineering" });
+  await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "request_revision", instructions: "Split it", version: "1" });
+  await call(READER, "revise_pending_request", { request_id: r.data.id, expected_version: 1, reason: "split", changes: { task: "Bridge A, part one." } });
+  const v3 = await call(READER, "revise_pending_request", { request_id: r.data.id, expected_version: 2, reason: "tighter", changes: { task: "Bridge A, part one, tighter." } });
+  assert.ok(v3.data.projection.lines.some((l) => l.endsWith("Version 2 answered it.")), v3.data.projection.lines.join(" | "));
+});

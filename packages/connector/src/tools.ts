@@ -77,7 +77,7 @@ export interface ToolContext {
   reviews: ReviewClient;
   ledger: Ledger<ConnectorRecord>;
   oauthState: JsonFile<OAuthState>;
-  /** The factory directory holding queue/ (default ~/.miadi/factory). */
+  /** The factory directory holding queue/ (default /srv/miadi/factory). */
   factoryDir?: string;
   /** What the in-chat approval card needs to run a decided request. */
   approval?: ApprovalDeps;
@@ -1396,7 +1396,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         refs,
         primary_issue: primaryIssue,
         session: z.string().regex(/^[A-Za-z0-9._-]{3,80}$/).optional().describe("An existing tmux session to hand it to, or a name for a new one."),
-        cwd: z.string().max(300).optional().describe("Working folder for a new session (default the Miadi checkout)."),
+        cwd: z.string().max(300).optional().describe("Working folder for a new session (default: the factory runner's defaultCwd on the host)."),
         provider: z
           .enum(["codex", "pi", "copilot", "claude"])
           .optional()

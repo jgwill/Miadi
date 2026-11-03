@@ -32,7 +32,7 @@ export interface ApprovalDeps {
   miadi: MiadiClient;
   identify: (token: string) => Promise<MiadiPerson | null>;
   fetchImpl?: typeof fetch;
-  /** The factory directory holding queue/ (default ~/.miadi/factory). */
+  /** The factory directory holding queue/ (default /srv/miadi/factory). */
   factoryDir?: string;
   tmuxSessions?: () => string[];
   /** The steering surface (jgwill/Miadi#893); tests inject a fake, production uses tmux. */
@@ -97,7 +97,8 @@ export function runBrief(record: ConnectorRecord, approver: MiadiPerson, session
   };
   const short = record.id.split(":")[1]?.slice(0, 8) ?? "run";
   const to = body.session && sessions.includes(body.session) ? body.session : `new:${body.session ?? `connector-${yymmdd()}-${short}`}`;
-  const cwd = body.cwd || "/a/src/Miadi-18";
+  // A new session opens where the request says, else where the factory runner's config says (defaultCwd): no host path here (#911).
+  const cwd = body.cwd;
   const open = [
     `to="${attr(to)}"`,
     'status="send"',
@@ -106,7 +107,7 @@ export function runBrief(record: ConnectorRecord, approver: MiadiPerson, session
     `version="${versionOf(record)}"`,
     // The provider the connector verified at request time (jgwill/Miadi#893); the intake may honour it or record why not.
     ...(body.resolved_provider ? [`provider="${attr(body.resolved_provider)}"`] : []),
-    ...(to.startsWith("new:") ? [`cwd="${attr(cwd)}"`] : []),
+    ...(to.startsWith("new:") && cwd ? [`cwd="${attr(cwd)}"`] : []),
   ];
   const lines = [
     `<input ${open.join(" ")}>`,
@@ -137,7 +138,7 @@ export function runBrief(record: ConnectorRecord, approver: MiadiPerson, session
     "",
     "When it is done, reply with what was achieved, the evidence (commits, paths, URLs), what is still open, and whether this session should end. Then record the receipt through the connector's update_handoff if a handoff names this record, and end the session per its lifecycle.",
     "",
-    "Queued by the Miadi connector's approval door, delivered by the factory intake.",
+    "Queued by the Miadi connector's approval door, delivered by the factory runner (@miadi/factory-runner).",
     "</input>",
   ];
   return { to, brief: `${lines.join("\n")}\n` };
@@ -352,7 +353,10 @@ export async function decide(
   if (!live || live.approval_state !== "awaiting_approval" || deciding.has(r.id)) {
     throw new AlreadyDecided(deciding.has(r.id) ? "A decision on this request is being recorded." : `This request is already ${live?.approval_state ?? "gone"}.`);
   }
-  if (opts.expectedVersion !== undefined && versionOf(live) !== opts.expectedVersion) throw new StaleVersion(versionOf(live), opts.expectedVersion);
+  // A decision that names no version (a page opened before versions, a surface that sends none) decides version 1:
+  // a request revised since is refused, never decided blind (#919 review F1).
+  const decidedVersion = opts.expectedVersion ?? 1;
+  if (versionOf(live) !== decidedVersion) throw new StaleVersion(versionOf(live), decidedVersion);
   deciding.add(r.id);
   try {
     return await decideOnce(live, person, choice, deps, opts);

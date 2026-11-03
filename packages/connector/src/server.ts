@@ -33,7 +33,7 @@ import { VERSION } from "./version.js";
 export interface ConnectorDeps {
   identify: (token: string) => Promise<MiadiPerson | null>;
   fetchImpl?: typeof fetch;
-  /** The factory directory holding queue/ (default ~/.miadi/factory). */
+  /** The factory directory holding queue/ (default /srv/miadi/factory). */
   factoryDir?: string;
   tmuxSessions?: () => string[];
   /** The steering surface (jgwill/Miadi#893); tests inject a fake, production uses tmux. */

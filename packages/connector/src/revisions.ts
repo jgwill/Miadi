@@ -250,6 +250,12 @@ export function supersedeRecords(
   if (!REVISABLE_STATES.has(standing.approval_state ?? "")) {
     throw new RevisionRefused("not_revisable", `The request that stands is already ${standing.approval_state}; earlier versions are joined only to a request still waiting.`);
   }
+  if (o.beingDecided(standingId)) throw new RevisionRefused("being_decided", "A decision on the request that stands is being recorded; nothing was retired.");
+  // Earlier requests come before the standing one's own versions: joined after an in-place revision,
+  // the numbers it was given would shift (#919 review F4).
+  if (versionOf(standing) > 1) {
+    throw new RevisionRefused("not_revisable", `The request that stands is already at version ${versionOf(standing)}: join earlier requests to it before revising it in place, or revise it instead.`);
+  }
   const ids = [...new Set(retire.map((x) => x.trim()).filter(Boolean))];
   if (!ids.length) throw new RevisionRefused("invalid_request", "Name at least one earlier request by its exact id.");
   if (ids.includes(standingId)) throw new RevisionRefused("invalid_request", "The request that stands cannot also be retired.");
