@@ -36,8 +36,18 @@ import {
 import { VERSION } from "./version.js";
 import { AlreadyDecided, DECISIONS, KIND_LABELS, consequenceOf, decide, isApprovable, readQueueState, requestProjection, type ApprovalDeps, type Decision } from "./approve.js";
 import { DECISIONS_CARD_HTML, DECISIONS_CARD_URI, DECISION_TOKENS_META, type DecisionTokens } from "./decisions.js";
-import { discoverProviders, resolveProvider, routerPreflight, PROVIDERS, type DiscoveryProbe } from "./providers.js";
-import { missionStatus } from "./mission-status.js";
+import { discoverProviders, jevConfigOf, resolveProvider, routerPreflight, PROVIDERS, type DiscoveryProbe, type ProviderId } from "./providers.js";
+import { authorizesActions, missionStatus, primaryIssueOf, resolveMissionSubject } from "./mission-status.js";
+import {
+  candidatesFor,
+  CRITICALITIES,
+  jevAdapter,
+  modelPreflight,
+  PREFLIGHT_CONTRACT,
+  PREFLIGHT_VERSION,
+  TASK_TYPES,
+  type JevAdapter,
+} from "./model-preflight.js";
 import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steerSession, type TmuxLike } from "./steer.js";
 import { join } from "node:path";
 import { artefactVisibility, readArtefactWeave, saveResearchArtefact } from "@miadi/inquiry-weave";
@@ -76,6 +86,10 @@ export interface ToolContext {
   tmuxSessions?: () => string[];
   /** Provider discovery probes; tests inject fakes (jgwill/Miadi#893). */
   providersProbe?: DiscoveryProbe;
+  /** The configured default model of a provider; tests inject fakes (jgwill/Miadi#913). */
+  modelOf?: (provider: ProviderId) => string | null;
+  /** A Jev decider; tests inject a synthetic fixture. Absent, the connector's env decides (jgwill/Miadi#913). */
+  jevAdapter?: JevAdapter;
   /** Re-peek delay after a steer is typed (default 4000ms; tests pass 0). */
   steerSettleMs?: number;
 }
@@ -146,6 +160,29 @@ const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: fals
 const refs = z.array(z.string()).max(50).default([]).describe("References: miadi-review:<uuid>, miadi-chronicle://<n>, owner/repo#n, session:<uuid>, a record id, or a URL.");
 const circle = z.enum(CIRCLE_IDS);
 const claim = z.enum(CLAIM_CATEGORIES).describe("observed, hypothesis, desired_future, fiction or verified_implementation.");
+
+const primaryIssue = z
+  .string()
+  .regex(/^[\w.-]+\/[\w.-]+#\d+$/)
+  .optional()
+  .describe("owner/repo#n: the one issue this mission implements. Other refs stay related. Without it, mission_status can only infer the mission from the first issue in refs (jgwill/Miadi#913).");
+
+/** Refs with the declared primary issue first, never duplicated. */
+function withPrimary(refs: string[], primary: string | undefined): string[] {
+  return primary ? [primary, ...refs.filter((r) => r !== primary)] : refs;
+}
+
+/**
+ * Why GitHub did not answer a reference (jgwill/Miadi#913 B). A 404 without a
+ * token is a private repository as often as a missing issue, so nothing here is
+ * ever reported as not found.
+ */
+export function githubAccess(status: number, hasToken: boolean): string {
+  if (status === 404) return hasToken ? "not_visible_to_token" : "no_github_token";
+  if (status === 401) return "token_rejected";
+  if (status === 403 || status === 429) return "forbidden_or_rate_limited";
+  return `github_${status}`;
+}
 
 function episodeRef(input: string): string {
   // miadi-chronicle://316, miadi-chronicle:316, chronicle:<folder>, a folder, or a number
@@ -308,7 +345,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           headers: { accept: "application/vnd.github+json", ...(process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) },
           signal: AbortSignal.timeout(15_000),
         });
-        if (!res.ok) return { ref: r, kind: "github_issue", state: res.status === 404 ? "not_found_or_private" : `github_${res.status}`, cited_by: cited };
+        if (!res.ok) return { ref: r, kind: "github_issue", state: "unverified", access: githubAccess(res.status, Boolean(process.env.GITHUB_TOKEN)), cited_by: cited };
         const i: any = await res.json();
         return {
           ref: r,
@@ -777,7 +814,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "Where a mission stands",
       description:
-        "One mission, joined and verified: its source request and decision, the sessions bound to it (live or not), its issues and PRs, what is approved, queued, delivered, running, merged, released or closed — each by its evidence, never inferred from an idle pane — and the next authorized action. Operator details need Miadi's write tier. jgwill/Miadi#893.",
+        "One mission, joined and verified: its source request and decision, the sessions bound to it (live or not), its issues and PRs, what is approved, queued, delivered, running, merged, released or closed — each by its evidence, never inferred from an idle pane — and the next authorized action. An issue or session resolves only through the request that holds it as primary; several are ambiguous_mission, citations alone are related_only, and an inference authorizes nothing (identity.authorizes_actions). Released needs a release receipt with artifact, target, production check and a fresh time; closed needs an approved session ending that cites the mission. Operator details need Miadi's write tier. jgwill/Miadi#893, #913.",
       inputSchema: {
         ref: z
           .string()
@@ -818,10 +855,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
             return { state: p.state, title: p.title, merged: Boolean(p.merged_at) };
           }
           const res = await f(`https://api.github.com/repos/${owner}/${repo}/issues/${n}`, { headers, signal: AbortSignal.timeout(15_000) });
-          if (!res.ok) return { state: res.status === 404 ? "not_found_or_private" : `github_${res.status}` };
+          if (!res.ok) return { state: "unverified", access: githubAccess(res.status, Boolean(process.env.GITHUB_TOKEN)) };
           const i: any = await res.json();
           return { state: i.state, title: i.title };
         },
+        liveVersionOf: (pkg) => (pkg === "@miadi/connector" ? VERSION : undefined),
       });
     }),
   );
@@ -845,6 +883,69 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         router: await routerPreflight(process.env, ctx.approval?.fetchImpl ?? fetch),
         note: "A provider name in a task's text selects nothing; request_authorized_run's provider field is verified against this list, and an unavailable provider leaves the mission unstarted.",
       };
+    }),
+  );
+
+  server.registerTool(
+    "mission_model_preflight",
+    {
+      title: "Which provider and model fits a mission, and how that is known",
+      description:
+        "A typed, versioned, read-only preflight for one mission (jgwill/Miadi#913): the candidate providers with their concrete model when the host shows one, sign-in evidence (config directory only), quota unknown, policy eligibility (the approved provider is kept; Claude Code only when named), a review floor, and a recommendation or an abstention with its reasons. It says where the choice came from: static_fallback, jev or a synthetic fixture. Jev is asked only with consult_jev and a Jev key in the connector's environment; that call is charged, and it carries no task text, mission id or repository name. A reported launch on another provider than the approved one fails closed as provider_mismatch. It authorizes nothing. Needs Miadi's write tier.",
+      inputSchema: {
+        ref: z.string().min(1).describe("The mission: run_request:<id> or work_proposal:<id> (an issue or session ref resolves only through its primary relation)."),
+        task_type: z.enum(TASK_TYPES),
+        criticality: z.enum(CRITICALITIES).default("normal"),
+        consult_jev: z.boolean().default(false).describe("Ask Jev to choose among the eligible options. Charged by Jev; off by default."),
+        launch: z
+          .object({
+            provider: z.enum(["codex", "pi", "copilot", "claude"]),
+            model: z.string().max(120).optional(),
+            evidence: z.string().min(1).max(500).describe("What shows it: a process line, a pane header."),
+          })
+          .optional()
+          .describe("What actually launched, as observed. A provider other than the approved one fails closed."),
+      },
+      annotations: READ,
+    },
+    wrap(async (a: any, extra) => {
+      const { person } = who(extra);
+      requireTier(person, "write");
+      const found = resolveMissionSubject(String(a.ref).trim(), records());
+      if (!found?.record) {
+        return {
+          contract: PREFLIGHT_CONTRACT,
+          version: PREFLIGHT_VERSION,
+          state: "mission_unresolved",
+          ref: a.ref,
+          identity: found ? { resolution: found.resolution, candidates: found.candidates } : { resolution: "not_found", candidates: [] },
+          note: "Name one mission by its record id; no model is chosen for an unidentified mission.",
+        };
+      }
+      const record = found.record;
+      const body = record.body as Record<string, unknown>;
+      const provider = (typeof body.resolved_provider === "string" ? body.resolved_provider : typeof body.provider === "string" ? body.provider : null) as ProviderId | null;
+      const basis = record.approval_state === "approved" ? "approved" : "requested";
+      const candidates = candidatesFor(discoverProviders(ctx.providersProbe), provider, ctx.modelOf, basis);
+      const jevConfig = jevConfigOf(process.env);
+      const jev = a.consult_jev ? (ctx.jevAdapter ?? (jevConfig ? jevAdapter(jevConfig, ctx.approval?.fetchImpl ?? fetch) : undefined)) : undefined;
+      const configured = Boolean(jevConfig);
+      const primary = primaryIssueOf(record);
+      return modelPreflight({
+        mission: {
+          id: record.id,
+          resolution: found.resolution,
+          authorizes_actions: authorizesActions(found),
+          ...(primary ? { primary_issue: primary.ref } : {}),
+        },
+        approved_provider: provider,
+        provider_basis: basis,
+        task: a.task_type,
+        criticality: a.criticality,
+        candidates,
+        ...(a.launch ? { launch: a.launch } : {}),
+        ...(jev ? { adapter: jev } : { routerWhenAbsent: configured ? "not_requested" : "router_unconfigured" }),
+      });
     }),
   );
 
@@ -1190,6 +1291,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         desired_outcome: z.string().min(1).max(6000),
         circle,
         refs,
+        primary_issue: primaryIssue,
         repo: z.string().max(120).optional(),
         ...base,
       },
@@ -1200,13 +1302,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       requireContribute(auth);
       const r = append("work_proposal", person, auth, {
         circle: a.circle,
-        refs: a.refs,
+        refs: withPrimary(a.refs, a.primary_issue),
         intention: a.intention,
         role: a.role,
         idempotency_key: a.idempotency_key,
         state: "pending",
         approval_state: "awaiting_approval",
-        body: { title: a.title, desired_outcome: a.desired_outcome, repo: a.repo },
+        body: { title: a.title, desired_outcome: a.desired_outcome, repo: a.repo, ...(a.primary_issue ? { primary_issue: a.primary_issue } : {}) },
       });
       return { ...r, approval_url: approvalUrl(r.id) };
     }),
@@ -1252,6 +1354,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         session_id: z.string().min(8),
         ending: z.enum(["exit", "complete_then_exit", "record_only"]),
         reason: z.string().min(1).max(4000),
+        mission: z
+          .string()
+          .regex(/^(run_request|work_proposal):[\w-]+$/)
+          .optional()
+          .describe("The mission this ending closes, by record id. Only an approved exit or complete_then_exit that names the mission here closes it in mission_status (jgwill/Miadi#913)."),
         evidence_refs: refs,
       },
       annotations: WRITE,
@@ -1262,11 +1369,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       const id = a.session_id.replace(/^session:/, "");
       const r = append("session_completion_proposal", person, auth, {
         circle: "continuity",
-        refs: [`session:${id}`],
+        refs: a.mission ? [`session:${id}`, a.mission] : [`session:${id}`],
         evidence_refs: a.evidence_refs,
         approval_state: "awaiting_approval",
-        idempotency_key: `${id}:${a.ending}`,
-        body: { session_id: id, ending: a.ending, reason: a.reason },
+        idempotency_key: a.mission ? `${id}:${a.ending}:${a.mission}` : `${id}:${a.ending}`,
+        body: { session_id: id, ending: a.ending, reason: a.reason, ...(a.mission ? { mission: a.mission } : {}) },
       });
       return { ...r, approval_url: approvalUrl(r.id) };
     }),
@@ -1284,6 +1391,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         task: z.string().min(1).max(12000).describe("What the session does and what it returns."),
         circle,
         refs,
+        primary_issue: primaryIssue,
         session: z.string().regex(/^[A-Za-z0-9._-]{3,80}$/).optional().describe("An existing tmux session to hand it to, or a name for a new one."),
         cwd: z.string().max(300).optional().describe("Working folder for a new session (default the Miadi checkout)."),
         provider: z
@@ -1313,7 +1421,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       }
       const r = append("run_request", person, auth, {
         circle: a.circle,
-        refs: a.refs,
+        refs: withPrimary(a.refs, a.primary_issue),
         intention: a.intention,
         role: a.role,
         idempotency_key: a.idempotency_key,
@@ -1325,6 +1433,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           cwd: a.cwd,
           provider: a.provider,
           resolved_provider: resolution.provider.id,
+          ...(a.primary_issue ? { primary_issue: a.primary_issue } : {}),
           ...(a.steering ? { steering: a.steering } : {}),
         },
       });
@@ -1887,6 +1996,7 @@ export const TOOL_STATUS: Record<string, string> = {
   list_records: "live",
   get_run_result: "live",
   mission_status: "live (operator details need the Miadi write tier)",
+  mission_model_preflight: "live, Miadi write tier (static policy; Jev only with consult_jev and a Jev key on the host, otherwise router_unconfigured)",
   provider_capabilities: "live, Miadi write tier",
   search: "live",
   fetch: "live",

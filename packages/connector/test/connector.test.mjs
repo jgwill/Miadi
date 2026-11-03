@@ -113,8 +113,22 @@ const fakeTmux = {
 const providersProbe = {
   which: (cli) => (["codex", "copilot"].includes(cli) ? `/usr/bin/${cli}` : null),
   versionOf: (cli) => (cli === "codex" ? "codex-cli 0.165.0" : undefined),
-  exists: () => false,
+  exists: (path) => path.endsWith(".codex"),
   home: "/home/test",
+};
+// A synthetic Jev for mission_model_preflight (jgwill/Miadi#913): it picks the first offered option.
+const jevFixture = {
+  sent: [],
+  source: "synthetic_fixture",
+  model: "fixture",
+  async decide(request) {
+    this.sent.push(request);
+    const pick = (q, confidence) => {
+      const keys = Object.keys(request.questions[q].criteria);
+      return { type: "choice", choice: keys[0], confidence, probabilities: Object.fromEntries(keys.map((k, i) => [k, i === 0 ? confidence : (1 - confidence) / (keys.length - 1)])) };
+    };
+    return { answers: { fit: pick("fit", 0.9), review_tier: pick("review_tier", 0.9) }, latency_ms: 5 };
+  },
 };
 const connectorDeps = () => ({
   identify,
@@ -124,6 +138,8 @@ const connectorDeps = () => ({
   tokenAttemptsPerWindow: 1000,
   tmux: fakeTmux,
   providersProbe,
+  modelOf: (p) => (p === "codex" ? "gpt-6.1-sol" : null),
+  jevAdapter: jevFixture,
   steerSettleMs: 0,
 });
 
@@ -431,11 +447,12 @@ test("a Miadi person token works directly as a Bearer token", async () => {
     "mission_status",
     "request_session_steer",
     "provider_capabilities",
+    "mission_model_preflight",
     "search",
     "fetch",
   ])
     assert.ok(names.includes(n), n);
-  assert.equal(names.length, 39);
+  assert.equal(names.length, 40);
   const ro = list.body.result.tools.find((t) => t.name === "review_lookup");
   assert.equal(ro.annotations.readOnlyHint, true);
 });
@@ -558,6 +575,46 @@ test("provider_capabilities reports the host's reality to the write tier only", 
   assert.deepEqual(caps.data.explicit_only, ["claude"]);
   assert.deepEqual(caps.data.providers.filter((p) => p.installed).map((p) => p.id), ["codex", "copilot"]);
   assert.equal(caps.data.router.state, "unconfigured");
+});
+
+test("mission_model_preflight: write tier only, static policy without a Jev key, fail closed on mismatch, fixture-labelled when consulted (jgwill/Miadi#913)", async () => {
+  delete process.env.JEV_AI_API_KEY;
+  delete process.env.TYPESAFE_API_KEY;
+  const run = await call(ADMIN, "request_authorized_run", { task: "Bounded task.", circle: "engineering", provider: "codex", primary_issue: "jgwill/Miadi#913", refs: ["jgwill/Miadi#909"] });
+  assert.deepEqual(run.data.refs, ["jgwill/Miadi#913", "jgwill/Miadi#909"], "the declared primary leads the refs");
+  assert.equal(run.data.body.primary_issue, "jgwill/Miadi#913");
+  const denied = await call(READER, "mission_model_preflight", { ref: run.data.id, task_type: "implementation" });
+  assert.equal(denied.data.error, "forbidden");
+  const plain = await call(ADMIN, "mission_model_preflight", { ref: run.data.id, task_type: "implementation" });
+  assert.equal(plain.data.contract, "miadi.mission_model_preflight");
+  assert.equal(plain.data.state, "recommended");
+  assert.equal(plain.data.provider_basis, "requested", "the run is not approved yet: its provider is only requested");
+  assert.equal(plain.data.mission.resolution, "exact");
+  assert.equal(plain.data.decider.source, "static_fallback");
+  assert.equal(plain.data.decider.router, "router_unconfigured");
+  assert.equal(plain.data.recommendation.model_id, "gpt-6.1-sol");
+  assert.ok(plain.data.activation_plan.length);
+  const byIssue = await call(ADMIN, "mission_status", { ref: "jgwill/Miadi#913" });
+  assert.equal(byIssue.data.identity.resolution, "declared_primary");
+  assert.equal(byIssue.data.subject.id, run.data.id);
+  const sentBefore = jevFixture.sent.length;
+  const mismatch = await call(ADMIN, "mission_model_preflight", {
+    ref: run.data.id,
+    task_type: "implementation",
+    consult_jev: true,
+    launch: { provider: "claude", model: "claude-opus-5-5", evidence: "claude process, CLAUDECODE=1" },
+  });
+  assert.equal(mismatch.data.state, "provider_mismatch");
+  assert.equal(jevFixture.sent.length, sentBefore, "a mismatch asks nothing");
+  const consulted = await call(ADMIN, "mission_model_preflight", { ref: run.data.id, task_type: "file_relevance", criticality: "security_critical", consult_jev: true });
+  assert.equal(consulted.data.decider.source, "synthetic_fixture");
+  assert.equal(consulted.data.recommendation.review_tier, "stronger_reviewer");
+  assert.ok(!JSON.stringify(jevFixture.sent.at(-1)).includes("Bounded task."), "the task text is not sent");
+  const unresolved = await call(ADMIN, "mission_model_preflight", { ref: "jgwill/Miadi#424242", task_type: "implementation" });
+  assert.equal(unresolved.data.state, "mission_unresolved");
+  const ending = await call(ADMIN, "propose_session_completion", { session_id: "25ee826e-7f01-4168-b5ea-0866ee136b64", ending: "exit", reason: "Mission done.", mission: run.data.id });
+  assert.equal(ending.data.body.mission, run.data.id, "the ending names the one mission it closes");
+  assert.ok(ending.data.refs.includes(run.data.id));
 });
 
 test("a steer inside the approved run's grant lands in the bound pane and is verified; outside the grant it waits for a person (jgwill/Miadi#893)", async () => {

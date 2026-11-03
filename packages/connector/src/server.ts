@@ -26,7 +26,8 @@ import { MiadiClient } from "./miadi.js";
 import { ReviewClient } from "./reviews.js";
 import type { ConnectorConfig } from "./config.js";
 import type { TmuxLike } from "./steer.js";
-import type { DiscoveryProbe } from "./providers.js";
+import type { DiscoveryProbe, ProviderId } from "./providers.js";
+import type { JevAdapter } from "./model-preflight.js";
 import { VERSION } from "./version.js";
 
 export interface ConnectorDeps {
@@ -39,6 +40,9 @@ export interface ConnectorDeps {
   tmux?: TmuxLike;
   /** Provider discovery probes (jgwill/Miadi#893); tests inject fakes. */
   providersProbe?: DiscoveryProbe;
+  /** A provider's configured default model and a Jev decider (jgwill/Miadi#913); tests inject fakes. */
+  modelOf?: (provider: ProviderId) => string | null;
+  jevAdapter?: JevAdapter;
   /** Re-peek delay after a steer is typed (default 4000ms; tests pass 0). */
   steerSettleMs?: number;
   /** Person-token attempts allowed per address in 15 minutes on each sign-in form (default 30). */
@@ -139,6 +143,8 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
       tmux: deps.tmux,
       tmuxSessions: deps.tmuxSessions,
       providersProbe: deps.providersProbe,
+      modelOf: deps.modelOf,
+      jevAdapter: deps.jevAdapter,
       steerSettleMs: deps.steerSettleMs,
     };
     const server = new McpServer({ name: "miadi", version: VERSION }, { instructions: INSTRUCTIONS });

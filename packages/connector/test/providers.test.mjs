@@ -1,7 +1,7 @@
 // Provider discovery, selection policy and the Jev routing preflight (jgwill/Miadi#893, Phase 1C/E).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PROVIDERS, discoverProviders, resolveProvider, routerPreflight } from "../dist/providers.js";
+import { PROVIDERS, discoverProviders, jevConfigOf, resolveProvider, routerPreflight } from "../dist/providers.js";
 
 const probe = (installed, { versions = {}, auth = [] } = {}) => ({
   which: (cli) => (installed.includes(cli) ? `/usr/bin/${cli}` : null),
@@ -63,21 +63,42 @@ test("no provider installed at all is provider_unavailable", () => {
   assert.deepEqual(r.available, []);
 });
 
-test("the Jev preflight is unconfigured without MIADI_JEV_URL, and nothing is probed", async () => {
-  const r = await routerPreflight({}, () => assert.fail("no probe may go out"));
+test("the Jev preflight is unconfigured without a Jev key, and nothing is probed", async () => {
+  const r = await routerPreflight({ MIADI_JEV_URL: "http://jev.test" }, () => assert.fail("no probe may go out"));
   assert.equal(r.state, "unconfigured");
+  assert.match(r.note, /JEV_AI_API_KEY or TYPESAFE_API_KEY/);
   assert.match(r.note, /never to a silent default/);
 });
 
-test("the Jev preflight reports a reachable router and a failed one, as evidence", async () => {
-  const ok = await routerPreflight({ MIADI_JEV_URL: "http://jev.test" }, async () => new Response("{}", { status: 200 }));
-  assert.deepEqual(ok, { state: "reachable", url: "http://jev.test" });
-  const down = await routerPreflight({ MIADI_JEV_URL: "http://jev.test" }, async () => {
+test("the Jev preflight lists models (no charge) and reports a failed one, never the key", async () => {
+  const env = { JEV_AI_API_KEY: "fixture-key-913", JEV_AI_BASE_URL: "http://jev.test/api" };
+  let seen;
+  const ok = await routerPreflight(env, async (url, init) => {
+    seen = { url, auth: init.headers.authorization };
+    return new Response(JSON.stringify({ models: [{ id: "jev-latest" }] }), { status: 200 });
+  });
+  assert.equal(seen.url, "http://jev.test/api/v1/models");
+  assert.equal(seen.auth, "Bearer fixture-key-913");
+  assert.equal(ok.state, "reachable");
+  assert.deepEqual(ok.models, ["jev-latest"]);
+  assert.equal(ok.key_name, "JEV_AI_API_KEY");
+  assert.ok(!JSON.stringify(ok).includes("fixture-key-913"), "the key never appears in the answer");
+  const down = await routerPreflight(env, async () => {
     throw new Error("connect ECONNREFUSED");
   });
   assert.equal(down.state, "router_unavailable");
   assert.match(down.message, /ECONNREFUSED/);
-  const refusing = await routerPreflight({ MIADI_JEV_URL: "http://jev.test" }, async () => new Response("no", { status: 503 }));
+  const refusing = await routerPreflight(env, async () => new Response("no", { status: 401 }));
   assert.equal(refusing.state, "router_unavailable");
-  assert.match(refusing.message, /503/);
+  assert.match(refusing.message, /401/);
+  assert.ok(!JSON.stringify(refusing).includes("fixture-key-913"));
+});
+
+test("jevConfigOf keeps the key out of serialisation and prefers jev-ai.pro, then typesafe.ai", () => {
+  const both = jevConfigOf({ JEV_AI_API_KEY: "a", TYPESAFE_API_KEY: "b" });
+  assert.equal(both.service, "jev-ai.pro");
+  assert.equal(both.apiKey, "a");
+  assert.ok(!JSON.stringify(both).includes('"a"'));
+  assert.equal(jevConfigOf({ TYPESAFE_API_KEY: "b" }).url, "https://api.typesafe.ai/v1/systemone");
+  assert.equal(jevConfigOf({}), null);
 });
