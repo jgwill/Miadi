@@ -18,13 +18,17 @@ A plan by default. ``execute_open_plan`` carries out a ``resume`` plan and answe
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
+import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import shlex
 import subprocess
+import time
 from typing import Callable
 
 from tide_runtime.companion import pane_command
@@ -41,10 +45,20 @@ NEW_WINDOW = "new-window"
 # A Claude session id, or the first 8 or more characters of one.
 _SESSION_KEY = re.compile(r"^[0-9a-f]{8}(?:[0-9a-f-]{0,28})$")
 
-# A headless call (`claude -p`) is opened as a conversation: these flags run one prompt and leave.
+# A headless call (`claude -p`) is opened as a conversation. Its words are read the way claude
+# reads them: a variadic flag takes every word up to the next flag, a value flag takes one, and a
+# word left over is the prompt, which is never sent again.
 _HEADLESS = {"-p", "--print"}
-_HEADLESS_DROP = {"--include-partial-messages", "--replay-user-messages", "--verbose"}
-_HEADLESS_DROP_VALUES = {"--output-format", "--input-format", "--max-turns"}
+_HEADLESS_DROP = _HEADLESS | {"--include-partial-messages", "--replay-user-messages", "--verbose"}
+_HEADLESS_DROP_VALUES = {"--output-format", "--input-format", "--max-turns", "--max-budget-usd", "--json-schema"}
+_CARRY_VARIADIC = {"--add-dir", "--mcp-config", "--allowedTools", "--allowed-tools", "--disallowedTools",
+                   "--disallowed-tools", "--tools", "--betas", "--plugin-dir", "--file"}
+_CARRY_VALUE = {"--model", "--fallback-model", "--settings", "--setting-sources", "--permission-mode",
+                "--append-system-prompt", "--system-prompt", "--append-system-prompt-file",
+                "--system-prompt-file", "-n", "--name", "--agents", "--agent", "--effort", "--debug-file"}
+_NO_TRANSCRIPT = "--no-session-persistence"
+# A session resumed this long ago whose pane still lives is still starting: it is answered, not resumed again.
+OPENING_SECONDS = 180
 
 
 @dataclass
@@ -74,6 +88,12 @@ class AgentOpenPlan:
     target: str = ""
     tmux_commands: list[str] = field(default_factory=list)
     last_seen: str = ""
+    # a headless call, opened as a conversation without its prompt
+    headless: bool = False
+    # what the person approves (`plan_fingerprint`); a run given another one does not start
+    fingerprint: str = ""
+    # set on a run whose plan is not the one approved
+    changed: bool = False
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -119,21 +139,99 @@ def is_headless(argv: list[str]) -> bool:
     return any(word in _HEADLESS for word in words)
 
 
-def interactive(command: list[str]) -> list[str]:
-    """``command`` without the flags that make a call headless, so it opens the conversation."""
+def conversation_of(command: list[str]) -> list[str]:
+    """A headless call's resume command as a conversation: ``program [flags] --resume <id>``.
+
+    The headless flags go, the flags that load its model and tools stay with their values, and
+    every other word (the prompt) goes. A flag this does not know is kept alone, or dropped with
+    the word after it, so it can never take ``--resume`` as its value.
+    """
+    program, words, tail = command[:1], command[1:-2], command[-2:]
     kept: list[str] = []
     index = 0
-    while index < len(command):
-        word = command[index]
-        name = word.partition("=")[0]
-        if word in _HEADLESS or word in _HEADLESS_DROP or (name != word and name in _HEADLESS_DROP_VALUES):
+    while index < len(words):
+        word = words[index]
+        name, inline = word.partition("=")[0], "=" in word
+        follows = index + 1 < len(words) and not words[index + 1].startswith("-")
+        if name in _HEADLESS_DROP:
             index += 1
-        elif word in _HEADLESS_DROP_VALUES:
-            index += 2
+        elif name in _HEADLESS_DROP_VALUES:
+            index += 1 if inline else 2
+        elif name in _CARRY_VARIADIC and not inline:
+            end = index + 1
+            while end < len(words) and not words[end].startswith("-"):
+                end += 1
+            if end > index + 1:
+                kept.extend(words[index:end])
+            index = end
+        elif name in _CARRY_VALUE | _CARRY_VARIADIC:
+            if inline:
+                kept.append(word)
+                index += 1
+            elif follows:
+                kept.extend(words[index:index + 2])
+                index += 2
+            else:
+                index += 1
+        elif word.startswith("-"):
+            if follows:
+                index += 2
+            else:
+                kept.append(word)
+                index += 1
         else:
-            kept.append(word)
             index += 1
-    return kept
+    return program + kept + tail
+
+
+def transcript_refusal(records: list[dict], session_id: str, home: Path,
+                       exists: Callable[[str], bool] = os.path.exists) -> str:
+    """Why this account cannot resume the session's conversation, or ``""`` when it can.
+
+    Claude resumes a session from the transcript it wrote under the account that ran it, so a
+    session of another account, or one that kept no transcript, has nothing to resume here.
+    """
+    argv = [str(a) for a in last_start(records).get("argv") or []]
+    if _NO_TRANSCRIPT in argv:
+        return f"it kept no transcript ({_NO_TRANSCRIPT}): there is no conversation to resume"
+    path = next((str(r["transcript_path"]) for r in reversed(records) if r.get("transcript_path")), "")
+    if not path:
+        found = sorted(home.glob(f".claude/projects/*/{session_id}.jsonl"))
+        if found:
+            return ""
+        return "its transcript is not recorded and none is under this account"
+    if not (path == str(home) or path.startswith(str(home).rstrip("/") + "/")):
+        return f"it belongs to another account: its transcript is {path}"
+    if not exists(path):
+        return f"its transcript {path} does not exist"
+    return ""
+
+
+def plan_fingerprint(plan: "AgentOpenPlan") -> str:
+    """What the person approves: where it opens, from where, with which command."""
+    body = json.dumps([plan.target, plan.tmux_session, plan.cwd, plan.command])
+    return hashlib.sha256(body.encode()).hexdigest()[:16]
+
+
+def recent_open(opened: Path | None, session_id: str, pane_alive: Callable[[str], bool],
+                now: float | None = None) -> dict | None:
+    """The pane this session was resumed in moments ago, while its agent is still starting."""
+    if opened is None:
+        return None
+    try:
+        mark = json.loads((opened / f"{session_id}.json").read_text())
+    except (OSError, ValueError):
+        return None
+    age = (now if now is not None else time.time()) - float(mark.get("at") or 0)
+    if 0 <= age <= OPENING_SECONDS and mark.get("pane_id") and pane_alive(str(mark["pane_id"])):
+        return {**mark, "age": int(age)}
+    return None
+
+
+def mark_opened(opened: Path, plan: "AgentOpenPlan", now: float | None = None) -> None:
+    opened.mkdir(parents=True, exist_ok=True)
+    (opened / f"{plan.session_id}.json").write_text(json.dumps(
+        {"pane_id": plan.pane_id, "tmux_session": plan.tmux_session, "at": now if now is not None else time.time()}))
 
 
 def tmux_name_of(records: list[dict], session_id: str, headless: bool = False) -> str:
@@ -193,6 +291,10 @@ def build_open_plan(
     bindings: Path | None = None,
     elsewhere: Callable[[str], int | None] = running_elsewhere,
     folder_exists: Callable[[str], bool] = os.path.isdir,
+    home: Path | None = None,
+    transcript_exists: Callable[[str], bool] = os.path.exists,
+    opened: Path | None = None,
+    pane_alive: Callable[[str], bool] = lambda pane_id: False,
 ) -> AgentOpenPlan:
     """Where session ``key`` runs, or how it would be resumed. Raises ``ValueError`` for an unknown key."""
     session_id, records = session_records(key, bindings)
@@ -216,6 +318,14 @@ def build_open_plan(
         plan.reason = f"it runs in tmux {pane.session}:{pane.window}.{pane.pane} ({pane.pane_id})"
         return plan
 
+    starting = recent_open(opened, session_id, pane_alive)
+    if starting is not None:
+        plan.state = RUNNING
+        plan.tmux_session = str(starting.get("tmux_session") or "")
+        plan.pane_id = str(starting["pane_id"])
+        plan.reason = f"it was resumed {starting['age']}s ago in {plan.pane_id} and is starting"
+        return plan
+
     pid = elsewhere(session_id)
     if pid is not None:
         plan.reason = f"it runs outside tmux, in process {pid}: a resume would open it twice"
@@ -224,15 +334,22 @@ def build_open_plan(
         plan.reason = f"its folder {plan.cwd or '(none recorded)'} does not exist"
         return plan
 
+    if plan.kind == "claude":
+        refusal = transcript_refusal(records, session_id, home or Path.home(), transcript_exists)
+        if refusal:
+            plan.reason = refusal
+            return plan
+
     command, how = resume_argv(agent, launchers())
     plan.how = how
     if not command:
         plan.reason = how
         return plan
-    headless = is_headless(agent["argv"])
+    headless = plan.kind == "claude" and is_headless(agent["argv"])
     if headless:
-        command = interactive(command)
-        plan.how = f"{how}, a headless call opened as a conversation"
+        command = conversation_of(command)
+        plan.headless = True
+        plan.how = f"{how}, a headless call opened as a conversation without its prompt"
 
     name = tmux_name_of(records, session_id, headless)
     launch = shlex.join(command)
@@ -253,6 +370,7 @@ def build_open_plan(
             f"tmux new-session -d -P -F '#{{pane_id}}' -s {shlex.quote(name)} "
             f"-c {shlex.quote(plan.cwd)} {shlex.quote(pane_command(launch))}"
         ]
+    plan.fingerprint = plan_fingerprint(plan)
     return plan
 
 
@@ -295,6 +413,27 @@ def find_running_pane(session_id: str) -> RunningPane | None:
         if agent and agent.get("state") == RUNNING and agent.get("session_id") == session_id:
             return RunningPane(session, window, pane, now.pane_id)
     return None
+
+
+def tmux_pane_alive(pane_id: str) -> bool:
+    try:
+        result = subprocess.run(["tmux", "display-message", "-p", "-t", pane_id, "#{pane_id}"],
+                                capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return result.returncode == 0 and result.stdout.strip() == pane_id
+
+
+@contextmanager
+def opening_lock(opened: Path, session_id: str):
+    """One resume of a session at a time on this host: a second waits, then finds the first's pane."""
+    opened.mkdir(parents=True, exist_ok=True)
+    with open(opened / f"{session_id}.lock", "w") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
 
 
 def tmux_session_exists(name: str) -> bool:

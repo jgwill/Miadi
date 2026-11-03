@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from tide_runtime.agent_open import (
+    OPENING_SECONDS,
     NEW_SESSION,
     NEW_WINDOW,
     REFUSED,
@@ -17,7 +18,10 @@ from tide_runtime.agent_open import (
     RUNNING,
     RunningPane,
     build_open_plan,
+    conversation_of,
     execute_open_plan,
+    mark_opened,
+    plan_fingerprint,
     safe_tmux_name,
     session_records,
     tmux_argv,
@@ -46,12 +50,14 @@ def start(sid: str = SID, **extra) -> dict:
         "launch_alias": "claudeyolochronicle",
         "name": {"name": "t8-missions"},
         "tmux": {"session": "t8-missions", "window": 0, "pane": 0, "pane_id": "%133"},
+        "transcript_path": f"/home/test/.claude/projects/-a-src-Miadi-18/{sid}.jsonl",
     }
     record.update(extra)
     return record
 
 
-def plan_for(path: Path, key: str = SID, *, running=None, exists=False, elsewhere=None, folder=True):
+def plan_for(path: Path, key: str = SID, *, running=None, exists=False, elsewhere=None, folder=True,
+             transcript=True, opened=None, alive=False):
     return build_open_plan(
         key,
         bindings=path,
@@ -60,6 +66,10 @@ def plan_for(path: Path, key: str = SID, *, running=None, exists=False, elsewher
         launchers=lambda: [YOLO],
         elsewhere=lambda sid: elsewhere,
         folder_exists=lambda cwd: folder,
+        home=Path("/home/test"),
+        transcript_exists=lambda p: transcript,
+        opened=opened,
+        pane_alive=lambda pane_id: alive,
     )
 
 
@@ -149,3 +159,48 @@ def test_a_headless_call_opens_as_a_conversation_under_its_own_name(tmp_path: Pa
     assert plan.command == ["claudeyolochronicle", "--model", "opus", "--resume", SID]
     assert plan.tmux_session == "workspace-d3"
     assert "headless" in plan.how
+
+
+def test_a_headless_prompt_is_never_sent_again_and_its_tools_stay() -> None:
+    command = ["claudeissue", "--restricted", "--mcp-config", "a.json", "b.json", "--model", "haiku",
+               "Reply with the single word ok.", "--add-dir", "/x", "--print", "--output-format", "json",
+               "--unknown", "its value", "--resume", SID]
+    assert conversation_of(command) == ["claudeissue", "--restricted", "--mcp-config", "a.json", "b.json",
+                                        "--model", "haiku", "--add-dir", "/x", "--resume", SID]
+
+
+def test_a_headless_prompt_in_the_record_is_not_in_the_plan(tmp_path: Path) -> None:
+    record = start(argv=["claude", "--dangerously-skip-permissions", "-p", "Invoke the Agent tool once", "--model", "opus"])
+    plan = plan_for(bindings(tmp_path, record))
+    assert plan.headless and "Invoke the Agent tool once" not in plan.command
+    assert plan.command == ["claudeyolochronicle", "--model", "opus", "--resume", SID]
+
+
+def test_another_accounts_session_or_one_with_no_transcript_is_refused(tmp_path: Path) -> None:
+    other = plan_for(bindings(tmp_path, start(transcript_path=f"/home/jgi/.claude/projects/x/{SID}.jsonl")))
+    assert other.state == REFUSED and "another account" in other.reason
+    gone = plan_for(bindings(tmp_path, start()), transcript=False)
+    assert gone.state == REFUSED and "does not exist" in gone.reason
+    kept_none = plan_for(bindings(tmp_path, start(argv=["claude", "--no-session-persistence"])))
+    assert kept_none.state == REFUSED and "no transcript" in kept_none.reason
+
+
+def test_a_session_resumed_moments_ago_answers_its_pane_instead_of_a_second_resume(tmp_path: Path) -> None:
+    opened = tmp_path / "agent-open"
+    first = plan_for(bindings(tmp_path, start()))
+    first.pane_id = "%201"
+    mark_opened(opened, first)
+    again = plan_for(bindings(tmp_path, start()), opened=opened, alive=True)
+    assert again.state == RUNNING and again.pane_id == "%201" and again.tmux_session == "t8-missions"
+    assert plan_for(bindings(tmp_path, start()), opened=opened, alive=False).state == RESUME
+    mark_opened(opened, first, now=0)
+    assert plan_for(bindings(tmp_path, start()), opened=opened, alive=True).state == RESUME
+    assert OPENING_SECONDS >= 60
+
+
+def test_the_fingerprint_names_what_the_person_approves(tmp_path: Path) -> None:
+    a = plan_for(bindings(tmp_path, start()))
+    b = plan_for(bindings(tmp_path, start()), exists=True)
+    assert a.fingerprint == plan_fingerprint(a) and len(a.fingerprint) == 16
+    assert a.fingerprint != b.fingerprint
+    assert plan_for(bindings(tmp_path, start()), running=RunningPane("t8", 0, 0, "%1")).fingerprint == ""
