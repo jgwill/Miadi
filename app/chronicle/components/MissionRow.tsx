@@ -5,8 +5,9 @@
  * SwarmClaw's words with the source's own beside it, how it reached its seat, who authorized it,
  * what came back (every return, in the words the lane wrote), its team, its episodes, and every
  * session with what that session set out to do. Its addresses are drawn by `Reference`, and a
- * person can say something about it to the episode's root circle (`SaySomething`). The controls
- * that change the mission stay where the mission lives.
+ * person can say something about it to the episode's root circle (`SaySomething`). Each Claude
+ * session opens in the /tide cockpit (`OpenInTide`, jgwill/Miadi#868). The controls that change
+ * the mission stay where the mission lives.
  */
 
 import Link from "next/link"
@@ -14,6 +15,7 @@ import type { MissionView } from "@miadi/llmops/missions"
 import { PALETTE, FONT_MONO } from "../lib/theme"
 import { Reference, addressOf } from "./Reference"
 import { SaySomething } from "./SaySomething"
+import { OpenInTide } from "@/components/tide/open-in-tide"
 
 /** What a session's record says it set out to do and did, for a row that lists the session. */
 export interface SessionNote {
@@ -132,12 +134,18 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
           })}
         </div>
       )}
-      {/* A session the Sessions card does not list has no row to jump to: its door is the line to copy. */}
-      {m.sessions.filter((s) => !sessionsHere?.has(s.id) && UUID.test(s.id)).map((s) => {
+      {/* Each Claude session opens in the cockpit: at its pane when it runs, resumed on the person's
+          word when it does not (jgwill/Miadi#868). Its door stays the line to copy when tide will not. */}
+      {m.sessions.filter((s) => UUID.test(s.id)).map((s) => {
         const door = `${SESSION_DOOR} ${s.id} --open`
         return (
           <div key={s.id} data-session-door={s.id}>
-            <Reference address={door} door={door} />
+            <OpenInTide
+              session={s.id}
+              tmux={s.tmux}
+              colors={{ text: PALETTE.text, faint: PALETTE.faint, accent: PALETTE.accent, border: PALETTE.border }}
+              fallback={<Reference address={door} door={door} />}
+            />
           </div>
         )
       })}

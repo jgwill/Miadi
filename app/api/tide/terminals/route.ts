@@ -192,10 +192,13 @@ export async function GET(req: NextRequest) {
 
   const cached = cache.get(key)
   const age = cached ? Date.now() - cached.collectedAt : null
+  // `fresh=1`: a pane seconds old is asked for (a session /missions just resumed, jgwill/Miadi#868),
+  // so the cache cannot answer. Same producer, awaited: it joins a collection already in flight.
+  const fresh = req.nextUrl.searchParams.get("fresh") === "1"
 
-  if (cached && age !== null && age <= FRESH_MS) return serve(cached, "fresh")
+  if (!fresh && cached && age !== null && age <= FRESH_MS) return serve(cached, "fresh")
 
-  if (cached && age !== null && age <= MAX_STALE_MS) {
+  if (!fresh && cached && age !== null && age <= MAX_STALE_MS) {
     // Stale-while-revalidate: he gets an answer now, and the next arrival gets
     // a fresher one. The refresh is deliberately not awaited.
     void collect(key, domain).catch(err => {

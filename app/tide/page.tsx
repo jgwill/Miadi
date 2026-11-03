@@ -11,6 +11,7 @@ import { DragSheet, DRAG_SHEET_CSS } from "@/components/sheet/drag-sheet"
 import { CompanionGlyphs, CompanionOpener, useFactoryAgents } from "@/components/tide/companion-opener"
 import type { TeamsAnswer } from "@/components/tide/team-badge"
 import { TeamStart } from "@/components/tide/team-start"
+import { useSessionMissions } from "@/components/tide/mission-badge"
 import { DraftsCard, DRAFTS_CARD_CSS } from "@/components/tide/drafts-card"
 import { EMPTY_VIEW, readInspectorView, writeInspectorView, type InspectorView } from "@/lib/tide-view-url"
 
@@ -640,6 +641,8 @@ export default function TideLivePage() {
   const [herdrFault, setHerdrFault] = useState<TideFault | null>(null)
   const [terminalsFault, setTerminalsFault] = useState<TideFault | null>(null)
   const [loading, setLoading] = useState(false)
+  // Whether the arriving link asks for a live tmux inventory (`fresh=1`): read once, at mount.
+  const freshInventory = useRef(typeof window !== "undefined" && new URLSearchParams(window.location.search).get("fresh") === "1")
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<InspectorTarget | null>(null)
   // Each session's team, from the orchestration kit's teams.json (jgwill/Miadi#817).
@@ -649,6 +652,8 @@ export default function TideLivePage() {
       if (r.ok && r.data && typeof r.data.sessions === "object") setTeams(r.data)
     })
   }, [])
+  // The missions each session works on, for the bar's way to /missions (jgwill/Miadi#868).
+  const { missions } = useSessionMissions()
   // The companions in the header, and whose opener is shown (none by default).
   const agents = useFactoryAgents()
   const [openSeat, setOpenSeat] = useState<string | null>(null)
@@ -845,6 +850,8 @@ export default function TideLivePage() {
     // `from` names the voice message that linked here; it stops being true
     // once a different pane is open, or none.
     if (!selected || q.get("pane") !== linkedPane) q.delete("from")
+    // `fresh` asked the first read for a live inventory; once the link is applied it is spent.
+    q.delete("fresh")
     if (q.toString() !== before) History.prototype.replaceState.call(window.history, window.history.state, "", url)
   }, [])
   useEffect(() => { writeUrl() }, [selected, steerApplied, writeUrl])
@@ -929,7 +936,11 @@ export default function TideLivePage() {
     // failure this becomes [] rather than null, because null means "not resolved
     // yet" to the arrival effect and a failed fetch must not make it wait forever
     // — the same defect the three miss states were written to end.
-    tideFetch<TerminalRow[]>("/api/tide/terminals").then(r => {
+    // `fresh=1` comes with a pane /missions has just resumed (jgwill/Miadi#868): the cached
+    // inventory cannot hold it yet, so the first read waits for a live one. Spent on first use.
+    const fresh = freshInventory.current
+    freshInventory.current = false
+    tideFetch<TerminalRow[]>(`/api/tide/terminals${fresh ? "?fresh=1" : ""}`).then(r => {
       if (r.ok && Array.isArray(r.data)) {
         setTerminals(r.data)
         setTerminalsFault(null)
@@ -1411,6 +1422,7 @@ export default function TideLivePage() {
               target={selected}
               onClose={() => setSelected(null)}
               teams={teams}
+              missions={missions}
               onTeamsChanged={loadTeams}
               listCollapsed={listCollapsed}
               onToggleList={() => setListCollapsed(v => !v)}
