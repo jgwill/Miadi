@@ -15,6 +15,21 @@ if (!token) throw new Error("MIADI_API_TOKEN_WRITER missing from .env")
 const result = {}
 const b = await chromium.launch()
 const ctxOf = (width) => b.newContext({ viewport: { width, height: 900 }, extraHTTPHeaders: { Authorization: `Bearer ${token}` } })
+// The cockpit's door wants a signed-in person: sign in at /me with Guillaume's admin person token
+// (EH_TOKEN in /src/.env.miadi-260919, never printed), in a context that carries no writer header,
+// so the person path of the resume gate is the one walked.
+const personToken = readFileSync("/src/.env.miadi-260919", "utf8").match(/^EH_TOKEN=["']?([^"'\n]+)/m)?.[1]
+async function personContext(width) {
+  if (!personToken) throw new Error("EH_TOKEN missing from /src/.env.miadi-260919")
+  const ctx = await b.newContext({ viewport: { width, height: 900 } })
+  const page = await ctx.newPage()
+  await page.goto(`${base}/me`, { waitUntil: "domcontentloaded", timeout: 120000 })
+  await page.locator("input#token").fill(personToken)
+  await page.getByRole("button", { name: "Sign in", exact: true }).click()
+  await page.getByRole("button", { name: /^Signed in as/ }).waitFor({ timeout: 60000 })
+  await page.close()
+  return ctx
+}
 
 // 1. the door: signed out it refuses; a running session answers its pane
 {
@@ -63,7 +78,7 @@ for (const width of [1280, 400]) {
 
 // 3. /tide at a session that works on a mission: the bar's pill lists it and links back
 {
-  const ctx = await ctxOf(1280)
+  const ctx = await personContext(1280)
   const listing = await (await ctx.request.get(`${base}/api/missions`)).json()
   const live = new Set((await (await ctx.request.get(`${base}/api/tide/terminals`)).json()).map((t) => t.session_name))
   const named = listing.missions.flatMap((m) => m.sessions.map((s) => ({ m, s }))).find(({ s }) => s.tmux && live.has(s.tmux))
@@ -92,7 +107,7 @@ for (const width of [1280, 400]) {
 
 // 4. resume the throwaway session through the page's own door, then the cockpit opens its new pane
 if (process.env.RESUME_SESSION) {
-  const ctx = await ctxOf(1280)
+  const ctx = await personContext(1280)
   const p = await ctx.newPage()
   const r = await ctx.request.post(`${base}/api/tide/agents/open`, { data: { session: process.env.RESUME_SESSION } })
   const plan = (await r.json()).plan
