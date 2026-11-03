@@ -34,7 +34,8 @@ import {
   type RecordKind,
 } from "./records.js";
 import { VERSION } from "./version.js";
-import { AlreadyDecided, DECISIONS, KIND_LABELS, consequenceOf, decide, isApprovable, readQueueState, requestProjection, type ApprovalDeps, type Decision } from "./approve.js";
+import { AlreadyDecided, DECISIONS, KIND_LABELS, StaleVersion, consequenceOf, decide, isApprovable, isBeingDecided, readQueueState, requestProjection, type ApprovalDeps, type Decision } from "./approve.js";
+import { RevisionRefused, requestHistory, revisionRecord, supersedeRecords, versionOf } from "./revisions.js";
 import { DECISIONS_CARD_HTML, DECISIONS_CARD_URI, DECISION_TOKENS_META, type DecisionTokens } from "./decisions.js";
 import { discoverProviders, jevConfigOf, resolveProvider, routerPreflight, PROVIDERS, type DiscoveryProbe, type ProviderId } from "./providers.js";
 import { authorizesActions, missionStatus, primaryIssueOf, resolveMissionSubject } from "./mission-status.js";
@@ -76,7 +77,7 @@ export interface ToolContext {
   reviews: ReviewClient;
   ledger: Ledger<ConnectorRecord>;
   oauthState: JsonFile<OAuthState>;
-  /** The factory directory holding queue/ (default ~/.miadi/factory). */
+  /** The factory directory holding queue/ (default /srv/miadi/factory). */
   factoryDir?: string;
   /** What the in-chat approval card needs to run a decided request. */
   approval?: ApprovalDeps;
@@ -798,12 +799,14 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       if (!r) return { state: "not_found", record_id };
       return {
         record: r,
+        version: versionOf(r),
+        ...(versionOf(r) > 1 ? { history: "Earlier versions: get_request_history." } : {}),
         approval_url: r.approval_state === "awaiting_approval" ? approvalUrl(r.id) : undefined,
         queue: r.kind === "run_request" || r.kind === "work_proposal" ? readQueueState(r, ctx.factoryDir) : undefined,
         // Where the request stands, in the words every surface uses (jgwill/Miadi#889).
         projection: requestProjection(r, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir }),
         ...(r.approval_state === "revision_requested"
-          ? { revision: { instructions: (r.completion_receipt as { instructions?: string } | undefined)?.instructions, next: `Submit a revised request that cites ${r.id} in refs.` } }
+          ? { revision: { instructions: (r.completion_receipt as { instructions?: string } | undefined)?.instructions, next: `Revise it in place: revise_pending_request with request_id ${r.id} and expected_version ${versionOf(r)}.` } }
           : {}),
       };
     }),
@@ -1285,7 +1288,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     "propose_work",
     {
       title: "Propose work to a circle",
-      description: "Propose a bounded piece of work: what should exist when it is done, the circle accountable, the sources. Nothing starts until a person decides. Approving it starts the work as a factory run, with any changes the person writes; the person may instead send it back for revision with instructions (approval_state revision_requested, instructions in completion_receipt): then submit a revised proposal citing the old id in refs.",
+      description: "Propose a bounded piece of work: what should exist when it is done, the circle accountable, the sources. Nothing starts until a person decides. Approving it starts the work as a factory run, with any changes the person writes; the person may instead send it back for revision with instructions (approval_state revision_requested, instructions in completion_receipt): then revise it in place with revise_pending_request (same id). To change a proposal still awaiting a decision, revise it the same way rather than proposing again.",
       inputSchema: {
         title: z.string().min(1).max(200),
         desired_outcome: z.string().min(1).max(6000),
@@ -1386,14 +1389,14 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "Request a bounded agent run",
       description:
-        "Ask for an agent session to do one bounded task. The request waits for a person with Miadi's write tier to approve it on the returned approval_url; once approved, a brief is queued for the factory intake, which opens or reaches the session within minutes. Read it back with get_run_result.",
+        "Ask for an agent session to do one bounded task. The request waits for a person with Miadi's write tier to approve it on the returned approval_url; once approved, a brief is queued for the factory intake, which opens or reaches the session within minutes. Read it back with get_run_result. This is for a new mission only: to change a request that still awaits a decision, call revise_pending_request with its id, so the person keeps one card to decide.",
       inputSchema: {
         task: z.string().min(1).max(12000).describe("What the session does and what it returns."),
         circle,
         refs,
         primary_issue: primaryIssue,
         session: z.string().regex(/^[A-Za-z0-9._-]{3,80}$/).optional().describe("An existing tmux session to hand it to, or a name for a new one."),
-        cwd: z.string().max(300).optional().describe("Working folder for a new session (default the Miadi checkout)."),
+        cwd: z.string().max(300).optional().describe("Working folder for a new session (default: the factory runner's defaultCwd on the host)."),
         provider: z
           .enum(["codex", "pi", "copilot", "claude"])
           .optional()
@@ -1441,6 +1444,187 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         ...r,
         provider: { requested: a.provider ?? null, resolved: resolution.provider.id, explicit: resolution.explicit, version: resolution.provider.version },
         approval_url: approvalUrl(r.id),
+      };
+    }),
+  );
+
+  // ── one mission, many versions, one decision (jgwill/Miadi#919) ────────────
+
+  const revisionOut = (r: ConnectorRecord) => {
+    const live = all().find((x) => x.id === r.id) ?? r;
+    return {
+      request_id: live.id,
+      version: versionOf(live),
+      approval_url: approvalUrl(live.id),
+      projection: requestProjection(live, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir }),
+    };
+  };
+
+  server.registerTool(
+    "revise_pending_request",
+    {
+      title: "Revise a request that still awaits a decision",
+      description:
+        "Change an agent run or a work proposal that waits for a decision, or that its approver sent back for revision, without making a new request. The request keeps its id, its approval page and its one card; the new content becomes the next version and every earlier version stays readable with get_request_history. Pass the version you are revising as expected_version: a request revised or decided since then is refused. Give only the fields that change. A request already approved, queued or declined is not revised: a change after a decision is a new request or a steer. Call show_decisions afterwards so the person sees the one current card.",
+      inputSchema: {
+        request_id: z.string().min(1).describe("The request's id, run_request:<uuid> or work_proposal:<uuid>."),
+        expected_version: z.number().int().min(1).describe("The version you read and are revising (projection.version, 1 for a request never revised)."),
+        reason: z.string().min(1).max(2000).describe("Why it changes, in the person's words when they gave them."),
+        changes: z
+          .object({
+            task: z.string().min(1).max(12000).optional().describe("Agent run: what the session does and returns."),
+            title: z.string().min(1).max(200).optional().describe("Work proposal: its title."),
+            desired_outcome: z.string().min(1).max(6000).optional().describe("Work proposal: what should exist when it is done."),
+            repo: z.string().max(120).optional(),
+            intention: z.string().max(2000).optional(),
+            circle: circle.optional(),
+            refs: z.array(z.string()).max(50).optional().describe("The whole new list of refs, replacing the old one."),
+            primary_issue: primaryIssue,
+            session: z.string().regex(/^[A-Za-z0-9._-]{3,80}$/).optional(),
+            cwd: z.string().max(300).optional(),
+            provider: z.enum(["codex", "pi", "copilot", "claude"]).optional().describe("Verified installed on the connector host again, as request_authorized_run does."),
+            steering: z
+              .object({ max_attempts: z.number().int().min(1).max(20), expires_at: z.string().optional(), pane: z.string().regex(/^\d+\.\d+$/).optional() })
+              .optional(),
+          })
+          .describe("Only the fields that change."),
+        idempotency_key: z.string().max(200).optional().describe("Repeat the same key to get the same revision back instead of a second one."),
+      },
+      annotations: WRITE,
+    },
+    wrap(async (a: any, extra) => {
+      const { person, auth } = who(extra);
+      requireContribute(auth);
+      const raw = ledger.all();
+      if (a.idempotency_key) {
+        const prior = raw.find((r) => r.supersedes === a.request_id && r.revision && r.idempotency_key === a.idempotency_key && r.actor.person_id === person.id);
+        if (prior) return { ...revisionOut({ ...prior, id: a.request_id }), revised: prior.revision, repeated: true };
+      }
+      const live = all().find((r) => r.id === a.request_id);
+      const c = (a.changes ?? {}) as Record<string, any>;
+      const body = { ...((live?.body ?? {}) as Record<string, unknown>) };
+      let provider: Record<string, unknown> | undefined;
+      if (live?.kind === "run_request") {
+        for (const k of ["task", "session", "cwd"]) if (c[k] !== undefined) body[k] = c[k];
+        if (c.steering !== undefined) body.steering = c.steering;
+        if (c.provider !== undefined) {
+          const resolution = resolveProvider(c.provider, discoverProviders(ctx.providersProbe));
+          if (resolution.state === "provider_unknown") throw new ToolRefusal("invalid_request", resolution.message, { available: resolution.available });
+          if (resolution.state !== "ok") return { state: resolution.state, message: resolution.message, available: resolution.available, note: "Nothing was recorded; the request stays at its version." };
+          body.provider = c.provider;
+          body.resolved_provider = resolution.provider.id;
+          provider = { requested: c.provider, resolved: resolution.provider.id, explicit: resolution.explicit, version: resolution.provider.version };
+        }
+      } else if (live?.kind === "work_proposal") {
+        for (const k of ["title", "desired_outcome", "repo"]) if (c[k] !== undefined) body[k] = c[k];
+      }
+      if (c.primary_issue !== undefined) body.primary_issue = c.primary_issue;
+      const nextRefs = withPrimary(c.refs ?? live?.refs ?? [], c.primary_issue ?? (body.primary_issue as string | undefined));
+      let record: ConnectorRecord;
+      try {
+        record = revisionRecord(
+          live,
+          { intention: c.intention ?? live?.intention, circle: c.circle ?? live?.circle, refs: nextRefs, body },
+          {
+            id: newRecordId(live?.kind ?? "run_request"),
+            person: { id: person.id, name: person.name, writer: person.api_tier === "write" },
+            actor: actorOf(person, auth),
+            expectedVersion: a.expected_version,
+            reason: a.reason,
+            beingDecided: isBeingDecided(a.request_id),
+            idempotency_key: a.idempotency_key,
+          },
+        );
+      } catch (error) {
+        if (error instanceof RevisionRefused) {
+          throw new ToolRefusal(error.code, error.message, { ...(error.detail ?? {}), ...(live ? revisionOut(live) : {}) });
+        }
+        throw error;
+      }
+      ledger.append(record);
+      return {
+        ...revisionOut(record.supersedes ? { ...record, id: record.supersedes } : record),
+        revised: record.revision,
+        ...(provider ? { provider } : {}),
+        note: `One request, one approval: its page and card now show version ${record.revision!.version}. Earlier versions stay readable with get_request_history.`,
+      };
+    }),
+  );
+
+  server.registerTool(
+    "get_request_history",
+    {
+      title: "Every version of a request",
+      description:
+        "Every version of an agent run or work proposal, oldest first, with who changed it, when, why, which fields changed and each version's content hash, and the decisions taken on it. Earlier requests joined to it as its earlier versions (supersede_pending_requests) are included. A request retired that way names the request that stands.",
+      inputSchema: { request_id: z.string().min(1) },
+      annotations: READ,
+    },
+    wrap(async ({ request_id }: { request_id: string }, extra) => {
+      const { person } = who(extra);
+      const live = all().find((r) => r.id === request_id);
+      if (!live || !isApprovable(live)) return { state: "not_found", request_id };
+      if (person.api_tier !== "write" && live.actor.person_id !== person.id) {
+        throw new ToolRefusal("forbidden", "A request's history is read by whoever asked and by people with Miadi's write tier.");
+      }
+      const raw = ledger.all();
+      const versions = requestHistory(request_id, raw, all()).map((v) => {
+        const content = v.content as { body?: Record<string, unknown>; refs?: string[]; intention?: string; circle?: string };
+        const shownBody = redact({ ...live, body: (content.body ?? {}) as Record<string, unknown> }).body;
+        return { ...v, content: { ...content, body: shownBody } };
+      });
+      const decisions = raw
+        .filter((r) => r.supersedes && versions.some((v) => v.request_id === r.supersedes) && !r.revision && !r.lineage && r.completion_receipt)
+        .map((r) => {
+          const rc = r.completion_receipt as Record<string, any>;
+          return { request_id: r.supersedes, at: rc.decided_at ?? r.created_at, decision: rc.decision, by: rc.decided_by?.name, version: rc.version, superseded_by: rc.superseded_by, instructions: rc.instructions, reason: rc.reason };
+        });
+      const receipt = (live.completion_receipt ?? {}) as Record<string, any>;
+      return {
+        request_id,
+        version: versionOf(live),
+        versions,
+        decisions,
+        ...(receipt.decision === "superseded" ? { superseded_by: receipt.superseded_by, note: `This request was retired as an earlier version of ${receipt.superseded_by}; read that one's history for every version.` } : {}),
+        projection: requestProjection(live, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir }),
+      };
+    }),
+  );
+
+  server.registerTool(
+    "supersede_pending_requests",
+    {
+      title: "Join earlier requests to the one that stands",
+      description:
+        "For requests made before revise_pending_request existed, one new request per revision: name the request that stands and, by exact id, the earlier requests that are its earlier versions. Each named request must still await a decision and be asked by the same person; each is retired (it can no longer be approved, and its card and page say which request to decide instead) and becomes an earlier version of the standing request, readable with get_request_history. All are checked before anything is written. Never infer which requests are duplicates: retire only ids the person named or confirmed. A request already approved or queued is refused, never cancelled.",
+      inputSchema: {
+        request_id: z.string().min(1).describe("The request that stands, the one the person will decide."),
+        supersede: z.array(z.string().min(1)).min(1).max(10).describe("The exact ids of the earlier requests it replaces."),
+        reason: z.string().min(1).max(2000).describe("Why they are one mission, in the person's words when they gave them."),
+      },
+      annotations: WRITE,
+    },
+    wrap(async (a: { request_id: string; supersede: string[]; reason: string }, extra) => {
+      const { person, auth } = who(extra);
+      requireContribute(auth);
+      let out: ConnectorRecord[];
+      try {
+        out = supersedeRecords(all(), a.request_id, a.supersede, {
+          person: { id: person.id, name: person.name, writer: person.api_tier === "write" },
+          actor: actorOf(person, auth),
+          reason: a.reason,
+          beingDecided: isBeingDecided,
+          newId: newRecordId,
+        });
+      } catch (error) {
+        if (error instanceof RevisionRefused) throw new ToolRefusal(error.code, error.message, error.detail);
+        throw error;
+      }
+      for (const r of out) ledger.append(r);
+      return {
+        ...revisionOut({ ...out[out.length - 1], id: a.request_id }),
+        retired: a.supersede,
+        note: "The standing request is now the one card to decide; the retired requests are its earlier versions (get_request_history).",
       };
     }),
   );
@@ -1832,7 +2016,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           id: r.id,
           kind: r.kind,
           kind_label: KIND_LABELS[r.kind] ?? r.kind,
-          title: titleOf(r),
+          title: versionOf(r) > 1 ? `${titleOf(r)} · version ${versionOf(r)}` : titleOf(r),
+          version: versionOf(r),
           by: r.actor.name,
           via: r.actor.client_name,
           created_at: r.created_at,
@@ -1844,7 +2029,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           projection: requestProjection(r, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir }),
         }));
         const actionable = decisions.filter((d) => d.projection?.stage === "awaiting_decision");
-        const tokens = canDecide ? Object.fromEntries(actionable.map((r) => [r.id, ctx.decisionTokens!.issue(r.id, person.id, auth.clientId)])) : {};
+        // Each token is bound to the version its card shows: a card left open while the request is revised cannot approve it (#919).
+        const tokens = canDecide ? Object.fromEntries(actionable.map((r) => [r.id, ctx.decisionTokens!.issue(r.id, person.id, auth.clientId, undefined, r.version)])) : {};
         const structured = {
           decisions,
           count: decisions.length,
@@ -1888,10 +2074,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         if (!ctx.decisionTokens || !ctx.approval) throw new ToolRefusal("unavailable", "In-chat decisions are not configured on this connector.");
         const r = all().find((x) => x.id === a.record_id);
         if (!isApprovable(r)) throw new ToolRefusal("not_found", "No request with that id.");
-        const check = ctx.decisionTokens.verify(a.decision_token, r.id, person.id, auth.clientId);
-        if (check !== "ok") throw new ToolRefusal(check === "expired" ? "token_expired" : "invalid_token", check === "expired" ? "This card is too old; show the requests again." : "This decision did not come from the person's card.");
         // A stale card or a second client gets where the request stands, not a bare refusal (jgwill/Miadi#889).
         const projectionNow = () => requestProjection(all().find((x) => x.id === r.id) ?? r, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir });
+        const check = ctx.decisionTokens.verify(a.decision_token, r.id, person.id, auth.clientId, undefined, versionOf(r));
+        if (check === "stale") {
+          throw new ToolRefusal("stale_version", `This card showed an earlier version; the request is now at version ${versionOf(r)}. Show the requests again and decide version ${versionOf(r)}.`, { projection: projectionNow() });
+        }
+        if (check !== "ok") throw new ToolRefusal(check === "expired" ? "token_expired" : "invalid_token", check === "expired" ? "This card is too old; show the requests again." : "This decision did not come from the person's card.");
         if (r.approval_state !== "awaiting_approval") {
           throw new ToolRefusal("already_decided", `This request is already ${r.approval_state}.`, { projection: projectionNow() });
         }
@@ -1905,8 +2094,10 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           decided = await decide(r, person, a.decision, ctx.approval, {
             instructions,
             via: `card:${String(client?.client_name ?? auth.clientId).slice(0, 50)}`,
+            expectedVersion: versionOf(r),
           });
         } catch (error) {
+          if (error instanceof StaleVersion) throw new ToolRefusal("stale_version", error.message, { projection: projectionNow() });
           // A decision recorded a moment earlier, by another client, is reported with where it stands.
           if (error instanceof AlreadyDecided) throw new ToolRefusal("already_decided", error.message, { projection: projectionNow() });
           throw error;
@@ -1919,7 +2110,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
             : decision === "revision_requested"
               ? `Sent back for revision by ${person.name}.`
               : `Declined by ${person.name}.`;
-        const out = { record_id: r.id, decision, state, summary, receipt, projection };
+        const out = { record_id: r.id, version: versionOf(r), decision, state, summary, receipt, projection };
         return { structuredContent: out, content: [{ type: "text" as const, text: JSON.stringify(out, null, 2) }] };
       } catch (error) {
         if (error instanceof ToolRefusal || error instanceof AlreadyDecided) {
@@ -2012,6 +2203,9 @@ export const TOOL_STATUS: Record<string, string> = {
   prepare_calendar_event: "live, contribute (draft and .ics only)",
   propose_session_completion: "live, contribute, needs_approval (decision recorded, nothing closed)",
   request_authorized_run: "live, contribute, needs_approval (queues a factory brief once approved; may name a verified provider and a bounded steering grant)",
+  revise_pending_request: "live, contribute (a waiting or sent-back run or proposal gets its next version; same id, same card)",
+  get_request_history: "live (every version of a request, oldest first; whoever asked, or the write tier)",
+  supersede_pending_requests: "live, contribute (retires named earlier requests still waiting and joins them as earlier versions of the one that stands)",
   request_session_steer: "live, contribute, write tier (runs inside an approved run's steering grant, else one scoped human decision)",
   request_review_operation: "live, contribute, needs_approval",
   request_deep_diver: "live, contribute, needs_approval",

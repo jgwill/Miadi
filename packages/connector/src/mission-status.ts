@@ -196,7 +196,8 @@ export function authorizesActions(found: Pick<ResolvedSubject, "resolution" | "c
 export function resolveMissionSubject(ref: string, records: ConnectorRecord[]): ResolvedSubject | null {
   const exact = records.find((r) => r.id === ref);
   if (exact) return { record: exact, via: "record_id", resolution: "exact", candidates: [] };
-  const missions = records.filter((r) => MISSION_KINDS.has(r.kind)).sort(newestFirst);
+  // A request retired as an earlier version of another (jgwill/Miadi#919) is not a mission of its own.
+  const missions = records.filter((r) => MISSION_KINDS.has(r.kind) && (r.completion_receipt as { decision?: string } | undefined)?.decision !== "superseded").sort(newestFirst);
 
   if (SESSION_REF.test(ref)) {
     const citing = missions.filter((r) => r.refs.includes(ref));

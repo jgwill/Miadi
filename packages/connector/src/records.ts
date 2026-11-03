@@ -5,6 +5,8 @@
  */
 import { randomUUID } from "node:crypto";
 
+import type { RequestLineage, RequestRevision } from "./revisions.js";
+
 export const CIRCLES = [
   {
     id: "story",
@@ -122,27 +124,42 @@ export interface ConnectorRecord {
   supersedes?: string;
   idempotency_key?: string;
   completion_receipt?: Record<string, unknown>;
+  /** A revision of a waiting request: this record carries its whole new content (jgwill/Miadi#919). */
+  revision?: RequestRevision;
+  /** The requests a waiting request adopted as its earlier versions (jgwill/Miadi#919). */
+  lineage?: RequestLineage;
+  /** Folded only: the version the request is at, counted across its lineage. Absent means 1. */
+  version?: number;
 }
 
 export function newRecordId(kind: RecordKind): string {
   return `${kind}:${randomUUID()}`;
 }
 
-/**
- * Fold the ledger: a record superseded by a later one shows the later one's
- * state, approval and receipt, keeping its own id and history.
- */
+
 export { projectRequest, APPROVABLE_KINDS, APPROVABLE } from "./request-state.js";
 export { readQueueState, runBriefFile } from "./queue-state.js";
 export type { RequestProjection, RequestStage, RequestStanding, RequestDecision, ProjectionContext } from "./request-state.js";
 
+/**
+ * Fold the ledger: a record superseded by a later one shows the later one's
+ * state, approval and receipt, keeping its own id and history. A revision also
+ * replaces the content (intention, circle, refs, body) and moves the version;
+ * a lineage adds the versions of the requests it adopted (jgwill/Miadi#919).
+ */
 export function current(records: ConnectorRecord[]): ConnectorRecord[] {
   const byId = new Map<string, ConnectorRecord & { history?: string[] }>();
   for (const r of records) {
     if (r.supersedes && byId.has(r.supersedes)) {
       const base = byId.get(r.supersedes)!;
+      const adopted = r.lineage ? r.lineage.adopted.reduce((n, a) => n + (byId.get(a)?.version ?? 1), 0) : 0;
       byId.set(r.supersedes, {
         ...base,
+        ...(r.revision
+          ? { intention: r.intention, circle: r.circle ?? base.circle, refs: r.refs, body: r.body, version: r.revision.version }
+          : r.lineage
+            ? { version: (base.version ?? 1) + adopted }
+            : {}),
         state: r.state ?? base.state,
         approval_state: r.approval_state ?? base.approval_state,
         next_action: r.next_action ?? base.next_action,

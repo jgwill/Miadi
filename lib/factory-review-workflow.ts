@@ -25,7 +25,7 @@
  * the brief: it holds UUIDs, integers, checked names, dates, URLs rebuilt here and
  * the catalog's own sentences. The title stays in the ledger.
  *
- * Files, under `MIADI_FACTORY_DIR` (default `~/.miadi/factory`):
+ * Files, under `MIADI_FACTORY_DIR` (default `/srv/miadi/factory`):
  *   review-workflow.jsonl                       one line per event received
  *   queue/workflow-<kind>-<review>-v<n>.md      the `<input>` block the intake delivers
  *   queue/cancelled/                            withdrawn before delivery, or replaced by a newer version

@@ -73,6 +73,8 @@ export interface Decision {
   refs: string[]
   approval_url: string
   mine: boolean
+  /** The version shown (jgwill/Miadi#919); a decision sends it, and the connector refuses one on any other. */
+  version: number
 }
 
 /** What approving a request does, by kind, so the person knows before they click. */
@@ -366,6 +368,7 @@ export async function readResearch(
       refs: r.refs,
       approval_url: `${approvalBase}/approve/${encodeURIComponent(r.id)}`,
       mine: r.actor?.person_id === person.id,
+      version: typeof r.version === "number" && r.version >= 1 ? r.version : 1,
     }))
     .sort((a, b) => b.at.localeCompare(a.at))
 

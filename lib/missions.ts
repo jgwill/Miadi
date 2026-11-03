@@ -98,7 +98,6 @@ export function readConnectorMissions(joins: SessionJoin[], env: NodeJS.ProcessE
     if (!CONNECTOR_MISSION_KINDS.has(r.kind)) continue
     const projection = researchRequestProjection(r)
     if (!projection) continue
-    const receipt = (r.completion_receipt ?? {}) as Record<string, any>
     const tmux = connectorSeatOf(r)
     const sessions: MissionSessionLink[] = tmux
       ? joins
@@ -118,7 +117,7 @@ export function readConnectorMissions(joins: SessionJoin[], env: NodeJS.ProcessE
           stage: projection.stage,
           label: projection.label,
           decided_by: projection.decision?.by ?? null,
-          decided_at: projection.decision?.at ?? (typeof receipt.decided_at === "string" ? receipt.decided_at : null),
+          decided_at: projection.decision?.at ?? null,
           decided_via: projection.decision?.via ?? null,
           tmux,
           queue: readQueueState(r).state,
