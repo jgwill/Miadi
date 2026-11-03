@@ -85,6 +85,8 @@ fromSwarmclaw(mission)                              // episodes from the miadi-c
 
 `fromMiadiRun()` lists the seat and the sessions that signed the record. A host that reads the binding line passes forks and named sessions as `sessions` (`@miadi/hooks-interpreter` `linkMissions`). A miadi-run `returned` reads as `completed`, and `sourceStatus` keeps the original.
 
+Since 0.3.1 the view has a third source, `connector`: a `run_request` or `work_proposal` the Miadi connector holds, which opens a session when a person approves it. `fromConnector(input, { sessions })` takes the folded record's fields and the connector's projection (`stage`, `label`, from `@miadi/connector/records` `projectRequest`), so this package does not depend on the connector. Awaiting a decision reads as `draft`, sent back as `paused`, approved and dispatching as `running`, declined as `cancelled`. The seat its brief opened is `received`; a session its refs name is `cited` and lends no team. `approvalUrl` is the request's approval page.
+
 ## Prompt labels (0.3.0)
 
 A provider labels prompt versions (`production`, `latest`, any name a person gives). The factory gives

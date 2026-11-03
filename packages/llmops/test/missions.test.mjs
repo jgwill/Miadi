@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { episodeAddressesIn, episodeNumberOf, fromMiadiRun, fromSwarmclaw, missionLinkInputsOf, missionTitleOf, readMissionRecords, recordSessions } from "../dist/missions.js"
+import { episodeAddressesIn, episodeNumberOf, fromMiadiRun, fromConnector, fromSwarmclaw, missionLinkInputsOf, missionTitleOf, readMissionRecords, recordSessions } from "../dist/missions.js"
 
 // shaped like gaia's record of 2026-10-13: launched through tide, two returns, signed from 0.6.0
 const LAUNCHED = {
@@ -120,4 +120,68 @@ test("a record gives hooks-interpreter its prompt name, seat and signers", () =>
   assert.deepEqual(missionLinkInputsOf([{ ...LAUNCHED, prepared_by: "p" }]), [
     { id: LAUNCHED.id, promptName: LAUNCHED.prompt.name, seats: ["a39a6bb8-0000-4000-8000-000000000000"], signers: ["p", "cd40efdf-0000-4000-8000-000000000000"] },
   ])
+})
+
+test("a connector request awaiting a decision is a draft, names its episode, and cites the session it was asked about", () => {
+  const view = fromConnector({
+    id: "run_request:9cdfccc5-8691-43cb-b62d-adddf97f8644",
+    kind: "run_request",
+    created_at: "2026-11-03T19:08:05.551Z",
+    intention: "Replace the unapproved Codex-first proposal with a Claude Code audit. Then more words.",
+    refs: ["run_request:1d43452e-9340-4899-8425-85c313a12079", "miadi-chronicle://553", "session:174ce5eb-1cd3-4b4c-8230-d55533ddf0b5"],
+    actor: { name: "Guillaume", client_name: "ChatGPT" },
+    stage: "awaiting_decision",
+    label: "Awaiting a decision",
+    approvalUrl: "https://mcp.example/approve/run_request%3A9cdfccc5",
+  })
+  assert.equal(view.source, "connector")
+  assert.equal(view.status, "draft")
+  assert.equal(view.sourceStatus, "Awaiting a decision")
+  assert.equal(view.title, "Replace the unapproved Codex-first proposal with a Claude Code audit.")
+  assert.deepEqual(view.episodes, ["553"])
+  assert.deepEqual(view.sessions, [{ id: "174ce5eb-1cd3-4b4c-8230-d55533ddf0b5", how: "cited" }])
+  assert.equal(view.rootSessionId, null)
+  assert.equal(view.authorizedBy, null)
+  assert.equal(view.via, "asked by Guillaume from ChatGPT")
+  assert.equal(view.approvalUrl, "https://mcp.example/approve/run_request%3A9cdfccc5")
+})
+
+test("an approved connector run delivered to its seat is running, authorized, and its seat lends the team; a cited one does not", () => {
+  const view = fromConnector(
+    {
+      id: "run_request:c0139932-1fbd-4f91-858a-bb9ccf77ecb0",
+      kind: "run_request",
+      created_at: "2026-11-02T02:15:00.000Z",
+      intention: "Implement jgwill/Miadi#913",
+      refs: ["jgwill/Miadi#913", "miadi-chronicle://564", "session:11111111-2222-3333-4444-555555555555"],
+      stage: "dispatching",
+      label: "Approved",
+      decided_by: "Guillaume",
+      decided_at: "2026-11-02T02:20:28.142Z",
+      tmux: "connector-261102-c0139932",
+      queue: "delivered",
+    },
+    { sessions: [{ id: "4211222c-6451-4efa-9339-cd36de984731", how: "received", tmux: "connector-261102-c0139932", team: "T8" }] }
+  )
+  assert.equal(view.status, "running")
+  assert.equal(view.sourceStatus, "Approved, delivered to its session")
+  assert.equal(view.authorizedBy, "Guillaume")
+  assert.equal(view.startedAt, "2026-11-02T02:20:28.142Z")
+  assert.equal(view.rootSessionId, "4211222c-6451-4efa-9339-cd36de984731")
+  assert.deepEqual(view.agentIds, ["connector-261102-c0139932"])
+  assert.deepEqual(view.teams, ["T8"])
+  assert.deepEqual(view.sessions.map((s) => s.how), ["received", "cited"])
+  assert.equal(view.milestones[0].kind, "decided")
+})
+
+test("a work proposal keeps its own title; declined and sent back name nobody as authorizing", () => {
+  const base = { id: "work_proposal:f0ec12c8", kind: "work_proposal", created_at: "2026-10-23T21:17:06.149Z", title: "JEV hypothesis", decided_by: "Guillaume", decided_at: "2026-10-24T00:00:00.000Z" }
+  const declined = fromConnector({ ...base, stage: "declined", label: "Declined" })
+  assert.equal(declined.title, "JEV hypothesis")
+  assert.equal(declined.status, "cancelled")
+  assert.equal(declined.authorizedBy, null)
+  assert.equal(declined.endedAt, "2026-10-24T00:00:00.000Z")
+  const back = fromConnector({ ...base, stage: "sent_back", label: "Sent back for revision" })
+  assert.equal(back.status, "paused")
+  assert.equal(back.authorizedBy, null)
 })

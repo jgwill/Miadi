@@ -36,6 +36,7 @@ const day = (iso: string | null) => (iso ? `${iso.slice(0, 10)} ${iso.slice(11, 
 
 function howOf(m: MissionView): string {
   if (m.source === "swarmclaw") return `SwarmClaw ${m.id}`
+  if (m.source === "connector") return m.via ?? "connector"
   if (m.via === "tide") return "launched by tide"
   if (m.via === "given") return "given by hand"
   if (m.via === "draft") return "began from a draft"
@@ -162,6 +163,14 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
         {m.trace && <Reference address={addressOf(m.trace)} providerUrl={providers?.[m.trace]} />}
         {m.source === "miadi-run" ? (
           <Reference address={`miadi-run show ${m.id}`} door={`miadi-run show ${m.id}`} />
+        ) : m.source === "connector" ? (
+          m.approvalUrl ? (
+            <a href={m.approvalUrl} target="_blank" rel="noreferrer" style={{ color: PALETTE.accent, textDecoration: "none", fontSize: 12, overflowWrap: "anywhere" }}>
+              open its approval page · {m.id}
+            </a>
+          ) : (
+            <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.faint }}>{m.id}</span>
+          )
         ) : swarmclawPage ? (
           <a href={swarmclawPage} target="_blank" rel="noreferrer" style={{ color: PALETTE.accent, textDecoration: "none", fontSize: 12 }}>
             open in SwarmClaw

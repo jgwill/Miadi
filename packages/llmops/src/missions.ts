@@ -118,17 +118,18 @@ export interface SwarmclawMission {
 
 // ---------- the view ----------
 
-export type MissionSource = "miadi-run" | "swarmclaw"
-/** SwarmClaw's status words, for both sources. */
+export type MissionSource = "miadi-run" | "swarmclaw" | "connector"
+/** SwarmClaw's status words, for every source. */
 export type MissionStatus = SwarmclawMissionStatus
 
 /**
  * How a session belongs to a mission. `received`: the seat it was given to. `signed`: a session
  * that wrote one of its events. `fork-of`: a fork of a session that belongs (`of` names it).
  * `named-after`: a session whose name begins with the prompt's name. `root` and `milestone`: a
- * SwarmClaw mission's root session and the sessions on its milestones.
+ * SwarmClaw mission's root session and the sessions on its milestones. `cited`: a session a
+ * connector request names in its refs, the work it was asked from or about; it did none of it.
  */
-export type MissionSessionHow = "received" | "signed" | "fork-of" | "named-after" | "root" | "milestone"
+export type MissionSessionHow = "received" | "signed" | "fork-of" | "named-after" | "root" | "milestone" | "cited"
 
 export interface MissionSessionLink {
   id: string
@@ -171,6 +172,8 @@ export interface MissionView {
   trace?: string
   authorizedBy?: string | null
   via?: string | null
+  /** connector only: the request's own approval page, where a person decides it and reads its receipt */
+  approvalUrl?: string
 }
 
 const MIADI_RUN_STATUS: Record<MiadiRunState, MissionStatus> = { prepared: "draft", launched: "running", returned: "completed" }
@@ -199,7 +202,7 @@ const iso = (ms: number | null | undefined): string | null => (typeof ms === "nu
 // no working session has one, the view names none (Mino seat, 2026-10-25: a weaker true word beats
 // a stronger wrong one).
 const teamsOf = (sessions: MissionSessionLink[]): string[] =>
-  [...new Set(sessions.filter((s) => s.how !== "signed").map((s) => s.team).filter((t): t is string => !!t && t !== "unassigned"))]
+  [...new Set(sessions.filter((s) => s.how !== "signed" && s.how !== "cited").map((s) => s.team).filter((t): t is string => !!t && t !== "unassigned"))]
 
 /**
  * The sessions a record names by itself: the seat it was given to, then every session that
@@ -294,5 +297,96 @@ export function fromSwarmclaw(mission: SwarmclawMission): MissionView {
     startedAt: iso(mission.startedAt),
     endedAt: iso(mission.endedAt),
     episodes: episodeAddressesIn([mission.goal, ...criteria].join("\n")),
+  }
+}
+
+// ---------- the connector (jgwill/Miadi#816) ----------
+
+/**
+ * A request the connector holds that opens a session when a person approves it: a `run_request`
+ * or a `work_proposal` from its ledger, folded, with the connector's own projection of where it
+ * stands (`projectRequest` in @miadi/connector/records). The host reads the ledger and passes
+ * this shape, so this package does not depend on the connector.
+ */
+export interface ConnectorMissionInput {
+  id: string
+  kind: string
+  created_at: string
+  intention?: string
+  /** `body.title` of a work proposal */
+  title?: string
+  refs?: string[]
+  /** the person and the client that asked, as the record names them */
+  actor?: { name?: string; client_name?: string }
+  /** RequestProjection.stage: awaiting_decision, recording, declined, sent_back, dispatching, completed, failed */
+  stage: string
+  /** RequestProjection.label, the connector's words for where it stands */
+  label: string
+  decided_by?: string | null
+  decided_at?: string | null
+  /** where the decision was taken: approval-page, the in-chat card, a direct instruction */
+  decided_via?: string | null
+  /** the tmux session the brief was written for (`connector-<yymmdd>-<id8>`), once approved */
+  tmux?: string | null
+  /** the factory queue's state of its brief: queued, delivered, cancelled, stale, missing, not_queued */
+  queue?: string | null
+  approvalUrl?: string
+}
+
+const CONNECTOR_STATUS: Record<string, MissionStatus> = {
+  awaiting_decision: "draft",
+  sent_back: "paused",
+  recording: "running",
+  dispatching: "running",
+  completed: "completed",
+  declined: "cancelled",
+  failed: "failed",
+}
+
+const SESSION_REF = /^session:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/
+
+/** The first sentence of a request's intention, short enough for a title. */
+function connectorTitleOf(input: ConnectorMissionInput): string {
+  const named = input.title?.trim()
+  if (named) return named
+  const intention = (input.intention ?? "").trim()
+  const first = intention.split(/(?<=[.;])\s/)[0] || intention
+  if (first.length <= 140) return first || input.id
+  return `${first.slice(0, 139).replace(/\s+\S*$/, "")}…`
+}
+
+/**
+ * A connector request in the view. `sessions` are the seat its brief opened (`received`, from the
+ * binding line); the sessions its refs name are added as `cited`. Its status is the connector's
+ * own stage in SwarmClaw's words: awaiting a decision is a draft, sent back is paused.
+ */
+export function fromConnector(input: ConnectorMissionInput, options: { sessions?: MissionSessionLink[] } = {}): MissionView {
+  const sessions: MissionSessionLink[] = [...(options.sessions ?? [])]
+  for (const ref of input.refs ?? []) {
+    const m = SESSION_REF.exec(ref.trim())
+    if (m && !sessions.some((s) => s.id === m[1])) sessions.push({ id: m[1], how: "cited" })
+  }
+  const asked = [input.actor?.name, input.actor?.client_name ? `from ${input.actor.client_name}` : null].filter(Boolean).join(" ")
+  const started = input.stage === "dispatching" || input.stage === "completed" || input.stage === "failed" ? (input.decided_at ?? null) : null
+  return {
+    id: input.id,
+    source: "connector",
+    title: connectorTitleOf(input),
+    goal: input.intention ?? "",
+    successCriteria: [],
+    status: CONNECTOR_STATUS[input.stage] ?? "draft",
+    sourceStatus: input.queue === "delivered" && input.stage === "dispatching" ? `${input.label}, delivered to its session` : input.label,
+    rootSessionId: sessions.find((s) => s.how === "received")?.id ?? null,
+    agentIds: input.tmux ? [input.tmux] : [],
+    sessions,
+    teams: teamsOf(sessions),
+    milestones: input.decided_at ? [{ kind: "decided", at: input.decided_at, summary: `${input.label}${input.decided_by ? ` by ${input.decided_by}` : ""}` }] : [],
+    createdAt: input.created_at ?? null,
+    startedAt: started,
+    endedAt: input.stage === "completed" || input.stage === "declined" ? (input.decided_at ?? null) : null,
+    episodes: episodeAddressesIn((input.refs ?? []).join("\n")),
+    authorizedBy: input.decided_by && input.stage !== "declined" && input.stage !== "sent_back" && input.stage !== "awaiting_decision" ? input.decided_by : null,
+    via: asked ? `asked by ${asked}` : null,
+    ...(input.approvalUrl ? { approvalUrl: input.approvalUrl } : {}),
   }
 }

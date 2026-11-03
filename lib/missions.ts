@@ -1,16 +1,20 @@
 /**
- * Every mission on this host, from both places that keep them, as one view (jgwill/Miadi#868).
+ * Every mission on this host, from the three places that keep them, as one view (jgwill/Miadi#868).
  *
  * miadi-run's records (`~/.miadi/missions`, `@miadi/llmops/missions`) gain their sessions from
  * the binding line through `@miadi/hooks-interpreter` (received, signed, fork-of, named-after)
  * and their teams from those sessions. SwarmClaw's missions are read from its API on the same
- * host with `X-Access-Key`. Both map into `MissionView`, which uses SwarmClaw's field names.
+ * host with `X-Access-Key`. The connector's requests that open a session when approved (`run_request`,
+ * `work_proposal`) are read from its ledger with the connector's own projection of where each stands,
+ * and the seat its brief opened is found on the binding line by its tmux name. All map into
+ * `MissionView`, which uses SwarmClaw's field names.
  * Read only: controls stay where each mission lives. Server only: the key never leaves here.
  */
 
 import { requireTracingRef, tracingUiUrl } from "@miadi/inquiry-weave"
 import { sessionJoins, type SessionJoin } from "@miadi/hooks-interpreter"
 import {
+  fromConnector,
   fromMiadiRun,
   fromSwarmclaw,
   missionLinkInputsOf,
@@ -22,6 +26,8 @@ import {
   type SwarmclawMission,
 } from "@miadi/llmops/missions"
 import { readdirSync } from "node:fs"
+import { readQueueState, type ConnectorRecord } from "@miadi/connector/records"
+import { readLedger, recordTitle, researchRequestProjection } from "@/lib/research"
 import { sessionDataRoot } from "@/app/chronicle/lib/episodeSessions"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
 
@@ -59,7 +65,72 @@ export async function readSwarmclawMissions(
   }
 }
 
-const HOW_ORDER: Record<string, number> = { received: 0, signed: 1, "fork-of": 2, "named-after": 3 }
+const HOW_ORDER: Record<string, number> = { received: 0, signed: 1, "fork-of": 2, "named-after": 3, cited: 4 }
+
+/** The connector requests that open a session when a person approves them. */
+const CONNECTOR_MISSION_KINDS = new Set(["run_request", "work_proposal"])
+
+/** Where a person decides a connector request and reads its receipt. */
+export function connectorApprovalUrl(id: string, env: NodeJS.ProcessEnv = process.env): string {
+  return `${(env.MIADI_CONNECTOR_PUBLIC_URL?.trim() || "https://mcp.sanctuaireagentique.com").replace(/\/$/, "")}/approve/${encodeURIComponent(id)}`
+}
+
+/** The tmux session an approved request's brief opens: the receipt's `to`, `new:connector-261103-9cdfccc5` → `connector-261103-9cdfccc5`. */
+export function connectorSeatOf(record: ConnectorRecord): string | null {
+  const to = (record.completion_receipt as Record<string, unknown> | undefined)?.to
+  if (typeof to !== "string" || !to.trim()) return null
+  return to.trim().replace(/^(?:new|existing):/, "") || null
+}
+
+/**
+ * The connector's missions, newest first. Its seat is the binding line's session that ran in the
+ * brief's tmux session; a request not yet approved has none. Unreadable ledger: none and a note.
+ */
+export function readConnectorMissions(joins: SessionJoin[], env: NodeJS.ProcessEnv = process.env, records?: ConnectorRecord[]): { missions: MissionView[]; note?: string } {
+  let ledger: ConnectorRecord[]
+  try {
+    ledger = records ?? readLedger(env.MIADI_CONNECTOR_STATE_DIR?.trim() || undefined)
+  } catch (error) {
+    return { missions: [], note: `connector ledger: ${error instanceof Error ? error.message : String(error)}` }
+  }
+  const missions: MissionView[] = []
+  for (const r of ledger) {
+    if (!CONNECTOR_MISSION_KINDS.has(r.kind)) continue
+    const projection = researchRequestProjection(r)
+    if (!projection) continue
+    const receipt = (r.completion_receipt ?? {}) as Record<string, any>
+    const tmux = connectorSeatOf(r)
+    const sessions: MissionSessionLink[] = tmux
+      ? joins
+          .filter((j) => [j.live?.tmux_session, j.recorded?.tmux?.split(":")[0], j.name].includes(tmux))
+          .map((j) => ({ id: j.session_id, how: "received" as const, tmux, team: j.team?.id ?? null }))
+      : []
+    missions.push(
+      fromConnector(
+        {
+          id: r.id,
+          kind: r.kind,
+          created_at: r.created_at,
+          intention: r.intention,
+          title: recordTitle(r),
+          refs: r.refs,
+          actor: { name: r.actor?.name, client_name: (r.actor as { client_name?: string } | undefined)?.client_name },
+          stage: projection.stage,
+          label: projection.label,
+          decided_by: projection.decision?.by ?? null,
+          decided_at: projection.decision?.at ?? (typeof receipt.decided_at === "string" ? receipt.decided_at : null),
+          decided_via: projection.decision?.via ?? null,
+          tmux,
+          queue: readQueueState(r).state,
+          approvalUrl: connectorApprovalUrl(r.id, env),
+        },
+        { sessions }
+      )
+    )
+  }
+  missions.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))
+  return { missions }
+}
 
 /** A record's sessions: what the binding line links, then any seat or signer the line does not hold. */
 function sessionsOf(record: MissionRecord, joins: SessionJoin[]): MissionSessionLink[] {
@@ -104,7 +175,7 @@ export function episodeFolders(numbers: Iterable<string>, root: string = chronic
   return Object.fromEntries([...found].filter(([, folders]) => folders.length === 1).map(([n, folders]) => [n, folders[0]]))
 }
 
-/** Every mission on this host: miadi-run's records, newest first, then SwarmClaw's. */
+/** Every mission on this host: miadi-run's records, newest first, then the connector's, then SwarmClaw's. */
 export async function readMissions(env: NodeJS.ProcessEnv = process.env, fetchImpl: typeof fetch = fetch): Promise<MissionsReading> {
   const notes: string[] = []
   let records: MissionRecord[] = []
@@ -119,9 +190,11 @@ export async function readMissions(env: NodeJS.ProcessEnv = process.env, fetchIm
   } catch (error) {
     notes.push(`binding line: ${error instanceof Error ? error.message : String(error)}`)
   }
+  const connector = readConnectorMissions(joins, env)
+  if (connector.note) notes.push(connector.note)
   const swarm = await readSwarmclawMissions(env, fetchImpl)
   if (swarm.note) notes.push(swarm.note)
-  const missions = [...records.map((r) => fromMiadiRun(r, { sessions: sessionsOf(r, joins) })), ...swarm.missions]
+  const missions = [...records.map((r) => fromMiadiRun(r, { sessions: sessionsOf(r, joins) })), ...connector.missions, ...swarm.missions]
   return {
     missions,
     episode_folders: episodeFolders(missions.flatMap((m) => m.episodes)),

@@ -1,11 +1,11 @@
 "use client"
 
 /**
- * /missions — every mission on this host, from miadi-run and from SwarmClaw, as one view
+ * /missions — every mission on this host, from miadi-run, the connector and SwarmClaw, as one view
  * (`MissionView`, @miadi/llmops/missions): by status, with its team, its episodes, what came back and
- * every session that did its work. A SwarmClaw mission links to SwarmClaw's own page; a miadi-run
- * mission's addresses open at their provider, and its `miadi-run show` line is ready to copy. For a
- * viewer who may write. jgwill/Miadi#868.
+ * every session that did its work. A SwarmClaw mission links to SwarmClaw's own page; a connector
+ * request links to its approval page; a miadi-run mission's addresses open at their provider, and
+ * its `miadi-run show` line is ready to copy. For a viewer who may write. jgwill/Miadi#868.
  */
 
 import { useEffect, useMemo, useState } from "react"
@@ -26,7 +26,7 @@ interface MissionsListing {
 }
 
 const STATUS_ORDER = ["running", "paused", "draft", "completed", "failed", "cancelled", "budget_exhausted"] as const
-type SourceFilter = "all" | "miadi-run" | "swarmclaw"
+type SourceFilter = "all" | "miadi-run" | "connector" | "swarmclaw"
 
 export default function MissionsPage() {
   const [listing, setListing] = useState<MissionsListing | null>(null)
@@ -58,7 +58,7 @@ export default function MissionsPage() {
         <header>
           <h1 style={{ fontSize: 22, margin: "0 0 4px" }}>Missions</h1>
           <div style={{ fontSize: 12.5, color: PALETTE.faint }}>
-            Every mission on this host, from miadi-run and from SwarmClaw: its status, team, episodes and the sessions that did its work.
+            Every mission on this host, from miadi-run, the connector and SwarmClaw: its status, team, episodes and the sessions that did its work. A connector request awaiting a decision is a draft.
           </div>
         </header>
         {state.denied && <Card title="Missions">Seeing missions needs write access to this Miadi.</Card>}
@@ -66,7 +66,7 @@ export default function MissionsPage() {
         {listing && (
           <>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }} role="group" aria-label="Filter by source">
-              {(["all", "miadi-run", "swarmclaw"] as const).map((s) => (
+              {(["all", "miadi-run", "connector", "swarmclaw"] as const).map((s) => (
                 <button
                   key={s}
                   type="button"
