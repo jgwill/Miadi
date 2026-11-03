@@ -130,7 +130,7 @@ export function projectRequest(record: ConnectorRecord, ctx: ProjectionContext =
     const by = text(receipt.superseded_by);
     const who = text(receipt.decided_by?.name) || "someone";
     const when = text(receipt.decided_at) ? ` at ${text(receipt.decided_at)}` : "";
-    const why = text(receipt.reason) ? `: ${text(receipt.reason)}` : "";
+    const why = text(receipt.reason) ? `: ${text(receipt.reason).replace(/[.\s]+$/, "")}` : "";
     return {
       ...p,
       version,

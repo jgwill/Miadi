@@ -165,6 +165,7 @@ test("an approved connector run delivered to its seat is running, authorized, an
   )
   assert.equal(view.status, "running")
   assert.equal(view.sourceStatus, "Approved, delivered to its session")
+  assert.equal(fromConnector({ id: "run_request:x", kind: "run_request", created_at: "2026-11-03T00:00:00.000Z", stage: "dispatching", label: "Approved, delivered to a session", queue: "delivered" }).sourceStatus, "Approved, delivered to a session")
   assert.equal(view.authorizedBy, "Guillaume")
   assert.equal(view.startedAt, "2026-11-02T02:20:28.142Z")
   assert.equal(view.rootSessionId, "4211222c-6451-4efa-9339-cd36de984731")

@@ -375,7 +375,8 @@ export function fromConnector(input: ConnectorMissionInput, options: { sessions?
     goal: input.intention ?? "",
     successCriteria: [],
     status: CONNECTOR_STATUS[input.stage] ?? "draft",
-    sourceStatus: input.queue === "delivered" && input.stage === "dispatching" ? `${input.label}, delivered to its session` : input.label,
+    // The connector's own words; "delivered" is added only when its label does not already say so.
+    sourceStatus: input.queue === "delivered" && input.stage === "dispatching" && !/delivered/i.test(input.label) ? `${input.label}, delivered to its session` : input.label,
     rootSessionId: sessions.find((s) => s.how === "received")?.id ?? null,
     agentIds: input.tmux ? [input.tmux] : [],
     sessions,
