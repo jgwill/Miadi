@@ -221,7 +221,8 @@ async function checkOutput(
       state: "unverified",
       access: res.access,
       checked_at,
-      ...(res.status === 404 ? { note: "A branch name holding a slash cannot be told from the path in a GitHub URL; it is read as its first segment." } : {}),
+      // Only a token that still gets a 404 leaves the slash ambiguity as a cause; without one, the token is the cause (F2).
+      ...(res.status === 404 && res.access === "not_visible_to_token" ? { note: "A branch name holding a slash cannot be told from the path in a GitHub URL; it is read as its first segment." } : {}),
     };
   }
   const sha = str(res.json?.sha);

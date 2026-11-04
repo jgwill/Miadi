@@ -487,7 +487,9 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
     seen.add(rc.tmux_session);
     if (rc.session_id) seenIds.add(rc.session_id);
     const miadi = rc.session_id ? ((await view(rc.session_id)) as Record<string, any> | undefined) : undefined;
-    const reg = miadi && typeof miadi === "object" && miadi.live && typeof miadi.live === "object" ? (miadi.live as Record<string, any>) : undefined;
+    // Miadi's door answers { session: {...}, read_at }; the session itself holds live (jgwill/Miadi#921 F1).
+    const seat = miadi && typeof miadi === "object" ? ((miadi.session && typeof miadi.session === "object" ? miadi.session : miadi) as Record<string, any>) : undefined;
+    const reg = seat && seat.live && typeof seat.live === "object" ? (seat.live as Record<string, any>) : undefined;
     let binding: NonNullable<MissionSession["binding"]>;
     let binding_reason: string;
     let binding_compared: string[] | undefined;
@@ -540,7 +542,7 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
       const b = record.body as Record<string, unknown>;
       const requested = str(b.provider) || null;
       const resolved = str(b.resolved_provider) || null;
-      const actual = rc.provider || str((miadi as Record<string, any> | undefined)?.agent) || null;
+      const actual = rc.provider || str(seat?.agent) || null;
       provider = {
         requested,
         resolved,
