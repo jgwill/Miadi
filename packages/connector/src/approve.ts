@@ -26,6 +26,7 @@ import { factoryDir, runBriefFile, readQueueState } from "./queue-state.js";
 import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord } from "./factory-receipt.js";
 import { steerAttempts, steerSession, tmuxAdapter, type TmuxLike } from "./steer.js";
 import { contentHash, versionOf } from "./revisions.js";
+import { canReadReading } from "./reading/privacy.js";
 export { factoryDir, runBriefFile, readQueueState } from "./queue-state.js";
 
 export interface ApprovalDeps {
@@ -812,6 +813,9 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
     if (!person) return void res.status(401).type("html").send(page("Miadi record", recordForm(String(req.params.id), "Miadi did not recognise that person token.")));
     const r = find(String(req.params.id));
     if (!r) return void res.status(404).type("html").send(page("Not found", "<h1>No record with that id</h1>"));
+    if (!canReadReading(r, current(deps.ledger.all()), person)) {
+      return void res.status(403).type("html").send(page("Miadi record", recordForm(String(req.params.id), "This source and its reading are private to the source owner and factory operators.")));
+    }
     if (!person.api_tier && r.actor.person_id !== person.id) {
       return void res.status(403).type("html").send(page("Miadi record", recordForm(String(req.params.id), `Reading records needs Miadi's read tier; ${person.name} has none.`)));
     }

@@ -164,6 +164,7 @@ export function current(records: ConnectorRecord[]): ConnectorRecord[] {
         approval_state: r.approval_state ?? base.approval_state,
         next_action: r.next_action ?? base.next_action,
         completion_receipt: r.completion_receipt ?? base.completion_receipt,
+        ...(base.kind === "source_intent" && r.kind === "source_intent" && r.body.source_readiness_transition === true ? { body: { ...base.body, readiness: r.body.readiness } } : {}),
         history: [...(base.history ?? []), r.id],
       });
       continue;

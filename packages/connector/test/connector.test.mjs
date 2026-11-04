@@ -494,7 +494,7 @@ test("a Miadi person token works directly as a Bearer token", async () => {
     "supersede_pending_requests",
   ])
     assert.ok(names.includes(n), n);
-  assert.equal(names.length, 43);
+  assert.equal(names.length, 45);
   const ro = list.body.result.tools.find((t) => t.name === "review_lookup");
   assert.equal(ro.annotations.readOnlyHint, true);
 });
@@ -509,6 +509,71 @@ test("sessions need Miadi's write tier and are read as the person", async () => 
   const last = miadiCalls.filter((c) => c.path.startsWith("/api/session")).pop();
   assert.equal(last.auth, `Bearer ${ADMIN}`);
   assert.match(last.path, /live=1/);
+});
+
+test("a pending source explicitly releases, queues one bounded reading, then can be withheld #925", async () => {
+  const url = "https://youtu.be/SYNTHETIC01";
+  const pending = await call(READER, "register_source_intent", { video: url, intention: "Synthetic reading lifecycle", readiness: "uploading", purpose: "reading-925" });
+  const scope = { source_intent: pending.data.id, language: "en", rights: "Synthetic fixture", providers: ["fixture"] };
+  const denied = await call(READER, "request_screenwalk_reading", { scope });
+  assert.equal(denied.data.error, "source_not_released");
+  const released = await call(READER, "register_source_intent", { video: url, intention: "Release synthetic source", readiness: "released_for_review", purpose: "reading-925" });
+  assert.equal(released.data.id, pending.data.id); assert.equal(released.data.body.readiness, "released_for_review");
+  const run = await call(READER, "request_screenwalk_reading", { scope });
+  assert.equal(run.isError, false); assert.equal(run.data.approval_state, "awaiting_approval");
+  assert.match(run.data.body.task, /reading.mjs run/);
+  const repeated = await call(READER, "request_screenwalk_reading", { scope });
+  assert.equal(repeated.data.id, run.data.id);
+  const held = await call(READER, "register_source_intent", { video: url, intention: "Withhold synthetic source", readiness: "withheld", purpose: "reading-925" });
+  assert.equal(held.data.id, pending.data.id); assert.equal(held.data.state, "blocked"); assert.equal(held.data.body.readiness, "withheld");
+});
+
+test("reading artifacts remain private to source owner and operators across list, search and fetch #925", async () => {
+  const id = `observation:${randomBytes(16).toString("hex")}`;
+  const record = { id, kind: "observation", created_at: new Date().toISOString(), actor: { person_id: PEOPLE[READER].id, name: "A contributor", client_id: "fixture" }, refs: ["private-locator-925"], evidence_refs: [], body: { reading: { workflow_id: "reading:" + "a".repeat(32), stage: "v3", status: "completed", sha256: "b".repeat(64), artifact: { text: "EXACT-PRIVATE-TRANSCRIPT-925", markdown: "UNPUBLISHED-CANDIDATE-925", companion: "PRIVATE-COMPANION-925" } } } };
+  writeFileSync(join(state, "ledger.jsonl"), JSON.stringify(record) + "\n", { flag: "a" });
+  const own = await call(READER, "fetch", { id });
+  assert.match(JSON.stringify(own), /EXACT-PRIVATE-TRANSCRIPT-925/);
+  for (const [name, args] of [["list_records", { kind: "observation", limit: 100 }], ["fetch", { id }], ["search", { query: "PRIVATE-TRANSCRIPT-925" }]]) {
+    const other = await call(READER2, name, args), text = JSON.stringify(other);
+    assert.ok(!text.includes("EXACT-PRIVATE-TRANSCRIPT-925"), name);
+    assert.ok(!text.includes("UNPUBLISHED-CANDIDATE-925"), name);
+    assert.ok(!text.includes("PRIVATE-COMPANION-925"), name);
+    assert.ok(!text.includes("private-locator-925"), name);
+  }
+  const operator = await call(ADMIN, "fetch", { id });
+  assert.match(JSON.stringify(operator), /EXACT-PRIVATE-TRANSCRIPT-925/);
+});
+
+test("private reading completion results inherit the source owner's visibility #925", async () => {
+  const mid = `run_request:${randomBytes(16).toString("hex")}`, sid = "b663b592-1199-4a76-93a5-e8dd7959340e", completionId = `session_completion_proposal:${randomBytes(16).toString("hex")}`;
+  const common = { created_at: new Date().toISOString(), refs: [], evidence_refs: [] };
+  const mission = { ...common, id: mid, kind: "run_request", actor: { person_id: PEOPLE[READER].id, name: "Author", client_id: "fixture" }, refs: [`session:${sid}`], body: { reading: { source_intent: "synthetic" } }, approval_state: "approved" };
+  const completion = { ...common, id: completionId, kind: "session_completion_proposal", actor: { person_id: "system:writer", name: "Factory", client_id: "fixture" }, refs: [mid, `session:${sid}`], body: { mission: mid, session_id: sid, ending: "complete_then_exit", submitted_with_tier: "write", reason: "PRIVATE-RESULT-925", result: { summary: "PRIVATE-RESULT-925" } }, approval_state: "awaiting_approval" };
+  writeFileSync(join(state, "ledger.jsonl"), JSON.stringify(mission) + "\n" + JSON.stringify(completion) + "\n", { flag: "a" });
+  for (const [name, args] of [["get_run_result", { record_id: mid }], ["mission_status", { ref: mid }], ["list_records", { kind: "session_completion_proposal", limit: 200 }], ["fetch", { id: completionId }]]) {
+    const other = await call(READER2, name, args);
+    assert.ok(!JSON.stringify(other).includes("PRIVATE-RESULT-925"), name);
+  }
+  const owner = await call(READER, "fetch", { id: completionId });
+  assert.match(JSON.stringify(owner), /PRIVATE-RESULT-925/);
+  for (const id of [mid, completionId]) {
+    const response = await fetch(`${base}/records/${encodeURIComponent(id)}`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ person_token: READER2 }) });
+    assert.equal(response.status, 403); assert.ok(!(await response.text()).includes("PRIVATE-RESULT-925"));
+  }
+});
+
+test("editorial request carries the exact complete preview and rejects another owner's hash #925", async () => {
+  const workflow = "reading:" + "c".repeat(32), sha = "d".repeat(64), baseSha = "e".repeat(64), markdown = "# EXACT-EDITORIAL-PREVIEW-925\n\n";
+  const record = { id: `observation:${randomBytes(16).toString("hex")}`, kind: "observation", actor: { person_id: PEOPLE[READER].id, name: "Author", client_id: "fixture" }, created_at: new Date().toISOString(), refs: [], evidence_refs: [], body: { reading: { workflow_id: workflow, stage: "v3", status: "completed", artifact: { markdown, sha256: sha, expected_sha256: baseSha, expected_version: 2, bytes: Buffer.byteLength(markdown), diffs: [{ operation: "insert", addition: "new", retained: true }], manifest: { synthetic: true } } } } };
+  writeFileSync(join(state, "ledger.jsonl"), JSON.stringify(record) + "\n", { flag: "a" });
+  const args = { workflow_id: workflow, sha256: sha, expected_version: 2, expected_sha256: baseSha, public_release: true };
+  assert.equal((await call(READER2, "request_reading_import", args)).isError, true);
+  assert.equal((await call(READER, "request_reading_import", { ...args, sha256: "a".repeat(64) })).isError, true);
+  const good = await call(READER, "request_reading_import", args);
+  assert.equal(good.data.approval_state, "awaiting_approval");
+  assert.equal(good.data.body.reading_preview.markdown, markdown);
+  assert.equal(good.data.body.reading_preview.diffs[0].retained, true);
 });
 
 test("review_lookup finds a review by id, by URL and by video id, never creating one", async () => {
