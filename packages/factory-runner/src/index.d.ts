@@ -94,3 +94,7 @@ export declare function deliverToExisting(opts: { name: string; briefPath: strin
 export declare function openNew(opts: { name: string; cwd: string; launcher: ResolvedLauncher; attrs?: Record<string, string>; briefPath: string; line: (briefPath: string) => string; cfg: RunnerConfig; t?: TmuxAdapter; remoteControlTimeoutMs?: number }): Promise<DeliveryResult>;
 export declare function deliverFile(opts: { file: string; cfg: RunnerConfig; gate?: Gate; line?: (briefPath: string) => string; dry?: boolean; t?: TmuxAdapter }): Promise<DeliveryResult[]>;
 export declare function deliverQueue(opts: { cfg: RunnerConfig; dir?: string; gate?: Gate; line?: (briefPath: string) => string; dry?: boolean; now?: number; log?: (line: string) => void; t?: TmuxAdapter }): Promise<DeliveryResult[]>;
+
+export declare const WAKE_LINE: string;
+/** Give an idle seat with a steering correction waiting one prompt; its own hook presents the words (jgwill/Miadi#930). */
+export declare function wakeIdleSteers(args: { cfg: RunnerConfig; root?: string; dry?: boolean; log?: (line: string) => void; [key: string]: unknown }): Promise<Array<{ session_id: string; pane?: string; sent: boolean; waiting?: number; why?: string }>>;

@@ -9,6 +9,7 @@
  * Every MCP request carries the signed-in person, and each tool call runs
  * as that person (see tools.ts).
  */
+import type { RuntimeDeps } from "./runtime-steer.js";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -45,6 +46,8 @@ export interface ConnectorDeps {
   jevAdapter?: JevAdapter;
   /** Re-peek delay after a steer is typed (default 4000ms; tests pass 0). */
   steerSettleMs?: number;
+  /** Where sessions and their steering inboxes live (jgwill/Miadi#930). */
+  steeringRuntime?: RuntimeDeps;
   /** Person-token attempts allowed per address in 15 minutes on each sign-in form (default 30). */
   tokenAttemptsPerWindow?: number;
   /** Where decision events go (default: one JSON line on stdout, the service journal); tests collect them (jgwill/Miadi#924). */
@@ -122,6 +125,7 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
     tmuxSessions: deps.tmuxSessions,
     tmux: deps.tmux,
     steerSettleMs: deps.steerSettleMs,
+    ...(deps.steeringRuntime ? { steeringRuntime: deps.steeringRuntime } : {}),
     log: deps.log,
   };
   // A run the connector was recording when it last stopped is failed now, so a person may run it again (#924).
@@ -165,6 +169,7 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
       modelOf: deps.modelOf,
       jevAdapter: deps.jevAdapter,
       steerSettleMs: deps.steerSettleMs,
+      ...(deps.steeringRuntime ? { steeringRuntime: deps.steeringRuntime } : {}),
     };
     const server = new McpServer({ name: "miadi", version: VERSION }, { instructions: INSTRUCTIONS });
     registerTools(server, ctx);
