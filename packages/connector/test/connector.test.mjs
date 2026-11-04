@@ -140,7 +140,11 @@ const connectorDeps = () => ({
   identify,
   fetchImpl: fakeFetch,
   factoryDir: factory,
-  tmuxSessions: () => ["existing-seat"],
+  // The lister fails while a test has the tmux server down (jgwill/Miadi#922 R16).
+  tmuxSessions: () => {
+    if (tmuxFixture.up === false) throw new Error("no server running on /tmp/tmux-test/default");
+    return ["existing-seat"];
+  },
   tokenAttemptsPerWindow: 1000,
   tmux: fakeTmux,
   providersProbe,
@@ -753,6 +757,12 @@ test("the closed loop: the factory binds the run to its seat, the steer reaches 
   assert.equal((await call(ADMIN, "get_capabilities")).data.steering.transport, "unavailable");
   const afterDown = await call(ADMIN, "list_records", { kind: "session_steer_request", ref: runReq.data.id });
   assert.equal(afterDown.data.total, 0, "a missing transport records nothing");
+  // An approval while tmux cannot list its sessions still queues its brief, for a new session (#922 R16).
+  const whileDown = await call(ADMIN, "request_authorized_run", { task: "Queued while tmux is down.", circle: "engineering", session: "existing-seat" });
+  assert.equal((await fetch(whileDown.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) })).status, 200);
+  const queuedDown = await call(ADMIN, "get_run_result", { record_id: whileDown.data.id });
+  assert.equal(queuedDown.data.queue.state, "queued");
+  assert.equal(queuedDown.data.record.completion_receipt.to, "new:existing-seat");
   tmuxFixture.up = true;
 
   // A busy seat: recorded, not typed, not counted.

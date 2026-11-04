@@ -131,7 +131,7 @@ export interface MissionResultDeps {
 }
 
 const MAX_OUTPUTS = 30;
-/** Outputs checked through GitHub in one read: the anonymous limit is 60 an hour (#922 R9). */
+/** GitHub calls one answer may make: the anonymous limit is 60 an hour (#922 R9, R19). */
 const MAX_GITHUB_CHECKS = 8;
 const SHA = /^[0-9a-f]{7,40}$/;
 // An owner or repository is one safe path segment: never "." or "..", so a ref cannot reach another API path (#922 R9).
@@ -169,7 +169,13 @@ export function classifyOutput(ref: string): Omit<MissionOutput, "check"> {
   if (m) {
     const path = m[4].split("#")[0];
     if (path.split("/").some((x) => x === "." || x === ".." || x === "")) return { ref, type: "link", read: ref };
-    return { ref, type: "file", repository: `${m[1]}/${m[2]}`, git_ref: decodeURIComponent(m[3]), path, read: ref };
+    let gitRef: string;
+    try {
+      gitRef = decodeURIComponent(m[3]);
+    } catch {
+      return { ref, type: "link", read: ref }; // a malformed escape is a link, never a failed answer (#922 R14)
+    }
+    return { ref, type: "file", repository: `${m[1]}/${m[2]}`, git_ref: gitRef, path, read: ref };
   }
   m = ISSUE_URL.exec(ref) ?? ISSUE_REF.exec(ref);
   if (m) return { ref, type: "issue_or_pr", repository: `${m[1]}/${m[2]}`, read: `mission_status or get_context with ${m[1]}/${m[2]}#${m[3]}` };
@@ -193,7 +199,7 @@ async function checkOutput(
   }
   if (out.type !== "commit" && out.type !== "file") return { state: "not_checked", checked_at };
   if (!ctx.githubGet) return { state: "unverified", access: "github_not_consulted", checked_at };
-  if (ctx.budget.left <= 0) return { state: "not_checked", checked_at, note: `Only ${MAX_GITHUB_CHECKS} outputs are read through GitHub per answer.` };
+  if (ctx.budget.left <= 0) return { state: "not_checked", checked_at, note: `One answer makes at most ${MAX_GITHUB_CHECKS} GitHub calls.` };
   ctx.budget.left--;
   const repo = out.repository!;
   if (out.type === "commit") {
@@ -225,8 +231,9 @@ async function checkOutput(
   if (out.declared_sha && sha && out.declared_sha !== sha) {
     return { ...base, state: "changed_since_submission", note: `The agent declared blob ${out.declared_sha}; ${out.git_ref} now holds ${sha}.` };
   }
-  if (moves && !out.declared_sha) {
+  if (moves && !out.declared_sha && ctx.budget.left > 0) {
     // A branch moves: the file's latest commit says whether it changed after the agent submitted it.
+    ctx.budget.left--;
     const hist = await ctx.githubGet(`/repos/${repo}/commits?path=${path}&sha=${ref}&per_page=1`).catch(() => ({ ok: false as const, status: 0, access: "unreachable" }));
     const last = hist.ok && Array.isArray(hist.json) ? str(hist.json[0]?.commit?.committer?.date) : "";
     if (last) {
@@ -360,15 +367,19 @@ export async function missionResult(
   };
 }
 
+/** Endings made before 0.1.16 carry no recorded tier; from this time on every ending carries one (#922 R18). */
+export const TIER_RECORDED_SINCE = "2026-11-05T00:00:00.000Z";
+
 /**
  * Whether a submission was made with Miadi's write tier. The factory's writer token is write tier
- * by construction. Since 0.1.16 the connector records the submitter's tier on every ending; an
- * ending made before that carries none and is read as it was then, because nobody can add one now.
+ * by construction. Since 0.1.16 the connector records the submitter's tier on every ending. An
+ * ending without it is trusted only when it is older than TIER_RECORDED_SINCE: nobody can add a
+ * tier to it now, and a newer one without a tier was not written by this connector.
  */
 export function submittedWithWriteTier(r: ConnectorRecord): boolean {
   if (r.actor.person_id === "system:writer") return true;
   const body = (r.body ?? {}) as Record<string, unknown>;
-  if (!("submitted_with_tier" in body)) return true;
+  if (!("submitted_with_tier" in body)) return r.created_at < TIER_RECORDED_SINCE;
   return body.submitted_with_tier === "write";
 }
 

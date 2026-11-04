@@ -586,6 +586,10 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
   }
   const evidence = deps.trustedRecords ?? records;
   const operator = deps.operator ?? true;
+  // The closure set is built from the record as stored, not as this viewer is shown it (#922 R15).
+  const stored = evidence.find((r) => r.id === record.id) ?? record;
+  const storedTo = str(((stored.completion_receipt ?? {}) as Record<string, any>).to).replace(/^new:/, "");
+  const storedNamed = str((stored.body as Record<string, unknown>).session);
 
   const issues: NonNullable<MissionStatus["issues"]> = [];
   if (deps.issueOf) {
@@ -618,7 +622,12 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
   const prs = issues.filter((i) => i.merged !== undefined);
   const unverifiedRefs = issues.some((i) => i.state === "unverified");
   const release = releaseTruth(record, records, deps, now);
-  const missionSessions = new Set([...sessions.map((x) => x.session.replace(/^session:/, "")), ...boundIds]);
+  const missionSessions = new Set([
+    ...sessions.map((x) => x.session.replace(/^session:/, "")),
+    ...boundIds,
+    ...(storedTo ? [storedTo] : []),
+    ...(storedNamed ? [storedNamed] : []),
+  ]);
   const closureFound = closureTruth(record, evidence, missionSessions);
   const closure = closureFound && !operator ? (({ session_id: _s, ...rest }) => rest as ClosureEvidence)(closureFound) : closureFound;
   const checked = await missionResult(record, evidence, boundIds, { githubGet: deps.githubGet, approvalUrl: deps.approvalUrl, now: () => now });

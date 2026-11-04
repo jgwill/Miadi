@@ -361,3 +361,31 @@ test("R5: reader and operator read the same verdict; the reader sees no session 
   assert.equal(reader.result.current.session_id, undefined);
   assert.ok(!JSON.stringify(reader.result).includes(OTHER_SID) && !JSON.stringify(reader.stage_truth).includes(OTHER_SID), "no session id in what a reader is shown");
 });
+
+test("R14: a malformed escape in an output ref is a link, never a failed answer", async () => {
+  const bad = "https://github.com/o/r/blob/%E0%A4%A/x.md";
+  assert.equal(classifyOutput(bad).type, "link");
+  const r = await missionResult(run(), [run(), proposal({ evidence_refs: [bad] })], new Set([SID]), { githubGet: github() });
+  assert.equal(r.current.outputs[0].type, "link");
+});
+
+test("R15: with no receipt and no session ref, the closure set comes from the stored record for every reader", async () => {
+  const bare = run({ refs: [] });
+  const exit = proposal({ id: "session_completion_proposal:exit", refs: [RUN], approval_state: "approved" });
+  const stored = [bare, exit];
+  const shown = stored.map((r) => (r.id === RUN ? { ...r, body: { task: r.body.task }, completion_receipt: { decision: "approve", decided_by: r.completion_receipt.decided_by } } : r));
+  const base = { projectOf: (r) => projectRequest(r, { queue: { state: "delivered" } }), trustedRecords: stored };
+  const admin = await missionStatus(RUN, stored, { ...base, operator: true });
+  const reader = await missionStatus(RUN, shown, { ...base, operator: false });
+  assert.equal(admin.stage_truth.closed, reader.stage_truth.closed);
+  assert.equal(reader.stage_truth.closed, false, "the exit ends a session id the mission does not name");
+});
+
+test("R18: an ending without a recorded tier is trusted only from before 0.1.16 recorded it, or from the writer token", async () => {
+  const { submittedWithWriteTier, TIER_RECORDED_SINCE } = await import("../dist/mission-result.js");
+  const legacy = { id: "x", actor: { person_id: "person:a" }, created_at: "2026-11-01T00:00:00Z", body: {} };
+  assert.equal(submittedWithWriteTier(legacy), true);
+  assert.equal(submittedWithWriteTier({ ...legacy, created_at: TIER_RECORDED_SINCE }), false);
+  assert.equal(submittedWithWriteTier({ ...legacy, created_at: "2027-01-01T00:00:00Z", actor: { person_id: "system:writer" } }), true);
+  assert.equal(submittedWithWriteTier({ ...legacy, body: { submitted_with_tier: null } }), false);
+});

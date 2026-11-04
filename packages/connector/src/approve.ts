@@ -184,7 +184,14 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
   const queueBrief = () => {
     const queue = join(deps.factoryDir ?? factoryDir(), "queue");
     mkdirSync(queue, { recursive: true });
-    const { to, brief } = runBrief(record, approver, (deps.tmuxSessions ?? liveTmux)(), instructions);
+    // A lister that cannot answer means no session is known live: the brief opens a new one (#922 R16).
+    let sessions: string[];
+    try {
+      sessions = (deps.tmuxSessions ?? liveTmux)();
+    } catch {
+      sessions = [];
+    }
+    const { to, brief } = runBrief(record, approver, sessions, instructions);
     const file = runBriefFile(record);
     writeFileSync(join(queue, file), brief, { flag: "wx", mode: 0o640 });
     return { outcome: "queued", to, file, note: "The factory intake delivers queued briefs every 5 minutes." };
