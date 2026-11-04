@@ -17,6 +17,7 @@ those copies are now frozen provenance. **Make changes here.**
 | `miadi-redis-migrate.sh` | Copy a Redis keyspace into the local `miadi-redis` (SCAN → DUMP+PTTL → RESTORE REPLACE) | ✗ | none |
 | `miadi-redis-parity-check.mjs` | Prove the local gateway answers `@upstash/redis` identically to Upstash | ✗ | none |
 | `miadi-redis-tailscale-autostart.sh` | Publish the Redis gateway as `svc:red` on the tailnet; refuses to advertise an unlocked store | ✗ | none |
+| `miadi-tunnel.sh` | For a host that runs none of the services (hu): ssh tunnels put gaia's Redis (6335, 6336) and ilex's chronicle wheel (8040) on its loopback; `check` proves the far end answers, `install` enables `miadi-tunnel@gaia` and `miadi-tunnel@ilex` as user units | ✗ | none |
 | `guard-workspace-publish.mjs` | `prepublishOnly` guard — aborts `npm publish` of a manifest still holding `workspace:` ranges | — | — |
 | `verify-published-deps.mjs` | Audits the **registry**: any published manifest with `workspace:` ranges or a pin that does not exist | — | — |
 | `miadi-doctor.mjs` | Security preflight: credential length/separation, `NEXT_PUBLIC_*` leaks, loopback bind, private stores outside view roots, env file modes, and the review annotator the service resolves (`plannotator-tui` with `--occurrence`, WARN otherwise). Names and lengths only, never values; exit 1 on FAIL (jgwill/Miadi#665) | ✗ | none |
