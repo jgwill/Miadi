@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isClaudeCommand, remoteControlLine, resolveLauncher } from "../src/index.js";
+import { isClaudeCommand, remoteControlFlag, remoteControlLine, resolveLauncher } from "../src/index.js";
 import { testConfig } from "./helpers.mjs";
 
 const cfg = testConfig(undefined, {}, { launchers: { claude: { command: "claudeyolochronicle" }, mytool: { command: "mytool --yes" } } });
@@ -43,6 +43,9 @@ test("launcher= wins over provider=, and is Claude Code when its program name sa
 test("Remote Control runs for Claude Code only, and is off by remote_control=\"0\" or by the env", () => {
   const claude = resolveLauncher({}, cfg);
   assert.equal(remoteControlLine(name, claude, cfg), `/remote-control ${name}`);
+  assert.equal(remoteControlFlag(name, claude, cfg), `--remote-control ${name}`);
+  assert.equal(remoteControlFlag(name, claude, cfg, { remote_control: "0" }), null);
+  assert.equal(remoteControlFlag("bad name; rm", claude, cfg), null);
   assert.equal(remoteControlLine(name, claude, cfg, { remote_control: "0" }), null);
   assert.equal(remoteControlLine(name, claude, cfg, { remote_control: "off" }), null);
   assert.equal(remoteControlLine(name, claude, cfg, { remote_control: "1" }), `/remote-control ${name}`);

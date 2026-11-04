@@ -39,7 +39,7 @@ the text the session reads
 | `cwd` | the folder a new session opens in; default `defaultCwd` |
 | `provider` | the agent a new session starts: `claude`, `codex`, `pi`, `copilot`, or a launcher named in the config |
 | `launcher` | the exact command a new session starts; wins over `provider` |
-| `remote_control` | `0` (or `false`, `off`, `no`) stops a new Claude Code session from running `/remote-control <name>` |
+| `remote_control` | `0` (or `false`, `off`, `no`) starts a new Claude Code session without `--remote-control <name>` |
 
 Writers build briefs with `formatBrief`, and pass anything a requester wrote through `text()`
 (attribute values go through `attr()` inside `formatBrief`), so no field can close the tag or
@@ -65,15 +65,23 @@ For each queue file, each block whose status is `send`:
   The brief's words are kept exactly in `<briefsDir>/brief-<yymmdd>-<key>.md`, so one line never
   splits into several submissions.
 - **`to="new:<name>"`**: a tmux session `<name>` opens in `cwd`. Once the shell shows its prompt,
-  the launcher for the brief's provider is typed. For Claude Code the runner waits until the agent
-  is idle, runs `/remote-control <name>` and waits for idle again (so the person can follow the
-  session from claude.ai or the Claude app under the same name), then types the line and presses
-  Enter until the agent turns busy or its transcript exists. Other providers leave no session
-  record: the runner waits `settleSec`, sends the line once, and records `submitted: "unverified"`.
+  the launcher for the brief's provider is typed. For Claude Code the launch line carries
+  `--remote-control <name>`, so the person can follow the session from claude.ai or the Claude app
+  under the same name. The runner waits until the agent is idle and its own session record names
+  a Remote Control session (`bridgeSessionId`), up to 60 s. Only then does it type the line, and it
+  presses Enter until the agent turns busy or the transcript holds the line as a prompt. A line
+  that a slash command took as its arguments is reported as not sent. If Remote Control never
+  connects, nothing is typed and the brief stays in the queue with the reason. Other providers
+  leave no session record: the runner waits `settleSec`, sends the line once, and records
+  `submitted: "unverified"`.
+
+  Until 0.1.1 the runner typed `/remote-control <name>` into the input box. On 2026-11-04 its
+  Enter was lost, the brief line was typed after it, and Claude Code ran `/remote-control` with
+  the brief as its arguments, while the ledger recorded the brief as sent.
 
 Each block is delivered once. The ledger (`delivered.jsonl`) is keyed by the block's identity
 (file name, opening tag without its status, first body line) and records where it went, the pane,
-the session id and the Remote Control step. Then the file moves:
+the session id and the Remote Control session (`remote_control.url`). Then the file moves:
 
 | folder | when |
 |---|---|
@@ -112,7 +120,9 @@ submitted line). It must be the same user whose Claude Code the launcher starts.
 
 A launcher entry is `{ "command": "…", "agent": "claude" | "other", "steps": ["remote-control"], "settleSec": 10 }`.
 An entry in the file is merged over the default of the same name, so `{ "command": "claudeyolochronicle" }`
-keeps Claude Code's Remote Control step. A new name adds a provider.
+keeps Claude Code's Remote Control step. The step appends `--remote-control <name>` to the
+command, so a Claude Code launcher must pass its arguments on to `claude` (the `claudeyolo*`
+aliases do). A new name adds a provider.
 
 ### Example: gaia
 

@@ -6,8 +6,8 @@
 //   agent "other"   no such record: the runner waits settleSec after typing the command, sends
 //                   the line once, and records the submission as unverified.
 //
-// Steps: "remote-control" runs `/remote-control <session name>` in Claude Code, so the person
-// can follow the session from claude.ai or the Claude app under the same name.
+// Steps: "remote-control" starts Claude Code with `--remote-control <session name>`, so the
+// person can follow the session from claude.ai or the Claude app under the same name.
 
 import { basename } from "node:path";
 
@@ -77,4 +77,14 @@ export function remoteControlLine(name, launcher, cfg, attrs = {}) {
   if (!cfg.remoteControl || isOff(attrs.remote_control)) return null;
   if (!/^[A-Za-z0-9._-]{1,80}$/.test(name)) return null;
   return `/remote-control ${name}`;
+}
+
+/**
+ * The launch flag that turns Remote Control on, or null under the same rules as
+ * remoteControlLine. A flag on the command line cannot be swallowed by the input box: on
+ * 2026-11-04 a typed `/remote-control <name>` lost its Enter and took the brief line as its
+ * arguments, so the session never saw the brief.
+ */
+export function remoteControlFlag(name, launcher, cfg, attrs = {}) {
+  return remoteControlLine(name, launcher, cfg, attrs) ? `--remote-control ${name}` : null;
 }

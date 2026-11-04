@@ -19,16 +19,27 @@ export function testConfig(dir = scratch(), extraEnv = {}, file) {
   return loadConfig({ env });
 }
 
-export function writeAgent(cfg, name, status, sessionId = "11111111-2222-3333-4444-555555555555") {
+export const SESSION_ID = "11111111-2222-3333-4444-555555555555";
+
+export function writeAgent(cfg, name, status, sessionId = SESSION_ID, extra = {}) {
   mkdirSync(join(cfg.claudeDir, "sessions"), { recursive: true });
-  writeFileSync(join(cfg.claudeDir, "sessions", "4242.json"), JSON.stringify({ tmux: `${name}:@1.%1`, status, sessionId, updatedAt: Date.now() }));
+  writeFileSync(join(cfg.claudeDir, "sessions", "4242.json"), JSON.stringify({ tmux: `${name}:@1.%1`, status, sessionId, updatedAt: Date.now(), ...extra }));
+}
+
+/** Claude Code's transcript for the session, one record per line. */
+export function writeTranscript(cfg, records, sessionId = SESSION_ID) {
+  const dir = join(cfg.claudeDir, "projects", "-srv-work");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, `${sessionId}.jsonl`), records.map((r) => JSON.stringify({ timestamp: new Date().toISOString(), ...r })).join("\n") + "\n");
 }
 
 /**
  * tmux as a list of what was typed. `agent` decides how the fake Claude Code answers an Enter:
- * the launcher makes it idle, a slash command leaves it idle, any other line makes it busy.
+ * the launcher makes it idle (with a Remote Control session when it was given
+ * --remote-control, unless `bridge` is false), a slash command leaves it idle, any other line
+ * makes it busy. `agent: "deaf"` never answers a line after the launcher.
  */
-export function fakeTmux(cfg, { sessions = [], agent = "claude", launcher = "claude" } = {}) {
+export function fakeTmux(cfg, { sessions = [], agent = "claude", launcher = "claude", bridge = true } = {}) {
   const live = new Set(sessions);
   const actions = [];
   let typed = "";
@@ -53,8 +64,12 @@ export function fakeTmux(cfg, { sessions = [], agent = "claude", launcher = "cla
     },
     enter() {
       actions.push(["enter"]);
-      if (agent !== "claude") return;
-      if (typed === launcher || typed.startsWith("/")) writeAgent(cfg, current, "idle");
+      if (agent === "other") return;
+      if (typed === launcher || typed.startsWith(`${launcher} `)) {
+        const rc = bridge && / --remote-control /.test(typed) ? { bridgeSessionId: "session_01FakeBridge" } : {};
+        writeAgent(cfg, current, "idle", SESSION_ID, rc);
+      } else if (agent === "deaf") return;
+      else if (typed.startsWith("/")) writeAgent(cfg, current, "idle");
       else writeAgent(cfg, current, "busy");
     },
   };

@@ -3,23 +3,73 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { blockKey, deliverFile, deliverToExisting, handoffLine, openNew, readLedger, resolveLauncher } from "../src/index.js";
-import { fakeTmux, scratch, testConfig, typedLines, writeAgent } from "./helpers.mjs";
+import { blockKey, deliverFile, deliverToExisting, handoffLine, lineInTranscript, openNew, readLedger, resolveLauncher, submitLine } from "../src/index.js";
+import { fakeTmux, scratch, SESSION_ID, testConfig, typedLines, writeAgent, writeTranscript } from "./helpers.mjs";
 
 const name = "connector-261101-9e7e2c1f";
 
-test("a new Claude Code session: launcher, then /remote-control <name>, then the brief line, each after idle", async () => {
+test("a new Claude Code session: the launcher with --remote-control <name>, then the brief line once Remote Control is connected", async () => {
   const dir = scratch();
   const cfg = testConfig(dir, {}, { launchers: { claude: { command: "claudeyolochronicle" } } });
   const t = fakeTmux(cfg, { launcher: "claudeyolochronicle" });
   const result = await openNew({ name, cwd: dir, launcher: resolveLauncher({}, cfg), briefPath: "/srv/miadi/factory/briefs/b.md", line: handoffLine, cfg, t });
   assert.equal(result.sent, true, result.why);
   assert.deepEqual(t.actions[0], ["new-session", name, dir]);
-  assert.deepEqual(typedLines(t), ["claudeyolochronicle", `/remote-control ${name}`, handoffLine("/srv/miadi/factory/briefs/b.md")]);
-  assert.deepEqual(result.remote_control, { command: `/remote-control ${name}`, idle_after: true });
+  assert.deepEqual(typedLines(t), [`claudeyolochronicle --remote-control ${name}`, handoffLine("/srv/miadi/factory/briefs/b.md")]);
+  assert.ok(!typedLines(t).some((l) => l.startsWith("/remote-control")), "no slash command is typed into the input box");
+  assert.deepEqual(result.remote_control, { flag: `--remote-control ${name}`, active: true, bridge_session_id: "session_01FakeBridge", url: "https://claude.ai/code/session_01FakeBridge" });
+  assert.equal(result.launcher, `claudeyolochronicle --remote-control ${name}`);
   assert.equal(result.provider, "claude");
-  assert.equal(result.session_id, "11111111-2222-3333-4444-555555555555");
+  assert.equal(result.session_id, SESSION_ID);
   assert.equal(result.enters, 1);
+});
+
+test("Remote Control never connects: the brief is not typed and the result says why", async () => {
+  const dir = scratch();
+  const cfg = testConfig(dir);
+  const t = fakeTmux(cfg, { bridge: false });
+  const result = await openNew({ name, cwd: dir, launcher: resolveLauncher({}, cfg), briefPath: "/b.md", line: handoffLine, cfg, t, remoteControlTimeoutMs: 1500 });
+  assert.equal(result.sent, false);
+  assert.match(result.why, /did not report Remote Control connected within 2s; the brief was not typed/);
+  assert.deepEqual(result.remote_control, { flag: `--remote-control ${name}`, active: false });
+  assert.deepEqual(typedLines(t), [`claude --remote-control ${name}`]);
+});
+
+test("a record left by an earlier session of the same name does not count as Remote Control connected", async () => {
+  const dir = scratch();
+  const cfg = testConfig(dir);
+  writeAgent(cfg, name, "idle", "old-session", { bridgeSessionId: "session_01Old", startedAt: Date.now() - 3_600_000, updatedAt: Date.now() - 3_600_000 });
+  const t = fakeTmux(cfg, { agent: "deaf", launcher: "never-typed" });
+  const result = await openNew({ name, cwd: dir, launcher: resolveLauncher({}, cfg), briefPath: "/b.md", line: handoffLine, cfg, t, remoteControlTimeoutMs: 1500 });
+  assert.equal(result.sent, false);
+  assert.match(result.why, /did not report Remote Control connected/);
+  assert.deepEqual(typedLines(t), [`claude --remote-control ${name}`]);
+});
+
+test("a transcript that already exists is not a submission: Enter is pressed again until the prompt is there", async () => {
+  const dir = scratch();
+  const cfg = testConfig(dir);
+  writeAgent(cfg, "t4", "idle");
+  writeTranscript(cfg, [{ type: "system", subtype: "bridge_status", content: "/remote-control is active" }]);
+  const t = fakeTmux(cfg, { sessions: ["t4"], agent: "deaf" });
+  const lost = await submitLine("t4", "%1", handoffLine("/b.md"), { cfg, t, tries: 2, waitMs: 600 });
+  assert.equal(lost.submitted, false, "the old check took the existing transcript as proof");
+  assert.equal(lost.enters, 2);
+});
+
+test("a line a slash command took as its arguments is reported swallowed, not sent", async () => {
+  const dir = scratch();
+  const cfg = testConfig(dir);
+  writeAgent(cfg, "t4", "idle");
+  const line = handoffLine("/srv/miadi/factory/briefs/brief-261104-101565db6f9f1bc5.md");
+  // What the 2026-11-04 transcript held: the brief line inside /remote-control's arguments.
+  writeTranscript(cfg, [{ type: "system", subtype: "local_command", content: `<command-name>/remote-control</command-name>\n<command-args>${name}\n${line}</command-args>` }]);
+  assert.equal(lineInTranscript(SESSION_ID, cfg.claudeDir, line), "command");
+  const t = fakeTmux(cfg, { sessions: ["t4"], agent: "deaf" });
+  const result = await submitLine("t4", "%1", line, { cfg, t, tries: 3, waitMs: 600 });
+  assert.deepEqual([result.submitted, result.swallowed, result.enters], [false, true, 1]);
+  writeTranscript(cfg, [{ type: "user", message: { role: "user", content: line.replace("do what it ", "do what it \n") } }]);
+  assert.equal(lineInTranscript(SESSION_ID, cfg.claudeDir, line), "prompt", "a prompt wrapped by the terminal still matches");
 });
 
 test("remote_control=\"0\" on the brief: no /remote-control, the brief goes straight in", async () => {
@@ -29,7 +79,7 @@ test("remote_control=\"0\" on the brief: no /remote-control, the brief goes stra
   const result = await openNew({ name, cwd: dir, launcher: resolveLauncher({}, cfg), attrs: { remote_control: "0" }, briefPath: "/b.md", line: handoffLine, cfg, t });
   assert.equal(result.sent, true, result.why);
   assert.deepEqual(result.remote_control, { off: true });
-  assert.deepEqual(typedLines(t), ["claude", handoffLine("/b.md")]);
+  assert.deepEqual(typedLines(t), ["claude", handoffLine("/b.md")], "no --remote-control on the launch line");
 });
 
 test("another provider has no session record: its command, then the line once, marked unverified", async () => {

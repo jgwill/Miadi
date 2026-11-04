@@ -3,8 +3,8 @@
 //   to="<tmux session>"  one typed line, once its Claude Code agent is idle and the pane guard
 //                        (if configured) says nobody is typing
 //   to="new:<name>"      a new tmux session <name> opens in cwd, the launcher for the brief's
-//                        provider starts, its session-start steps run (Remote Control for
-//                        Claude Code), then the line goes in
+//                        provider starts (Claude Code with --remote-control <name>), and once
+//                        its record says Remote Control is connected, the line goes in
 //
 // The line asks the session to read a brief file holding the block's words exactly, so one
 // line never splits into several submissions. Each block is delivered once: the ledger is
@@ -16,9 +16,9 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { basename, dirname, join } from "node:path";
 
 import { parseBlocks, validateBrief } from "./brief.js";
-import { agentRecord, transcriptExists, waitIdle } from "./claude.js";
+import { agentRecord, lineInTranscript, waitIdle, waitRemoteControl } from "./claude.js";
 import { expandHome } from "./config.js";
-import { remoteControlLine, resolveLauncher } from "./launchers.js";
+import { remoteControlFlag, resolveLauncher } from "./launchers.js";
 import { sleep, tmux, waitShellPrompt } from "./tmux.js";
 
 export function blockKey(file, block) {
@@ -77,9 +77,13 @@ function guardClear(cfg, pane) {
 
 // A typed line is not a submission. From 2026-10-22 to 2026-10-29 every new session kept the
 // line in Claude Code's input box with its Enter lost, while the ledger recorded sent. The line
-// is submitted when the agent turns busy or its transcript exists. Until then, Enter again.
+// is submitted when the agent turns busy or the transcript holds it as a prompt. Until then,
+// Enter again. A transcript that only exists proves nothing (Remote Control writes one before
+// any prompt), and a slash command that took the line as its arguments is a failure, not a
+// submission: on 2026-11-04 `/remote-control <name>` swallowed the brief line that way.
 export async function submitLine(name, pane, text, { cfg, t = tmux, tries = 5, waitMs = 3000 }) {
   const before = agentRecord(name, cfg.claudeDir);
+  const since = Date.now() - 1000;
   t.type(pane, text);
   for (let i = 0; i < tries; i++) {
     await sleep(i === 0 ? 1000 : waitMs);
@@ -89,10 +93,18 @@ export async function submitLine(name, pane, text, { cfg, t = tmux, tries = 5, w
       await sleep(500);
       const now = agentRecord(name, cfg.claudeDir);
       const sessionId = now?.sessionId ?? before?.sessionId;
-      if (now?.status === "busy" || transcriptExists(sessionId, cfg.claudeDir)) return { submitted: true, enters: i + 1, session_id: sessionId };
+      const landed = lineInTranscript(sessionId, cfg.claudeDir, text, since);
+      if (landed === "command") return { submitted: false, swallowed: true, enters: i + 1, session_id: sessionId };
+      if (now?.status === "busy" || landed === "prompt") return { submitted: true, enters: i + 1, session_id: sessionId };
     }
   }
   return { submitted: false, enters: tries, session_id: agentRecord(name, cfg.claudeDir)?.sessionId ?? before?.sessionId };
+}
+
+function notSubmitted(submit, pane) {
+  return submit.swallowed
+    ? `the line typed into ${pane} was taken as a slash command's arguments; the session did not receive it`
+    : `the line was typed into ${pane} but ${submit.enters} Enters did not submit it`;
 }
 
 export async function deliverToExisting({ name, briefPath, line, cfg, t = tmux, readyTimeoutMs = 30_000 }) {
@@ -102,31 +114,22 @@ export async function deliverToExisting({ name, briefPath, line, cfg, t = tmux, 
   const pane = t.firstPane(name);
   if (!guardClear(cfg, pane)) return { sent: false, why: `the pane guard says someone may be typing in ${pane}` };
   const submit = await submitLine(name, pane, line(briefPath), { cfg, t });
-  if (!submit.submitted) return { sent: false, pane, session_id: submit.session_id, why: `the line was typed into ${pane} but ${submit.enters} Enters did not submit it` };
+  if (!submit.submitted) return { sent: false, pane, session_id: submit.session_id, why: notSubmitted(submit, pane) };
   return { sent: true, pane, session_id: submit.session_id, enters: submit.enters };
 }
 
-// A slash command does not turn the agent busy and writes no transcript, so submitLine's
-// evidence does not apply. Type it, press Enter once, and wait for idle again before the brief
-// goes in, so the brief never lands in whatever the command shows.
-async function startRemoteControl(name, pane, command, { cfg, t, settleMs = 4000, idleTimeoutMs = 30_000 }) {
-  t.type(pane, command);
-  await sleep(500);
-  t.enter(pane);
-  await sleep(settleMs);
-  const idle = await waitIdle(name, cfg.claudeDir, idleTimeoutMs);
-  return { command, idle_after: Boolean(idle) };
-}
-
-export async function openNew({ name, cwd, launcher, attrs = {}, briefPath, line, cfg, t = tmux }) {
+export async function openNew({ name, cwd, launcher, attrs = {}, briefPath, line, cfg, t = tmux, remoteControlTimeoutMs = 60_000 }) {
   if (t.exists(name)) return { sent: false, why: `tmux session ${name} already exists` };
   if (!existsSync(cwd)) return { sent: false, why: `no folder ${cwd}` };
   t.newSession(name, cwd);
   const pane = t.firstPane(name);
   if (!(await waitShellPrompt(pane, { t }))) return { sent: false, pane, created: true, why: "the new shell never showed its prompt; nothing was typed" };
-  t.type(pane, launcher.command);
+  const flag = launcher.agent === "claude" ? remoteControlFlag(name, launcher, cfg, attrs) : null;
+  const command = flag ? `${launcher.command} ${flag}` : launcher.command;
+  const launchedAt = Date.now();
+  t.type(pane, command);
   t.enter(pane);
-  const base = { pane, created: true, provider: launcher.provider, launcher: launcher.command };
+  const base = { pane, created: true, provider: launcher.provider, launcher: command };
 
   if (launcher.agent !== "claude") {
     // No record says when this agent is ready, so wait, send once, and say so.
@@ -139,12 +142,20 @@ export async function openNew({ name, cwd, launcher, attrs = {}, briefPath, line
 
   const readyMs = cfg.readyTimeoutSec * 1000;
   if (!(await waitIdle(name, cfg.claudeDir, readyMs))) return { sent: false, ...base, why: `the launcher did not reach an idle prompt within ${cfg.readyTimeoutSec}s; nothing else was typed` };
+  let remote_control = { off: true };
+  if (flag) {
+    // The brief goes in only once the session's own record names its Remote Control session,
+    // so the person can follow the mission from its first turn.
+    const rc = await waitRemoteControl(name, cfg.claudeDir, remoteControlTimeoutMs, 1000, launchedAt);
+    if (!rc) {
+      remote_control = { flag, active: false };
+      return { sent: false, ...base, remote_control, why: `${flag} was given but the session did not report Remote Control connected within ${Math.round(remoteControlTimeoutMs / 1000)}s; the brief was not typed` };
+    }
+    remote_control = { flag, active: true, bridge_session_id: rc.bridgeSessionId, url: `https://claude.ai/code/${rc.bridgeSessionId}` };
+  }
   await sleep(1500);
-  const rc = remoteControlLine(name, launcher, cfg, attrs);
-  const remote_control = rc ? await startRemoteControl(name, pane, rc, { cfg, t }) : { off: true };
-  if (rc && !remote_control.idle_after) return { sent: false, ...base, remote_control, why: `${rc} was sent but the agent was not idle within 30s; the brief was not typed` };
   const submit = await submitLine(name, pane, line(briefPath), { cfg, t });
-  if (!submit.submitted) return { sent: false, ...base, session_id: submit.session_id, remote_control, why: `the line was typed into ${pane} but ${submit.enters} Enters did not submit it` };
+  if (!submit.submitted) return { sent: false, ...base, session_id: submit.session_id, remote_control, why: notSubmitted(submit, pane) };
   return { sent: true, ...base, session_id: submit.session_id, enters: submit.enters, remote_control };
 }
 

@@ -15,7 +15,7 @@ export const BRIEF_ATTRIBUTES = Object.freeze({
   cwd: "the folder a new session opens in (new:<name> only; default: the runner's defaultCwd)",
   provider: "the agent CLI a new session starts: claude, codex, pi, copilot, or a launcher named in the config",
   launcher: "the exact command a new session starts; wins over provider",
-  remote_control: '"0" (or false, off, no) stops a new Claude Code session from running /remote-control <name>',
+  remote_control: '"0" (or false, off, no) starts a new Claude Code session without --remote-control <name>',
 });
 
 export const STATUSES = Object.freeze(["send", "ready", "draft", "consult"]);
