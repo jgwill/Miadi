@@ -12,15 +12,16 @@
  * /api/chronicle/resolve, as components/ceremony/turn-text.tsx does.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
+import { LoaderCircle, ScrollText, TriangleAlert, X } from "lucide-react"
 import { createRemoteResolver, referenceKey, viewFromAnswer, type ReferenceView } from "@miadi/reference-ui"
 import { Reference, type LinkLike } from "@miadi/reference-ui/react"
 import { canFlagReady, changedAgo, nextMoment, windowWords, type DraftCard, type DraftListing } from "@/lib/tide-drafts"
 
 const AppLink = Link as unknown as LinkLike
 
-type Answer = DraftListing & { withdraw: boolean; ready?: boolean }
+type Answer = DraftListing & { withdraw: boolean; ready?: boolean; words?: boolean }
 
 export const DRAFTS_CARD_CSS = `
 .tide-drafts { margin-bottom: 16px; border: 1px solid #2a2a2a; border-radius: 10px; background: #121212; }
@@ -43,6 +44,19 @@ export const DRAFTS_CARD_CSS = `
 .tide-draft__team { color: #d4a843; }
 .tide-draft__moment { font-family: monospace; font-size: 12px; color: #9fd8a2; }
 .tide-draft__at { display: inline-flex; gap: 4px; align-items: center; }
+.tide-drafts__icon { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; color: #d0d0d0; border: 1px solid #404040; border-radius: 8px; cursor: pointer; }
+.tide-drafts__icon[aria-expanded="true"] { color: #d4a843; border-color: #d4a843; }
+.tide-draft__withdraw .tide-drafts__btn, .tide-draft__withdraw .tide-draft__time, .tide-draft__withdraw .tide-draft__reason { min-height: 34px; box-sizing: border-box; }
+.tide-draft__withdraw .tide-drafts__btn { display: inline-flex; align-items: center; }
+.tide-draft__words-end { display: flex; justify-content: flex-end; }
+.tide-draft[data-words-open="true"] { border-color: #d4a843; }
+.tide-draft__words { border-radius: 6px; background: #151515; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.tide-draft__words-facts { font-family: monospace; font-size: 11px; color: #959595; display: flex; flex-wrap: wrap; align-items: center; }
+.tide-draft__words-facts > span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+.tide-draft__words-text { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 10px; font-family: monospace; font-size: 12px; line-height: 1.5; color: #f9f9f9; }
+.tide-draft__words-n { color: #959595; text-align: right; user-select: none; -webkit-user-select: none; }
+.tide-draft__words-line { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; min-height: 1.5em; }
+.tide-draft__words-error { font-family: monospace; font-size: 11px; color: #ff7b72; display: flex; align-items: center; gap: 6px; }
 .tide-draft__time { background: #1a1a1a; color: #f0f0f0; border: 1px solid #333; border-radius: 6px; padding: 2px 6px; font-family: monospace; font-size: 12px; color-scheme: dark; }
 .tide-drafts__btn--ready { color: #9fd8a2; border-color: #2a4a2c; }
 .tide-draft__target { overflow-wrap: anywhere; }
@@ -126,15 +140,18 @@ function Draft({
   views,
   canWithdraw,
   canReady,
+  canRead,
   onChanged,
 }: {
   card: DraftCard
   views: ReadonlyMap<string, ReferenceView>
   canWithdraw: boolean
   canReady: boolean
+  canRead: boolean
   onChanged: (id: string, notice: string, gone: boolean) => void
 }) {
   const [mode, setMode] = useState<Mode>(null)
+  const [wordsOpen, setWordsOpen] = useState(false)
   const [reason, setReason] = useState("")
   const [time, setTime] = useState("")
   const [busy, setBusy] = useState(false)
@@ -188,7 +205,7 @@ function Draft({
   const isReady = card.state === "ready"
   const window = windowWords(card.window_seconds)
   return (
-    <div className="tide-draft" data-draft={card.id}>
+    <div className="tide-draft" data-draft={card.id} data-words-open={canRead && wordsOpen ? "true" : undefined}>
       <div className="tide-draft__line">
         <span className={isReady ? "tide-draft__state tide-draft__state--ready" : "tide-draft__state"}>{card.state}</span>
         {card.kind === "mctgo" ? (
@@ -213,8 +230,21 @@ function Draft({
         </div>
       )}
       <Labels card={card} views={views} />
-      {(canWithdraw || canReady) && (
+      {(canWithdraw || canReady || canRead) && (
         <div className="tide-draft__withdraw">
+          {canRead && (
+            <button
+              type="button"
+              className="tide-drafts__icon miadi-press"
+              aria-expanded={wordsOpen}
+              aria-controls={`draft-words-${card.id}`}
+              aria-label={wordsOpen ? `Close the words of draft ${short}` : `Read the words of draft ${short}`}
+              title={wordsOpen ? "Close the words" : "Read the words: you wrote this draft"}
+              onClick={() => setWordsOpen((v) => !v)}
+            >
+              <ScrollText size={16} strokeWidth={1.9} aria-hidden="true" style={{ flex: "0 0 auto" }} />
+            </button>
+          )}
           {mode === "withdraw" ? (
             <>
               <input
@@ -287,7 +317,84 @@ function Draft({
           )}
         </div>
       )}
+      {canRead && wordsOpen && <DraftWords id={card.id} version={card.version} onClose={() => setWordsOpen(false)} />}
       {error && <div className="tide-drafts__error">{error}</div>}
+    </div>
+  )
+}
+
+/**
+ * The words of one draft, for its author (Episode 548 PT1). Read from
+ * /api/tide/drafts/<id>/words when opened and again when the draft has a newer
+ * version; closing unmounts this and drops them. Never cached, never sent anywhere.
+ */
+function DraftWords({ id, version, onClose }: { id: string; version: number; onClose: () => void }) {
+  const [state, setState] = useState<{ text: string; version: number } | { error: string } | null>(null)
+  useEffect(() => {
+    let live = true
+    setState(null)
+    fetch(`/api/tide/drafts/${encodeURIComponent(id)}/words`, { cache: "no-store" })
+      .then(async (res) => {
+        const body = await res.json().catch(() => ({}))
+        if (!live) return
+        if (!res.ok || typeof body?.text !== "string") setState({ error: body?.error || `the words answered ${res.status}` })
+        else setState({ text: body.text, version: typeof body.version === "number" ? body.version : version })
+      })
+      .catch((err) => live && setState({ error: err instanceof Error ? err.message : "the words could not be read" }))
+    return () => {
+      live = false
+    }
+  }, [id, version])
+
+  const lines = state && "text" in state ? state.text.split("\n") : []
+  return (
+    <div className="tide-draft__words" id={`draft-words-${id}`} data-draft-words={id}>
+      {state === null ? (
+        <div className="tide-draft__words-facts">
+          <LoaderCircle size={14} strokeWidth={1.9} aria-hidden="true" className="animate-spin motion-reduce:animate-none" style={{ flex: "0 0 auto" }} />
+          reading the words
+        </div>
+      ) : "error" in state ? (
+        <div className="tide-draft__words-error" role="status">
+          <TriangleAlert size={14} strokeWidth={1.9} aria-hidden="true" style={{ flex: "0 0 auto" }} />
+          {state.error}
+        </div>
+      ) : (
+        <>
+          <div className="tide-draft__words-facts miadi-facts">
+            <span>
+              <ScrollText size={14} strokeWidth={1.9} aria-hidden="true" style={{ flex: "0 0 auto" }} />
+              your words
+            </span>
+            <span>v{state.version}</span>
+            <span>{lines.length} {lines.length === 1 ? "line" : "lines"}</span>
+            <span>{state.text.length} chars</span>
+          </div>
+          {/* Whole, never capped: the author reads every line tide would send. A number
+              starts each line the author typed, so a wrap is never mistaken for a newline. */}
+          <div className="tide-draft__words-text" role="region" aria-label={`The words of draft ${id.slice(0, 8)}`}>
+            {lines.map((line, i) => (
+              <Fragment key={i}>
+                <span className="tide-draft__words-n" aria-hidden="true">{i + 1}</span>
+                <span className="tide-draft__words-line">{line}</span>
+              </Fragment>
+            ))}
+          </div>
+          {/* The end of a long draft is far from its row: close it here too. */}
+          <div className="tide-draft__words-end">
+            <button
+              type="button"
+              className="tide-drafts__icon miadi-press"
+              aria-controls={`draft-words-${id}`}
+              aria-label={`Close the words of draft ${id.slice(0, 8)}`}
+              title="Close the words"
+              onClick={onClose}
+            >
+              <X size={16} strokeWidth={1.9} aria-hidden="true" style={{ flex: "0 0 auto" }} />
+            </button>
+          </div>
+        </>
+      )}
     </div>
   )
 }
@@ -397,6 +504,7 @@ export function DraftsCard() {
               views={views}
               canWithdraw={answer?.withdraw === true}
               canReady={answer?.ready === true}
+              canRead={answer?.words === true}
               onChanged={onChanged}
             />
           ))}

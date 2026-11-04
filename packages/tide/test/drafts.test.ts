@@ -11,7 +11,7 @@ import { mkdtempSync, writeFileSync, chmodSync, rmSync, readFileSync } from "nod
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import { listDrafts, withdrawDraft, readyDraft, unreadyDraft, resetTideBinCache } from "../src/client"
+import { listDrafts, withdrawDraft, readyDraft, unreadyDraft, draftWords, resetTideBinCache } from "../src/client"
 import { TideError } from "../src/errors"
 
 /** A fake `tide`: writes its argv to a file, then runs `body`. Fixtures come through files, never the script. */
@@ -205,5 +205,51 @@ test("unreadyDraft runs `drafts unready <id>`; a refusal carries tide's reason",
     })
   } finally {
     refused.cleanup()
+  }
+})
+
+test("draftWords runs `drafts list --json --text` and keeps only the exact id's words", async () => {
+  const fake = fakeTide(`cat "$(dirname "$0")/out.jsonl"`)
+  try {
+    writeFileSync(
+      join(fake.dir, "out.jsonl"),
+      [
+        JSON.stringify(draft({ id: "815c1c5433c0", version: 7, text: "mctgo T8 the author's own words" })),
+        JSON.stringify(draft({ id: "815c1c5433c1", text: "another draft's words" })),
+        "not json",
+      ].join("\n"),
+    )
+    const words = await draftWords("815c1c5433c0")
+    assert.deepEqual(argv(fake.log), ["drafts", "list", "--json", "--text"])
+    assert.deepEqual(words, { id: "815c1c5433c0", version: 7, text: "mctgo T8 the author's own words" })
+    assert.equal(await draftWords("815c"), null, "a prefix names no words")
+    assert.equal(await draftWords("deadbeef0000"), null)
+  } finally {
+    fake.cleanup()
+  }
+})
+
+test("draftWords refuses what is not an exact draft id before running tide", async () => {
+  const fake = fakeTide(`echo ran`)
+  try {
+    for (const bad of ["draft:815c1c5433c0", "--all", "815c 1c54", "ZZZZ"]) {
+      await assert.rejects(draftWords(bad), TideError)
+    }
+    assert.throws(() => readFileSync(fake.log), /ENOENT/)
+  } finally {
+    fake.cleanup()
+  }
+})
+
+test("a failing draftWords carries tide's stderr, never the words on its stdout", async () => {
+  const fake = fakeTide(`echo '{"id": "815c1c5433c0", "text": "secret words"}'; echo "Error: store locked" >&2; exit 1`)
+  try {
+    await assert.rejects(draftWords("815c1c5433c0"), (err: unknown) => {
+      assert.ok(err instanceof TideError)
+      assert.equal(JSON.stringify({ m: err.message, d: err.detail }).includes("secret words"), false)
+      return true
+    })
+  } finally {
+    fake.cleanup()
   }
 })

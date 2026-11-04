@@ -1274,3 +1274,45 @@ export async function unreadyDraft(ref: string, opts: TideRunOptions & { by?: st
   const closed = /^tide\.draft\.unreadied\s+([0-9a-f]+)/.exec(line)?.[1]
   return { id: closed ?? id.replace(/^draft:/, ""), line }
 }
+
+/** A draft's words, for its author alone (Episode 548 PT1). */
+export interface TideDraftWords {
+  id: string
+  version: number
+  text: string
+}
+
+/** A draft id as `tide drafts list` prints it: hex, exact. */
+const DRAFT_ID_EXACT = /^[0-9a-f]{4,64}$/
+
+/**
+ * The words of one open draft: `tide drafts list --json --text`, keeping the one row
+ * whose id is exactly `id`. Null when tide holds no such open draft. The other rows'
+ * words are dropped here, and nothing of any row is logged or put in an error: a
+ * failure carries tide's stderr, never its stdout.
+ */
+export async function draftWords(id: string, opts: TideRunOptions = {}): Promise<TideDraftWords | null> {
+  if (!DRAFT_ID_EXACT.test(id)) throw new TideError(`"${id}" is not a draft id: hex, as tide drafts list prints it`)
+  const bin = await resolveTideBin()
+  const args = ["drafts", "list", "--json", "--text"]
+  const timeoutMs = opts.timeoutMs ?? 15_000
+  const startedAt = Date.now()
+  let stdout: string
+  try {
+    ;({ stdout } = await pExecFile(bin, args, { timeout: timeoutMs, cwd: opts.cwd, maxBuffer: 16 * 1024 * 1024 }))
+  } catch (err) {
+    throw classifyExecFailure(bin, args, err, Date.now() - startedAt, timeoutMs)
+  }
+  for (const line of stdout.split("\n")) {
+    if (!line.includes(`"${id}"`)) continue
+    let row: Record<string, unknown>
+    try {
+      row = JSON.parse(line) as Record<string, unknown>
+    } catch {
+      continue
+    }
+    if (row.id !== id || typeof row.text !== "string") continue
+    return { id, version: typeof row.version === "number" ? row.version : 0, text: row.text }
+  }
+  return null
+}

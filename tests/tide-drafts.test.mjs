@@ -30,7 +30,7 @@ writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
 
 const {
   projectDraft, projectDrafts, seatedAddresses, seatedTarget, changedAgo,
-  canFlagReady, windowWords, readyRequest, isoWithOffset, nextMoment, draftRefusal,
+  canFlagReady, windowWords, readyRequest, isoWithOffset, nextMoment, draftRefusal, draftAuthorOf,
   reachOf, DRAFTS_READ_PERMISSION, DRAFTS_WRITE_PERMISSION,
 } = await import(
   pathToFileURL(join(outDir, "tide-drafts.js")).href
@@ -270,6 +270,20 @@ test("draftRefusal maps tide's reasons to HTTP answers", () => {
   ]
   for (const [said, status] of cases) assert.equal(draftRefusal(said).status, status, said)
   assert.equal(draftRefusal("x | Error: no draft abcd").error, "no draft abcd")
+})
+
+// ── The author reads the words (Episode 548 PT1) ──────────────────────────────
+
+test("draftAuthorOf: the setting wins, else the account's own person (#887), else nobody", () => {
+  const guillaume = "node:human:1789710464906:v02y5m"
+  const mia = "node:human:1789710466321:95nnhl"
+  const personEnv = `MIADI_ACCOUNT_PERSON=${mia}\nMIADI_ACCOUNT_TOKEN=mwt_not_a_person\n`
+  assert.equal(draftAuthorOf({ setting: guillaume, personEnv }), guillaume)
+  assert.equal(draftAuthorOf({ setting: "", personEnv }), mia)
+  assert.equal(draftAuthorOf({ personEnv: `export MIADI_ACCOUNT_PERSON="${mia}"` }), mia)
+  assert.equal(draftAuthorOf({ setting: "Guillaume", personEnv }), null, "a setting that is not a person id names nobody")
+  assert.equal(draftAuthorOf({ personEnv: "MIADI_ACCOUNT_PERSON=\n" }), null)
+  assert.equal(draftAuthorOf({}), null)
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

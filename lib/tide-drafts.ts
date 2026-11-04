@@ -297,3 +297,27 @@ export function draftRefusal(said: string): { status: number; error: string } {
   if (/not open|not ready|being typed back|only an open draft|not a mctgo line|not complete/.test(error)) return { status: 409, error }
   return { status: 502, error }
 }
+
+// ── The author reads the words (Episode 548 PT1, W1) ─────────────────────────
+
+/** The setting that names who types at the prompts of the account this server runs as. */
+export const DRAFTS_AUTHOR_ENV = "MIADI_DRAFTS_AUTHOR"
+
+/** A wheel person id: `node:<kind>:<digits>:<suffix>`. */
+const PERSON_ID = /^node:[a-z]+:\d+:[a-z0-9]+$/
+
+/**
+ * Who authors the drafts in the store this server reads, as a person id, or null.
+ *
+ * W1 in Episode 548 is "the person who types the draft". The account's own person
+ * (#887, `MIADI_ACCOUNT_PERSON` in `~/.miadi/person.env`) is that person when a human
+ * has their own Unix account. An account a person works through (gaia's `mia`, whose
+ * own person is Mia while Guillaume types at its prompts) names its author with
+ * `MIADI_DRAFTS_AUTHOR`, which wins. Anything that is not a person id names nobody.
+ */
+export function draftAuthorOf(source: { setting?: string | null; personEnv?: string | null }): string | null {
+  const setting = source.setting?.trim()
+  if (setting) return PERSON_ID.test(setting) ? setting : null
+  const line = /^\s*(?:export\s+)?MIADI_ACCOUNT_PERSON\s*=\s*["']?([^"'\s#]+)/m.exec(source.personEnv ?? "")
+  return line && PERSON_ID.test(line[1]) ? line[1] : null
+}

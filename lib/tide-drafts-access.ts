@@ -1,9 +1,12 @@
+import { readFileSync } from "node:fs"
+import { homedir } from "node:os"
+import { join } from "node:path"
 import { NextResponse } from "next/server"
 import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { mayWrite, personAccess, requireApiAccess } from "@/lib/api-access"
 import { ceremonyReader } from "@/lib/ceremony-access"
 import type { Identity } from "@/lib/identity"
-import { DRAFTS_READ_PERMISSION, DRAFTS_WRITE_PERMISSION, reachOf, seatedTarget, type DraftReach } from "@/lib/tide-drafts"
+import { DRAFTS_AUTHOR_ENV, DRAFTS_READ_PERMISSION, DRAFTS_WRITE_PERMISSION, draftAuthorOf, reachOf, seatedTarget, type DraftReach } from "@/lib/tide-drafts"
 import { may } from "@/lib/identity"
 import { wheel } from "@/lib/wheel"
 
@@ -96,6 +99,35 @@ export async function requireDraftPerson(req: Request, act: string): Promise<{ p
       { status: 401, headers: { "WWW-Authenticate": "Bearer", "cache-control": "no-store" } },
     ),
   }
+}
+
+/**
+ * The person who authors the drafts this server reads: `MIADI_DRAFTS_AUTHOR`, else
+ * the account's own person from `~/.miadi/person.env` (#887). Read on each call, so
+ * a change needs no rebuild. Only the person id is taken from that file.
+ */
+export function draftAuthor(): string | null {
+  let personEnv: string | null = null
+  if (!process.env[DRAFTS_AUTHOR_ENV]?.trim()) {
+    try {
+      personEnv = readFileSync(join(process.env.HOME || homedir(), ".miadi", "person.env"), "utf8")
+    } catch {
+      personEnv = null
+    }
+  }
+  return draftAuthorOf({ setting: process.env[DRAFTS_AUTHOR_ENV], personEnv })
+}
+
+/**
+ * Whether this request comes from the drafts' author: a person token or the /me
+ * cookie naming exactly that person. A writer token, the tailnet and loopback name
+ * nobody, so they never read a draft's words (Episode 548 Q5 stays Guillaume's).
+ */
+export async function isDraftAuthor(req: Request): Promise<boolean> {
+  const author = draftAuthor()
+  if (!author) return false
+  const access = await personAccess(req).catch(() => null)
+  return access?.identity.person.id === author
 }
 
 /** The observer's person, when the request carries one. */
