@@ -7,7 +7,7 @@ import { DomainBadge } from "./domain-badge"
 import { ReplyAnnotator, type ReplyAnnotatorHandle } from "./reply-annotator"
 import { useAutoGrow } from "./use-autogrow"
 import { PopMenu } from "./pop-menu"
-import { ArrowDown, ArrowUp, CornerDownLeft, Ellipsis, LoaderCircle, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, PenLine, RotateCw, Send, X, type LucideIcon } from "lucide-react"
+import { ArrowDown, ArrowLeft, ArrowUp, CornerDownLeft, Ellipsis, LoaderCircle, Maximize2, MessagesSquare, Minimize2, Monitor, PanelLeftClose, PanelLeftOpen, PenLine, RotateCw, Send, ToggleLeft, ToggleRight, WrapText, X, type LucideIcon } from "lucide-react"
 import { TeamBadge, type TeamsAnswer } from "./team-badge"
 import { MissionBadge, type SessionMissions } from "./mission-badge"
 import { CopyChip } from "./copy-chip"
@@ -118,7 +118,7 @@ export const PANE_INSPECTOR_CSS = `
 .tide-key:disabled { opacity: .6; cursor: default; }
 .tide-steer-input { width: 100%; box-sizing: border-box; background: #0e0e0e; border: 1px solid #333; border-radius: 10px; color: #f0f0f0; font-family: monospace; font-size: 13px; line-height: 1.45; padding: 9px 12px; resize: none; outline: none; min-height: 40px; }
 .tide-steer-input:focus { border-color: #d4a84366; }
-.tide-send { flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px; border: none; border-radius: 10px; padding: 0 16px; height: 40px; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; background: #2a2a2a; color: #8a8a8a; white-space: nowrap; }
+.tide-send { flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px; border: none; border-radius: 10px; padding: 0 16px; height: 40px; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; background: #2a2a2a; color: #a0a0a0; white-space: nowrap; }
 .tide-send[data-ready="yes"] { background: #d4a843; color: #1c1c1c; }
 .tide-send:disabled { cursor: default; }
 .tide-preview { background: #0a0a0a; border: 1px solid #2a2a2a; border-radius: 8px; padding: 8px 12px; }
@@ -856,7 +856,6 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
           onClick={readAgain}
           disabled={reading}
           className="tide-icon tide-inspector__tap tide-wide-only"
-          style={{ color: accent }}
           title="Read the pane again"
           aria-label="Read the pane again"
         >
@@ -876,7 +875,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
                     title={dialogueError ?? "The whole conversation, read from the agent's transcript"}
                     onClick={() => { stickToBottom.current = true; setView("dialogue"); if (!dialogue) loadDialogue(); close() }}
                   >
-                    dialogue
+                    <MessagesSquare size={13} strokeWidth={1.9} aria-hidden style={{ verticalAlign: "-2px", marginRight: 6 }} />dialogue
                   </button>
                   <button
                     type="button"
@@ -885,7 +884,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
                     title="What the terminal shows now: one screenful for an agent's TUI"
                     onClick={() => { stickToBottom.current = true; setView("screen"); close() }}
                   >
-                    screen
+                    <Monitor size={13} strokeWidth={1.9} aria-hidden style={{ verticalAlign: "-2px", marginRight: 6 }} />screen
                   </button>
                 </div>
               )}
@@ -897,7 +896,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
                   title={wrapPeek ? "Long lines wrap to the panel width" : "Long lines run off and scroll sideways inside the panel"}
                   onClick={() => setWrapPeek(v => !v)}
                 >
-                  wrap long lines: {wrapPeek ? "on" : "off"}
+                  <WrapText size={13} strokeWidth={1.9} aria-hidden style={{ verticalAlign: "-2px", marginRight: 6 }} />wrap long lines: {wrapPeek ? "on" : "off"}
                 </button>
               )}
               <button type="button" className="tide-pop__item" disabled={reading} onClick={() => { readAgain(); close() }}>
@@ -1074,7 +1073,6 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
             >
               {steerLoading ? <LoaderCircle size={16} aria-hidden className="tide-spin" /> : <Send size={16} aria-hidden />}
               {sendLabel}
-              {submitEnter && !steerLoading && <CornerDownLeft size={14} strokeWidth={2} aria-label="then Enter" />}
             </button>
           </div>
         )}
@@ -1088,8 +1086,10 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
                 aria-pressed
                 className="tide-viewtab tide-inspector__tap"
                 title="Back to the conversation; your marks stay"
+                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
               >
-                ← conversation
+                <ArrowLeft size={14} strokeWidth={1.9} aria-hidden />
+                conversation
               </button>
               <button
                 type="button"
@@ -1097,8 +1097,10 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
                 disabled={replyLoading}
                 className="tide-viewtab tide-inspector__tap"
                 title="Read the agent's last reply from its transcript"
+                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
               >
-                {replyLoading ? "reading…" : "↺ fetch again"}
+                {replyLoading ? <LoaderCircle size={14} aria-hidden className="tide-spin" /> : <RotateCw size={14} strokeWidth={1.9} aria-hidden />}
+                {replyLoading ? "reading" : "fetch again"}
               </button>
             </>
           ) : (
@@ -1112,7 +1114,8 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
                   title={wantEnter ? "Enter is pressed after the text, so the agent starts on it" : "The text is typed into the pane, not submitted"}
                   style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
                 >
-                  <CornerDownLeft size={14} strokeWidth={1.9} aria-hidden />
+                  {/* A setting, so a switch: the Enter key's own icon is only the key that presses Enter now. */}
+                  {wantEnter ? <ToggleRight size={16} strokeWidth={1.9} aria-hidden /> : <ToggleLeft size={16} strokeWidth={1.9} aria-hidden />}
                   Enter
                 </button>
               )}

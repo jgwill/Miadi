@@ -23,6 +23,7 @@ import {
   MessageSquareOff,
   PanelsTopLeft,
   Play,
+  ShieldAlert,
   RefreshCw,
   SquareTerminal,
   Terminal,
@@ -46,8 +47,15 @@ export interface SeatPalette {
   textDim: string
   faint: string
   accent: string
+  /** the row's border, `borderMid` in the chronicle palette: the one row shape of Reference's ROW */
   border: string
+  /** the row's fill, `cardAlt`: inset on the card it sits in */
   card: string
+}
+
+/** A resume that runs with permissions bypassed: the flag itself, or a launch alias named for it. */
+export function bypassesPermissions(command: string[]): boolean {
+  return command.includes("--dangerously-skip-permissions") || /yolo/i.test(command[0] ?? "")
 }
 
 /** Running now: green on the dark cards, 7.0:1 on #1c1c1c and 6.0:1 on #242424. */
@@ -55,7 +63,7 @@ const LIVE = "#6cc28a"
 const MONO = "'JetBrains Mono', ui-monospace, monospace"
 
 const SEAT_CSS = `
-.mseat-btn { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 6px; min-width: 34px; height: 34px; white-space: nowrap; padding: 0 8px; border-radius: 9px; background: none; cursor: pointer; transition: background .15s, border-color .15s, transform .1s; }
+.mseat-btn { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 6px; min-width: 34px; height: 34px; white-space: nowrap; padding: 0 8px; border-radius: 9px; background: none; cursor: pointer; transition: background .15s, border-color .15s, transform .1s; font-size: 12.5px; font-family: inherit; }
 .mseat-btn:hover:not(:disabled) { background: rgba(212, 168, 67, .12); }
 .mseat-btn:active:not(:disabled) { transform: scale(.94); }
 .mseat-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
@@ -66,7 +74,7 @@ const SEAT_CSS = `
 @keyframes mseat-spin { to { transform: rotate(360deg) } }
 .mseat-dot[data-live="true"] { animation: mseat-pulse 2.4s ease-out infinite; }
 @keyframes mseat-pulse { 0% { box-shadow: 0 0 0 0 rgba(108, 194, 138, .55) } 70% { box-shadow: 0 0 0 7px rgba(108, 194, 138, 0) } 100% { box-shadow: 0 0 0 0 rgba(108, 194, 138, 0) } }
-@media (prefers-reduced-motion: reduce) { .mseat-spin, .mseat-dot[data-live="true"] { animation: none } }
+@media (prefers-reduced-motion: reduce) { .mseat-spin, .mseat-dot[data-live="true"] { animation: none } .mseat-btn { transition: none } .mseat-btn:active:not(:disabled) { transform: none } }
 `
 
 async function ask(session: string, run: boolean, expect?: string): Promise<{ ok: boolean; plan?: TideAgentOpenPlan; error?: string; status: number }> {
@@ -84,7 +92,7 @@ async function ask(session: string, run: boolean, expect?: string): Promise<{ ok
   }
 }
 
-function IconButton({ icon: Icon, label, onClick, disabled, busy, color, border }: {
+function IconButton({ icon: Icon, label, onClick, disabled, busy, color, border, expanded }: {
   icon: LucideIcon
   label: string
   onClick: () => void
@@ -92,9 +100,11 @@ function IconButton({ icon: Icon, label, onClick, disabled, busy, color, border 
   busy?: boolean
   color: string
   border: string
+  /** the button opens and closes a part of the row */
+  expanded?: boolean
 }) {
   return (
-    <button type="button" className="mseat-btn" title={label} aria-label={label} onClick={onClick} disabled={disabled || busy} style={{ color, border: `1px solid ${border}` }}>
+    <button type="button" className="mseat-btn" title={label} aria-label={label} aria-expanded={expanded} onClick={onClick} disabled={disabled || busy} style={{ color, border: `1px solid ${border}` }}>
       {busy ? <LoaderCircle size={17} className="mseat-spin" aria-hidden style={{ flex: "0 0 auto" }} /> : <Icon size={17} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />}
     </button>
   )
@@ -162,7 +172,7 @@ export function OpenInTide({ session, how, tmux, live, onJump, palette: p, fallb
   return (
     <div data-open-in-tide={session} data-live={live === undefined ? "unknown" : String(live)} style={{ display: "flex", flexDirection: "column", border: `1px solid ${plan ? p.accent : p.border}`, borderRadius: 10, background: p.card, minWidth: 0, transition: "border-color .15s" }}>
       <style>{SEAT_CSS}</style>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 6px 6px 12px", minWidth: 0 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 40, boxSizing: "border-box", padding: "3px 3px 3px 10px", minWidth: 0 }}>
         <span
           className="mseat-dot"
           data-live={String(live === true)}
@@ -179,7 +189,8 @@ export function OpenInTide({ session, how, tmux, live, onJump, palette: p, fallb
         {onJump && <IconButton icon={ArrowDownToLine} label="Go to its row on this page" onClick={onJump} color={p.textDim} border={p.border} />}
         <IconButton
           icon={resumable ? History : SquareTerminal}
-          label={resumable ? "Resume in tide: see the plan first" : "Open its pane in tide"}
+          label={plan ? "Close the plan" : resumable ? "Resume in tide: see the plan first" : "Open its pane in tide"}
+          expanded={resumable ? !!plan : undefined}
           onClick={() => (plan ? setStep({ kind: "idle" }) : void open())}
           busy={step.kind === "asking"}
           disabled={step.kind === "resuming"}
@@ -203,8 +214,18 @@ export function OpenInTide({ session, how, tmux, live, onJump, palette: p, fallb
             <span style={{ fontFamily: MONO, fontSize: 11.5 }}>{plan.cwd}</span>
           </Line>
           <Line icon={Terminal} color={p.faint}>
-            <span style={{ fontFamily: MONO, fontSize: 11.5, color: p.text }}>{plan.command.join(" ")}</span>
+            {/* One box per word, so a flag never breaks across lines at a hyphen. */}
+            <span style={{ fontFamily: MONO, fontSize: 11.5, color: p.text }}>
+              {plan.command.map((word, i) => (
+                <span key={i} style={{ display: "inline-block", marginRight: "0.6em", overflowWrap: "anywhere", maxWidth: "100%" }}>{word}</span>
+              ))}
+            </span>
           </Line>
+          {bypassesPermissions(plan.command) && (
+            <Line icon={ShieldAlert} color={p.accent}>
+              <span style={{ color: p.text }}>It runs with permissions bypassed: the agent acts without asking.</span>
+            </Line>
+          )}
           {plan.headless && (
             <Line icon={MessageSquareOff} color={p.faint}>
               A headless call: it opens as a conversation, and its prompt is not sent again.

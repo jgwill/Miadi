@@ -200,6 +200,21 @@ body {
   }
 }
 
+/* The press of every icon control (skills/miadi-ui-signature): a gold wash on hover, .94 on press,
+ * an outline on keyboard focus, no motion under prefers-reduced-motion. A control that sets its own
+ * background inline keeps it (the filled gold confirm). jgwill/Miadi#868. */
+@layer components {
+  .miadi-press { background: transparent; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, transform 100ms ease; }
+  .miadi-press:hover:not(:disabled) { background-color: rgba(212, 168, 67, 0.12); }
+  .miadi-press:active:not(:disabled) { transform: scale(0.94); }
+  .miadi-press:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  .miadi-press:disabled { cursor: default; opacity: 0.7; }
+  @media (prefers-reduced-motion: reduce) {
+    .miadi-press { transition: none; }
+    .miadi-press:active:not(:disabled) { transform: none; }
+  }
+}
+
 /* Section navigation (components/section-nav.tsx) — the single chrome bar,
  * ported from the Medicine Wheel navbar. Per-item direction accent arrives via
  * --nav-c (set inline); gold (--mw-ring) is the default. Surfaces and text use

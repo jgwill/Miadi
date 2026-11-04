@@ -90,7 +90,7 @@ export default function MissionsPage() {
         {state.error && <Card title="Missions">Could not read /api/missions: {state.error}</Card>}
         {listing && (
           <>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }} role="group" aria-label="Filter by source">
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 6 }} role="group" aria-label="Filter by source">
               {(["all", "miadi-run", "connector", "swarmclaw"] as const).map((s) => {
                 const { icon: Icon, words } = SOURCE[s]
                 return (
@@ -99,7 +99,8 @@ export default function MissionsPage() {
                     type="button"
                     aria-pressed={source === s}
                     onClick={() => setSource(s)}
-                    style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, padding: "6px 12px", minHeight: 36, borderRadius: 10, cursor: "pointer", background: source === s ? "rgba(212, 168, 67, .12)" : "none", color: source === s ? PALETTE.text : PALETTE.textDim, border: `1px solid ${source === s ? PALETTE.accent : PALETTE.border}` }}
+                    className="miadi-press"
+                    style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12, padding: "6px 12px", minHeight: 36, borderRadius: 10, ...(source === s ? { background: "rgba(212, 168, 67, .12)" } : {}), color: source === s ? PALETTE.text : PALETTE.textDim, border: `1px solid ${source === s ? PALETTE.accent : PALETTE.border}` }}
                   >
                     <Icon size={15} strokeWidth={1.9} color={source === s ? PALETTE.accent : PALETTE.faint} aria-hidden />
                     {words}

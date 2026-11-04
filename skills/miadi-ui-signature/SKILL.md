@@ -58,7 +58,13 @@ Dark ground first. Light theme pages use the shadcn tokens, never fixed colours.
 | shadcn pages | `hsl(var(--foreground))`, `--card`, `--muted-foreground`, `--border` | `app/globals.css` |
 
 One accent per surface. Gold marks what a person acts on or what is open; it is never a
-decoration. A direction colour appears only where a direction is meant.
+decoration. **Gold text that opens nothing is a defect** (critic U18, 2026-11-03): an address with
+no link is `textDim`, and becomes gold only when it is the link. A direction colour appears only
+where a direction is meant.
+
+A colour that comes from data (a domain's colour, a team's) goes through `ink(color, ground)`
+(`lib/ui-ink.ts`): lifted toward white until it reaches 4.5:1 for text, `ink(color, ground, 3)`
+for a dot. The cockpit's domain pills read at 1.7:1 to 3.7:1 until they did (U1, U17).
 
 ## Type
 
@@ -68,9 +74,20 @@ counts (`FONT_MONO`). Ids show their first 8 characters; the whole id lives in `
 ## Icons: every action is one
 
 `lucide-react` (in the app's dependencies), `strokeWidth` 1.9, 15 to 17 px, `aria-hidden` on the
-icon, `title` and `aria-label` on the button. **A button whose only content is words is a
-defect.** The single exception is the confirm of a consequential act: icon plus one verb
-(`▶ Resume`, `➤ Send`), filled gold.
+icon, `title` and `aria-label` on the button, `flex: 0 0 auto` on the icon so a narrow row never
+shrinks it to nothing (U2). **A button whose only content is words is a defect**, and so is a
+Unicode character standing in for an icon (`⋯ ↻ ⤢ ✕ ⏎ ✎ ←`, U6). The single exception is the
+confirm of a consequential act: icon plus one verb (`▶ Resume`, `➤ Send`), filled gold, at the
+size of the text around it.
+
+**One meaning per icon on a surface** (U16). `CornerDownLeft` is the Enter key and nothing else; a
+setting is a switch (`ToggleLeft`/`ToggleRight`), never the icon of the act it sets. A button that
+opens a part of its row carries `aria-expanded`, and its label says what it does in each state
+("Close the plan" while open, U21).
+
+Every pressed control takes `className="miadi-press"` (`app/globals.css`): the gold wash on hover,
+.94 on press, the focus outline, and no motion under `prefers-reduced-motion`. It sets no
+background inline unless it is the filled confirm.
 
 | meaning | icon |
 |---|---|
@@ -109,13 +126,22 @@ not controls. A button or a status made of an emoji is a defect.
 
 ## Shapes
 
-- **The seat row**: left the state (dot or glyph), middle the identity (how it belongs in
-  gold mono, id, name faint and ellipsised), right the actions as icon buttons. One row per
-  thing. Never a chip line plus a second block repeating the same id.
+- **The row**: one shape for every row inside a card, `ROW` in
+  `app/chronicle/components/Reference.tsx`: `cardAlt` inset on the card, `borderMid` 1px, radius
+  10, 40px tall, padding `3px 3px 3px 10px`, actions 34px at the right edge so the action column
+  lines up (U19). The seat, the reference and the outbound link all use it.
+- **The seat row**: left the state (dot or glyph; a dashed ring when unknown), middle the
+  identity (how it belongs in gold mono, id, name faint and ellipsised), right the actions as
+  icon buttons. One row per thing. Never a chip line plus a second block repeating the same id.
+- **An address**: its kind as a word (`prompt`, `trace`, `command`), then the address cut at its
+  start so its identifying end shows (`direction: rtl` with left-to-right marks), the whole in
+  `title`, then icon actions. Never two ellipses in one line (U26).
 - **The unfold**: a plan or a confirm opens under its row, inside the same bordered card,
   the border turning gold. One line per fact, an icon at the left of each. No modal.
 - **The confirm**: what will happen is shown before it happens, and the confirm sends the
-  fingerprint of what was shown (`/api/tide/agents/open` `expect`).
+  fingerprint of what was shown (`/api/tide/agents/open` `expect`). The most consequential fact
+  gets a line of its own, never buried in a command: a resume with permissions bypassed says so
+  beside `ShieldAlert` (U20). A command shows one box per word, so a flag never breaks at a hyphen.
 - **The pill**: an icon and a count in a bar (`◎ 2` as `Target` + `2`), opening a menu whose
   items each lead with a state glyph.
 - **The card**: radius 10, 1px border, `#242424` on `#1c1c1c`.
@@ -128,6 +154,13 @@ not controls. A button or a status made of an emoji is a defect.
 - Motion 150 ms, press scale .94, the pulse only for live, all of it off under
   `prefers-reduced-motion`.
 - Keyboard: every icon button reachable, `:focus-visible` outlined.
+
+## How these rules were earned
+
+Two critic passes on the first redesign (2026-11-03, Episode 564's practice of a second reading)
+found 31 findings, three of them `breaks`, on a change its author had walked and believed done.
+Each rule above that names a `U` code came from one. The lesson for the next instance: the shots
+you take are not a review; the critic's are.
 
 ## The UI gate
 

@@ -76,7 +76,8 @@ export function SaySomething({ episode, addresses, label = "Say something" }: {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 7, padding: "5px 12px 5px 10px", borderRadius: 10, fontSize: 12, fontWeight: 700, cursor: "pointer", background: "transparent", color: PALETTE.textDim, border: `1px solid ${PALETTE.border}`, fontFamily: "inherit", minHeight: 34 }}
+        className="miadi-press"
+        style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 7, padding: "5px 12px 5px 10px", borderRadius: 10, fontSize: 12, fontWeight: 700, color: PALETTE.textDim, border: `1px solid ${PALETTE.border}`, fontFamily: "inherit", minHeight: 34 }}
       >
         <MessageSquarePlus size={15} strokeWidth={1.9} color={PALETTE.accent} aria-hidden style={{ flex: "0 0 auto" }} />
         {label}
@@ -107,7 +108,7 @@ export function SaySomething({ episode, addresses, label = "Say something" }: {
           disabled={busy || !text.trim()}
           style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "6px 14px", borderRadius: 10, fontSize: 12.5, fontWeight: 800, cursor: busy ? "wait" : "pointer", background: PALETTE.accent, color: PALETTE.bg, border: "none", fontFamily: "inherit", minHeight: 34 }}
         >
-          {busy ? <LoaderCircle size={15} aria-hidden style={{ flex: "0 0 auto" }} /> : <Send size={15} aria-hidden style={{ flex: "0 0 auto" }} />}
+          {busy ? <LoaderCircle size={15} aria-hidden className="animate-spin motion-reduce:animate-none" style={{ flex: "0 0 auto" }} /> : <Send size={15} aria-hidden style={{ flex: "0 0 auto" }} />}
           {busy ? "Saying…" : "Say it"}
         </button>
         <button
@@ -118,7 +119,8 @@ export function SaySomething({ episode, addresses, label = "Say something" }: {
           }}
           title="Cancel"
           aria-label="Cancel"
-          style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, borderRadius: 10, background: "transparent", color: PALETTE.faint, border: `1px solid ${PALETTE.border}`, cursor: "pointer" }}
+          className="miadi-press"
+          style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, borderRadius: 10, color: PALETTE.faint, border: `1px solid ${PALETTE.border}`, cursor: "pointer" }}
         >
           <X size={16} strokeWidth={1.9} aria-hidden />
         </button>
