@@ -72,6 +72,8 @@ export interface ShelfFolder extends ReportDigest {
   issue_url?: string
   episodes: number[]
   files: number
+  /** The document its opening and title come from, the one Read opens on. */
+  main?: string
   /** When it was last woven or its main document changed. */
   at?: string
   /** It holds nothing but agent instructions or files that cannot be read here. */
@@ -145,7 +147,9 @@ function requestDetail(r: ConnectorRecord): Decision["detail"] {
   const add = (label: string, v: unknown) => {
     if (v === undefined || v === null || v === "") return
     const text = typeof v === "string" ? v : typeof v === "number" || typeof v === "boolean" ? String(v) : JSON.stringify(v)
-    out.push({ label: label.replace(/_/g, " "), text: text.length > 4000 ? `${text.slice(0, 3999)}…` : text })
+    // A structure stays whole, so the page can show it as its parts.
+    const limit = typeof v === "object" ? 40000 : 4000
+    out.push({ label: label.replace(/_/g, " "), text: text.length > limit ? `${text.slice(0, limit - 1)}…` : text })
   }
   for (const [k, v] of Object.entries(r.body as Record<string, unknown>)) if (!skip.has(k)) add(k, v)
   return out
@@ -206,7 +210,7 @@ function shelfEntry(root: string, f: { name: string; weave: ArtefactWeave }): Sh
   try {
     digest = digestReport(readFileSync(join(root, f.name, source.file), "utf8"), f.name)
   } catch {
-    digest = { title: folderTitle(f.name), words: 0, minutes: 0, headings: [], sections: 0, sources: 0 }
+    digest = { title: folderTitle(f.name), titled: false, words: 0, minutes: 0, headings: [], sections: 0, sources: 0 }
   }
   return {
     ...digest,
@@ -253,10 +257,14 @@ function folderEntry(root: string, f: { name: string; weave: ArtefactWeave }): S
     /* an unreadable folder is listed by its name */
   }
   const main = MAIN_DOCUMENTS.map((n) => documents.find((d) => d.path === n)).find(Boolean) ?? [...documents].sort((a, b) => b.size - a.size)[0]
-  let digest: ReportDigest = { title: folderTitle(f.name), words: 0, minutes: 0, headings: [], sections: 0, sources: 0 }
-  if (main && main.size < 4 * 1024 * 1024) {
+  let digest: ReportDigest = { title: folderTitle(f.name), titled: false, words: 0, minutes: 0, headings: [], sections: 0, sources: 0 }
+  let words = 0
+  for (const d of documents) {
+    if (d.size >= 4 * 1024 * 1024) continue
     try {
-      digest = digestReport(readFileSync(join(dir, main.path), "utf8"), f.name)
+      const read = digestReport(readFileSync(join(dir, d.path), "utf8"), f.name)
+      words += read.words
+      if (d === main) digest = read
     } catch {
       /* listed by its name */
     }
@@ -264,11 +272,13 @@ function folderEntry(root: string, f: { name: string; weave: ArtefactWeave }): S
   const woven = f.weave.episodes.map((e) => e.related_at).filter(Boolean).sort().at(-1)
   return {
     ...digest,
+    words,
     ref: `inquiry-artefact:${f.name}`,
     artefact: f.name,
     ...(f.weave.issue_url ? { issue_url: f.weave.issue_url } : {}),
     episodes: f.weave.episodes.map((e) => e.number).filter((n): n is number => typeof n === "number"),
     files,
+    ...(main ? { main: main.path } : {}),
     ...(woven ?? main ? { at: woven ?? new Date(main!.mtime).toISOString() } : {}),
     thin: !main,
   }
@@ -490,8 +500,8 @@ export async function readResearch(
     ? shelf
         .filter((f) => !f.weave.owner)
         .map((f) => folderEntry(shelfRoot, f))
-        // What has something to read comes first, newest first.
-        .sort((a, b) => Number(a.thin) - Number(b.thin) || (b.at ?? "").localeCompare(a.at ?? ""))
+        // What names itself comes first, then what has something to read, newest first.
+        .sort((a, b) => Number(b.titled) - Number(a.titled) || Number(a.thin) - Number(b.thin) || (b.at ?? "").localeCompare(a.at ?? ""))
     : []
 
   return { person, shelf: shelfEntries, threads, decisions, may_approve: options.mayApprove, unowned, notes, read_at: new Date().toISOString() }

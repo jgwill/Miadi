@@ -6,6 +6,8 @@
 
 export interface ReportDigest {
   title: string
+  /** The document names itself; otherwise the title is its folder's name. */
+  titled: boolean
   /** The report's first paragraph of prose, without Markdown marks. */
   excerpt?: string
   words: number
@@ -20,10 +22,14 @@ export interface ReportDigest {
 const WORDS_PER_MINUTE = 230
 const MAX_HEADINGS = 6
 const MAX_EXCERPT = 280
+/** A stray fence must not swallow a report: a block longer than this is not treated as code. */
+const MAX_FENCE_LINES = 60
+const MAX_TITLE = 100
 
 /** `jacqueline-m-quinless-…-261029-0e1f…` → `jacqueline m quinless …`: the date and uuid a folder name ends in are not its name. */
 export function folderTitle(name: string): string {
   const bare = name
+    .replace(/^ep\d+[-_]/i, "")
     .replace(/-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "")
     .replace(/-\d{6,10}(-[0-9a-f]{6,})?$/i, "")
     .replace(/[-_]+/g, " ")
@@ -41,26 +47,47 @@ function plain(text: string): string {
     .trim()
 }
 
+/** The lines outside fenced code, with a fence left alone when no close comes within reach. */
+function outsideFences(lines: string[]): string[] {
+  const out: string[] = []
+  for (let i = 0; i < lines.length; i++) {
+    const open = /^(```|~~~)/.exec(lines[i]!)
+    if (!open) {
+      out.push(lines[i]!)
+      continue
+    }
+    const close = lines.slice(i + 1, i + 1 + MAX_FENCE_LINES).findIndex((l) => l.trimEnd() === open[1])
+    if (close < 0) continue
+    i += close + 1
+  }
+  return out
+}
+
+/** A heading that is a prompt, a command or a chat fragment is not the document's name. */
+const nameable = (t: string) => t.length > 0 && t.length <= MAX_TITLE && !/^@/.test(t) && !/\s--[a-z]/.test(t) && !/^(hey|hi|ok|okay|so|please|can you|could you)\b/i.test(t)
+/** How a document was made is not what it is about. */
+const PROVENANCE = /^(parent vessel|inquiry vessel|author role|mission|seed for|for the author's review|rendered from|status:|date:|woven to|generated)\b|\/(srv|workspace|a\/src|home)\/|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
+
 export function digestReport(markdown: string, folder: string): ReportDigest {
-  // Code fences are not prose and their lines are not headings.
-  const body = markdown.replace(/^---\n[\s\S]*?\n---\n/, "").replace(/^(```|~~~)[\s\S]*?^\1\s*$/gm, "")
-  const lines = body.split("\n")
-  const h1 = lines.find((l) => /^#\s+\S/.test(l))
-  const headings = lines.filter((l) => /^#{2,3}\s+\S/.test(l)).map((l) => plain(l.replace(/^#+\s+/, "")))
+  const clean = outsideFences(markdown.replace(/^---\n[\s\S]*?\n---\n/, "").split("\n"))
+  const body = clean.join("\n")
+  const h1 = clean.find((l) => /^#\s+\S/.test(l))
+  const h1Text = h1 ? plain(h1.replace(/^#\s+/, "")) : ""
+  const headings = clean.filter((l) => /^#{2,3}\s+\S/.test(l)).map((l) => plain(l.replace(/^#+\s+/, "")))
   let excerpt: string | undefined
   for (const block of body.split(/\n\s*\n/)) {
     const t = block.trim()
     if (!t || /^(#|\||>|[-*+]\s|\d+\.\s|!\[|<|---|===)/.test(t)) continue
     const p = plain(t)
-    if (p.split(" ").length < 8) continue
-    // A provenance line carrying an id is not what the report is about.
-    if (/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.test(p)) continue
+    if (p.split(" ").length < 8 || PROVENANCE.test(p)) continue
     excerpt = p.length > MAX_EXCERPT ? `${p.slice(0, MAX_EXCERPT).replace(/\s+\S*$/, "")}…` : p
     break
   }
   const words = plain(body.replace(/^#+\s+/gm, "")).split(" ").filter(Boolean).length
+  const titled = nameable(h1Text)
   return {
-    title: h1 ? plain(h1.replace(/^#\s+/, "")) : folderTitle(folder),
+    title: titled ? h1Text : folderTitle(folder),
+    titled,
     ...(excerpt ? { excerpt } : {}),
     words,
     minutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),

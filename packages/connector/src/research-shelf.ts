@@ -109,10 +109,10 @@ function readInside(dir: string, file: string): Buffer {
 }
 
 /** Which commit last held the folder, and whether what is on disk differs from it. Unknown when git cannot say, never guessed. */
-async function gitStateOf(dir: string): Promise<{ commit?: string; committed_at?: string; uncommitted_changes?: boolean; state: "known" | "unknown" }> {
+async function gitStateOf(dir: string, path = "."): Promise<{ commit?: string; committed_at?: string; uncommitted_changes?: boolean; state: "known" | "unknown" }> {
   try {
-    const log = (await run("git", ["-C", dir, "log", "-1", "--format=%H%n%cI", "--", "."], { timeout: 5000 })).stdout.trim().split("\n");
-    const status = (await run("git", ["-C", dir, "status", "--porcelain", "--", "."], { timeout: 5000 })).stdout;
+    const log = (await run("git", ["-C", dir, "log", "-1", "--format=%H%n%cI", "--", path], { timeout: 5000 })).stdout.trim().split("\n");
+    const status = (await run("git", ["-C", dir, "status", "--porcelain", "--", path], { timeout: 5000 })).stdout;
     return { state: "known", ...(log[0] ? { commit: log[0], committed_at: log[1] } : {}), uncommitted_changes: status.trim().length > 0 };
   } catch {
     return { state: "unknown" };
@@ -171,6 +171,8 @@ export async function readShelfArtefact(root: string, name: string, person: { id
     file: wanted,
     content_type: TEXT_TYPES[extensionOf(wanted)],
     integrity: savedHash ? (savedHash === whole ? "matches_saved_sha256" : "differs_from_saved_sha256") : "no_saved_sha256",
+    // git above is the whole folder; this is the one file read.
+    file_git: await gitStateOf(dir, wanted),
     ...page,
   };
 }

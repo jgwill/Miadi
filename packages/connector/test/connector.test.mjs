@@ -1150,6 +1150,12 @@ test("read_research_artifact reads a shelf document back, as its owner or the wr
   assert.equal(map.data.text, "# Map\n");
   assert.equal(map.data.integrity, "no_saved_sha256");
   assert.equal(map.data.git.uncommitted_changes, true);
+  assert.equal(map.data.file_git.uncommitted_changes, true);
+  assert.equal(map.data.file_git.commit, undefined);
+  const reportBeside = await call(READER, "read_research_artifact", { artefact: name });
+  assert.equal(reportBeside.data.git.uncommitted_changes, true, "the folder has a new file");
+  assert.equal(reportBeside.data.file_git.uncommitted_changes, false, "the report itself does not");
+  assert.match(reportBeside.data.file_git.commit, /^[0-9a-f]{40}$/);
   writeFileSync(join(dir, "report.md"), `${body}changed`);
   assert.equal((await call(READER, "read_research_artifact", { artefact: name })).data.integrity, "differs_from_saved_sha256");
   writeFileSync(join(dir, "report.md"), body);

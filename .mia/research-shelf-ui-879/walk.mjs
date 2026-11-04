@@ -33,13 +33,20 @@ for (const [name, width, height] of [["wide", 1280, 1000], ["phone", 400, 860]])
   await page.screenshot({ path: `${out}/${name}-shelf-full.png`, fullPage: true })
 
   await page.getByRole("button", { name: /^Read the report/ }).first().click()
-  await page.getByText(/as saved|changed since saved/).first().waitFor({ timeout: 60000 })
+  await page.getByText(/same as when saved|changed since it was saved/).first().waitFor({ timeout: 60000 })
   await page.waitForTimeout(1200)
   await page.screenshot({ path: `${out}/${name}-reading.png` })
   console.log(name, "reading", JSON.stringify(await measure(page)), "reader in view at", await page.evaluate(() => Math.round(document.querySelector("article h1, article h2, article .prose h1")?.getBoundingClientRect().top ?? -1)))
   await page.getByRole("button", { name: /^Show all \d+ files/ }).first().click().catch(() => {})
   await page.waitForTimeout(400)
   await page.screenshot({ path: `${out}/${name}-reading-files.png` })
+  await page.getByRole("button", { name: "Close the report", exact: true }).first().click()
+
+  // The second report, whose stray fence the digest must survive.
+  await page.getByRole("button", { name: /^Read the report/ }).nth(1).click().catch(() => {})
+  await page.getByText(/same as when saved|changed since it was saved/).first().waitFor({ timeout: 60000 })
+  await page.waitForTimeout(1000)
+  await page.screenshot({ path: `${out}/${name}-reading-second.png` })
   await page.getByRole("button", { name: "Close the report", exact: true }).first().click()
 
   // A folder whose visible files hold one document, and the last folder, thin ones included.

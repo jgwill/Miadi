@@ -296,6 +296,9 @@ function DetailValue({ label, text }: { label: string; text: string }) {
   return <RichText text={shortIds(text)} clamp={500} />
 }
 
+/** What starts an agent when approved, as against what records a note. These come first in the list. */
+const STARTS_WORK = new Set(["run_request", "work_proposal"])
+
 function DecisionRow({ d, mayApprove, known, onGo, onDecided }: { d: Decision; mayApprove: boolean; known: Set<string>; onGo: (ref: string) => void; onDecided: () => void }) {
   const [open, setOpen] = useState(false)
   const [choice, setChoice] = useState<Choice>("approve")
@@ -362,10 +365,10 @@ function DecisionRow({ d, mayApprove, known, onGo, onDecided }: { d: Decision; m
       open={open}
       onToggle={() => setOpen(!open)}
       label={`${k.label}, ${decided ? "decided" : "awaiting a decision"}, from ${d.by}, ${when(d.at)}: ${title}`}
-      lead={decided ? glyph(CircleCheck, PALETTE.textDim) : glyph(k.icon, d.kind === "run_request" || d.kind === "work_proposal" ? PALETTE.accent : PALETTE.textDim)}
+      lead={decided ? glyph(CircleCheck, PALETTE.textDim) : glyph(CircleDashed, PALETTE.faint)}
       title={title}
       facts={<>
-        <span style={{ color: PALETTE.textDim }}>{k.label}</span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: STARTS_WORK.has(d.kind) ? PALETTE.accent : PALETTE.textDim }}>{glyph(k.icon, STARTS_WORK.has(d.kind) ? PALETTE.accent : PALETTE.textDim, 13)}{k.label}</span>
         <span>{d.by}</span>
         <span>{dayOnly(d.at)}</span>
       </>}
@@ -447,7 +450,7 @@ interface FolderRead {
   file?: string
   sha256?: string
   integrity?: "matches_saved_sha256" | "differs_from_saved_sha256" | "no_saved_sha256"
-  git?: { state: string; commit?: string; committed_at?: string; uncommitted_changes?: boolean }
+  file_git?: { state: string; commit?: string; committed_at?: string; uncommitted_changes?: boolean }
   files?: Array<{ path: string; bytes: number; readable: boolean; sha256?: string }>
   error?: string
   message?: string
@@ -456,8 +459,8 @@ interface FolderRead {
 const kb = (bytes?: number) => (bytes === undefined ? "" : bytes < 1024 ? `${bytes} B` : `${Math.round(bytes / 1024)} KB`)
 
 /** A folder read in place: where its bytes stand, its files, the text of the one open. Same reader as read_research_artifact. */
-function FolderReader({ artefact }: { artefact: string }) {
-  const [file, setFile] = useState<string | undefined>()
+function FolderReader({ artefact, opensOn }: { artefact: string; opensOn?: string }) {
+  const [file, setFile] = useState<string | undefined>(opensOn)
   const [state, setState] = useState<FolderRead | null>(null)
   const [filesOpen, setFilesOpen] = useState(false)
   const top = useRef<HTMLDivElement | null>(null)
@@ -490,12 +493,12 @@ function FolderReader({ artefact }: { artefact: string }) {
         {open && (
           <div className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", fontSize: 12, fontFamily: FONT_MONO, color: PALETTE.faint, flex: "1 1 auto", minWidth: 0 }}>
             <span style={{ color: PALETTE.textDim }} title={open}>{open}</span>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }} title={state.sha256}>
-              {state.integrity === "differs_from_saved_sha256" ? glyph(TriangleAlert, FAILED, 14) : glyph(ShieldCheck, PALETTE.faint, 14)}
-              {state.integrity === "matches_saved_sha256" ? "as saved" : state.integrity === "differs_from_saved_sha256" ? "changed since saved" : short(state.sha256 ?? "")}
-            </span>
-            {state.git?.commit && <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }} title={state.git.commit}>{glyph(GitCommitHorizontal, PALETTE.faint, 14)}{short(state.git.commit)}</span>}
-            {state.git?.uncommitted_changes && <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: FAILED }}>{glyph(TriangleAlert, FAILED, 14)}uncommitted changes</span>}
+            {/* A shield only where something was compared: a saved report against the hash taken when it was saved. */}
+            {state.integrity === "matches_saved_sha256" && <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }} title={`sha256 ${state.sha256}`}>{glyph(ShieldCheck, PALETTE.faint, 14)}same as when saved</span>}
+            {state.integrity === "differs_from_saved_sha256" && <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: FAILED }} title={`sha256 ${state.sha256}`}>{glyph(TriangleAlert, FAILED, 14)}changed since it was saved</span>}
+            {state.integrity === "no_saved_sha256" && state.sha256 && <span title={`sha256 ${state.sha256}`}>{short(state.sha256)}</span>}
+            {state.file_git?.commit && <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }} title={`Last committed in ${state.file_git.commit}`}>{glyph(GitCommitHorizontal, PALETTE.faint, 14)}{short(state.file_git.commit)}</span>}
+            {state.file_git?.uncommitted_changes && <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: FAILED }}>{glyph(TriangleAlert, FAILED, 14)}this file has uncommitted changes</span>}
           </div>
         )}
         {open && files.length > 1 && <WordAction icon={filesOpen ? ChevronUp : Files} onClick={() => setFilesOpen(!filesOpen)} label={filesOpen ? "Close the file list" : `Show all ${files.length} files`}>{plural(files.length, "file")}</WordAction>}
@@ -636,13 +639,13 @@ function TimelineItem({ item, threadTitle, last, mayWrite, known, onGo, onChange
   return (
     <li id={anchor(item.ref)} style={{ listStyle: "none", display: "grid", gridTemplateColumns: "18px 1fr", gap: 10, scrollMarginTop: 80 }}>
       <div style={{ position: "relative" }} aria-hidden>
-        <span style={{ position: "absolute", top: 2, left: 1 }}>{glyph(s.icon, s.color)}</span>
+        <span style={{ position: "absolute", top: 2, left: 1 }}>{item.projection?.stage === "declined" || item.decision?.choice === "decline" ? glyph(Ban, PALETTE.faint) : glyph(s.icon, s.color)}</span>
         {!last && <span style={{ position: "absolute", top: 22, bottom: -8, left: 8, width: 1, background: PALETTE.borderMid }} />}
       </div>
       <div style={{ paddingBottom: 14, minWidth: 0 }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
           <KindWord kind={item.kind} />
-          <span style={{ fontSize: 12.5, color: item.standing === "stopped" ? FAILED : PALETTE.textDim, overflowWrap: "anywhere" }}>{item.status}</span>
+          <span style={{ fontSize: 12.5, color: item.standing === "stopped" && item.projection?.stage !== "declined" && item.decision?.choice !== "decline" ? FAILED : PALETTE.textDim, overflowWrap: "anywhere" }}>{item.status}</span>
           {item.visibility && <span title={`Visibility: ${item.visibility}`} style={{ display: "inline-flex", alignItems: "center" }}>{visibilityGlyph(item.visibility.split(" ")[0])}</span>}
         </div>
         {item.title !== threadTitle && <div style={{ fontSize: 14.5, color: PALETTE.text, marginTop: 5, overflowWrap: "anywhere" }}>{shortIds(item.title)}</div>}
@@ -726,7 +729,7 @@ function ThreadRow({ thread, filter, open, onToggle, mayWrite, known, onGo, onCh
 
 // ── the shelf ────────────────────────────────────────────────────────────
 
-const via = (v?: string) => (v === "miadi-connector" ? "an agent, through the connector" : v === "miadi-research-page" ? "by hand" : v)
+const via = (v?: string) => (!v ? undefined : /connector/.test(v) ? "an agent, through the connector" : /research-page/.test(v) ? "saved by hand" : /factory|agent/.test(v) ? "a factory agent" : undefined)
 
 function EpisodeLinks({ episodes }: { episodes: number[] }) {
   if (!episodes.length) return <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5, color: PALETTE.faint }}>{glyph(CircleDashed, PALETTE.faint, 14)}not in an episode yet</span>
@@ -779,7 +782,7 @@ function ReportCard({ entry, thread, waiting, mayWrite, openPanel, setOpenPanel,
       </div>
       {(thread || waiting > 0) && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
-          {thread && thread.items.length > 1 && <WordAction icon={ListTree} onClick={() => onGo(thread.items.find((i) => i.ref !== entry.ref)?.ref ?? entry.ref)} label={`Open its thread, ${plural(thread.items.length, "record")}`}>{plural(thread.items.length, "record")} around it</WordAction>}
+          {thread && thread.items.length > 1 && <WordAction icon={ListTree} onClick={() => onGo(thread.items.find((i) => i.ref !== entry.ref)?.ref ?? entry.ref)} label={`Open its thread, ${plural(thread.items.length, "record")}`}>{plural(thread.items.length, "record")} around it{thread.items.some((i) => i.standing === "stopped") ? `, ${thread.items.filter((i) => i.standing === "stopped").length} stopped` : ""}</WordAction>}
           {waiting > 0 && <WordAction icon={Scale} onClick={onDecisions} label={`Go to its ${plural(waiting, "decision")}`}>{plural(waiting, "decision")} waiting</WordAction>}
         </div>
       )}
@@ -828,7 +831,7 @@ function FolderCard({ folder, open, onToggle }: { folder: ShelfFolder; open: boo
           <IconAction primary icon={open ? X : BookOpen} label={open ? "Close the folder" : `Read the folder ${folder.title}`} expanded={open} onClick={onToggle} />
         </span>
       </div>
-      {open && <FolderReader artefact={folder.artefact} />}
+      {open && <FolderReader artefact={folder.artefact} {...(folder.main ? { opensOn: folder.main } : {})} />}
     </article>
   )
 }
@@ -878,7 +881,7 @@ function ShelfView({ reading, mayWrite, onChanged, focus, onGo, onDecisions }: {
         <section aria-labelledby="folders-title" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <h2 id="folders-title" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, fontWeight: 600, color: PALETTE.textDim, margin: "6px 0 0" }}>
             {glyph(FolderOpen, PALETTE.faint)}
-            Inquiry folders, woven into episodes
+            Inquiry folders
             <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint }}>{folders.length}</span>
           </h2>
           {folders.length ? (
@@ -1108,12 +1111,12 @@ export default function ResearchPage() {
             {view === "decisions" && (
               <section id="panel-decisions" role="tabpanel" aria-labelledby="tab-decisions" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 {reading.decisions.length ? (
-                  reading.decisions.map((d) => <DecisionRow key={d.ref} d={d} mayApprove={reading.may_approve} known={known} onGo={goTo} onDecided={() => setTimeout(load, 1500)} />)
+                  [...reading.decisions].sort((a, b) => Number(STARTS_WORK.has(b.kind)) - Number(STARTS_WORK.has(a.kind))).map((d) => <DecisionRow key={d.ref} d={d} mayApprove={reading.may_approve} known={known} onGo={goTo} onDecided={() => setTimeout(load, 1500)} />)
                 ) : (
                   <div style={{ fontSize: 14, color: PALETTE.faint }}>Nothing awaits a decision.</div>
                 )}
                 <p style={{ fontSize: 12.5, color: PALETTE.faint, margin: "6px 0 0" }}>
-                  Your decision is recorded with your name and runs the request once, as you. A pending inquiry or a handoff waiting for a circle is not listed here: neither needs an approval.
+                  Your decision is recorded with your name. A pending inquiry or a handoff waiting for a circle is not listed here: neither needs an approval.
                 </p>
               </section>
             )}
