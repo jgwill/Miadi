@@ -74,12 +74,23 @@ export const AGENT_COMMANDS = ["claude", "codex", "copilot", "pi", "gemini", "no
 // The same reading as the factory's pane-write-guard.sh (etc-claude-code dispatch-discipline).
 export const BUSY_PATTERNS = [/esc (to )?interrupt/i, /[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]/, /\bWorking\b/, /\bThinking\b/, /^\s*(·|✢|✳|✶|✻|✽|\*) [^ …]+…/m];
 
+/**
+ * An exact tmux target. Without the `=` prefix tmux matches a session name by its start, so
+ * `mission-x` reaches `mission-x-miette-insight` once `mission-x` has gone (jgwill/Miadi#922 R1).
+ * `=name:` is a session, `=name:w.p` a pane; tmux 3.7 still prefix-matches a bare `=name` for list-panes.
+ */
+export function exactTarget(target: string): string {
+  if (target.startsWith("=") || target.startsWith("%")) return target;
+  const colon = target.indexOf(":");
+  return colon < 0 ? `=${target}:` : `=${target}`;
+}
+
 /** The production adapter. All tmux addressing is by exact session and window.pane. */
 export function tmuxAdapter(exec: typeof execFileSync = execFileSync): TmuxLike {
   const tmux = (args: string[]): string => exec("tmux", args, { encoding: "utf8", timeout: 5000, stdio: ["ignore", "pipe", "ignore"] });
   return {
     listPanes(session) {
-      const out = tmux(["list-panes", "-s", "-t", session, "-F", "#{pane_id}\t#{window_index}\t#{pane_index}\t#{pane_current_command}\t#{pane_active}"]);
+      const out = tmux(["list-panes", "-s", "-t", exactTarget(session), "-F", "#{pane_id}\t#{window_index}\t#{pane_index}\t#{pane_current_command}\t#{pane_active}"]);
       return out
         .split("\n")
         .filter(Boolean)
@@ -90,15 +101,16 @@ export function tmuxAdapter(exec: typeof execFileSync = execFileSync): TmuxLike 
         .sort((a, b) => a.window - b.window || a.pane - b.pane);
     },
     capture(target) {
-      return tmux(["capture-pane", "-p", "-t", target]);
+      return tmux(["capture-pane", "-p", "-t", exactTarget(target)]);
     },
     // -l: the text is literal; no tmux key names in an instruction are interpreted.
     sendLiteral(target, text) {
-      tmux(["send-keys", "-t", target, "-l", "--", text]);
+      tmux(["send-keys", "-t", exactTarget(target), "-l", "--", text]);
     },
     sendEnter(target) {
-      tmux(["send-keys", "-t", target, "Enter"]);
+      tmux(["send-keys", "-t", exactTarget(target), "Enter"]);
     },
+    // tmux exits when its last session closes, so "no server" and "no session" are one answer: nothing to steer.
     available() {
       try {
         tmux(["list-sessions", "-F", "#{session_name}"]);
@@ -107,12 +119,9 @@ export function tmuxAdapter(exec: typeof execFileSync = execFileSync): TmuxLike 
         return false;
       }
     },
+    // Throws when the server cannot be listed: the caller reports unknown, never absent.
     listSessions() {
-      try {
-        return tmux(["list-sessions", "-F", "#{session_name}"]).split("\n").filter(Boolean);
-      } catch {
-        return [];
-      }
+      return tmux(["list-sessions", "-F", "#{session_name}"]).split("\n").filter(Boolean);
     },
   };
 }
@@ -122,16 +131,21 @@ export function tmuxAdapter(exec: typeof execFileSync = execFileSync): TmuxLike 
  * horizontal rules of the Claude TUI, without its furniture. The same reading as the factory's
  * pane-write-guard.sh. Empty when the prompt is clear or the pane has no such box.
  */
-export function composingText(capture: string): string {
+export function composingText(capture: string): string | null {
   const lines = capture.split("\n");
   const rules = lines.map((l, i) => (/[─━]{10,}/.test(l) ? i : -1)).filter((i) => i >= 0);
-  if (rules.length < 2) return "";
+  // No input box: whether someone is writing cannot be told, so the caller types nothing (#922 R7).
+  if (rules.length < 2) return null;
   const region = lines.slice(rules[rules.length - 2] + 1, rules[rules.length - 1]);
   return region
     .map((l) => l.replace(/\u00a0/g, " ").trim().replace(/^[❯>]\s*/, "").trim())
-    .filter((l) => l && !/bypass permissions|esc to interrupt|shift\+tab|for agents|^\/rc$|ctrl\+/i.test(l))
+    // Only whole status lines are furniture; words a person typed are never dropped for containing them (#922 R6).
+    .filter((l) => l && !STATUS_LINE.test(l))
     .join("\n");
 }
+
+/** A whole TUI status line, never a phrase inside someone's text: the mode line, or the bare /rc echo. */
+const STATUS_LINE = /^(?:(?:⏵⏵|⏸)\s.*|\/rc|\(?esc to interrupt\)?)$/i;
 
 export function steeringGrantOf(run: ConnectorRecord): SteeringGrant | null {
   const g = (run.body as Record<string, unknown>).steering;
@@ -325,7 +339,11 @@ export async function steerSession(
   if (isBusy(before)) {
     return finish("busy", `The agent in ${target} is mid-turn; the steer was not typed. Ask again when it is idle.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
   }
-  if (composingText(before)) {
+  const composing = composingText(before);
+  if (composing === null) {
+    return finish("blocked", `The prompt box of ${target} (${pane.command}) cannot be read, so whether someone is writing there cannot be told. Nothing was typed.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
+  }
+  if (composing) {
     return finish("composing", `Text already sits at the prompt in ${target}; someone may be writing. Nothing was typed and Enter was not pressed.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
   }
 

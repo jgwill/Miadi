@@ -138,6 +138,8 @@ export function runBrief(record: ConnectorRecord, approver: MiadiPerson, session
       : []),
     "",
     "When it is done, reply with what was achieved, the evidence (commits, paths, URLs), what is still open, and whether this session should end. Then record the receipt through the connector's update_handoff if a handoff names this record, and end the session per its lifecycle.",
+    // The return path a requester reads by the mission id (jgwill/Miadi#921).
+    `Return the result to the requester with the connector's propose_session_completion: your Claude Code session id as session_id, mission "${text(record.id)}", the ending, the reason, evidence_refs, and result { summary, outputs (ref, label, git_sha), tests (command, passed, failed), blockers }. mission_status and get_run_result read it back by the mission id; a person decides the ending.`,
     "",
     "Queued by the Miadi connector's approval door, delivered by the factory runner (@miadi/factory-runner).",
     "</input>",
@@ -273,9 +275,9 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
           ...(bound ? { binding: { session: bound.tmux_session, ...(bound.pane_id ? { pane_id: bound.pane_id } : {}) } } : {}),
         },
       );
-      const delivered = result.status === "accepted" || result.status === "submitted";
+      // A typed steer is never "failed": failed is re-runnable, and that would type it twice (#922 R8).
       return {
-        outcome: delivered ? result.status : "failed",
+        outcome: result.typed ? result.status : "failed",
         steer_status: result.status,
         typed: result.typed,
         message: result.message,

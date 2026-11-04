@@ -7,11 +7,12 @@
  * outputs with hashes, tests, blockers). This file joins those submissions to the
  * mission by exact id and checks them:
  *
- * - A submission is `verified` when it names the mission and ends one of the
- *   sessions the mission is bound to (the factory receipt's session id or a signed
- *   `session:` ref). Naming the mission from another session is
- *   `unverified_association`; citing it only in refs is `cited_only` and is never
- *   read as the mission's result.
+ * - A submission is `verified` when it names the mission, ends one of the sessions
+ *   the mission is bound to (the factory receipt's session id or a signed
+ *   `session:` ref) and was made with Miadi's write tier (the factory's writer
+ *   token included): a session id is a field anyone can type (#922 R3). Anything
+ *   else naming the mission is `unverified_association`; citing it only in refs is
+ *   `cited_only`. Only a verified submission sets the completion decision (#922 R4).
  * - What the agent wrote (summary, tests, blockers) is the agent's claim. Outputs
  *   on GitHub are checked through GitHub as the connector can read it; a reference
  *   it cannot read is `unverified` with the reason, never `not_found`.
@@ -64,12 +65,23 @@ export interface MissionOutput {
 
 export type CompletionDecision = "pending_approval" | "accepted" | "declined" | "revision_requested";
 
+/** Why a submission is not verified, as a code a viewer of any tier may read. */
+export type AssociationReason = "cited_only" | "no_binding" | "not_bound_session" | "submitter_below_write_tier";
+
+const REASON_TEXT: Record<AssociationReason, string> = {
+  cited_only: "It cites the mission in refs but does not name it in its mission field.",
+  no_binding: "The mission has no bound session to compare the submitting session with.",
+  not_bound_session: "It ends a session this mission is not bound to.",
+  submitter_below_write_tier: "It was submitted below Miadi's write tier; a result is verified only when the write tier or the factory's writer token submits it.",
+};
+
 export interface ResultSubmission {
   record: string;
   submitted_at: string;
   submitted_by: { name: string; person_id: string };
   /** verified: names this mission and ends one of its bound sessions. unverified_association: names it, from a session the mission is not bound to (or none to compare). cited_only: cites it in refs only. */
   association: "verified" | "unverified_association" | "cited_only";
+  association_code?: AssociationReason;
   association_reason?: string;
   session_id?: string;
   ending?: string;
@@ -90,6 +102,8 @@ export interface ResultTests {
 
 export interface MissionResult {
   state: "no_result_submitted" | "submitted";
+  /** The standing submission is verified; only then does it set the completion decision. */
+  verified: boolean;
   /** The submission that stands: the newest verified one, else the newest naming the mission. */
   current?: ResultSubmission & {
     /** The agent's own account: a claim, not a verification. */
@@ -103,21 +117,27 @@ export interface MissionResult {
   };
   /** Every record that submits or cites a result for this mission, newest first. */
   submissions: ResultSubmission[];
-  /** The completion decision of the standing submission; "none" with no submission. */
+  /** The completion decision of the standing submission when it is verified; "none" otherwise. */
   completion: CompletionDecision | "none";
   notes: string[];
 }
 
 export interface MissionResultDeps {
   githubGet?: GithubGet;
+  /** Whether the submitter of a record held Miadi's write tier when it was made. Default: the record says so. */
+  submittedWithWriteTier?: (r: ConnectorRecord) => boolean;
   approvalUrl?: (id: string) => string;
   now?: () => Date;
 }
 
 const MAX_OUTPUTS = 30;
+/** Outputs checked through GitHub in one read: the anonymous limit is 60 an hour (#922 R9). */
+const MAX_GITHUB_CHECKS = 8;
 const SHA = /^[0-9a-f]{7,40}$/;
-const COMMIT_URL = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/commit\/([0-9a-f]{7,40})\/?$/;
-const BLOB_URL = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/blob\/([^/]+)\/(.+)$/;
+// An owner or repository is one safe path segment: never "." or "..", so a ref cannot reach another API path (#922 R9).
+const SEG = "((?!\\.\\.?(?:/|$))[\\w-][\\w.-]*)";
+const COMMIT_URL = new RegExp(`^https://github\\.com/${SEG}/${SEG}/commit/([0-9a-f]{7,40})/?$`);
+const BLOB_URL = new RegExp(`^https://github\\.com/${SEG}/${SEG}/blob/([^/]+)/(.+)$`);
 const ISSUE_URL = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/(?:pull|issues)\/(\d+)\/?$/;
 const ISSUE_REF = /^([\w.-]+)\/([\w.-]+)#(\d+)$/;
 const REVIEW_REF = /^miadi-review:(\/\/)?[0-9a-f-]{36}$/;
@@ -146,7 +166,11 @@ export function classifyOutput(ref: string): Omit<MissionOutput, "check"> {
   let m = COMMIT_URL.exec(ref);
   if (m) return { ref, type: "commit", repository: `${m[1]}/${m[2]}`, commit: m[3], read: ref };
   m = BLOB_URL.exec(ref);
-  if (m) return { ref, type: "file", repository: `${m[1]}/${m[2]}`, git_ref: decodeURIComponent(m[3]), path: m[4].split("#")[0], read: ref };
+  if (m) {
+    const path = m[4].split("#")[0];
+    if (path.split("/").some((x) => x === "." || x === ".." || x === "")) return { ref, type: "link", read: ref };
+    return { ref, type: "file", repository: `${m[1]}/${m[2]}`, git_ref: decodeURIComponent(m[3]), path, read: ref };
+  }
   m = ISSUE_URL.exec(ref) ?? ISSUE_REF.exec(ref);
   if (m) return { ref, type: "issue_or_pr", repository: `${m[1]}/${m[2]}`, read: `mission_status or get_context with ${m[1]}/${m[2]}#${m[3]}` };
   if (REVIEW_REF.test(ref)) return { ref, type: "review", read: "review_lookup" };
@@ -158,7 +182,7 @@ export function classifyOutput(ref: string): Omit<MissionOutput, "check"> {
 
 async function checkOutput(
   out: Omit<MissionOutput, "check">,
-  ctx: { records: ConnectorRecord[]; githubGet?: GithubGet; submittedAt: string; now: Date },
+  ctx: { records: ConnectorRecord[]; githubGet?: GithubGet; submittedAt: string; now: Date; budget: { left: number } },
 ): Promise<OutputCheck> {
   const checked_at = ctx.now.toISOString();
   if (out.type === "unrecognized") return { state: "unrecognized", checked_at, note: "Not a reference the connector resolves." };
@@ -169,6 +193,8 @@ async function checkOutput(
   }
   if (out.type !== "commit" && out.type !== "file") return { state: "not_checked", checked_at };
   if (!ctx.githubGet) return { state: "unverified", access: "github_not_consulted", checked_at };
+  if (ctx.budget.left <= 0) return { state: "not_checked", checked_at, note: `Only ${MAX_GITHUB_CHECKS} outputs are read through GitHub per answer.` };
+  ctx.budget.left--;
   const repo = out.repository!;
   if (out.type === "commit") {
     const res = await ctx.githubGet(`/repos/${repo}/commits/${out.commit}`).catch(() => ({ ok: false as const, status: 0, access: "unreachable" }));
@@ -184,7 +210,14 @@ async function checkOutput(
   const path = out.path!.split("/").map(encodeURIComponent).join("/");
   const ref = encodeURIComponent(out.git_ref!);
   const res = await ctx.githubGet(`/repos/${repo}/contents/${path}?ref=${ref}`).catch(() => ({ ok: false as const, status: 0, access: "unreachable" }));
-  if (!res.ok) return { state: "unverified", access: res.access, checked_at };
+  if (!res.ok) {
+    return {
+      state: "unverified",
+      access: res.access,
+      checked_at,
+      ...(res.status === 404 ? { note: "A branch name holding a slash cannot be told from the path in a GitHub URL; it is read as its first segment." } : {}),
+    };
+  }
   const sha = str(res.json?.sha);
   const size = typeof res.json?.size === "number" ? res.json.size : undefined;
   const moves = !SHA.test(out.git_ref!) || out.git_ref!.length < 40;
@@ -236,18 +269,21 @@ export async function missionResult(
     if (!names && !cites) continue;
     const sessionId = str(b.session_id).replace(/^session:/, "");
     let association: ResultSubmission["association"];
-    let reason: string | undefined;
+    let code: AssociationReason | undefined;
     if (!names) {
       association = "cited_only";
-      reason = "It cites the mission in refs but does not name it in its mission field.";
+      code = "cited_only";
     } else if (!boundSessions.size) {
       association = "unverified_association";
-      reason = "The mission's bound session is not known to this viewer, so the submitting session cannot be compared.";
-    } else if (sessionId && boundSessions.has(sessionId)) {
-      association = "verified";
-    } else {
+      code = "no_binding";
+    } else if (!sessionId || !boundSessions.has(sessionId)) {
       association = "unverified_association";
-      reason = `It ends session ${sessionId || "(none)"}, which is not a session this mission is bound to.`;
+      code = "not_bound_session";
+    } else if (!(deps.submittedWithWriteTier ?? submittedWithWriteTier)(r)) {
+      association = "unverified_association";
+      code = "submitter_below_write_tier";
+    } else {
+      association = "verified";
     }
     const receipt = (r.completion_receipt ?? {}) as Record<string, any>;
     submissions.push({
@@ -256,7 +292,7 @@ export async function missionResult(
       submitted_at: r.created_at,
       submitted_by: { name: r.actor.name, person_id: r.actor.person_id },
       association,
-      ...(reason ? { association_reason: reason } : {}),
+      ...(code ? { association_code: code, association_reason: REASON_TEXT[code] } : {}),
       ...(sessionId ? { session_id: sessionId } : {}),
       ...(str(b.ending) ? { ending: str(b.ending) } : {}),
       decision: decisionOf(r),
@@ -268,9 +304,10 @@ export async function missionResult(
   const standing = submissions.find((s) => s.association === "verified") ?? submissions.find((s) => s.association === "unverified_association");
   if (!standing) {
     if (submissions.length) notes.push(`${submissions.length} record(s) cite this mission without naming it as their mission; none is read as its result.`);
-    return { state: "no_result_submitted", submissions: submissions.map(strip), completion: "none", notes };
+    return { state: "no_result_submitted", verified: false, submissions: submissions.map(strip), completion: "none", notes };
   }
-  if (standing.association !== "verified") notes.push(`The standing submission is an unverified association: ${standing.association_reason}`);
+  const verified = standing.association === "verified";
+  if (!verified) notes.push(`The standing submission is an unverified association: ${standing.association_reason} Its decision is not read as the mission's completion.`);
   const others = submissions.filter((s) => s !== standing && s.association !== "cited_only");
   if (others.length) notes.push(`${others.length} other submission(s) name this mission; the newest verified one stands, every one is listed in submissions.`);
 
@@ -281,10 +318,11 @@ export async function missionResult(
   const refs = [...new Set([...declared.keys(), ...standing.r.evidence_refs])].filter((x) => !SESSION_REF.test(x) && x !== mission.id);
   if (refs.length > MAX_OUTPUTS) notes.push(`${refs.length} outputs were submitted; the first ${MAX_OUTPUTS} are listed.`);
   const outputs: MissionOutput[] = [];
+  const budget = { left: MAX_GITHUB_CHECKS };
   for (const ref of refs.slice(0, MAX_OUTPUTS)) {
     const d = declared.get(ref);
     const base = { ...classifyOutput(ref), ...(d?.label ? { label: d.label } : {}), ...(d?.git_sha && SHA.test(d.git_sha) ? { declared_sha: d.git_sha } : {}) };
-    outputs.push({ ...base, check: await checkOutput(base, { records, githubGet: deps.githubGet, submittedAt: standing.submitted_at, now }) });
+    outputs.push({ ...base, check: await checkOutput(base, { records, githubGet: deps.githubGet, submittedAt: standing.submitted_at, now, budget }) });
   }
   if (outputs.some((o) => o.check.state === "unverified")) notes.push("Some outputs could not be read by the connector; they are unverified, not missing.");
   if (outputs.some((o) => o.check.state === "changed_since_submission")) notes.push("Some outputs changed after the agent submitted them; read them at the submitted commit.");
@@ -306,6 +344,7 @@ export async function missionResult(
 
   return {
     state: "submitted",
+    verified,
     current: {
       ...strip(standing),
       summary: str(structured.summary) || str(body.reason),
@@ -316,7 +355,32 @@ export async function missionResult(
       ...(standing.decision === "pending_approval" && deps.approvalUrl ? { approval_url: deps.approvalUrl(standing.record) } : {}),
     },
     submissions: submissions.map(strip),
-    completion: standing.decision,
+    completion: verified ? standing.decision : "none",
     notes,
+  };
+}
+
+/**
+ * Whether a submission was made with Miadi's write tier. The factory's writer token is write tier
+ * by construction. Since 0.1.16 the connector records the submitter's tier on every ending; an
+ * ending made before that carries none and is read as it was then, because nobody can add one now.
+ */
+export function submittedWithWriteTier(r: ConnectorRecord): boolean {
+  if (r.actor.person_id === "system:writer") return true;
+  const body = (r.body ?? {}) as Record<string, unknown>;
+  if (!("submitted_with_tier" in body)) return true;
+  return body.submitted_with_tier === "write";
+}
+
+/** The result as a viewer below the write tier reads it: no session ids, which are operator data. */
+export function redactResult(result: MissionResult): MissionResult {
+  const clean = <T extends { session_id?: string }>(x: T): T => {
+    const { session_id: _s, ...rest } = x;
+    return rest as T;
+  };
+  return {
+    ...result,
+    ...(result.current ? { current: clean(result.current) } : {}),
+    submissions: result.submissions.map(clean),
   };
 }

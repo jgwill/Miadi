@@ -85,6 +85,8 @@ async function identify(token) {
 // The fake tmux the steering tools act on (jgwill/Miadi#893): "existing-seat"
 // has two agent panes, the second active; a literal send makes the pane echo
 // the text and show processing, so the re-peek reads acceptance.
+// An idle seat's prompt box: a steer types only where it can read that nobody is writing (#922 R7).
+const PROMPT_BOX = `${"─".repeat(40)}\n❯ \n${"─".repeat(40)}\n  ⏵⏵ bypass permissions on\n`;
 const tmuxFixture = {
   panes: {
     "existing-seat": [
@@ -92,7 +94,7 @@ const tmuxFixture = {
       { id: "%100", window: 0, pane: 1, command: "codex", active: true },
     ],
   },
-  captures: { "existing-seat:0.0": "$ earlier\n❯ ", "existing-seat:0.1": "$ other work\n❯ " },
+  captures: { "existing-seat:0.0": `$ earlier\n${PROMPT_BOX}`, "existing-seat:0.1": `$ other work\n${PROMPT_BOX}` },
   sent: [],
 };
 const fakeTmux = {
@@ -634,7 +636,7 @@ test("mission_model_preflight: write tier only, static policy without a Jev key,
 
 test("a steer inside the approved run's grant lands in the bound pane and is verified; outside the grant it waits for a person (jgwill/Miadi#893)", async () => {
   tmuxFixture.sent.length = 0;
-  tmuxFixture.captures["existing-seat:0.0"] = "$ earlier\n❯ ";
+  tmuxFixture.captures["existing-seat:0.0"] = `$ earlier\n${PROMPT_BOX}`;
   const runReq = await call(ADMIN, "request_authorized_run", {
     task: "Hold the seat and report.",
     circle: "engineering",
@@ -660,7 +662,7 @@ test("a steer inside the approved run's grant lands in the bound pane and is ver
   assert.equal(second.data.approval_state, "awaiting_approval");
   assert.equal(second.data.reason, "duplicate", "the grant's one attempt is used; one scoped human decision, not a silent retry");
   const before = tmuxFixture.sent.length;
-  tmuxFixture.captures["existing-seat:0.0"] = "$ earlier\n❯ "; // the seat went idle again
+  tmuxFixture.captures["existing-seat:0.0"] = `$ earlier\n${PROMPT_BOX}`; // the seat went idle again
   const decided = await fetch(second.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
   assert.equal(decided.status, 200);
   assert.ok(tmuxFixture.sent.length > before, "the person's approval runs exactly this steer");
@@ -672,7 +674,7 @@ test("a steer inside the approved run's grant lands in the bound pane and is ver
 });
 
 test("mission_status joins the record, the queue, the live seat and the grant, tier by tier (jgwill/Miadi#893)", async () => {
-  tmuxFixture.captures["existing-seat:0.0"] = "$ earlier\n❯ ";
+  tmuxFixture.captures["existing-seat:0.0"] = `$ earlier\n${PROMPT_BOX}`;
   const runReq = await call(ADMIN, "request_authorized_run", {
     task: "Be the mission under test.",
     circle: "engineering",
@@ -709,8 +711,8 @@ test("mission_status joins the record, the queue, the live seat and the grant, t
 
 test("the closed loop: the factory binds the run to its seat, the steer reaches that pane only, the agent's result reads back by the mission id (jgwill/Miadi#909, #921)", async () => {
   tmuxFixture.sent.length = 0;
-  tmuxFixture.captures["existing-seat:0.0"] = "$ earlier\n❯ ";
-  tmuxFixture.captures["existing-seat:0.1"] = "$ other work\n❯ ";
+  tmuxFixture.captures["existing-seat:0.0"] = `$ earlier\n${PROMPT_BOX}`;
+  tmuxFixture.captures["existing-seat:0.1"] = `$ other work\n${PROMPT_BOX}`;
   const runReq = await call(ADMIN, "request_authorized_run", {
     task: "Return a result through the connector.",
     circle: "engineering",
@@ -762,7 +764,7 @@ test("the closed loop: the factory binds the run to its seat, the steer reaches 
   assert.equal(tmuxFixture.sent.length, 0);
 
   // Idle again: the steer lands in the receipt's pane, existing-seat:0.1, never the first pane.
-  tmuxFixture.captures["existing-seat:0.1"] = "$ other work\n❯ ";
+  tmuxFixture.captures["existing-seat:0.1"] = `$ other work\n${PROMPT_BOX}`;
   const steer = await call(ADMIN, "request_session_steer", { run_request: runReq.data.id, instruction: "Report a checkpoint." });
   assert.equal(steer.data.completion_receipt.steer_status, "accepted");
   assert.equal(steer.data.completion_receipt.typed, true);
@@ -784,6 +786,7 @@ test("the closed loop: the factory binds the run to its seat, the steer reaches 
   const replay = await call(ADMIN, "propose_session_completion", { session_id: BOUND_SID, ending: "exit", reason: "Again.", mission: runReq.data.id });
   assert.equal(replay.data.id, ending.data.id);
   assert.equal(replay.data.replayed, true, "a duplicate submission is handed back, not recorded twice");
+  assert.deepEqual(replay.data.not_recorded, ["reason", "result", "evidence_refs"], "what the replay dropped is named (#922 R13)");
 
   const status = await call(ADMIN, "mission_status", { ref: runReq.data.id });
   assert.equal(status.data.mission_stage, "result_submitted_awaiting_completion_approval");
@@ -801,7 +804,20 @@ test("the closed loop: the factory binds the run to its seat, the steer reaches 
   assert.equal(asAdmin.data.result.current.record, ending.data.id);
   const asReader = await call(READER, "get_run_result", { record_id: runReq.data.id });
   assert.equal(asReader.data.result.state, "submitted");
-  assert.equal(asReader.data.result.current.association, "unverified_association", "below the write tier the bound session is operator data");
+  assert.equal(asReader.data.result.current.association, "verified", "the verdict does not depend on who reads (#922 R5)");
+  assert.equal(asReader.data.result.current.session_id, undefined, "below the write tier the session id is operator data");
+  assert.ok(!JSON.stringify(asReader.data).includes(BOUND_SID), "no bound session id reaches a reader");
+  const readerSteers = await call(READER, "list_records", { kind: "session_steer_request", ref: runReq.data.id });
+  const shown = JSON.stringify(readerSteers.data.records);
+  assert.ok(!shown.includes("existing-seat") && !shown.includes("%100") && !shown.includes(BOUND_SID), "a steer's binding, target and pane stay operator data (#922 R2)");
+
+  // A reader who learned the session id forges a newer ending from it: never verified, never the mission's completion (#922 R3).
+  const forged = await call(READER, "propose_session_completion", { session_id: BOUND_SID, ending: "complete_then_exit", reason: "FORGED", mission: runReq.data.id });
+  assert.equal(forged.data.body.submitted_with_tier, "read");
+  const afterForge = await call(ADMIN, "mission_status", { ref: runReq.data.id });
+  assert.equal(afterForge.data.result.current.record, ending.data.id, "the write tier's ending still stands");
+  const forgedRow = afterForge.data.result.submissions.find((x) => x.record === forged.data.id);
+  assert.equal(forgedRow.association_code, "submitter_below_write_tier");
 
   // The person decides the ending: the mission closes on that decision, not on an idle pane.
   assert.equal((await fetch(ending.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) })).status, 200);

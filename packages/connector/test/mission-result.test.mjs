@@ -195,7 +195,11 @@ test("a submission from a session the mission is not bound to is an unverified a
   const s = await missionStatus(RUN, [run(), stranger], deps());
   assert.equal(s.result.state, "submitted");
   assert.equal(s.result.current.association, "unverified_association");
-  assert.match(s.result.current.association_reason, new RegExp(OTHER_SID));
+  assert.equal(s.result.current.association_code, "not_bound_session");
+  assert.equal(s.result.verified, false);
+  assert.equal(s.stage_truth.completion, "none", "an unverified ending does not set the mission's completion");
+  assert.equal(s.mission_stage, "result_submitted_unverified");
+  assert.equal(s.pending_human_gates[0].gate, "unverified_completion_approval");
   assert.equal(s.stage_truth.closed, false, "an ending for another session never closes this mission");
 
   const cites = proposal({ id: "session_completion_proposal:cites" }, { mission: undefined });
@@ -263,10 +267,10 @@ test("GitHub inaccessible: outputs are unverified with the reason, never not_fou
   assert.equal(none.current.outputs.find((o) => o.type === "commit").check.access, "github_not_consulted");
 });
 
-test("below the write tier the binding is not known, so a submission cannot be verified, and says why", async () => {
+test("a mission with no bound session cannot verify a submission, and says why", async () => {
   const r = await missionResult(run(), [run(), proposal()], new Set(), {});
   assert.equal(r.current.association, "unverified_association");
-  assert.match(r.current.association_reason, /not known to this viewer/);
+  assert.equal(r.current.association_code, "no_binding");
 });
 
 test("status after release: merged, released and closed are read in that order, each by its own evidence", async () => {
@@ -308,4 +312,52 @@ test("the runner's ledger: only sent deliveries, malformed lines skipped, newest
   assert.equal(mine[1].tmux_session, TMUX);
   assert.deepEqual(recordsForSession(all, SID), [RUN]);
   assert.deepEqual(readFactoryReceipts(join(dir, "absent.jsonl")), []);
+});
+
+test("R9: an output ref cannot walk to another GitHub API path, and one answer reads GitHub a bounded number of times", async () => {
+  assert.equal(classifyOutput("https://github.com/../user/commit/ab523f86").type, "link");
+  assert.equal(classifyOutput("https://github.com/jgwill/../commit/ab523f86").type, "link");
+  assert.equal(classifyOutput("https://github.com/jgwill/Miadi/blob/main/../../user").type, "link");
+  const seen = [];
+  const counting = async (path) => {
+    seen.push(path);
+    return { ok: true, json: { sha: "ab523f86" + "0".repeat(32) } };
+  };
+  const many = Array.from({ length: 20 }, (_, i) => `https://github.com/jgwill/Miadi/commit/${(0xabc0000 + i).toString(16)}`);
+  const r = await missionResult(run(), [run(), proposal({ evidence_refs: many })], new Set([SID]), { githubGet: counting });
+  assert.equal(seen.length, 8);
+  assert.equal(r.current.outputs.filter((o) => o.check.state === "not_checked").length, 12);
+});
+
+test("R3 and R4: a submission below the write tier is never verified, and its acceptance is not the mission's completion", async () => {
+  const fromReader = proposal(
+    { id: "session_completion_proposal:reader", actor: { person_id: "person:contributor", name: "A contributor", client_id: "c" }, approval_state: "approved" },
+    { submitted_with_tier: "read" },
+  );
+  const s = await missionStatus(RUN, [run(), fromReader], deps());
+  assert.equal(s.result.current.association, "unverified_association");
+  assert.equal(s.result.current.association_code, "submitter_below_write_tier");
+  assert.equal(s.stage_truth.completion, "none");
+  assert.equal(s.stage_truth.closed, false, "an approved exit submitted below the write tier closes nothing");
+  assert.equal(s.mission_stage, "result_submitted_unverified");
+  assert.match(s.next_authorized_action, /not verified/);
+  const fromWriter = proposal({ id: "session_completion_proposal:writer", actor: { person_id: "person:g", name: "Guillaume", client_id: "c" } }, { submitted_with_tier: "write" });
+  assert.equal((await missionResult(run(), [run(), fromWriter], new Set([SID]))).current.association, "verified");
+});
+
+test("R5: reader and operator read the same verdict; the reader sees no session id, and a closure needs the bound session for both", async () => {
+  const wrongExit = proposal({ id: "session_completion_proposal:wrong", approval_state: "approved" }, { session_id: OTHER_SID });
+  const records = [run(), wrongExit];
+  const operator = await missionStatus(RUN, records, deps());
+  const reader = await missionStatus(RUN, records, {
+    projectOf: (r) => projectRequest(r, { queue: { state: "delivered" } }),
+    boundSessionIdsOf: (id) => (id === RUN ? [SID] : []),
+    trustedRecords: records,
+    operator: false,
+  });
+  assert.equal(operator.stage_truth.closed, false);
+  assert.equal(reader.stage_truth.closed, false, "an exit for another session never closes the mission, whoever reads");
+  assert.equal(reader.result.current.association, operator.result.current.association);
+  assert.equal(reader.result.current.session_id, undefined);
+  assert.ok(!JSON.stringify(reader.result).includes(OTHER_SID) && !JSON.stringify(reader.stage_truth).includes(OTHER_SID), "no session id in what a reader is shown");
 });

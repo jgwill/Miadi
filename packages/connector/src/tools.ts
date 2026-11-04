@@ -51,7 +51,7 @@ import {
 } from "./model-preflight.js";
 import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steerSession, type TmuxLike } from "./steer.js";
 import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord, recordsForSession, type FactoryReceipt } from "./factory-receipt.js";
-import { missionResult, type GithubAnswer, type GithubGet } from "./mission-result.js";
+import { missionResult, redactResult, type GithubAnswer, type GithubGet } from "./mission-result.js";
 import { factoryDir as defaultFactoryDir } from "./queue-state.js";
 import { join } from "node:path";
 import { artefactVisibility, readArtefactWeave, saveResearchArtefact } from "@miadi/inquiry-weave";
@@ -195,7 +195,9 @@ const GITHUB_CACHE_MS = 5 * 60_000;
 /** A GitHub REST read as the connector can make it: GITHUB_TOKEN when the host has one, else anonymous. */
 export function githubGetter(fetchImpl: typeof fetch = fetch, token: string | undefined = process.env.GITHUB_TOKEN): GithubGet {
   return async (path) => {
-    const hit = githubCache.get(path);
+    // Keyed by whether a token was sent: an anonymous 404 is not a token's answer (#922 R9).
+    const key = `${token ? "token" : "anonymous"}:${path}`;
+    const hit = githubCache.get(key);
     if (hit && Date.now() - hit.at < GITHUB_CACHE_MS) return hit.answer;
     const headers: Record<string, string> = { accept: "application/vnd.github+json", ...(token ? { authorization: "Bearer " + token } : {}) };
     let answer: GithubAnswer;
@@ -206,7 +208,10 @@ export function githubGetter(fetchImpl: typeof fetch = fetch, token: string | un
       answer = { ok: false, status: 0, access: "unreachable" };
     }
     // Rate limits and outages are not kept: the next read asks again.
-    if (answer.ok || answer.status === 404) githubCache.set(path, { at: Date.now(), answer });
+    if (answer.ok || answer.status === 404) {
+      if (githubCache.size >= 500) for (const [k, v] of githubCache) if (Date.now() - v.at >= GITHUB_CACHE_MS) githubCache.delete(k);
+      if (githubCache.size < 1000) githubCache.set(key, { at: Date.now(), answer });
+    }
     return answer;
   };
 }
@@ -246,10 +251,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   const redact = (r: ConnectorRecord): ConnectorRecord => {
     if (!viewer || viewer.api_tier === "write" || r.actor.person_id === viewer.id) return r;
     const body = { ...r.body } as Record<string, unknown>;
-    for (const k of ["session", "cwd", "session_id"]) delete body[k];
+    // A steer's binding, pane, target and artifact path name the seat as the session does (#922 R2).
+    for (const k of ["session", "cwd", "session_id", "binding", "pane"]) delete body[k];
     for (const k of ["markdown", "transcript"]) if (typeof body[k] === "string") body[k] = `${(body[k] as string).length} chars`;
     const receipt = r.completion_receipt ? { ...r.completion_receipt } : undefined;
-    if (receipt) for (const k of ["to", "file", "session_id"]) delete receipt[k];
+    if (receipt) for (const k of ["to", "file", "session_id", "target", "artifact"]) delete receipt[k];
+    // A steer's message names its target pane.
+    if (receipt && r.kind === "session_steer_request") delete receipt.message;
     return { ...r, body, ...(receipt ? { completion_receipt: receipt } : {}) };
   };
 
@@ -843,12 +851,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       const r = records().find((x) => x.id === record_id);
       if (!r) return { state: "not_found", record_id };
       const isMission = r.kind === "run_request" || r.kind === "work_proposal";
-      // The sessions a result must come from: the runner's receipts (write tier), else the record's session refs.
-      const bound = new Set<string>(
-        person.api_tier === "write" ? receiptsForRecord(receipts(), r.id).flatMap((x) => (x.session_id ? [x.session_id] : [])) : [],
-      );
+      // The sessions a result must come from: the runner's receipts, for every tier, else the record's session refs (#922 R5).
+      const bound = new Set<string>(receiptsForRecord(receipts(), r.id).flatMap((x) => (x.session_id ? [x.session_id] : [])));
       if (!bound.size) for (const ref of r.refs) if (/^session:[0-9a-f-]{36}$/.test(ref)) bound.add(ref.slice(8));
-      const result = isMission ? await missionResult(r, records(), bound, { githubGet: github, approvalUrl }) : undefined;
+      const checked = isMission ? await missionResult(r, all(), bound, { githubGet: github, approvalUrl }) : undefined;
+      const result = checked && person.api_tier !== "write" ? redactResult(checked) : checked;
       return {
         record: r,
         version: versionOf(r),
@@ -913,6 +920,10 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
             : undefined,
         factoryReceiptsOf: writeTier ? (id) => receiptsForRecord(receipts(), id) : undefined,
         recordsBoundTo: writeTier ? (sessionId) => recordsForSession(receipts(), sessionId) : undefined,
+        // What a result and a closure are checked against does not depend on who reads (#922 R5); only what is shown does.
+        boundSessionIdsOf: (id) => receiptsForRecord(receipts(), id).flatMap((x) => (x.session_id ? [x.session_id] : [])),
+        trustedRecords: all(),
+        operator: writeTier,
         githubGet: github,
         approvalUrl,
         sessionOf: writeTier ? (id) => miadi.get(person.token, `/api/session/${encodeURIComponent(id)}`) : undefined,
@@ -1473,14 +1484,38 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         evidence_refs: a.evidence_refs,
         approval_state: "awaiting_approval",
         idempotency_key: a.mission ? `${id}:${a.ending}:${a.mission}` : `${id}:${a.ending}`,
-        body: { session_id: id, ending: a.ending, reason: a.reason, ...(a.mission ? { mission: a.mission } : {}), ...(a.result ? { result: a.result } : {}) },
+        body: {
+          session_id: id,
+          ending: a.ending,
+          reason: a.reason,
+          ...(a.mission ? { mission: a.mission } : {}),
+          ...(a.result ? { result: a.result } : {}),
+          // Set by the connector, never by the caller: a result is verified only when the write tier submits it (#922 R3).
+          submitted_with_tier: person.api_tier ?? null,
+        },
       });
       // The same session, ending and mission already awaiting a decision: it is handed back unchanged.
       const replayed = r.created_at < startedAt;
+      const prior = r.body as Record<string, unknown>;
+      const dropped = replayed
+        ? [
+            ...(prior.reason !== a.reason ? ["reason"] : []),
+            ...(JSON.stringify(prior.result ?? null) !== JSON.stringify(a.result ?? null) ? ["result"] : []),
+            ...(JSON.stringify(r.evidence_refs) !== JSON.stringify(a.evidence_refs ?? []) ? ["evidence_refs"] : []),
+          ]
+        : [];
       return {
         ...r,
         approval_url: approvalUrl(r.id),
-        ...(replayed ? { replayed: true, note: "An ending for this session, ending and mission already awaits a decision; it is returned unchanged and nothing new was recorded." } : {}),
+        ...(replayed
+          ? {
+              replayed: true,
+              ...(dropped.length ? { not_recorded: dropped } : {}),
+              note: dropped.length
+                ? `An ending for this session, ending and mission already awaits a decision; it stands as first submitted, and this call's ${dropped.join(", ")} were not recorded. Ask the person to decline it, then submit again.`
+                : "An ending for this session, ending and mission already awaits a decision; it is returned unchanged and nothing new was recorded.",
+            }
+          : {}),
         ...(a.mission ? { read_back: `mission_status with ${a.mission}` } : {}),
       };
     }),
@@ -1800,7 +1835,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         { tmux: ctx.tmux!, stateDir: config.stateDir, ...(ctx.steerSettleMs !== undefined ? { settleMs: ctx.steerSettleMs } : {}) },
         { record: r, grantRecord, priorAttempts, ...(binding ? { binding } : {}) },
       );
-      const delivered = result.status === "accepted" || result.status === "submitted";
+      // A typed steer is never "failed": failed is re-runnable, and that would type it twice (#922 R8).
+      const delivered = result.typed;
       ledger.append({
         id: newRecordId(r.kind),
         kind: r.kind,

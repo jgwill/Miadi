@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkGrant, composingText, isBusy, readSteerArtifact, steerAttempts, steeringGrantOf, steerSession, tmuxAdapter } from "../dist/steer.js";
+import { checkGrant, composingText, exactTarget, isBusy, readSteerArtifact, steerAttempts, steeringGrantOf, steerSession, tmuxAdapter } from "../dist/steer.js";
 
 const stateDir = () => mkdtempSync(join(tmpdir(), "miadi-connector-steer-"));
 
@@ -32,7 +32,9 @@ const steerRecord = (over = {}) => ({
   ...over,
 });
 
-const IDLE = "$ some earlier output\n❯ ";
+// An idle Claude seat: its input box between two rules, empty, with the mode line below (#922 R7: no box, no steer).
+const RULE = "─".repeat(40);
+const IDLE = `$ some earlier output\n${RULE}\n❯ \n${RULE}\n  ⏵⏵ bypass permissions on (shift+tab to cycle)\n`;
 const BUSY = "⠧ Working — reading files\nesc interrupt\n";
 const pane = (over = {}) => ({ id: "%67", window: 0, pane: 0, command: "claude", active: false, ...over });
 
@@ -320,7 +322,7 @@ test("the production adapter: available is false when the tmux server does not a
     throw new Error("no server running on /tmp/tmux-1007/default");
   });
   assert.equal(down.available(), false);
-  assert.deepEqual(down.listSessions(), []);
+  assert.throws(() => down.listSessions(), /no server running/, "a listing that fails is unknown, never an empty list");
   const calls = [];
   const up = tmuxAdapter((cmd, args) => {
     calls.push([cmd, ...args]);
@@ -329,4 +331,54 @@ test("the production adapter: available is false when the tmux server does not a
   assert.equal(up.available(), true);
   assert.deepEqual(up.listSessions(), ["seat", "other"]);
   assert.deepEqual(calls[0].slice(0, 2), ["tmux", "list-sessions"]);
+});
+
+// ── the review's findings on PR #922 ──
+
+test("R1: every tmux address is exact, so mission-x never reaches mission-x-miette-insight", () => {
+  assert.equal(exactTarget("mission-x"), "=mission-x:");
+  assert.equal(exactTarget("mission-x:0.1"), "=mission-x:0.1");
+  assert.equal(exactTarget("%140"), "%140");
+  const calls = [];
+  const t = tmuxAdapter((cmd, args) => {
+    calls.push(args);
+    return "%1\t0\t0\tclaude\t1\n";
+  });
+  t.listPanes("mission-x");
+  t.capture("mission-x:0.0");
+  t.sendLiteral("mission-x:0.0", "hi");
+  t.sendEnter("mission-x:0.0");
+  assert.deepEqual(calls.map((a) => a[a.indexOf("-t") + 1]), ["=mission-x:", "=mission-x:0.0", "=mission-x:0.0", "=mission-x:0.0"]);
+});
+
+test("R6: a person's text that holds status words is still their text", () => {
+  const box = (line) => `${RULE}\n❯ ${line}\n${RULE}\n  ⏵⏵ bypass permissions on (shift+tab to cycle)`;
+  for (const typed of ["half-written note for agents in the README", "press ctrl+c to stop", "shift+tab cycles modes", "bypass permissions later", "/rc then"]) {
+    assert.equal(composingText(box(typed)), typed);
+  }
+  assert.equal(composingText(box("")), "");
+  assert.equal(composingText(`${RULE}\n❯ \n  ⏵⏵ bypass permissions on\n${RULE}`), "", "the mode line is furniture only as a whole line");
+});
+
+test("R7: a pane whose prompt box cannot be read is never typed into (a codex or bare shell prompt)", async () => {
+  const tmux = fakeTmux({ panes: { seat: [pane({ command: "codex" })] }, captures: { "seat:0.0": "› a codex draft nobody sent" } });
+  const r = await run(tmux, { record: steerRecord(), grantRecord: grantRecord(), priorAttempts: 0 });
+  assert.equal(r.status, "blocked");
+  assert.equal(r.typed, false);
+  assert.match(r.message, /cannot be read/);
+  assert.equal(tmux.sent.length, 0);
+  assert.equal(composingText("› a codex draft"), null);
+});
+
+test("R8: a steer that typed and then lost its pane is typed, so it is counted and never re-runnable", async () => {
+  let n = 0;
+  const tmux = fakeTmux({ panes: { seat: [pane()] }, captures: { "seat:0.0": IDLE } });
+  const list = tmux.listPanes;
+  tmux.listPanes = (s) => (n++ === 0 ? list(s) : [pane({ command: "bash" })]);
+  const r = await run(tmux, { record: steerRecord(), grantRecord: grantRecord(), priorAttempts: 0 });
+  assert.equal(r.status, "stale_binding");
+  assert.equal(r.typed, true);
+  const rec = { id: "session_steer_request:x", kind: "session_steer_request", refs: ["run_request:grant-1"], approval_state: "not_required", completion_receipt: { steer_status: r.status, typed: r.typed, outcome: r.typed ? r.status : "failed" } };
+  assert.equal(steerAttempts([rec], "run_request:grant-1"), 1);
+  assert.notEqual(rec.completion_receipt.outcome, "failed");
 });
