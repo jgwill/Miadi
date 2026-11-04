@@ -15,7 +15,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { mcpAuthRouter, createOAuthMetadata, getOAuthProtectedResourceMetadataUrl } from "@modelcontextprotocol/sdk/server/auth/router.js";
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
-import { MiadiOAuthProvider, SCOPES, emptyOAuthState, type OAuthState } from "./oauth.js";
+import { MiadiOAuthProvider, SCOPES, SCOPE_CONTRIBUTE, SCOPE_READ, emptyOAuthState, type OAuthState } from "./oauth.js";
 import type { MiadiPerson } from "./people.js";
 import { registerApprovalRoutes, type ApprovalDeps } from "./approve.js";
 import { DecisionTokens } from "./decisions.js";
@@ -124,11 +124,24 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
   registerApprovalRoutes(app, approvalDeps);
   const decisionTokens = new DecisionTokens(config.stateDir);
 
-  const auth = requireBearerAuth({
+  const bearer = requireBearerAuth({
     verifier: provider,
-    requiredScopes: ["miadi:read"],
+    requiredScopes: [SCOPE_READ],
     resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(mcpUrl),
   });
+  // A 401's scope is the list a client asks for at sign-in (MCP scope selection,
+  // step 1). Claude asks for exactly that list, so naming only miadi:read gave
+  // every Claude sign-in read alone. /mcp still requires only miadi:read; the
+  // sign-in page lets the person leave contributions off.
+  const asked = `scope="${[SCOPE_READ, SCOPE_CONTRIBUTE].join(" ")}"`;
+  const auth: express.RequestHandler = (req, res, next) => {
+    const set = res.set.bind(res) as (field: string, value?: unknown) => express.Response;
+    res.set = ((field: unknown, value?: unknown) =>
+      field === "WWW-Authenticate" && typeof value === "string"
+        ? set(field, value.replace(/scope="[^"]*"/, asked))
+        : set(field as string, value)) as typeof res.set;
+    bearer(req, res, next);
+  };
 
   const handle = async (req: express.Request, res: express.Response) => {
     const ctx: ToolContext = {
@@ -179,6 +192,8 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
 export const INSTRUCTIONS = `Miadi is a relational software factory: agent sessions, Miadi reviews of screenwalks, Chronicle episodes, talking circles and the five accountable circles (Story, Stewardship, Engineering, Evaluation, Continuity) across three domains (Creative, Ceremonial, Engineering).
 
 Start with get_capabilities: it says who you are signed in as, which tools are live, and which return not_implemented.
+
+Every tool is offered on every connection. A client that loads tools on demand shows only those its last tool search matched: a tool you do not see is not missing. Search for it by its exact name, get_capabilities first, before telling the person a tool is absent. The main reads are get_capabilities, get_context, search, fetch, list_records, list_sessions, get_session, review_lookup, read_episode_file and show_decisions.
 
 Rules every tool keeps:
 - Every record names the person who made it, with a claim category: observed, hypothesis, desired_future, fiction or verified_implementation. Keep fiction and desired futures apart from what was observed.

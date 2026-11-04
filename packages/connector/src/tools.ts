@@ -312,7 +312,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "What this connector can do for you",
       description:
-        "The capability handshake: who you are signed in as, your Miadi tier and scopes, every tool with its status (live, needs_approval, write_tier), the services reached and the five circles. Call this first.",
+        "Start here with the Miadi connector. The capability handshake: who you are signed in as (who am I), your Miadi tier and scopes, the full list of Miadi tools with each one's status (live, needs_approval, write_tier), the services reached and the five circles. Call this first.",
       inputSchema: {},
       annotations: READ,
     },

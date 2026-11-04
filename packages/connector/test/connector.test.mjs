@@ -394,6 +394,8 @@ test("without a token /mcp answers 401 pointing at the resource metadata", async
   const res = await fetch(`${base}/mcp`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
   assert.equal(res.status, 401);
   assert.match(res.headers.get("www-authenticate") ?? "", /resource_metadata=/);
+  // Claude asks at sign-in for exactly the scope a 401 names: read alone made every Claude sign-in read-only.
+  assert.match(res.headers.get("www-authenticate") ?? "", /scope="miadi:read miadi:contribute"/);
 });
 
 test("ChatGPT signs a person in with their Miadi token: code, PKCE exchange, refresh", async () => {
