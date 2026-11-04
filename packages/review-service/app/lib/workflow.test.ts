@@ -58,13 +58,14 @@ describe("workflow recovery", () => {
     const { endpointFor } = await import("./workflow")
     await expect(endpointFor("ui-screenwalk")).rejects.toThrow("endpoint outside the factory")
   })
-  it("falls back to five kinds on unavailable factory", async () => {
+  it("falls back to six kinds on unavailable factory", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")))
     const { fallbackKinds, getReviewKinds } = await import("./workflow")
     const catalog = await getReviewKinds()
     expect(catalog.fallback).toBe(true)
-    expect(catalog.kinds).toHaveLength(5)
+    expect(catalog.kinds).toHaveLength(6)
     expect(fallbackKinds[4]).toEqual({ kind: "research-inquiry", label: "Research inquiry screenwalk", description: "An academic inquiry walked on screen: its questions, methods, sources and relations, surveyed into a proposed second version. It asks for no interface change." })
+    expect(fallbackKinds[5]).toEqual({ kind: "software-factory-pattern-review", label: "Software Factory pattern review", description: "A review of the software factory pipeline itself: recurring patterns, weak spots, better ways of working, and prompt or process changes that should improve future implementation." })
   })
   it("uses the factory research-inquiry catalog without fallback", async () => {
     const factoryKind = { kind: "research-inquiry", label: "Research inquiry screenwalk", description: "An academic inquiry walked on screen: its questions, methods, sources and relations, surveyed into a proposed second version. It asks for no interface change." }
@@ -72,7 +73,8 @@ describe("workflow recovery", () => {
     const { getReviewKinds } = await import("./workflow")
     const catalog = await getReviewKinds()
     expect(catalog.fallback).toBe(false)
-    expect(catalog.kinds).toEqual([factoryKind])
+    expect(catalog.kinds).toContainEqual(factoryKind)
+    expect(catalog.kinds).toContainEqual({ kind: "software-factory-pattern-review", label: "Software Factory pattern review", description: "A review of the software factory pipeline itself: recurring patterns, weak spots, better ways of working, and prompt or process changes that should improve future implementation." })
   })
   it("saves research-inquiry without starting a workflow", async () => {
     const { setReviewKind } = await import("./workflow")
