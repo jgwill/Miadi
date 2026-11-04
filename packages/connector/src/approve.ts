@@ -24,6 +24,7 @@ import { current, newRecordId, type ConnectorRecord } from "./records.js";
 import { APPROVABLE, projectRequest, type RequestProjection } from "./request-state.js";
 import { factoryDir, runBriefFile, readQueueState } from "./queue-state.js";
 import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord } from "./factory-receipt.js";
+import type { RuntimeDeps } from "./runtime-steer.js";
 import { steerAttempts, steerSession, tmuxAdapter, type TmuxLike } from "./steer.js";
 import { contentHash, versionOf } from "./revisions.js";
 import { canReadReading } from "./reading/privacy.js";
@@ -54,6 +55,8 @@ export interface ApprovalDeps {
   tmux?: TmuxLike;
   /** Re-peek delay after a steer is typed (default 4000ms; tests pass 0). */
   steerSettleMs?: number;
+  /** Where sessions and their steering inboxes live (jgwill/Miadi#930). Absent, no runtime route is known. */
+  steeringRuntime?: RuntimeDeps;
   /** Where decision events go (default: one JSON line on stdout, the service journal); tests collect them. */
   log?: (event: Record<string, unknown>) => void;
 }
@@ -348,20 +351,23 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
       // The pane the factory delivered the mission to, when it recorded one (jgwill/Miadi#909).
       const bound = receiptsForRecord(readFactoryReceipts(factoryLedgerPath(deps.factoryDir ?? factoryDir())), grantRecord.id)[0];
       const result = await steerSession(
-        { tmux: deps.tmux ?? tmuxAdapter(), stateDir: deps.config.stateDir, ...(deps.steerSettleMs !== undefined ? { settleMs: deps.steerSettleMs } : {}) },
+        { tmux: deps.tmux ?? tmuxAdapter(), stateDir: deps.config.stateDir, ...(deps.steeringRuntime ? { runtime: deps.steeringRuntime } : {}), ...(deps.steerSettleMs !== undefined ? { settleMs: deps.steerSettleMs } : {}) },
         {
           record,
           grantRecord,
           priorAttempts: steerAttempts(current(deps.ledger.all()), grantRecord.id),
           authorized: true,
-          ...(bound ? { binding: { session: bound.tmux_session, ...(bound.pane_id ? { pane_id: bound.pane_id } : {}) } } : {}),
+          ...(bound ? { binding: { session: bound.tmux_session, ...(bound.pane_id ? { pane_id: bound.pane_id } : {}), ...(bound.session_id ? { session_id: bound.session_id } : {}), ...(bound.provider ? { provider: bound.provider } : {}) } } : {}),
         },
       );
-      // A typed steer is never "failed": failed is re-runnable, and that would type it twice (#922 R8).
+      // A typed or forwarded steer is never "failed": failed is re-runnable, and that would send it twice (#922 R8).
       return {
-        outcome: result.typed ? result.status : "failed",
+        outcome: result.typed || result.forwarded ? result.status : "failed",
         steer_status: result.status,
         typed: result.typed,
+        ...(result.forwarded ? { forwarded: true } : {}),
+        ...(result.route ? { route: result.route } : {}),
+        ...(result.transcript_path ? { transcript_path: result.transcript_path, transcript_offset: result.transcript_offset } : {}),
         message: result.message,
         ...(result.target ? { target: result.target } : {}),
         ...(result.artifact ? { artifact: result.artifact } : {}),

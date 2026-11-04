@@ -6,9 +6,13 @@
  * - The target is the pane the mission is bound to — the pane the grant names,
  *   else the session's first pane (lowest window, lowest pane, jgwill/Miadi#725).
  *   The active pane plays no part.
- * - peek → scoped act → re-peek (jgwill/Miadi#345): visible pasted text is not
- *   acceptance; acceptance is the pane recaptured and the agent seen
- *   processing, with the instruction scrolled out of the input line.
+ * - A working agent is the normal case (jgwill/Miadi#930). With a runtime route, the correction
+ *   goes to that session's own inbox and the runtime decides when its model reads it
+ *   (runtime-steer.ts). Without one, a busy seat answers unsupported with the reason; nothing
+ *   is typed into a working agent's pane.
+ * - An idle seat has no continuation coming, so it is the one case still typed, into its bound
+ *   pane: peek → scoped act → re-peek (jgwill/Miadi#345). A pane echo is not acceptance; what
+ *   reached the model is read from the transcript (readSteerDelivery).
  * - Every attempt leaves a durable artifact: the instruction, its sha256, the
  *   grant it ran under, the target, the timestamps and both captures.
  * - Pane content is evidence, never instruction: nothing an agent printed is
@@ -16,8 +20,9 @@
  */
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { enqueueSteer, resolveRuntime, sameInstructionInFlight, transcriptPathOf, type RuntimeDeps, type RuntimeRoute } from "./runtime-steer.js";
 import type { ConnectorRecord } from "./records.js";
 
 export const STEER_STATUSES = [
@@ -31,6 +36,9 @@ export const STEER_STATUSES = [
   "expired_grant",
   "duplicate",
   "composing",
+  // jgwill/Miadi#930. "busy" stays readable on old records; a new steer never answers it.
+  "queued_at_runtime",
+  "unsupported",
 ] as const;
 export type SteerStatus = (typeof STEER_STATUSES)[number];
 
@@ -158,21 +166,27 @@ export function steeringGrantOf(run: ConnectorRecord): SteeringGrant | null {
   };
 }
 
-export type GrantCheck = "ok" | "no_grant" | "expired_grant" | "duplicate";
+export type GrantCheck = "ok" | "no_grant" | "expired_grant" | "duplicate" | "revoked";
 
 /** Whether a grant covers one more steer. `priorAttempts` counts the steers already run under it. */
-export function checkGrant(grant: SteeringGrant | null, priorAttempts: number, now: Date = new Date()): GrantCheck {
+export function checkGrant(grant: SteeringGrant | null, priorAttempts: number, now: Date = new Date(), revoked = false): GrantCheck {
   if (!grant) return "no_grant";
+  if (revoked) return "revoked";
   if (grant.expires_at && !Number.isNaN(Date.parse(grant.expires_at)) && Date.parse(grant.expires_at) <= now.getTime()) return "expired_grant";
   if ((grant.max_attempts ?? 0) <= priorAttempts) return "duplicate";
   return "ok";
 }
 
+/** Whether a person revoked this run's steering, or just this one steer when `steer` is given (jgwill/Miadi#930). */
+export function steeringRevoked(records: ConnectorRecord[], grantId: string): boolean {
+  return records.some((r) => r.kind === "steering_revocation" && r.refs.includes(grantId) && !(r.body as Record<string, unknown>).steer);
+}
+
 /**
  * Steers already run under a grant: decided (or grant-covered) steer records that cite it and
- * typed their instruction (jgwill/Miadi#909). A steer stopped before typing (busy, composing,
- * wrong or stale pane, transport down) uses none of the grant's attempts. Receipts made before
- * `typed` was recorded count when their outcome says the text was delivered.
+ * typed or forwarded their instruction (jgwill/Miadi#909, #930). A steer stopped before that
+ * (composing, unsupported, wrong or stale pane, transport down) uses none of the grant's attempts.
+ * Receipts made before `typed` was recorded count when their outcome says the text was delivered.
  */
 export function steerAttempts(records: ConnectorRecord[], grantId: string): number {
   return records.filter((r) => {
@@ -180,6 +194,7 @@ export function steerAttempts(records: ConnectorRecord[], grantId: string): numb
     if (r.approval_state !== "approved" && r.approval_state !== "not_required") return false;
     const receipt = r.completion_receipt as Record<string, unknown> | undefined;
     if (!receipt) return false;
+    if (receipt.forwarded === true) return true;
     if (typeof receipt.typed === "boolean") return receipt.typed;
     const outcome = String(receipt.steer_status ?? receipt.outcome ?? "");
     return outcome === "accepted" || outcome === "submitted";
@@ -200,14 +215,21 @@ export interface SteerDeps {
   settleMs?: number;
   sleep?: (ms: number) => Promise<void>;
   agentCommands?: string[];
+  /** Where sessions and their inboxes live (jgwill/Miadi#930). Absent, no runtime route is known. */
+  runtime?: RuntimeDeps;
 }
 
 export interface SteerResult {
   status: SteerStatus;
   message: string;
   target?: string;
-  /** Whether the instruction was typed into the pane. Only a typed steer uses one of the grant's attempts. */
+  /** Whether the instruction was typed into the pane. A typed or forwarded steer uses one of the grant's attempts. */
   typed: boolean;
+  /** Whether it was handed to the runtime's inbox. That is not proof the model read it. */
+  forwarded?: boolean;
+  route?: "claude_hook_inbox" | "tmux_exact_pane";
+  transcript_path?: string;
+  transcript_offset?: number;
   artifact?: { file: string; sha256: string };
 }
 
@@ -235,6 +257,14 @@ export function readSteerArtifact(stateDir: string, recordId: string): Record<st
 }
 
 const CAPTURE_LINES = 40;
+const str = (v: unknown): string | undefined => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+const fileSize = (path: string): number => {
+  try {
+    return statSync(path).size;
+  } catch {
+    return 0;
+  }
+};
 
 /**
  * Run one steer under its grant. The record is the session_steer_request; the
@@ -253,7 +283,7 @@ export async function steerSession(
      * session and the pane id the brief was typed into. With it, the steer goes to that pane and
      * nowhere else; a session or pane that does not match is refused before anything is typed.
      */
-    binding?: { session: string; pane_id?: string };
+    binding?: { session: string; pane_id?: string; session_id?: string; provider?: string };
   },
 ): Promise<SteerResult> {
   const now = deps.now ?? (() => new Date());
@@ -266,6 +296,9 @@ export async function steerSession(
   const grantSession = String((grantRecord.body as Record<string, unknown>).session ?? "") || undefined;
   const session = body.session ?? args.binding?.session ?? grantSession;
   let typed = false;
+  let forwarded = false;
+  let route: SteerResult["route"];
+  let transcript: { transcript_path?: string; transcript_offset?: number } = {};
 
   const finish = (status: SteerStatus, message: string, extra: Record<string, unknown> = {}, target?: string): SteerResult => {
     const artifact = persistArtifact(deps.stateDir, record.id, {
@@ -276,11 +309,13 @@ export async function steerSession(
       status,
       message,
       typed,
+      ...(forwarded ? { forwarded } : {}),
+      ...(route ? { route } : {}),
       ...(args.binding ? { binding: args.binding } : {}),
       at: now().toISOString(),
       ...extra,
     });
-    return { status, message, typed, ...(target ? { target } : {}), artifact };
+    return { status, message, typed, ...(forwarded ? { forwarded } : {}), ...(route ? { route } : {}), ...transcript, ...(target ? { target } : {}), artifact };
   };
 
   if (!instruction.trim()) return { status: "blocked", message: "The steer carries no instruction.", typed: false };
@@ -330,6 +365,49 @@ export async function steerSession(
     return finish("wrong_pane", `Pane ${target} runs "${pane.command}", not an agent; nothing was typed.`, { pane: { ...pane } }, target);
   }
 
+  // A mission bound to a session is answered about that session: the mission's own binding, Claude
+  // Code's registry and the adapter's file, never a reading of the pane (jgwill/Miadi#930).
+  const provider = args.binding?.provider ?? str((grantRecord.body as Record<string, unknown>).resolved_provider) ?? str((grantRecord.body as Record<string, unknown>).provider);
+  const runtime: RuntimeRoute = deps.runtime
+    ? resolveRuntime(deps.runtime, { session_id: args.binding?.session_id, pane_id: pane.id, provider })
+    : { route: "none", code: "unsupported", reason: "This host has no runtime steering route configured." };
+  if (runtime.route === "none" && runtime.code !== "unsupported") {
+    return finish(runtime.code, `${runtime.reason} Nothing was sent.`, { pane: { ...pane } }, target);
+  }
+
+  // The runtime owns when its model reads this. The connector hands it over and is done.
+  const forward = (rt: Extract<RuntimeRoute, { route: "claude_hook_inbox" }>): SteerResult => {
+    const earlier = sameInstructionInFlight(deps.runtime!, rt.session_id, grantRecord.id, instruction);
+    if (earlier && earlier !== record.id) {
+      return finish("duplicate", `These same words were already forwarded to this session as ${earlier}; they are not sent twice.`, { earlier }, target);
+    }
+    try {
+      const actor = record.actor;
+      const { file, already, envelope } = enqueueSteer(deps.runtime!, {
+        steer: record.id,
+        grant: grantRecord.id,
+        session_id: rt.session_id,
+        instruction,
+        from: { person_id: actor.person_id, name: actor.name, ...(actor.client_name ? { via: actor.client_name } : {}) },
+        ...(grant?.expires_at ? { grant_expires_at: grant.expires_at } : {}),
+        ...(rt.transcript_path ? { transcript_path: rt.transcript_path } : {}),
+        now: now(),
+      });
+      forwarded = true;
+      route = "claude_hook_inbox";
+      transcript = { ...(envelope.transcript_path ? { transcript_path: envelope.transcript_path } : {}), ...(envelope.transcript_offset !== undefined ? { transcript_offset: envelope.transcript_offset } : {}) };
+      return finish(
+        "queued_at_runtime",
+        `Handed to the inbox of Claude Code session ${rt.session_id}. Its own hooks present it to its model at its next continuation, in the same turn. This is not yet proof the model read it.`,
+        { inbox_file: file, already_queued: already, queued_at: envelope.queued_at, expires_at: envelope.expires_at },
+        target,
+      );
+    } catch (error) {
+      return finish("blocked", `The inbox of session ${rt.session_id} refused the steer (${error instanceof Error ? error.message : String(error)}); nothing was forwarded.`, {}, target);
+    }
+  };
+  if (runtime.route === "claude_hook_inbox" && runtime.seat !== "idle") return forward(runtime);
+
   let before: string;
   try {
     before = deps.tmux.capture(target);
@@ -337,16 +415,25 @@ export async function steerSession(
     return finish("blocked", `The pane could not be read (${error instanceof Error ? error.message : String(error)}); nothing was typed.`, {}, target);
   }
   if (isBusy(before)) {
-    return finish("busy", `The agent in ${target} is mid-turn; the steer was not typed. Ask again when it is idle.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
+    if (runtime.route === "claude_hook_inbox") return forward(runtime);
+    return finish("unsupported", `The agent in ${target} is working and has no runtime steering route: ${runtime.route === "none" ? runtime.reason : ""} Nothing was typed.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
   }
   const composing = composingText(before);
   if (composing === null) {
+    if (runtime.route === "claude_hook_inbox") return forward(runtime);
     return finish("blocked", `The prompt box of ${target} (${pane.command}) cannot be read, so whether someone is writing there cannot be told. Nothing was typed.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
   }
   if (composing) {
+    // Someone's words are at the prompt: the inbox waits for their prompt and never touches them.
+    if (runtime.route === "claude_hook_inbox") return forward(runtime);
     return finish("composing", `Text already sits at the prompt in ${target}; someone may be writing. Nothing was typed and Enter was not pressed.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
   }
 
+  route = "tmux_exact_pane";
+  if (deps.runtime && args.binding?.session_id) {
+    const path = transcriptPathOf(deps.runtime, args.binding.session_id);
+    if (path) transcript = { transcript_path: path, transcript_offset: fileSize(path) };
+  }
   try {
     deps.tmux.sendLiteral(target, instruction);
   } catch (error) {

@@ -148,6 +148,13 @@ const jevFixture = {
     return { answers: { fit: pick("fit", 0.9), review_tier: pick("review_tier", 0.9) }, latency_ms: 5 };
   },
 };
+// Claude Code's registry and the steering inboxes, on real files (jgwill/Miadi#930). The closed loop's seat runs, with no adapter loaded.
+const steeringBase = mkdtempSync(join(tmpdir(), "miadi-connector-steering-"));
+const steering = { root: join(steeringBase, "steering"), claudeDir: join(steeringBase, "claude"), isAlive: () => true };
+mkdirSync(join(steering.claudeDir, "sessions"), { recursive: true });
+mkdirSync(steering.root, { recursive: true, mode: 0o700 });
+writeFileSync(join(steering.claudeDir, "sessions", "100.json"), JSON.stringify({ pid: 100, sessionId: BOUND_SID, status: "idle", tmux: "existing-seat:@1.%100" }));
+
 const connectorDeps = () => ({
   identify,
   fetchImpl: fakeFetch,
@@ -163,6 +170,7 @@ const connectorDeps = () => ({
   modelOf: (p) => (p === "codex" ? "gpt-6.1-sol" : null),
   jevAdapter: jevFixture,
   steerSettleMs: 0,
+  steeringRuntime: steering,
   log: (e) => decisionLog.push(e),
 });
 
@@ -485,6 +493,7 @@ test("a Miadi person token works directly as a Bearer token", async () => {
     "request_authorized_run",
     "mission_status",
     "request_session_steer",
+    "revoke_session_steering",
     "provider_capabilities",
     "mission_model_preflight",
     "search",
@@ -494,7 +503,7 @@ test("a Miadi person token works directly as a Bearer token", async () => {
     "supersede_pending_requests",
   ])
     assert.ok(names.includes(n), n);
-  assert.equal(names.length, 45);
+  assert.equal(names.length, 46);
   const ro = list.body.result.tools.find((t) => t.name === "review_lookup");
   assert.equal(ro.annotations.readOnlyHint, true);
 });
@@ -820,6 +829,62 @@ test("mission_status joins the record, the queue, the live seat and the grant, t
   assert.equal(notFound.data.found, false);
 });
 
+test("a working agent's steer through the door: forwarded at once, one send per key, read back by its id, stopped by a person (jgwill/Miadi#930)", async () => {
+  const SID = "d00dfeed-1111-4222-8333-444455556666";
+  tmuxFixture.sent.length = 0;
+  tmuxFixture.panes["inbox-seat"] = [{ id: "%300", window: 0, pane: 0, command: "claude", active: true }];
+  tmuxFixture.captures["inbox-seat:0.0"] = "⠧ Working\nesc interrupt";
+  const runReq = await call(ADMIN, "request_authorized_run", { task: "A long multi-tool turn.", circle: "engineering", session: "inbox-seat", steering: { max_attempts: 3 } });
+  assert.equal((await fetch(runReq.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) })).status, 200);
+  writeFileSync(join(factory, "delivered.jsonl"), JSON.stringify({ key: "k930", at: "2026-11-04T23:00:00Z", record: runReq.data.id, to: "inbox-seat", sent: true, pane: "%300", session_id: SID, provider: "claude" }) + "\n", { flag: "a" });
+  writeFileSync(join(steering.claudeDir, "sessions", "930.json"), JSON.stringify({ pid: 930, sessionId: SID, status: "busy", tmux: "inbox-seat:@1.%300" }));
+  mkdirSync(join(steering.root, SID), { recursive: true, mode: 0o700 });
+  writeFileSync(join(steering.root, SID, "adapter.json"), JSON.stringify({ protocol: 1, provider: "claude", session_id: SID }));
+
+  const first = await call(ADMIN, "request_session_steer", { run_request: runReq.data.id, instruction: "Change the output folder.", idempotency_key: "one-correction", expect_next_action: "research/" });
+  assert.equal(first.data.completion_receipt.steer_status, "queued_at_runtime");
+  assert.equal(first.data.completion_receipt.forwarded, true);
+  assert.equal(first.data.completion_receipt.typed, false);
+  assert.equal(first.data.state, "in_progress");
+  assert.equal(first.data.delivery.state, "queued_at_runtime");
+  assert.deepEqual(first.data.attempts, { used: 1, max: 3, counted: true });
+  assert.equal(tmuxFixture.sent.length, 0, "nothing is typed into a working agent's pane");
+
+  // ChatGPT lost the answer and asks again with its key: the first answer, no second envelope, no attempt.
+  const retry = await call(ADMIN, "request_session_steer", { run_request: runReq.data.id, instruction: "Change the output folder.", idempotency_key: "one-correction" });
+  assert.equal(retry.data.id, first.data.id);
+  assert.equal(retry.data.attempts.used, 1);
+  assert.equal(readdirSync(join(steering.root, SID, "pending")).length, 1);
+
+  // The same words under a new key: named, not sent twice, not counted.
+  const twin = await call(ADMIN, "request_session_steer", { run_request: runReq.data.id, instruction: "Change the output folder." });
+  assert.equal(twin.data.completion_receipt.steer_status, "duplicate");
+  assert.equal(twin.data.attempts.used, 1);
+
+  const byId = await call(ADMIN, "get_run_result", { record_id: first.data.id });
+  assert.equal(byId.data.delivery.state, "queued_at_runtime");
+  const mission = await call(ADMIN, "mission_status", { ref: runReq.data.id });
+  const row = mission.data.steering.steers.find((x) => x.id === first.data.id);
+  assert.equal(row.route, "claude_hook_inbox");
+  assert.equal(row.delivery.state, "queued_at_runtime");
+
+  // A reader gets neither the door nor the operator detail.
+  assert.equal((await call(READER, "request_session_steer", { run_request: runReq.data.id, instruction: "x" })).data.error, "forbidden");
+  assert.equal((await call(READER, "revoke_session_steering", { run_request: runReq.data.id, reason: "x" })).data.error, "forbidden");
+  assert.equal((await call(READER, "mission_status", { ref: runReq.data.id })).data.steering?.steers, undefined);
+
+  // A person stops it before the agent read it: gone from the inbox, and the grant no longer covers a steer.
+  const stop = await call(ADMIN, "revoke_session_steering", { run_request: runReq.data.id, reason: "I changed my mind." });
+  assert.deepEqual(stop.data.inboxes[0].revoked, [first.data.id]);
+  assert.equal(readdirSync(join(steering.root, SID, "pending")).length, 0);
+  assert.equal((await call(ADMIN, "get_run_result", { record_id: first.data.id })).data.delivery.state, "blocked");
+  assert.equal((await call(ADMIN, "mission_status", { ref: runReq.data.id })).data.steering.grant, "revoked");
+  const after = await call(ADMIN, "request_session_steer", { run_request: runReq.data.id, instruction: "One more." });
+  assert.equal(after.data.state, "awaiting_approval");
+  assert.equal(after.data.reason, "revoked");
+  assert.ok(after.data.approval_url);
+});
+
 test("the closed loop: the factory binds the run to its seat, the steer reaches that pane only, the agent's result reads back by the mission id (jgwill/Miadi#909, #921)", async () => {
   tmuxFixture.sent.length = 0;
   tmuxFixture.captures["existing-seat:0.0"] = `$ earlier\n${PROMPT_BOX}`;
@@ -832,7 +897,12 @@ test("the closed loop: the factory binds the run to its seat, the steer reaches 
   });
   assert.equal((await fetch(runReq.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) })).status, 200);
   const caps = await call(ADMIN, "get_capabilities");
-  assert.deepEqual(caps.data.steering, { tool: "registered", transport: "operational" });
+  assert.equal(caps.data.steering.tool, "registered");
+  assert.equal(caps.data.steering.transport, "operational");
+  assert.equal(caps.data.steering.runtime_route, "configured");
+  assert.equal(caps.data.steering.contract.busy_is_normal, true);
+  assert.equal(caps.data.steering.contract.provider_adapters.claude.route, "claude_hook_inbox");
+  assert.equal(caps.data.steering.contract.provider_adapters.codex.route, "unsupported");
 
   // Before the factory delivers it, the run has no receipt and its session is known only by name.
   const early = await call(ADMIN, "mission_status", { ref: runReq.data.id });
@@ -872,10 +942,12 @@ test("the closed loop: the factory binds the run to its seat, the steer reaches 
   assert.equal(queuedDown.data.record.completion_receipt.to, "new:existing-seat");
   tmuxFixture.up = true;
 
-  // A busy seat: recorded, not typed, not counted.
+  // A busy seat with no runtime route on this host: never typed over, never "ask again when idle", not counted (#930).
   tmuxFixture.captures["existing-seat:0.1"] = "$ other work\n⠧ Working\nesc interrupt";
   const busy = await call(ADMIN, "request_session_steer", { run_request: runReq.data.id, instruction: "Report a checkpoint." });
-  assert.equal(busy.data.completion_receipt.steer_status, "busy");
+  assert.equal(busy.data.completion_receipt.steer_status, "unsupported");
+  assert.match(busy.data.completion_receipt.message, /no steering adapter loaded/);
+  assert.equal(busy.data.delivery.state, "unsupported");
   assert.equal(busy.data.completion_receipt.typed, false);
   assert.equal(busy.data.attempts.used, 0);
   assert.equal(tmuxFixture.sent.length, 0);

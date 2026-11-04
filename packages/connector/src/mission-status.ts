@@ -21,7 +21,8 @@
  */
 import type { ConnectorRecord } from "./records.js";
 import type { RequestProjection } from "./request-state.js";
-import { steerAttempts, steeringGrantOf, checkGrant } from "./steer.js";
+import type { SteerDelivery } from "./runtime-steer.js";
+import { steerAttempts, steeringGrantOf, steeringRevoked, checkGrant } from "./steer.js";
 import type { FactoryReceipt } from "./factory-receipt.js";
 import { missionResult, redactResult, submittedWithWriteTier, type GithubGet, type MissionResult } from "./mission-result.js";
 
@@ -170,7 +171,13 @@ export interface MissionStatus {
   sessions?: MissionSession[];
   provider?: MissionProvider;
   issues?: { ref: string; relation: "primary" | "related"; state: string; title?: string; merged?: boolean; access?: string }[];
-  steering?: { grant: "none" | "active" | "expired_grant" | "exhausted"; attempts_used: number; max_attempts?: number };
+  steering?: {
+    grant: "none" | "active" | "expired_grant" | "exhausted" | "revoked";
+    attempts_used: number;
+    max_attempts?: number;
+    /** Each correction sent under this mission and where it stands, by its own evidence (jgwill/Miadi#930; write tier). */
+    steers?: { id: string; at: string; by: string; state: string; route: string; delivery: SteerDelivery }[];
+  };
   stage_truth?: MissionStageTruth;
   /**
    * The furthest stage with evidence, read first: awaiting_decision, recording, sent_back, declined,
@@ -194,6 +201,8 @@ export interface MissionStatusDeps {
   tmuxSessions?: () => string[];
   /** Read-only peek: is the named session's pane mid-turn? The pane id when the binding names one, else the first pane. (write tier only.) */
   paneBusy?: (session: string, paneId?: string) => "busy" | "idle" | "unknown";
+  /** Where one steer stands, read from the runtime's inbox and the session's transcript (write tier only). */
+  steerDeliveryOf?: (steer: ConnectorRecord) => SteerDelivery | null;
   /** Whether the tmux session still holds the pane id (write tier only); undefined when it cannot be listed. */
   panePresent?: (session: string, paneId: string) => boolean | undefined;
   /** The factory runner's delivery receipts for one record, newest first (write tier only). */
@@ -617,9 +626,15 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
 
   const grant = steeringGrantOf(record);
   const attempts = steerAttempts(records, record.id);
-  const grantCheck = grant ? checkGrant(grant, attempts, now) : null;
-  const grantState: "none" | "active" | "expired_grant" | "exhausted" =
-    grantCheck === null ? "none" : grantCheck === "ok" ? "active" : grantCheck === "expired_grant" ? "expired_grant" : "exhausted";
+  const grantCheck = grant ? checkGrant(grant, attempts, now, steeringRevoked(records, record.id)) : null;
+  const grantState: "none" | "active" | "expired_grant" | "exhausted" | "revoked" =
+    grantCheck === null ? "none" : grantCheck === "ok" ? "active" : grantCheck === "expired_grant" ? "expired_grant" : grantCheck === "revoked" ? "revoked" : "exhausted";
+  const steers = deps.steerDeliveryOf
+    ? records.filter((r) => r.kind === "session_steer_request" && r.refs.includes(record.id)).flatMap((r) => {
+        const delivery = deps.steerDeliveryOf!(r);
+        return delivery ? [{ id: r.id, at: r.created_at, by: r.actor.name, state: delivery.state, route: delivery.route, delivery }] : [];
+      })
+    : [];
 
   const receipt = (record.completion_receipt ?? {}) as Record<string, any>;
   const anyLive = sessions.some((s) => s.live === "running");
@@ -695,7 +710,7 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
     ...(queue ? { queue } : {}),
     sessions,
     issues,
-    steering: { grant: grantState, attempts_used: attempts, ...(grant?.max_attempts !== undefined ? { max_attempts: grant.max_attempts } : {}) },
+    steering: { grant: grantState, attempts_used: attempts, ...(grant?.max_attempts !== undefined ? { max_attempts: grant.max_attempts } : {}), ...(steers.length ? { steers } : {}) },
     ...(provider ? { provider } : {}),
     stage_truth: stageTruth,
     mission_stage: missionStage(standing ?? null, stageTruth),

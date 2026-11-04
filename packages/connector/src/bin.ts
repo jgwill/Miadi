@@ -4,6 +4,7 @@ import { createConnectorApp } from "./server.js";
 import { identifyThroughMiadi } from "./people.js";
 import { steeringTransport } from "./tools.js";
 import { tmuxAdapter } from "./steer.js";
+import { defaultRuntime } from "./runtime-steer.js";
 import { VERSION } from "./version.js";
 
 const config = configFromEnv();
@@ -14,6 +15,8 @@ const { app } = createConnectorApp(config, {
   identify: identifyThroughMiadi(config.miadiUrl),
   tmux,
   tmuxSessions: () => tmux.listSessions!(),
+  // Each session's own steering inbox and Claude Code's registry of running sessions (jgwill/Miadi#930).
+  steeringRuntime: defaultRuntime(),
 });
 
 app.listen(config.port, config.host, () => {
