@@ -177,6 +177,15 @@ export function authorizeProvider(
       explanation: `${choice.actor.name} chose Codex for this mission (version ${version}) on its approval page at ${choice.created_at}. The choice covers this mission only.`,
     };
   }
+  if (!isPersonId(record.actor.person_id)) {
+    return {
+      ...base,
+      ...extra,
+      state: "needs_person_choice",
+      authorized: false,
+      explanation: `The request names Codex and was made with a service token (${record.actor.name}). Only a person chooses Codex, for a request of their own, so this request cannot run Codex. Name another provider.`,
+    };
+  }
   return {
     ...base,
     ...extra,

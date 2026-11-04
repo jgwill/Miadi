@@ -169,3 +169,11 @@ test("retry: a rerun of a failed Codex run checks again and stays failed without
   assert.equal(out.receipt.outcome, "failed");
   assert.match(out.receipt.message, /No brief was written/);
 });
+
+test("a service-token request is told it cannot run Codex, never that the token may choose", () => {
+  const r = runRequest({ id: "run_request:926-svc", actor: { person_id: "system:writer", name: "Miadi (writer token)", client_id: "direct" } });
+  const a = authorizeProvider(r, [r]);
+  assert.equal(a.authorized, false);
+  assert.match(a.explanation, /made with a service token \(Miadi \(writer token\)\)\. Only a person chooses Codex/);
+  assert.doesNotMatch(a.explanation, /when Miadi \(writer token\) chooses/);
+});

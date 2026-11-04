@@ -795,7 +795,14 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
       const live = find(r.id)!;
       const again = (status: number, error: string) =>
         void res.status(status).type("html").send(approvePage(deps, live, { token: writer ? token : undefined, chooserToken: requester ? token : undefined, error }));
-      if (!requester) return again(403, `Only ${r.actor.name}, who asked, can choose a provider for their own mission.`);
+      if (!requester) {
+        return again(
+          403,
+          isPersonId(r.actor.person_id)
+            ? `Only ${r.actor.name}, who asked, can choose a provider for their own mission.`
+            : `${r.actor.name} is a service token: only a person chooses a provider, for a request of their own. Name another provider for this request.`,
+        );
+      }
       if (live.approval_state !== "awaiting_approval" || isBeingDecided(live.id)) return again(409, "A provider is chosen only while the request awaits a decision.");
       const provider = String(body.provider ?? "");
       const named = authorizeProvider(live, deps.ledger.all(), { requireFresh: true });
@@ -1031,7 +1038,9 @@ function providerSection(r: ConnectorRecord, a: ProviderAuthorization, chooserTo
 <label><input type="checkbox" name="confirm" value="yes" required> I choose ${escapeHtml(a.provider)} for this mission (version ${versionOf(r)}) myself. It does not cover any other mission.</label>
 <div class="row"><button type="submit" name="decision" value="choose_provider">Choose ${escapeHtml(a.provider)} for this mission</button></div>
 </form>`
-      : a.state === "needs_person_choice"
+      : a.state === "needs_person_choice" && !isPersonId(r.actor.person_id)
+        ? ""
+        : a.state === "needs_person_choice"
         ? `<p>Only ${escapeHtml(r.actor.name)}, who asked, can choose ${escapeHtml(a.provider ?? "")} for this mission, signed in here. Within ${CHOICE_TTL_MS / 3_600_000} hours of that choice it can be approved.</p>`
         : "";
   return `<section aria-label="Provider"><dl>${lines}</dl><p>${escapeHtml(a.explanation)}</p>${choose}</section>`;
