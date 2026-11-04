@@ -18,6 +18,7 @@ import { Card } from "@/app/chronicle/components/Card"
 import { MissionRow } from "@/app/chronicle/components/MissionRow"
 import { Chip, COLUMN_STYLE, PAGE_STYLE, readApi } from "@/app/repositories/shared"
 import { readMissionsQuery } from "@/lib/tide-missions"
+import { MissionStateGlyph } from "@/components/tide/mission-state"
 
 interface MissionsListing {
   missions: MissionView[]
@@ -114,7 +115,7 @@ export default function MissionsPage() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 aria-label="Search missions"
-                placeholder="Search title, team, miadi-chronicle://, session"
+                placeholder="Search missions, teams, sessions"
                 style={{ width: "100%", boxSizing: "border-box", background: PALETTE.panel, color: PALETTE.text, border: `1px solid ${PALETTE.border}`, borderRadius: 10, padding: "9px 10px 9px 34px", fontSize: 14 }}
               />
             </label>
@@ -122,7 +123,7 @@ export default function MissionsPage() {
               const group = rows.filter((m) => m.status === status)
               if (!group.length) return null
               return (
-                <Card key={status} title={`${status} · ${group.length}`}>
+                <Card key={status} title={`${status} · ${group.length}`} icon={<MissionStateGlyph status={status} size={14} />}>
                   <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                     {group.map((m) => (
                       <div

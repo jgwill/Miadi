@@ -52,16 +52,16 @@ export function MissionBadge({ session, missions }: { session: string | null; mi
       align="start"
     >
       {(close) => (
-        <div className="tide-pop__list" data-tide-missions-menu="">
+        <div className="tide-pop__list" data-tide-missions-menu="" style={{ minWidth: 280, maxWidth: "min(360px, 86vw)" }}>
           <div className="tide-pop__note">
             Sessions that ran under the tmux name <span translate="no">{session}</span> work on {list.length === 1 ? "one mission" : `${list.length} missions`}.
           </div>
           {list.map((m) => (
             <Link key={`${m.source}:${m.id}`} href={missionHref(m.id)} className="tide-pop__item" style={{ textDecoration: "none", display: "grid", gridTemplateColumns: "16px 1fr", gap: 8, alignItems: "start" }} onClick={close} data-mission-link={m.id}>
               <span style={{ marginTop: 1 }}><MissionStateGlyph status={m.status} size={14} /></span>
-              <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
-                {m.title}
-                <span className="tide-team__name" style={{ display: "block" }}>{m.status} · {SOURCE_WORDS[m.source] ?? m.source}, {m.how.replace("-", " ")}</span>
+              <span style={{ minWidth: 0 }}>
+                <span title={m.title} style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }}>{m.title}</span>
+                <span className="tide-team__name" style={{ display: "block", whiteSpace: "normal", marginTop: 2 }}>{m.status} · {SOURCE_WORDS[m.source] ?? m.source}, {m.how.replace("-", " ")}</span>
               </span>
             </Link>
           ))}

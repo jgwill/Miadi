@@ -10,13 +10,13 @@ const DOMAIN_COLORS: Record<string, string> = {
 }
 
 export function domainColor(id: string | null): string {
-  if (!id) return "#404040"
+  if (!id) return "#8a8a8a"  // no domain: readable on the cockpit grounds (5.2:1 on #171717), never #404040
   return DOMAIN_COLORS[id] ?? "#5a9ec6"
 }
 
 export function DomainBadge({ domainId, confidence }: { domainId: string | null; confidence?: number }) {
   const color = domainColor(domainId)
-  const label = domainId ?? "unknown"
+  const label = domainId ?? "no domain"
   const sig =
     confidence === undefined ? null :
     confidence >= 100 ? "EXPLICIT" :
