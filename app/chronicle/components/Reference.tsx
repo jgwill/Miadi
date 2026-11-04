@@ -22,23 +22,33 @@ export function addressOf(reference: string): string {
 /** The line a person types or pastes to open an address in a terminal. */
 export const doorLineOf = (address: string) => `miadi-chronicle-open ${address}`
 
-/** A long address kept on one line: its scheme and the two ends of the rest, the whole in `title`. */
-export function shortAddress(address: string, keep = 22): string {
-  const m = /^([a-z-]+:\/\/)(.*)$/i.exec(address)
-  const [head, rest] = m ? [m[1], m[2]] : ["", address]
-  return rest.length > keep * 2 + 1 ? `${head}${rest.slice(0, keep)}…${rest.slice(-keep)}` : address
+/** What an address names, for the row's first word: `prompt`, `trace`, `review`, or `command` for a line to type. */
+export function kindOf(address: string, command: boolean): string {
+  if (command) return "command"
+  const m = /^miadi-([a-z]+):\/\/(?:[^/]+\/)?([a-z]+)\//i.exec(address)
+  if (m && m[1] === "tracing") return m[2]
+  return m ? m[1] : "address"
 }
+
+/** Left-to-right mark: keeps an address in order inside the right-to-left box that ellipsises its start. */
+const LRM = String.fromCharCode(0x200e)
 
 const ICON_BUTTON = {
   display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto",
-  width: 34, height: 34, borderRadius: 9, background: "none", cursor: "pointer",
-  border: `1px solid ${PALETTE.border}`, color: PALETTE.textDim, textDecoration: "none",
+  width: 34, height: 34, borderRadius: 9, border: `1px solid ${PALETTE.border}`, color: PALETTE.textDim, textDecoration: "none",
+} as const
+
+/** The one row shape of the mission row and the room (skills/miadi-ui-signature, "Shapes"). */
+export const ROW = {
+  display: "flex", alignItems: "center", gap: 8, minWidth: 0, minHeight: 40, boxSizing: "border-box",
+  padding: "3px 3px 3px 10px", border: `1px solid ${PALETTE.borderMid}`, borderRadius: 10, background: PALETTE.cardAlt,
 } as const
 
 /**
- * One line (skills/miadi-ui-signature): an icon for its kind, the address shortened with the whole
- * of it in `title`, then icon actions, the provider's page and copying the door line. The door line
- * itself is in the copy button's `title`, not printed as a second block of the same address.
+ * One line (skills/miadi-ui-signature): an icon and a word for its kind, then the address, cut at its
+ * start so its identifying end shows, the whole in `title`, then icon actions. Gold only when it opens
+ * something: with the provider's page the address is that link; otherwise it is text and Copy copies
+ * the door line.
  */
 export function Reference({ address, providerUrl, providerName, door }: {
   /** The address as written, `miadi-tracing://ceremony/prompt/<name>@<v>`, or any text a person copies. */
@@ -54,6 +64,7 @@ export function Reference({ address, providerUrl, providerName, door }: {
   const line = door ?? doorLineOf(address)
   const command = line === address
   const Kind = command ? Terminal : Link2
+  const providerLabel = `Open at the provider${providerName ? ` (${providerName})` : ""}`
 
   async function copy() {
     try {
@@ -66,26 +77,27 @@ export function Reference({ address, providerUrl, providerName, door }: {
     setTimeout(() => setCopied(null), 1800)
   }
 
+  const shown = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0, flex: 1, direction: "rtl", textAlign: "left" } as const
   const copyLabel = copied === "yes" ? "Copied" : copied === "no" ? `No clipboard here: ${line}` : `Copy: ${line}`
   return (
-    <div
-      data-reference={address}
-      style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, padding: "3px 3px 3px 10px", border: `1px solid ${PALETTE.borderSubtle}`, borderRadius: 10, background: PALETTE.cardAlt, fontFamily: FONT_MONO, fontSize: 11 }}
-    >
+    <div data-reference={address} style={{ ...ROW, fontFamily: FONT_MONO, fontSize: 11 }}>
       <Kind size={14} strokeWidth={1.9} color={PALETTE.faint} aria-hidden style={{ flex: "0 0 auto" }} />
-      <span title={address} style={{ color: command ? PALETTE.textDim : PALETTE.accent, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0, flex: 1 }}>
-        {shortAddress(address)}
-      </span>
+      <span style={{ color: PALETTE.faint, flex: "0 0 auto" }}>{kindOf(address, command)}</span>
+      {providerUrl ? (
+        <a href={providerUrl} target="_blank" rel="noreferrer" data-reach="edit" title={`${providerLabel}: ${address}`} style={{ ...shown, color: PALETTE.accent, textDecoration: "none" }}>
+          {LRM + address + LRM}
+        </a>
+      ) : (
+        <span title={address} style={{ ...shown, color: PALETTE.textDim }}>{LRM + address + LRM}</span>
+      )}
       {providerUrl && (
-        <a href={providerUrl} target="_blank" rel="noreferrer" data-reach="edit" title={`Open at the provider${providerName ? ` (${providerName})` : ""}`} aria-label={`Open at the provider${providerName ? ` (${providerName})` : ""}`} style={{ ...ICON_BUTTON, color: PALETTE.accent }}>
+        <a href={providerUrl} target="_blank" rel="noreferrer" className="miadi-press" title={providerLabel} aria-label={providerLabel} style={{ ...ICON_BUTTON, color: PALETTE.accent }}>
           <ArrowUpRight size={16} strokeWidth={1.9} aria-hidden />
         </a>
       )}
-      {!providerUrl && (
-        <button type="button" onClick={copy} title={copyLabel} aria-label={copyLabel} style={{ ...ICON_BUTTON, color: copied === "yes" ? "#6cc28a" : PALETTE.textDim }}>
-          {copied === "yes" ? <Check size={16} strokeWidth={2} aria-hidden /> : copied === "no" ? <TextSelect size={16} strokeWidth={1.9} aria-hidden /> : <Copy size={16} strokeWidth={1.9} aria-hidden />}
-        </button>
-      )}
+      <button type="button" onClick={copy} className="miadi-press" title={copyLabel} aria-label={copyLabel} style={ICON_BUTTON}>
+        {copied === "yes" ? <Check size={16} strokeWidth={2} color={PALETTE.accent} aria-hidden /> : copied === "no" ? <TextSelect size={16} strokeWidth={1.9} aria-hidden /> : <Copy size={16} strokeWidth={1.9} aria-hidden />}
+      </button>
     </div>
   )
 }

@@ -14,7 +14,7 @@ import Link from "next/link"
 import { ArrowUpRight } from "lucide-react"
 import type { MissionView } from "@miadi/llmops/missions"
 import { PALETTE, FONT_MONO } from "../lib/theme"
-import { Reference, addressOf } from "./Reference"
+import { Reference, ROW, addressOf } from "./Reference"
 import { SaySomething } from "./SaySomething"
 import { OpenInTide } from "@/components/tide/open-in-tide"
 import { MissionStateGlyph, STATE_GLYPH } from "@/components/tide/mission-state"
@@ -83,7 +83,7 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
         </span>
         <span>{howOf(m)}</span>
         {day(m.startedAt) && <span>since {day(m.startedAt)}</span>}
-        {m.authorizedBy && <span>authorized by {m.authorizedBy}</span>}
+        {m.authorizedBy && <span title={m.authorizedBy}>authorized by {/^node:/.test(m.authorizedBy) ? `…${m.authorizedBy.split(":").pop()?.slice(-8)}` : m.authorizedBy}</span>}
         {m.successCriteria.length > 0 && <span>{m.successCriteria.length} criteria</span>}
         {m.source === "miadi-run" && <span>{returns} return{returns === 1 ? "" : "s"}</span>}
         {m.teams.map((t) => (
@@ -129,7 +129,7 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
                     tmux={s.tmux}
                     live={live ? live.has(s.id) : undefined}
                     onJump={here && onSession ? () => onSession(s.id) : undefined}
-                    palette={{ text: PALETTE.text, textDim: PALETTE.textDim, faint: PALETTE.faint, accent: PALETTE.accent, border: PALETTE.border, card: PALETTE.card }}
+                    palette={{ text: PALETTE.text, textDim: PALETTE.textDim, faint: PALETTE.faint, accent: PALETTE.accent, border: PALETTE.borderMid, card: PALETTE.cardAlt }}
                     fallback={<Reference address={door} door={door} />}
                   />
                 </div>
@@ -168,18 +168,18 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
           <Reference address={`miadi-run show ${m.id}`} door={`miadi-run show ${m.id}`} />
         ) : m.source === "connector" ? (
           m.approvalUrl ? (
-            <a href={m.approvalUrl} target="_blank" rel="noreferrer" title={m.id} style={{ display: "inline-flex", alignItems: "center", gap: 6, alignSelf: "flex-start", color: PALETTE.accent, textDecoration: "none", fontSize: 12, border: `1px solid ${PALETTE.border}`, borderRadius: 10, padding: "6px 12px 6px 10px", minHeight: 34, boxSizing: "border-box" }}>
+            <a href={m.approvalUrl} target="_blank" rel="noreferrer" title={m.id} className="miadi-press" style={{ ...ROW, color: PALETTE.accent, textDecoration: "none", fontSize: 12.5, paddingRight: 12 }}>
               <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
-              its approval page
+              <span style={{ flex: 1 }}>its approval page</span>
               <span style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.faint }}>{m.id.replace(/^[a-z_]+:/, "").slice(0, 8)}</span>
             </a>
           ) : (
             <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.faint }}>{m.id}</span>
           )
         ) : swarmclawPage ? (
-          <a href={swarmclawPage} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, alignSelf: "flex-start", color: PALETTE.accent, textDecoration: "none", fontSize: 12, border: `1px solid ${PALETTE.border}`, borderRadius: 10, padding: "6px 12px 6px 10px", minHeight: 34, boxSizing: "border-box" }}>
-            <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden />
-            SwarmClaw
+          <a href={swarmclawPage} target="_blank" rel="noreferrer" className="miadi-press" style={{ ...ROW, color: PALETTE.accent, textDecoration: "none", fontSize: 12.5, paddingRight: 12 }}>
+            <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+            <span style={{ flex: 1 }}>its page in SwarmClaw</span>
           </a>
         ) : null}
       </div>

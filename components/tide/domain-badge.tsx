@@ -1,5 +1,10 @@
 "use client"
 
+import { ink } from "@/lib/ui-ink"
+
+/** The cockpit's head ground, where the badge sits (pane-inspector.tsx `.tide-inspector__head`). */
+const GROUND = "#141414"
+
 const DOMAIN_COLORS: Record<string, string> = {
   miadi: "#FFD700",
   aureon: "#DC143C",
@@ -35,9 +40,9 @@ export function DomainBadge({ domainId, confidence }: { domainId: string | null;
         fontFamily: "monospace", fontSize: 11,
       }}
     >
-      <span style={{ width: 6, height: 6, borderRadius: "50%", background: color, flexShrink: 0 }} />
-      <span style={{ color }}>{label}</span>
-      {sig && <span style={{ color: "#686868", fontSize: 9 }}>{sig}</span>}
+      <span style={{ width: 6, height: 6, borderRadius: "50%", background: ink(color, GROUND, 3), flexShrink: 0 }} />
+      <span style={{ color: ink(color, GROUND) }}>{label}</span>
+      {sig && <span style={{ color: "#8a8a8a", fontSize: 9 }}>{sig}</span>}
     </span>
   )
 }

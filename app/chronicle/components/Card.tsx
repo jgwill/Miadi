@@ -5,7 +5,7 @@ import { PALETTE } from "../lib/theme"
 export function Card({ title, id, icon, children }: { title: string; id?: string; icon?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div id={id} style={{ background: PALETTE.card, border: `1px solid ${PALETTE.border}`, borderRadius: 10, padding: 15 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 11.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", color: PALETTE.muted, marginBottom: 11 }}>{icon}{title}</div>
+      <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 11.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", color: PALETTE.faint, marginBottom: 11 }}>{icon}{title}</div>
       {children}
     </div>
   )
