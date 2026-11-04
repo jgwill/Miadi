@@ -251,6 +251,9 @@ export function githubGetter(fetchImpl: typeof fetch = fetch, token: string | un
  * own runtime, and busy is normal. Only the adapter named here exists. No other provider is assumed
  * to behave like Claude Code.
  */
+/** A steer being sent now, by its record: a retry arriving during it waits for this answer and sends nothing (jgwill/Miadi#930). */
+const steersInFlight = new Map<string, Promise<void>>();
+
 export const STEERING_CONTRACT = {
   busy_is_normal: true,
   connector: "Admits the steer, resolves mission → session → runtime, hands it to that session's inbox and reports what the runtime accepted. It does not watch tools or wait for idle.",
@@ -2003,6 +2006,22 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       }
       const grant = steeringGrantOf(grantRecord);
       const priorAttempts = steerAttempts(all(), grantRecord.id);
+      const deliveryOf = (rec: ConnectorRecord) => (ctx.steeringRuntime ? readSteerDelivery(ctx.steeringRuntime, rec) ?? undefined : undefined);
+      const wasSent = (rec: ConnectorRecord) => {
+        const receipt = rec.completion_receipt as Record<string, unknown> | undefined;
+        return receipt?.typed === true || receipt?.forwarded === true;
+      };
+      const attemptsNow = (counted: boolean) => ({ used: steerAttempts(all(), grantRecord.id), ...(grant?.max_attempts !== undefined ? { max: grant.max_attempts } : {}), counted });
+      // The same key after a client's retry or a dropped connection gets the first answer, whatever the grant says by now.
+      if (a.idempotency_key) {
+        const sameKey = all().find((x) => x.kind === "session_steer_request" && x.idempotency_key === a.idempotency_key && x.actor.person_id === person.id && x.refs.includes(grantRecord.id));
+        if (sameKey && wasSent(sameKey)) return { ...sameKey, delivery: deliveryOf(sameKey), attempts: attemptsNow(false) };
+        if (sameKey && steersInFlight.has(sameKey.id)) {
+          await steersInFlight.get(sameKey.id);
+          const settled = all().find((x) => x.id === sameKey.id) ?? sameKey;
+          return { ...settled, delivery: deliveryOf(settled), attempts: attemptsNow(false) };
+        }
+      }
       const revoked = steeringRevoked(all(), grantRecord.id);
       const covered = checkGrant(grant, priorAttempts, new Date(), revoked) === "ok";
       // The pane the factory delivered this mission to: the steer goes there and nowhere else (jgwill/Miadi#909).
@@ -2038,15 +2057,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         };
       }
       const r = append("session_steer_request", person, auth, { ...fields, approval_state: "not_required" });
-      const deliveryOf = (rec: ConnectorRecord) => (ctx.steeringRuntime ? readSteerDelivery(ctx.steeringRuntime, rec) ?? undefined : undefined);
-      // The same idempotency key after a client's retry or a dropped connection: the first answer, never a second send.
-      const earlier = r.completion_receipt as Record<string, unknown> | undefined;
-      if (earlier?.typed === true || earlier?.forwarded === true) {
-        return { ...r, delivery: deliveryOf(r), attempts: { used: priorAttempts, ...(grant?.max_attempts !== undefined ? { max: grant.max_attempts } : {}), counted: false } };
-      }
+      const sameWords = all().find((x) => x.kind === "session_steer_request" && x.id !== r.id && x.refs.includes(grantRecord.id) && (x.body as Record<string, unknown>).instruction === a.instruction && wasSent(x));
+      let finishSend: () => void = () => {};
+      steersInFlight.set(r.id, new Promise((resolve) => (finishSend = resolve)));
+      try {
       const result = await steerSession(
         { tmux: ctx.tmux!, stateDir: config.stateDir, ...(ctx.steeringRuntime ? { runtime: ctx.steeringRuntime } : {}), ...(ctx.steerSettleMs !== undefined ? { settleMs: ctx.steerSettleMs } : {}) },
-        { record: r, grantRecord, priorAttempts, ...(binding ? { binding } : {}) },
+        { record: r, grantRecord, priorAttempts, ...(binding ? { binding } : {}), ...(sameWords ? { sameInstructionSent: sameWords.id } : {}) },
       );
       // A typed or forwarded steer is never "failed": failed is re-runnable, and that would send it twice (#922 R8).
       const delivered = result.typed || result.forwarded === true;
@@ -2070,20 +2087,23 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           typed: result.typed,
           ...(result.forwarded ? { forwarded: true } : {}),
           ...(result.route ? { route: result.route } : {}),
-          ...(result.transcript_path ? { transcript_path: result.transcript_path, transcript_offset: result.transcript_offset } : {}),
+          ...(result.transcript_offset !== undefined ? { transcript_offset: result.transcript_offset } : {}),
           message: result.message,
           ...(result.target ? { target: result.target } : {}),
           ...(result.artifact ? { artifact: result.artifact } : {}),
         },
         body: r.body,
       });
-      const after = steerAttempts(all(), grantRecord.id);
       const stored = all().find((x) => x.id === r.id) ?? r;
       return {
         ...(records().find((x) => x.id === r.id) ?? r),
         delivery: deliveryOf(stored),
-        attempts: { used: after, ...(grant?.max_attempts !== undefined ? { max: grant.max_attempts } : {}), counted: delivered },
+        attempts: attemptsNow(delivered),
       };
+      } finally {
+        finishSend();
+        steersInFlight.delete(r.id);
+      }
     }),
   );
 
@@ -2122,6 +2142,25 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         idempotency_key: a.idempotency_key,
         body: { reason: a.reason, ...(a.steer ? { steer: a.steer } : {}) },
       });
+      // A steer still waiting for a person's decision is closed too, so approving it later cannot run it.
+      if (a.steer) {
+        const waiting = all().find((x) => x.id === a.steer);
+        if (waiting?.approval_state === "awaiting_approval") {
+          ledger.append({
+            id: newRecordId(waiting.kind),
+            kind: waiting.kind,
+            created_at: new Date().toISOString(),
+            actor: waiting.actor,
+            refs: waiting.refs,
+            evidence_refs: [],
+            supersedes: waiting.id,
+            approval_state: "declined",
+            state: "withdrawn",
+            completion_receipt: { decision: "revoked", decided_by: { person_id: person.id, name: person.name }, decided_at: new Date().toISOString(), outcome: "revoked", steer_status: "blocked", typed: false, message: a.reason },
+            body: waiting.body,
+          });
+        }
+      }
       const sessions = [...new Set(receiptsForRecord(receipts(), grantRecord.id).map((x) => x.session_id).filter((x): x is string => Boolean(x)))];
       const inboxes = ctx.steeringRuntime
         ? sessions.map((session_id) => ({ session_id, ...revokeInInbox(ctx.steeringRuntime!, session_id, { grant: grantRecord.id, ...(a.steer ? { steer: a.steer } : {}) }, a.reason) }))

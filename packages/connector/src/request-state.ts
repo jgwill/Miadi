@@ -104,7 +104,8 @@ const OUTCOME_WORDS: Record<string, string> = {
   marked_ready: "marked ready for Deep Diver",
   decided: "recorded",
   nothing_to_run: "nothing to run",
-  accepted: "accepted by the session",
+  accepted: "typed into an idle session, which turned busy; its delivery says whether the model read it",
+  queued_at_runtime: "handed to the session's inbox; its delivery says whether the model read it",
   submitted: "typed into the session, acceptance unconfirmed",
   failed: "failed",
 };

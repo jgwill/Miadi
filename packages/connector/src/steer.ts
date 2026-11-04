@@ -284,6 +284,8 @@ export async function steerSession(
      * nowhere else; a session or pane that does not match is refused before anything is typed.
      */
     binding?: { session: string; pane_id?: string; session_id?: string; provider?: string };
+    /** A steer already sent with these same words under this grant. One correction is sent once, unless a person approves it again. */
+    sameInstructionSent?: string;
   },
 ): Promise<SteerResult> {
   const now = deps.now ?? (() => new Date());
@@ -298,7 +300,7 @@ export async function steerSession(
   let typed = false;
   let forwarded = false;
   let route: SteerResult["route"];
-  let transcript: { transcript_path?: string; transcript_offset?: number } = {};
+  let transcript: { transcript_offset?: number } = {};
 
   const finish = (status: SteerStatus, message: string, extra: Record<string, unknown> = {}, target?: string): SteerResult => {
     const artifact = persistArtifact(deps.stateDir, record.id, {
@@ -311,6 +313,8 @@ export async function steerSession(
       typed,
       ...(forwarded ? { forwarded } : {}),
       ...(route ? { route } : {}),
+      ...transcript,
+      ...(target ? { target } : {}),
       ...(args.binding ? { binding: args.binding } : {}),
       at: now().toISOString(),
       ...extra,
@@ -319,6 +323,21 @@ export async function steerSession(
   };
 
   if (!instruction.trim()) return { status: "blocked", message: "The steer carries no instruction.", typed: false };
+  // Sent before, or about to be when the connector stopped: this answers from that, and nothing is sent again.
+  const sent = readSteerArtifact(deps.stateDir, record.id);
+  if (sent?.typed === true || sent?.forwarded === true) {
+    const earlierRoute = sent.route as SteerResult["route"];
+    return {
+      status: sent.status as SteerStatus,
+      message: String(sent.message ?? ""),
+      typed: sent.typed === true,
+      ...(sent.forwarded === true ? { forwarded: true } : {}),
+      ...(earlierRoute ? { route: earlierRoute } : {}),
+      ...(typeof sent.transcript_offset === "number" ? { transcript_offset: sent.transcript_offset } : {}),
+      ...(typeof sent.target === "string" ? { target: sent.target } : {}),
+      artifact: { file: artifactPath(deps.stateDir, record.id), sha256: String(sent.instruction_sha256 ?? "") },
+    };
+  }
   if (!session) return finish("stale_binding", "Neither the steer nor its grant names a session; a steer never targets whichever pane is active.");
   if (body.session && grantSession && body.session !== grantSession) {
     return finish("stale_binding", `The steer names session "${body.session}" but its grant covers "${grantSession}".`);
@@ -365,6 +384,10 @@ export async function steerSession(
     return finish("wrong_pane", `Pane ${target} runs "${pane.command}", not an agent; nothing was typed.`, { pane: { ...pane } }, target);
   }
 
+  if (args.sameInstructionSent && !args.authorized) {
+    return finish("duplicate", `These same words were already sent under this grant as ${args.sameInstructionSent}; they are not sent twice. Reword it if you mean something new.`, { earlier: args.sameInstructionSent }, target);
+  }
+
   // A mission bound to a session is answered about that session: the mission's own binding, Claude
   // Code's registry and the adapter's file, never a reading of the pane (jgwill/Miadi#930).
   const provider = args.binding?.provider ?? str((grantRecord.body as Record<string, unknown>).resolved_provider) ?? str((grantRecord.body as Record<string, unknown>).provider);
@@ -389,13 +412,14 @@ export async function steerSession(
         session_id: rt.session_id,
         instruction,
         from: { person_id: actor.person_id, name: actor.name, ...(actor.client_name ? { via: actor.client_name } : {}) },
-        ...(grant?.expires_at ? { grant_expires_at: grant.expires_at } : {}),
+        // A person's decision on this exact steer stands apart from the grant it cites: the grant's expiry and revocation do not stop it.
+        ...(args.authorized ? { decided: true } : grant?.expires_at ? { grant_expires_at: grant.expires_at } : {}),
         ...(rt.transcript_path ? { transcript_path: rt.transcript_path } : {}),
         now: now(),
       });
       forwarded = true;
       route = "claude_hook_inbox";
-      transcript = { ...(envelope.transcript_path ? { transcript_path: envelope.transcript_path } : {}), ...(envelope.transcript_offset !== undefined ? { transcript_offset: envelope.transcript_offset } : {}) };
+      transcript = envelope.transcript_offset !== undefined ? { transcript_offset: envelope.transcript_offset } : {};
       return finish(
         "queued_at_runtime",
         `Handed to the inbox of Claude Code session ${rt.session_id}. Its own hooks present it to its model at its next continuation, in the same turn. This is not yet proof the model read it.`,
@@ -429,17 +453,20 @@ export async function steerSession(
     return finish("composing", `Text already sits at the prompt in ${target}; someone may be writing. Nothing was typed and Enter was not pressed.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
   }
 
-  route = "tmux_exact_pane";
   if (deps.runtime && args.binding?.session_id) {
     const path = transcriptPathOf(deps.runtime, args.binding.session_id);
-    if (path) transcript = { transcript_path: path, transcript_offset: fileSize(path) };
+    if (path) transcript = { transcript_offset: fileSize(path) };
   }
+  // Written before the keys: a connector stopped between here and the receipt never types it twice.
+  persistArtifact(deps.stateDir, record.id, { record: record.id, grant: grantRecord.id, instruction, session, status: "submitted", message: `Typed into ${target}; the connector stopped before it could say more.`, typed: true, route: "tmux_exact_pane", ...transcript, target, at: now().toISOString() });
   try {
     deps.tmux.sendLiteral(target, instruction);
   } catch (error) {
+    // finish() overwrites the artifact written above: nothing was typed, so a later call may try again.
     return finish("blocked", `tmux refused the text for ${target} (${error instanceof Error ? error.message : String(error)}); nothing was typed.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
   }
   typed = true;
+  route = "tmux_exact_pane";
   try {
     deps.tmux.sendEnter(target);
   } catch (error) {

@@ -289,6 +289,9 @@ test("delivered only on Claude Code's own record, acknowledged only in the agent
   // The agent reading its own tool output with the id in it proves nothing.
   line({ type: "user", timestamp: "t0", message: { content: [{ type: "tool_result", content: `grep found ${id}` }] } });
   assert.equal(stateIn(r).state, "unknown");
+  // Nor does the hook having exited: Claude Code writes hook_success with its stdout first.
+  line({ type: "attachment", timestamp: "t0b", attachment: { type: "hook_success", hookEvent: "PostToolUse", content: `{"hookSpecificOutput":{"additionalContext":"${id}"}}`, stdout: id } });
+  assert.equal(stateIn(r).state, "unknown");
 
   line({ type: "attachment", timestamp: "t1", attachment: { type: "hook_additional_context", hookEvent: "PostToolUse", toolUseID: "toolu_9", content: [`Miadi steering correction ${id} from Guillaume`] } });
   let d = stateIn(r);
@@ -347,9 +350,102 @@ test("concurrent sessions: a steer lands only in its bound session's inbox", asy
   assert.equal(pendingFiles(r, OTHER_SID).length, 0);
 });
 
+test("Stop's continuation is a model-visible record too", async () => {
+  const r = rig();
+  await steer(r, fakeTmux());
+  moveTo(r, "claimed");
+  appendFileSync(r.transcript, `${JSON.stringify({ type: "attachment", timestamp: "t1", attachment: { type: "hook_blocking_error", hookEvent: "Stop", blockingError: { blockingError: `Miadi steering correction ${steerRecord().id}` } } })}\n`);
+  const d = stateIn(r);
+  assert.equal(d.state, "delivered_to_agent_context");
+  assert.equal(d.receipts.at(-1).detail.hook_event, "Stop");
+});
+
+test("while it waits, delivery says what will carry it: a working seat, an idle one, or nobody running", async () => {
+  const busy = rig({ status: "busy" });
+  await steer(busy, fakeTmux());
+  assert.equal(stateIn(busy).continuation, "next_tool_or_turn_end");
+
+  writeFileSync(join(busy.claudeDir, "sessions", "4242.json"), JSON.stringify({ pid: 4242, sessionId: SID, status: "idle", tmux: "seat:@1.%157" }));
+  const idle = stateIn(busy);
+  assert.equal(idle.state, "queued_at_runtime");
+  assert.equal(idle.continuation, "runner_wakes_idle_seat");
+  assert.match(idle.note, /Nobody has to send it again/);
+  appendFileSync(join(busy.root, SID, "receipts.jsonl"), `${JSON.stringify({ at: "t9", source: "factory_runner", steer: steerRecord().id, state: "woken", pane: "%157" })}\n`);
+  assert.ok(stateIn(busy).receipts.some((x) => x.state === "seat_woken" && x.source === "factory_runner"));
+
+  const dead = readSteerDelivery({ ...busy.runtime, isAlive: () => false }, stored());
+  assert.equal(dead.continuation, "session_not_running");
+  assert.match(dead.note, /not running/);
+});
+
+test("a person's approval of an exact steer stands apart from the grant: past its expiry, the envelope is alive and marked decided", async () => {
+  const r = rig();
+  const grant = grantRecord({ body: { ...grantRecord().body, steering: { max_attempts: 1, expires_at: "2026-01-01T00:00:00Z" } } });
+  const result = await steer(r, fakeTmux(), { grantRecord: grant, authorized: true });
+  assert.equal(result.status, "queued_at_runtime");
+  const [name] = pendingFiles(r);
+  const e = JSON.parse(readFileSync(join(r.root, SID, "pending", name), "utf8"));
+  assert.equal(e.decided, true);
+  assert.ok(Date.parse(e.expires_at) > Date.now());
+});
+
+test("a retry of a steer already typed or forwarded answers from its artifact and sends nothing, even with no receipt yet", async () => {
+  const r = rig({ status: "idle" });
+  const tmux = fakeTmux({ capture: IDLE });
+  const first = await steer(r, tmux);
+  assert.equal(first.typed, true);
+  const sent = tmux.sent.length;
+  const again = await steer(r, tmux);
+  assert.equal(again.typed, true);
+  assert.equal(tmux.sent.length, sent, "not typed twice");
+  assert.equal(pendingFiles(r).length, 0, "not queued as well");
+  const refused = rig({ status: "idle" });
+  const failing = fakeTmux({ capture: IDLE });
+  failing.sendLiteral = () => { throw new Error("no such pane"); };
+  const blocked = await steer(refused, failing);
+  assert.equal(blocked.status, "blocked");
+  assert.equal(blocked.route, undefined, "a refused send is not called typed");
+  assert.equal(readSteerDelivery(refused.runtime, stored({ forwarded: undefined, route: blocked.route, typed: false, steer_status: "blocked", message: blocked.message })).state, "blocked");
+});
+
+test("the same words already sent under this grant are named, on either route; a person's approval still sends them", async () => {
+  const r = rig({ status: "idle" });
+  const tmux = fakeTmux({ capture: IDLE });
+  const dup = await steer(r, tmux, { sameInstructionSent: "session_steer_request:first" });
+  assert.equal(dup.status, "duplicate");
+  assert.equal(tmux.sent.length, 0);
+  const approved = await steer(r, tmux, { sameInstructionSent: "session_steer_request:first", authorized: true });
+  assert.equal(approved.typed, true);
+});
+
+test("the ledger never holds a transcript path: only write-tier reads derive it", async () => {
+  const r = rig();
+  const result = await steer(r, fakeTmux());
+  assert.equal(result.transcript_path, undefined);
+});
+
+test("revoking a grant says what the agent already consumed", async () => {
+  const r = rig();
+  await steer(r, fakeTmux());
+  moveTo(r, "claimed");
+  const out = revokeInInbox(r.runtime, SID, { grant: "run_request:grant-1" }, "Too late.");
+  assert.deepEqual(out.already_consumed, [steerRecord().id]);
+  assert.deepEqual(out.revoked, []);
+});
+
+test("a tool result that quotes a typed steer is not delivery, and an empty first line matches nothing", () => {
+  const r = rig({ status: "idle" });
+  const typed = stored({ typed: true, forwarded: undefined, route: "tmux_exact_pane", target: "seat:0.0", transcript_offset: 0 });
+  appendFileSync(r.transcript, `${JSON.stringify({ type: "user", timestamp: "t0", message: { content: [{ type: "tool_result", content: "Write the artifact under research/." }] } })}\n`);
+  assert.equal(readSteerDelivery(r.runtime, typed).state, "unknown");
+  const blank = stored({ typed: true, forwarded: undefined, route: "tmux_exact_pane", transcript_offset: 0 }, steerRecord({ body: { instruction: "\nSecond line." } }));
+  appendFileSync(r.transcript, `${JSON.stringify({ type: "user", timestamp: "t0", message: { content: "anything" } })}\n`);
+  assert.equal(readSteerDelivery(r.runtime, blank).state, "unknown");
+});
+
 test("a typed steer reads delivered only from the session's transcript", () => {
   const r = rig({ status: "idle" });
-  const typed = stored({ typed: true, forwarded: undefined, route: "tmux_exact_pane", target: "seat:0.0", transcript_path: r.transcript, transcript_offset: 0 });
+  const typed = stored({ typed: true, forwarded: undefined, route: "tmux_exact_pane", target: "seat:0.0", transcript_offset: 0 });
   assert.equal(readSteerDelivery(r.runtime, typed).state, "unknown");
   appendFileSync(r.transcript, `${JSON.stringify({ type: "user", timestamp: "t1", message: { content: "Write the artifact under research/." } })}\n`);
   const d = readSteerDelivery(r.runtime, typed);
@@ -381,6 +477,14 @@ test("the real adapter consumes the connector's envelope, and the connector read
   const d = stateIn(r);
   assert.equal(d.state, "delivered_to_agent_context");
   assert.equal(d.receipts.find((x) => x.state === "runtime_hook_emitted").detail.tool_use_id, "toolu_real");
+});
+
+test("a person's approval after the grant was revoked: the real adapter delivers that exact steer", { skip: KIT_HOOK ? false : "the kit is not beside this checkout" }, async () => {
+  const r = rig();
+  revokeInInbox(r.runtime, SID, { grant: "run_request:grant-1" }, "Stopped.");
+  await steer(r, fakeTmux(), { authorized: true });
+  const out = spawnSync("bash", [KIT_HOOK, "post-tool-use"], { input: JSON.stringify({ session_id: SID }), encoding: "utf8", env: { ...process.env, MIADI_STEERING_DIR: r.root } });
+  assert.match(JSON.parse(out.stdout).hookSpecificOutput.additionalContext, /Write the artifact/);
 });
 
 test("revoked through the connector: the real adapter refuses what was queued after the marker", { skip: KIT_HOOK ? false : "the kit is not beside this checkout" }, async () => {

@@ -156,6 +156,8 @@ export interface SteerEnvelope {
   expires_at: string;
   transcript_path?: string;
   transcript_offset?: number;
+  /** A person decided this exact steer: the grant it cites no longer speaks for it. */
+  decided?: boolean;
 }
 
 function findEnvelope(root: string, sessionId: string, steer: string): { state: (typeof INBOX_DIRS)[number]; file: string; envelope: SteerEnvelope | null } | null {
@@ -199,7 +201,7 @@ export function sameInstructionInFlight(deps: RuntimeDeps, sessionId: string, gr
  */
 export function enqueueSteer(
   deps: RuntimeDeps,
-  args: { steer: string; grant: string; session_id: string; instruction: string; from: SteerEnvelope["from"]; grant_expires_at?: string; transcript_path?: string; now?: Date },
+  args: { steer: string; grant: string; session_id: string; instruction: string; from: SteerEnvelope["from"]; grant_expires_at?: string; decided?: boolean; transcript_path?: string; now?: Date },
 ): { already: boolean; file: string; envelope: SteerEnvelope } {
   const known = findEnvelope(deps.root, args.session_id, args.steer);
   if (known?.envelope) return { already: true, file: known.file, envelope: known.envelope };
@@ -219,6 +221,7 @@ export function enqueueSteer(
     from: args.from,
     queued_at: now.toISOString(),
     expires_at: new Date(Number.isNaN(grantEnd) ? ttl : Math.min(ttl, grantEnd)).toISOString(),
+    ...(args.decided ? { decided: true } : {}),
     ...(args.transcript_path ? { transcript_path: args.transcript_path, transcript_offset: transcriptSize(args.transcript_path) } : {}),
   };
   // Ordered by name: never before an envelope already waiting.
@@ -275,16 +278,25 @@ export function revokeInInbox(deps: RuntimeDeps, sessionId: string, target: { gr
       out.already_consumed.push(e.steer);
     }
   }
-  if (target.steer && !out.revoked.length && !out.already_consumed.length) {
-    if (findEnvelope(deps.root, sessionId, target.steer)?.state === "claimed") out.already_consumed.push(target.steer);
+  // What the agent's runtime already took cannot be stopped, and the answer says which.
+  let taken: string[] = [];
+  try {
+    taken = readdirSync(join(dir, "claimed"));
+  } catch {
+    // Nothing consumed yet.
+  }
+  for (const name of taken) {
+    const e = readJson(join(dir, "claimed", name));
+    if (!e || e.grant !== target.grant || (target.steer && e.steer !== target.steer) || out.already_consumed.includes(e.steer)) continue;
+    out.already_consumed.push(e.steer);
   }
   return out;
 }
 
 export interface DeliveryReceipt {
-  state: DeliveryState | "runtime_hook_emitted" | "seat_was_idle";
+  state: DeliveryState | "runtime_hook_emitted" | "seat_was_idle" | "seat_woken";
   at?: string;
-  source: "connector" | "runtime_inbox" | "runtime_hook" | "claude_transcript" | "connector_clock";
+  source: "connector" | "runtime_inbox" | "runtime_hook" | "claude_transcript" | "connector_clock" | "factory_runner";
   detail?: Record<string, unknown>;
 }
 
@@ -293,6 +305,12 @@ export interface SteerDelivery {
   route: string;
   session_id?: string;
   receipts: DeliveryReceipt[];
+  /**
+   * While it waits, what will carry it: `next_tool_or_turn_end` for a working seat;
+   * `runner_wakes_idle_seat` for a seat already idle, which the factory runner's next pass prompts;
+   * `session_not_running` until a person resumes it, or it expires.
+   */
+  continuation?: "next_tool_or_turn_end" | "runner_wakes_idle_seat" | "session_not_running";
   /** What the agent did after it received it, from its transcript. Whether that follows the correction is a person's judgment unless the steer named what to look for. */
   next_actions?: { at?: string; tool: string; input: string }[];
   behavior?: "not_observed_yet" | "not_judged" | "expected_action_seen" | "expected_action_not_seen";
@@ -351,7 +369,8 @@ export function readTranscriptEvidence(path: string, offset: number, steer: stri
       continue;
     }
     if (!out.delivered) {
-      if (d.type !== "attachment" || !d.attachment?.hookEvent) continue;
+      // Claude Code writes hook_success with the hook's stdout first: that shows the hook exited. Only these show it entered the context.
+      if (d.type !== "attachment" || !["hook_additional_context", "hook_blocking_error"].includes(d.attachment?.type)) continue;
       out.delivered = {
         at: d.timestamp,
         attachment: d.attachment.type,
@@ -383,12 +402,15 @@ export function typedLineInTranscript(path: string, offset: number, instruction:
   const text = readTail(path, offset);
   if (text === null) return null;
   const firstLine = instruction.split("\n")[0].slice(0, 80);
+  if (!firstLine.trim()) return null;
   const needle = JSON.stringify(firstLine).slice(1, -1);
   for (const line of text.split("\n")) {
     if (!line.includes(needle)) continue;
     try {
       const d = JSON.parse(line);
-      if (d.type === "user" || (d.type === "attachment" && d.attachment?.type === "queued_command")) return { at: d.timestamp, record: d.type === "user" ? "user" : "queued_command" };
+      if (d.type === "attachment" && d.attachment?.type === "queued_command") return { at: d.timestamp, record: "queued_command" };
+      // The person's prompt, never a tool's output that quotes the words.
+      if (d.type === "user" && textOf(d.message?.content).includes(firstLine)) return { at: d.timestamp, record: "user" };
     } catch {
       // A partial last line: the next read has it whole.
     }
@@ -431,7 +453,7 @@ export function readSteerDelivery(deps: RuntimeDeps, record: { id: string; refs?
   if (route === "tmux_exact_pane") {
     receipts.push({ state: "seat_was_idle", at: authorizedAt, source: "connector", detail: { target: receipt.target } });
     receipts.push({ state: "forwarded_to_runtime", at: authorizedAt, source: "connector", detail: { target: receipt.target, typed: receipt.typed } });
-    const path = (receipt.transcript_path as string | undefined) ?? (session_id ? transcriptPathOf(deps, session_id) : undefined);
+    const path = session_id ? transcriptPathOf(deps, session_id) : undefined;
     const landed = path ? typedLineInTranscript(path, Number(receipt.transcript_offset ?? 0), String(record.body.instruction ?? "")) : null;
     if (landed) {
       receipts.push({ state: "delivered_to_agent_context", at: landed.at, source: "claude_transcript", detail: { record: landed.record } });
@@ -467,7 +489,11 @@ export function readSteerDelivery(deps: RuntimeDeps, record: { id: string; refs?
       receipts.push({ state: "expired", at: expiresAt, source: "connector_clock" });
       return { ...base, state: "expired", receipts, note: "It expired in the inbox before any continuation consumed it. It will not reach the model." };
     }
-    return { ...base, state: "queued_at_runtime", receipts, note: "It waits in the session's inbox. The agent's next tool end, or the end of its turn, presents it. This does not yet show the model read it." };
+    const seat = readClaudeSession(deps, session_id);
+    for (const r of hook.filter((x) => x.state === "woken")) receipts.push({ state: "seat_woken", at: r.at, source: "factory_runner", detail: { pane: r.pane } });
+    if (!seat) return { ...base, state: "queued_at_runtime", continuation: "session_not_running", receipts, note: `It waits in the inbox of a session that is not running. It reaches the model if that session resumes before ${expiresAt}, and otherwise expires.` };
+    if (seat.status === "idle") return { ...base, state: "queued_at_runtime", continuation: "runner_wakes_idle_seat", receipts, note: "The seat went idle before a continuation carried it. The factory runner's next pass, within minutes, prompts the seat, and the correction arrives with that prompt. Nobody has to send it again." };
+    return { ...base, state: "queued_at_runtime", continuation: "next_tool_or_turn_end", receipts, note: "It waits in the session's inbox. The agent's next tool end, or the end of its turn, presents it. This does not yet show the model read it." };
   }
   if (found.state === "expired") {
     receipts.push({ state: "expired", at: refused?.at, source: "runtime_hook", detail: { reason: refused?.reason } });

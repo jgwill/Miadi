@@ -367,7 +367,7 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
         typed: result.typed,
         ...(result.forwarded ? { forwarded: true } : {}),
         ...(result.route ? { route: result.route } : {}),
-        ...(result.transcript_path ? { transcript_path: result.transcript_path, transcript_offset: result.transcript_offset } : {}),
+        ...(result.transcript_offset !== undefined ? { transcript_offset: result.transcript_offset } : {}),
         message: result.message,
         ...(result.target ? { target: result.target } : {}),
         ...(result.artifact ? { artifact: result.artifact } : {}),
@@ -630,7 +630,7 @@ export async function rerun(
       const outcome = await executeApproved(live!, person, deps, instructions);
       receipt = { ...receipt, ...outcome };
       if (outcome.outcome === "failed") state = "blocked";
-      if (outcome.outcome === "queued") state = "in_progress";
+      if (outcome.outcome === "queued" || outcome.outcome === "queued_at_runtime") state = "in_progress";
     } catch (error) {
       receipt = { ...receipt, outcome: "failed", message: error instanceof Error ? error.message : String(error) };
       state = "blocked";
@@ -700,7 +700,7 @@ async function decideOnce(
       const outcome = await executeApproved(r, person, deps, instructions);
       receipt = { ...receipt, ...outcome };
       if (outcome.outcome === "failed") state = "blocked";
-      if (outcome.outcome === "queued") state = "in_progress";
+      if (outcome.outcome === "queued" || outcome.outcome === "queued_at_runtime") state = "in_progress";
     } catch (error) {
       receipt = { ...receipt, outcome: "failed", message: error instanceof Error ? error.message : String(error) };
       state = "blocked";

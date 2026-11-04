@@ -8,7 +8,7 @@
 
 import { readFileSync } from "node:fs";
 
-import { configPath, deliverQueue, loadConfig } from "../src/index.js";
+import { configPath, deliverQueue, loadConfig, wakeIdleSteers } from "../src/index.js";
 
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const stamp = () => new Date().toISOString().slice(0, 19).replace("T", " ");
@@ -23,7 +23,9 @@ function flag(argv, name, fallback) {
 
 async function pass(dry) {
   const cfg = loadConfig();
-  return deliverQueue({ cfg, dry, log });
+  const delivered = await deliverQueue({ cfg, dry, log });
+  await wakeIdleSteers({ cfg, dry, log });
+  return delivered;
 }
 
 async function main(argv) {

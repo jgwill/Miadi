@@ -868,6 +868,24 @@ test("a working agent's steer through the door: forwarded at once, one send per 
   assert.equal(row.route, "claude_hook_inbox");
   assert.equal(row.delivery.state, "queued_at_runtime");
 
+  // The agent's last attempt is used, and the same key still gets the first answer, not a new approval (review F2).
+  const [lastKey, sameTime] = await Promise.all([
+    call(ADMIN, "request_session_steer", { run_request: runReq.data.id, instruction: "Second correction.", idempotency_key: "two" }),
+    call(ADMIN, "request_session_steer", { run_request: runReq.data.id, instruction: "Second correction.", idempotency_key: "two" }),
+  ]);
+  assert.equal(lastKey.data.id, sameTime.data.id, "two calls with one key at once are one steer (review F5)");
+  assert.equal(readdirSync(join(steering.root, SID, "pending")).length, 2);
+  const thirdKey = await call(ADMIN, "request_session_steer", { run_request: runReq.data.id, instruction: "Third correction.", idempotency_key: "three" });
+  assert.equal(thirdKey.data.attempts.used, 3);
+  const lastRetry = await call(ADMIN, "request_session_steer", { run_request: runReq.data.id, instruction: "Third correction.", idempotency_key: "three" });
+  assert.equal(lastRetry.data.id, thirdKey.data.id);
+  assert.equal(lastRetry.data.approval_url, undefined);
+  assert.equal(lastKey.data.completion_receipt.forwarded, true);
+  const stored = (await call(ADMIN, "list_records", { kind: "session_steer_request", ref: runReq.data.id })).data.records;
+  assert.equal(stored.filter((x) => x.completion_receipt?.forwarded).length, 3);
+  // No reader's view of a steer holds a transcript path (review F9).
+  assert.equal(JSON.stringify(stored).includes("transcript_path"), false);
+
   // A reader gets neither the door nor the operator detail.
   assert.equal((await call(READER, "request_session_steer", { run_request: runReq.data.id, instruction: "x" })).data.error, "forbidden");
   assert.equal((await call(READER, "revoke_session_steering", { run_request: runReq.data.id, reason: "x" })).data.error, "forbidden");
@@ -875,7 +893,8 @@ test("a working agent's steer through the door: forwarded at once, one send per 
 
   // A person stops it before the agent read it: gone from the inbox, and the grant no longer covers a steer.
   const stop = await call(ADMIN, "revoke_session_steering", { run_request: runReq.data.id, reason: "I changed my mind." });
-  assert.deepEqual(stop.data.inboxes[0].revoked, [first.data.id]);
+  assert.equal(stop.data.inboxes[0].revoked.length, 3);
+  assert.ok(stop.data.inboxes[0].revoked.includes(first.data.id));
   assert.equal(readdirSync(join(steering.root, SID, "pending")).length, 0);
   assert.equal((await call(ADMIN, "get_run_result", { record_id: first.data.id })).data.delivery.state, "blocked");
   assert.equal((await call(ADMIN, "mission_status", { ref: runReq.data.id })).data.steering.grant, "revoked");
@@ -883,6 +902,13 @@ test("a working agent's steer through the door: forwarded at once, one send per 
   assert.equal(after.data.state, "awaiting_approval");
   assert.equal(after.data.reason, "revoked");
   assert.ok(after.data.approval_url);
+
+  // Stopping that exact steer closes its decision: approving it later cannot run it (review F4).
+  const stopOne = await call(ADMIN, "revoke_session_steering", { run_request: runReq.data.id, steer: after.data.id, reason: "No." });
+  assert.equal(stopOne.isError, false, JSON.stringify(stopOne.data));
+  const closed = await fetch(after.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
+  assert.notEqual(closed.status, 200);
+  assert.equal(tmuxFixture.sent.length, 0);
 });
 
 test("the closed loop: the factory binds the run to its seat, the steer reaches that pane only, the agent's result reads back by the mission id (jgwill/Miadi#909, #921)", async () => {
