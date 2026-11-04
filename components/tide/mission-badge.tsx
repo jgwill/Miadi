@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useCallback, useEffect, useState } from "react"
-import { ArrowUpRight, Target } from "lucide-react"
+import { ArrowRight, Target } from "lucide-react"
 import { MissionStateGlyph } from "./mission-state"
 import { missionHref, missionsBySession, type MissionBrief, type MissionLike } from "@/lib/tide-missions"
 import { PopMenu } from "./pop-menu"
@@ -61,12 +61,12 @@ export function MissionBadge({ session, missions }: { session: string | null; mi
               <span style={{ marginTop: 1 }}><MissionStateGlyph status={m.status} size={14} /></span>
               <span style={{ minWidth: 0 }}>
                 <span title={m.title} style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }}>{m.title}</span>
-                <span className="tide-team__name" style={{ display: "block", whiteSpace: "normal", marginTop: 2 }}>{m.status} · {SOURCE_WORDS[m.source] ?? m.source}, {m.how.replace("-", " ")}</span>
+                <span className="tide-team__name" style={{ display: "block", whiteSpace: "normal", marginTop: 2 }}>{m.status} · {SOURCE_WORDS[m.source] ?? m.source} · {m.how.replace("-", " ")}</span>
               </span>
             </Link>
           ))}
           <Link href={`/missions?${new URLSearchParams({ q: session ?? "" }).toString()}`} className="tide-pop__item" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 8 }} onClick={close}>
-            <ArrowUpRight size={14} strokeWidth={1.9} aria-hidden />
+            <ArrowRight size={14} strokeWidth={1.9} aria-hidden />
             mission control, this session
           </Link>
         </div>

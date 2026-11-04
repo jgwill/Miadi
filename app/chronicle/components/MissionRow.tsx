@@ -11,10 +11,10 @@
  */
 
 import Link from "next/link"
-import { ArrowUpRight } from "lucide-react"
+import { ArrowUpRight, Bot, ClipboardCheck } from "lucide-react"
 import type { MissionView } from "@miadi/llmops/missions"
 import { PALETTE, FONT_MONO } from "../lib/theme"
-import { Reference, ROW, addressOf } from "./Reference"
+import { Reference, ROW, ROW_CLASS, addressOf } from "./Reference"
 import { SaySomething } from "./SaySomething"
 import { OpenInTide } from "@/components/tide/open-in-tide"
 import { MissionStateGlyph, STATE_GLYPH } from "@/components/tide/mission-state"
@@ -26,7 +26,7 @@ export interface SessionNote {
   next: string[]
 }
 
-const META = { display: "flex", flexWrap: "wrap" as const, gap: 8, fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.faint, minWidth: 0, overflowWrap: "anywhere" as const, wordBreak: "break-word" as const }
+const META = { display: "flex", flexWrap: "wrap" as const, columnGap: 0, rowGap: 3, fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.faint, minWidth: 0, overflowWrap: "anywhere" as const, wordBreak: "break-word" as const }
 /** "fork of 7c63efd7", "named after": the link in words. */
 export const howWords = (how: string, of?: string) => (how === "fork-of" ? `fork of ${(of ?? "").slice(0, 8)}` : how.replace("-", " "))
 /** A Claude session id reads by its first 8 characters; SwarmClaw's ids are words and read whole. */
@@ -76,7 +76,7 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
         <span style={{ marginTop: 1 }}><MissionStateGlyph status={m.status} size={16} /></span>
         <div style={{ fontSize: 13, fontWeight: 700, color: PALETTE.text, lineHeight: 1.3, overflowWrap: "anywhere", minWidth: 0 }}>{m.title}</div>
       </div>
-      <div style={META}>
+      <div style={META} className="miadi-facts">
         <span style={{ color: STATE_GLYPH[m.status]?.color ?? PALETTE.text }}>
           {m.status}
           {m.sourceStatus !== m.status ? ` (${m.sourceStatus})` : ""}
@@ -87,7 +87,7 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
         {m.successCriteria.length > 0 && <span>{m.successCriteria.length} criteria</span>}
         {m.source === "miadi-run" && <span>{returns} return{returns === 1 ? "" : "s"}</span>}
         {m.teams.map((t) => (
-          <span key={t} style={{ color: PALETTE.text }}>team {t}</span>
+          <span key={t}>team {t}</span>
         ))}
         {m.episodes.map((n) =>
           folders?.[n] ? (
@@ -136,10 +136,12 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
               )
             }
             return (
-              <span key={s.id} style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.text, border: `1px solid ${PALETTE.border}`, borderRadius: 10, padding: "6px 12px", overflowWrap: "anywhere" }}>
-                <span style={{ color: PALETTE.accent }}>{how}</span> {shortId(s.id)}
-                {s.tmux ? ` · ${s.tmux}` : ""}
-              </span>
+              <div key={s.id} className={ROW_CLASS} style={{ ...ROW, fontFamily: FONT_MONO, fontSize: 11, paddingRight: 12 }} title="Not a Claude session: tide cannot open it from here">
+                <span aria-label="running or not, unknown" role="img" style={{ flex: "0 0 auto", width: 9, height: 9, borderRadius: "50%", border: `1.5px dashed ${PALETTE.faint}` }} />
+                <span style={{ color: PALETTE.textDim }}>{how}</span>
+                <span style={{ color: PALETTE.text }}>{shortId(s.id)}</span>
+                {s.tmux && <span style={{ color: PALETTE.faint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{s.tmux}</span>}
+              </div>
             )
           })}
         </div>
@@ -168,18 +170,25 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
           <Reference address={`miadi-run show ${m.id}`} door={`miadi-run show ${m.id}`} />
         ) : m.source === "connector" ? (
           m.approvalUrl ? (
-            <a href={m.approvalUrl} target="_blank" rel="noreferrer" title={m.id} className="miadi-press" style={{ ...ROW, color: PALETTE.accent, textDecoration: "none", fontSize: 12.5, paddingRight: 12 }}>
-              <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
-              <span style={{ flex: 1 }}>its approval page</span>
-              <span style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.faint }}>{m.id.replace(/^[a-z_]+:/, "").slice(0, 8)}</span>
+            <a href={m.approvalUrl} target="_blank" rel="noreferrer" title={m.id} className={`${ROW_CLASS} miadi-press`} style={{ ...ROW, textDecoration: "none", fontFamily: FONT_MONO, fontSize: 11 }}>
+              <ClipboardCheck size={14} strokeWidth={1.9} color={PALETTE.faint} aria-hidden style={{ flex: "0 0 auto" }} />
+              <span style={{ color: PALETTE.faint }}>approval</span>
+              <span style={{ flex: 1, color: PALETTE.accent }}>{m.id.replace(/^[a-z_]+:/, "").slice(0, 8)}</span>
+              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, borderRadius: 9, border: `1px solid ${PALETTE.border}`, color: PALETTE.accent, flex: "0 0 auto" }}>
+                <ArrowUpRight size={16} strokeWidth={1.9} aria-hidden />
+              </span>
             </a>
           ) : (
             <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.faint }}>{m.id}</span>
           )
         ) : swarmclawPage ? (
-          <a href={swarmclawPage} target="_blank" rel="noreferrer" className="miadi-press" style={{ ...ROW, color: PALETTE.accent, textDecoration: "none", fontSize: 12.5, paddingRight: 12 }}>
-            <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
-            <span style={{ flex: 1 }}>its page in SwarmClaw</span>
+          <a href={swarmclawPage} target="_blank" rel="noreferrer" className={`${ROW_CLASS} miadi-press`} style={{ ...ROW, textDecoration: "none", fontFamily: FONT_MONO, fontSize: 11 }}>
+            <Bot size={14} strokeWidth={1.9} color={PALETTE.faint} aria-hidden style={{ flex: "0 0 auto" }} />
+            <span style={{ color: PALETTE.faint }}>SwarmClaw</span>
+            <span style={{ flex: 1, color: PALETTE.accent }}>{m.id}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, borderRadius: 9, border: `1px solid ${PALETTE.border}`, color: PALETTE.accent, flex: "0 0 auto" }}>
+              <ArrowUpRight size={16} strokeWidth={1.9} aria-hidden />
+            </span>
           </a>
         ) : null}
       </div>

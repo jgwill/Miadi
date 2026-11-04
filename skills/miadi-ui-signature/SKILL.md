@@ -25,7 +25,8 @@ runs from the repository's Stop hook.
 
 ## The loop
 
-1. **Before**: read this file. Find the reference build closest to what you make and copy its
+1. **Before**: read this file. Walk at 400 px every screen a person reaches, including the one a
+   link takes them to (U40). Find the reference build closest to what you make and copy its
    shape (`components/tide/open-in-tide.tsx` for a row with actions, the cockpit inspector
    bar for a bar, `app/chronicle/components/Card.tsx` for a card).
 2. **During**: every action is an icon. Every state is a glyph. Every consequential act
@@ -68,8 +69,12 @@ for a dot. The cockpit's domain pills read at 1.7:1 to 3.7:1 until they did (U1,
 
 ## Type
 
-`'Nunito'` for words (`FONT_SANS`), `'JetBrains Mono'` for ids, addresses, commands, paths and
-counts (`FONT_MONO`). Ids show their first 8 characters; the whole id lives in `title`.
+`FONT_SANS` (`'Nunito', system-ui, …`) for words, `FONT_MONO` (`'JetBrains Mono', ui-monospace, …`)
+for ids, addresses, commands, paths and counts (`app/chronicle/lib/theme.ts`). No layout loads
+either face today (`app/layout.tsx` loads Inter only; critic U32, 2026-11-03), so pages render in
+`system-ui` and the host's monospace. Loading them is a site-wide change awaiting Guillaume's go;
+until then do not describe a shot as Nunito. Ids show their first 8 characters; the whole id lives
+in `title`.
 
 ## Icons: every action is one
 
@@ -126,16 +131,26 @@ not controls. A button or a status made of an emoji is a defect.
 
 ## Shapes
 
-- **The row**: one shape for every row inside a card, `ROW` in
-  `app/chronicle/components/Reference.tsx`: `cardAlt` inset on the card, `borderMid` 1px, radius
-  10, 40px tall, padding `3px 3px 3px 10px`, actions 34px at the right edge so the action column
-  lines up (U19). The seat, the reference and the outbound link all use it.
+- **The row**: one shape for every row inside a card, `ROW` and `ROW_CLASS` in
+  `app/chronicle/components/Reference.tsx`: `cardAlt` (`.miadi-row`) inset on the card, `borderMid`
+  1px, radius 10, 40px tall, padding `3px 3px 3px 10px`, actions 34px at the right edge so the
+  action column lines up (U19). The seat, the reference and the outbound link all use it.
 - **The seat row**: left the state (dot or glyph; a dashed ring when unknown), middle the
-  identity (how it belongs in gold mono, id, name faint and ellipsised), right the actions as
-  icon buttons. One row per thing. Never a chip line plus a second block repeating the same id.
+  identity (how it belongs in `textDim` mono, the id in `text`, the name faint and ellipsised),
+  right the actions as icon buttons. Gold is the action, not the word beside it (U33). One row per
+  thing. Never a chip line plus a second block repeating the same id. A thing tide cannot open is
+  still a row, with its unknown dot and no action (U39).
+- **An outbound row**: a kind icon and word at the left, the identity in gold (it is the link),
+  the `ArrowUpRight` in the action column at the right (U35). The whole row is the link and takes
+  `miadi-press`; its fill is the class `miadi-row`, never an inline background (U38).
+- **A line of facts**: under a title, facts in faint mono with the class `miadi-facts`, which puts
+  a faint middle dot between them; no fact in white unless it is the one to read first (U34).
+- **A warning** inside an unfold is `--mw-south-ink` `#ff7b72` beside its icon, never the gold of
+  the act it warns about (U33).
 - **An address**: its kind as a word (`prompt`, `trace`, `command`), then the address cut at its
   start so its identifying end shows (`direction: rtl` with left-to-right marks), the whole in
-  `title`, then icon actions. Never two ellipses in one line (U26).
+  `title`, then icon actions. Never two ellipses in one line (U26). A command is cut at its end
+  instead, so its verb shows (U43).
 - **The unfold**: a plan or a confirm opens under its row, inside the same bordered card,
   the border turning gold. One line per fact, an icon at the left of each. No modal.
 - **The confirm**: what will happen is shown before it happens, and the confirm sends the

@@ -40,7 +40,8 @@ for (const width of [1280, 400]) {
     r[`w${width}`].unfold = (await idle.locator("[data-open-plan]").count()) ? "plan" : (await idle.locator("[data-open-refused]").count()) ? "refused" : "none"
     await idle.screenshot({ path: `${out}seat-unfold-${width}.png` })
   }
-  if (width === 1280) {
+  {
+    // the arrival and the pill at both widths: the phone takes its own path (the sheet), U40
     const running = p.locator('[data-open-in-tide][data-live="true"]').first()
     if (await running.count()) {
       await running.scrollIntoViewIfNeeded()
@@ -48,14 +49,14 @@ for (const width of [1280, 400]) {
       await running.getByRole("button", { name: /Open its pane in tide/ }).click()
       await p.waitForURL(/\/tide\?/, { timeout: 90000 })
       await p.locator(".tide-inspector__title").first().waitFor({ timeout: 120000 }).catch(() => {})
-      r.arrival = { url: p.url().replace(base, ""), inspector: await p.locator(".tide-inspector__title").first().innerText().catch(() => null), full: await p.locator(".tide-detail.is-full, .is-full").count() }
+      r[`arrival${width}`] = { url: p.url().replace(base, ""), inspector: await p.locator(".tide-inspector__title").first().innerText().catch(() => null), full: await p.locator(".tide-detail.is-full, .is-full").count() }
       await p.waitForTimeout(1500)
       await p.screenshot({ path: `${out}tide-full-arrival-${width}.png` })
       const pill = p.getByRole("button", { name: "Missions of this session" })
       if (await pill.count()) {
         await pill.click()
         await p.waitForTimeout(400)
-        r.pill = { items: await p.locator("[data-mission-link]").count() }
+        r[`pill${width}`] = { items: await p.locator("[data-mission-link]").count() }
         await p.screenshot({ path: `${out}tide-pill-${width}.png` })
       }
     }
