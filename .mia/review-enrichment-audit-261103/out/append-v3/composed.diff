@@ -1,0 +1,59 @@
+--- v3
++++ composed (not published)
+@@ -8,6 +8,30 @@
+ ## Summary
+ 
+ Across an extensive research-creation screenwalk, the operator investigates near-loop agentic engineering within the Miadi Factory architecture. By interrogating foundational relational accountability and coordinating dialectical agent personas (Ava, Mia, Miette, JeremyAI, and Aureon), the workflow moves from prompting toward supervised autonomy. When proposal preparation generates approval friction, the system specifies versioned mission lifecycles, cuts over an updated connector, and launches an authorized Claude Code production mission with remote mobile steering.
++
++## Academic Fields
++
++Time ranges below are the ones the model-generated v1 gave, not checked against the video.
++
++### Supervisory control and automation (human factors engineering)
++
++Studies how people oversee automated systems and when they must take control back. The core aspect (140:05-147:00) moves the operator from in-loop prompting to near-loop supervision. Bainbridge's limit: automating routine work leaves the person the hardest interventions, which the duplicate approval cards (87:33-89:05) may illustrate.
++
++### Distributed cognition (cognitive science)
++
++Studies thinking as spread across people, tools and records rather than inside one head. The persona circle (40:05-42:30) spreads one inquiry across a human, five personas, terminals and versioned records. Hutchins' limit: the unit of analysis is the system in use, so a diagram of the agents is not the cognition.
++
++### Provenance (knowledge representation)
++
++Models which agent, activity and source produced an artefact. The versioned mission proposals (87:33-89:05) and immutable review versions record that lineage. The W3C PROV limit: provenance says who derived what from what, not whether the derived claim is true, so a traced claim still needs checking against the video.
++
++### Research-creation (communication and media studies)
++
++Treats making a work or prototype as a method of inquiry. The screenwalk is both the work and its record. Chapman and Sawchuk's limit: research-creation is judged by what the making shows and how it is analysed, not by the amount produced, so a recorded session is material, not yet a finding.
++
++### Relational research paradigm (Indigenous research methodology)
++
++Wilson describes knowledge as held in relationships and research as accountable to them. The inquiry at 21:14-23:35 asks whether software can support that. Wilson's limit: relational accountability is practised between people and with community. A software record can keep what changed and who spoke, not the accountability itself.
+ 
+ ## Aspects
+ 
+@@ -42,3 +66,25 @@
+ - **Versioned Proposal Lifecycle (Issue #919) (87:33-89:05):** Implemented an immutable versioning and supersession schema for factory missions, ensuring revised briefs update existing pending missions rather than spawning duplicate approval cards in the connector intake.
+ - **Authorized Claude Code Phase 1 Mission (142:20-144:30):** Successfully queued and authorized Phase 1 v3 for podcast audio reuse on Claude Code CLI 2.1.317, configured with twenty mobile steering interventions and explicit approval receipts.
+ - **Live Connector 0.1.15 Cutover (131:00-134:00):** Deployed and verified Chimera connector v0.1.15 in production, ensuring live intake status, runner timer synchronizations, and uncommitted artifact filtering without interrupting active screenwalk sessions.
++
++## Candidate Narrative Beats
++
++Candidates for the author, not creative choices already made. Beats A to D are carried verbatim from v4 (assistant-authored, 2026-11-04) so they survive whatever the author decides about v4. Not a ticket: no beat becomes an issue, a work proposal or a mission unless the author asks for one.
++
++**Beat A — The approval that multiplied.** A creator tries to step away from technical execution, but a single mission becomes three competing approval cards. The contradiction becomes visible and opens an engineering issue.
++
++**Beat B — A voice waiting to be heard.** A five-person dialogue can be drafted, but its performable audio depends on components not yet demonstrated in the new workflow. The gap between script and playback becomes part of the story.
++
++**Beat C — The remote window.** The phone shows an agent deliberating. This is the first visual reassurance of work reaching a terminal; the scene should not end by implying the task has succeeded before its completion receipt appears.
++
++**Beat D — Return rather than extraction.** A later reading or watch-recorded reflection revisits the original review, challenges an interpretation and may lead to another screenwalk. This future path is anticipated by the creator, not an already completed artifact.
++
++## Sources
++
++- Bainbridge, L. (1983). Ironies of automation. *Automatica*, 19(6), 775–779.  
++- Chapman, O., & Sawchuk, K. (2012). Research-creation: Intervention, analysis and "family resemblances". *Canadian Journal of Communication*, 37(1), 5–26.  
++- Hutchins, E. (1995). *Cognition in the wild*. MIT Press.  
++- Moreau, L., & Missier, P. (Eds.). (2013). *PROV-DM: The PROV data model*. W3C Recommendation. https://www.w3.org/TR/prov-dm/  
++- Wilson, S. (2008). *Research is ceremony: Indigenous research methods*. Fernwood Publishing.  
++
++These five citations are from memory and were not re-checked for this fixture. Each is standard in its field.
