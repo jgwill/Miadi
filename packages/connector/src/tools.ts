@@ -74,6 +74,10 @@ import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord, recordsForSe
 import { missionResult, redactResult, type GithubAnswer, type GithubGet } from "./mission-result.js";
 import { factoryDir as defaultFactoryDir } from "./queue-state.js";
 import { join } from "node:path";
+import { readingScope, canonicalVideo, suppliedDialogue } from "./reading/contract.js";
+import { workflowId } from "./reading/workflow.js";
+import { readingTask } from "./reading/adapters.js";
+import { canReadReading, readingOwner } from "./reading/privacy.js";
 import { artefactVisibility, readArtefactWeave, saveResearchArtefact } from "@miadi/inquiry-weave";
 import { ResearchUploads, UploadRefusal } from "./uploads.js";
 import {
@@ -270,7 +274,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
    */
   const redact = (r: ConnectorRecord): ConnectorRecord => {
     if (!viewer || viewer.api_tier === "write" || r.actor.person_id === viewer.id) return r;
+    if (r.body.reading && r.kind === "observation") {
+      const stage = r.body.reading as Record<string, unknown>;
+      return { ...r, refs: [], evidence_refs: [], body: { reading: { workflow_id: stage.workflow_id, stage: stage.stage, status: stage.status, sha256: stage.sha256, visibility: "source_owner_or_factory_operator" } } };
+    }
     const body = { ...r.body } as Record<string, unknown>;
+    // Grants contain source rights and locators; only the owner and operators inspect them.
+    if (body.reading) body.reading = { visibility: "source_owner_or_factory_operator" };
     // A steer's binding, pane, target and artifact path name the seat as the session does (#922 R2).
     for (const k of ["session", "cwd", "session_id", "binding", "pane"]) delete body[k];
     for (const k of ["markdown", "transcript"]) if (typeof body[k] === "string") body[k] = `${(body[k] as string).length} chars`;
@@ -318,7 +328,16 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
 
   /** Every record, folded; for logic. What a tool returns goes through `shown`. */
   const all = () => current(ledger.all());
-  const records = () => all().map(redact);
+  const records = () => {
+    const raw = all();
+    // Completion results can contain exact drafts too. Hide their parent mission as
+    // well, so missionStatus/get_run_result cannot rehydrate it from trusted records.
+    return raw.filter(r => !viewer || canReadReading(r, raw, viewer)).map(r => {
+      // The source owner can read a factory-authored result for their private mission.
+      if (readingOwner(r, raw) === viewer?.id) return r;
+      return redact(r);
+    });
+  };
   const uploads = new ResearchUploads(join(config.stateDir, "uploads"));
   const touching = (ref: string) => records().filter((r) => r.refs.includes(ref) || r.evidence_refs.includes(ref) || r.id === ref);
   /** The factory runner's delivery receipts, read fresh: operator data, for the write tier only. */
@@ -352,6 +371,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         service: "@miadi/connector",
         version: VERSION,
         contract: "jgwill/Miadi#815 Connector v2, jgwill/Miadi#816 Review Bridge",
+        reading_workflow: {
+          contract: "transcript-first-v1",
+          provider_runtime: process.env.MIADI_READING_ADAPTER ? "host_configured_not_verified" : "not_configured",
+          transcript_store: "private connector ledger source-part receipts before generation",
+          import: "blocked_until_authenticated_sha256_cas_v1_handshake",
+          publication: "separate_exact_candidate_approval",
+        },
         signed_in_as: { person_id: person.id, name: person.name, role: person.role ?? null, miadi_api_tier: person.api_tier, via: auth.clientId },
         scopes: auth.scopes,
         can_contribute: auth.scopes.includes(SCOPE_CONTRIBUTE),
@@ -1295,6 +1321,17 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       requireContribute(auth);
       const video = videoIdOf(a.video);
       if (!video) throw new ToolRefusal("invalid_ref", "Give a YouTube URL or an 11-character video id.");
+      const prior = all().find(r => r.kind === "source_intent" && r.actor.person_id === person.id && r.idempotency_key === `${video}:${a.purpose}`);
+      if (prior && prior.body.readiness !== a.readiness) {
+        // Release/withdrawal is an explicit source-owner contribution, not processing authority.
+        const transition: ConnectorRecord = {
+          id: newRecordId("source_intent"), kind: "source_intent", created_at: new Date().toISOString(), actor: actorOf(person, auth), supersedes: prior.id,
+          refs: prior.refs, evidence_refs: [], state: a.readiness === "released_for_review" ? "ready" : a.readiness === "withheld" ? "blocked" : "pending",
+          body: { ...prior.body, readiness: a.readiness, source_readiness_transition: true },
+        };
+        ledger.appendDurable(transition);
+        return all().find(r => r.id === prior.id);
+      }
       return append("source_intent", person, auth, {
         circle: "continuity",
         refs: [...a.refs, `https://youtu.be/${video}`],
@@ -1542,6 +1579,60 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   );
 
   // ── requests: recorded, approved by a person on the approval page, then run ──
+
+  server.registerTool(
+    "request_screenwalk_reading",
+    {
+      title: "Release a source for a bounded research reading",
+      description: "One approved run archives the released source transcript before generating V1, an academic survey and a labelled reflective reading. It stops at the exact candidate's editorial gate. No paid fallback, public release, Deep Diver or Chronicle is included. A host runtime adapter must be configured; unavailable providers are reported as blockers.",
+      inputSchema: { scope: readingScope, companion: suppliedDialogue.optional(), ...base },
+      annotations: WRITE,
+    },
+    wrap(async (a: any, extra) => {
+      const { person, auth } = who(extra);
+      requireContribute(auth);
+      const scope = readingScope.parse(a.scope);
+      const source = all().find(r => r.id === scope.source_intent);
+      if (!source || source.kind !== "source_intent" || source.actor.person_id !== person.id || source.state !== "ready" || source.body.readiness !== "released_for_review") throw new ToolRefusal("source_not_released", "The source owner must explicitly register this source as released_for_review before requesting processing.");
+      const video = canonicalVideo(String(source.body.video_id));
+      const id = workflowId(person.id, video, scope.revision_of);
+      if (scope.revision_of) {
+        const prior = ledger.all().find(r => r.kind === "observation" && (r.body.reading as any)?.workflow_id === scope.revision_of && (r.body.reading as any)?.stage === "registration");
+        const priorRequest = all().find(r => r.kind === "run_request" && r.body.workflow_id === scope.revision_of && r.actor.person_id === person.id && r.approval_state === "approved" && (r.body.reading as any)?.source_intent === scope.source_intent);
+        if ((!prior && !priorRequest) || (prior && (prior.actor.person_id !== person.id || (prior.body.reading as any)?.video_id !== video))) throw new ToolRefusal("invalid_revision", "A revision must name your prior workflow for the same video.");
+      }
+      const existing = all().find(r => r.kind === "run_request" && r.actor.person_id === person.id && r.body.workflow_id === id);
+      if (existing) return { ...redact(existing), workflow_id: id, approval_url: approvalUrl(existing.id), replayed: true, note: "This video's bounded request already exists; read or resume it. The new scope was not substituted." };
+      const resolution = resolveProvider(undefined, discoverProviders(ctx.providersProbe));
+      if (resolution.state !== "ok") return { state: resolution.state, note: "No runtime provider was verified; nothing was queued." };
+      const r = append("run_request", person, auth, {
+        circle: "engineering", refs: [source.id, `https://youtu.be/${video}`], intention: a.intention,
+        idempotency_key: id, approval_state: "awaiting_approval", state: "pending",
+        body: { task: readingTask(scope), reading: scope, ...(a.companion ? { reading_companion: a.companion } : {}), session: `reading-${id.slice(8)}`, workflow_id: id, resolved_provider: resolution.provider.id },
+      });
+      return { ...r, workflow_id: id, approval_url: approvalUrl(r.id), gates: ["editorial_public_import", "deep_diver", "chronicle", "cultural_reuse"] };
+    }),
+  );
+
+  server.registerTool(
+    "request_reading_import",
+    {
+      title: "Approve the exact staged reading for public import",
+      description: "Request a separate editorial decision for one candidate hash and its exact base. Import is a public release; it refuses legacy unconditional writes. Does not authorize Deep Diver, Chronicle or further reuse.",
+      inputSchema: { workflow_id: z.string().regex(/^reading:[a-f\d]{32}$/), sha256: z.string().regex(/^[a-f\d]{64}$/), expected_version: z.number().int().min(0), expected_sha256: z.string().regex(/^[a-f\d]{64}$/), public_release: z.literal(true), ...base },
+      annotations: WRITE,
+    },
+    wrap(async (a: any, extra) => {
+      const { person, auth } = who(extra);
+      requireContribute(auth);
+      // Read from the existing ledger, without constructing a second workflow store.
+      const candidates = ledger.all().filter(r => r.kind === "observation" && (r.body.reading as any)?.workflow_id === a.workflow_id && (r.body.reading as any)?.stage === "v3" && (r.body.reading as any)?.status === "completed");
+      const candidate = (candidates[0]?.body.reading as any)?.artifact;
+      if (!candidate || candidates[0].actor.person_id !== person.id || candidate.sha256 !== a.sha256 || candidate.expected_version !== a.expected_version || candidate.expected_sha256 !== a.expected_sha256) throw new ToolRefusal("candidate_mismatch", "Read this person's staged candidate and request its exact hash and base.");
+      const r = append("run_request", person, auth, { circle: "story", refs: [a.workflow_id], intention: a.intention, idempotency_key: `${a.workflow_id}:import:${a.sha256}`, state: "pending", approval_state: "awaiting_approval", body: { task: "Run node packages/connector/scripts/reading.mjs import <this-run-request-id>. Only import the exact typed reading_import candidate after the service proves atomic CAS and durable idempotency; read it back exactly. Stop on any mismatch. No Deep Diver or Chronicle.", reading_import: { workflow_id: a.workflow_id, sha256: a.sha256, expected_version: a.expected_version, expected_sha256: a.expected_sha256, public_release: true }, reading_preview: { markdown: candidate.markdown, diffs: candidate.diffs, manifest: candidate.manifest } } });
+      return { ...r, approval_url: approvalUrl(r.id), candidate: { sha256: candidate.sha256, bytes: candidate.bytes, diff: candidate.diffs, manifest: candidate.manifest } };
+    }),
+  );
 
   server.registerTool(
     "request_authorized_run",
@@ -2400,6 +2491,8 @@ export const TOOL_STATUS: Record<string, string> = {
   supersede_pending_requests: "live, contribute (retires named earlier requests still waiting and joins them as earlier versions of the one that stands)",
   request_session_steer: "live, contribute, write tier (runs inside an approved run's steering grant, else one scoped human decision; get_capabilities.steering says whether the transport works now)",
   request_review_operation: "live, contribute, needs_approval",
+  request_screenwalk_reading: "live, contribute, needs_approval (host provider adapter required; stops at editorial decision)",
+  request_reading_import: "live, contribute, needs_approval (exact public import; atomic service contract required)",
   request_deep_diver: "live, contribute, needs_approval",
   link_review_to_episode: "live, contribute, needs_approval",
   save_research: "live, contribute (the whole report, in parts when long; saved on the inquiry shelf with its issue, pushed; private by default)",

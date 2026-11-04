@@ -10,7 +10,7 @@
  *                (observations, handoffs, proposals). Append-only: a record
  *                is never edited, a later record supersedes it.
  */
-import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { appendFileSync, chmodSync, closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, statSync, writeSync } from "node:fs";
 import { createHash, randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { readJsonSafe, writeJsonAtomic } from "@miadi/node-service-kit/json";
@@ -65,6 +65,22 @@ export class Ledger<R extends { id: string }> {
 
   append(record: R): R {
     appendFileSync(this.path, JSON.stringify(record) + "\n", { mode: 0o600 });
+    return record;
+  }
+
+  /** A processing receipt is committed to disk before its dependent stage starts. */
+  appendDurable(record: R): R {
+    const fd = openSync(this.path, "a", 0o600);
+    try {
+      // Keep a torn crash tail separate from this record, as all() skips invalid lines.
+      const old = readFileSync(this.path);
+      const line = Buffer.from((old.length && old[old.length - 1] !== 10 ? "\n" : "") + JSON.stringify(record) + "\n");
+      let written = 0;
+      while (written < line.length) written += writeSync(fd, line, written, line.length - written);
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
     return record;
   }
 

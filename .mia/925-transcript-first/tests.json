@@ -1,0 +1,8 @@
+{
+  "command": "cd packages/connector && npm test",
+  "passed": 237,
+  "failed": 0,
+  "skipped": 0,
+  "checked_at": "2026-11-04T14:21:17.812Z",
+  "log_sha256": "434d4b6872ca809a5d72d83ecf0c94b323c45a7cf9c523c3e61071cf6a697334"
+}
