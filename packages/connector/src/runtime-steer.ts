@@ -22,7 +22,7 @@ import { factoryDir } from "./queue-state.js";
 export const STEER_PROTOCOL = 1;
 /** A correction no continuation consumed in a day is stale: the work has moved on. A grant's own expiry comes sooner when it has one. */
 export const ENVELOPE_TTL_MS = 24 * 60 * 60 * 1000;
-export const CLAUDE_ADAPTER = "miadi-session-observability 0.1.32 or later";
+export const CLAUDE_ADAPTER = "miadi-session-observability 0.1.34 or later";
 const INBOX_DIRS = ["pending", "claimed", "expired", "withdrawn", "rejected"] as const;
 /** How much transcript one read scans after the steer was queued. */
 const MAX_TRANSCRIPT_SCAN = 32 * 1024 * 1024;
