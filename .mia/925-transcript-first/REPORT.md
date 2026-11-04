@@ -126,3 +126,21 @@ tests; the author decides whether the proposed reading helps the work.
 This bounded engineering session should end after its implementation/deployment
 receipt is submitted. Issue #925 stays open for the two live capability conditions;
 the connector completion proposal asks a person to decide the session ending.
+
+## Production delivery receipt
+
+[PR #927](https://github.com/jgwill/Miadi/pull/927) merged at
+2026-11-04T14:24:32Z as `92ffd3b0f2b84164868d8a32bfe7587038d67cc2`;
+implementation `b8413caa01f48772e73716058c93d442698b8ed9`.
+The workspace connector build was restarted through `miadi-connector.service`
+at 14:25:20Z, process 441577. Local health was OK; an independent authenticated
+public MCP handshake at 14:26:06.799Z confirmed both new tools and
+`reading_workflow.contract: transcript-first-v1`, `provider_runtime: not_configured`,
+and the atomic-import blocker. The package still reports 0.1.19; no npm release
+was made. Artifact hashes, endpoint and compiled pre-change rollback backup are
+recorded in `deployment.json`. Neither :3335 nor the v0 app was rebuilt/deployed.
+
+The post-deployment GET-only regression at 14:26:13.524Z found the same exact
+V1/V2/V3 hashes and update timestamp; transcript still 404. See
+`regression-after-deployment.json`. Production delivery means the connector
+mechanics are reachable; it does not mean a real screenwalk completed the pipeline.
