@@ -54,8 +54,8 @@ from tide_runtime.interrupted import Work, briefing, interrupted, mark_briefed
 from tide_runtime.launchers import Launcher, resume_argv
 from tide_runtime.pane_agents import RESUME_NOTE_OPTION, tool_note
 from tide_runtime.pane_drafts import TYPED_OPTION
-from tide_runtime.pane_drafts import (Draft, DraftStore, claim as claim_draft, mark_restored, put_back_session_id, release,
-                                      wait_for_prompt, waiting)
+from tide_runtime.pane_drafts import (AGENT_BOXES, Draft, DraftStore, claim as claim_draft, mark_restored,
+                                      put_back_session_id, read_agent_box, release, wait_for_prompt, waiting)
 
 SHELLS = {"bash", "zsh", "sh", "dash", "fish", "ksh"}
 DEFAULT_PACE_SECONDS = 10.0
@@ -621,6 +621,10 @@ def restore(
     panes = current_panes()
     store = DraftStore(state_dir)
     drafts = waiting(store, started)
+    boxed = [draft for draft in drafts if draft.kind == "agent"]  # typed once their agents are back
+    drafts = [draft for draft in drafts if draft.kind != "agent"]
+    if boxed:
+        echo(f"{len(boxed)} words left in an agent's input box; typed back once the agent runs again")
     steps: list[RestoreStep] = []
     works: dict[str, Work] = {}
     snapshot = snapshot_before(index_path, started)
@@ -656,13 +660,17 @@ def restore(
         echo(f"{len(drafts)} unsent drafts from before tmux started; typed back without Enter")
         closing = [step for step in steps if step.action == "close"]
         steps = closing + plan_drafts(drafts, panes) + [step for step in steps if step.action != "close"]
-    if not steps:
+    if not steps and not boxed:
         return []
     if dry_run:
         for step in steps:
             echo(json.dumps(shown(step)))
+        for draft in boxed:
+            echo(f"agent-draft {draft.session}:{draft.window}.{draft.pane} <draft {len(draft.text)} chars> "
+                 f"for session {draft.agent_session_id or '?'}")
         return steps
-    done = run_steps(steps, state_dir, store, started, pace=pace, memory_floor=memory_floor, echo=echo)
+    done = run_steps(steps, state_dir, store, started, pace=pace, memory_floor=memory_floor, echo=echo,
+                     boxed=boxed)
     for step in done:
         if step.briefing and step.done in ("relaunched", "typed: memory floor") and step.session_id in works:
             mark_briefed(works[step.session_id])
@@ -678,8 +686,11 @@ def run_steps(
     pace: float = DEFAULT_PACE_SECONDS,
     memory_floor: int = DEFAULT_MEMORY_FLOOR_BYTES,
     echo: Callable[[str], None] = print,
+    boxed: list[Draft] | None = None,
+    box_wait: float = 120.0,
 ) -> list[RestoreStep]:
-    """Carry out ``steps`` with a log beside the others, then move typed drafts onto their new panes."""
+    """Carry out ``steps`` with a log beside the others, then move typed drafts onto their new panes,
+    then type each agent's draft back into its input box once that agent runs again."""
     log_dir = state_dir / "restore"
     log_dir.mkdir(parents=True, exist_ok=True)
     log_path = log_dir / f"agents-{datetime.now().strftime('%y%m%d-%H%M%S')}.jsonl"
@@ -720,7 +731,101 @@ def run_steps(
             typed.append((step.session_id, step.pane_id, session, window, pane))
     if typed:
         mark_restored(store, typed, started)
+    if boxed:
+        done += restore_agent_drafts(store, started, boxed, wait=box_wait, record=record)
     return done
+
+
+def agents_now(started: float) -> list[tuple[PaneNow, str]]:
+    """Each pane running an agent box (Claude Code), with the session id of the agent in it."""
+    from tide_runtime.pane_agents import PaneAgentResolver
+
+    socket_path, _ = tmux_server()
+    resolver = PaneAgentResolver(socket_path, started)
+    found = []
+    for pane in current_panes().values():
+        if pane.command not in AGENT_BOXES:
+            continue
+        agent = resolver.agent_for(pane.pane_pid, pane.session, pane.window, pane.pane)
+        if isinstance(agent, dict) and agent.get("state") == "running" and agent.get("session_id"):
+            found.append((pane, str(agent["session_id"])))
+    return found
+
+
+def type_into_box(pane_id: str, text: str) -> None:
+    """Put words in an agent's input box, never with Enter: typed when they are one line, pasted
+    (bracketed) when they hold newlines, so a newline never sends them."""
+    if "\n" in text:
+        tmux_paste(pane_id, text)
+    else:
+        _tmux("send-keys", "-t", pane_id, "-l", text)
+
+
+def restore_agent_drafts(
+    store: DraftStore,
+    started: float,
+    drafts: list[Draft],
+    *,
+    wait: float = 120.0,
+    record: Callable[[RestoreStep], None] = lambda step: None,
+    agents: Callable[[float], list[tuple[PaneNow, str]]] = agents_now,
+    read_box: Callable[[str], str | None] = read_agent_box,
+    type_text: Callable[[str, str], None] = type_into_box,
+    sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
+) -> list[RestoreStep]:
+    """Type each agent draft back into its agent's empty input box, once that agent runs again.
+
+    An agent that does not come back within ``wait``, and a box that already holds words, are left
+    as they are: the draft waits for the next restore or ``tide drafts restore``."""
+    steps = {draft.id: RestoreStep(action="agent-draft", session=draft.session, window=draft.window,
+                                   pane=draft.pane, session_id=draft.id, name=draft.box, state=draft.state,
+                                   command=draft.text, kind="draft", draft_session_id=draft.agent_session_id)
+             for draft in drafts}
+    pending = [draft for draft in drafts if draft.agent_session_id]
+    for draft in drafts:
+        if not draft.agent_session_id:
+            steps[draft.id].done = "skipped: no agent session is known for it"
+    end = clock() + wait
+    while pending:
+        try:
+            running = {sid: pane for pane, sid in agents(started)}
+        except (OSError, RuntimeError, subprocess.SubprocessError):
+            running = {}
+        for draft in list(pending):
+            pane = running.get(draft.agent_session_id)
+            if pane is None:
+                continue
+            try:
+                box = read_box(pane.pane_id)
+            except (OSError, RuntimeError, subprocess.SubprocessError):
+                box = None
+            if box is None:
+                continue  # the agent is still drawing its screen
+            step = steps[draft.id]
+            step.session, step.window, step.pane, step.pane_id = pane.session, pane.window, pane.pane, pane.pane_id
+            pending.remove(draft)
+            if box:
+                step.done = "skipped: its input box already holds words"
+                continue
+            before = claim_draft(store, draft.id, pane.pane_id, started)
+            try:
+                type_text(pane.pane_id, draft.text)
+            except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+                if before:
+                    release(store, draft.id, before)
+                step.done = f"failed: {error}"
+                continue
+            mark_restored(store, [(draft.id, pane.pane_id, pane.session, pane.window, pane.pane)], started)
+            step.done = "typed: agent draft"
+        if not pending or clock() >= end:
+            break
+        sleep(2.0)
+    for draft in pending:
+        steps[draft.id].done = "skipped: its agent did not come back with an input box"
+    for step in steps.values():
+        record(step)
+    return list(steps.values())
 
 
 def pane_address(pane_id: str) -> tuple[str, int, int]:
@@ -738,9 +843,13 @@ def restore_drafts(state_dir: Path, *, dry_run: bool = False,
     if not drafts:
         echo("no unsent draft from before this tmux server started")
         return []
-    steps = plan_drafts(drafts, current_panes())
+    boxed = [draft for draft in drafts if draft.kind == "agent"]
+    steps = plan_drafts([draft for draft in drafts if draft.kind != "agent"], current_panes())
     if dry_run:
         for step in steps:
             echo(json.dumps(shown(step)))
+        for draft in boxed:
+            echo(f"agent-draft {draft.session}:{draft.window}.{draft.pane} <draft {len(draft.text)} chars> "
+                 f"for session {draft.agent_session_id or '?'}")
         return steps
-    return run_steps(steps, state_dir, store, started, echo=echo)
+    return run_steps(steps, state_dir, store, started, echo=echo, boxed=boxed, box_wait=5.0)

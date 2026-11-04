@@ -8,7 +8,12 @@ shell keeps that line in memory only, so a crash takes it. tmux's save keeps the
 which shows the words but gives no prompt to continue them at.
 
 tide reads the line from the pane's screen: the pane runs a shell in the foreground, and the
-text after the last prompt on its screen is the draft. A draft is in one of these states:
+text after the last prompt on its screen is the draft. An agent's input box is read the same way:
+in a pane that runs Claude Code, the text between the last two rules after its ``❯`` is what the
+person typed and has not sent, kept as a draft of kind ``agent`` with the agent's session id.
+After a restore resumes that agent, its words are typed back into the box, never with Enter. An
+agent draft never travels: it writes no ``versioned`` event and carries no labels (2026-11-04,
+from Guillaume's draft 47c20735a816, Episode 548 PT1). A draft is in one of these states:
 
 - typing: it changed within ``idle`` seconds and its pane is in view: the active pane of the
   active window of a session a client with terminal focus shows (``focused`` in tmux's
@@ -302,6 +307,8 @@ class Draft:
     pressed_at: float = 0.0
     ready_by: str = ""  # the person whose flag it is, when a door such as /tide names them
     sent_at: float = 0.0  # when its line ran: the start window counts from here (D11)
+    box: str = ""  # the agent whose input box holds it ("claude"), "" for a shell prompt
+    agent_session_id: str = ""  # that agent's session: a restore types the words back into it
 
     @property
     def address(self) -> str:
@@ -313,6 +320,11 @@ class Draft:
 
     @property
     def kind(self) -> str:
+        if self.box:
+            return "agent"
+        return self._prompt_kind()
+
+    def _prompt_kind(self) -> str:
         target = self.target
         if (target and target["command"] == "mctgo") or DRAFT_SESSION.match(self.session):
             return "mctgo"
@@ -424,7 +436,9 @@ class DraftStore:
             "kind": draft.kind,
             "in_view": draft.in_view,
         }
-        if draft.target:
+        if draft.agent_session_id:
+            payload["agent_session_id"] = draft.agent_session_id
+        if draft.target and draft.kind != "agent":
             payload["target_team"] = draft.target["team"]
             payload["target_session"] = draft.target["session"]
         if draft.kind == "mctgo":
@@ -573,6 +587,147 @@ def put_back_session_id(pane_id: str, session_id: str) -> None:
         _tmux("set-environment", "-t", pane_id, DRAFT_ID_ENV, session_id)
 
 
+AGENT_BOXES = {"claude"}  # foreground commands whose input box tide reads
+_RULE = re.compile(r"[─━]{10,}")
+_SGR = re.compile(r"\x1b\[([0-9;:]*)m")
+_PASTED = re.compile(r"\[Pasted text #\d+")
+
+
+def _undimmed(line: str) -> str:
+    """The line without its colour codes and without dim text, which in Claude Code's box is a
+    placeholder or a suggestion, never what the person typed."""
+    out, dim, at = [], False, 0
+    for match in _SGR.finditer(line):
+        if not dim:
+            out.append(line[at:match.start()])
+        codes = [c for c in match.group(1).replace(":", ";").split(";")] or [""]
+        for code in codes:
+            if code == "2":
+                dim = True
+            elif code in {"", "0", "22"}:
+                dim = False
+        at = match.end()
+    if not dim:
+        out.append(line[at:])
+    return "".join(out)
+
+
+def agent_box(screen: str) -> str | None:
+    """The text in Claude Code's input box, from ``capture-pane -e -J``: "" for an empty box, None
+    when no input box is on the screen (a menu, a dialog) or its words are not readable (a paste
+    shown as "[Pasted text #1 …]").
+
+    The box is the region between the last two horizontal rules; its first row opens with ``❯``
+    and a no-break space, which is how Claude Code draws the input and not a menu's selection."""
+    lines = screen.split("\n")
+    plain = [_SGR.sub("", line) for line in lines]
+    rules = [index for index, line in enumerate(plain) if _RULE.search(line)]
+    if len(rules) < 2 or rules[-1] - rules[-2] < 2:
+        return None
+    region = [_undimmed(line) for line in lines[rules[-2] + 1:rules[-1]]]
+    first = region[0].lstrip(" ")
+    if not first.startswith("❯\xa0") and first.rstrip() != "❯":
+        return None
+    rows = [first[2:]] + [row[2:] if row.startswith("  ") else row.lstrip(" ") for row in region[1:]]
+    text = "\n".join(row.replace("\xa0", " ").rstrip() for row in rows).strip("\n").rstrip()
+    if _PASTED.search(text):
+        return None
+    return text
+
+
+def capture_styled(pane_id: str, lines: int = 80) -> str:
+    return _tmux("capture-pane", "-p", "-e", "-J", "-t", pane_id, "-S", f"-{lines}")
+
+
+def read_agent_box(pane_id: str) -> str | None:
+    return agent_box(capture_styled(pane_id))
+
+
+def last_user_prompt(session_id: str, projects: Path | None = None) -> str | None:
+    """The last prompt the person sent in a Claude Code session, from the end of its transcript."""
+    projects = projects or Path.home() / ".claude" / "projects"
+    found = sorted(projects.glob(f"*/{session_id}.jsonl"), key=lambda p: p.stat().st_mtime) if session_id else []
+    if not found:
+        return None
+    path = found[-1]
+    with path.open("rb") as handle:
+        handle.seek(max(0, path.stat().st_size - 512 * 1024))
+        tail = handle.read().decode("utf-8", "replace").splitlines()
+    for line in reversed(tail):
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if entry.get("type") != "user":
+            continue
+        content = (entry.get("message") or {}).get("content")
+        if isinstance(content, str):
+            return content
+        if isinstance(content, list):
+            texts = [part.get("text", "") for part in content if isinstance(part, dict) and part.get("type") == "text"]
+            if texts:
+                return "\n".join(texts)
+    return None
+
+
+def _agent_session_reader(server_started: float) -> Callable[[PaneView], str]:
+    """The session id of the agent a pane runs, read once per observation through PaneAgentResolver."""
+    cache: dict[str, object] = {}
+
+    def read(view: PaneView) -> str:
+        if "resolver" not in cache:
+            from tide_runtime.pane_agents import PaneAgentResolver
+
+            socket_path = _tmux("display-message", "-p", "#{socket_path}").strip()
+            cache["resolver"] = PaneAgentResolver(socket_path, server_started)
+        agent = cache["resolver"].agent_for(view.pane_pid, view.session, view.window, view.pane)  # type: ignore[attr-defined]
+        return str((agent or {}).get("session_id") or "") if isinstance(agent, dict) else ""
+
+    return read
+
+
+def _observe_box(store: "DraftStore", drafts: list["Draft"], view: PaneView, draft: "Draft | None",
+                 started: float, now: float, idle: float, read_box: Callable[[str], str | None],
+                 agent_session_of: Callable[[PaneView], str]) -> list[dict]:
+    """One look at an agent's input box: open, change, park or close its draft. Never a version."""
+    try:
+        text = read_box(view.pane_id)
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        return []
+    if text is None:
+        return []  # no box to read now: a menu, a dialog, a paste placeholder
+    if not text.strip():
+        if draft is None:
+            return []
+        sent = draft.agent_session_id and _same(last_user_prompt(draft.agent_session_id), draft.text)
+        return _close(store, draft, "sent" if sent else "cleared", now)
+    events: list[dict] = []
+    if draft is None:
+        try:
+            sid = agent_session_of(view)
+        except Exception:  # a session that cannot be read never costs the draft
+            sid = ""
+        draft = Draft(id=secrets.token_hex(6), text=text, state="typing", server_started=started,
+                      pane_id=view.pane_id, session=view.session, window=view.window, pane=view.pane,
+                      cwd=view.cwd, in_view=view.in_view, opened_at=now, changed_at=now, seen_at=now,
+                      box=view.command, agent_session_id=sid)
+        drafts.append(draft)
+        events.append(store.emit(draft, "opened", now))
+    elif text != draft.text:
+        draft.text, draft.changed_at = text, now
+    draft.session, draft.window, draft.pane, draft.cwd = view.session, view.window, view.pane, view.cwd
+    draft.in_view, draft.seen_at = view.in_view, now
+    state, reason = _state(draft, now, idle)
+    if state != draft.state:
+        draft.state, draft.reason = state, reason
+        events.append(store.emit(draft, "resumed" if state == "typing" else state, now))
+    return events
+
+
+def _same(a: str | None, b: str) -> bool:
+    return a is not None and " ".join(a.split()) == " ".join(b.split())
+
+
 def capture(pane_id: str, lines: int = SCREEN_LINES) -> str:
     return _tmux("capture-pane", "-p", "-J", "-t", pane_id, "-S", f"-{lines}")
 
@@ -589,6 +744,8 @@ def observe(
     prompt: re.Pattern[str] | None = None,
     agent_for: Callable[[PaneView], dict | None] | None = None,
     session_id_of: Callable[[PaneView], str] = draft_session_id,
+    read_box: Callable[[str], str | None] | None = None,
+    agent_session_of: Callable[[PaneView], str] | None = None,
 ) -> list[dict]:
     """Read the draft at every shell prompt of the running tmux server and record what changed.
 
@@ -598,12 +755,19 @@ def observe(
     started = tmux_server_started() if server_started is None else server_started
     panes = list_panes(focus_for(store, started)) if panes is None else panes
     prompt = prompt or prompt_pattern()
+    read_box = read_box or read_agent_box
     events: list[dict] = []
     with store.locked() as drafts:
         withdrawn_here = {d.pane_id: d for d in drafts if d.server_started == started
                           and d.state in {"withdrawn", "dismissed"}}
         open_here: dict[str, Draft] = {}
+        open_agent: dict[str, Draft] = {}
         for draft in sorted((d for d in drafts if d.server_started == started and d.state in OPEN_STATES
+                             and d.state != "launching" and d.pane_id and d.box), key=lambda d: d.opened_at):
+            kept = open_agent.setdefault(draft.pane_id, draft)
+            if kept is not draft:
+                events += _close(store, draft, "abandoned", now, reason=f"a duplicate of draft:{kept.id}")
+        for draft in sorted((d for d in drafts if d.server_started == started and d.state in OPEN_STATES and not d.box
                              and d.state != "launching" and d.pane_id), key=lambda d: d.opened_at):
             kept = open_here.setdefault(draft.pane_id, draft)
             if kept is not draft:  # opened from text the restore typed back: the older one is the draft
@@ -614,6 +778,15 @@ def observe(
             draft = open_here.get(pane_id)
             if draft and draft.state == "restoring" and now - draft.seen_at < CLAIM_SECONDS:
                 continue  # the restore is typing it back
+            boxed = open_agent.get(pane_id)
+            if boxed and boxed.state == "restoring" and now - boxed.seen_at < CLAIM_SECONDS:
+                continue  # the restore is typing it back into the agent's box
+            if view.command in AGENT_BOXES:
+                events += _observe_box(store, drafts, view, boxed, started, now, idle, read_box,
+                                       agent_session_of or _agent_session_reader(started))
+                continue
+            if boxed:  # the agent left the pane, and its input box with it
+                events += _close(store, boxed, "abandoned", now, reason="its agent exited")
             if view.command not in SHELLS:
                 continue  # a program holds the foreground: the prompt decides when it comes back
             try:
@@ -662,7 +835,7 @@ def observe(
             if draft.state == "parked":
                 events += _version(store, draft, now)
         if not only_pane:
-            for draft in open_here.values():
+            for draft in [*open_here.values(), *open_agent.values()]:
                 if draft.pane_id not in panes and draft.state in OPEN_STATES:
                     events += _close(store, draft, "abandoned", now, reason="its pane closed")
             for draft in drafts:

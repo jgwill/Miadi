@@ -660,3 +660,106 @@ def test_a_draft_reopened_with_its_words_on_no_prompt_waits_for_a_restore_on_thi
     assert _observe(store, {"%1": f"{P}\n"}, {"%1": _view()}, now=4.0) == []
     # and a restore on the same server pastes it back.
     assert [d.id for d in waiting(store, STARTED)] == [draft.id]
+
+
+RULE = "─" * 40
+FURNITURE = "  ⏵⏵ bypass permissions on (shift+tab to cycle)"
+
+
+def _box(*rows: str) -> str:
+    return "\n".join(["● Done.", RULE + " t1-x ──", *rows, RULE, FURNITURE]) + "\n"
+
+
+def test_an_agents_input_box_is_read_and_its_placeholders_menus_and_pastes_are_not() -> None:
+    from tide_runtime.pane_drafts import agent_box
+
+    assert agent_box(_box("\x1b[39m❯ ")) == ""
+    assert agent_box(_box("\x1b[39m❯ fix the restore so it", "  keeps the box")) == \
+        "fix the restore so it\nkeeps the box"
+    assert agent_box(_box("\x1b[39m❯ \x1b[2mTry \"refactor <file>\"\x1b[22m")) == ""
+    assert agent_box(_box("\x1b[39m❯ half typed\x1b[2m suggested rest\x1b[0m")) == "half typed"
+    assert agent_box(_box("❯ 1. Yes", "  2. No")) is None  # a menu's selection, not the input
+    assert agent_box(_box("❯ [Pasted text #1 +12 lines]")) is None
+    assert agent_box("no rules at all\n") is None
+
+
+def test_last_user_prompt_reads_the_end_of_the_transcript(tmp_path) -> None:
+    from tide_runtime.pane_drafts import last_user_prompt
+
+    (tmp_path / "-w").mkdir()
+    lines = [{"type": "user", "message": {"content": "first"}},
+             {"type": "assistant", "message": {"content": [{"type": "text", "text": "ok"}]}},
+             {"type": "user", "message": {"content": [{"type": "tool_result", "content": "x"}]}},
+             {"type": "user", "message": {"content": [{"type": "text", "text": "the second prompt"}]}}]
+    (tmp_path / "-w" / "sid-1.jsonl").write_text("\n".join(json.dumps(line) for line in lines) + "\n")
+    assert last_user_prompt("sid-1", tmp_path) == "the second prompt"
+    assert last_user_prompt("nobody", tmp_path) is None
+
+
+def _claude(pane_id: str = "%1", in_view: bool = False, command: str = "claude") -> PaneView:
+    return PaneView("t1-x", 0, 0, pane_id, command, "/w", in_view, pane_pid=42)
+
+
+def test_words_in_an_agents_box_are_kept_never_versioned_and_closed_as_sent_or_cleared(tmp_path, monkeypatch) -> None:
+    import tide_runtime.pane_drafts as module
+
+    store = DraftStore(tmp_path)
+    boxes = {"%1": "mctgo T1 t1-x 'words that look like a session start'"}
+    kw = dict(read_box=lambda pane: boxes[pane], agent_session_of=lambda view: "agent-sid")
+    events = _observe(store, {}, {"%1": _claude()}, now=1.0, **kw)
+    assert [e["event_type"] for e in events] == ["tide.draft.opened", "tide.draft.parked"]
+    assert events[0]["payload"]["kind"] == "agent" and events[0]["payload"]["agent_session_id"] == "agent-sid"
+    assert "target_team" not in events[0]["payload"] and "labels" not in events[0]["payload"]
+    assert "session start" not in (tmp_path / "drafts" / "events.jsonl").read_text()  # the words stay on the host
+    (draft,) = store.read()
+    assert (draft.kind, draft.box, draft.text) == ("agent", "claude", boxes["%1"])
+    boxes["%1"] = ""
+    monkeypatch.setattr(module, "last_user_prompt", lambda sid, projects=None: "something else")
+    assert [e["event_type"] for e in _observe(store, {}, {"%1": _claude()}, now=2.0, **kw)] == ["tide.draft.cleared"]
+    boxes["%1"] = "send this one"
+    _observe(store, {}, {"%1": _claude()}, now=3.0, **kw)
+    boxes["%1"] = ""
+    monkeypatch.setattr(module, "last_user_prompt", lambda sid, projects=None: "send   this one")
+    assert [e["event_type"] for e in _observe(store, {}, {"%1": _claude()}, now=4.0, **kw)] == ["tide.draft.sent"]
+
+
+def test_an_agent_that_exits_takes_its_box_and_the_shell_prompt_is_read_apart(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    kw = dict(read_box=lambda pane: "a half-written question", agent_session_of=lambda view: "agent-sid")
+    _observe(store, {}, {"%1": _claude()}, now=1.0, **kw)
+    events = _observe(store, {"%1": f"{P}ls -la\n"}, {"%1": _claude(command="bash")}, now=2.0, **kw)
+    assert [(e["event_type"], e["payload"].get("reason")) for e in events][0] == ("tide.draft.abandoned", "its agent exited")
+    assert sorted((d.kind, d.state) for d in store.read()) == [("agent", "abandoned"), ("shell", "parked")]  # out of view
+
+
+def test_after_its_agent_is_back_the_box_gets_the_words_without_enter(tmp_path) -> None:
+    from tide_runtime.agent_restore import restore_agent_drafts
+
+    store = DraftStore(tmp_path)
+    _observe(store, {}, {"%1": _claude()}, now=1.0, read_box=lambda pane: "my unsent question",
+             agent_session_of=lambda view: "agent-sid")
+    later = STARTED + 500
+    drafts = waiting(store, later)
+    assert [d.kind for d in drafts] == ["agent"]
+    pane = PaneNow("t1-x", 0, 0, "%9", "claude", "/w")
+    polls = iter([[], [(pane, "agent-sid")], [(pane, "agent-sid")]])
+    boxes = iter([None, ""])  # still drawing, then an empty box
+    typed: list = []
+    clock = iter(range(0, 1000, 2))
+    steps = restore_agent_drafts(store, later, drafts, wait=60, agents=lambda started: next(polls),
+                                 read_box=lambda pane_id: next(boxes), type_text=lambda p, t: typed.append((p, t)),
+                                 sleep=lambda s: None, clock=lambda: next(clock))
+    assert typed == [("%9", "my unsent question")] and steps[0].done == "typed: agent draft"
+    (back,) = store.read()
+    assert (back.state, back.pane_id, back.server_started, back.box) == ("restored", "%9", later, "claude")
+    # A box that already holds words, and an agent that never comes back, are left as they are.
+    other = DraftStore(tmp_path / "b")
+    _observe(other, {}, {"%1": _claude()}, now=1.0, read_box=lambda pane: "q", agent_session_of=lambda view: "s2")
+    steps = restore_agent_drafts(other, later, waiting(other, later), wait=4, agents=lambda started: [(pane, "s2")],
+                                 read_box=lambda pane_id: "someone typing", type_text=lambda p, t: typed.append(t),
+                                 sleep=lambda s: None, clock=lambda: next(clock))
+    assert steps[0].done == "skipped: its input box already holds words" and len(typed) == 1
+    steps = restore_agent_drafts(other, later, waiting(other, later), wait=4, agents=lambda started: [],
+                                 read_box=lambda pane_id: "", type_text=lambda p, t: typed.append(t),
+                                 sleep=lambda s: None, clock=lambda: next(clock))
+    assert steps[0].done == "skipped: its agent did not come back with an input box"
