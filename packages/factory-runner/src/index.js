@@ -7,3 +7,4 @@ export { agentRecord, lineInTranscript, transcriptExists, waitIdle, waitRemoteCo
 export { SHELL_PROMPT, tmux, waitShellPrompt } from "./tmux.js";
 export { appendLedger, blockKey, deliverFile, deliverToExisting, handoffLine, openNew, readLedger, sendGate, submitLine, writeBrief } from "./deliver.js";
 export { deliverQueue } from "./queue.js";
+export { wakeIdleSteers, WAKE_LINE } from "./steering.js";

@@ -114,10 +114,12 @@ test("a named pane from the grant is steered; a vanished pane is stale and nothi
   assert.equal(renumbered.sent.length, 0);
 });
 
-test("busy: the agent is mid-turn, nothing is typed", async () => {
+test("busy with no runtime route: unsupported with the reason, nothing typed, never \"ask again when idle\" (#930)", async () => {
   const tmux = fakeTmux({ panes: { seat: [pane()] }, captures: { "seat:0.0": BUSY } });
   const r = await run(tmux, { record: steerRecord(), grantRecord: grantRecord(), priorAttempts: 0 });
-  assert.equal(r.status, "busy");
+  assert.equal(r.status, "unsupported");
+  assert.match(r.message, /no runtime steering route/);
+  assert.doesNotMatch(r.message, /Ask again/);
   assert.equal(tmux.sent.length, 0);
 });
 
@@ -215,7 +217,7 @@ test("every attempt, delivered or not, leaves its durable artifact with both cap
   const files = readdirSync(join(dir, "steers"));
   assert.deepEqual(files, ["session_steer_request-steer-1.json"]);
   const artifact = JSON.parse(readFileSync(join(dir, "steers", files[0]), "utf8"));
-  assert.equal(artifact.status, "busy");
+  assert.equal(artifact.status, "unsupported");
   assert.ok(Array.isArray(artifact.peek));
   assert.equal(artifact.instruction, "Please record the receipt and end the session.");
 });
