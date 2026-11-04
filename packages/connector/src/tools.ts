@@ -72,7 +72,6 @@ import {
   type JevAdapter,
 } from "./model-preflight.js";
 import { ShelfRefusal, readShelfArtefact } from "./research-shelf.js";
-import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steerSession, type TmuxLike } from "./steer.js";
 import { CLAUDE_ADAPTER, DELIVERY_STATES, readSteerDelivery, revokeInInbox, type RuntimeDeps } from "./runtime-steer.js";
 import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steeringRevoked, steerSession, type TmuxLike } from "./steer.js";
 import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord, recordsForSession, type FactoryReceipt } from "./factory-receipt.js";
