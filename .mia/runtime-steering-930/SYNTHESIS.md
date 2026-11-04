@@ -27,7 +27,7 @@ What I did not expect, all from the reviewer:
 ## Disposition
 
 - F1: fixed, in two parts. `delivery.continuation` states what will carry it, and the factory runner's existing timer gives an idle seat one prompt (`wakeIdleSteers`).
-- F2 to F7, F9 to F14: fixed, each with a test.
+- F2 to F7, F9 to F14: fixed, each with a test. With F1 that makes 13 fixed; F8 and F15 are partial.
 - F8: half fixed. An approved steer now projects in progress, and a forwarded one says its delivery holds the truth. The ledger state still does not advance when the model reads it, because delivery is computed at read time from the runtime's evidence. Open.
 - F15: the README states why hooks and not the socket. State names follow the mission's section D. `queued_at_runtime` plus `continuation` carries the issue's `awaiting_agent_continuation`. No real session has proved a changed decision yet: that is the live test.
 
