@@ -17,7 +17,7 @@ import { mcpAuthRouter, createOAuthMetadata, getOAuthProtectedResourceMetadataUr
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
 import { MiadiOAuthProvider, SCOPES, SCOPE_CONTRIBUTE, SCOPE_READ, emptyOAuthState, type OAuthState } from "./oauth.js";
 import type { MiadiPerson } from "./people.js";
-import { reconcileInterrupted, registerApprovalRoutes, type ApprovalDeps } from "./approve.js";
+import { reconcileInterrupted, registerApprovalRoutes, registerProviderPolicyRoutes, type ApprovalDeps } from "./approve.js";
 import { DecisionTokens } from "./decisions.js";
 import { JsonFile, Ledger, ensureStateDir, statePaths } from "./store.js";
 import type { ConnectorRecord } from "./records.js";
@@ -127,6 +127,7 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
   // A run the connector was recording when it last stopped is failed now, so a person may run it again (#924).
   reconcileInterrupted(approvalDeps);
   registerApprovalRoutes(app, approvalDeps);
+  registerProviderPolicyRoutes(app, approvalDeps);
   const decisionTokens = new DecisionTokens(config.stateDir, config.decisionTokenTtl);
 
   const bearer = requireBearerAuth({

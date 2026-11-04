@@ -27,7 +27,10 @@ const probe = (installed, auth = installed) => ({
 const MODELS = { codex: "gpt-6.1-sol", claude: "opus" };
 const modelOf = (p) => MODELS[p] ?? null;
 const MISSION = { id: "run_request:c0139932-1fbd-4f91-858a-bb9ccf77ecb0", resolution: "exact", authorizes_actions: true, primary_issue: "jgwill/Miadi#913" };
-const cands = (installed, approved, auth) => candidatesFor(discoverProviders(probe(installed, auth)), approved, modelOf);
+// These tests are about the preflight's mechanics; a Codex mission here is one its requester chose Codex for (jgwill/Miadi#926).
+// provider-policy.test.mjs covers a Codex mission nobody chose.
+const CHOSEN = (provider) => ({ authorized: true, provider, requester: { person_id: "person:guillaume", name: "Guillaume" } });
+const cands = (installed, approved, auth) => candidatesFor(discoverProviders(probe(installed, auth)), approved, modelOf, "approved", approved ? CHOSEN(approved) : undefined);
 
 /** A synthetic decider: answers what the test says, records what it was sent. */
 function fixture(fit, tier = { choice: "standard", confidence: 0.9 }) {

@@ -677,7 +677,9 @@ test("request_authorized_run names a verified provider or leaves the mission uns
   assert.match(brief, /^<input [^>]*provider="copilot"/, "the brief names the verified provider for the intake");
 
   const defaulted = await call(READER, "request_authorized_run", { task: "Run it with the default.", circle: "engineering" });
-  assert.deepEqual(defaulted.data.provider, { requested: null, resolved: "codex", explicit: false, version: "codex-cli 0.165.0" }, "the default follows the preference order");
+  const { authorization, ...picked } = defaulted.data.provider;
+  assert.deepEqual(picked, { requested: null, resolved: "copilot", explicit: false }, "the default follows the preference order, which never picks Codex (jgwill/Miadi#926)");
+  assert.equal(authorization.state, "not_required");
 });
 
 test("provider_capabilities reports the host's reality to the write tier only", async () => {
@@ -685,7 +687,11 @@ test("provider_capabilities reports the host's reality to the write tier only", 
   assert.equal(denied.data.error, "forbidden");
   const caps = await call(ADMIN, "provider_capabilities");
   assert.deepEqual(caps.data.preference_order, ["codex", "pi", "copilot", "claude"]);
-  assert.deepEqual(caps.data.explicit_only, ["claude"]);
+  assert.deepEqual(caps.data.explicit_only, ["codex", "claude"], "Codex and Claude Code run only when named (jgwill/Miadi#926)");
+  assert.deepEqual(caps.data.needs_person_choice, ["codex"]);
+  assert.equal(caps.data.your_policy.codex, "per_mission_choice");
+  assert.equal(caps.data.your_policy.source, "default");
+  assert.match(caps.data.policy_page, /\/providers$/);
   assert.deepEqual(caps.data.providers.filter((p) => p.installed).map((p) => p.id), ["codex", "copilot"]);
   assert.equal(caps.data.router.state, "unconfigured");
 });
@@ -698,9 +704,18 @@ test("mission_model_preflight: write tier only, static policy without a Jev key,
   assert.equal(run.data.body.primary_issue, "jgwill/Miadi#913");
   const denied = await call(READER, "mission_model_preflight", { ref: run.data.id, task_type: "implementation" });
   assert.equal(denied.data.error, "forbidden");
+  // Named Codex without the requester's own choice: the preflight abstains (jgwill/Miadi#926).
+  const unchosen = await call(ADMIN, "mission_model_preflight", { ref: run.data.id, task_type: "implementation" });
+  assert.equal(unchosen.data.state, "abstained");
+  assert.ok(unchosen.data.recommendation.abstain_reasons.includes("approved_provider_ineligible"));
+  assert.match(unchosen.data.candidates.find((c) => c.provider === "codex").policy_reason, /chooses it for this mission/);
+  assert.equal(unchosen.data.provider_authorization.state, "needs_person_choice");
+  const chose = await fetch(run.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "choose_provider", provider: "codex", version: "1", confirm: "yes" }) });
+  assert.equal(chose.status, 200);
   const plain = await call(ADMIN, "mission_model_preflight", { ref: run.data.id, task_type: "implementation" });
   assert.equal(plain.data.contract, "miadi.mission_model_preflight");
   assert.equal(plain.data.state, "recommended");
+  assert.equal(plain.data.provider_authorization.state, "person_choice");
   assert.equal(plain.data.provider_basis, "requested", "the run is not approved yet: its provider is only requested");
   assert.equal(plain.data.mission.resolution, "exact");
   assert.equal(plain.data.decider.source, "static_fallback");
@@ -2064,4 +2079,187 @@ test("#924 R5: an expired card token leaves the request open, says the request d
   const fresh = await cardFor(req.data.id);
   const ok = await decideOnCard(fresh.admin, req.data.id, fresh.token, "approve");
   assert.equal(ok.structuredContent.projection.stage, "completed", "a fresh card decides the same request");
+});
+
+// ── Codex runs only on its requester's own choice for that mission (jgwill/Miadi#926) ──
+
+const briefsFor = (id) => (existsSync(join(factory, "queue")) ? readdirSync(join(factory, "queue")).filter((f) => f.includes(id.split(":")[1])) : []);
+const chooseCodex = (url, token, fields = {}) => approvalPost(url, { person_token: token, decision: "choose_provider", provider: "codex", version: "1", confirm: "yes", ...fields });
+
+test("926: a named Codex nobody chose is refused before the queue: Approve, Approve with changes and the card cannot choose it", async () => {
+  const r = await call(ADMIN, "request_authorized_run", { task: "926 refuse a generic approval.", circle: "engineering", provider: "codex" });
+  assert.equal(r.data.provider.requested, "codex");
+  assert.equal(r.data.provider.authorization.state, "needs_person_choice");
+  assert.equal(r.data.provider.authorization.authorized, false);
+  assert.match(r.data.next_action, /their own choice on the approval page/);
+  const page = await (await approvalPost(r.data.approval_url, { person_token: ADMIN })).text();
+  assert.doesNotMatch(page, /value="approve"/, "no Approve button while the choice is missing");
+  assert.match(page, /value="choose_provider"/, "the requester sees the separate choice");
+  assert.match(page, /Authorized by<\/dt><dd>needs person choice/);
+
+  const generic = await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1" });
+  assert.equal(generic.status, 409);
+  assert.match(await generic.text(), /does not choose it/);
+  const withChanges = await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve_with_changes", instructions: "Use Codex, go.", version: "1" });
+  assert.equal(withChanges.status, 409, "instructions that say Codex do not choose it either");
+
+  const { admin, token } = await cardFor(r.data.id);
+  const shown = await raw(admin, "show_decisions", { record_id: r.data.id });
+  const cardView = shown.structuredContent.decisions[0];
+  assert.equal(cardView.provider_authorization.state, "needs_person_choice");
+  assert.match(cardView.consequence, /Approving is refused until Guillaume chooses codex/);
+  const card = await decideOnCard(admin, r.data.id, token, "approve");
+  assert.equal(card.isError, true);
+  assert.equal(card.structuredContent.error, "provider_choice_required");
+  assert.match(card.structuredContent.message, /approve\/run_request/);
+
+  assert.equal(briefsFor(r.data.id).length, 0, "nothing was queued");
+  assert.equal((await call(ADMIN, "get_run_result", { record_id: r.data.id })).data.record.approval_state, "awaiting_approval");
+  assert.ok(decisionLog.some((e) => e.phase === "provider_choice_required" && e.record === r.data.id), "each refusal is in the journal");
+  const declined = await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "decline", version: "1" });
+  assert.equal(declined.status, 200, "declining stays possible");
+});
+
+test("926: the requester's own choice on the approval page lets that one mission run Codex, with the evidence in the brief and the receipt", async () => {
+  const r = await call(ADMIN, "request_authorized_run", { task: "926 chosen Codex.", circle: "engineering", provider: "codex", primary_issue: "jgwill/Miadi#926" });
+  const unticked = await chooseCodex(r.data.approval_url, ADMIN, { confirm: "" });
+  assert.equal(unticked.status, 400, "the box must be ticked");
+  const wrongProvider = await chooseCodex(r.data.approval_url, ADMIN, { provider: "copilot" });
+  assert.equal(wrongProvider.status, 400, "only the named provider can be chosen");
+  const chose = await chooseCodex(r.data.approval_url, ADMIN);
+  assert.equal(chose.status, 200);
+  const after = await chose.text();
+  assert.match(after, /value="approve"/, "Approve is offered once the choice stands");
+  assert.match(after, /chose Codex for this mission \(version 1\)/);
+  const again = await chooseCodex(r.data.approval_url, ADMIN);
+  assert.equal(again.status, 200, "choosing again records nothing new");
+
+  const ok = await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1" });
+  assert.equal(ok.status, 200);
+  const [file] = briefsFor(r.data.id);
+  const brief = readFileSync(join(factory, "queue", file), "utf8");
+  const choiceId = /provider_choice="(provider_choice:[0-9a-f-]+)"/.exec(brief)?.[1];
+  assert.match(brief, /^<input [^>]*provider="codex"[^>]*provider_authorization="person_choice"/);
+  assert.ok(choiceId, "the brief names the choice record");
+
+  const result = await call(ADMIN, "get_run_result", { record_id: r.data.id });
+  const given = result.data.record.completion_receipt.provider_authorization;
+  assert.equal(given.state, "person_choice");
+  assert.equal(given.choice.record, choiceId);
+  assert.equal(given.choice.by.person_id, "person:guillaume");
+  assert.equal(given.choice.version, 1);
+  assert.match(given.choice.content_hash, /^sha256:/);
+  const choices = (await call(ADMIN, "list_records", { kind: "provider_choice", limit: 200 })).data.records.filter((c) => c.body.request_id === r.data.id);
+  assert.equal(choices.length, 1, "one choice, one record, auditable by its id");
+
+  const status = await call(ADMIN, "mission_status", { ref: r.data.id });
+  assert.equal(status.data.provider_authorization.state, "person_choice");
+  assert.equal(status.data.provider_authorization.at_approval.choice.record, choiceId);
+  assert.match(status.data.provider_authorization.explanation, /covers this mission only/);
+
+  // The choice does not carry to the next mission.
+  const next = await call(ADMIN, "request_authorized_run", { task: "926 the next mission.", circle: "engineering", provider: "codex" });
+  assert.equal(next.data.provider.authorization.state, "needs_person_choice");
+  assert.equal((await approvalPost(next.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1" })).status, 409);
+});
+
+test("926: other providers stay selectable; an unavailable one never falls back to Codex", async () => {
+  const copilot = await call(READER, "request_authorized_run", { task: "926 with copilot.", circle: "engineering", provider: "copilot" });
+  assert.equal(copilot.data.provider.authorization.state, "not_required");
+  assert.equal((await approvalPost(copilot.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1" })).status, 200);
+  const brief = readFileSync(join(factory, "queue", briefsFor(copilot.data.id)[0]), "utf8");
+  assert.match(brief, /provider="copilot"/);
+  assert.doesNotMatch(brief, /provider_authorization=/, "a provider that needs no choice carries none");
+
+  const pi = await call(READER, "request_authorized_run", { task: "926 with pi.", circle: "engineering", provider: "pi" });
+  assert.equal(pi.data.state, "provider_unavailable");
+  assert.ok(!(await call(READER, "list_records", { kind: "run_request", limit: 200 })).data.records.some((x) => x.body.task === "926 with pi."), "nothing recorded, no Codex in its place");
+  const unnamed = await call(READER, "request_authorized_run", { task: "926 unnamed.", circle: "engineering" });
+  assert.equal(unnamed.data.provider.resolved, "copilot", "the default skips Codex");
+});
+
+test("926: only the requester chooses for their own mission; another person's choice or policy grants nothing", async () => {
+  const theirs = await call(READER, "request_authorized_run", { task: "926 a contributor's Codex run.", circle: "engineering", provider: "codex" });
+  // A write-tier approver is not the requester: no choice form, and a forged post is refused.
+  const adminPage = await (await approvalPost(theirs.data.approval_url, { person_token: ADMIN })).text();
+  assert.doesNotMatch(adminPage, /value="choose_provider"/);
+  assert.match(adminPage, /Only A contributor, who asked, can choose codex/);
+  assert.equal((await chooseCodex(theirs.data.approval_url, ADMIN)).status, 403);
+  assert.equal((await chooseCodex(theirs.data.approval_url, READER2)).status, 403, "another contributor cannot either");
+  // The approver's own permissive policy does not reach someone else's request.
+  const setPolicy = await approvalPost(`${base}/providers`, { person_token: ADMIN, codex: "selectable" });
+  assert.equal(setPolicy.status, 200);
+  assert.equal((await approvalPost(theirs.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1" })).status, 409);
+  await approvalPost(`${base}/providers`, { person_token: ADMIN, codex: "per_mission_choice" });
+
+  // The requester, without the write tier, chooses for their own mission; a write-tier person then approves.
+  const readerPage = await (await approvalPost(theirs.data.approval_url, { person_token: READER })).text();
+  assert.match(readerPage, /value="choose_provider"/);
+  assert.doesNotMatch(readerPage, /value="approve"/, "the requester without the write tier does not decide");
+  assert.equal((await chooseCodex(theirs.data.approval_url, READER)).status, 200);
+  assert.equal((await approvalPost(theirs.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1" })).status, 200);
+  assert.match(readFileSync(join(factory, "queue", briefsFor(theirs.data.id)[0]), "utf8"), /provider_authorization="person_choice"/);
+});
+
+test("926: two Codex requests at once: a choice for one leaves the other unchosen", async () => {
+  const [a, b] = await Promise.all([
+    call(ADMIN, "request_authorized_run", { task: "926 concurrent A.", circle: "engineering", provider: "codex" }),
+    call(ADMIN, "request_authorized_run", { task: "926 concurrent B.", circle: "engineering", provider: "codex" }),
+  ]);
+  assert.equal((await chooseCodex(a.data.approval_url, ADMIN)).status, 200);
+  const [okA, refusedB] = await Promise.all([
+    approvalPost(a.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1" }),
+    approvalPost(b.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1" }),
+  ]);
+  assert.equal(okA.status, 200);
+  assert.equal(refusedB.status, 409);
+  assert.equal(briefsFor(a.data.id).length, 1);
+  assert.equal(briefsFor(b.data.id).length, 0);
+});
+
+test("926: a revision after the choice makes it stale; a choice on an old page is refused", async () => {
+  const r = await call(ADMIN, "request_authorized_run", { task: "926 before revision.", circle: "engineering", provider: "codex" });
+  assert.equal((await chooseCodex(r.data.approval_url, ADMIN)).status, 200);
+  const revised = await call(ADMIN, "revise_pending_request", { request_id: r.data.id, expected_version: 1, reason: "Widen it.", changes: { task: "926 after revision, wider." } });
+  assert.equal(revised.data.provider_authorization.state, "needs_person_choice");
+  assert.match(revised.data.provider_authorization.not_binding[0].why, /version 1; the request is at version 2/);
+  assert.equal((await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve", version: "2" })).status, 409, "the version-1 choice does not cover version 2");
+  assert.equal((await chooseCodex(r.data.approval_url, ADMIN, { version: "1" })).status, 409, "a choice from a page showing version 1 is refused");
+  assert.equal((await chooseCodex(r.data.approval_url, ADMIN, { version: "2" })).status, 200);
+  assert.equal((await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve", version: "2" })).status, 200);
+});
+
+test("926: the person's own policy on /providers is revisable and applies to their requests only", async () => {
+  assert.equal((await fetch(`${base}/providers`)).status, 200);
+  assert.equal((await approvalPost(`${base}/providers`, { person_token: "not-a-token-0123456789" })).status, 401);
+  const read = await (await approvalPost(`${base}/providers`, { person_token: ADMIN })).text();
+  assert.match(read, /value="per_mission_choice" checked/);
+  assert.equal((await approvalPost(`${base}/providers`, { person_token: ADMIN, codex: "anything" })).status, 400);
+
+  await approvalPost(`${base}/providers`, { person_token: ADMIN, codex: "selectable" });
+  const caps = await call(ADMIN, "provider_capabilities");
+  assert.equal(caps.data.your_policy.codex, "selectable");
+  assert.equal(caps.data.your_policy.source, "person");
+  const allowed = await call(ADMIN, "request_authorized_run", { task: "926 under a selectable policy.", circle: "engineering", provider: "codex" });
+  assert.equal(allowed.data.provider.authorization.state, "policy_selectable");
+  // Changed back before the decision: the policy at the decision is the one applied.
+  await approvalPost(`${base}/providers`, { person_token: ADMIN, codex: "per_mission_choice" });
+  assert.equal((await approvalPost(allowed.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1" })).status, 409);
+  await approvalPost(`${base}/providers`, { person_token: ADMIN, codex: "selectable" });
+  assert.equal((await approvalPost(allowed.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1" })).status, 200);
+  assert.match(readFileSync(join(factory, "queue", briefsFor(allowed.data.id)[0]), "utf8"), /provider_authorization="policy_selectable" provider_policy="provider_policy:/);
+  await approvalPost(`${base}/providers`, { person_token: ADMIN, codex: "per_mission_choice" });
+  const policies = (await call(ADMIN, "list_records", { kind: "provider_policy", limit: 200 })).data.records;
+  assert.ok(policies.length >= 4 && policies.every((p) => p.actor.person_id === "person:guillaume"), "every change is a record with the person's name");
+});
+
+test("926: a Codex launch nobody authorized shows on the mission, and the preflight fails closed on it", async () => {
+  const r = await call(ADMIN, "request_authorized_run", { task: "926 mismatch.", circle: "engineering", provider: "codex" });
+  writeFileSync(join(factory, "delivered.jsonl"), JSON.stringify({ key: "k926", at: new Date().toISOString(), record: r.data.id, to: "new:codex-926", sent: true, pane: "%926", provider: "codex" }) + "\n", { flag: "a" });
+  const status = await call(ADMIN, "mission_status", { ref: r.data.id });
+  assert.equal(status.data.provider.actual, "codex");
+  assert.equal(status.data.provider_authorization.launched_without_authorization, true);
+  assert.ok(status.data.notes.some((n) => /codex ran for this mission without Guillaume's own choice/.test(n)));
+  const pre = await call(ADMIN, "mission_model_preflight", { ref: r.data.id, task_type: "implementation", launch: { provider: "codex", model: "gpt-6.1-sol", evidence: "codex process" } });
+  assert.equal(pre.data.state, "provider_not_authorized");
 });

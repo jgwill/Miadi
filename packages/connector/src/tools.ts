@@ -39,6 +39,7 @@ import {
   DECISIONS,
   DecisionConflict,
   KIND_LABELS,
+  ProviderChoiceRequired,
   STILL_RUNNING,
   StaleVersion,
   approvalStateOf,
@@ -59,6 +60,7 @@ import { RevisionRefused, requestHistory, revisionRecord, supersedeRecords, vers
 import { DECISIONS_CARD_HTML, DECISIONS_CARD_URI, DECISION_TOKENS_META, type DecisionTokens } from "./decisions.js";
 import { discoverProviders, jevConfigOf, resolveProvider, routerPreflight, PROVIDERS, type DiscoveryProbe, type ProviderId } from "./providers.js";
 import { authorizesActions, missionStatus, primaryIssueOf, resolveMissionSubject } from "./mission-status.js";
+import { authorizationReceipt, authorizeProvider, CHOICE_PROVIDERS, needsPersonChoice, providerPolicyOf, type ProviderAuthorization } from "./provider-policy.js";
 import {
   candidatesFor,
   CRITICALITIES,
@@ -337,6 +339,37 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       if (readingOwner(r, raw) === viewer?.id) return r;
       return redact(r);
     });
+  };
+
+  /** Which provider a run may launch with and who authorized it, as every surface shows it (jgwill/Miadi#926). */
+  const providerAuthorizationOf = (r: ConnectorRecord | undefined): ProviderAuthorization | undefined =>
+    r && r.kind === "run_request" ? authorizeProvider(r, ledger.all(), { requireFresh: r.approval_state === "awaiting_approval" }) : undefined;
+  const authorizationOut = (a: ProviderAuthorization) => ({
+    ...authorizationReceipt(a),
+    explanation: a.explanation,
+    ...(a.not_binding ? { not_binding: a.not_binding } : {}),
+  });
+  /** A mission's status with the authorization of its provider, and a note when the provider that ran was never authorized. */
+  const withProviderAuthorization = (status: any) => {
+    const subject = status?.subject?.id ? all().find((r) => r.id === status.subject.id) : undefined;
+    const a = providerAuthorizationOf(subject);
+    if (!a) return status;
+    // An approval records the authorization it was given; a run approved before jgwill/Miadi#926 recorded none.
+    const given = (subject?.completion_receipt as Record<string, any> | undefined)?.provider_authorization;
+    const actual = typeof status.provider?.actual === "string" ? status.provider.actual : null;
+    const unauthorizedLaunch = Boolean(actual && needsPersonChoice(actual) && !a.authorized && !given?.authorized);
+    return {
+      ...status,
+      provider_authorization: { ...authorizationOut(a), ...(given ? { at_approval: given } : {}), ...(unauthorizedLaunch ? { launched_without_authorization: true } : {}) },
+      ...(unauthorizedLaunch
+        ? {
+            notes: [
+              ...(Array.isArray(status.notes) ? status.notes : []),
+              `${actual} ran for this mission without ${a.requester.name}'s own choice for it on record (jgwill/Miadi#926). Nothing was stopped or re-run because of it.`,
+            ],
+          }
+        : {}),
+    };
   };
   const uploads = new ResearchUploads(join(config.stateDir, "uploads"));
   const touching = (ref: string) => records().filter((r) => r.refs.includes(ref) || r.evidence_refs.includes(ref) || r.id === ref);
@@ -936,7 +969,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     wrap(async ({ ref }: { ref: string }, extra) => {
       const { person } = who(extra);
       const writeTier = person.api_tier === "write";
-      return missionStatus(ref.trim(), records(), {
+      return withProviderAuthorization(await missionStatus(ref.trim(), records(), {
         projectOf: (r) => requestProjection(r, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir }),
         queueOf: (r) => (r.kind === "run_request" || r.kind === "work_proposal" ? readQueueState(r, ctx.factoryDir) : undefined),
         // Without a lister the host cannot say which sessions live: unknown, never "absent" (jgwill/Miadi#909).
@@ -990,7 +1023,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           return { state: i.state, title: i.title };
         },
         liveVersionOf: (pkg) => (pkg === "@miadi/connector" ? VERSION : undefined),
-      });
+      }));
     }),
   );
 
@@ -999,7 +1032,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "Which agent providers this host can launch",
       description:
-        "The provider reality of the connector host (jgwill/Miadi#893): which agent CLIs are installed, their versions, whether sign-in evidence exists, the preference order (Codex, Pi, Copilot; Claude Code only on explicit request), and the read-only Jev routing preflight. No token is read or shown. Needs Miadi's write tier: this is host truth.",
+        "The provider reality of the connector host (jgwill/Miadi#893): which agent CLIs are installed, their versions, whether sign-in evidence exists, the preference order (Pi, Copilot by default; Codex and Claude Code only when a request names them), the rule that a named Codex runs only on the requester's own choice for that mission or their own policy (jgwill/Miadi#926), your own provider policy, and the read-only Jev routing preflight. No token is read or shown. Needs Miadi's write tier: this is host truth.",
       inputSchema: {},
       annotations: READ,
     },
@@ -1009,9 +1042,12 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       return {
         preference_order: PROVIDERS.map((p) => p.id),
         explicit_only: PROVIDERS.filter((p) => !p.selectable_by_default).map((p) => p.id),
+        needs_person_choice: [...CHOICE_PROVIDERS],
+        your_policy: providerPolicyOf(ledger.all(), person.id),
+        policy_page: `${config.publicUrl}/providers`,
         providers: discoverProviders(ctx.providersProbe),
         router: await routerPreflight(process.env, ctx.approval?.fetchImpl ?? fetch),
-        note: "A provider name in a task's text selects nothing; request_authorized_run's provider field is verified against this list, and an unavailable provider leaves the mission unstarted.",
+        note: "A provider name in a task's text selects nothing; request_authorized_run's provider field is verified against this list, and an unavailable provider leaves the mission unstarted. A request may name Codex, but it runs only when its requester chooses Codex for that mission on the approval page, or their own policy on the providers page says so; a generic approval, the assistant's provider field, the host's order or Jev never choose it.",
       };
     }),
   );
@@ -1056,7 +1092,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       const body = record.body as Record<string, unknown>;
       const provider = (typeof body.resolved_provider === "string" ? body.resolved_provider : typeof body.provider === "string" ? body.provider : null) as ProviderId | null;
       const basis = record.approval_state === "approved" ? "approved" : "requested";
-      const candidates = candidatesFor(discoverProviders(ctx.providersProbe), provider, ctx.modelOf, basis);
+      const authorization = providerAuthorizationOf(record);
+      const candidates = candidatesFor(discoverProviders(ctx.providersProbe), provider, ctx.modelOf, basis, authorization);
       const jevConfig = jevConfigOf(process.env);
       const jev = a.consult_jev ? (ctx.jevAdapter ?? (jevConfig ? jevAdapter(jevConfig, ctx.approval?.fetchImpl ?? fetch) : undefined)) : undefined;
       const configured = Boolean(jevConfig);
@@ -1073,6 +1110,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         task: a.task_type,
         criticality: a.criticality,
         candidates,
+        ...(authorization ? { provider_authorization: authorizationOut(authorization) } : {}),
         ...(a.launch ? { launch: a.launch } : {}),
         ...(jev ? { adapter: jev } : { routerWhenAbsent: configured ? "not_requested" : "router_unconfigured" }),
       });
@@ -1650,7 +1688,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         provider: z
           .enum(["codex", "pi", "copilot", "claude"])
           .optional()
-          .describe("The provider the run should launch with, verified installed on the connector host. Claude Code runs only when named explicitly. Unknown or unavailable leaves the mission unstarted."),
+          .describe(
+            "The provider the run should launch with, verified installed on the connector host. Name it only when the person asked for that provider for this mission. Claude Code runs only when named. Codex runs only when the person also chooses Codex for this mission on the approval page (or their own policy allows it): naming it here does not choose it for them (jgwill/Miadi#926). Unknown or unavailable leaves the mission unstarted, and nothing falls back to Codex.",
+          ),
         steering: z
           .object({
             max_attempts: z.number().int().min(1).max(20).describe("How many authorized follow-up steers this approval covers."),
@@ -1690,10 +1730,22 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           ...(a.steering ? { steering: a.steering } : {}),
         },
       });
+      const authorization = providerAuthorizationOf(all().find((x) => x.id === r.id) ?? r)!;
       return {
         ...r,
-        provider: { requested: a.provider ?? null, resolved: resolution.provider.id, explicit: resolution.explicit, version: resolution.provider.version },
+        provider: {
+          requested: a.provider ?? null,
+          resolved: resolution.provider.id,
+          explicit: resolution.explicit,
+          version: resolution.provider.version,
+          authorization: authorizationOut(authorization),
+        },
         approval_url: approvalUrl(r.id),
+        ...(authorization.authorized
+          ? {}
+          : {
+              next_action: `Tell ${person.name} that a Codex run needs their own choice on the approval page (${approvalUrl(r.id)}); approving alone, on the page or a card, will not run it. Do not choose for them. If they did not ask for Codex for this mission, revise the request with another provider or none.`,
+            }),
       };
     }),
   );
@@ -1792,10 +1844,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         throw error;
       }
       ledger.append(record);
+      // A revision moves the version: a provider choice made for an earlier version no longer binds (jgwill/Miadi#926).
+      const revisedAuthorization = providerAuthorizationOf(all().find((x) => x.id === (record.supersedes ?? record.id)));
       return {
         ...revisionOut(record.supersedes ? { ...record, id: record.supersedes } : record),
         revised: record.revision,
         ...(provider ? { provider } : {}),
+        ...(revisedAuthorization ? { provider_authorization: authorizationOut(revisedAuthorization) } : {}),
         note: `One request, one approval: its page and card now show version ${record.revision!.version}. Earlier versions stay readable with get_request_history.`,
       };
     }),
@@ -2285,8 +2340,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           created_at: r.created_at,
           circle: r.circle,
           intention: r.intention,
-          consequence: consequenceOf(r),
+          consequence: consequenceOf(r, providerAuthorizationOf(r)),
           detail: detailOf(r),
+          ...(r.kind === "run_request" ? { provider_authorization: authorizationOut(providerAuthorizationOf(r)!) } : {}),
           approval_url: approvalUrl(r.id),
           projection: requestProjection(r, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir }),
         }));
@@ -2378,6 +2434,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           }
           decided = settled;
         } catch (error) {
+          // No projection here: the card shows this message, and the request still awaits a decision (jgwill/Miadi#926).
+          if (error instanceof ProviderChoiceRequired) {
+            throw new ToolRefusal("provider_choice_required", `${error.message} Open its approval page: ${approvalUrl(r.id)}`, {
+              approval_url: approvalUrl(r.id),
+              provider_authorization: authorizationOut(error.authorization),
+            });
+          }
           if (error instanceof StaleVersion) throw new ToolRefusal("stale_version", error.message, { projection: projectionNow(), approval_url: approvalUrl(r.id) });
           // A different decision recorded a moment earlier, by another click or client, is reported with where it stands.
           if (error instanceof DecisionConflict) throw new ToolRefusal("decision_conflict", error.message, { projection: projectionNow() });

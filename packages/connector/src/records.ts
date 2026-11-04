@@ -74,6 +74,9 @@ export const RECORD_KINDS = [
   "research_artifact",
   "inquiry_episode_request",
   "session_steer_request",
+  // A requester's own per-mission provider choice and provider policy, made on the connector's pages (jgwill/Miadi#926).
+  "provider_choice",
+  "provider_policy",
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
