@@ -29,6 +29,7 @@ export const fallbackKinds: ReviewKind[] = [
   { kind: "explainer-feedback", label: "Explainer feedback", description: "A person comments aloud on a Deep Diver explainer video, and each point goes to the repository that owns the change before the notebook is made again." },
   { kind: "decomposition-chain", label: "Decomposition chain", description: "The review is decomposed into the person's points and the lanes that carry them, each linked to its episode." },
   { kind: "research-inquiry", label: "Research inquiry screenwalk", description: "An academic inquiry walked on screen: its questions, methods, sources and relations, surveyed into a proposed second version. It asks for no interface change." },
+  { kind: "software-factory-pattern-review", label: "Software Factory pattern review", description: "A review of the software factory pipeline itself: recurring patterns, weak spots, better ways of working, and prompt or process changes that should improve future implementation." },
 ]
 let catalog: { kinds: ReviewKind[]; fallback: boolean; expires: number } | undefined
 export async function getReviewKinds() {
@@ -39,7 +40,9 @@ export async function getReviewKinds() {
     if (!response.ok) throw new Error("Catalog unavailable")
     const data = await response.json()
     if (!Array.isArray(data.kinds) || !data.kinds.length || !data.kinds.every((entry: ReviewKind) => entry && typeof entry.kind === "string" && typeof entry.label === "string" && typeof entry.description === "string" && (entry.endpoint === undefined || typeof entry.endpoint === "string"))) throw new Error("Invalid catalog")
-    catalog = { kinds: data.kinds, fallback: false, expires: Date.now() + 300_000 }
+    const factoryKinds = data.kinds as ReviewKind[]
+    const factoryKindIds = new Set(factoryKinds.map((entry) => entry.kind))
+    catalog = { kinds: [...factoryKinds, ...fallbackKinds.filter((entry) => !factoryKindIds.has(entry.kind))], fallback: false, expires: Date.now() + 300_000 }
   } catch {
     catalog = { kinds: fallbackKinds, fallback: true, expires: Date.now() + 300_000 }
   }
