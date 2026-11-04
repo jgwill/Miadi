@@ -16,6 +16,10 @@
       "types": "./dist/records.d.ts",
       "import": "./dist/records.js"
     },
+    "./research-shelf": {
+      "types": "./dist/research-shelf.d.ts",
+      "import": "./dist/research-shelf.js"
+    },
     "./package.json": "./package.json"
   },
   "bin": {

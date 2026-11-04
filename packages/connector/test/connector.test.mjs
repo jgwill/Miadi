@@ -1183,9 +1183,13 @@ test("read_research_artifact reads a shelf document back, as its owner or the wr
   writeFileSync(join(shelf.inquiryRoot, "unowned-folder", "notes.md"), "# Notes\n");
   assert.equal((await call(READER, "read_research_artifact", { artefact: "unowned-folder" })).data.error, "forbidden");
   const unowned = await call(ADMIN, "read_research_artifact", { artefact: "unowned-folder" });
-  assert.equal(unowned.data.text, undefined);
-  assert.equal(unowned.data.files[0].path, "notes.md");
-  assert.match(unowned.data.note, /Name a file/);
+  assert.equal(unowned.data.text, "# Notes\n", "its one document is what it opens on");
+  writeFileSync(join(shelf.inquiryRoot, "unowned-folder", "other.md"), "# Other\n");
+  writeFileSync(join(shelf.inquiryRoot, "unowned-folder", "AGENTS.md"), "# For agents\n");
+  const several = await call(ADMIN, "read_research_artifact", { artefact: "unowned-folder" });
+  assert.equal(several.data.text, undefined);
+  assert.equal(several.data.files.length, 3);
+  assert.match(several.data.note, /Name a file/);
 });
 
 test("approving a proposal with changes starts its work with the approver's instructions", async () => {

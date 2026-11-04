@@ -119,6 +119,13 @@ async function gitStateOf(dir: string): Promise<{ commit?: string; committed_at?
   }
 }
 
+/** What a folder opens on: its saved report, its README, or its one document. Agent instructions are not what a folder is about. */
+function defaultFile(files: { path: string; readable: boolean }[], saved?: string): string | undefined {
+  const has = (path: string | undefined) => (path && files.some((f) => f.path === path && f.readable) ? path : undefined);
+  const documents = files.filter((f) => f.readable && !/^(AGENTS|CLAUDE)\.md$/i.test(f.path));
+  return has(saved) ?? has(REPORT_FILE) ?? has("README.md") ?? (documents.length === 1 ? documents[0]!.path : files.length === 1 && files[0]!.readable ? files[0]!.path : undefined);
+}
+
 export interface ShelfReadOptions {
   file?: string;
   offset?: number;
@@ -146,7 +153,7 @@ export async function readShelfArtefact(root: string, name: string, person: { id
     files,
     ...(truncated ? { files_truncated: `Only the first ${MAX_LISTED_FILES} files are listed.` } : {}),
   };
-  const wanted = opts.file ?? (weave?.source?.file && files.some((f) => f.path === weave.source!.file) ? weave.source.file : files.some((f) => f.path === REPORT_FILE) ? REPORT_FILE : undefined);
+  const wanted = opts.file ?? defaultFile(files, weave?.source?.file);
   if (!wanted) return { ...manifest, note: "Name a file from files to read it." };
 
   const bytes = readInside(dir, wanted);

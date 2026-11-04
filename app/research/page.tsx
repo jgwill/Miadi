@@ -1,60 +1,75 @@
 "use client"
 
 /**
- * /research — My Research: the signed-in person's shelf folders and connector
- * records as threads, each record with its own state words, and the requests
- * awaiting a decision. A person who may approve decides here, signed in as they
+ * /research — My Research: the shelf first, the signed-in person's reports as
+ * cards computed from their own files, then the requests awaiting a decision and
+ * the connector's records as threads, each a row that opens in place. A person
+ * who may approve decides here, signed in as they
  * are: approve, approve with changes, send back for revision with instructions,
  * or decline (POST /api/research/decisions/{id}, through the connector's
  * approval door, as them). A saved report is read here (GET
  * /api/research/reports/{folder}); a report is saved by hand (POST
  * /api/research/reports) when an agent did not deliver it; a shelf folder is
  * woven into an episode or starts one through the episode doors.
- * jgwill/Miadi#879 (for #875, #876, #877).
+ * The look is skills/miadi-ui-signature. jgwill/Miadi#879 (for #875, #876, #877).
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type React from "react"
 import Link from "next/link"
-import type { Decision, RequestProjection, ResearchItem, ResearchReading, ResearchThread } from "@/lib/research"
+import {
+  ArrowUpRight, Ban, BookOpen, CalendarDays, Check, ChevronDown, ChevronRight, ChevronUp, Circle, CircleCheck, CircleDashed, CircleSlash, CircleX, ClipboardList, Compass, Copy, Eye, FilePlus2, FileText, Files, FolderOpen,
+  GitCommitHorizontal, Globe, Inbox, Layers, LibraryBig, Link2, ListTree, LoaderCircle, Lock, LogOut, Megaphone, MessageCircleQuestion, PencilLine, Play, Plus, RotateCcw, Save, Scale, ScrollText, Search, Send, ShieldCheck, ShieldAlert, SquareTerminal,
+  Target, TriangleAlert, Undo2, Users, Video, Waves, Waypoints, X, type LucideIcon,
+} from "lucide-react"
+import type { Decision, RequestProjection, ResearchItem, ResearchReading, ResearchThread, ShelfEntry, ShelfFolder } from "@/lib/research"
 import { PALETTE, FONT_MONO, PROSE_VARS } from "@/app/chronicle/lib/theme"
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { COLUMN_STYLE, PAGE_STYLE, readApi } from "@/app/repositories/shared"
 
-// ── vocabulary ────────────────────────────────────────────────────────────
+// ── vocabulary (skills/miadi-ui-signature: every action an icon, every state a glyph) ─────────
 
-const KIND: Record<string, { label: string; hue: string }> = {
-  inquiry: { label: "Inquiry", hue: "#64b5f6" },
-  "inquiry-artefact": { label: "Saved report", hue: "#64b5f6" },
-  research_artifact: { label: "Report delivered", hue: "#64b5f6" },
-  inquiry_episode_request: { label: "Inquiry to episode", hue: "#64b5f6" },
-  handoff: { label: "Handoff", hue: "#ffb74d" },
-  observation: { label: "Observation", hue: "#bdbdbd" },
-  link: { label: "Link", hue: "#bdbdbd" },
-  source_intent: { label: "Source", hue: "#81c784" },
-  work_proposal: { label: "Proposal", hue: "#ce93d8" },
-  run_request: { label: "Run request", hue: PALETTE.accent },
-  review_operation_request: { label: "Review request", hue: "#4db6ac" },
-  deep_diver_request: { label: "Deep Diver", hue: "#4db6ac" },
-  review_episode_link_request: { label: "Review to episode", hue: "#4db6ac" },
-  session_completion_proposal: { label: "Session ending", hue: "#bdbdbd" },
-  calendar_event_draft: { label: "Calendar draft", hue: "#bdbdbd" },
-}
-const kindOf = (k: string) => KIND[k] ?? { label: k.replace(/_/g, " "), hue: "#bdbdbd" }
+const FAILED = "var(--mw-south-ink, #ff7b72)"
+const glyph = (Icon: LucideIcon, color: string = PALETTE.faint, size = 16) => <Icon size={size} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", color }} />
 
-const STANDING: Record<ResearchItem["standing"], { label: string; color: string }> = {
-  waiting: { label: "waiting", color: PALETTE.accent },
-  open: { label: "open", color: "#90caf9" },
-  done: { label: "done", color: PALETTE.faint },
-  stopped: { label: "stopped", color: "#ff8a80" },
+const KIND: Record<string, { label: string; icon: LucideIcon }> = {
+  inquiry: { label: "Inquiry", icon: MessageCircleQuestion },
+  "inquiry-artefact": { label: "Saved report", icon: FileText },
+  research_artifact: { label: "Report delivered", icon: FileText },
+  inquiry_episode_request: { label: "Inquiry to episode", icon: Waypoints },
+  handoff: { label: "Handoff", icon: Send },
+  observation: { label: "Observation", icon: Eye },
+  link: { label: "Link", icon: Link2 },
+  source_intent: { label: "Source", icon: Inbox },
+  session: { label: "Session", icon: SquareTerminal },
+  work_proposal: { label: "Proposal", icon: ClipboardList },
+  run_request: { label: "Run request", icon: Target },
+  review_operation_request: { label: "Review request", icon: ScrollText },
+  deep_diver_request: { label: "Deep Diver", icon: Waves },
+  review_episode_link_request: { label: "Review to episode", icon: Waypoints },
+  session_completion_proposal: { label: "Session ending", icon: LogOut },
+  session_steer_request: { label: "Steer", icon: Compass },
+  calendar_event_draft: { label: "Calendar draft", icon: CalendarDays },
 }
+const kindOf = (k: string) => KIND[k] ?? { label: k.replace(/_/g, " "), icon: FileText }
+
+const STANDING: Record<ResearchItem["standing"], { label: string; color: string; icon: LucideIcon }> = {
+  waiting: { label: "waiting", color: PALETTE.faint, icon: CircleDashed },
+  // Open is not running: a shelf folder stays open for good, and nothing here reads whether an agent is live, so the live glyph is not used.
+  open: { label: "open", color: PALETTE.textDim, icon: Circle },
+  done: { label: "done", color: PALETTE.textDim, icon: CircleCheck },
+  stopped: { label: "stopped", color: FAILED, icon: CircleX },
+}
+
+const VISIBILITY: Record<string, LucideIcon> = { private: Lock, circle: Users, proposed: Megaphone, published: Globe }
+const visibilityGlyph = (v: string) => glyph(VISIBILITY[v] ?? Lock, PALETTE.faint, 14)
 
 type Choice = "approve" | "approve_with_changes" | "request_revision" | "decline"
-const CHOICES: Array<{ id: Choice; label: string; hint: string; field?: string; required?: boolean; button: string }> = [
-  { id: "approve", label: "Approve", hint: "It runs as asked.", button: "Approve" },
-  { id: "approve_with_changes", label: "Approve with changes", hint: "Your instructions are kept with the decision. The receipt shows what ran and what is still outstanding.", field: "Your changes", required: true, button: "Approve with my changes" },
-  { id: "request_revision", label: "Send back", hint: "Nothing runs. Whoever asked gets your instructions and submits a revised request.", field: "What to revise", required: true, button: "Send back for revision" },
-  { id: "decline", label: "Decline", hint: "Nothing runs. Your reason is kept with the decision.", field: "Reason (optional)", button: "Decline" },
+const CHOICES: Array<{ id: Choice; label: string; icon: LucideIcon; hint: string; field?: string; required?: boolean; button: string }> = [
+  { id: "approve", label: "Approve", icon: Check, hint: "", button: "Approve" },
+  { id: "approve_with_changes", label: "With changes", icon: PencilLine, hint: "Your instructions are kept with the decision. The receipt shows what ran and what is still outstanding.", field: "Your changes", required: true, button: "Approve with my changes" },
+  { id: "request_revision", label: "Send back", icon: Undo2, hint: "Nothing runs. Whoever asked gets your instructions and submits a revised request.", field: "What to revise", required: true, button: "Send back" },
+  { id: "decline", label: "Decline", icon: Ban, hint: "Nothing runs. Your reason is kept with the decision.", field: "Reason (optional)", button: "Decline" },
 ]
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -64,55 +79,115 @@ const when = (at?: string) => {
   return Number.isNaN(d.getTime()) ? at : `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} · ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} UTC`
 }
 const anchor = (ref: string) => `r-${ref.replace(/[^\w-]/g, "-")}`
+const dayOnly = (at?: string) => {
+  if (!at) return ""
+  const d = new Date(at)
+  return Number.isNaN(d.getTime()) ? at : `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`
+}
+const dateOnly = (at?: string) => {
+  if (!at) return ""
+  const d = new Date(at)
+  return Number.isNaN(d.getTime()) ? at : `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`
+}
 
 // ── small pieces ─────────────────────────────────────────────────────────
 
-function Badge({ kind }: { kind: string }) {
+const numberWord = (n: number) => n.toLocaleString("en-US")
+const short = (s: string, n = 8) => s.slice(0, n)
+const UUID = /([0-9a-f]{8})-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
+/** Ids read as their first 8 characters in running text. */
+const shortIds = (s: string) => s.replace(UUID, "$1")
+const plural = (n: number, word: string) => `${numberWord(n)} ${word}${n === 1 ? "" : "s"}`
+const smooth = (): ScrollBehavior => (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth")
+const SPIN = "animate-spin motion-reduce:animate-none"
+const REVIEW_BASE = "https://miadi-review-service.vercel.app"
+const spinner = (size = 15) => <LoaderCircle size={size} strokeWidth={1.9} aria-hidden className={SPIN} style={{ flex: "0 0 auto" }} />
+
+function KindWord({ kind }: { kind: string }) {
   const k = kindOf(kind)
   return (
-    <span style={{ display: "inline-block", fontSize: 11, fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", padding: "2px 8px", borderRadius: 6, color: k.hue, border: `1px solid ${k.hue}55`, background: `${k.hue}14`, whiteSpace: "nowrap" }}>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: PALETTE.textDim, whiteSpace: "nowrap" }}>
+      {glyph(k.icon, PALETTE.textDim, 15)}
       {k.label}
     </span>
   )
 }
 
-function Pill({ children, color }: { children: React.ReactNode; color: string }) {
+/** A 34 px icon action (skills/miadi-ui-signature). The word lives in `title` and `aria-label`. */
+function IconAction({ icon, label, onClick, expanded, disabled, href, primary }: { icon: LucideIcon; label: string; onClick?: () => void; expanded?: boolean; disabled?: boolean; href?: string; primary?: boolean }) {
+  // One accent: gold is the card's main act, or what is open. The rest stay quiet until pressed.
+  const color = primary || expanded ? PALETTE.accent : PALETTE.textDim
+  const style: React.CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, flex: "0 0 auto", borderRadius: 8, border: `1px solid ${expanded || primary ? PALETTE.accent : PALETTE.borderMid}`, color, boxSizing: "border-box" }
+  if (href) {
+    return (
+      <a className="miadi-press" href={href} target={href.startsWith("/") ? undefined : "_blank"} rel="noreferrer" title={label} aria-label={label} style={style}>
+        {glyph(icon, color)}
+      </a>
+    )
+  }
   return (
-    <span style={{ display: "inline-block", fontSize: 12, padding: "2px 9px", borderRadius: 999, color, border: `1px solid ${color}66`, whiteSpace: "normal", overflowWrap: "anywhere", maxWidth: "100%", boxSizing: "border-box" }}>{children}</span>
+    <button type="button" className="miadi-press" title={label} aria-label={label} aria-expanded={expanded} disabled={disabled} onClick={onClick} style={style}>
+      {glyph(icon, color)}
+    </button>
   )
 }
 
-/** A reference as something to click: an issue, a video, a DOI, an episode, or another record on this page. */
-function RefChip({ value, known }: { value: string; known: Set<string> }) {
-  const style: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, padding: "3px 9px", borderRadius: 999, background: PALETTE.cardAlt, border: `1px solid ${PALETTE.border}`, color: PALETTE.textDim, textDecoration: "none", whiteSpace: "nowrap", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }
-  const gh = /^([\w.-]+)\/([\w.-]+)#(\d+)$/.exec(value)
-  if (gh) return <a href={`https://github.com/${gh[1]}/${gh[2]}/issues/${gh[3]}`} target="_blank" rel="noreferrer" style={style}>{gh[1] === "jgwill" ? `${gh[2]}#${gh[3]}` : value}</a>
-  const yt = /(?:youtu\.be\/|youtube\.com\/watch\?v=)([\w-]{6,})/.exec(value)
-  if (yt) return <a href={value} target="_blank" rel="noreferrer" style={style}>▶ video {yt[1]}</a>
-  if (/^https?:\/\/(dx\.)?doi\.org\//.test(value)) return <a href={value} target="_blank" rel="noreferrer" style={style}>DOI {value.replace(/^https?:\/\/(dx\.)?doi\.org\//, "")}</a>
-  const ep = /^miadi-chronicle:(?:\/\/)?(\d+)$/.exec(value)
-  if (ep) return <Link href={`/chronicle/${ep[1]}`} style={style}>{`miadi-chronicle://${ep[1]}`}</Link>
-  if (/^https?:\/\//.test(value)) return <a href={value} target="_blank" rel="noreferrer" style={style}>{value.replace(/^https?:\/\/(www\.)?/, "").slice(0, 40)}</a>
-  const rec = /^([a-z_]+|inquiry-artefact):(.+)$/.exec(value)
-  if (rec) {
-    const text = `${kindOf(rec[1]).label} · ${rec[2].slice(0, rec[1] === "inquiry-artefact" ? 28 : 8)}`
-    return known.has(value) ? <a href={`#${anchor(value)}`} style={style}>{text}</a> : <span style={style} title={value}>{text}</span>
-  }
-  return <span style={style}>{value}</span>
+/** A word and an icon, for an action whose word is the point (a filter, "Show all"). */
+function WordAction({ icon, children, onClick, pressed, disabled, label, busy }: { icon: LucideIcon; children: React.ReactNode; onClick: () => void; pressed?: boolean; disabled?: boolean; label?: string; busy?: boolean }) {
+  return (
+    <button type="button" className="miadi-press" aria-pressed={pressed} disabled={disabled || busy} aria-label={label} onClick={onClick} style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 13.5, padding: "6px 11px", minHeight: 38, borderRadius: 10, color: pressed ? PALETTE.accent : PALETTE.textDim, border: `1px solid ${pressed ? PALETTE.accent : PALETTE.borderMid}` }}>
+      {busy ? spinner() : glyph(icon, pressed ? PALETTE.accent : PALETTE.textDim, 15)}
+      {children}
+    </button>
+  )
 }
 
-function RefRow({ refs, known, limit = 12 }: { refs: string[]; known: Set<string>; limit?: number }) {
+/** A consequential act unfolds what it will do; only then does the filled confirm appear (skills/miadi-ui-signature). */
+function ConfirmUnfold({ plan, verb, icon, onConfirm, onCancel, busy }: { plan: React.ReactNode; verb: string; icon: LucideIcon; onConfirm: () => void; onCancel: () => void; busy: boolean }) {
+  const Icon = icon
+  return (
+    <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 10, border: `1px solid ${PALETTE.accent}` }}>
+      <div style={{ fontSize: 13.5, color: PALETTE.textDim, display: "flex", gap: 8, alignItems: "flex-start" }}>{glyph(ShieldAlert, PALETTE.textDim, 15)}<span>{plan}</span></div>
+      <div style={{ display: "flex", gap: 6, marginTop: 8, alignItems: "center" }}>
+        <button type="button" className="miadi-press" disabled={busy} onClick={onConfirm} aria-label={verb} style={confirmStyle(busy)}>{busy ? spinner(16) : <Icon size={16} strokeWidth={2.2} aria-hidden />}{verb}</button>
+        <IconAction icon={X} label="Cancel" onClick={onCancel} />
+      </div>
+    </div>
+  )
+}
+
+/** A reference as something to click: an issue, a video, a DOI, a review, an episode, or another record on this page. Gold only when it opens. */
+function RefChip({ value, known, onGo }: { value: string; known: Set<string>; onGo: (ref: string) => void }) {
+  const base: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, fontFamily: FONT_MONO, minHeight: 34, padding: "0 9px", borderRadius: 8, background: PALETTE.cardAlt, border: `1px solid ${PALETTE.borderMid}`, textDecoration: "none", whiteSpace: "nowrap", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", boxSizing: "border-box" }
+  const link: React.CSSProperties = { ...base, color: PALETTE.accent }
+  const inert: React.CSSProperties = { ...base, color: PALETTE.textDim }
+  const gh = /^([\w.-]+)\/([\w.-]+)#(\d+)$/.exec(value)
+  if (gh) return <a className="miadi-press" href={`https://github.com/${gh[1]}/${gh[2]}/issues/${gh[3]}`} target="_blank" rel="noreferrer" style={link}>{gh[1] === "jgwill" ? `${gh[2]}#${gh[3]}` : value}</a>
+  const yt = /(?:youtu\.be\/|youtube\.com\/watch\?v=)([\w-]{6,})/.exec(value)
+  if (yt) return <a className="miadi-press" href={value} target="_blank" rel="noreferrer" style={link}>{glyph(Video, PALETTE.textDim, 13)}{yt[1]}</a>
+  if (/^https?:\/\/(dx\.)?doi\.org\//.test(value)) return <a className="miadi-press" href={value} target="_blank" rel="noreferrer" style={link}>DOI {value.replace(/^https?:\/\/(dx\.)?doi\.org\//, "")}</a>
+  const ep = /^miadi-chronicle:(?:\/\/)?(\d+)$/.exec(value)
+  if (ep) return <Link className="miadi-press" href={`/chronicle/${ep[1]}`} style={link}>{`miadi-chronicle://${ep[1]}`}</Link>
+  const review = /^miadi-review:(?:\/\/)?([0-9a-f-]{36})$/i.exec(value)
+  if (review) return <a className="miadi-press" href={`${REVIEW_BASE}/review/${review[1]}`} target="_blank" rel="noreferrer" title={value} style={link}>{glyph(ScrollText, PALETTE.textDim, 13)}{short(review[1])}</a>
+  if (/^https?:\/\//.test(value)) return <a className="miadi-press" href={value} target="_blank" rel="noreferrer" title={value} style={link}>{value.replace(/^https?:\/\/(www\.)?/, "").slice(0, 40)}</a>
+  const rec = /^([a-z_]+|inquiry-artefact):(.+)$/.exec(value)
+  if (rec) {
+    const k = kindOf(rec[1])
+    const text = <>{glyph(k.icon, PALETTE.textDim, 13)}{rec[2].slice(0, rec[1] === "inquiry-artefact" ? 28 : 8)}</>
+    return known.has(value) ? <button type="button" className="miadi-press" onClick={() => onGo(value)} title={`Go to ${value}`} aria-label={`Go to ${k.label} ${rec[2].slice(0, 8)}`} style={link}>{text}</button> : <span style={inert} title={value}>{text}</span>
+  }
+  return <span style={inert} title={value}>{shortIds(value)}</span>
+}
+
+function RefRow({ refs, known, onGo, limit = 12 }: { refs: string[]; known: Set<string>; onGo: (ref: string) => void; limit?: number }) {
   const [all, setAll] = useState(false)
   if (!refs.length) return null
   const shown = all ? refs : refs.slice(0, limit)
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
-      {shown.map((r) => <RefChip key={r} value={r} known={known} />)}
-      {refs.length > limit && !all && (
-        <button type="button" onClick={() => setAll(true)} style={{ fontSize: 12, background: "none", border: "none", color: PALETTE.accent, cursor: "pointer" }}>
-          +{refs.length - limit} more
-        </button>
-      )}
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 8 }}>
+      {shown.map((r) => <RefChip key={r} value={r} known={known} onGo={onGo} />)}
+      {refs.length > limit && !all && <IconAction icon={Plus} label={`Show ${refs.length - limit} more`} onClick={() => setAll(true)} />}
     </div>
   )
 }
@@ -125,7 +200,7 @@ function RichText({ text, clamp = 520 }: { text: string; clamp?: number }) {
   const parts = shown.split(/(https?:\/\/[^\s)]+)/g)
   return (
     <div>
-      <p style={{ margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 15, lineHeight: 1.6, color: PALETTE.textStrong }}>
+      <p style={{ margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 14.5, lineHeight: 1.6, color: PALETTE.textDim }}>
         {parts.map((p, i) =>
           /^https?:\/\//.test(p) ? (
             <a key={i} href={p} target="_blank" rel="noreferrer" style={{ color: PALETTE.accent }}>{p.replace(/^https?:\/\/(www\.)?/, "")}</a>
@@ -134,50 +209,102 @@ function RichText({ text, clamp = 520 }: { text: string; clamp?: number }) {
           ),
         )}
       </p>
-      {long && (
-        <button type="button" onClick={() => setOpen(!open)} style={{ marginTop: 6, fontSize: 13, background: "none", border: "none", padding: 0, color: PALETTE.accent, cursor: "pointer", minHeight: 32 }}>
-          {open ? "Show less" : "Show all"}
-        </button>
-      )}
+      {long && <div style={{ marginTop: 6 }}><WordAction icon={ChevronDown} onClick={() => setOpen(!open)}>{open ? "Show less" : "Show all"}</WordAction></div>}
     </div>
   )
 }
 
-/** Render the connector's full read model, including outstanding work and the real receipt link. */
-function RequestOutcome({ projection }: { projection: RequestProjection }) {
+/** A line as written, with its web addresses live, its times readable and its ids short. */
+function LiveText({ text }: { text: string }) {
+  const parts = text.split(/(https?:\/\/[^\s)]+)/g)
   return (
-    <section aria-label="Request outcome" style={{ marginTop: 8, fontSize: 14, color: PALETTE.textDim, overflowWrap: "anywhere" }}>
-      <div style={{ fontWeight: 700, color: projection.stage === "failed" ? "#ff8a80" : PALETTE.textStrong }}>{projection.label}</div>
-      <ul style={{ margin: "6px 0", paddingLeft: 18 }}>
-        {projection.lines.map((line, index) => <li key={index} style={{ whiteSpace: "pre-wrap" }}>{line}</li>)}
+    <>
+      {parts.map((p, i) =>
+        /^https?:\/\//.test(p) ? (
+          <a key={i} href={p} target="_blank" rel="noreferrer" title={p} style={{ color: PALETTE.accent }}>{shortIds(p.replace(/^https?:\/\/(www\.)?/, ""))}</a>
+        ) : (
+          <span key={i}>{shortIds(p.replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\b/g, (t) => when(t)))}</span>
+        ),
+      )}
+    </>
+  )
+}
+
+/** Render the connector's full read model, including outstanding work and the real receipt link. */
+function RequestOutcome({ projection, labelShown }: { projection: RequestProjection; labelShown?: boolean }) {
+  return (
+    <section aria-label="Request outcome" style={{ marginTop: 6, fontSize: 13.5, color: PALETTE.textDim, overflowWrap: "anywhere" }}>
+      {labelShown ? null : <div style={{ fontWeight: 650, color: projection.stage === "failed" ? FAILED : PALETTE.text }}>{projection.label}</div>}
+      <ul style={{ margin: "4px 0", paddingLeft: 18 }}>
+        {projection.lines.map((line, index) => <li key={index} style={{ whiteSpace: "pre-wrap" }}><LiveText text={line} /></li>)}
       </ul>
-      {projection.receipt_url ? <a href={projection.receipt_url} target="_blank" rel="noopener noreferrer" style={{ color: PALETTE.accent }}>Open review receipt</a> : null}
+      {projection.receipt_url ? <a href={projection.receipt_url} target="_blank" rel="noopener noreferrer" style={{ color: PALETTE.accent, display: "inline-flex", alignItems: "center", gap: 5 }}>Open review receipt {glyph(ArrowUpRight, PALETTE.accent, 14)}</a> : null}
     </section>
   )
 }
 
-function Stat({ value, label, tone }: { value: number; label: string; tone?: string }) {
+/** One row that opens what it holds, in place: the border turns gold, no modal. */
+function UnfoldRow({ open, onToggle, lead, title, facts, label, children }: { open: boolean; onToggle: () => void; lead: React.ReactNode; title: string; facts: React.ReactNode; label: string; children?: React.ReactNode }) {
   return (
-    <div style={{ flex: "1 1 140px", background: PALETTE.card, border: `1px solid ${PALETTE.border}`, borderRadius: 12, padding: "12px 14px" }}>
-      <div style={{ fontSize: 26, fontWeight: 700, color: tone ?? PALETTE.text, lineHeight: 1.1 }}>{value}</div>
-      <div style={{ fontSize: 12.5, color: PALETTE.faint, marginTop: 2 }}>{label}</div>
+    <div style={{ border: `1px solid ${open ? PALETTE.accent : PALETTE.borderMid}`, borderRadius: 10, background: PALETTE.card, minWidth: 0 }}>
+      <button type="button" className="miadi-press" aria-expanded={open} aria-label={`${open ? "Close" : "Open"}: ${label}`} onClick={onToggle} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 52, padding: "8px 10px 8px 12px", textAlign: "left", border: "none", borderRadius: 10, color: "inherit", boxSizing: "border-box" }}>
+        {lead}
+        <span style={{ flex: "1 1 auto", minWidth: 0 }}>
+          <span style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", fontSize: 14.5, lineHeight: 1.35, color: PALETTE.text, overflowWrap: "anywhere" }}>{title}</span>
+          <span className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", marginTop: 2, fontSize: 12, fontFamily: FONT_MONO, color: open ? PALETTE.textDim : PALETTE.faint }}>{facts}</span>
+        </span>
+        {glyph(open ? ChevronDown : ChevronRight, open ? PALETTE.accent : PALETTE.textDim)}
+      </button>
+      {open && children ? <div style={{ padding: "2px 14px 14px", borderTop: `1px solid ${PALETTE.borderSubtle}` }}>{children}</div> : null}
     </div>
   )
 }
 
 const FIELD: React.CSSProperties = { display: "block", width: "100%", background: PALETTE.panel, color: PALETTE.text, border: `1px solid ${PALETTE.border}`, borderRadius: 10, padding: 10, fontSize: 15, boxSizing: "border-box" }
-const primaryButton = (busy: boolean, disabled = false): React.CSSProperties => ({ fontSize: 15, padding: "10px 18px", minHeight: 46, borderRadius: 10, cursor: busy ? "wait" : disabled ? "not-allowed" : "pointer", background: PALETTE.accent, color: "#151515", border: `1px solid ${PALETTE.accent}`, fontWeight: 700, opacity: disabled ? 0.55 : 1 })
-const quietButton: React.CSSProperties = { fontSize: 14, padding: "9px 14px", minHeight: 44, borderRadius: 10, cursor: "pointer", background: "none", color: PALETTE.text, border: `1px solid ${PALETTE.border}` }
+const CONFIRM: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14.5, padding: "9px 16px", minHeight: 42, borderRadius: 10, background: PALETTE.accent, color: "#151515", border: `1px solid ${PALETTE.accent}`, fontWeight: 700, cursor: "pointer" }
+const confirmStyle = (busy: boolean, disabled = false): React.CSSProperties => ({ ...CONFIRM, cursor: busy ? "wait" : disabled ? "not-allowed" : "pointer", opacity: disabled ? 0.55 : 1 })
 
 // ── a decision ───────────────────────────────────────────────────────────
 
-function DecisionCard({ d, mayApprove, known, onDecided }: { d: Decision; mayApprove: boolean; known: Set<string>; onDecided: () => void }) {
+/** A request's field as a person reads it: an agent's result as its parts, a long text whole on demand, an id short, a raw value as words. */
+function DetailValue({ label, text }: { label: string; text: string }) {
+  if (label === "result" && text.startsWith("{")) {
+    try {
+      const r = JSON.parse(text) as { summary?: string; outputs?: Array<{ ref?: string; label?: string; git_sha?: string }>; tests?: { command?: string; passed?: number; failed?: number; skipped?: number }; blockers?: string[] }
+      return (
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          {r.summary && <RichText text={r.summary} clamp={400} />}
+          {r.tests && (
+            <div className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint }}>
+              <span>{r.tests.passed ?? 0} passed</span>
+              <span style={r.tests.failed ? { color: FAILED } : undefined}>{r.tests.failed ?? 0} failed</span>
+              {r.tests.command ? <span>{r.tests.command}</span> : null}
+            </div>
+          )}
+          {r.outputs?.map((o, i) => (
+            <div key={`${o.ref}-${i}`} style={{ fontSize: 13 }}>{o.ref && /^https?:/.test(o.ref) ? <a href={o.ref} target="_blank" rel="noreferrer" title={o.ref} style={{ color: PALETTE.accent, display: "inline-flex", gap: 5, alignItems: "center" }}>{o.label ?? shortIds(o.ref)}{glyph(ArrowUpRight, PALETTE.accent, 13)}</a> : <span title={o.ref}>{o.label ?? shortIds(o.ref ?? "")}</span>}{o.git_sha ? <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint }}> {short(o.git_sha)}</span> : null}</div>
+          ))}
+          {r.blockers?.map((b, i) => <div key={i} style={{ display: "flex", gap: 6, alignItems: "flex-start", fontSize: 13 }}>{glyph(TriangleAlert, FAILED, 14)}{b}</div>)}
+        </div>
+      )
+    } catch {
+      /* cut at the ledger's limit: shown as the text it is */
+    }
+  }
+  if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(text)) return <span style={{ fontFamily: FONT_MONO, fontSize: 12.5 }} title={text}>{short(text)}</span>
+  if (/^[a-z]+(_[a-z]+)+$/.test(text)) return <span>{text.replace(/_/g, " ")}</span>
+  return <RichText text={shortIds(text)} clamp={500} />
+}
+
+function DecisionRow({ d, mayApprove, known, onGo, onDecided }: { d: Decision; mayApprove: boolean; known: Set<string>; onGo: (ref: string) => void; onDecided: () => void }) {
+  const [open, setOpen] = useState(false)
   const [choice, setChoice] = useState<Choice>("approve")
   const [text, setText] = useState("")
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ ok: boolean; title: string; text?: string; projection?: RequestProjection } | null>(null)
   const c = CHOICES.find((x) => x.id === choice)!
   const k = kindOf(d.kind)
+  const decided = result?.ok === true
 
   const decide = async () => {
     setBusy(true)
@@ -227,73 +354,71 @@ function DecisionCard({ d, mayApprove, known, onDecided }: { d: Decision; mayApp
     }
   }
 
+  const title = shortIds(d.title)
+  // What the row's title and chips already say is not repeated below them.
+  const details = d.detail.filter((f) => f.text !== d.title && !d.title.startsWith(f.text.slice(0, 60)) && !d.refs.some((r) => r.endsWith(f.text)))
   return (
-    <article style={{ background: PALETTE.card, border: `1px solid ${PALETTE.border}`, borderTop: `3px solid ${k.hue}`, borderRadius: 12, padding: "16px 16px 14px" }} aria-label={`${k.label}: ${d.title}`}>
-      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
-        <Badge kind={d.kind} />
-        <span style={{ fontSize: 12.5, color: PALETTE.faint }}>{when(d.at)}</span>
-      </div>
-      <h3 style={{ fontSize: 18, lineHeight: 1.35, margin: "10px 0 4px", color: PALETTE.text, fontWeight: 650 }}>{d.title}</h3>
-      <div style={{ fontSize: 13, color: PALETTE.faint }}>
-        asked by {d.by}
-        {d.circle ? ` · ${d.circle} circle` : ""}
-      </div>
-
-      <div style={{ marginTop: 12, padding: "10px 12px", borderRadius: 10, background: `${k.hue}12`, border: `1px solid ${k.hue}40`, fontSize: 14, color: PALETTE.textStrong }}>
-        <span style={{ fontWeight: 700, color: k.hue }}>If you approve · </span>
-        {d.effect.replace(/^Approving /, "it ").replace(/^it (\w)/, (_, ch: string) => ch.toUpperCase())}
-      </div>
-
+    <UnfoldRow
+      open={open}
+      onToggle={() => setOpen(!open)}
+      label={`${k.label}, ${decided ? "decided" : "awaiting a decision"}, from ${d.by}, ${when(d.at)}: ${title}`}
+      lead={decided ? glyph(CircleCheck, PALETTE.textDim) : glyph(k.icon, d.kind === "run_request" || d.kind === "work_proposal" ? PALETTE.accent : PALETTE.textDim)}
+      title={title}
+      facts={<>
+        <span style={{ color: PALETTE.textDim }}>{k.label}</span>
+        <span>{d.by}</span>
+        <span>{dayOnly(d.at)}</span>
+      </>}
+    >
       {d.summary && (
-        <section style={{ marginTop: 14 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: PALETTE.faint, marginBottom: 6 }}>What it asks</div>
+        <section style={{ marginTop: 12 }}>
           <RichText text={d.summary} />
         </section>
       )}
       {d.intention && (
-        <blockquote style={{ margin: "12px 0 0", padding: "6px 12px", borderLeft: `3px solid ${PALETTE.border}`, color: PALETTE.textDim, fontSize: 14, fontStyle: "italic" }}>{d.intention}</blockquote>
+        <blockquote style={{ margin: "12px 0 0", padding: "4px 12px", borderLeft: `2px solid ${PALETTE.border}`, color: PALETTE.textDim, fontSize: 14, fontStyle: "italic" }}>{d.intention}</blockquote>
       )}
-      {d.detail.length > 0 && (
-        <details style={{ marginTop: 10 }}>
-          <summary style={{ cursor: "pointer", fontSize: 13.5, color: PALETTE.accent, minHeight: 32 }}>More details · {d.detail.length}</summary>
-          <dl style={{ margin: "6px 0 0", display: "grid", gridTemplateColumns: "minmax(90px, max-content) 1fr", gap: "6px 14px", fontSize: 13.5 }}>
-            {d.detail.map((f) => (
-              <div key={f.label} style={{ display: "contents" }}>
-                <dt style={{ color: PALETTE.faint }}>{f.label}</dt>
-                <dd style={{ margin: 0, color: PALETTE.textDim, overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{f.text}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
+      {details.length > 0 && (
+        <dl style={{ margin: "12px 0 0", display: "flex", flexDirection: "column", gap: 8, fontSize: 13.5 }}>
+          {details.map((f) => (
+            <div key={f.label} style={{ minWidth: 0 }}>
+              <dt style={{ color: PALETTE.faint, fontSize: 12 }}>{f.label}</dt>
+              <dd style={{ margin: 0, color: PALETTE.textDim, overflowWrap: "anywhere" }}><DetailValue label={f.label} text={f.text} /></dd>
+            </div>
+          ))}
+        </dl>
       )}
-      <RefRow refs={d.refs} known={known} />
+      <RefRow refs={d.refs} known={known} onGo={onGo} />
 
       {result ? (
-        <div role="status" style={{ marginTop: 14, padding: "12px 14px", borderRadius: 10, border: `1px solid ${result.ok ? PALETTE.accent : "#ff8a80"}`, background: result.ok ? `${PALETTE.accent}14` : "#ff8a8014" }}>
+        <div role="status" style={{ marginTop: 14, padding: "10px 12px", borderRadius: 10, border: `1px solid ${result.ok ? PALETTE.accent : FAILED}` }}>
           {result.projection ? <RequestOutcome projection={result.projection} /> : (
             <>
-              <div style={{ fontWeight: 700, color: result.ok ? PALETTE.accent : "#ff8a80" }}>{result.title}</div>
+              <div style={{ fontWeight: 700, color: result.ok ? PALETTE.accent : FAILED }}>{result.title}</div>
               {result.text ? <div style={{ fontSize: 14, color: PALETTE.textDim, marginTop: 2 }}>{result.text}</div> : null}
             </>
           )}
         </div>
       ) : mayApprove ? (
-        <section style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${PALETTE.borderSubtle}` }} aria-label="Your decision">
+        <section style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${PALETTE.borderSubtle}` }} aria-label="Your decision">
           <div role="radiogroup" aria-label="Your decision" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {CHOICES.map((x) => (
               <button
                 key={x.id}
                 type="button"
                 role="radio"
+                className="miadi-press"
                 aria-checked={choice === x.id}
+                aria-label={x.label}
                 onClick={() => setChoice(x.id)}
-                style={{ fontSize: 14, padding: "8px 12px", minHeight: 42, borderRadius: 10, cursor: "pointer", background: choice === x.id ? `${PALETTE.accent}22` : "none", color: choice === x.id ? PALETTE.accent : PALETTE.text, border: `1px solid ${choice === x.id ? PALETTE.accent : PALETTE.border}`, fontWeight: choice === x.id ? 700 : 400 }}
+                style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 13.5, padding: "6px 11px", minHeight: 38, borderRadius: 10, color: choice === x.id ? PALETTE.accent : PALETTE.textDim, border: `1px solid ${choice === x.id ? PALETTE.accent : PALETTE.borderMid}` }}
               >
+                {glyph(x.icon, choice === x.id ? PALETTE.accent : PALETTE.textDim, 15)}
                 {x.label}
               </button>
             ))}
           </div>
-          <p style={{ fontSize: 13.5, color: PALETTE.faint, margin: "8px 0 0" }}>{c.hint}</p>
+          <p style={{ fontSize: 13, color: PALETTE.textDim, margin: "8px 0 0" }}>{c.hint || d.effect}</p>
           {c.field && (
             <label style={{ display: "block", fontSize: 13, color: PALETTE.faint, marginTop: 10 }}>
               {c.field}
@@ -301,51 +426,126 @@ function DecisionCard({ d, mayApprove, known, onDecided }: { d: Decision; mayApp
             </label>
           )}
           <div style={{ marginTop: 10 }}>
-            <button type="button" disabled={busy || (c.required === true && !text.trim())} onClick={decide} style={primaryButton(busy, c.required === true && !text.trim())}>
+            <button type="button" className="miadi-press" disabled={busy || (c.required === true && !text.trim())} onClick={decide} aria-label={c.button} style={confirmStyle(busy, c.required === true && !text.trim())}>
+              {busy ? spinner(16) : <c.icon size={16} strokeWidth={2.2} aria-hidden />}
               {busy ? "Recording…" : c.button}
             </button>
           </div>
         </section>
       ) : (
-        <p style={{ fontSize: 13, color: PALETTE.faint, margin: "12px 0 0" }}>Waiting on a person who may approve.</p>
+        <p style={{ fontSize: 13, color: PALETTE.faint, margin: "12px 0 0" }}>Waiting on a person who may approve. {d.effect}</p>
       )}
-    </article>
+      <a className="miadi-press" href={d.approval_url} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 10, minHeight: 34, padding: "0 8px", borderRadius: 8, fontSize: 12.5, color: PALETTE.accent, textDecoration: "none" }}>Its approval page {glyph(ArrowUpRight, PALETTE.accent, 14)}</a>
+    </UnfoldRow>
   )
 }
 
 // ── a saved report, read in place ─────────────────────────────────────────
 
-function ReportReader({ artefact }: { artefact: string }) {
-  const [state, setState] = useState<{ markdown?: string; error?: string; bytes?: number }>({})
+interface FolderRead {
+  markdown?: string
+  file?: string
+  sha256?: string
+  integrity?: "matches_saved_sha256" | "differs_from_saved_sha256" | "no_saved_sha256"
+  git?: { state: string; commit?: string; committed_at?: string; uncommitted_changes?: boolean }
+  files?: Array<{ path: string; bytes: number; readable: boolean; sha256?: string }>
+  error?: string
+  message?: string
+}
+
+const kb = (bytes?: number) => (bytes === undefined ? "" : bytes < 1024 ? `${bytes} B` : `${Math.round(bytes / 1024)} KB`)
+
+/** A folder read in place: where its bytes stand, its files, the text of the one open. Same reader as read_research_artifact. */
+function FolderReader({ artefact }: { artefact: string }) {
+  const [file, setFile] = useState<string | undefined>()
+  const [state, setState] = useState<FolderRead | null>(null)
+  const [filesOpen, setFilesOpen] = useState(false)
+  const top = useRef<HTMLDivElement | null>(null)
+  // Pressing Read lands on the reading.
   useEffect(() => {
-    fetch(`/api/research/reports/${encodeURIComponent(artefact)}`, { credentials: "include", cache: "no-store" })
+    if (state?.markdown !== undefined) top.current?.scrollIntoView({ behavior: smooth(), block: "start" })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state?.file])
+  useEffect(() => {
+    setState(null)
+    const q = file ? `?file=${encodeURIComponent(file)}` : ""
+    fetch(`/api/research/reports/${encodeURIComponent(artefact)}${q}`, { credentials: "include", cache: "no-store" })
       .then(async (r) => {
-        const b = (await r.json().catch(() => ({}))) as { markdown?: string; source?: { bytes?: number }; error?: string }
-        setState(r.ok ? { markdown: b.markdown, bytes: b.source?.bytes } : { error: b.error ?? `HTTP ${r.status}` })
+        const b = (await r.json().catch(() => ({}))) as FolderRead
+        setState(r.ok ? b : { error: b.message ?? b.error ?? `HTTP ${r.status}`, files: state?.files })
       })
       .catch((e) => setState({ error: String(e) }))
-  }, [artefact])
-  if (state.error) return <div style={{ fontSize: 13.5, color: "#ff8a80" }}>Could not open the report: {state.error}</div>
-  if (state.markdown === undefined) return <div style={{ fontSize: 13.5, color: PALETTE.faint }}>Opening the report…</div>
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [artefact, file])
+  if (!state) return <div role="status" style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: 13.5, color: PALETTE.faint }}>{spinner()}Opening…</div>
+  // Documents first, a folder's agent notes and frozen copies after them.
+  const rank = (p: string) => (/^(AGENTS|CLAUDE)\.md$/i.test(p) ? 2 : p.includes("/") ? 1 : 0)
+  const files = [...(state.files ?? [])].sort((a, b) => rank(a.path) - rank(b.path) || a.path.localeCompare(b.path))
+  const open = state.file
+  const listOpen = filesOpen || !open
   return (
-    <div style={{ marginTop: 8, maxHeight: "70vh", overflow: "auto", background: PALETTE.panelAlt, border: `1px solid ${PALETTE.borderSubtle}`, borderRadius: 10, padding: "4px 16px" }}>
-      <MarkdownDocument header={false} idPrefix={`report-${artefact.slice(0, 12)}-`} style={PROSE_VARS}>
-        {state.markdown}
-      </MarkdownDocument>
+    <div ref={top} style={{ marginTop: 10, scrollMarginTop: 72 }}>
+      {state.error && <div role="alert" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, color: FAILED }}>{glyph(TriangleAlert, FAILED, 15)}Could not open it: {state.error}</div>}
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+        {open && (
+          <div className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", fontSize: 12, fontFamily: FONT_MONO, color: PALETTE.faint, flex: "1 1 auto", minWidth: 0 }}>
+            <span style={{ color: PALETTE.textDim }} title={open}>{open}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }} title={state.sha256}>
+              {state.integrity === "differs_from_saved_sha256" ? glyph(TriangleAlert, FAILED, 14) : glyph(ShieldCheck, PALETTE.faint, 14)}
+              {state.integrity === "matches_saved_sha256" ? "as saved" : state.integrity === "differs_from_saved_sha256" ? "changed since saved" : short(state.sha256 ?? "")}
+            </span>
+            {state.git?.commit && <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }} title={state.git.commit}>{glyph(GitCommitHorizontal, PALETTE.faint, 14)}{short(state.git.commit)}</span>}
+            {state.git?.uncommitted_changes && <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: FAILED }}>{glyph(TriangleAlert, FAILED, 14)}uncommitted changes</span>}
+          </div>
+        )}
+        {open && files.length > 1 && <WordAction icon={filesOpen ? ChevronUp : Files} onClick={() => setFilesOpen(!filesOpen)} label={filesOpen ? "Close the file list" : `Show all ${files.length} files`}>{plural(files.length, "file")}</WordAction>}
+      </div>
+      {listOpen && files.length > 0 && (
+        <ul style={{ listStyle: "none", margin: "8px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+          {files.map((f) => {
+            const current = f.path === open
+            return (
+              <li key={f.path} className="miadi-row" style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 40, padding: "3px 3px 3px 10px", border: `1px solid ${current ? PALETTE.accent : PALETTE.borderMid}`, borderRadius: 10, boxSizing: "border-box", minWidth: 0 }}>
+                {glyph(FileText, PALETTE.faint, 15)}
+                {/* Cut at its start, so a file's identifying end shows. */}
+                <span style={{ flex: "1 1 auto", minWidth: 0, fontFamily: FONT_MONO, fontSize: 12.5, color: current ? PALETTE.text : PALETTE.textDim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", direction: "rtl", textAlign: "left" }} title={f.path}>{`\u200e${shortIds(f.path)}\u200e`}</span>
+                <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint, flex: "0 0 auto" }}>{kb(f.bytes)}</span>
+                {f.readable ? (current ? <span style={{ width: 34, flex: "0 0 auto" }} /> : <IconAction icon={BookOpen} label={`Read ${f.path}`} onClick={() => { setFile(f.path); setFilesOpen(false) }} />) : <span title="Only text files open here" style={{ width: 34, flex: "0 0 auto", display: "inline-flex", justifyContent: "center" }}>{glyph(CircleSlash, PALETTE.faint, 15)}</span>}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {state.markdown !== undefined ? (
+        <div style={{ marginTop: 10, background: PALETTE.panelAlt, border: `1px solid ${PALETTE.borderSubtle}`, borderRadius: 10, padding: "4px 16px", overflowX: "auto" }}>
+          {open && !/\.(md|markdown)$/i.test(open) ? (
+            <pre style={{ fontFamily: FONT_MONO, fontSize: 12.5, whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: PALETTE.textDim }}>{state.markdown}</pre>
+          ) : (
+            <MarkdownDocument header={false} idPrefix={`report-${artefact.slice(0, 12)}-`} style={PROSE_VARS}>
+              {state.markdown}
+            </MarkdownDocument>
+          )}
+        </div>
+      ) : !state.error && !files.length ? (
+        <div style={{ marginTop: 8, fontSize: 13.5, color: PALETTE.faint }}>This folder holds no file to read.</div>
+      ) : null}
     </div>
   )
 }
 
-function ShelfActions({ item, onDone }: { item: ResearchItem; onDone: () => void }) {
+function ShelfActions({ item, onDone }: { item: { artefact?: string; issue?: string; visibility?: string }; onDone: () => void }) {
   const [episode, setEpisode] = useState("")
   const [title, setTitle] = useState("")
   const [goal, setGoal] = useState("")
   const [busy, setBusy] = useState<"weave" | "mint" | null>(null)
+  const [planned, setPlanned] = useState<"weave" | "mint" | null>(null)
   const [result, setResult] = useState<{ ok: boolean; text: string; href?: string } | null>(null)
   const artefact = item.artefact!
+  const visibility = item.visibility ?? "private"
 
   const call = async (kind: "weave" | "mint") => {
     setBusy(kind)
+    setPlanned(null)
     setResult(null)
     const n = episode.replace(/^miadi-chronicle:(\/\/)?/, "").trim()
     const inquiry = { artefact, ...(item.issue ? { issue: item.issue } : {}) }
@@ -369,24 +569,25 @@ function ShelfActions({ item, onDone }: { item: ResearchItem; onDone: () => void
 
   return (
     <div style={{ marginTop: 10, padding: 12, borderRadius: 10, border: `1px solid ${PALETTE.borderSubtle}` }}>
-      <div style={{ fontSize: 13, color: PALETTE.faint, marginBottom: 8 }}>Either copies the {item.visibility ?? "private"} folder into the episode.</div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
         <input aria-label="Episode number" value={episode} onChange={(e) => setEpisode(e.target.value)} placeholder="Episode number, e.g. 560" inputMode="numeric" style={{ ...FIELD, width: 220, minHeight: 44 }} />
-        <button type="button" disabled={busy !== null || !episode.trim()} onClick={() => call("weave")} style={quietButton}>
+        <WordAction icon={Link2} busy={busy === "weave"} disabled={busy !== null || !episode.trim()} onClick={() => setPlanned("weave")}>
           {busy === "weave" ? "Linking…" : "Link to this episode"}
-        </button>
+        </WordAction>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
         <input aria-label="New episode title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="New episode title" style={{ ...FIELD, minHeight: 44 }} />
         <input aria-label="New episode goal" value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="Its goal (optional)" style={{ ...FIELD, minHeight: 44 }} />
         <div>
-          <button type="button" disabled={busy !== null || !title.trim()} onClick={() => call("mint")} style={quietButton}>
+          <WordAction icon={Plus} busy={busy === "mint"} disabled={busy !== null || !title.trim()} onClick={() => setPlanned("mint")}>
             {busy === "mint" ? "Starting…" : "Start a new episode from it"}
-          </button>
+          </WordAction>
         </div>
       </div>
+      {planned === "weave" && <ConfirmUnfold plan={<>This copies the {visibility} folder into <Link href={`/chronicle/${encodeURIComponent(episode.replace(/^miadi-chronicle:(\/\/)?/, "").trim())}`} target="_blank" style={{ color: PALETTE.accent }}>{`miadi-chronicle://${episode.replace(/^miadi-chronicle:(\/\/)?/, "").trim()}`}</Link>, where that episode&apos;s people can read it. Check that it is the one you mean.</>} verb="Link" icon={Link2} busy={busy !== null} onConfirm={() => call("weave")} onCancel={() => setPlanned(null)} />}
+      {planned === "mint" && <ConfirmUnfold plan={<>This starts a new episode, &ldquo;{title.trim()}&rdquo;, and copies the {visibility} folder into it.</>} verb="Start" icon={Play} busy={busy !== null} onConfirm={() => call("mint")} onCancel={() => setPlanned(null)} />}
       {result && (
-        <div role="status" style={{ fontSize: 14, marginTop: 8, color: result.ok ? PALETTE.accent : "#ff8a80" }}>
+        <div role="status" style={{ fontSize: 14, marginTop: 8, color: result.ok ? PALETTE.accent : FAILED }}>
           {result.text}{" "}
           {result.href && <Link href={result.href} style={{ color: PALETTE.accent }}>Open it</Link>}
         </div>
@@ -398,6 +599,7 @@ function ShelfActions({ item, onDone }: { item: ResearchItem; onDone: () => void
 /** Run again a request that was approved and whose run failed, through the connector's door, as you (jgwill/Miadi#884). */
 function RerunButton({ refId, onChanged }: { refId: string; onChanged: () => void }) {
   const [busy, setBusy] = useState(false)
+  const [planned, setPlanned] = useState(false)
   const [said, setSaid] = useState<{ ok: boolean; text?: string; projection?: RequestProjection } | null>(null)
   async function run() {
     setBusy(true)
@@ -416,101 +618,282 @@ function RerunButton({ refId, onChanged }: { refId: string; onChanged: () => voi
   }
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", marginTop: 8 }}>
-      <button type="button" onClick={run} disabled={busy} style={{ fontSize: 14, padding: "8px 14px", minHeight: 44, borderRadius: 10, cursor: "pointer", background: `${PALETTE.accent}22`, color: PALETTE.accent, border: `1px solid ${PALETTE.accent}` }}>
+      <WordAction icon={RotateCcw} busy={busy} onClick={() => setPlanned(true)}>
         {busy ? "Running it again…" : "Run it again"}
-      </button>
-      <span style={{ fontSize: 12.5, color: PALETTE.faint }}>Same approval and instructions; the ledger records that you ran it again.</span>
-      {said ? <div role="status" style={{ fontSize: 13.5, color: said.ok ? PALETTE.accent : "#ff8a80" }}>{said.projection ? <RequestOutcome projection={said.projection} /> : said.text}</div> : null}
+      </WordAction>
+      {planned && <div style={{ flexBasis: "100%" }}><ConfirmUnfold plan="This runs the request again, with the same approval and instructions. The ledger records that you ran it." verb="Run" icon={Play} busy={busy} onConfirm={() => { setPlanned(false); void run() }} onCancel={() => setPlanned(false)} /></div>}
+      {said ? <div role="status" style={{ fontSize: 13.5, color: said.ok ? PALETTE.accent : FAILED }}>{said.projection ? <RequestOutcome projection={said.projection} /> : said.text}</div> : null}
     </div>
   )
 }
 
 // ── a thread ─────────────────────────────────────────────────────────────
 
-function TimelineItem({ item, last, mayWrite, known, onChanged }: { item: ResearchItem; last: boolean; mayWrite: boolean; known: Set<string>; onChanged: () => void }) {
+function TimelineItem({ item, threadTitle, last, mayWrite, known, onGo, onChanged }: { item: ResearchItem; threadTitle: string; last: boolean; mayWrite: boolean; known: Set<string>; onGo: (ref: string) => void; onChanged: () => void }) {
   const [panel, setPanel] = useState<"report" | "episode" | null>(null)
   const s = STANDING[item.standing]
   const choiceWord: Record<string, string> = { approve_with_changes: "approved it with changes", request_revision: "sent it back", decline: "declined it", approve: "approved it" }
   return (
     <li id={anchor(item.ref)} style={{ listStyle: "none", display: "grid", gridTemplateColumns: "18px 1fr", gap: 10, scrollMarginTop: 80 }}>
       <div style={{ position: "relative" }} aria-hidden>
-        <span style={{ position: "absolute", top: 6, left: 3, width: 12, height: 12, borderRadius: 999, background: s.color }} />
-        {!last && <span style={{ position: "absolute", top: 22, bottom: -14, left: 8, width: 2, background: PALETTE.borderSubtle }} />}
+        <span style={{ position: "absolute", top: 2, left: 1 }}>{glyph(s.icon, s.color)}</span>
+        {!last && <span style={{ position: "absolute", top: 22, bottom: -8, left: 8, width: 1, background: PALETTE.borderMid }} />}
       </div>
-      <div style={{ paddingBottom: 16, minWidth: 0 }}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-          <Badge kind={item.kind} />
-          <Pill color={s.color}>{item.status}</Pill>
-          {item.visibility && <Pill color={PALETTE.faint}>{item.visibility}</Pill>}
+      <div style={{ paddingBottom: 14, minWidth: 0 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+          <KindWord kind={item.kind} />
+          <span style={{ fontSize: 12.5, color: item.standing === "stopped" ? FAILED : PALETTE.textDim, overflowWrap: "anywhere" }}>{item.status}</span>
+          {item.visibility && <span title={`Visibility: ${item.visibility}`} style={{ display: "inline-flex", alignItems: "center" }}>{visibilityGlyph(item.visibility.split(" ")[0])}</span>}
         </div>
-        <div style={{ fontSize: 15, color: PALETTE.text, marginTop: 6, overflowWrap: "anywhere" }}>{item.title}</div>
-        <div style={{ fontSize: 12.5, color: PALETTE.faint, marginTop: 3 }}>
-          {[when(item.at), item.circle ? `${item.circle} circle` : "", item.by ? `by ${item.by}` : ""].filter(Boolean).join(" · ")}
+        {item.title !== threadTitle && <div style={{ fontSize: 14.5, color: PALETTE.text, marginTop: 5, overflowWrap: "anywhere" }}>{shortIds(item.title)}</div>}
+        <div className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", fontSize: 12, fontFamily: FONT_MONO, color: PALETTE.faint, marginTop: 3 }}>
+          {when(item.at) ? <span>{when(item.at)}</span> : null}
+          {item.circle ? <span>{item.circle}</span> : null}
+          {item.by ? <span>{item.by}</span> : null}
         </div>
-        {item.projection ? <RequestOutcome projection={item.projection} /> : null}
+        {item.projection ? <RequestOutcome projection={item.projection} labelShown={item.projection.label === item.status} /> : null}
         {!item.projection && item.decision?.choice && (
-          <div style={{ marginTop: 8, padding: "8px 12px", borderRadius: 10, background: PALETTE.cardAlt, border: `1px solid ${PALETTE.borderSubtle}`, fontSize: 14 }}>
+          <div style={{ marginTop: 8, padding: "8px 12px", borderRadius: 10, background: PALETTE.cardAlt, border: `1px solid ${PALETTE.borderSubtle}`, fontSize: 13.5 }}>
             <span style={{ color: PALETTE.faint }}>{item.decision.by ?? "Someone"} {choiceWord[item.decision.choice] ?? item.decision.choice}{item.decision.at ? `, ${when(item.decision.at)}` : ""}</span>
-            {item.decision.instructions && <div style={{ color: PALETTE.textStrong, whiteSpace: "pre-wrap", marginTop: 4 }}>“{item.decision.instructions}”</div>}
+            {item.decision.instructions && <div style={{ color: PALETTE.textDim, whiteSpace: "pre-wrap", marginTop: 4 }}>“{item.decision.instructions}”</div>}
           </div>
         )}
         {!item.projection && item.decision?.failure && (
-          <div style={{ marginTop: 8, fontSize: 13.5, color: "#ff8a80", overflowWrap: "anywhere" }}>Running it failed: {item.decision.failure}</div>
+          <div style={{ marginTop: 8, fontSize: 13.5, color: FAILED, overflowWrap: "anywhere" }}>Running it failed: {item.decision.failure}</div>
         )}
         {!item.projection && item.decision?.rerun_by && <div style={{ marginTop: 4, fontSize: 12.5, color: PALETTE.faint }}>Run again by {item.decision.rerun_by}</div>}
         {item.rerun && mayWrite && <RerunButton refId={item.ref} onChanged={onChanged} />}
-        <RefRow refs={item.refs} known={known} limit={6} />
+        <RefRow refs={item.refs} known={known} onGo={onGo} limit={6} />
         {item.links.length > 0 && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, fontSize: 13, marginTop: 6 }}>
             {item.links.filter((l) => !item.refs.some((r) => l.label === r || l.href === r)).map((l) => (
-              <a key={l.href} href={l.href} target={l.href.startsWith("/") ? undefined : "_blank"} rel="noreferrer" style={{ color: PALETTE.accent }}>{l.label}</a>
+              <a key={l.href} href={l.href} target={l.href.startsWith("/") ? undefined : "_blank"} rel="noreferrer" style={{ color: PALETTE.accent, display: "inline-flex", alignItems: "center", gap: 4 }}>{l.label}{glyph(ArrowUpRight, PALETTE.accent, 13)}</a>
             ))}
           </div>
         )}
         {item.kind === "inquiry-artefact" && item.artefact && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
-            {item.report && (
-              <button type="button" aria-expanded={panel === "report"} onClick={() => setPanel(panel === "report" ? null : "report")} style={quietButton}>
-                {panel === "report" ? "Close the report" : `Read the report${item.report.bytes ? ` · ${Math.round(item.report.bytes / 1024)} KB` : ""}`}
-              </button>
-            )}
-            {mayWrite && (
-              <button type="button" aria-expanded={panel === "episode"} onClick={() => setPanel(panel === "episode" ? null : "episode")} style={quietButton}>
-                Link to an episode, or start one
-              </button>
-            )}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+            {item.report && <IconAction primary icon={panel === "report" ? X : BookOpen} label={panel === "report" ? "Close the report" : `Read the report${item.report.bytes ? `, ${kb(item.report.bytes)}` : ""}`} expanded={panel === "report"} onClick={() => setPanel(panel === "report" ? null : "report")} />}
+            {mayWrite && <IconAction icon={panel === "episode" ? X : Link2} label={panel === "episode" ? "Close" : "Link to an episode, or start one"} expanded={panel === "episode"} onClick={() => setPanel(panel === "episode" ? null : "episode")} />}
           </div>
         )}
-        {panel === "report" && item.artefact && <ReportReader artefact={item.artefact} />}
+        {panel === "report" && item.artefact && <FolderReader artefact={item.artefact} />}
         {panel === "episode" && <ShelfActions item={item} onDone={onChanged} />}
       </div>
     </li>
   )
 }
 
-type Filter = "all" | "waiting" | "open" | "done"
+type Filter = "all" | "waiting" | "open" | "done" | "stopped"
 
-function ThreadCard({ thread, filter, mayWrite, known, onChanged }: { thread: ResearchThread; filter: Filter; mayWrite: boolean; known: Set<string>; onChanged: () => void }) {
+function threadStanding(thread: ResearchThread): ResearchItem["standing"] {
+  for (const s of ["stopped", "waiting", "open"] as const) if (thread.items.some((i) => i.standing === s)) return s
+  return "done"
+}
+
+function ThreadRow({ thread, filter, open, onToggle, mayWrite, known, onGo, onChanged }: { thread: ResearchThread; filter: Filter; open: boolean; onToggle: () => void; mayWrite: boolean; known: Set<string>; onGo: (ref: string) => void; onChanged: () => void }) {
   const items = filter === "all" ? thread.items : thread.items.filter((i) => i.standing === filter)
   if (!items.length) return null
   const count = (s: ResearchItem["standing"]) => thread.items.filter((i) => i.standing === s).length
   const reports = thread.items.filter((i) => i.kind === "inquiry-artefact").length
+  const standingId = threadStanding(thread)
+  const standing = STANDING[standingId]
+  const latest = thread.items.map((i) => i.at).filter(Boolean).sort().at(-1)
+  const title = shortIds(thread.title)
   return (
-    <section style={{ background: PALETTE.card, border: `1px solid ${PALETTE.border}`, borderRadius: 14, padding: "16px 16px 4px" }}>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
-        <Pill color={PALETTE.faint}>{thread.visibility}</Pill>
-        {count("waiting") > 0 && <Pill color={STANDING.waiting.color}>{count("waiting")} waiting</Pill>}
-        {count("open") > 0 && <Pill color={STANDING.open.color}>{count("open")} open</Pill>}
-        {reports > 0 && <Pill color="#64b5f6">{reports} saved report{reports === 1 ? "" : "s"}</Pill>}
-        <Pill color={PALETTE.faint}>{thread.items.length} records</Pill>
-      </div>
-      <h2 style={{ fontSize: 18, lineHeight: 1.35, margin: "0 0 14px", color: PALETTE.text, fontWeight: 650 }}>{thread.title}</h2>
-      <ul style={{ margin: 0, padding: 0 }}>
+    <UnfoldRow
+      open={open}
+      onToggle={onToggle}
+      label={`${title}. ${standing.label}, ${plural(thread.items.length, "record")}${latest ? `, ${dayOnly(latest)}` : ""}`}
+      lead={glyph(standing.icon, standing.color)}
+      title={title}
+      facts={<>
+        <span>{plural(thread.items.length, "record")}</span>
+        {count("stopped") > 0 && <span style={{ color: FAILED }}>{count("stopped")} stopped</span>}
+        {count("waiting") > 0 && <span>{count("waiting")} waiting</span>}
+        {reports > 0 && <span>{plural(reports, "report")}</span>}
+        {latest ? <span>{dayOnly(latest)}</span> : null}
+      </>}
+    >
+      <ul style={{ margin: "12px 0 0", padding: 0 }}>
         {items.map((i, n) => (
-          <TimelineItem key={i.ref} item={i} last={n === items.length - 1} mayWrite={mayWrite} known={known} onChanged={onChanged} />
+          <TimelineItem key={i.ref} item={i} threadTitle={thread.title} last={n === items.length - 1} mayWrite={mayWrite} known={known} onGo={onGo} onChanged={onChanged} />
         ))}
       </ul>
-    </section>
+    </UnfoldRow>
+  )
+}
+
+// ── the shelf ────────────────────────────────────────────────────────────
+
+const via = (v?: string) => (v === "miadi-connector" ? "an agent, through the connector" : v === "miadi-research-page" ? "by hand" : v)
+
+function EpisodeLinks({ episodes }: { episodes: number[] }) {
+  if (!episodes.length) return <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5, color: PALETTE.faint }}>{glyph(CircleDashed, PALETTE.faint, 14)}not in an episode yet</span>
+  return (
+    <>
+      {episodes.slice(0, 2).map((n) => (
+        <Link key={n} className="miadi-press" href={`/chronicle/${n}`} style={{ display: "inline-flex", alignItems: "center", gap: 5, minHeight: 34, padding: "0 8px", borderRadius: 8, fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.accent, textDecoration: "none", border: `1px solid ${PALETTE.borderMid}`, whiteSpace: "nowrap" }}>{glyph(Waypoints, PALETTE.textDim, 14)}{`miadi-chronicle://${n}`}</Link>
+      ))}
+      {episodes.length > 2 && <span style={{ fontSize: 12, fontFamily: FONT_MONO, color: PALETTE.faint }}>+{episodes.length - 2}</span>}
+    </>
+  )
+}
+
+/** The headings of a document as one quiet line: what is inside, not a menu. */
+function InsideLine({ headings, total }: { headings: string[]; total: number }) {
+  if (!headings.length) return null
+  const shown = headings.slice(0, 5)
+  return (
+    <p style={{ margin: "8px 0 0", fontSize: 12.5, lineHeight: 1.45, color: PALETTE.faint, overflowWrap: "anywhere" }}>
+      <span style={{ color: PALETTE.textDim }}>Inside </span>
+      {shown.join(" · ")}
+      {total > shown.length ? ` · ${total - shown.length} more` : ""}
+    </p>
+  )
+}
+
+/** One report as a person meets it on a shelf: what it is, how it opens, what is inside, who brought it, what hangs on it. */
+function ReportCard({ entry, thread, waiting, mayWrite, openPanel, setOpenPanel, onChanged, onGo, onDecisions }: { entry: ShelfEntry; thread?: ResearchThread; waiting: number; mayWrite: boolean; openPanel: "read" | "episode" | null; setOpenPanel: (p: "read" | "episode" | null) => void; onChanged: () => void; onGo: (ref: string) => void; onDecisions: () => void }) {
+  const [copied, setCopied] = useState(false)
+  const opened = openPanel !== null
+  const copy = async () => {
+    await navigator.clipboard?.writeText(entry.ref).catch(() => {})
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
+  return (
+    <article id={anchor(entry.ref)} aria-label={entry.title} style={{ gridColumn: opened ? "1 / -1" : undefined, display: "flex", flexDirection: "column", minWidth: 0, background: PALETTE.card, border: `1px solid ${opened ? PALETTE.accent : PALETTE.border}`, borderRadius: 10, padding: "12px 14px", scrollMarginTop: 72 }}>
+      <div className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", fontSize: 12, fontFamily: FONT_MONO, color: PALETTE.faint }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }} title={`Visibility: ${entry.visibility}${entry.circle ? `, ${entry.circle}` : ""}`} aria-label={`Visibility: ${entry.visibility}`}>{visibilityGlyph(entry.visibility)}{dateOnly(entry.saved_at)}</span>
+        {via(entry.via) ? <span>{via(entry.via)}</span> : null}
+      </div>
+      <h3 style={{ fontSize: 17, lineHeight: 1.3, margin: "8px 0 0", color: PALETTE.text, fontWeight: 650, overflowWrap: "anywhere" }}>{entry.title}</h3>
+      {entry.excerpt && <p style={{ margin: "6px 0 0", fontSize: 14, lineHeight: 1.5, color: PALETTE.textDim, overflowWrap: "anywhere", ...(opened ? {} : { display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical" as const, overflow: "hidden" }) }}>{entry.excerpt}</p>}
+      <InsideLine headings={entry.headings} total={entry.sections} />
+      <div className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", marginTop: 8, fontSize: 12, fontFamily: FONT_MONO, color: PALETTE.faint }}>
+        <span>{plural(entry.words, "word")}</span>
+        <span>{entry.minutes} min</span>
+        {entry.sections > 0 && <span>{plural(entry.sections, "section")}</span>}
+        {entry.sources > 0 && <span>{plural(entry.sources, "source")}</span>}
+      </div>
+      {(thread || waiting > 0) && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+          {thread && thread.items.length > 1 && <WordAction icon={ListTree} onClick={() => onGo(thread.items.find((i) => i.ref !== entry.ref)?.ref ?? entry.ref)} label={`Open its thread, ${plural(thread.items.length, "record")}`}>{plural(thread.items.length, "record")} around it</WordAction>}
+          {waiting > 0 && <WordAction icon={Scale} onClick={onDecisions} label={`Go to its ${plural(waiting, "decision")}`}>{plural(waiting, "decision")} waiting</WordAction>}
+        </div>
+      )}
+      <div style={{ marginTop: "auto", paddingTop: 10, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+        <EpisodeLinks episodes={entry.episodes} />
+        <span style={{ marginLeft: "auto", display: "inline-flex", gap: 6 }}>
+          {mayWrite && <IconAction icon={openPanel === "episode" ? X : Link2} label={openPanel === "episode" ? "Close" : "Link to an episode, or start one"} expanded={openPanel === "episode"} onClick={() => setOpenPanel(openPanel === "episode" ? null : "episode")} />}
+          <IconAction icon={copied ? Check : Copy} label={copied ? "Copied" : "Copy its reference, for read_research_artifact in a conversation"} onClick={copy} />
+          {entry.issue_url && <IconAction icon={ArrowUpRight} label={`Open its issue, ${entry.issue ?? ""}`} href={entry.issue_url} />}
+          <IconAction primary icon={openPanel === "read" ? X : BookOpen} label={openPanel === "read" ? "Close the report" : `Read the report, ${entry.minutes} min`} expanded={openPanel === "read"} onClick={() => setOpenPanel(openPanel === "read" ? null : "read")} />
+        </span>
+      </div>
+      {openPanel === "read" && (
+        <>
+          <FolderReader artefact={entry.artefact} />
+          {/* A long report ends far from the card's own close. */}
+          <div style={{ marginTop: 10 }}><WordAction icon={X} onClick={() => { setOpenPanel(null); document.getElementById(anchor(entry.ref))?.scrollIntoView({ behavior: smooth(), block: "start" }) }} label="Close the report and go back to its card">Close the report</WordAction></div>
+        </>
+      )}
+      {openPanel === "episode" && <ShelfActions item={entry} onDone={onChanged} />}
+    </article>
+  )
+}
+
+const FOLDERS_SHOWN = 8
+
+/** A folder on the shelf: what its own files say it is, so a slug is the last resort. */
+function FolderCard({ folder, open, onToggle }: { folder: ShelfFolder; open: boolean; onToggle: () => void }) {
+  return (
+    <article aria-label={folder.title} style={{ gridColumn: open ? "1 / -1" : undefined, display: "flex", flexDirection: "column", minWidth: 0, background: PALETTE.panel, border: `1px solid ${open ? PALETTE.accent : PALETTE.borderMid}`, borderRadius: 10, padding: "10px 12px" }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 8, minWidth: 0 }}>
+        {glyph(FolderOpen, PALETTE.faint, 15)}
+        <h3 title={folder.artefact} style={{ flex: "1 1 auto", minWidth: 0, margin: 0, fontSize: 14, lineHeight: 1.3, fontWeight: 600, color: folder.thin ? PALETTE.textDim : PALETTE.text, overflowWrap: "anywhere", ...(open ? {} : { display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical" as const, overflow: "hidden" }) }}>{shortIds(folder.title)}</h3>
+      </div>
+      {folder.excerpt && <p style={{ margin: "5px 0 0", fontSize: 13, lineHeight: 1.45, color: PALETTE.textDim, overflowWrap: "anywhere", ...(open ? {} : { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const, overflow: "hidden" }) }}>{folder.excerpt}</p>}
+      <div className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", marginTop: 6, fontSize: 12, fontFamily: FONT_MONO, color: PALETTE.faint }}>
+        <span>{plural(folder.files, "file")}</span>
+        {folder.words > 0 && <span>{plural(folder.words, "word")}</span>}
+        {folder.thin && <span>agent notes only</span>}
+        {folder.at && <span>{dayOnly(folder.at)}</span>}
+      </div>
+      <div style={{ marginTop: "auto", paddingTop: 8, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+        <EpisodeLinks episodes={folder.episodes} />
+        <span style={{ marginLeft: "auto", display: "inline-flex", gap: 6 }}>
+          {folder.issue_url && <IconAction icon={ArrowUpRight} label="Open its issue" href={folder.issue_url} />}
+          <IconAction primary icon={open ? X : BookOpen} label={open ? "Close the folder" : `Read the folder ${folder.title}`} expanded={open} onClick={onToggle} />
+        </span>
+      </div>
+      {open && <FolderReader artefact={folder.artefact} />}
+    </article>
+  )
+}
+
+function ShelfView({ reading, mayWrite, onChanged, focus, onGo, onDecisions }: { reading: ResearchReading; mayWrite: boolean; onChanged: () => void; focus: string | null; onGo: (ref: string) => void; onDecisions: () => void }) {
+  const [query, setQuery] = useState("")
+  const [panels, setPanels] = useState<Record<string, "read" | "episode" | null>>({})
+  const [openFolder, setOpenFolder] = useState<string | null>(null)
+  const [allFolders, setAllFolders] = useState(false)
+  const q = query.trim().toLowerCase()
+  const match = (...texts: Array<string | undefined>) => !q || texts.some((t) => t?.toLowerCase().includes(q))
+  const reports = reading.shelf.filter((e) => match(e.title, e.excerpt, e.artefact, ...e.headings))
+  const folders = reading.unowned.filter((u) => match(u.title, u.excerpt, u.artefact, ...u.headings))
+  const shownFolders = allFolders || q ? folders : folders.slice(0, FOLDERS_SHOWN)
+  useEffect(() => {
+    if (!focus) return
+    document.getElementById(anchor(focus))?.scrollIntoView({ behavior: smooth(), block: "start" })
+  }, [focus])
+  const threadOf = (ref: string) => reading.threads.find((t) => t.items.some((i) => i.ref === ref))
+  const waitingOn = (thread?: ResearchThread) => {
+    if (!thread) return 0
+    const refs = new Set(thread.items.map((i) => i.ref))
+    return reading.decisions.filter((d) => refs.has(d.ref) || d.refs.some((r) => refs.has(r))).length
+  }
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {reading.shelf.length + reading.unowned.length > 4 && (
+        <label style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 40, padding: "0 12px", border: `1px solid ${PALETTE.borderMid}`, borderRadius: 10, background: PALETTE.panel }}>
+          {glyph(Search, PALETTE.faint)}
+          <input aria-label="Search the shelf" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the shelf" style={{ flex: "1 1 auto", minWidth: 0, background: "none", border: "none", color: PALETTE.text, fontSize: 14.5, minHeight: 38 }} />
+          {query && <IconAction icon={X} label="Clear the search" onClick={() => setQuery("")} />}
+        </label>
+      )}
+
+      {reports.length ? (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))", gap: 12 }}>
+          {reports.map((e) => {
+            const thread = threadOf(e.ref)
+            return <ReportCard key={e.ref} entry={e} thread={thread} waiting={waitingOn(thread)} mayWrite={mayWrite} openPanel={panels[e.ref] ?? null} setOpenPanel={(p) => setPanels((all) => ({ ...all, [e.ref]: p }))} onChanged={onChanged} onGo={onGo} onDecisions={onDecisions} />
+          })}
+        </div>
+      ) : (
+        <div style={{ fontSize: 14, color: PALETTE.faint }}>{q ? "No report matches." : "No report saved yet. Reports your agents deliver with save_research appear here, whole, the moment they land."}</div>
+      )}
+
+      {reading.unowned.length > 0 && (
+        <section aria-labelledby="folders-title" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <h2 id="folders-title" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, fontWeight: 600, color: PALETTE.textDim, margin: "6px 0 0" }}>
+            {glyph(FolderOpen, PALETTE.faint)}
+            Inquiry folders, woven into episodes
+            <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint }}>{folders.length}</span>
+          </h2>
+          {folders.length ? (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))", gap: 8 }}>
+              {shownFolders.map((f) => <FolderCard key={f.ref} folder={f} open={openFolder === f.ref} onToggle={() => setOpenFolder(openFolder === f.ref ? null : f.ref)} />)}
+            </div>
+          ) : (
+            <div style={{ fontSize: 14, color: PALETTE.faint }}>No folder matches.</div>
+          )}
+          {!allFolders && !q && folders.length > FOLDERS_SHOWN && (
+            <div><WordAction icon={ChevronDown} onClick={() => setAllFolders(true)}>Show all {folders.length}</WordAction></div>
+          )}
+        </section>
+      )}
+    </div>
   )
 }
 
@@ -552,8 +935,8 @@ function SaveReportCard({ inquiries, onSaved }: { inquiries: Array<{ ref: string
   }
 
   return (
-    <details style={{ background: PALETTE.card, border: `1px solid ${PALETTE.border}`, borderRadius: 14, padding: "12px 16px" }}>
-      <summary style={{ cursor: "pointer", fontSize: 15, fontWeight: 700, color: PALETTE.text, minHeight: 32 }}>Save a report by hand</summary>
+    <details style={{ background: PALETTE.card, border: `1px solid ${PALETTE.borderMid}`, borderRadius: 10, padding: "8px 14px" }}>
+      <summary className="miadi-press" style={{ cursor: "pointer", fontSize: 14, color: PALETTE.textDim, minHeight: 34, display: "flex", alignItems: "center", gap: 8, borderRadius: 8 }}>{glyph(FilePlus2, PALETTE.textDim)}Save a report by hand</summary>
       <p style={{ fontSize: 13.5, color: PALETTE.faint, margin: "8px 0" }}>
         Agents deliver their reports themselves with save_research, in full. This is for a file you already have. It is saved unchanged in a new private folder on the inquiry shelf, gets its issue, and is pushed.
       </p>
@@ -580,12 +963,13 @@ function SaveReportCard({ inquiries, onSaved }: { inquiries: Array<{ ref: string
           </label>
         )}
         <div>
-          <button type="button" disabled={busy || !title.trim() || !markdown.trim()} onClick={save} style={primaryButton(busy, !title.trim() || !markdown.trim())}>
-            {busy ? "Saving…" : "Save on the shelf"}
+          <button type="button" className="miadi-press" disabled={busy || !title.trim() || !markdown.trim()} onClick={save} aria-label="Save on the shelf" style={confirmStyle(busy, !title.trim() || !markdown.trim())}>
+            {busy ? spinner(16) : <Save size={16} strokeWidth={2.2} aria-hidden />}
+            {busy ? "Saving…" : "Save"}
           </button>
         </div>
         {result && (
-          <div role="status" style={{ fontSize: 14, color: result.ok ? PALETTE.accent : "#ff8a80" }}>
+          <div role="status" style={{ fontSize: 14, color: result.ok ? PALETTE.accent : FAILED }}>
             {result.text} {result.href && <a href={result.href} target="_blank" rel="noreferrer" style={{ color: PALETTE.accent }}>Open the issue</a>}
           </div>
         )}
@@ -596,17 +980,23 @@ function SaveReportCard({ inquiries, onSaved }: { inquiries: Array<{ ref: string
 
 // ── the page ─────────────────────────────────────────────────────────────
 
-const FILTERS: Array<{ id: Filter; label: string }> = [
-  { id: "all", label: "All" },
-  { id: "waiting", label: "Waiting on someone" },
-  { id: "open", label: "Open" },
-  { id: "done", label: "Done" },
+const FILTERS: Array<{ id: Filter; label: string; icon: LucideIcon }> = [
+  { id: "all", label: "All", icon: Layers },
+  { id: "waiting", label: "Waiting", icon: CircleDashed },
+  { id: "open", label: "Open", icon: Circle },
+  { id: "done", label: "Done", icon: CircleCheck },
+  { id: "stopped", label: "Stopped", icon: CircleX },
 ]
+
+type View = "shelf" | "decisions" | "threads"
 
 export default function ResearchPage() {
   const [reading, setReading] = useState<ResearchReading | null>(null)
   const [state, setState] = useState<{ denied?: boolean; error?: string }>({})
   const [filter, setFilter] = useState<Filter>("all")
+  const [view, setView] = useState<View>("shelf")
+  const [openThreads, setOpenThreads] = useState<Set<string>>(new Set())
+  const [focus, setFocus] = useState<string | null>(null)
 
   const load = useCallback(() => {
     readApi<ResearchReading>("/api/research").then((r) => {
@@ -615,92 +1005,154 @@ export default function ResearchPage() {
     })
   }, [])
   useEffect(load, [load])
+  // The view is in the address, so a link or a reload opens where the person was.
+  useEffect(() => {
+    const hash = window.location.hash.slice(1)
+    if (hash === "decisions" || hash === "threads" || hash === "shelf") setView(hash)
+  }, [])
+  const choose = (v: View) => {
+    setView(v)
+    window.history.replaceState(null, "", `#${v}`)
+  }
 
   const threads = reading?.threads ?? []
-  const known = useMemo(() => new Set(threads.flatMap((t) => t.items.map((i) => i.ref))), [threads])
+  const shelf = reading?.shelf ?? []
+  const known = useMemo(() => new Set([...threads.flatMap((t) => t.items.map((i) => i.ref)), ...shelf.map((e) => e.ref)]), [threads, shelf])
   const all = threads.flatMap((t) => t.items)
   const count = (f: Filter) => (f === "all" ? all.length : all.filter((i) => i.standing === f).length)
-  const reports = all.filter((i) => i.kind === "inquiry-artefact").length
+  const threadKey = (t: ResearchThread) => t.items[0].ref
+
+  /** A reference to something on this page: open what holds it and go there. */
+  const goTo = (ref: string) => {
+    if (shelf.some((e) => e.ref === ref)) {
+      choose("shelf")
+      setFocus(ref)
+      return
+    }
+    const holder = threads.find((t) => t.items.some((i) => i.ref === ref))
+    if (!holder) return
+    choose("threads")
+    setFilter("all")
+    setOpenThreads((open) => new Set(open).add(threadKey(holder)))
+    setTimeout(() => document.getElementById(anchor(ref))?.scrollIntoView({ behavior: smooth(), block: "start" }), 60)
+  }
+
+  const folders = reading?.unowned ?? []
+  const words = [...shelf, ...folders].reduce((n, e) => n + e.words, 0)
+  const views: Array<{ id: View; label: string; icon: LucideIcon; count: number; gold?: boolean }> = [
+    { id: "shelf", label: "Shelf", icon: LibraryBig, count: shelf.length + folders.length },
+    { id: "decisions", label: "Decisions", icon: Scale, count: reading?.decisions.length ?? 0, gold: Boolean(reading?.decisions.length) },
+    { id: "threads", label: "Threads", icon: ListTree, count: threads.length },
+  ]
 
   return (
     <main style={PAGE_STYLE}>
-      <div style={{ ...COLUMN_STYLE, maxWidth: 860, gap: 18 }}>
+      <div style={{ ...COLUMN_STYLE, maxWidth: 1040, gap: 14 }}>
         <header>
-          <h1 style={{ fontSize: 26, margin: "0 0 6px", fontWeight: 700 }}>My Research{reading ? ` · ${reading.person.name}` : ""}</h1>
-          <p style={{ fontSize: 14, color: PALETTE.faint, margin: 0, lineHeight: 1.5 }}>
-            What your agents delivered and asked for, and what you saved. Only you see it; a saved report says who else may: private, a circle, proposed to the community, or published.
-          </p>
+          <h1 style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 24, margin: "0 0 4px", fontWeight: 700, overflowWrap: "anywhere" }}>
+            {glyph(LibraryBig, PALETTE.textDim, 22)}
+            My Research{reading ? ` · ${reading.person.name}` : ""}
+          </h1>
+          {reading && (
+            <div className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", fontSize: 12, fontFamily: FONT_MONO, color: PALETTE.faint }}>
+              <span>{plural(shelf.length, "report")}</span>
+              <span>{plural(folders.length, "folder")}</span>
+              <span>{numberWord(words)} words</span>
+            </div>
+          )}
         </header>
 
         {state.denied && (
-          <section style={{ background: PALETTE.card, border: `1px solid ${PALETTE.border}`, borderRadius: 14, padding: 16 }}>
+          <section style={{ background: PALETTE.card, border: `1px solid ${PALETTE.border}`, borderRadius: 10, padding: 14 }}>
             My Research belongs to a person. <Link href="/me" style={{ color: PALETTE.accent }}>Sign in at /me</Link> with your Miadi person token.
           </section>
         )}
-        {state.error && <section style={{ color: "#ff8a80" }}>Could not read /api/research: {state.error}</section>}
+        {state.error && <section role="alert" style={{ display: "flex", alignItems: "center", gap: 8, color: FAILED }}>{glyph(TriangleAlert, FAILED)}Could not read /api/research: {state.error}</section>}
         {!reading && !state.denied && !state.error && (
-          <section role="status" style={{ fontSize: 14, color: PALETTE.faint }}>Reading your research: the shelf, the connector&apos;s records and what awaits a decision…</section>
+          <section role="status" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: PALETTE.faint }}>{spinner(16)}Reading your shelf, the connector&apos;s records and what awaits a decision…</section>
         )}
 
         {reading && (
           <>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-              <Stat value={reading.decisions.length} label={reading.may_approve ? "need your decision" : "waiting on an approver"} tone={reading.decisions.length ? PALETTE.accent : undefined} />
-              <Stat value={count("waiting")} label="waiting on someone" />
-              <Stat value={reports} label="saved reports" tone={reports ? "#64b5f6" : undefined} />
-              <Stat value={threads.length} label="threads" />
+            <div
+              role="tablist"
+              aria-label="My Research"
+              style={{ display: "flex", gap: 6 }}
+              onKeyDown={(e) => {
+                if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return
+                const at = views.findIndex((v) => v.id === view)
+                const next = views[(at + (e.key === "ArrowRight" ? 1 : views.length - 1)) % views.length]
+                choose(next.id)
+                document.getElementById(`tab-${next.id}`)?.focus()
+              }}
+            >
+              {views.map((v) => {
+                const on = view === v.id
+                return (
+                  <button key={v.id} id={`tab-${v.id}`} type="button" role="tab" aria-selected={on} aria-controls={`panel-${v.id}`} tabIndex={on ? 0 : -1} aria-label={`${v.label}, ${v.count}`} className="miadi-press" onClick={() => choose(v.id)} style={{ flex: "1 1 0", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, minHeight: 42, minWidth: 0, padding: "0 6px", borderRadius: 10, fontSize: 13.5, color: on ? PALETTE.accent : PALETTE.textDim, border: `1px solid ${on ? PALETTE.accent : PALETTE.borderMid}` }}>
+                    {glyph(v.icon, on || v.gold ? PALETTE.accent : PALETTE.textDim)}
+                    <span>{v.label}</span>
+                    <span style={{ fontFamily: FONT_MONO, fontSize: 12.5, color: v.gold ? PALETTE.accent : PALETTE.faint }}>{v.count}</span>
+                  </button>
+                )
+              })}
             </div>
 
-            <section aria-labelledby="decisions-title" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <h2 id="decisions-title" style={{ fontSize: 14, fontWeight: 800, letterSpacing: "0.07em", textTransform: "uppercase", color: PALETTE.faint, margin: "6px 0 0" }}>
-                {reading.may_approve ? "Needs your decision" : "Yours, waiting on an approver"} · {reading.decisions.length}
-              </h2>
-              {reading.decisions.length ? (
-                reading.decisions.map((d) => <DecisionCard key={d.ref} d={d} mayApprove={reading.may_approve} known={known} onDecided={() => setTimeout(load, 1500)} />)
-              ) : (
-                <div style={{ fontSize: 14, color: PALETTE.faint }}>Nothing awaits a decision.</div>
-              )}
-              <p style={{ fontSize: 12.5, color: PALETTE.faint, margin: 0 }}>
-                Your decision is recorded with your name and runs the request once, as you. A pending inquiry or a handoff waiting for a circle is not listed here: neither needs an approval.
-              </p>
-            </section>
-
-            <section aria-labelledby="threads-title" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 6 }}>
-                <h2 id="threads-title" style={{ fontSize: 14, fontWeight: 800, letterSpacing: "0.07em", textTransform: "uppercase", color: PALETTE.faint, margin: 0 }}>Threads</h2>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }} role="group" aria-label="Filter records">
-                  {FILTERS.map((f) => (
-                    <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)} style={{ fontSize: 13, padding: "6px 12px", minHeight: 40, borderRadius: 999, cursor: "pointer", background: filter === f.id ? `${PALETTE.accent}22` : "none", color: filter === f.id ? PALETTE.accent : PALETTE.text, border: `1px solid ${filter === f.id ? PALETTE.accent : PALETTE.border}` }}>
-                      {f.label} · {count(f.id)}
-                    </button>
-                  ))}
-                </div>
+            {view === "shelf" && (
+              <div id="panel-shelf" role="tabpanel" aria-labelledby="tab-shelf" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                <ShelfView reading={reading} mayWrite={reading.may_approve} onChanged={() => setTimeout(load, 1500)} focus={focus} onGo={goTo} onDecisions={() => choose("decisions")} />
+                <SaveReportCard inquiries={all.filter((i) => i.kind === "inquiry").map((i) => ({ ref: i.ref, title: i.title }))} onSaved={load} />
               </div>
-              {threads.map((t) => <ThreadCard key={t.items[0].ref} thread={t} filter={filter} mayWrite={reading.may_approve} known={known} onChanged={() => setTimeout(load, 1500)} />)}
-              {!threads.length && <div style={{ fontSize: 14, color: PALETTE.faint }}>Nothing yet. Reports your agents deliver, and inquiries they open, appear here.</div>}
-            </section>
-
-            <SaveReportCard inquiries={all.filter((i) => i.kind === "inquiry").map((i) => ({ ref: i.ref, title: i.title }))} onSaved={load} />
-
-            {reading.unowned.length > 0 && (
-              <details style={{ fontSize: 13.5, color: PALETTE.faint }}>
-                <summary style={{ cursor: "pointer", minHeight: 32 }}>On the shelf with no owner recorded · {reading.unowned.length}</summary>
-                <ul style={{ margin: "8px 0 0", paddingLeft: 18, display: "flex", flexDirection: "column", gap: 4 }}>
-                  {reading.unowned.map((u) => (
-                    <li key={u.ref}>
-                      <span style={{ fontFamily: FONT_MONO, fontSize: 12 }}>{u.title}</span>
-                      {u.issue_url && <> · <a href={u.issue_url} target="_blank" rel="noreferrer" style={{ color: PALETTE.accent }}>issue</a></>}
-                      {u.episodes.map((n) => <span key={n}> · <Link href={`/chronicle/${n}`} style={{ color: PALETTE.accent }}>{`miadi-chronicle://${n}`}</Link></span>)}
-                    </li>
-                  ))}
-                </ul>
-              </details>
             )}
 
-            <div style={{ fontSize: 12, color: PALETTE.faint }}>
-              read {when(reading.read_at)}
-              {reading.notes.map((n) => ` · ${n}`)}
-            </div>
+            {view === "decisions" && (
+              <section id="panel-decisions" role="tabpanel" aria-labelledby="tab-decisions" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {reading.decisions.length ? (
+                  reading.decisions.map((d) => <DecisionRow key={d.ref} d={d} mayApprove={reading.may_approve} known={known} onGo={goTo} onDecided={() => setTimeout(load, 1500)} />)
+                ) : (
+                  <div style={{ fontSize: 14, color: PALETTE.faint }}>Nothing awaits a decision.</div>
+                )}
+                <p style={{ fontSize: 12.5, color: PALETTE.faint, margin: "6px 0 0" }}>
+                  Your decision is recorded with your name and runs the request once, as you. A pending inquiry or a handoff waiting for a circle is not listed here: neither needs an approval.
+                </p>
+              </section>
+            )}
+
+            {view === "threads" && (
+              <section id="panel-threads" role="tabpanel" aria-labelledby="tab-threads" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 4 }} role="group" aria-label="Filter records">
+                  {FILTERS.map((f) => (
+                    <WordAction key={f.id} icon={f.icon} pressed={filter === f.id} onClick={() => setFilter(f.id)}>
+                      {f.label} <span style={{ fontFamily: FONT_MONO, fontSize: 12 }}>{count(f.id)}</span>
+                    </WordAction>
+                  ))}
+                </div>
+                {threads.map((t) => {
+                  const key = threadKey(t)
+                  return (
+                    <ThreadRow
+                      key={key}
+                      thread={t}
+                      filter={filter}
+                      open={openThreads.has(key)}
+                      onToggle={() => setOpenThreads((open) => {
+                        const next = new Set(open)
+                        if (next.has(key)) next.delete(key)
+                        else next.add(key)
+                        return next
+                      })}
+                      mayWrite={reading.may_approve}
+                      known={known}
+                      onGo={goTo}
+                      onChanged={() => setTimeout(load, 1500)}
+                    />
+                  )
+                })}
+                {!threads.length && <div style={{ fontSize: 14, color: PALETTE.faint }}>Nothing yet. Reports your agents deliver, and inquiries they open, appear here.</div>}
+              </section>
+            )}
+
+            {reading.notes.length > 0 && <div style={{ fontSize: 12, color: PALETTE.faint }}>{reading.notes.join(" · ")}</div>}
           </>
         )}
       </div>
