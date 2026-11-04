@@ -11,7 +11,7 @@
  * /api/research/reports/{folder}); a report is saved by hand (POST
  * /api/research/reports) when an agent did not deliver it; a shelf folder is
  * woven into an episode or starts one through the episode doors.
- * The look is skills/miadi-ui-signature. jgwill/Miadi#879 (for #875, #876, #877).
+ * The look is skills/miadi-ui-signature. jgwill/Miadi#879, for jgwill/Miadi#875, jgwill/Miadi#876 and jgwill/Miadi#877.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -24,6 +24,7 @@ import {
 } from "lucide-react"
 import type { Decision, RequestProjection, ResearchItem, ResearchReading, ResearchThread, ShelfEntry, ShelfFolder } from "@/lib/research"
 import { PALETTE, FONT_MONO, PROSE_VARS } from "@/app/chronicle/lib/theme"
+import { readableMarkdown } from "@/lib/research-digest"
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { COLUMN_STYLE, PAGE_STYLE, readApi } from "@/app/repositories/shared"
 
@@ -31,6 +32,9 @@ import { COLUMN_STYLE, PAGE_STYLE, readApi } from "@/app/repositories/shared"
 
 const FAILED = "var(--mw-south-ink, #ff7b72)"
 const glyph = (Icon: LucideIcon, color: string = PALETTE.faint, size = 16) => <Icon size={size} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", color }} />
+function Glyph({ icon, color, size }: { icon: LucideIcon; color?: string; size?: number }) {
+  return glyph(icon, color, size)
+}
 
 const KIND: Record<string, { label: string; icon: LucideIcon }> = {
   inquiry: { label: "Inquiry", icon: MessageCircleQuestion },
@@ -127,7 +131,7 @@ function IconAction({ icon, label, onClick, expanded, disabled, href, primary }:
   }
   return (
     <button type="button" className="miadi-press" title={label} aria-label={label} aria-expanded={expanded} disabled={disabled} onClick={onClick} style={style}>
-      {glyph(icon, color)}
+      <Glyph icon={icon} color={color} />
     </button>
   )
 }
@@ -136,7 +140,7 @@ function IconAction({ icon, label, onClick, expanded, disabled, href, primary }:
 function WordAction({ icon, children, onClick, pressed, disabled, label, busy }: { icon: LucideIcon; children: React.ReactNode; onClick: () => void; pressed?: boolean; disabled?: boolean; label?: string; busy?: boolean }) {
   return (
     <button type="button" className="miadi-press" aria-pressed={pressed} disabled={disabled || busy} aria-label={label} onClick={onClick} style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 13.5, padding: "6px 11px", minHeight: 38, borderRadius: 10, color: pressed ? PALETTE.accent : PALETTE.textDim, border: `1px solid ${pressed ? PALETTE.accent : PALETTE.borderMid}` }}>
-      {busy ? spinner() : glyph(icon, pressed ? PALETTE.accent : PALETTE.textDim, 15)}
+      {busy ? spinner() : <Glyph icon={icon} color={pressed ? PALETTE.accent : PALETTE.textDim} size={15} />}
       {children}
     </button>
   )
@@ -174,8 +178,8 @@ function RefChip({ value, known, onGo }: { value: string; known: Set<string>; on
   const rec = /^([a-z_]+|inquiry-artefact):(.+)$/.exec(value)
   if (rec) {
     const k = kindOf(rec[1])
-    const text = <>{glyph(k.icon, PALETTE.textDim, 13)}{rec[2].slice(0, rec[1] === "inquiry-artefact" ? 28 : 8)}</>
-    return known.has(value) ? <button type="button" className="miadi-press" onClick={() => onGo(value)} title={`Go to ${value}`} aria-label={`Go to ${k.label} ${rec[2].slice(0, 8)}`} style={link}>{text}</button> : <span style={inert} title={value}>{text}</span>
+    const words = rec[2].slice(0, rec[1] === "inquiry-artefact" ? 28 : 8)
+    return known.has(value) ? <button type="button" className="miadi-press" onClick={() => onGo(value)} title={`Go to ${value}`} aria-label={`Go to ${k.label} ${rec[2].slice(0, 8)}`} style={link}><Glyph icon={k.icon} color={PALETTE.textDim} size={13} />{words}</button> : <span style={inert} title={value}><Glyph icon={k.icon} color={PALETTE.textDim} size={13} />{words}</span>
   }
   return <span style={inert} title={value}>{shortIds(value)}</span>
 }
@@ -253,7 +257,7 @@ function UnfoldRow({ open, onToggle, lead, title, facts, label, children }: { op
           <span style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", fontSize: 14.5, lineHeight: 1.35, color: PALETTE.text, overflowWrap: "anywhere" }}>{title}</span>
           <span className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", marginTop: 2, fontSize: 12, fontFamily: FONT_MONO, color: open ? PALETTE.textDim : PALETTE.faint }}>{facts}</span>
         </span>
-        {glyph(open ? ChevronDown : ChevronRight, open ? PALETTE.accent : PALETTE.textDim)}
+        <Glyph icon={open ? ChevronDown : ChevronRight} color={open ? PALETTE.accent : PALETTE.textDim} />
       </button>
       {open && children ? <div style={{ padding: "2px 14px 14px", borderTop: `1px solid ${PALETTE.borderSubtle}` }}>{children}</div> : null}
     </div>
@@ -291,6 +295,20 @@ function DetailValue({ label, text }: { label: string; text: string }) {
       /* cut at the ledger's limit: shown as the text it is */
     }
   }
+  if (label === "steering" && text.startsWith("{")) {
+    try {
+      const g = JSON.parse(text) as { max_attempts?: number; expires_at?: string }
+      const ended = g.expires_at && Date.parse(g.expires_at) <= Date.now()
+      return (
+        <span style={{ display: "inline-flex", alignItems: "flex-start", gap: 6, color: ended ? FAILED : PALETTE.textDim }}>
+          {ended ? glyph(TriangleAlert, FAILED, 14) : glyph(Compass, PALETTE.textDim, 14)}
+          {ended ? `This grant expired on ${dateOnly(g.expires_at)}. Approving starts the run, and no correction can be sent to it under this grant.` : `Up to ${plural(g.max_attempts ?? 0, "correction")} while it runs${g.expires_at ? `, until ${dateOnly(g.expires_at)}` : ""}.`}
+        </span>
+      )
+    } catch {
+      /* shown as the text it is */
+    }
+  }
   if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(text)) return <span style={{ fontFamily: FONT_MONO, fontSize: 12.5 }} title={text}>{short(text)}</span>
   if (/^[a-z]+(_[a-z]+)+$/.test(text)) return <span>{text.replace(/_/g, " ")}</span>
   return <RichText text={shortIds(text)} clamp={500} />
@@ -299,8 +317,14 @@ function DetailValue({ label, text }: { label: string; text: string }) {
 /** What starts an agent when approved, as against what records a note. These come first in the list. */
 const STARTS_WORK = new Set(["run_request", "work_proposal"])
 
-function DecisionRow({ d, mayApprove, known, onGo, onDecided }: { d: Decision; mayApprove: boolean; known: Set<string>; onGo: (ref: string) => void; onDecided: () => void }) {
-  const [open, setOpen] = useState(false)
+function DecisionRow({ d, focused, mayApprove, known, onGo, onDecided }: { d: Decision; focused: boolean; mayApprove: boolean; known: Set<string>; onGo: (ref: string) => void; onDecided: () => void }) {
+  const [open, setOpen] = useState(focused)
+  const row = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (!focused) return
+    setOpen(true)
+    row.current?.scrollIntoView({ behavior: smooth(), block: "start" })
+  }, [focused])
   const [choice, setChoice] = useState<Choice>("approve")
   const [text, setText] = useState("")
   const [busy, setBusy] = useState(false)
@@ -361,6 +385,7 @@ function DecisionRow({ d, mayApprove, known, onGo, onDecided }: { d: Decision; m
   // What the row's title and chips already say is not repeated below them.
   const details = d.detail.filter((f) => f.text !== d.title && !d.title.startsWith(f.text.slice(0, 60)) && !d.refs.some((r) => r.endsWith(f.text)))
   return (
+    <div ref={row} style={{ scrollMarginTop: 72, minWidth: 0 }}>
     <UnfoldRow
       open={open}
       onToggle={() => setOpen(!open)}
@@ -430,7 +455,7 @@ function DecisionRow({ d, mayApprove, known, onGo, onDecided }: { d: Decision; m
           )}
           <div style={{ marginTop: 10 }}>
             <button type="button" className="miadi-press" disabled={busy || (c.required === true && !text.trim())} onClick={decide} aria-label={c.button} style={confirmStyle(busy, c.required === true && !text.trim())}>
-              {busy ? spinner(16) : <c.icon size={16} strokeWidth={2.2} aria-hidden />}
+              {busy ? spinner(16) : <Glyph icon={c.icon} color="#151515" />}
               {busy ? "Recording…" : c.button}
             </button>
           </div>
@@ -440,6 +465,7 @@ function DecisionRow({ d, mayApprove, known, onGo, onDecided }: { d: Decision; m
       )}
       <a className="miadi-press" href={d.approval_url} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 10, minHeight: 34, padding: "0 8px", borderRadius: 8, fontSize: 12.5, color: PALETTE.accent, textDecoration: "none" }}>Its approval page {glyph(ArrowUpRight, PALETTE.accent, 14)}</a>
     </UnfoldRow>
+    </div>
   )
 }
 
@@ -486,6 +512,7 @@ function FolderReader({ artefact, opensOn }: { artefact: string; opensOn?: strin
   const files = [...(state.files ?? [])].sort((a, b) => rank(a.path) - rank(b.path) || a.path.localeCompare(b.path))
   const open = state.file
   const listOpen = filesOpen || !open
+  const shown = state.markdown !== undefined ? readableMarkdown(state.markdown) : null
   return (
     <div ref={top} style={{ marginTop: 10, scrollMarginTop: 72 }}>
       {state.error && <div role="alert" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, color: FAILED }}>{glyph(TriangleAlert, FAILED, 15)}Could not open it: {state.error}</div>}
@@ -499,6 +526,7 @@ function FolderReader({ artefact, opensOn }: { artefact: string; opensOn?: strin
             {state.integrity === "no_saved_sha256" && state.sha256 && <span title={`sha256 ${state.sha256}`}>{short(state.sha256)}</span>}
             {state.file_git?.commit && <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }} title={`Last committed in ${state.file_git.commit}`}>{glyph(GitCommitHorizontal, PALETTE.faint, 14)}{short(state.file_git.commit)}</span>}
             {state.file_git?.uncommitted_changes && <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: FAILED }}>{glyph(TriangleAlert, FAILED, 14)}this file has uncommitted changes</span>}
+            {shown?.repaired && <span title="The file has a code fence with no close in reach. It is left out of this view, and the file is unchanged.">a stray code fence is left out of this view</span>}
           </div>
         )}
         {open && files.length > 1 && <WordAction icon={filesOpen ? ChevronUp : Files} onClick={() => setFilesOpen(!filesOpen)} label={filesOpen ? "Close the file list" : `Show all ${files.length} files`}>{plural(files.length, "file")}</WordAction>}
@@ -525,7 +553,7 @@ function FolderReader({ artefact, opensOn }: { artefact: string; opensOn?: strin
             <pre style={{ fontFamily: FONT_MONO, fontSize: 12.5, whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: PALETTE.textDim }}>{state.markdown}</pre>
           ) : (
             <MarkdownDocument header={false} idPrefix={`report-${artefact.slice(0, 12)}-`} style={PROSE_VARS}>
-              {state.markdown}
+              {shown?.markdown ?? ""}
             </MarkdownDocument>
           )}
         </div>
@@ -545,6 +573,23 @@ function ShelfActions({ item, onDone }: { item: { artefact?: string; issue?: str
   const [result, setResult] = useState<{ ok: boolean; text: string; href?: string } | null>(null)
   const artefact = item.artefact!
   const visibility = item.visibility ?? "private"
+  const number = episode.replace(/^miadi-chronicle:(\/\/)?/, "").trim()
+  // The plan names the episode, so a mistyped number shows before a private folder is copied.
+  const [named, setNamed] = useState<{ number: string; name: string | null } | null>(null)
+  useEffect(() => {
+    if (planned !== "weave" || !number) return
+    let live = true
+    fetch(`/api/chronicle/episodes/${encodeURIComponent(number)}`, { credentials: "include", cache: "no-store" })
+      .then(async (r) => (r.ok ? ((await r.json()) as { identity?: { slug?: string } }) : null))
+      .catch(() => null)
+      .then((b) => {
+        if (live) setNamed({ number, name: b?.identity?.slug ? b.identity.slug.replace(/[-_]+/g, " ") : null })
+      })
+    return () => {
+      live = false
+    }
+  }, [planned, number])
+  const episodeKnown = named?.number === number ? named.name : undefined
 
   const call = async (kind: "weave" | "mint") => {
     setBusy(kind)
@@ -587,7 +632,11 @@ function ShelfActions({ item, onDone }: { item: { artefact?: string; issue?: str
           </WordAction>
         </div>
       </div>
-      {planned === "weave" && <ConfirmUnfold plan={<>This copies the {visibility} folder into <Link href={`/chronicle/${encodeURIComponent(episode.replace(/^miadi-chronicle:(\/\/)?/, "").trim())}`} target="_blank" style={{ color: PALETTE.accent }}>{`miadi-chronicle://${episode.replace(/^miadi-chronicle:(\/\/)?/, "").trim()}`}</Link>, where that episode&apos;s people can read it. Check that it is the one you mean.</>} verb="Link" icon={Link2} busy={busy !== null} onConfirm={() => call("weave")} onCancel={() => setPlanned(null)} />}
+      {planned === "weave" && (episodeKnown === null ? (
+        <div role="alert" style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8, fontSize: 13.5, color: FAILED }}>{glyph(TriangleAlert, FAILED, 15)}No episode {number} can be read. Nothing was copied.<IconAction icon={X} label="Cancel" onClick={() => setPlanned(null)} /></div>
+      ) : (
+        <ConfirmUnfold plan={<>This copies the {visibility} folder into <Link href={`/chronicle/${encodeURIComponent(number)}`} target="_blank" style={{ color: PALETTE.accent }}>{`miadi-chronicle://${number}`}</Link>{episodeKnown ? `, ${episodeKnown}` : ""}, where that episode&apos;s people can read it.</>} verb="Link" icon={Link2} busy={busy !== null} onConfirm={() => call("weave")} onCancel={() => setPlanned(null)} />
+      ))}
       {planned === "mint" && <ConfirmUnfold plan={<>This starts a new episode, &ldquo;{title.trim()}&rdquo;, and copies the {visibility} folder into it.</>} verb="Start" icon={Play} busy={busy !== null} onConfirm={() => call("mint")} onCancel={() => setPlanned(null)} />}
       {result && (
         <div role="status" style={{ fontSize: 14, marginTop: 8, color: result.ok ? PALETTE.accent : FAILED }}>
@@ -757,7 +806,7 @@ function InsideLine({ headings, total }: { headings: string[]; total: number }) 
 }
 
 /** One report as a person meets it on a shelf: what it is, how it opens, what is inside, who brought it, what hangs on it. */
-function ReportCard({ entry, thread, waiting, mayWrite, openPanel, setOpenPanel, onChanged, onGo, onDecisions }: { entry: ShelfEntry; thread?: ResearchThread; waiting: number; mayWrite: boolean; openPanel: "read" | "episode" | null; setOpenPanel: (p: "read" | "episode" | null) => void; onChanged: () => void; onGo: (ref: string) => void; onDecisions: () => void }) {
+function ReportCard({ entry, thread, waiting, mayWrite, openPanel, setOpenPanel, onChanged, onGo, onDecisions }: { entry: ShelfEntry; thread?: ResearchThread; waiting: string[]; mayWrite: boolean; openPanel: "read" | "episode" | null; setOpenPanel: (p: "read" | "episode" | null) => void; onChanged: () => void; onGo: (ref: string) => void; onDecisions: (ref: string) => void }) {
   const [copied, setCopied] = useState(false)
   const opened = openPanel !== null
   const copy = async () => {
@@ -780,10 +829,10 @@ function ReportCard({ entry, thread, waiting, mayWrite, openPanel, setOpenPanel,
         {entry.sections > 0 && <span>{plural(entry.sections, "section")}</span>}
         {entry.sources > 0 && <span>{plural(entry.sources, "source")}</span>}
       </div>
-      {(thread || waiting > 0) && (
+      {(thread || waiting.length > 0) && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
           {thread && thread.items.length > 1 && <WordAction icon={ListTree} onClick={() => onGo(thread.items.find((i) => i.ref !== entry.ref)?.ref ?? entry.ref)} label={`Open its thread, ${plural(thread.items.length, "record")}`}>{plural(thread.items.length, "record")} around it{thread.items.some((i) => i.standing === "stopped") ? `, ${thread.items.filter((i) => i.standing === "stopped").length} stopped` : ""}</WordAction>}
-          {waiting > 0 && <WordAction icon={Scale} onClick={onDecisions} label={`Go to its ${plural(waiting, "decision")}`}>{plural(waiting, "decision")} waiting</WordAction>}
+          {waiting.length > 0 && <WordAction icon={Scale} onClick={() => onDecisions(waiting[0]!)} label={`Go to its ${plural(waiting.length, "decision")}`}>{plural(waiting.length, "decision")} waiting</WordAction>}
         </div>
       )}
       <div style={{ marginTop: "auto", paddingTop: 10, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
@@ -836,7 +885,7 @@ function FolderCard({ folder, open, onToggle }: { folder: ShelfFolder; open: boo
   )
 }
 
-function ShelfView({ reading, mayWrite, onChanged, focus, onGo, onDecisions }: { reading: ResearchReading; mayWrite: boolean; onChanged: () => void; focus: string | null; onGo: (ref: string) => void; onDecisions: () => void }) {
+function ShelfView({ reading, mayWrite, onChanged, focus, onGo, onDecisions }: { reading: ResearchReading; mayWrite: boolean; onChanged: () => void; focus: string | null; onGo: (ref: string) => void; onDecisions: (ref: string) => void }) {
   const [query, setQuery] = useState("")
   const [panels, setPanels] = useState<Record<string, "read" | "episode" | null>>({})
   const [openFolder, setOpenFolder] = useState<string | null>(null)
@@ -852,9 +901,9 @@ function ShelfView({ reading, mayWrite, onChanged, focus, onGo, onDecisions }: {
   }, [focus])
   const threadOf = (ref: string) => reading.threads.find((t) => t.items.some((i) => i.ref === ref))
   const waitingOn = (thread?: ResearchThread) => {
-    if (!thread) return 0
+    if (!thread) return []
     const refs = new Set(thread.items.map((i) => i.ref))
-    return reading.decisions.filter((d) => refs.has(d.ref) || d.refs.some((r) => refs.has(r))).length
+    return reading.decisions.filter((d) => refs.has(d.ref) || d.refs.some((r) => refs.has(r))).map((d) => d.ref)
   }
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -1000,6 +1049,7 @@ export default function ResearchPage() {
   const [view, setView] = useState<View>("shelf")
   const [openThreads, setOpenThreads] = useState<Set<string>>(new Set())
   const [focus, setFocus] = useState<string | null>(null)
+  const [focusDecision, setFocusDecision] = useState<string | null>(null)
 
   const load = useCallback(() => {
     readApi<ResearchReading>("/api/research").then((r) => {
@@ -1093,7 +1143,7 @@ export default function ResearchPage() {
                 const on = view === v.id
                 return (
                   <button key={v.id} id={`tab-${v.id}`} type="button" role="tab" aria-selected={on} aria-controls={`panel-${v.id}`} tabIndex={on ? 0 : -1} aria-label={`${v.label}, ${v.count}`} className="miadi-press" onClick={() => choose(v.id)} style={{ flex: "1 1 0", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, minHeight: 42, minWidth: 0, padding: "0 6px", borderRadius: 10, fontSize: 13.5, color: on ? PALETTE.accent : PALETTE.textDim, border: `1px solid ${on ? PALETTE.accent : PALETTE.borderMid}` }}>
-                    {glyph(v.icon, on || v.gold ? PALETTE.accent : PALETTE.textDim)}
+                    <Glyph icon={v.icon} color={on || v.gold ? PALETTE.accent : PALETTE.textDim} />
                     <span>{v.label}</span>
                     <span style={{ fontFamily: FONT_MONO, fontSize: 12.5, color: v.gold ? PALETTE.accent : PALETTE.faint }}>{v.count}</span>
                   </button>
@@ -1103,7 +1153,7 @@ export default function ResearchPage() {
 
             {view === "shelf" && (
               <div id="panel-shelf" role="tabpanel" aria-labelledby="tab-shelf" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                <ShelfView reading={reading} mayWrite={reading.may_approve} onChanged={() => setTimeout(load, 1500)} focus={focus} onGo={goTo} onDecisions={() => choose("decisions")} />
+                <ShelfView reading={reading} mayWrite={reading.may_approve} onChanged={() => setTimeout(load, 1500)} focus={focus} onGo={goTo} onDecisions={(ref) => { setFocusDecision(ref); choose("decisions") }} />
                 <SaveReportCard inquiries={all.filter((i) => i.kind === "inquiry").map((i) => ({ ref: i.ref, title: i.title }))} onSaved={load} />
               </div>
             )}
@@ -1111,7 +1161,7 @@ export default function ResearchPage() {
             {view === "decisions" && (
               <section id="panel-decisions" role="tabpanel" aria-labelledby="tab-decisions" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 {reading.decisions.length ? (
-                  [...reading.decisions].sort((a, b) => Number(STARTS_WORK.has(b.kind)) - Number(STARTS_WORK.has(a.kind))).map((d) => <DecisionRow key={d.ref} d={d} mayApprove={reading.may_approve} known={known} onGo={goTo} onDecided={() => setTimeout(load, 1500)} />)
+                  [...reading.decisions].sort((a, b) => Number(STARTS_WORK.has(b.kind)) - Number(STARTS_WORK.has(a.kind))).map((d) => <DecisionRow key={d.ref} d={d} focused={focusDecision === d.ref} mayApprove={reading.may_approve} known={known} onGo={goTo} onDecided={() => setTimeout(load, 1500)} />)
                 ) : (
                   <div style={{ fontSize: 14, color: PALETTE.faint }}>Nothing awaits a decision.</div>
                 )}

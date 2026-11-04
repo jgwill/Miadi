@@ -47,6 +47,9 @@ for (const [name, width, height] of [["wide", 1280, 1000], ["phone", 400, 860]])
   await page.getByText(/same as when saved|changed since it was saved/).first().waitFor({ timeout: 60000 })
   await page.waitForTimeout(1000)
   await page.screenshot({ path: `${out}/${name}-reading-second.png` })
+  await page.getByRole("heading", { name: /Academic literature review/ }).first().scrollIntoViewIfNeeded().catch(() => {})
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: `${out}/${name}-reading-literature.png` })
   await page.getByRole("button", { name: "Close the report", exact: true }).first().click()
 
   // A folder whose visible files hold one document, and the last folder, thin ones included.
@@ -77,7 +80,7 @@ for (const [name, width, height] of [["wide", 1280, 1000], ["phone", 400, 860]])
   await page.waitForTimeout(400)
   await page.screenshot({ path: `${out}/${name}-decisions.png` })
   console.log(name, "decisions", JSON.stringify(await measure(page)))
-  await page.getByRole("button", { name: /^Open: / }).nth(1).click()
+  await page.getByRole("button", { name: /^Open: / }).first().click()
   await page.waitForTimeout(400)
   await page.screenshot({ path: `${out}/${name}-decision-open.png` })
 

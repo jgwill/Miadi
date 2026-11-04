@@ -96,3 +96,28 @@ export function digestReport(markdown: string, folder: string): ReportDigest {
     sources: new Set(markdown.match(/https?:\/\/[^\s)\]>"']+/g) ?? []).size,
   }
 }
+
+/**
+ * The text as the page shows it. A stray fence would turn the rest of a report into one code box, so
+ * a fence with no close in reach is left out of the display. The file itself is never changed.
+ */
+export function readableMarkdown(markdown: string): { markdown: string; repaired: boolean } {
+  const lines = markdown.split("\n")
+  const out: string[] = []
+  let repaired = false
+  for (let i = 0; i < lines.length; i++) {
+    const open = /^(```|~~~)/.exec(lines[i]!)
+    if (!open) {
+      out.push(lines[i]!)
+      continue
+    }
+    const close = lines.slice(i + 1, i + 1 + MAX_FENCE_LINES).findIndex((l) => l.trimEnd() === open[1])
+    if (close < 0) {
+      repaired = true
+      continue
+    }
+    out.push(...lines.slice(i, i + close + 2))
+    i += close + 1
+  }
+  return { markdown: out.join("\n"), repaired }
+}

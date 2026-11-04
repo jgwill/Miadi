@@ -1,7 +1,7 @@
 // What the shelf shows about a report is computed from the report (jgwill/Miadi#879). Run: node --experimental-strip-types --test tests/research-digest.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { digestReport, folderTitle } from "../lib/research-digest.ts";
+import { digestReport, folderTitle, readableMarkdown } from "../lib/research-digest.ts";
 
 test("title, opening, length, sections and sources come from the file", () => {
   const md = `---\nfoo: bar\n---\n# The **real** title\n\nShort line.\n\nThis first real paragraph has [a link](https://a.example/one) and enough words to count as prose.\n\n## First part\n\n\`\`\`\n## not a heading\nhttps://code.example\n\`\`\`\n\n### Inner\n\nSee https://a.example/one and https://b.example/two.\n`;
@@ -53,4 +53,15 @@ test("a prompt or a command is not a document's name, and how a file was made is
   assert.equal(digestReport("# The seven research fields the film spans\n", "x").titled, true);
   const d = digestReport("# T\n\nParent vessel: /srv/miadi/episodes/somewhere and more words to count here.\n\nAuthor role: Scout and Deep Diver, who cartographs the prompt surface here.\n\nThe film spans seven fields and each of them asks something different.\n", "x");
   assert.match(d.excerpt, /^The film spans seven fields/);
+});
+
+test("a stray fence is left out of the display, a real code block is kept, and the display says which", () => {
+  const filler = Array.from({ length: 80 }, (_, i) => `line ${i}`).join("\n");
+  const stray = readableMarkdown(`# T\n\n\`\`\`\n## Review\n${filler}\n\`\`\`\nend\n`);
+  assert.equal(stray.repaired, true);
+  assert.equal(stray.markdown.includes("\`\`\`"), false);
+  assert.match(stray.markdown, /## Review/);
+  const real = readableMarkdown("# T\n\n\`\`\`js\nconst a = 1\n\`\`\`\n\nafter\n");
+  assert.equal(real.repaired, false);
+  assert.equal(real.markdown, "# T\n\n\`\`\`js\nconst a = 1\n\`\`\`\n\nafter\n");
 });
