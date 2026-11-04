@@ -4,9 +4,11 @@
  * The connector never assumes a provider works because a task text names one:
  * it reports what is installed on this host, what sign-in evidence exists (the
  * presence of the provider's own config directory — never its contents), and
- * applies an explicit preference order. Claude Code is never selected silently:
- * it requires an explicit request. When nothing safe is configured the answer
- * is `provider_unavailable` and the mission is left unstarted.
+ * applies an explicit preference order. Codex and Claude Code are never selected
+ * silently: each requires the request to name it, and Codex also needs the
+ * requester's own choice for that mission (provider-policy.ts, jgwill/Miadi#926).
+ * When nothing safe is configured the answer is `provider_unavailable` and the
+ * mission is left unstarted.
  *
  * No bearer token is read, logged or returned here. Version probes run the
  * provider's own `--version` with a short timeout.
@@ -28,9 +30,13 @@ export interface ProviderSpec {
   auth_evidence: string[];
 }
 
-/** Preference order when a run request names no provider (jgwill/Miadi#893). */
+/**
+ * Preference order when a run request names no provider (jgwill/Miadi#893). Codex is never
+ * picked by default: a request names it, and it runs only on the requester's own choice for
+ * that mission or their own policy (provider-policy.ts, jgwill/Miadi#926).
+ */
 export const PROVIDERS: ProviderSpec[] = [
-  { id: "codex", cli: "codex", name: "Codex CLI", selectable_by_default: true, auth_evidence: [".codex"] },
+  { id: "codex", cli: "codex", name: "Codex CLI", selectable_by_default: false, auth_evidence: [".codex"] },
   { id: "pi", cli: "pi", name: "Pi coding agent", selectable_by_default: true, auth_evidence: [".pi", ".config/pi"] },
   { id: "copilot", cli: "copilot", name: "GitHub Copilot CLI", selectable_by_default: true, auth_evidence: [".copilot"] },
   { id: "claude", cli: "claude", name: "Claude Code", selectable_by_default: false, auth_evidence: [".claude"] },
@@ -99,8 +105,8 @@ export type ProviderResolution =
 /**
  * Resolve the provider a run will ask the intake for. A requested provider must
  * be known and installed; with no request the first installed provider in the
- * preference order that may be selected by default wins — Claude Code only ever
- * by an explicit request.
+ * preference order that may be selected by default wins. Codex and Claude Code
+ * only ever by name; whether a named Codex may run is provider-policy.ts's answer.
  */
 export function resolveProvider(requested: string | undefined, found: ProviderAvailability[]): ProviderResolution {
   const installed = found.filter((p) => p.installed);

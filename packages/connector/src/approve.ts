@@ -27,6 +27,18 @@ import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord } from "./fac
 import { steerAttempts, steerSession, tmuxAdapter, type TmuxLike } from "./steer.js";
 import { contentHash, versionOf } from "./revisions.js";
 import { canReadReading } from "./reading/privacy.js";
+import {
+  authorizationReceipt,
+  authorizeProvider,
+  briefAttributes,
+  CHOICE_TTL_MS,
+  CODEX_POLICIES,
+  isPersonId,
+  needsPersonChoice,
+  providerPolicyOf,
+  type CodexPolicy,
+  type ProviderAuthorization,
+} from "./provider-policy.js";
 export { factoryDir, runBriefFile, readQueueState } from "./queue-state.js";
 
 export interface ApprovalDeps {
@@ -130,13 +142,22 @@ export function proposalTask(record: ConnectorRecord): string {
   return lines.join("\n");
 }
 
-export function runBrief(record: ConnectorRecord, approver: MiadiPerson, sessions: string[], instructions?: string): { to: string; brief: string } {
+export function runBrief(
+  record: ConnectorRecord,
+  approver: MiadiPerson,
+  sessions: string[],
+  instructions?: string,
+  providerAttrs: Record<string, string> = {},
+): { to: string; brief: string } {
   const body = (record.kind === "work_proposal" ? { task: proposalTask(record) } : record.body) as {
     task: string;
     session?: string;
     cwd?: string;
+    provider?: string;
     resolved_provider?: string;
   };
+  // A request recorded before providers were resolved (jgwill/Miadi#893) names only what was asked (#926 review RR7).
+  const provider = body.resolved_provider ?? body.provider;
   const short = record.id.split(":")[1]?.slice(0, 8) ?? "run";
   const to = body.session && sessions.includes(body.session) ? body.session : `new:${body.session ?? `connector-${yymmdd()}-${short}`}`;
   // A new session opens where the request says, else where the factory runner's config says (defaultCwd): no host path here (#911).
@@ -148,7 +169,9 @@ export function runBrief(record: ConnectorRecord, approver: MiadiPerson, session
     `record="${attr(record.id)}"`,
     `version="${versionOf(record)}"`,
     // The provider the connector verified at request time (jgwill/Miadi#893); the intake may honour it or record why not.
-    ...(body.resolved_provider ? [`provider="${attr(body.resolved_provider)}"`] : []),
+    ...(provider ? [`provider="${attr(provider)}"`] : []),
+    // What authorizes a provider that needs the requester's own choice; the runner refuses Codex without it (jgwill/Miadi#926).
+    ...Object.entries(providerAttrs).map(([k, v]) => `${k}="${attr(v)}"`),
     ...(to.startsWith("new:") && cwd ? [`cwd="${attr(cwd)}"`] : []),
   ];
   const lines = [
@@ -223,6 +246,11 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
   };
 
   const queueBrief = () => {
+    // Checked again where the brief is written: an approval, and every rerun of it (jgwill/Miadi#926).
+    const authorization = record.kind === "run_request" ? authorizeProvider(record, deps.ledger.all()) : undefined;
+    if (authorization && !authorization.authorized) {
+      return { outcome: "failed", provider_authorization: authorizationReceipt(authorization), message: `No brief was written. ${authorization.explanation}` };
+    }
     const queue = join(deps.factoryDir ?? factoryDir(), "queue");
     mkdirSync(queue, { recursive: true });
     // A lister that cannot answer means no session is known live: the brief opens a new one (#922 R16).
@@ -232,10 +260,16 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
     } catch {
       sessions = [];
     }
-    const { to, brief } = runBrief(record, approver, sessions, instructions);
+    const { to, brief } = runBrief(record, approver, sessions, instructions, authorization ? briefAttributes(authorization) : {});
     const file = runBriefFile(record);
     writeFileSync(join(queue, file), brief, { flag: "wx", mode: 0o640 });
-    return { outcome: "queued", to, file, note: "The factory intake delivers queued briefs every 5 minutes." };
+    return {
+      outcome: "queued",
+      to,
+      file,
+      ...(authorization ? { provider_authorization: authorizationReceipt(authorization) } : {}),
+      note: "The factory intake delivers queued briefs every 5 minutes.",
+    };
   };
 
   switch (record.kind) {
@@ -397,6 +431,16 @@ export class StaleVersion extends AlreadyDecided {
   }
 }
 
+/**
+ * An approval of a run whose provider needs the requester's own choice for this mission,
+ * and has none (jgwill/Miadi#926). Declining or sending it back stays possible.
+ */
+export class ProviderChoiceRequired extends Error {
+  constructor(readonly authorization: ProviderAuthorization) {
+    super(authorization.explanation);
+  }
+}
+
 /** What a decision answers: the state it left, its receipt, and `replayed` when it repeats a decision already taken. */
 export interface Decided {
   decision: NonNullable<ConnectorRecord["approval_state"]>;
@@ -481,6 +525,14 @@ export async function decide(
     throw new DecisionConflict(`This request is already ${live.approval_state ?? "gone"}.`);
   }
   if (versionOf(live) !== decidedVersion) throw new StaleVersion(versionOf(live), decidedVersion);
+  // A generic approval never chooses Codex: the requester's own fresh choice or policy must already stand (jgwill/Miadi#926).
+  if (live.kind === "run_request" && approvalStateOf(choice) === "approved") {
+    const authorization = authorizeProvider(live, deps.ledger.all(), { requireFresh: true });
+    if (!authorization.authorized) {
+      logDecision(deps, { phase: "provider_choice_required", record: r.id, via: opts.via, choice, provider: authorization.provider });
+      throw new ProviderChoiceRequired(authorization);
+    }
+  }
   const entry: Inflight = { ...asked, correlation: randomUUID(), started: Date.now() };
   deciding.set(r.id, entry);
   entry.promise = decideOnce(live, person, choice, deps, { ...opts, correlation: entry.correlation, started: entry.started });
@@ -680,11 +732,13 @@ export function isApprovable(r: ConnectorRecord | undefined): r is ConnectorReco
 }
 
 /** What approving a request does, in one sentence, for the card a person decides on. */
-export function consequenceOf(r: ConnectorRecord): string {
+export function consequenceOf(r: ConnectorRecord, authorization?: ProviderAuthorization): string {
   const b = r.body as Record<string, any>;
   switch (r.kind) {
     case "run_request":
-      return "Approving queues a brief for the factory intake, which opens or reaches an agent session within minutes.";
+      return authorization && !authorization.authorized
+        ? `Approving is refused until ${r.actor.name} chooses ${authorization.provider} for this mission on its approval page; approving does not choose it. Declining or sending it back stays possible.`
+        : `Approving queues a brief for the factory intake, which opens or reaches an agent session within minutes${authorization?.provider ? ` with ${authorization.provider}` : ""}.`;
     case "work_proposal":
       return "Approving starts the work: a brief written from the proposal and your instructions is queued for an agent session.";
     case "review_operation_request":
@@ -734,7 +788,35 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
     if (!writer && r.actor.person_id !== person.id) {
       return void res.status(403).type("html").send(signInToRead(r, `Reading and deciding this request needs Miadi's write tier; ${person.name} has ${person.api_tier ?? "no API tier"}.`));
     }
-    if (!body.decision) return void res.type("html").send(approvePage(deps, r, { token: writer ? token : undefined }));
+    const requester = r.actor.person_id === person.id && isPersonId(person.id);
+    if (!body.decision) return void res.type("html").send(approvePage(deps, r, { token: writer ? token : undefined, chooserToken: requester ? token : undefined }));
+    if (body.decision === "choose_provider") {
+      // The requester's own, separate choice of a provider that needs one, for this version only (jgwill/Miadi#926).
+      const live = find(r.id)!;
+      const again = (status: number, error: string) =>
+        void res.status(status).type("html").send(approvePage(deps, live, { token: writer ? token : undefined, chooserToken: requester ? token : undefined, error }));
+      if (!requester) return again(403, `Only ${r.actor.name}, who asked, can choose a provider for their own mission.`);
+      if (live.approval_state !== "awaiting_approval" || isBeingDecided(live.id)) return again(409, "A provider is chosen only while the request awaits a decision.");
+      const provider = String(body.provider ?? "");
+      const named = authorizeProvider(live, deps.ledger.all(), { requireFresh: true });
+      if (!needsPersonChoice(provider) || provider !== named.provider) return again(400, `This request names ${named.provider ?? "no provider"}; only that provider can be chosen here.`);
+      if (Number(body.version) !== versionOf(live)) return again(409, `This request is now at version ${versionOf(live)}. Read it and choose again.`);
+      if (body.confirm !== "yes") return again(400, `Tick the box to choose ${provider} for this mission.`);
+      if (!named.authorized || named.state !== "person_choice") {
+        deps.ledger.append({
+          id: newRecordId("provider_choice"),
+          kind: "provider_choice",
+          created_at: new Date().toISOString(),
+          actor: { person_id: person.id, name: person.name, client_id: "approval-page" },
+          refs: [live.id],
+          evidence_refs: [],
+          claim_category: "observed",
+          body: { request_id: live.id, provider, version: versionOf(live), content_hash: contentHash(live) },
+        });
+        logDecision(deps, { phase: "provider_chosen", record: live.id, provider, version: versionOf(live) });
+      }
+      return void res.type("html").send(approvePage(deps, find(r.id)!, { token: writer ? token : undefined, chooserToken: token }));
+    }
     if (!writer) return void res.status(403).type("html").send(approvePage(deps, r, { error: `Deciding needs Miadi's write tier; ${person.name} has ${person.api_tier ?? "no API tier"}.` }));
     if (body.decision === "rerun") {
       let ran: Awaited<ReturnType<typeof rerun>>;
@@ -776,6 +858,9 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
       }
       decided = settled;
     } catch (error) {
+      if (error instanceof ProviderChoiceRequired) {
+        return void res.status(409).type("html").send(approvePage(deps, find(r.id)!, { token, chooserToken: requester ? token : undefined, error: error.message }));
+      }
       if (error instanceof StaleVersion) return void res.status(409).type("html").send(approvePage(deps, find(r.id)!, { token, error: error.message }));
       if (error instanceof AlreadyDecided) return void res.status(409).type("html").send(approvePage(deps, find(r.id)!, { error: error.message }));
       throw error;
@@ -881,14 +966,18 @@ function projectionBlock(p: RequestProjection | null, receipt: unknown): string 
 }
 
 /** The request, and the decision form for a write-tier person (their token carried in the form they just signed into). */
-function approvePage(deps: ApprovalDeps, r: ConnectorRecord, o: { token?: string; error?: string } = {}): string {
+function approvePage(deps: ApprovalDeps, r: ConnectorRecord, o: { token?: string; chooserToken?: string; error?: string } = {}): string {
   const open = r.approval_state === "awaiting_approval";
   // A decision being recorded offers no buttons: a second click would decide the same request again.
   const actionable = open && !isBeingDecided(r.id);
+  // Freshness binds a decision still to come; a decided run shows the authorization it holds (#926 review R1).
+  const authorization = r.kind === "run_request" ? authorizeProvider(r, deps.ledger.all(), { requireFresh: open }) : undefined;
+  const blocked = Boolean(authorization && !authorization.authorized);
   return page(
     "Approve a Miadi request",
     `<h1>${open ? "Approve a request" : "A decided request"}</h1>
-${actionable ? `<p>${escapeHtml(consequenceOf(r))} Declining records your refusal. Either is kept in the ledger with your name.</p>` : ""}
+${actionable ? `<p>${escapeHtml(consequenceOf(r, authorization))} Declining records your refusal. Either is kept in the ledger with your name.</p>` : ""}
+${authorization ? providerSection(r, authorization, actionable ? o.chooserToken : undefined) : ""}
 ${summary(r)}
 ${projectionBlock(projectionOf(r, deps), open ? undefined : r.completion_receipt)}
 ${o.error ? `<p class="err" role="alert">${escapeHtml(o.error)}</p>` : ""}
@@ -900,8 +989,12 @@ ${
 <label for="i">Instructions (needed to approve with changes or to send back)</label>
 <textarea id="i" name="instructions" rows="4"></textarea>
 <div class="row">
-<button class="primary" type="submit" name="decision" value="approve">Approve and run</button>
-<button type="submit" name="decision" value="approve_with_changes">Approve with my changes</button>
+${
+  blocked
+    ? ""
+    : `<button class="primary" type="submit" name="decision" value="approve">Approve and run</button>
+<button type="submit" name="decision" value="approve_with_changes">Approve with my changes</button>`
+}
 <button type="submit" name="decision" value="request_revision">Send back for revision</button>
 <button type="submit" name="decision" value="decline">Decline</button>
 </div></form>`
@@ -917,6 +1010,93 @@ ${
         : ""
 }`,
   );
+}
+
+/**
+ * Which provider a run launches with, who chose it, and, when the requester's own choice is
+ * missing, the separate control only the requester sees (jgwill/Miadi#926).
+ */
+function providerSection(r: ConnectorRecord, a: ProviderAuthorization, chooserToken?: string): string {
+  const lines = [
+    `<dt>Provider</dt><dd>${escapeHtml(a.provider ?? "the factory runner's default")}</dd>`,
+    `<dt>Asked for</dt><dd>${escapeHtml(a.requested ?? "none named")}${a.requester.client ? ` (through ${escapeHtml(a.requester.client)})` : ""}</dd>`,
+    `<dt>Authorized by</dt><dd>${escapeHtml(a.state.replace(/_/g, " "))}</dd>`,
+  ].join("");
+  const choose =
+    a.state === "needs_person_choice" && chooserToken && a.provider
+      ? `<form method="post">
+<input type="hidden" name="person_token" value="${escapeHtml(chooserToken)}">
+<input type="hidden" name="version" value="${versionOf(r)}">
+<input type="hidden" name="provider" value="${escapeHtml(a.provider)}">
+<label><input type="checkbox" name="confirm" value="yes" required> I choose ${escapeHtml(a.provider)} for this mission (version ${versionOf(r)}) myself. It does not cover any other mission.</label>
+<div class="row"><button type="submit" name="decision" value="choose_provider">Choose ${escapeHtml(a.provider)} for this mission</button></div>
+</form>`
+      : a.state === "needs_person_choice"
+        ? `<p>Only ${escapeHtml(r.actor.name)}, who asked, can choose ${escapeHtml(a.provider ?? "")} for this mission, signed in here. Within ${CHOICE_TTL_MS / 3_600_000} hours of that choice it can be approved.</p>`
+        : "";
+  return `<section aria-label="Provider"><dl>${lines}</dl><p>${escapeHtml(a.explanation)}</p>${choose}</section>`;
+}
+
+/** The person's own provider policy page: read and change it, signed in with their person token (jgwill/Miadi#926). */
+export function registerProviderPolicyRoutes(app: Express, deps: Pick<ApprovalDeps, "ledger" | "identify" | "log">): void {
+  const form = express.urlencoded({ extended: false, limit: "16kb" });
+  const signIn = (error?: string) =>
+    page(
+      "Your provider policy",
+      `<h1>Your provider policy</h1><p>Which agent providers a request made in your name may name. Sign in to read or change yours; it applies to your requests only.</p>
+${error ? `<p class="err" role="alert">${escapeHtml(error)}</p>` : ""}
+<form method="post"><label for="t">Your Miadi person token</label><input id="t" name="person_token" type="password" autocomplete="off" required>
+<div class="row"><button class="primary" type="submit">Read my policy</button></div></form>`,
+    );
+  app.get("/providers", (_req: Request, res: Response) => void res.type("html").send(signIn()));
+  app.post("/providers", form, async (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as Record<string, string>;
+    const token = String(body.person_token ?? "").trim();
+    let person: MiadiPerson | null;
+    try {
+      person = await deps.identify(token);
+    } catch (error) {
+      if (!(error instanceof MiadiUnavailable)) throw error;
+      return void res.status(503).type("html").send(signIn("Miadi could not be reached. Try again in a minute."));
+    }
+    if (!person) return void res.status(401).type("html").send(signIn("Miadi did not recognise that person token."));
+    if (!isPersonId(person.id)) return void res.status(403).type("html").send(signIn("A service token has no provider policy; a person sets their own."));
+    let saved = "";
+    if (body.codex !== undefined) {
+      if (!(CODEX_POLICIES as readonly string[]).includes(body.codex)) return void res.status(400).type("html").send(signIn("Unknown Codex policy."));
+      if (providerPolicyOf(deps.ledger.all(), person.id).codex !== body.codex) {
+        deps.ledger.append({
+          id: newRecordId("provider_policy"),
+          kind: "provider_policy",
+          created_at: new Date().toISOString(),
+          actor: { person_id: person.id, name: person.name, client_id: "providers-page" },
+          refs: [],
+          evidence_refs: [],
+          claim_category: "observed",
+          body: { codex: body.codex },
+        });
+        logDecision(deps, { phase: "provider_policy_set", person: person.id, codex: body.codex });
+      }
+      saved = "<p>Saved. It applies to your requests from now on, including a failed run of yours that is run again. A per-mission choice you already made still covers its mission.</p>";
+    }
+    const policy = providerPolicyOf(deps.ledger.all(), person.id);
+    const option = (value: CodexPolicy, label: string) =>
+      `<label><input type="radio" name="codex" value="${value}"${policy.codex === value ? " checked" : ""}> ${escapeHtml(label)}</label>`;
+    res.type("html").send(
+      page(
+        "Your provider policy",
+        `<h1>${escapeHtml(person.name)}'s provider policy</h1>${saved}
+<dl><dt>Codex</dt><dd>${escapeHtml(policy.codex.replace(/_/g, " "))}${policy.source === "default" ? " (the default)" : `, set ${escapeHtml(policy.set_at ?? "")}`}</dd>
+<dt>Other providers</dt><dd>Pi, Copilot and Claude Code run when a request names them and they are installed; Pi and Copilot may also be picked by the host's order.</dd></dl>
+<form method="post"><input type="hidden" name="person_token" value="${escapeHtml(token)}">
+<fieldset><legend>When a request in my name names Codex</legend>
+${option("per_mission_choice", "Codex runs only when I choose it for that mission on its approval page (default).")}
+${option("selectable", "Codex may be named for my requests without a per-mission choice.")}
+</fieldset>
+<div class="row"><button class="primary" type="submit">Save my policy</button></div></form>`,
+      ),
+    );
+  });
 }
 
 /** How a request is named to a person. */

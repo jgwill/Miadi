@@ -341,7 +341,9 @@ function nextAction(record: ConnectorRecord, standing: RequestProjection | null,
     case "dispatching":
       return queue?.state === "delivered"
         ? "The brief is with its session. Follow it, or steer it with request_session_steer inside the approved grant."
-        : "Wait for the factory intake to deliver the brief.";
+        : queue?.state === "refused"
+          ? "The factory runner refused to launch its provider; nothing runs. The requester decides on a new request with a provider they chose."
+          : "Wait for the factory intake to deliver the brief.";
     case "failed":
       return standing.rerun.available ? "A write-tier person may run it again with the same approval." : "Read the failure and decide.";
     case "completed":

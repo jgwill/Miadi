@@ -36,7 +36,9 @@ test("a connector run for a new session opens it with the brief's provider", asy
   const dir = scratch();
   const cfg = testConfig(dir, {}, { launchers: { codex: { settleSec: 0 } } });
   mkdirSync(join(dir, "work"));
-  queue(cfg, { "connector-run-1.md": formatBrief({ to: "new:connector-261101-9e7e2c1f", status: "send", type: "connector-run", provider: "codex", cwd: join(dir, "work") }, ["the task"]) });
+  // A Codex brief carries its requester's own choice; without it the runner opens nothing (jgwill/Miadi#926).
+  const chosen = { provider_authorization: "person_choice", provider_choice: "provider_choice:2f1c0a7e" };
+  queue(cfg, { "connector-run-1.md": formatBrief({ to: "new:connector-261101-9e7e2c1f", status: "send", type: "connector-run", provider: "codex", ...chosen, cwd: join(dir, "work") }, ["the task"]) });
   const t = fakeTmux(cfg, { agent: "other" });
   const [result] = await deliverQueue({ cfg, log: () => {}, t });
   assert.equal(result.sent, true, result.why);
@@ -71,4 +73,21 @@ test("a brief whose seat is missing is held and counted, then goes stale after s
 test("no queue folder is nothing to do", async () => {
   const cfg = testConfig();
   assert.deepEqual(await deliverQueue({ cfg, log: () => {} }), []);
+});
+
+test("926: a connector brief whose provider the runner may not launch goes to refused/ with its reason, once", async () => {
+  const dir = scratch();
+  const cfg = testConfig(dir, {}, { defaultProvider: "codex", launchers: { codex: { settleSec: 0 } } });
+  mkdirSync(join(dir, "work"));
+  queue(cfg, { "connector-run-926.md": formatBrief({ to: "new:connector-261104-926", status: "send", type: "connector-run", record: "run_request:926", cwd: join(dir, "work") }, ["the task"]) });
+  const t = fakeTmux(cfg, { agent: "other" });
+  const log = [];
+  const [result] = await deliverQueue({ cfg, log: (l) => log.push(l), t });
+  assert.equal(result.sent, false);
+  assert.equal(result.refused, "provider_not_authorized");
+  assert.deepEqual(t.actions, [], "the codex default opened nothing");
+  assert.deepEqual(readdirSync(join(cfg.queueDir, "refused")).sort(), ["connector-run-926.md", "connector-run-926.md.why"]);
+  assert.match(readFileSync(join(cfg.queueDir, "refused", "connector-run-926.md.why"), "utf8"), /names no provider, but its launcher would start codex/);
+  assert.ok(log.some((l) => l.startsWith("QUEUE refused · connector-run-926.md")));
+  assert.deepEqual(await deliverQueue({ cfg, log: () => {}, t }), [], "nothing is retried");
 });

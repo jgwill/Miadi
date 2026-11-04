@@ -7,6 +7,9 @@
  *   is kept (no switching without a person), Claude Code only when named, an
  *   uninstalled or sign-in-less provider is ineligible, and a reported launch on
  *   another provider fails closed as provider_mismatch before anything is asked.
+ * - Codex is eligible only with its requester's own choice for the mission or
+ *   their own policy (provider-policy.ts, jgwill/Miadi#926); a reported Codex
+ *   launch without either fails closed as provider_not_authorized.
  * - Jev is consulted only when the caller asks (consult_jev) and the connector's
  *   environment holds a Jev key. The state sent holds the task type, the
  *   criticality and the candidates: no task text, mission id, repository name or
@@ -25,6 +28,7 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { PROVIDERS, type JevConfig, type ProviderAvailability, type ProviderId } from "./providers.js";
+import { needsPersonChoice, type ProviderAuthorization } from "./provider-policy.js";
 
 export const PREFLIGHT_CONTRACT = "miadi.mission_model_preflight";
 export const PREFLIGHT_VERSION = 1;
@@ -66,7 +70,7 @@ export interface LaunchEvidence {
   evidence: string;
 }
 
-export type PreflightState = "recommended" | "abstained" | "provider_mismatch";
+export type PreflightState = "recommended" | "abstained" | "provider_mismatch" | "provider_not_authorized";
 export type DeciderSource = "jev" | "static_fallback" | "synthetic_fixture";
 export type RouterState = "answered" | "not_requested" | "router_unconfigured" | "router_unavailable" | "invalid_answer";
 
@@ -82,6 +86,8 @@ export interface ModelPreflight {
   /** approved: the request was approved with this provider. requested: it is not approved (yet); the provider is only asked for. */
   provider_basis: "approved" | "requested";
   candidates: ModelCandidate[];
+  /** Whether the mission's provider is authorized and by whom (jgwill/Miadi#926). */
+  provider_authorization?: Record<string, unknown>;
   decider: {
     source: DeciderSource;
     router: RouterState;
@@ -149,6 +155,7 @@ export function candidatesFor(
   approved: ProviderId | null,
   modelOf: (p: ProviderId) => string | null = (p) => configuredModel(p),
   basis: "approved" | "requested" = "approved",
+  authorization?: Pick<ProviderAuthorization, "authorized" | "provider" | "requester">,
 ): ModelCandidate[] {
   return PROVIDERS.map((spec) => {
     const a = found.find((p) => p.id === spec.id);
@@ -161,6 +168,9 @@ export function candidatesFor(
     else if (auth === "none") [eligible, reason] = [false, "No sign-in evidence on this host."];
     else if (approved && spec.id !== approved) [eligible, reason] = [false, `Not the ${basis} provider (${approved}); switching needs a person's approval.`];
     else if (!approved && !spec.selectable_by_default) [eligible, reason] = [false, `${spec.name} runs only when a request names it.`];
+    else if (needsPersonChoice(spec.id) && !(authorization?.authorized && authorization.provider === spec.id)) {
+      [eligible, reason] = [false, `${spec.name} runs only when ${authorization?.requester.name ?? "the requester"} chooses it for this mission, or their own policy allows it (jgwill/Miadi#926).`];
+    }
     return {
       option: model ? `${spec.id}:${model}` : spec.id,
       provider: spec.id,
@@ -295,6 +305,8 @@ export interface PreflightInput {
   task: TaskType;
   criticality: Criticality;
   candidates: ModelCandidate[];
+  /** Whether the mission's provider is authorized, and by whom (jgwill/Miadi#926); shown as given. */
+  provider_authorization?: Record<string, unknown> & { authorized?: boolean };
   launch?: LaunchEvidence;
   /** The decider to consult, when the caller asked for one; absent means static fallback only. */
   adapter?: JevAdapter;
@@ -323,6 +335,7 @@ export async function modelPreflight(input: PreflightInput): Promise<ModelPrefli
     approved_provider,
     provider_basis: input.provider_basis ?? "approved",
     candidates,
+    ...(input.provider_authorization ? { provider_authorization: input.provider_authorization } : {}),
     evidence: { model_cost: "unknown" as const, quota: "unknown" as const },
     policy: {
       deterministic: true as const,
@@ -335,6 +348,20 @@ export async function modelPreflight(input: PreflightInput): Promise<ModelPrefli
     : { approved_provider, actual: "unverified", mismatch: null };
 
   // Fail closed before anything is asked or spent.
+  if (input.launch && needsPersonChoice(input.launch.provider) && !(input.provider_authorization?.authorized && approved_provider === input.launch.provider)) {
+    return {
+      ...base,
+      state: "provider_not_authorized",
+      decider: { source: "static_fallback", router: "not_requested", calibration: "not_applicable", derivation: "deterministic policy: Codex launched without its requester's own choice or policy (jgwill/Miadi#926)" },
+      recommendation: {
+        confidence: null,
+        review_tier: floor,
+        explanation: `Reported running on ${input.launch.provider}, which no choice of the requester's authorizes for this mission. Nothing proceeds on it; the requester chooses it on the approval page, or the mission runs on another provider.`,
+        abstain_reasons: ["provider_not_authorized"],
+      },
+      launch,
+    };
+  }
   if (launch.mismatch) {
     return {
       ...base,

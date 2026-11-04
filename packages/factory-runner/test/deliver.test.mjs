@@ -158,3 +158,18 @@ test("a block keeps its delivery identity when only its status changes", () => {
   assert.equal(blockKey("/x/SCRATCHPAD-261009.md", a), blockKey("/x/SCRATCHPAD-261009.md", b));
   assert.notEqual(blockKey("/x/SCRATCHPAD-261009.md", a), blockKey("/x/SCRATCHPAD-261009.md", { ...a, attrs: { to: "t6" } }));
 });
+
+test("926: deliverFile refuses a connector Codex brief nobody authorized, opens nothing, and keeps it out of the ledger", async () => {
+  const dir = scratch();
+  const cfg = testConfig(dir);
+  mkdirSync(cfg.factoryDir, { recursive: true });
+  const file = join(dir, "connector-run_request-926.md");
+  writeFileSync(file, '<input to="new:codex-926" status="send" type="connector-run" record="run_request:926" version="1" provider="codex">\nA task.\n</input>\n');
+  const t = fakeTmux(cfg);
+  const [r] = await deliverFile({ file, cfg, t });
+  assert.equal(r.sent, false);
+  assert.equal(r.provider, "codex");
+  assert.match(r.why, /requester's own choice/);
+  assert.deepEqual(t.actions, [], "no session opened, nothing typed");
+  assert.equal(readLedger(cfg.ledger).size, 0);
+});

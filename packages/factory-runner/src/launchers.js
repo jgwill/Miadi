@@ -44,6 +44,35 @@ export function isClaudeCommand(command) {
   return /claude/i.test(basename(String(command ?? "").trim().split(/\s+/)[0] ?? ""));
 }
 
+/** Providers a connector brief launches only with its requester's own authorization (jgwill/Miadi#926). */
+export const CHOICE_PROVIDERS = Object.freeze(["codex"]);
+
+/**
+ * Whether a brief may start this launcher. A brief the Miadi connector wrote (type="connector-run")
+ * starts Codex only when it names Codex and carries what authorized it: provider_authorization=
+ * "person_choice" with provider_choice="provider_choice:<id>" (the requester chose Codex for this
+ * mission on its approval page), or "policy_selectable" with provider_policy="provider_policy:<id>"
+ * (the requester's own policy). Codex reached any other way (the default provider, a launcher= or a
+ * configured launcher whose program is codex) is refused before a session opens. Briefs a person
+ * wrote in their own scratchpad are theirs and are not checked here. Returns null, or the reason.
+ */
+export function providerGuard(attrs, launcher) {
+  if (attrs.type !== "connector-run" || !launcher || launcher.error) return null;
+  const program = basename(String(launcher.command ?? "").trim().split(/\s+/)[0] ?? "").toLowerCase();
+  const id = CHOICE_PROVIDERS.find((p) => launcher.provider === p || program.includes(p));
+  if (!id) return null;
+  if (attrs.provider !== id) {
+    return `this connector brief names ${attrs.provider ? `provider "${attrs.provider}"` : "no provider"}, but its launcher would start ${id} (${launcher.from}); nothing was opened (jgwill/Miadi#926)`;
+  }
+  const how = attrs.provider_authorization;
+  const ref = how === "person_choice" ? attrs.provider_choice : how === "policy_selectable" ? attrs.provider_policy : undefined;
+  const prefix = how === "person_choice" ? "provider_choice:" : "provider_policy:";
+  if (!ref || !ref.startsWith(prefix)) {
+    return `${id} starts for a connector brief only with its requester's own choice for the mission; this brief carries none, so nothing was opened (jgwill/Miadi#926)`;
+  }
+  return null;
+}
+
 /**
  * The launcher for one brief. An explicit launcher= wins and is read as Claude Code when its
  * program name says so; otherwise provider= (or the default provider) picks from the table.
