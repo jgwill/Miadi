@@ -39,6 +39,7 @@ the text the session reads
 | `cwd` | the folder a new session opens in; default `defaultCwd` |
 | `provider` | the agent a new session starts: `claude`, `codex`, `pi`, `copilot`, or a launcher named in the config |
 | `launcher` | the exact command a new session starts; wins over `provider` |
+| `provider_authorization`, `provider_choice`, `provider_policy` | written by the connector for a provider that needs its requester's own choice: a `type="connector-run"` brief starts Codex only with `person_choice` and a `provider_choice:<id>`, or `policy_selectable` and a `provider_policy:<id>`. Codex reached any other way for such a brief (default provider, alias, `launcher=`) opens nothing (jgwill/Miadi#926) |
 | `remote_control` | `0` (or `false`, `off`, `no`) starts a new Claude Code session without `--remote-control <name>` |
 
 Writers build briefs with `formatBrief`, and pass anything a requester wrote through `text()`

@@ -18,7 +18,7 @@ import { basename, dirname, join } from "node:path";
 import { parseBlocks, validateBrief } from "./brief.js";
 import { agentRecord, lineInTranscript, waitIdle, waitRemoteControl } from "./claude.js";
 import { expandHome } from "./config.js";
-import { remoteControlFlag, resolveLauncher } from "./launchers.js";
+import { providerGuard, remoteControlFlag, resolveLauncher } from "./launchers.js";
 import { sleep, tmux, waitShellPrompt } from "./tmux.js";
 
 export function blockKey(file, block) {
@@ -188,6 +188,12 @@ export async function deliverFile({ file, cfg, gate = sendGate, line = handoffLi
       launcher = resolveLauncher(block.attrs, cfg);
       if (launcher.error) {
         results.push({ line: block.line, to, sent: false, why: launcher.error });
+        continue;
+      }
+      // Checked at the launch itself: the connector checked it at approval and dispatch (jgwill/Miadi#926).
+      const refused = providerGuard(block.attrs, launcher);
+      if (refused) {
+        results.push({ line: block.line, to, record: block.attrs.record, sent: false, provider: launcher.provider, why: refused });
         continue;
       }
     }

@@ -56,3 +56,37 @@ test("Remote Control runs for Claude Code only, and is off by remote_control=\"0
   const noSteps = testConfig(undefined, {}, { launchers: { claude: { steps: [] } } });
   assert.equal(remoteControlLine(name, resolveLauncher({}, noSteps), noSteps), null);
 });
+
+// ── a connector brief starts Codex only with its requester's own authorization (jgwill/Miadi#926) ──
+import { providerGuard } from "../src/index.js";
+
+const run = (attrs) => ({ type: "connector-run", record: "run_request:926", ...attrs });
+
+test("926: a connector brief naming codex without the requester's authorization is refused before anything opens", () => {
+  const attrs = run({ provider: "codex" });
+  assert.match(providerGuard(attrs, resolveLauncher(attrs, cfg)), /only with its requester's own choice/);
+  const forged = run({ provider: "codex", provider_authorization: "person_choice", provider_choice: "approved-by-chatgpt" });
+  assert.match(providerGuard(forged, resolveLauncher(forged, cfg)), /carries none/, "an authorization must name a choice record");
+});
+
+test("926: codex with the requester's choice or own policy may start; other providers need nothing", () => {
+  const chosen = run({ provider: "codex", provider_authorization: "person_choice", provider_choice: "provider_choice:2f1c" });
+  assert.equal(providerGuard(chosen, resolveLauncher(chosen, cfg)), null);
+  const policy = run({ provider: "codex", provider_authorization: "policy_selectable", provider_policy: "provider_policy:9a0b" });
+  assert.equal(providerGuard(policy, resolveLauncher(policy, cfg)), null);
+  for (const provider of ["claude", "copilot", "pi"]) assert.equal(providerGuard(run({ provider }), resolveLauncher(run({ provider }), cfg)), null, provider);
+  assert.equal(providerGuard(run({}), resolveLauncher(run({}), cfg)), null, "the default provider here is Claude Code");
+});
+
+test("926: Codex reached without being named (a codex default, an alias, launcher=) is refused for a connector brief", () => {
+  const codexDefault = testConfig(undefined, {}, { defaultProvider: "codex" });
+  assert.match(providerGuard(run({}), resolveLauncher(run({}), codexDefault)), /names no provider, but its launcher would start codex \(defaultProvider\)/);
+  const aliased = testConfig(undefined, {}, { launchers: { copilot: { command: "codex --yolo" } } });
+  assert.match(providerGuard(run({ provider: "copilot" }), resolveLauncher(run({ provider: "copilot" }), aliased)), /would start codex/);
+  const viaLauncher = run({ launcher: "/usr/local/bin/codex exec" });
+  assert.match(providerGuard(viaLauncher, resolveLauncher(viaLauncher, cfg)), /would start codex \(launcher=\)/);
+});
+
+test("926: a brief a person wrote in their own scratchpad is not checked", () => {
+  assert.equal(providerGuard({ provider: "codex" }, resolveLauncher({ provider: "codex" }, cfg)), null);
+});
