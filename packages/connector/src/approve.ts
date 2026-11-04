@@ -12,9 +12,10 @@
 import express, { type Express, type Request, type Response } from "express";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { escapeHtml } from "@miadi/node-service-kit/format";
-import type { ConnectorConfig } from "./config.js";
+import { DEFAULT_DECISION_WAIT_MS, type ConnectorConfig } from "./config.js";
 import type { Ledger } from "./store.js";
 import type { MiadiClient } from "./miadi.js";
 import { MiadiError } from "./miadi.js";
@@ -40,6 +41,45 @@ export interface ApprovalDeps {
   tmux?: TmuxLike;
   /** Re-peek delay after a steer is typed (default 4000ms; tests pass 0). */
   steerSettleMs?: number;
+  /** Where decision events go (default: one JSON line on stdout, the service journal); tests collect them. */
+  log?: (event: Record<string, unknown>) => void;
+}
+
+/**
+ * One line per step of a decision, for the journal: the request, a correlation id,
+ * the door it came through, timings, the outcome and the HTTP status the run met.
+ * Never a token, never instructions (jgwill/Miadi#924).
+ */
+export function logDecision(deps: Pick<ApprovalDeps, "log">, event: Record<string, unknown>): void {
+  const line = { evt: "connector.decision", at: new Date().toISOString(), ...event };
+  try {
+    (deps.log ?? ((e) => console.log(JSON.stringify(e))))(line);
+  } catch {
+    /* a log that fails never fails a decision */
+  }
+}
+
+/** How long a decision answer waits for its run before saying it is recorded and still running. */
+export function decisionWaitOf(deps: Pick<ApprovalDeps, "config">): number {
+  return deps.config.decisionWaitMs ?? DEFAULT_DECISION_WAIT_MS;
+}
+
+/** What `settleWithin` answers when the promise has not settled in time; the promise goes on. */
+export const STILL_RUNNING = Symbol("still_running");
+
+/** The promise's value if it settles within `ms`, else STILL_RUNNING. A rejection after the bound is caught, never unhandled. */
+export async function settleWithin<T>(p: Promise<T>, ms: number): Promise<T | typeof STILL_RUNNING> {
+  let timer: NodeJS.Timeout | undefined;
+  const bound = new Promise<typeof STILL_RUNNING>((resolve) => {
+    timer = setTimeout(() => resolve(STILL_RUNNING), ms);
+  });
+  try {
+    const out = await Promise.race([p, bound]);
+    if (out === STILL_RUNNING) p.catch(() => {});
+    return out;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
@@ -342,8 +382,13 @@ ${versionOf(r) > 1 ? `<dt>Version</dt><dd>${versionOf(r)}, the one a decision he
  * caller has already checked who the person is, their write tier, and that the
  * request still awaits approval.
  */
-/** A request is decided once: a second decision while one runs, or after it, is refused. */
+/** A request is decided once: a second, different decision while one runs, or after it, is refused. */
 export class AlreadyDecided extends Error {}
+/**
+ * A decision that differs from the one recorded or being recorded (another choice, or other
+ * instructions). The same decision sent again is not refused: it answers with the first one's receipt (#924).
+ */
+export class DecisionConflict extends AlreadyDecided {}
 /** A decision on a version the request no longer holds: it was revised after the page or card was read (#919). */
 export class StaleVersion extends AlreadyDecided {
   constructor(readonly currentVersion: number, readonly decidedVersion: number) {
@@ -351,37 +396,138 @@ export class StaleVersion extends AlreadyDecided {
   }
 }
 
-const deciding = new Set<string>();
+/** What a decision answers: the state it left, its receipt, and `replayed` when it repeats a decision already taken. */
+export interface Decided {
+  decision: NonNullable<ConnectorRecord["approval_state"]>;
+  state: ConnectorRecord["state"];
+  receipt: Record<string, unknown>;
+  /** The same decision was sent again (a retried call, a second click): this is the first one's answer, nothing ran twice. */
+  replayed?: boolean;
+}
+
+interface Inflight {
+  choice: Decision | "rerun";
+  instructions?: string;
+  correlation: string;
+  started: number;
+  promise?: Promise<Decided>;
+}
+
+/** The decisions being recorded now, by request id: one at a time per request, in this process. */
+const deciding = new Map<string, Inflight>();
 
 /** Whether a decision on this request is being recorded now, its run may still be going. */
 export function isBeingDecided(recordId: string): boolean {
   return deciding.has(recordId);
 }
 
+const APPROVAL_OF: Record<Decision, NonNullable<ConnectorRecord["approval_state"]>> = {
+  approve: "approved",
+  approve_with_changes: "approved",
+  request_revision: "revision_requested",
+  decline: "declined",
+};
+
+/** The approval state a choice leaves a request in. */
+export function approvalStateOf(choice: Decision): NonNullable<ConnectorRecord["approval_state"]> {
+  return APPROVAL_OF[choice];
+}
+
+const sameDecision = (a: { choice: string; instructions?: unknown }, b: { choice: string; instructions?: unknown }) =>
+  a.choice === b.choice && String(a.instructions ?? "").trim() === String(b.instructions ?? "").trim();
+
+/**
+ * Record a person's decision once. The page and the card (or two cards, or a host
+ * that retries a call it gave up waiting on) may send it more than once:
+ * - the same decision while the first is being recorded waits for that one and
+ *   answers with its receipt, marked `replayed`; nothing runs twice;
+ * - the same decision after it was recorded answers with the recorded receipt;
+ * - a different decision is refused as a DecisionConflict (jgwill/Miadi#924).
+ */
 export async function decide(
   r: ConnectorRecord,
   person: MiadiPerson,
   choice: Decision,
   deps: ApprovalDeps,
   opts: { instructions?: string; note?: string; via: string; expectedVersion?: number },
-): Promise<{ decision: NonNullable<ConnectorRecord["approval_state"]>; state: ConnectorRecord["state"]; receipt: Record<string, unknown> }> {
+): Promise<Decided> {
   // Checked again here, with no await between the check and the claim: the
   // page and the card (or two cards) may decide the same request at once, and
   // a revision may land between reading a version and deciding it (#919).
-  const live = current(deps.ledger.all()).find((x) => x.id === r.id);
-  if (!live || live.approval_state !== "awaiting_approval" || deciding.has(r.id)) {
-    throw new AlreadyDecided(deciding.has(r.id) ? "A decision on this request is being recorded." : `This request is already ${live?.approval_state ?? "gone"}.`);
+  const asked = { choice, instructions: opts.instructions };
+  const inflight = deciding.get(r.id);
+  if (inflight) {
+    if (inflight.promise && inflight.choice !== "rerun" && sameDecision({ choice: inflight.choice, instructions: inflight.instructions }, asked)) {
+      logDecision(deps, { phase: "replay", record: r.id, correlation: inflight.correlation, via: opts.via, choice, while: "recording" });
+      return { ...(await inflight.promise), replayed: true };
+    }
+    logDecision(deps, { phase: "conflict", record: r.id, correlation: inflight.correlation, via: opts.via, choice, while: "recording" });
+    throw new DecisionConflict(inflight.choice === "rerun" ? "This request is being run again." : "A different decision on this request is being recorded.");
   }
+  const live = current(deps.ledger.all()).find((x) => x.id === r.id);
+  if (!live) throw new AlreadyDecided("This request is gone.");
   // A decision that names no version (a page opened before versions, a surface that sends none) decides version 1:
   // a request revised since is refused, never decided blind (#919 review F1).
   const decidedVersion = opts.expectedVersion ?? 1;
+  if (live.approval_state !== "awaiting_approval") {
+    const prior = (live.completion_receipt ?? {}) as Record<string, unknown>;
+    const priorVersion = typeof prior.version === "number" ? prior.version : 1;
+    if (typeof prior.decision === "string" && sameDecision({ choice: prior.decision, instructions: prior.instructions }, asked) && priorVersion === decidedVersion) {
+      logDecision(deps, { phase: "replay", record: r.id, via: opts.via, choice, while: "recorded", state: live.state });
+      return { decision: live.approval_state!, state: live.state, receipt: prior, replayed: true };
+    }
+    logDecision(deps, { phase: "conflict", record: r.id, via: opts.via, choice, while: "recorded", recorded: prior.decision });
+    throw new DecisionConflict(`This request is already ${live.approval_state ?? "gone"}.`);
+  }
   if (versionOf(live) !== decidedVersion) throw new StaleVersion(versionOf(live), decidedVersion);
-  deciding.add(r.id);
+  const entry: Inflight = { ...asked, correlation: randomUUID(), started: Date.now() };
+  deciding.set(r.id, entry);
+  entry.promise = decideOnce(live, person, choice, deps, { ...opts, correlation: entry.correlation, started: entry.started });
   try {
-    return await decideOnce(live, person, choice, deps, opts);
+    return await entry.promise;
   } finally {
     deciding.delete(r.id);
   }
+}
+
+/**
+ * The kinds whose run is done at once on this host (a brief written to the
+ * factory queue, an ending recorded): nothing outside is called, so nothing is
+ * written ahead of it. Every other approved run is recorded as running first.
+ */
+const RUNS_AT_ONCE: ReadonlySet<string> = new Set(["run_request", "work_proposal", "session_completion_proposal"]);
+
+/** What the receipt of a run the connector lost to a restart says (jgwill/Miadi#924). */
+export const INTERRUPTED_MESSAGE =
+  "The connector stopped while this ran, so whether it finished is not known. Read what it was to change before running it again. A review create is safe to run again: the review service answers with the review it already holds for that video.";
+
+/**
+ * A run recorded as running whose process is gone (the connector restarted mid-run)
+ * becomes a failed run that a person may run again. Called once when the connector
+ * starts; a run this process is still recording is left alone.
+ */
+export function reconcileInterrupted(deps: Pick<ApprovalDeps, "ledger" | "log">): string[] {
+  const out: string[] = [];
+  for (const r of current(deps.ledger.all())) {
+    const receipt = (r.completion_receipt ?? {}) as Record<string, unknown>;
+    if (r.approval_state !== "approved" || r.state !== "in_progress" || receipt.outcome !== "running" || deciding.has(r.id)) continue;
+    deps.ledger.append({
+      id: newRecordId(r.kind),
+      kind: r.kind,
+      created_at: new Date().toISOString(),
+      actor: { person_id: "system:miadi-connector", name: "Miadi connector", client_id: "restart" },
+      refs: r.refs,
+      evidence_refs: [],
+      supersedes: r.id,
+      approval_state: "approved",
+      state: "blocked",
+      completion_receipt: { ...receipt, outcome: "failed", interrupted: true, message: INTERRUPTED_MESSAGE, interrupted_at: new Date().toISOString() },
+      body: { decision: "interrupted" },
+    });
+    logDecision(deps, { phase: "interrupted", record: r.id, correlation: receipt.correlation, started_at: receipt.started_at });
+    out.push(r.id);
+  }
+  return out;
 }
 
 /** Whether a request was approved and its run failed, so a person may run it again. */
@@ -406,7 +552,7 @@ export async function rerun(
   if (!isRerunnable(live) || deciding.has(r.id)) {
     throw new AlreadyDecided(deciding.has(r.id) ? "This request is being run." : `This request is ${live?.approval_state ?? "gone"} and ${live?.state ?? "unknown"}; only an approved request whose run failed is run again.`);
   }
-  deciding.add(r.id);
+  deciding.set(r.id, { choice: "rerun", correlation: randomUUID(), started: Date.now() });
   try {
     const prior = (live!.completion_receipt ?? {}) as Record<string, unknown>;
     const instructions = typeof prior.instructions === "string" ? prior.instructions : undefined;
@@ -454,11 +600,11 @@ async function decideOnce(
   person: MiadiPerson,
   choice: Decision,
   deps: ApprovalDeps,
-  opts: { instructions?: string; note?: string; via: string },
-): Promise<{ decision: NonNullable<ConnectorRecord["approval_state"]>; state: ConnectorRecord["state"]; receipt: Record<string, unknown> }> {
+  opts: { instructions?: string; note?: string; via: string; correlation: string; started: number },
+): Promise<Decided> {
   const { instructions } = opts;
-  const decision: NonNullable<ConnectorRecord["approval_state"]> =
-    choice === "approve" || choice === "approve_with_changes" ? "approved" : choice === "request_revision" ? "revision_requested" : "declined";
+  const decision = approvalStateOf(choice);
+  logDecision(deps, { phase: "start", record: r.id, kind: r.kind, correlation: opts.correlation, via: opts.via, choice, version: versionOf(r) });
   let receipt: Record<string, unknown> = {
     decided_by: { person_id: person.id, name: person.name },
     decided_at: new Date().toISOString(),
@@ -469,9 +615,28 @@ async function decideOnce(
     via: opts.via,
     ...(instructions ? { instructions } : {}),
     note: opts.note,
+    correlation: opts.correlation,
   };
   let state: ConnectorRecord["state"] = decision === "approved" ? "completed" : decision === "revision_requested" ? "pending" : "withdrawn";
   if (decision === "approved") {
+    if (!RUNS_AT_ONCE.has(r.kind)) {
+      // Written ahead of the run: the decision is in the ledger before anything is called, so a restart
+      // mid-run can never offer the request for a second approval, and every surface reads it as running (#924).
+      deps.ledger.append({
+        id: newRecordId(r.kind),
+        kind: r.kind,
+        created_at: new Date().toISOString(),
+        actor: { person_id: person.id, name: person.name, client_id: opts.via },
+        refs: r.refs,
+        evidence_refs: [],
+        supersedes: r.id,
+        approval_state: decision,
+        state: "in_progress",
+        completion_receipt: { ...receipt, outcome: "running", started_at: new Date(opts.started).toISOString() },
+        body: { decision: choice, ...(instructions ? { instructions } : {}) },
+      });
+      logDecision(deps, { phase: "running", record: r.id, correlation: opts.correlation, ms: Date.now() - opts.started });
+    }
     try {
       const outcome = await executeApproved(r, person, deps, instructions);
       receipt = { ...receipt, ...outcome };
@@ -495,6 +660,16 @@ async function decideOnce(
     ...(decision === "revision_requested" ? { next_action: `Revise it in place with revise_pending_request (request_id ${r.id}, expected_version ${versionOf(r)}).` } : {}),
     completion_receipt: receipt,
     body: { decision: choice, ...(instructions ? { instructions } : {}) },
+  });
+  logDecision(deps, {
+    phase: "done",
+    record: r.id,
+    correlation: opts.correlation,
+    decision,
+    state,
+    outcome: receipt.outcome,
+    ...(typeof receipt.status === "number" ? { status: receipt.status } : {}),
+    ms: Date.now() - opts.started,
   });
   return { decision, state, receipt };
 }
@@ -571,44 +746,55 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
       const failedAgain = ran.receipt.outcome === "failed";
       return void res.type("html").send(page("Recorded", `<h1>${failedAgain ? "Run again, and it failed again" : "Run again"}</h1>${summary(find(r.id)!)}<pre>${escapeHtml(JSON.stringify(ran.receipt, null, 2))}</pre>`));
     }
-    if (r.approval_state !== "awaiting_approval") {
-      return void res.status(409).type("html").send(approvePage(deps, r, { error: `This request is already ${r.approval_state}.` }));
-    }
     const choice = (DECISIONS as readonly string[]).includes(String(body.decision)) ? (body.decision as Decision) : "decline";
     const instructions = String(body.instructions ?? "").trim().slice(0, 20000) || undefined;
-    if ((choice === "approve_with_changes" || choice === "request_revision") && !instructions) {
+    const via = String(body.via ?? "approval-page").slice(0, 60);
+    // Only a decision that would be recorded now needs its instructions; a form sent again after it was recorded is answered below (#924).
+    if (r.approval_state === "awaiting_approval" && !isBeingDecided(r.id) && (choice === "approve_with_changes" || choice === "request_revision") && !instructions) {
       return void res
         .status(400)
         .type("html")
         .send(approvePage(deps, r, { token, error: choice === "request_revision" ? "Say what to revise." : "Write the changes to apply." }));
     }
-    let decided: Awaited<ReturnType<typeof decide>>;
+    let decided: Decided;
     try {
       const shown = Number(body.version);
-      decided = await decide(r, person, choice, deps, {
+      const running = decide(r, person, choice, deps, {
         instructions,
         note: body.note || undefined,
-        via: String(body.via ?? "approval-page").slice(0, 60),
+        via,
         ...(Number.isInteger(shown) && shown >= 1 ? { expectedVersion: shown } : {}),
       });
+      // A run that takes longer than a proxy waits (the review service may take minutes) is answered as
+      // recorded and running; the run goes on, and signing in again shows how it ended (#924).
+      const settled = await settleWithin(running, decisionWaitOf(deps));
+      if (settled === STILL_RUNNING) {
+        logDecision(deps, { phase: "answered_running", record: r.id, via, choice });
+        const now = find(r.id)!;
+        return void res.status(202).type("html").send(page("Recorded", `<h1>${escapeHtml(projectionOf(now, deps)?.label ?? "Being recorded")}</h1>${summary(now)}${projectionBlock(projectionOf(now, deps), undefined)}${refreshForm(token)}`));
+      }
+      decided = settled;
     } catch (error) {
       if (error instanceof StaleVersion) return void res.status(409).type("html").send(approvePage(deps, find(r.id)!, { token, error: error.message }));
       if (error instanceof AlreadyDecided) return void res.status(409).type("html").send(approvePage(deps, find(r.id)!, { error: error.message }));
       throw error;
     }
-    const { decision, receipt } = decided;
+    const { decision, receipt, replayed } = decided;
     const p = projectionOf(find(r.id)!, deps);
     const heading =
       decision === "approved"
         ? p?.stage === "failed"
           ? "Approved, but running it failed"
-          : p?.outstanding.length
-            ? "Approved, changes still to do"
-            : "Approved"
+          : p?.stage === "recording"
+            ? "Approved, running"
+            : p?.outstanding.length
+              ? "Approved, changes still to do"
+              : "Approved"
         : decision === "revision_requested"
           ? "Sent back for revision"
           : "Declined";
-    res.type("html").send(page("Recorded", `<h1>${heading}</h1>${summary(find(r.id)!)}${projectionBlock(p, receipt)}`));
+    const again = replayed ? "<p>This decision was already recorded. Nothing ran again; here is where it stands.</p>" : "";
+    res.type("html").send(page("Recorded", `<h1>${heading}</h1>${again}${summary(find(r.id)!)}${projectionBlock(p, receipt)}${p?.stage === "recording" ? refreshForm(token) : ""}`));
   });
 
   // A record's own page, for citations in ChatGPT: its author and anyone with Miadi's read tier may read it.
@@ -631,6 +817,11 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
     }
     res.type("html").send(page("Miadi record", `<h1>${escapeHtml(r.kind)}</h1>${summary(r)}`));
   });
+}
+
+/** A button that shows where a running request stands now, signed in with the token the person just used. */
+function refreshForm(token: string): string {
+  return `<form method="post"><input type="hidden" name="person_token" value="${escapeHtml(token)}"><div class="row"><button class="primary" type="submit">Show where it stands now</button></div></form>`;
 }
 
 function recordForm(id: string, error?: string): string {
@@ -712,7 +903,9 @@ ${
 </div></form>`
     : actionable
       ? "<p>A person with Miadi's write tier decides this request.</p>"
-      : isRerunnable(r) && o.token
+      : o.token && projectionOf(r, deps)?.stage === "recording"
+        ? refreshForm(o.token)
+        : isRerunnable(r) && o.token
         ? `<p>It was approved, and running it failed. When what it calls has been fixed, it can be run again with the same approval and instructions; the ledger records who ran it again.</p>
 <form method="post">
 <input type="hidden" name="person_token" value="${escapeHtml(o.token)}">

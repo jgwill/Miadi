@@ -148,3 +148,20 @@ test("sent back for revision: the instructions for whoever asked are shown, and 
   assert.equal(p.standing, "waiting");
   assert.ok(p.lines.includes("Instructions for whoever asked: Name the episode."));
 });
+
+test("#924: an approved run written ahead of its call reads as running until its outcome is recorded", () => {
+  const running = (choice) =>
+    projectRequest({
+      ...request(),
+      approval_state: "approved",
+      state: "in_progress",
+      completion_receipt: { decided_by: { name: "Guillaume" }, decided_at: "2026-11-04T13:08:24.032Z", decision: choice, via: "card:ChatGPT", outcome: "running" },
+    });
+  const p = running("approve");
+  assert.equal(p.stage, "recording");
+  assert.equal(p.standing, "open");
+  assert.equal(p.label, "Approved, running");
+  assert.equal(p.outcome, "running");
+  assert.match(p.lines.join(" "), /Approved by Guillaume at 2026-11-04T13:08:24.032Z \(through card:ChatGPT\)\. Running it now/);
+  assert.equal(running("approve_with_changes").label, "Approved with changes, running");
+});

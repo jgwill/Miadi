@@ -34,7 +34,27 @@ import {
   type RecordKind,
 } from "./records.js";
 import { VERSION } from "./version.js";
-import { AlreadyDecided, DECISIONS, KIND_LABELS, StaleVersion, consequenceOf, decide, isApprovable, isBeingDecided, readQueueState, requestProjection, type ApprovalDeps, type Decision } from "./approve.js";
+import {
+  AlreadyDecided,
+  DECISIONS,
+  DecisionConflict,
+  KIND_LABELS,
+  STILL_RUNNING,
+  StaleVersion,
+  approvalStateOf,
+  consequenceOf,
+  decide,
+  decisionWaitOf,
+  isApprovable,
+  isBeingDecided,
+  logDecision,
+  readQueueState,
+  requestProjection,
+  settleWithin,
+  type ApprovalDeps,
+  type Decided,
+  type Decision,
+} from "./approve.js";
 import { RevisionRefused, requestHistory, revisionRecord, supersedeRecords, versionOf } from "./revisions.js";
 import { DECISIONS_CARD_HTML, DECISIONS_CARD_URI, DECISION_TOKENS_META, type DecisionTokens } from "./decisions.js";
 import { discoverProviders, jevConfigOf, resolveProvider, routerPreflight, PROVIDERS, type DiscoveryProbe, type ProviderId } from "./providers.js";
@@ -2229,39 +2249,60 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         const projectionNow = () => requestProjection(all().find((x) => x.id === r.id) ?? r, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir });
         const check = ctx.decisionTokens.verify(a.decision_token, r.id, person.id, auth.clientId, undefined, versionOf(r));
         if (check === "stale") {
-          throw new ToolRefusal("stale_version", `This card showed an earlier version; the request is now at version ${versionOf(r)}. Show the requests again and decide version ${versionOf(r)}.`, { projection: projectionNow() });
+          throw new ToolRefusal("stale_version", `This card showed an earlier version; the request is now at version ${versionOf(r)}. Show the requests again and decide version ${versionOf(r)}.`, { projection: projectionNow(), approval_url: approvalUrl(r.id) });
         }
-        if (check !== "ok") throw new ToolRefusal(check === "expired" ? "token_expired" : "invalid_token", check === "expired" ? "This card is too old; show the requests again." : "This decision did not come from the person's card.");
-        if (r.approval_state !== "awaiting_approval") {
-          throw new ToolRefusal("already_decided", `This request is already ${r.approval_state}.`, { projection: projectionNow() });
+        if (check === "expired") {
+          // The request does not expire: the card's token did. Its approval page still decides it, and a fresh card does too (#924).
+          throw new ToolRefusal("token_expired", "This card's decision token has expired; the request has not. Show the requests again for a fresh card, or decide on its approval page.", {
+            projection: projectionNow(),
+            approval_url: approvalUrl(r.id),
+          });
         }
+        if (check !== "ok") throw new ToolRefusal("invalid_token", "This decision did not come from the person's card.");
         const instructions = a.instructions?.trim() || undefined;
-        if ((a.decision === "approve_with_changes" || a.decision === "request_revision") && !instructions) {
+        if (r.approval_state === "awaiting_approval" && !isBeingDecided(r.id) && (a.decision === "approve_with_changes" || a.decision === "request_revision") && !instructions) {
           throw new ToolRefusal("instructions_required", a.decision === "request_revision" ? "Say what to revise." : "Write the changes to apply.");
         }
         const client = ctx.oauthState.read().clients[auth.clientId];
-        let decided: Awaited<ReturnType<typeof decide>>;
+        const via = `card:${String(client?.client_name ?? auth.clientId).slice(0, 50)}`;
+        let decided: Decided;
         try {
-          decided = await decide(r, person, a.decision, ctx.approval, {
-            instructions,
-            via: `card:${String(client?.client_name ?? auth.clientId).slice(0, 50)}`,
-            expectedVersion: versionOf(r),
-          });
+          const running = decide(r, person, a.decision, ctx.approval, { instructions, via, expectedVersion: versionOf(r) });
+          // A host gives up on a call after about a minute and may send it again; a review create can take longer.
+          // Past the bound the answer is the decision, recorded and running, and the card follows it to its outcome (#924).
+          const settled = await settleWithin(running, decisionWaitOf(ctx.approval));
+          if (settled === STILL_RUNNING) {
+            logDecision(ctx.approval, { phase: "answered_running", record: r.id, via, choice: a.decision });
+            const decision = approvalStateOf(a.decision);
+            const out = {
+              record_id: r.id,
+              version: versionOf(r),
+              decision,
+              state: "in_progress",
+              recording: true,
+              summary: `${decision === "approved" ? "Approved" : "Decided"} by ${person.name}, and still running. The card shows the outcome when it finishes; get_run_result reads it.`,
+              projection: projectionNow(),
+            };
+            return { structuredContent: out, content: [{ type: "text" as const, text: JSON.stringify(out, null, 2) }] };
+          }
+          decided = settled;
         } catch (error) {
-          if (error instanceof StaleVersion) throw new ToolRefusal("stale_version", error.message, { projection: projectionNow() });
-          // A decision recorded a moment earlier, by another client, is reported with where it stands.
+          if (error instanceof StaleVersion) throw new ToolRefusal("stale_version", error.message, { projection: projectionNow(), approval_url: approvalUrl(r.id) });
+          // A different decision recorded a moment earlier, by another click or client, is reported with where it stands.
+          if (error instanceof DecisionConflict) throw new ToolRefusal("decision_conflict", error.message, { projection: projectionNow() });
           if (error instanceof AlreadyDecided) throw new ToolRefusal("already_decided", error.message, { projection: projectionNow() });
           throw error;
         }
-        const { decision, state, receipt } = decided;
+        const { decision, state, receipt, replayed } = decided;
         const projection = projectionNow();
         const summary =
-          decision === "approved"
-            ? `Approved by ${person.name}. ${receipt.outcome === "failed" ? "Running it failed; see the receipt." : `Outcome: ${String(receipt.outcome ?? "recorded").replace(/_/g, " ")}.`}`
+          (replayed ? "Already recorded; nothing ran again. " : "") +
+          (decision === "approved"
+            ? `Approved by ${(receipt.decided_by as { name?: string } | undefined)?.name ?? person.name}. ${receipt.outcome === "failed" ? "Running it failed; see the receipt." : `Outcome: ${String(receipt.outcome ?? "recorded").replace(/_/g, " ")}.`}`
             : decision === "revision_requested"
-              ? `Sent back for revision by ${person.name}.`
-              : `Declined by ${person.name}.`;
-        const out = { record_id: r.id, version: versionOf(r), decision, state, summary, receipt, projection };
+              ? `Sent back for revision by ${(receipt.decided_by as { name?: string } | undefined)?.name ?? person.name}.`
+              : `Declined by ${(receipt.decided_by as { name?: string } | undefined)?.name ?? person.name}.`);
+        const out = { record_id: r.id, version: versionOf(r), decision, state, summary, receipt, projection, ...(replayed ? { replayed: true } : {}) };
         return { structuredContent: out, content: [{ type: "text" as const, text: JSON.stringify(out, null, 2) }] };
       } catch (error) {
         if (error instanceof ToolRefusal || error instanceof AlreadyDecided) {

@@ -7,6 +7,8 @@
  *
  * Stages, from the ledger's folded record (see `current()`):
  * - awaiting_decision: awaiting_approval, nothing decided
+ * - recording: a decision is being recorded, or it was approved and its run is
+ *   going (written ahead as outcome `running`, jgwill/Miadi#924)
  * - declined, sent_back: decided, nothing ran
  * - dispatching: approved, and its brief is queued or running (state in_progress)
  * - completed: approved, and its run finished (state completed)
@@ -34,7 +36,7 @@ export const APPROVABLE: ReadonlySet<string> = new Set<string>(APPROVABLE_KINDS)
 /** The kinds whose approved run carries the approver's instructions into what it does. */
 const CARRIES_INSTRUCTIONS: ReadonlySet<string> = new Set(["run_request", "work_proposal"]);
 
-/** `recording`: a decision was taken a moment ago and its run may still be going; it is not the ledger's state. */
+/** `recording`: a decision was taken a moment ago and its run is still going (in memory, or written ahead as outcome `running`). */
 export type RequestStage = "awaiting_decision" | "recording" | "declined" | "sent_back" | "dispatching" | "completed" | "failed";
 export type RequestStanding = "waiting" | "open" | "done" | "stopped";
 
@@ -93,6 +95,7 @@ const CHOICE_WORDS: Record<string, string> = {
 };
 
 const OUTCOME_WORDS: Record<string, string> = {
+  running: "running",
   queued: "queued for the factory intake",
   done: "done",
   linked: "filed in the episode",
@@ -220,6 +223,14 @@ function projectCore(record: ConnectorRecord, ctx: ProjectionContext = {}): Omit
         outstanding,
       },
       lines,
+    );
+  }
+
+  // Approved and written ahead of its run, which is still going (#924): a transient stage every surface refreshes.
+  if (record.state === "in_progress" && outcome === "running") {
+    return finish(
+      { ...base, stage: "recording", standing: "open", decision, label: `${changes ? "Approved with changes" : "Approved"}, running`, outcome },
+      [...decisionLines(decision), "Running it now. The outcome shows here when it finishes."],
     );
   }
 

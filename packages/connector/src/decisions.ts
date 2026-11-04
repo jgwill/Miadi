@@ -7,9 +7,14 @@
  *   so the host does not offer it to the model;
  * - it requires a decision token that travels only in the `_meta` of the
  *   `show_decisions` result, which hosts deliver to the card and keep from the
- *   model. The token is bound to one request, one person and one OAuth client,
- *   and expires. A request decided once is no longer awaiting approval, so a
- *   token cannot be used twice.
+ *   model. The token is bound to one request, its version, one person and one
+ *   OAuth client, and expires (7 days by default). A request decided once is no
+ *   longer awaiting approval, so a token cannot decide twice.
+ *
+ * The token's lifetime is not what keeps a request safe: using it needs the same
+ * person's bearer for the same client with `miadi:approve`, and that bearer can
+ * already ask show_decisions for a fresh token. A short lifetime only made cards
+ * left open for a few hours refuse their person (jgwill/Miadi#924).
  *
  * The sign-in must also carry `miadi:approve`, which a person grants by ticking
  * it, and Miadi must give them the write tier.
@@ -18,16 +23,18 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { newSecret } from "./store.js";
+import { DEFAULT_DECISION_TOKEN_TTL } from "./config.js";
 
 export const DECISIONS_CARD_URI = "ui://miadi/decisions-v1.html";
-export const DECISION_TOKEN_TTL = 30 * 60;
+/** The default lifetime of a card's decision token, in seconds; MIADI_CONNECTOR_DECISION_TOKEN_TTL changes it. */
+export const DECISION_TOKEN_TTL = DEFAULT_DECISION_TOKEN_TTL;
 /** Where the tokens travel in a result's `_meta`, keyed by record id. */
 export const DECISION_TOKENS_META = "miadi/decisionTokens";
 
 export class DecisionTokens {
   private readonly secret: string;
 
-  constructor(stateDir: string) {
+  constructor(stateDir: string, readonly ttl: number = DECISION_TOKEN_TTL) {
     const file = join(stateDir, "decision-secret");
     if (!existsSync(file)) writeFileSync(file, newSecret(32), { mode: 0o600, flag: "wx" });
     this.secret = readFileSync(file, "utf8").trim();
@@ -41,7 +48,7 @@ export class DecisionTokens {
 
   /** A token for one card: one request, at the version the card shows, for one person in one client. */
   issue(recordId: string, personId: string, clientId: string, now = Math.floor(Date.now() / 1000), version = 1): string {
-    const exp = now + DECISION_TOKEN_TTL;
+    const exp = now + this.ttl;
     return `${exp}.v${version}.${this.sign(recordId, personId, clientId, exp, version)}`;
   }
 
@@ -101,6 +108,10 @@ a{color:inherit}
   // A redraw while a decision is being recorded must not offer the buttons again.
   var pending={};
   var errors={};
+  // A decision still running is followed to its outcome (jgwill/Miadi#924): one read every POLL_MS, at most POLL_MAX.
+  var POLL_MS=3000,POLL_MAX=100,polls={};
+  // An error that leaves the request open offers its approval page under it.
+  var relink={};
   function el(tag,attrs,text){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==="class")e.className=attrs[k];else e.setAttribute(k,attrs[k]);}if(text!=null)e.textContent=text;return e;}
   function host(){return window.openai||null;}
   function data(){var h=host();return h&&h.toolOutput?h.toolOutput:null;}
@@ -128,7 +139,23 @@ a{color:inherit}
     if(!out&&res&&res.content&&res.content[0]&&res.content[0].text){try{out=JSON.parse(res.content[0].text);}catch(e){out={message:res.content[0].text};}}
     return out;
   }
-  function projectionView(p,note){return {cls:p.stage==="failed"?"fail":"done",stage:p.stage,label:p.label,lines:p.lines||[],url:p.receipt_url||null,note:note||null};}
+  function projectionView(p,note){return {cls:p.stage==="failed"?"fail":["recording","dispatching"].indexOf(p.stage)!==-1?"note":"done",stage:p.stage,label:p.label,lines:p.lines||[],url:p.receipt_url||null,note:note||null};}
+  // Read where a request stands. Still running: read again later. Never decided (the call was lost on the way): offer the decision again.
+  function follow(r,lost){
+    if(!host()||!host().callTool)return;
+    polls[r.id]=(polls[r.id]||0)+1;
+    host().callTool("get_run_result",{record_id:r.id}).then(function(res){
+      var out=toolResult(res);var p=out&&(out.projection||(out.data&&out.data.projection));
+      if(!p){if(lost){delete decided[r.id];errors[r.id]=lost;}render();return;}
+      if(p.stage==="awaiting_decision"){delete decided[r.id];if(lost)errors[r.id]=lost+" Nothing was decided; decide again.";render();return;}
+      var note=decided[r.id]&&decided[r.id].note;
+      decided[r.id]=projectionView(p,note);delete errors[r.id];render();
+      if(p.stage==="recording"&&polls[r.id]<POLL_MAX)setTimeout(function(){follow(r);},POLL_MS);
+    },function(err){
+      if(lost){decided[r.id]={cls:"note",stage:"recording",label:"Your decision may be recorded. Checking again…",lines:[],url:null,note:null};render();}
+      if(polls[r.id]<POLL_MAX)setTimeout(function(){follow(r,lost);},POLL_MS);
+    });
+  }
   function card(r,token){
     var a=el("article",{"aria-label":r.title});
     a.appendChild(el("span",{class:"kind"},r.kind_label||r.kind));
@@ -141,6 +168,7 @@ a{color:inherit}
     if(r.projection&&r.projection.stage!=="awaiting_decision"&&(!decided[r.id]||["recording","dispatching"].indexOf(r.projection.stage)===-1)){decided[r.id]=projectionView(r.projection);}
     if(decided[r.id]){
       var shown=decided[r.id];a.appendChild(decidedBlock(shown));
+      if(shown.stage==="recording"&&polls[r.id]===undefined&&host()&&host().callTool){polls[r.id]=0;setTimeout(function(){follow(r);},POLL_MS);}
       if(["recording","dispatching"].indexOf(shown.stage)!==-1&&host()&&host().callTool){
         var refresh=el("button",{type:"button"},"Refresh status");
         refresh.addEventListener("click",function(){
@@ -157,11 +185,9 @@ a{color:inherit}
       if(errors[r.id])a.appendChild(el("p",{class:"fail",role:"status"},errors[r.id]));
       return a;
     }
+    function approvalLink(){var p=el("p",{class:"note"});p.appendChild(document.createTextNode("Decide on its approval page: "));p.appendChild(el("a",{href:r.approval_url,target:"_blank",rel:"noopener"},"open the approval page"));return p;}
     if(pending[r.id]){status.className="note";status.textContent="Recording your decision…";a.appendChild(status);return a;}
-    if(!token||!host()||!host().callTool){
-      var p=el("p",{class:"note"});p.appendChild(document.createTextNode("Decide on its approval page: "));
-      var link=el("a",{href:r.approval_url,target:"_blank",rel:"noopener"},"open the approval page");p.appendChild(link);a.appendChild(p);return a;
-    }
+    if(!token||!host()||!host().callTool){a.appendChild(approvalLink());return a;}
     var ta=el("textarea",{"aria-label":"Instructions or changes (needed to approve with changes or send back)",placeholder:"Instructions or changes (needed to approve with changes or send back)"});
     a.appendChild(ta);
     var row=el("div",{class:"row"});
@@ -169,7 +195,7 @@ a{color:inherit}
     var btns=[];
     buttons.forEach(function(b){var x=el("button",{type:"button",class:b[2]},b[1]);x.addEventListener("click",function(){go(b[0]);});btns.push(x);row.appendChild(x);});
     a.appendChild(row);a.appendChild(status);
-    if(errors[r.id]){status.className="fail";status.textContent=errors[r.id];}
+    if(errors[r.id]){status.className="fail";status.textContent=errors[r.id];if(relink[r.id])a.appendChild(approvalLink());}
     function go(choice){
       var text=ta.value.trim();
       if((choice==="approve_with_changes"||choice==="request_revision")&&!text){status.className="fail";status.textContent=choice==="request_revision"?"Say what to revise.":"Write the changes to apply.";ta.focus();return;}
@@ -177,14 +203,22 @@ a{color:inherit}
       host().callTool("decide_request",{record_id:r.id,decision:choice,instructions:text||undefined,decision_token:token}).then(function(res){
         var out=toolResult(res);
         // The connector answers with the request's projection, also when a click finds it decided already.
-        var proj=out&&out.projection;
-        var already=!!(out&&out.error==="already_decided");
-        var ok=out&&!out.error;
+        var proj=out&&(out.projection||(out.detail&&out.detail.projection));
+        var code=out&&out.error;
         delete pending[r.id];
-        if(proj){decided[r.id]=projectionView(proj,already?"This request was already decided. Here is where it stands.":null);}
-        else{decided[r.id]={cls:ok?"done":"fail",label:ok?(out.summary||"Recorded."):((out&&out.message)||"Not recorded."),lines:[],url:null,note:null};}
+        // The token expired or the request was revised, and it still awaits a decision: say so and keep it open.
+        if(code&&(!proj||proj.stage==="awaiting_decision")){errors[r.id]=(out&&out.message)||"Not recorded.";relink[r.id]=true;render();return;}
+        var note=out&&out.replayed?"This decision was already recorded. Nothing ran again.":code==="decision_conflict"?"A different decision was recorded first. Here is where it stands.":code==="already_decided"?"This request was already decided. Here is where it stands.":null;
+        if(proj){decided[r.id]=projectionView(proj,note);}
+        else{decided[r.id]={cls:code?"fail":"done",label:code?((out&&out.message)||"Not recorded."):((out&&out.summary)||"Recorded."),lines:[],url:null,note:null};}
         render();
-      },function(err){delete pending[r.id];errors[r.id]="Not recorded: "+(err&&err.message?err.message:String(err));render();});
+      },function(err){
+        // The host gave up waiting; the connector may still have recorded it. Read before offering the buttons again (#924).
+        delete pending[r.id];
+        decided[r.id]={cls:"note",stage:"recording",label:"Checking whether your decision was recorded…",lines:[],url:null,note:null};
+        polls[r.id]=0;render();
+        follow(r,"Not recorded: "+(err&&err.message?err.message:String(err))+".");
+      });
     }
     return a;
   }

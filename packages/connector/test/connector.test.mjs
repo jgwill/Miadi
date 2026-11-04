@@ -7,6 +7,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { createConnectorApp, MiadiUnavailable } from "../dist/index.js";
+import { configFromEnv, current } from "../dist/index.js";
+import { DecisionTokens, DECISION_TOKEN_TTL } from "../dist/decisions.js";
+import { INTERRUPTED_MESSAGE } from "../dist/approve.js";
+import { projectRequest } from "../dist/request-state.js";
+import { digest } from "../dist/store.js";
 
 const ADMIN = "person-token-admin-0123456789abcdef";
 const READER = "person-token-reader-0123456789abcdef";
@@ -28,6 +33,13 @@ const REVIEW = "4804bd57-7d6d-4d24-8863-31a59bdea7c9";
 // Reviews whose new version the fake review service accepts, and one whose call times out (jgwill/Miadi#889).
 const REVIEW_OK = "9a1f2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d";
 const REVIEW_TIMEOUT = "7b2e4d6f-8a9b-4c0d-9e1f-2a3b4c5d6e7f";
+// A review whose new version answers only when a test releases it: a run that outlasts the decision wait (jgwill/Miadi#924).
+const REVIEW_SLOW = "5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f";
+let slowGate = Promise.resolve();
+// Every decision event the connector logged (jgwill/Miadi#924).
+const decisionLog = [];
+// How long a decision answer waits for its run in these tests.
+const DECISION_WAIT_MS = 1000;
 
 let server;
 let base;
@@ -151,6 +163,7 @@ const connectorDeps = () => ({
   modelOf: (p) => (p === "codex" ? "gpt-6.1-sol" : null),
   jevAdapter: jevFixture,
   steerSettleMs: 0,
+  log: (e) => decisionLog.push(e),
 });
 
 // One episode's vessel as Miadi's file door serves it (app/api/chronicle/episodes/[ref]/files,
@@ -257,6 +270,10 @@ async function fakeFetch(url, init = {}) {
     if (init.method === "POST") reviewCalls.push(u.pathname);
     if (init.method === "POST" && u.pathname === `/api/reviews/${REVIEW_OK}/versions`) return json(201, { id: REVIEW_OK, version: 5 });
     if (init.method === "POST" && u.pathname === `/api/reviews/${REVIEW_TIMEOUT}/versions`) throw new Error("The operation was aborted due to timeout");
+    if (init.method === "POST" && u.pathname === `/api/reviews/${REVIEW_SLOW}/versions`) {
+      await slowGate;
+      return json(201, { id: REVIEW_SLOW, version: 2 });
+    }
     if (u.pathname === `/review/${REVIEW}/json`) {
       return json(200, {
         id: REVIEW,
@@ -298,6 +315,7 @@ before(async () => {
     stateDir: state,
     inquiryRoot: shelf.inquiryRoot,
     inquiryRepo: "owner/shelf",
+    decisionWaitMs: DECISION_WAIT_MS,
   };
   // The public URL must be known before the app is built: listen first on a fixed free port.
   server = await new Promise((resolve) => {
@@ -561,8 +579,14 @@ test("a run request waits; only a write-tier person on the approval page queues 
   assert.match(brief, /^<input to="new:connector-\d{6}-[0-9a-f]{8}" status="send" type="connector-run"/);
   assert.match(brief, /Approved by: Guillaume/);
   assert.match(brief, /<task>\nRun the session-route tests and report.\n<\/task>/);
+  // The same decision sent again answers with the first one's receipt; a different one is refused; it ran once (#924).
   const twice = await fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
-  assert.equal(twice.status, 409, "a request runs once");
+  assert.equal(twice.status, 200, "the same decision again is not an error");
+  assert.match(await twice.text(), /already recorded\. Nothing ran again/);
+  const other = await fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "decline" }) });
+  assert.equal(other.status, 409, "a different decision is refused");
+  const briefs = readdirSync(join(factory, "queue")).filter((f) => f.includes(r.data.id.split(":")[1]));
+  assert.equal(briefs.length, 1, "a request runs once");
 });
 
 test("request_authorized_run names a verified provider or leaves the mission unstarted (jgwill/Miadi#893)", async () => {
@@ -1097,7 +1121,12 @@ test("the card carries a decision token the assistant never sees, and the person
   assert.equal(result.data.queue.state, "queued");
 
   const again = await raw(admin, "decide_request", { record_id: req.data.id, decision: "approve", decision_token: token });
-  assert.equal(again.structuredContent.error, "already_decided");
+  assert.equal(again.isError, undefined, "the same click again is answered, not refused (#924)");
+  assert.equal(again.structuredContent.replayed, true);
+  assert.equal(again.structuredContent.receipt.file, done.structuredContent.receipt.file, "the first decision's receipt");
+  const declined = await raw(admin, "decide_request", { record_id: req.data.id, decision: "decline", decision_token: token });
+  assert.equal(declined.structuredContent.error, "decision_conflict");
+  assert.equal(declined.structuredContent.projection.decision.choice, "approve");
 });
 
 test("without the approve sign-in, or as a reader, the card shows the approval page instead", async () => {
@@ -1147,10 +1176,12 @@ test("C1: no field a requester writes can open a second block in the brief", asy
 test("C2: two decisions at once run the request once", async () => {
   const r = await call(READER, "request_authorized_run", { task: "Race me.", circle: "engineering" });
   const post = () => fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
-  const statuses = (await Promise.all([post(), post(), post()])).map((x) => x.status).sort();
-  assert.deepEqual(statuses, [200, 409, 409]);
+  const pages = await Promise.all([post(), post(), post()].map(async (p) => { const x = await p; return { status: x.status, html: await x.text() }; }));
+  assert.deepEqual(pages.map((p) => p.status), [200, 200, 200], "the same decision three times is answered three times (#924)");
+  assert.equal(pages.filter((p) => /already recorded/.test(p.html)).length, 2, "two answers repeat the first");
   const result = await call(ADMIN, "get_run_result", { record_id: r.data.id });
   assert.equal(result.data.record.state, "in_progress", "the one run's state stands");
+  assert.equal(readdirSync(join(factory, "queue")).filter((f) => f.includes(r.data.id.split(":")[1])).length, 1, "one brief");
 });
 
 test("C3: a sign-in follows what Miadi says about the person now", async () => {
@@ -1283,14 +1314,21 @@ test("A1: a request decided on a card shows as decided on the approval page, and
   assert.equal(reviewCalls.length, calls + 1);
 
   const late = await approvalPost(req.data.approval_url, { person_token: ADMIN, decision: "approve" });
-  assert.equal(late.status, 409);
+  assert.equal(late.status, 200, "the same decision on the page answers with the card's receipt (#924)");
   const html = await late.text();
-  assert.match(html, /A decided request/);
+  assert.match(html, /already recorded\. Nothing ran again/);
   assert.match(html, /Approved by Guillaume/);
   assert.match(html, /Outcome: done\./);
   assert.ok(html.includes(`${REVIEW_BASE}/review/${REVIEW_OK}`), "the real review address is shown");
   assert.doesNotMatch(html, /name="decision"/, "no approval button for a decided request");
   assert.equal(reviewCalls.length, calls + 1, "the page does not call the review service again");
+
+  const conflicting = await approvalPost(req.data.approval_url, { person_token: ADMIN, decision: "decline" });
+  assert.equal(conflicting.status, 409);
+  const conflictHtml = await conflicting.text();
+  assert.match(conflictHtml, /A decided request/);
+  assert.doesNotMatch(conflictHtml, /name="decision"/, "no approval button for a decided request");
+  assert.equal(reviewCalls.length, calls + 1, "neither answer calls the review service again");
 
   const opened = await (await fetch(req.data.approval_url)).text();
   assert.match(opened, /was decided/);
@@ -1304,7 +1342,7 @@ test("A2: a stale card's second click shows the outcome already recorded, and ca
   const calls = reviewCalls.length;
   const again = await decideOnCard(admin, req.data.id, token, "decline");
   assert.equal(again.isError, true);
-  assert.equal(again.structuredContent.error, "already_decided");
+  assert.equal(again.structuredContent.error, "decision_conflict", "a different decision is an explicit conflict (#924)");
   assert.equal(again.structuredContent.projection.stage, "completed");
   assert.match(again.structuredContent.projection.label, /^Approved/);
   assert.equal(again.structuredContent.projection.decision.choice, "approve");
@@ -1324,13 +1362,15 @@ test("A3: a card and the approval page decide at once: the review is called once
   const pages = await Promise.all([p1, p2].map(async (r) => ({ status: r.status, html: await r.text() })));
   assert.equal(reviewCalls.length, calls + 1, "one review call");
   const cards = [c1, c2];
-  const recorded = cards.filter((c) => !c.isError).length + pages.filter((p) => p.status === 200).length;
-  assert.equal(recorded, 1, "exactly one of the four decisions is recorded");
-  for (const c of cards.filter((c) => c.isError)) {
-    assert.equal(c.structuredContent.error, "already_decided");
-    assert.notEqual(c.structuredContent.projection.stage, "awaiting_decision", "a loser never reads as awaiting");
-  }
-  for (const p of pages.filter((p) => p.status === 409)) assert.doesNotMatch(p.html, /name="decision"/, "a loser offers no decision");
+  // The same decision four times at once: every answer is the one decision, recorded once (#924).
+  assert.ok(cards.every((c) => !c.isError), "no card answer is an error");
+  assert.ok(pages.every((p) => p.status === 200), "no page answer is an error");
+  const firsts = cards.filter((c) => !c.structuredContent.replayed).length + pages.filter((p) => !/already recorded/.test(p.html)).length;
+  assert.equal(firsts, 1, "exactly one of the four decisions is recorded; three repeat it");
+  for (const c of cards) assert.equal(c.structuredContent.projection.stage, "completed", "no answer reads as awaiting");
+  for (const p of pages) assert.doesNotMatch(p.html, /name="decision"/, "no answer offers a decision");
+  const decisions = cards.map((c) => c.structuredContent.receipt.decided_at);
+  assert.equal(new Set(decisions).size, 1, "one decision's receipt");
 });
 
 test("A4: a wrong token is 401, a reader is 403, and a reader's approve tick grants no approve scope", async () => {
@@ -1361,7 +1401,8 @@ test("A5: a review call that times out is a failed run: the failure is shown, it
   assert.equal(reviewCalls.length, calls + 1);
 
   const second = await decideOnCard(admin, req.data.id, token, "approve");
-  assert.equal(second.structuredContent.error, "already_decided");
+  assert.equal(second.isError, undefined, "the same click again answers with the recorded failure (#924)");
+  assert.equal(second.structuredContent.replayed, true);
   assert.equal(second.structuredContent.projection.stage, "failed");
   assert.equal(reviewCalls.length, calls + 1, "a second click calls the review service no more");
   const result = await call(READER, "get_run_result", { record_id: req.data.id });
@@ -1787,4 +1828,175 @@ test("919 review: after a sent-back request is revised twice, the projection say
   await call(READER, "revise_pending_request", { request_id: r.data.id, expected_version: 1, reason: "split", changes: { task: "Bridge A, part one." } });
   const v3 = await call(READER, "revise_pending_request", { request_id: r.data.id, expected_version: 2, reason: "tighter", changes: { task: "Bridge A, part one, tighter." } });
   assert.ok(v3.data.projection.lines.some((l) => l.endsWith("Version 2 answered it.")), v3.data.projection.lines.join(" | "));
+});
+
+// ── jgwill/Miadi#924: a decision that outlasts the host's wait, a retried click, a card left open for days ──
+
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function untilStage(id, stage, tries = 100) {
+  let p;
+  for (let i = 0; i < tries; i++) {
+    p = (await call(READER, "get_run_result", { record_id: id })).data.projection;
+    if (p.stage === stage) return p;
+    await pause(30);
+  }
+  return p;
+}
+
+test("#924 R1: a run that outlasts the wait is answered as recorded and running; a retried click joins it; a different click conflicts; the review runs once", async () => {
+  const req = await awaitingReview(REVIEW_SLOW);
+  const { admin, token } = await cardFor(req.data.id);
+  let release;
+  slowGate = new Promise((r) => (release = r));
+  const calls = reviewCalls.length;
+  try {
+    const t0 = Date.now();
+    const first = await decideOnCard(admin, req.data.id, token, "approve");
+    assert.ok(Date.now() - t0 < DECISION_WAIT_MS + 2000, "the answer comes at the wait bound, not when the review finishes");
+    assert.equal(first.isError, undefined, "a decision still running is not an error");
+    assert.equal(first.structuredContent.recording, true);
+    assert.equal(first.structuredContent.decision, "approved");
+    assert.equal(first.structuredContent.projection.stage, "recording");
+    assert.equal(first.structuredContent.projection.label, "Approved, running");
+    assert.match(first.structuredContent.projection.lines.join(" "), /Approved by Guillaume.*Running it now/);
+
+    // The decision is in the ledger before the review answers: a restart could not offer it again.
+    const mid = await call(READER, "get_run_result", { record_id: req.data.id });
+    assert.equal(mid.data.record.approval_state, "approved");
+    assert.equal(mid.data.record.state, "in_progress");
+    assert.equal(mid.data.projection.stage, "recording");
+
+    // The host retries the same call (or the person clicks again): answered, never an error, nothing runs twice.
+    const retry = await decideOnCard(admin, req.data.id, token, "approve");
+    assert.equal(retry.isError, undefined, "a retried click while recording is not INVALID_ARGUMENT");
+    assert.equal(retry.structuredContent.recording, true);
+    const page = await approvalPost(req.data.approval_url, { person_token: ADMIN, decision: "approve" });
+    assert.equal(page.status, 202, "the page answers a running decision as accepted");
+    const pageHtml = await page.text();
+    assert.match(pageHtml, /Approved, running/);
+    assert.match(pageHtml, /Show where it stands now/);
+    assert.doesNotMatch(pageHtml, /name="decision"/);
+
+    // A genuinely different decision is an explicit conflict, with where the request stands.
+    const other = await decideOnCard(admin, req.data.id, token, "decline");
+    assert.equal(other.isError, true);
+    assert.equal(other.structuredContent.error, "decision_conflict");
+    assert.equal(other.structuredContent.projection.stage, "recording");
+    assert.equal(reviewCalls.length, calls + 1, "one review call while it runs");
+  } finally {
+    release();
+  }
+  // The card reads the outcome once the run finishes.
+  const done = await untilStage(req.data.id, "completed");
+  assert.equal(done.stage, "completed");
+  assert.equal(done.receipt_url, `${REVIEW_BASE}/review/${REVIEW_SLOW}`);
+  const after = await decideOnCard(admin, req.data.id, token, "approve");
+  assert.equal(after.isError, undefined);
+  assert.equal(after.structuredContent.replayed, true);
+  assert.equal(after.structuredContent.projection.stage, "completed");
+  assert.equal(after.structuredContent.receipt.status, 201);
+  assert.equal(reviewCalls.length, calls + 1, "the review ran once in all");
+  const history = (await call(ADMIN, "get_run_result", { record_id: req.data.id })).data.record;
+  assert.equal(history.completion_receipt.outcome, "done");
+
+  // The journal: every step of this decision, one correlation id, timings and the HTTP status; no token.
+  const mine = decisionLog.filter((e) => e.record === req.data.id);
+  const phases = mine.map((e) => e.phase);
+  for (const ph of ["start", "running", "answered_running", "replay", "conflict", "done"]) assert.ok(phases.includes(ph), `logged ${ph}`);
+  const doneEvent = mine.find((e) => e.phase === "done");
+  assert.equal(doneEvent.status, 201);
+  assert.equal(doneEvent.outcome, "done");
+  assert.ok(doneEvent.ms >= DECISION_WAIT_MS, "the run's duration is measured");
+  assert.equal(new Set(mine.filter((e) => e.correlation).map((e) => e.correlation)).size, 1, "one correlation id for one decision");
+  assert.ok(!JSON.stringify(mine).includes(token), "no decision token in the journal");
+  assert.ok(!JSON.stringify(mine).includes(approvingAdmin), "no bearer in the journal");
+});
+
+test("#924 R2: the journal never carries a decision's instructions", async () => {
+  const req = await awaitingReview(REVIEW_OK);
+  const { admin, token } = await cardFor(req.data.id);
+  const secret = "Instructions-924-that-stay-out-of-the-journal";
+  const out = await decideOnCard(admin, req.data.id, token, "approve_with_changes", secret);
+  assert.equal(out.structuredContent.decision, "approved");
+  const mine = decisionLog.filter((e) => e.record === req.data.id);
+  assert.ok(mine.some((e) => e.phase === "done"));
+  assert.ok(!JSON.stringify(mine).includes(secret));
+});
+
+test("#924 R3: a run the connector was recording when it stopped is failed and runnable again, never offered for a second approval", async () => {
+  const req = await awaitingReview(REVIEW_OK);
+  const lines = readFileSync(join(state, "ledger.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  const request = lines.find((l) => l.id === req.data.id);
+  const dir = mkdtempSync(join(tmpdir(), "miadi-connector-restart-"));
+  const ahead = {
+    id: "review_operation_request:00000000-0000-4000-8000-000000000924",
+    kind: request.kind,
+    created_at: new Date().toISOString(),
+    actor: { person_id: "person:guillaume", name: "Guillaume", client_id: "card:ChatGPT" },
+    refs: request.refs,
+    evidence_refs: [],
+    supersedes: request.id,
+    approval_state: "approved",
+    state: "in_progress",
+    completion_receipt: { decided_by: { person_id: "person:guillaume", name: "Guillaume" }, decided_at: new Date().toISOString(), decision: "approve", version: 1, via: "card:ChatGPT", outcome: "running", correlation: "c-924" },
+    body: { decision: "approve" },
+  };
+  writeFileSync(join(dir, "ledger.jsonl"), `${JSON.stringify(request)}\n${JSON.stringify(ahead)}\n`);
+  const seen = [];
+  createConnectorApp({ publicUrl: "http://127.0.0.1:9", host: "127.0.0.1", port: 9, miadiUrl: "http://miadi.test", miadiPublicUrl: "https://miadi.example", reviewUrl: "http://reviews.test", stateDir: dir }, { ...connectorDeps(), log: (e) => seen.push(e) });
+  const after = readFileSync(join(dir, "ledger.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  const r = current(after).find((x) => x.id === request.id);
+  assert.equal(r.approval_state, "approved", "the decision stands: nobody is asked to approve it again");
+  assert.equal(r.state, "blocked");
+  assert.equal(r.completion_receipt.interrupted, true);
+  assert.equal(r.completion_receipt.message, INTERRUPTED_MESSAGE);
+  const p = projectRequest(r);
+  assert.equal(p.stage, "failed");
+  assert.equal(p.rerun.available, true);
+  assert.ok(seen.some((e) => e.phase === "interrupted" && e.record === request.id && e.correlation === "c-924"));
+  // Starting again finds nothing left to reconcile.
+  createConnectorApp({ publicUrl: "http://127.0.0.1:9", host: "127.0.0.1", port: 9, miadiUrl: "http://miadi.test", miadiPublicUrl: "https://miadi.example", reviewUrl: "http://reviews.test", stateDir: dir }, connectorDeps());
+  assert.equal(readFileSync(join(dir, "ledger.jsonl"), "utf8").split("\n").filter(Boolean).length, after.length);
+});
+
+test("#924 R4: a card's token lasts 7 days by default, its lifetime is set from the environment within bounds, and the request never expires", () => {
+  const dir = mkdtempSync(join(tmpdir(), "miadi-connector-ttl-"));
+  assert.equal(DECISION_TOKEN_TTL, 7 * 24 * 3600);
+  const t = new DecisionTokens(dir);
+  const now = 1_800_000_000;
+  const tok = t.issue("review_operation_request:x", "person:a", "client-a", now, 1);
+  assert.equal(t.verify(tok, "review_operation_request:x", "person:a", "client-a", now + 6 * 24 * 3600, 1), "ok", "hours later, as in #924, the card still decides");
+  assert.equal(t.verify(tok, "review_operation_request:x", "person:a", "client-a", now + 7 * 24 * 3600, 1), "ok", "at the boundary");
+  assert.equal(t.verify(tok, "review_operation_request:x", "person:a", "client-a", now + 7 * 24 * 3600 + 1, 1), "expired", "past it");
+  assert.equal(t.verify(tok, "review_operation_request:x", "person:b", "client-a", now, 1), "invalid", "still bound to its person");
+  assert.equal(t.verify(tok, "review_operation_request:x", "person:a", "client-b", now, 1), "invalid", "still bound to its client");
+  assert.equal(t.verify(tok, "review_operation_request:x", "person:a", "client-a", now, 2), "stale", "still bound to its version");
+  const short = new DecisionTokens(dir, 600);
+  assert.equal(short.verify(short.issue("r", "p", "c", now), "r", "p", "c", now + 601), "expired");
+  assert.equal(configFromEnv({}).decisionTokenTtl, 7 * 24 * 3600);
+  assert.equal(configFromEnv({ MIADI_CONNECTOR_DECISION_TOKEN_TTL: "60" }).decisionTokenTtl, 300, "never under 5 minutes");
+  assert.equal(configFromEnv({ MIADI_CONNECTOR_DECISION_TOKEN_TTL: "999999999" }).decisionTokenTtl, 30 * 24 * 3600, "never over 30 days");
+  assert.equal(configFromEnv({ MIADI_CONNECTOR_DECISION_TOKEN_TTL: "soon" }).decisionTokenTtl, 7 * 24 * 3600);
+  assert.equal(configFromEnv({}).decisionWaitMs, 20_000);
+  assert.equal(configFromEnv({ MIADI_CONNECTOR_DECISION_WAIT_MS: "90000" }).decisionWaitMs, 50_000, "below a host's minute");
+});
+
+test("#924 R5: an expired card token leaves the request open, says the request did not expire, and names its approval page", async () => {
+  const req = await awaitingReview(REVIEW_OK);
+  const { admin } = await cardFor(req.data.id);
+  const oauth = JSON.parse(readFileSync(join(state, "oauth.json"), "utf8"));
+  const clientId = oauth.tokens[digest(admin)].client_id;
+  const old = new DecisionTokens(state).issue(req.data.id, "person:guillaume", clientId, Math.floor(Date.now() / 1000) - 8 * 24 * 3600, 1);
+  const calls = reviewCalls.length;
+  const out = await decideOnCard(admin, req.data.id, old, "approve");
+  assert.equal(out.isError, true);
+  assert.equal(out.structuredContent.error, "token_expired");
+  assert.match(out.structuredContent.message, /the request has not/);
+  assert.equal(out.structuredContent.projection.stage, "awaiting_decision");
+  assert.equal(out.structuredContent.approval_url, req.data.approval_url);
+  assert.equal(reviewCalls.length, calls, "nothing ran");
+  const fresh = await cardFor(req.data.id);
+  const ok = await decideOnCard(fresh.admin, req.data.id, fresh.token, "approve");
+  assert.equal(ok.structuredContent.projection.stage, "completed", "a fresh card decides the same request");
 });

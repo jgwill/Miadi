@@ -17,7 +17,7 @@ import { mcpAuthRouter, createOAuthMetadata, getOAuthProtectedResourceMetadataUr
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
 import { MiadiOAuthProvider, SCOPES, SCOPE_CONTRIBUTE, SCOPE_READ, emptyOAuthState, type OAuthState } from "./oauth.js";
 import type { MiadiPerson } from "./people.js";
-import { registerApprovalRoutes, type ApprovalDeps } from "./approve.js";
+import { reconcileInterrupted, registerApprovalRoutes, type ApprovalDeps } from "./approve.js";
 import { DecisionTokens } from "./decisions.js";
 import { JsonFile, Ledger, ensureStateDir, statePaths } from "./store.js";
 import type { ConnectorRecord } from "./records.js";
@@ -47,6 +47,8 @@ export interface ConnectorDeps {
   steerSettleMs?: number;
   /** Person-token attempts allowed per address in 15 minutes on each sign-in form (default 30). */
   tokenAttemptsPerWindow?: number;
+  /** Where decision events go (default: one JSON line on stdout, the service journal); tests collect them (jgwill/Miadi#924). */
+  log?: (event: Record<string, unknown>) => void;
 }
 
 export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps) {
@@ -120,9 +122,12 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
     tmuxSessions: deps.tmuxSessions,
     tmux: deps.tmux,
     steerSettleMs: deps.steerSettleMs,
+    log: deps.log,
   };
+  // A run the connector was recording when it last stopped is failed now, so a person may run it again (#924).
+  reconcileInterrupted(approvalDeps);
   registerApprovalRoutes(app, approvalDeps);
-  const decisionTokens = new DecisionTokens(config.stateDir);
+  const decisionTokens = new DecisionTokens(config.stateDir, config.decisionTokenTtl);
 
   const bearer = requireBearerAuth({
     verifier: provider,
