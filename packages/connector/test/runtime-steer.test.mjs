@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ackToken, enqueueSteer, readSteerDelivery, resolveRuntime, revokeInInbox, sameInstructionInFlight } from "../dist/runtime-steer.js";
+import { ackToken, enqueueSteer, readSteerDelivery, resolveRuntime, revokeInInbox, sameInstructionInFlight, settlementOf } from "../dist/runtime-steer.js";
 import { steerAttempts, steerSession } from "../dist/steer.js";
 
 const SID = "a7e4cb74-aaae-43ac-81de-4963ad6a25b2";
@@ -358,6 +358,45 @@ test("Stop's continuation is a model-visible record too", async () => {
   const d = stateIn(r);
   assert.equal(d.state, "delivered_to_agent_context");
   assert.equal(d.receipts.at(-1).detail.hook_event, "Stop");
+});
+
+test("a woken model's meta message is delivery; a person's words or a tool result quoting the id are not", async () => {
+  const r = rig();
+  await steer(r, fakeTmux());
+  moveTo(r, "claimed");
+  const id = steerRecord().id;
+  appendFileSync(r.transcript, `${JSON.stringify({ type: "user", timestamp: "t0", message: { content: `what happened to ${id}?` } })}\n`);
+  assert.equal(stateIn(r).state, "unknown");
+  appendFileSync(r.transcript, `${JSON.stringify({ type: "user", isMeta: true, timestamp: "t1", message: { content: `<system-reminder>Stop hook feedback: Miadi steering correction ${id}</system-reminder>` } })}\n`);
+  assert.equal(stateIn(r).state, "delivered_to_agent_context");
+});
+
+test("the record settles with its evidence: on its way stays, the model having it completes, never reading it blocks, and a settled one is left alone", async () => {
+  const inFlight = (over = {}) => ({ ...stored(over), state: "in_progress" });
+  const r = rig();
+  await steer(r, fakeTmux());
+  assert.equal(settlementOf(r.runtime, inFlight()), null, "still queued");
+  assert.equal(settlementOf(r.runtime, { ...stored({ typed: true, forwarded: undefined }), state: "completed" }), null, "a typed steer is not this path");
+
+  const expired = settlementOf(r.runtime, inFlight(), new Date(Date.now() + 25 * 3600 * 1000));
+  assert.equal(expired.state, "blocked");
+  assert.equal(expired.outcome, "expired");
+
+  moveTo(r, "claimed");
+  assert.equal(settlementOf(r.runtime, inFlight()), null, "ambiguous is not settled");
+  appendFileSync(r.transcript, `${JSON.stringify({ type: "attachment", timestamp: "t1", attachment: { type: "hook_additional_context", hookEvent: "PostToolUse", content: [`Miadi steering correction ${steerRecord().id}`] } })}\n`);
+  const done = settlementOf(r.runtime, inFlight());
+  assert.equal(done.state, "completed");
+  assert.equal(done.outcome, "delivered_to_agent_context");
+  assert.equal(done.at, "t1");
+  assert.equal(settlementOf(r.runtime, { ...inFlight(), state: "completed" }), null);
+
+  const stopped = rig();
+  await steer(stopped, fakeTmux());
+  revokeInInbox(stopped.runtime, SID, { grant: "run_request:grant-1" }, "No.");
+  const blocked = settlementOf(stopped.runtime, inFlight());
+  assert.equal(blocked.state, "blocked");
+  assert.equal(blocked.outcome, "blocked");
 });
 
 test("while it waits, delivery says what will carry it: a working seat, an idle one, or nobody running", async () => {

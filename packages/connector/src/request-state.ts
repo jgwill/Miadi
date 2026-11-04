@@ -105,7 +105,11 @@ const OUTCOME_WORDS: Record<string, string> = {
   decided: "recorded",
   nothing_to_run: "nothing to run",
   accepted: "typed into an idle session, which turned busy; its delivery says whether the model read it",
-  queued_at_runtime: "handed to the session's inbox; its delivery says whether the model read it",
+  queued_at_runtime: "handed to the session's inbox, on its way to the model",
+  delivered_to_agent_context: "delivered: the model has it",
+  acknowledged: "delivered, and the agent said so",
+  behavior_adjusted: "delivered, and the agent's next action shows it",
+  expired: "expired before the model read it",
   submitted: "typed into the session, acceptance unconfirmed",
   failed: "failed",
 };
