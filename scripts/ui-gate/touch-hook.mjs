@@ -6,7 +6,9 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { isUiPath } from "./lib.mjs"
-import { readSession, writeSession } from "./ui-gate.mjs"
+import { execFileSync } from "node:child_process"
+import { dirname } from "node:path"
+import { readSession, repoOf, writeSession } from "./ui-gate.mjs"
 
 let input = {}
 try { input = JSON.parse(readFileSync(0, "utf8") || "{}") } catch { process.exit(0) }
@@ -18,6 +20,13 @@ if (!isUiPath(abs)) process.exit(0)
 const state = readSession(input.session_id)
 const first = state.files.length === 0
 if (!state.files.includes(abs)) state.files.push(abs)
+// The commit this repository was at before the session's first UI edit in it: what the gate judges
+// against, so a change merged and pushed before the session stops is still judged.
+const top = repoOf(abs)
+state.bases ??= {}
+if (top && !state.bases[top]) {
+  try { state.bases[top] = execFileSync("git", ["-C", dirname(abs), "rev-parse", "HEAD"], { encoding: "utf8" }).trim() } catch { /* not a commit yet */ }
+}
 writeSession(input.session_id, state)
 
 if (first) {

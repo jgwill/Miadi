@@ -47,16 +47,31 @@ export function currentFiles(paths) {
 
 const git = (cwd, ...args) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim()
 
-/** What the change added to a file, against origin/main (the whole file when git does not track it). */
-function addedOf(path, text) {
+/** The repository a file belongs to, or null. */
+export function repoOf(path) {
+  try { return git(dirname(path), "rev-parse", "--show-toplevel") } catch { return null }
+}
+
+/**
+ * What the change added to a file, against `base`: the commit its repository was at when the
+ * session first edited a UI file there (recorded by touch-hook.mjs), or `--base`, else the
+ * merge-base with origin/main. Against origin/main alone, a session that merged and pushed before
+ * stopping had nothing left to judge, and the gate passed hollow (2026-11-03, the run that found it).
+ * The whole file when git does not track it.
+ */
+function addedOf(path, text, bases = {}) {
   const dir = dirname(path)
   try {
     git(dir, "ls-files", "--error-unmatch", path)
   } catch {
     return text.split("\n").map((t, i) => ({ line: i + 1, text: t }))
   }
-  let base = "HEAD"
-  try { base = git(dir, "merge-base", "HEAD", "origin/main") } catch { /* no origin/main here: the working tree against HEAD */ }
+  const top = repoOf(path)
+  let base = (top && bases[top]) || null
+  if (!base) {
+    base = "HEAD"
+    try { base = git(dir, "merge-base", "HEAD", "origin/main") } catch { /* no origin/main here: the working tree against HEAD */ }
+  }
   try { return addedLines(execFileSync("git", ["-C", dir, "diff", "-U0", base, "--", path], { encoding: "utf8" })) } catch { return [] }
 }
 
@@ -79,11 +94,14 @@ async function askJev(requests) {
   }))
 }
 
-export async function runGate({ session, files: explicit, shots: shotsDir, critic, mission, jev = true, now = new Date() }) {
-  const paths = explicit?.length ? explicit.map((p) => resolve(p)) : readSession(session).files
+export async function runGate({ session, files: explicit, shots: shotsDir, critic, mission, base, jev = true, now = new Date() }) {
+  const state = session ? readSession(session) : { files: [], bases: {} }
+  const paths = explicit?.length ? explicit.map((p) => resolve(p)) : state.files
   const files = currentFiles(paths)
   const hash = contentHash(files)
-  const judged = files.map((f) => ({ ...f, added: addedOf(f.path, f.text) })).filter((f) => f.added.length)
+  const bases = { ...(state.bases ?? {}) }
+  if (base) for (const f of files) { const top = repoOf(f.path); if (top) bases[top] = base }
+  const judged = files.map((f) => ({ ...f, added: addedOf(f.path, f.text, bases) })).filter((f) => f.added.length)
   const findings = judged.flatMap((f) => staticFindings(f.path, f.text, f.added))
   const notes = []
 
@@ -150,8 +168,8 @@ async function main() {
     console.log(`ruling on ${a.rule}: ${verdict}`)
     return
   }
-  if (!a.session && !a.files) { console.error("usage: ui-gate.mjs --session <id> | --files a,b [--shots <dir>] [--critic <report.md>] [--mission \"…\"] [--no-jev] [--json]"); process.exit(2) }
-  const record = await runGate({ session: a.session, files: a.files?.split(",").filter(Boolean), shots: a.shots, critic: a.critic, mission: a.mission, jev: !a["no-jev"] })
+  if (!a.session && !a.files) { console.error("usage: ui-gate.mjs --session <id> | --files a,b [--shots <dir>] [--critic <report.md>] [--base <commit>] [--mission \"…\"] [--no-jev] [--json]"); process.exit(2) }
+  const record = await runGate({ session: a.session, files: a.files?.split(",").filter(Boolean), shots: a.shots, critic: a.critic, mission: a.mission, base: a.base, jev: !a["no-jev"] })
   if (a.json) console.log(JSON.stringify(record, null, 2))
   else print(record)
   process.exit(record.verdict === "pass" ? 0 : 1)
