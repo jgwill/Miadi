@@ -153,8 +153,11 @@ export function runBrief(
     task: string;
     session?: string;
     cwd?: string;
+    provider?: string;
     resolved_provider?: string;
   };
+  // A request recorded before providers were resolved (jgwill/Miadi#893) names only what was asked (#926 review RR7).
+  const provider = body.resolved_provider ?? body.provider;
   const short = record.id.split(":")[1]?.slice(0, 8) ?? "run";
   const to = body.session && sessions.includes(body.session) ? body.session : `new:${body.session ?? `connector-${yymmdd()}-${short}`}`;
   // A new session opens where the request says, else where the factory runner's config says (defaultCwd): no host path here (#911).
@@ -166,7 +169,7 @@ export function runBrief(
     `record="${attr(record.id)}"`,
     `version="${versionOf(record)}"`,
     // The provider the connector verified at request time (jgwill/Miadi#893); the intake may honour it or record why not.
-    ...(body.resolved_provider ? [`provider="${attr(body.resolved_provider)}"`] : []),
+    ...(provider ? [`provider="${attr(provider)}"`] : []),
     // What authorizes a provider that needs the requester's own choice; the runner refuses Codex without it (jgwill/Miadi#926).
     ...Object.entries(providerAttrs).map(([k, v]) => `${k}="${attr(v)}"`),
     ...(to.startsWith("new:") && cwd ? [`cwd="${attr(cwd)}"`] : []),
@@ -967,7 +970,8 @@ function approvePage(deps: ApprovalDeps, r: ConnectorRecord, o: { token?: string
   const open = r.approval_state === "awaiting_approval";
   // A decision being recorded offers no buttons: a second click would decide the same request again.
   const actionable = open && !isBeingDecided(r.id);
-  const authorization = r.kind === "run_request" ? authorizeProvider(r, deps.ledger.all(), { requireFresh: true }) : undefined;
+  // Freshness binds a decision still to come; a decided run shows the authorization it holds (#926 review R1).
+  const authorization = r.kind === "run_request" ? authorizeProvider(r, deps.ledger.all(), { requireFresh: open }) : undefined;
   const blocked = Boolean(authorization && !authorization.authorized);
   return page(
     "Approve a Miadi request",
@@ -1073,7 +1077,7 @@ ${error ? `<p class="err" role="alert">${escapeHtml(error)}</p>` : ""}
         });
         logDecision(deps, { phase: "provider_policy_set", person: person.id, codex: body.codex });
       }
-      saved = "<p>Saved. It applies to your requests from now on; a run already approved keeps the choice it was approved with.</p>";
+      saved = "<p>Saved. It applies to your requests from now on, including a failed run of yours that is run again. A per-mission choice you already made still covers its mission.</p>";
     }
     const policy = providerPolicyOf(deps.ledger.all(), person.id);
     const option = (value: CodexPolicy, label: string) =>

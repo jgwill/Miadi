@@ -193,7 +193,7 @@ export async function deliverFile({ file, cfg, gate = sendGate, line = handoffLi
       // Checked at the launch itself: the connector checked it at approval and dispatch (jgwill/Miadi#926).
       const refused = providerGuard(block.attrs, launcher);
       if (refused) {
-        results.push({ line: block.line, to, record: block.attrs.record, sent: false, provider: launcher.provider, why: refused });
+        results.push({ line: block.line, to, record: block.attrs.record, sent: false, refused: "provider_not_authorized", provider: launcher.provider, why: refused });
         continue;
       }
     }

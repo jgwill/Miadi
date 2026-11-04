@@ -5,6 +5,8 @@
 //   queue/delivered/  every block in it was sent
 //   queue/malformed/  no <input> block
 //   queue/stale/      held longer than staleAfterHours
+//   queue/refused/    a connector brief whose provider it may not launch (jgwill/Miadi#926), with
+//                     <name>.why beside it; retrying would refuse it again
 //
 // A file that cannot be delivered yet (no such seat, the agent busy) stays, and
 // queue/status.json keeps when it was first held, how often, and why. Each move is one line
@@ -56,6 +58,13 @@ export async function deliverQueue({ cfg, dir = cfg.queueDir, gate = sendGate, l
       continue;
     }
     const why = sent.filter((r) => !r.sent).map((r) => r.why).join("; ") || "no block with status send or ready left to deliver";
+    if (sent.some((r) => r.refused)) {
+      moveAside(dir, name, "refused");
+      writeFileSync(join(dir, "refused", `${name}.why`), `${why}\n`);
+      delete status[name];
+      log(`QUEUE refused · ${name} · ${why}; moved to refused/`);
+      continue;
+    }
     const held = status[name] ?? { first_held: new Date(now).toISOString(), attempts: 0 };
     held.attempts += 1;
     held.last_try = new Date(now).toISOString();

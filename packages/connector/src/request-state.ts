@@ -241,6 +241,9 @@ function projectCore(record: ConnectorRecord, ctx: ProjectionContext = {}): Omit
     if (ctx.queue?.state === "cancelled" || ctx.queue?.state === "stale") {
       outstanding.push(`The factory intake set the brief aside (${ctx.queue.state}), so nothing is running for it.`);
     }
+    if (ctx.queue?.state === "refused") {
+      outstanding.push(`${(ctx.queue as { note?: string }).note ?? "The factory runner refused to launch it."} Nothing is running for it.`);
+    }
     const lines = [...decisionLines(decision), outcomeWord ? `Outcome: ${outcomeWord}.` : "Outcome: queued for the factory intake."];
     if (delivered) lines.push("Delivered to an agent session.");
     lines.push(...outstanding);

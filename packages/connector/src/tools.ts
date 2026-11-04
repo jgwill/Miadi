@@ -60,7 +60,7 @@ import { RevisionRefused, requestHistory, revisionRecord, supersedeRecords, vers
 import { DECISIONS_CARD_HTML, DECISIONS_CARD_URI, DECISION_TOKENS_META, type DecisionTokens } from "./decisions.js";
 import { discoverProviders, jevConfigOf, resolveProvider, routerPreflight, PROVIDERS, type DiscoveryProbe, type ProviderId } from "./providers.js";
 import { authorizesActions, missionStatus, primaryIssueOf, resolveMissionSubject } from "./mission-status.js";
-import { authorizationReceipt, authorizeProvider, CHOICE_PROVIDERS, needsPersonChoice, providerPolicyOf, type ProviderAuthorization } from "./provider-policy.js";
+import { authorizationReceipt, authorizeProvider, CHOICE_PROVIDERS, isPersonId, needsPersonChoice, providerPolicyOf, type ProviderAuthorization } from "./provider-policy.js";
 import {
   candidatesFor,
   CRITICALITIES,
@@ -1744,7 +1744,10 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         ...(authorization.authorized
           ? {}
           : {
-              next_action: `Tell ${person.name} that a Codex run needs their own choice on the approval page (${approvalUrl(r.id)}); approving alone, on the page or a card, will not run it. Do not choose for them. If they did not ask for Codex for this mission, revise the request with another provider or none.`,
+              // #926 review R4, RR5: a provider is revised to another one, never cleared; a service token cannot choose at all.
+              next_action: isPersonId(person.id)
+                ? `Tell ${person.name} that a Codex run needs their own choice on the approval page (${approvalUrl(r.id)}); approving alone, on the page or a card, will not run it. Do not choose for them. If they did not ask for Codex for this mission, revise the request with another provider (pi, copilot or claude).`
+                : `A request made with a service token cannot run Codex: only a person chooses it, for a request of their own. Revise it with another provider (pi, copilot or claude).`,
             }),
       };
     }),

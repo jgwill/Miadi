@@ -66,7 +66,7 @@ test("926: a connector brief naming codex without the requester's authorization 
   const attrs = run({ provider: "codex" });
   assert.match(providerGuard(attrs, resolveLauncher(attrs, cfg)), /only with its requester's own choice/);
   const forged = run({ provider: "codex", provider_authorization: "person_choice", provider_choice: "approved-by-chatgpt" });
-  assert.match(providerGuard(forged, resolveLauncher(forged, cfg)), /carries none/, "an authorization must name a choice record");
+  assert.match(providerGuard(forged, resolveLauncher(forged, cfg)), /carries none/, "an authorization must name a choice record id (its shape; the record itself is checked by the connector, and the queue folder's permissions are the boundary)");
 });
 
 test("926: codex with the requester's choice or own policy may start; other providers need nothing", () => {

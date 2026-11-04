@@ -2263,3 +2263,75 @@ test("926: a Codex launch nobody authorized shows on the mission, and the prefli
   const pre = await call(ADMIN, "mission_model_preflight", { ref: r.data.id, task_type: "implementation", launch: { provider: "codex", model: "gpt-6.1-sol", evidence: "codex process" } });
   assert.equal(pre.data.state, "provider_not_authorized");
 });
+
+// ── #926 review: what the first tests did not pin ──
+import { contentHash as hashOf } from "../dist/revisions.js";
+
+const ledgerLine = (r) => writeFileSync(join(state, "ledger.jsonl"), JSON.stringify(r) + "\n", { flag: "a" });
+const backdatedChoice = (req, hoursAgo) => ({
+  id: `provider_choice:${randomBytes(8).toString("hex")}`,
+  kind: "provider_choice",
+  created_at: new Date(Date.now() - hoursAgo * 3_600_000).toISOString(),
+  actor: { person_id: "person:guillaume", name: "Guillaume", client_id: "approval-page" },
+  refs: [req.id],
+  evidence_refs: [],
+  claim_category: "observed",
+  body: { request_id: req.id, provider: "codex", version: 1, content_hash: hashOf(req) },
+});
+
+test("926 review: a choice older than 24 hours does not carry the approval; a fresh one does; the card approves once it stands", async () => {
+  const r = await call(ADMIN, "request_authorized_run", { task: "926 aged choice.", circle: "engineering", provider: "codex" });
+  ledgerLine(backdatedChoice(r.data, 25));
+  const refused = await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1" });
+  assert.equal(refused.status, 409);
+  const status = await call(ADMIN, "mission_status", { ref: r.data.id });
+  assert.match(status.data.provider_authorization.not_binding[0].why, /older than 24 hours/);
+  assert.equal((await chooseCodex(r.data.approval_url, ADMIN)).status, 200);
+  const { admin, token } = await cardFor(r.data.id);
+  const card = await decideOnCard(admin, r.data.id, token, "approve");
+  assert.equal(card.isError, undefined, JSON.stringify(card.structuredContent));
+  assert.equal(card.structuredContent.receipt.provider_authorization.state, "person_choice");
+});
+
+test("926 review R1: a decided run's page shows the choice it was approved with, however old", async () => {
+  const r = await call(ADMIN, "request_authorized_run", { task: "926 decided long ago.", circle: "engineering", provider: "codex" });
+  const old = backdatedChoice(r.data, 48);
+  ledgerLine(old);
+  ledgerLine({
+    id: `run_request:${randomBytes(8).toString("hex")}`,
+    kind: "run_request",
+    created_at: new Date(Date.now() - 47 * 3_600_000).toISOString(),
+    actor: { person_id: "person:guillaume", name: "Guillaume", client_id: "approval-page" },
+    refs: r.data.refs,
+    evidence_refs: [],
+    supersedes: r.data.id,
+    approval_state: "approved",
+    state: "in_progress",
+    completion_receipt: { decision: "approve", outcome: "queued", provider_authorization: { state: "person_choice", authorized: true } },
+    body: { decision: "approve" },
+  });
+  const page = await (await approvalPost(r.data.approval_url, { person_token: ADMIN })).text();
+  assert.match(page, /Authorized by<\/dt><dd>person choice/);
+  assert.doesNotMatch(page, /needs person choice/);
+});
+
+test("926 review: no choice is made on a request sent back for revision", async () => {
+  const r = await call(ADMIN, "request_authorized_run", { task: "926 sent back.", circle: "engineering", provider: "codex" });
+  await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "request_revision", instructions: "Name the provider you chose.", version: "1" });
+  assert.equal((await chooseCodex(r.data.approval_url, ADMIN)).status, 409);
+});
+
+test("926 review R3: a brief the factory runner refused shows on the request with the runner's reason", async () => {
+  const r = await call(ADMIN, "request_authorized_run", { task: "926 refused downstream.", circle: "engineering", provider: "codex" });
+  assert.equal((await chooseCodex(r.data.approval_url, ADMIN)).status, 200);
+  assert.equal((await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1" })).status, 200);
+  const [file] = briefsFor(r.data.id);
+  mkdirSync(join(factory, "queue", "refused"), { recursive: true });
+  renameSync(join(factory, "queue", file), join(factory, "queue", "refused", file));
+  writeFileSync(join(factory, "queue", "refused", `${file}.why`), "codex starts for a connector brief only with its requester's own choice\n");
+  const status = await call(ADMIN, "mission_status", { ref: r.data.id });
+  assert.equal(status.data.queue.state, "refused");
+  assert.match(status.data.queue.note, /The factory runner refused to launch it: codex starts/);
+  assert.ok(status.data.standing.outstanding.some((o) => /refused to launch it/.test(o)));
+  assert.match(status.data.next_authorized_action, /refused to launch its provider/);
+});
