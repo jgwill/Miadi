@@ -71,7 +71,7 @@ import {
   TASK_TYPES,
   type JevAdapter,
 } from "./model-preflight.js";
-import { CLAUDE_ADAPTER, DELIVERY_STATES, readSteerDelivery, revokeInInbox, type RuntimeDeps } from "./runtime-steer.js";
+import { CLAUDE_ADAPTER, DELIVERY_STATES, readSteerDelivery, revokeInInbox, settlementOf, type RuntimeDeps } from "./runtime-steer.js";
 import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steeringRevoked, steerSession, type TmuxLike } from "./steer.js";
 import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord, recordsForSession, type FactoryReceipt } from "./factory-receipt.js";
 import { missionResult, redactResult, type GithubAnswer, type GithubGet } from "./mission-result.js";
@@ -354,8 +354,37 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     });
   };
 
+  /**
+   * A forwarded steer's record moves when the runtime's evidence moves: done once the model has it,
+   * stopped once it never will. The ledger then agrees with its delivery on every surface that reads it
+   * (jgwill/Miadi#930). This only reads the inbox and the transcript, and appends when something changed.
+   */
+  const settleSteers = () => {
+    if (!ctx.steeringRuntime) return;
+    for (const r of current(ledger.all())) {
+      if (r.kind !== "session_steer_request") continue;
+      const settled = settlementOf(ctx.steeringRuntime, r);
+      if (!settled) continue;
+      ledger.append({
+        id: newRecordId(r.kind),
+        kind: r.kind,
+        created_at: new Date().toISOString(),
+        actor: r.actor,
+        refs: r.refs,
+        evidence_refs: r.evidence_refs,
+        supersedes: r.id,
+        ...(r.approval_state ? { approval_state: r.approval_state } : {}),
+        state: settled.state,
+        completion_receipt: { ...r.completion_receipt, outcome: settled.outcome, delivery_state: settled.outcome, settled_at: new Date().toISOString(), ...(settled.at ? { delivered_at: settled.at } : {}), message: settled.message },
+        body: r.body,
+      });
+    }
+  };
   /** Every record, folded; for logic. What a tool returns goes through `shown`. */
-  const all = () => current(ledger.all());
+  const all = () => {
+    settleSteers();
+    return current(ledger.all());
+  };
   const records = () => {
     const raw = all();
     // Completion results can contain exact drafts too. Hide their parent mission as

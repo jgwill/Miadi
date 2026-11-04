@@ -1,7 +1,7 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import { rmSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -891,9 +891,25 @@ test("a working agent's steer through the door: forwarded at once, one send per 
   assert.equal((await call(READER, "revoke_session_steering", { run_request: runReq.data.id, reason: "x" })).data.error, "forbidden");
   assert.equal((await call(READER, "mission_status", { ref: runReq.data.id })).data.steering?.steers, undefined);
 
+  // The record moves with its evidence: once the transcript shows the model has one, every surface says done (review F8).
+  const moved = lastKey.data.id;
+  const movedName = readdirSync(join(steering.root, SID, "pending")).find((n) => n.endsWith(`-${moved.replace(/[^\w-]/g, "-")}.json`));
+  const transcript = join(steeringBase, "t930.jsonl");
+  const movedEnvelope = JSON.parse(readFileSync(join(steering.root, SID, "pending", movedName), "utf8"));
+  mkdirSync(join(steering.root, SID, "claimed"), { recursive: true });
+  writeFileSync(join(steering.root, SID, "claimed", movedName), JSON.stringify({ ...movedEnvelope, transcript_path: transcript, transcript_offset: 0 }));
+  rmSync(join(steering.root, SID, "pending", movedName));
+  writeFileSync(transcript, `${JSON.stringify({ type: "attachment", timestamp: "2026-11-04T23:59:00Z", attachment: { type: "hook_additional_context", hookEvent: "PostToolUse", content: [moved] } })}\n`);
+  const movedRead = await call(ADMIN, "get_run_result", { record_id: moved });
+  assert.equal(movedRead.data.record.state, "completed");
+  assert.equal(movedRead.data.record.completion_receipt.delivery_state, "delivered_to_agent_context");
+  assert.equal(movedRead.data.delivery.state, "delivered_to_agent_context");
+  assert.equal(movedRead.data.projection.standing, "done");
+
   // A person stops it before the agent read it: gone from the inbox, and the grant no longer covers a steer.
   const stop = await call(ADMIN, "revoke_session_steering", { run_request: runReq.data.id, reason: "I changed my mind." });
-  assert.equal(stop.data.inboxes[0].revoked.length, 3);
+  assert.equal(stop.data.inboxes[0].revoked.length, 2);
+  assert.deepEqual(stop.data.inboxes[0].already_consumed, [moved]);
   assert.ok(stop.data.inboxes[0].revoked.includes(first.data.id));
   assert.equal(readdirSync(join(steering.root, SID, "pending")).length, 0);
   assert.equal((await call(ADMIN, "get_run_result", { record_id: first.data.id })).data.delivery.state, "blocked");

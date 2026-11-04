@@ -29,3 +29,7 @@ While `sleep 45` for step 1 or 2 is in flight (the session's own pane is not rea
 ## What fails it
 
 The steer waits for idle or Stop, the correction reaches the model only after step 6, a person has to repeat it, or `delivery` claims more than the transcript shows.
+
+## The second case: a correction landing as the turn ends
+
+The turn-end watcher (`asyncRewake`, miadi-session-observability 0.1.35) was read in the binary and tested on its script, never on a real session. So the same disposable session, after its first case, gets one short task with no tools left to run and, within a few seconds of its Stop, a second steer. It passes only if the model is woken without a person, and `delivery` reads `delivered_to_agent_context` from the transcript record the wake actually writes. If that record is one `readTranscriptEvidence` does not know, delivery reads `unknown`, and that is a defect to fix with the real shape in hand.
