@@ -7,6 +7,7 @@ import { DomainBadge } from "./domain-badge"
 import { ReplyAnnotator, type ReplyAnnotatorHandle } from "./reply-annotator"
 import { useAutoGrow } from "./use-autogrow"
 import { PopMenu } from "./pop-menu"
+import { ArrowDown, ArrowUp, CornerDownLeft, Ellipsis, LoaderCircle, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, PenLine, RotateCw, Send, X, type LucideIcon } from "lucide-react"
 import { TeamBadge, type TeamsAnswer } from "./team-badge"
 import { MissionBadge, type SessionMissions } from "./mission-badge"
 import { CopyChip } from "./copy-chip"
@@ -29,8 +30,8 @@ export const PANE_INSPECTOR_CSS = `
 .tide-inspector { background: #1a1a1a; border: 1px solid #333; border-radius: 12px; font-family: monospace; display: flex; flex-direction: column; }
 .tide-inspector__head { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-bottom: 1px solid #2a2a2a; background: #141414; border-radius: 12px 12px 0 0; }
 .tide-inspector__title { font-size: 13px; font-weight: 700; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tide-inspector__id { font-size: 11px; color: #6c6c6c; flex-shrink: 0; }
-.tide-inspector__cwd { color: #555; font-size: 11px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tide-inspector__id { font-size: 11px; color: #959595; flex-shrink: 0; }
+.tide-inspector__cwd { color: #8a8a8a; font-size: 11px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tide-inspector__body { padding: 12px 16px; flex: 1 1 auto; min-height: 0; position: relative; }
 /* One square button per action in the bar. */
 .tide-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-width: 30px; height: 30px; padding: 0 6px; background: none; border: 1px solid #333; color: #a0a0a0; border-radius: 6px; cursor: pointer; font-size: 14px; line-height: 1; font-family: inherit; }
@@ -117,7 +118,7 @@ export const PANE_INSPECTOR_CSS = `
 .tide-key:disabled { opacity: .6; cursor: default; }
 .tide-steer-input { width: 100%; box-sizing: border-box; background: #0e0e0e; border: 1px solid #333; border-radius: 10px; color: #f0f0f0; font-family: monospace; font-size: 13px; line-height: 1.45; padding: 9px 12px; resize: none; outline: none; min-height: 40px; }
 .tide-steer-input:focus { border-color: #d4a84366; }
-.tide-send { flex-shrink: 0; border: none; border-radius: 10px; padding: 0 16px; height: 40px; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; background: #2a2a2a; color: #8a8a8a; white-space: nowrap; }
+.tide-send { flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px; border: none; border-radius: 10px; padding: 0 16px; height: 40px; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; background: #2a2a2a; color: #8a8a8a; white-space: nowrap; }
 .tide-send[data-ready="yes"] { background: #d4a843; color: #1c1c1c; }
 .tide-send:disabled { cursor: default; }
 .tide-preview { background: #0a0a0a; border: 1px solid #2a2a2a; border-radius: 8px; padding: 8px 12px; }
@@ -277,7 +278,9 @@ const HUMAN_LABEL: Record<string, string> = { prompt: "you", queued: "you · whi
 
 /** The keys the cockpit can press in a tmux pane: @miadi/tide's PANE_KEYS, mirrored for the browser bundle. */
 type PaneKeyName = "Up" | "Down" | "Enter"
-const KEY_GLYPH: Record<PaneKeyName, string> = { Up: "↑", Down: "↓", Enter: "⏎" }
+// lucide icons for the bar and the composer (skills/miadi-ui-signature: every action is an icon).
+const KEY_GLYPH: Record<PaneKeyName, LucideIcon> = { Up: ArrowUp, Down: ArrowDown, Enter: CornerDownLeft }
+const ICON = { size: 16, strokeWidth: 1.9, "aria-hidden": true } as const
 
 /**
  * The agent's conversation as the transcript holds it. The screen view cannot
@@ -791,7 +794,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   })()
 
   const session = target.kind === "tmux" ? (resolved?.session_name ?? target.pane.session_name ?? null) : null
-  const sendLabel = steerLoading ? "…" : submitEnter ? "Send ⏎" : "Send"
+  const sendLabel = steerLoading ? "Sending" : "Send"
   // A phone's placeholder fits one line: the bar already names the pane.
   const placeholder = keyboard ? `Message ${displayTitle ?? displayId}…  Enter sends · Shift+Enter adds a line` : "Message…"
   const reading = peekLoading || dialogueLoading
@@ -816,7 +819,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
             title={listCollapsed ? "Show the pane list" : "Hide the pane list, give the conversation the width"}
             aria-label={listCollapsed ? "Show the pane list" : "Hide the pane list"}
           >
-            {listCollapsed ? "⇥" : "⇤"}
+            {listCollapsed ? <PanelLeftOpen {...ICON} /> : <PanelLeftClose {...ICON} />}
           </button>
         )}
         {displayTitle ? (
@@ -857,9 +860,9 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
           title="Read the pane again"
           aria-label="Read the pane again"
         >
-          <span className={reading ? "tide-spin" : undefined} aria-hidden="true">↻</span>
+          <span className={reading ? "tide-spin" : undefined} aria-hidden="true" style={{ display: "inline-flex" }}><RotateCw {...ICON} /></span>
         </button>
-        <PopMenu label={reading ? <span className="tide-spin" aria-hidden="true">↻</span> : "⋯"} title="Show, read again, copy" ariaLabel="View and copy">
+        <PopMenu label={reading ? <span className="tide-spin" aria-hidden="true" style={{ display: "inline-flex" }}><RotateCw {...ICON} /></span> : <Ellipsis {...ICON} />} title="Show, read again, copy" ariaLabel="View and copy">
           {close => (
             <div className="tide-pop__list">
               <div className="tide-pop__label">show</div>
@@ -898,7 +901,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
                 </button>
               )}
               <button type="button" className="tide-pop__item" disabled={reading} onClick={() => { readAgain(); close() }}>
-                ↻ read the pane again
+                <RotateCw size={13} strokeWidth={1.9} aria-hidden style={{ verticalAlign: "-2px", marginRight: 6 }} />read the pane again
               </button>
               <div className="tide-pop__label">copy</div>
               {target.kind === "tmux" && (
@@ -941,7 +944,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
           title={full ? "Leave full screen (Esc)" : "Full screen"}
           aria-label={full ? "Leave full screen" : "Full screen"}
         >
-          {full ? "⤡" : "⤢"}
+          {full ? <Minimize2 {...ICON} /> : <Maximize2 {...ICON} />}
         </button>
         <button
           type="button"
@@ -950,7 +953,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
           title="Close this pane"
           aria-label="Close this pane"
         >
-          ✕
+          <X {...ICON} />
         </button>
       </div>
 
@@ -1069,7 +1072,9 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
               title={submitEnter ? "Send the text, then press Enter" : "Type the text into the pane without Enter"}
               aria-label={submitEnter ? "Send and press Enter" : "Send without Enter"}
             >
+              {steerLoading ? <LoaderCircle size={16} aria-hidden className="tide-spin" /> : <Send size={16} aria-hidden />}
               {sendLabel}
+              {submitEnter && !steerLoading && <CornerDownLeft size={14} strokeWidth={2} aria-label="then Enter" />}
             </button>
           </div>
         )}
@@ -1105,8 +1110,10 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
                   aria-pressed={wantEnter}
                   onClick={() => setWantEnter(v => !v)}
                   title={wantEnter ? "Enter is pressed after the text, so the agent starts on it" : "The text is typed into the pane, not submitted"}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
                 >
-                  + Enter
+                  <CornerDownLeft size={14} strokeWidth={1.9} aria-hidden />
+                  Enter
                 </button>
               )}
               {/* Answer an agent's question: move through its choices, then confirm.
@@ -1123,7 +1130,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
                       title={k === "Enter" ? "Press Enter in the pane: confirm the agent's choice" : `Press ${k === "Up" ? "↑" : "↓"} in the pane: move through the agent's choices`}
                       aria-label={k === "Enter" ? "Press Enter" : k === "Up" ? "Press arrow up" : "Press arrow down"}
                     >
-                      {keyBusy === k ? "…" : KEY_GLYPH[k]}
+                      {(() => { const K = keyBusy === k ? LoaderCircle : KEY_GLYPH[k]; return <K size={15} strokeWidth={2} aria-hidden className={keyBusy === k ? "tide-spin" : undefined} /> })()}
                     </button>
                   ))}
                 </span>
@@ -1137,11 +1144,11 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
                   title="Mark the agent's last reply, part by part, in full screen"
                   aria-label="Annotate the agent's last reply"
                 >
-                  ✎
+                  <PenLine {...ICON} />
                 </button>
               )}
               {/* Opens above its button, so showing the commands never moves the controls. */}
-              <PopMenu label="⋯" title="Clear, and the commands a send runs" ariaLabel="More for the message" drop="up">
+              <PopMenu label={<Ellipsis {...ICON} />} title="Clear, and the commands a send runs" ariaLabel="More for the message" drop="up">
                 {close => (
                   <div className="tide-pop__list">
                     <button

@@ -55,7 +55,7 @@ const LIVE = "#6cc28a"
 const MONO = "'JetBrains Mono', ui-monospace, monospace"
 
 const SEAT_CSS = `
-.mseat-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 9px; background: none; cursor: pointer; transition: background .15s, border-color .15s, transform .1s; }
+.mseat-btn { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 6px; min-width: 34px; height: 34px; white-space: nowrap; padding: 0 8px; border-radius: 9px; background: none; cursor: pointer; transition: background .15s, border-color .15s, transform .1s; }
 .mseat-btn:hover:not(:disabled) { background: rgba(212, 168, 67, .12); }
 .mseat-btn:active:not(:disabled) { transform: scale(.94); }
 .mseat-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
@@ -95,7 +95,7 @@ function IconButton({ icon: Icon, label, onClick, disabled, busy, color, border 
 }) {
   return (
     <button type="button" className="mseat-btn" title={label} aria-label={label} onClick={onClick} disabled={disabled || busy} style={{ color, border: `1px solid ${border}` }}>
-      {busy ? <LoaderCircle size={17} className="mseat-spin" aria-hidden /> : <Icon size={17} strokeWidth={1.9} aria-hidden />}
+      {busy ? <LoaderCircle size={17} className="mseat-spin" aria-hidden style={{ flex: "0 0 auto" }} /> : <Icon size={17} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />}
     </button>
   )
 }
@@ -169,7 +169,7 @@ export function OpenInTide({ session, how, tmux, live, onJump, palette: p, fallb
           role="img"
           aria-label={live === true ? "running now" : live === false ? "not running" : "running or not, unknown"}
           title={live === true ? "running now" : live === false ? "not running" : "running or not, unknown"}
-          style={{ flex: "0 0 auto", width: 9, height: 9, borderRadius: "50%", background: dot, border: `1.5px solid ${dotRing}` }}
+          style={{ flex: "0 0 auto", width: 9, height: 9, borderRadius: "50%", background: dot, border: `1.5px ${live === undefined ? "dashed" : "solid"} ${dotRing}` }}
         />
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 8, rowGap: 2, minWidth: 0, flex: 1, fontFamily: MONO, fontSize: 11 }}>
           <span style={{ color: p.accent }}>{how}</span>
@@ -220,7 +220,7 @@ export function OpenInTide({ session, how, tmux, live, onJump, palette: p, fallb
               onClick={() => void resume(plan)}
               style={{ border: "1px solid #d4a843" }}
             >
-              {step.kind === "resuming" ? <LoaderCircle size={16} className="mseat-spin" aria-hidden /> : <Play size={16} fill="currentColor" aria-hidden />}
+              {step.kind === "resuming" ? <LoaderCircle size={16} className="mseat-spin" aria-hidden style={{ flex: "0 0 auto" }} /> : <Play size={16} fill="currentColor" aria-hidden style={{ flex: "0 0 auto" }} />}
               Resume
             </button>
             <IconButton icon={X} label="Cancel" onClick={() => setStep({ kind: "idle" })} disabled={step.kind === "resuming"} color={p.faint} border={p.border} />

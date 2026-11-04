@@ -83,10 +83,13 @@ Beside the list, the panel's height comes from where it starts (`useDetailFit`,
 while the whole sheet scrolled, and the controls floated. `.mia/tide-cockpit-817/lock.mjs`
 measures it: drag the conversation, nothing else may move.
 
-The composer's second row has `+ Enter`, ↑ ↓ ⏎, which press one key each
-(`{ pane, key }` on `/api/tide/steer`, `PANE_KEYS` in `@miadi/tide`) to answer an
-agent's question, ✎ annotate and a ⋯ for clear and the commands. Enter is
-`tide_submit`. Never add Tab or Shift-Tab: they change a Claude prompt's permission mode.
+The composer's second row has the Enter toggle (`CornerDownLeft` + "Enter"), the keys
+`ArrowUp` `ArrowDown` `CornerDownLeft`, which press one key each (`{ pane, key }` on
+`/api/tide/steer`, `PANE_KEYS` in `@miadi/tide`) to answer an agent's question, `PenLine`
+annotate and an `Ellipsis` menu for clear and the commands. Every control in the bar and the
+composer is a lucide icon (`skills/miadi-ui-signature`); a Unicode character is not an icon
+here. Enter is `tide_submit`. Never add Tab or Shift-Tab: they change a Claude prompt's
+permission mode.
 
 ## A bookmark comes back to the view (jgwill/Miadi#817)
 

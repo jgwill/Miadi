@@ -168,15 +168,16 @@ export function MissionRow({ mission: m, swarmclawPage, onSession, sessionsHere,
           <Reference address={`miadi-run show ${m.id}`} door={`miadi-run show ${m.id}`} />
         ) : m.source === "connector" ? (
           m.approvalUrl ? (
-            <a href={m.approvalUrl} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, color: PALETTE.accent, textDecoration: "none", fontSize: 12, overflowWrap: "anywhere" }}>
-              <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden />
-              its approval page · {m.id}
+            <a href={m.approvalUrl} target="_blank" rel="noreferrer" title={m.id} style={{ display: "inline-flex", alignItems: "center", gap: 6, alignSelf: "flex-start", color: PALETTE.accent, textDecoration: "none", fontSize: 12, border: `1px solid ${PALETTE.border}`, borderRadius: 10, padding: "6px 12px 6px 10px", minHeight: 34, boxSizing: "border-box" }}>
+              <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+              its approval page
+              <span style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.faint }}>{m.id.replace(/^[a-z_]+:/, "").slice(0, 8)}</span>
             </a>
           ) : (
             <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.faint }}>{m.id}</span>
           )
         ) : swarmclawPage ? (
-          <a href={swarmclawPage} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, color: PALETTE.accent, textDecoration: "none", fontSize: 12 }}>
+          <a href={swarmclawPage} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, alignSelf: "flex-start", color: PALETTE.accent, textDecoration: "none", fontSize: 12, border: `1px solid ${PALETTE.border}`, borderRadius: 10, padding: "6px 12px 6px 10px", minHeight: 34, boxSizing: "border-box" }}>
             <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden />
             SwarmClaw
           </a>
