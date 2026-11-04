@@ -22,6 +22,7 @@ import { MiadiUnavailable, type MiadiPerson } from "./people.js";
 import { current, newRecordId, type ConnectorRecord } from "./records.js";
 import { APPROVABLE, projectRequest, type RequestProjection } from "./request-state.js";
 import { factoryDir, runBriefFile, readQueueState } from "./queue-state.js";
+import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord } from "./factory-receipt.js";
 import { steerAttempts, steerSession, tmuxAdapter, type TmuxLike } from "./steer.js";
 import { contentHash, versionOf } from "./revisions.js";
 export { factoryDir, runBriefFile, readQueueState } from "./queue-state.js";
@@ -137,6 +138,8 @@ export function runBrief(record: ConnectorRecord, approver: MiadiPerson, session
       : []),
     "",
     "When it is done, reply with what was achieved, the evidence (commits, paths, URLs), what is still open, and whether this session should end. Then record the receipt through the connector's update_handoff if a handoff names this record, and end the session per its lifecycle.",
+    // The return path a requester reads by the mission id (jgwill/Miadi#921).
+    `Return the result to the requester with the connector's propose_session_completion: your Claude Code session id as session_id, mission "${text(record.id)}", the ending, the reason, evidence_refs, and result { summary, outputs (ref, label, git_sha), tests (command, passed, failed), blockers }. mission_status and get_run_result read it back by the mission id; a person decides the ending.`,
     "",
     "Queued by the Miadi connector's approval door, delivered by the factory runner (@miadi/factory-runner).",
     "</input>",
@@ -181,7 +184,14 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
   const queueBrief = () => {
     const queue = join(deps.factoryDir ?? factoryDir(), "queue");
     mkdirSync(queue, { recursive: true });
-    const { to, brief } = runBrief(record, approver, (deps.tmuxSessions ?? liveTmux)(), instructions);
+    // A lister that cannot answer means no session is known live: the brief opens a new one (#922 R16).
+    let sessions: string[];
+    try {
+      sessions = (deps.tmuxSessions ?? liveTmux)();
+    } catch {
+      sessions = [];
+    }
+    const { to, brief } = runBrief(record, approver, sessions, instructions);
     const file = runBriefFile(record);
     writeFileSync(join(queue, file), brief, { flag: "wx", mode: 0o640 });
     return { outcome: "queued", to, file, note: "The factory intake delivers queued briefs every 5 minutes." };
@@ -260,14 +270,23 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
       const grantId = record.refs.find((r) => r.startsWith("run_request:") || r.startsWith("work_proposal:"));
       const grantRecord = grantId ? current(deps.ledger.all()).find((x) => x.id === grantId) : undefined;
       if (!grantRecord) return { outcome: "failed", message: "The run whose grant this steer cites is gone." };
+      // The pane the factory delivered the mission to, when it recorded one (jgwill/Miadi#909).
+      const bound = receiptsForRecord(readFactoryReceipts(factoryLedgerPath(deps.factoryDir ?? factoryDir())), grantRecord.id)[0];
       const result = await steerSession(
         { tmux: deps.tmux ?? tmuxAdapter(), stateDir: deps.config.stateDir, ...(deps.steerSettleMs !== undefined ? { settleMs: deps.steerSettleMs } : {}) },
-        { record, grantRecord, priorAttempts: steerAttempts(current(deps.ledger.all()), grantRecord.id), authorized: true },
+        {
+          record,
+          grantRecord,
+          priorAttempts: steerAttempts(current(deps.ledger.all()), grantRecord.id),
+          authorized: true,
+          ...(bound ? { binding: { session: bound.tmux_session, ...(bound.pane_id ? { pane_id: bound.pane_id } : {}) } } : {}),
+        },
       );
-      const delivered = result.status === "accepted" || result.status === "submitted";
+      // A typed steer is never "failed": failed is re-runnable, and that would type it twice (#922 R8).
       return {
-        outcome: delivered ? result.status : "failed",
+        outcome: result.typed ? result.status : "failed",
         steer_status: result.status,
+        typed: result.typed,
         message: result.message,
         ...(result.target ? { target: result.target } : {}),
         ...(result.artifact ? { artifact: result.artifact } : {}),

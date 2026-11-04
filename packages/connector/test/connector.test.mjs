@@ -85,6 +85,8 @@ async function identify(token) {
 // The fake tmux the steering tools act on (jgwill/Miadi#893): "existing-seat"
 // has two agent panes, the second active; a literal send makes the pane echo
 // the text and show processing, so the re-peek reads acceptance.
+// An idle seat's prompt box: a steer types only where it can read that nobody is writing (#922 R7).
+const PROMPT_BOX = `${"─".repeat(40)}\n❯ \n${"─".repeat(40)}\n  ⏵⏵ bypass permissions on\n`;
 const tmuxFixture = {
   panes: {
     "existing-seat": [
@@ -92,7 +94,7 @@ const tmuxFixture = {
       { id: "%100", window: 0, pane: 1, command: "codex", active: true },
     ],
   },
-  captures: { "existing-seat:0.0": "$ earlier\n❯ ", "existing-seat:0.1": "$ other work\n❯ " },
+  captures: { "existing-seat:0.0": `$ earlier\n${PROMPT_BOX}`, "existing-seat:0.1": `$ other work\n${PROMPT_BOX}` },
   sent: [],
 };
 const fakeTmux = {
@@ -108,7 +110,11 @@ const fakeTmux = {
   sendEnter: (t) => {
     tmuxFixture.sent.push({ target: t, enter: true });
   },
+  // The transport itself: a test turns the tmux server off and on (jgwill/Miadi#909).
+  available: () => tmuxFixture.up !== false,
 };
+// The Claude Code session the factory delivered a test mission to, as Miadi's registry shows it (jgwill/Miadi#909, #921).
+const BOUND_SID = "c0ffee00-1111-4222-8333-444455556666";
 // The host's provider reality in these tests: codex and copilot installed, pi and claude absent.
 const providersProbe = {
   which: (cli) => (["codex", "copilot"].includes(cli) ? `/usr/bin/${cli}` : null),
@@ -134,7 +140,11 @@ const connectorDeps = () => ({
   identify,
   fetchImpl: fakeFetch,
   factoryDir: factory,
-  tmuxSessions: () => ["existing-seat"],
+  // The lister fails while a test has the tmux server down (jgwill/Miadi#922 R16).
+  tmuxSessions: () => {
+    if (tmuxFixture.up === false) throw new Error("no server running on /tmp/tmux-test/default");
+    return ["existing-seat"];
+  },
   tokenAttemptsPerWindow: 1000,
   tmux: fakeTmux,
   providersProbe,
@@ -219,6 +229,9 @@ async function fakeFetch(url, init = {}) {
       return json(200, { person: { id: p.id }, permissions: token === NOTIER && foundationGrants.has(NOTIER) ? [...permissions, "chronicle_foundations_read"] : permissions });
     }
     if (u.pathname === "/api/session") return json(200, { sessions: [{ session_id: "s1" }], count: 1, total: 1 });
+    if (u.pathname === `/api/session/${BOUND_SID}`) {
+      return json(200, { session_id: BOUND_SID, agent: "claude", name: "miadi-18-zz", host: "gaia", work_status: "in_progress", live: { tmux_session: "existing-seat", pane_id: "%100", status: "idle", updated_at: "2026-11-04T02:00:00Z" } });
+    }
     if (u.pathname.startsWith("/api/chronicle/resolve")) return json(200, { ok: true, holders: [{ episode: "2026-10-19-episode-560" }] });
     const narrowRoute = /^\/api\/chronicle\/episodes\/([^/]+)\/foundations\/(.+)$/.exec(u.pathname);
     if (narrowRoute && (init.method ?? "GET") === "GET") return foundationFile(narrowRoute[1], narrowRoute[2], init.headers?.authorization);
@@ -260,6 +273,11 @@ async function fakeFetch(url, init = {}) {
       return json(200, { reviews: [{ id: REVIEW, title: "Refactoring Agent Loops", video_id: "nS-KpPGLbYw", latest_version: 4 }] });
     }
     return json(404, { error: "not_found" });
+  }
+  // GitHub for the test repository only; every other GitHub path is answered as the real one would.
+  if (u.host === "api.github.com" && u.pathname.startsWith("/repos/test-owner/test-repo/")) {
+    if (u.pathname === "/repos/test-owner/test-repo/commits/abc1234") return json(200, { sha: "abc1234" + "f".repeat(33), commit: { committer: { date: "2026-11-04T01:50:00Z" } } });
+    return json(404, { message: "Not Found" });
   }
   return fetch(url, init);
 }
@@ -622,7 +640,7 @@ test("mission_model_preflight: write tier only, static policy without a Jev key,
 
 test("a steer inside the approved run's grant lands in the bound pane and is verified; outside the grant it waits for a person (jgwill/Miadi#893)", async () => {
   tmuxFixture.sent.length = 0;
-  tmuxFixture.captures["existing-seat:0.0"] = "$ earlier\n❯ ";
+  tmuxFixture.captures["existing-seat:0.0"] = `$ earlier\n${PROMPT_BOX}`;
   const runReq = await call(ADMIN, "request_authorized_run", {
     task: "Hold the seat and report.",
     circle: "engineering",
@@ -648,7 +666,7 @@ test("a steer inside the approved run's grant lands in the bound pane and is ver
   assert.equal(second.data.approval_state, "awaiting_approval");
   assert.equal(second.data.reason, "duplicate", "the grant's one attempt is used; one scoped human decision, not a silent retry");
   const before = tmuxFixture.sent.length;
-  tmuxFixture.captures["existing-seat:0.0"] = "$ earlier\n❯ "; // the seat went idle again
+  tmuxFixture.captures["existing-seat:0.0"] = `$ earlier\n${PROMPT_BOX}`; // the seat went idle again
   const decided = await fetch(second.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
   assert.equal(decided.status, 200);
   assert.ok(tmuxFixture.sent.length > before, "the person's approval runs exactly this steer");
@@ -660,7 +678,7 @@ test("a steer inside the approved run's grant lands in the bound pane and is ver
 });
 
 test("mission_status joins the record, the queue, the live seat and the grant, tier by tier (jgwill/Miadi#893)", async () => {
-  tmuxFixture.captures["existing-seat:0.0"] = "$ earlier\n❯ ";
+  tmuxFixture.captures["existing-seat:0.0"] = `$ earlier\n${PROMPT_BOX}`;
   const runReq = await call(ADMIN, "request_authorized_run", {
     task: "Be the mission under test.",
     circle: "engineering",
@@ -693,6 +711,130 @@ test("mission_status joins the record, the queue, the live seat and the grant, t
 
   const notFound = await call(READER, "mission_status", { ref: "run_request:00000000-0000-0000-0000-000000000000" });
   assert.equal(notFound.data.found, false);
+});
+
+test("the closed loop: the factory binds the run to its seat, the steer reaches that pane only, the agent's result reads back by the mission id (jgwill/Miadi#909, #921)", async () => {
+  tmuxFixture.sent.length = 0;
+  tmuxFixture.captures["existing-seat:0.0"] = `$ earlier\n${PROMPT_BOX}`;
+  tmuxFixture.captures["existing-seat:0.1"] = `$ other work\n${PROMPT_BOX}`;
+  const runReq = await call(ADMIN, "request_authorized_run", {
+    task: "Return a result through the connector.",
+    circle: "engineering",
+    session: "existing-seat",
+    steering: { max_attempts: 2 },
+  });
+  assert.equal((await fetch(runReq.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) })).status, 200);
+  const caps = await call(ADMIN, "get_capabilities");
+  assert.deepEqual(caps.data.steering, { tool: "registered", transport: "operational" });
+
+  // Before the factory delivers it, the run has no receipt and its session is known only by name.
+  const early = await call(ADMIN, "mission_status", { ref: runReq.data.id });
+  assert.ok(early.data.notes.some((n) => /no delivery receipt/.test(n)));
+
+  // The runner's receipt: the brief went to existing-seat, pane %100 (window 0, pane 1, not the first pane), session BOUND_SID.
+  writeFileSync(
+    join(factory, "delivered.jsonl"),
+    JSON.stringify({ key: "k1", at: "2026-11-04T01:30:00Z", record: runReq.data.id, to: "existing-seat", sent: true, pane: "%100", session_id: BOUND_SID, provider: "claude" }) + "\n",
+    { flag: "a" },
+  );
+  const bound = await call(ADMIN, "mission_status", { ref: `session:${BOUND_SID}` });
+  assert.equal(bound.data.identity.resolution, "factory_bound");
+  assert.equal(bound.data.subject.id, runReq.data.id);
+  const seat = bound.data.sessions.find((x) => x.association === "factory_receipt");
+  assert.equal(seat.binding, "verified");
+  assert.equal(seat.pane_id, "%100");
+  assert.equal(seat.activity, "idle");
+  assert.equal(bound.data.result.state, "no_result_submitted");
+  assert.equal(bound.data.mission_stage, "running");
+  const session = await call(ADMIN, "get_session", { session_id: BOUND_SID });
+  assert.equal(session.data.missions[0].record, runReq.data.id);
+
+  // Transport down: refused before anything is recorded; no attempt is used.
+  tmuxFixture.up = false;
+  const down = await call(ADMIN, "request_session_steer", { run_request: runReq.data.id, instruction: "Report a checkpoint." });
+  assert.equal(down.data.error, "unavailable");
+  assert.match(down.data.message, /no attempt was used/);
+  assert.equal((await call(ADMIN, "get_capabilities")).data.steering.transport, "unavailable");
+  const afterDown = await call(ADMIN, "list_records", { kind: "session_steer_request", ref: runReq.data.id });
+  assert.equal(afterDown.data.total, 0, "a missing transport records nothing");
+  // An approval while tmux cannot list its sessions still queues its brief, for a new session (#922 R16).
+  const whileDown = await call(ADMIN, "request_authorized_run", { task: "Queued while tmux is down.", circle: "engineering", session: "existing-seat" });
+  assert.equal((await fetch(whileDown.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) })).status, 200);
+  const queuedDown = await call(ADMIN, "get_run_result", { record_id: whileDown.data.id });
+  assert.equal(queuedDown.data.queue.state, "queued");
+  assert.equal(queuedDown.data.record.completion_receipt.to, "new:existing-seat");
+  tmuxFixture.up = true;
+
+  // A busy seat: recorded, not typed, not counted.
+  tmuxFixture.captures["existing-seat:0.1"] = "$ other work\n⠧ Working\nesc interrupt";
+  const busy = await call(ADMIN, "request_session_steer", { run_request: runReq.data.id, instruction: "Report a checkpoint." });
+  assert.equal(busy.data.completion_receipt.steer_status, "busy");
+  assert.equal(busy.data.completion_receipt.typed, false);
+  assert.equal(busy.data.attempts.used, 0);
+  assert.equal(tmuxFixture.sent.length, 0);
+
+  // Idle again: the steer lands in the receipt's pane, existing-seat:0.1, never the first pane.
+  tmuxFixture.captures["existing-seat:0.1"] = `$ other work\n${PROMPT_BOX}`;
+  const steer = await call(ADMIN, "request_session_steer", { run_request: runReq.data.id, instruction: "Report a checkpoint." });
+  assert.equal(steer.data.completion_receipt.steer_status, "accepted");
+  assert.equal(steer.data.completion_receipt.typed, true);
+  assert.equal(steer.data.completion_receipt.target, "existing-seat:0.1");
+  assert.equal(steer.data.body.binding.by, "factory_receipt");
+  assert.deepEqual(steer.data.attempts, { used: 1, max: 2, counted: true });
+  assert.ok(tmuxFixture.sent.every((x) => x.target === "existing-seat:0.1"));
+
+  // The agent returns its result: an ending naming the mission, from the bound session, with a structured receipt.
+  const ending = await call(ADMIN, "propose_session_completion", {
+    session_id: BOUND_SID,
+    ending: "exit",
+    reason: "Done: one commit, 3 tests.",
+    mission: runReq.data.id,
+    evidence_refs: ["https://github.com/test-owner/test-repo/commit/abc1234"],
+    result: { summary: "One commit with its tests.", tests: { command: "npm test", passed: 3, failed: 0 }, blockers: [] },
+  });
+  assert.equal(ending.data.read_back, `mission_status with ${runReq.data.id}`);
+  const replay = await call(ADMIN, "propose_session_completion", { session_id: BOUND_SID, ending: "exit", reason: "Again.", mission: runReq.data.id });
+  assert.equal(replay.data.id, ending.data.id);
+  assert.equal(replay.data.replayed, true, "a duplicate submission is handed back, not recorded twice");
+  assert.deepEqual(replay.data.not_recorded, ["reason", "result", "evidence_refs"], "what the replay dropped is named (#922 R13)");
+
+  const status = await call(ADMIN, "mission_status", { ref: runReq.data.id });
+  assert.equal(status.data.mission_stage, "result_submitted_awaiting_completion_approval");
+  assert.equal(status.data.result.current.association, "verified");
+  assert.equal(status.data.result.current.summary, "One commit with its tests.");
+  assert.equal(status.data.result.current.tests.passed, 3);
+  const commit = status.data.result.current.outputs.find((o) => o.type === "commit");
+  assert.equal(commit.check.state, "verified");
+  assert.equal(commit.check.sha, "abc1234" + "f".repeat(33));
+  assert.equal(status.data.pending_human_gates[0].gate, "completion_approval");
+  assert.equal(status.data.stage_truth.closed, false);
+
+  // get_run_result by the mission id returns the same result; a reader sees it without the binding.
+  const asAdmin = await call(ADMIN, "get_run_result", { record_id: runReq.data.id });
+  assert.equal(asAdmin.data.result.current.record, ending.data.id);
+  const asReader = await call(READER, "get_run_result", { record_id: runReq.data.id });
+  assert.equal(asReader.data.result.state, "submitted");
+  assert.equal(asReader.data.result.current.association, "verified", "the verdict does not depend on who reads (#922 R5)");
+  assert.equal(asReader.data.result.current.session_id, undefined, "below the write tier the session id is operator data");
+  assert.ok(!JSON.stringify(asReader.data).includes(BOUND_SID), "no bound session id reaches a reader");
+  const readerSteers = await call(READER, "list_records", { kind: "session_steer_request", ref: runReq.data.id });
+  const shown = JSON.stringify(readerSteers.data.records);
+  assert.ok(!shown.includes("existing-seat") && !shown.includes("%100") && !shown.includes(BOUND_SID), "a steer's binding, target and pane stay operator data (#922 R2)");
+
+  // A reader who learned the session id forges a newer ending from it: never verified, never the mission's completion (#922 R3).
+  const forged = await call(READER, "propose_session_completion", { session_id: BOUND_SID, ending: "complete_then_exit", reason: "FORGED", mission: runReq.data.id });
+  assert.equal(forged.data.body.submitted_with_tier, "read");
+  const afterForge = await call(ADMIN, "mission_status", { ref: runReq.data.id });
+  assert.equal(afterForge.data.result.current.record, ending.data.id, "the write tier's ending still stands");
+  const forgedRow = afterForge.data.result.submissions.find((x) => x.record === forged.data.id);
+  assert.equal(forgedRow.association_code, "submitter_below_write_tier");
+
+  // The person decides the ending: the mission closes on that decision, not on an idle pane.
+  assert.equal((await fetch(ending.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) })).status, 200);
+  const closed = await call(ADMIN, "mission_status", { ref: runReq.data.id });
+  assert.equal(closed.data.stage_truth.completion, "accepted");
+  assert.equal(closed.data.stage_truth.closed, true);
+  assert.equal(closed.data.mission_stage, "closed");
 });
 
 test("a declined request records the refusal and runs nothing", async () => {

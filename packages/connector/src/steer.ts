@@ -30,6 +30,7 @@ export const STEER_STATUSES = [
   "stale_binding",
   "expired_grant",
   "duplicate",
+  "composing",
 ] as const;
 export type SteerStatus = (typeof STEER_STATUSES)[number];
 
@@ -58,20 +59,38 @@ export interface TmuxLike {
   capture(target: string): string;
   sendLiteral(target: string, text: string): void;
   sendEnter(target: string): void;
+  /** Whether the tmux server answers at all. False means the transport is down: no steer is recorded or counted. */
+  available?(): boolean;
+  /** Every live tmux session name. */
+  listSessions?(): string[];
 }
 
 /** Commands that mark a pane as an agent seat a steer may land in. */
 export const AGENT_COMMANDS = ["claude", "codex", "copilot", "pi", "gemini", "node"];
 
 /** Signs a seat is mid-turn; typed text would queue behind its work. */
-export const BUSY_PATTERNS = [/esc (to )?interrupt/i, /[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]/, /\bWorking\b/, /\bThinking\b/];
+// The last pattern is Claude Code's spinner on a narrow pane that cuts "esc to interrupt": a glyph,
+// then one verb ending in "…" ("✽ Cerebrating… (3s)"); an answered turn reads "✻ Cooked for 18s".
+// The same reading as the factory's pane-write-guard.sh (etc-claude-code dispatch-discipline).
+export const BUSY_PATTERNS = [/esc (to )?interrupt/i, /[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]/, /\bWorking\b/, /\bThinking\b/, /^\s*(·|✢|✳|✶|✻|✽|\*) [^ …]+…/m];
+
+/**
+ * An exact tmux target. Without the `=` prefix tmux matches a session name by its start, so
+ * `mission-x` reaches `mission-x-miette-insight` once `mission-x` has gone (jgwill/Miadi#922 R1).
+ * `=name:` is a session, `=name:w.p` a pane; tmux 3.7 still prefix-matches a bare `=name` for list-panes.
+ */
+export function exactTarget(target: string): string {
+  if (target.startsWith("=") || target.startsWith("%")) return target;
+  const colon = target.indexOf(":");
+  return colon < 0 ? `=${target}:` : `=${target}`;
+}
 
 /** The production adapter. All tmux addressing is by exact session and window.pane. */
 export function tmuxAdapter(exec: typeof execFileSync = execFileSync): TmuxLike {
   const tmux = (args: string[]): string => exec("tmux", args, { encoding: "utf8", timeout: 5000, stdio: ["ignore", "pipe", "ignore"] });
   return {
     listPanes(session) {
-      const out = tmux(["list-panes", "-s", "-t", session, "-F", "#{pane_id}\t#{window_index}\t#{pane_index}\t#{pane_current_command}\t#{pane_active}"]);
+      const out = tmux(["list-panes", "-s", "-t", exactTarget(session), "-F", "#{pane_id}\t#{window_index}\t#{pane_index}\t#{pane_current_command}\t#{pane_active}"]);
       return out
         .split("\n")
         .filter(Boolean)
@@ -82,17 +101,51 @@ export function tmuxAdapter(exec: typeof execFileSync = execFileSync): TmuxLike 
         .sort((a, b) => a.window - b.window || a.pane - b.pane);
     },
     capture(target) {
-      return tmux(["capture-pane", "-p", "-t", target]);
+      return tmux(["capture-pane", "-p", "-t", exactTarget(target)]);
     },
     // -l: the text is literal; no tmux key names in an instruction are interpreted.
     sendLiteral(target, text) {
-      tmux(["send-keys", "-t", target, "-l", "--", text]);
+      tmux(["send-keys", "-t", exactTarget(target), "-l", "--", text]);
     },
     sendEnter(target) {
-      tmux(["send-keys", "-t", target, "Enter"]);
+      tmux(["send-keys", "-t", exactTarget(target), "Enter"]);
+    },
+    // tmux exits when its last session closes, so "no server" and "no session" are one answer: nothing to steer.
+    available() {
+      try {
+        tmux(["list-sessions", "-F", "#{session_name}"]);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    // Throws when the server cannot be listed: the caller reports unknown, never absent.
+    listSessions() {
+      return tmux(["list-sessions", "-F", "#{session_name}"]).split("\n").filter(Boolean);
     },
   };
 }
+
+/**
+ * The text a person (or anyone) left at the agent's prompt: the region between the last two
+ * horizontal rules of the Claude TUI, without its furniture. The same reading as the factory's
+ * pane-write-guard.sh. Empty when the prompt is clear or the pane has no such box.
+ */
+export function composingText(capture: string): string | null {
+  const lines = capture.split("\n");
+  const rules = lines.map((l, i) => (/[─━]{10,}/.test(l) ? i : -1)).filter((i) => i >= 0);
+  // No input box: whether someone is writing cannot be told, so the caller types nothing (#922 R7).
+  if (rules.length < 2) return null;
+  const region = lines.slice(rules[rules.length - 2] + 1, rules[rules.length - 1]);
+  return region
+    .map((l) => l.replace(/\u00a0/g, " ").trim().replace(/^[❯>]\s*/, "").trim())
+    // Only whole status lines are furniture; words a person typed are never dropped for containing them (#922 R6).
+    .filter((l) => l && !STATUS_LINE.test(l))
+    .join("\n");
+}
+
+/** A whole TUI status line, never a phrase inside someone's text: the mode line, or the bare /rc echo. */
+const STATUS_LINE = /^(?:(?:⏵⏵|⏸)\s.*|\/rc|\(?esc to interrupt\)?)$/i;
 
 export function steeringGrantOf(run: ConnectorRecord): SteeringGrant | null {
   const g = (run.body as Record<string, unknown>).steering;
@@ -115,15 +168,22 @@ export function checkGrant(grant: SteeringGrant | null, priorAttempts: number, n
   return "ok";
 }
 
-/** Steers already run under a grant: decided (or grant-covered) steer records that cite it. */
+/**
+ * Steers already run under a grant: decided (or grant-covered) steer records that cite it and
+ * typed their instruction (jgwill/Miadi#909). A steer stopped before typing (busy, composing,
+ * wrong or stale pane, transport down) uses none of the grant's attempts. Receipts made before
+ * `typed` was recorded count when their outcome says the text was delivered.
+ */
 export function steerAttempts(records: ConnectorRecord[], grantId: string): number {
-  return records.filter(
-    (r) =>
-      r.kind === "session_steer_request" &&
-      r.refs.includes(grantId) &&
-      (r.approval_state === "approved" || r.approval_state === "not_required") &&
-      r.completion_receipt !== undefined,
-  ).length;
+  return records.filter((r) => {
+    if (r.kind !== "session_steer_request" || !r.refs.includes(grantId)) return false;
+    if (r.approval_state !== "approved" && r.approval_state !== "not_required") return false;
+    const receipt = r.completion_receipt as Record<string, unknown> | undefined;
+    if (!receipt) return false;
+    if (typeof receipt.typed === "boolean") return receipt.typed;
+    const outcome = String(receipt.steer_status ?? receipt.outcome ?? "");
+    return outcome === "accepted" || outcome === "submitted";
+  }).length;
 }
 
 const targetName = (session: string, pane: { window: number; pane: number }) => `${session}:${pane.window}.${pane.pane}`;
@@ -146,6 +206,8 @@ export interface SteerResult {
   status: SteerStatus;
   message: string;
   target?: string;
+  /** Whether the instruction was typed into the pane. Only a typed steer uses one of the grant's attempts. */
+  typed: boolean;
   artifact?: { file: string; sha256: string };
 }
 
@@ -181,7 +243,18 @@ const CAPTURE_LINES = 40;
  */
 export async function steerSession(
   deps: SteerDeps,
-  args: { record: ConnectorRecord; grantRecord: ConnectorRecord; priorAttempts: number; authorized?: boolean },
+  args: {
+    record: ConnectorRecord;
+    grantRecord: ConnectorRecord;
+    priorAttempts: number;
+    authorized?: boolean;
+    /**
+     * The binding the factory runner recorded for this mission (jgwill/Miadi#909): the tmux
+     * session and the pane id the brief was typed into. With it, the steer goes to that pane and
+     * nowhere else; a session or pane that does not match is refused before anything is typed.
+     */
+    binding?: { session: string; pane_id?: string };
+  },
 ): Promise<SteerResult> {
   const now = deps.now ?? (() => new Date());
   const sleep = deps.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
@@ -191,7 +264,8 @@ export async function steerSession(
   const grant = steeringGrantOf(grantRecord);
   const instruction = String(body.instruction ?? "");
   const grantSession = String((grantRecord.body as Record<string, unknown>).session ?? "") || undefined;
-  const session = body.session ?? grantSession;
+  const session = body.session ?? args.binding?.session ?? grantSession;
+  let typed = false;
 
   const finish = (status: SteerStatus, message: string, extra: Record<string, unknown> = {}, target?: string): SteerResult => {
     const artifact = persistArtifact(deps.stateDir, record.id, {
@@ -201,16 +275,21 @@ export async function steerSession(
       session,
       status,
       message,
+      typed,
+      ...(args.binding ? { binding: args.binding } : {}),
       at: now().toISOString(),
       ...extra,
     });
-    return { status, message, ...(target ? { target } : {}), artifact };
+    return { status, message, typed, ...(target ? { target } : {}), artifact };
   };
 
-  if (!instruction.trim()) return { status: "blocked", message: "The steer carries no instruction." };
+  if (!instruction.trim()) return { status: "blocked", message: "The steer carries no instruction.", typed: false };
   if (!session) return finish("stale_binding", "Neither the steer nor its grant names a session; a steer never targets whichever pane is active.");
   if (body.session && grantSession && body.session !== grantSession) {
     return finish("stale_binding", `The steer names session "${body.session}" but its grant covers "${grantSession}".`);
+  }
+  if (args.binding && session !== args.binding.session) {
+    return finish("stale_binding", `The steer names session "${session}" but the factory delivered this mission to "${args.binding.session}"; nothing was typed.`);
   }
   // A person's approval of this exact steer covers one attempt even when the
   // run's grant is exhausted; without it, the grant's own limits decide.
@@ -231,11 +310,18 @@ export async function steerSession(
   if (!panes.length) return finish("stale_binding", `Session "${session}" has no panes; the binding is stale.`, {}, session);
 
   const wanted = body.pane ?? grant?.pane;
+  const boundId = args.binding?.pane_id;
   let pane: PaneInfo | undefined;
   if (wanted) {
     const [w, p] = wanted.split(".").map(Number);
     pane = panes.find((x) => x.window === w && x.pane === p);
     if (!pane) return finish("stale_binding", `Pane ${wanted} of "${session}" is gone (stale or renumbered); nothing was typed anywhere else.`, {}, session);
+    if (boundId && pane.id !== boundId) {
+      return finish("wrong_pane", `Pane ${wanted} of "${session}" is ${pane.id}, not ${boundId}, the pane the factory bound to this mission; nothing was typed.`, { pane: { ...pane } }, targetName(session, pane));
+    }
+  } else if (boundId) {
+    pane = panes.find((x) => x.id === boundId);
+    if (!pane) return finish("stale_binding", `The pane the factory bound to this mission, ${boundId}, is no longer in "${session}" (the seat was replaced or restored); nothing was typed.`, {}, session);
   } else {
     pane = panes[0]; // listPanes is sorted: lowest window, lowest pane (jgwill/Miadi#725).
   }
@@ -253,9 +339,25 @@ export async function steerSession(
   if (isBusy(before)) {
     return finish("busy", `The agent in ${target} is mid-turn; the steer was not typed. Ask again when it is idle.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
   }
+  const composing = composingText(before);
+  if (composing === null) {
+    return finish("blocked", `The prompt box of ${target} (${pane.command}) cannot be read, so whether someone is writing there cannot be told. Nothing was typed.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
+  }
+  if (composing) {
+    return finish("composing", `Text already sits at the prompt in ${target}; someone may be writing. Nothing was typed and Enter was not pressed.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
+  }
 
-  deps.tmux.sendLiteral(target, instruction);
-  deps.tmux.sendEnter(target);
+  try {
+    deps.tmux.sendLiteral(target, instruction);
+  } catch (error) {
+    return finish("blocked", `tmux refused the text for ${target} (${error instanceof Error ? error.message : String(error)}); nothing was typed.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
+  }
+  typed = true;
+  try {
+    deps.tmux.sendEnter(target);
+  } catch (error) {
+    return finish("submitted", `Typed into ${target}, but Enter failed (${error instanceof Error ? error.message : String(error)}); the text may sit at the prompt.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
+  }
   await sleep(deps.settleMs ?? 4000);
 
   let after: string;

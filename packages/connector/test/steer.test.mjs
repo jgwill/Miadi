@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkGrant, isBusy, readSteerArtifact, steerAttempts, steeringGrantOf, steerSession } from "../dist/steer.js";
+import { checkGrant, composingText, exactTarget, isBusy, readSteerArtifact, steerAttempts, steeringGrantOf, steerSession, tmuxAdapter } from "../dist/steer.js";
 
 const stateDir = () => mkdtempSync(join(tmpdir(), "miadi-connector-steer-"));
 
@@ -32,7 +32,9 @@ const steerRecord = (over = {}) => ({
   ...over,
 });
 
-const IDLE = "$ some earlier output\n❯ ";
+// An idle Claude seat: its input box between two rules, empty, with the mode line below (#922 R7: no box, no steer).
+const RULE = "─".repeat(40);
+const IDLE = `$ some earlier output\n${RULE}\n❯ \n${RULE}\n  ⏵⏵ bypass permissions on (shift+tab to cycle)\n`;
 const BUSY = "⠧ Working — reading files\nesc interrupt\n";
 const pane = (over = {}) => ({ id: "%67", window: 0, pane: 0, command: "claude", active: false, ...over });
 
@@ -232,4 +234,151 @@ test("grant helpers: steeringGrantOf, checkGrant, steerAttempts, isBusy", () => 
   assert.equal(steerAttempts(attempts, "run_request:grant-1"), 1, "only decided steers under this grant count");
   assert.equal(isBusy(BUSY), true);
   assert.equal(isBusy(IDLE), false);
+});
+
+// ── the factory's binding, the composer, and what an attempt is (jgwill/Miadi#909) ──
+
+const CLAUDE_IDLE = "✻ Cogitated for 30s · done 9:15 PM\n────────────────────────────\n❯ \n────────────────────────────\n  ⏵⏵ bypass permissions on (shift+tab to cycle)";
+const CLAUDE_COMPOSING = "✻ Cogitated for 30s\n────────────────────────────\n❯ I am still writing this sent\n────────────────────────────\n  ⏵⏵ bypass permissions on (shift+tab to cycle)";
+const CLAUDE_NARROW_BUSY = "✽ Cerebrating… (3s)\n────────────\n❯ \n────────────\n  · esc …";
+
+test("bound by the factory receipt: the steer goes to the receipt's pane id, not the first pane", async () => {
+  const tmux = fakeTmux({
+    panes: { seat: [pane({ id: "%10", window: 0, pane: 0 }), pane({ id: "%140", window: 1, pane: 0 })] },
+    captures: { "seat:0.0": IDLE, "seat:1.0": IDLE },
+  });
+  const r = await run(tmux, { record: steerRecord(), grantRecord: grantRecord(), priorAttempts: 0, binding: { session: "seat", pane_id: "%140" } });
+  assert.equal(r.target, "seat:1.0");
+  assert.equal(r.typed, true);
+  assert.ok(tmux.sent.every((s) => s.target === "seat:1.0"));
+});
+
+test("wrong pane: the named window.pane is not the pane the factory bound; nothing is typed", async () => {
+  const tmux = fakeTmux({ panes: { seat: [pane({ id: "%10" }), pane({ id: "%140", window: 1 })] }, captures: { "seat:0.0": IDLE } });
+  const r = await run(tmux, { record: steerRecord({ body: { instruction: "x", pane: "0.0" } }), grantRecord: grantRecord(), priorAttempts: 0, binding: { session: "seat", pane_id: "%140" } });
+  assert.equal(r.status, "wrong_pane");
+  assert.equal(r.typed, false);
+  assert.equal(tmux.sent.length, 0);
+});
+
+test("the bound pane was replaced (a restore renumbered it): stale, nothing typed into its successor", async () => {
+  const tmux = fakeTmux({ panes: { seat: [pane({ id: "%200" })] }, captures: { "seat:0.0": IDLE } });
+  const r = await run(tmux, { record: steerRecord(), grantRecord: grantRecord(), priorAttempts: 0, binding: { session: "seat", pane_id: "%140" } });
+  assert.equal(r.status, "stale_binding");
+  assert.match(r.message, /%140/);
+  assert.equal(tmux.sent.length, 0);
+});
+
+test("wrong mission: a steer naming another session than the factory bound is refused before any peek", async () => {
+  const tmux = fakeTmux({ panes: { seat: [pane()], other: [pane()] }, captures: { "seat:0.0": IDLE, "other:0.0": IDLE } });
+  const grant = grantRecord({ body: { task: "t", steering: { max_attempts: 2 } } });
+  const r = await run(tmux, { record: steerRecord({ body: { instruction: "x", session: "other" } }), grantRecord: grant, priorAttempts: 0, binding: { session: "seat", pane_id: "%67" } });
+  assert.equal(r.status, "stale_binding");
+  assert.match(r.message, /factory delivered this mission to "seat"/);
+  assert.equal(tmux.sent.length, 0);
+});
+
+test("composing: text a person left at the prompt is never typed over and Enter is never pressed", async () => {
+  const tmux = fakeTmux({ panes: { seat: [pane()] }, captures: { "seat:0.0": CLAUDE_COMPOSING } });
+  const r = await run(tmux, { record: steerRecord(), grantRecord: grantRecord(), priorAttempts: 0 });
+  assert.equal(r.status, "composing");
+  assert.equal(r.typed, false);
+  assert.equal(tmux.sent.length, 0);
+  assert.equal(composingText(CLAUDE_IDLE), "");
+  assert.equal(composingText(CLAUDE_COMPOSING), "I am still writing this sent");
+});
+
+test("Claude's narrow-pane spinner reads as busy; an answered turn does not", () => {
+  assert.equal(isBusy(CLAUDE_NARROW_BUSY), true);
+  assert.equal(isBusy(CLAUDE_IDLE), false);
+});
+
+test("only a typed steer uses an attempt: busy, composing, wrong and stale steers leave the budget whole", () => {
+  const rec = (id, receipt) => ({ id, kind: "session_steer_request", refs: ["run_request:grant-1"], approval_state: "not_required", completion_receipt: receipt });
+  const records = [
+    rec("session_steer_request:busy", { steer_status: "busy", typed: false, outcome: "failed" }),
+    rec("session_steer_request:composing", { steer_status: "composing", typed: false }),
+    rec("session_steer_request:stale", { steer_status: "stale_binding", typed: false }),
+    rec("session_steer_request:typed-then-lost", { steer_status: "stale_binding", typed: true }),
+    rec("session_steer_request:accepted", { steer_status: "accepted", typed: true }),
+    rec("session_steer_request:legacy-busy", { outcome: "failed", steer_status: "busy" }),
+    rec("session_steer_request:legacy-submitted", { outcome: "submitted" }),
+  ];
+  assert.equal(steerAttempts(records, "run_request:grant-1"), 3, "typed-then-lost, accepted and the legacy submitted one");
+});
+
+test("a tmux that refuses the text mid-steer: blocked, not typed, not counted", async () => {
+  const tmux = fakeTmux({ panes: { seat: [pane()] }, captures: { "seat:0.0": IDLE } });
+  tmux.sendLiteral = () => {
+    throw new Error("server exited unexpectedly");
+  };
+  const r = await run(tmux, { record: steerRecord(), grantRecord: grantRecord(), priorAttempts: 0 });
+  assert.equal(r.status, "blocked");
+  assert.equal(r.typed, false);
+});
+
+test("the production adapter: available is false when the tmux server does not answer, and it lists sessions", () => {
+  const down = tmuxAdapter(() => {
+    throw new Error("no server running on /tmp/tmux-1007/default");
+  });
+  assert.equal(down.available(), false);
+  assert.throws(() => down.listSessions(), /no server running/, "a listing that fails is unknown, never an empty list");
+  const calls = [];
+  const up = tmuxAdapter((cmd, args) => {
+    calls.push([cmd, ...args]);
+    return "seat\nother\n";
+  });
+  assert.equal(up.available(), true);
+  assert.deepEqual(up.listSessions(), ["seat", "other"]);
+  assert.deepEqual(calls[0].slice(0, 2), ["tmux", "list-sessions"]);
+});
+
+// ── the review's findings on PR #922 ──
+
+test("R1: every tmux address is exact, so mission-x never reaches mission-x-miette-insight", () => {
+  assert.equal(exactTarget("mission-x"), "=mission-x:");
+  assert.equal(exactTarget("mission-x:0.1"), "=mission-x:0.1");
+  assert.equal(exactTarget("%140"), "%140");
+  const calls = [];
+  const t = tmuxAdapter((cmd, args) => {
+    calls.push(args);
+    return "%1\t0\t0\tclaude\t1\n";
+  });
+  t.listPanes("mission-x");
+  t.capture("mission-x:0.0");
+  t.sendLiteral("mission-x:0.0", "hi");
+  t.sendEnter("mission-x:0.0");
+  assert.deepEqual(calls.map((a) => a[a.indexOf("-t") + 1]), ["=mission-x:", "=mission-x:0.0", "=mission-x:0.0", "=mission-x:0.0"]);
+});
+
+test("R6: a person's text that holds status words is still their text", () => {
+  const box = (line) => `${RULE}\n❯ ${line}\n${RULE}\n  ⏵⏵ bypass permissions on (shift+tab to cycle)`;
+  for (const typed of ["half-written note for agents in the README", "press ctrl+c to stop", "shift+tab cycles modes", "bypass permissions later", "/rc then"]) {
+    assert.equal(composingText(box(typed)), typed);
+  }
+  assert.equal(composingText(box("")), "");
+  assert.equal(composingText(`${RULE}\n❯ \n  ⏵⏵ bypass permissions on\n${RULE}`), "", "the mode line is furniture only as a whole line");
+});
+
+test("R7: a pane whose prompt box cannot be read is never typed into (a codex or bare shell prompt)", async () => {
+  const tmux = fakeTmux({ panes: { seat: [pane({ command: "codex" })] }, captures: { "seat:0.0": "› a codex draft nobody sent" } });
+  const r = await run(tmux, { record: steerRecord(), grantRecord: grantRecord(), priorAttempts: 0 });
+  assert.equal(r.status, "blocked");
+  assert.equal(r.typed, false);
+  assert.match(r.message, /cannot be read/);
+  assert.equal(tmux.sent.length, 0);
+  assert.equal(composingText("› a codex draft"), null);
+});
+
+test("R8: a steer that typed and then lost its pane is typed, so it is counted and never re-runnable", async () => {
+  let n = 0;
+  const tmux = fakeTmux({ panes: { seat: [pane()] }, captures: { "seat:0.0": IDLE } });
+  const list = tmux.listPanes;
+  tmux.listPanes = (s) => (n++ === 0 ? list(s) : [pane({ command: "bash" })]);
+  const r = await run(tmux, { record: steerRecord(), grantRecord: grantRecord(), priorAttempts: 0 });
+  assert.equal(r.status, "stale_binding");
+  assert.equal(r.typed, true);
+  const rec = { id: "session_steer_request:x", kind: "session_steer_request", refs: ["run_request:grant-1"], approval_state: "not_required", completion_receipt: { steer_status: r.status, typed: r.typed, outcome: r.typed ? r.status : "failed" } };
+  assert.equal(steerAttempts([rec], "run_request:grant-1"), 1);
+  assert.notEqual(rec.completion_receipt.outcome, "failed");
 });

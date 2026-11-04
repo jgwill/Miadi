@@ -22,15 +22,51 @@
 import type { ConnectorRecord } from "./records.js";
 import type { RequestProjection } from "./request-state.js";
 import { steerAttempts, steeringGrantOf, checkGrant } from "./steer.js";
+import type { FactoryReceipt } from "./factory-receipt.js";
+import { missionResult, redactResult, submittedWithWriteTier, type GithubGet, type MissionResult } from "./mission-result.js";
 
 export interface MissionSession {
-  /** How this session is bound to the mission: signed_ref (a session: ref on the record), brief_target (the delivered brief's `to`), named (the requested name). */
-  association: "signed_ref" | "brief_target" | "named";
+  /**
+   * How this session is bound to the mission: factory_receipt (the factory runner's delivery
+   * receipt names the record, the tmux session, the pane and the Claude Code session id that
+   * took the brief), signed_ref (a session: ref on the record), brief_target (the delivered
+   * brief's `to`), named (the requested name).
+   */
+  association: "factory_receipt" | "signed_ref" | "brief_target" | "named";
   session: string;
   live: "running" | "absent" | "unknown";
+  /** Busy or idle is the seat's turn state, never completion. */
   activity?: "busy" | "idle" | "unknown";
+  /** miadi_registry: Miadi's session registry; pane_peek: a read-only capture of the bound pane. */
+  activity_source?: "miadi_registry" | "pane_peek";
+  /** When the registry last saw that activity. */
+  activity_at?: string;
+  /** The Claude Code session id (factory_receipt). */
+  session_id?: string;
+  /** The tmux pane id the brief was typed into (factory_receipt). */
+  pane_id?: string;
+  delivered_at?: string;
+  /**
+   * verified: the factory receipt and Miadi's session registry agree on the session id, tmux session
+   * and pane. receipt_only: only the receipt says so (the registry is unavailable or shows no live
+   * seat). unverified_association: the registry places that session elsewhere.
+   */
+  binding?: "verified" | "receipt_only" | "unverified_association";
+  binding_reason?: string;
+  /** The fields the receipt and the registry were compared on; a field one side lacks is not compared. */
+  binding_compared?: string[];
   /** Present when Miadi's session view was joined (write tier). */
   miadi?: unknown;
+}
+
+/** The provider the mission asked for, the one resolved on the host, and the one that ran. */
+export interface MissionProvider {
+  requested: string | null;
+  resolved: string | null;
+  actual: string | null;
+  actual_source?: "factory_receipt" | "miadi_registry";
+  /** False when the agent that ran is not the one requested or resolved; nothing was re-run because of it. */
+  match: boolean | "unknown";
 }
 
 /** What the connector could establish about a GitHub reference. `unverified` is never `not_found`: without access the connector cannot tell. */
@@ -88,21 +124,27 @@ export interface MissionStageTruth {
    */
   released: "verified" | "receipt_recorded" | "stale" | "live_mismatch" | "claimed_unverified" | "no_evidence";
   release_evidence?: ReleaseEvidence;
+  /** The agent submitted a result naming this mission (a completion proposal). Its own claim; see result. */
+  result_submitted: boolean;
+  /** The standing submission names the mission, ends a bound session and was made with the write tier. */
+  result_verified: boolean;
+  /** The person's decision on the standing submission's ending; none without one. Accepted is not closed unless the ending exits. */
+  completion: MissionResult["completion"];
   /** True only with an approved ending (exit or complete_then_exit) naming this mission in its `mission` field, for one of its sessions. A completed request is not a closure. */
   closed: boolean;
   closure_evidence?: ClosureEvidence;
 }
 
-export type MissionResolution = "exact" | "declared_primary" | "inferred_primary" | "ambiguous_mission" | "related_only";
+export type MissionResolution = "exact" | "declared_primary" | "factory_bound" | "inferred_primary" | "ambiguous_mission" | "related_only";
 
 export interface MissionCandidate {
   id: string;
   kind: string;
   created_at: string;
-  /** primary: the reference is this record's primary issue. related: an issue it cites and does not implement. cited: a session it cites. */
-  relation: "primary" | "related" | "cited";
-  /** declared: body.primary_issue. first_issue_ref: inferred from the first issue in refs. cited_ref: the reference is in its refs. */
-  provenance: "declared" | "first_issue_ref" | "cited_ref";
+  /** primary: the reference is this record's primary issue. related: an issue it cites and does not implement. cited: a session it cites. bound: the session the factory delivered it to. */
+  relation: "primary" | "related" | "cited" | "bound";
+  /** declared: body.primary_issue. first_issue_ref: inferred from the first issue in refs. cited_ref: the reference is in its refs. factory_receipt: the factory delivered it to that session. */
+  provenance: "declared" | "first_issue_ref" | "cited_ref" | "factory_receipt";
   primary_issue?: string;
 }
 
@@ -110,7 +152,7 @@ export interface MissionIdentity {
   resolution: MissionResolution;
   /** A declared primary that another request also holds by inference: reported, not authorizing. */
   contested?: boolean;
-  /** True only for exact and an uncontested declared_primary: a steer, release or closure may name this mission. */
+  /** True only for exact, factory_bound and an uncontested declared_primary: a steer, release or closure may name this mission. */
   authorizes_actions: boolean;
   primary_issue?: { ref: string; provenance: "declared" | "first_issue_ref" };
   /** Every request citing the reference, newest first, with its relation. Empty for an exact id. */
@@ -126,9 +168,21 @@ export interface MissionStatus {
   standing?: RequestProjection;
   queue?: { state: string };
   sessions?: MissionSession[];
+  provider?: MissionProvider;
   issues?: { ref: string; relation: "primary" | "related"; state: string; title?: string; merged?: boolean; access?: string }[];
   steering?: { grant: "none" | "active" | "expired_grant" | "exhausted"; attempts_used: number; max_attempts?: number };
   stage_truth?: MissionStageTruth;
+  /**
+   * The furthest stage with evidence, read first: awaiting_decision, recording, sent_back, declined,
+   * approved, queued, delivered, running, result_submitted_unverified, result_submitted_awaiting_completion_approval,
+   * result_submitted_completion_declined, result_submitted_revision_requested, completion_accepted,
+   * merged, released, closed. stage_truth holds each stage on its own.
+   */
+  mission_stage?: string;
+  /** Decisions only a person takes that this mission waits on, each with where it is taken. */
+  pending_human_gates?: { gate: "run_approval" | "completion_approval" | "unverified_completion_approval" | "steer_approval"; record: string; approval_url?: string }[];
+  /** What the agent returned: summary, outputs with their checks, tests, blockers and the completion decision (jgwill/Miadi#921). */
+  result?: MissionResult;
   next_authorized_action?: string;
   notes: string[];
 }
@@ -138,8 +192,27 @@ export interface MissionStatusDeps {
   projectOf: (record: ConnectorRecord) => RequestProjection | null;
   /** Live tmux session names, when the host can list them (write tier only). */
   tmuxSessions?: () => string[];
-  /** Read-only peek: is the named session's first pane mid-turn? (write tier only.) */
-  paneBusy?: (session: string) => "busy" | "idle" | "unknown";
+  /** Read-only peek: is the named session's pane mid-turn? The pane id when the binding names one, else the first pane. (write tier only.) */
+  paneBusy?: (session: string, paneId?: string) => "busy" | "idle" | "unknown";
+  /** Whether the tmux session still holds the pane id (write tier only); undefined when it cannot be listed. */
+  panePresent?: (session: string, paneId: string) => boolean | undefined;
+  /** The factory runner's delivery receipts for one record, newest first (write tier only). */
+  factoryReceiptsOf?: (recordId: string) => FactoryReceipt[];
+  /** The records the factory delivered to one Claude Code session id (write tier only). */
+  recordsBoundTo?: (sessionId: string) => string[];
+  /** GitHub reads for a result's outputs, as the connector can make them. */
+  githubGet?: GithubGet;
+  /**
+   * The Claude Code session ids the factory delivered a record to, for every tier: what a result
+   * and a closure are checked against never depends on who is reading (#922 R5). Never shown.
+   */
+  boundSessionIdsOf?: (recordId: string) => string[];
+  /** The unredacted ledger, for checking results and closures; what is shown still comes from `records`. */
+  trustedRecords?: ConnectorRecord[];
+  /** The viewer holds the write tier: session ids in the result and the closure are shown. Default true. */
+  operator?: boolean;
+  /** The approval page of a record. */
+  approvalUrl?: (id: string) => string;
   /** Miadi's session view by session:<uuid> (write tier only). */
   sessionOf?: (id: string) => Promise<unknown>;
   issueOf?: (owner: string, repo: string, n: string) => Promise<IssueLookup>;
@@ -182,9 +255,9 @@ export interface ResolvedSubject {
   candidates: MissionCandidate[];
 }
 
-/** Whether a resolved reference may be acted on: an exact id, or a declared primary nobody else holds. */
+/** Whether a resolved reference may be acted on: an exact id, the one record the factory delivered to a session, or a declared primary nobody else holds. */
 export function authorizesActions(found: Pick<ResolvedSubject, "resolution" | "contested">): boolean {
-  return found.resolution === "exact" || (found.resolution === "declared_primary" && !found.contested);
+  return found.resolution === "exact" || found.resolution === "factory_bound" || (found.resolution === "declared_primary" && !found.contested);
 }
 
 /**
@@ -193,11 +266,24 @@ export function authorizesActions(found: Pick<ResolvedSubject, "resolution" | "c
  * Expects the folded ledger (`current()`), so a superseding record never stands
  * as a mission of its own.
  */
-export function resolveMissionSubject(ref: string, records: ConnectorRecord[]): ResolvedSubject | null {
+export function resolveMissionSubject(
+  ref: string,
+  records: ConnectorRecord[],
+  opts: { recordsBoundTo?: (sessionId: string) => string[] } = {},
+): ResolvedSubject | null {
   const exact = records.find((r) => r.id === ref);
   if (exact) return { record: exact, via: "record_id", resolution: "exact", candidates: [] };
   // A request retired as an earlier version of another (jgwill/Miadi#919) is not a mission of its own.
   const missions = records.filter((r) => MISSION_KINDS.has(r.kind) && (r.completion_receipt as { decision?: string } | undefined)?.decision !== "superseded").sort(newestFirst);
+
+  // A session the factory delivered a mission to is bound by the runner's receipt, not by a citation (jgwill/Miadi#909).
+  const sessionMatch = SESSION_REF.exec(ref);
+  if (sessionMatch && opts.recordsBoundTo) {
+    const ids = new Set(opts.recordsBoundTo(sessionMatch[1]));
+    const bound = missions.filter((r) => ids.has(r.id));
+    if (bound.length === 1) return { record: bound[0], via: "factory_receipt", resolution: "factory_bound", candidates: [candidate(bound[0], "bound", "factory_receipt")] };
+    if (bound.length > 1) return { via: "factory_receipt", resolution: "ambiguous_mission", candidates: bound.map((r) => candidate(r, "bound", "factory_receipt")) };
+  }
 
   if (SESSION_REF.test(ref)) {
     const citing = missions.filter((r) => r.refs.includes(ref));
@@ -227,8 +313,23 @@ export function resolveMissionSubject(ref: string, records: ConnectorRecord[]): 
   return null;
 }
 
-function nextAction(record: ConnectorRecord, standing: RequestProjection | null, queue: { state: string } | undefined): string {
+function nextAction(record: ConnectorRecord, standing: RequestProjection | null, queue: { state: string } | undefined, result?: MissionResult): string {
   if (!standing) return "Read the record itself; it is not an approvable request.";
+  if (result?.current && !result.verified && (standing.stage === "dispatching" || standing.stage === "completed")) {
+    return `A result names this mission but is not verified (${result.current.association_reason}) Read it as a claim; its decision does not complete the mission.`;
+  }
+  if (result?.current && (standing.stage === "dispatching" || standing.stage === "completed")) {
+    switch (result.completion) {
+      case "pending_approval":
+        return `The agent submitted its result (${result.current.record}). Read result.current; a person with Miadi's write tier decides its ending on its approval page. Nothing closes before that.`;
+      case "accepted":
+        return "The person accepted the ending. What remains is any merge or release this mission needs, each by its own receipt.";
+      case "declined":
+        return "The person declined the ending; the session stays open. Follow it, or steer it inside the approved grant.";
+      case "revision_requested":
+        return "The person sent the ending back; the agent revises its result and submits again.";
+    }
+  }
   switch (standing.stage) {
     case "awaiting_decision":
       return "A person with Miadi's write tier decides on its approval page or a decisions card.";
@@ -307,6 +408,8 @@ function closureTruth(record: ConnectorRecord, records: ConnectorRecord[], missi
       const b = (r.body ?? {}) as Record<string, unknown>;
       if (r.kind !== "session_completion_proposal" || r.approval_state !== "approved" || b.mission !== record.id) return false;
       if (!CLOSING_ENDINGS.has(str(b.ending))) return false;
+      // The same trust as a verified result: an ending submitted below the write tier closes nothing (#922 R3, R4).
+      if (!submittedWithWriteTier(r)) return false;
       return missionSessions.size === 0 || missionSessions.has(str(b.session_id));
     })
     .sort(newestFirst);
@@ -326,7 +429,7 @@ function closureTruth(record: ConnectorRecord, records: ConnectorRecord[], missi
 
 export async function missionStatus(ref: string, records: ConnectorRecord[], deps: MissionStatusDeps): Promise<MissionStatus> {
   const notes: string[] = [];
-  const found = resolveMissionSubject(ref, records);
+  const found = resolveMissionSubject(ref, records, { recordsBoundTo: deps.recordsBoundTo });
   if (!found) return { ref, found: false, notes: ["No mission record resolves from this reference."] };
   if (!found.record) {
     const ambiguous = found.resolution === "ambiguous_mission";
@@ -363,10 +466,94 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
 
   // The sessions this mission names, each with how it is bound.
   const sessions: MissionSession[] = [];
-  const live = deps.tmuxSessions ? new Set(deps.tmuxSessions()) : undefined;
+  // A lister that fails says nothing: unknown, never absent (#922 R10).
+  let live: Set<string> | undefined;
+  try {
+    live = deps.tmuxSessions ? new Set(deps.tmuxSessions()) : undefined;
+  } catch {
+    live = undefined;
+  }
   const briefTo = ((record.completion_receipt ?? {}) as Record<string, any>).to;
   const named = String((record.body as Record<string, unknown>).session ?? "") || undefined;
   const seen = new Set<string>();
+  const seenIds = new Set<string>();
+  const view = async (id: string): Promise<unknown> => (deps.sessionOf ? deps.sessionOf(id).catch(() => ({ state: "unavailable" })) : undefined);
+
+  // 1. The factory runner's receipt: the record, the tmux session, the pane and the session id that took the brief (jgwill/Miadi#909).
+  const receipts = deps.factoryReceiptsOf?.(record.id) ?? [];
+  let provider: MissionProvider | undefined;
+  for (const rc of receipts) {
+    if (seen.has(rc.tmux_session) && (!rc.session_id || seenIds.has(rc.session_id))) continue;
+    seen.add(rc.tmux_session);
+    if (rc.session_id) seenIds.add(rc.session_id);
+    const miadi = rc.session_id ? ((await view(rc.session_id)) as Record<string, any> | undefined) : undefined;
+    const reg = miadi && typeof miadi === "object" && miadi.live && typeof miadi.live === "object" ? (miadi.live as Record<string, any>) : undefined;
+    let binding: NonNullable<MissionSession["binding"]>;
+    let binding_reason: string;
+    let binding_compared: string[] | undefined;
+    if (!rc.session_id) {
+      binding = "receipt_only";
+      binding_reason = "The runner recorded no session id for this delivery.";
+    } else if (!miadi || (miadi as Record<string, unknown>).state === "unavailable" || (miadi as Record<string, unknown>).error) {
+      binding = "receipt_only";
+      binding_reason = "Miadi's session registry could not be read; only the runner's receipt binds this session.";
+    } else if (!reg) {
+      binding = "receipt_only";
+      binding_reason = "Miadi's session registry knows the session but shows no live seat for it now.";
+    } else if (str(reg.tmux_session) === rc.tmux_session && (!rc.pane_id || !str(reg.pane_id) || str(reg.pane_id) === rc.pane_id)) {
+      binding = "verified";
+      binding_compared = ["session_id", "tmux_session", ...(rc.pane_id && str(reg.pane_id) ? ["pane_id"] : [])];
+      binding_reason = `The factory receipt and Miadi's session registry agree on ${binding_compared.join(", ")}.`;
+    } else {
+      binding = "unverified_association";
+      binding_reason = `The receipt names ${rc.tmux_session} ${rc.pane_id ?? ""}, but the registry places session ${rc.session_id} in ${str(reg.tmux_session) || "(none)"} ${str(reg.pane_id)}.`.replace(/\s+/g, " ");
+    }
+    const inTmux = live ? live.has(rc.tmux_session) : undefined;
+    const paneThere = inTmux && rc.pane_id && deps.panePresent ? deps.panePresent(rc.tmux_session, rc.pane_id) : undefined;
+    const liveState: MissionSession["live"] = live ? (inTmux && paneThere !== false ? "running" : "absent") : reg ? "running" : "unknown";
+    if (inTmux && paneThere === false) {
+      binding_reason += ` Pane ${rc.pane_id} is no longer in ${rc.tmux_session}; the seat was replaced or restored.`;
+      if (binding === "verified") binding = "unverified_association";
+    }
+    const regStatus = str(reg?.status);
+    const activity: MissionSession["activity"] | undefined =
+      binding === "verified" && (regStatus === "busy" || regStatus === "idle")
+        ? regStatus
+        : liveState === "running" && deps.paneBusy
+          ? deps.paneBusy(rc.tmux_session, rc.pane_id)
+          : undefined;
+    sessions.push({
+      association: "factory_receipt",
+      session: rc.tmux_session,
+      ...(rc.session_id ? { session_id: rc.session_id } : {}),
+      ...(rc.pane_id ? { pane_id: rc.pane_id } : {}),
+      delivered_at: rc.at,
+      live: liveState,
+      ...(activity ? { activity, activity_source: binding === "verified" && regStatus ? ("miadi_registry" as const) : ("pane_peek" as const) } : {}),
+      ...(activity && binding === "verified" && str(reg?.updated_at) ? { activity_at: str(reg!.updated_at) } : {}),
+      binding,
+      binding_reason,
+      ...(binding_compared ? { binding_compared } : {}),
+      ...(miadi ? { miadi } : {}),
+    });
+    if (!provider) {
+      const b = record.body as Record<string, unknown>;
+      const requested = str(b.provider) || null;
+      const resolved = str(b.resolved_provider) || null;
+      const actual = rc.provider || str((miadi as Record<string, any> | undefined)?.agent) || null;
+      provider = {
+        requested,
+        resolved,
+        actual,
+        ...(actual ? { actual_source: rc.provider ? ("factory_receipt" as const) : ("miadi_registry" as const) } : {}),
+        match: !actual || !(resolved ?? requested) ? "unknown" : actual === (resolved ?? requested),
+      };
+      if (provider.match === false) {
+        notes.push(`The mission asked for ${requested ?? "(none)"}${resolved && resolved !== requested ? ` (resolved ${resolved})` : ""}; the factory ran ${actual}. Nothing was re-run because of it.`);
+      }
+    }
+  }
+
   const addSession = (session: string, association: MissionSession["association"]) => {
     if (seen.has(session)) return;
     seen.add(session);
@@ -374,7 +561,7 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
       association,
       session,
       live: live ? (live.has(session) ? "running" : "absent") : "unknown",
-      ...(deps.paneBusy && live?.has(session) ? { activity: deps.paneBusy(session) } : {}),
+      ...(deps.paneBusy && live?.has(session) ? { activity: deps.paneBusy(session), activity_source: "pane_peek" as const } : {}),
     });
   };
   if (typeof briefTo === "string" && briefTo) addSession(briefTo.replace(/^new:/, ""), "brief_target");
@@ -382,11 +569,27 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
   for (const r of record.refs) {
     const m = SESSION_REF.exec(r);
     if (m) {
-      const miadi = deps.sessionOf ? await deps.sessionOf(m[1]).catch(() => ({ state: "unavailable" })) : undefined;
-      sessions.push({ association: "signed_ref", session: r, live: "unknown", ...(miadi ? { miadi } : {}) });
+      if (seenIds.has(m[1])) continue; // the receipt already binds it
+      const miadi = await view(m[1]);
+      sessions.push({ association: "signed_ref", session: r, session_id: m[1], live: "unknown", ...(miadi ? { miadi } : {}) });
     }
   }
   if (!live) notes.push("Live session state was not joined (the viewer's tier or the host does not allow it).");
+  if (deps.factoryReceiptsOf && !receipts.length && record.approval_state === "approved") {
+    notes.push("The factory has no delivery receipt for this mission; its session is known only by name.");
+  }
+  // The sessions a result must come from: the runner's receipts (for every tier), else the session refs the record carries.
+  const boundIds = new Set<string>([...seenIds, ...(deps.boundSessionIdsOf?.(record.id) ?? [])]);
+  if (!boundIds.size) for (const r of record.refs) {
+    const m = SESSION_REF.exec(r);
+    if (m) boundIds.add(m[1]);
+  }
+  const evidence = deps.trustedRecords ?? records;
+  const operator = deps.operator ?? true;
+  // The closure set is built from the record as stored, not as this viewer is shown it (#922 R15).
+  const stored = evidence.find((r) => r.id === record.id) ?? record;
+  const storedTo = str(((stored.completion_receipt ?? {}) as Record<string, any>).to).replace(/^new:/, "");
+  const storedNamed = str((stored.body as Record<string, unknown>).session);
 
   const issues: NonNullable<MissionStatus["issues"]> = [];
   if (deps.issueOf) {
@@ -419,8 +622,16 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
   const prs = issues.filter((i) => i.merged !== undefined);
   const unverifiedRefs = issues.some((i) => i.state === "unverified");
   const release = releaseTruth(record, records, deps, now);
-  const missionSessions = new Set(sessions.map((x) => x.session.replace(/^session:/, "")));
-  const closure = closureTruth(record, records, missionSessions);
+  const missionSessions = new Set([
+    ...sessions.map((x) => x.session.replace(/^session:/, "")),
+    ...boundIds,
+    ...(storedTo ? [storedTo] : []),
+    ...(storedNamed ? [storedNamed] : []),
+  ]);
+  const closureFound = closureTruth(record, evidence, missionSessions);
+  const closure = closureFound && !operator ? (({ session_id: _s, ...rest }) => rest as ClosureEvidence)(closureFound) : closureFound;
+  const checked = await missionResult(record, evidence, boundIds, { githubGet: deps.githubGet, approvalUrl: deps.approvalUrl, now: () => now });
+  const result = operator ? checked : redactResult(checked);
   const choice = standing?.decision?.choice ?? (str(receipt.decision) || undefined);
   const instructions = standing?.decision?.instructions ?? (str(receipt.instructions) || undefined);
   const stageTruth: MissionStageTruth = {
@@ -438,9 +649,18 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
     pr_merged: unverifiedRefs ? "unverified" : prs.length ? (prs.every((p) => p.merged) ? "merged" : "open_or_absent") : "no_pr",
     released: release.released,
     ...(release.release_evidence ? { release_evidence: release.release_evidence } : {}),
+    result_submitted: result.state === "submitted",
+    result_verified: result.verified,
+    completion: result.completion,
     closed: Boolean(closure),
     ...(closure ? { closure_evidence: closure } : {}),
   };
+  if (result.state === "submitted" && result.verified && result.completion === "pending_approval") {
+    notes.push("The agent submitted its result; its ending waits for a person's decision. Submitted is not accepted, and accepted is not closed.");
+  }
+  if (stageTruth.running === "evidence" && result.state === "no_result_submitted") {
+    notes.push("A live seat, busy or idle, is not a result: nothing names this mission as its submitted result yet.");
+  }
   if (stageTruth.running === "no_evidence" && record.approval_state === "approved") {
     notes.push("No bound session shows live; an idle or absent pane is not proof of completion or failure.");
   }
@@ -472,10 +692,51 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
     sessions,
     issues,
     steering: { grant: grantState, attempts_used: attempts, ...(grant?.max_attempts !== undefined ? { max_attempts: grant.max_attempts } : {}) },
+    ...(provider ? { provider } : {}),
     stage_truth: stageTruth,
+    mission_stage: missionStage(standing ?? null, stageTruth),
+    pending_human_gates: pendingGates(record, records, result, deps.approvalUrl),
+    result,
     next_authorized_action: identity.authorizes_actions
-      ? nextAction(record, standing ?? null, queue)
-      : `Not authorizing (${found.contested ? "contested" : "inferred"}): call mission_status with ${record.id} before acting. ${nextAction(record, standing ?? null, queue)}`,
+      ? nextAction(record, standing ?? null, queue, result)
+      : `Not authorizing (${found.contested ? "contested" : "inferred"}): call mission_status with ${record.id} before acting. ${nextAction(record, standing ?? null, queue, result)}`,
     notes,
   };
+}
+
+/** The furthest stage the evidence reaches. Each stage keeps its own truth in stage_truth. */
+export function missionStage(standing: RequestProjection | null, t: MissionStageTruth): string {
+  if (standing && ["awaiting_decision", "recording", "sent_back", "declined"].includes(standing.stage)) return standing.stage;
+  if (t.closed) return "closed";
+  if (t.released === "verified" || t.released === "receipt_recorded") return "released";
+  if (t.pr_merged === "merged") return "merged";
+  if (t.completion === "accepted") return "completion_accepted";
+  if (t.result_submitted && !t.result_verified) return "result_submitted_unverified";
+  if (t.result_submitted) {
+    if (t.completion === "declined") return "result_submitted_completion_declined";
+    if (t.completion === "revision_requested") return "result_submitted_revision_requested";
+    return "result_submitted_awaiting_completion_approval";
+  }
+  if (t.running === "evidence") return "running";
+  if (t.delivered) return "delivered";
+  if (t.queued) return "queued";
+  return t.approved ? "approved" : (standing?.stage ?? "recorded");
+}
+
+function pendingGates(
+  record: ConnectorRecord,
+  records: ConnectorRecord[],
+  result: MissionResult,
+  approvalUrl?: (id: string) => string,
+): NonNullable<MissionStatus["pending_human_gates"]> {
+  const gates: NonNullable<MissionStatus["pending_human_gates"]> = [];
+  const url = (id: string) => (approvalUrl ? { approval_url: approvalUrl(id) } : {});
+  if (record.approval_state === "awaiting_approval") gates.push({ gate: "run_approval", record: record.id, ...url(record.id) });
+  if (result.current && result.current.decision === "pending_approval") {
+    gates.push({ gate: result.verified ? "completion_approval" : "unverified_completion_approval", record: result.current.record, ...url(result.current.record) });
+  }
+  for (const r of records) {
+    if (r.kind === "session_steer_request" && r.approval_state === "awaiting_approval" && r.refs.includes(record.id)) gates.push({ gate: "steer_approval", record: r.id, ...url(r.id) });
+  }
+  return gates;
 }
