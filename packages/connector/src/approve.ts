@@ -22,6 +22,7 @@ import { MiadiUnavailable, type MiadiPerson } from "./people.js";
 import { current, newRecordId, type ConnectorRecord } from "./records.js";
 import { APPROVABLE, projectRequest, type RequestProjection } from "./request-state.js";
 import { factoryDir, runBriefFile, readQueueState } from "./queue-state.js";
+import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord } from "./factory-receipt.js";
 import { steerAttempts, steerSession, tmuxAdapter, type TmuxLike } from "./steer.js";
 import { contentHash, versionOf } from "./revisions.js";
 export { factoryDir, runBriefFile, readQueueState } from "./queue-state.js";
@@ -260,14 +261,23 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
       const grantId = record.refs.find((r) => r.startsWith("run_request:") || r.startsWith("work_proposal:"));
       const grantRecord = grantId ? current(deps.ledger.all()).find((x) => x.id === grantId) : undefined;
       if (!grantRecord) return { outcome: "failed", message: "The run whose grant this steer cites is gone." };
+      // The pane the factory delivered the mission to, when it recorded one (jgwill/Miadi#909).
+      const bound = receiptsForRecord(readFactoryReceipts(factoryLedgerPath(deps.factoryDir ?? factoryDir())), grantRecord.id)[0];
       const result = await steerSession(
         { tmux: deps.tmux ?? tmuxAdapter(), stateDir: deps.config.stateDir, ...(deps.steerSettleMs !== undefined ? { settleMs: deps.steerSettleMs } : {}) },
-        { record, grantRecord, priorAttempts: steerAttempts(current(deps.ledger.all()), grantRecord.id), authorized: true },
+        {
+          record,
+          grantRecord,
+          priorAttempts: steerAttempts(current(deps.ledger.all()), grantRecord.id),
+          authorized: true,
+          ...(bound ? { binding: { session: bound.tmux_session, ...(bound.pane_id ? { pane_id: bound.pane_id } : {}) } } : {}),
+        },
       );
       const delivered = result.status === "accepted" || result.status === "submitted";
       return {
         outcome: delivered ? result.status : "failed",
         steer_status: result.status,
+        typed: result.typed,
         message: result.message,
         ...(result.target ? { target: result.target } : {}),
         ...(result.artifact ? { artifact: result.artifact } : {}),

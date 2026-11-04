@@ -15,7 +15,18 @@ export {
   type ClaimCategory,
   type RecordKind,
 } from "./records.js";
-export { TOOL_STATUS } from "./tools.js";
+export { TOOL_STATUS, githubGetter, steeringTransport } from "./tools.js";
+export { factoryLedgerPath, readFactoryReceipts, receiptsForRecord, recordsForSession, type FactoryReceipt } from "./factory-receipt.js";
+export {
+  classifyOutput,
+  missionResult,
+  type GithubAnswer,
+  type GithubGet,
+  type MissionOutput,
+  type MissionResult,
+  type OutputCheck,
+  type ResultSubmission,
+} from "./mission-result.js";
 export { runBrief, readQueueState } from "./approve.js";
 export {
   PROVIDERS,
@@ -29,7 +40,17 @@ export {
   type ProviderResolution,
   type RouterPreflight,
 } from "./providers.js";
-export { missionStatus, primaryIssueOf, resolveMissionSubject, type MissionStatus, type MissionStatusDeps, type MissionIdentity } from "./mission-status.js";
+export {
+  missionStage,
+  missionStatus,
+  primaryIssueOf,
+  resolveMissionSubject,
+  type MissionIdentity,
+  type MissionProvider,
+  type MissionSession,
+  type MissionStatus,
+  type MissionStatusDeps,
+} from "./mission-status.js";
 export {
   modelPreflight,
   candidatesFor,
@@ -50,6 +71,7 @@ export {
   BUSY_PATTERNS,
   STEER_STATUSES,
   checkGrant,
+  composingText,
   isBusy,
   readSteerArtifact,
   steerAttempts,

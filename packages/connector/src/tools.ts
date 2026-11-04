@@ -50,6 +50,9 @@ import {
   type JevAdapter,
 } from "./model-preflight.js";
 import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steerSession, type TmuxLike } from "./steer.js";
+import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord, recordsForSession, type FactoryReceipt } from "./factory-receipt.js";
+import { missionResult, type GithubAnswer, type GithubGet } from "./mission-result.js";
+import { factoryDir as defaultFactoryDir } from "./queue-state.js";
 import { join } from "node:path";
 import { artefactVisibility, readArtefactWeave, saveResearchArtefact } from "@miadi/inquiry-weave";
 import { ResearchUploads, UploadRefusal } from "./uploads.js";
@@ -185,6 +188,36 @@ export function githubAccess(status: number, hasToken: boolean): string {
   return `github_${status}`;
 }
 
+/** GitHub answers kept briefly, so one status read does not spend the unauthenticated rate limit twice. */
+const githubCache = new Map<string, { at: number; answer: GithubAnswer }>();
+const GITHUB_CACHE_MS = 5 * 60_000;
+
+/** A GitHub REST read as the connector can make it: GITHUB_TOKEN when the host has one, else anonymous. */
+export function githubGetter(fetchImpl: typeof fetch = fetch, token: string | undefined = process.env.GITHUB_TOKEN): GithubGet {
+  return async (path) => {
+    const hit = githubCache.get(path);
+    if (hit && Date.now() - hit.at < GITHUB_CACHE_MS) return hit.answer;
+    const headers: Record<string, string> = { accept: "application/vnd.github+json", ...(token ? { authorization: "Bearer " + token } : {}) };
+    let answer: GithubAnswer;
+    try {
+      const res = await fetchImpl(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(15_000) });
+      answer = res.ok ? { ok: true, json: await res.json() } : { ok: false, status: res.status, access: githubAccess(res.status, Boolean(token)) };
+    } catch {
+      answer = { ok: false, status: 0, access: "unreachable" };
+    }
+    // Rate limits and outages are not kept: the next read asks again.
+    if (answer.ok || answer.status === 404) githubCache.set(path, { at: Date.now(), answer });
+    return answer;
+  };
+}
+
+/** Whether the steering transport works now: registered is not operational (jgwill/Miadi#909). */
+export function steeringTransport(tmux: TmuxLike | undefined): { tool: "registered"; transport: "operational" | "unavailable"; reason?: string } {
+  if (!tmux) return { tool: "registered", transport: "unavailable", reason: "The connector host was started without a steering surface." };
+  if (tmux.available && !tmux.available()) return { tool: "registered", transport: "unavailable", reason: "The host's tmux server does not answer." };
+  return { tool: "registered", transport: "operational" };
+}
+
 function episodeRef(input: string): string {
   // miadi-chronicle://316, miadi-chronicle:316, chronicle:<folder>, a folder, or a number
   return encodeURIComponent(input.replace(/^miadi-chronicle:(\/\/)?/, "").replace(/^chronicle:/, "").trim());
@@ -260,6 +293,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   const records = () => all().map(redact);
   const uploads = new ResearchUploads(join(config.stateDir, "uploads"));
   const touching = (ref: string) => records().filter((r) => r.refs.includes(ref) || r.evidence_refs.includes(ref) || r.id === ref);
+  /** The factory runner's delivery receipts, read fresh: operator data, for the write tier only. */
+  const receipts = (): FactoryReceipt[] => readFactoryReceipts(factoryLedgerPath(ctx.factoryDir ?? defaultFactoryDir()));
+  const github = githubGetter(ctx.approval?.fetchImpl ?? fetch);
 
   // ── reads ──────────────────────────────────────────────────────────────
 
@@ -297,6 +333,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           ledger: "connector ledger (append-only, /srv/miadi/connector)",
         },
         tools: TOOL_STATUS,
+        // Registered is not operational: whether a steer can reach a pane on this host now (jgwill/Miadi#909).
+        steering: steeringTransport(ctx.tmux),
         foundation_read: {
           permission: FOUNDATIONS_PERMISSION,
           held: foundations,
@@ -470,7 +508,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       requireTier(person, "write");
       const id = session_id.replace(/^session:/, "");
       const session = await miadi.get(person.token, `/api/session/${encodeURIComponent(id)}`);
-      return { ...session, connector_records: touching(`session:${id}`) };
+      // The missions the factory delivered to this session, by the runner's receipt (jgwill/Miadi#909).
+      const all = receipts();
+      const missions = recordsForSession(all, id).map((record) => {
+        const rc = all.filter((x) => x.record === record && x.session_id === id).sort((a, b) => b.at.localeCompare(a.at))[0];
+        return { record, binding: "factory_receipt", delivered_at: rc?.at, tmux_session: rc?.tmux_session, pane_id: rc?.pane_id, read: `mission_status with ${record}` };
+      });
+      return { ...session, missions, connector_records: touching(`session:${id}`) };
     }),
   );
 
@@ -789,14 +833,22 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     "get_run_result",
     {
       title: "Where a requested run stands",
-      description: "A request's decision (approved, approved with changes, sent back for revision, declined), the approver's instructions, the brief queued for the factory intake once approved, whether the intake delivered it, and its receipt.",
+      description:
+        "A request's decision (approved, approved with changes, sent back for revision, declined), the approver's instructions, the brief queued for the factory intake once approved, whether the intake delivered it, its receipt, and for a run or work proposal the result its agent submitted (summary, outputs with their checks, tests, blockers, the pending or decided completion). mission_status joins the live session and every stage.",
       inputSchema: { record_id: z.string().min(1) },
       annotations: READ,
     },
     wrap(async ({ record_id }: { record_id: string }, extra) => {
-      who(extra);
+      const { person } = who(extra);
       const r = records().find((x) => x.id === record_id);
       if (!r) return { state: "not_found", record_id };
+      const isMission = r.kind === "run_request" || r.kind === "work_proposal";
+      // The sessions a result must come from: the runner's receipts (write tier), else the record's session refs.
+      const bound = new Set<string>(
+        person.api_tier === "write" ? receiptsForRecord(receipts(), r.id).flatMap((x) => (x.session_id ? [x.session_id] : [])) : [],
+      );
+      if (!bound.size) for (const ref of r.refs) if (/^session:[0-9a-f-]{36}$/.test(ref)) bound.add(ref.slice(8));
+      const result = isMission ? await missionResult(r, records(), bound, { githubGet: github, approvalUrl }) : undefined;
       return {
         record: r,
         version: versionOf(r),
@@ -808,6 +860,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         ...(r.approval_state === "revision_requested"
           ? { revision: { instructions: (r.completion_receipt as { instructions?: string } | undefined)?.instructions, next: `Revise it in place: revise_pending_request with request_id ${r.id} and expected_version ${versionOf(r)}.` } }
           : {}),
+        // What the agent returned (jgwill/Miadi#921). The projection above is the request; this is its result.
+        ...(result ? { result, mission_status: `mission_status with ${r.id} joins the live session, the stages and the human gates.` } : {}),
       };
     }),
   );
@@ -817,7 +871,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "Where a mission stands",
       description:
-        "One mission, joined and verified: its source request and decision, the sessions bound to it (live or not), its issues and PRs, what is approved, queued, delivered, running, merged, released or closed — each by its evidence, never inferred from an idle pane — and the next authorized action. An issue or session resolves only through the request that holds it as primary; several are ambiguous_mission, citations alone are related_only, and an inference authorizes nothing (identity.authorizes_actions). Released needs a release receipt with artifact, target, production check and a fresh time; closed needs an approved session ending that cites the mission. Operator details need Miadi's write tier. jgwill/Miadi#893, #913.",
+        "One mission, joined and verified: its source request and decision, the sessions bound to it (live or not), its issues and PRs, what is approved, queued, delivered, running, merged, released or closed — each by its evidence, never inferred from an idle pane — and the next authorized action. An issue or session resolves only through the request that holds it as primary; several are ambiguous_mission, citations alone are related_only, and an inference authorizes nothing (identity.authorizes_actions). Released needs a release receipt with artifact, target, production check and a fresh time; closed needs an approved session ending that cites the mission. A session the factory delivered a mission to resolves through the runner's receipt (factory_bound), cross-checked with Miadi's session registry (binding verified, receipt_only or unverified_association). result returns what the agent submitted through propose_session_completion naming the mission: summary, outputs with their checks, tests, blockers and the completion decision; mission_stage and pending_human_gates say where it stands and what waits on a person. Operator details need Miadi's write tier. jgwill/Miadi#893, #913, #909, #921.",
       inputSchema: {
         ref: z
           .string()
@@ -832,12 +886,14 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       return missionStatus(ref.trim(), records(), {
         projectOf: (r) => requestProjection(r, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir }),
         queueOf: (r) => (r.kind === "run_request" || r.kind === "work_proposal" ? readQueueState(r, ctx.factoryDir) : undefined),
-        tmuxSessions: writeTier ? (ctx.tmuxSessions ?? (() => [])) : undefined,
+        // Without a lister the host cannot say which sessions live: unknown, never "absent" (jgwill/Miadi#909).
+        tmuxSessions: writeTier ? (ctx.tmuxSessions ?? (ctx.tmux?.listSessions ? () => ctx.tmux!.listSessions!() : undefined)) : undefined,
         paneBusy:
           writeTier && ctx.tmux
-            ? (session) => {
+            ? (session, paneId) => {
                 try {
-                  const pane = ctx.tmux!.listPanes(session)[0];
+                  const panes = ctx.tmux!.listPanes(session);
+                  const pane = paneId ? panes.find((p) => p.id === paneId) : panes[0];
                   if (!pane) return "unknown";
                   return isBusy(ctx.tmux!.capture(`${session}:${pane.window}.${pane.pane}`)) ? "busy" : "idle";
                 } catch {
@@ -845,6 +901,20 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
                 }
               }
             : undefined,
+        panePresent:
+          writeTier && ctx.tmux
+            ? (session, paneId) => {
+                try {
+                  return ctx.tmux!.listPanes(session).some((p) => p.id === paneId);
+                } catch {
+                  return undefined;
+                }
+              }
+            : undefined,
+        factoryReceiptsOf: writeTier ? (id) => receiptsForRecord(receipts(), id) : undefined,
+        recordsBoundTo: writeTier ? (sessionId) => recordsForSession(receipts(), sessionId) : undefined,
+        githubGet: github,
+        approvalUrl,
         sessionOf: writeTier ? (id) => miadi.get(person.token, `/api/session/${encodeURIComponent(id)}`) : undefined,
         issueOf: async (owner, repo, n) => {
           const f = ctx.approval?.fetchImpl ?? fetch;
@@ -1363,6 +1433,32 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           .optional()
           .describe("The mission this ending closes, by record id. Only an approved exit or complete_then_exit that names the mission here closes it in mission_status (jgwill/Miadi#913)."),
         evidence_refs: refs,
+        result: z
+          .object({
+            summary: z.string().max(4000).optional().describe("What was achieved, in the agent's words. Default: the reason."),
+            outputs: z
+              .array(
+                z.object({
+                  ref: z.string().min(1).max(500).describe("A commit or file URL on GitHub, owner/repo#n, miadi-review:<uuid>, miadi-chronicle://<n>/<path>, a record id or a URL."),
+                  label: z.string().max(200).optional(),
+                  git_sha: z.string().regex(/^[0-9a-f]{7,40}$/).optional().describe("The commit sha, or the file's git blob sha, as submitted: a later change shows as changed_since_submission."),
+                }),
+              )
+              .max(30)
+              .optional(),
+            tests: z
+              .object({
+                command: z.string().max(300).optional(),
+                passed: z.number().int().min(0).optional(),
+                failed: z.number().int().min(0).optional(),
+                skipped: z.number().int().min(0).optional(),
+                note: z.string().max(1000).optional(),
+              })
+              .optional(),
+            blockers: z.array(z.string().min(1).max(500)).max(20).optional(),
+          })
+          .optional()
+          .describe("The mission's result as its agent returns it (jgwill/Miadi#921): mission_status and get_run_result read it back by the mission id. It is the agent's claim; outputs are checked when read."),
       },
       annotations: WRITE,
     },
@@ -1370,15 +1466,23 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       const { person, auth } = who(extra);
       requireContribute(auth);
       const id = a.session_id.replace(/^session:/, "");
+      const startedAt = new Date().toISOString();
       const r = append("session_completion_proposal", person, auth, {
         circle: "continuity",
         refs: a.mission ? [`session:${id}`, a.mission] : [`session:${id}`],
         evidence_refs: a.evidence_refs,
         approval_state: "awaiting_approval",
         idempotency_key: a.mission ? `${id}:${a.ending}:${a.mission}` : `${id}:${a.ending}`,
-        body: { session_id: id, ending: a.ending, reason: a.reason, ...(a.mission ? { mission: a.mission } : {}) },
+        body: { session_id: id, ending: a.ending, reason: a.reason, ...(a.mission ? { mission: a.mission } : {}), ...(a.result ? { result: a.result } : {}) },
       });
-      return { ...r, approval_url: approvalUrl(r.id) };
+      // The same session, ending and mission already awaiting a decision: it is handed back unchanged.
+      const replayed = r.created_at < startedAt;
+      return {
+        ...r,
+        approval_url: approvalUrl(r.id),
+        ...(replayed ? { replayed: true, note: "An ending for this session, ending and mission already awaits a decision; it is returned unchanged and nothing new was recorded." } : {}),
+        ...(a.mission ? { read_back: `mission_status with ${a.mission}` } : {}),
+      };
     }),
   );
 
@@ -1649,7 +1753,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       const { person, auth } = who(extra);
       requireContribute(auth);
       requireTier(person, "write");
-      if (!ctx.tmux) throw new ToolRefusal("unavailable", "The connector host has no steering surface; the steer is unstarted.");
+      // No transport, no record: a steer that cannot reach a pane uses none of the grant (jgwill/Miadi#909).
+      const transport = steeringTransport(ctx.tmux);
+      if (transport.transport !== "operational") throw new ToolRefusal("unavailable", `${transport.reason} The steer is unstarted; no attempt was used.`);
       const grantRecord = all().find((r) => r.id === a.run_request);
       if (!grantRecord || (grantRecord.kind !== "run_request" && grantRecord.kind !== "work_proposal")) {
         throw new ToolRefusal("invalid_ref", "Give the id of the approved run_request or work_proposal this steer belongs to.");
@@ -1660,10 +1766,14 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       const grant = steeringGrantOf(grantRecord);
       const priorAttempts = steerAttempts(all(), grantRecord.id);
       const covered = checkGrant(grant, priorAttempts) === "ok";
+      // The pane the factory delivered this mission to: the steer goes there and nowhere else (jgwill/Miadi#909).
+      const bound = receiptsForRecord(receipts(), grantRecord.id)[0];
+      const binding = bound ? { session: bound.tmux_session, ...(bound.pane_id ? { pane_id: bound.pane_id } : {}) } : undefined;
       const body: Record<string, unknown> = {
         instruction: a.instruction,
-        session: a.session ?? (grantRecord.body as Record<string, unknown>).session,
+        session: a.session ?? bound?.tmux_session ?? (grantRecord.body as Record<string, unknown>).session,
         pane: a.pane ?? grant?.pane,
+        ...(binding ? { binding: { ...binding, by: "factory_receipt", delivered_at: bound!.at, ...(bound!.session_id ? { session_id: bound!.session_id } : {}) } } : {}),
       };
       const fields = {
         circle: grantRecord.circle,
@@ -1687,8 +1797,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       }
       const r = append("session_steer_request", person, auth, { ...fields, approval_state: "not_required" });
       const result = await steerSession(
-        { tmux: ctx.tmux, stateDir: config.stateDir, ...(ctx.steerSettleMs !== undefined ? { settleMs: ctx.steerSettleMs } : {}) },
-        { record: r, grantRecord, priorAttempts },
+        { tmux: ctx.tmux!, stateDir: config.stateDir, ...(ctx.steerSettleMs !== undefined ? { settleMs: ctx.steerSettleMs } : {}) },
+        { record: r, grantRecord, priorAttempts, ...(binding ? { binding } : {}) },
       );
       const delivered = result.status === "accepted" || result.status === "submitted";
       ledger.append({
@@ -1707,13 +1817,18 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           decided_at: new Date().toISOString(),
           outcome: delivered ? result.status : "failed",
           steer_status: result.status,
+          typed: result.typed,
           message: result.message,
           ...(result.target ? { target: result.target } : {}),
           ...(result.artifact ? { artifact: result.artifact } : {}),
         },
         body: r.body,
       });
-      return records().find((x) => x.id === r.id) ?? r;
+      const after = steerAttempts(all(), grantRecord.id);
+      return {
+        ...(records().find((x) => x.id === r.id) ?? r),
+        attempts: { used: after, ...(grant?.max_attempts !== undefined ? { max: grant.max_attempts } : {}), counted: result.typed },
+      };
     }),
   );
 
@@ -2186,7 +2301,7 @@ export const TOOL_STATUS: Record<string, string> = {
   handoff_status: "live",
   list_records: "live",
   get_run_result: "live",
-  mission_status: "live (operator details need the Miadi write tier)",
+  mission_status: "live (operator details need the Miadi write tier; returns the agent's submitted result)",
   mission_model_preflight: "live, Miadi write tier (static policy; Jev only with consult_jev and a Jev key on the host, otherwise router_unconfigured)",
   provider_capabilities: "live, Miadi write tier",
   search: "live",
@@ -2206,7 +2321,7 @@ export const TOOL_STATUS: Record<string, string> = {
   revise_pending_request: "live, contribute (a waiting or sent-back run or proposal gets its next version; same id, same card)",
   get_request_history: "live (every version of a request, oldest first; whoever asked, or the write tier)",
   supersede_pending_requests: "live, contribute (retires named earlier requests still waiting and joins them as earlier versions of the one that stands)",
-  request_session_steer: "live, contribute, write tier (runs inside an approved run's steering grant, else one scoped human decision)",
+  request_session_steer: "live, contribute, write tier (runs inside an approved run's steering grant, else one scoped human decision; get_capabilities.steering says whether the transport works now)",
   request_review_operation: "live, contribute, needs_approval",
   request_deep_diver: "live, contribute, needs_approval",
   link_review_to_episode: "live, contribute, needs_approval",
