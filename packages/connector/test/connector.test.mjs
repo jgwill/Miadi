@@ -230,7 +230,8 @@ async function fakeFetch(url, init = {}) {
     }
     if (u.pathname === "/api/session") return json(200, { sessions: [{ session_id: "s1" }], count: 1, total: 1 });
     if (u.pathname === `/api/session/${BOUND_SID}`) {
-      return json(200, { session_id: BOUND_SID, agent: "claude", name: "miadi-18-zz", host: "gaia", work_status: "in_progress", live: { tmux_session: "existing-seat", pane_id: "%100", status: "idle", updated_at: "2026-11-04T02:00:00Z" } });
+      // The shape Miadi's door answers on gaia: the session wrapped, with read_at.
+      return json(200, { session: { session_id: BOUND_SID, agent: "claude", name: "miadi-18-zz", host: "gaia", work_status: "in_progress", live: { tmux_session: "existing-seat", pane_id: "%100", status: "idle", updated_at: "2026-11-04T02:00:00Z" } }, read_at: "2026-11-04T02:00:01Z" });
     }
     if (u.pathname.startsWith("/api/chronicle/resolve")) return json(200, { ok: true, holders: [{ episode: "2026-10-19-episode-560" }] });
     const narrowRoute = /^\/api\/chronicle\/episodes\/([^/]+)\/foundations\/(.+)$/.exec(u.pathname);

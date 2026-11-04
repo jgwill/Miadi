@@ -57,8 +57,9 @@ const github = (over = {}) => async (path) => {
   return { ok: false, status: 404, access: "no_github_token" };
 };
 
+// Miadi's door as it answers on gaia: { session: {...}, read_at } (F1: an unwrapped fixture hid the wrapper).
 const registry = (live = { tmux_session: TMUX, pane_id: "%140", status: "idle", updated_at: "2026-11-04T02:15:19Z" }) => async (id) =>
-  id === SID ? { session_id: SID, agent: "claude", name: "miadi-18-af", host: "gaia", live } : { state: "unavailable" };
+  id === SID ? { session: { session_id: SID, agent: "claude", name: "miadi-18-af", host: "gaia", live }, read_at: "2026-11-04T02:30:00Z" } : { state: "unavailable" };
 
 const deps = (over = {}) => ({
   projectOf: (r) => projectRequest(r, { queue: { state: "delivered" } }),
@@ -388,4 +389,19 @@ test("R18: an ending without a recorded tier is trusted only from before 0.1.16 
   assert.equal(submittedWithWriteTier({ ...legacy, created_at: TIER_RECORDED_SINCE }), false);
   assert.equal(submittedWithWriteTier({ ...legacy, created_at: "2027-01-01T00:00:00Z", actor: { person_id: "system:writer" } }), true);
   assert.equal(submittedWithWriteTier({ ...legacy, body: { submitted_with_tier: null } }), false);
+});
+
+test("F1: the registry's answer read in both shapes, wrapped as the door answers and bare", async () => {
+  const bare = async (id) => (id === SID ? { session_id: SID, agent: "claude", live: { tmux_session: TMUX, pane_id: "%140", status: "busy" } } : { state: "unavailable" });
+  for (const sessionOf of [registry(), bare]) {
+    const s = await missionStatus(RUN, [run()], deps({ sessionOf }));
+    assert.equal(s.sessions[0].binding, "verified");
+    assert.equal(s.sessions[0].activity_source, "miadi_registry");
+  }
+});
+
+test("F2: without a token a 404 is the token, not a slash in the branch name", async () => {
+  const anon = async () => ({ ok: false, status: 404, access: "no_github_token" });
+  const r = await missionResult(run(), [run(), proposal()], new Set([SID]), { githubGet: anon });
+  assert.equal(r.current.outputs.find((o) => o.type === "file").check.note, undefined);
 });
