@@ -9819,3 +9819,74 @@ The insight is that two relation sets can both matter:
 
 - **Human-selected:** issues Guillaume explicitly connected in 
 
+
+## issue #917 - mct's primer reaches the agent on a host without a binding line, and never lands in a person's draft
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-03T17:26:05Z
+- **Link**: https://github.com/jgwill/Miadi/issues/917
+
+### Current Reality
+## Context
+
+`@miadi/chronicle-tui` 0.22.0 on hu, 2026-11-03. `mctgo T8 t8-hu-install-miadi-terminal-and-upgrade-feedback-2611031217 "<primer>"` started Claude with Remote Control, wrote the primer to `~/.miadi/primers/…-20261103171754.md` and spawned `mct prime`. The primer never arrived.
+
+`primeWhenReady` (`packages/chronicle-tui`, `dist/teams.js`) waits for a `session.start` binding line naming the tmux session. That host wrote no binding line (stale Claude hooks, fixed by hand and tracked i
+
+
+## issue #919 - [Connector UX] Revise a pending mission without duplicate approvals — immutable versions, one current decision
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-03T19:34:35Z
+- **Link**: https://github.com/jgwill/Miadi/issues/919
+
+### Current Reality
+## 🧠 Problem — revision creates approval clutter
+
+**Observed incident, 2026-11-03, screenwalk `screenwalk-2611031301`, Branch 001.2 (podcast production):** while refining *one* Phase 1 mission in conversation, ChatGPT called `request_authorized_run` three times:
+
+| Version | Record | Material change |
+|---|---|---|
+| v1 | `run_request:1d43452e-9340-4899-8425-85c313a12079` | Codex-selected, verbose safeguards |
+| v2 | `run_request:9cdfccc5-8691-43cb-b62d-adddf97f8644` | Claude-selected, mobi
+
+
+## issue #920 - A dialogue is published as one ordered track: five personas speak in turn and are joined for a screenwalk
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-03T21:12:28Z
+- **Link**: https://github.com/jgwill/Miadi/issues/920
+
+### Current Reality
+## Context
+
+On 2026-11-03 Episode 569 (miadi-chronicle://569) ran the first Ava and Mia script-to-audio test with the existing voice layer, for `run_request:17d0ce6c-f1d9-4f86-9587-232cd9343652`. Six turns went through `voice_publish_to_episode` (`@miadi/voice-mcp` 0.4.5 over `@miadi/voice` 0.3.3) and became six ledger voices, 28.54 seconds in total. The measurements are in the episode's `status.md`.
+
+- Each turn is its own record and its own mp3. Nothing joins them, so a phone plays one player 
+
+
+## issue #921 - [Factory continuity] Return delegated agent results, artifacts and completion decisions to mission_status / ChatGPT
+
+- **Repository**: jgwill/Miadi
+- **Surface**: issue
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-11-04T02:19:37Z
+- **Link**: https://github.com/jgwill/Miadi/issues/921
+
+### Current Reality
+# Factory Mission Result Return — Phase 2: deliver agent outputs to the delegating ChatGPT
+
+## Why this is needed (verified live 2026-11-03/04)
+
+The author approved an agent investigation and the agent finished tangible work, but `mission_status` and `get_run_result` still represent only approval and queue delivery, not the actual outcome. ChatGPT needed to find a separate `session_completion_proposal` in `list_records` and then follow its evidence links into GitHub to discover the deliverable
+
