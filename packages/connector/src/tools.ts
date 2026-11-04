@@ -71,6 +71,7 @@ import {
   TASK_TYPES,
   type JevAdapter,
 } from "./model-preflight.js";
+import { ShelfRefusal, readShelfArtefact } from "./research-shelf.js";
 import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steerSession, type TmuxLike } from "./steer.js";
 import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord, recordsForSession, type FactoryReceipt } from "./factory-receipt.js";
 import { missionResult, redactResult, type GithubAnswer, type GithubGet } from "./mission-result.js";
@@ -2227,6 +2228,47 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   );
 
   server.registerTool(
+    "read_research_artifact",
+    {
+      title: "Read a document on the inquiry shelf",
+      description:
+        "Read back what is on Miadi's private inquiry shelf, as you: a folder's owner, visibility, its issue, its episodes, the commit that holds it, whether anything on disk differs from that commit, and every file with its bytes and sha256. With the folder's report, or the file you name, you also get its text, in pages when long: pass page.next back; joined, the pages hash to sha256. integrity says whether a saved report's bytes are still the bytes saved. Only the folder's owner or a person with Miadi's write tier can read it. Text files only; hidden files and links are never served. Read only: nothing is changed.",
+      inputSchema: {
+        artefact: z.string().min(1).max(300).describe("The shelf folder's name, inquiry-artefact:<name> or the research_artifact record id save_research returned."),
+        file: z.string().min(1).max(500).optional().describe("A path in the folder, as files lists it. Default: its saved report, if it has one."),
+        offset: z.number().int().min(0).optional().describe("0, or page.next.offset from the previous page."),
+        revision: z.string().regex(/^[0-9a-f]{64}$/).optional().describe("page.next.revision from the previous page: refuses with changed if the file moved since."),
+        max_bytes: z.number().int().min(MIN_PAGE_BYTES).max(MAX_TEXT_BYTES).optional().describe(`Page size in bytes (default ${DEFAULT_PAGE_BYTES}).`),
+      },
+      annotations: READ,
+    },
+    wrap(async (a: { artefact: string; file?: string; offset?: number; revision?: string; max_bytes?: number }, extra) => {
+      const { person } = who(extra);
+      if (!config.inquiryRoot) throw new ToolRefusal("unavailable", "This connector host has no inquiry shelf configured.");
+      const ref = a.artefact.trim();
+      let name = ref.replace(/^inquiry-artefact:/, "");
+      if (ref.startsWith("research_artifact:")) {
+        const held = all().find((r) => r.id === ref && r.kind === "research_artifact");
+        const artefact = (held?.body as { artefact?: unknown } | undefined)?.artefact;
+        if (typeof artefact !== "string") throw new ToolRefusal("not_found", `No research_artifact ${ref}.`);
+        name = artefact;
+      }
+      try {
+        const { file, offset, revision, max_bytes: maxBytes } = a;
+        return await readShelfArtefact(config.inquiryRoot, name, person, {
+          ...(file !== undefined ? { file } : {}),
+          ...(offset !== undefined ? { offset } : {}),
+          ...(revision !== undefined ? { revision } : {}),
+          ...(maxBytes !== undefined ? { maxBytes } : {}),
+        });
+      } catch (error) {
+        if (error instanceof ShelfRefusal) throw new ToolRefusal(error.code, error.message);
+        throw error;
+      }
+    }),
+  );
+
+  server.registerTool(
     "request_inquiry_episode",
     {
       title: "Request that an inquiry be woven into an episode, or start one",
@@ -2562,6 +2604,7 @@ export const TOOL_STATUS: Record<string, string> = {
   request_deep_diver: "live, contribute, needs_approval",
   link_review_to_episode: "live, contribute, needs_approval",
   save_research: "live, contribute (the whole report, in parts when long; saved on the inquiry shelf with its issue, pushed; private by default)",
+  read_research_artifact: "live (a shelf folder's manifest and its text files, paged, with sha256 and the commit that holds them; its owner or Miadi's write tier)",
   request_inquiry_episode: "live, contribute, needs_approval (weaves a shelf folder into an episode or starts one)",
   show_decisions: "live (cards in the conversation; deciding on them needs the write tier and the miadi:approve sign-in)",
   decide_request: "card only: the person's click on a decisions card; not offered to the assistant",
