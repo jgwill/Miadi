@@ -133,4 +133,5 @@ mctdraft() {
 
 
 alias cdmiadis="cd $MIADI_SRC/runtime/swarmclaw-miadi && ls -ltra"
+alias okupdate="claude plugin update miadi-session-observability@miadi-orchestration-kit"
 
