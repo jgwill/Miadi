@@ -41,8 +41,10 @@ const ICON_BUTTON = {
 /** The one row shape of the mission row and the room (skills/miadi-ui-signature, "Shapes"). */
 export const ROW = {
   display: "flex", alignItems: "center", gap: 8, minWidth: 0, minHeight: 40, boxSizing: "border-box",
-  padding: "3px 3px 3px 10px", border: `1px solid ${PALETTE.borderMid}`, borderRadius: 10, background: PALETTE.cardAlt,
+  padding: "3px 3px 3px 10px", border: `1px solid ${PALETTE.borderMid}`, borderRadius: 10,
 } as const
+/** ROW's fill (`cardAlt`), as a class in app/globals.css so `.miadi-press` can paint over it. */
+export const ROW_CLASS = "miadi-row"
 
 /**
  * One line (skills/miadi-ui-signature): an icon and a word for its kind, then the address, cut at its
@@ -77,10 +79,11 @@ export function Reference({ address, providerUrl, providerName, door }: {
     setTimeout(() => setCopied(null), 1800)
   }
 
-  const shown = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0, flex: 1, direction: "rtl", textAlign: "left" } as const
+  // An address is cut at its start so its identifying end shows; a command keeps its verb, cut at its end.
+  const shown = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0, flex: 1, ...(command ? {} : { direction: "rtl" as const, textAlign: "left" as const }) } as const
   const copyLabel = copied === "yes" ? "Copied" : copied === "no" ? `No clipboard here: ${line}` : `Copy: ${line}`
   return (
-    <div data-reference={address} style={{ ...ROW, fontFamily: FONT_MONO, fontSize: 11 }}>
+    <div data-reference={address} className={ROW_CLASS} style={{ ...ROW, fontFamily: FONT_MONO, fontSize: 11 }}>
       <Kind size={14} strokeWidth={1.9} color={PALETTE.faint} aria-hidden style={{ flex: "0 0 auto" }} />
       <span style={{ color: PALETTE.faint, flex: "0 0 auto" }}>{kindOf(address, command)}</span>
       {providerUrl ? (

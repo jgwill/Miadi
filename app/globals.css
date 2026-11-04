@@ -209,6 +209,10 @@ body {
   .miadi-press:active:not(:disabled) { transform: scale(0.94); }
   .miadi-press:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
   .miadi-press:disabled { cursor: default; opacity: 0.7; }
+  /* The one row shape's fill (Reference ROW): a class, so a pressed row still shows the press. */
+  .miadi-row { background-color: #202020; }
+  /* A line of facts: a faint middle dot between them, so "0 returns" and "team T3" read as two. */
+  .miadi-facts > * + *::before { content: "·"; margin: 0 0.55em; color: #5f5f5f; }
   @media (prefers-reduced-motion: reduce) {
     .miadi-press { transition: none; }
     .miadi-press:active:not(:disabled) { transform: none; }

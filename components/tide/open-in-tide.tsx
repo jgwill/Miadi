@@ -16,6 +16,7 @@ import { useState, type ReactNode } from "react"
 import {
   AppWindow,
   ArrowDownToLine,
+  ChevronUp,
   CircleSlash,
   FolderOpen,
   History,
@@ -60,21 +61,19 @@ export function bypassesPermissions(command: string[]): boolean {
 
 /** Running now: green on the dark cards, 7.0:1 on #1c1c1c and 6.0:1 on #242424. */
 const LIVE = "#6cc28a"
+/** A warning, never the colour of the act: --mw-south-ink, 6.6:1 on #202020. */
+const WARN = "#ff7b72"
 const MONO = "'JetBrains Mono', ui-monospace, monospace"
 
 const SEAT_CSS = `
-.mseat-btn { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 6px; min-width: 34px; height: 34px; white-space: nowrap; padding: 0 8px; border-radius: 9px; background: none; cursor: pointer; transition: background .15s, border-color .15s, transform .1s; font-size: 12.5px; font-family: inherit; }
-.mseat-btn:hover:not(:disabled) { background: rgba(212, 168, 67, .12); }
-.mseat-btn:active:not(:disabled) { transform: scale(.94); }
-.mseat-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.mseat-btn:disabled { cursor: default; opacity: .7; }
+.mseat-btn { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 6px; min-width: 34px; height: 34px; white-space: nowrap; padding: 0 8px; border-radius: 9px; font-size: 12.5px; font-family: inherit; }
 .mseat-btn--go { background: #d4a843; color: #151515; border-color: #d4a843; font-weight: 700; padding: 0 14px; }
 .mseat-btn--go:hover:not(:disabled) { background: #e8c471; }
 .mseat-spin { animation: mseat-spin 1s linear infinite; }
 @keyframes mseat-spin { to { transform: rotate(360deg) } }
 .mseat-dot[data-live="true"] { animation: mseat-pulse 2.4s ease-out infinite; }
 @keyframes mseat-pulse { 0% { box-shadow: 0 0 0 0 rgba(108, 194, 138, .55) } 70% { box-shadow: 0 0 0 7px rgba(108, 194, 138, 0) } 100% { box-shadow: 0 0 0 0 rgba(108, 194, 138, 0) } }
-@media (prefers-reduced-motion: reduce) { .mseat-spin, .mseat-dot[data-live="true"] { animation: none } .mseat-btn { transition: none } .mseat-btn:active:not(:disabled) { transform: none } }
+@media (prefers-reduced-motion: reduce) { .mseat-spin, .mseat-dot[data-live="true"] { animation: none } }
 `
 
 async function ask(session: string, run: boolean, expect?: string): Promise<{ ok: boolean; plan?: TideAgentOpenPlan; error?: string; status: number }> {
@@ -104,7 +103,7 @@ function IconButton({ icon: Icon, label, onClick, disabled, busy, color, border,
   expanded?: boolean
 }) {
   return (
-    <button type="button" className="mseat-btn" title={label} aria-label={label} aria-expanded={expanded} onClick={onClick} disabled={disabled || busy} style={{ color, border: `1px solid ${border}` }}>
+    <button type="button" className="mseat-btn miadi-press" title={label} aria-label={label} aria-expanded={expanded} onClick={onClick} disabled={disabled || busy} style={{ color, border: `1px solid ${border}` }}>
       {busy ? <LoaderCircle size={17} className="mseat-spin" aria-hidden style={{ flex: "0 0 auto" }} /> : <Icon size={17} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />}
     </button>
   )
@@ -182,13 +181,13 @@ export function OpenInTide({ session, how, tmux, live, onJump, palette: p, fallb
           style={{ flex: "0 0 auto", width: 9, height: 9, borderRadius: "50%", background: dot, border: `1.5px ${live === undefined ? "dashed" : "solid"} ${dotRing}` }}
         />
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 8, rowGap: 2, minWidth: 0, flex: 1, fontFamily: MONO, fontSize: 11 }}>
-          <span style={{ color: p.accent }}>{how}</span>
+          <span style={{ color: p.textDim }}>{how}</span>
           <span style={{ color: p.text }}>{session.slice(0, 8)}</span>
           {tmux && <span style={{ color: p.faint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0, maxWidth: "100%" }} title={tmux}>{tmux}</span>}
         </div>
         {onJump && <IconButton icon={ArrowDownToLine} label="Go to its row on this page" onClick={onJump} color={p.textDim} border={p.border} />}
         <IconButton
-          icon={resumable ? History : SquareTerminal}
+          icon={plan ? ChevronUp : resumable ? History : SquareTerminal}
           label={plan ? "Close the plan" : resumable ? "Resume in tide: see the plan first" : "Open its pane in tide"}
           expanded={resumable ? !!plan : undefined}
           onClick={() => (plan ? setStep({ kind: "idle" }) : void open())}
@@ -222,8 +221,8 @@ export function OpenInTide({ session, how, tmux, live, onJump, palette: p, fallb
             </span>
           </Line>
           {bypassesPermissions(plan.command) && (
-            <Line icon={ShieldAlert} color={p.accent}>
-              <span style={{ color: p.text }}>It runs with permissions bypassed: the agent acts without asking.</span>
+            <Line icon={ShieldAlert} color={WARN}>
+              <span style={{ color: WARN }}>It runs with permissions bypassed: the agent acts without asking.</span>
             </Line>
           )}
           {plan.headless && (
@@ -234,7 +233,7 @@ export function OpenInTide({ session, how, tmux, live, onJump, palette: p, fallb
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 2 }}>
             <button
               type="button"
-              className="mseat-btn mseat-btn--go"
+              className="mseat-btn mseat-btn--go miadi-press"
               title="Resume it in tmux, then open its pane in tide"
               aria-label="Resume it in tmux, then open its pane in tide"
               disabled={step.kind === "resuming"}
