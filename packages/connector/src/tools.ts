@@ -71,8 +71,8 @@ import {
   TASK_TYPES,
   type JevAdapter,
 } from "./model-preflight.js";
-import { ShelfRefusal, readShelfArtefact } from "./research-shelf.js";
-import { CLAUDE_ADAPTER, DELIVERY_STATES, readSteerDelivery, revokeInInbox, type RuntimeDeps } from "./runtime-steer.js";
+import { ShelfRefusal, listShelfArtefacts, readShelfArtefact } from "./research-shelf.js";
+import { CLAUDE_ADAPTER, DELIVERY_STATES, readSteerDelivery, revokeInInbox, settlementOf, type RuntimeDeps } from "./runtime-steer.js";
 import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steeringRevoked, steerSession, type TmuxLike } from "./steer.js";
 import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord, recordsForSession, type FactoryReceipt } from "./factory-receipt.js";
 import { missionResult, redactResult, type GithubAnswer, type GithubGet } from "./mission-result.js";
@@ -355,8 +355,37 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     });
   };
 
+  /**
+   * A forwarded steer's record moves when the runtime's evidence moves: done once the model has it,
+   * stopped once it never will. The ledger then agrees with its delivery on every surface that reads it
+   * (jgwill/Miadi#930). This only reads the inbox and the transcript, and appends when something changed.
+   */
+  const settleSteers = () => {
+    if (!ctx.steeringRuntime) return;
+    for (const r of current(ledger.all())) {
+      if (r.kind !== "session_steer_request") continue;
+      const settled = settlementOf(ctx.steeringRuntime, r);
+      if (!settled) continue;
+      ledger.append({
+        id: newRecordId(r.kind),
+        kind: r.kind,
+        created_at: new Date().toISOString(),
+        actor: r.actor,
+        refs: r.refs,
+        evidence_refs: r.evidence_refs,
+        supersedes: r.id,
+        ...(r.approval_state ? { approval_state: r.approval_state } : {}),
+        state: settled.state,
+        completion_receipt: { ...r.completion_receipt, outcome: settled.outcome, delivery_state: settled.outcome, settled_at: new Date().toISOString(), ...(settled.at ? { delivered_at: settled.at } : {}), message: settled.message },
+        body: r.body,
+      });
+    }
+  };
   /** Every record, folded; for logic. What a tool returns goes through `shown`. */
-  const all = () => current(ledger.all());
+  const all = () => {
+    settleSteers();
+    return current(ledger.all());
+  };
   const records = () => {
     const raw = all();
     // Completion results can contain exact drafts too. Hide their parent mission as
@@ -2360,6 +2389,42 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   );
 
   server.registerTool(
+    "list_research_artifacts",
+    {
+      title: "List what is on the inquiry shelf",
+      description:
+        "Reports and folders on Miadi's private inquiry shelf, as you may read them: each one's title, opening, words, sections, sources, files, date, owner, visibility, issue, episodes and, for a saved report, its sha256. All of it is computed from the files, never summarised. scope mine lists what you own; scope all, for Miadi's write tier, lists every folder. Search with query, narrow with kind, order with sort, and page with offset and next_offset. Read one with read_research_artifact. Read only: nothing is changed.",
+      inputSchema: {
+        scope: z.enum(["mine", "all"]).default("mine"),
+        query: z.string().max(200).optional().describe("Words to find in a title, an opening, a heading or a folder's name."),
+        kind: z.enum(["report", "folder", "notes"]).optional().describe("report: saved through a door. folder: holds a document. notes: agent instructions or unreadable files only."),
+        sort: z.enum(["newest", "oldest", "longest", "title"]).default("newest"),
+        limit: z.number().int().min(1).max(200).default(50),
+        offset: z.number().int().min(0).default(0).describe("0, or next_offset from the previous page."),
+      },
+      annotations: READ,
+    },
+    wrap(async (a: { scope?: "mine" | "all"; query?: string; kind?: "report" | "folder" | "notes"; sort?: "newest" | "oldest" | "longest" | "title"; limit?: number; offset?: number }, extra) => {
+      const { person } = who(extra);
+      if (!config.inquiryRoot) throw new ToolRefusal("unavailable", "This connector host has no inquiry shelf configured.");
+      try {
+        const { scope, query, kind, sort, limit, offset } = a;
+        return await listShelfArtefacts(config.inquiryRoot, person, {
+          ...(scope ? { scope } : {}),
+          ...(query ? { query } : {}),
+          ...(kind ? { kind } : {}),
+          ...(sort ? { sort } : {}),
+          ...(limit !== undefined ? { limit } : {}),
+          ...(offset !== undefined ? { offset } : {}),
+        });
+      } catch (error) {
+        if (error instanceof ShelfRefusal) throw new ToolRefusal(error.code, error.message);
+        throw error;
+      }
+    }),
+  );
+
+  server.registerTool(
     "read_research_artifact",
     {
       title: "Read a document on the inquiry shelf",
@@ -2737,6 +2802,7 @@ export const TOOL_STATUS: Record<string, string> = {
   request_deep_diver: "live, contribute, needs_approval",
   link_review_to_episode: "live, contribute, needs_approval",
   save_research: "live, contribute (the whole report, in parts when long; saved on the inquiry shelf with its issue, pushed; private by default)",
+  list_research_artifacts: "live (the shelf as you may read it: yours, or every folder for the write tier; searched, sorted, paged)",
   read_research_artifact: "live (a shelf folder's manifest and its text files, paged, with sha256 and the commit that holds them; its owner or Miadi's write tier)",
   request_inquiry_episode: "live, contribute, needs_approval (weaves a shelf folder into an episode or starts one)",
   show_decisions: "live (cards in the conversation; deciding on them needs the write tier and the miadi:approve sign-in)",

@@ -13,11 +13,12 @@
  */
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { promisify } from "node:util";
 import { artefactVisibility, readArtefactWeave, type ArtefactWeave } from "@miadi/inquiry-weave";
 import { FileRefusal, checkRelativePath, extensionOf, pageOf, TEXT_TYPES } from "./episode-files.js";
+import { digestReport, folderTitle, type ReportDigest } from "./research-digest.js";
 
 const run = promisify(execFile);
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
@@ -174,5 +175,143 @@ export async function readShelfArtefact(root: string, name: string, person: { id
     // git above is the whole folder; this is the one file read.
     file_git: await gitStateOf(dir, wanted),
     ...page,
+  };
+}
+
+const MAIN_DOCUMENTS = ["report.md", "README.md", "readme.md"];
+const AGENT_NOTES = /^(AGENTS|CLAUDE)\.md$/i;
+
+/** One thing on the shelf, as its own files say it is: computed from them, never summarised. */
+export interface ShelfListing extends ReportDigest {
+  ref: string;
+  artefact: string;
+  /** `report`: saved through a door, with its hash. `folder`: anything else with a document. `notes`: agent instructions or unreadable files only. */
+  kind: "report" | "folder" | "notes";
+  /** The document its title and opening come from, the one a reader opens on. */
+  main?: string;
+  files: number;
+  /** Saved, or last woven, or its main document's last change. */
+  at?: string;
+  owner?: { person_id: string; name?: string };
+  visibility: string;
+  circle?: string;
+  issue?: string;
+  issue_url?: string;
+  episodes: { number?: number; title: string }[];
+  saved?: { sha256: string; bytes: number; saved_at: string; via?: string; refs: string[] };
+}
+
+/** One folder's listing. A folder that cannot be read is listed by its name. */
+export function shelfListing(root: string, name: string, weave: ArtefactWeave | undefined): ShelfListing {
+  const dir = join(root, name);
+  let files = 0;
+  const documents: { path: string; size: number; mtime: number }[] = [];
+  const walk = (at: string, depth: number) => {
+    for (const entry of readdirSync(at, { withFileTypes: true })) {
+      if (entry.name.startsWith(".") || entry.isSymbolicLink()) continue;
+      const full = join(at, entry.name);
+      if (entry.isDirectory()) {
+        if (depth < 3) walk(full, depth + 1);
+      } else if (entry.isFile()) {
+        files++;
+        if (depth === 0 && /\.md$/i.test(entry.name) && !AGENT_NOTES.test(entry.name)) {
+          const st = statSync(full);
+          documents.push({ path: entry.name, size: st.size, mtime: st.mtimeMs });
+        }
+      }
+    }
+  };
+  try {
+    walk(dir, 0);
+  } catch {
+    // Listed by its name.
+  }
+  const saved = weave?.source;
+  const main =
+    (saved ? documents.find((d) => d.path === saved.file) : undefined) ??
+    MAIN_DOCUMENTS.map((n) => documents.find((d) => d.path === n)).find(Boolean) ??
+    [...documents].sort((a, b) => b.size - a.size)[0];
+  let digest: ReportDigest = { title: folderTitle(name), titled: false, words: 0, minutes: 0, headings: [], sections: 0, sources: 0 };
+  let words = 0;
+  for (const d of documents) {
+    if (d.size > MAX_SHELF_FILE_BYTES) continue;
+    try {
+      const read = digestReport(readFileSync(join(dir, d.path), "utf8"), name);
+      words += read.words;
+      if (d === main) digest = read;
+    } catch {
+      // Listed by its name.
+    }
+  }
+  const woven = (weave?.episodes ?? []).map((e) => e.related_at).filter(Boolean).sort().at(-1);
+  const at = saved?.saved_at ?? woven ?? (main ? new Date(main.mtime).toISOString() : undefined);
+  return {
+    ...digest,
+    words,
+    minutes: Math.max(words ? 1 : 0, Math.round(words / 230)),
+    ref: `inquiry-artefact:${name}`,
+    artefact: name,
+    kind: saved ? "report" : main ? "folder" : "notes",
+    ...(main ? { main: main.path } : {}),
+    files,
+    ...(at ? { at } : {}),
+    ...(weave?.owner ? { owner: { person_id: weave.owner.person_id, name: weave.owner.name } } : {}),
+    visibility: artefactVisibility(weave),
+    ...(weave?.circle ? { circle: weave.circle } : {}),
+    ...(weave?.issue ? { issue: weave.issue } : {}),
+    ...(weave?.issue_url ? { issue_url: weave.issue_url } : {}),
+    episodes: (weave?.episodes ?? []).map((e) => ({
+      ...(e.number !== undefined ? { number: e.number } : {}),
+      title: folderTitle(String(e.path ?? "").split("/").filter(Boolean).at(-1)?.replace(/^\d{4}-\d{2}-\d{2}-episode-\d+-/, "") ?? ""),
+    })),
+    ...(saved ? { saved: { sha256: saved.sha256, bytes: saved.bytes, saved_at: saved.saved_at, ...(saved.via ? { via: saved.via } : {}), refs: saved.refs ?? [] } } : {}),
+  };
+}
+
+export type ShelfSort = "newest" | "oldest" | "longest" | "title";
+
+export function sortListings(items: ShelfListing[], sort: ShelfSort = "newest"): ShelfListing[] {
+  const by: Record<ShelfSort, (a: ShelfListing, b: ShelfListing) => number> = {
+    newest: (a, b) => (b.at ?? "").localeCompare(a.at ?? ""),
+    oldest: (a, b) => (a.at ?? "").localeCompare(b.at ?? ""),
+    longest: (a, b) => b.words - a.words,
+    title: (a, b) => a.title.localeCompare(b.title),
+  };
+  return [...items].sort(by[sort]);
+}
+
+/**
+ * The shelf as this person may read it. `mine` is what they own. `all` is every folder, the write
+ * tier's alone, because a folder another person owns or no one owns is theirs to read and no one else's.
+ */
+export async function listShelfArtefacts(
+  root: string,
+  person: { id: string; api_tier: string | null },
+  opts: { scope?: "mine" | "all"; query?: string; kind?: ShelfListing["kind"]; sort?: ShelfSort; limit?: number; offset?: number } = {},
+) {
+  const scope = opts.scope ?? "mine";
+  if (scope === "all" && person.api_tier !== "write") throw new ShelfRefusal("forbidden", "Listing the whole shelf needs Miadi's write tier. scope mine lists what you own.");
+  const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
+  const offset = Math.max(opts.offset ?? 0, 0);
+  const q = opts.query?.trim().toLowerCase();
+  const items: ShelfListing[] = [];
+  for (const entry of existsSync(root) ? readdirSync(root, { withFileTypes: true }) : []) {
+    if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
+    const weave = await readArtefactWeave(join(root, entry.name)).catch(() => undefined);
+    if (scope === "mine" ? weave?.owner?.person_id !== person.id : !canReadShelf(weave, person)) continue;
+    const item = shelfListing(root, entry.name, weave);
+    if (opts.kind && item.kind !== opts.kind) continue;
+    if (q && ![item.title, item.excerpt, item.artefact, ...item.headings].some((t) => t?.toLowerCase().includes(q))) continue;
+    items.push(item);
+  }
+  const sorted = sortListings(items, opts.sort ?? "newest");
+  return {
+    scope,
+    total: sorted.length,
+    offset,
+    limit,
+    items: sorted.slice(offset, offset + limit),
+    next_offset: offset + limit < sorted.length ? offset + limit : null,
+    read_with: "read_research_artifact takes an item's artefact, and its main file opens first",
   };
 }

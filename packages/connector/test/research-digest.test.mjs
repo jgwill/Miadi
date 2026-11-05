@@ -1,7 +1,7 @@
-// What the shelf shows about a report is computed from the report (jgwill/Miadi#879). Run: node --experimental-strip-types --test tests/research-digest.test.mjs
+// What the shelf shows about a report is computed from the report (jgwill/Miadi#879).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { digestReport, folderTitle, readableMarkdown } from "../lib/research-digest.ts";
+import { digestReport, folderTitle, readableMarkdown } from "../dist/research-digest.js";
 
 test("title, opening, length, sections and sources come from the file", () => {
   const md = `---\nfoo: bar\n---\n# The **real** title\n\nShort line.\n\nThis first real paragraph has [a link](https://a.example/one) and enough words to count as prose.\n\n## First part\n\n\`\`\`\n## not a heading\nhttps://code.example\n\`\`\`\n\n### Inner\n\nSee https://a.example/one and https://b.example/two.\n`;

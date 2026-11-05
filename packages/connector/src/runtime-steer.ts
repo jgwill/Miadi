@@ -369,13 +369,16 @@ export function readTranscriptEvidence(path: string, offset: number, steer: stri
       continue;
     }
     if (!out.delivered) {
-      // Claude Code writes hook_success with the hook's stdout first: that shows the hook exited. Only these show it entered the context.
-      if (d.type !== "attachment" || !["hook_additional_context", "hook_blocking_error"].includes(d.attachment?.type)) continue;
+      // Claude Code writes hook_success with the hook's stdout first: that shows the hook exited. These show it entered the context.
+      const admitted = d.type === "attachment" && ["hook_additional_context", "hook_blocking_error", "queued_command"].includes(d.attachment?.type);
+      // A woken model reads it as a meta user message, never a tool result that quotes the id.
+      const wakeMessage = d.type === "user" && d.isMeta === true && textOf(d.message?.content).includes(steer);
+      if (!admitted && !wakeMessage) continue;
       out.delivered = {
         at: d.timestamp,
-        attachment: d.attachment.type,
-        hook_event: d.attachment.hookEvent,
-        ...(d.attachment.toolUseID ? { tool_use_id: d.attachment.toolUseID } : {}),
+        attachment: admitted ? d.attachment.type : "meta_user_message",
+        hook_event: admitted ? (d.attachment.hookEvent ?? "Stop") : "Stop",
+        ...(admitted && d.attachment.toolUseID ? { tool_use_id: d.attachment.toolUseID } : {}),
       };
       continue;
     }
@@ -565,4 +568,22 @@ function hookReceipts(root: string, sessionId: string, steer: string): Record<st
     }
   }
   return out;
+}
+
+/**
+ * What a forwarded steer's ledger record should now say, from its delivery: done once the model has
+ * it, stopped once it never will. Null while it is still on its way, or if it has already settled.
+ */
+export function settlementOf(deps: RuntimeDeps, record: { id: string; state?: string; refs?: string[]; body: Record<string, unknown>; completion_receipt?: Record<string, unknown> | undefined }, now: Date = new Date()): { state: "completed" | "blocked"; outcome: DeliveryState; message: string; at?: string } | null {
+  if (record.state !== "in_progress" || record.completion_receipt?.forwarded !== true) return null;
+  const delivery = readSteerDelivery(deps, record, now);
+  if (!delivery) return null;
+  const at = delivery.receipts.filter((r) => r.state === delivery.state).at(-1)?.at;
+  if (delivery.state === "delivered_to_agent_context" || delivery.state === "acknowledged" || delivery.state === "behavior_adjusted") {
+    return { state: "completed", outcome: delivery.state, message: delivery.note, ...(at ? { at } : {}) };
+  }
+  if (delivery.state === "expired" || delivery.state === "blocked") {
+    return { state: "blocked", outcome: delivery.state, message: delivery.note, ...(at ? { at } : {}) };
+  }
+  return null;
 }

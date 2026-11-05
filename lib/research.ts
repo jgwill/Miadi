@@ -10,11 +10,13 @@
  * approval. jgwill/Miadi#879 (for #875, #876, #877).
  */
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { readdir } from "node:fs/promises"
 import { join } from "node:path"
 import { artefactVisibility, readArtefactWeave, resolveEnv, type ArtefactWeave } from "@miadi/inquiry-weave"
-import { digestReport, folderTitle, type ReportDigest } from "./research-digest"
+import { folderTitle } from "./research-digest"
+import { shelfListing, type ShelfListing } from "@miadi/connector/research-shelf"
+import { defaultRuntime, settlementOf } from "@miadi/connector/runtime-steer"
 import { current, projectRequest, readQueueState, APPROVABLE, type ConnectorRecord, type RequestProjection } from "@miadi/connector/records"
 
 /** The kinds a person decides, as the connector's approval door defines them (jgwill/Miadi#889). */
@@ -50,35 +52,7 @@ export interface ResearchItem {
   projection?: RequestProjection
 }
 
-/** One report on the person's shelf, as the shelf shows it: computed from the file, never summarised. */
-export interface ShelfEntry extends ReportDigest {
-  ref: string
-  artefact: string
-  bytes?: number
-  saved_at?: string
-  via?: string
-  visibility: string
-  circle?: string
-  issue?: string
-  issue_url?: string
-  episodes: number[]
-  refs: string[]
-}
-
-/** A folder on the shelf no one saved through a door, as far as its own files say what it is. */
-export interface ShelfFolder extends ReportDigest {
-  ref: string
-  artefact: string
-  issue_url?: string
-  episodes: number[]
-  files: number
-  /** The document its opening and title come from, the one Read opens on. */
-  main?: string
-  /** When it was last woven or its main document changed. */
-  at?: string
-  /** It holds nothing but agent instructions or files that cannot be read here. */
-  thin: boolean
-}
+export type { ShelfListing }
 
 export interface ResearchThread {
   title: string
@@ -157,14 +131,14 @@ function requestDetail(r: ConnectorRecord): Decision["detail"] {
 
 export interface ResearchReading {
   person: { id: string; name: string }
-  /** The person's own saved reports, newest first. */
-  shelf: ShelfEntry[]
+  /** The person's own folders on the shelf, newest first. */
+  shelf: ShelfListing[]
   threads: ResearchThread[]
   /** Write tier: every request awaiting approval. Others: their own, waiting on an approver. */
   decisions: Decision[]
   may_approve: boolean
   /** Shelf folders with a weave but no owner recorded, for people who may write. */
-  unowned: ShelfFolder[]
+  unowned: ShelfListing[]
   notes: string[]
   read_at: string
 }
@@ -202,88 +176,6 @@ export async function readShelf(inquiryRoot: string = resolveEnv().inquiryRoot):
   return out
 }
 
-/** A folder's report, digested. A report that cannot be read is listed by its folder's name alone. */
-function shelfEntry(root: string, f: { name: string; weave: ArtefactWeave }): ShelfEntry | null {
-  const source = f.weave.source
-  if (!source) return null
-  let digest: ReportDigest
-  try {
-    digest = digestReport(readFileSync(join(root, f.name, source.file), "utf8"), f.name)
-  } catch {
-    digest = { title: folderTitle(f.name), titled: false, words: 0, minutes: 0, headings: [], sections: 0, sources: 0 }
-  }
-  return {
-    ...digest,
-    ref: `inquiry-artefact:${f.name}`,
-    artefact: f.name,
-    bytes: source.bytes,
-    saved_at: source.saved_at,
-    via: source.via,
-    visibility: artefactVisibility(f.weave),
-    ...(f.weave.circle ? { circle: f.weave.circle } : {}),
-    ...(f.weave.issue ? { issue: f.weave.issue } : {}),
-    ...(f.weave.issue_url ? { issue_url: f.weave.issue_url } : {}),
-    episodes: f.weave.episodes.map((e) => e.number).filter((n): n is number => typeof n === "number"),
-    refs: source.refs ?? [],
-  }
-}
-
-const MAIN_DOCUMENTS = ["report.md", "README.md", "readme.md"]
-const AGENT_NOTES = /^(AGENTS|CLAUDE)\.md$/i
-
-/** A folder's visible files, without its hidden ones or links, and which one it is about. */
-function folderEntry(root: string, f: { name: string; weave: ArtefactWeave }): ShelfFolder {
-  const dir = join(root, f.name)
-  let files = 0
-  const documents: Array<{ path: string; size: number; mtime: number }> = []
-  const walk = (at: string, depth: number) => {
-    for (const entry of readdirSync(at, { withFileTypes: true })) {
-      if (entry.name.startsWith(".") || entry.isSymbolicLink()) continue
-      const full = join(at, entry.name)
-      if (entry.isDirectory()) {
-        if (depth < 3) walk(full, depth + 1)
-      } else if (entry.isFile()) {
-        files++
-        if (depth === 0 && /\.md$/i.test(entry.name) && !AGENT_NOTES.test(entry.name)) {
-          const st = statSync(full)
-          documents.push({ path: entry.name, size: st.size, mtime: st.mtimeMs })
-        }
-      }
-    }
-  }
-  try {
-    walk(dir, 0)
-  } catch {
-    /* an unreadable folder is listed by its name */
-  }
-  const main = MAIN_DOCUMENTS.map((n) => documents.find((d) => d.path === n)).find(Boolean) ?? [...documents].sort((a, b) => b.size - a.size)[0]
-  let digest: ReportDigest = { title: folderTitle(f.name), titled: false, words: 0, minutes: 0, headings: [], sections: 0, sources: 0 }
-  let words = 0
-  for (const d of documents) {
-    if (d.size >= 4 * 1024 * 1024) continue
-    try {
-      const read = digestReport(readFileSync(join(dir, d.path), "utf8"), f.name)
-      words += read.words
-      if (d === main) digest = read
-    } catch {
-      /* listed by its name */
-    }
-  }
-  const woven = f.weave.episodes.map((e) => e.related_at).filter(Boolean).sort().at(-1)
-  return {
-    ...digest,
-    words,
-    ref: `inquiry-artefact:${f.name}`,
-    artefact: f.name,
-    ...(f.weave.issue_url ? { issue_url: f.weave.issue_url } : {}),
-    episodes: f.weave.episodes.map((e) => e.number).filter((n): n is number => typeof n === "number"),
-    files,
-    ...(main ? { main: main.path } : {}),
-    ...(woven ?? main ? { at: woven ?? new Date(main!.mtime).toISOString() } : {}),
-    thin: !main,
-  }
-}
-
 const clip = (s: unknown, n = 140) => {
   const t = typeof s === "string" ? s.replace(/\s+/g, " ").trim() : ""
   return t.length > n ? `${t.slice(0, n - 1)}…` : t
@@ -306,8 +198,16 @@ export function recordTitle(r: ConnectorRecord): string {
   )
 }
 
+/** A forwarded steer as its evidence says it stands now, the same reading the connector settles its ledger by (jgwill/Miadi#930). */
+function settledSteer(r: ConnectorRecord): ConnectorRecord {
+  if (r.kind !== "session_steer_request") return r
+  const settled = settlementOf(defaultRuntime(), r)
+  return settled ? { ...r, state: settled.state, completion_receipt: { ...r.completion_receipt, outcome: settled.outcome, message: settled.message } } : r
+}
+
 /** Read the same factory evidence as the connector; /research must not guess that a delivered brief is still queued. */
-export function researchRequestProjection(r: ConnectorRecord, options: { recording?: boolean } = {}): RequestProjection | null {
+export function researchRequestProjection(record: ConnectorRecord, options: { recording?: boolean } = {}): RequestProjection | null {
+  const r = settledSteer(record)
   const queue = r.kind === "run_request" || r.kind === "work_proposal" ? readQueueState(r) : undefined
   return projectRequest(r, { ...options, ...(queue ? { queue } : {}) })
 }
@@ -409,10 +309,7 @@ export async function readResearch(
   const mine = ledger.filter((r) => r.actor?.person_id === person.id)
   const folders = shelf.filter((f) => f.weave.owner?.person_id === person.id)
   const shelfRoot = options.shelfRoot ?? resolveEnv().inquiryRoot
-  const shelfEntries = folders
-    .map((f) => shelfEntry(shelfRoot, f))
-    .filter((e): e is ShelfEntry => e !== null)
-    .sort((a, b) => (b.saved_at ?? "").localeCompare(a.saved_at ?? ""))
+  const shelfEntries = folders.map((f) => shelfListing(shelfRoot, f.name, f.weave)).sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""))
   const digests = new Map(shelfEntries.map((e) => [e.artefact, e.title]))
 
   const items = new Map<string, ResearchItem>()
@@ -499,9 +396,9 @@ export async function readResearch(
   const unowned = options.mayApprove
     ? shelf
         .filter((f) => !f.weave.owner)
-        .map((f) => folderEntry(shelfRoot, f))
+        .map((f) => shelfListing(shelfRoot, f.name, f.weave))
         // What names itself comes first, then what has something to read, newest first.
-        .sort((a, b) => Number(b.titled) - Number(a.titled) || Number(a.thin) - Number(b.thin) || (b.at ?? "").localeCompare(a.at ?? ""))
+        .sort((a, b) => Number(b.titled) - Number(a.titled) || Number(a.kind === "notes") - Number(b.kind === "notes") || (b.at ?? "").localeCompare(a.at ?? ""))
     : []
 
   return { person, shelf: shelfEntries, threads, decisions, may_approve: options.mayApprove, unowned, notes, read_at: new Date().toISOString() }

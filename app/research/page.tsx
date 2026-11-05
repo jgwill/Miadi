@@ -19,10 +19,10 @@ import type React from "react"
 import Link from "next/link"
 import {
   ArrowUpRight, Ban, BookOpen, CalendarDays, Check, ChevronDown, ChevronRight, ChevronUp, Circle, CircleCheck, CircleDashed, CircleSlash, CircleX, ClipboardList, Compass, Copy, Eye, FilePlus2, FileText, Files, FolderOpen,
-  GitCommitHorizontal, Globe, Inbox, Layers, LibraryBig, Link2, ListTree, LoaderCircle, Lock, LogOut, Megaphone, MessageCircleQuestion, PencilLine, Play, Plus, RotateCcw, Save, Scale, ScrollText, Search, Send, ShieldCheck, ShieldAlert, SquareTerminal,
+  ArrowDownAZ, ArrowDownWideNarrow, CalendarClock, GitCommitHorizontal, Globe, Inbox, Layers, LayoutGrid, LibraryBig, Link2, ListTree, Rows3, Ruler, Shapes, LoaderCircle, Lock, LogOut, Megaphone, MessageCircleQuestion, PencilLine, Play, Plus, RotateCcw, Save, Scale, ScrollText, Search, Send, ShieldCheck, ShieldAlert, SquareTerminal,
   Target, TriangleAlert, Undo2, Users, Video, Waves, Waypoints, X, type LucideIcon,
 } from "lucide-react"
-import type { Decision, RequestProjection, ResearchItem, ResearchReading, ResearchThread, ShelfEntry, ShelfFolder } from "@/lib/research"
+import type { Decision, RequestProjection, ResearchItem, ResearchReading, ResearchThread, ShelfListing } from "@/lib/research"
 import { PALETTE, FONT_MONO, PROSE_VARS } from "@/app/chronicle/lib/theme"
 import { readableMarkdown } from "@/lib/research-digest"
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
@@ -118,10 +118,11 @@ function KindWord({ kind }: { kind: string }) {
 }
 
 /** A 34 px icon action (skills/miadi-ui-signature). The word lives in `title` and `aria-label`. */
-function IconAction({ icon, label, onClick, expanded, disabled, href, primary }: { icon: LucideIcon; label: string; onClick?: () => void; expanded?: boolean; disabled?: boolean; href?: string; primary?: boolean }) {
+function IconAction({ icon, label, onClick, expanded, pressed, disabled, href, primary }: { icon: LucideIcon; label: string; onClick?: () => void; expanded?: boolean; pressed?: boolean; disabled?: boolean; href?: string; primary?: boolean }) {
   // One accent: gold is the card's main act, or what is open. The rest stay quiet until pressed.
-  const color = primary || expanded ? PALETTE.accent : PALETTE.textDim
-  const style: React.CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, flex: "0 0 auto", borderRadius: 8, border: `1px solid ${expanded || primary ? PALETTE.accent : PALETTE.borderMid}`, color, boxSizing: "border-box" }
+  const on = primary || expanded || pressed
+  const color = on ? PALETTE.accent : PALETTE.textDim
+  const style: React.CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, flex: "0 0 auto", borderRadius: 8, border: `1px solid ${on ? PALETTE.accent : PALETTE.borderMid}`, color, boxSizing: "border-box" }
   if (href) {
     return (
       <a className="miadi-press" href={href} target={href.startsWith("/") ? undefined : "_blank"} rel="noreferrer" title={label} aria-label={label} style={style}>
@@ -130,7 +131,7 @@ function IconAction({ icon, label, onClick, expanded, disabled, href, primary }:
     )
   }
   return (
-    <button type="button" className="miadi-press" title={label} aria-label={label} aria-expanded={expanded} disabled={disabled} onClick={onClick} style={style}>
+    <button type="button" className="miadi-press" title={label} aria-label={label} aria-expanded={expanded} aria-pressed={pressed} disabled={disabled} onClick={onClick} style={style}>
       <Glyph icon={icon} color={color} />
     </button>
   )
@@ -780,6 +781,8 @@ function ThreadRow({ thread, filter, open, onToggle, mayWrite, known, onGo, onCh
 
 const via = (v?: string) => (!v ? undefined : /connector/.test(v) ? "an agent, through the connector" : /research-page/.test(v) ? "saved by hand" : /factory|agent/.test(v) ? "a factory agent" : undefined)
 
+const episodeNumbers = (item: ShelfListing) => item.episodes.map((e) => e.number).filter((n): n is number => typeof n === "number")
+
 function EpisodeLinks({ episodes }: { episodes: number[] }) {
   if (!episodes.length) return <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5, color: PALETTE.faint }}>{glyph(CircleDashed, PALETTE.faint, 14)}not in an episode yet</span>
   return (
@@ -806,7 +809,7 @@ function InsideLine({ headings, total }: { headings: string[]; total: number }) 
 }
 
 /** One report as a person meets it on a shelf: what it is, how it opens, what is inside, who brought it, what hangs on it. */
-function ReportCard({ entry, thread, waiting, mayWrite, openPanel, setOpenPanel, onChanged, onGo, onDecisions }: { entry: ShelfEntry; thread?: ResearchThread; waiting: string[]; mayWrite: boolean; openPanel: "read" | "episode" | null; setOpenPanel: (p: "read" | "episode" | null) => void; onChanged: () => void; onGo: (ref: string) => void; onDecisions: (ref: string) => void }) {
+function ReportCard({ entry, thread, waiting, mayWrite, openPanel, setOpenPanel, onChanged, onGo, onDecisions }: { entry: ShelfListing; thread?: ResearchThread; waiting: string[]; mayWrite: boolean; openPanel: "read" | "episode" | null; setOpenPanel: (p: "read" | "episode" | null) => void; onChanged: () => void; onGo: (ref: string) => void; onDecisions: (ref: string) => void }) {
   const [copied, setCopied] = useState(false)
   const opened = openPanel !== null
   const copy = async () => {
@@ -817,8 +820,8 @@ function ReportCard({ entry, thread, waiting, mayWrite, openPanel, setOpenPanel,
   return (
     <article id={anchor(entry.ref)} aria-label={entry.title} style={{ gridColumn: opened ? "1 / -1" : undefined, display: "flex", flexDirection: "column", minWidth: 0, background: PALETTE.card, border: `1px solid ${opened ? PALETTE.accent : PALETTE.border}`, borderRadius: 10, padding: "12px 14px", scrollMarginTop: 72 }}>
       <div className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", fontSize: 12, fontFamily: FONT_MONO, color: PALETTE.faint }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }} title={`Visibility: ${entry.visibility}${entry.circle ? `, ${entry.circle}` : ""}`} aria-label={`Visibility: ${entry.visibility}`}>{visibilityGlyph(entry.visibility)}{dateOnly(entry.saved_at)}</span>
-        {via(entry.via) ? <span>{via(entry.via)}</span> : null}
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }} title={`Visibility: ${entry.visibility}${entry.circle ? `, ${entry.circle}` : ""}`} aria-label={`Visibility: ${entry.visibility}`}>{visibilityGlyph(entry.visibility)}{dateOnly(entry.at)}</span>
+        {via(entry.saved?.via) ? <span>{via(entry.saved?.via)}</span> : null}
       </div>
       <h3 style={{ fontSize: 17, lineHeight: 1.3, margin: "8px 0 0", color: PALETTE.text, fontWeight: 650, overflowWrap: "anywhere" }}>{entry.title}</h3>
       {entry.excerpt && <p style={{ margin: "6px 0 0", fontSize: 14, lineHeight: 1.5, color: PALETTE.textDim, overflowWrap: "anywhere", ...(opened ? {} : { display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical" as const, overflow: "hidden" }) }}>{entry.excerpt}</p>}
@@ -836,7 +839,7 @@ function ReportCard({ entry, thread, waiting, mayWrite, openPanel, setOpenPanel,
         </div>
       )}
       <div style={{ marginTop: "auto", paddingTop: 10, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-        <EpisodeLinks episodes={entry.episodes} />
+        <EpisodeLinks episodes={episodeNumbers(entry)} />
         <span style={{ marginLeft: "auto", display: "inline-flex", gap: 6 }}>
           {mayWrite && <IconAction icon={openPanel === "episode" ? X : Link2} label={openPanel === "episode" ? "Close" : "Link to an episode, or start one"} expanded={openPanel === "episode"} onClick={() => setOpenPanel(openPanel === "episode" ? null : "episode")} />}
           <IconAction icon={copied ? Check : Copy} label={copied ? "Copied" : "Copy its reference, for read_research_artifact in a conversation"} onClick={copy} />
@@ -859,22 +862,23 @@ function ReportCard({ entry, thread, waiting, mayWrite, openPanel, setOpenPanel,
 const FOLDERS_SHOWN = 8
 
 /** A folder on the shelf: what its own files say it is, so a slug is the last resort. */
-function FolderCard({ folder, open, onToggle }: { folder: ShelfFolder; open: boolean; onToggle: () => void }) {
+function FolderCard({ folder, open, onToggle }: { folder: ShelfListing; open: boolean; onToggle: () => void }) {
+  const thin = folder.kind === "notes"
   return (
     <article aria-label={folder.title} style={{ gridColumn: open ? "1 / -1" : undefined, display: "flex", flexDirection: "column", minWidth: 0, background: PALETTE.panel, border: `1px solid ${open ? PALETTE.accent : PALETTE.borderMid}`, borderRadius: 10, padding: "10px 12px" }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 8, minWidth: 0 }}>
         {glyph(FolderOpen, PALETTE.faint, 15)}
-        <h3 title={folder.artefact} style={{ flex: "1 1 auto", minWidth: 0, margin: 0, fontSize: 14, lineHeight: 1.3, fontWeight: 600, color: folder.thin ? PALETTE.textDim : PALETTE.text, overflowWrap: "anywhere", ...(open ? {} : { display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical" as const, overflow: "hidden" }) }}>{shortIds(folder.title)}</h3>
+        <h3 title={folder.artefact} style={{ flex: "1 1 auto", minWidth: 0, margin: 0, fontSize: 14, lineHeight: 1.3, fontWeight: 600, color: thin ? PALETTE.textDim : PALETTE.text, overflowWrap: "anywhere", ...(open ? {} : { display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical" as const, overflow: "hidden" }) }}>{shortIds(folder.title)}</h3>
       </div>
       {folder.excerpt && <p style={{ margin: "5px 0 0", fontSize: 13, lineHeight: 1.45, color: PALETTE.textDim, overflowWrap: "anywhere", ...(open ? {} : { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const, overflow: "hidden" }) }}>{folder.excerpt}</p>}
       <div className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", marginTop: 6, fontSize: 12, fontFamily: FONT_MONO, color: PALETTE.faint }}>
         <span>{plural(folder.files, "file")}</span>
         {folder.words > 0 && <span>{plural(folder.words, "word")}</span>}
-        {folder.thin && <span>agent notes only</span>}
+        {thin && <span>agent notes only</span>}
         {folder.at && <span>{dayOnly(folder.at)}</span>}
       </div>
       <div style={{ marginTop: "auto", paddingTop: 8, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-        <EpisodeLinks episodes={folder.episodes} />
+        <EpisodeLinks episodes={episodeNumbers(folder)} />
         <span style={{ marginLeft: "auto", display: "inline-flex", gap: 6 }}>
           {folder.issue_url && <IconAction icon={ArrowUpRight} label="Open its issue" href={folder.issue_url} />}
           <IconAction primary icon={open ? X : BookOpen} label={open ? "Close the folder" : `Read the folder ${folder.title}`} expanded={open} onClick={onToggle} />
@@ -885,66 +889,220 @@ function FolderCard({ folder, open, onToggle }: { folder: ShelfFolder; open: boo
   )
 }
 
+/** One thing on the shelf as a row, for looking through many at once. */
+function ShelfRow({ item, open, onToggle, waiting, stopped, episodeInHeading, onDecisions }: { item: ShelfListing; open: boolean; onToggle: () => void; waiting: string[]; stopped: number; episodeInHeading: boolean; onDecisions: (ref: string) => void }) {
+  const Icon = item.kind === "report" ? FileText : FolderOpen
+  const [copied, setCopied] = useState(false)
+  const episode = episodeNumbers(item)[0]
+  const copy = async () => {
+    await navigator.clipboard?.writeText(item.ref).catch(() => {})
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
+  return (
+    <li id={anchor(item.ref)} style={{ listStyle: "none", minWidth: 0, scrollMarginTop: 72 }}>
+      <div className="miadi-row" style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44, padding: "4px 3px 4px 10px", border: `1px solid ${open ? PALETTE.accent : PALETTE.borderMid}`, borderRadius: 10, boxSizing: "border-box", minWidth: 0 }}>
+        {glyph(Icon, item.kind === "report" ? PALETTE.textDim : PALETTE.faint, 15)}
+        <span style={{ flex: "1 1 auto", minWidth: 0 }}>
+          <span title={item.artefact} style={{ display: "block", fontSize: 13.5, color: item.kind === "notes" ? PALETTE.textDim : PALETTE.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{shortIds(item.title)}</span>
+          <span className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", fontSize: 12, fontFamily: FONT_MONO, color: PALETTE.faint }}>
+            {item.words > 0 ? <span>{plural(item.words, "word")}</span> : <span>agent notes only</span>}
+            {item.at ? <span>{dayOnly(item.at)}</span> : null}
+            {stopped > 0 ? <span style={{ color: FAILED }}>{stopped} stopped</span> : null}
+          </span>
+        </span>
+        {episode !== undefined && !episodeInHeading && <Link className="miadi-press" href={`/chronicle/${episode}`} title={item.episodes[0]?.title} style={{ flex: "0 1 auto", minWidth: 0, display: "inline-flex", alignItems: "center", minHeight: 34, padding: "0 6px", borderRadius: 8, fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.accent, textDecoration: "none", whiteSpace: "nowrap", overflow: "hidden" }}>{`miadi-chronicle://${episode}`}</Link>}
+        {waiting.length > 0 && <IconAction icon={Scale} label={`Go to its ${plural(waiting.length, "decision")}`} onClick={() => onDecisions(waiting[0]!)} />}
+        <IconAction icon={copied ? Check : Copy} label={copied ? "Copied" : "Copy its reference, for read_research_artifact in a conversation"} onClick={copy} />
+        <IconAction primary icon={open ? X : BookOpen} label={open ? `Close ${item.title}` : `Read ${item.title}`} expanded={open} onClick={onToggle} />
+      </div>
+      {open && <div style={{ padding: "0 2px 8px" }}><FolderReader artefact={item.artefact} {...(item.main ? { opensOn: item.main } : {})} /></div>}
+    </li>
+  )
+}
+
+type ShelfSort = "newest" | "longest" | "title"
+type ShelfGroup = "kind" | "episode" | "month" | "none"
+type ShelfLayout = "cards" | "rows"
+type ShelfKind = "all" | "report" | "folder"
+const SHELF_SORTS: Array<{ id: ShelfSort; label: string; icon: LucideIcon }> = [
+  { id: "newest", label: "Newest first", icon: ArrowDownWideNarrow },
+  { id: "longest", label: "Longest first", icon: Ruler },
+  { id: "title", label: "A to Z", icon: ArrowDownAZ },
+]
+const SHELF_GROUPS: Array<{ id: ShelfGroup; label: string; icon: LucideIcon }> = [
+  { id: "kind", label: "By kind", icon: Shapes },
+  { id: "episode", label: "By episode", icon: Waypoints },
+  { id: "month", label: "By month", icon: CalendarClock },
+  { id: "none", label: "No groups", icon: Layers },
+]
+
+/** A native choice with its icon: compact at any width, and the keyboard and the screen reader already know it. */
+function ChoiceField<T extends string>({ label, icon, value, options, onChange }: { label: string; icon: LucideIcon; value: T; options: Array<{ id: T; label: string }>; onChange: (v: T) => void }) {
+  return (
+    <label className="miadi-press" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 38, padding: "0 8px 0 10px", border: `1px solid ${PALETTE.borderMid}`, borderRadius: 10, flex: "1 1 auto", minWidth: 0 }}>
+      <Glyph icon={icon} color={PALETTE.textDim} size={15} />
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)} style={{ flex: "1 1 auto", minWidth: 0, minHeight: 36, background: "transparent", border: "none", color: PALETTE.textDim, fontSize: 13.5, cursor: "pointer" }}>
+        {options.map((o) => <option key={o.id} value={o.id} style={{ background: PALETTE.panel, color: PALETTE.text }}>{o.label}</option>)}
+      </select>
+    </label>
+  )
+}
+const KIND_WORDS: Record<ShelfListing["kind"], string> = { report: "Reports", folder: "Inquiry folders", notes: "Agent notes only" }
+const SHELF_PREFS = "miadi-research-shelf"
+const SECTION_SHOWN = 8
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+interface ShelfSection {
+  key: string
+  title: string
+  episode?: number
+  items: ShelfListing[]
+}
+
+function sectionsOf(items: ShelfListing[], group: ShelfGroup): ShelfSection[] {
+  if (group === "none") return [{ key: "all", title: "", items }]
+  const out = new Map<string, ShelfSection>()
+  const put = (key: string, make: () => Omit<ShelfSection, "key" | "items">, item: ShelfListing) => {
+    if (!out.has(key)) out.set(key, { key, ...make(), items: [] })
+    out.get(key)!.items.push(item)
+  }
+  for (const item of items) {
+    if (group === "kind") put(item.kind, () => ({ title: KIND_WORDS[item.kind] }), item)
+    else if (group === "month") {
+      const d = item.at ? new Date(item.at) : null
+      const known = d && !Number.isNaN(d.getTime())
+      put(known ? `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}` : "undated", () => ({ title: known ? `${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCFullYear()}` : "No date" }), item)
+    } else {
+      const first = item.episodes.find((e) => typeof e.number === "number")
+      if (first) put(`e${String(first.number).padStart(6, "0")}`, () => ({ title: first.title, episode: first.number }), item)
+      else put("z", () => ({ title: "Not in an episode yet" }), item)
+    }
+  }
+  const sections = [...out.values()]
+  if (group === "kind") {
+    const order = ["report", "folder", "notes"]
+    return sections.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
+  }
+  if (group === "month") return sections.sort((a, b) => (a.key === "undated" ? 1 : b.key === "undated" ? -1 : b.key.localeCompare(a.key)))
+  // Episodes keep the order the sort put their first item in, so the sort still reads true. No episode comes last.
+  return sections.sort((a, b) => Number(a.key === "z") - Number(b.key === "z"))
+}
+
 function ShelfView({ reading, mayWrite, onChanged, focus, onGo, onDecisions }: { reading: ResearchReading; mayWrite: boolean; onChanged: () => void; focus: string | null; onGo: (ref: string) => void; onDecisions: (ref: string) => void }) {
   const [query, setQuery] = useState("")
   const [panels, setPanels] = useState<Record<string, "read" | "episode" | null>>({})
-  const [openFolder, setOpenFolder] = useState<string | null>(null)
-  const [allFolders, setAllFolders] = useState(false)
-  const q = query.trim().toLowerCase()
-  const match = (...texts: Array<string | undefined>) => !q || texts.some((t) => t?.toLowerCase().includes(q))
-  const reports = reading.shelf.filter((e) => match(e.title, e.excerpt, e.artefact, ...e.headings))
-  const folders = reading.unowned.filter((u) => match(u.title, u.excerpt, u.artefact, ...u.headings))
-  const shownFolders = allFolders || q ? folders : folders.slice(0, FOLDERS_SHOWN)
+  const [wholeSections, setWholeSections] = useState<Set<string>>(new Set())
+  const [kind, setKind] = useState<ShelfKind>("all")
+  const [sort, setSort] = useState<ShelfSort>("newest")
+  const [group, setGroup] = useState<ShelfGroup>("kind")
+  const [layout, setLayout] = useState<ShelfLayout>("cards")
+  // How a person likes to look at the shelf stays with them.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(SHELF_PREFS) ?? "{}") as { sort?: ShelfSort; group?: ShelfGroup; layout?: ShelfLayout }
+      if (saved.sort && SHELF_SORTS.some((x) => x.id === saved.sort)) setSort(saved.sort)
+      if (saved.group && SHELF_GROUPS.some((x) => x.id === saved.group)) setGroup(saved.group)
+      if (saved.layout === "cards" || saved.layout === "rows") setLayout(saved.layout)
+    } catch {
+      /* the defaults stand */
+    }
+  }, [])
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SHELF_PREFS, JSON.stringify({ sort, group, layout }))
+    } catch {
+      /* not kept */
+    }
+  }, [sort, group, layout])
   useEffect(() => {
     if (!focus) return
     document.getElementById(anchor(focus))?.scrollIntoView({ behavior: smooth(), block: "start" })
   }, [focus])
+
+  const everything = useMemo(() => [...reading.shelf, ...reading.unowned], [reading])
+  const q = query.trim().toLowerCase()
+  const matching = everything.filter((e) => !q || [e.title, e.excerpt, e.artefact, ...e.headings].some((t) => t?.toLowerCase().includes(q)))
+  const isKind = (e: ShelfListing, k: ShelfKind) => k === "all" || (k === "report" ? e.kind === "report" : e.kind !== "report")
+  const shown = matching.filter((e) => isKind(e, kind))
+  const ordered = [...shown].sort((a, b) => (sort === "newest" ? (b.at ?? "").localeCompare(a.at ?? "") : sort === "longest" ? b.words - a.words : a.title.localeCompare(b.title)))
+  const sections = sectionsOf(ordered, group)
+  const countOf = (k: ShelfKind) => matching.filter((e) => isKind(e, k)).length
+
   const threadOf = (ref: string) => reading.threads.find((t) => t.items.some((i) => i.ref === ref))
   const waitingOn = (thread?: ResearchThread) => {
     if (!thread) return []
     const refs = new Set(thread.items.map((i) => i.ref))
     return reading.decisions.filter((d) => refs.has(d.ref) || d.refs.some((r) => refs.has(r))).map((d) => d.ref)
   }
+  const setPanel = (ref: string, p: "read" | "episode" | null) => setPanels((all) => ({ ...all, [ref]: p }))
+  const stoppedIn = (thread?: ResearchThread) => thread?.items.filter((i) => i.standing === "stopped").length ?? 0
+  // By episode, each episode's things sit in a column of their own, so one report does not take a whole row.
+  const inColumns = group === "episode" && layout === "cards"
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      {reading.shelf.length + reading.unowned.length > 4 && (
-        <label style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 40, padding: "0 12px", border: `1px solid ${PALETTE.borderMid}`, borderRadius: 10, background: PALETTE.panel }}>
-          {glyph(Search, PALETTE.faint)}
-          <input aria-label="Search the shelf" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the shelf" style={{ flex: "1 1 auto", minWidth: 0, background: "none", border: "none", color: PALETTE.text, fontSize: 14.5, minHeight: 38 }} />
-          {query && <IconAction icon={X} label="Clear the search" onClick={() => setQuery("")} />}
-        </label>
-      )}
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <label style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 40, padding: "0 12px", border: `1px solid ${PALETTE.borderMid}`, borderRadius: 10, background: PALETTE.panel }}>
+        {glyph(Search, PALETTE.faint)}
+        <input aria-label="Search the shelf" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search titles, openings and headings" style={{ flex: "1 1 auto", minWidth: 0, background: "none", border: "none", color: PALETTE.text, fontSize: 14.5, minHeight: 38 }} />
+        {query && <IconAction icon={X} label="Clear the search" onClick={() => setQuery("")} />}
+      </label>
 
-      {reports.length ? (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))", gap: 12 }}>
-          {reports.map((e) => {
-            const thread = threadOf(e.ref)
-            return <ReportCard key={e.ref} entry={e} thread={thread} waiting={waitingOn(thread)} mayWrite={mayWrite} openPanel={panels[e.ref] ?? null} setOpenPanel={(p) => setPanels((all) => ({ ...all, [e.ref]: p }))} onChanged={onChanged} onGo={onGo} onDecisions={onDecisions} />
-          })}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+        <div role="group" aria-label="Show" style={{ display: "flex", gap: 6, flex: "1 1 280px", minWidth: 0 }}>
+          <WordAction icon={LibraryBig} pressed={kind === "all"} onClick={() => setKind("all")}>All <span style={{ fontFamily: FONT_MONO, fontSize: 12 }}>{countOf("all")}</span></WordAction>
+          <WordAction icon={FileText} pressed={kind === "report"} onClick={() => setKind("report")}>Reports <span style={{ fontFamily: FONT_MONO, fontSize: 12 }}>{countOf("report")}</span></WordAction>
+          <WordAction icon={FolderOpen} pressed={kind === "folder"} onClick={() => setKind("folder")}>Folders <span style={{ fontFamily: FONT_MONO, fontSize: 12 }}>{countOf("folder")}</span></WordAction>
         </div>
-      ) : (
-        <div style={{ fontSize: 14, color: PALETTE.faint }}>{q ? "No report matches." : "No report saved yet. Reports your agents deliver with save_research appear here, whole, the moment they land."}</div>
-      )}
+        <div style={{ display: "flex", gap: 6, alignItems: "center", flex: "1 1 340px", minWidth: 0 }}>
+          <ChoiceField label="Sort the shelf" icon={(SHELF_SORTS.find((x) => x.id === sort) ?? SHELF_SORTS[0]!).icon} value={sort} options={SHELF_SORTS} onChange={setSort} />
+          <ChoiceField label="Group the shelf" icon={(SHELF_GROUPS.find((x) => x.id === group) ?? SHELF_GROUPS[0]!).icon} value={group} options={SHELF_GROUPS} onChange={setGroup} />
+          <IconAction icon={LayoutGrid} label="Show as cards" pressed={layout === "cards"} onClick={() => setLayout("cards")} />
+          <IconAction icon={Rows3} label="Show as rows" pressed={layout === "rows"} onClick={() => setLayout("rows")} />
+        </div>
+      </div>
 
-      {reading.unowned.length > 0 && (
-        <section aria-labelledby="folders-title" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <h2 id="folders-title" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, fontWeight: 600, color: PALETTE.textDim, margin: "6px 0 0" }}>
-            {glyph(FolderOpen, PALETTE.faint)}
-            Inquiry folders
-            <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint }}>{folders.length}</span>
-          </h2>
-          {folders.length ? (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))", gap: 8 }}>
-              {shownFolders.map((f) => <FolderCard key={f.ref} folder={f} open={openFolder === f.ref} onToggle={() => setOpenFolder(openFolder === f.ref ? null : f.ref)} />)}
-            </div>
-          ) : (
-            <div style={{ fontSize: 14, color: PALETTE.faint }}>No folder matches.</div>
-          )}
-          {!allFolders && !q && folders.length > FOLDERS_SHOWN && (
-            <div><WordAction icon={ChevronDown} onClick={() => setAllFolders(true)}>Show all {folders.length}</WordAction></div>
-          )}
-        </section>
-      )}
+      {!ordered.length && <div style={{ fontSize: 14, color: PALETTE.faint }}>{q || kind !== "all" ? "Nothing on the shelf matches." : "Nothing on the shelf yet. Reports your agents deliver with save_research appear here, whole, the moment they land."}</div>}
+
+      <div style={inColumns ? { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))", gap: 14, alignItems: "start" } : { display: "flex", flexDirection: "column", gap: 12 }}>
+      {sections.map((section) => {
+        const whole = wholeSections.has(section.key) || Boolean(q) || section.key === "report"
+        const items = whole ? section.items : section.items.slice(0, SECTION_SHOWN)
+        const holdsOpen = section.items.some((i) => panels[i.ref])
+        return (
+          <section key={section.key} aria-label={section.title || "The shelf"} style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0, gridColumn: inColumns && holdsOpen ? "1 / -1" : undefined }}>
+            {section.title && (
+              <h2 title={section.title} style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize: 13.5, fontWeight: 600, color: PALETTE.textDim, margin: "6px 0 0", minWidth: 0 }}>
+                {section.episode !== undefined ? <Link href={`/chronicle/${section.episode}`} style={{ flex: "0 0 auto", fontFamily: FONT_MONO, fontSize: 12.5, color: PALETTE.accent, textDecoration: "none" }}>{`miadi-chronicle://${section.episode}`}</Link> : null}
+                <span style={{ flex: "0 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{section.title}</span>
+                {section.items.length > 1 || section.episode === undefined ? <span style={{ flex: "0 0 auto", fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint }}>{section.items.length}</span> : null}
+              </h2>
+            )}
+            {layout === "rows" ? (
+              <ul style={{ margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+                {items.map((item) => {
+                  const thread = item.kind === "report" ? threadOf(item.ref) : undefined
+                  return <ShelfRow key={item.ref} item={item} waiting={waitingOn(thread)} stopped={stoppedIn(thread)} episodeInHeading={group === "episode"} onDecisions={onDecisions} open={panels[item.ref] === "read"} onToggle={() => setPanel(item.ref, panels[item.ref] === "read" ? null : "read")} />
+                })}
+              </ul>
+            ) : (
+              <div style={{ display: "grid", gridTemplateColumns: inColumns && !holdsOpen ? "minmax(0, 1fr)" : `repeat(auto-fill, minmax(min(100%, ${section.key === "report" ? 340 : 300}px), 1fr))`, gap: section.key === "report" ? 12 : 8 }}>
+                {items.map((item) => {
+                  if (item.kind === "report") {
+                    const thread = threadOf(item.ref)
+                    return <ReportCard key={item.ref} entry={item} thread={thread} waiting={waitingOn(thread)} mayWrite={mayWrite} openPanel={panels[item.ref] ?? null} setOpenPanel={(p) => setPanel(item.ref, p)} onChanged={onChanged} onGo={onGo} onDecisions={onDecisions} />
+                  }
+                  return <FolderCard key={item.ref} folder={item} open={panels[item.ref] === "read"} onToggle={() => setPanel(item.ref, panels[item.ref] === "read" ? null : "read")} />
+                })}
+              </div>
+            )}
+            {!whole && section.items.length > SECTION_SHOWN && (
+              <div><WordAction icon={ChevronDown} onClick={() => setWholeSections((all) => new Set(all).add(section.key))}>Show all {section.items.length}</WordAction></div>
+            )}
+          </section>
+        )
+      })}
+      </div>
     </div>
   )
 }
@@ -1091,9 +1249,11 @@ export default function ResearchPage() {
   }
 
   const folders = reading?.unowned ?? []
-  const words = [...shelf, ...folders].reduce((n, e) => n + e.words, 0)
+  const shelved = [...shelf, ...folders]
+  const words = shelved.reduce((n, e) => n + e.words, 0)
+  const reportCount = shelved.filter((e) => e.kind === "report").length
   const views: Array<{ id: View; label: string; icon: LucideIcon; count: number; gold?: boolean }> = [
-    { id: "shelf", label: "Shelf", icon: LibraryBig, count: shelf.length + folders.length },
+    { id: "shelf", label: "Shelf", icon: LibraryBig, count: shelved.length },
     { id: "decisions", label: "Decisions", icon: Scale, count: reading?.decisions.length ?? 0, gold: Boolean(reading?.decisions.length) },
     { id: "threads", label: "Threads", icon: ListTree, count: threads.length },
   ]
@@ -1108,8 +1268,8 @@ export default function ResearchPage() {
           </h1>
           {reading && (
             <div className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", fontSize: 12, fontFamily: FONT_MONO, color: PALETTE.faint }}>
-              <span>{plural(shelf.length, "report")}</span>
-              <span>{plural(folders.length, "folder")}</span>
+              <span>{plural(reportCount, "report")}</span>
+              <span>{plural(shelved.length - reportCount, "folder")}</span>
               <span>{numberWord(words)} words</span>
             </div>
           )}

@@ -1,7 +1,7 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { symlinkSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import { rmSync, symlinkSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -502,9 +502,10 @@ test("a Miadi person token works directly as a Bearer token", async () => {
     "get_request_history",
     "supersede_pending_requests",
     "read_research_artifact",
+    "list_research_artifacts",
   ])
     assert.ok(names.includes(n), n);
-  assert.equal(names.length, 47);
+  assert.equal(names.length, 48);
   const ro = list.body.result.tools.find((t) => t.name === "review_lookup");
   assert.equal(ro.annotations.readOnlyHint, true);
 });
@@ -892,9 +893,25 @@ test("a working agent's steer through the door: forwarded at once, one send per 
   assert.equal((await call(READER, "revoke_session_steering", { run_request: runReq.data.id, reason: "x" })).data.error, "forbidden");
   assert.equal((await call(READER, "mission_status", { ref: runReq.data.id })).data.steering?.steers, undefined);
 
+  // The record moves with its evidence: once the transcript shows the model has one, every surface says done (review F8).
+  const moved = lastKey.data.id;
+  const movedName = readdirSync(join(steering.root, SID, "pending")).find((n) => n.endsWith(`-${moved.replace(/[^\w-]/g, "-")}.json`));
+  const transcript = join(steeringBase, "t930.jsonl");
+  const movedEnvelope = JSON.parse(readFileSync(join(steering.root, SID, "pending", movedName), "utf8"));
+  mkdirSync(join(steering.root, SID, "claimed"), { recursive: true });
+  writeFileSync(join(steering.root, SID, "claimed", movedName), JSON.stringify({ ...movedEnvelope, transcript_path: transcript, transcript_offset: 0 }));
+  rmSync(join(steering.root, SID, "pending", movedName));
+  writeFileSync(transcript, `${JSON.stringify({ type: "attachment", timestamp: "2026-11-04T23:59:00Z", attachment: { type: "hook_additional_context", hookEvent: "PostToolUse", content: [moved] } })}\n`);
+  const movedRead = await call(ADMIN, "get_run_result", { record_id: moved });
+  assert.equal(movedRead.data.record.state, "completed");
+  assert.equal(movedRead.data.record.completion_receipt.delivery_state, "delivered_to_agent_context");
+  assert.equal(movedRead.data.delivery.state, "delivered_to_agent_context");
+  assert.equal(movedRead.data.projection.standing, "done");
+
   // A person stops it before the agent read it: gone from the inbox, and the grant no longer covers a steer.
   const stop = await call(ADMIN, "revoke_session_steering", { run_request: runReq.data.id, reason: "I changed my mind." });
-  assert.equal(stop.data.inboxes[0].revoked.length, 3);
+  assert.equal(stop.data.inboxes[0].revoked.length, 2);
+  assert.deepEqual(stop.data.inboxes[0].already_consumed, [moved]);
   assert.ok(stop.data.inboxes[0].revoked.includes(first.data.id));
   assert.equal(readdirSync(join(steering.root, SID, "pending")).length, 0);
   assert.equal((await call(ADMIN, "get_run_result", { record_id: first.data.id })).data.delivery.state, "blocked");
@@ -1196,6 +1213,61 @@ test("a long report arrives whole in parts, and only its sender can continue the
   assert.equal(p2.data.received.last_line, "1. https://doi.org/10.3138/9781487530099");
   assert.equal(readFileSync(join(shelf.inquiryRoot, p2.data.body.artefact, "report.md"), "utf8"), report, "saved byte-for-byte");
   assert.ok(p2.data.refs.includes("inquiry:f928d93e-474f-4a41-bc77-91fa7d293327"));
+});
+
+test("list_research_artifacts: the shelf as you may read it, searched, sorted and paged (jgwill/Miadi#879)", async () => {
+  const words = (n) => Array.from({ length: n }, (_, i) => `word${i}`).join(" ");
+  const one = await call(READER2, "save_research", { title: "Short one", markdown: `# The short one\n\nA short report about rivers and the people who live beside them.\n\n${words(30)}\n` });
+  const two = await call(READER2, "save_research", { title: "Long one", markdown: `# The long one\n\n## First part\n\nA long report about mountains and the people who climb them.\n\nSee https://a.example/one.\n\n${words(900)}\n` });
+  assert.equal(two.isError, false, JSON.stringify(two.data));
+
+  const mine = await call(READER2, "list_research_artifacts", { sort: "longest" });
+  assert.equal(mine.isError, false, JSON.stringify(mine.data));
+  assert.equal(mine.data.scope, "mine");
+  assert.equal(mine.data.total, 2);
+  const [first, second] = mine.data.items;
+  assert.equal(first.title, "The long one");
+  assert.equal(first.kind, "report");
+  assert.equal(first.main, "report.md");
+  assert.equal(first.owner.person_id, "person:second");
+  assert.equal(first.visibility, "private");
+  assert.equal(first.saved.sha256, two.data.body.sha256);
+  assert.equal(first.sources, 1);
+  assert.equal(first.sections, 1);
+  assert.ok(first.words > second.words);
+  assert.equal(second.title, "The short one");
+  assert.match(second.excerpt, /rivers/);
+
+  // Search, kind, order and pages.
+  assert.equal((await call(READER2, "list_research_artifacts", { query: "mountains" })).data.total, 1);
+  assert.equal((await call(READER2, "list_research_artifacts", { kind: "folder" })).data.total, 0);
+  assert.deepEqual((await call(READER2, "list_research_artifacts", { sort: "title" })).data.items.map((i) => i.title), ["The long one", "The short one"]);
+  const page = await call(READER2, "list_research_artifacts", { limit: 1 });
+  assert.equal(page.data.items.length, 1);
+  assert.equal(page.data.next_offset, 1);
+  const rest = await call(READER2, "list_research_artifacts", { limit: 1, offset: 1 });
+  assert.equal(rest.data.next_offset, null);
+  assert.notEqual(rest.data.items[0].artefact, page.data.items[0].artefact);
+
+  // Nothing of anyone else's: another reader sees none of it, and the whole shelf is the write tier's.
+  const other = await call(READER, "list_research_artifacts", {});
+  assert.equal(other.data.items.some((i) => i.owner?.person_id === "person:second"), false);
+  assert.equal((await call(READER, "list_research_artifacts", { scope: "all" })).data.error, "forbidden");
+  assert.equal((await call(NOTIER, "list_research_artifacts", {})).isError, true);
+  const whole = await call(ADMIN, "list_research_artifacts", { scope: "all", limit: 200 });
+  assert.ok(whole.data.items.some((i) => i.artefact === one.data.body.artefact));
+
+  // A listed item is what read_research_artifact opens.
+  const opened = await call(READER2, "read_research_artifact", { artefact: first.artefact });
+  assert.equal(opened.data.sha256, first.saved.sha256);
+
+  // A folder with no document is listed by its name as notes, not as something to read.
+  mkdirSync(join(shelf.inquiryRoot, "only-notes-261104"));
+  writeFileSync(join(shelf.inquiryRoot, "only-notes-261104", "AGENTS.md"), "# For agents\n");
+  const notes = (await call(ADMIN, "list_research_artifacts", { scope: "all", kind: "notes", query: "only notes" })).data.items[0];
+  assert.equal(notes.kind, "notes");
+  assert.equal(notes.title, "Only notes");
+  assert.equal(notes.words, 0);
 });
 
 test("read_research_artifact reads a shelf document back, as its owner or the write tier, with where it stands (jgwill/Miadi#879)", async () => {
