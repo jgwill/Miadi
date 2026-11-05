@@ -1,7 +1,7 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { rmSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import { rmSync, symlinkSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -501,9 +501,11 @@ test("a Miadi person token works directly as a Bearer token", async () => {
     "revise_pending_request",
     "get_request_history",
     "supersede_pending_requests",
+    "read_research_artifact",
+    "list_research_artifacts",
   ])
     assert.ok(names.includes(n), n);
-  assert.equal(names.length, 46);
+  assert.equal(names.length, 48);
   const ro = list.body.result.tools.find((t) => t.name === "review_lookup");
   assert.equal(ro.annotations.readOnlyHint, true);
 });
@@ -1211,6 +1213,159 @@ test("a long report arrives whole in parts, and only its sender can continue the
   assert.equal(p2.data.received.last_line, "1. https://doi.org/10.3138/9781487530099");
   assert.equal(readFileSync(join(shelf.inquiryRoot, p2.data.body.artefact, "report.md"), "utf8"), report, "saved byte-for-byte");
   assert.ok(p2.data.refs.includes("inquiry:f928d93e-474f-4a41-bc77-91fa7d293327"));
+});
+
+test("list_research_artifacts: the shelf as you may read it, searched, sorted and paged (jgwill/Miadi#879)", async () => {
+  const words = (n) => Array.from({ length: n }, (_, i) => `word${i}`).join(" ");
+  const one = await call(READER2, "save_research", { title: "Short one", markdown: `# The short one\n\nA short report about rivers and the people who live beside them.\n\n${words(30)}\n` });
+  const two = await call(READER2, "save_research", { title: "Long one", markdown: `# The long one\n\n## First part\n\nA long report about mountains and the people who climb them.\n\nSee https://a.example/one.\n\n${words(900)}\n` });
+  assert.equal(two.isError, false, JSON.stringify(two.data));
+
+  const mine = await call(READER2, "list_research_artifacts", { sort: "longest" });
+  assert.equal(mine.isError, false, JSON.stringify(mine.data));
+  assert.equal(mine.data.scope, "mine");
+  assert.equal(mine.data.total, 2);
+  const [first, second] = mine.data.items;
+  assert.equal(first.title, "The long one");
+  assert.equal(first.kind, "report");
+  assert.equal(first.main, "report.md");
+  assert.equal(first.owner.person_id, "person:second");
+  assert.equal(first.visibility, "private");
+  assert.equal(first.saved.sha256, two.data.body.sha256);
+  assert.equal(first.sources, 1);
+  assert.equal(first.sections, 1);
+  assert.ok(first.words > second.words);
+  assert.equal(second.title, "The short one");
+  assert.match(second.excerpt, /rivers/);
+
+  // Search, kind, order and pages.
+  assert.equal((await call(READER2, "list_research_artifacts", { query: "mountains" })).data.total, 1);
+  assert.equal((await call(READER2, "list_research_artifacts", { kind: "folder" })).data.total, 0);
+  assert.deepEqual((await call(READER2, "list_research_artifacts", { sort: "title" })).data.items.map((i) => i.title), ["The long one", "The short one"]);
+  const page = await call(READER2, "list_research_artifacts", { limit: 1 });
+  assert.equal(page.data.items.length, 1);
+  assert.equal(page.data.next_offset, 1);
+  const rest = await call(READER2, "list_research_artifacts", { limit: 1, offset: 1 });
+  assert.equal(rest.data.next_offset, null);
+  assert.notEqual(rest.data.items[0].artefact, page.data.items[0].artefact);
+
+  // Nothing of anyone else's: another reader sees none of it, and the whole shelf is the write tier's.
+  const other = await call(READER, "list_research_artifacts", {});
+  assert.equal(other.data.items.some((i) => i.owner?.person_id === "person:second"), false);
+  assert.equal((await call(READER, "list_research_artifacts", { scope: "all" })).data.error, "forbidden");
+  assert.equal((await call(NOTIER, "list_research_artifacts", {})).isError, true);
+  const whole = await call(ADMIN, "list_research_artifacts", { scope: "all", limit: 200 });
+  assert.ok(whole.data.items.some((i) => i.artefact === one.data.body.artefact));
+
+  // A listed item is what read_research_artifact opens.
+  const opened = await call(READER2, "read_research_artifact", { artefact: first.artefact });
+  assert.equal(opened.data.sha256, first.saved.sha256);
+
+  // A folder with no document is listed by its name as notes, not as something to read.
+  mkdirSync(join(shelf.inquiryRoot, "only-notes-261104"));
+  writeFileSync(join(shelf.inquiryRoot, "only-notes-261104", "AGENTS.md"), "# For agents\n");
+  const notes = (await call(ADMIN, "list_research_artifacts", { scope: "all", kind: "notes", query: "only notes" })).data.items[0];
+  assert.equal(notes.kind, "notes");
+  assert.equal(notes.title, "Only notes");
+  assert.equal(notes.words, 0);
+});
+
+test("read_research_artifact reads a shelf document back, as its owner or the write tier, with where it stands (jgwill/Miadi#879)", async () => {
+  const body = `# Read me back\n\n${"Éa ".repeat(40)}\nThe last line.\n`;
+  const saved = await call(READER, "save_research", { title: "Read me back", markdown: body, refs: ["https://example.org/source"] });
+  assert.equal(saved.isError, false, JSON.stringify(saved.data));
+  const name = saved.data.body.artefact;
+  const dir = join(shelf.inquiryRoot, name);
+
+  // Its owner, by the folder's name, by the shelf ref and by the record id: the whole report, with its evidence.
+  for (const artefact of [name, `inquiry-artefact:${name}`, saved.data.id]) {
+    const r = await call(READER, "read_research_artifact", { artefact });
+    assert.equal(r.isError, false, JSON.stringify(r.data));
+    assert.equal(r.data.text, body);
+    assert.equal(r.data.file, "report.md");
+    assert.equal(r.data.integrity, "matches_saved_sha256");
+    assert.equal(r.data.sha256, saved.data.body.sha256);
+    assert.equal(r.data.verified, true);
+    assert.equal(r.data.visibility, "private");
+    assert.equal(r.data.owner.person_id, "person:contributor");
+    assert.deepEqual(r.data.saved.refs, ["https://example.org/source"]);
+    assert.match(r.data.git.commit, /^[0-9a-f]{40}$/);
+    assert.equal(r.data.git.uncommitted_changes, false);
+    assert.equal(r.data.files.find((f) => f.path === "report.md").sha256, saved.data.body.sha256);
+    assert.equal(r.data.files.some((f) => f.path.startsWith(".")), false, "hidden files are not listed");
+  }
+
+  // Another person with the read tier: refused, with no content. The write tier reads it. No tier: refused.
+  const other = await call(READER2, "read_research_artifact", { artefact: name });
+  assert.equal(other.data.error, "forbidden");
+  assert.equal(other.data.text, undefined);
+  assert.equal((await call(ADMIN, "read_research_artifact", { artefact: name })).data.text, body);
+  assert.equal((await call(NOTIER, "read_research_artifact", { artefact: name })).isError, true);
+
+  // Paged: joined, the pages are the file and hash to its sha256, on characters that span bytes.
+  let text = "";
+  let next = { offset: 0 };
+  for (let i = 0; next && i < 100; i++) {
+    const page = await call(READER, "read_research_artifact", { artefact: name, max_bytes: 40, ...next });
+    assert.equal(page.isError, false, JSON.stringify(page.data));
+    text += page.data.text;
+    next = page.data.page.next;
+  }
+  assert.equal(text, body);
+
+  // Another file an agent wrote there, named by its path; its changes on disk are said, and an edited report says so.
+  mkdirSync(join(dir, "maps"), { recursive: true });
+  writeFileSync(join(dir, "maps", "contribution-map.md"), "# Map\n");
+  const map = await call(READER, "read_research_artifact", { artefact: name, file: "maps/contribution-map.md" });
+  assert.equal(map.data.text, "# Map\n");
+  assert.equal(map.data.integrity, "no_saved_sha256");
+  assert.equal(map.data.git.uncommitted_changes, true);
+  assert.equal(map.data.file_git.uncommitted_changes, true);
+  assert.equal(map.data.file_git.commit, undefined);
+  const reportBeside = await call(READER, "read_research_artifact", { artefact: name });
+  assert.equal(reportBeside.data.git.uncommitted_changes, true, "the folder has a new file");
+  assert.equal(reportBeside.data.file_git.uncommitted_changes, false, "the report itself does not");
+  assert.match(reportBeside.data.file_git.commit, /^[0-9a-f]{40}$/);
+  writeFileSync(join(dir, "report.md"), `${body}changed`);
+  assert.equal((await call(READER, "read_research_artifact", { artefact: name })).data.integrity, "differs_from_saved_sha256");
+  writeFileSync(join(dir, "report.md"), body);
+
+  // Nothing outside the folder or hidden is served: traversal, the weave, a link out, a binary, a missing file.
+  symlinkSync("/etc/hostname", join(dir, "out.md"));
+  symlinkSync("/etc", join(dir, "etc-link"));
+  for (const [file, error] of [
+    ["../../../etc/hostname", "invalid_path"],
+    [".weave.yaml", "invalid_path"],
+    ["/etc/hostname", "invalid_path"],
+    ["out.md", "invalid_path"],
+    ["etc-link/hostname.md", "invalid_path"],
+    ["missing.md", "not_found"],
+  ]) {
+    assert.equal((await call(READER, "read_research_artifact", { artefact: name, file })).data.error, error, file);
+  }
+  writeFileSync(join(dir, "x.bin"), "binary");
+  assert.equal((await call(READER, "read_research_artifact", { artefact: name, file: "x.bin" })).data.error, "unsupported");
+  const listed = await call(READER, "read_research_artifact", { artefact: name });
+  assert.equal(listed.data.files.some((f) => f.path === "out.md" || f.path.startsWith("etc-link")), false, "links are not listed");
+  assert.equal(listed.data.files.find((f) => f.path === "x.bin").readable, false);
+
+  // A folder name that climbs, an unknown folder, an unknown record.
+  assert.equal((await call(READER, "read_research_artifact", { artefact: "../secrets" })).data.error, "invalid_ref");
+  assert.equal((await call(READER, "read_research_artifact", { artefact: "no-such-folder" })).data.error, "not_found");
+  assert.equal((await call(READER, "read_research_artifact", { artefact: "research_artifact:none" })).data.error, "not_found");
+
+  // A folder with no recorded owner is the write tier's alone; with no report it answers its manifest.
+  mkdirSync(join(shelf.inquiryRoot, "unowned-folder"));
+  writeFileSync(join(shelf.inquiryRoot, "unowned-folder", "notes.md"), "# Notes\n");
+  assert.equal((await call(READER, "read_research_artifact", { artefact: "unowned-folder" })).data.error, "forbidden");
+  const unowned = await call(ADMIN, "read_research_artifact", { artefact: "unowned-folder" });
+  assert.equal(unowned.data.text, "# Notes\n", "its one document is what it opens on");
+  writeFileSync(join(shelf.inquiryRoot, "unowned-folder", "other.md"), "# Other\n");
+  writeFileSync(join(shelf.inquiryRoot, "unowned-folder", "AGENTS.md"), "# For agents\n");
+  const several = await call(ADMIN, "read_research_artifact", { artefact: "unowned-folder" });
+  assert.equal(several.data.text, undefined);
+  assert.equal(several.data.files.length, 3);
+  assert.match(several.data.note, /Name a file/);
 });
 
 test("approving a proposal with changes starts its work with the approver's instructions", async () => {

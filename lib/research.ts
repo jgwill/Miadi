@@ -14,6 +14,9 @@ import { existsSync, readFileSync } from "node:fs"
 import { readdir } from "node:fs/promises"
 import { join } from "node:path"
 import { artefactVisibility, readArtefactWeave, resolveEnv, type ArtefactWeave } from "@miadi/inquiry-weave"
+import { folderTitle } from "./research-digest"
+import { shelfListing, type ShelfListing } from "@miadi/connector/research-shelf"
+import { defaultRuntime, settlementOf } from "@miadi/connector/runtime-steer"
 import { current, projectRequest, readQueueState, APPROVABLE, type ConnectorRecord, type RequestProjection } from "@miadi/connector/records"
 
 /** The kinds a person decides, as the connector's approval door defines them (jgwill/Miadi#889). */
@@ -48,6 +51,8 @@ export interface ResearchItem {
   /** The request's projection from the connector: the same words the decision card and the approval page show. */
   projection?: RequestProjection
 }
+
+export type { ShelfListing }
 
 export interface ResearchThread {
   title: string
@@ -116,7 +121,9 @@ function requestDetail(r: ConnectorRecord): Decision["detail"] {
   const add = (label: string, v: unknown) => {
     if (v === undefined || v === null || v === "") return
     const text = typeof v === "string" ? v : typeof v === "number" || typeof v === "boolean" ? String(v) : JSON.stringify(v)
-    out.push({ label: label.replace(/_/g, " "), text: text.length > 4000 ? `${text.slice(0, 3999)}…` : text })
+    // A structure stays whole, so the page can show it as its parts.
+    const limit = typeof v === "object" ? 40000 : 4000
+    out.push({ label: label.replace(/_/g, " "), text: text.length > limit ? `${text.slice(0, limit - 1)}…` : text })
   }
   for (const [k, v] of Object.entries(r.body as Record<string, unknown>)) if (!skip.has(k)) add(k, v)
   return out
@@ -124,12 +131,14 @@ function requestDetail(r: ConnectorRecord): Decision["detail"] {
 
 export interface ResearchReading {
   person: { id: string; name: string }
+  /** The person's own folders on the shelf, newest first. */
+  shelf: ShelfListing[]
   threads: ResearchThread[]
   /** Write tier: every request awaiting approval. Others: their own, waiting on an approver. */
   decisions: Decision[]
   may_approve: boolean
   /** Shelf folders with a weave but no owner recorded, for people who may write. */
-  unowned: Array<{ ref: string; title: string; issue_url?: string; episodes: number[] }>
+  unowned: ShelfListing[]
   notes: string[]
   read_at: string
 }
@@ -176,6 +185,7 @@ export function recordTitle(r: ConnectorRecord): string {
   const b = r.body as Record<string, unknown>
   return (
     clip(b.title) ||
+    (r.kind === "session_completion_proposal" ? clip(b.reason) : "") ||
     clip(b.question) ||
     clip(b.task) ||
     clip(b.desired_contribution) ||
@@ -188,8 +198,16 @@ export function recordTitle(r: ConnectorRecord): string {
   )
 }
 
+/** A forwarded steer as its evidence says it stands now, the same reading the connector settles its ledger by (jgwill/Miadi#930). */
+function settledSteer(r: ConnectorRecord): ConnectorRecord {
+  if (r.kind !== "session_steer_request") return r
+  const settled = settlementOf(defaultRuntime(), r)
+  return settled ? { ...r, state: settled.state, completion_receipt: { ...r.completion_receipt, outcome: settled.outcome, message: settled.message } } : r
+}
+
 /** Read the same factory evidence as the connector; /research must not guess that a delivered brief is still queued. */
-export function researchRequestProjection(r: ConnectorRecord, options: { recording?: boolean } = {}): RequestProjection | null {
+export function researchRequestProjection(record: ConnectorRecord, options: { recording?: boolean } = {}): RequestProjection | null {
+  const r = settledSteer(record)
   const queue = r.kind === "run_request" || r.kind === "work_proposal" ? readQueueState(r) : undefined
   return projectRequest(r, { ...options, ...(queue ? { queue } : {}) })
 }
@@ -280,7 +298,7 @@ export function itemProjection(r: ConnectorRecord, p = researchRequestProjection
 
 export async function readResearch(
   person: { id: string; name: string },
-  options: { mayApprove: boolean; ledger?: ConnectorRecord[]; shelf?: Array<{ name: string; weave: ArtefactWeave }> },
+  options: { mayApprove: boolean; ledger?: ConnectorRecord[]; shelf?: Array<{ name: string; weave: ArtefactWeave }>; shelfRoot?: string },
 ): Promise<ResearchReading> {
   const notes: string[] = []
   const approvalBase = connectorPublicUrl()
@@ -290,6 +308,9 @@ export async function readResearch(
 
   const mine = ledger.filter((r) => r.actor?.person_id === person.id)
   const folders = shelf.filter((f) => f.weave.owner?.person_id === person.id)
+  const shelfRoot = options.shelfRoot ?? resolveEnv().inquiryRoot
+  const shelfEntries = folders.map((f) => shelfListing(shelfRoot, f.name, f.weave)).sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""))
+  const digests = new Map(shelfEntries.map((e) => [e.artefact, e.title]))
 
   const items = new Map<string, ResearchItem>()
   const edges: Array<[string, string]> = []
@@ -320,7 +341,7 @@ export async function readResearch(
     items.set(ref, {
       ref,
       kind: "inquiry-artefact",
-      title: f.name,
+      title: digests.get(f.name) ?? folderTitle(f.name),
       artefact: f.name,
       issue: f.weave.issue,
       refs: f.weave.source?.refs ?? [],
@@ -375,13 +396,10 @@ export async function readResearch(
   const unowned = options.mayApprove
     ? shelf
         .filter((f) => !f.weave.owner)
-        .map((f) => ({
-          ref: `inquiry-artefact:${f.name}`,
-          title: f.name,
-          issue_url: f.weave.issue_url,
-          episodes: f.weave.episodes.map((e) => e.number).filter((n): n is number => typeof n === "number"),
-        }))
+        .map((f) => shelfListing(shelfRoot, f.name, f.weave))
+        // What names itself comes first, then what has something to read, newest first.
+        .sort((a, b) => Number(b.titled) - Number(a.titled) || Number(a.kind === "notes") - Number(b.kind === "notes") || (b.at ?? "").localeCompare(a.at ?? ""))
     : []
 
-  return { person, threads, decisions, may_approve: options.mayApprove, unowned, notes, read_at: new Date().toISOString() }
+  return { person, shelf: shelfEntries, threads, decisions, may_approve: options.mayApprove, unowned, notes, read_at: new Date().toISOString() }
 }

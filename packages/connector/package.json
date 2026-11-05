@@ -16,6 +16,18 @@
       "types": "./dist/records.d.ts",
       "import": "./dist/records.js"
     },
+    "./research-digest": {
+      "types": "./dist/research-digest.d.ts",
+      "import": "./dist/research-digest.js"
+    },
+    "./runtime-steer": {
+      "types": "./dist/runtime-steer.d.ts",
+      "import": "./dist/runtime-steer.js"
+    },
+    "./research-shelf": {
+      "types": "./dist/research-shelf.d.ts",
+      "import": "./dist/research-shelf.js"
+    },
     "./package.json": "./package.json"
   },
   "bin": {
