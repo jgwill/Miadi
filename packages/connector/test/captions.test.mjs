@@ -1,6 +1,6 @@
-import test from "node:test";
+import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -15,9 +15,14 @@ const REVIEW = "ed5faa36-98e0-43b7-a2a0-8646c1c20e43";
 const person = { id: "person:g", name: "Guillaume", token: "t" };
 const found = { state: "found", text: "(header)\n\n[00:02] the words\n", language: "en", track: "en-orig", words: 2, first_ms: 2000, last_ms: 5000, duration_s: 60, fetched_at: "2026-11-06T00:00:00.000Z" };
 
+const ledgers = [];
+after(() => ledgers.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+
 /** A ledger with one create request, and a review service that records what it is sent. */
 function world({ createStatus = 201, createBody = { id: REVIEW, version: 1 }, transcriptStatus = 201, readiness, body = {} } = {}) {
-  const ledger = new Ledger(join(mkdtempSync(join(tmpdir(), "miadi-captions-")), "ledger.jsonl"));
+  const dir = mkdtempSync(join(tmpdir(), "miadi-captions-test-"));
+  ledgers.push(dir);
+  const ledger = new Ledger(join(dir, "ledger.jsonl"));
   const actor = { person_id: "person:g", name: "Guillaume", client_id: "test" };
   const record = { id: `review_operation_request:${randomUUID()}`, kind: "review_operation_request", created_at: new Date().toISOString(), actor, refs: [], evidence_refs: [], approval_state: "awaiting_approval", state: "pending", body: { operation: "create", review_id: null, video_id: VIDEO, ...body } };
   ledger.append(record);
