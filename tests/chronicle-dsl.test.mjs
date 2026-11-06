@@ -36,7 +36,7 @@ writeFileSync(
 
 const dsl = await import(pathToFileURL(join(outDir, "dsl.js")).href)
 const { parseMiadiChronicleUri, transformDirectives, findDirectives, extractChronicleUris, isMiadiChronicleUri } = dsl
-const { resolveChronicleUri } = await import(pathToFileURL(join(outDir, "resolveRef.js")).href)
+const { resolveChronicleUri, episodeNumberRoute } = await import(pathToFileURL(join(outDir, "resolveRef.js")).href)
 const { isInventoryRef, inventoryEpisodeSegments, INVENTORY_ARTIFACT_SEGMENT } = await import(
   pathToFileURL(join(outDir, "inventoryRef.js")).href,
 )
@@ -245,6 +245,21 @@ test("duplicate numbers resolve deterministically with alternates", () => {
   assert.equal(resolution.resolved, true)
   assert.equal(resolution.target.name, "2026-05-11-episode-011-tushell-portal")
   assert.deepEqual(resolution.target.alternates, ["2026-05-11-episode-011-two-track-orchestration"])
+})
+
+test("a bare number opens its episode's room", () => {
+  assert.equal(episodeNumberRoute("126", ENTRIES), "/chronicle/2026-07-13-episode-126-mila-ai-indigenous-gathering")
+  assert.equal(episodeNumberRoute("092", ENTRIES), "/chronicle/2026-06-24-episode-092-relational-accountability-in-practice")
+  assert.equal(episodeNumberRoute("011", ENTRIES), "/chronicle/2026-05-11-episode-011-tushell-portal")
+})
+
+test("a number no episode holds opens nothing", () => {
+  assert.equal(episodeNumberRoute("9999", ENTRIES), null)
+  assert.equal(episodeNumberRoute("126", []), null)
+})
+
+test("a folder named only with digits keeps its own room", () => {
+  assert.equal(episodeNumberRoute("777", [{ ...ENTRIES[0], name: "777", number: 777 }]), null)
 })
 
 test("slug matches only the true folder tail", () => {

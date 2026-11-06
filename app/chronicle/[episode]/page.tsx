@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import type { Metadata } from "next"
 import { headers } from "next/headers"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { pageTitle } from "@/lib/page-title"
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { accessDoor } from "@/components/community/access-door"
@@ -11,6 +11,7 @@ import { currentMayWrite } from "@/lib/session"
 import { AudienceToggle } from "../components/AudienceToggle"
 import { chronicleRoot } from "../lib/getManifest"
 import { enrichManifest, enrichEntry } from "../lib/inference"
+import { episodeNumberRoute } from "../lib/resolveRef"
 import { toLineageWeb } from "../lib/lineageWeb"
 import { getEpisodeRoom, getVoicedEpisodes, type EpisodeRoom } from "../lib/episodeRoom"
 import { hasReferences, prepareReferences } from "../lib/references"
@@ -133,6 +134,19 @@ export default async function EpisodeRoomPage({
 }) {
   const { episode: raw } = await params
   const episode = decodeURIComponent(raw)
+  // A number opens its episode's room. It is looked up in the catalog this reader
+  // may see, so a community episode's folder name never reaches a visitor, who
+  // falls through to the door below.
+  if (/^\d+$/.test(episode)) {
+    const route = episodeNumberRoute(episode, enrichManifest(await getVisibleManifest()))
+    if (route) {
+      const query = new URLSearchParams()
+      for (const [key, value] of Object.entries((await searchParams) ?? {})) {
+        for (const one of [value].flat()) if (one !== undefined) query.append(key, one)
+      }
+      redirect(query.size > 0 ? `${route}?${query}` : route)
+    }
+  }
   // A chronicle-board link names the question it is about, so the room opens
   // on it instead of on the list holding it.
   const focusParam = (await searchParams)?.attention
