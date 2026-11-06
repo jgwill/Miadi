@@ -137,7 +137,9 @@ miadi-chronicle --url https://miadi.tail3b11eb.ts.net
 
 - **Two tokens, each for what it is.** `MIADI_PERSON_TOKEN` is you: it is the
   bearer of every read, so the header names you and a ceremony or circle shows
-  what your seat allows. `MIADI_API_TOKEN_WRITER` passes the write gate: it is
+  what your seat allows. Unset, `MIADI_ACCOUNT_TOKEN` is you: who this Unix
+  account acts for, from `~/.miadi/person.env`. `miadi-config check` says who
+  that is. `MIADI_API_TOKEN_WRITER` passes the write gate: it is
   the bearer of writes, with you named beside it in `x-miadi-person-token`, as
   the app expects an agent acting for a person. Either alone does what it can.
 - **`--env <file>`** loads only these keys from a `KEY=value` file (`export`,
@@ -306,7 +308,7 @@ separate acts and permissions. All three are here.
   without Markdown, so the window compares them with the block's words the
   same way; only words marked inside a block are quoted beside it.
 
-- **Signed, always.** Every call goes with `MIADI_PERSON_TOKEN` alone, so the
+- **Signed, always.** Every call goes with your person's token alone, so the
   app records the mark and the delivery as yours (`author_basis: signed`). The
   writer token is never used for marks.
 - **Offered as the app allows.** `m` and `D` show only for a reader whose

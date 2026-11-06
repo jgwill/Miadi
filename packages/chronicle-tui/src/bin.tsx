@@ -19,7 +19,7 @@ import React from "react"
 import { readFileSync } from "node:fs"
 import { render } from "ink"
 import { App } from "./App.js"
-import { ENV_FILE_KEYS, PERSON_TOKEN_ENV, TOKEN_ENV, loadEnvFile } from "./api.js"
+import { ACCOUNT_TOKEN_ENV, ENV_FILE_KEYS, PERSON_TOKEN_ENV, TOKEN_ENV, loadEnvFile } from "./api.js"
 import { STATE_DIR_ENV, stateDir } from "./resume.js"
 import { teamsMain } from "./teams.js"
 
@@ -48,7 +48,7 @@ Keys: / filter · Tab title|full text · ↑↓ j k · Enter open · Esc back
       o doors · r QR · p five-stage proof · a attention · ! attention board
       v hold a review · T sessions · N new session on a team · ? all keys · q quit
 
-${PERSON_TOKEN_ENV} names you: the header says who is reading, and a ceremony
+${PERSON_TOKEN_ENV}, else ${ACCOUNT_TOKEN_ENV}, names you: the header says who is reading, and a ceremony
 or circle shows what your seat allows. ${TOKEN_ENV} passes the write gate:
 answering attention and holding a review. Without either, the browser shows
 what a visitor of the web room sees.

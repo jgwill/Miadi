@@ -43,6 +43,14 @@
 # so a reply reviewed with `tan` is a vessel tide can recognise and deliver. Plan:
 # jgwill/gaia#87.
 #
+# WHO THE MARKS ARE BY. plannotator-tui asks nobody who is at the keyboard, so this script
+# does, before it opens the TUI: the token is MIADI_PERSON_TOKEN (who this shell acts for),
+# else MIADI_ACCOUNT_TOKEN (who this Unix account acts for), else the one in
+# ~/.miadi/person.env. The Miadi app says whose token it is, and the TUI writes that id and
+# name on each mark as it saves it, with author_basis "signed". With no token, a refused one,
+# or no app answering, the review still opens, its marks are unsigned, and this script says
+# why before the TUI opens and again after it closes. Ref: jgwill/Miadi#937.
+#
 # A RUN SURVIVES EDITS TO THIS FILE: it re-execs a snapshot of itself, because bash reads
 # a script by byte offset and an edit under a live run makes it resume mid-statement.
 # Earned 2026-09-08, twice: `syntax error near unexpected token`, then `line 239: e:
@@ -114,7 +122,7 @@ while [ $# -gt 0 ]; do
     --no-tui)    OPEN_TUI=0 ;;
     --print)     PRINT_ONLY=1 ;;
     --submit)    SUBMIT=1 ;;
-    -h|--help)   sed -n '2,44p' "$SELF"; exit 0 ;;
+    -h|--help)   sed -n '2,52p' "$SELF"; exit 0 ;;
     -*)          fail "unknown option: $1" ;;
     *)           [ -z "$TARGET" ] || fail "more than one tmux target given"; TARGET="$1" ;;
   esac
@@ -319,11 +327,78 @@ $FOUND" ;; esac
   fi
 fi
 
+# ------------------------------------------------------- who is reviewing --
+
+# Sets REVIEWER_ID and REVIEWER_NAME, or REVIEWER_WHY when the marks will be unsigned.
+# A token goes only to https or to this machine, and through curl's stdin so ps cannot
+# show it. Probes the same apps as @miadi/chronicle-tui: the local one, then the tailnet one.
+REVIEWER_ID=""
+REVIEWER_NAME=""
+REVIEWER_WHY=""
+resolve_reviewer() {
+  local token source base answer code body
+  token="${MIADI_PERSON_TOKEN:-}"
+  source="MIADI_PERSON_TOKEN"
+  if [ -z "$token" ]; then token="${MIADI_ACCOUNT_TOKEN:-}"; source="MIADI_ACCOUNT_TOKEN"; fi
+  if [ -z "$token" ] && [ -r "$HOME/.miadi/person.env" ]; then
+    token="$(sed -n 's/^\(export \)\{0,1\}MIADI_ACCOUNT_TOKEN=//p' "$HOME/.miadi/person.env" | tail -1 | tr -d "\"'")"
+    source="$HOME/.miadi/person.env"
+  fi
+  if [ -z "$token" ]; then
+    REVIEWER_WHY="no person: set MIADI_PERSON_TOKEN, or write ~/.miadi/person.env, then check with miadi-config check"
+    return 0
+  fi
+  command -v curl >/dev/null 2>&1 || { REVIEWER_WHY="curl is not installed, so nobody can say whose $source this is"; return 0; }
+  command -v jq >/dev/null 2>&1 || { REVIEWER_WHY="jq is not installed, so the app's answer cannot be read"; return 0; }
+  REVIEWER_WHY="no Miadi app answered, so nobody could say whose $source this is"
+  for base in "${MIADI_WEB_URL:-http://127.0.0.1:3335}" "${MIADI_URL_BASE_INTERNAL:-}"; do
+    base="${base%/}"
+    case "$base" in
+      https://*|http://127.0.0.1|http://127.0.0.1:*|http://localhost|http://localhost:*|http://\[::1\]|http://\[::1\]:*) ;;
+      *) continue ;;
+    esac
+    answer="$(printf 'header = "Authorization: Bearer %s"\n' "$token" \
+      | curl -sS -m 4 -K - -w '\n%{http_code}' "$base/api/identity/me" 2>/dev/null || true)"
+    code="${answer##*$'\n'}"
+    body="${answer%$'\n'*}"
+    case "$code" in
+      200)
+        REVIEWER_ID="$(jq -r '.person.id // empty' <<<"$body" 2>/dev/null || true)"
+        REVIEWER_NAME="$(jq -r '.person.name // empty' <<<"$body" 2>/dev/null || true)"
+        if [ -n "$REVIEWER_ID" ] && [ -n "$REVIEWER_NAME" ]; then REVIEWER_WHY=""; return 0; fi
+        REVIEWER_ID=""; REVIEWER_NAME=""
+        REVIEWER_WHY="$base accepted $source and named no person"
+        return 0 ;;
+      401|403)
+        REVIEWER_WHY="$base refused $source: it is expired, revoked or for another app"
+        return 0 ;;
+    esac
+  done
+  return 0
+}
+
 # ------------------------------------------------------------- annotate it --
 
 if [ "$OPEN_TUI" = 1 ]; then
+  AUTHOR_ENV=()
+  # A caller that names the author itself keeps its word.
+  if [ -z "${PLANNOTATOR_TUI_AUTHOR:-}" ]; then
+    resolve_reviewer
+    TUI_BIN="$(command -v plannotator-tui)"
+    if [ -n "$REVIEWER_ID" ] && ! grep -q PLANNOTATOR_TUI_AUTHOR "$TUI_BIN"; then
+      REVIEWER_WHY="$TUI_BIN cannot write an author: apt install --only-upgrade miadi-tide, and remove any older copy that comes first on PATH"
+      REVIEWER_ID=""
+    fi
+    if [ -n "$REVIEWER_ID" ]; then
+      AUTHOR_ENV=("PLANNOTATOR_TUI_AUTHOR=$REVIEWER_ID" "PLANNOTATOR_TUI_AUTHOR_NAME=$REVIEWER_NAME" "PLANNOTATOR_TUI_AUTHOR_BASIS=signed")
+      ok "marks are signed as $REVIEWER_NAME"
+    else
+      warn "marks will be unsigned: $REVIEWER_WHY"
+    fi
+  fi
   info "Opening plannotator-tui — mark blocks, then q. Delivery happens on exit."
-  plannotator-tui "$DOC" || true
+  env "${AUTHOR_ENV[@]}" plannotator-tui "$DOC" || true
+  [ -z "$REVIEWER_WHY" ] || warn "the marks made here are unsigned: $REVIEWER_WHY"
 else
   ok "TUI skipped (--no-tui)"
 fi

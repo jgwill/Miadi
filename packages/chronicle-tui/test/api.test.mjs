@@ -86,6 +86,21 @@ async function fakeApp() {
   return { base, seen, close: () => new Promise((resolve) => server.close(resolve)) }
 }
 
+test("the person is MIADI_PERSON_TOKEN, else who this Unix account acts for", async () => {
+  const app = await fakeApp()
+  try {
+    const account = (await connectApi(app.base, { MIADI_ACCOUNT_TOKEN: "a-789", MIADI_PERSON_TOKEN: "  " })).api
+    await account.me()
+    assert.equal(app.seen.at(-1).auth, "Bearer a-789")
+    assert.equal(account.asPerson, true)
+    const both = (await connectApi(app.base, { MIADI_ACCOUNT_TOKEN: "a-789", MIADI_PERSON_TOKEN: "p-456" })).api
+    await both.me()
+    assert.equal(app.seen.at(-1).auth, "Bearer p-456")
+  } finally {
+    await app.close()
+  }
+})
+
 test("the person reads, the writer writes with the person named beside it", async () => {
   const app = await fakeApp()
   try {

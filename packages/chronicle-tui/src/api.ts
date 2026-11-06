@@ -9,6 +9,8 @@
  * Two tokens, each for what it is:
  * - `MIADI_PERSON_TOKEN` is a person. It is the bearer of every read, so a
  *   ceremony or circle shows what that person's seat allows and nothing more.
+ *   Unset, `MIADI_ACCOUNT_TOKEN` is that person: who this Unix account acts for,
+ *   written to `~/.miadi/person.env` when the account is bound (jgwill/Miadi#937).
  * - `MIADI_API_TOKEN_WRITER` passes the write gate. It is the bearer of writes,
  *   with the person named beside it in `x-miadi-person-token`, the way the app
  *   expects an agent acting for someone (`lib/review-ceremony.ts`).
@@ -24,12 +26,14 @@ import { readWebBases } from "@miadi/inquiry-weave"
 
 export const TOKEN_ENV = "MIADI_API_TOKEN_WRITER"
 export const PERSON_TOKEN_ENV = "MIADI_PERSON_TOKEN"
+export const ACCOUNT_TOKEN_ENV = "MIADI_ACCOUNT_TOKEN"
 export const PERSON_TOKEN_HEADER = "x-miadi-person-token"
 
 /** What `--env` may set. Anything else in the file (PATH included) is left alone. */
 export const ENV_FILE_KEYS = [
   TOKEN_ENV,
   PERSON_TOKEN_ENV,
+  ACCOUNT_TOKEN_ENV,
   "MIADI_CHRONICLE_ROOT",
   "MIADI_WEB_URL",
   "MIADI_URL_BASE_INTERNAL",
@@ -277,7 +281,7 @@ export interface Connection {
 export async function connectApi(url?: string, env: NodeJS.ProcessEnv = process.env): Promise<Connection> {
   const tokens: Tokens = {
     writer: env[TOKEN_ENV]?.trim() || undefined,
-    person: env[PERSON_TOKEN_ENV]?.trim() || undefined,
+    person: env[PERSON_TOKEN_ENV]?.trim() || env[ACCOUNT_TOKEN_ENV]?.trim() || undefined,
   }
   const make = (base: string): Connection => {
     const clean = base.replace(/\/+$/, "")

@@ -27,8 +27,9 @@
 //   • Every mark made through this module carries a stable principal id and a
 //     readable name (`author` / `author_name` on the record — both fields exist
 //     in plannotator-tui 0.6.0's struct and survive export and further marks).
-//     Marks made earlier, or in the terminal TUI, stay unattributed; nothing
-//     here assigns an author after the fact.
+//     Marks made earlier stay unattributed; nothing here assigns an author
+//     after the fact. A mark made in the terminal TUI through the review script
+//     carries the person the script verified (jgwill/Miadi#937).
 //
 // Ref: jgwill/gaia#80 · foundations/annotation-as-coordination/
 
@@ -752,7 +753,7 @@ export async function exportReview(doc: string): Promise<ReviewExport> {
   return { doc, review: count > 0 ? r.stdout : "", count }
 }
 
-/** One mark as the store holds it. Marks made before attribution, or in the terminal TUI, answer null for their author. */
+/** One mark as the store holds it. A mark made before attribution, or in a TUI nobody named a person to, answers null for its author. */
 export type MarkRecord = StoredMark
 
 /** The block index plannotator-tui stored with a mark (`anchor.plannotator_tui.block`), or null. */

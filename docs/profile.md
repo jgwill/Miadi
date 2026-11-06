@@ -80,7 +80,9 @@ is the one host action the app calls (`sudo -n`):
 | `tide <user>` | lingering user manager, tide daemon started with the stale-pid guard |
 
 `MIADI_PERSON_TOKEN` keeps its meaning, the person an agent acts for, and is never written
-by the helper. The session binding line records `account_person` from
+by the helper. A person at a terminal is `MIADI_PERSON_TOKEN`, else `MIADI_ACCOUNT_TOKEN`:
+`tan` and `miadi-chronicle` apply that one rule, and `miadi-config check` says who it names
+(jgwill/Miadi#937). The session binding line records `account_person` from
 `MIADI_ACCOUNT_PERSON` (miadi-session-observability 0.1.26).
 
 ## Adding a field
