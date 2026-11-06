@@ -154,7 +154,7 @@ export function runBrief(
   sessions: string[],
   instructions?: string,
   providerAttrs: Record<string, string> = {},
-  openAspects: { aspect: string; name: string; ask: string }[] = [],
+  openAspects: { aspect: string; name: string; ask: string; settled_by?: string }[] = [],
 ): { to: string; brief: string } {
   const body = (record.kind === "work_proposal" ? { task: proposalTask(record) } : record.body) as {
     task: string;
@@ -203,7 +203,7 @@ export function runBrief(
       : []),
     // A person may approve past an open question: the worker reads it, and says in its result what it could not settle (jgwill/Miadi#939).
     ...(openAspects.length
-      ? ["", "These questions were open against the mission standard when it was approved. Settle what reading can settle, and say in your result what you could not:", "", "<open_questions>", ...openAspects.map((f) => text(`${f.aspect} ${f.name}: ${f.ask}`)), "</open_questions>"]
+      ? ["", "These questions were open against the mission standard when it was approved. Settle what reading can settle, and say in your result what you could not:", "", "<open_questions>", ...openAspects.map((f) => text(`${f.aspect} ${f.name}: ${f.ask}${f.settled_by === "person" ? " Only the person can answer this: ask them, and do not assume it." : ""}`)), "</open_questions>"]
       : []),
     ...(instructions
       ? [
@@ -1054,7 +1054,12 @@ function draftReviewSection(r: ConnectorRecord, review: DraftReview | undefined,
     .join("");
   const openCodes = new Set(open.map((f) => f.aspect));
   const unchecked = review.not_checked.filter((n) => !openCodes.has(n.aspect));
-  const uncheckedLine = unchecked.length ? stateLine("Read it yourself", EYE_PATHS, `No check covers these, so read the mission for them: ${unchecked.map((n) => `<span class="code">${escapeHtml(n.aspect)}</span> ${escapeHtml(n.name)}`).join(" · ")}`) : "";
+  const partly = unchecked.filter((n) => n.in_part);
+  const uncovered = unchecked.filter((n) => !n.in_part);
+  const uncheckedLine = [
+    ...partly.map((n) => stateLine("Checked in part", EYE_PATHS, `Checked in part: <span class="code">${escapeHtml(n.aspect)}</span> ${escapeHtml(n.name)} (${escapeHtml(n.in_part!)})`)),
+    ...(uncovered.length ? [stateLine("Read it yourself", EYE_PATHS, `No check covers these, so read the mission for them: ${uncovered.map((n) => `<span class="code">${escapeHtml(n.aspect)}</span> ${escapeHtml(n.name)}`).join(" · ")}`)] : []),
+  ].join("\n");
   const heading = open.length ? `${open.length} open on the mission standard v${review.standard.version}` : `The mission standard v${review.standard.version}`;
   return `<section class="standard" aria-label="The mission standard">
 <h2>${escapeHtml(heading)}</h2>

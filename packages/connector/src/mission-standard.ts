@@ -43,6 +43,8 @@ export interface StandardAspect {
   jev?: JevCheck;
   /** Why this version of the connector does not check it, or checks only part of it. */
   not_checked?: string;
+  /** What is checked when only part of the aspect is, in words for the person deciding. */
+  checked_in_part?: string;
 }
 
 export interface MissionStandard {
@@ -98,6 +100,7 @@ export const BUILT_IN_STANDARD: MissionStandard = {
       fix: "Say which in the mission.",
       settled_by: "drafter",
       not_checked: "Only shared issues are compared. The local reviewer judges other overlap, and it does not run yet (jgwill/Miadi#939 A3).",
+      checked_in_part: "only shared issues are compared",
     },
     {
       code: "S4",
@@ -162,7 +165,7 @@ export function parseStandard(text: string, version: number): MissionStandard {
     for (const k of ["code", "name", "requires", "why", "ask"]) if (!isText(a?.[k])) throw new Error(`an aspect needs ${k}`);
     if (!["drafter", "person", "local_agent"].includes(a.settled_by)) throw new Error(`aspect ${a.code}: settled_by is drafter, person or local_agent`);
     const jev = checkOf(a.jev);
-    return { code: a.code, name: a.name, requires: a.requires, why: a.why, ask: a.ask, ...(isText(a.fix) ? { fix: a.fix } : {}), settled_by: a.settled_by, ...(jev ? { jev } : {}), ...(isText(a.not_checked) ? { not_checked: a.not_checked } : {}) };
+    return { code: a.code, name: a.name, requires: a.requires, why: a.why, ask: a.ask, ...(isText(a.fix) ? { fix: a.fix } : {}), settled_by: a.settled_by, ...(jev ? { jev } : {}), ...(isText(a.not_checked) ? { not_checked: a.not_checked } : {}), ...(isText(a.checked_in_part) ? { checked_in_part: a.checked_in_part } : {}) };
   });
   const preferences: Record<string, string[]> = {};
   for (const [person, list] of Object.entries(raw.preferences ?? {})) {

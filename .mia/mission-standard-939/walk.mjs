@@ -21,7 +21,7 @@ const review = {
     // The row the local reviewer will produce (jgwill/Miadi#939 A3), so the person's own question is walked now.
     { aspect: "S2", name: "who may release, deploy or start a session", checked_by: "reviewer", span: "then return the pull request and its tests", why: "A worker reads an unstated permission as its own, or stops at a step nobody can perform.", ask: "Who performs this act, and does approving this mission authorize it?", settled_by: "person" },
   ],
-  not_checked: [{ aspect: "S2", name: "who may release, deploy or start a session", reason: "The local reviewer checks this." }, { aspect: "S3", name: "running work on the same ground", reason: "Only shared issues are compared." }],
+  not_checked: [{ aspect: "S2", name: "who may release, deploy or start a session", reason: "The local reviewer checks this." }, { aspect: "S3", name: "running work on the same ground", reason: "Only shared issues are compared.", in_part: "only shared issues are compared" }],
   running_missions: [], preferences: [], round: 1, jev: { state: "ran" }, next_action: "",
 };
 const words = "the terminal agent's runtime owns when a steering message reaches its model";

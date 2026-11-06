@@ -227,3 +227,15 @@ test("#939 card: once decided the block leaves, and a reader who cannot decide i
   assert.equal(reader.root.find((n) => n.attrs["aria-label"] === "Go to Instructions").length, 0);
   assert.equal(reader.root.find((n) => /yours/.test(n.className)).length, 0);
 });
+
+test("#939 card: an aspect checked in part says what is checked, and no sentence promises an Approve that is refused", () => {
+  const c = mount({}, { kind: "run_request", draft_review: { standard: { version: 1 }, needs_revision: [], not_checked: [{ aspect: "S2", name: "who may release" }, { aspect: "S3", name: "running work", in_part: "only shared issues are compared" }] } });
+  const t = c.text();
+  assert.match(t, /Checked in part:\s+S3\s+running work \(only shared issues are compared\)/);
+  assert.match(t, /No check covers these, so read the mission for them:\s+S2\s+who may release/);
+  assert.doesNotMatch(t.slice(t.indexOf("No check covers")), /S3/);
+
+  const open = { standard: { version: 1 }, needs_revision: [{ aspect: "S1", name: "x", checked_by: "code", why: "w", ask: "a", settled_by: "drafter" }], not_checked: [] };
+  assert.match(mount({}, { kind: "run_request", draft_review: open }).text(), /Approving as it stands/);
+  assert.doesNotMatch(mount({}, { kind: "run_request", draft_review: open, provider_authorization: { authorized: false } }).text(), /Approving as it stands/);
+});

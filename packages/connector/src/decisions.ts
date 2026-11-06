@@ -235,13 +235,18 @@ summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       s.appendChild(ul);
     }
     var open={};list.forEach(function(f){open[f.aspect]=true;});
-    var rest=(rv.not_checked||[]).filter(function(n){return !open[n.aspect];});
+    var unseen=(rv.not_checked||[]).filter(function(n){return !open[n.aspect];});
+    var rest=unseen.filter(function(n){return !n.in_part;});
+    unseen.filter(function(n){return n.in_part;}).forEach(function(n){
+      s.appendChild(stateLine("Checked in part",EYE,function(t){t.appendChild(el("span",null,"Checked in part: "));t.appendChild(el("span",{class:"code"},n.aspect));t.appendChild(el("span",null," "+n.name+" ("+n.in_part+")"));}));
+    });
     if(rest.length)s.appendChild(stateLine("Read it yourself",EYE,function(t){
       t.appendChild(el("span",null,"No check covers these, so read the mission for them: "));
       rest.forEach(function(n,i){if(i)t.appendChild(el("span",null," · "));t.appendChild(el("span",{class:"code"},n.aspect));t.appendChild(el("span",null," "+n.name));});
     }));
     if(canAnswer&&list.some(function(f){return f.settled_by==="drafter";}))s.appendChild(el("p",{class:"small"},"To put the drafting agent's questions to it, say what to revise under Instructions and send it back."));
-    if(canAnswer&&list.length)s.appendChild(el("p",{class:"small"},"Approving as it stands starts the session, and the worker reads these questions with the task."));
+    var refused=r.provider_authorization&&r.provider_authorization.authorized===false;
+    if(canAnswer&&list.length&&!refused)s.appendChild(el("p",{class:"small"},"Approving as it stands starts the session, and the worker reads these questions with the task."));
     return s;
   }
   function card(r,token){

@@ -301,3 +301,11 @@ test("a question left open at approval reaches the worker in its brief", () => {
   const none = runBrief(mission(), { id: "a", name: "Approver" }, []);
   assert.doesNotMatch(none.brief, /open_questions/);
 });
+
+test("a report says what is checked in part, and the worker is told not to assume the person's answer", async () => {
+  const r = await review(mission({}, { delivery: "./out.md" }));
+  assert.equal(r.not_checked.find((n) => n.aspect === "S3").in_part, "only shared issues are compared");
+  assert.equal(r.not_checked.find((n) => n.aspect === "S2").in_part, undefined);
+  const { brief } = runBrief(mission(), { id: "a", name: "Approver" }, [], undefined, {}, [{ aspect: "S2", name: "who may release", ask: "Who releases it?", settled_by: "person" }]);
+  assert.match(brief, /S2 who may release: Who releases it\? Only the person can answer this: ask them, and do not assume it\./);
+});

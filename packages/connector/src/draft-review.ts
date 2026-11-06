@@ -62,7 +62,7 @@ export interface DraftReview {
   standard: { name: string; version: number; source: MissionStandard["source"]; note?: string };
   needs_revision: Finding[];
   /** What this report did not judge. A short list of findings is not a clean bill. */
-  not_checked: { aspect: string; name: string; reason: string }[];
+  not_checked: { aspect: string; name: string; reason: string; in_part?: string }[];
   running_missions: RunningMission[];
   preferences: string[];
   round: number;
@@ -234,7 +234,7 @@ export async function reviewDraft({ record, records, standard, adapter, now = Da
     } else if (!a.not_checked) {
       notChecked.push({ aspect: a.code, name: a.name, reason: "This version of the connector runs no check for it." });
     }
-    if (a.not_checked) notChecked.push({ aspect: a.code, name: a.name, reason: a.not_checked });
+    if (a.not_checked) notChecked.push({ aspect: a.code, name: a.name, reason: a.not_checked, ...(a.checked_in_part ? { in_part: a.checked_in_part } : {}) });
   }
 
   // For a finding Jev raised on the mission, the sentence it is about. A failure leaves the finding without one.
